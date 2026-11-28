@@ -160,8 +160,25 @@ ferramentas o assistente vê.
 | `delete_log_search` | Logs: escrita e apagar | Apaga uma busca salva e o alerta dela. As linhas continuam. |
 | `data_kept`        | Produtos: leitura | Quantos dias cada produto guarda eventos, erros e logs, com as opções. |
 | `set_data_kept`    | Produtos: escrita | Muda um deles. Uma opção menor apaga os dados mais antigos, então também precisa de Apagar naquele item (eventos: tráfego e uso do produto). |
+| `panel_page`       | Qualquer | A página do painel para o que só uma pessoa faz lá: colar uma chave de Dinheiro ou Custos, adicionar um canal ou trocar o token dele, membros e convites, o vigia externo, links de TV, apps de IA. |
+| `list_money_connections` | Dinheiro: leitura | As contas de pagamento conectadas, os 4 últimos caracteres da chave, o status e quais produtos recebem de cada uma, por qual regra. |
+| `use_money_connection` | Dinheiro: escrita | Faz um produto receber pagamentos de uma conta por uma regra (tudo, estes produtos do gateway, ou metadados), ou muda a regra. |
+| `stop_money_connection` | Dinheiro: escrita e apagar | "Parar de usar aqui"; o último produto de uma conta apaga a conta com o que foi lido dela. |
+| `list_cost_connections` | Custos: leitura | Provedores de custo e contas fixas, como cada um é dividido, quais produtos participam e os orçamentos. |
+| `add_fixed_cost`, `update_fixed_cost` | Custos: escrita | Uma conta digitada (servidor, ferramenta, assinatura): valor, moeda, mês ou ano, desde quando. |
+| `share_cost`       | Custos: escrita | A parte de um produto em um custo: as tags dele, se divide o resto e a divisão (igual, tráfego, percentual). |
+| `stop_cost_connection` | Custos: escrita e apagar | "Parar de usar aqui"; o último produto de uma conexão apaga a conexão. |
+| `set_cost_budget`  | Custos: escrita | O orçamento mensal de um produto e quando a previsão avisa. |
+| `update_channel`, `test_channel` | Alertas: escrita | Renomeia um canal, muda o idioma, desliga ou liga; manda uma mensagem de teste. |
+| `delete_channel`   | Alertas: escrita e apagar | Apaga um canal. |
+| `organization`     | Configurações: leitura | Nome, moeda, fuso horário e os membros com os papéis. |
+| `rename_organization`, `set_region` | Configurações: escrita | Renomeia a organização; define moeda e fuso horário. |
 
 Uma ferramenta que muda algo faz exatamente o que o mesmo botão do painel faz.
+Segredos nunca passam pelo chat: para conectar o Stripe ou um provedor de IA,
+adicionar um canal ou trocar o token dele, o assistente dá a página do painel e
+você cola a chave lá; depois ele confere se conectou. Membros e convites também
+ficam no painel, para que um token vazado não consiga criar uma conta que fica.
 Apagar não tem volta, então o assistente pergunta antes, e ele só vê as
 ferramentas de apagar quando você permitiu **Apagar** naquele item. As
 permissões ficam fixas na aprovação: um app aprovado antes de uma ferramenta

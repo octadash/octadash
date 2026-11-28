@@ -714,3 +714,16 @@ The maintainer reviewed the night's decisions that change the product or its ris
 - **Shortening how long data is kept needs Delete.** A shorter choice deletes
   older data at once, so `set_data_kept` asks for Delete on the items the data
   belongs to (events: traffic and product usage).
+
+## Accounts and settings through MCP (2026-11-28)
+
+- **Secrets go to the panel, never the chat.** Connecting Money or Costs with a
+  key, adding a channel or changing its token, the watcher's address and TV
+  links are done by the person in the panel; `panel_page` gives the assistant
+  the exact page to send. Everything around them (which products take a
+  connection, splits, fixed bills, budgets, channel names, tests, deletes,
+  region) is a tool.
+- **Members and invitations stay in the panel.** A leaked token that could
+  invite an admin would turn into an account that outlives the token's
+  revocation, the same escalation that keeps token making out of MCP. The
+  assistant can list members and roles and send the person to the page.
