@@ -18,6 +18,7 @@ const KINDS: StripKind[] = [
   'payments_failing',
   'cost_runaway',
   'signups_dropped',
+  'pageviews_dropped',
 ]
 
 /**
@@ -131,7 +132,9 @@ export async function loadStrip(
                           ? 'runawayOver'
                           : incident.kind === 'signups_dropped'
                             ? 'signupsBack'
-                            : 'back',
+                            : incident.kind === 'pageviews_dropped'
+                              ? 'pageviewsBack'
+                              : 'back',
               {
                 product: incident.project_name,
                 name: typeof data.name === 'string' ? data.name : '',

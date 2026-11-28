@@ -1,5 +1,5 @@
 import type { TrafficDimension, TrafficFilter } from '@octadash/db'
-import { ArrowRightIcon, FilterIcon, XIcon } from 'lucide-react'
+import { ArrowRightIcon, DiamondIcon, FilterIcon, XIcon } from 'lucide-react'
 import Link from 'next/link'
 import { getLocale, getTranslations } from 'next-intl/server'
 import { AddSourceAction } from '@/components/add-source-action'
@@ -209,6 +209,30 @@ export async function TrafficView({
           />
         </div>
       </div>
+
+      {data.signals.length > 0 && (
+        <section
+          aria-label={t('signals.label')}
+          className="flex flex-col gap-1 rounded-lg border border-warn/40 bg-warn/10 p-3 text-sm"
+        >
+          {data.signals.map((s) => (
+            <p key={s.id} className="flex flex-wrap items-center gap-x-2 gap-y-1">
+              <DiamondIcon className="size-3 shrink-0 fill-current text-warn" aria-hidden />
+              <span>
+                {t('signals.pageviewsDropped', {
+                  product: s.product,
+                  count: s.count,
+                  expected: s.expected,
+                  percent: s.percent,
+                })}
+              </span>
+              <Link href={s.href} className="text-brand underline underline-offset-2">
+                {t('signals.see')}
+              </Link>
+            </p>
+          ))}
+        </section>
+      )}
 
       <div className="flex flex-wrap items-center gap-3">
         <nav aria-label={t('periodLabel')} className="flex rounded-lg border border-border p-0.5">

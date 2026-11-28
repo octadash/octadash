@@ -1,5 +1,6 @@
 import {
   getOrganizationSettings,
+  listOpenIncidents,
   listOrgAreas,
   listProjects,
   listTrafficSources,
@@ -62,6 +63,15 @@ export interface TrafficData {
   lists: Partial<Record<TrafficDimension, TrafficList>>
   /** False when ClickHouse did not answer: the page says numbers are missing. */
   complete: boolean
+  /** Open "Page views dropped" signals of the products in scope. */
+  signals: {
+    id: string
+    href: string
+    product: string
+    count: number
+    expected: number
+    percent: number
+  }[]
 }
 
 /**
@@ -77,11 +87,12 @@ export async function loadTraffic(
   now = new Date(),
 ): Promise<TrafficData> {
   const { db, clickhouse } = services()
-  const [settings, allProjects, allSources, areas] = await Promise.all([
+  const [settings, allProjects, allSources, areas, incidents] = await Promise.all([
     getOrganizationSettings(db, orgId),
     listProjects(db, orgId),
     listTrafficSources(db, orgId),
     listOrgAreas(db, orgId),
+    listOpenIncidents(db, orgId),
   ])
   const timeZone = settings.timeZone
   const period = trafficPeriod(periodId, now, timeZone)
@@ -173,5 +184,19 @@ export async function loadTraffic(
     online,
     lists: Object.fromEntries(lists),
     complete,
+    signals: incidents
+      .filter((i) => i.kind === 'pageviews_dropped' && keep(i.project_id))
+      .map((i) => {
+        const d = (i.data ?? {}) as Record<string, unknown>
+        const num = (v: unknown) => (typeof v === 'number' ? v : 0)
+        return {
+          id: i.id,
+          href: `/p/${i.project_slug}/emergencies/${i.id}`,
+          product: i.project_name,
+          count: num(d.count),
+          expected: num(d.expected),
+          percent: num(d.percent),
+        }
+      }),
   }
 }

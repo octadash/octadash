@@ -37,6 +37,15 @@ export const RULE_DEFAULTS = {
    */
   signups_dropped: { level: 'signal', params: { drop: 30, signups: 10 } },
   /**
+   * A signal, not an emergency: a product's page views in the last 24 hours
+   * fell `drop` percent or more under its daily average of the 7 days before,
+   * while its server (server spans, or log lines) kept its pace: people still
+   * came, but the page script did not count them. An ad blocker, or a broken
+   * script. Needs 7 days of page views, at least `views` a day, and a server
+   * signal to compare with. Ends when they come back within.
+   */
+  pageviews_dropped: { level: 'signal', params: { drop: 30, views: 100 } },
+  /**
    * A saved Logs search with Alert on matched a line in a product. Ends after
    * `silence` minutes without a match. Each product gets its own emergency.
    */

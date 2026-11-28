@@ -28,7 +28,9 @@ import {
   markNotified,
   NOTICE_KINDS,
   openIncident,
+  type PageviewNormal,
   type PendingIncident,
+  pageviewNormals,
   parseLogQuery,
   paymentRates,
   recentErrorProducts,
@@ -69,6 +71,8 @@ export const ALERT_QUEUES = {
   costs: 'alerts-costs',
   /** Sign-ups dropped, every hour: it compares whole days. */
   signups: 'alerts-signups',
+  /** Page views against the server, every hour: it compares whole days. */
+  pageviews: 'alerts-pageviews',
 } as const
 
 /** The longest quiet spell a Log alert waits for before it closes, in minutes. */
@@ -779,6 +783,58 @@ export function createAlerts(deps: AlertsDeps) {
     }
   }
 
+  /**
+   * Page views dropped, a signal: each product's page views in the last 24
+   * hours against its week, while its server kept its pace (see
+   * `pageviewsDropped`). Back within, learning or the rule off closes it.
+   */
+  async function checkPageviews() {
+    const at = now()
+    const [rows, open] = await Promise.all([
+      pageviewNormals(deps.clickhouse, at),
+      listOpenIncidentKeys(deps.db, 'pageviews_dropped'),
+    ])
+    const keyOf = (projectId: string) => `traffic:${projectId}:pageviews:dropped`
+    const openKeys = new Set(open.map((row) => row.dedupe_key))
+    const seen = new Set<string>()
+    const changed = new Set<string>()
+    for (const row of rows) {
+      const key = keyOf(row.projectId)
+      seen.add(key)
+      const rule = await ruleFor(deps.db, row.orgId, row.projectId, 'pageviews_dropped')
+      const check = pageviewsDropped(row, at, rule.params)
+      const dropped = rule.level !== 'off' && check.dropped
+      if (dropped && !openKeys.has(key)) {
+        const opened = await openIncident(deps.db, {
+          orgId: row.orgId,
+          projectId: row.projectId,
+          kind: 'pageviews_dropped',
+          dedupeKey: key,
+          data: {
+            count: row.pageviews.last24h,
+            expected: Math.round(check.expected),
+            percent: -check.percent,
+            server: check.server,
+            serverPercent: check.serverPercent,
+          },
+          at,
+        })
+        if (opened) changed.add(row.orgId)
+      } else if (!dropped && openKeys.has(key)) {
+        if (await resolveIncident(deps.db, key, at)) changed.add(row.orgId)
+      }
+    }
+    // No page view in 8 days: "Traffic stopped" is another rule; nothing left here.
+    for (const row of open) {
+      if (!seen.has(row.dedupe_key) && (await resolveIncident(deps.db, row.dedupe_key, at)))
+        changed.add(row.org_id)
+    }
+    if (changed.size > 0) {
+      await wake()
+      await tell(changed, 'incidents')
+    }
+  }
+
   return {
     onTransition,
     notify,
@@ -790,6 +846,7 @@ export function createAlerts(deps: AlertsDeps) {
     checkPaymentsFailing,
     checkCostRunaway,
     checkSignups,
+    checkPageviews,
   }
 }
 
@@ -837,6 +894,11 @@ export async function registerAlertJobs(boss: PgBoss, alerts: Alerts, log: Logge
   await boss.schedule(ALERT_QUEUES.signups, '7 * * * *')
   await boss.work(ALERT_QUEUES.signups, async () => {
     await alerts.checkSignups().catch((err) => log.warn({ err }, 'sign-ups check failed'))
+  })
+  await boss.createQueue(ALERT_QUEUES.pageviews)
+  await boss.schedule(ALERT_QUEUES.pageviews, '13 * * * *')
+  await boss.work(ALERT_QUEUES.pageviews, async () => {
+    await alerts.checkPageviews().catch((err) => log.warn({ err }, 'page views check failed'))
   })
 }
 
@@ -895,4 +957,49 @@ export function signupsDropped(
     expected >= (params.signups ?? 10) &&
     row.last24h <= expected * (1 - (params.drop ?? 30) / 100)
   return { learning, expected, percent, dropped }
+}
+
+/** Days of page views a product needs before "Page views dropped" knows its normal. */
+export const PAGEVIEWS_LEARNING_DAYS = 7
+
+/**
+ * Page views dropped: the last 24 hours `drop` percent or more under the
+ * daily average of the 7 days before, with at least `views` a day expected,
+ * while the server's own count (server spans, else log lines) fell less than
+ * half as much. A quiet Sunday lowers both and raises nothing; fewer people
+ * lowers both too. Only page views falling alone means the script stopped
+ * counting people who still came.
+ */
+export function pageviewsDropped(
+  row: Pick<PageviewNormal, 'pageviews' | 'oldest' | 'spans' | 'logs'>,
+  at: Date,
+  params: Record<string, number>,
+): {
+  expected: number
+  percent: number
+  server: 'spans' | 'logs' | null
+  serverPercent: number
+  dropped: boolean
+} {
+  const drop = params.drop ?? 30
+  const learning = at.getTime() - row.oldest.getTime() < PAGEVIEWS_LEARNING_DAYS * 86_400_000
+  const expected = row.pageviews.lastWeek / 7
+  const percent =
+    expected > 0 ? Math.round(((row.pageviews.last24h - expected) / expected) * 100) : 0
+  const server =
+    row.spans && row.spans.lastWeek > 0
+      ? { kind: 'spans' as const, ...row.spans }
+      : row.logs && row.logs.lastWeek > 0
+        ? { kind: 'logs' as const, ...row.logs }
+        : null
+  const serverDay = server ? server.lastWeek / 7 : 0
+  const serverPercent =
+    server && serverDay > 0 ? Math.round(((server.last24h - serverDay) / serverDay) * 100) : 0
+  const dropped =
+    !learning &&
+    server !== null &&
+    expected >= (params.views ?? 100) &&
+    percent <= -drop &&
+    serverPercent > -drop / 2
+  return { expected, percent, server: server?.kind ?? null, serverPercent, dropped }
 }

@@ -164,7 +164,7 @@ const READ_AND_ADD_TOOLS: Tool[] = [
     needs: [['traffic', 'read']],
     title: 'Traffic',
     description:
-      'Visitors and page views over the last days, against the days before, with the top pages, sources, channels and countries. Bots are counted apart.',
+      'Visitors and page views over the last days, against the days before, with the top pages, sources, channels and countries, and any open "Page views dropped" signal (page views well under a usual day while the server kept its pace: an ad blocker or a broken script). Bots are counted apart.',
     input: z.object({
       product,
       days: z
@@ -177,23 +177,26 @@ const READ_AND_ADD_TOOLS: Tool[] = [
       top: z.number().int().min(1).max(50).default(10).describe('Rows per list, 10 by default.'),
     }),
     async run(input, { orgId }) {
-      const { clickhouse } = services()
+      const { clickhouse, db } = services()
       const { all, scope: chosen } = await productsOf(orgId, input.product as string | undefined)
       const days = Number(input.days)
       const top = Number(input.top)
+      const ids = chosen.map((p) => p.id)
       const to = new Date()
       const from = new Date(to.getTime() - days * 86_400_000)
       const before = new Date(from.getTime() - days * 86_400_000)
       const scope = { orgId, projectIds: chosen.map((p) => p.id), from, to }
-      const [now, previous, pages, sources, channels, countries, products] = await Promise.all([
-        trafficSummary(clickhouse, scope),
-        trafficSummary(clickhouse, { ...scope, from: before, to: from }),
-        trafficBreakdown(clickhouse, scope, 'page', top),
-        trafficBreakdown(clickhouse, scope, 'source', top),
-        trafficBreakdown(clickhouse, scope, 'channel', top),
-        trafficBreakdown(clickhouse, scope, 'country', top),
-        chosen.length > 1 ? trafficBreakdown(clickhouse, scope, 'product', top) : [],
-      ])
+      const [now, previous, pages, sources, channels, countries, products, incidents] =
+        await Promise.all([
+          trafficSummary(clickhouse, scope),
+          trafficSummary(clickhouse, { ...scope, from: before, to: from }),
+          trafficBreakdown(clickhouse, scope, 'page', top),
+          trafficBreakdown(clickhouse, scope, 'source', top),
+          trafficBreakdown(clickhouse, scope, 'channel', top),
+          trafficBreakdown(clickhouse, scope, 'country', top),
+          chosen.length > 1 ? trafficBreakdown(clickhouse, scope, 'product', top) : [],
+          listOpenIncidents(db, orgId),
+        ])
       const rows = (list: { value: string; visitors: number; pageviews: number }[]) =>
         list.map((r) => ({
           value: r.value || '(none)',
@@ -219,6 +222,19 @@ const READ_AND_ADD_TOOLS: Tool[] = [
               })),
             }
           : {}),
+        signals: incidents
+          .filter((i) => i.kind === 'pageviews_dropped' && ids.includes(i.project_id))
+          .map((i) => {
+            const d = (i.data ?? {}) as Record<string, unknown>
+            return {
+              product: i.project_slug,
+              since: i.started_at,
+              last24h: d.count,
+              expected: d.expected,
+              percentUnder: d.percent,
+              comparedWith: d.server === 'logs' ? 'server log lines' : 'server requests',
+            }
+          }),
       }
     },
   },

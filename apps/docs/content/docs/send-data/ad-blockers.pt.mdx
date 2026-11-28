@@ -6,8 +6,12 @@ description: Continue contando quem usa uBlock Origin, AdBlock ou Brave. Opciona
 Bloqueadores de anúncio (uBlock Origin, AdBlock, Brave) barram analytics pelo
 endereço de onde o script carrega e por caminhos conhecidos, como `/script.js`
 ou `/events`. Quem usa um deles para de enviar visitas, eventos `track` e erros
-do navegador, e os números caem sem aviso. O que os seus servidores enviam
+do navegador, e os números caem. O que os seus servidores enviam
 (logs, erros do servidor, eventos do backend, chamadas de IA) não é afetado.
+
+Quando isso acontece, Tráfego mostra o sinal **Visualizações caíram**: as
+visualizações caem enquanto o servidor do produto mantém o ritmo (precisa dos
+traces ou logs do produto para comparar).
 
 Nada aqui é obrigatório. Vale a pena quando o seu público usa muito bloqueador
 (desenvolvedores, sites de tecnologia) ou quando os números parecem baixos
