@@ -2,6 +2,7 @@ import { BellRingIcon } from 'lucide-react'
 import Link from 'next/link'
 import { getLocale, getTranslations } from 'next-intl/server'
 import { AddSourceAction } from '@/components/add-source-action'
+import { InfoTip } from '@/components/info-tip'
 import { LogExplorer } from '@/components/log-explorer'
 import { LogHistogram } from '@/components/log-histogram'
 import { LogSearchDialog } from '@/components/log-search-dialog'
@@ -69,12 +70,34 @@ export async function LogsView({
   const header = (
     <>
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <p className="text-sm">
+        <div className="flex flex-wrap items-center gap-x-1 text-sm">
           <span className="font-semibold tabular-nums">
             {t('lines', { count: data.total, formatted: number.format(data.total) })}
           </span>{' '}
           <span className="text-muted-foreground">{t(`in.${state.period}`)}</span>
-        </p>
+          {(state.health || data.hiddenHealthChecks > 0) && (
+            <>
+              {' · '}
+              <span className="text-muted-foreground">
+                {state.health
+                  ? t('health.shown')
+                  : t('health.hidden', {
+                      count: data.hiddenHealthChecks,
+                      formatted: number.format(data.hiddenHealthChecks),
+                    })}
+              </span>{' '}
+              <Link
+                href={logsHref(path, state, { health: !state.health })}
+                className="text-brand underline-offset-4 hover:underline"
+              >
+                {state.health ? t('health.hide') : t('health.show')}
+              </Link>
+              <InfoTip label={t('health.title')} title={t('health.title')}>
+                {t('health.hint')}
+              </InfoTip>
+            </>
+          )}
+        </div>
         <ul className="flex flex-wrap gap-3 text-xs text-muted-foreground">
           <li className="flex items-center gap-1.5">
             <span aria-hidden className="size-2.5 rounded-sm bg-error" />
@@ -227,6 +250,7 @@ export async function LogsView({
             q={state.q}
             period={state.period}
             source={data.source?.id ?? null}
+            health={state.health}
             path={path}
             liveDefault={state.live}
             several={several}

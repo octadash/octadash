@@ -2278,6 +2278,14 @@
     "keptRange": "Kept {min} to {max} days, depending on the product.",
     "intro": "Every log line from every product, searchable in one place.",
     "introProduct": "Every log line from {name}, searchable in one place.",
+    "health": {
+      "title": "Health checks",
+      "hidden": "{count, plural, one {{formatted} health check hidden} other {{formatted} health checks hidden}}",
+      "shown": "Health checks shown",
+      "show": "Show",
+      "hide": "Hide",
+      "hint": "Requests that only ask whether the app is up (GET /health, /healthz, /ping and Octadash's own monitor). They arrive every minute and bury the rest, so the list and the chart leave them out. They are still kept, and searches find them once you show them."
+    },
     "lines": "{count, plural, one {{formatted} line} other {{formatted} lines}}",
     "in": {
       "today": "today",

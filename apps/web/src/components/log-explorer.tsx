@@ -3,7 +3,7 @@
 import { ArrowUpIcon, ChevronRightIcon, SearchIcon } from 'lucide-react'
 import Link from 'next/link'
 import { type ReactNode, useCallback, useEffect, useId, useRef, useState } from 'react'
-import { LOG_PAGE, levelTag, queryValue } from '@/lib/logs'
+import { LOG_PAGE, levelTag, plainLogText, queryValue } from '@/lib/logs'
 import { cn } from '@/lib/utils'
 import type { ShownLine } from '@/server/logs'
 import { Button } from './ui/button'
@@ -68,6 +68,7 @@ export function LogExplorer({
   q,
   period,
   source,
+  health,
   path,
   liveDefault,
   several,
@@ -85,6 +86,8 @@ export function LogExplorer({
   period: string
   /** The source the page is filtered to, or null for every source. */
   source: string | null
+  /** Health checks shown too (they are hidden by default). */
+  health: boolean
   /** The page's own address, for links that change the search. */
   path: string
   liveDefault: boolean
@@ -121,6 +124,7 @@ export function LogExplorer({
         q,
         period,
         ...(source ? { source } : {}),
+        ...(health ? { health: '1' } : {}),
         ...cursor,
       })
       return fetch(`/api/logs?${params}`, { cache: 'no-store' }).then(async (response) => {
@@ -128,7 +132,7 @@ export function LogExplorer({
         return ((await response.json()) as { lines: ShownLine[] }).lines
       })
     },
-    [scope, q, period, source],
+    [scope, q, period, source, health],
   )
 
   useEffect(() => {
@@ -214,6 +218,7 @@ export function LogExplorer({
             {period !== '24h' && <input type="hidden" name="period" value={period} />}
             {!live && <input type="hidden" name="live" value="0" />}
             {source && <input type="hidden" name="source" value={source} />}
+            {health && <input type="hidden" name="health" value="1" />}
             <div className="relative flex-1">
               <SearchIcon
                 aria-hidden
@@ -282,12 +287,14 @@ export function LogExplorer({
                     <span className="hidden truncate font-sans text-muted-foreground sm:block">
                       {[several ? line.product.name : '', line.source].filter(Boolean).join(' · ')}
                     </span>
-                    <span className="col-span-3 truncate sm:col-span-1">{line.body}</span>
+                    <span className="col-span-3 truncate sm:col-span-1">
+                      {plainLogText(line.body)}
+                    </span>
                   </button>
                   {expanded && (
                     <div id={panel} className="flex flex-col gap-3 bg-muted/30 px-4 py-3 pl-9">
                       <p className="font-sans text-sm break-words whitespace-pre-wrap">
-                        {line.body}
+                        {plainLogText(line.body)}
                       </p>
                       <dl className="grid grid-cols-[minmax(7rem,max-content)_minmax(0,1fr)] gap-x-6 gap-y-1">
                         <Row name={labels.service} value={line.service} />
