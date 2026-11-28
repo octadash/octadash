@@ -405,6 +405,26 @@ describe('PostHog SDKs', () => {
     expect(sink.batches[1]?.rows[0]).toMatchObject({ event: 'invite_sent' })
   })
 
+  it('takes the AI batches of posthog-node captureAi, like /batch/', async () => {
+    const { app, sink } = setup()
+    const res = await app.request('/i/v0/ai/batch/', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        api_key: KEY,
+        batch: [
+          {
+            event: '$ai_generation',
+            distinct_id: 'u-9',
+            properties: { $ai_model: 'gpt-4.1', $ai_input_tokens: 10, $ai_output_tokens: 5 },
+          },
+        ],
+      }),
+    })
+    expect(res.status).toBe(200)
+    expect(sink.batches[0]?.rows[0]).toMatchObject({ event: '$ai_generation' })
+  })
+
   it('refuses a wrong key and lz-string bodies', async () => {
     const { app } = setup()
     const wrong = await app.request('/capture/', {

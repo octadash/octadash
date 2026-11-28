@@ -1,12 +1,15 @@
 ---
 title: AI calls
-description: What each product spends on AI models, from the calls your app reports with OpenTelemetry.
+description: What each product spends on AI models, from the calls your app reports with OpenTelemetry or PostHog AI events. No provider key needed.
 ---
 
 Each call your app makes to a model (a chat, an embedding) can report its
 model and tokens. Octadash reads them, prices them and shows them in
 [Costs](/use/costs) per product and model. Nothing to wrap: the usual AI SDKs
-already report them.
+already report them. It works with any provider or gateway (OpenAI,
+Anthropic, Gemini, OpenRouter): Octadash needs no key from them, only the
+model name and the tokens of each call. A model called through a gateway, such
+as `openai/gpt-5` on OpenRouter, is priced by its name.
 
 ## Send the calls
 
@@ -32,10 +35,16 @@ The spans themselves are kept with the other traces.
 
 ## PostHog AI events
 
-`$ai_generation` and `$ai_embedding` events sent to the classic PostHog
-endpoints count as calls too, with the cost PostHog's SDK sent when it sent
-one. The newest PostHog server SDKs send them to a new endpoint Octadash does
-not read yet, so for servers prefer OpenTelemetry.
+`$ai_generation` and `$ai_embedding` events count as calls too, with the
+cost the app sent when it sent one. Point the PostHog SDK at Octadash (the
+source's address as `host`, its key as the API key) and keep the code as it
+is: `capture` and `captureImmediate`, and `captureAi`, which posthog-node sends
+to `/i/v0/ai/batch/`, all arrive. PostHog's LLM wrappers (`@posthog/ai`)
+send these events for OpenAI, Anthropic and the Vercel AI SDK, and for
+OpenRouter through the OpenAI client.
+
+An app that already sends to PostHog can send each event to both: two
+clients, one per host, with the same event.
 
 ## How it is priced
 

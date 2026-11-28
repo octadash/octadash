@@ -165,7 +165,7 @@
     "costs": {
       "name": "Costs",
       "body": "What this product spends on AI and infrastructure, and how much of the revenue is left.",
-      "how": "AI through the OpenAI or Anthropic admin API, read every hour. Servers and tools as a fixed bill. One account can be shared by several products."
+      "how": "AI from the calls the app reports (PostHog AI events or OpenTelemetry), any provider. Optionally the bill of OpenAI, Anthropic or OpenRouter to check against. Servers and tools as a fixed bill."
     },
     "logs": {
       "name": "Logs",
@@ -1893,16 +1893,16 @@
     },
     "ignore": {
       "trigger": "Ignore",
-      "title": "Ignore until",
-      "body": "Hides the issue from the list until a condition you pick. When it is met, the issue comes back as Regressed, so nothing stays hidden by accident.",
-      "info": "Hides the issue from the list until a condition you pick: it happens 100 more times, hits 50 more people, 24 hours pass, or never. When the condition is met it comes back as Regressed, so nothing stays hidden forever by accident.",
+      "title": "Ignore issue",
+      "body": "Hides the issue from the list for as long as you pick. When that ends, the issue comes back as Regressed, so nothing stays hidden by accident.",
+      "info": "Hides the issue until it happens 100 more times, until it hits 50 more people, for 24 hours or forever. In the first three it comes back as Regressed when the time is up, so nothing stays hidden by accident. Forever, it only comes back when you click Reopen.",
       "infoLabel": "About Ignore",
-      "legend": "Bring it back when",
+      "legend": "How long to ignore",
       "choices": {
-        "events": "It happens 100 more times",
-        "people": "It hits 50 more people",
-        "day": "24 hours pass",
-        "never": "Never"
+        "events": "Until it happens 100 more times",
+        "people": "Until it hits 50 more people",
+        "day": "For 24 hours",
+        "never": "Forever"
       },
       "confirm": "Ignore"
     },
@@ -2744,8 +2744,8 @@
     "later": "Later",
     "name": "Name",
     "nameHint": "To tell accounts apart when you have more than one.",
-    "key": "{provider} admin key",
-    "keyHint": "Read-only use: costs and the list of projects. Checked when you save.",
+    "key": "{provider} read key",
+    "keyHint": "Read-only use: what was charged and how the account is split. Checked when you save.",
     "keyInfoLabel": "Where to create the key",
     "test": "Test key",
     "testing": "Testing…",
@@ -2858,10 +2858,12 @@
     "back": "Back to {name}",
     "wontUse": "I won’t use Costs in this product",
     "side": {
+      "callsTitle": "The bill checks, the app details",
+      "callsBody": "Here you connect the provider's bill, which says what was actually charged. What each call cost, per model, comes from the app itself, sending PostHog AI events or OpenTelemetry gen_ai spans. That works with any provider, OpenRouter included, and needs no key.",
       "fixedTitle": "Fixed bills",
       "fixedBody": "For what has no API (a server, a domain, a tool paid yearly): name, amount, currency, every month or year. Counted day by day so the month adds up, and shared between products like any cost.",
       "everyTitle": "How often it updates",
-      "everyBody": "OpenAI and Anthropic every hour. They publish costs with a delay (Anthropic up to about 4 h), so today’s numbers grow during the day. Each connection shows when it was last read.",
+      "everyBody": "OpenAI, Anthropic and OpenRouter every hour. They publish costs with a delay (Anthropic up to about 4 h; OpenRouter closes a day only the next day), so today’s numbers grow during the day. Each connection shows when it was last read. Calls the app reports arrive at once.",
       "sharedTitle": "Shared costs",
       "sharedBody": "One AI account often serves several products. Each product claims its own projects or workspaces, and the rest is split equally, by traffic or by a fixed percent, so each margin is honest."
     },
@@ -3265,8 +3267,20 @@
         "name": "Costs",
         "eyebrow": "Costs",
         "title": "What each product costs and what is left",
-        "body": "Connect OpenAI or Anthropic, or type a fixed bill, and this page shows each product's spend, the month's forecast against the budget and the margin against Money.",
-        "readOnly": "We only read what providers charged, with a read-only admin key. Octadash never pays or changes anything.",
+        "body": "Your app reports each AI call, or you connect a provider's bill or type a fixed one, and this page shows each product's spend, the month's forecast against the budget and the margin against Money.",
+        "readOnly": "We only read what the provider charged, with a read-only key. Octadash never pays, calls a model or changes anything.",
+        "calls": {
+          "title": "Your app reports each AI call",
+          "badge": "Recommended",
+          "body": "If the app already sends PostHog AI events ($ai_generation) or OpenTelemetry gen_ai spans, point them to Octadash with this product's source key. Each call arrives with its model, tokens and cost, from any provider, OpenRouter included, and needs no provider key. The prompts and answers never have to leave your app.",
+          "waiting": "No AI call from {product} has arrived yet.",
+          "how": "How to send the calls",
+          "keys": "Source keys"
+        },
+        "bills": {
+          "title": "Check the provider's bill, or type a fixed bill",
+          "body": "Optional for AI: with a read-only key, Octadash reads what OpenAI, Anthropic or OpenRouter actually charged, to check against the calls the app reports. For servers, domains and tools, type a fixed bill."
+        },
         "canUse": "The {account} account is already split with {products}. It can count toward {product} too: you choose this product’s part.",
         "canUseMore": "{count, plural, one {# more account can be split.} other {# more accounts can be split.}}",
         "canUseAction": "Split an existing account",
@@ -3532,7 +3546,7 @@
     "headerNote": "Send it on every call to {url}. Keep it like a password; if it leaks, revoke it in the list.",
     "presetHints": {
       "read": "Asks about everything, changes nothing.",
-      "setup": "Reads everything and also creates and changes products, sources and uptime monitors, so it can put Octadash in your code. Deletes nothing.",
+      "setup": "Reads everything and also creates and changes products, sources, uptime monitors, funnels and key events, so it can put Octadash in your code and bring over the funnels of another tool. Deletes nothing.",
       "full": "Reads, writes and deletes in every item. Use it only with an assistant you fully trust."
     },
     "adjust": "Adjust item by item"

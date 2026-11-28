@@ -1,5 +1,6 @@
 'use client'
 
+import type { CostProvider } from '@octadash/integrations'
 import { CircleCheckIcon, TriangleAlertIcon } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { type ReactNode, useState, useTransition } from 'react'
@@ -14,7 +15,7 @@ import { Button } from './ui/button'
 import { Input } from './ui/input'
 
 export interface CostProviderChoice {
-  id: 'openai' | 'anthropic'
+  id: CostProvider['id']
   name: string
   keyPlaceholder: string
   /** In the viewer's language. */

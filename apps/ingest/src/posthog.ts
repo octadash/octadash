@@ -5,7 +5,8 @@ import type { IncomingEvent } from './events'
  * PostHog compatibility: what a PostHog SDK sends, read as Octadash events, so
  * a product already on PostHog changes only the host. The browser library
  * (posthog-js) posts to /e/ or /i/v0/e/, server SDKs post to /batch/ or
- * /capture/. Bodies come as JSON, gzip (`?compression=gzip-js` or
+ * /capture/, and posthog-node's captureAi (the @posthog/ai wrappers) to
+ * /i/v0/ai/batch/ with the same body. Bodies come as JSON, gzip (`?compression=gzip-js` or
  * Content-Encoding) or a form with base64 JSON in `data`; lz-string (very old
  * posthog-js) is refused, and newer versions never send it once the flags
  * answer lists the formats we take. Checked with posthog-js 1.x and

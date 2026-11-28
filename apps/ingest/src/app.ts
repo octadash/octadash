@@ -70,7 +70,7 @@ export interface IngestDeps {
  * one URL:
  *   - Octadash script/SDK   /o/v1/events                       (step 1)
  *   - Sentry envelopes      /api/:projectId/envelope/          (errors step)
- *   - PostHog capture       /e/, /i/v0/e/, /batch/, /capture/, /flags/
+ *   - PostHog capture       /e/, /i/v0/e/, /batch/, /i/v0/ai/batch/, /capture/, /flags/
  *   - OpenTelemetry (OTLP)  /v1/logs, /v1/traces, /v1/metrics (also under /otlp/)
  * Heartbeat monitors ping /hb/<token> (GET or POST) from cron jobs and backups.
  * The health check touches nothing, so uptime probes never wake a database.
@@ -309,7 +309,7 @@ export function createApp(deps: IngestDeps) {
     maxSize: MAX_BODY_BYTES,
     onError: (c) => c.json({ error: 'body_too_large' }, 413),
   })
-  for (const path of ['/e', '/i/v0/e', '/batch', '/capture', '/track']) {
+  for (const path of ['/e', '/i/v0/e', '/batch', '/i/v0/ai/batch', '/capture', '/track']) {
     app.post(path, posthogLimit, posthog)
     app.post(`${path}/`, posthogLimit, posthog)
   }

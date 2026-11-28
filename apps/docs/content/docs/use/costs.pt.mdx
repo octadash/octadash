@@ -7,6 +7,18 @@ Custos lê o que os provedores cobram e conta as contas fixas que você digita,
 divide entre os produtos e coloca contra [Dinheiro](/pt/use/money) para a margem
 de cada produto. O Octadash nunca paga nada.
 
+## Dois jeitos de ver o gasto com IA
+
+1. **As chamadas que o seu app informa** (recomendado). O app envia cada
+   chamada de modelo, por OpenTelemetry ou por eventos de IA do PostHog, e o
+   Octadash coloca o preço: ao vivo, por produto e modelo, com qualquer
+   provedor, OpenRouter incluído, e sem chave do provedor. Veja
+   [Chamadas de IA](/pt/send-data/ai). Quando elas chegam, Custos já mostra,
+   sem mais nada para configurar.
+2. **A fatura do provedor**, opcional, para conferir as chamadas contra o que
+   foi cobrado de verdade e contar o que nenhum app informa. Precisa de uma
+   chave de leitura do provedor, abaixo.
+
 ## Conecte um custo
 
 Em um produto, abra **Custos** > **Configurar** (ou **Configurações do
@@ -16,6 +28,12 @@ produto** > **Áreas** > Custos).
   lista de projetos. O Octadash lê os últimos 90 dias em segundo plano, depois
   a cada hora. Os provedores publicam custos com atraso (a Anthropic até umas 4
   horas), então os números de hoje crescem ao longo do dia.
+- **OpenRouter**: uma management key (OpenRouter > Settings > Management
+  keys), usada só para ler o relatório de atividade e a lista de chaves de
+  API. Cada produto fica com as chaves de API que os apps dele usam. O
+  OpenRouter guarda os últimos 30 dias e mostra um dia quando ele termina
+  (UTC), então hoje aparece amanhã; as chamadas que o app informa mostram hoje
+  ao vivo.
 - **Conta fixa**, para o que não tem API (um servidor, um domínio, uma
   ferramenta paga por ano): nome, valor, moeda, desde quando, todo mês ou todo
   ano. Contada dia a dia, para cada mês fechar com o valor da conta.
@@ -54,9 +72,10 @@ cotação do dia.
 
 Apps que informam as chamadas de modelo (spans `gen_ai` do OpenTelemetry,
 eventos de IA do PostHog) ganham mais uma tabela: chamadas, tokens e custo por
-produto e modelo, com preço de tabela. É assim que uma conta de IA
-compartilhada mostra qual produto e modelo gastou. Veja
-[Chamadas de IA](/pt/send-data/ai).
+produto e modelo, com preço de tabela ou com o custo que o app enviou. Um
+produto com chamadas e sem fatura conectada já vê essa tabela. Com uma fatura
+conectada, a fatura continua sendo o total e as chamadas mostram qual produto
+e modelo gastou. Veja [Chamadas de IA](/pt/send-data/ai).
 
 ## Pergunte à sua IA
 

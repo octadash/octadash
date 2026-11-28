@@ -37,6 +37,10 @@ export const ROUTES: Record<string, string> = {
     'events ($ai_generation also to ai_calls); $exception to errors; other PostHog events to received',
   'POST /batch/':
     'events ($ai_generation also to ai_calls); $exception to errors; other PostHog events to received',
+  'POST /i/v0/ai/batch':
+    'events ($ai_generation also to ai_calls); $exception to errors; other PostHog events to received',
+  'POST /i/v0/ai/batch/':
+    'events ($ai_generation also to ai_calls); $exception to errors; other PostHog events to received',
   'POST /capture':
     'events ($ai_generation also to ai_calls); $exception to errors; other PostHog events to received',
   'POST /capture/':
