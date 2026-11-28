@@ -3546,7 +3546,7 @@
     "headerNote": "Envie em cada chamada para {url}. Guarde como uma senha; se vazar, revogue na lista.",
     "presetHints": {
       "read": "Consulta tudo, não muda nada.",
-      "setup": "Lê tudo e também cria e muda produtos, origens e monitores de disponibilidade, para colocar o Octadash no seu código. Não apaga nada.",
+      "setup": "Lê tudo e também cria e muda produtos, origens, monitores de disponibilidade, funis e eventos-chave, para colocar o Octadash no seu código e trazer os funis de outra ferramenta. Não apaga nada.",
       "full": "Lê, escreve e apaga em todos os itens. Use só com um assistente em que você confia por completo."
     },
     "adjust": "Ajustar item por item"

@@ -22,7 +22,13 @@ describe('MCP tools', () => {
   it('let Setup with AI add products, sources and monitors, and delete nothing', () => {
     const tools = names(toolsFor(cleanScopes(TOKEN_PRESETS.setup)))
     expect(tools).toEqual(
-      expect.arrayContaining(['create_product', 'create_source', 'create_monitor']),
+      expect.arrayContaining([
+        'create_product',
+        'create_source',
+        'create_monitor',
+        'save_funnel',
+        'set_key_event',
+      ]),
     )
     expect(tools.some((n) => n.startsWith('delete_'))).toBe(false)
     expect(tools).not.toContain('rotate_key')

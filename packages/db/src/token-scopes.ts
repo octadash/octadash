@@ -38,9 +38,19 @@ const every = (level: TokenLevel) =>
 export const TOKEN_PRESETS = {
   /** Asks about everything, changes nothing. */
   read: { levels: every('read'), delete: [] },
-  /** What the octadash-setup skill needs: products, sources and monitors, and reads their keys. */
+  /**
+   * What the octadash-setup skill needs: products, sources and monitors, the
+   * funnels and key events it brings over from another tool, and reads their keys.
+   */
   setup: {
-    levels: { ...every('read'), products: 'write', sources: 'write', monitors: 'write' },
+    levels: {
+      ...every('read'),
+      products: 'write',
+      sources: 'write',
+      monitors: 'write',
+      usage: 'write',
+      key_events: 'write',
+    },
     delete: [],
   },
   /** Everything, delete included: for the owner who trusts the assistant with it all. */
