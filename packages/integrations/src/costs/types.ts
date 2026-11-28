@@ -39,7 +39,7 @@ export interface CostConfig {
  */
 export interface CostProvider {
   /** Stored in the database; never renamed. */
-  id: 'openai' | 'anthropic'
+  id: 'openai' | 'anthropic' | 'openrouter'
   name: string
   /** "AI": counted in "AI today" and in the AI note of the products table. */
   kind: 'ai' | 'cloud'

@@ -10,6 +10,7 @@ import {
 import { type CostProvider, costProvider } from '@octadash/integrations'
 import {
   ArrowLeftIcon,
+  BotIcon,
   CircleCheckIcon,
   ClockIcon,
   LoaderCircleIcon,
@@ -367,6 +368,7 @@ export default async function CostsSetupPage({ params }: { params: Promise<{ slu
         <div className="flex flex-col gap-4">
           {(
             [
+              ['callsTitle', 'callsBody', BotIcon],
               ['fixedTitle', 'fixedBody', ReceiptIcon],
               ['everyTitle', 'everyBody', ClockIcon],
               ['sharedTitle', 'sharedBody', SplitIcon],

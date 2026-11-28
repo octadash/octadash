@@ -165,7 +165,7 @@
     "costs": {
       "name": "Custos",
       "body": "Quanto este produto gasta com IA e infraestrutura, e quanto sobra da receita.",
-      "how": "IA pela API admin da OpenAI ou da Anthropic, lida a cada hora. Servidores e ferramentas como conta fixa. Uma conta pode ser dividida entre vários produtos."
+      "how": "IA pelas chamadas que o app informa (eventos de IA do PostHog ou OpenTelemetry), de qualquer provedor. Opcionalmente a fatura da OpenAI, da Anthropic ou do OpenRouter para conferir. Servidores e ferramentas como conta fixa."
     },
     "logs": {
       "name": "Logs",
@@ -1893,16 +1893,16 @@
     },
     "ignore": {
       "trigger": "Ignorar",
-      "title": "Ignorar até",
-      "body": "Tira a issue da lista até uma condição que você escolhe. Quando ela acontece, a issue volta como \"Voltou\", para nada ficar escondido por engano.",
-      "info": "Tira a issue da lista até uma condição que você escolhe: acontecer mais 100 vezes, atingir mais 50 pessoas, passarem 24 horas, ou nunca. Quando a condição acontece, ela volta como \"Voltou\", para nada ficar escondido para sempre por engano.",
+      "title": "Ignorar issue",
+      "body": "Tira a issue da lista pelo tempo que você escolhe. Quando ele acaba, a issue volta como \"Voltou\", para nada ficar escondido por engano.",
+      "info": "Tira a issue da lista até ela acontecer mais 100 vezes, até atingir mais 50 pessoas, por 24 horas ou para sempre. Nos três primeiros casos ela volta como \"Voltou\" quando o prazo acaba, para nada ficar escondido por engano. Para sempre, ela só volta se você clicar em Reabrir.",
       "infoLabel": "Sobre Ignorar",
-      "legend": "Trazer de volta quando",
+      "legend": "Por quanto tempo ignorar",
       "choices": {
-        "events": "Acontecer mais 100 vezes",
-        "people": "Atingir mais 50 pessoas",
-        "day": "Passarem 24 horas",
-        "never": "Nunca"
+        "events": "Até acontecer mais 100 vezes",
+        "people": "Até atingir mais 50 pessoas",
+        "day": "Por 24 horas",
+        "never": "Para sempre"
       },
       "confirm": "Ignorar"
     },
@@ -2744,8 +2744,8 @@
     "later": "Depois",
     "name": "Nome",
     "nameHint": "Para diferenciar contas quando houver mais de uma.",
-    "key": "Chave admin da {provider}",
-    "keyHint": "Uso só de leitura: custos e a lista de projetos. Conferida ao salvar.",
+    "key": "Chave de leitura: {provider}",
+    "keyHint": "Uso só de leitura: o que foi cobrado e como a conta é dividida. Conferida ao salvar.",
     "keyInfoLabel": "Onde criar a chave",
     "test": "Testar chave",
     "testing": "Testando…",
@@ -2858,10 +2858,12 @@
     "back": "Voltar para {name}",
     "wontUse": "Não vou usar Custos neste produto",
     "side": {
+      "callsTitle": "A fatura confere, o app detalha",
+      "callsBody": "Aqui você conecta a fatura do provedor, que diz quanto foi cobrado de fato. Quem diz o custo de cada chamada, por modelo, é o próprio app, mandando os eventos de IA do PostHog ou spans gen_ai do OpenTelemetry. Isso funciona com qualquer provedor, inclusive OpenRouter, e não precisa de chave.",
       "fixedTitle": "Contas fixas",
       "fixedBody": "Para o que não tem API (um servidor, um domínio, uma ferramenta paga por ano): nome, valor, moeda, a cada mês ou ano. Contada dia a dia para o mês fechar, e dividida entre produtos como qualquer custo.",
       "everyTitle": "Com que frequência atualiza",
-      "everyBody": "OpenAI e Anthropic a cada hora. Elas publicam custos com atraso (a Anthropic até cerca de 4 h), então os números de hoje crescem ao longo do dia. Cada conexão mostra quando foi lida.",
+      "everyBody": "OpenAI, Anthropic e OpenRouter a cada hora. Elas publicam custos com atraso (a Anthropic até cerca de 4 h; o OpenRouter fecha o dia só no dia seguinte), então os números de hoje crescem ao longo do dia. Cada conexão mostra quando foi lida. As chamadas que o app informa chegam na hora.",
       "sharedTitle": "Custos compartilhados",
       "sharedBody": "Uma conta de IA muitas vezes serve vários produtos. Cada produto pega seus projetos ou workspaces, e o resto é dividido igual, por tráfego ou por porcentagem fixa, para cada margem ser honesta."
     },
@@ -3265,8 +3267,20 @@
         "name": "Custos",
         "eyebrow": "Custos",
         "title": "Quanto cada produto custa e quanto sobra",
-        "body": "Conecte OpenAI ou Anthropic, ou digite uma conta fixa, e esta página mostra o gasto de cada produto, a previsão do mês contra o orçamento e a margem contra Dinheiro.",
-        "readOnly": "Só lemos o que os provedores cobraram, com uma chave admin de leitura. O Octadash nunca paga nem muda nada.",
+        "body": "O seu app informa cada chamada de IA, ou você conecta a fatura de um provedor ou digita uma conta fixa, e esta página mostra o gasto de cada produto, a previsão do mês contra o orçamento e a margem contra Dinheiro.",
+        "readOnly": "Só lemos o que o provedor cobrou, com uma chave de leitura. O Octadash nunca paga, nunca chama um modelo e não muda nada.",
+        "calls": {
+          "title": "O seu app informa cada chamada de IA",
+          "badge": "Recomendado",
+          "body": "Se o app já manda os eventos de IA do PostHog ($ai_generation) ou spans gen_ai do OpenTelemetry, aponte para o Octadash com a chave de uma origem deste produto. Cada chamada chega com modelo, tokens e custo, de qualquer provedor, inclusive OpenRouter, sem chave do provedor. Os prompts e as respostas não precisam sair do seu app.",
+          "waiting": "Nenhuma chamada de IA de {product} chegou ainda.",
+          "how": "Como enviar as chamadas",
+          "keys": "Chaves das origens"
+        },
+        "bills": {
+          "title": "Conferir a fatura do provedor, ou digitar uma conta fixa",
+          "body": "Opcional para IA: com uma chave de leitura, o Octadash lê o que a OpenAI, a Anthropic ou o OpenRouter cobraram de fato, para conferir com as chamadas que o app informa. Para servidor, domínio e ferramentas, digite uma conta fixa."
+        },
         "canUse": "A conta {account} já é dividida com {products}. Ela pode entrar nos custos de {product} também: você escolhe a parte deste produto.",
         "canUseMore": "{count, plural, one {Há mais # conta que pode ser dividida.} other {Há mais # contas que podem ser divididas.}}",
         "canUseAction": "Dividir uma conta que já existe",

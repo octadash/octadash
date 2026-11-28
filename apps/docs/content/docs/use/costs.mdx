@@ -7,6 +7,17 @@ Costs reads what providers charge and counts the fixed bills you type, splits
 them between products, and puts them against [Money](/use/money) for each
 product's margin. Octadash never pays anything.
 
+## Two ways to see AI spend
+
+1. **The calls your app reports** (recommended). The app sends each model
+   call, with OpenTelemetry or PostHog AI events, and Octadash prices it:
+   live, per product and model, with any provider, OpenRouter included, and
+   no provider key. See [AI calls](/send-data/ai). Once they arrive, Costs
+   shows them without anything else to set up.
+2. **The provider's bill**, optional, to check the calls against what was
+   really charged and to count what no app reports. It needs a read key from
+   the provider, below.
+
 ## Connect a cost
 
 In a product, open **Costs** > **Set up** (or **Product settings** > **Areas** >
@@ -16,6 +27,11 @@ Costs).
   projects. Octadash reads the last 90 days in the background, then every hour.
   Providers publish costs with a delay (Anthropic up to about 4 hours), so
   today's numbers grow during the day.
+- **OpenRouter**: a management key (OpenRouter > Settings > Management keys),
+  used only to read the activity report and the list of API keys. Each product
+  takes the API keys its apps use. OpenRouter keeps the last 30 days and shows
+  a day once it ends (UTC), so today appears tomorrow; the calls your app
+  reports show today live.
 - **Fixed bill**, for what has no API (a server, a domain, a tool paid yearly):
   name, amount, currency, since when, every month or year. Counted day by day,
   so each month adds up to the bill.
@@ -54,8 +70,10 @@ the day's rate.
 
 Apps that report their model calls (OpenTelemetry `gen_ai` spans, PostHog AI
 events) get one more table: calls, tokens and cost per product and model, at
-list price. It is how a shared AI account shows which product and model spent
-it. See [AI calls](/send-data/ai).
+list price or at the cost the app sent. A product with calls and no bill
+connected sees this table on its own. With a bill connected, the bill stays the
+total and the calls show which product and model spent it. See
+[AI calls](/send-data/ai).
 
 ## Ask your AI
 

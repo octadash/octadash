@@ -1,19 +1,22 @@
 import {
   ActivityIcon,
   BellRingIcon,
+  BotIcon,
   CalendarClockIcon,
   ChartPieIcon,
   CircleDollarSignIcon,
   LockKeyholeIcon,
+  ReceiptIcon,
   RepeatIcon,
   ShieldCheckIcon,
   TargetIcon,
 } from 'lucide-react'
 import Link from 'next/link'
-import { getFormatter, getTranslations } from 'next-intl/server'
+import { getFormatter, getLocale, getTranslations } from 'next-intl/server'
 import type { ReactNode } from 'react'
 import { CostConnectForm } from '@/components/cost-connect-form'
 import { MoneyConnectForm } from '@/components/money-connect-form'
+import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { UptimeStartForm } from '@/components/uptime-start-form'
 import {
@@ -134,21 +137,64 @@ export async function MoneyStartView({ product, setup }: Omit<StartProps, 'orgId
   )
 }
 
-/** Costs of one product before any account or bill. */
+/** The docs page on sending AI calls, in the viewer's language. */
+const aiDocs = (locale: string) =>
+  `https://docs.octadash.com${locale.startsWith('pt') ? '/pt' : ''}/send-data/ai`
+
+/**
+ * Costs of one product before any account, bill or AI call. Two ways in, in
+ * this order: the app reports each AI call itself (any provider, OpenRouter
+ * too, no key), and, apart, the provider's bill or a fixed bill.
+ */
 export async function CostsStartView({ orgId, product, setup }: StartProps) {
   const { org } = await requireOrg()
   const manager = canManage(org.role)
-  const ta = await getTranslations('areaStart')
+  const [ta, tc, locale] = await Promise.all([
+    getTranslations('areaStart'),
+    getTranslations('areaStart.areas.costs'),
+    getLocale(),
+  ])
   const body = await step('costs', manager, async () => (
-    <div className="flex flex-col gap-5">
-      {setup.state === 'canUse' && (
-        <>
-          <SharedAccounts area="costs" slug={product.slug} product={product.name} setup={setup} />
-          <p className="text-sm font-medium">{ta('orNewAccount')}</p>
-        </>
-      )}
-      <ReadOnlyNote area="costs" />
-      <CostConnectForm {...(await costConnectProps(orgId, product.slug, product.name))} />
+    <div className="flex flex-col gap-6">
+      <section aria-labelledby="costs-calls" className="flex flex-col gap-3">
+        <h3 id="costs-calls" className="flex flex-wrap items-center gap-2 font-medium">
+          <BotIcon aria-hidden className="size-4 text-muted-foreground" />
+          {tc('calls.title')}
+          <Badge variant="secondary">{tc('calls.badge')}</Badge>
+        </h3>
+        <p className="text-sm text-muted-foreground">{tc('calls.body')}</p>
+        <p className="text-sm text-muted-foreground" role="status">
+          {tc('calls.waiting', { product: product.name })}
+        </p>
+        <div className="flex flex-wrap gap-2">
+          <Button asChild size="sm">
+            <a href={aiDocs(locale)} target="_blank" rel="noreferrer">
+              {tc('calls.how')}
+            </a>
+          </Button>
+          <Button asChild size="sm" variant="outline">
+            <Link href={`/p/${product.slug}/settings/sources`}>{tc('calls.keys')}</Link>
+          </Button>
+        </div>
+      </section>
+      <section
+        aria-labelledby="costs-bills"
+        className="flex flex-col gap-4 border-t border-border pt-6"
+      >
+        <h3 id="costs-bills" className="flex items-center gap-2 font-medium">
+          <ReceiptIcon aria-hidden className="size-4 text-muted-foreground" />
+          {tc('bills.title')}
+        </h3>
+        <p className="text-sm text-muted-foreground">{tc('bills.body')}</p>
+        {setup.state === 'canUse' && (
+          <>
+            <SharedAccounts area="costs" slug={product.slug} product={product.name} setup={setup} />
+            <p className="text-sm font-medium">{ta('orNewAccount')}</p>
+          </>
+        )}
+        <ReadOnlyNote area="costs" />
+        <CostConnectForm {...(await costConnectProps(orgId, product.slug, product.name))} />
+      </section>
     </div>
   ))
   return (

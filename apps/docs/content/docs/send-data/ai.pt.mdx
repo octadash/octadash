@@ -1,12 +1,15 @@
 ---
 title: Chamadas de IA
-description: Quanto cada produto gasta com modelos de IA, a partir das chamadas que o app informa por OpenTelemetry.
+description: Quanto cada produto gasta com modelos de IA, a partir das chamadas que o app informa por OpenTelemetry ou por eventos de IA do PostHog. Sem chave do provedor.
 ---
 
 Cada chamada que o seu app faz a um modelo (um chat, um embedding) pode
 informar o modelo e os tokens. O Octadash lê, coloca preço e mostra em
 [Custos](/pt/use/costs) por produto e modelo. Nada para embrulhar: os SDKs de
-IA de costume já informam isso.
+IA de costume já informam isso. Funciona com qualquer provedor ou gateway
+(OpenAI, Anthropic, Gemini, OpenRouter): o Octadash não precisa de chave
+deles, só do nome do modelo e dos tokens de cada chamada. Um modelo chamado
+por um gateway, como `openai/gpt-5` no OpenRouter, recebe o preço pelo nome.
 
 ## Envie as chamadas
 
@@ -32,11 +35,16 @@ Os spans em si ficam guardados com os outros traces.
 
 ## Eventos de IA do PostHog
 
-Eventos `$ai_generation` e `$ai_embedding` enviados para os endereços
-clássicos do PostHog também contam como chamadas, com o custo que o SDK do
-PostHog enviou, quando enviou. Os SDKs de servidor mais novos do PostHog
-enviam para um endereço novo que o Octadash ainda não lê, então em servidores
-prefira OpenTelemetry.
+Eventos `$ai_generation` e `$ai_embedding` também contam como chamadas, com o
+custo que o app enviou, quando enviou. Aponte o SDK do PostHog para o Octadash
+(o endereço da origem como `host`, a chave dela como chave de API) e mantenha
+o código como está: `capture` e `captureImmediate`, e o `captureAi`, que o
+posthog-node envia para `/i/v0/ai/batch/`, todos chegam. Os wrappers de LLM do
+PostHog (`@posthog/ai`) enviam esses eventos para OpenAI, Anthropic e o Vercel
+AI SDK, e para o OpenRouter pelo cliente da OpenAI.
+
+Um app que já envia para o PostHog pode enviar cada evento para os dois: dois
+clientes, um por host, com o mesmo evento.
 
 ## Como o preço é calculado
 
