@@ -435,6 +435,21 @@ sees only the tools it can use. Coding assistants get the `octadash-setup`
 Agent Skill from the `octadash/skills` repository (MIT), also a Claude Code
 plugin marketplace.
 
+### Ad blocker lists
+
+Whether an ad blocker list blocks the page script is the same question for
+every install: the lists block patterns (paths, script names, known hosts),
+not one self-hoster's domain. So it is checked once, on the project's side:
+`tools/blocklists` reads EasyList, EasyPrivacy, the uBlock Origin filters,
+AdGuard Tracking Protection and Peter Lowe's list with an Adblock Plus
+matcher, and `.github/workflows/blocklists.yml` runs it daily against the
+neutral source paths, the old paths and the compatible APIs on an ingest, a
+subdomain and a proxied path. A block opens an issue; the fix ships in a
+release. Installs never download the lists (tens of megabytes a day on every
+small server, for a match that is almost never theirs alone). What an install
+does on its own side is watch its own numbers: page views falling against the
+product's other signals.
+
 ### Public docs
 
 `apps/docs` is docs.octadash.com: Fumadocs on Next.js with static output,

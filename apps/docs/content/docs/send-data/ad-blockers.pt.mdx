@@ -21,6 +21,19 @@ uma regra que pegue todas as origens do Octadash. Tags copiadas antes continuam
 funcionando (`/o/v1/script.js`); para trocar, copie a tag de novo em
 Configurar.
 
+## Nós vigiamos as listas
+
+Todo dia o projeto Octadash confere a EasyList, a EasyPrivacy, os filtros do
+uBlock Origin, a AdGuard Tracking Protection e a lista do Peter Lowe em busca
+dos endereços que o script da página chama, em qualquer tipo de host. Quando
+uma regra passa a bloquear algum, a correção sai em uma versão nova, então
+basta atualizar o Octadash. A sua instalação nunca baixa as listas.
+
+O script envia com `fetch`: a EasyPrivacy bloqueia todo beacon
+(`navigator.sendBeacon`) enviado para outro domínio. Pelo mesmo motivo, no
+navegador use o script do Octadash e não o `posthog-js`: a EasyPrivacy bloqueia
+o caminho `/i/v0/e/` dele em qualquer domínio, inclusive o seu.
+
 ## Opcional: um endereço próprio
 
 O script e os dados podem passar pelo domínio do seu produto, que os

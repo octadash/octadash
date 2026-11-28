@@ -20,6 +20,19 @@ such as `/k3x9qa/l.js`, and sends its data next to it. No list has one rule for
 every Octadash source. Tags copied before keep working (`/o/v1/script.js`);
 copy the tag again from Set up to switch.
 
+## We watch the lists
+
+Every day the Octadash project checks EasyList, EasyPrivacy, the uBlock Origin
+filters, AdGuard Tracking Protection and Peter Lowe's list for the addresses
+the page script calls, on any kind of host. When a rule starts blocking one,
+the fix ships in a release, so updating Octadash is enough. Your install never
+downloads the lists.
+
+The script sends with `fetch`: EasyPrivacy blocks every beacon
+(`navigator.sendBeacon`) sent to another domain. For the same reason, in the
+browser use the Octadash script rather than `posthog-js`: EasyPrivacy blocks
+its `/i/v0/e/` path on any domain, your own included.
+
 ## Optional: your own address
 
 The script and its data can travel on your product's own domain, which

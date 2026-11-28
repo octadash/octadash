@@ -1,0 +1,54 @@
+name: Ad blocker lists
+
+# Once a day, checks EasyList, EasyPrivacy, the uBlock Origin filters, AdGuard
+# Tracking Protection and Peter Lowe's list for the addresses every Octadash
+# install's page script calls (tools/blocklists). A block opens an issue, or
+# updates the open one; a clean run closes it. Installs never download the
+# lists: the fix reaches them in a release.
+on:
+  schedule:
+    - cron: "23 8 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: blocklists
+
+jobs:
+  check:
+    name: Check the lists
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile --filter @octadash/blocklists...
+      - id: check
+        run: pnpm --filter @octadash/blocklists check "$RUNNER_TEMP/report.md" && echo "blocked=false" >> "$GITHUB_OUTPUT" || echo "blocked=true" >> "$GITHUB_OUTPUT"
+        env:
+          BLOCKLIST_INGEST_HOSTS: ${{ vars.BLOCKLIST_INGEST_HOSTS }}
+      - name: Open, update or close the issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BLOCKED: ${{ steps.check.outputs.blocked }}
+          TITLE: An ad blocker list blocks Octadash
+        run: |
+          body="$(cat "$RUNNER_TEMP/report.md")
+
+          Run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+          open=$(gh issue list --state open --search "\"$TITLE\" in:title" --json number --jq '.[0].number // empty')
+          if [ "$BLOCKED" = "true" ]; then
+            if [ -n "$open" ]; then
+              gh issue comment "$open" --body "$body"
+            else
+              gh issue create --title "$TITLE" --body "$body"
+            fi
+          elif [ -n "$open" ]; then
+            gh issue close "$open" --comment "$body"
+          fi
