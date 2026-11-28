@@ -79,11 +79,17 @@ export async function revokeApiToken(db: Db, orgId: string, id: string): Promise
 export async function findApiToken(
   db: Db,
   token: string,
-): Promise<{ orgId: string; scopes: TokenScopes; tokenId: string } | null> {
+): Promise<{
+  orgId: string
+  scopes: TokenScopes
+  tokenId: string
+  /** Who made the token or approved the app. */
+  createdBy: string | null
+} | null> {
   if (!isApiToken(token)) return null
   const row = await db
     .selectFrom('api_token')
-    .select(['id', 'org_id', 'last_used_at', 'scopes'])
+    .select(['id', 'org_id', 'last_used_at', 'scopes', 'created_by'])
     .where('token_hash', '=', hashToken(token))
     .where('revoked_at', 'is', null)
     .where((eb) => eb.or([eb('expires_at', 'is', null), eb('expires_at', '>', new Date())]))
@@ -96,5 +102,10 @@ export async function findApiToken(
       .where('id', '=', row.id)
       .execute()
   }
-  return { orgId: row.org_id, scopes: cleanScopes(row.scopes), tokenId: row.id }
+  return {
+    orgId: row.org_id,
+    scopes: cleanScopes(row.scopes),
+    tokenId: row.id,
+    createdBy: row.created_by,
+  }
 }

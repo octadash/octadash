@@ -67,6 +67,10 @@ pede e para onde você volta depois de aprovar. Donos e admins aprovam:
 Só aprove uma conexão que você mesmo começou agora. O app aprovado aparece em
 **Apps de IA** com as permissões dele; **Desconectar** para o app na hora.
 
+O app age como você: uma nota em uma emergência ou "Estou nisso" mostra o seu
+nome. Ele para de funcionar, como um token manual que você criou, quando você
+sai da organização ou deixa de ser dono ou admin.
+
 ### Token manual (avançado)
 
 Para scripts, CI e clientes que não fazem login, **Apps de IA** > **Token manual
@@ -141,6 +145,21 @@ ferramentas o assistente vê.
 | `create_monitor`   | Monitores: escrita | Vigia um site, um endpoint `/health` ou um heartbeat (a cada intervalo, todo dia em um horário, ou um cron). Devolve o endereço do heartbeat. Mesmo produto e endereço devolve o que já existe. |
 | `update_monitor`   | Monitores: escrita | Muda nome, endereço, intervalo, tempo limite, tolerância ou agenda de um monitor, ou pausa. |
 | `delete_monitor`   | Monitores: escrita e apagar | Para e apaga um monitor. |
+| `list_channels`    | Alertas: leitura | Os canais de alerta: nome, tipo e se cada um está ligado. Nunca os segredos. |
+| `list_alert_rules` | Alertas: leitura | As regras (nível, números, canais) da organização ou de um produto, e o resumo diário. |
+| `set_alert_rule`   | Alertas: escrita | Muda nível, números e canais de uma regra, para todos os produtos ou um; `reset` faz um produto voltar a seguir a organização. |
+| `set_daily_summary` | Alertas: escrita | Liga ou desliga o resumo diário, muda o horário e os canais. |
+| `take_emergencies` | Alertas: escrita | "Estou nisso" em emergências abertas, como você. |
+| `add_emergency_note` | Alertas: escrita | Uma nota na linha do tempo de uma emergência, como você. |
+| `close_emergency`  | Alertas: escrita | "Fechar mesmo assim", com o motivo. |
+| `update_issue`     | Erros: escrita | Resolver, resolver na próxima versão, ignorar (até mais eventos, mais pessoas, um dia ou para sempre), reabrir, assumir ou largar um issue. |
+| `list_key_events`, `set_key_event` | Eventos-chave: leitura, escrita | Os eventos-chave por produto; marca ou desmarca um. |
+| `list_funnels`, `save_funnel` | Uso do produto: leitura, escrita | Os funis; cria ou muda um (2 a 8 passos, 1 a 90 dias). |
+| `delete_funnel`    | Uso do produto: escrita e apagar | Apaga um funil. Os eventos continuam. |
+| `list_log_searches`, `save_log_search` | Logs: leitura, escrita | As buscas salvas; salva uma, com Alerta ligado ou desligado. |
+| `delete_log_search` | Logs: escrita e apagar | Apaga uma busca salva e o alerta dela. As linhas continuam. |
+| `data_kept`        | Produtos: leitura | Quantos dias cada produto guarda eventos, erros e logs, com as opções. |
+| `set_data_kept`    | Produtos: escrita | Muda um deles. Uma opção menor apaga os dados mais antigos, então também precisa de Apagar naquele item (eventos: tráfego e uso do produto). |
 
 Uma ferramenta que muda algo faz exatamente o que o mesmo botão do painel faz.
 Apagar não tem volta, então o assistente pergunta antes, e ele só vê as

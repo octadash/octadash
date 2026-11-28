@@ -119,3 +119,23 @@ export async function countOwners(db: Db, orgId: string): Promise<number> {
     .execute()
   return rows.filter((row) => row.role.split(',').some((r) => r.trim() === 'owner')).length
 }
+
+/**
+ * Whether the person is still an owner or admin of the organization. A token
+ * or an approved app acts for whoever made it, so it stops when that person
+ * leaves the organization or stops managing it.
+ */
+export async function isOrgManager(db: Db, orgId: string, userId: string): Promise<boolean> {
+  const row = await db
+    .selectFrom('auth_member')
+    .select('role')
+    .where('organizationId', '=', orgId)
+    .where('userId', '=', userId)
+    .executeTakeFirst()
+  return row ? isManagerRole(row.role) : false
+}
+
+/** Owner or admin, in a role list such as "member,admin". */
+export function isManagerRole(role: string): boolean {
+  return role.split(',').some((r) => ['owner', 'admin'].includes(r.trim()))
+}

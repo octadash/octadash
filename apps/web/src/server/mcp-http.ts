@@ -1,5 +1,5 @@
 import { OCTADASH_VERSION } from '@octadash/core'
-import { findApiToken } from '@octadash/db'
+import { findApiToken, isOrgManager } from '@octadash/db'
 import { handleMcp, RPC } from '@/lib/mcp'
 import { services } from '@/server/context'
 import { instructionsFor, toolsFor } from '@/server/mcp-tools'
@@ -34,8 +34,11 @@ function unauthorized() {
 export async function serveMcp(request: Request) {
   const header = request.headers.get('authorization') ?? ''
   const token = header.toLowerCase().startsWith('bearer ') ? header.slice(7).trim() : ''
-  const found = token ? await findApiToken(services().db, token) : null
-  if (!found) return unauthorized()
+  const { db } = services()
+  const found = token ? await findApiToken(db, token) : null
+  // A token acts for whoever made it: it stops when they leave or stop managing.
+  if (!found?.createdBy || !(await isOrgManager(db, found.orgId, found.createdBy)))
+    return unauthorized()
 
   let body: unknown
   try {
@@ -53,7 +56,7 @@ export async function serveMcp(request: Request) {
     version: OCTADASH_VERSION,
     instructions: instructionsFor(found.scopes),
   }
-  const ctx = { orgId: found.orgId }
+  const ctx = { orgId: found.orgId, userId: found.createdBy, scopes: found.scopes }
   // One at a time: a batch that creates a product, then its source, keeps its order.
   const answers = []
   for (const m of messages) {

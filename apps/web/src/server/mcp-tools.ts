@@ -46,6 +46,7 @@ import type { McpTool } from '@/lib/mcp'
 import { SOURCE_PLATFORMS } from '@/lib/sources'
 import { services } from './context'
 import { loadCosts } from './costs'
+import { OPERATION_TOOLS } from './mcp-operation-tools'
 import { SETUP_TOOLS } from './mcp-setup-tools'
 import {
   type McpContext,
@@ -140,6 +141,7 @@ const READ_AND_ADD_TOOLS: Tool[] = [
       const open = (await listOpenIncidents(db, orgId)).filter((i) => ids.has(i.project_id))
       return {
         open: open.map((i) => ({
+          id: i.id,
           product: i.project_slug,
           kind: i.kind,
           level: i.level,
@@ -863,7 +865,7 @@ const READ_AND_ADD_TOOLS: Tool[] = [
 ]
 
 /** Every tool; a token sees those its scopes allow. */
-export const MCP_TOOLS: Tool[] = [...READ_AND_ADD_TOOLS, ...SETUP_TOOLS]
+export const MCP_TOOLS: Tool[] = [...READ_AND_ADD_TOOLS, ...SETUP_TOOLS, ...OPERATION_TOOLS]
 
 const serviceName = (name: string) =>
   name
@@ -893,8 +895,13 @@ export function instructionsFor(scopes: TokenScopes): string {
       'Watch each public address with create_monitor: "site" for pages, "health" for /health endpoints, "heartbeat" for scheduled jobs; check_url tries an address first.',
     )
   }
+  if (allows(scopes, 'alerts', 'write')) {
+    parts.push(
+      'Taking an emergency, a note or closing one acts as the person who approved this app: use the ids open_emergencies returns.',
+    )
+  }
   parts.push(
-    'Tools that change or delete something do exactly what the same button in the panel does; deleting cannot be undone, so confirm with the person first.',
+    'Tools that change or delete something do exactly what the same button in the panel does; deleting cannot be undone, so confirm with the person first. Never ask the person to paste a secret key in the chat.',
   )
   return parts.join(' ')
 }
