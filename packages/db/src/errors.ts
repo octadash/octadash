@@ -305,6 +305,27 @@ export async function countNewIssues(
   return Number(row?.n ?? 0)
 }
 
+/** Issues first seen in the period, per product (products with none are left out). */
+export async function newIssuesByProduct(
+  db: Db,
+  orgId: string,
+  projectIds: string[],
+  from: Date,
+  to: Date,
+): Promise<Map<string, number>> {
+  if (projectIds.length === 0) return new Map()
+  const rows = await db
+    .selectFrom('error_issue')
+    .select(['project_id', (eb) => eb.fn.countAll<string>().as('n')])
+    .where('org_id', '=', orgId)
+    .where('project_id', 'in', projectIds)
+    .where('first_seen', '>=', from)
+    .where('first_seen', '<', to)
+    .groupBy('project_id')
+    .execute()
+  return new Map(rows.map((row) => [row.project_id, Number(row.n)]))
+}
+
 export async function getIssue(
   db: Db,
   orgId: string,

@@ -1,0 +1,49 @@
+---
+title: Daily summary
+description: Once a day, what changed in each product since the day before, through the same channels as alerts.
+---
+
+Once a day Octadash sends what changed in each product, through the channels
+that receive alerts (e-mail is one of them). It reports the whole day before,
+in the organization's time zone, against the day before that.
+
+## What it says
+
+```text
+Summary of Friday, November 27
+
+Open now:
+• Pagebird: API is down. Down for 14 min.
+
+Pagebird
+Uptime 99.85% · 1 emergency
+Visitors 1,240 (+13%) · Sign-ups 18 (day before 0)
+Errors 42 (same) · 2 new issues
+Paid R$1,234.00 (+23%) · AI $3.20 (-20%)
+
+Nothing received from Acme.
+```
+
+- **Open now**: emergencies and signals still open when it goes out. A signal
+  sends no message on its own, so this is where it reaches your inbox.
+- One block per product, with only the areas it uses: uptime (share of checks
+  that passed) and emergencies that started that day, visitors, sign-ups,
+  errors and new issues, money paid (in the organization's currency) and the
+  cost of AI calls (in US dollars).
+- Products with nothing that day share one line, so ten products still fit a
+  phone notification.
+- When ClickHouse does not answer, the summary still goes out and says that
+  some numbers are missing.
+
+A webhook receives it with `"type": "summary"` instead of `"alert"`.
+
+## Turn it on, off or move it
+
+It is on for every organization, at 08:00, to every enabled channel. An owner
+or admin changes it in **Octadash settings** (bottom of the side menu) > **Alert
+rules** > **Daily summary**: on or off, the hour, and which channels. The hour
+follows the organization's time zone, set in **General** on the same menu.
+
+Each day goes out once, even with two workers or a restart. If the worker is
+down at the hour, the summary still goes out within the next 3 hours; after
+that the day is skipped.

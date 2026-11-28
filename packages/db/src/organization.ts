@@ -65,6 +65,92 @@ export async function saveOrganizationSettings(
     .execute()
 }
 
+export interface SummarySettings {
+  enabled: boolean
+  /** Local hour, 0 to 23, in the organization's time zone. */
+  hour: number
+  /** Null: every enabled channel. */
+  channelIds: string[] | null
+}
+
+/** What the daily summary uses until someone changes it: on, at 08:00, to every channel. */
+export const DEFAULT_SUMMARY: SummarySettings = { enabled: true, hour: 8, channelIds: null }
+
+export async function getSummarySettings(db: Db, orgId: string): Promise<SummarySettings> {
+  const row = await db
+    .selectFrom('organization_settings')
+    .select(['summary_enabled', 'summary_hour', 'summary_channel_ids'])
+    .where('org_id', '=', orgId)
+    .executeTakeFirst()
+  return row
+    ? {
+        enabled: row.summary_enabled,
+        hour: row.summary_hour,
+        channelIds: row.summary_channel_ids,
+      }
+    : DEFAULT_SUMMARY
+}
+
+export async function saveSummarySettings(db: Db, orgId: string, summary: SummarySettings) {
+  if (!Number.isInteger(summary.hour) || summary.hour < 0 || summary.hour > 23)
+    throw new Error(`Hour out of range: ${summary.hour}`)
+  const values = {
+    summary_enabled: summary.enabled,
+    summary_hour: summary.hour,
+    summary_channel_ids:
+      summary.channelIds && summary.channelIds.length > 0 ? summary.channelIds : null,
+  }
+  await db
+    .insertInto('organization_settings')
+    .values({ org_id: orgId, ...values })
+    .onConflict((oc) => oc.column('org_id').doUpdateSet({ ...values, updated_at: new Date() }))
+    .execute()
+}
+
+/**
+ * The organizations whose summary is on, with their time zone and hour.
+ * Organizations without a settings row use the defaults, so they come too:
+ * every organization that has a product.
+ */
+export async function listSummaryOrganizations(db: Db) {
+  const rows = await db
+    .selectFrom('project')
+    .leftJoin('organization_settings', 'organization_settings.org_id', 'project.org_id')
+    .select([
+      'project.org_id',
+      'organization_settings.time_zone',
+      'organization_settings.summary_enabled',
+      'organization_settings.summary_hour',
+      'organization_settings.summary_channel_ids',
+    ])
+    .distinctOn('project.org_id')
+    .orderBy('project.org_id')
+    .execute()
+  return rows
+    .map((row) => ({
+      orgId: row.org_id,
+      timeZone: row.time_zone ?? DEFAULT_SETTINGS.timeZone,
+      enabled: row.summary_enabled ?? DEFAULT_SUMMARY.enabled,
+      hour: row.summary_hour ?? DEFAULT_SUMMARY.hour,
+      channelIds: row.summary_channel_ids ?? null,
+    }))
+    .filter((row) => row.enabled)
+}
+
+/**
+ * Takes the day for the organization's summary. False when it was already
+ * taken: by an earlier run, or by another worker at the same time.
+ */
+export async function claimSummaryDay(db: Db, orgId: string, day: string) {
+  const row = await db
+    .insertInto('daily_summary')
+    .values({ org_id: orgId, day })
+    .onConflict((oc) => oc.columns(['org_id', 'day']).doNothing())
+    .returning('org_id')
+    .executeTakeFirst()
+  return Boolean(row)
+}
+
 /** True once someone hid the "Get started" list of this organization. */
 export async function isGetStartedHidden(db: Db, orgId: string): Promise<boolean> {
   const row = await db
@@ -167,6 +253,7 @@ export async function deleteOrganizationData(db: Db, orgId: string) {
       'product_group',
       'project',
       'organization_settings',
+      'daily_summary',
       'member_seen',
       'invitation_email',
     ] as const) {

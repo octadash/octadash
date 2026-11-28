@@ -10,6 +10,7 @@ import {
   RULE_DEFAULTS,
   resetRule,
   saveRule,
+  saveSummarySettings,
 } from '@octadash/db'
 import { revalidatePath } from 'next/cache'
 import { getTranslations } from 'next-intl/server'
@@ -70,6 +71,27 @@ export async function saveRuleAction(_: FormState, formData: FormData): Promise<
   })
   if (!saved) return { error: t('notFound') }
   revalidatePath(path)
+  return { done: true }
+}
+
+/** The daily summary: on or off, its local hour and its channels (none chosen: every one). */
+export async function saveSummaryAction(_: FormState, formData: FormData): Promise<FormState> {
+  const t = await getTranslations('errors')
+  const { org } = await requireManager()
+  const { db } = services()
+  const hour = Number(formData.get('hour'))
+  if (!Number.isInteger(hour) || hour < 0 || hour > 23) return { error: t('checkFields') }
+  const known = new Set((await listChannels(db, org.id)).map((channel) => channel.id))
+  const chosen = formData
+    .getAll('channel')
+    .map(String)
+    .filter((id) => known.has(id))
+  await saveSummarySettings(db, org.id, {
+    enabled: formData.get('enabled') === 'on',
+    hour,
+    channelIds: chosen.length > 0 ? chosen : null,
+  })
+  revalidatePath('/settings/alerts')
   return { done: true }
 }
 

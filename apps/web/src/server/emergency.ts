@@ -152,6 +152,8 @@ export async function loadEmergency(
   }
   const told = new Map<string, TimelineEntry & { kind: 'told' }>()
   for (const n of notifications) {
+    // A daily summary names no incident, so it never shows here.
+    if (n.event === 'summary') continue
     // One line per round of messages: the channels told within the same minute.
     const key = `${n.event}:${Math.floor(n.sent_at.getTime() / 60_000)}`
     const entry = told.get(key) ?? { kind: 'told', at: n.sent_at, event: n.event, channels: [] }

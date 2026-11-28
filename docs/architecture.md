@@ -43,7 +43,7 @@ daily summary and an MCP server. It must:
 | -------- | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
 | `web`    | Next.js (App Router) | Panel, management API, auth, MCP server                                                                                                    |
 | `ingest` | Hono on Node         | Receives data only: Sentry, PostHog, OTLP and Octadash formats. Validates the key, puts the payload on a Valkey stream and answers at once |
-| `worker` | Node + pg-boss       | Reads the ingest streams and writes to ClickHouse; uptime, alerts, connector syncs, rollups, retention                                     |
+| `worker` | Node + pg-boss       | Reads the ingest streams and writes to ClickHouse; uptime, alerts, daily summary, connector syncs, rollups, retention                      |
 
 All three ship in **one Docker image**; the first argument picks the role.
 

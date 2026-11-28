@@ -429,6 +429,37 @@ export async function claimPendingIncidents(trx: Db, now: Date) {
 
 export type PendingIncident = Awaited<ReturnType<typeof claimPendingIncidents>>[number]
 
+/**
+ * Emergencies and signals open now in an organization, in the shape a message
+ * describes, oldest first. Notices (a new issue) are not open things.
+ */
+export function listOpenForSummary(db: Db, orgId: string): Promise<PendingIncident[]> {
+  return db
+    .selectFrom('incident')
+    .innerJoin('project', 'project.id', 'incident.project_id')
+    .select([
+      'incident.id',
+      'incident.org_id',
+      'incident.kind',
+      'incident.level',
+      'incident.data',
+      'incident.channel_ids',
+      'incident.started_at',
+      'incident.resolved_at',
+      'incident.notified_open_at',
+      'incident.parent_id',
+      'project.id as project_id',
+      'project.name as project_name',
+      'project.slug as project_slug',
+    ])
+    .where('incident.org_id', '=', orgId)
+    .where('incident.resolved_at', 'is', null)
+    .where('incident.level', 'in', ['emergency', 'signal'])
+    .where('incident.kind', 'not in', NOTICE_KINDS)
+    .orderBy('incident.started_at')
+    .execute()
+}
+
 export async function markNotified(trx: Db, ids: string[], event: 'open' | 'resolve', at: Date) {
   if (ids.length === 0) return
   await trx
@@ -456,7 +487,7 @@ export async function recordNotification(
     orgId: string
     channelId: string
     incidentIds: string[]
-    event: 'open' | 'resolve'
+    event: 'open' | 'resolve' | 'summary'
     ok: boolean
     error?: string | null
   },

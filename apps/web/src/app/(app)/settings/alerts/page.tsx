@@ -1,9 +1,15 @@
-import { listProjects } from '@octadash/db'
+import {
+  getOrganizationSettings,
+  getSummarySettings,
+  listChannels,
+  listProjects,
+} from '@octadash/db'
 import { ChevronDownIcon } from 'lucide-react'
 import Link from 'next/link'
-import { getTranslations } from 'next-intl/server'
+import { getLocale, getTranslations } from 'next-intl/server'
 import { RulesList } from '@/components/rules-list'
 import { SettingsHeader } from '@/components/settings-page'
+import { SummaryForm } from '@/components/summary-form'
 import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,
@@ -17,15 +23,27 @@ import { services } from '@/server/context'
 import { canManage, requireOrg } from '@/server/session'
 
 /**
- * Settings › Alert rules: the organization's rules, grouped by area. "Rules
- * for" goes to one product's own rules, on that product's settings.
+ * Settings › Alert rules: the daily summary, then the organization's rules,
+ * grouped by area. "Rules for" goes to one product's own rules, on that
+ * product's settings.
  */
 export default async function AlertsPage() {
   const { org } = await requireOrg()
-  const [t, products] = await Promise.all([
+  const { db } = services()
+  const [t, products, summary, settings, channels, locale] = await Promise.all([
     getTranslations('alerts'),
-    listProjects(services().db, org.id),
+    listProjects(db, org.id),
+    getSummarySettings(db, org.id),
+    getOrganizationSettings(db, org.id),
+    listChannels(db, org.id),
+    getLocale(),
   ])
+  const hour = new Intl.DateTimeFormat(locale, {
+    hour: '2-digit',
+    minute: '2-digit',
+    timeZone: 'UTC',
+  })
+  const hours = Array.from({ length: 24 }, (_, h) => hour.format(new Date(Date.UTC(2026, 0, 1, h))))
   return (
     <div className="flex max-w-3xl flex-col gap-6">
       <SettingsHeader
@@ -62,6 +80,29 @@ export default async function AlertsPage() {
             </div>
           )
         }
+      />
+      <SummaryForm
+        summary={summary}
+        channels={channels.filter((c) => c.enabled).map((c) => ({ id: c.id, name: c.name }))}
+        hours={hours}
+        canEdit={canManage(org.role)}
+        labels={{
+          title: t('summary.title'),
+          body: t('summary.body'),
+          info: {
+            label: t('about', { name: t('summary.title') }),
+            title: t('summary.title'),
+            body: t('summary.info'),
+          },
+          enabled: t('summary.enabled'),
+          hour: t('summary.hour'),
+          zone: t('summary.zone', { zone: settings.timeZone }),
+          sendTo: t('sendTo'),
+          allChannels: t('allChannels'),
+          channelsCount: t('channelsCount'),
+          noChannels: t('summary.noChannels'),
+          saved: t('saved'),
+        }}
       />
       <RulesList orgId={org.id} canEdit={canManage(org.role)} />
     </div>

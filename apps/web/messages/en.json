@@ -749,7 +749,16 @@
         }
       }
     },
-    "moreAreas": "Each area brings its rules already set when it ships, so nothing needs to be written from zero. Every kind uses the same strip, emergency page and channels."
+    "moreAreas": "Each area brings its rules already set when it ships, so nothing needs to be written from zero. Every kind uses the same strip, emergency page and channels.",
+    "summary": {
+      "title": "Daily summary",
+      "body": "Once a day, what changed in each product since the day before: uptime, emergencies, visitors, sign-ups, errors, money and AI, with what is still open.",
+      "info": "It reports the whole day before, in the organization's time zone, against the day before that, and goes out through the same channels as alerts (e-mail is one of them). Quiet products share one line, so ten products still fit a phone notification. A day is sent once, even if the worker restarts.",
+      "enabled": "Send",
+      "hour": "At",
+      "zone": "({zone} time)",
+      "noChannels": "No channel yet: add one in Channels and the summary goes out."
+    }
   },
   "groups": {
     "newTitle": "New group",

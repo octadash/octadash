@@ -231,7 +231,12 @@ interface IncidentData {
 export type AlertEvent = 'open' | 'resolve'
 
 /** One incident as one line: the title, and what happened. */
-function describe(incident: PendingIncident, event: AlertEvent, now: Date, locale: AlertLocale) {
+export function describe(
+  incident: PendingIncident,
+  event: AlertEvent,
+  now: Date,
+  locale: AlertLocale,
+) {
   const w = words[locale]
   const data = (incident.data ?? {}) as IncidentData
   const name = data.name ?? incident.project_name

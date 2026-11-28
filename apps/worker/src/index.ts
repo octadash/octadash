@@ -43,6 +43,7 @@ import { registerFileJobs } from './files'
 import { registerJobs } from './jobs'
 import { createMoney, registerMoneyJobs } from './money'
 import { EventRouter } from './routing'
+import { createSummaries, registerSummaryJob } from './summary'
 import { startUptime, UptimeScheduler } from './uptime'
 import { pingUrl, startWatcher, Watcher } from './watcher'
 import { startWriters } from './writers'
@@ -89,6 +90,17 @@ const alerts = createAlerts({
   },
 })
 await registerAlertJobs(boss, alerts, log)
+await registerSummaryJob(
+  boss,
+  createSummaries({
+    db,
+    clickhouse,
+    secret: env.OCTADASH_SECRET,
+    panelUrl: env.OCTADASH_URL,
+    log,
+  }),
+  log,
+)
 await registerMoneyJobs(
   boss,
   createMoney({ db, clickhouse, secret: env.OCTADASH_SECRET, log }),

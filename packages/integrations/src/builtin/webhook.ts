@@ -11,7 +11,7 @@ const config = z.object({
 
 export function webhookPayload(message: AlertMessage) {
   return {
-    type: 'alert',
+    type: message.type ?? 'alert',
     severity: message.severity,
     title: message.title,
     body: message.body,

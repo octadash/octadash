@@ -35,12 +35,17 @@ describe.skipIf(!chUrl)('AI calls (needs CLICKHOUSE_URL)', () => {
   beforeAll(async () => {
     await migrateClickHouse(chUrl ?? '')
     await client.command({ query: `DELETE FROM ai_calls WHERE org_id = '${org}'` })
-    await insertAiCalls(client, [
-      call('gpt-4o', {}),
-      call('gpt-4o', { is_error: 1, cost_micros: 1500 }),
-      call('house-model', { provider: '', cost_micros: 0, priced: 'none' }),
-      call('gpt-4o', { timestamp: '2026-10-01 12:00:00.000' }),
-    ])
+    await insertAiCalls(
+      client,
+      [
+        call('gpt-4o', {}),
+        call('gpt-4o', { is_error: 1, cost_micros: 1500 }),
+        call('house-model', { provider: '', cost_micros: 0, priced: 'none' }),
+        call('gpt-4o', { timestamp: '2026-10-01 12:00:00.000' }),
+        // A new token each run: the same block again would be dropped as a repeat.
+      ],
+      crypto.randomUUID(),
+    )
   })
   afterAll(async () => {
     await client.close()

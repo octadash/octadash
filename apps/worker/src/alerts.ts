@@ -96,9 +96,9 @@ export function stoppedAfter(normalPerHour: number, params: Record<string, numbe
   return wait > LONGEST_WAIT_MINUTES ? null : Math.ceil(wait)
 }
 
-const SEND_TIMEOUT_MS = 15_000
+export const SEND_TIMEOUT_MS = 15_000
 
-const notifiers = new Map(
+export const notifiers = new Map(
   builtinIntegrations
     .filter((i): i is NotificationIntegration => i.kind === 'notification')
     .map((i) => [i.id, i]),
