@@ -33,6 +33,7 @@ import {
   SetUpLink,
   SourceAreaExample,
 } from './area-start'
+import { OpenRouterBroadcast } from './openrouter-broadcast'
 
 /**
  * The empty pages of the areas fed by accounts (Money, Costs) and monitors
@@ -177,6 +178,9 @@ export async function CostsStartView({ orgId, product, setup }: StartProps) {
           </Button>
         </div>
       </section>
+      <div className="border-t border-border pt-6">
+        <OpenRouterBroadcast orgId={orgId} slug={product.slug} />
+      </div>
       <section
         aria-labelledby="costs-bills"
         className="flex flex-col gap-4 border-t border-border pt-6"

@@ -3476,8 +3476,8 @@
   },
   "update": {
     "label": "Update available",
-    "release": "Version {version} is out. See what changed.",
-    "edge": "{count, plural, one {1 change} other {# changes}} on main since this build.",
+    "release": "Version {version}. See what’s new.",
+    "edge": "See what’s new.",
     "version": "Running Octadash {version}, commit {commit}"
   },
   "apiTokens": {
@@ -3640,5 +3640,22 @@
       "scopes": "Choose at least one item it can read.",
       "signIn": "Your session ended. Sign in again from the app."
     }
+  },
+  "openrouterBroadcast": {
+    "title": "OpenRouter, with no code",
+    "body": "If the app calls its models through OpenRouter, OpenRouter itself can send each call here: model, tokens and what it billed. Nothing changes in the app.",
+    "steps": {
+      "open": "In OpenRouter, open <link>Observability</link> in the workspace the app uses.",
+      "destination": "Under Traces, choose OpenTelemetry Collector and paste the Endpoint and Headers below.",
+      "privacy": "Turn on Privacy Mode: prompts and answers stay out, cost and tokens still arrive.",
+      "filter": "In the API key filter, pick only this product's keys. Each product gets its own destination (OpenRouter allows 5 per workspace).",
+      "test": "Click Test Connection and save. Each call then shows up in Costs right after it ends."
+    },
+    "source": "Key of the source",
+    "endpoint": "Endpoint",
+    "headers": "Headers",
+    "noSource": "This product has no source with a key yet. <link>Add a source</link> and come back: its key goes in the headers.",
+    "once": "Use this or the calls the app reports itself, not both: the same call would count twice.",
+    "docs": "Step by step in the docs"
   }
 }

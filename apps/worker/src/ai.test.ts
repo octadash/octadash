@@ -93,6 +93,59 @@ describe('aiCallsFromSpans', () => {
     ])
     expect(call).toMatchObject({ priced: 'none', cost_micros: 0, input_tokens: 50, is_error: 1 })
   })
+
+  it('reads an OpenRouter Broadcast generation with the cost OpenRouter billed', () => {
+    const generation = span(
+      {
+        'gen_ai.operation.name': 'chat',
+        'gen_ai.provider.name': 'unknown',
+        'gen_ai.system': 'anthropic',
+        'gen_ai.request.model': 'anthropic/claude-sonnet-4.5',
+        'gen_ai.usage.input_tokens': '2000',
+        'gen_ai.usage.output_tokens': '300',
+        'gen_ai.usage.input_tokens.cached': '1500',
+        'gen_ai.usage.input_tokens.cache_write': '200',
+        'gen_ai.usage.total_cost': '0.012345',
+        'trace.metadata.openrouter.api_key_name': 'Tribunal',
+      },
+      { service: 'openrouter', name: 'LLM Generation' },
+    )
+    // A provider attempt carries no totals: it is not a call.
+    const attempt = span(
+      { 'gen_ai.request.model': 'anthropic/claude-sonnet-4.5', 'gen_ai.system': 'anthropic' },
+      { service: 'openrouter', name: 'provider attempt 1: Anthropic', span_id: 's2' },
+    )
+    const calls = aiCallsFromSpans([generation, attempt])
+    expect(calls).toHaveLength(1)
+    expect(calls[0]).toMatchObject({
+      origin: 'openrouter',
+      provider: 'anthropic',
+      model: 'anthropic/claude-sonnet-4.5',
+      input_tokens: 2000,
+      output_tokens: 300,
+      cache_read_tokens: 1500,
+      cache_write_tokens: 200,
+      cost_micros: 12_345,
+      priced: 'sent',
+    })
+  })
+
+  it('prices a BYOK request from the list: OpenRouter billed only its fee', () => {
+    const [call] = aiCallsFromSpans([
+      span(
+        {
+          'gen_ai.request.model': 'gpt-4o',
+          'gen_ai.usage.input_tokens': '1000',
+          'gen_ai.usage.output_tokens': '100',
+          'gen_ai.usage.total_cost': '0.00001',
+          'span.metadata.openrouter_cost_allocation.is_byok': 'true',
+        },
+        { service: 'openrouter' },
+      ),
+    ])
+    expect(call?.priced).toBe('list')
+    expect(call?.cost_micros).toBeGreaterThan(10)
+  })
 })
 
 const event = (name: string, properties: Record<string, unknown>): EventRow => ({

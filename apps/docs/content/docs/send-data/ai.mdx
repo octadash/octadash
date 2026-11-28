@@ -11,6 +11,38 @@ Anthropic, Gemini, OpenRouter): Octadash needs no key from them, only the
 model name and the tokens of each call. A model called through a gateway, such
 as `openai/gpt-5` on OpenRouter, is priced by its name.
 
+## OpenRouter with no code [#openrouter-with-no-code]
+
+If the app calls its models through OpenRouter, OpenRouter itself can send a
+trace of each call to Octadash: the model, the tokens and what OpenRouter
+billed, fees included. Nothing changes in the app. In the product, **Costs ›
+Set up** shows the two values to paste, with the key filled in.
+
+1. In OpenRouter, open **Observability** in the workspace the app uses
+   (Settings › Observability).
+2. Under **Traces**, choose **OpenTelemetry Collector** and fill in:
+   - **Endpoint**: `https://ingest.example.com/otlp/v1/traces`
+   - **Headers**: `{"Authorization": "Bearer YOUR_SOURCE_KEY"}`
+3. Turn on **Privacy Mode**: prompts and answers stay out of the trace, cost
+   and tokens still arrive.
+4. In the **API key filter**, pick only the keys of this product's apps. Each
+   product gets its own destination, with its own source key. OpenRouter
+   allows 5 enabled destinations per workspace; more products than that need
+   another workspace.
+5. Click **Test Connection** and save. Each call shows up in Costs right after
+   it ends.
+
+The MCP tool `source_setup` returns the same two values, under
+`code.openrouter`.
+
+- The cost is OpenRouter's `gen_ai.usage.total_cost`. With your own provider
+  key (BYOK) OpenRouter bills only its fee and the provider bills the rest, so
+  Octadash prices those calls from the list instead.
+- Use this or the calls the app reports itself, not both: the same call would
+  count twice.
+- The traces are kept with the other traces, under the service `openrouter`,
+  with the provider attempts OpenRouter made.
+
 ## Send the calls
 
 Use any instrumentation that follows the OpenTelemetry `gen_ai` conventions
@@ -53,7 +85,9 @@ clients, one per host, with the same event.
 - The prices are the providers' list prices, from LiteLLM's price list,
   updated with Octadash. A model the list does not have keeps its tokens and
   shows "no price".
-- A cost the app sent (PostHog's `$ai_total_cost_usd`) wins over the list.
+- A cost the app or gateway sent (PostHog's `$ai_total_cost_usd`, the span's
+  `gen_ai.usage.cost`, or OpenRouter's `gen_ai.usage.total_cost`) wins over
+  the list.
 - It is an estimate in US dollars. The bill of an AI account connected in
   Costs stays the total; the calls show which product and model spent it.
 

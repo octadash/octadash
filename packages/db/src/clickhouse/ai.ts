@@ -8,7 +8,7 @@ export interface AiCallRow {
   source_id: string
   /** UTC, "2026-11-28 12:00:00.000". */
   timestamp: string
-  /** otel or posthog. */
+  /** otel, openrouter (OpenRouter Broadcast) or posthog. */
   origin: string
   provider: string
   model: string

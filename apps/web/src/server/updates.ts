@@ -24,8 +24,15 @@ async function ask(): Promise<UpdateInfo | null> {
       : null
   }
   if (/^[0-9a-f]{40}$/.test(OCTADASH_COMMIT)) {
-    const compare = await github<{ ahead_by: number }>(`/compare/${OCTADASH_COMMIT}...main`)
-    return compare && compare.ahead_by > 0 ? { kind: 'edge', behind: compare.ahead_by } : null
+    // The latest edge image is the latest main commit whose CI passed: CI
+    // publishes the image, and a change that only touches docs runs none.
+    const runs = await github<{ workflow_runs: { head_sha: string }[] }>(
+      '/actions/workflows/ci.yml/runs?branch=main&event=push&status=success&per_page=1',
+    )
+    const published = runs?.workflow_runs[0]?.head_sha
+    if (!published || published === OCTADASH_COMMIT) return null
+    const compare = await github<{ status: string }>(`/compare/${OCTADASH_COMMIT}...${published}`)
+    return compare?.status === 'ahead' ? { kind: 'edge' } : null
   }
   // A local build: nothing to compare with.
   return null

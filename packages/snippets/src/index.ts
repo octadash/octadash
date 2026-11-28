@@ -5,6 +5,7 @@
  */
 export * from './errors'
 export * from './logs'
+export * from './openrouter'
 export * from './proxy'
 export * from './traffic'
 export * from './usage'

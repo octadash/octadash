@@ -17,8 +17,9 @@ The menu shows the running version under the name: `v1.4.0` for a release,
 
 Once a day the panel asks GitHub whether a newer version exists. When there is
 one, owners and admins see **Update available** in the menu, above Settings,
-with a link to the changelog. A release image compares with the latest release;
-an `edge` image counts the changes on `main` since it was built. Set
+and a click opens the changelog. A release image compares with the latest
+release; an `edge` image compares with the latest `edge` image published (a
+change that only touches the docs publishes none, so it never shows). Set
 `OCTADASH_UPDATE_CHECK=false` and the panel never calls GitHub.
 
 What changed is in the [changelog](https://octadash.com/changelog/).

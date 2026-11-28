@@ -1,9 +1,10 @@
 /**
  * Whether a newer Octadash exists, as owners and admins see it in the menu.
  * A release image (1.4.0) compares with the latest release; an `edge` image,
- * built from main, counts the commits main has after it.
+ * built from main, with the latest edge image published (a change that only
+ * touches docs publishes none, so it never shows).
  */
-export type UpdateInfo = { kind: 'release'; latest: string } | { kind: 'edge'; behind: number }
+export type UpdateInfo = { kind: 'release'; latest: string } | { kind: 'edge' }
 
 const SEMVER = /^v?(\d+)\.(\d+)\.(\d+)$/
 

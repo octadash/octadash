@@ -40,6 +40,7 @@ import { digitsOf, formatMoney } from '@/lib/money'
 import { costConnectProps, costTagLabel } from '@/server/connection-setup'
 import { services } from '@/server/context'
 import { canManage, requireOrg } from '@/server/session'
+import { OpenRouterBroadcast } from '@/views/openrouter-broadcast'
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations('costsSetup')
@@ -120,6 +121,13 @@ export default async function CostsSetupPage({ params }: { params: Promise<{ slu
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <div className="flex min-w-0 flex-col gap-6">
+          {manager && (
+            <Card>
+              <CardContent>
+                <OpenRouterBroadcast orgId={org.id} slug={project.slug} heading="h2" />
+              </CardContent>
+            </Card>
+          )}
           {mine.map((c) => (
             <Card key={c.id}>
               <CardHeader>
