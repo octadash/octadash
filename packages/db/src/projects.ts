@@ -121,6 +121,23 @@ export async function updateProject(db: Db, orgId: string, projectId: string, in
   })
 }
 
+/** Sets or clears the product's own address for the browser script. Check it first. */
+export async function setProjectBrowserAddress(
+  db: Db,
+  orgId: string,
+  projectId: string,
+  address: string | null,
+) {
+  const row = await db
+    .updateTable('project')
+    .set({ browser_address: address, updated_at: new Date() })
+    .where('org_id', '=', orgId)
+    .where('id', '=', projectId)
+    .returning(['id', 'browser_address'])
+    .executeTakeFirst()
+  return row ?? null
+}
+
 export async function deleteProject(db: Db, orgId: string, projectId: string) {
   const result = await db
     .deleteFrom('project')

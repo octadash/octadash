@@ -80,6 +80,7 @@ export async function ErrorsStartView({
         key={source.id}
         sourceId={source.id}
         ingestUrl={ingest}
+        browserUrl={project.browser_address}
         publicKey={source.public_key}
         dsn={sentryDsn(ingest, source.public_key, String(project.ingest_id))}
         platform={isErrorPlatform(source.platform) ? source.platform : 'other'}

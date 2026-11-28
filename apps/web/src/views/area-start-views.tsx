@@ -40,13 +40,14 @@ export async function TrafficStartView({ orgId, product, setup }: StartProps) {
     orgId,
     slug: product.slug,
     setup,
-    waiting: (source, _project, canEdit) => {
+    waiting: (source, project, canEdit) => {
       return (
         <TrafficInstall
           key={source.id}
           slug={product.slug}
           sourceId={source.id}
           ingestUrl={ingest}
+          browserUrl={project.browser_address}
           publicKey={source.public_key}
           platform={isTrafficPlatform(source.platform) ? source.platform : 'html'}
           persistent={source.visitor_mode === 'persistent'}
@@ -87,6 +88,7 @@ export async function UsageStartView({ orgId, product, setup }: StartProps) {
           key={source.id}
           sourceId={source.id}
           ingestUrl={env.OCTADASH_INGEST_URL}
+          browserUrl={project.browser_address}
           publicKey={source.public_key}
           hasScript={source.areas.includes('traffic')}
           tab={tabOf(source.platform)}

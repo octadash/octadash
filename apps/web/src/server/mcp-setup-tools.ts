@@ -27,6 +27,7 @@ import {
 import { checkUrl, isValidSchedule } from '@octadash/uptime'
 import { z } from 'zod'
 import { ROTATE_OVERLAPS, SOURCE_PLATFORMS } from '@/lib/sources'
+import { BROWSER_ADDRESS_ERRORS, saveBrowserAddress } from './browser-address'
 import { services } from './context'
 import { oneProduct, oneProductInput, oneSource, panelUrl, type Tool } from './mcp-shared'
 
@@ -607,6 +608,33 @@ export const SETUP_TOOLS: Tool[] = [
       })
       if (!updated) throw new Error('The monitor is gone.')
       return { monitor: monitorView(updated) }
+    },
+  },
+  {
+    name: 'set_browser_address',
+    needs: [['products', 'write']],
+    title: "Set a product's own address for the page script",
+    description:
+      "Optional. Serves the page script and its data from the product's own domain, so ad blockers that block analytics domains by name keep counting. Either a subdomain pointed at the ingest (https://e.example.com: a DNS record plus that domain on the ingest service) or a path the app proxies to the ingest (https://example.com/m, for example a Next.js rewrite of /m/:path* to the ingest). It loads the script through the address first and saves only when that works; source_setup then gives the script tag with it. Empty clears it.",
+    input: z.object({
+      product: oneProductInput,
+      address: z
+        .string()
+        .max(500)
+        .describe('https address, or "" to go back to the ingest address.'),
+    }),
+    writes: true,
+    async run(input, { orgId }) {
+      const project = await oneProduct(orgId, String(input.product))
+      const result = await saveBrowserAddress(orgId, project.id, String(input.address))
+      if (!result.ok) throw new Error(BROWSER_ADDRESS_ERRORS[result.reason])
+      return {
+        product: project.slug,
+        browserAddress: result.address,
+        next: result.address
+          ? 'Call source_setup again for the script tag with this address and update the app.'
+          : 'Back to the ingest address. Call source_setup again for the script tag.',
+      }
     },
   },
   {

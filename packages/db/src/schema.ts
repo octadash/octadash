@@ -323,6 +323,11 @@ export interface ProjectTable {
   slug: string
   /** Legacy address from the diagnosis era. Read once by the uptime step, then dropped. */
   url: ColumnType<string | null, never, never>
+  /**
+   * The product's own address for the browser script (`https://e.pagebird.com`
+   * or `https://pagebird.com/m`), checked before saving. Null: the ingest's.
+   */
+  browser_address: ColumnType<string | null, string | null | undefined, string | null>
   created_at: CreatedAt
   updated_at: ColumnType<Date, Date | undefined, Date>
 }

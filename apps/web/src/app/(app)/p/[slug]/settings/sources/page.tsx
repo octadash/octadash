@@ -3,6 +3,7 @@ import { ActivityIcon, ArrowRightIcon, ChevronRightIcon } from 'lucide-react'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { getFormatter, getLocale, getTranslations } from 'next-intl/server'
+import { BrowserAddressDialog } from '@/components/browser-address-dialog'
 import { InfoTip } from '@/components/info-tip'
 import { AddSourceDialog } from '@/components/source-forms'
 import { SourceStatus } from '@/components/source-status'
@@ -29,7 +30,7 @@ export default async function ProductSourcesPage({
 }) {
   const { slug } = await params
   const { org } = await requireOrg()
-  const { db, clickhouse } = services()
+  const { db, clickhouse, env } = services()
   const project = await getProjectBySlug(db, org.id, slug)
   if (!project) notFound()
   const [sources, monitors, activity, t, ta, tp] = await Promise.all([
@@ -138,6 +139,41 @@ export default async function ProductSourcesPage({
           </Table>
         </Card>
       )}
+
+      <Card>
+        <CardHeader>
+          <CardTitle>
+            <h2 className="flex flex-wrap items-center gap-2 text-sm font-semibold">
+              {t('browser.title')}
+              <Badge variant="secondary">{t('browser.optional')}</Badge>
+              <InfoTip label={t('browser.infoLabel')} title={t('browser.infoLabel')}>
+                {t('browser.info')}
+              </InfoTip>
+            </h2>
+          </CardTitle>
+          <p className="text-sm text-muted-foreground">{t('browser.body')}</p>
+        </CardHeader>
+        <CardContent className="flex flex-wrap items-center gap-3">
+          <p className="min-w-0 flex-1 text-sm break-words">
+            {project.browser_address
+              ? t.rich('browser.using', {
+                  address: project.browser_address,
+                  code: (chunks) => <code className="font-mono text-xs">{chunks}</code>,
+                })
+              : t.rich('browser.default', {
+                  address: env.OCTADASH_INGEST_URL.replace(/\/+$/, ''),
+                  code: (chunks) => <code className="font-mono text-xs">{chunks}</code>,
+                })}
+          </p>
+          {canManage(org.role) && (
+            <BrowserAddressDialog
+              slug={project.slug}
+              ingestUrl={env.OCTADASH_INGEST_URL}
+              current={project.browser_address}
+            />
+          )}
+        </CardContent>
+      </Card>
 
       {monitors.length > 0 && (
         <Card>

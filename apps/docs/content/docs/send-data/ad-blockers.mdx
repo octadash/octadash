@@ -1,0 +1,58 @@
+---
+title: Avoid ad blockers
+description: Keep counting visitors who use uBlock Origin, AdBlock or Brave. Optional; everything works without it.
+---
+
+Ad blockers (uBlock Origin, AdBlock, Brave) block analytics by the address
+the script loads from and by known paths such as `/script.js` or `/events`.
+Visitors who use one stop sending page views, `track` events and browser
+errors, and the numbers fall without a warning. Data your servers send (logs,
+server errors, events from the backend, AI calls) is not affected.
+
+Nothing here is required. Do it when your audience uses blockers a lot
+(developers, tech sites) or when the numbers look low against your sales or
+server logs.
+
+## Already done for you: a path of its own
+
+The script tag from **Set up** loads from a path that differs for each source,
+such as `/k3x9qa/l.js`, and sends its data next to it. No list has one rule for
+every Octadash source. Tags copied before keep working (`/o/v1/script.js`);
+copy the tag again from Set up to switch.
+
+## Optional: your own address
+
+The script and its data can travel on your product's own domain, which
+blockers leave alone. Point a subdomain or a path of your product at the
+ingest, one of these ways:
+
+<Snippets area="proxy" />
+
+Then open **Product settings** > **Sources** > **Your own address**, paste the
+address and choose **Check and save**. Octadash loads the script through it
+first and saves only when it arrives. From then on, Set up shows the script tag
+with your address: copy it again into the app.
+
+With the [MCP server](/use/mcp), `set_browser_address` does the same, and
+`source_setup` returns the tag with the address.
+
+### Subdomain
+
+- Add the subdomain to the ingest's domains on your server (Coolify: the
+  Ingest service > Domains), so it gets a certificate.
+- On Cloudflare, turn the proxy on (orange cloud) once the certificate is
+  issued, with SSL set to Full. The proxy hides where the subdomain points:
+  uBlock Origin on Firefox reads the DNS record behind a subdomain and blocks
+  it when the destination is on a list.
+
+### A path of your app
+
+- A rewrite in the app (Next.js, Vercel) or a `location` in nginx sends
+  `/m/*` to the ingest. Any short path works; keep it away from words like
+  `analytics` or `track`.
+- The proxy must pass the visitor's address in `X-Forwarded-For`, or every
+  visit looks like the same person. Next.js, Vercel and Cloudflare do it
+  already; nginx needs the line in the example.
+
+To go back to the ingest's address, open the same dialog and choose **Go back
+to the Octadash address**.

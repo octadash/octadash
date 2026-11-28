@@ -205,6 +205,7 @@ export default async function TrafficSetupPage({
                 slug={project.slug}
                 sourceId={current.id}
                 ingestUrl={env.OCTADASH_INGEST_URL}
+                browserUrl={project.browser_address}
                 publicKey={current.public_key ?? ''}
                 platform={
                   current.platform && isTrafficPlatform(current.platform)

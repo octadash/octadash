@@ -57,6 +57,31 @@ describe('ingest app', () => {
     expect(body.length).toBeLessThan(5000)
   })
 
+  it('serves the script, events and errors at a neutral path of six characters', async () => {
+    const { app, sink } = setup()
+    const script = await app.request('/k3x9qa/l.js')
+    expect(script.status).toBe(200)
+    expect(await script.text()).toContain('$pageview')
+    expect((await app.request('/k3x9qa7/l.js')).status).toBe(404)
+    expect((await app.request('/3kx9qa/l.js')).status).toBe(404)
+    const events = await app.request('/k3x9qa/v', {
+      method: 'POST',
+      headers: { 'content-type': 'text/plain' },
+      body: JSON.stringify({ key: KEY, events: [{ event: '$pageview', properties: {} }] }),
+    })
+    expect(events.status).toBe(202)
+    expect(sink.batches.some((b) => b.kind === 'events')).toBe(true)
+    const errors = await app.request('/k3x9qa/x', {
+      method: 'POST',
+      body: JSON.stringify({
+        key: KEY,
+        events: [{ exception: { values: [{ type: 'Error', value: 'boom' }] } }],
+      }),
+    })
+    expect(errors.status).toBe(200)
+    expect(await errors.json()).toEqual({ accepted: 1 })
+  })
+
   it('allows cross-origin calls from SDKs', async () => {
     const res = await setup().app.request('/health', {
       headers: { origin: 'https://pagebird.com.br' },

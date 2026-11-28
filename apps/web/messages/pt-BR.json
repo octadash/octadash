@@ -1646,7 +1646,41 @@
       "name": "Nome",
       "namePlaceholder": "API",
       "platform": "Plataforma",
-      "create": "Adicionar origem"
+      "create": "Adicionar origem",
+      "browser": {
+        "title": "Endereço próprio",
+        "optional": "Opcional",
+        "infoLabel": "Para que um endereço próprio?",
+        "info": "Alguns bloqueadores de anúncio (uBlock Origin, AdBlock, Brave) barram serviços de analytics pelo endereço. Quem usa um deles para de enviar visitas, eventos e erros do navegador, e os números caem sem aviso. Quando o script carrega do domínio do seu produto, eles deixam passar. Os dados do servidor (logs, erros do servidor, eventos enviados pelo backend) não são afetados.",
+        "body": "O script da página e os dados dele podem passar pelo domínio do seu produto, para os bloqueadores de anúncio continuarem contando quem usa um. Tudo funciona sem isso.",
+        "default": "O script carrega de <code>{address}</code>.",
+        "using": "O script carrega de <code>{address}</code>. O código em Configurar já usa esse endereço.",
+        "setUp": "Usar um endereço próprio",
+        "change": "Mudar",
+        "dialogTitle": "Usar um endereço próprio",
+        "dialogBody": "Aponte um subdomínio ou um caminho do seu produto para o Octadash e salve o endereço aqui. O Octadash carrega o script por ele antes de salvar.",
+        "step1": "1. Aponte para o Octadash, de um destes jeitos",
+        "waysLabel": "Como apontar",
+        "ways": {
+          "subdomain": "Subdomínio",
+          "nextjs": "Next.js",
+          "vercel": "Vercel",
+          "nginx": "nginx"
+        },
+        "forwarded": "Um proxy precisa repassar o endereço do visitante (X-Forwarded-For), senão toda visita parece a mesma pessoa. Next.js, Vercel e Cloudflare já fazem isso.",
+        "step2": "2. O endereço",
+        "addressHint": "https://e.seudominio.com.br para um subdomínio, ou https://seudominio.com.br/m para um caminho. Depois copie de novo a tag do script em Configurar.",
+        "save": "Verificar e salvar",
+        "remove": "Voltar ao endereço do Octadash",
+        "errors": {
+          "invalid": "Use um endereço https completo, como https://e.seudominio.com.br ou https://seudominio.com.br/m.",
+          "blocked": "Esse endereço aponta para uma rede privada.",
+          "unreachable": "Nada respondeu nesse endereço. Confira o registro de DNS e se o certificado já saiu.",
+          "redirect": "O endereço redireciona. Aponte direto para o Octadash, sem redirecionamento.",
+          "status": "O endereço respondeu com o erro {status} em vez do script do Octadash.",
+          "not_octadash": "O endereço respondeu, mas não com o script do Octadash: ainda não chega ao Octadash."
+        }
+      }
     },
     "source": {
       "back": "Origens",

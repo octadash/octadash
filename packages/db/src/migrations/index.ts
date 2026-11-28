@@ -30,6 +30,7 @@ import * as m0028 from './0028_api_token'
 import * as m0029 from './0029_api_token_scopes'
 import * as m0030 from './0030_daily_summary'
 import * as m0031 from './0031_oauth'
+import * as m0032 from './0032_project_browser_address'
 
 /**
  * Migrations are imported statically (not read from disk) so they survive
@@ -67,4 +68,5 @@ export const migrations: Record<string, Migration> = {
   '0029_api_token_scopes': m0029,
   '0030_daily_summary': m0030,
   '0031_oauth': m0031,
+  '0032_project_browser_address': m0032,
 }

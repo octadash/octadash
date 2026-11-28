@@ -57,6 +57,7 @@ type Test = 'idle' | 'sending' | 'sent' | 'failed'
 export function ErrorsInstall({
   sourceId,
   ingestUrl,
+  browserUrl,
   publicKey,
   dsn,
   platform,
@@ -68,6 +69,8 @@ export function ErrorsInstall({
 }: {
   sourceId: string
   ingestUrl: string
+  /** The product's own address for the browser script, when it has one. */
+  browserUrl?: string | null
   publicKey: string
   dsn: string
   platform: ErrorPlatform
@@ -144,7 +147,7 @@ export function ErrorsInstall({
     }
   }
 
-  const options = { ingestUrl, publicKey, dsn }
+  const options = { ingestUrl, browserUrl, publicKey, dsn }
   const relative = (iso: string) => {
     const seconds = Math.round((new Date(iso).getTime() - Date.now()) / 1000)
     const rtf = new Intl.RelativeTimeFormat(locale, { numeric: 'auto' })

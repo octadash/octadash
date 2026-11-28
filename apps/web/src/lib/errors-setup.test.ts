@@ -19,7 +19,7 @@ describe('Set up Errors', () => {
     for (const platform of ERROR_PLATFORMS) {
       const snippet = errorSnippet(platform, options)
       if (platform === 'html') {
-        expect(snippet.code).toContain('src="https://in.example/o/v1/script.js"')
+        expect(snippet.code).toMatch(/src="https:\/\/in\.example\/[a-z][a-z0-9]{5}\/l\.js"/)
         expect(snippet.code).toContain(`data-key="${options.publicKey}"`)
       } else {
         expect(snippet.code).toContain(options.dsn)

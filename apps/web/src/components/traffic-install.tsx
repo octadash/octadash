@@ -42,6 +42,7 @@ export function TrafficInstall({
   slug,
   sourceId,
   ingestUrl,
+  browserUrl,
   publicKey,
   platform,
   persistent,
@@ -51,6 +52,8 @@ export function TrafficInstall({
   slug: string
   sourceId: string
   ingestUrl: string
+  /** The product's own address for the browser script, when it has one. */
+  browserUrl?: string | null
   publicKey: string
   platform: TrafficPlatform
   persistent: boolean
@@ -103,7 +106,7 @@ export function TrafficInstall({
     startTransition(() => setVisitorModeAction(form))
   }
 
-  const options = { ingestUrl, publicKey, persistent: returning, local }
+  const options = { ingestUrl, browserUrl, publicKey, persistent: returning, local }
   const relative = (iso: string) => {
     const seconds = Math.round((new Date(iso).getTime() - Date.now()) / 1000)
     const rtf = new Intl.RelativeTimeFormat(locale, { numeric: 'auto' })

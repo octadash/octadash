@@ -32,7 +32,7 @@ import {
 } from './posthog'
 import { bodyOf, droppedRow, keepReceived, receivedRow, timeOf } from './received'
 import { redact } from './redact'
-import { BROWSER_SCRIPT } from './script'
+import { BROWSER_SCRIPT, NEUTRAL_PREFIX } from './script'
 import { sentryLogs, standaloneSpan, transactionSpans } from './sentry-traces'
 import { MAX_SPANS_PER_REQUEST, toSpanRows } from './spans'
 import { visitorHash } from './visitor'
@@ -100,12 +100,17 @@ export function createApp(deps: IngestDeps) {
   app.get('/health', (c) => c.json({ status: 'ok', service: 'ingest', version: OCTADASH_VERSION }))
 
   // The browser script. An hour of cache: a fix reaches every site within the hour.
-  app.get('/o/v1/script.js', (c) =>
+  // Also at a neutral path that differs per source (`/<prefix>/l.js`, events at
+  // `/<prefix>/v`, errors at `/<prefix>/x`): ad blockers match known paths like
+  // `/script.js` and `/events`, and no one rule covers a path every source has
+  // its own of. The script posts next to wherever it was loaded from.
+  const script = (c: Context) =>
     c.body(BROWSER_SCRIPT, 200, {
       'content-type': 'application/javascript; charset=utf-8',
       'cache-control': 'public, max-age=3600',
-    }),
-  )
+    })
+  app.get('/o/v1/script.js', script)
+  app.get(`/:prefix${NEUTRAL_PREFIX}/l.js`, script)
 
   // A cron job or backup reports that it ran. The token is the secret; the
   // ping is kept in Valkey and the worker compares it with the monitor's interval.
@@ -209,13 +214,12 @@ export function createApp(deps: IngestDeps) {
     return (await queue(c, 'events', rows)) ?? rows.length
   }
 
-  app.post(
-    '/o/v1/events',
+  const octadashEvents = [
     bodyLimit({
       maxSize: MAX_BODY_BYTES,
-      onError: (c) => c.json({ error: 'body_too_large' }, 413),
+      onError: (c: Context) => c.json({ error: 'body_too_large' }, 413),
     }),
-    async (c) => {
+    async (c: Context) => {
       if (deps.sink.isFull('events')) return queueFull(c)
 
       // sendBeacon posts text/plain to skip the CORS preflight, so the body is
@@ -243,7 +247,9 @@ export function createApp(deps: IngestDeps) {
       const accepted = await acceptEvents(c, scope, parsed.data.events)
       return typeof accepted === 'number' ? c.json({ accepted }, 202) : accepted
     },
-  )
+  ] as const
+  app.post('/o/v1/events', ...octadashEvents)
+  app.post(`/:prefix${NEUTRAL_PREFIX}/v`, ...octadashEvents)
 
   /**
    * PostHog SDKs, by changing only the host (see posthog.ts). They read
@@ -524,6 +530,7 @@ export function createApp(deps: IngestDeps) {
     app.post(path, errorLimit(MAX_BODY_BYTES), errors('store'))
   }
   app.post('/o/v1/errors', errorLimit(MAX_BODY_BYTES), errors('octadash'))
+  app.post(`/:prefix${NEUTRAL_PREFIX}/x`, errorLimit(MAX_BODY_BYTES), errors('octadash'))
 
   /**
    * OpenTelemetry over HTTP, protobuf or JSON. The key comes in a header

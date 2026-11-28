@@ -1,4 +1,14 @@
 {
   "title": "Send data",
-  "pages": ["index", "traffic", "errors", "product-usage", "logs", "ai", "node", "migrate"]
+  "pages": [
+    "index",
+    "traffic",
+    "errors",
+    "product-usage",
+    "logs",
+    "ad-blockers",
+    "ai",
+    "node",
+    "migrate"
+  ]
 }
