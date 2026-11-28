@@ -20,6 +20,20 @@ such as `/k3x9qa/l.js`, and sends its data next to it. No list has one rule for
 every Octadash source. Tags copied before keep working (`/o/v1/script.js`);
 copy the tag again from Set up to switch.
 
+## Octadash watches the lists
+
+Once a day Octadash reads EasyList, EasyPrivacy, the uBlock Origin filters,
+AdGuard Tracking Protection and Peter Lowe's list, and checks every address
+each product's page script calls. When a rule blocks one, the product gets an
+**On an ad blocker list** emergency with the list, the rule and the address,
+before the numbers fall. It closes on its own when no list blocks it any more.
+The rule lives in **Alert rules** under Traffic.
+
+The script sends with `fetch`: EasyPrivacy blocks every beacon
+(`navigator.sendBeacon`) sent to another domain. For the same reason, in the
+browser use the Octadash script rather than `posthog-js`: EasyPrivacy blocks
+its `/i/v0/e/` path on any domain, your own included.
+
 ## Optional: your own address
 
 The script and its data can travel on your product's own domain, which

@@ -197,6 +197,9 @@ importers:
       '@octadash/queue':
         specifier: workspace:*
         version: link:../../packages/queue
+      '@octadash/snippets':
+        specifier: workspace:*
+        version: link:../../packages/snippets
       '@octadash/storage':
         specifier: workspace:*
         version: link:../../packages/storage

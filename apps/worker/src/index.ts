@@ -1,4 +1,4 @@
-import { lookup } from 'node:dns/promises'
+import { lookup, resolveCname } from 'node:dns/promises'
 import { createServer } from 'node:http'
 import {
   createLogger,
@@ -78,6 +78,8 @@ const alerts = createAlerts({
   boss,
   secret: env.OCTADASH_SECRET,
   panelUrl: env.OCTADASH_URL,
+  ingestUrl: env.OCTADASH_INGEST_URL ?? null,
+  resolveCname,
   live,
   log,
   diagnose: async ({ monitor, reason, ip, status }) => {

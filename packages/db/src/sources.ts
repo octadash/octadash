@@ -267,6 +267,36 @@ export function listTrafficSources(db: Db, orgId: string) {
     .execute()
 }
 
+/**
+ * Every source of every organization with the product's own browser address
+ * and the source's current key: what the worker checks against the ad
+ * blockers' lists. A worker job, not a request, so no organization is named.
+ */
+export function listAllSourcesWithKeys(db: Db) {
+  return db
+    .selectFrom('source')
+    .innerJoin('project', 'project.id', 'source.project_id')
+    .select([
+      'source.org_id',
+      'source.project_id',
+      'source.platform',
+      'source.areas',
+      'project.ingest_id',
+      'project.browser_address',
+      (eb) =>
+        eb
+          .selectFrom('source_key')
+          .select('source_key.public_key')
+          .whereRef('source_key.source_id', '=', 'source.id')
+          .where('source_key.revoked_at', 'is', null)
+          .orderBy('source_key.created_at', 'desc')
+          .limit(1)
+          .as('public_key'),
+    ])
+    .orderBy('source.created_at')
+    .execute()
+}
+
 /** One source of the organization, with its current key; undefined when it is not theirs. */
 export async function getSource(db: Db, orgId: string, sourceId: string) {
   const source = await db

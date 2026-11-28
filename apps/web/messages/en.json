@@ -330,7 +330,8 @@
         "log_alert": "Log alert “{name}”",
         "payments_failing": "Payments failing",
         "cost_runaway": "Cost runaway",
-        "signups_dropped": "Sign-ups dropped"
+        "signups_dropped": "Sign-ups dropped",
+        "blocklisted": "On an ad blocker list"
       },
       "more": "{count, plural, one {# more on the product page} other {# more on the product page}}"
     }
@@ -701,6 +702,12 @@
         "title": "Sign-ups dropped",
         "body": "A signal, no message: a product’s sign-ups in the last 24 hours well below what these weekday hours usually have.",
         "info": "Expected = shape × level. The level is the 7 days before; the shape is the part of a week these 24 weekday hours held over the 4 weeks before, so a quiet Sunday expects few and a campaign lifts what is expected. It needs 4 weeks of sign-ups and at least the sign-ups you set expected, so a small product going from 2 to 1 is not “−50%”. Checked every hour; it closes when sign-ups come back within. Turn it into an emergency to get a message."
+      },
+      "blocklisted": {
+        "title": "On an ad blocker list",
+        "body": "An ad blocker list blocks an address the product's page script uses: people with that list stop counting.",
+        "info": "Once a day Octadash reads EasyList, EasyPrivacy, the uBlock Origin filters, AdGuard Tracking Protection and Peter Lowe's list, and checks each address the page script calls: the ingest's, or the product's own address, with each source's path. A match opens this before the numbers fall. It closes when no list blocks the address any more. Using your own address keeps most lists away.",
+        "note": "Checked once a day, at 05:23 UTC."
       }
     },
     "legend": "Levels",
@@ -1072,7 +1079,10 @@
       "other": "Octadash",
       "errors": "Errors",
       "usage": "Product usage",
-      "logs": "Logs"
+      "logs": "Logs",
+      "traffic": "Traffic",
+      "money": "Money",
+      "costs": "Costs"
     },
     "started": "Started {time} · {duration}",
     "titles": {
@@ -1085,7 +1095,8 @@
       "log_alert": "{product} · log alert “{search}”",
       "payments_failing": "{product} · payments failing",
       "cost_runaway": "{product} · cost runaway",
-      "signups_dropped": "{product} · sign-ups dropped"
+      "signups_dropped": "{product} · sign-ups dropped",
+      "blocklisted": "{product} · on an ad blocker list"
     },
     "httpStatus": "HTTP {code}",
     "summary": {
@@ -1099,7 +1110,8 @@
       "logAlert": "The saved search “{search}” ({query}) matched a line. It closes on its own after {minutes} min without a match.",
       "paymentsFailing": "{failed} of {total} charges failed in the last {minutes} min. It closes on its own when the share falls back under the rule.",
       "costRunaway": "{spent} spent in one hour, {times}× a normal hour ({normal}). It closes on its own when an hour falls back under the rule.",
-      "signupsDropped": "{count} sign-ups in the last 24 hours, {percent}% under the {expected} expected. The 7 days before had about {lastWeek, number} a day; the same weekday hours of the 4 weeks before, {sameHours, number}. It closes on its own when sign-ups come back within the rule."
+      "signupsDropped": "{count} sign-ups in the last 24 hours, {percent}% under the {expected} expected. The 7 days before had about {lastWeek, number} a day; the same weekday hours of the 4 weeks before, {sameHours, number}. It closes on its own when sign-ups come back within the rule.",
+      "blocklisted": "{lists} blocks the page script: the rule {rule} matches {url}. People who use that list stop counting in Traffic, Errors and Product usage. Moving the script to your own address (Sources > Your own address) usually takes it off; the ad blockers guide explains how."
     },
     "onIt": "{name} is on it · since {time}",
     "nobody": "Nobody on it yet",
@@ -1192,7 +1204,8 @@
       "log_alert": "{product} · log alert “{search}”",
       "payments_failing": "{product} · payments failing",
       "cost_runaway": "{product} · cost runaway",
-      "signups_dropped": "{product} · sign-ups dropped"
+      "signups_dropped": "{product} · sign-ups dropped",
+      "blocklisted": "{product} · was on an ad blocker list"
     },
     "spike": {
       "title": "Issues behind the spike",
@@ -1212,7 +1225,8 @@
       "log_alert": "{product}: log alert “{search}”",
       "payments_failing": "{product}: payments failing",
       "cost_runaway": "{product}: cost runaway",
-      "signups_dropped": "{product}: sign-ups dropped"
+      "signups_dropped": "{product}: sign-ups dropped",
+      "blocklisted": "{product}: on an ad blocker list"
     },
     "short": {
       "monitor_down": "{product} down",
@@ -1224,7 +1238,8 @@
       "log_alert": "{product} log alert",
       "payments_failing": "{product} payments failing",
       "cost_runaway": "{product} cost runaway",
-      "signups_dropped": "{product} sign-ups dropped"
+      "signups_dropped": "{product} sign-ups dropped",
+      "blocklisted": "{product} on an ad blocker list"
     },
     "detail": {
       "monitor_down": "Monitor “{name}”: {reason}",
@@ -1236,7 +1251,8 @@
       "log_alert": "{count, plural, one {# matching line} other {# matching lines}}",
       "payments_failing": "{percent}% of charges failing ({failed} of {total})",
       "cost_runaway": "{spent} in one hour, {times}× normal",
-      "signups_dropped": "{count} in 24 h, {percent}% under the {expected} expected"
+      "signups_dropped": "{count} in 24 h, {percent}% under the {expected} expected",
+      "blocklisted": "{lists}"
     },
     "detailNoReason": {
       "monitor_down": "Monitor “{name}” is not answering",
@@ -1248,7 +1264,8 @@
       "log_alert": "{count, plural, one {# matching line} other {# matching lines}}",
       "payments_failing": "{percent}% of charges failing ({failed} of {total})",
       "cost_runaway": "{spent} in one hour, {times}× normal",
-      "signups_dropped": "{count} in 24 h, {percent}% under the {expected} expected"
+      "signups_dropped": "{count} in 24 h, {percent}% under the {expected} expected",
+      "blocklisted": "{lists}"
     },
     "kind": {
       "monitor_down": "Down",
@@ -1260,7 +1277,8 @@
       "log_alert": "Log alert",
       "payments_failing": "Payments failing",
       "cost_runaway": "Cost runaway",
-      "signups_dropped": "Sign-ups dropped"
+      "signups_dropped": "Sign-ups dropped",
+      "blocklisted": "Ad blocker list"
     },
     "count": "{count, plural, one {# emergency} other {# emergencies}}",
     "countProducts": "{count} emergencies on {products} products",
@@ -1323,7 +1341,8 @@
     "logQuiet": "{product}: “{search}” is quiet again",
     "paymentsBack": "{product}: payments are going through again",
     "runawayOver": "{product}: spend is back to normal",
-    "signupsBack": "Sign-ups are back to normal on {product}"
+    "signupsBack": "Sign-ups are back to normal on {product}",
+    "unlisted": "{product} is off the ad blocker lists"
   },
   "traffic": {
     "title": "Traffic",

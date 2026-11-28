@@ -48,6 +48,10 @@ interface Words {
   signupsCount: (count: number, expected: number) => string
   signupsBack: (product: string) => string
   signupsLasted: (duration: string) => string
+  blocklisted: (product: string, lists: string) => string
+  blocklistedRule: (rule: string, url: string) => string
+  blocklistedOff: (product: string) => string
+  blocklistedLasted: (duration: string) => string
   downFor: (duration: string) => string
   wasDownFor: (duration: string) => string
   manyDown: (count: number) => string
@@ -99,6 +103,10 @@ const words: Record<AlertLocale, Words> = {
     signupsCount: (c, e) => `${c} in the last 24 hours; about ${e} were expected.`,
     signupsBack: (p) => `Sign-ups are back to normal on ${p}`,
     signupsLasted: (d) => `They were low for ${d}.`,
+    blocklisted: (p, l) => `${p} is on an ad blocker list: ${l}`,
+    blocklistedRule: (r, u) => `The rule ${r} blocks ${u}; people with that list stop counting.`,
+    blocklistedOff: (p) => `${p} is off the ad blocker lists`,
+    blocklistedLasted: (d) => `It was listed for ${d}.`,
     downFor: (d) => `Down for ${d}.`,
     wasDownFor: (d) => `It was down for ${d}.`,
     manyDown: (n) => `${n} monitors are down`,
@@ -160,6 +168,11 @@ const words: Record<AlertLocale, Words> = {
     signupsCount: (c, e) => `${c} nas últimas 24 horas; eram esperados cerca de ${e}.`,
     signupsBack: (p) => `Os cadastros voltaram ao normal em ${p}`,
     signupsLasted: (d) => `Ficaram baixos por ${d}.`,
+    blocklisted: (p, l) => `${p} entrou em uma lista de bloqueio de anúncio: ${l}`,
+    blocklistedRule: (r, u) =>
+      `A regra ${r} bloqueia ${u}; quem usa essa lista deixa de ser contado.`,
+    blocklistedOff: (p) => `${p} saiu das listas de bloqueio de anúncio`,
+    blocklistedLasted: (d) => `Ficou na lista por ${d}.`,
     downFor: (d) => `Fora do ar há ${d}.`,
     wasDownFor: (d) => `Ficou fora do ar por ${d}.`,
     manyDown: (n) => `${n} monitores fora do ar`,
@@ -221,6 +234,9 @@ interface IncidentData {
   hour?: string
   /** Sign-ups dropped: sign-ups expected in the 24 hours (`count` has the real ones). */
   expected?: number
+  /** Blocklisted: the lists, and each list, rule and address found. */
+  lists?: string[]
+  hits?: { list?: string; rule?: string; url?: string }[]
   /** New issue: the issue and its first event's type, message and place. */
   issueId?: string
   type?: string
@@ -335,6 +351,18 @@ export function describe(
           detail: w.signupsCount(data.count ?? 0, data.expected ?? 0),
         }
   }
+  if (incident.kind === 'blocklisted') {
+    const hit = data.hits?.[0]
+    return event === 'resolve'
+      ? {
+          title: w.blocklistedOff(incident.project_name),
+          detail: w.blocklistedLasted(duration(ended - started, locale)),
+        }
+      : {
+          title: w.blocklisted(incident.project_name, (data.lists ?? []).join(', ')),
+          detail: hit ? w.blocklistedRule(hit.rule ?? '', hit.url ?? '') : '',
+        }
+  }
   if (incident.kind === 'cert_expiring') {
     return event === 'open'
       ? { title: w.cert(name, data.days ?? 0), detail: data.url ?? '' }
@@ -347,6 +375,17 @@ export function describe(
   const since = w.downFor(duration(now.getTime() - started, locale))
   return { title, detail: [reason ? `${reason}.` : '', since].filter(Boolean).join(' ') }
 }
+
+/** Kinds about a whole product, not a monitor: their title names the product and they link to the emergency. */
+const PRODUCT_KINDS = new Set<string>([
+  'error_spike',
+  'key_event_stopped',
+  'log_alert',
+  'payments_failing',
+  'cost_runaway',
+  'signups_dropped',
+  'blocklisted',
+])
 
 export function failureText(code: string, locale: AlertLocale): string {
   const failure = failureOf(code)
@@ -381,12 +420,7 @@ export function alertMessage(
       url:
         first.kind === 'new_issue'
           ? `${base}/p/${first.project_slug}/errors/${(first.data as IncidentData | null)?.issueId ?? ''}`
-          : first.kind === 'error_spike' ||
-              first.kind === 'key_event_stopped' ||
-              first.kind === 'log_alert' ||
-              first.kind === 'payments_failing' ||
-              first.kind === 'cost_runaway' ||
-              first.kind === 'signups_dropped'
+          : PRODUCT_KINDS.has(first.kind)
             ? `${base}/p/${first.project_slug}/emergencies/${first.id}`
             : `${base}/p/${first.project_slug}/uptime`,
       occurredAt: now,
@@ -408,13 +442,7 @@ export function alertMessage(
   const lines = incidents.map((incident) => {
     const line = describe(incident, event, now, locale)
     const title =
-      incident.kind === 'new_issue' ||
-      incident.kind === 'error_spike' ||
-      incident.kind === 'key_event_stopped' ||
-      incident.kind === 'log_alert' ||
-      incident.kind === 'payments_failing' ||
-      incident.kind === 'cost_runaway' ||
-      incident.kind === 'signups_dropped'
+      incident.kind === 'new_issue' || PRODUCT_KINDS.has(incident.kind)
         ? line.title
         : `${incident.project_name}: ${line.title}`
     return `• ${title}. ${line.detail}`.trim()

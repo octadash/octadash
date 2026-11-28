@@ -116,6 +116,12 @@ export const workerEnvSchema = baseEnvSchema
     OCTADASH_SECRET: z.string().min(32, 'OCTADASH_SECRET must have at least 32 characters'),
     /** Public URL of the panel, for links in alerts. */
     OCTADASH_URL: z.url(),
+    /**
+     * Public URL of the ingest, as browsers reach it. The blocklist check
+     * looks for it on the ad blockers' lists; unset, it checks only the
+     * products' own addresses.
+     */
+    OCTADASH_INGEST_URL: z.url().optional(),
     OCTADASH_BEHIND_PROXY: behindProxy,
     VALKEY_URL: valkeyUrl,
     /** Let monitors reach private addresses (localhost, 10.x, 192.168.x). Only for development. */
