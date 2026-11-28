@@ -150,6 +150,21 @@ describe('openrouter costs', () => {
     ])
   })
 
+  it('reads the day of rows dated with a time, as OpenRouter sends them', () => {
+    const items = openrouterCosts(
+      [
+        { date: '2026-11-25 00:00:00', model: 'openai/gpt-5', usage: 0.5 },
+        { date: '2026-11-25 00:00:00', model: 'openai/gpt-5', usage: 0.25 },
+      ],
+      'hash_a',
+      from,
+      to,
+    )
+    expect(items).toHaveLength(1)
+    expect(items[0]?.at).toEqual(new Date('2026-11-25T00:00:00Z'))
+    expect(items[0]?.amount).toBe(75)
+  })
+
   it('leaves to the account what no key took, never below zero', () => {
     const total = openrouterCosts(
       [

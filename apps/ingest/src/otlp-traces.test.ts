@@ -155,4 +155,71 @@ describe('OTLP traces', () => {
     })
     expect(await json.json()).toMatchObject({ partialSuccess: { rejectedSpans: '1' } })
   })
+
+  it('takes OpenRouter Broadcast: its test, then a generation, with the key as Bearer', async () => {
+    const sink = new MemorySink()
+    const app = createApp({
+      sink,
+      keys: staticResolver({
+        ['a'.repeat(32)]: {
+          org_id: '00000000-0000-4000-8000-00000000000a',
+          project_id: '00000000-0000-4000-8000-0000000000b1',
+          source_id: null,
+          visitor_mode: 'daily',
+        },
+      }),
+      heartbeats: { resolver: { resolve: async () => null }, store: new MemoryHeartbeats() },
+      salts: new MemorySalts(),
+      now: () => 1_795_000_000_000,
+    })
+    const post = (body: unknown, extra: Record<string, string> = {}) =>
+      app.request('/otlp/v1/traces', {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          authorization: `Bearer ${'a'.repeat(32)}`,
+          ...extra,
+        },
+        body: JSON.stringify(body),
+      })
+    // "Test Connection" sends an empty payload and needs a 2xx (or 400).
+    expect((await post({}, { 'x-test-connection': 'true' })).status).toBe(200)
+    expect(sink.batches).toHaveLength(0)
+
+    const res = await post({
+      resourceSpans: [
+        {
+          resource: { attributes: [{ key: 'service.name', value: { stringValue: 'openrouter' } }] },
+          scopeSpans: [
+            {
+              spans: [
+                {
+                  traceId: TRACE,
+                  spanId: '00f067aa0ba902b7',
+                  name: 'LLM Generation',
+                  startTimeUnixNano: '1795000000000000000',
+                  endTimeUnixNano: '1795000001500000000',
+                  attributes: [
+                    { key: 'gen_ai.request.model', value: { stringValue: 'openai/gpt-4o' } },
+                    { key: 'gen_ai.usage.input_tokens', value: { intValue: '100' } },
+                    { key: 'gen_ai.usage.output_tokens', value: { intValue: '50' } },
+                    { key: 'gen_ai.usage.total_cost', value: { doubleValue: 0.0012 } },
+                  ],
+                },
+              ],
+            },
+          ],
+        },
+      ],
+    })
+    expect(res.status).toBe(200)
+    expect(sink.batches[0]?.rows[0]).toMatchObject({
+      service: 'openrouter',
+      attributes: {
+        'gen_ai.request.model': 'openai/gpt-4o',
+        'gen_ai.usage.input_tokens': '100',
+        'gen_ai.usage.total_cost': '0.0012',
+      },
+    })
+  })
 })

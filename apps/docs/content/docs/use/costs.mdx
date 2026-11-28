@@ -27,11 +27,14 @@ Costs).
   projects. Octadash reads the last 90 days in the background, then every hour.
   Providers publish costs with a delay (Anthropic up to about 4 hours), so
   today's numbers grow during the day.
-- **OpenRouter**: a management key (OpenRouter > Settings > Management keys),
-  used only to read the activity report and the list of API keys. Each product
-  takes the API keys its apps use. OpenRouter keeps the last 30 days and shows
-  a day once it ends (UTC), so today appears tomorrow; the calls your app
-  reports show today live.
+- **OpenRouter**: a management key made in the account menu (OpenRouter >
+  Management keys), not inside a workspace: a key made in a workspace reads only
+  that workspace and misses older activity. Used only to read the activity
+  report and the list of API keys. Each product takes the API keys its apps use.
+  OpenRouter keeps the last 30 days and shows a day once it ends (UTC), so today
+  appears tomorrow; the calls your app reports show today live. For those calls
+  with no code in the app, see [OpenRouter with no
+  code](/send-data/ai#openrouter-with-no-code).
 - **Fixed bill**, for what has no API (a server, a domain, a tool paid yearly):
   name, amount, currency, since when, every month or year. Counted day by day,
   so each month adds up to the bill.

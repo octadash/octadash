@@ -28,12 +28,15 @@ produto** > **Áreas** > Custos).
   lista de projetos. O Octadash lê os últimos 90 dias em segundo plano, depois
   a cada hora. Os provedores publicam custos com atraso (a Anthropic até umas 4
   horas), então os números de hoje crescem ao longo do dia.
-- **OpenRouter**: uma management key (OpenRouter > Settings > Management
-  keys), usada só para ler o relatório de atividade e a lista de chaves de
-  API. Cada produto fica com as chaves de API que os apps dele usam. O
-  OpenRouter guarda os últimos 30 dias e mostra um dia quando ele termina
-  (UTC), então hoje aparece amanhã; as chamadas que o app informa mostram hoje
-  ao vivo.
+- **OpenRouter**: uma management key criada no menu da conta (OpenRouter >
+  Management keys), não dentro de um workspace: uma chave criada em um workspace
+  lê só aquele workspace e não vê a atividade antiga. Usada só para ler o
+  relatório de atividade e a lista de chaves de API. Cada produto fica com as
+  chaves de API que os apps dele usam. O OpenRouter guarda os últimos 30 dias e
+  mostra um dia quando ele termina (UTC), então hoje aparece amanhã; as chamadas
+  que o app informa mostram hoje ao vivo. Para essas chamadas sem mexer no
+  código do app, veja [OpenRouter sem mexer no
+  código](/pt/send-data/ai#openrouter-with-no-code).
 - **Conta fixa**, para o que não tem API (um servidor, um domínio, uma
   ferramenta paga por ano): nome, valor, moeda, desde quando, todo mês ou todo
   ano. Contada dia a dia, para cada mês fechar com o valor da conta.

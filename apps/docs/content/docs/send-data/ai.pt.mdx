@@ -11,6 +11,38 @@ IA de costume já informam isso. Funciona com qualquer provedor ou gateway
 deles, só do nome do modelo e dos tokens de cada chamada. Um modelo chamado
 por um gateway, como `openai/gpt-5` no OpenRouter, recebe o preço pelo nome.
 
+## OpenRouter sem mexer no código [#openrouter-with-no-code]
+
+Se o app chama os modelos pelo OpenRouter, o próprio OpenRouter pode mandar ao
+Octadash um trace de cada chamada: o modelo, os tokens e quanto o OpenRouter
+cobrou, com as taxas. Nada muda no app. No produto, **Custos › Configurar**
+mostra os dois valores para colar, já com a chave.
+
+1. No OpenRouter, abra **Observability** no workspace que o app usa
+   (Settings › Observability).
+2. Em **Traces**, escolha **OpenTelemetry Collector** e preencha:
+   - **Endpoint**: `https://ingest.example.com/otlp/v1/traces`
+   - **Headers**: `{"Authorization": "Bearer YOUR_SOURCE_KEY"}`
+3. Ligue o **Privacy Mode**: perguntas e respostas ficam fora do trace, custo
+   e tokens continuam chegando.
+4. No **filtro de chaves de API**, marque só as chaves dos apps deste produto.
+   Cada produto tem o seu destino, com a chave da sua origem. O OpenRouter
+   aceita 5 destinos ligados por workspace; mais produtos que isso precisam de
+   outro workspace.
+5. Clique em **Test Connection** e salve. Cada chamada aparece em Custos logo
+   depois de terminar.
+
+A ferramenta `source_setup` do MCP devolve os mesmos dois valores, em
+`code.openrouter`.
+
+- O custo é o `gen_ai.usage.total_cost` do OpenRouter. Com a sua própria chave
+  do provedor (BYOK), o OpenRouter cobra só a taxa dele e o provedor cobra o
+  resto, então o Octadash coloca preço nessas chamadas pela lista.
+- Use isto ou as chamadas que o próprio app informa, não os dois: a mesma
+  chamada contaria duas vezes.
+- Os traces ficam guardados com os outros, no serviço `openrouter`, com as
+  tentativas de provedor que o OpenRouter fez.
+
 ## Envie as chamadas
 
 Use qualquer instrumentação que siga as convenções `gen_ai` do OpenTelemetry e
@@ -53,8 +85,9 @@ clientes, um por host, com o mesmo evento.
 - Os preços são os de tabela dos provedores, da lista de preços do LiteLLM,
   atualizada junto com o Octadash. Um modelo que a lista não tem mantém os
   tokens e aparece "sem preço".
-- Um custo enviado pelo app (o `$ai_total_cost_usd` do PostHog) vale mais que
-  a lista.
+- Um custo enviado pelo app ou pelo gateway (o `$ai_total_cost_usd` do
+  PostHog, o `gen_ai.usage.cost` do span ou o `gen_ai.usage.total_cost` do
+  OpenRouter) vale mais que a lista.
 - É uma estimativa em dólares. A conta de uma conta de IA conectada em Custos
   continua sendo o total; as chamadas mostram qual produto e modelo gastou.
 

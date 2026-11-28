@@ -34,12 +34,14 @@ export function openrouterCosts(
 ): CostItem[] {
   const byDay = new Map<string, CostItem>()
   for (const row of rows) {
-    const at = new Date(`${row.date}T00:00:00Z`)
+    // "2026-11-27", or with a time ("2026-11-27 00:00:00"): the UTC day is what counts.
+    const day = String(row.date ?? '').slice(0, 10)
+    const at = new Date(`${day}T00:00:00Z`)
     const amount = Number(row.usage) * 100
     if (!amount || Number.isNaN(at.getTime())) continue
     if (at.getTime() < from.getTime() || at.getTime() >= to.getTime()) continue
     // Several endpoints (providers) of one model on one day make one line.
-    const key = `${row.date}|${row.model}`
+    const key = `${day}|${row.model}`
     const item = byDay.get(key)
     if (item) item.amount += amount
     else byDay.set(key, { at, hours: 24, tag, lineItem: row.model, amount, currency: 'USD' })
@@ -75,9 +77,9 @@ export const openrouter: CostProvider = {
   kind: 'ai',
   keyPlaceholder: 'sk-or-v1-...',
   keyHelp: {
-    en: 'A management key reads the activity report and the list of API keys; Octadash never calls a model with it, and creates or changes no key. Create it in OpenRouter › Settings › Management keys. The key is stored encrypted and never comes back to the browser.',
+    en: 'A management key reads the activity report and the list of API keys; Octadash never calls a model with it, and creates or changes no key. Create it in the account menu, OpenRouter › Management keys, not inside a workspace: a key made in a workspace reads only that workspace and misses older activity. The key is stored encrypted and never comes back to the browser.',
     'pt-BR':
-      'Uma management key lê o relatório de atividade e a lista de chaves de API; o Octadash nunca chama um modelo com ela, nem cria ou muda chave. Crie em OpenRouter › Settings › Management keys. A chave fica guardada criptografada e nunca volta para o navegador.',
+      'Uma management key lê o relatório de atividade e a lista de chaves de API; o Octadash nunca chama um modelo com ela, nem cria ou muda chave. Crie no menu da conta, OpenRouter › Management keys, não dentro de um workspace: uma chave criada em um workspace lê só aquele workspace e não vê a atividade antiga. A chave fica guardada criptografada e nunca volta para o navegador.',
   },
   tagName: { en: 'API key', 'pt-BR': 'chave de API' },
   every: 60,

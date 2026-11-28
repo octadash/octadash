@@ -3640,5 +3640,22 @@
       "scopes": "Escolha pelo menos um item que ele possa ler.",
       "signIn": "Sua sessão terminou. Entre de novo pelo app."
     }
+  },
+  "openrouterBroadcast": {
+    "title": "OpenRouter, sem mexer no código",
+    "body": "Se o app chama os modelos pelo OpenRouter, o próprio OpenRouter pode mandar cada chamada para cá: modelo, tokens e quanto cobrou. Nada muda no app.",
+    "steps": {
+      "open": "No OpenRouter, abra <link>Observability</link> no workspace que o app usa.",
+      "destination": "Em Traces, escolha OpenTelemetry Collector e cole o Endpoint e os Headers abaixo.",
+      "privacy": "Ligue o Privacy Mode: perguntas e respostas ficam de fora, custo e tokens continuam chegando.",
+      "filter": "No filtro de chaves de API, marque só as chaves deste produto. Cada produto tem o seu destino (o OpenRouter aceita 5 por workspace).",
+      "test": "Clique em Test Connection e salve. Cada chamada aparece em Custos logo depois de terminar."
+    },
+    "source": "Chave da fonte",
+    "endpoint": "Endpoint",
+    "headers": "Headers",
+    "noSource": "Este produto ainda não tem fonte com chave. <link>Crie uma fonte</link> e volte aqui: a chave dela vai nos headers.",
+    "once": "Use isto ou as chamadas que o próprio app informa, não os dois: a mesma chamada contaria duas vezes.",
+    "docs": "Passo a passo na documentação"
   }
 }

@@ -43,6 +43,7 @@ import {
   LOG_SOURCE_PLATFORMS,
   logSnippet,
   logTabOf,
+  openrouterBroadcast,
   tabOf,
   trafficSnippet,
   usageSnippet,
@@ -816,7 +817,7 @@ const READ_AND_ADD_TOOLS: Tool[] = [
     ],
     title: 'Install code of a source',
     description:
-      "The source's public key and the exact code to install, per area it can feed: traffic (page script), errors (Sentry SDK with the DSN, or the page script), usage (track and identify), logs (OpenTelemetry). Public keys are meant to ship in client code; keep them in environment variables anyway.",
+      "The source's public key and the exact code to install, per area it can feed: traffic (page script), errors (Sentry SDK with the DSN, or the page script), usage (track and identify), logs (OpenTelemetry), and openrouter (what to paste in OpenRouter's Observability for AI cost with no code). Public keys are meant to ship in client code; keep them in environment variables anyway.",
     input: z.object({
       product: z.string().describe('Product slug or name.'),
       source: z.string().describe('Source id or name, from create_source or list_sources.'),
@@ -893,6 +894,11 @@ const READ_AND_ADD_TOOLS: Tool[] = [
                 },
               }
             : {}),
+          openrouter: {
+            ...openrouterBroadcast({ ingestUrl, publicKey }),
+            how: 'AI cost with no code: in OpenRouter › Observability (Traces), add the "OpenTelemetry Collector" destination with this Endpoint and Headers, Privacy Mode on, and in its API key filter only the keys of this product.',
+            docs: `${docs}/ai#openrouter-with-no-code`,
+          },
         },
         ...(platform === 'node' ? { nodeSdk: `${docs}/node` } : {}),
         check:

@@ -4,8 +4,9 @@ import { aiCostMicros, aiPrice } from '@octadash/integrations'
 /**
  * Model calls an app reported, for AI cost: OpenTelemetry `gen_ai` spans (the
  * Vercel AI SDK, OpenLLMetry, OpenInference and the official instrumentations
- * send them) and PostHog `$ai_generation` and `$ai_embedding` events. What the
- * app sent as cost wins; otherwise the price list prices the tokens.
+ * send them, and OpenRouter Broadcast sends one per request with no code in
+ * the app) and PostHog `$ai_generation` and `$ai_embedding` events. What the
+ * app or gateway sent as cost wins; otherwise the price list prices the tokens.
  */
 
 /** Spans that wrap calls rather than make one: counting them would count twice. */
@@ -19,6 +20,24 @@ const first = (attributes: Record<string, string>, keys: string[]) => {
   for (const key of keys) if (attributes[key] !== undefined) return attributes[key]
   return undefined
 }
+
+/**
+ * The cost a span carries, in US dollars: the standard `gen_ai.usage.cost`, or
+ * OpenRouter's `gen_ai.usage.total_cost` (what OpenRouter billed, fees
+ * included). With the person's own provider key (BYOK) OpenRouter's total is
+ * only its fee and the provider bills the rest, so the list prices the tokens.
+ */
+function sentCost(a: Record<string, string>): number {
+  const byok = first(a, [
+    'span.metadata.openrouter_cost_allocation.is_byok',
+    'span.metadata.openrouter_generation.is_byok',
+  ])
+  if (byok === 'true') return 0
+  return num(first(a, ['gen_ai.usage.cost', 'gen_ai.usage.total_cost']))
+}
+
+/** OpenRouter answers `unknown` as the provider of a failed request. */
+const known = (value: string | undefined) => (value && value !== 'unknown' ? value : undefined)
 
 function priced(
   model: string,
@@ -50,26 +69,33 @@ export function aiCallsFromSpans(spans: QueuedSpan[]): AiCallRow[] {
       input: num(first(a, ['gen_ai.usage.input_tokens', 'gen_ai.usage.prompt_tokens'])),
       output: num(first(a, ['gen_ai.usage.output_tokens', 'gen_ai.usage.completion_tokens'])),
       cacheRead: num(
-        first(a, ['gen_ai.usage.cache_read.input_tokens', 'gen_ai.usage.cache_read_input_tokens']),
+        first(a, [
+          'gen_ai.usage.cache_read.input_tokens',
+          'gen_ai.usage.cache_read_input_tokens',
+          'gen_ai.usage.input_tokens.cached',
+        ]),
       ),
       cacheWrite: num(
         first(a, [
           'gen_ai.usage.cache_creation.input_tokens',
           'gen_ai.usage.cache_write.input_tokens',
           'gen_ai.usage.cache_creation_input_tokens',
+          'gen_ai.usage.input_tokens.cache_write',
         ]),
       ),
     }
     if (tokens.input + tokens.output === 0) continue
-    const cost = priced(model, tokens, 0)
+    const cost = priced(model, tokens, sentCost(a))
     rows.push({
       org_id: span.org_id,
       project_id: span.project_id,
       source_id: span.source_id,
       timestamp: millis(span.timestamp),
-      origin: 'otel',
+      // OpenRouter Broadcast names its service `openrouter`.
+      origin: span.service === 'openrouter' ? 'openrouter' : 'otel',
       provider:
-        first(a, ['gen_ai.provider.name', 'gen_ai.system']) ??
+        known(a['gen_ai.provider.name']) ??
+        known(a['gen_ai.system']) ??
         ('provider' in cost ? (cost.provider ?? '') : ''),
       model,
       operation,
