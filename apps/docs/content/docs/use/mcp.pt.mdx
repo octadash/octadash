@@ -52,7 +52,7 @@ pede e para onde você volta depois de aprovar. Donos e admins aprovam:
    | Preset        | O que permite                                                         |
    | ------------- | --------------------------------------------------------------------- |
    | Só leitura    | Lê todos os itens. Não muda nada.                                     |
-   | Setup com IA  | Lê todos os itens e escreve produtos e origens, para a [skill de setup](/pt/use/install-with-ai) colocar o Octadash em um projeto. |
+   | Setup com IA  | Lê todos os itens e escreve produtos, origens e monitores, para a [skill de setup](/pt/use/install-with-ai) colocar o Octadash em um projeto e vigiar os endereços dele. Não apaga nada. |
 
    Cada item (produtos, origens, chaves, monitores, alertas, tráfego, uso do
    produto, eventos-chave, erros, logs, dinheiro, custos, configurações) fica em
@@ -125,9 +125,29 @@ ferramentas o assistente vê.
 | `source_setup`     | Origens e chaves: leitura | A chave pública, o DSN e o código exato de instalação de uma origem por área, o mesmo código do painel. |
 | `create_product`   | Produtos: escrita | Cria um produto pelo nome, ou devolve o que já tem esse nome. |
 | `create_source`    | Origens: escrita | Adiciona uma origem a um produto, ou devolve a que já tem esse nome. |
+| `rename_product`   | Produtos: escrita | Renomeia um produto (o slug acompanha o nome). |
+| `delete_product`   | Produtos: escrita e apagar | Apaga um produto, igual a **Excluir produto** nas configurações dele; o nome precisa ser digitado de novo em `confirm`. |
+| `create_group`, `update_group` | Produtos: escrita | Salva um grupo de produtos, ou muda o nome e os produtos dele. |
+| `delete_group`     | Produtos: escrita e apagar | Apaga um grupo salvo. Os produtos continuam. |
+| `set_area`         | Produtos: escrita | Marca uma área como não usada em um produto (ela sai da página do produto) ou traz de volta. |
+| `update_source`    | Origens: escrita | Renomeia uma origem ou muda a plataforma dela. |
+| `use_source_for_area` | Origens: escrita | Faz uma origem alimentar mais uma área (erros, tráfego, uso do produto ou logs). |
+| `set_visitor_mode` | Origens: escrita | Como uma origem de navegador conta visitantes: um id novo por dia, ou o mesmo id guardado no navegador. |
+| `delete_source`    | Origens: escrita e apagar | Apaga uma origem e as chaves dela. |
+| `list_keys`        | Origens e chaves: leitura | As chaves de uma origem: a atual e as antigas ainda dentro da sobreposição. |
+| `rotate_key`       | Origens: leitura, chaves: escrita | Cria uma chave nova; a antiga continua valendo agora, por uma hora, um dia ou uma semana. |
+| `stop_old_key`     | Origens: leitura, chaves: escrita | Para uma chave antiga antes do fim da sobreposição. |
+| `check_url`        | Monitores: escrita | Uma checagem real de um endereço, igual a **Checar agora** no painel: status, tempo, certificado, http para https. |
+| `create_monitor`   | Monitores: escrita | Vigia um site, um endpoint `/health` ou um heartbeat (a cada intervalo, todo dia em um horário, ou um cron). Devolve o endereço do heartbeat. Mesmo produto e endereço devolve o que já existe. |
+| `update_monitor`   | Monitores: escrita | Muda nome, endereço, intervalo, tempo limite, tolerância ou agenda de um monitor, ou pausa. |
+| `delete_monitor`   | Monitores: escrita e apagar | Para e apaga um monitor. |
 
-As ferramentas que escrevem só adicionam; renomear, trocar chave e apagar
-continuam no painel. Cada área ganha as próprias ferramentas quando fica pronta. Perguntas que
+Uma ferramenta que muda algo faz exatamente o que o mesmo botão do painel faz.
+Apagar não tem volta, então o assistente pergunta antes, e ele só vê as
+ferramentas de apagar quando você permitiu **Apagar** naquele item. As
+permissões ficam fixas na aprovação: um app aprovado antes de uma ferramenta
+existir não ganha essa ferramenta; use **Desconectar** em **Apps de IA** e conecte de
+novo para escolher outra vez. Cada área ganha as próprias ferramentas quando fica pronta. Perguntas que
 funcionam bem: "está tudo no ar?", "o que está aberto agora?", "como foi o
 tráfego desta semana contra a anterior?", "mostre os erros nos logs da API da
 última hora".

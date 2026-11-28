@@ -20,9 +20,10 @@ describe('token scopes', () => {
     expect(allows(scopes, 'money', 'read')).toBe(false)
   })
 
-  it('the setup preset adds products and sources and deletes nothing', () => {
+  it('the setup preset adds products, sources and monitors and deletes nothing', () => {
     const setup = cleanScopes(TOKEN_PRESETS.setup)
     expect(allows(setup, 'sources', 'write')).toBe(true)
+    expect(allows(setup, 'monitors', 'write')).toBe(true)
     expect(allows(setup, 'keys', 'read')).toBe(true)
     expect(allows(setup, 'keys', 'write')).toBe(false)
     expect(setup.delete).toEqual([])
