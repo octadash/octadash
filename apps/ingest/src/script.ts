@@ -67,6 +67,15 @@ export const BROWSER_SCRIPT = `(function () {
     }
   }
 
+  // fetch first: blockers drop every third-party beacon (type ping).
+  function post(url, body) {
+    try {
+      fetch(url, { method: 'POST', body: body, keepalive: true, credentials: 'omit' }).catch(function () {});
+    } catch (e) {
+      if (navigator.sendBeacon) navigator.sendBeacon(url, body);
+    }
+  }
+
   function send(name, properties) {
     if (off) return;
     var props = { $current_url: location.href, $title: document.title, $screen_width: screen.width };
@@ -75,8 +84,7 @@ export const BROWSER_SCRIPT = `(function () {
     var event = { event: name, timestamp: Date.now(), properties: props };
     if (uid) event.distinct_id = uid;
     var body = JSON.stringify({ key: key, events: [event] });
-    if (navigator.sendBeacon && navigator.sendBeacon(api, body)) return;
-    fetch(api, { method: 'POST', body: body, keepalive: true, credentials: 'omit' }).catch(function () {});
+    post(api, body);
   }
 
   function page() {
@@ -125,8 +133,7 @@ export const BROWSER_SCRIPT = `(function () {
       exception: { values: [{ type: type, value: value, mechanism: { type: mechanism, handled: handled }, stacktrace: { frames: frames(error && error.stack) } }] },
     };
     var body = JSON.stringify({ key: key, events: [event] });
-    if (navigator.sendBeacon && navigator.sendBeacon(errors, body)) return;
-    fetch(errors, { method: 'POST', body: body, keepalive: true, credentials: 'omit' }).catch(function () {});
+    post(errors, body);
   }
   window.addEventListener('error', function (e) {
     // Images and scripts that fail to load fire this too, without a message.
