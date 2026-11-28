@@ -471,8 +471,8 @@
       "name": "Nome",
       "create": "Criar organização"
     },
-    "apiTokens": "Tokens de API",
-    "apiTokensKeywords": "mcp claude cursor ia token api chave"
+    "apiTokens": "Apps de IA",
+    "apiTokensKeywords": "mcp claude chatgpt cursor ia app oauth conectar token api chave"
   },
   "channels": {
     "title": "Canais de alerta",
@@ -3399,15 +3399,15 @@
     "version": "Rodando o Octadash {version}, commit {commit}"
   },
   "apiTokens": {
-    "title": "Tokens de API",
-    "intro": "Tokens desta organização para o servidor MCP do Octadash. Com um, um assistente de IA como o Claude ou o Cursor trabalha com seus produtos. Você escolhe o que cada token pode tocar; o assistente só vê as ferramentas que o token permite, e você responde pelo que ele faz com elas.",
+    "title": "Apps de IA",
+    "intro": "Conecte um assistente de IA (Claude, ChatGPT, Cursor) ao Octadash com o endereço abaixo. O app abre o Octadash, você entra e escolhe o que ele pode tocar. O assistente só vê as ferramentas que você permitir, e você responde pelo que ele faz com elas.",
     "newTitle": "Novo token",
-    "newIntro": "O servidor MCP responde em {url}. O token aparece uma vez, depois de criado.",
+    "newIntro": "Para scripts e CI. O token aparece uma vez, depois de criado, e vai no cabeçalho Authorization.",
     "name": "Nome",
-    "nameHint": "Onde ele é usado, para saber qual revogar: Claude no meu notebook.",
-    "namePlaceholder": "Claude no meu notebook",
+    "nameHint": "Onde ele é usado, para saber qual revogar: script de deploy noturno.",
+    "namePlaceholder": "Script de deploy noturno",
     "create": "Criar token",
-    "once": "Token criado. Conecte seu app agora: o token aparece só aqui.",
+    "once": "Token criado. Copie agora: ele aparece só aqui.",
     "revoked": "Revogado",
     "meta": "Criado em {created} por {by}",
     "used": "usado {when}",
@@ -3450,29 +3450,26 @@
     "nothing": "Escolha pelo menos um item que ele possa ler.",
     "writes": "Escreve: {items}",
     "withDelete": "{item} (e apaga)",
-    "emptyTitle": "Nenhum token ainda",
-    "emptyBody": "Um token deixa um assistente de IA, como Claude ou Cursor, usar o servidor MCP do Octadash em {url}: ler seus produtos, ou colocar o Octadash no seu código com o preset Setup com IA.",
-    "count": "{count, plural, one {# token} other {# tokens}}",
+    "emptyTitle": "Nenhum app conectado ainda",
+    "emptyBody": "Siga os passos acima no seu app. Quando você aprovar, ele aparece aqui, e daqui você desconecta quando quiser.",
+    "count": "{count, plural, one {# conectado} other {# conectados}}",
     "done": "Pronto",
     "connect": {
-      "what": "O MCP é a porta que deixa um assistente de IA (Claude, ChatGPT, Cursor) usar o Octadash: ele consulta seus produtos e, com o preset Setup com IA, coloca o Octadash no seu código.",
+      "what": "O MCP é a porta que deixa um assistente de IA (Claude, ChatGPT, Cursor) usar o Octadash: ele consulta seus produtos e, com o preset Setup com IA, coloca o Octadash no seu código. O endereço é tudo que o app precisa: ele abre o Octadash para você entrar e aprovar. Nenhum token para copiar.",
       "easyTitle": "O jeito mais fácil",
       "easyBody": "Copie esta mensagem e cole em qualquer chat de IA. Ela explica o que é o Octadash e pede para a IA conectar sozinha ou guiar você passo a passo.",
       "copyMessage": "Copiar mensagem para a IA",
       "messageCopied": "Copiada. Cole no chat da sua IA.",
-      "message": "Oi! Quero conectar o Octadash ao app de IA que eu uso. O Octadash é o painel onde acompanho meus produtos: se estão no ar, erros, tráfego, logs e mais. Ele tem um servidor MCP, que é o jeito de um assistente de IA usar o Octadash.\n\nDados da conexão:\n- Endereço do servidor MCP: {url}\n- Token, enviado no cabeçalho Authorization como \"Bearer\" seguido do token: {token}\n- Endereço com o token embutido, para apps que só aceitam um endereço (Claude e ChatGPT): {urlWithToken}\n\nO que eu preciso de você:\n1. Se você consegue rodar comandos no meu computador (Claude Code, Codex, Cursor), conecte você mesmo. No Claude Code o comando é:\n{command}\n2. Se você é um chat comum, sem acesso ao meu computador, pule o passo 1: me pergunte qual app eu uso (Claude no site ou no app, ChatGPT, Cursor, VS Code ou outro) e me guie passo a passo, um passo por vez, em linguagem simples, esperando eu dizer que terminei cada um.\n3. No fim, teste pedindo a lista dos meus produtos no Octadash.\n\nOnde fica em cada app:\n- Claude (site, computador ou celular): Personalizar > Conectores > + Adicionar > Adicionar conector personalizado. Nome Octadash, cole o endereço com token, Autenticação \"Sem login\".\n- ChatGPT: Configurações > Apps > Configurações avançadas > ligar Modo desenvolvedor. Depois Criar app, com o endereço com token e Sem autenticação.\n- Cursor ou VS Code: adicionar um servidor MCP do tipo HTTP com o endereço do servidor e o cabeçalho Authorization.\n\nTrate o token como uma senha: não o repita em lugares públicos.",
+      "message": "Oi! Quero conectar o Octadash ao app de IA que eu uso. O Octadash é o painel onde acompanho meus produtos: se estão no ar, erros, tráfego, logs e mais. Ele tem um servidor MCP com login (OAuth): basta o endereço, e o app abre o Octadash para eu entrar e aprovar.\n\nEndereço do servidor MCP: {url}\n\nO que eu preciso de você:\n1. Se você consegue rodar comandos no meu computador (Claude Code, Codex, Cursor), conecte você mesmo. No Claude Code o comando é:\n{command}\nDepois me peça para rodar /mcp, escolher octadash e Authenticate.\n2. Se você é um chat comum, sem acesso ao meu computador, pule o passo 1: me pergunte qual app eu uso (Claude no site ou no app, ChatGPT, Cursor, VS Code ou outro) e me guie passo a passo, um passo por vez, em linguagem simples, esperando eu dizer que terminei cada um.\n3. No fim, teste pedindo a lista dos meus produtos no Octadash.\n\nOnde fica em cada app:\n- Claude (site, computador ou celular): Personalizar > Conectores > + Adicionar > Adicionar conector personalizado. Nome Octadash e o endereço acima. Depois Conectar.\n- ChatGPT: Configurações > Apps > Configurações avançadas > ligar Modo desenvolvedor. Depois Criar app, com o endereço acima e Autenticação OAuth.\n- Cursor ou VS Code: adicionar um servidor MCP do tipo HTTP só com o endereço acima; o app pede para eu entrar.\n\nQuando o app abrir o Octadash, eu entro e escolho o que ele pode fazer. Não é preciso token.",
       "byAppTitle": "Ou siga os passos do seu app",
-      "urlWithToken": "Endereço com token",
-      "tokenTitle": "Token",
-      "tokenNote": "Ele aparece só agora. Guarde como uma senha: quem tiver o token, ou o endereço com token, usa o Octadash com as permissões dele. Se vazar, revogue na lista.",
       "copy": "Copiar",
       "copied": "Copiado",
       "claude": {
         "tab": "Claude",
         "step1": "Abra o Claude no site (claude.ai) ou no app do computador e vá em Personalizar > Conectores.",
         "step2": "Clique em “+ Adicionar” e depois em “Adicionar conector personalizado”.",
-        "step3": "Em nome, escreva Octadash. Em URL, cole o endereço com token abaixo e clique em Continuar.",
-        "step4": "Em Autenticação, escolha “Sem login” e clique em Adicionar.",
+        "step3": "Em nome, escreva Octadash. Em URL, cole o endereço acima e clique em Adicionar.",
+        "step4": "Clique em Conectar. O Octadash abre: entre, escolha o que o Claude pode tocar e aprove.",
         "step5": "Em uma conversa, clique em “+” > Conectores e ligue o Octadash. Pergunte, por exemplo: “Como estão meus produtos hoje?”",
         "note": "Vale para o site, o app do computador e o celular. O Claude conecta a partir dos servidores da Anthropic, então o endereço do seu Octadash precisa abrir pela internet. Nos planos Team e Enterprise, quem adiciona é o dono da organização, em Configurações da organização > Conectores."
       },
@@ -3480,31 +3477,83 @@
         "tab": "ChatGPT",
         "step1": "No ChatGPT, vá em Configurações > Apps > Configurações avançadas e ligue o Modo desenvolvedor.",
         "step2": "Ainda em Apps, clique em Criar app.",
-        "step3": "Em nome, escreva Octadash. Em URL do servidor MCP, cole o endereço com token abaixo.",
-        "step4": "Em Autenticação, escolha Sem autenticação, marque que confia no app e clique em Criar.",
+        "step3": "Em nome, escreva Octadash. Em URL do servidor MCP, cole o endereço acima.",
+        "step4": "Em Autenticação, escolha OAuth, marque que confia no app e clique em Criar. O Octadash abre: entre e aprove.",
         "step5": "Em uma conversa, ligue o Octadash nas ferramentas e pergunte, por exemplo: “Algum produto caiu hoje?”",
         "note": "O Modo desenvolvedor existe nos planos pagos do ChatGPT. Os nomes dos menus podem mudar um pouco com o tempo; se não achar, use a mensagem para a IA acima."
       },
       "cursor": {
         "tab": "Cursor",
         "step1": "Com o Cursor instalado, clique no botão abaixo. Ele abre o Cursor com o Octadash pronto para instalar.",
-        "step2": "Confirme em Instalar. Depois, no chat do Cursor, peça por exemplo: “instale o Octadash neste projeto”.",
+        "step2": "Confirme em Instalar. Ao lado do Octadash, clique em Conectar (ou “Needs login”): entre no Octadash que abre no navegador e aprove.",
         "button": "Adicionar ao Cursor",
-        "note": "Se o botão não abrir o Cursor, copie a mensagem para a IA acima e cole no chat do Cursor."
+        "note": "Se o botão não abrir o Cursor, copie a mensagem para a IA acima e cole no chat do Cursor.",
+        "step3": "No chat do Cursor, peça por exemplo: “instale o Octadash neste projeto”."
       },
       "vscode": {
         "tab": "VS Code",
         "step1": "Com o VS Code instalado, clique no botão abaixo. Ele abre o VS Code com o Octadash pronto para instalar.",
-        "step2": "Confirme em Instalar e use o Octadash no chat do Copilot, no modo Agente.",
+        "step2": "Confirme em Instalar e permita o login quando o VS Code pedir. Entre no Octadash que abre no navegador e aprove.",
         "button": "Adicionar ao VS Code",
-        "note": "Se o botão não abrir o VS Code, copie a mensagem para a IA acima e cole no chat do Copilot."
+        "note": "Se o botão não abrir o VS Code, copie a mensagem para a IA acima e cole no chat do Copilot.",
+        "step3": "Use o Octadash no chat do Copilot, no modo Agente."
       },
       "terminal": {
         "tab": "Terminal (Claude Code)",
-        "step1": "Abra o terminal na pasta do seu projeto.",
-        "step2": "Cole o comando abaixo e aperte Enter. Depois rode claude e peça, por exemplo: “instale o Octadash neste projeto”.",
-        "note": "Para o assistente instalar o Octadash no seu código, instale também a skill: veja Instalar com IA na documentação."
-      }
+        "step1": "Abra o terminal na pasta do seu projeto e cole o comando abaixo.",
+        "step2": "Rode claude, digite /mcp, escolha octadash e Authenticate. O Octadash abre no navegador: entre e aprove.",
+        "note": "Para o assistente instalar o Octadash no seu código, instale também a skill: veja Instalar com IA na documentação.",
+        "step3": "Peça, por exemplo: “instale o Octadash neste projeto”."
+      },
+      "urlTitle": "Endereço do servidor MCP"
+    },
+    "connectTitle": "Conectar um app de IA",
+    "kindApp": "App de IA",
+    "kindToken": "Token manual",
+    "metaApp": "Aprovado em {created} por {by}",
+    "disconnect": "Desconectar",
+    "disconnectTitle": "Desconectar {name}?",
+    "disconnectBody": "O app para de usar o Octadash na hora. Para voltar, conecte de novo pelo app.",
+    "disconnected": "Desconectado",
+    "advancedTitle": "Token manual (avançado)",
+    "advancedBody": "Para scripts, CI e apps que não fazem login. O token vai no cabeçalho Authorization. Para um app de IA, prefira conectar com o endereço acima.",
+    "tokenLabel": "Token",
+    "header": "Cabeçalho",
+    "headerNote": "Envie em cada chamada para {url}. Guarde como uma senha; se vazar, revogue na lista.",
+    "presetHints": {
+      "read": "Consulta tudo, não muda nada.",
+      "setup": "Lê tudo e também cria produtos e origens, para colocar o Octadash no seu código."
+    },
+    "adjust": "Ajustar item por item"
+  },
+  "oauth": {
+    "pageTitle": "Conectar um app de IA",
+    "title": "Conectar {app} ao Octadash",
+    "intro": "{app} quer usar o Octadash por você. Escolha a organização e o que ele pode tocar. Você desconecta quando quiser em Configurações > Apps de IA.",
+    "backTo": "Depois de aprovar, você volta para {where}.",
+    "signedInAs": "Você entrou como {email}.",
+    "onlyIfYou": "Só aprove se foi você quem começou esta conexão agora.",
+    "thisComputer": "o app neste computador",
+    "theApp": "o app {app}",
+    "org": "Organização",
+    "orgHint": "O app vê só os produtos desta organização.",
+    "approve": "Aprovar e conectar",
+    "cancel": "Cancelar",
+    "sending": "Conectando...",
+    "nothing": "Escolha pelo menos um item que ele possa ler.",
+    "done": "Conectado. Pode voltar para {where}.",
+    "denied": "Não conectado. Pode voltar para {where}.",
+    "noOrg": "Só donos e administradores de uma organização conectam apps de IA. Peça a um deles.",
+    "problemTitle": "Esta conexão não pode continuar",
+    "problems": {
+      "client": "O Octadash não conhece este app. Comece a conexão de novo pelo app.",
+      "redirect": "O endereço para onde este app quer mandar você de volta não confere com o que ele registrou. Por segurança, a conexão foi parada."
+    },
+    "errors": {
+      "request": "Este pedido não vale mais. Comece a conexão de novo pelo app.",
+      "org": "Você não administra esta organização.",
+      "scopes": "Escolha pelo menos um item que ele possa ler.",
+      "signIn": "Sua sessão terminou. Entre de novo pelo app."
     }
   }
 }

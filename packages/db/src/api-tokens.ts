@@ -3,9 +3,10 @@ import { uuidv7 } from '@octadash/core'
 import type { Db } from './client'
 import { cleanScopes, type TokenScopes } from './token-scopes'
 
-const PREFIX = 'oct_'
+export const TOKEN_PREFIX = 'oct_'
+const PREFIX = TOKEN_PREFIX
 
-function hash(token: string) {
+export function hashToken(token: string) {
   return createHash('sha256').update(`octadash:api:${token}`).digest('hex')
 }
 
@@ -29,7 +30,7 @@ export async function createApiToken(
       id: uuidv7(),
       org_id: orgId,
       name: name.trim().slice(0, 80) || 'Token',
-      token_hash: hash(token),
+      token_hash: hashToken(token),
       prefix: token.slice(0, PREFIX.length + 4),
       created_by: userId,
       scopes: JSON.stringify(cleanScopes(scopes)),
@@ -51,6 +52,7 @@ export async function listApiTokens(db: Db, orgId: string) {
       'api_token.last_used_at',
       'api_token.revoked_at',
       'api_token.scopes',
+      'api_token.client_id',
       'auth_user.name as created_by_name',
     ])
     .where('api_token.org_id', '=', orgId)
@@ -59,10 +61,11 @@ export async function listApiTokens(db: Db, orgId: string) {
   return rows.map((row) => ({ ...row, scopes: cleanScopes(row.scopes) }))
 }
 
+/** Stops a token or a connected app at once; an app's refresh token dies with it. */
 export async function revokeApiToken(db: Db, orgId: string, id: string): Promise<void> {
   await db
     .updateTable('api_token')
-    .set({ revoked_at: new Date() })
+    .set({ revoked_at: new Date(), refresh_hash: null })
     .where('org_id', '=', orgId)
     .where('id', '=', id)
     .where('revoked_at', 'is', null)
@@ -81,8 +84,9 @@ export async function findApiToken(
   const row = await db
     .selectFrom('api_token')
     .select(['id', 'org_id', 'last_used_at', 'scopes'])
-    .where('token_hash', '=', hash(token))
+    .where('token_hash', '=', hashToken(token))
     .where('revoked_at', 'is', null)
+    .where((eb) => eb.or([eb('expires_at', 'is', null), eb('expires_at', '>', new Date())]))
     .executeTakeFirst()
   if (!row) return null
   if (!row.last_used_at || Date.now() - row.last_used_at.getTime() > 60_000) {

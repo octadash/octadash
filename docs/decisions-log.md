@@ -655,3 +655,27 @@ The maintainer reviewed the night's decisions that change the product or its ris
 - **Webhooks get `"type": "summary"`**, so a receiver can tell it from an
   alert. Each channel's delivery is recorded like an alert's, so a failing
   channel shows on Channels.
+
+## AI apps connect with the address alone (2026-11-28)
+
+- **The MCP server uses OAuth, as the MCP authorization spec asks.** The person
+  pastes only `https://.../api/mcp` in Claude, ChatGPT, Cursor or VS Code; the
+  app finds the sign-in, opens Octadash, and the person approves it. Copying a
+  token was the hardest part of connecting, and the step most people stopped at.
+- **Built by hand, not with a Better Auth plugin.** Better Auth 1.7 has no MCP
+  or OIDC provider plugin; the part MCP apps use (code flow with PKCE, refresh,
+  dynamic registration, client ID metadata documents) is small and lives in
+  `packages/db/src/oauth.ts` and `apps/web/src/server/oauth.ts`.
+- **An approved app is a token row.** Same scopes, same list, same revoke as a
+  manual token, plus `client_id`, a one-hour access token and a refresh token
+  that rotates and lasts 60 days from its last use.
+- **Owners and admins approve**, like they create tokens. Read only is the
+  preset the screen starts from; the item-by-item table opens on request.
+- **The token in the address (`/api/mcp/oct_...`) is gone.** Addresses end up
+  in logs and history; a connection made that way must be made again with the
+  address alone. The manual token stays, in the Authorization header only, for
+  scripts and CI.
+- **Redirects**: https, `http` to this computer on any port (RFC 8252), or an
+  app scheme (`cursor://`); never `javascript:`, `data:` or `file:`. App
+  metadata documents are read only from public https addresses, small and with
+  a timeout.

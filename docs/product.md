@@ -364,9 +364,11 @@ products at once like every other area.
 
 Version 1.0 includes every step below. They ship one at a time, in this order.
 Each step ships with its MCP tools (read-only queries for AI assistants) and its
-docs. The MCP server answers at `/api/mcp` with an organization's API token
-(Octadash settings > API tokens), whose scopes say, item by item, what it may
-read, write or delete; it lists only the tools they allow (docs at `/use/mcp`).
+docs. The MCP server answers at `/api/mcp`: an AI app connects with the
+address alone, signs in with OAuth and the person approves it (Octadash
+settings > AI apps), choosing item by item what it may read, write or delete;
+it lists only the tools they allow. A manual token stays for scripts and CI
+(docs at `/use/mcp`).
 The `octadash-setup` skill (repository `octadash/skills`, `npx skills add
 octadash/skills`) uses the setup tools to put Octadash in a codebase, app by
 app, and migrates from PostHog, Sentry and Plausible (docs at

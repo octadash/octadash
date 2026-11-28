@@ -1,19 +1,51 @@
 ---
 title: AI assistants (MCP)
-description: Let Claude, Cursor or any assistant that speaks MCP work with your products, with a token that allows only what you choose.
+description: Connect Claude, ChatGPT, Cursor or any assistant that speaks MCP with the address alone, sign in and choose what it may touch.
 ---
 
 Octadash serves a [Model Context Protocol](https://modelcontextprotocol.io)
 server at `/api/mcp` on the panel's address. An assistant connected to it works
-with the products of one organization: it sees only the tools its token
-allows, and you answer for what it does with them.
+with the products of one organization: it sees only the tools you allowed, and
+you answer for what it does with them.
 
-## Create a token
+## Connect an assistant
 
-1. In **Octadash settings** (bottom of the side menu) > **API tokens**, click **New token** and give it a
-   name that says where it is used ("Claude on my laptop"). Owners and admins
-   can do this.
-2. Choose what it may touch. Start from a preset and change any item:
+The address is all the app needs: `https://octadash.example.com/api/mcp`. The
+app finds Octadash's sign-in by itself (MCP authorization, OAuth 2.1), opens
+Octadash in the browser, and you approve it. No token to copy.
+
+**Octadash settings** (bottom of the side menu) > **AI apps** shows the address
+and how to connect each app, for people who never open a terminal too:
+
+- **Copy message for the AI**: a message to paste in any AI chat. It says what
+  Octadash is, carries the address, and asks the assistant to connect it by
+  itself (when it can run commands) or to walk you through your app one step
+  at a time.
+- A tab per app with plain steps:
+  - **Claude** (web, desktop and phone): Customize > Connectors > + Add > Add
+    custom connector. Name Octadash, paste the address, Add, then Connect. On
+    Team and Enterprise plans the organization's owner adds it. Claude connects
+    from Anthropic's servers, so your Octadash must answer from the internet on
+    port 443.
+  - **ChatGPT**: Settings > Apps > Advanced settings > Developer mode on, then
+    Create app with the address and Authentication OAuth.
+  - **Cursor** and **VS Code**: one-click buttons that add the address; the app
+    asks you to sign in.
+  - **Claude Code**: run the command below, then `/mcp` > octadash >
+    Authenticate.
+
+```sh
+claude mcp add --transport http octadash https://octadash.example.com/api/mcp
+```
+
+### The approval screen
+
+When the app opens Octadash, you sign in (if you were not) and see which app
+asks and where you go back after approving. Owners and admins approve:
+
+1. Pick the organization, if you are in more than one.
+2. Choose what the app may touch. Start from a preset; **Adjust item by item**
+   opens the full list:
 
    | Preset        | What it allows                                                        |
    | ------------- | --------------------------------------------------------------------- |
@@ -23,51 +55,21 @@ allows, and you answer for what it does with them.
    Each item (products, sources, keys, monitors, alerts, traffic, product usage,
    key events, errors, logs, money, costs, settings) is **No access**, **Read**
    or **Write**; write includes read. **Delete** is a separate permission, off
-   by default and only where the token can write. An item with no tool yet keeps
+   by default and only where the app can write. An item with no tool yet keeps
    its choice for when its tools arrive.
-3. Copy the token now: it is shown once. Octadash keeps only a hash of it.
-4. Revoke it on the same page when that assistant should stop. A token reaches
-   every product of the organization, within its items.
+3. **Approve and connect**. The app gets an access token that lasts an hour and
+   renews itself while the app stays connected (for 60 days from its last use).
 
-## Connect an assistant
+Approve only a connection you started just now. The approved app shows up in
+**AI apps** with its permissions; **Disconnect** stops it at once.
 
-After **Create token**, the dialog shows how to connect, for people who never
-open a terminal too:
+### Manual token (advanced)
 
-- **Copy message for the AI**: a message to paste in any AI chat. It says what
-  Octadash is, carries the address and the token, and asks the assistant to
-  connect it by itself (when it can run commands) or to walk you through your
-  app one step at a time.
-- A tab per app with plain steps: Claude (web, desktop and phone), ChatGPT,
-  Cursor and VS Code (one-click buttons), and the terminal (Claude Code).
-
-### Claude and ChatGPT
-
-Their custom connectors take only an address, so they use the address with
-the token in it: `https://octadash.example.com/api/mcp/oct_...`.
-
-- **Claude**: Customize > Connectors > + Add > Add custom connector. Name
-  Octadash, paste the address with token, Authentication "No sign in". On Team
-  and Enterprise plans the organization's owner adds it. Claude connects from
-  Anthropic's servers, so your Octadash must answer from the internet on port
-  443.
-- **ChatGPT**: Settings > Apps > Advanced settings > Developer mode on, then
-  Create app with the address with token and No authentication.
-
-Treat the address with token like the token: whoever has it uses Octadash with
-the token's permissions. Revoke the token if it leaks.
-
-### Clients that send a header
-
-Claude Code, with the command the dialog shows:
-
-```sh
-claude mcp add --transport http octadash https://octadash.example.com/api/mcp \
-  --header "Authorization: Bearer oct_..."
-```
-
-Cursor, VS Code and other clients: the server speaks Streamable HTTP (JSON
-answers, no session) and takes the token as `Authorization: Bearer <token>`.
+For scripts, CI and clients that cannot sign in, **AI apps** > **Manual token
+(advanced)** > **New token** makes a token with the same choice of items. It is
+shown once (Octadash keeps only a hash) and goes in the header:
+`Authorization: Bearer oct_...`. Revoke it in the same list. The server speaks
+Streamable HTTP (JSON answers, no session).
 
 ```json
 {
@@ -81,11 +83,27 @@ answers, no session) and takes the token as `Authorization: Bearer <token>`.
 }
 ```
 
+The address with a token in it (`/api/mcp/oct_...`) is no longer accepted: a
+token in an address ends up in logs and history. Connect with the address alone
+instead.
+
+### For client developers
+
+Octadash follows the MCP authorization spec. A call without a valid token gets
+`401` with `WWW-Authenticate: Bearer resource_metadata=".../.well-known/oauth-protected-resource/api/mcp"`.
+The protected resource metadata (RFC 9728) points to the panel as authorization
+server (RFC 8414, `/.well-known/oauth-authorization-server`), which supports
+the authorization code flow with PKCE S256 only, refresh tokens that rotate on
+each use, dynamic client registration (RFC 7591) and client ID metadata
+documents. Redirect addresses must be https, `http` to this computer (any port)
+or an app scheme. Tokens are only for this server: a `resource` (RFC 8707) that
+names another one is refused.
+
 ## Tools
 
 The reading tools take an optional product (its slug or name); without one,
-they answer for every product. The token's items decide which tools the
-assistant sees.
+they answer for every product. The items you approved decide which tools
+the assistant sees.
 
 | Tool               | Needs | Answers                                                                                       |
 | ------------------ | ----- | --------------------------------------------------------------------------------------------- |

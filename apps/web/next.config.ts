@@ -23,6 +23,19 @@ const config: NextConfig = {
   poweredByHeader: false,
   // The repository has its own AGENTS.md; next dev should not write one into apps/web.
   agentRules: false,
+  // The approval screen of AI apps never shows inside another site's frame,
+  // so no page can trick a click on "Approve".
+  async headers() {
+    return [
+      {
+        source: '/oauth/:path*',
+        headers: [
+          { key: 'X-Frame-Options', value: 'DENY' },
+          { key: 'Content-Security-Policy', value: "frame-ancestors 'none'" },
+        ],
+      },
+    ]
+  },
 }
 
 export default withNextIntl(config)
