@@ -11,14 +11,14 @@ import {
   type TokenResource,
   type TokenScopes,
 } from '@octadash/db/token-scopes'
+import { cn } from 'cn'
 import { ChevronDownIcon } from 'lucide-react'
 import { type ReactNode, useId, useState } from 'react'
 import { InfoTip } from './info-tip'
 import { Button } from './ui/button'
 import { Checkbox } from './ui/checkbox'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from './ui/collapsible'
-import { NativeSelect, NativeSelectOption } from './ui/native-select'
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from './ui/table'
+import { RadioGroup, RadioGroupItem } from './ui/radio-group'
 import { ToggleGroup, ToggleGroupItem } from './ui/toggle-group'
 
 export interface ScopeLabels {
@@ -32,6 +32,8 @@ export interface ScopeLabels {
   adjust: string
   resource: string
   level: string
+  /** The first line, which sets every item at once. */
+  all: string
   levels: Record<TokenLevel, string>
   delete: string
   deleteHint: string
@@ -39,10 +41,15 @@ export interface ScopeLabels {
 }
 
 const ON = 'data-[state=on]:border-brand data-[state=on]:text-brand'
+/** One line of the list: the item, a column per level, then delete. */
+const ROW =
+  'grid grid-cols-[minmax(0,1fr)_repeat(4,2.75rem)] items-center gap-x-1 border-b px-1 py-2 [overflow-wrap:anywhere] sm:px-2 sm:grid-cols-[minmax(0,1fr)_repeat(4,4.5rem)]'
+const CELL = 'flex items-center justify-center text-center'
 
 /**
  * What a token or a connected app may touch: a preset, then item by item (no
- * access, read or write, and delete apart). Shared by the manual token and
+ * access, read or write, and delete apart), with a first line that sets every
+ * item at once. Shared by the manual token and
  * the screen where a person approves an AI app.
  */
 export function ScopePicker({
@@ -62,6 +69,13 @@ export function ScopePicker({
   const [open, setOpen] = useState(!collapsed)
   const setLevel = (resource: TokenResource, level: TokenLevel) =>
     onChange(cleanScopes({ ...scopes, levels: { ...scopes.levels, [resource]: level } }))
+  const setAll = (level: TokenLevel) =>
+    onChange(
+      cleanScopes({
+        ...scopes,
+        levels: Object.fromEntries(TOKEN_RESOURCES.map((r) => [r, level])),
+      }),
+    )
   const setDelete = (resource: TokenResource, on: boolean) =>
     onChange(
       cleanScopes({
@@ -113,60 +127,88 @@ export function ScopePicker({
   )
 
   function table(): ReactNode {
+    const writable = TOKEN_RESOURCES.filter((r) => scopes.levels[r] === 'write')
+    const levelOf = (r: TokenResource) => scopes.levels[r] ?? 'none'
+    const shared = TOKEN_RESOURCES.every((r) => levelOf(r) === levelOf(TOKEN_RESOURCES[0]))
+      ? levelOf(TOKEN_RESOURCES[0])
+      : ''
+    const deleting = writable.filter((r) => scopes.delete.includes(r)).length
+    const allLabel = `${uid}-all`
     return (
-      <Table>
-        <TableHeader>
-          <TableRow>
-            <TableHead>{labels.resource}</TableHead>
-            <TableHead>{labels.level}</TableHead>
-            <TableHead>
-              <span className="flex items-center gap-1">
-                {labels.delete}
-                <InfoTip label={labels.delete} title={labels.delete}>
-                  {labels.deleteHint}
-                </InfoTip>
+      <div className="text-sm">
+        <div
+          className={cn(ROW, 'text-xs font-medium text-muted-foreground [overflow-wrap:normal]')}
+        >
+          <span>{labels.resource}</span>
+          {TOKEN_LEVELS.map((l) => (
+            <span key={l} className={CELL}>
+              {labels.levels[l]}
+            </span>
+          ))}
+          <span className={cn(CELL, 'flex-wrap gap-x-1')}>
+            {labels.delete}
+            <InfoTip label={labels.delete} title={labels.delete}>
+              {labels.deleteHint}
+            </InfoTip>
+          </span>
+        </div>
+        <div className={cn(ROW, 'bg-muted/40 font-medium')}>
+          <span id={allLabel}>{labels.all}</span>
+          <RadioGroup
+            className="contents"
+            value={shared}
+            onValueChange={(value) => setAll(value as TokenLevel)}
+            aria-labelledby={allLabel}
+          >
+            {TOKEN_LEVELS.map((l) => (
+              <span key={l} className={CELL}>
+                <RadioGroupItem value={l} aria-label={labels.levels[l]} />
               </span>
-            </TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {TOKEN_RESOURCES.map((resource) => {
-            const level = scopes.levels[resource] ?? 'none'
-            const id = `${uid}-${resource}`
-            return (
-              <TableRow key={resource}>
-                <TableCell>
-                  <label htmlFor={id} className="text-sm">
-                    {labels.resources[resource]}
-                  </label>
-                </TableCell>
-                <TableCell>
-                  <NativeSelect
-                    id={id}
-                    size="sm"
-                    value={level}
-                    onChange={(event) => setLevel(resource, event.target.value as TokenLevel)}
-                  >
-                    {TOKEN_LEVELS.map((l) => (
-                      <NativeSelectOption key={l} value={l}>
-                        {labels.levels[l]}
-                      </NativeSelectOption>
-                    ))}
-                  </NativeSelect>
-                </TableCell>
-                <TableCell>
-                  <Checkbox
-                    checked={scopes.delete.includes(resource)}
-                    disabled={level !== 'write'}
-                    onCheckedChange={(on) => setDelete(resource, on === true)}
-                    aria-label={`${labels.delete}: ${labels.resources[resource]}`}
-                  />
-                </TableCell>
-              </TableRow>
-            )
-          })}
-        </TableBody>
-      </Table>
+            ))}
+          </RadioGroup>
+          <span className={CELL}>
+            <Checkbox
+              checked={
+                deleting === 0 ? false : deleting === writable.length ? true : 'indeterminate'
+              }
+              disabled={writable.length === 0}
+              onCheckedChange={(on) =>
+                onChange(cleanScopes({ ...scopes, delete: on === true ? writable : [] }))
+              }
+              aria-label={`${labels.delete}: ${labels.all}`}
+            />
+          </span>
+        </div>
+        {TOKEN_RESOURCES.map((resource) => {
+          const level = levelOf(resource)
+          const id = `${uid}-${resource}`
+          return (
+            <div key={resource} className={ROW}>
+              <span id={id}>{labels.resources[resource]}</span>
+              <RadioGroup
+                className="contents"
+                value={level}
+                onValueChange={(value) => setLevel(resource, value as TokenLevel)}
+                aria-labelledby={id}
+              >
+                {TOKEN_LEVELS.map((l) => (
+                  <span key={l} className={CELL}>
+                    <RadioGroupItem value={l} aria-label={labels.levels[l]} />
+                  </span>
+                ))}
+              </RadioGroup>
+              <span className={CELL}>
+                <Checkbox
+                  checked={scopes.delete.includes(resource)}
+                  disabled={level !== 'write'}
+                  onCheckedChange={(on) => setDelete(resource, on === true)}
+                  aria-label={`${labels.delete}: ${labels.resources[resource]}`}
+                />
+              </span>
+            </div>
+          )
+        })}
+      </div>
     )
   }
 }

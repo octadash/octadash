@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { allows, cleanScopes, isEmptyScopes, presetOf, TOKEN_PRESETS } from './token-scopes'
+import {
+  allows,
+  cleanScopes,
+  isEmptyScopes,
+  presetOf,
+  TOKEN_PRESETS,
+  TOKEN_RESOURCES,
+} from './token-scopes'
 
 describe('token scopes', () => {
   it('keeps only valid resources and levels, and delete only where it can write', () => {
@@ -28,6 +35,12 @@ describe('token scopes', () => {
     expect(allows(setup, 'keys', 'write')).toBe(false)
     expect(setup.delete).toEqual([])
     expect(isEmptyScopes(cleanScopes({}))).toBe(true)
+  })
+
+  it('the full preset writes and deletes in every item', () => {
+    const full = cleanScopes(TOKEN_PRESETS.full)
+    expect(TOKEN_RESOURCES.every((r) => allows(full, r, 'delete'))).toBe(true)
+    expect(presetOf(full)).toBe('full')
   })
 
   it('tells a preset apart from scopes changed by hand, in any key order', () => {

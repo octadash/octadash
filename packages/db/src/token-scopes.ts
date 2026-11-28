@@ -43,6 +43,8 @@ export const TOKEN_PRESETS = {
     levels: { ...every('read'), products: 'write', sources: 'write', monitors: 'write' },
     delete: [],
   },
+  /** Everything, delete included: for the owner who trusts the assistant with it all. */
+  full: { levels: every('write'), delete: [...TOKEN_RESOURCES] },
 } as const satisfies Record<string, TokenScopes>
 export type TokenPreset = keyof typeof TOKEN_PRESETS
 

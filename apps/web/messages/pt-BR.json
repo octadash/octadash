@@ -3416,15 +3416,17 @@
     "revokeTitle": "Revogar {name}?",
     "revokeBody": "O que usa este token para de ler o Octadash na hora. Não dá para desfazer; crie um token novo se precisar.",
     "access": "O que ele pode tocar",
-    "accessHint": "Comece de um preset e mude qualquer item. Escrita inclui leitura. Itens ainda sem ferramenta guardam a escolha para quando elas chegarem.",
+    "accessHint": "Comece de um preset e mude qualquer item; a linha Todos os itens muda todos de uma vez. Escrita inclui leitura. Itens ainda sem ferramenta guardam a escolha para quando elas chegarem.",
     "presets": {
       "read": "Só leitura",
-      "setup": "Setup com IA"
+      "setup": "Setup com IA",
+      "full": "Acesso total"
     },
     "custom": "Ajustado item por item.",
     "customBadge": "Personalizado",
     "resource": "Item",
     "level": "Acesso",
+    "all": "Todos os itens",
     "levels": {
       "none": "Sem acesso",
       "read": "Leitura",
@@ -3522,7 +3524,8 @@
     "headerNote": "Envie em cada chamada para {url}. Guarde como uma senha; se vazar, revogue na lista.",
     "presetHints": {
       "read": "Consulta tudo, não muda nada.",
-      "setup": "Lê tudo e também cria e muda produtos, origens e monitores de disponibilidade, para colocar o Octadash no seu código. Não apaga nada."
+      "setup": "Lê tudo e também cria e muda produtos, origens e monitores de disponibilidade, para colocar o Octadash no seu código. Não apaga nada.",
+      "full": "Lê, escreve e apaga em todos os itens. Use só com um assistente em que você confia por completo."
     },
     "adjust": "Ajustar item por item"
   },
