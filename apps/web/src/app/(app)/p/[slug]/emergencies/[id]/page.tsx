@@ -27,6 +27,7 @@ const KINDS = [
   'payments_failing',
   'cost_runaway',
   'signups_dropped',
+  'pageviews_dropped',
 ] as const
 
 const AREA_OF: Record<Kind | 'other', string> = {
@@ -39,6 +40,7 @@ const AREA_OF: Record<Kind | 'other', string> = {
   payments_failing: 'money',
   cost_runaway: 'costs',
   signups_dropped: 'usage',
+  pageviews_dropped: 'traffic',
   other: 'other',
 }
 type Kind = (typeof KINDS)[number]
@@ -159,7 +161,19 @@ export default async function EmergencyPage({
                         lastWeek: typeof data.lastWeek === 'number' ? data.lastWeek : 0,
                         sameHours: typeof data.sameHours === 'number' ? data.sameHours : 0,
                       })
-                    : t('summary.other')
+                    : kind === 'pageviews_dropped'
+                      ? t(
+                          data.server === 'logs'
+                            ? 'summary.pageviewsDroppedLogs'
+                            : 'summary.pageviewsDropped',
+                          {
+                            count: typeof data.count === 'number' ? data.count : 0,
+                            expected: typeof data.expected === 'number' ? data.expected : 0,
+                            percent: typeof data.percent === 'number' ? Math.abs(data.percent) : 0,
+                            server: typeof data.serverPercent === 'number' ? data.serverPercent : 0,
+                          },
+                        )
+                      : t('summary.other')
 
   return (
     <div className="flex flex-col gap-6">

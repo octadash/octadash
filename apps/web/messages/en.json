@@ -330,7 +330,8 @@
         "log_alert": "Log alert “{name}”",
         "payments_failing": "Payments failing",
         "cost_runaway": "Cost runaway",
-        "signups_dropped": "Sign-ups dropped"
+        "signups_dropped": "Sign-ups dropped",
+        "pageviews_dropped": "Page views dropped"
       },
       "more": "{count, plural, one {# more on the product page} other {# more on the product page}}"
     }
@@ -642,7 +643,9 @@
       "drop": "Below expected",
       "dropUnit": "% under what is expected in 24 h",
       "signups": "At least",
-      "signupsUnit": "sign-ups expected in 24 h"
+      "signupsUnit": "sign-ups expected in 24 h",
+      "views": "At least",
+      "viewsUnit": "page views a day, usually"
     },
     "allChannels": "All channels",
     "noChannels": "No channels yet. Without one, the emergency shows only in the panel.",
@@ -701,6 +704,11 @@
         "title": "Sign-ups dropped",
         "body": "A signal, no message: a product’s sign-ups in the last 24 hours well below what these weekday hours usually have.",
         "info": "Expected = shape × level. The level is the 7 days before; the shape is the part of a week these 24 weekday hours held over the 4 weeks before, so a quiet Sunday expects few and a campaign lifts what is expected. It needs 4 weeks of sign-ups and at least the sign-ups you set expected, so a small product going from 2 to 1 is not “−50%”. Checked every hour; it closes when sign-ups come back within. Turn it into an emergency to get a message."
+      },
+      "pageviews_dropped": {
+        "title": "Page views dropped",
+        "body": "A signal, no message: a product's page views in the last 24 hours well under a usual day while its server kept its pace. People still came, but the page script did not count them: an ad blocker or a broken script, most likely.",
+        "info": "Compares the last 24 hours with the daily average of the 7 days before, for page views and for what the server saw (server spans from traces, or log lines). Fewer people lowers both and raises nothing, and so does a quiet Sunday; only page views falling alone counts. Needs a week of page views, at least the page views you set expected a day, and traces or logs from the product's server. Checked every hour; closes when page views come back within. Turn it into an emergency to get a message."
       }
     },
     "legend": "Levels",
@@ -1072,7 +1080,10 @@
       "other": "Octadash",
       "errors": "Errors",
       "usage": "Product usage",
-      "logs": "Logs"
+      "logs": "Logs",
+      "traffic": "Traffic",
+      "money": "Money",
+      "costs": "Costs"
     },
     "started": "Started {time} · {duration}",
     "titles": {
@@ -1085,7 +1096,8 @@
       "log_alert": "{product} · log alert “{search}”",
       "payments_failing": "{product} · payments failing",
       "cost_runaway": "{product} · cost runaway",
-      "signups_dropped": "{product} · sign-ups dropped"
+      "signups_dropped": "{product} · sign-ups dropped",
+      "pageviews_dropped": "{product} · page views dropped"
     },
     "httpStatus": "HTTP {code}",
     "summary": {
@@ -1099,7 +1111,9 @@
       "logAlert": "The saved search “{search}” ({query}) matched a line. It closes on its own after {minutes} min without a match.",
       "paymentsFailing": "{failed} of {total} charges failed in the last {minutes} min. It closes on its own when the share falls back under the rule.",
       "costRunaway": "{spent} spent in one hour, {times}× a normal hour ({normal}). It closes on its own when an hour falls back under the rule.",
-      "signupsDropped": "{count} sign-ups in the last 24 hours, {percent}% under the {expected} expected. The 7 days before had about {lastWeek, number} a day; the same weekday hours of the 4 weeks before, {sameHours, number}. It closes on its own when sign-ups come back within the rule."
+      "signupsDropped": "{count} sign-ups in the last 24 hours, {percent}% under the {expected} expected. The 7 days before had about {lastWeek, number} a day; the same weekday hours of the 4 weeks before, {sameHours, number}. It closes on its own when sign-ups come back within the rule.",
+      "pageviewsDropped": "{count} page views in the last 24 hours, {percent}% under the {expected} of a usual day, while the server answered requests at its usual pace ({server, number}%). People came and were not counted: an ad blocker or a broken script, most likely. The ad blockers guide shows how to check and fix it. It closes on its own when page views come back.",
+      "pageviewsDroppedLogs": "{count} page views in the last 24 hours, {percent}% under the {expected} of a usual day, while the server logged at its usual pace ({server, number}%). People came and were not counted: an ad blocker or a broken script, most likely. The ad blockers guide shows how to check and fix it. It closes on its own when page views come back."
     },
     "onIt": "{name} is on it · since {time}",
     "nobody": "Nobody on it yet",
@@ -1192,7 +1206,8 @@
       "log_alert": "{product} · log alert “{search}”",
       "payments_failing": "{product} · payments failing",
       "cost_runaway": "{product} · cost runaway",
-      "signups_dropped": "{product} · sign-ups dropped"
+      "signups_dropped": "{product} · sign-ups dropped",
+      "pageviews_dropped": "{product} · page views dropped"
     },
     "spike": {
       "title": "Issues behind the spike",
@@ -1212,7 +1227,8 @@
       "log_alert": "{product}: log alert “{search}”",
       "payments_failing": "{product}: payments failing",
       "cost_runaway": "{product}: cost runaway",
-      "signups_dropped": "{product}: sign-ups dropped"
+      "signups_dropped": "{product}: sign-ups dropped",
+      "pageviews_dropped": "{product}: page views dropped"
     },
     "short": {
       "monitor_down": "{product} down",
@@ -1224,7 +1240,8 @@
       "log_alert": "{product} log alert",
       "payments_failing": "{product} payments failing",
       "cost_runaway": "{product} cost runaway",
-      "signups_dropped": "{product} sign-ups dropped"
+      "signups_dropped": "{product} sign-ups dropped",
+      "pageviews_dropped": "{product} page views dropped"
     },
     "detail": {
       "monitor_down": "Monitor “{name}”: {reason}",
@@ -1236,7 +1253,8 @@
       "log_alert": "{count, plural, one {# matching line} other {# matching lines}}",
       "payments_failing": "{percent}% of charges failing ({failed} of {total})",
       "cost_runaway": "{spent} in one hour, {times}× normal",
-      "signups_dropped": "{count} in 24 h, {percent}% under the {expected} expected"
+      "signups_dropped": "{count} in 24 h, {percent}% under the {expected} expected",
+      "pageviews_dropped": "{count} in 24 h, {percent}% under the {expected} expected"
     },
     "detailNoReason": {
       "monitor_down": "Monitor “{name}” is not answering",
@@ -1248,7 +1266,8 @@
       "log_alert": "{count, plural, one {# matching line} other {# matching lines}}",
       "payments_failing": "{percent}% of charges failing ({failed} of {total})",
       "cost_runaway": "{spent} in one hour, {times}× normal",
-      "signups_dropped": "{count} in 24 h, {percent}% under the {expected} expected"
+      "signups_dropped": "{count} in 24 h, {percent}% under the {expected} expected",
+      "pageviews_dropped": "{count} in 24 h, {percent}% under the {expected} expected"
     },
     "kind": {
       "monitor_down": "Down",
@@ -1260,7 +1279,8 @@
       "log_alert": "Log alert",
       "payments_failing": "Payments failing",
       "cost_runaway": "Cost runaway",
-      "signups_dropped": "Sign-ups dropped"
+      "signups_dropped": "Sign-ups dropped",
+      "pageviews_dropped": "Page views dropped"
     },
     "count": "{count, plural, one {# emergency} other {# emergencies}}",
     "countProducts": "{count} emergencies on {products} products",
@@ -1323,7 +1343,8 @@
     "logQuiet": "{product}: “{search}” is quiet again",
     "paymentsBack": "{product}: payments are going through again",
     "runawayOver": "{product}: spend is back to normal",
-    "signupsBack": "Sign-ups are back to normal on {product}"
+    "signupsBack": "Sign-ups are back to normal on {product}",
+    "pageviewsBack": "Page views are back to normal on {product}"
   },
   "traffic": {
     "title": "Traffic",
@@ -1473,7 +1494,12 @@
     },
     "addSourceTo": "Add a source to",
     "source": "Source",
-    "allSources": "All sources"
+    "allSources": "All sources",
+    "signals": {
+      "label": "Out of normal",
+      "pageviewsDropped": "Page views dropped on {product}: {count} in the last 24 hours, {percent}% under the {expected} of a usual day, while the server kept its pace.",
+      "see": "See why"
+    }
   },
   "trafficSetup": {
     "title": "Set up Traffic",

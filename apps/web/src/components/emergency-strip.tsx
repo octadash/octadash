@@ -6,6 +6,7 @@ import {
   BugIcon,
   CheckIcon,
   ClockIcon,
+  GlobeIcon,
   InfoIcon,
   ReceiptIcon,
   ShieldAlertIcon,
@@ -74,6 +75,7 @@ const KIND_ICON: Record<StripKind, typeof ActivityIcon> = {
   payments_failing: WalletIcon,
   cost_runaway: ReceiptIcon,
   signups_dropped: UserIcon,
+  pageviews_dropped: GlobeIcon,
   other: TriangleAlertIcon,
 }
 

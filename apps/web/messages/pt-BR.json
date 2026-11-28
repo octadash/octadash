@@ -330,7 +330,8 @@
         "log_alert": "Alerta de log “{name}”",
         "payments_failing": "Pagamentos falhando",
         "cost_runaway": "Custo disparado",
-        "signups_dropped": "Cadastros caíram"
+        "signups_dropped": "Cadastros caíram",
+        "pageviews_dropped": "Visualizações caíram"
       },
       "more": "{count, plural, one {Mais # na página do produto} other {Mais # na página do produto}}"
     }
@@ -642,7 +643,9 @@
       "drop": "Abaixo do esperado",
       "dropUnit": "% a menos que o esperado em 24 h",
       "signups": "Pelo menos",
-      "signupsUnit": "cadastros esperados em 24 h"
+      "signupsUnit": "cadastros esperados em 24 h",
+      "views": "No mínimo",
+      "viewsUnit": "visualizações por dia, normalmente"
     },
     "allChannels": "Todos os canais",
     "noChannels": "Nenhum canal ainda. Sem canal, a emergência aparece só no painel.",
@@ -701,6 +704,11 @@
         "title": "Cadastros caíram",
         "body": "Um sinal, sem mensagem: os cadastros de um produto nas últimas 24 horas bem abaixo do que essas horas da semana costumam ter.",
         "info": "Esperado = forma × nível. O nível são os 7 dias anteriores; a forma é a parte da semana que essas 24 horas da semana tiveram nas 4 semanas anteriores, então um domingo calmo espera poucos e uma campanha aumenta o esperado. Precisa de 4 semanas de cadastros e de pelo menos os cadastros que você definir esperados, para um produto pequeno que vai de 2 para 1 não virar “−50%”. Verificado a cada hora; fecha quando os cadastros voltam para dentro. Transforme em emergência para receber mensagem."
+      },
+      "pageviews_dropped": {
+        "title": "Visualizações caíram",
+        "body": "Um sinal, sem mensagem: as visualizações de um produto nas últimas 24 horas bem abaixo de um dia normal enquanto o servidor manteve o ritmo. As pessoas vieram, mas o script da página não contou: provavelmente um bloqueador de anúncio ou o script quebrado.",
+        "info": "Compara as últimas 24 horas com a média diária dos 7 dias anteriores, para as visualizações e para o que o servidor viu (spans de servidor dos traces, ou linhas de log). Menos gente derruba os dois e não abre nada, assim como um domingo calmo; só conta quando as visualizações caem sozinhas. Precisa de uma semana de visualizações, de pelo menos as visualizações que você definir esperadas por dia, e de traces ou logs do servidor do produto. Verificado a cada hora; fecha quando as visualizações voltam para dentro. Transforme em emergência para receber mensagem."
       }
     },
     "legend": "Níveis",
@@ -1072,7 +1080,10 @@
       "other": "Octadash",
       "errors": "Erros",
       "usage": "Uso do produto",
-      "logs": "Logs"
+      "logs": "Logs",
+      "traffic": "Tráfego",
+      "money": "Dinheiro",
+      "costs": "Custos"
     },
     "started": "Começou às {time} · {duration}",
     "titles": {
@@ -1085,7 +1096,8 @@
       "log_alert": "{product} · alerta de log “{search}”",
       "payments_failing": "{product} · pagamentos falhando",
       "cost_runaway": "{product} · custo disparado",
-      "signups_dropped": "{product} · cadastros caíram"
+      "signups_dropped": "{product} · cadastros caíram",
+      "pageviews_dropped": "{product} · visualizações caíram"
     },
     "httpStatus": "HTTP {code}",
     "summary": {
@@ -1099,7 +1111,9 @@
       "logAlert": "A busca salva “{search}” ({query}) encontrou uma linha. Fecha sozinha depois de {minutes} min sem nenhuma.",
       "paymentsFailing": "{failed} de {total} cobranças falharam nos últimos {minutes} min. Fecha sozinha quando a parte volta a ficar abaixo da regra.",
       "costRunaway": "{spent} gastos em uma hora, {times}× uma hora normal ({normal}). Fecha sozinha quando uma hora volta para baixo da regra.",
-      "signupsDropped": "{count} cadastros nas últimas 24 horas, {percent}% abaixo dos {expected} esperados. Os 7 dias anteriores tiveram cerca de {lastWeek, number} por dia; as mesmas horas da semana nas 4 semanas anteriores, {sameHours, number}. Fecha sozinho quando os cadastros voltam para dentro da regra."
+      "signupsDropped": "{count} cadastros nas últimas 24 horas, {percent}% abaixo dos {expected} esperados. Os 7 dias anteriores tiveram cerca de {lastWeek, number} por dia; as mesmas horas da semana nas 4 semanas anteriores, {sameHours, number}. Fecha sozinho quando os cadastros voltam para dentro da regra.",
+      "pageviewsDropped": "{count} visualizações nas últimas 24 horas, {percent}% abaixo das {expected} de um dia normal, enquanto o servidor atendeu requisições no ritmo de sempre ({server, number}%). As pessoas vieram e não foram contadas: provavelmente um bloqueador de anúncio ou o script quebrado. O guia de bloqueadores de anúncio mostra como conferir e corrigir. Fecha sozinho quando as visualizações voltam.",
+      "pageviewsDroppedLogs": "{count} visualizações nas últimas 24 horas, {percent}% abaixo das {expected} de um dia normal, enquanto o servidor registrou logs no ritmo de sempre ({server, number}%). As pessoas vieram e não foram contadas: provavelmente um bloqueador de anúncio ou o script quebrado. O guia de bloqueadores de anúncio mostra como conferir e corrigir. Fecha sozinho quando as visualizações voltam."
     },
     "onIt": "{name} está cuidando · desde {time}",
     "nobody": "Ninguém cuidando ainda",
@@ -1192,7 +1206,8 @@
       "log_alert": "{product} · alerta de log “{search}”",
       "payments_failing": "{product} · pagamentos falhando",
       "cost_runaway": "{product} · custo disparado",
-      "signups_dropped": "{product} · cadastros caíram"
+      "signups_dropped": "{product} · cadastros caíram",
+      "pageviews_dropped": "{product} · visualizações caíram"
     },
     "spike": {
       "title": "Issues por trás do pico",
@@ -1212,7 +1227,8 @@
       "log_alert": "{product}: alerta de log “{search}”",
       "payments_failing": "{product}: pagamentos falhando",
       "cost_runaway": "{product}: custo disparado",
-      "signups_dropped": "{product}: cadastros caíram"
+      "signups_dropped": "{product}: cadastros caíram",
+      "pageviews_dropped": "{product}: visualizações caíram"
     },
     "short": {
       "monitor_down": "{product} fora do ar",
@@ -1224,7 +1240,8 @@
       "log_alert": "{product} alerta de log",
       "payments_failing": "{product} pagamentos falhando",
       "cost_runaway": "{product} custo disparado",
-      "signups_dropped": "{product} cadastros caíram"
+      "signups_dropped": "{product} cadastros caíram",
+      "pageviews_dropped": "{product} visualizações caíram"
     },
     "detail": {
       "monitor_down": "Monitor “{name}”: {reason}",
@@ -1236,7 +1253,8 @@
       "log_alert": "{count, plural, one {# linha encontrada} other {# linhas encontradas}}",
       "payments_failing": "{percent}% das cobranças falhando ({failed} de {total})",
       "cost_runaway": "{spent} em uma hora, {times}× o normal",
-      "signups_dropped": "{count} em 24 h, {percent}% abaixo dos {expected} esperados"
+      "signups_dropped": "{count} em 24 h, {percent}% abaixo dos {expected} esperados",
+      "pageviews_dropped": "{count} em 24 h, {percent}% abaixo das {expected} esperadas"
     },
     "detailNoReason": {
       "monitor_down": "Monitor “{name}” não responde",
@@ -1248,7 +1266,8 @@
       "log_alert": "{count, plural, one {# linha encontrada} other {# linhas encontradas}}",
       "payments_failing": "{percent}% das cobranças falhando ({failed} de {total})",
       "cost_runaway": "{spent} em uma hora, {times}× o normal",
-      "signups_dropped": "{count} em 24 h, {percent}% abaixo dos {expected} esperados"
+      "signups_dropped": "{count} em 24 h, {percent}% abaixo dos {expected} esperados",
+      "pageviews_dropped": "{count} em 24 h, {percent}% abaixo das {expected} esperadas"
     },
     "kind": {
       "monitor_down": "Fora do ar",
@@ -1260,7 +1279,8 @@
       "log_alert": "Alerta de log",
       "payments_failing": "Pagamentos falhando",
       "cost_runaway": "Custo disparado",
-      "signups_dropped": "Cadastros caíram"
+      "signups_dropped": "Cadastros caíram",
+      "pageviews_dropped": "Visualizações caíram"
     },
     "count": "{count, plural, one {# emergência} other {# emergências}}",
     "countProducts": "{count} emergências em {products} produtos",
@@ -1323,7 +1343,8 @@
     "logQuiet": "{product}: “{search}” voltou ao silêncio",
     "paymentsBack": "{product}: os pagamentos voltaram a passar",
     "runawayOver": "{product}: o gasto voltou ao normal",
-    "signupsBack": "Os cadastros voltaram ao normal em {product}"
+    "signupsBack": "Os cadastros voltaram ao normal em {product}",
+    "pageviewsBack": "As visualizações voltaram ao normal em {product}"
   },
   "traffic": {
     "title": "Tráfego",
@@ -1473,7 +1494,12 @@
     },
     "addSourceTo": "Adicionar origem em",
     "source": "Origem",
-    "allSources": "Todas as origens"
+    "allSources": "Todas as origens",
+    "signals": {
+      "label": "Fora do normal",
+      "pageviewsDropped": "Visualizações caíram em {product}: {count} nas últimas 24 horas, {percent}% abaixo das {expected} de um dia normal, enquanto o servidor manteve o ritmo.",
+      "see": "Ver por quê"
+    }
   },
   "trafficSetup": {
     "title": "Configurar Tráfego",

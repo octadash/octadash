@@ -14,6 +14,7 @@ export type StripKind =
   | 'payments_failing'
   | 'cost_runaway'
   | 'signups_dropped'
+  | 'pageviews_dropped'
   | 'other'
 
 export interface StripItem {

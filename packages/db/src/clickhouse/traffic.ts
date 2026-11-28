@@ -425,3 +425,77 @@ export async function lastPageview(
   if (!row || Number(row.n) === 0) return null
   return { at: new Date(row.at), path: row.path }
 }
+
+/** Counts of one product over the last 24 hours and the 7 days before them. */
+export interface WindowCounts {
+  last24h: number
+  lastWeek: number
+}
+
+/** Page views of a product against what its server saw, for "Page views dropped". */
+export interface PageviewNormal {
+  orgId: string
+  projectId: string
+  pageviews: WindowCounts
+  /** The first page view in the 8 days looked at. */
+  oldest: Date
+  /** Server spans (requests the server answered), when the product sends traces. */
+  spans: WindowCounts | null
+  /** Log lines, when the product sends logs. */
+  logs: WindowCounts | null
+}
+
+/**
+ * Each product's page views, server spans and log lines in the last 24 hours
+ * and the 7 days before, from three cheap counts over the sorting key.
+ * Products without page views are left out.
+ */
+export async function pageviewNormals(
+  client: ClickHouseClient,
+  at: Date,
+): Promise<PageviewNormal[]> {
+  const day = 86_400_000
+  const params = {
+    at: toClickHouseTime(at),
+    d1: toClickHouseTime(new Date(at.getTime() - day)),
+    d8: toClickHouseTime(new Date(at.getTime() - 8 * day)),
+  }
+  const windows = `countIf(timestamp >= {d1:DateTime64(3, 'UTC')}) AS last24h,
+        countIf(timestamp < {d1:DateTime64(3, 'UTC')}) AS lastWeek`
+  const range = `timestamp >= {d8:DateTime64(3, 'UTC')} AND timestamp <= {at:DateTime64(3, 'UTC')}`
+  type Row = { org: string; project: string; last24h: string; lastWeek: string; oldest?: string }
+  const run = async (query: string) =>
+    (
+      await client.query({
+        query,
+        query_params: params,
+        clickhouse_settings: ISO_TIMES,
+        format: 'JSONEachRow',
+      })
+    ).json<Row>()
+  const [views, spans, logs] = await Promise.all([
+    run(`SELECT toString(org_id) AS org, toString(project_id) AS project, ${windows},
+        min(timestamp) AS oldest
+      FROM events WHERE ${PAGEVIEW} AND is_bot = 0 AND ${range}
+      GROUP BY org_id, project_id`),
+    run(`SELECT toString(org_id) AS org, toString(project_id) AS project, ${windows}
+      FROM spans WHERE kind = 'server' AND ${range}
+      GROUP BY org_id, project_id`),
+    run(`SELECT toString(org_id) AS org, toString(project_id) AS project, ${windows}
+      FROM logs WHERE ${range}
+      GROUP BY org_id, project_id`),
+  ])
+  const counts = (row: Row | undefined): WindowCounts | null =>
+    row ? { last24h: Number(row.last24h), lastWeek: Number(row.lastWeek) } : null
+  const byProject = (rows: Row[]) => new Map(rows.map((row) => [row.project, row]))
+  const spansBy = byProject(spans)
+  const logsBy = byProject(logs)
+  return views.map((row) => ({
+    orgId: row.org,
+    projectId: row.project,
+    pageviews: counts(row) as WindowCounts,
+    oldest: row.oldest ? new Date(row.oldest) : at,
+    spans: counts(spansBy.get(row.project)),
+    logs: counts(logsBy.get(row.project)),
+  }))
+}

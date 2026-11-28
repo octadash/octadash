@@ -48,6 +48,10 @@ interface Words {
   signupsCount: (count: number, expected: number) => string
   signupsBack: (product: string) => string
   signupsLasted: (duration: string) => string
+  pageviewsDropped: (product: string, percent: number) => string
+  pageviewsServer: (count: number, expected: number, server: 'spans' | 'logs') => string
+  pageviewsBack: (product: string) => string
+  pageviewsLasted: (duration: string) => string
   downFor: (duration: string) => string
   wasDownFor: (duration: string) => string
   manyDown: (count: number) => string
@@ -99,6 +103,11 @@ const words: Record<AlertLocale, Words> = {
     signupsCount: (c, e) => `${c} in the last 24 hours; about ${e} were expected.`,
     signupsBack: (p) => `Sign-ups are back to normal on ${p}`,
     signupsLasted: (d) => `They were low for ${d}.`,
+    pageviewsDropped: (p, x) => `Page views dropped on ${p}: ${x}% under a usual day`,
+    pageviewsServer: (c, e, s) =>
+      `${c} in the last 24 hours, about ${e} expected, while the server ${s === 'spans' ? 'answered as many requests' : 'logged as much'} as usual. An ad blocker or a broken script, most likely.`,
+    pageviewsBack: (p) => `Page views are back to normal on ${p}`,
+    pageviewsLasted: (d) => `They were low for ${d}.`,
     downFor: (d) => `Down for ${d}.`,
     wasDownFor: (d) => `It was down for ${d}.`,
     manyDown: (n) => `${n} monitors are down`,
@@ -160,6 +169,11 @@ const words: Record<AlertLocale, Words> = {
     signupsCount: (c, e) => `${c} nas últimas 24 horas; eram esperados cerca de ${e}.`,
     signupsBack: (p) => `Os cadastros voltaram ao normal em ${p}`,
     signupsLasted: (d) => `Ficaram baixos por ${d}.`,
+    pageviewsDropped: (p, x) => `Visualizações caíram em ${p}: ${x}% abaixo de um dia normal`,
+    pageviewsServer: (c, e, s) =>
+      `${c} nas últimas 24 horas, cerca de ${e} esperadas, enquanto o servidor ${s === 'spans' ? 'atendeu as requisições de sempre' : 'registrou os logs de sempre'}. Provavelmente um bloqueador de anúncio ou o script quebrado.`,
+    pageviewsBack: (p) => `As visualizações voltaram ao normal em ${p}`,
+    pageviewsLasted: (d) => `Ficaram baixas por ${d}.`,
     downFor: (d) => `Fora do ar há ${d}.`,
     wasDownFor: (d) => `Ficou fora do ar por ${d}.`,
     manyDown: (n) => `${n} monitores fora do ar`,
@@ -221,6 +235,8 @@ interface IncidentData {
   hour?: string
   /** Sign-ups dropped: sign-ups expected in the 24 hours (`count` has the real ones). */
   expected?: number
+  /** Page views dropped: which server signal they were compared with. */
+  server?: 'spans' | 'logs'
   /** New issue: the issue and its first event's type, message and place. */
   issueId?: string
   type?: string
@@ -335,6 +351,17 @@ export function describe(
           detail: w.signupsCount(data.count ?? 0, data.expected ?? 0),
         }
   }
+  if (incident.kind === 'pageviews_dropped') {
+    return event === 'resolve'
+      ? {
+          title: w.pageviewsBack(incident.project_name),
+          detail: w.pageviewsLasted(duration(ended - started, locale)),
+        }
+      : {
+          title: w.pageviewsDropped(incident.project_name, data.percent ?? 0),
+          detail: w.pageviewsServer(data.count ?? 0, data.expected ?? 0, data.server ?? 'spans'),
+        }
+  }
   if (incident.kind === 'cert_expiring') {
     return event === 'open'
       ? { title: w.cert(name, data.days ?? 0), detail: data.url ?? '' }
@@ -347,6 +374,17 @@ export function describe(
   const since = w.downFor(duration(now.getTime() - started, locale))
   return { title, detail: [reason ? `${reason}.` : '', since].filter(Boolean).join(' ') }
 }
+
+/** Kinds about a whole product, not a monitor: their title names the product and they link to the emergency. */
+const PRODUCT_KINDS = new Set<string>([
+  'error_spike',
+  'key_event_stopped',
+  'log_alert',
+  'payments_failing',
+  'cost_runaway',
+  'signups_dropped',
+  'pageviews_dropped',
+])
 
 export function failureText(code: string, locale: AlertLocale): string {
   const failure = failureOf(code)
@@ -381,12 +419,7 @@ export function alertMessage(
       url:
         first.kind === 'new_issue'
           ? `${base}/p/${first.project_slug}/errors/${(first.data as IncidentData | null)?.issueId ?? ''}`
-          : first.kind === 'error_spike' ||
-              first.kind === 'key_event_stopped' ||
-              first.kind === 'log_alert' ||
-              first.kind === 'payments_failing' ||
-              first.kind === 'cost_runaway' ||
-              first.kind === 'signups_dropped'
+          : PRODUCT_KINDS.has(first.kind)
             ? `${base}/p/${first.project_slug}/emergencies/${first.id}`
             : `${base}/p/${first.project_slug}/uptime`,
       occurredAt: now,
@@ -408,13 +441,7 @@ export function alertMessage(
   const lines = incidents.map((incident) => {
     const line = describe(incident, event, now, locale)
     const title =
-      incident.kind === 'new_issue' ||
-      incident.kind === 'error_spike' ||
-      incident.kind === 'key_event_stopped' ||
-      incident.kind === 'log_alert' ||
-      incident.kind === 'payments_failing' ||
-      incident.kind === 'cost_runaway' ||
-      incident.kind === 'signups_dropped'
+      incident.kind === 'new_issue' || PRODUCT_KINDS.has(incident.kind)
         ? line.title
         : `${incident.project_name}: ${line.title}`
     return `• ${title}. ${line.detail}`.trim()

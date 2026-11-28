@@ -6,8 +6,12 @@ description: Keep counting visitors who use uBlock Origin, AdBlock or Brave. Opt
 Ad blockers (uBlock Origin, AdBlock, Brave) block analytics by the address
 the script loads from and by known paths such as `/script.js` or `/events`.
 Visitors who use one stop sending page views, `track` events and browser
-errors, and the numbers fall without a warning. Data your servers send (logs,
+errors, and the numbers fall. Data your servers send (logs,
 server errors, events from the backend, AI calls) is not affected.
+
+When it happens, Traffic shows the **Page views dropped** signal: page views
+fall while the product's server keeps its pace (it needs the product's traces
+or logs to compare with).
 
 Nothing here is required. Do it when your audience uses blockers a lot
 (developers, tech sites) or when the numbers look low against your sales or
