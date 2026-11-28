@@ -1,0 +1,682 @@
+import { randomBytes, randomUUID } from 'node:crypto'
+import { decryptSecret } from '@octadash/core'
+import {
+  type ConnectionRow,
+  type ConnectionRule,
+  type CostSplit,
+  createConnection,
+  deleteChannel,
+  deleteConnection,
+  deleteConnectionData,
+  getChannel,
+  getOrganizationSettings,
+  isCurrency,
+  isTimeZone,
+  listChannels,
+  listConnectionProjects,
+  listConnections,
+  listCostBudgets,
+  listCostShares,
+  listFixedCosts,
+  listMembers,
+  listProjects,
+  markConnection,
+  recordCostSplit,
+  removeConnectionProject,
+  removeCostShare,
+  saveFixedCost,
+  saveOrganizationSettings,
+  setConnectionProject,
+  setConnectionSplit,
+  setCostBudget,
+  setCostShare,
+  setProjectArea,
+  updateChannel,
+  updateConnection,
+} from '@octadash/db'
+import {
+  builtinIntegrations,
+  costProvider,
+  moneyGateway,
+  type NotificationIntegration,
+  SPLIT_MODES,
+} from '@octadash/integrations'
+import { z } from 'zod'
+import { parseAmount } from '@/lib/costs'
+import { digitsOf } from '@/lib/money'
+import { services } from './context'
+import { oneProduct, oneProductInput, panelUrl, slugOf, type Tool } from './mcp-shared'
+
+/**
+ * The tools for accounts and settings: Money and Costs connections, alert
+ * channels and the organization. A secret (a gateway or provider key, a
+ * channel's token, the watcher's address, a TV link) never goes through the
+ * chat: the tool gives the panel page where the person pastes or copies it.
+ * Members and invitations stay in the panel too: a leaked token must not be
+ * able to make a lasting account.
+ */
+
+const page = (path: string) => `${panelUrl(services().env.OCTADASH_URL)}${path}`
+
+const isMoney = (c: ConnectionRow) => Boolean(moneyGateway(c.integration))
+const isCost = (c: ConnectionRow) =>
+  c.integration === 'fixed' || Boolean(costProvider(c.integration))
+
+/** A connection of the organization by id or name, of one kind, or an error that lists them. */
+async function oneConnection(orgId: string, chosen: unknown, kind: 'money' | 'costs') {
+  const all = (await listConnections(services().db, orgId)).filter(
+    kind === 'money' ? isMoney : isCost,
+  )
+  const wanted = String(chosen ?? '')
+    .trim()
+    .toLowerCase()
+  const found = all.filter((c) => c.id === wanted || c.name.toLowerCase() === wanted)
+  if (found.length !== 1) {
+    throw new Error(
+      `${found.length > 1 ? 'Several connections are named' : 'No connection'} "${String(chosen)}". Connections: ${all.map((c) => `${c.name} (${c.id})`).join(', ') || 'none yet'}.`,
+    )
+  }
+  return found[0] as ConnectionRow
+}
+
+/** One alert channel by id or name. */
+async function oneChannel(orgId: string, chosen: unknown) {
+  const all = await listChannels(services().db, orgId)
+  const wanted = String(chosen ?? '')
+    .trim()
+    .toLowerCase()
+  const found = all.find((c) => c.id === wanted || c.name.toLowerCase() === wanted)
+  if (!found)
+    throw new Error(
+      `No channel "${String(chosen)}". Channels: ${all.map((c) => c.name).join(', ') || 'none yet'}.`,
+    )
+  return found
+}
+
+function notifier(id: string) {
+  return builtinIntegrations.find(
+    (i): i is NotificationIntegration => i.kind === 'notification' && i.id === id,
+  )
+}
+
+const ruleInput = z.object({
+  mode: z
+    .enum(['all', 'products', 'metadata'])
+    .describe(
+      "all: every payment of the account. products: only these gateway product ids. metadata: payments whose metadata has these values (such as the product's name).",
+    ),
+  values: z.array(z.string()).optional(),
+})
+
+function ruleOf(value: unknown): ConnectionRule {
+  const raw = value as { mode?: string; values?: string[] }
+  if (raw?.mode === 'all') return { mode: 'all' }
+  const values = [...new Set((raw?.values ?? []).map((v) => String(v).trim()).filter(Boolean))]
+  if ((raw?.mode === 'products' || raw?.mode === 'metadata') && values.length > 0)
+    return { mode: raw.mode, values: values.slice(0, raw.mode === 'products' ? 200 : 50) }
+  throw new Error('Give the rule: mode all, or products or metadata with at least one value.')
+}
+
+function sameRule(a: ConnectionRule, b: ConnectionRule) {
+  if (a.mode !== b.mode) return false
+  if (a.mode === 'all' || b.mode === 'all') return true
+  return [...a.values].sort().join('\n') === [...b.values].sort().join('\n')
+}
+
+/** An amount typed by a person ("49.90", "1.234,56") in minor units of the currency, or an error. */
+function minorUnits(value: unknown, currency: string) {
+  const amount = parseAmount(String(value ?? ''), digitsOf(currency))
+  if (amount === null || amount <= 0) throw new Error('The amount must be more than zero.')
+  return amount
+}
+
+const major = (minor: number, currency: string) => minor / 10 ** digitsOf(currency)
+
+const PANEL_PAGES = {
+  money_keys: 'Money: connect Stripe, Asaas or Paddle, or update a key or webhook secret.',
+  cost_keys:
+    'Costs: connect OpenAI, Anthropic or another provider with a read-only key, or update it.',
+  channels: 'Alert channels: add one (e-mail, Telegram, Slack, webhook) or change its token.',
+  members: 'Members and invitations: invite someone, change a role, remove someone.',
+  watcher: 'The outside watcher: the address that is pinged while Octadash is up.',
+  tv: 'TV mode: the TV button on the Overview makes or stops the private link for a screen.',
+  ai_apps: 'AI apps: connected apps and manual tokens.',
+} as const
+
+export const ACCOUNT_TOOLS: Tool[] = [
+  {
+    name: 'panel_page',
+    needs: [],
+    title: 'Where to do it in the panel',
+    description: `The panel page for what only a person does there, because it takes a secret or makes an account: ${Object.entries(
+      PANEL_PAGES,
+    )
+      .map(([key, what]) => `${key} (${what})`)
+      .join(
+        ' ',
+      )} Give the person the link and what to paste; never ask for the secret in the chat. Then check with the list tools that it worked.`,
+    input: z.object({
+      page: z.enum(Object.keys(PANEL_PAGES) as [keyof typeof PANEL_PAGES]),
+      product: z.string().optional().describe('For money_keys and cost_keys: the product.'),
+    }),
+    async run(input, { orgId }) {
+      const which = input.page as keyof typeof PANEL_PAGES
+      let path: string
+      if (which === 'money_keys' || which === 'cost_keys') {
+        if (!input.product) throw new Error('Name the product.')
+        const project = await oneProduct(orgId, String(input.product))
+        path = `/p/${project.slug}/${which === 'money_keys' ? 'money' : 'costs'}/setup`
+      } else {
+        path = {
+          channels: '/settings/channels',
+          members: '/settings/members',
+          watcher: '/settings/watcher',
+          tv: '/all',
+          ai_apps: '/settings/api-tokens',
+        }[which]
+      }
+      return { url: page(path), what: PANEL_PAGES[which] }
+    },
+  },
+  {
+    name: 'list_money_connections',
+    needs: [['money', 'read']],
+    title: 'Money connections',
+    description:
+      'The payment accounts connected (Stripe, Asaas, Paddle): name, gateway, the last 4 characters of the key, status, and which products take payments from each and by which rule.',
+    input: z.object({}),
+    async run(_input, { orgId }) {
+      const { db } = services()
+      const [all, links, projects] = await Promise.all([
+        listConnections(db, orgId),
+        listConnectionProjects(db, orgId),
+        listProjects(db, orgId),
+      ])
+      return {
+        connections: all.filter(isMoney).map((c) => ({
+          id: c.id,
+          name: c.name,
+          gateway: c.integration,
+          keyEndsWith: c.key_hint,
+          status: c.status,
+          ...(c.last_error ? { lastError: c.last_error } : {}),
+          products: links
+            .filter((l) => l.connectionId === c.id)
+            .map((l) => ({ product: slugOf(projects, l.projectId), rule: l.rule })),
+        })),
+      }
+    },
+  },
+  {
+    name: 'use_money_connection',
+    needs: [['money', 'write']],
+    title: 'Take payments from a connection',
+    description:
+      'Makes a product take its payments from a connected account by a rule, or changes its rule ("Use it here too" and "Save" in the panel). The account is read again from the start, so stored payments move to the product they now belong to; the numbers fill again in a few minutes.',
+    input: z.object({
+      product: oneProductInput,
+      connection: z.string().describe('Connection name or id, from list_money_connections.'),
+      rule: ruleInput,
+    }),
+    writes: true,
+    async run(input, { orgId }) {
+      const { db, clickhouse } = services()
+      const project = await oneProduct(orgId, String(input.product))
+      const connection = await oneConnection(orgId, input.connection, 'money')
+      const rule = ruleOf(input.rule)
+      const links = await listConnectionProjects(db, orgId)
+      if (rule.mode === 'all') {
+        const other = links.find(
+          (l) =>
+            l.connectionId === connection.id && l.projectId !== project.id && l.rule.mode === 'all',
+        )
+        if (other) {
+          const name = slugOf(await listProjects(db, orgId), other.projectId)
+          throw new Error(
+            `${name} already takes all of this account. Pick products or metadata for ${project.slug}.`,
+          )
+        }
+      }
+      const current = links.find(
+        (l) => l.connectionId === connection.id && l.projectId === project.id,
+      )
+      if (current && sameRule(current.rule, rule))
+        return { product: project.slug, connection: connection.name, rule, changed: false }
+      await setConnectionProject(db, orgId, connection.id, project.id, rule)
+      // A changed rule can leave stored payments matching nothing: clear before reading again.
+      if (current) await deleteConnectionData(clickhouse, orgId, connection.id)
+      await markConnection(db, connection.id, { status: 'importing', importedAt: null })
+      await setProjectArea(db, orgId, project.id, 'money', 'set_up')
+      return { product: project.slug, connection: connection.name, rule, changed: true }
+    },
+  },
+  {
+    name: 'stop_money_connection',
+    needs: [
+      ['money', 'write'],
+      ['money', 'delete'],
+    ],
+    title: 'Stop using a payment account for a product',
+    description:
+      '"Stop using here": the product stops taking payments from the account. When it was the last product on it, the connection is deleted with every payment and subscription read from it. Confirm with the person first.',
+    input: z.object({
+      product: oneProductInput,
+      connection: z.string().describe('Connection name or id, from list_money_connections.'),
+    }),
+    deletes: true,
+    async run(input, { orgId }) {
+      const { db, clickhouse } = services()
+      const project = await oneProduct(orgId, String(input.product))
+      const connection = await oneConnection(orgId, input.connection, 'money')
+      await removeConnectionProject(db, orgId, connection.id, project.id)
+      const all = await listConnectionProjects(db, orgId)
+      const deleted = !all.some((p) => p.connectionId === connection.id)
+      if (deleted) {
+        await deleteConnection(db, orgId, connection.id)
+        await deleteConnectionData(clickhouse, orgId, connection.id)
+      } else {
+        await deleteConnectionData(clickhouse, orgId, connection.id)
+        await markConnection(db, connection.id, { status: 'importing', importedAt: null })
+      }
+      if (!all.some((p) => p.projectId === project.id))
+        await setProjectArea(db, orgId, project.id, 'money', null)
+      return { product: project.slug, connection: connection.name, connectionDeleted: deleted }
+    },
+  },
+  {
+    name: 'list_cost_connections',
+    needs: [['costs', 'read']],
+    title: 'Cost connections',
+    description:
+      "Where costs come from: providers read with a key (OpenAI, Anthropic...) and fixed bills typed in, with how each is split (equal, traffic or percent), which products take part and by which tags, and each product's monthly budget.",
+    input: z.object({}),
+    async run(_input, { orgId }) {
+      const { db } = services()
+      const [all, shares, bills, budgets, projects, settings] = await Promise.all([
+        listConnections(db, orgId),
+        listCostShares(db, orgId),
+        listFixedCosts(db, orgId),
+        listCostBudgets(db, orgId),
+        listProjects(db, orgId),
+        getOrganizationSettings(db, orgId),
+      ])
+      return {
+        connections: all.filter(isCost).map((c) => {
+          const bill = bills.find((b) => b.connectionId === c.id)
+          return {
+            id: c.id,
+            name: c.name,
+            provider: c.integration,
+            ...(c.integration === 'fixed' ? {} : { keyEndsWith: c.key_hint }),
+            status: c.status,
+            split: c.split,
+            ...(bill
+              ? {
+                  bill: {
+                    amount: major(bill.amount, bill.currency),
+                    currency: bill.currency,
+                    every: bill.every,
+                    startsOn: bill.startsOn,
+                  },
+                }
+              : {}),
+            products: shares
+              .filter((s) => s.connectionId === c.id)
+              .map((s) => ({
+                product: slugOf(projects, s.projectId),
+                tags: s.tags,
+                sharesTheRest: s.rest,
+                ...(s.percent !== null ? { percent: s.percent } : {}),
+              })),
+          }
+        }),
+        budgets: budgets.map((b) => ({
+          product: slugOf(projects, b.projectId),
+          amount: major(b.amount, settings.currency),
+          currency: settings.currency,
+          warnAtPercent: b.warn,
+        })),
+      }
+    },
+  },
+  {
+    name: 'add_fixed_cost',
+    needs: [['costs', 'write']],
+    title: 'Add a fixed bill',
+    description:
+      'A cost with no key to read, typed in: a server, a tool, a subscription. Its amount, currency, every month or year, and since when. The product takes all of it, or shares it with others added later through share_cost.',
+    input: z.object({
+      product: oneProductInput,
+      name: z.string().trim().min(1).max(80).describe('Such as "Hetzner server".'),
+      amount: z.string().describe('In the currency, as typed: "49.90".'),
+      currency: z.string().length(3).describe('Such as USD, EUR, BRL.'),
+      every: z.enum(['month', 'year']),
+      starts_on: z.string().describe('YYYY-MM-DD'),
+    }),
+    writes: true,
+    async run(input, { orgId }) {
+      const { db } = services()
+      const project = await oneProduct(orgId, String(input.product))
+      const currency = String(input.currency).toUpperCase()
+      if (!isCurrency(currency)) throw new Error(`Unknown currency ${currency}.`)
+      const amount = minorUnits(input.amount, currency)
+      const startsOn = String(input.starts_on)
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(startsOn) || Number.isNaN(Date.parse(startsOn)))
+        throw new Error('starts_on is a date: YYYY-MM-DD.')
+      const connection = await createConnection(db, orgId, randomUUID(), {
+        integration: 'fixed',
+        name: String(input.name),
+        secrets: '{}',
+        keyHint: '',
+        webhookToken: randomBytes(16).toString('hex'),
+      })
+      await markConnection(db, connection.id, { status: 'ok' })
+      await saveFixedCost(db, orgId, {
+        connectionId: connection.id,
+        amount,
+        currency,
+        every: input.every as 'month' | 'year',
+        startsOn,
+      })
+      await setConnectionSplit(db, orgId, connection.id, 'equal')
+      await setCostShare(db, orgId, connection.id, project.id, {
+        tags: [],
+        rest: true,
+        percent: null,
+      })
+      await recordCostSplit(db, orgId, connection.id)
+      await setProjectArea(db, orgId, project.id, 'costs', 'set_up')
+      return { product: project.slug, connection: { id: connection.id, name: connection.name } }
+    },
+  },
+  {
+    name: 'update_fixed_cost',
+    needs: [['costs', 'write']],
+    title: 'Change a fixed bill',
+    description:
+      'Changes a fixed bill\'s name, amount, currency, how often or since when ("Change the bill"). What is left out stays.',
+    input: z.object({
+      connection: z.string().describe('The bill name or id, from list_cost_connections.'),
+      name: z.string().trim().min(1).max(80).optional(),
+      amount: z.string().optional(),
+      currency: z.string().length(3).optional(),
+      every: z.enum(['month', 'year']).optional(),
+      starts_on: z.string().optional(),
+    }),
+    writes: true,
+    async run(input, { orgId }) {
+      const { db } = services()
+      const connection = await oneConnection(orgId, input.connection, 'costs')
+      if (connection.integration !== 'fixed')
+        throw new Error(`${connection.name} is not a fixed bill.`)
+      const bill = (await listFixedCosts(db, orgId)).find((b) => b.connectionId === connection.id)
+      if (!bill) throw new Error('No bill saved for it.')
+      const currency = input.currency ? String(input.currency).toUpperCase() : bill.currency
+      if (!isCurrency(currency)) throw new Error(`Unknown currency ${currency}.`)
+      const startsOn = input.starts_on ? String(input.starts_on) : bill.startsOn
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(startsOn) || Number.isNaN(Date.parse(startsOn)))
+        throw new Error('starts_on is a date: YYYY-MM-DD.')
+      const next = {
+        connectionId: connection.id,
+        amount: input.amount ? minorUnits(input.amount, currency) : bill.amount,
+        currency,
+        every: (input.every as 'month' | 'year' | undefined) ?? bill.every,
+        startsOn,
+      }
+      if (input.name && input.name !== connection.name)
+        await updateConnection(db, orgId, connection.id, { name: String(input.name) })
+      await saveFixedCost(db, orgId, next)
+      return {
+        connection: input.name ?? connection.name,
+        amount: major(next.amount, currency),
+        currency,
+        every: next.every,
+        startsOn,
+      }
+    },
+  },
+  {
+    name: 'share_cost',
+    needs: [['costs', 'write']],
+    title: "Set a product's part of a cost",
+    description:
+      'Which part of a cost connection a product takes ("Use it here too" and "Save"): the provider tags (projects, workspaces) that are its own, whether it also shares the rest, and how the rest is split among the products that share it (equal, by traffic, or by percent; the split is the connection\'s, for every product). Holds from today on.',
+    input: z.object({
+      product: oneProductInput,
+      connection: z.string().describe('Connection name or id, from list_cost_connections.'),
+      tags: z.array(z.string()).optional().describe("Provider tags that are only this product's."),
+      shares_the_rest: z.boolean().optional().describe('Default true.'),
+      split: z.enum(SPLIT_MODES as [CostSplit, ...CostSplit[]]).optional(),
+      percent: z.number().min(0).max(100).optional().describe('With split percent: its part.'),
+    }),
+    writes: true,
+    async run(input, { orgId }) {
+      const { db } = services()
+      const project = await oneProduct(orgId, String(input.product))
+      const connection = await oneConnection(orgId, input.connection, 'costs')
+      const tags = [
+        ...new Set(((input.tags as string[]) ?? []).map((t) => t.trim()).filter(Boolean)),
+      ].slice(0, 200)
+      const taken = (await listCostShares(db, orgId)).find(
+        (s) =>
+          s.connectionId === connection.id &&
+          s.projectId !== project.id &&
+          s.tags.some((tag) => tags.includes(tag)),
+      )
+      if (taken) {
+        const other = slugOf(await listProjects(db, orgId), taken.projectId)
+        throw new Error(`A tag given is already ${other}'s.`)
+      }
+      const split = (input.split as CostSplit | undefined) ?? (connection.split as CostSplit)
+      const share = {
+        tags,
+        rest: input.shares_the_rest === undefined ? true : Boolean(input.shares_the_rest),
+        percent: input.percent === undefined ? null : Number(input.percent),
+      }
+      await setConnectionSplit(db, orgId, connection.id, split)
+      await setCostShare(db, orgId, connection.id, project.id, share)
+      await recordCostSplit(db, orgId, connection.id)
+      await setProjectArea(db, orgId, project.id, 'costs', 'set_up')
+      return { product: project.slug, connection: connection.name, split, ...share }
+    },
+  },
+  {
+    name: 'stop_cost_connection',
+    needs: [
+      ['costs', 'write'],
+      ['costs', 'delete'],
+    ],
+    title: 'Stop using a cost for a product',
+    description:
+      '"Stop using here": the product leaves the cost connection. When it was the last product on it, the connection is deleted with every cost read from it. Confirm with the person first.',
+    input: z.object({
+      product: oneProductInput,
+      connection: z.string().describe('Connection name or id, from list_cost_connections.'),
+    }),
+    deletes: true,
+    async run(input, { orgId }) {
+      const { db } = services()
+      const project = await oneProduct(orgId, String(input.product))
+      const connection = await oneConnection(orgId, input.connection, 'costs')
+      await removeCostShare(db, orgId, connection.id, project.id)
+      const shares = await listCostShares(db, orgId)
+      const deleted = !shares.some((s) => s.connectionId === connection.id)
+      if (deleted) await deleteConnection(db, orgId, connection.id)
+      else await recordCostSplit(db, orgId, connection.id)
+      if (!shares.some((s) => s.projectId === project.id))
+        await setProjectArea(db, orgId, project.id, 'costs', null)
+      return { product: project.slug, connection: connection.name, connectionDeleted: deleted }
+    },
+  },
+  {
+    name: 'set_cost_budget',
+    needs: [['costs', 'write']],
+    title: "Set a product's monthly budget",
+    description:
+      "A product's monthly budget in the organization's currency, and the percent at which the forecast warns (default 80). amount null clears it.",
+    input: z.object({
+      product: oneProductInput,
+      amount: z.string().nullable().describe('As typed: "500". null clears the budget.'),
+      warn_at_percent: z.number().int().min(1).max(100).optional(),
+    }),
+    writes: true,
+    async run(input, { orgId }) {
+      const { db } = services()
+      const project = await oneProduct(orgId, String(input.product))
+      if (input.amount === null || input.amount === '') {
+        await setCostBudget(db, orgId, project.id, null)
+        return { product: project.slug, budget: null }
+      }
+      const { currency } = await getOrganizationSettings(db, orgId)
+      const amount = minorUnits(input.amount, currency)
+      const warn = Number(input.warn_at_percent ?? 80)
+      await setCostBudget(db, orgId, project.id, { amount, warn })
+      return {
+        product: project.slug,
+        budget: major(amount, currency),
+        currency,
+        warnAtPercent: warn,
+      }
+    },
+  },
+  {
+    name: 'update_channel',
+    needs: [['alerts', 'write']],
+    title: 'Rename, turn on or off an alert channel',
+    description:
+      "Changes a channel's name, language of its messages, or turns it off and on. Its address and token stay; to change those, use panel_page channels.",
+    input: z.object({
+      channel: z.string().describe('Channel name or id, from list_channels.'),
+      name: z.string().trim().min(1).max(80).optional(),
+      language: z.enum(['en', 'pt-BR']).optional(),
+      enabled: z.boolean().optional(),
+    }),
+    writes: true,
+    async run(input, { orgId }) {
+      const { db } = services()
+      const channel = await oneChannel(orgId, input.channel)
+      const updated = await updateChannel(db, orgId, channel.id, {
+        name: input.name ? String(input.name) : channel.name,
+        locale: (input.language as string | undefined) ?? channel.locale,
+        config: channel.config as Record<string, unknown>,
+        secrets: channel.secrets as Record<string, string>,
+        enabled: input.enabled === undefined ? channel.enabled : Boolean(input.enabled),
+      })
+      if (!updated) throw new Error('No such channel.')
+      return { channel: updated.name, language: updated.locale, enabled: updated.enabled }
+    },
+  },
+  {
+    name: 'test_channel',
+    needs: [['alerts', 'write']],
+    title: 'Send a test message',
+    description: 'Sends a test message through a saved channel and says whether it went out.',
+    input: z.object({ channel: z.string().describe('Channel name or id, from list_channels.') }),
+    writes: true,
+    async run(input, { orgId }) {
+      const { db, env } = services()
+      const found = await oneChannel(orgId, input.channel)
+      const channel = await getChannel(db, orgId, found.id)
+      const integration = channel && notifier(channel.integration)
+      if (!channel || !integration) throw new Error('No such channel.')
+      const config: Record<string, unknown> = { ...(channel.config as Record<string, unknown>) }
+      for (const [key, value] of Object.entries(channel.secrets as Record<string, string>)) {
+        config[key] = decryptSecret(value, env.OCTADASH_SECRET)
+      }
+      const parsed = integration.config.safeParse(config)
+      if (!parsed.success) throw new Error('The channel is missing a field; fix it in the panel.')
+      const result = await integration.test(parsed.data, {
+        fetch,
+        signal: AbortSignal.timeout(15_000),
+      })
+      return {
+        channel: channel.name,
+        sent: result.ok,
+        ...(result.message ? { message: result.message } : {}),
+      }
+    },
+  },
+  {
+    name: 'delete_channel',
+    needs: [
+      ['alerts', 'write'],
+      ['alerts', 'delete'],
+    ],
+    title: 'Delete an alert channel',
+    description:
+      'Deletes a channel: alerts and the daily summary stop going to it. This cannot be undone.',
+    input: z.object({ channel: z.string().describe('Channel name or id, from list_channels.') }),
+    deletes: true,
+    async run(input, { orgId }) {
+      const channel = await oneChannel(orgId, input.channel)
+      await deleteChannel(services().db, orgId, channel.id)
+      return { deleted: channel.name }
+    },
+  },
+  {
+    name: 'organization',
+    needs: [['settings', 'read']],
+    title: 'The organization',
+    description:
+      "The organization's name, currency and time zone (used by Money, Costs, schedules and the daily summary), and its members with their roles.",
+    input: z.object({}),
+    async run(_input, { orgId }) {
+      const { db } = services()
+      const [org, settings, members] = await Promise.all([
+        db
+          .selectFrom('auth_organization')
+          .select('name')
+          .where('id', '=', orgId)
+          .executeTakeFirst(),
+        getOrganizationSettings(db, orgId),
+        listMembers(db, orgId),
+      ])
+      return {
+        name: org?.name,
+        currency: settings.currency,
+        timeZone: settings.timeZone,
+        members: members.map((m) => ({ name: m.name, role: m.role })),
+        manageMembers: page('/settings/members'),
+      }
+    },
+  },
+  {
+    name: 'rename_organization',
+    needs: [['settings', 'write']],
+    title: 'Rename the organization',
+    description: "Changes the organization's name. Its address in the panel stays.",
+    input: z.object({ name: z.string().trim().min(1).max(80) }),
+    writes: true,
+    async run(input, { orgId }) {
+      const name = String(input.name).trim()
+      await services()
+        .db.updateTable('auth_organization')
+        .set({ name })
+        .where('id', '=', orgId)
+        .execute()
+      return { name }
+    },
+  },
+  {
+    name: 'set_region',
+    needs: [['settings', 'write']],
+    title: 'Set currency and time zone',
+    description:
+      "The organization's currency (ISO code, such as BRL) and time zone (IANA, such as America/Sao_Paulo). What is left out stays.",
+    input: z.object({
+      currency: z.string().length(3).optional(),
+      time_zone: z.string().optional(),
+    }),
+    writes: true,
+    async run(input, { orgId }) {
+      const { db } = services()
+      const current = await getOrganizationSettings(db, orgId)
+      const currency = input.currency ? String(input.currency).toUpperCase() : current.currency
+      const timeZone = input.time_zone ? String(input.time_zone) : current.timeZone
+      if (!isCurrency(currency)) throw new Error(`Unknown currency ${currency}.`)
+      if (!isTimeZone(timeZone)) throw new Error(`Unknown time zone ${timeZone}.`)
+      await saveOrganizationSettings(db, orgId, { currency, timeZone })
+      return { currency, timeZone }
+    },
+  },
+]

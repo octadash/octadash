@@ -52,6 +52,7 @@ import type { McpTool } from '@/lib/mcp'
 import { SOURCE_PLATFORMS } from '@/lib/sources'
 import { services } from './context'
 import { loadCosts } from './costs'
+import { ACCOUNT_TOOLS } from './mcp-account-tools'
 import { OPERATION_TOOLS } from './mcp-operation-tools'
 import { SETUP_TOOLS } from './mcp-setup-tools'
 import {
@@ -887,7 +888,12 @@ function defaultAreas(platform: string): string[] {
   return SCRIPT_PLATFORMS.includes(platform) ? ['traffic'] : ['errors']
 }
 
-export const MCP_TOOLS: Tool[] = [...READ_AND_ADD_TOOLS, ...SETUP_TOOLS, ...OPERATION_TOOLS]
+export const MCP_TOOLS: Tool[] = [
+  ...READ_AND_ADD_TOOLS,
+  ...SETUP_TOOLS,
+  ...OPERATION_TOOLS,
+  ...ACCOUNT_TOOLS,
+]
 
 const serviceName = (name: string) =>
   name
@@ -923,7 +929,7 @@ export function instructionsFor(scopes: TokenScopes): string {
     )
   }
   parts.push(
-    'Tools that change or delete something do exactly what the same button in the panel does; deleting cannot be undone, so confirm with the person first. Never ask the person to paste a secret key in the chat.',
+    'Tools that change or delete something do exactly what the same button in the panel does; deleting cannot be undone, so confirm with the person first. Never ask the person to paste a secret key in the chat: for keys, new channels, members, the watcher and TV links, panel_page gives the page where they do it.',
   )
   return parts.join(' ')
 }
