@@ -38,9 +38,9 @@ const every = (level: TokenLevel) =>
 export const TOKEN_PRESETS = {
   /** Asks about everything, changes nothing. */
   read: { levels: every('read'), delete: [] },
-  /** What the octadash-setup skill needs: adds products and sources, reads their keys. */
+  /** What the octadash-setup skill needs: products, sources and monitors, and reads their keys. */
   setup: {
-    levels: { ...every('read'), products: 'write', sources: 'write' },
+    levels: { ...every('read'), products: 'write', sources: 'write', monitors: 'write' },
     delete: [],
   },
 } as const satisfies Record<string, TokenScopes>

@@ -1,0 +1,673 @@
+import { normalizeUrl } from '@octadash/core'
+import {
+  AREAS,
+  addSourceArea,
+  createGroup,
+  createMonitor,
+  deleteGroup,
+  deleteMonitor,
+  deleteProject,
+  deleteSource,
+  getMonitor,
+  getOrganizationSettings,
+  listGroups,
+  listOrgMonitors,
+  listProjects,
+  listSourceKeys,
+  renameSource,
+  rotateSourceKey,
+  setProjectArea,
+  setSourceVisitorMode,
+  stopOldKey,
+  updateGroup,
+  updateMonitor,
+  updateProject,
+} from '@octadash/db'
+import { checkUrl, isValidSchedule } from '@octadash/uptime'
+import { z } from 'zod'
+import { ROTATE_OVERLAPS, SOURCE_PLATFORMS } from '@/lib/sources'
+import { services } from './context'
+import { oneProduct, oneProductInput, oneSource, panelUrl, type Tool } from './mcp-shared'
+
+/**
+ * The tools that change how a product is set up, the same changes the panel
+ * makes: products and groups, sources and their keys, areas and monitors.
+ * Each needs write on its item; deleting needs the delete permission too.
+ */
+
+const sourceInput = z.string().describe('Source id or name, from list_sources or create_source.')
+const monitorInput = z
+  .string()
+  .describe('Monitor id or name, from uptime_status or create_monitor.')
+const SOURCE_AREAS = ['errors', 'traffic', 'usage', 'logs'] as const
+
+async function oneGroup(orgId: string, chosen: string) {
+  const groups = await listGroups(services().db, orgId)
+  const wanted = chosen.trim().toLowerCase()
+  const found = groups.find(
+    (g) => g.id === wanted || g.slug === wanted || g.name.toLowerCase() === wanted,
+  )
+  if (!found)
+    throw new Error(
+      `No group "${chosen}". Groups: ${groups.map((g) => g.slug).join(', ') || 'none yet'}.`,
+    )
+  return found
+}
+
+async function productIds(orgId: string, names: string[]) {
+  const ids: string[] = []
+  for (const name of names) ids.push((await oneProduct(orgId, name)).id)
+  return [...new Set(ids)]
+}
+
+/** A monitor by id, or by name within a product (or the organization when unique). */
+async function oneMonitor(orgId: string, chosen: string, productName?: string) {
+  const { db } = services()
+  const byId = /^[0-9a-f-]{36}$/i.test(chosen) ? await getMonitor(db, orgId, chosen) : undefined
+  if (byId) return byId
+  const all = await listOrgMonitors(db, orgId)
+  const project = productName ? await oneProduct(orgId, productName) : null
+  const wanted = chosen.trim().toLowerCase()
+  const found = all.filter(
+    (m) =>
+      (!project || m.project_id === project.id) &&
+      (m.name.toLowerCase() === wanted || m.url?.toLowerCase() === wanted),
+  )
+  if (found.length === 1 && found[0]) return found[0]
+  if (found.length > 1) throw new Error(`"${chosen}" matches several monitors: name the product.`)
+  throw new Error(`No monitor "${chosen}". Call uptime_status for the list.`)
+}
+
+function checkedUrl(value: string | undefined) {
+  const url = normalizeUrl(value ?? '')
+  if (!url || !/^https?:\/\//.test(url)) throw new Error('Give a full http or https address.')
+  return url
+}
+
+/** A heartbeat's expectation: every N seconds, once a day at a time, or a cron schedule. */
+async function scheduleOf(
+  orgId: string,
+  input: { daily_at?: string; cron?: string },
+): Promise<string | null> {
+  if (input.daily_at) {
+    const match = /^([01]?\d|2[0-3]):([0-5]\d)$/.exec(input.daily_at)
+    if (!match) throw new Error('daily_at is HH:MM, such as 03:00.')
+    return `${Number(match[2])} ${Number(match[1])} * * *`
+  }
+  if (input.cron) {
+    const settings = await getOrganizationSettings(services().db, orgId)
+    if (!isValidSchedule(input.cron, settings.timeZone))
+      throw new Error('That cron schedule is not valid.')
+    return input.cron.trim().replace(/\s+/g, ' ')
+  }
+  return null
+}
+
+const monitorView = (m: NonNullable<Awaited<ReturnType<typeof getMonitor>>>) => {
+  const ingest = services().env.OCTADASH_INGEST_URL.replace(/\/+$/, '')
+  return {
+    id: m.id,
+    name: m.name,
+    kind: m.kind,
+    url: m.url,
+    intervalSeconds: m.interval_seconds,
+    timeoutSeconds: m.timeout_seconds,
+    graceSeconds: m.grace_seconds,
+    schedule: m.schedule,
+    paused: m.paused,
+    ...(m.heartbeat_token ? { heartbeatUrl: `${ingest}/o/v1/hb/${m.heartbeat_token}` } : {}),
+  }
+}
+
+const interval = z
+  .number()
+  .int()
+  .min(30)
+  .max(86_400)
+  .optional()
+  .describe(
+    'Seconds between checks (sites, /health) or the most between beats (heartbeats). 60 by default.',
+  )
+const timeout = z
+  .number()
+  .int()
+  .min(1)
+  .max(30)
+  .optional()
+  .describe('Seconds to wait for an answer (sites, /health). 10 by default.')
+const grace = z
+  .number()
+  .int()
+  .min(0)
+  .max(86_400)
+  .optional()
+  .describe('Heartbeats: seconds of delay allowed before it counts as late. 1800 by default.')
+const dailyAt = z
+  .string()
+  .optional()
+  .describe('Heartbeats: expected once a day at HH:MM, in the organization time zone.')
+const cron = z
+  .string()
+  .max(120)
+  .optional()
+  .describe('Heartbeats: a cron schedule, in the organization time zone.')
+
+export const SETUP_TOOLS: Tool[] = [
+  // Products and groups
+  {
+    name: 'rename_product',
+    needs: [['products', 'write']],
+    title: 'Rename a product',
+    description:
+      'Gives a product a new name. Its slug, and so its panel address, follows the name.',
+    input: z.object({ product: oneProductInput, name: z.string().trim().min(1).max(80) }),
+    writes: true,
+    async run(input, { orgId }) {
+      const project = await oneProduct(orgId, String(input.product))
+      const updated = await updateProject(services().db, orgId, project.id, {
+        name: String(input.name),
+      })
+      if (!updated) throw new Error('The product is gone.')
+      return { product: { slug: updated.slug, name: updated.name } }
+    },
+  },
+  {
+    name: 'delete_product',
+    needs: [
+      ['products', 'write'],
+      ['products', 'delete'],
+    ],
+    title: 'Delete a product',
+    description:
+      'Deletes a product with its sources, keys and monitors. Cannot be undone. confirm must be the product name exactly, as the panel asks.',
+    input: z.object({
+      product: oneProductInput,
+      confirm: z.string().describe('The product name, typed again.'),
+    }),
+    deletes: true,
+    async run(input, { orgId }) {
+      const project = await oneProduct(orgId, String(input.product))
+      if (String(input.confirm).trim() !== project.name)
+        throw new Error(`confirm must be "${project.name}".`)
+      await deleteProject(services().db, orgId, project.id)
+      return { deleted: project.slug }
+    },
+  },
+  {
+    name: 'create_group',
+    needs: [['products', 'write']],
+    title: 'Create a group of products',
+    description: 'A saved group of products, such as "Main", that the panel can show together.',
+    input: z.object({
+      name: z.string().trim().min(1).max(80),
+      products: z.array(z.string()).describe('Product slugs or names.'),
+    }),
+    writes: true,
+    async run(input, { orgId }) {
+      const projectIds = await productIds(orgId, input.products as string[])
+      const group = await createGroup(services().db, orgId, {
+        name: String(input.name),
+        projectIds,
+      })
+      return { group: { slug: group.slug, name: group.name } }
+    },
+  },
+  {
+    name: 'update_group',
+    needs: [['products', 'write']],
+    title: 'Change a group',
+    description: 'Renames a group or sets its products (the list given replaces the old one).',
+    input: z.object({
+      group: z.string().describe('Group slug or name, from list_products.'),
+      name: z.string().trim().min(1).max(80).optional(),
+      products: z
+        .array(z.string())
+        .optional()
+        .describe('Product slugs or names; replaces the list.'),
+    }),
+    writes: true,
+    async run(input, { orgId }) {
+      const group = await oneGroup(orgId, String(input.group))
+      const projectIds = input.products
+        ? await productIds(orgId, input.products as string[])
+        : group.project_ids
+      const updated = await updateGroup(services().db, orgId, group.id, {
+        name: (input.name as string | undefined) ?? group.name,
+        projectIds,
+      })
+      if (!updated) throw new Error('The group is gone.')
+      return { group: { slug: updated.slug, name: updated.name } }
+    },
+  },
+  {
+    name: 'delete_group',
+    needs: [
+      ['products', 'write'],
+      ['products', 'delete'],
+    ],
+    title: 'Delete a group',
+    description: 'Deletes a saved group. Its products stay.',
+    input: z.object({ group: z.string().describe('Group slug or name.') }),
+    deletes: true,
+    async run(input, { orgId }) {
+      const group = await oneGroup(orgId, String(input.group))
+      await deleteGroup(services().db, orgId, group.id)
+      return { deleted: group.slug }
+    },
+  },
+  {
+    name: 'set_area',
+    needs: [['products', 'write']],
+    title: "Turn a product's area off or on",
+    description:
+      'An area the product will not use (state "not_used") leaves the product page; "restore" brings it back as not set up. Areas: uptime, traffic, usage, errors, money, costs, logs.',
+    input: z.object({
+      product: oneProductInput,
+      area: z.enum(AREAS),
+      state: z.enum(['not_used', 'restore']),
+    }),
+    writes: true,
+    async run(input, { orgId }) {
+      const project = await oneProduct(orgId, String(input.product))
+      await setProjectArea(
+        services().db,
+        orgId,
+        project.id,
+        input.area as (typeof AREAS)[number],
+        input.state === 'not_used' ? 'dismissed' : null,
+      )
+      return { product: project.slug, area: input.area, state: input.state }
+    },
+  },
+
+  // Sources and keys
+  {
+    name: 'update_source',
+    needs: [['sources', 'write']],
+    title: 'Change a source',
+    description: 'Renames a source or changes its platform (where its code runs).',
+    input: z.object({
+      product: oneProductInput,
+      source: sourceInput,
+      name: z.string().trim().min(1).max(80).optional(),
+      platform: z.enum(SOURCE_PLATFORMS).optional(),
+    }),
+    writes: true,
+    async run(input, { orgId }) {
+      const { project, source } = await oneSource(
+        orgId,
+        String(input.product),
+        String(input.source),
+      )
+      await renameSource(services().db, orgId, source.id, {
+        name: (input.name as string | undefined) ?? source.name,
+        platform: (input.platform as string | undefined) ?? source.platform,
+      })
+      return {
+        product: project.slug,
+        source: {
+          id: source.id,
+          name: input.name ?? source.name,
+          platform: input.platform ?? source.platform,
+        },
+      }
+    },
+  },
+  {
+    name: 'use_source_for_area',
+    needs: [['sources', 'write']],
+    title: 'Use a source for one more area',
+    description:
+      'A source that already sends one kind of data (page views, errors, events or logs) starts feeding another area too, with the same key. Call source_setup after for the code of that area.',
+    input: z.object({
+      product: oneProductInput,
+      source: sourceInput,
+      area: z.enum(SOURCE_AREAS),
+    }),
+    writes: true,
+    async run(input, { orgId }) {
+      const { project, source } = await oneSource(
+        orgId,
+        String(input.product),
+        String(input.source),
+      )
+      const { db } = services()
+      await addSourceArea(db, orgId, source.id, String(input.area))
+      await setProjectArea(
+        db,
+        orgId,
+        project.id,
+        input.area as (typeof SOURCE_AREAS)[number],
+        'set_up',
+      )
+      return { product: project.slug, source: source.name, area: input.area }
+    },
+  },
+  {
+    name: 'set_visitor_mode',
+    needs: [['sources', 'write']],
+    title: 'How a source counts visitors',
+    description:
+      '"daily" (default, no cookie: a visitor is new each day) or "persistent" (counts returning visitors with a first-party id). The traffic code from source_setup follows it.',
+    input: z.object({
+      product: oneProductInput,
+      source: sourceInput,
+      mode: z.enum(['daily', 'persistent']),
+    }),
+    writes: true,
+    async run(input, { orgId }) {
+      const { project, source } = await oneSource(
+        orgId,
+        String(input.product),
+        String(input.source),
+      )
+      await setSourceVisitorMode(
+        services().db,
+        orgId,
+        source.id,
+        input.mode as 'daily' | 'persistent',
+      )
+      return { product: project.slug, source: source.name, mode: input.mode }
+    },
+  },
+  {
+    name: 'delete_source',
+    needs: [
+      ['sources', 'write'],
+      ['sources', 'delete'],
+    ],
+    title: 'Delete a source',
+    description:
+      'Deletes a source and its keys: what still sends with them is refused. Data already received stays.',
+    input: z.object({ product: oneProductInput, source: sourceInput }),
+    deletes: true,
+    async run(input, { orgId }) {
+      const { project, source } = await oneSource(
+        orgId,
+        String(input.product),
+        String(input.source),
+      )
+      await deleteSource(services().db, orgId, source.id)
+      return { product: project.slug, deleted: source.name }
+    },
+  },
+  {
+    name: 'list_keys',
+    needs: [
+      ['sources', 'read'],
+      ['keys', 'read'],
+    ],
+    title: "A source's keys",
+    description:
+      'The keys of a source that still work: the current one, and old ones still inside their overlap after a rotation (with when they stop).',
+    input: z.object({ product: oneProductInput, source: sourceInput }),
+    async run(input, { orgId }) {
+      const { project, source } = await oneSource(
+        orgId,
+        String(input.product),
+        String(input.source),
+      )
+      const keys = await listSourceKeys(services().db, orgId, source.id)
+      return {
+        product: project.slug,
+        source: source.name,
+        keys: keys.map((k) => ({
+          id: k.id,
+          publicKey: k.public_key,
+          current: k.revoked_at === null,
+          stopsAt: k.revoked_at,
+          createdAt: k.created_at,
+        })),
+      }
+    },
+  },
+  {
+    name: 'rotate_key',
+    needs: [
+      ['sources', 'read'],
+      ['keys', 'write'],
+    ],
+    title: "Replace a source's key",
+    description:
+      'Makes a new key for a source. The old one keeps working for the overlap chosen (now, hour, day or week), so the app can be redeployed with the new one first. Returns the new key; source_setup gives the code with it.',
+    input: z.object({
+      product: oneProductInput,
+      source: sourceInput,
+      overlap: z
+        .enum(['now', 'hour', 'day', 'week'])
+        .describe('How long the old key keeps working.'),
+    }),
+    writes: true,
+    async run(input, { orgId }) {
+      const { project, source } = await oneSource(
+        orgId,
+        String(input.product),
+        String(input.source),
+      )
+      const ms = ROTATE_OVERLAPS[input.overlap as keyof typeof ROTATE_OVERLAPS]
+      const key = await rotateSourceKey(
+        services().db,
+        orgId,
+        source.id,
+        ms === 0 ? null : new Date(Date.now() + ms),
+      )
+      return {
+        product: project.slug,
+        source: source.name,
+        publicKey: key,
+        oldKeyWorksFor: input.overlap,
+      }
+    },
+  },
+  {
+    name: 'stop_old_key',
+    needs: [
+      ['sources', 'read'],
+      ['keys', 'write'],
+    ],
+    title: 'Stop an old key now',
+    description:
+      'Stops an old key still inside its overlap after a rotation. The current key cannot be stopped this way.',
+    input: z.object({
+      product: oneProductInput,
+      source: sourceInput,
+      key: z.string().describe('The key id, from list_keys.'),
+    }),
+    writes: true,
+    async run(input, { orgId }) {
+      const { project, source } = await oneSource(
+        orgId,
+        String(input.product),
+        String(input.source),
+      )
+      const keys = await listSourceKeys(services().db, orgId, source.id)
+      const key = keys.find((k) => k.id === input.key || k.public_key === input.key)
+      if (!key) throw new Error('No working key with that id on this source. Call list_keys.')
+      if (key.revoked_at === null)
+        throw new Error('That is the current key: rotate_key replaces it.')
+      await stopOldKey(services().db, orgId, key.id)
+      return { product: project.slug, source: source.name, stopped: key.id }
+    },
+  },
+
+  // Monitors
+  {
+    name: 'create_monitor',
+    needs: [['monitors', 'write']],
+    title: 'Create a monitor',
+    description:
+      'Watches a product: "site" (a page must answer), "health" (a /health endpoint must answer 2xx) or "heartbeat" (a job must call its address on time; the answer has the address to call). Returns the existing monitor when the product already watches that address, or has a heartbeat with that name (existed: true).',
+    input: z.object({
+      product: oneProductInput,
+      kind: z.enum(['site', 'health', 'heartbeat']),
+      name: z
+        .string()
+        .trim()
+        .min(1)
+        .max(80)
+        .describe('Short, such as "Site", "API" or "Nightly backup".'),
+      url: z.string().max(2000).optional().describe('Sites and /health: the full address.'),
+      interval,
+      timeout,
+      grace,
+      daily_at: dailyAt,
+      cron,
+      source: z.string().optional().describe('Optional: the source of this product it checks.'),
+    }),
+    writes: true,
+    async run(input, { orgId }) {
+      const { db } = services()
+      const project = await oneProduct(orgId, String(input.product))
+      const kind = input.kind as 'site' | 'health' | 'heartbeat'
+      const heartbeat = kind === 'heartbeat'
+      const url = heartbeat ? null : checkedUrl(input.url as string | undefined)
+      const name = String(input.name).trim()
+      const existing = (await listOrgMonitors(db, orgId)).find(
+        (m) =>
+          m.project_id === project.id &&
+          m.kind === kind &&
+          (heartbeat ? m.name.toLowerCase() === name.toLowerCase() : m.url === url),
+      )
+      if (existing) return { existed: true, product: project.slug, monitor: monitorView(existing) }
+      const schedule = heartbeat
+        ? await scheduleOf(orgId, input as { daily_at?: string; cron?: string })
+        : null
+      const sourceId = input.source
+        ? (await oneSource(orgId, project.slug, String(input.source))).source.id
+        : null
+      const monitor = await createMonitor(db, orgId, project.id, {
+        name,
+        kind,
+        url,
+        intervalSeconds: schedule ? 86_400 : ((input.interval as number | undefined) ?? 60),
+        graceSeconds: heartbeat ? ((input.grace as number | undefined) ?? 1800) : 0,
+        timeoutSeconds: (input.timeout as number | undefined) ?? 10,
+        schedule,
+        sourceId,
+      })
+      if (!monitor) throw new Error('The product is gone.')
+      await setProjectArea(db, orgId, project.id, 'uptime', 'set_up')
+      return {
+        existed: false,
+        product: project.slug,
+        monitor: monitorView(monitor),
+        url: `${panelUrl(services().env.OCTADASH_URL)}/p/${project.slug}/uptime`,
+      }
+    },
+  },
+  {
+    name: 'update_monitor',
+    needs: [['monitors', 'write']],
+    title: 'Change a monitor',
+    description:
+      'Changes what was given and keeps the rest: name, address, interval, timeout, grace, the heartbeat schedule (daily_at or cron; every_interval: true goes back to an interval), or pauses it. The kind is fixed.',
+    input: z.object({
+      monitor: monitorInput,
+      product: z.string().optional().describe('Product slug or name, when the name is not unique.'),
+      name: z.string().trim().min(1).max(80).optional(),
+      url: z.string().max(2000).optional(),
+      interval,
+      timeout,
+      grace,
+      daily_at: dailyAt,
+      cron,
+      every_interval: z
+        .boolean()
+        .optional()
+        .describe('Heartbeats: drop the schedule, expect a beat every interval.'),
+      paused: z.boolean().optional().describe('true pauses the checks, false resumes them.'),
+    }),
+    writes: true,
+    async run(input, { orgId }) {
+      const current = await oneMonitor(
+        orgId,
+        String(input.monitor),
+        input.product as string | undefined,
+      )
+      const heartbeat = current.kind === 'heartbeat'
+      const schedule =
+        heartbeat && (input.daily_at || input.cron)
+          ? await scheduleOf(orgId, input as { daily_at?: string; cron?: string })
+          : heartbeat && input.every_interval
+            ? null
+            : undefined
+      // A heartbeat back on an interval from a daily schedule starts at an hour.
+      const intervalSeconds = schedule
+        ? 86_400
+        : ((input.interval as number | undefined) ??
+          (schedule === null && current.schedule ? 3600 : current.interval_seconds))
+      const updated = await updateMonitor(services().db, orgId, current.id, {
+        name: (input.name as string | undefined) ?? current.name,
+        url: heartbeat || input.url === undefined ? current.url : checkedUrl(input.url as string),
+        intervalSeconds,
+        graceSeconds: (input.grace as number | undefined) ?? current.grace_seconds,
+        timeoutSeconds: input.timeout as number | undefined,
+        schedule,
+        paused: input.paused as boolean | undefined,
+      })
+      if (!updated) throw new Error('The monitor is gone.')
+      return { monitor: monitorView(updated) }
+    },
+  },
+  {
+    name: 'check_url',
+    needs: [['monitors', 'write']],
+    title: 'Check an address now',
+    description:
+      'One real check of an address, as the monitor would do it: status, response time, certificate days left and whether http goes to https. Use it before create_monitor.',
+    input: z.object({
+      url: z.string().max(2000),
+      kind: z
+        .enum(['site', 'health'])
+        .optional()
+        .describe('"health" expects a 2xx from a /health endpoint.'),
+      timeout,
+    }),
+    async run(input) {
+      const url = checkedUrl(input.url as string)
+      const result = await checkUrl(url, {
+        kind: input.kind === 'health' ? 'health' : 'site',
+        timeoutMs: ((input.timeout as number | undefined) ?? 10) * 1000,
+        deep: true,
+        allowPrivate: services().env.OCTADASH_UPTIME_ALLOW_PRIVATE,
+      })
+      return {
+        url,
+        up: result.up,
+        status: result.status,
+        durationMs: result.durationMs,
+        error: result.error ?? null,
+        certificate: result.tls
+          ? { trusted: result.tls.trusted, daysLeft: result.tls.daysLeft }
+          : null,
+        httpsRedirect: result.httpsRedirect,
+      }
+    },
+  },
+  {
+    name: 'delete_monitor',
+    needs: [
+      ['monitors', 'write'],
+      ['monitors', 'delete'],
+    ],
+    title: 'Delete a monitor',
+    description: 'Stops and deletes a monitor. This cannot be undone.',
+    input: z.object({
+      monitor: monitorInput,
+      product: z.string().optional().describe('Product slug or name, when the name is not unique.'),
+    }),
+    deletes: true,
+    async run(input, { orgId }) {
+      const current = await oneMonitor(
+        orgId,
+        String(input.monitor),
+        input.product as string | undefined,
+      )
+      await deleteMonitor(services().db, orgId, current.id)
+      const project = (await listProjects(services().db, orgId)).find(
+        (p) => p.id === current.project_id,
+      )
+      return { deleted: current.name, product: project?.slug ?? null }
+    },
+  },
+]

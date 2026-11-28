@@ -679,3 +679,26 @@ The maintainer reviewed the night's decisions that change the product or its ris
   app scheme (`cursor://`); never `javascript:`, `data:` or `file:`. App
   metadata documents are read only from public https addresses, small and with
   a timeout.
+
+## Everything the panel does, through MCP (2026-11-28)
+
+- **Parity with the panel.** Each button gets a tool that does exactly what the
+  button does (same database call, same checks). It ships in three parts:
+  setup (products, groups, areas, sources, keys, monitors), operation (alert
+  rules, summary, emergencies, issues, key events, funnels, saved searches,
+  retention), then accounts and settings (money, costs, channels, members,
+  invitations, organization).
+- **Left out on purpose**: what belongs to the person (sign-in, password,
+  language, switching organization, their own name), what would let a token
+  raise its own power (making or revoking tokens, approving apps), deleting or
+  creating an organization, and notices that only exist on screen.
+- **Secrets stay out of the chat.** Connecting Stripe, an AI provider or a
+  channel with a token returns the exact panel page where the person pastes
+  the key; the assistant then checks that it connected. A key typed in a chat
+  ends up in the AI app's history.
+- **Deleting is a separate permission** (off by default). Deleting a product
+  also asks for its name again, like the panel.
+- **The "Setup with AI" preset now writes monitors too**, so an assistant can
+  watch the addresses it found in the code. It still deletes nothing and
+  cannot rotate keys. Apps approved before keep their old permissions;
+  disconnecting and connecting again picks the new preset.

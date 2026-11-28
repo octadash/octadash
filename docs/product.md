@@ -363,8 +363,12 @@ products at once like every other area.
 ## Roadmap to 1.0
 
 Version 1.0 includes every step below. They ship one at a time, in this order.
-Each step ships with its MCP tools (read-only queries for AI assistants) and its
-docs. The MCP server answers at `/api/mcp`: an AI app connects with the
+Each step ships with its MCP tools and its docs. Everything the panel does can
+be done through MCP, within the token's scopes; only what belongs to the person
+(sign-in, password, language), what would raise a token's own power (making
+tokens, approving apps) and deleting the organization stay in the panel. A
+secret key (Stripe, an AI provider, a channel's token) never goes through the
+chat: the tool returns the panel page where the person pastes it. The MCP server answers at `/api/mcp`: an AI app connects with the
 address alone, signs in with OAuth and the person approves it (Octadash
 settings > AI apps), choosing item by item what it may read, write or delete;
 it lists only the tools they allow. A manual token stays for scripts and CI

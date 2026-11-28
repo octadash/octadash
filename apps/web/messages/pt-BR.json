@@ -3522,7 +3522,7 @@
     "headerNote": "Envie em cada chamada para {url}. Guarde como uma senha; se vazar, revogue na lista.",
     "presetHints": {
       "read": "Consulta tudo, não muda nada.",
-      "setup": "Lê tudo e também cria produtos e origens, para colocar o Octadash no seu código."
+      "setup": "Lê tudo e também cria e muda produtos, origens e monitores de disponibilidade, para colocar o Octadash no seu código. Não apaga nada."
     },
     "adjust": "Ajustar item por item"
   },

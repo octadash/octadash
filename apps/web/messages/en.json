@@ -3522,7 +3522,7 @@
     "headerNote": "Send it on every call to {url}. Keep it like a password; if it leaks, revoke it in the list.",
     "presetHints": {
       "read": "Asks about everything, changes nothing.",
-      "setup": "Reads everything and also adds products and sources, so it can put Octadash in your code."
+      "setup": "Reads everything and also creates and changes products, sources and uptime monitors, so it can put Octadash in your code. Deletes nothing."
     },
     "adjust": "Adjust item by item"
   },

@@ -23,7 +23,6 @@ import {
   sentryDsn,
   signupsByProduct,
   sourcesLastData,
-  type TokenResource,
   type TokenScopes,
   trafficBreakdown,
   trafficSummary,
@@ -47,6 +46,16 @@ import type { McpTool } from '@/lib/mcp'
 import { SOURCE_PLATFORMS } from '@/lib/sources'
 import { services } from './context'
 import { loadCosts } from './costs'
+import { SETUP_TOOLS } from './mcp-setup-tools'
+import {
+  type McpContext,
+  oneProduct,
+  panelUrl,
+  product,
+  productsOf,
+  slugOf,
+  type Tool,
+} from './mcp-shared'
 import { loadMoney } from './money'
 
 /**
@@ -57,41 +66,11 @@ import { loadMoney } from './money'
  * coding assistant putting Octadash in a project; only a setup token sees them.
  */
 
-export interface McpContext {
-  orgId: string
-}
-
-/** A tool with the scopes it needs: a token sees it only when it has them all. */
-type Tool = McpTool<McpContext> & {
-  needs: [TokenResource, 'read' | 'write' | 'delete'][]
-}
-
-type Project = Awaited<ReturnType<typeof listProjects>>[number]
-
-const product = z
-  .string()
-  .optional()
-  .describe('Product slug or name, from list_products. Leave out for every product.')
-
-async function productsOf(orgId: string, chosen: string | undefined) {
-  const all = await listProjects(services().db, orgId)
-  if (!chosen) return { all, scope: all }
-  const wanted = chosen.trim().toLowerCase()
-  const found = all.find((p) => p.slug === wanted || p.name.toLowerCase() === wanted)
-  if (!found) {
-    throw new Error(
-      `No product "${chosen}". Products: ${all.map((p) => p.slug).join(', ') || 'none yet'}.`,
-    )
-  }
-  return { all, scope: [found] }
-}
-
-const slugOf = (all: Project[], id: string) => all.find((p) => p.id === id)?.slug ?? id
 /** Already in percent, to one decimal. */
 const oneDecimal = (value: number | null) => (value === null ? null : Math.round(value * 10) / 10)
 const pct = (value: number | null) => (value === null ? null : Math.round(value * 10_000) / 100)
 
-export const MCP_TOOLS: Tool[] = [
+const READ_AND_ADD_TOOLS: Tool[] = [
   {
     name: 'list_products',
     needs: [['products', 'read']],
@@ -883,16 +862,9 @@ export const MCP_TOOLS: Tool[] = [
   },
 ]
 
-/** One product by slug or name, or an error that lists them. */
-async function oneProduct(orgId: string, chosen: string) {
-  const { scope } = await productsOf(orgId, chosen || undefined)
-  const [project] = scope
-  if (!project || scope.length !== 1)
-    throw new Error('Name one product: its slug or name, from list_products.')
-  return project
-}
+/** Every tool; a token sees those its scopes allow. */
+export const MCP_TOOLS: Tool[] = [...READ_AND_ADD_TOOLS, ...SETUP_TOOLS]
 
-const panelUrl = (url: string) => url.replace(/\/+$/, '')
 const serviceName = (name: string) =>
   name
     .toLowerCase()
@@ -913,8 +885,16 @@ export function instructionsFor(scopes: TokenScopes): string {
   ]
   if (allows(scopes, 'products', 'write') && allows(scopes, 'sources', 'write')) {
     parts.push(
-      'To set a product up: create_product, create_source, then source_setup for the key and the exact code to install, and list_sources to check the first data arrived. These tools only add.',
+      'To set a product up: create_product, create_source, then source_setup for the key and the exact code to install, and list_sources to check the first data arrived.',
     )
   }
+  if (allows(scopes, 'monitors', 'write')) {
+    parts.push(
+      'Watch each public address with create_monitor: "site" for pages, "health" for /health endpoints, "heartbeat" for scheduled jobs; check_url tries an address first.',
+    )
+  }
+  parts.push(
+    'Tools that change or delete something do exactly what the same button in the panel does; deleting cannot be undone, so confirm with the person first.',
+  )
   return parts.join(' ')
 }
