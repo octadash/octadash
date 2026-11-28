@@ -1646,7 +1646,41 @@
       "name": "Name",
       "namePlaceholder": "API",
       "platform": "Platform",
-      "create": "Add source"
+      "create": "Add source",
+      "browser": {
+        "title": "Your own address",
+        "optional": "Optional",
+        "infoLabel": "Why an address of your own?",
+        "info": "Some ad blockers (uBlock Origin, AdBlock, Brave) block analytics services by their address. People who use them stop sending page views, events and browser errors, and the numbers fall without a warning. When the script loads from your product's own domain, they leave it alone. Server data (logs, server errors, events sent from the backend) is not affected.",
+        "body": "The page script and its data can travel on your product's domain, so ad blockers keep counting the people who use them. Everything works without it.",
+        "default": "The script loads from <code>{address}</code>.",
+        "using": "The script loads from <code>{address}</code>. The code in Set up already uses it.",
+        "setUp": "Use your own address",
+        "change": "Change",
+        "dialogTitle": "Use your own address",
+        "dialogBody": "Point a subdomain or a path of your product at Octadash, then save the address here. Octadash loads the script through it before saving.",
+        "step1": "1. Point it at Octadash, one of these ways",
+        "waysLabel": "How to point it",
+        "ways": {
+          "subdomain": "Subdomain",
+          "nextjs": "Next.js",
+          "vercel": "Vercel",
+          "nginx": "nginx"
+        },
+        "forwarded": "A proxy must pass the visitor's address (X-Forwarded-For), or every visit looks like the same person. Next.js, Vercel and Cloudflare do it already.",
+        "step2": "2. The address",
+        "addressHint": "https://e.yourdomain.com for a subdomain, or https://yourdomain.com/m for a path. Then copy the script tag again from Set up.",
+        "save": "Check and save",
+        "remove": "Go back to the Octadash address",
+        "errors": {
+          "invalid": "Give a full https address, such as https://e.yourdomain.com or https://yourdomain.com/m.",
+          "blocked": "That address points to a private network.",
+          "unreachable": "Nothing answered at that address. Check the DNS record and that the certificate is ready.",
+          "redirect": "The address redirects. Point it straight at Octadash, without a redirect.",
+          "status": "The address answered with error {status} instead of the Octadash script.",
+          "not_octadash": "The address answered, but not with the Octadash script: it does not reach Octadash yet."
+        }
+      }
     },
     "source": {
       "back": "Sources",

@@ -226,6 +226,7 @@ export default async function ErrorsSetupPage({
                 key={current.id}
                 sourceId={current.id}
                 ingestUrl={ingest}
+                browserUrl={project.browser_address}
                 publicKey={current.public_key}
                 dsn={sentryDsn(ingest, current.public_key, String(project.ingest_id))}
                 platform={

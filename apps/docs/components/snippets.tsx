@@ -7,6 +7,8 @@ import {
   LOG_TABS,
   type LogTab,
   logSnippet,
+  PROXY_WAYS,
+  proxySnippet,
   TRAFFIC_PLATFORMS,
   type TrafficPlatform,
   trafficSnippet,
@@ -163,6 +165,28 @@ function blocks(
           },
         ],
       }))
+    case 'proxy':
+      return PROXY_WAYS.map((w) => {
+        const s = proxySnippet(w, INGEST)
+        return {
+          id: w,
+          name: PROXY_NAMES[w][lang === 'pt' ? 1 : 0],
+          blocks: [
+            {
+              file: s.file,
+              code: s.code,
+              lang:
+                w === 'vercel' ? 'json' : w === 'nextjs' ? 'js' : w === 'nginx' ? 'nginx' : 'bash',
+            },
+            {
+              file:
+                lang === 'pt' ? 'Endereço para salvar no Octadash' : 'Address to save in Octadash',
+              code: s.address,
+              lang: 'txt',
+            },
+          ],
+        }
+      })
     case 'usage':
       return USAGE_TABS.map((t) => {
         const s = usageSnippet(t, { ingestUrl: INGEST, publicKey: KEY, hasScript: false })
@@ -183,6 +207,13 @@ function blocks(
   }
 }
 
+const PROXY_NAMES: Record<(typeof PROXY_WAYS)[number], [string, string]> = {
+  subdomain: ['Subdomain', 'Subdomínio'],
+  nextjs: ['Next.js', 'Next.js'],
+  vercel: ['Vercel', 'Vercel'],
+  nginx: ['nginx', 'nginx'],
+}
+
 const WHERE = {
   head: "The script in '<head>', then the call where it happens",
   page: 'Where it happens, in the page',
@@ -198,7 +229,7 @@ const WHERE_PT = {
 }
 
 interface Props {
-  area: 'traffic' | 'errors' | 'logs' | 'usage'
+  area: 'traffic' | 'errors' | 'logs' | 'usage' | 'proxy'
   lang: Lang
   /** Errors: only the platforms of one place, as the panel asks (browser, then server). */
   runtime?: ErrorRuntime

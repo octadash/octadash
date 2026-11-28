@@ -278,7 +278,7 @@ export async function sourceAreaStep({
   setup: AreaSetup
   waiting: (
     source: Source & { public_key: string },
-    project: { id: string; ingest_id: unknown },
+    project: { id: string; ingest_id: unknown; browser_address: string | null },
     manager: boolean,
   ) => ReactNode | Promise<ReactNode>
 }) {

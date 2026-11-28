@@ -37,6 +37,7 @@ function Step({ n, title, children }: { n: number; title: string; children: Reac
 export function UsageInstall({
   sourceId,
   ingestUrl,
+  browserUrl,
   publicKey,
   hasScript,
   tab: initial,
@@ -45,6 +46,8 @@ export function UsageInstall({
 }: {
   sourceId: string
   ingestUrl: string
+  /** The product's own address for the browser script, when it has one. */
+  browserUrl?: string | null
   publicKey: string
   hasScript: boolean
   tab: UsageTab
@@ -80,7 +83,7 @@ export function UsageInstall({
     }
   }, [sourceId])
 
-  const options = { ingestUrl, publicKey, hasScript }
+  const options = { ingestUrl, browserUrl, publicKey, hasScript }
   const relative = (iso: string) => {
     const seconds = Math.round((new Date(iso).getTime() - Date.now()) / 1000)
     const rtf = new Intl.RelativeTimeFormat(locale, { numeric: 'auto' })

@@ -1,7 +1,21 @@
 /**
- * The Octadash browser script, served at /o/v1/script.js:
+ * The neutral path a source's script is served at: six characters, a letter
+ * first (`/k3x9qa/l.js`). The snippets derive it from the source's key, so each
+ * source has its own and no blocklist rule matches them all.
+ */
+export const NEUTRAL_PREFIX = '{[a-z][a-z0-9]{5}}'
+
+/**
+ * The Octadash browser script, served at /o/v1/script.js and at the neutral
+ * `/<prefix>/l.js`:
  *
- *   <script defer src="https://ingest.example.com/o/v1/script.js" data-key="SOURCE_KEY"></script>
+ *   <script defer src="https://ingest.example.com/k3x9qa/l.js" data-key="SOURCE_KEY"></script>
+ *
+ * It posts next to where it was loaded from: `events` and `errors` beside
+ * `script.js`, `v` and `x` beside `l.js`. So it works the same through a
+ * product's own address (a subdomain pointed at the ingest, or a path its app
+ * proxies), which is what keeps ad blockers from dropping the data.
+ * `data-api` (an origin) still sends to that origin's /o/v1/ instead.
  *
  * It sends a page view on load and on every client-side navigation (Next.js,
  * React Router), sets no cookie and stores nothing in the browser, and gives
@@ -30,7 +44,10 @@ export const BROWSER_SCRIPT = `(function () {
   if (!tag || window.octadash) return;
   var key = tag.getAttribute('data-key');
   if (!key) return;
-  var api = (tag.getAttribute('data-api') || new URL(tag.src).origin) + '/o/v1/events';
+  var origin = tag.getAttribute('data-api');
+  var neutral = !origin && /\\/l\\.js(\\?|#|$)/.test(tag.src);
+  var dir = origin ? origin.replace(/\\/+$/, '') + '/o/v1/' : new URL('.', tag.src).href;
+  var api = dir + (neutral ? 'v' : 'events');
   var local = /^(localhost|127\\.|\\[::1\\]|0\\.0\\.0\\.0)/.test(location.hostname);
   var off = local && !tag.hasAttribute('data-local');
   var last = null;
@@ -50,6 +67,15 @@ export const BROWSER_SCRIPT = `(function () {
     }
   }
 
+  // fetch first: blockers drop every third-party beacon (type ping).
+  function post(url, body) {
+    try {
+      fetch(url, { method: 'POST', body: body, keepalive: true, credentials: 'omit' }).catch(function () {});
+    } catch (e) {
+      if (navigator.sendBeacon) navigator.sendBeacon(url, body);
+    }
+  }
+
   function send(name, properties) {
     if (off) return;
     var props = { $current_url: location.href, $title: document.title, $screen_width: screen.width };
@@ -58,8 +84,7 @@ export const BROWSER_SCRIPT = `(function () {
     var event = { event: name, timestamp: Date.now(), properties: props };
     if (uid) event.distinct_id = uid;
     var body = JSON.stringify({ key: key, events: [event] });
-    if (navigator.sendBeacon && navigator.sendBeacon(api, body)) return;
-    fetch(api, { method: 'POST', body: body, keepalive: true, credentials: 'omit' }).catch(function () {});
+    post(api, body);
   }
 
   function page() {
@@ -80,7 +105,7 @@ export const BROWSER_SCRIPT = `(function () {
   });
   window.addEventListener('popstate', page);
 
-  var errors = api.replace(/events$/, 'errors');
+  var errors = dir + (neutral ? 'x' : 'errors');
   var reported = 0;
   var seen = {};
   function frames(stack) {
@@ -108,8 +133,7 @@ export const BROWSER_SCRIPT = `(function () {
       exception: { values: [{ type: type, value: value, mechanism: { type: mechanism, handled: handled }, stacktrace: { frames: frames(error && error.stack) } }] },
     };
     var body = JSON.stringify({ key: key, events: [event] });
-    if (navigator.sendBeacon && navigator.sendBeacon(errors, body)) return;
-    fetch(errors, { method: 'POST', body: body, keepalive: true, credentials: 'omit' }).catch(function () {});
+    post(errors, body);
   }
   window.addEventListener('error', function (e) {
     // Images and scripts that fail to load fire this too, without a message.

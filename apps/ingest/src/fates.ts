@@ -15,6 +15,7 @@
 export const ROUTES: Record<string, string> = {
   'GET /health': 'no data: answers the health check',
   'GET /o/v1/script.js': 'no data: serves the browser script',
+  'GET /:prefix{[a-z][a-z0-9]{5}}/l.js': 'no data: serves the browser script at a neutral path',
   'GET /hb/:token':
     'heartbeat ping (Valkey), then a row in uptime_checks; a POST body is its output',
   'POST /hb/:token': 'heartbeat ping (Valkey), then a row in uptime_checks',
@@ -25,6 +26,7 @@ export const ROUTES: Record<string, string> = {
   'GET /o/v1/hb/:token/fail': 'heartbeat failure (Valkey), then a row in uptime_checks',
   'POST /o/v1/hb/:token/fail': 'heartbeat failure (Valkey), then a row in uptime_checks',
   'POST /o/v1/events': 'events',
+  'POST /:prefix{[a-z][a-z0-9]{5}}/v': 'events (the browser script at a neutral path)',
   'POST /e':
     'events ($ai_generation also to ai_calls); $exception to errors; other PostHog events to received',
   'POST /e/':
@@ -69,6 +71,7 @@ export const ROUTES: Record<string, string> = {
   'POST /api/:id/store/': 'errors',
   'POST /api/:id/store': 'errors',
   'POST /o/v1/errors': 'errors',
+  'POST /:prefix{[a-z][a-z0-9]{5}}/x': 'errors (the browser script at a neutral path)',
   'POST /v1/logs': 'logs',
   'POST /otlp/v1/logs': 'logs',
   'POST /v1/traces': 'spans; gen_ai model calls also to ai_calls',

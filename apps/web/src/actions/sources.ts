@@ -15,6 +15,7 @@ import { getTranslations } from 'next-intl/server'
 import { z } from 'zod'
 import type { FormState } from '@/components/action-form'
 import { isRotateOverlap, ROTATE_OVERLAPS, SOURCE_PLATFORMS } from '@/lib/sources'
+import { saveBrowserAddress } from '@/server/browser-address'
 import { services } from '@/server/context'
 import { requireManager } from '@/server/session'
 
@@ -103,4 +104,31 @@ export async function deleteSourceAction(_: FormState, formData: FormData): Prom
   await deleteSource(services().db, found.org.id, found.source.id)
   revalidatePath(`/p/${found.project.slug}`, 'layout')
   redirect(pathOf(found.project.slug))
+}
+
+/**
+ * The product's own address for the browser script, from Sources: checked by
+ * loading the script through it, saved only when that works. "Remove" clears it.
+ */
+export async function browserAddressAction(_: FormState, formData: FormData): Promise<FormState> {
+  const t = await getTranslations('productSettings.sourcesPage.browser')
+  const { org } = await requireManager()
+  const { db } = services()
+  const project = await getProjectBySlug(db, org.id, String(formData.get('slug') ?? ''))
+  if (!project) return { error: (await getTranslations('errors'))('notFound') }
+  const clear = formData.get('clear') === '1'
+  const result = await saveBrowserAddress(
+    org.id,
+    project.id,
+    clear ? null : String(formData.get('address') ?? ''),
+  )
+  if (!result.ok) {
+    return {
+      error: t(`errors.${result.reason}`, {
+        status: 'status' in result ? (result.status ?? 0) : 0,
+      }),
+    }
+  }
+  revalidatePath(`/p/${project.slug}`, 'layout')
+  return { done: true }
 }

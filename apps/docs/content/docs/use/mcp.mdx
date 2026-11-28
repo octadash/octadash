@@ -133,6 +133,7 @@ the assistant sees.
 | `delete_product`   | Products: write and delete | Deletes a product, the same as **Delete product** in its settings; the name must be typed again in `confirm`. |
 | `create_group`, `update_group` | Products: write | Saves a group of products, or changes its name and products. |
 | `delete_group`     | Products: write and delete | Deletes a saved group. The products stay. |
+| `set_browser_address` | Products: write | The product's own address for the page script, against ad blockers ([guide](/send-data/ad-blockers)). Loads the script through it and saves only when it arrives; empty goes back to the ingest's. |
 | `set_area`         | Products: write | Marks an area as not used for a product (it leaves the product's page) or brings it back. |
 | `update_source`    | Sources: write | Renames a source or changes its platform. |
 | `use_source_for_area` | Sources: write | Makes a source feed one more area (errors, traffic, product usage or logs). |

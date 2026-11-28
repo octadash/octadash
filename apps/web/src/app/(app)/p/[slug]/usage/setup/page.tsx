@@ -230,6 +230,7 @@ export default async function UsageSetupPage({
                 key={current.id}
                 sourceId={current.id}
                 ingestUrl={env.OCTADASH_INGEST_URL}
+                browserUrl={project.browser_address}
                 publicKey={current.public_key}
                 hasScript={current.areas.includes('traffic')}
                 tab={tabOf(current.platform)}

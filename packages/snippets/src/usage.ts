@@ -1,3 +1,5 @@
+import { scriptSrc } from './traffic'
+
 /**
  * Set up Product usage, as closed in the Product usage canvas: the code that
  * sends an event and ties it to a person, for each platform. The browser uses
@@ -33,6 +35,8 @@ export function tabOf(platform: string | null): UsageTab {
 
 export interface UsageSnippetOptions {
   ingestUrl: string
+  /** The product's own address for the browser script, when it has one. */
+  browserUrl?: string | null
   publicKey: string
   /** The source already has the Octadash script (it sends page views). */
   hasScript: boolean
@@ -54,7 +58,7 @@ export function usageSnippet(tab: UsageTab, o: UsageSnippetOptions): UsageSnippe
     case 'browser':
       return {
         where: o.hasScript ? 'page' : 'head',
-        track: `${o.hasScript ? '' : `<script defer src="${base}/o/v1/script.js" data-key="${key}"></script>\n\n`}window.octadash.track('signed_up', { plan: 'pro' })`,
+        track: `${o.hasScript ? '' : `<script defer src="${scriptSrc(o.browserUrl || base, key)}" data-key="${key}"></script>\n\n`}window.octadash.track('signed_up', { plan: 'pro' })`,
         identify: 'window.octadash.identify(user.id)',
       }
     case 'node':
@@ -78,7 +82,7 @@ export function usageSnippet(tab: UsageTab, o: UsageSnippetOptions): UsageSnippe
     case 'posthog':
       return {
         where: 'posthog',
-        track: `// Browser (posthog-js): change only the host and the key.\nposthog.init('${key}', { api_host: '${base}' })\n\n// Server (posthog-node)\nconst posthog = new PostHog('${key}', { host: '${base}' })`,
+        track: `// Browser (posthog-js): change only the host and the key.\nposthog.init('${key}', { api_host: '${o.browserUrl || base}' })\n\n// Server (posthog-node)\nconst posthog = new PostHog('${key}', { host: '${base}' })`,
         identify: 'posthog.identify(user.id)',
       }
   }

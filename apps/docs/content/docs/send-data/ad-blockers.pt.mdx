@@ -1,0 +1,59 @@
+---
+title: Evitar bloqueadores de anúncio
+description: Continue contando quem usa uBlock Origin, AdBlock ou Brave. Opcional; tudo funciona sem isso.
+---
+
+Bloqueadores de anúncio (uBlock Origin, AdBlock, Brave) barram analytics pelo
+endereço de onde o script carrega e por caminhos conhecidos, como `/script.js`
+ou `/events`. Quem usa um deles para de enviar visitas, eventos `track` e erros
+do navegador, e os números caem sem aviso. O que os seus servidores enviam
+(logs, erros do servidor, eventos do backend, chamadas de IA) não é afetado.
+
+Nada aqui é obrigatório. Vale a pena quando o seu público usa muito bloqueador
+(desenvolvedores, sites de tecnologia) ou quando os números parecem baixos
+perto das vendas ou dos logs do servidor.
+
+## Já vem pronto: um caminho só seu
+
+A tag do script em **Configurar** carrega de um caminho diferente para cada
+origem, como `/k3x9qa/l.js`, e envia os dados ao lado dele. Nenhuma lista tem
+uma regra que pegue todas as origens do Octadash. Tags copiadas antes continuam
+funcionando (`/o/v1/script.js`); para trocar, copie a tag de novo em
+Configurar.
+
+## Opcional: um endereço próprio
+
+O script e os dados podem passar pelo domínio do seu produto, que os
+bloqueadores deixam passar. Aponte um subdomínio ou um caminho do produto para
+o ingest, de um destes jeitos:
+
+<Snippets area="proxy" />
+
+Depois abra **Configurações do produto** > **Origens** > **Endereço próprio**,
+cole o endereço e escolha **Verificar e salvar**. O Octadash carrega o script
+por ele antes e só salva quando chega. A partir daí, Configurar mostra a tag do
+script com o seu endereço: copie de novo para o app.
+
+Com o [servidor MCP](/pt/use/mcp), `set_browser_address` faz o mesmo, e
+`source_setup` devolve a tag com o endereço.
+
+### Subdomínio
+
+- Adicione o subdomínio aos domínios do ingest no seu servidor (Coolify: o
+  serviço Ingest > Domains), para ele ganhar um certificado.
+- Na Cloudflare, ligue o proxy (nuvem laranja) depois que o certificado sair,
+  com o SSL em Full. O proxy esconde para onde o subdomínio aponta: o uBlock
+  Origin no Firefox lê o registro de DNS por trás de um subdomínio e bloqueia
+  quando o destino está em uma lista.
+
+### Um caminho do seu app
+
+- Um rewrite no app (Next.js, Vercel) ou um `location` no nginx manda `/m/*`
+  para o ingest. Qualquer caminho curto serve; evite palavras como `analytics`
+  ou `track`.
+- O proxy precisa repassar o endereço do visitante em `X-Forwarded-For`, senão
+  toda visita parece a mesma pessoa. Next.js, Vercel e Cloudflare já fazem
+  isso; no nginx, use a linha do exemplo.
+
+Para voltar ao endereço do ingest, abra a mesma janela e escolha **Voltar ao
+endereço do Octadash**.

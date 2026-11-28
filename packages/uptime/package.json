@@ -9,7 +9,8 @@
     "./failure": "./src/failure.ts",
     "./heartbeat": "./src/heartbeat.ts",
     "./diagnose": "./src/diagnose.ts",
-    "./net": "./src/net.ts"
+    "./net": "./src/net.ts",
+    "./browser-address": "./src/browser-address.ts"
   },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json",

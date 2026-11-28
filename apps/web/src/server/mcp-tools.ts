@@ -820,6 +820,7 @@ const READ_AND_ADD_TOOLS: Tool[] = [
         throw new Error('This source has no working key. Rotate it in the panel.')
       const ingestUrl = env.OCTADASH_INGEST_URL.replace(/\/+$/, '')
       const publicKey = source.public_key
+      const browserUrl = project.browser_address
       const dsn = sentryDsn(ingestUrl, publicKey, String(project.ingest_id))
       const platform = source.platform
       const browser = isTrafficPlatform(platform) && platform !== 'other'
@@ -828,6 +829,7 @@ const READ_AND_ADD_TOOLS: Tool[] = [
         product: project.slug,
         source: { id: source.id, name: source.name, platform },
         ingestUrl,
+        browserAddress: browserUrl,
         publicKey,
         dsn,
         env: { OCTADASH_KEY: publicKey, OCTADASH_HOST: ingestUrl, SENTRY_DSN: dsn },
@@ -837,6 +839,7 @@ const READ_AND_ADD_TOOLS: Tool[] = [
                 traffic: {
                   ...trafficSnippet(platform, {
                     ingestUrl,
+                    browserUrl,
                     publicKey,
                     persistent: source.visitor_mode === 'persistent',
                     local: false,
@@ -848,7 +851,7 @@ const READ_AND_ADD_TOOLS: Tool[] = [
           ...(isErrorPlatform(platform)
             ? {
                 errors: {
-                  ...errorSnippet(platform, { ingestUrl, publicKey, dsn }),
+                  ...errorSnippet(platform, { ingestUrl, browserUrl, publicKey, dsn }),
                   docs: `${docs}/errors`,
                 },
               }
@@ -856,6 +859,7 @@ const READ_AND_ADD_TOOLS: Tool[] = [
           usage: {
             ...usageSnippet(tabOf(platform), {
               ingestUrl,
+              browserUrl,
               publicKey,
               hasScript: browser && hasPageScript(platform, ['traffic']),
             }),

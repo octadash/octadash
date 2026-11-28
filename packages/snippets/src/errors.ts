@@ -1,3 +1,5 @@
+import { scriptSrc } from './traffic'
+
 /**
  * Set up Errors, as closed in the Errors canvas: the code for each platform.
  * Octadash speaks the Sentry protocol, so every server and app platform is the
@@ -44,6 +46,8 @@ export function errorRuntimeOf(platform: ErrorPlatform): ErrorRuntime {
 export interface ErrorSnippetOptions {
   /** The ingest's public address. */
   ingestUrl: string
+  /** The product's own address for the browser script, when it has one. */
+  browserUrl?: string | null
   publicKey: string
   /** The source's Sentry DSN. */
   dsn: string
@@ -66,7 +70,7 @@ export function errorSnippet(platform: ErrorPlatform, o: ErrorSnippetOptions): E
       return {
         install: null,
         file: '<head>',
-        code: `<script defer src="${base}/o/v1/script.js" data-key="${o.publicKey}" data-release="1.0.0"></script>`,
+        code: `<script defer src="${scriptSrc(o.browserUrl || base, o.publicKey)}" data-key="${o.publicKey}" data-release="1.0.0"></script>`,
       }
     }
     case 'nextjs':
