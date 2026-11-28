@@ -54,7 +54,7 @@ export default async function Layout({ params, children }: LayoutProps<'/[lang]'
         <Script
           defer
           src="https://octadash-ingest.89dev.com.br/o/v1/script.js"
-          data-key="b2f3896fdaa2ab9664fad6fdd5045650"
+          data-key="a7a771857ed79886d6f4452eae326403"
         />
       </body>
     </html>
