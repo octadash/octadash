@@ -3416,15 +3416,17 @@
     "revokeTitle": "Revoke {name}?",
     "revokeBody": "Whatever uses it stops reading Octadash at once. This cannot be undone; make a new token if needed.",
     "access": "What it may touch",
-    "accessHint": "Start from a preset, then change any item. Write includes read. Items with no tool yet keep their choice for when their tools arrive.",
+    "accessHint": "Start from a preset, then change any item; the All items line changes them all at once. Write includes read. Items with no tool yet keep their choice for when their tools arrive.",
     "presets": {
       "read": "Read only",
-      "setup": "Setup with AI"
+      "setup": "Setup with AI",
+      "full": "Full access"
     },
     "custom": "Changed item by item.",
     "customBadge": "Custom",
     "resource": "Item",
     "level": "Access",
+    "all": "All items",
     "levels": {
       "none": "No access",
       "read": "Read",
@@ -3522,7 +3524,8 @@
     "headerNote": "Send it on every call to {url}. Keep it like a password; if it leaks, revoke it in the list.",
     "presetHints": {
       "read": "Asks about everything, changes nothing.",
-      "setup": "Reads everything and also creates and changes products, sources and uptime monitors, so it can put Octadash in your code. Deletes nothing."
+      "setup": "Reads everything and also creates and changes products, sources and uptime monitors, so it can put Octadash in your code. Deletes nothing.",
+      "full": "Reads, writes and deletes in every item. Use it only with an assistant you fully trust."
     },
     "adjust": "Adjust item by item"
   },
