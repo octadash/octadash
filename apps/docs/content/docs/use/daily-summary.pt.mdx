@@ -1,0 +1,50 @@
+---
+title: Resumo diário
+description: Uma vez por dia, o que mudou em cada produto desde o dia anterior, pelos mesmos canais dos alertas.
+---
+
+Uma vez por dia o Octadash envia o que mudou em cada produto, pelos canais que
+recebem os alertas (e-mail é um deles). Ele conta o dia anterior inteiro, no
+fuso da organização, contra o dia antes dele.
+
+## O que ele diz
+
+```text
+Resumo de sexta-feira, 27 de novembro
+
+Aberto agora:
+• Pagebird: API está fora do ar. Fora do ar há 14 min.
+
+Pagebird
+Disponibilidade 99,85% · 1 emergência
+Visitantes 1.240 (+13%) · Cadastros 18 (dia anterior 0)
+Erros 42 (igual) · 2 problemas novos
+Pago R$ 1.234,00 (+23%) · IA US$ 3,20 (-20%)
+
+Nada recebido de Acme.
+```
+
+- **Aberto agora**: emergências e sinais ainda abertos na hora do envio. Um
+  sinal não manda mensagem sozinho, então é aqui que ele chega ao seu e-mail.
+- Um bloco por produto, só com as áreas que ele usa: disponibilidade (parte
+  das checagens que passaram) e emergências que começaram no dia, visitantes,
+  cadastros, erros e problemas novos, dinheiro pago (na moeda da organização) e
+  o custo das chamadas de IA (em dólares).
+- Produtos sem nada no dia dividem uma linha, então dez produtos cabem em uma
+  notificação no celular.
+- Quando o ClickHouse não responde, o resumo sai mesmo assim e avisa que faltam
+  alguns números.
+
+Um webhook recebe o resumo com `"type": "summary"` em vez de `"alert"`.
+
+## Ligar, desligar ou mudar o horário
+
+Ele vem ligado em toda organização, às 08:00, para todos os canais ativos. Um
+dono ou admin muda em **Configurações do Octadash** (rodapé do menu lateral) >
+**Regras de alerta** > **Resumo diário**: ligado ou não, o horário e quais
+canais. O horário segue o fuso da organização, definido em **Geral** no mesmo
+menu.
+
+Cada dia sai uma vez só, mesmo com dois workers ou um reinício. Se o worker
+estiver parado no horário, o resumo ainda sai nas 3 horas seguintes; depois
+disso o dia é pulado.

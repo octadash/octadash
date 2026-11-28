@@ -634,3 +634,24 @@ The maintainer reviewed the night's decisions that change the product or its ris
   shared account's bill is a later step (a split "by measured use").
 - **Agent and tool spans are not counted** (`invoke_agent`, `execute_tool`...),
   since they wrap the model calls that are.
+
+## Daily summary (2026-11-28)
+
+- **On by default, at 08:00 in the organization's time zone, to every enabled
+  channel.** It is the one message that says "all is well" on quiet days, and
+  e-mail is already one of the channels. An owner or admin turns it off,
+  moves the hour or picks channels in Alert rules, above the rules.
+- **It reports the whole day before against the day before that**, not the
+  last 24 hours: a full local day reads the same at any hour it is sent.
+- **One block per product, only with the areas it uses**; products with
+  nothing that day share one line, so ten products fit a phone notification.
+  Emergencies and signals still open go first: the summary is where a signal
+  reaches the inbox.
+- **Infra cost is not in it yet.** Provider bills arrive a day or more late,
+  so "yesterday" would read as zero. AI calls (priced at once) are in.
+- **A day is sent once**: claimed in `daily_summary` before the messages go.
+  A worker down at the hour still sends within 3 hours; later, the day is
+  skipped rather than arriving in the afternoon.
+- **Webhooks get `"type": "summary"`**, so a receiver can tell it from an
+  alert. Each channel's delivery is recorded like an alert's, so a failing
+  channel shows on Channels.

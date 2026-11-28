@@ -749,7 +749,16 @@
         }
       }
     },
-    "moreAreas": "Cada área traz suas regras já configuradas quando chegar, para ninguém escrever do zero. Todo tipo usa a mesma faixa, a mesma página de emergência e os mesmos canais."
+    "moreAreas": "Cada área traz suas regras já configuradas quando chegar, para ninguém escrever do zero. Todo tipo usa a mesma faixa, a mesma página de emergência e os mesmos canais.",
+    "summary": {
+      "title": "Resumo diário",
+      "body": "Uma vez por dia, o que mudou em cada produto desde o dia anterior: disponibilidade, emergências, visitantes, cadastros, erros, dinheiro e IA, com o que continua aberto.",
+      "info": "Ele conta o dia anterior inteiro, no fuso da organização, contra o dia antes dele, e sai pelos mesmos canais dos alertas (e-mail é um deles). Produtos sem novidade dividem uma linha, então dez produtos cabem em uma notificação no celular. Cada dia sai uma vez só, mesmo se o worker reiniciar.",
+      "enabled": "Enviar",
+      "hour": "Às",
+      "zone": "(fuso {zone})",
+      "noChannels": "Nenhum canal ainda: crie um em Canais e o resumo passa a sair."
+    }
   },
   "groups": {
     "newTitle": "Novo grupo",

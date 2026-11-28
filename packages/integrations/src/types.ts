@@ -46,6 +46,8 @@ export interface IntegrationBase<TConfig extends z.ZodType = z.ZodType> {
 export type AlertSeverity = 'info' | 'warning' | 'critical' | 'resolved'
 
 export interface AlertMessage {
+  /** An alert (the default) or the daily summary. */
+  type?: 'alert' | 'summary'
   severity: AlertSeverity
   title: string
   body: string

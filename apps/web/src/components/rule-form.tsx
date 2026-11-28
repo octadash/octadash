@@ -249,7 +249,7 @@ export function RuleForm({
 }
 
 /** "Saved." after each automatic save, or what went wrong; read by screen readers. */
-function SavedNote({ text }: { text: string }) {
+export function SavedNote({ text }: { text: string }) {
   const state = use(FormStateContext)
   return (
     <span role="status" className={state?.error ? 'text-error' : 'text-ok'}>

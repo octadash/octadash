@@ -38,6 +38,7 @@ export interface Database {
   incident: IncidentTable
   incident_event: IncidentEventTable
   notification: NotificationTable
+  daily_summary: DailySummaryTable
   product_group: ProductGroupTable
   product_group_member: ProductGroupMemberTable
   auth_user: AuthUserTable
@@ -301,6 +302,10 @@ export interface OrganizationSettingsTable {
   time_zone: ColumnType<string, string | undefined, string>
   /** When someone hid the "Get started" list. */
   get_started_hidden_at: ColumnType<Date | null, Date | null | undefined, Date | null>
+  /** The daily summary: on or off, the local hour it goes out, and where (null: every enabled channel). */
+  summary_enabled: ColumnType<boolean, boolean | undefined, boolean>
+  summary_hour: ColumnType<number, number | undefined, number>
+  summary_channel_ids: ColumnType<string[] | null, string[] | null | undefined, string[] | null>
   updated_at: ColumnType<Date, Date | undefined, Date>
 }
 
@@ -451,10 +456,18 @@ export interface NotificationTable {
   id: string
   org_id: string
   channel_id: string | null
+  /** Empty for a daily summary. */
   incident_ids: string[]
-  event: 'open' | 'resolve'
+  event: 'open' | 'resolve' | 'summary'
   ok: boolean
   error: string | null
+  sent_at: CreatedAt
+}
+
+export interface DailySummaryTable {
+  org_id: string
+  /** The organization's local day the summary was for ("2026-11-28"). */
+  day: ColumnType<Date, string, never>
   sent_at: CreatedAt
 }
 
