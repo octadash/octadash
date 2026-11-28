@@ -125,7 +125,7 @@ the assistant sees.
 | `list_sources`     | Sources: read | A product's sources, the areas each feeds and when each last sent a page view, an event, an error or a log line. |
 | `source_setup`     | Sources and keys: read | A source's public key, DSN and the exact install code per area, the same code the panel shows. |
 | `create_product`   | Products: write | Creates a product by name, or returns the one with that name. |
-| `create_source`    | Sources: write | Adds a source to a product, or returns the one with that name. |
+| `create_source`    | Sources: write | Adds a source to a product and turns on the areas it feeds (traffic, product usage, errors, logs), or returns the one with that name. |
 | `rename_product`   | Products: write | Renames a product (its slug follows the name). |
 | `delete_product`   | Products: write and delete | Deletes a product, the same as **Delete product** in its settings; the name must be typed again in `confirm`. |
 | `create_group`, `update_group` | Products: write | Saves a group of products, or changes its name and products. |

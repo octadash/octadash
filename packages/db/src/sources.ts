@@ -29,7 +29,10 @@ export interface Source {
 }
 
 /** Platforms where the source's code is the Octadash page script. */
-const SCRIPT_PLATFORMS = ['html', 'nextjs', 'react', 'wordpress', 'gtm']
+export const SCRIPT_PLATFORMS = ['html', 'nextjs', 'react', 'wordpress', 'gtm']
+
+/** The areas a source can feed. */
+export const SOURCE_AREAS = ['errors', 'traffic', 'usage', 'logs'] as const
 
 /** What the page script sends by itself: page views, uncaught errors, and `track` events. */
 export const SCRIPT_AREAS = ['errors', 'traffic', 'usage'] as const

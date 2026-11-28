@@ -128,7 +128,7 @@ ferramentas o assistente vê.
 | `list_sources`     | Origens: leitura | As origens de um produto, as áreas que cada uma alimenta e quando cada uma enviou por último uma página vista, um evento, um erro ou uma linha de log. |
 | `source_setup`     | Origens e chaves: leitura | A chave pública, o DSN e o código exato de instalação de uma origem por área, o mesmo código do painel. |
 | `create_product`   | Produtos: escrita | Cria um produto pelo nome, ou devolve o que já tem esse nome. |
-| `create_source`    | Origens: escrita | Adiciona uma origem a um produto, ou devolve a que já tem esse nome. |
+| `create_source`    | Origens: escrita | Adiciona uma origem a um produto e liga as áreas que ela alimenta (tráfego, uso do produto, erros, logs), ou devolve a que já tem esse nome. |
 | `rename_product`   | Produtos: escrita | Renomeia um produto (o slug acompanha o nome). |
 | `delete_product`   | Produtos: escrita e apagar | Apaga um produto, igual a **Excluir produto** nas configurações dele; o nome precisa ser digitado de novo em `confirm`. |
 | `create_group`, `update_group` | Produtos: escrita | Salva um grupo de produtos, ou muda o nome e os produtos dele. |
