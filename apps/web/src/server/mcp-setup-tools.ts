@@ -16,6 +16,7 @@ import {
   listSourceKeys,
   renameSource,
   rotateSourceKey,
+  SOURCE_AREAS,
   setProjectArea,
   setSourceVisitorMode,
   stopOldKey,
@@ -39,7 +40,6 @@ const sourceInput = z.string().describe('Source id or name, from list_sources or
 const monitorInput = z
   .string()
   .describe('Monitor id or name, from uptime_status or create_monitor.')
-const SOURCE_AREAS = ['errors', 'traffic', 'usage', 'logs'] as const
 
 async function oneGroup(orgId: string, chosen: string) {
   const groups = await listGroups(services().db, orgId)

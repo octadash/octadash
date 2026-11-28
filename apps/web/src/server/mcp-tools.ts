@@ -1,4 +1,6 @@
 import {
+  type AreaId,
+  addSourceArea,
   aiModelUse,
   allows,
   compileLogQuery,
@@ -18,10 +20,14 @@ import {
   listSources,
   monitorStats,
   parseLogQuery,
+  SCRIPT_PLATFORMS,
   SIGNUP_EVENTS,
+  SOURCE_AREAS,
   searchLogs,
   sentryDsn,
+  setProjectArea,
   signupsByProduct,
+  sourceAreas,
   sourcesLastData,
   type TokenScopes,
   trafficBreakdown,
@@ -46,6 +52,7 @@ import type { McpTool } from '@/lib/mcp'
 import { SOURCE_PLATFORMS } from '@/lib/sources'
 import { services } from './context'
 import { loadCosts } from './costs'
+import { OPERATION_TOOLS } from './mcp-operation-tools'
 import { SETUP_TOOLS } from './mcp-setup-tools'
 import {
   type McpContext,
@@ -140,6 +147,7 @@ const READ_AND_ADD_TOOLS: Tool[] = [
       const open = (await listOpenIncidents(db, orgId)).filter((i) => ids.has(i.project_id))
       return {
         open: open.map((i) => ({
+          id: i.id,
           product: i.project_slug,
           kind: i.kind,
           level: i.level,
@@ -734,7 +742,7 @@ const READ_AND_ADD_TOOLS: Tool[] = [
     needs: [['sources', 'write']],
     title: 'Add a source',
     description:
-      'Adds a source to a product: one app, site or server that sends data, with its own key. Returns the existing one when the product already has a source with that name (existed: true). Then call source_setup for its key and code.',
+      "Adds a source to a product: one app, site or server that sends data, with its own key, and turns on the areas it feeds, as the panel's Set up does. Returns the existing one when the product already has a source with that name (existed: true), adding any area given. Then call source_setup for its key and code.",
     input: z.object({
       product: z.string().describe('Product slug or name, from list_products or create_product.'),
       name: z
@@ -748,6 +756,12 @@ const READ_AND_ADD_TOOLS: Tool[] = [
         .describe(
           'Where its code runs. html (any page), nextjs, react (any browser app built with a bundler), wordpress, gtm (Google Tag Manager), node, python, dotnet, java, go, php, ruby, mobile, other.',
         ),
+      areas: z
+        .array(z.enum(SOURCE_AREAS))
+        .optional()
+        .describe(
+          'What it sends: traffic, usage, errors, logs. Default: traffic for a page (the page script also brings errors and usage), errors for a server or app. A page script on a page always feeds traffic, errors and usage.',
+        ),
     }),
     writes: true,
     async run(input, { orgId }) {
@@ -757,18 +771,23 @@ const READ_AND_ADD_TOOLS: Tool[] = [
       const existing = (await listSources(db, orgId, project.id)).find(
         (s) => s.name.toLowerCase() === name.toLowerCase(),
       )
-      const source =
-        existing ??
-        (await createSource(db, orgId, project.id, {
-          name,
-          platform: String(input.platform),
-          areas: [],
-        }))
+      const platform = existing?.platform ?? String(input.platform)
+      const given = (input.areas as string[] | undefined) ?? []
+      const wanted = given.length > 0 || existing ? given : defaultAreas(platform)
+      const created = existing
+        ? undefined
+        : await createSource(db, orgId, project.id, { name, platform, areas: wanted })
+      const source = existing ?? created
       if (!source) throw new Error(`No product "${String(input.product)}".`)
+      if (existing) for (const area of wanted) await addSourceArea(db, orgId, source.id, area)
+      const areas = sourceAreas(platform, [...(existing?.areas ?? []), ...wanted])
+      // The product's cards for these areas leave "Set up", as after the panel's Set up.
+      for (const area of areas)
+        await setProjectArea(db, orgId, project.id, area as AreaId, 'set_up')
       return {
         existed: Boolean(existing),
         product: project.slug,
-        source: { id: source.id, name: source.name, platform: source.platform },
+        source: { id: source.id, name: source.name, platform: source.platform, areas },
       }
     },
   },
@@ -863,7 +882,12 @@ const READ_AND_ADD_TOOLS: Tool[] = [
 ]
 
 /** Every tool; a token sees those its scopes allow. */
-export const MCP_TOOLS: Tool[] = [...READ_AND_ADD_TOOLS, ...SETUP_TOOLS]
+/** What a new source feeds when the call names nothing: the page script on a page, errors elsewhere. */
+function defaultAreas(platform: string): string[] {
+  return SCRIPT_PLATFORMS.includes(platform) ? ['traffic'] : ['errors']
+}
+
+export const MCP_TOOLS: Tool[] = [...READ_AND_ADD_TOOLS, ...SETUP_TOOLS, ...OPERATION_TOOLS]
 
 const serviceName = (name: string) =>
   name
@@ -893,8 +917,13 @@ export function instructionsFor(scopes: TokenScopes): string {
       'Watch each public address with create_monitor: "site" for pages, "health" for /health endpoints, "heartbeat" for scheduled jobs; check_url tries an address first.',
     )
   }
+  if (allows(scopes, 'alerts', 'write')) {
+    parts.push(
+      'Taking an emergency, a note or closing one acts as the person who approved this app: use the ids open_emergencies returns.',
+    )
+  }
   parts.push(
-    'Tools that change or delete something do exactly what the same button in the panel does; deleting cannot be undone, so confirm with the person first.',
+    'Tools that change or delete something do exactly what the same button in the panel does; deleting cannot be undone, so confirm with the person first. Never ask the person to paste a secret key in the chat.',
   )
   return parts.join(' ')
 }

@@ -1,0 +1,618 @@
+import {
+  AREA_RETENTION,
+  addIncidentNote,
+  allows,
+  areaRetention,
+  closeIncident,
+  deleteFunnel,
+  deleteLogSearch,
+  getIncident,
+  getIssue,
+  getSummarySettings,
+  INCIDENT_KINDS,
+  type IncidentKind,
+  type IssueAction,
+  listChannels,
+  listFunnels,
+  listKeyEvents,
+  listLogSearches,
+  listRules,
+  NOTICE_KINDS,
+  RETENTION_AREAS,
+  type RetentionArea,
+  RULE_DEFAULTS,
+  resetRule,
+  saveFunnel,
+  saveLogSearch,
+  saveRule,
+  saveSummarySettings,
+  setAreaRetention,
+  setKeyEvent,
+  setProjectArea,
+  type TokenResource,
+  takeIncidents,
+  trimErrors,
+  trimEvents,
+  trimLogs,
+  updateIssue,
+} from '@octadash/db'
+import { z } from 'zod'
+import { parseSteps } from '@/lib/usage'
+import { services } from './context'
+import { tellLive } from './live'
+import { oneProduct, oneProductInput, productsOf, slugOf, type Tool } from './mcp-shared'
+
+/**
+ * The tools for running the products day to day, the same changes the panel
+ * makes: alert rules and the daily summary, emergencies, error issues, key
+ * events and funnels, saved log searches and how long data is kept. A tool
+ * that acts as a person (taking an emergency, a note) acts as whoever made
+ * the token or approved the app.
+ */
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+const NOTE_MAX = 2000
+const EVENT_NAME = /^[^\s].{0,199}$/
+const RULE_LEVELS = ['emergency', 'signal', 'off'] as const
+
+const channelsInput = z
+  .array(z.string())
+  .optional()
+  .describe('Channel names or ids, from list_channels. Leave out or empty for every channel.')
+
+/** Channel ids from names or ids; null means every channel, as in the panel. */
+async function channelIds(orgId: string, chosen: unknown): Promise<string[] | null> {
+  const names = Array.isArray(chosen) ? chosen.map(String) : []
+  if (names.length === 0) return null
+  const all = await listChannels(services().db, orgId)
+  return names.map((name) => {
+    const wanted = name.trim().toLowerCase()
+    const found = all.find((c) => c.id === wanted || c.name.toLowerCase() === wanted)
+    if (!found) {
+      throw new Error(
+        `No channel "${name}". Channels: ${all.map((c) => c.name).join(', ') || 'none yet'}.`,
+      )
+    }
+    return found.id
+  })
+}
+
+async function channelNames(orgId: string, ids: string[] | null) {
+  if (!ids) return 'every channel'
+  const all = await listChannels(services().db, orgId)
+  return ids.map((id) => all.find((c) => c.id === id)?.name ?? id)
+}
+
+function uuidOf(value: unknown, what: string) {
+  const id = String(value ?? '').trim()
+  if (!UUID.test(id)) throw new Error(`Give the ${what} id, as the list tools return it.`)
+  return id
+}
+
+function noteOf(value: unknown, what: string) {
+  const note = String(value ?? '').trim()
+  if (!note) throw new Error(`Write ${what}.`)
+  if (note.length > NOTE_MAX) throw new Error(`At most ${NOTE_MAX} characters.`)
+  return note
+}
+
+/** Each retention name and the token items its data belongs to. */
+const RETENTION_ITEMS: Record<RetentionArea, TokenResource[]> = {
+  events: ['traffic', 'usage'],
+  errors: ['errors'],
+  logs: ['logs'],
+}
+
+const TRIM = { errors: trimErrors, logs: trimLogs, events: trimEvents }
+
+export const OPERATION_TOOLS: Tool[] = [
+  {
+    name: 'list_channels',
+    needs: [['alerts', 'read']],
+    title: 'Alert channels',
+    description:
+      'The channels alerts and the daily summary can go to (e-mail, Telegram, Slack, webhook...): name, kind and whether it is on. Never their secrets.',
+    input: z.object({}),
+    async run(_input, { orgId }) {
+      const all = await listChannels(services().db, orgId)
+      return {
+        channels: all.map((c) => ({
+          id: c.id,
+          name: c.name,
+          kind: c.integration,
+          enabled: c.enabled,
+        })),
+      }
+    },
+  },
+  {
+    name: 'list_alert_rules',
+    needs: [['alerts', 'read']],
+    title: 'Alert rules',
+    description:
+      "What opens an emergency or a signal, and where it goes: the organization's rules, or one product's (with overridden: true where the product has its own). Also the daily summary's settings.",
+    input: z.object({
+      product: z.string().optional().describe('Product slug or name; leave out for the defaults.'),
+    }),
+    async run(input, { orgId }) {
+      const { db } = services()
+      const project = input.product ? await oneProduct(orgId, String(input.product)) : null
+      const rules = await listRules(db, orgId, project?.id ?? null)
+      const summary = await getSummarySettings(db, orgId)
+      return {
+        scope: project?.slug ?? 'organization',
+        rules: await Promise.all(
+          rules.map(async (rule) => ({
+            kind: rule.kind,
+            level: rule.level,
+            params: rule.params,
+            channels: await channelNames(orgId, rule.channelIds),
+            ...(project ? { overridden: rule.overridden } : {}),
+          })),
+        ),
+        dailySummary: {
+          enabled: summary.enabled,
+          hour: summary.hour,
+          channels: await channelNames(orgId, summary.channelIds),
+        },
+      }
+    },
+  },
+  {
+    name: 'set_alert_rule',
+    needs: [['alerts', 'write']],
+    title: 'Change an alert rule',
+    description: `Sets one rule's level (emergency, signal or off), its numbers and its channels, for the organization or, with a product, for that product only. With a product, reset: true makes it follow the organization's rule again. Kinds and their numbers: ${INCIDENT_KINDS.map(
+      (kind) => {
+        const params = Object.keys(RULE_DEFAULTS[kind].params)
+        return params.length ? `${kind} (${params.join(', ')})` : kind
+      },
+    ).join(
+      '; ',
+    )}. new_issue is a notice: emergency or off. Numbers left out keep their current value.`,
+    input: z.object({
+      kind: z.enum(INCIDENT_KINDS as [IncidentKind, ...IncidentKind[]]),
+      product: z.string().optional().describe('Product slug or name; leave out for every product.'),
+      level: z.enum(RULE_LEVELS).optional(),
+      params: z.record(z.string(), z.number()).optional(),
+      channels: channelsInput,
+      reset: z.boolean().optional(),
+    }),
+    writes: true,
+    async run(input, { orgId }) {
+      const { db } = services()
+      const kind = input.kind as IncidentKind
+      const project = input.product ? await oneProduct(orgId, String(input.product)) : null
+      if (input.reset) {
+        if (!project) throw new Error('reset needs a product.')
+        await resetRule(db, orgId, project.id, kind)
+        return { product: project.slug, kind, follows: 'organization' }
+      }
+      const current = (await listRules(db, orgId, project?.id ?? null)).find((r) => r.kind === kind)
+      const level = (input.level as (typeof RULE_LEVELS)[number] | undefined) ?? current?.level
+      if (!level) throw new Error('Give a level.')
+      if (NOTICE_KINDS.includes(kind) && level === 'signal')
+        throw new Error(`${kind} is a notice: emergency (send it) or off.`)
+      const given = (input.params ?? {}) as Record<string, number>
+      const params: Record<string, number> = {}
+      for (const key of Object.keys(RULE_DEFAULTS[kind].params)) {
+        const value = key in given ? given[key] : current?.params[key]
+        // A multiple or a minimum of 0 would fire on every error.
+        const min = ['times', 'events', 'expected', 'silence'].includes(key) ? 1 : 0
+        if (!Number.isInteger(value) || (value as number) < min || (value as number) > 1440)
+          throw new Error(`${key} must be a whole number from ${min} to 1440.`)
+        params[key] = value as number
+      }
+      const unknown = Object.keys(given).filter((key) => !(key in RULE_DEFAULTS[kind].params))
+      if (unknown.length) throw new Error(`${kind} has no ${unknown.join(', ')}.`)
+      const channels =
+        input.channels === undefined
+          ? (current?.channelIds ?? null)
+          : await channelIds(orgId, input.channels)
+      const saved = await saveRule(db, orgId, project?.id ?? null, kind, {
+        level,
+        params,
+        channelIds: channels,
+      })
+      if (!saved) throw new Error('Product not found.')
+      return {
+        scope: project?.slug ?? 'organization',
+        kind,
+        level,
+        params,
+        channels: await channelNames(orgId, channels),
+      }
+    },
+  },
+  {
+    name: 'set_daily_summary',
+    needs: [['alerts', 'write']],
+    title: 'Change the daily summary',
+    description:
+      "Turns the daily summary on or off, sets its hour (0 to 23, the organization's time zone) and its channels. What is left out stays.",
+    input: z.object({
+      enabled: z.boolean().optional(),
+      hour: z.number().int().min(0).max(23).optional(),
+      channels: channelsInput,
+    }),
+    writes: true,
+    async run(input, { orgId }) {
+      const { db } = services()
+      const current = await getSummarySettings(db, orgId)
+      const next = {
+        enabled: input.enabled === undefined ? current.enabled : Boolean(input.enabled),
+        hour: input.hour === undefined ? current.hour : Number(input.hour),
+        channelIds:
+          input.channels === undefined
+            ? current.channelIds
+            : await channelIds(orgId, input.channels),
+      }
+      await saveSummarySettings(db, orgId, next)
+      return {
+        enabled: next.enabled,
+        hour: next.hour,
+        channels: await channelNames(orgId, next.channelIds),
+      }
+    },
+  },
+  {
+    name: 'take_emergencies',
+    needs: [['alerts', 'write']],
+    title: 'Take emergencies ("I\'m on it")',
+    description:
+      "Takes open emergencies, from open_emergencies, as the person who approved this app: everyone's strip shows who is on them and since when, even when someone else had them.",
+    input: z.object({
+      emergencies: z.array(z.string()).min(1).describe('Emergency ids, from open_emergencies.'),
+    }),
+    writes: true,
+    async run(input, { orgId, userId }) {
+      const ids = (input.emergencies as string[]).map((id) => uuidOf(id, 'emergency'))
+      const taken = await takeIncidents(services().db, orgId, ids, userId, new Date())
+      if (taken.length > 0) await tellLive(orgId, 'incidents')
+      return { taken, alreadyYoursOrClosed: ids.filter((id) => !taken.includes(id)) }
+    },
+  },
+  {
+    name: 'add_emergency_note',
+    needs: [['alerts', 'write']],
+    title: 'Add a note to an emergency',
+    description: "A team note on the emergency's timeline, as the person who approved this app.",
+    input: z.object({
+      emergency: z.string().describe('The emergency id, from open_emergencies.'),
+      note: z.string().max(NOTE_MAX),
+    }),
+    writes: true,
+    async run(input, { orgId, userId }) {
+      const id = uuidOf(input.emergency, 'emergency')
+      const note = noteOf(input.note, 'the note')
+      const added = await addIncidentNote(services().db, orgId, id, userId, note, new Date())
+      if (!added) throw new Error('No such emergency.')
+      await tellLive(orgId, 'incidents')
+      return { emergency: id, noted: true }
+    },
+  },
+  {
+    name: 'close_emergency',
+    needs: [['alerts', 'write']],
+    title: 'Close an emergency anyway',
+    description:
+      'Ends an emergency by hand, with why (a false alarm, or fixed while the checks still fail), like "Close anyway" in the panel. The ones grouped under it close too. Confirm with the person first.',
+    input: z.object({
+      emergency: z.string().describe('The emergency id, from open_emergencies.'),
+      why: z.string().max(NOTE_MAX),
+    }),
+    writes: true,
+    async run(input, { orgId, userId }) {
+      const { db } = services()
+      const id = uuidOf(input.emergency, 'emergency')
+      const why = noteOf(input.why, 'why it closes')
+      if (!(await getIncident(db, orgId, id))) throw new Error('No such emergency.')
+      const closed = await closeIncident(db, orgId, id, userId, why, new Date())
+      await tellLive(orgId, 'incidents')
+      return { emergency: id, closed, ...(closed ? {} : { note: 'It was already closed.' }) }
+    },
+  },
+  {
+    name: 'update_issue',
+    needs: [['errors', 'write']],
+    title: 'Resolve, ignore or take an error issue',
+    description:
+      'Does what the issue page buttons do: resolve, resolveInNextRelease, ignore (until 100 more events, 50 more people, a day, or never), reopen, take ("I\'m on it", as the person who approved this app) or leave.',
+    input: z.object({
+      issue: z.string().describe('The issue id, from list_issues.'),
+      action: z.enum(['resolve', 'resolveInNextRelease', 'ignore', 'reopen', 'take', 'leave']),
+      until: z
+        .enum(['events', 'people', 'day', 'never'])
+        .optional()
+        .describe('Ignore only: what brings it back as Regressed. Default never.'),
+    }),
+    writes: true,
+    async run(input, { orgId, userId }) {
+      const { db } = services()
+      const id = uuidOf(input.issue, 'issue')
+      if (!(await getIssue(db, orgId, id))) throw new Error('No such issue.')
+      const now = new Date()
+      let action: IssueAction
+      if (input.action === 'ignore') {
+        const until = String(input.until ?? 'never')
+        action = {
+          kind: 'ignore',
+          until:
+            until === 'events'
+              ? { count: 100 }
+              : until === 'people'
+                ? { people: 50 }
+                : until === 'day'
+                  ? { until: now.getTime() + 86_400_000 }
+                  : null,
+        }
+      } else {
+        action = { kind: input.action as Exclude<IssueAction['kind'], 'ignore'> } as IssueAction
+      }
+      const changed = await updateIssue(db, orgId, id, userId, action, now)
+      await tellLive(orgId, 'errors')
+      const after = await getIssue(db, orgId, id)
+      return { issue: id, changed, status: after?.status }
+    },
+  },
+  {
+    name: 'list_key_events',
+    needs: [['key_events', 'read']],
+    title: 'Key events',
+    description:
+      'The events marked as key (sign-up, purchase...) per product: they lead Product usage and the "key event stopped" rule watches them.',
+    input: z.object({
+      product: z.string().optional().describe('Product slug or name; leave out for every product.'),
+    }),
+    async run(input, { orgId }) {
+      const { all, scope } = await productsOf(orgId, input.product as string | undefined)
+      const events = await listKeyEvents(
+        services().db,
+        orgId,
+        scope.map((p) => p.id),
+      )
+      return {
+        keyEvents: events.map((e) => ({ product: slugOf(all, e.projectId), event: e.event })),
+      }
+    },
+  },
+  {
+    name: 'set_key_event',
+    needs: [['key_events', 'write']],
+    title: 'Mark or unmark a key event',
+    description:
+      'Marks an event of a product as key (key: true), even one not seen yet, or unmarks it. Marking one sets Product usage up.',
+    input: z.object({
+      product: oneProductInput,
+      event: z.string().max(200).describe('The event name exactly as sent, such as signed_up.'),
+      key: z.boolean(),
+    }),
+    writes: true,
+    async run(input, { orgId, userId }) {
+      const { db } = services()
+      const project = await oneProduct(orgId, String(input.product))
+      const event = String(input.event)
+      if (!EVENT_NAME.test(event)) throw new Error('An event name, without a leading space.')
+      await setKeyEvent(db, orgId, project.id, event, Boolean(input.key), userId)
+      if (input.key) await setProjectArea(db, orgId, project.id, 'usage', 'set_up')
+      return { product: project.slug, event, key: Boolean(input.key) }
+    },
+  },
+  {
+    name: 'list_funnels',
+    needs: [['usage', 'read']],
+    title: 'Funnels',
+    description: 'The funnels of Product usage: name, steps in order and the days to finish them.',
+    input: z.object({
+      product: z.string().optional().describe('Product slug or name; leave out for every product.'),
+    }),
+    async run(input, { orgId }) {
+      const { all, scope } = await productsOf(orgId, input.product as string | undefined)
+      const funnels = await listFunnels(
+        services().db,
+        orgId,
+        scope.map((p) => p.id),
+      )
+      return {
+        funnels: funnels.map((f) => ({
+          id: f.id,
+          product: slugOf(all, f.projectId),
+          name: f.name,
+          steps: f.steps,
+          windowDays: f.windowDays,
+        })),
+      }
+    },
+  },
+  {
+    name: 'save_funnel',
+    needs: [['usage', 'write']],
+    title: 'Create or change a funnel',
+    description:
+      'A funnel in Product usage: a name, 2 to 8 event names in order and the days people have to finish (1 to 90). With id, changes that funnel.',
+    input: z.object({
+      product: oneProductInput,
+      id: z.string().optional().describe('To change one: its id, from list_funnels.'),
+      name: z.string().trim().min(1).max(80),
+      steps: z.array(z.string()).min(2).max(8),
+      window_days: z.number().int().min(1).max(90),
+    }),
+    writes: true,
+    async run(input, { orgId, userId }) {
+      const { db } = services()
+      const project = await oneProduct(orgId, String(input.product))
+      const steps = parseSteps(
+        (input.steps as string[]).map((s) => s.replace(/[\n,]/g, ' ')).join('\n'),
+      )
+      if (steps.length < 2) throw new Error('A funnel needs at least two steps.')
+      let id: string | undefined
+      if (input.id) {
+        id = uuidOf(input.id, 'funnel')
+        const own = await listFunnels(db, orgId, [project.id])
+        if (!own.some((f) => f.id === id)) throw new Error(`No such funnel in ${project.slug}.`)
+      }
+      const saved = await saveFunnel(
+        db,
+        orgId,
+        project.id,
+        { name: String(input.name), steps, windowDays: Number(input.window_days) },
+        userId,
+        id,
+      )
+      if (!saved) throw new Error('No such funnel.')
+      return { product: project.slug, id: saved, name: input.name, steps }
+    },
+  },
+  {
+    name: 'delete_funnel',
+    needs: [
+      ['usage', 'write'],
+      ['usage', 'delete'],
+    ],
+    title: 'Delete a funnel',
+    description: 'Deletes a funnel. The events stay. This cannot be undone.',
+    input: z.object({
+      product: oneProductInput,
+      id: z.string().describe('The funnel id, from list_funnels.'),
+    }),
+    deletes: true,
+    async run(input, { orgId }) {
+      const { db } = services()
+      const project = await oneProduct(orgId, String(input.product))
+      const id = uuidOf(input.id, 'funnel')
+      const own = await listFunnels(db, orgId, [project.id])
+      if (!own.some((f) => f.id === id)) throw new Error(`No such funnel in ${project.slug}.`)
+      await deleteFunnel(db, orgId, id)
+      return { product: project.slug, deleted: id }
+    },
+  },
+  {
+    name: 'list_log_searches',
+    needs: [['logs', 'read']],
+    title: 'Saved log searches',
+    description:
+      'The saved Logs searches: name, query and whether Alert is on (a match opens an emergency, under the log_alert rule).',
+    input: z.object({}),
+    async run(_input, { orgId }) {
+      const searches = await listLogSearches(services().db, orgId)
+      return {
+        searches: searches.map((s) => ({
+          id: s.id,
+          name: s.name,
+          query: s.query,
+          alert: s.alert,
+          ...(s.alertSince ? { alertSince: s.alertSince } : {}),
+        })),
+      }
+    },
+  },
+  {
+    name: 'save_log_search',
+    needs: [['logs', 'write']],
+    title: 'Save a log search',
+    description:
+      'Saves a Logs search (the same query search_logs takes, such as level:error timeout), or changes one with id. alert: true opens an emergency when a new line matches.',
+    input: z.object({
+      id: z.string().optional().describe('To change one: its id, from list_log_searches.'),
+      name: z.string().trim().min(1).max(80),
+      query: z.string().trim().min(1).max(2000),
+      alert: z.boolean().optional().describe('Default false.'),
+    }),
+    writes: true,
+    async run(input, { orgId, userId }) {
+      const id = input.id ? uuidOf(input.id, 'search') : undefined
+      const saved = await saveLogSearch(
+        services().db,
+        orgId,
+        { name: String(input.name), query: String(input.query), alert: Boolean(input.alert) },
+        userId,
+        id,
+      )
+      if (!saved) throw new Error('No such search.')
+      return { id: saved, name: input.name, query: input.query, alert: Boolean(input.alert) }
+    },
+  },
+  {
+    name: 'delete_log_search',
+    needs: [
+      ['logs', 'write'],
+      ['logs', 'delete'],
+    ],
+    title: 'Delete a saved log search',
+    description:
+      'Deletes a saved search; with Alert on, its alert stops too. The log lines stay. This cannot be undone.',
+    input: z.object({ id: z.string().describe('The search id, from list_log_searches.') }),
+    deletes: true,
+    async run(input, { orgId }) {
+      const { db } = services()
+      const id = uuidOf(input.id, 'search')
+      const search = (await listLogSearches(db, orgId)).find((s) => s.id === id)
+      if (!search) throw new Error('No such search.')
+      await deleteLogSearch(db, orgId, id)
+      return { deleted: search.name }
+    },
+  },
+  {
+    name: 'data_kept',
+    needs: [['products', 'read']],
+    title: 'How long data is kept',
+    description:
+      'Days each product keeps its data, per part: events (Traffic and Product usage together), errors and logs, with the choices each takes.',
+    input: z.object({
+      product: z.string().optional().describe('Product slug or name; leave out for every product.'),
+    }),
+    async run(input, { orgId }) {
+      const { db } = services()
+      const { scope } = await productsOf(orgId, input.product as string | undefined)
+      const ids = scope.map((p) => p.id)
+      const kept = Object.fromEntries(
+        await Promise.all(
+          RETENTION_AREAS.map(async (area) => [area, await areaRetention(db, area, ids)] as const),
+        ),
+      )
+      return {
+        choices: Object.fromEntries(RETENTION_AREAS.map((a) => [a, AREA_RETENTION[a].choices])),
+        products: scope.map((p) => ({
+          product: p.slug,
+          days: Object.fromEntries(RETENTION_AREAS.map((a) => [a, kept[a]?.get(p.id)])),
+        })),
+      }
+    },
+  },
+  {
+    name: 'set_data_kept',
+    needs: [['products', 'write']],
+    title: 'Change how long data is kept',
+    description:
+      'Sets how many days a product keeps one part of its data: events (Traffic and Product usage), errors or logs, from the choices data_kept lists. A longer choice applies to what arrives next. A shorter one also deletes what is now too old, so it needs Delete on that item and the person must confirm first.',
+    input: z.object({
+      product: oneProductInput,
+      part: z.enum(RETENTION_AREAS as [RetentionArea, ...RetentionArea[]]),
+      days: z.number().int(),
+    }),
+    writes: true,
+    async run(input, { orgId, scopes }) {
+      const { db, clickhouse } = services()
+      const project = await oneProduct(orgId, String(input.product))
+      const area = input.part as RetentionArea
+      const days = Number(input.days)
+      const choices = AREA_RETENTION[area].choices as readonly number[]
+      if (!choices.includes(days)) throw new Error(`${area} takes ${choices.join(', ')} days.`)
+      const items = RETENTION_ITEMS[area]
+      const missing = items.filter((item) => !allows(scopes, item, 'write'))
+      if (missing.length) throw new Error(`This app needs write on ${missing.join(' and ')}.`)
+      const before = (await areaRetention(db, area, [project.id])).get(project.id)
+      if (before !== undefined && days < before) {
+        const cannot = items.filter((item) => !allows(scopes, item, 'delete'))
+        if (cannot.length)
+          throw new Error(
+            `Going from ${before} to ${days} days deletes the older data: this app needs Delete on ${cannot.join(' and ')}.`,
+          )
+      }
+      const was = await setAreaRetention(db, orgId, project.id, area, days)
+      if (was === null) throw new Error('Product not found.')
+      if (days < was) await TRIM[area](clickhouse, orgId, project.id, days).catch(() => {})
+      return { product: project.slug, part: area, days, before: was }
+    },
+  },
+]

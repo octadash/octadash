@@ -1,11 +1,22 @@
-import { getSource, listProjects, listSources, type TokenResource } from '@octadash/db'
+import {
+  getSource,
+  listProjects,
+  listSources,
+  type TokenResource,
+  type TokenScopes,
+} from '@octadash/db'
 import { z } from 'zod'
 import type { McpTool } from '@/lib/mcp'
 import { services } from './context'
 
-/** What every tool call knows: the organization the token belongs to. */
+/**
+ * What every tool call knows: the organization the token belongs to, the
+ * person it acts for (who made it or approved the app) and what it may touch.
+ */
 export interface McpContext {
   orgId: string
+  userId: string
+  scopes: TokenScopes
 }
 
 /** A tool with the scopes it needs: a token sees it only when it has them all. */

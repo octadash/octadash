@@ -702,3 +702,15 @@ The maintainer reviewed the night's decisions that change the product or its ris
   watch the addresses it found in the code. It still deletes nothing and
   cannot rotate keys. Apps approved before keep their old permissions;
   disconnecting and connecting again picks the new preset.
+
+## MCP operation tools act as a person (2026-11-28)
+
+- **A token acts for whoever made it or approved the app.** Taking an
+  emergency, a note, closing one, taking an issue or marking a key event
+  records that person, as the panel does.
+- **It stops when that person leaves or stops managing.** Each call checks
+  that the token's creator is still an owner or admin of the organization;
+  before, a removed admin's approved app kept working until it expired.
+- **Shortening how long data is kept needs Delete.** A shorter choice deletes
+  older data at once, so `set_data_kept` asks for Delete on the items the data
+  belongs to (events: traffic and product usage).
