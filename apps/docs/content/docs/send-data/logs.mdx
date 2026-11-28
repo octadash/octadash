@@ -20,3 +20,9 @@ almost every language has. The key goes in the `x-octadash-key` header.
 - How long to keep lines is set per product in **Logs** > **Set up** or in
   **Product settings** > **Data kept**. Older
   lines are deleted every night.
+- Health checks (`GET /health`, `/healthz`, `/ping` and the requests of
+  Octadash's own uptime monitor) are hidden from the list and the chart by
+  default, since they arrive every minute and bury the rest. They are still
+  kept: **Show** next to the line count brings them back.
+- Terminal color codes some loggers add (`[32m200[0m`) are left out of what the
+  list shows. The line is stored as it arrived.

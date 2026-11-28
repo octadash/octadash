@@ -4,6 +4,7 @@ import {
   errorsInTraces,
   getGroupBySlug,
   getOrganizationSettings,
+  healthCheckCount,
   type LogBucket,
   type LogLine,
   type LogSearch,
@@ -52,6 +53,8 @@ export interface LogsData {
   sending: number
   /** `product:` names in the search that match no product. */
   unknownProducts: string[]
+  /** Health checks the list leaves out; 0 when the person shows them. */
+  hiddenHealthChecks: number
   /** Any line in the last 90 days, so an empty search is told apart from nothing set up. */
   anyLine: boolean
   complete: boolean
@@ -87,12 +90,20 @@ export async function loadLines(
   cursor: { before?: string; after?: string } = {},
   sources: { id: string; name: string }[] = [],
   sourceIds: string[] = [],
+  hideHealthChecks = false,
 ): Promise<ShownLine[]> {
   const { clickhouse } = services()
   const query = compileLogQuery(parseLogQuery(q), new Map(allProjects.map((p) => [p.slug, p.id])))
   const lines = await searchLogs(
     clickhouse,
-    { orgId, projectIds: projects.map((p) => p.id), sourceIds, from: period.from, to: period.to },
+    {
+      orgId,
+      projectIds: projects.map((p) => p.id),
+      sourceIds,
+      from: period.from,
+      to: period.to,
+      hideHealthChecks,
+    },
     query,
     { limit: LOG_PAGE, ...cursor },
   )
@@ -143,7 +154,14 @@ export async function loadLogs(
   const step = histogramStep(state.period, period.to.getTime() - period.from.getTime())
   const { sources: inScope, source } = scopeSources(sources, projects, state.source)
   const sourceIds = source ? [source.id] : []
-  const scope = { orgId, projectIds: ids, sourceIds, from: period.from, to: period.to }
+  const scope = {
+    orgId,
+    projectIds: ids,
+    sourceIds,
+    from: period.from,
+    to: period.to,
+    hideHealthChecks: !state.health,
+  }
 
   let complete = true
   const safe = <T>(run: () => Promise<T>, fallback: T) =>
@@ -151,9 +169,20 @@ export async function loadLogs(
       complete = false
       return fallback
     })
-  const [lines, histogram, seen, retention] = await Promise.all([
+  const [lines, histogram, seen, retention, hiddenHealthChecks] = await Promise.all([
     safe(
-      () => loadLines(orgId, projects, allProjects, state.q, period, {}, sources, sourceIds),
+      () =>
+        loadLines(
+          orgId,
+          projects,
+          allProjects,
+          state.q,
+          period,
+          {},
+          sources,
+          sourceIds,
+          !state.health,
+        ),
       [] as ShownLine[],
     ),
     safe(() => logHistogram(clickhouse, scope, query, step), [] as LogBucket[]),
@@ -161,13 +190,22 @@ export async function loadLogs(
       () =>
         searchLogs(
           clickhouse,
-          { ...scope, sourceIds: [], from: new Date(now.getTime() - 90 * 86_400_000), to: now },
+          {
+            ...scope,
+            sourceIds: [],
+            from: new Date(now.getTime() - 90 * 86_400_000),
+            to: now,
+            hideHealthChecks: false,
+          },
           compileLogQuery([]),
           { limit: 1 },
         ),
       [],
     ),
     logRetention(db, ids),
+    state.health
+      ? 0
+      : safe(() => healthCheckCount(clickhouse, { ...scope, hideHealthChecks: false }, query), 0),
   ])
   const days = [...retention.values()]
   const sendingIds = new Set(
@@ -188,7 +226,8 @@ export async function loadLogs(
     },
     sending: projects.filter((p) => sendingIds.has(p.id)).length,
     unknownProducts: productsIn(terms).filter((slug) => !slugs.has(slug)),
-    anyLine: seen.length > 0 || lines.length > 0,
+    hiddenHealthChecks,
+    anyLine: seen.length > 0 || lines.length > 0 || hiddenHealthChecks > 0,
     complete,
     sources: inScope,
     source,

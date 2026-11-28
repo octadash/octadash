@@ -50,6 +50,7 @@ export async function GET(request: Request) {
       { before, after },
       orgSources,
       source ? [source.id] : [],
+      !state.health,
     )
     return Response.json({ lines }, { headers: { 'cache-control': 'no-store' } })
   } catch {

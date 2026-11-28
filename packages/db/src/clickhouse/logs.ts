@@ -51,11 +51,55 @@ export interface LogScope {
   sourceIds?: string[]
   from: Date
   to: Date
+  /** Leave out health checks (see HEALTH_CHECK). */
+  hideHealthChecks?: boolean
+}
+
+/**
+ * Paths that only answer "am I up": a monitor (Octadash's or a load
+ * balancer's) asks them every few seconds, and the request logs of the app
+ * fill with them. The list hides them by default; nothing is dropped.
+ */
+export const HEALTH_PATHS = [
+  'health',
+  'healthz',
+  'healthcheck',
+  'health-check',
+  'ping',
+  'livez',
+  'readyz',
+]
+const HEALTH_PATH = `/(api/)?(${HEALTH_PATHS.join('|')})/?([?#]\\S*)?`
+/** A request line such as "GET /health 200 1ms", with or without terminal colors. */
+const HEALTH_BODY = `(?i)\\b(GET|HEAD)\\s+${HEALTH_PATH}(\\s|\\x1b|$)`
+/** The same path in the OpenTelemetry HTTP attributes. */
+const HEALTH_ATTRIBUTE = `(?i)^${HEALTH_PATH}$`
+/** The User-Agent of Octadash's uptime monitor. */
+const UPTIME_AGENT = 'OctadashUptime'
+
+/** True for a line that is a health check: by its request line, its path or the monitor's User-Agent. */
+export const HEALTH_CHECK = `(match(body, {healthBody:String})
+  OR match(attributes['url.path'], {healthAttribute:String})
+  OR match(attributes['http.target'], {healthAttribute:String})
+  OR match(attributes['http.route'], {healthAttribute:String})
+  OR position(attributes['user_agent.original'], {uptimeAgent:String}) > 0
+  OR position(attributes['http.user_agent'], {uptimeAgent:String}) > 0
+  OR position(body, {uptimeAgent:String}) > 0)`
+
+const HEALTH_PARAMS = {
+  healthBody: HEALTH_BODY,
+  healthAttribute: HEALTH_ATTRIBUTE,
+  uptimeAgent: UPTIME_AGENT,
 }
 
 const IN_SOURCES = `(empty({sources:Array(UUID)}) OR source_id IN {sources:Array(UUID)})`
-const IN_SCOPE = `org_id = {org:UUID} AND project_id IN {projects:Array(UUID)} AND ${IN_SOURCES}
+const IN_PERIOD = `org_id = {org:UUID} AND project_id IN {projects:Array(UUID)} AND ${IN_SOURCES}
   AND timestamp >= {from:DateTime64(3, 'UTC')} AND timestamp < {to:DateTime64(3, 'UTC')}`
+
+/** The scope's lines, without health checks when it hides them. */
+function inScope(scope: LogScope): string {
+  return scope.hideHealthChecks ? `${IN_PERIOD} AND NOT ${HEALTH_CHECK}` : IN_PERIOD
+}
 
 function scopeParams(scope: LogScope) {
   return {
@@ -64,6 +108,7 @@ function scopeParams(scope: LogScope) {
     sources: scope.sourceIds ?? [],
     from: toClickHouseTime(scope.from),
     to: toClickHouseTime(scope.to),
+    ...HEALTH_PARAMS,
   }
 }
 
@@ -143,7 +188,7 @@ export async function searchLogs(
     query: `
       SELECT ${LINE_COLUMNS}
       FROM logs
-      WHERE ${IN_SCOPE} ${cursor} AND (${query.where})
+      WHERE ${inScope(scope)} ${cursor} AND (${query.where})
       ORDER BY timestamp DESC
       LIMIT {limit:UInt32}`,
     query_params: {
@@ -185,7 +230,7 @@ export async function logHistogram(
         countIf(level = 'warn') AS warn,
         countIf(level NOT IN ('error', 'fatal', 'warn')) AS info
       FROM logs
-      WHERE ${IN_SCOPE} AND (${query.where})
+      WHERE ${inScope(scope)} AND (${query.where})
       GROUP BY at
       ORDER BY at`,
     query_params: { ...scopeParams(scope), ...query.params, step: seconds },
@@ -208,11 +253,28 @@ export async function logHistogram(
   return out
 }
 
+/** Health checks the query matches in the period: what the list hides by default. */
+export async function healthCheckCount(
+  client: ClickHouseClient,
+  scope: LogScope,
+  query: CompiledLogQuery,
+): Promise<number> {
+  if (scope.projectIds.length === 0) return 0
+  const result = await client.query({
+    query: `SELECT count() AS count FROM logs
+      WHERE ${IN_PERIOD} AND ${HEALTH_CHECK} AND (${query.where})`,
+    query_params: { ...scopeParams(scope), ...query.params },
+    format: 'JSONEachRow',
+  })
+  const [row] = await result.json<{ count: string }>()
+  return Number(row?.count ?? 0)
+}
+
 /** Values masked before storing in the period, for "Octadash masked N values". */
 export async function maskedCount(client: ClickHouseClient, scope: LogScope): Promise<number> {
   if (scope.projectIds.length === 0) return 0
   const result = await client.query({
-    query: `SELECT sum(masked) AS masked FROM logs WHERE ${IN_SCOPE}`,
+    query: `SELECT sum(masked) AS masked FROM logs WHERE ${IN_PERIOD}`,
     query_params: scopeParams(scope),
     format: 'JSONEachRow',
   })
@@ -324,7 +386,7 @@ export async function logMatches(
     query: `
       SELECT project_id, count() AS count, max(timestamp) AS last
       FROM logs
-      WHERE ${IN_SCOPE} AND (${query.where})
+      WHERE ${IN_PERIOD} AND (${query.where})
       GROUP BY project_id`,
     query_params: {
       ...scopeParams({ orgId, projectIds, from: since, to: new Date(now.getTime() + 60_000) }),

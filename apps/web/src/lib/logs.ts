@@ -20,6 +20,8 @@ export interface LogsState {
   live: boolean
   /** One source of the scope, or every source (null). */
   source: string | null
+  /** True when the person chose to see health checks, hidden by default. */
+  health: boolean
 }
 
 const one = (value: string | string[] | undefined) => (Array.isArray(value) ? value[0] : value)
@@ -31,6 +33,7 @@ export function parseLogsState(search: Record<string, string | string[] | undefi
     q: (one(search.q) ?? '').trim().slice(0, 2000),
     live: one(search.live) !== '0',
     source: sourceParam(search.source),
+    health: one(search.health) === '1',
   }
 }
 
@@ -42,6 +45,7 @@ export function logsHref(path: string, state: LogsState, change: Partial<LogsSta
   if (next.q) params.set('q', next.q)
   if (!next.live) params.set('live', '0')
   if (next.source) params.set('source', next.source)
+  if (next.health) params.set('health', '1')
   const query = params.toString()
   return query ? `${path}?${query}` : path
 }
@@ -92,4 +96,20 @@ export function readableBytes(bytes: number, locale: string): string {
     unitDisplay: 'short',
     maximumFractionDigits: value < 10 ? 1 : 0,
   }).format(value)
+}
+
+// biome-ignore lint/suspicious/noControlCharactersInRegex: the escape character is what this removes.
+const ANSI_CSI = /\u001b\[[0-9;?]*[ -/]*[@-~]/g
+// biome-ignore lint/suspicious/noControlCharactersInRegex: the escape character is what this removes.
+const ANSI_OSC = /\u001b\][^\u0007\u001b]*(\u0007|\u001b\\)/g
+/** "[32m" left when the escape character was lost on the way. */
+const BARE_SGR = /\[(\d{1,3}(;\d{1,3})*)?m/g
+
+/**
+ * A log line as text to read: without the color codes a terminal logger adds
+ * ("\u001b[32m200\u001b[0m"), even when the escape character was lost on the
+ * way and only "[32m" is left. The stored line keeps them.
+ */
+export function plainLogText(body: string): string {
+  return body.replace(ANSI_CSI, '').replace(ANSI_OSC, '').replace(BARE_SGR, '')
 }

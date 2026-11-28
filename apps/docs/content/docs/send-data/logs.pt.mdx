@@ -19,3 +19,9 @@ quase toda linguagem tem. A chave vai no cabeçalho `x-octadash-key`.
   também são guardados.
 - Por quanto tempo guardar as linhas é definido por produto em **Logs** >
   **Configurar** ou em **Configurações do produto** > **Quanto tempo guardar**. Linhas mais antigas são apagadas toda noite.
+- Health checks (`GET /health`, `/healthz`, `/ping` e as requisições do
+  próprio monitor de disponibilidade do Octadash) ficam ocultos na lista e no
+  gráfico por padrão, porque chegam a cada minuto e escondem o resto. Continuam
+  guardados: **Mostrar**, ao lado da contagem de linhas, traz de volta.
+- Os códigos de cor de terminal que alguns loggers colocam (`[32m200[0m`) não
+  aparecem na lista. A linha fica guardada como chegou.

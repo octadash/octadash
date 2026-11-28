@@ -2278,6 +2278,14 @@
     "keptRange": "Guardados de {min} a {max} dias, conforme o produto.",
     "intro": "Todas as linhas de log de todos os produtos, pesquisáveis em um só lugar.",
     "introProduct": "Todas as linhas de log de {name}, pesquisáveis em um só lugar.",
+    "health": {
+      "title": "Health checks",
+      "hidden": "{count, plural, one {{formatted} health check oculto} other {{formatted} health checks ocultos}}",
+      "shown": "Health checks visíveis",
+      "show": "Mostrar",
+      "hide": "Ocultar",
+      "hint": "Requisições que só perguntam se o app está no ar (GET /health, /healthz, /ping e as do monitor do Octadash). Chegam a cada minuto e escondem o resto, por isso ficam ocultas na lista e no gráfico. Continuam guardadas e a busca acha quando você pede para mostrar."
+    },
     "lines": "{count, plural, one {{formatted} linha} other {{formatted} linhas}}",
     "in": {
       "today": "hoje",

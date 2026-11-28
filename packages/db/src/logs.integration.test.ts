@@ -5,6 +5,7 @@ import { NO_SOURCE } from './clickhouse/events'
 import { compileLogQuery, parseLogQuery } from './clickhouse/log-query'
 import {
   errorsInTraces,
+  healthCheckCount,
   insertLogs,
   type LogRow,
   lastLogLine,
@@ -256,5 +257,38 @@ describe.skipIf(!chUrl)('log queries (needs CLICKHOUSE_URL)', () => {
       body: 'Out of memory',
     })
     expect(await lastLogLine(client, org, project, NO_SOURCE)).toBeNull()
+  })
+
+  it('hides health checks when asked, and counts them', async () => {
+    const other = '00000000-0000-4000-8000-0000000004a4'
+    const esc = String.fromCharCode(27)
+    await insertLogs(
+      client,
+      [
+        line(-9, 'info', '<-- GET /health', { project_id: other }),
+        line(-9, 'info', `--> GET /health ${esc}[32m200${esc}[0m 1ms`, { project_id: other }),
+        line(-8, 'info', 'request', {
+          project_id: other,
+          attributes: { 'url.path': '/api/healthz' },
+        }),
+        line(-7, 'info', 'request', {
+          project_id: other,
+          attributes: { 'user_agent.original': 'OctadashUptime/1.0' },
+        }),
+        line(-6, 'info', 'GET /health-insurance/plans 200', { project_id: other }),
+        line(-6, 'info', 'GET /pinguim 200', { project_id: other }),
+      ],
+      crypto.randomUUID(),
+    )
+    const mine = { ...scope, projectIds: [other] }
+    expect(await searchLogs(client, mine, all, { limit: 50 })).toHaveLength(6)
+    const shown = await searchLogs(client, { ...mine, hideHealthChecks: true }, all, { limit: 50 })
+    expect(shown.map((l) => l.body)).toEqual([
+      'GET /health-insurance/plans 200',
+      'GET /pinguim 200',
+    ])
+    expect(await healthCheckCount(client, mine, all)).toBe(4)
+    const buckets = await logHistogram(client, { ...mine, hideHealthChecks: true }, all, 900)
+    expect(buckets.reduce((n, b) => n + b.info, 0)).toBe(2)
   })
 })
