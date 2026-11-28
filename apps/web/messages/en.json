@@ -3476,8 +3476,8 @@
   },
   "update": {
     "label": "Update available",
-    "release": "Version {version} is out. See what changed.",
-    "edge": "{count, plural, one {1 change} other {# changes}} on main since this build.",
+    "release": "Version {version}. See what’s new.",
+    "edge": "See what’s new.",
     "version": "Running Octadash {version}, commit {commit}"
   },
   "apiTokens": {

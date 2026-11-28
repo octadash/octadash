@@ -73,7 +73,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
               detail:
                 update.kind === 'release'
                   ? t('update.release', { version: update.latest })
-                  : t('update.edge', { count: update.behind }),
+                  : t('update.edge'),
               href: CHANGELOG_URL,
             }
           }
