@@ -16,6 +16,8 @@ export interface Database {
   project_slug_alias: ProjectSlugAliasTable
   tv_link: TvLinkTable
   api_token: ApiTokenTable
+  oauth_client: OauthClientTable
+  oauth_code: OauthCodeTable
   error_issue: ErrorIssueTable
   key_event: KeyEventTable
   funnel: FunnelTable
@@ -261,6 +263,37 @@ export interface ApiTokenTable {
   revoked_at: Date | null
   /** What it may touch, resource by resource (see token-scopes.ts). */
   scopes: Json
+  /** Set for an AI app connected with OAuth: the app (oauth_client.id). */
+  client_id: ColumnType<string | null, string | null | undefined, string | null>
+  /** When the access token stops working; null for a manual token. */
+  expires_at: ColumnType<Date | null, Date | null | undefined, Date | null>
+  refresh_hash: ColumnType<string | null, string | null | undefined, string | null>
+  refresh_expires_at: ColumnType<Date | null, Date | null | undefined, Date | null>
+}
+
+export interface OauthClientTable {
+  /** Random for a registered app; the metadata URL for one read from its address. */
+  id: string
+  name: string
+  redirect_uris: string[]
+  auth_method: 'none' | 'client_secret_basic' | 'client_secret_post'
+  secret_hash: string | null
+  from_metadata: ColumnType<boolean, boolean | undefined, boolean>
+  created_at: CreatedAt
+  fetched_at: Date | null
+}
+
+export interface OauthCodeTable {
+  code_hash: string
+  client_id: string
+  org_id: string
+  user_id: string
+  redirect_uri: string
+  /** PKCE, S256 only. */
+  code_challenge: string
+  scopes: Json
+  expires_at: Date
+  used_at: Date | null
 }
 
 export interface TvLinkTable {

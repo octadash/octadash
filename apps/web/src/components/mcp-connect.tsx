@@ -1,6 +1,6 @@
 'use client'
 
-import { CheckIcon, CopyIcon, ExternalLinkIcon, KeyRoundIcon } from 'lucide-react'
+import { CheckIcon, CopyIcon, ExternalLinkIcon } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { useState } from 'react'
 import { CopyField } from './copy-field'
@@ -11,34 +11,37 @@ const APPS = ['claude', 'chatgpt', 'cursor', 'vscode', 'terminal'] as const
 type App = (typeof APPS)[number]
 
 /** Steps each app's tab shows, in order; keys under apiTokens.connect.<app>. */
-const STEPS: Record<App, number> = { claude: 5, chatgpt: 5, cursor: 2, vscode: 2, terminal: 2 }
+const STEPS: Record<App, number> = { claude: 5, chatgpt: 5, cursor: 3, vscode: 3, terminal: 3 }
 
 /**
- * After a token is made: how to plug it into the app the person uses. Most
+ * How to connect the app the person uses: the address is all it needs, as the
+ * app finds the sign-in by itself and opens Octadash to approve it. Most
  * people never open a terminal, so the first thing is a message to paste in
  * any AI chat, which explains itself and asks the assistant to guide them;
- * then a tab per app with plain steps. Claude and ChatGPT take only an
- * address, so theirs carries the token.
+ * then a tab per app with plain steps.
  */
-export function McpConnect({ mcpUrl, token }: { mcpUrl: string; token: string }) {
+export function McpConnect({ mcpUrl }: { mcpUrl: string }) {
   const t = useTranslations('apiTokens.connect')
   const [copied, setCopied] = useState(false)
-  const urlWithToken = `${mcpUrl}/${token}`
-  const header = `Bearer ${token}`
-  const terminal = `claude mcp add --transport http octadash ${mcpUrl} --header "Authorization: ${header}"`
-  const cursorConfig = { url: mcpUrl, headers: { Authorization: header } }
+  const terminal = `claude mcp add --transport http octadash ${mcpUrl}`
+  const config = { url: mcpUrl }
   const cursorLink = `cursor://anysphere.cursor-deeplink/mcp/install?name=octadash&config=${encodeURIComponent(
-    btoa(JSON.stringify(cursorConfig)),
+    btoa(JSON.stringify(config)),
   )}`
   const vscodeLink = `vscode:mcp/install?${encodeURIComponent(
-    JSON.stringify({ name: 'octadash', type: 'http', ...cursorConfig }),
+    JSON.stringify({ name: 'octadash', type: 'http', ...config }),
   )}`
-  const message = t('message', { url: mcpUrl, token, urlWithToken, command: terminal })
+  const message = t('message', { url: mcpUrl, command: terminal })
   const copy = { copyLabel: t('copy'), copiedLabel: t('copied') }
 
   return (
     <div className="flex flex-col gap-5">
       <p className="text-sm text-muted-foreground">{t('what')}</p>
+
+      <div className="flex flex-col gap-1.5">
+        <span className="text-sm font-medium">{t('urlTitle')}</span>
+        <CopyField value={mcpUrl} label={t('urlTitle')} {...copy} />
+      </div>
 
       <section className="flex flex-col gap-3 rounded-lg border border-brand/40 bg-brand/5 p-4">
         <h3 className="text-sm font-semibold">{t('easyTitle')}</h3>
@@ -82,9 +85,6 @@ export function McpConnect({ mcpUrl, token }: { mcpUrl: string; token: string })
                   <li key={i}>{t(`${app}.step${i + 1}`)}</li>
                 ))}
               </ol>
-              {(app === 'claude' || app === 'chatgpt') && (
-                <CopyField value={urlWithToken} label={t('urlWithToken')} {...copy} />
-              )}
               {app === 'cursor' && (
                 <Button asChild variant="outline" className="self-start">
                   <a href={cursorLink}>
@@ -106,15 +106,6 @@ export function McpConnect({ mcpUrl, token }: { mcpUrl: string; token: string })
             </TabsContent>
           ))}
         </Tabs>
-      </section>
-
-      <section className="flex flex-col gap-2">
-        <h3 className="flex items-center gap-2 text-sm font-semibold">
-          <KeyRoundIcon aria-hidden className="size-4 text-brand" />
-          {t('tokenTitle')}
-        </h3>
-        <CopyField value={token} label={t('tokenTitle')} {...copy} />
-        <p className="text-xs text-muted-foreground">{t('tokenNote')}</p>
       </section>
     </div>
   )

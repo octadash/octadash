@@ -8,7 +8,8 @@
     ".": "./src/index.ts",
     "./failure": "./src/failure.ts",
     "./heartbeat": "./src/heartbeat.ts",
-    "./diagnose": "./src/diagnose.ts"
+    "./diagnose": "./src/diagnose.ts",
+    "./net": "./src/net.ts"
   },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json",

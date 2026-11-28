@@ -419,7 +419,15 @@ Next.js (App Router, standalone output), Tailwind CSS 4, shadcn/ui, next-intl
 OAuth, organizations, 2FA). The MCP server is `POST /api/mcp`: Streamable
 HTTP answered with JSON (no stream, no session), small enough to need no SDK
 (`apps/web/src/lib/mcp.ts`). It authenticates with an organization's API token
-(`oct_...`, stored as a hash, revocable) whose scopes give each item (products,
+(`oct_...`, stored as a hash, revocable, only in the Authorization header).
+AI apps get theirs through OAuth 2.1 as the MCP authorization spec asks: a 401
+points to the protected resource metadata, the panel is the authorization
+server (`/.well-known/oauth-authorization-server`, dynamic registration and
+client ID metadata documents, PKCE S256, rotating refresh tokens), and the
+person approves the app on `/oauth/authorize`. An approved app is an
+`api_token` row with `client_id`, an access token of one hour and a refresh
+token of 60 days (`packages/db/src/oauth.ts`, `apps/web/src/server/oauth.ts`).
+A token's scopes give each item (products,
 sources, keys, monitors, alerts, each area, settings) no access, read or write,
 with delete apart (`packages/db/src/token-scopes.ts`). Each tool in
 `apps/web/src/server/mcp-tools.ts` declares the scopes it needs, and a token

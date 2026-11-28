@@ -31,14 +31,16 @@ The skill is MIT licensed and lives in
 
 ## 2. Connect the MCP server
 
-In **Octadash settings** > **API tokens**, create a token with the **Setup
-with AI** preset: it reads everything and writes only products and sources.
-Then add the server with the command the page shows:
+Add the server with its address alone:
 
 ```sh
-claude mcp add --transport http octadash https://octadash.example.com/api/mcp \
-  --header "Authorization: Bearer oct_..."
+claude mcp add --transport http octadash https://octadash.example.com/api/mcp
 ```
+
+Then run `/mcp` in Claude Code, pick octadash and choose Authenticate. Octadash
+opens in the browser: sign in, pick the **Setup with AI** preset (it reads
+everything and writes only products and sources) and approve. Other apps:
+see [AI assistants (MCP)](/use/mcp).
 
 Without the MCP server the skill still works: it asks you to create the product
 and sources in the panel and paste their code.

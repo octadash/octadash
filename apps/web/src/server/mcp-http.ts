@@ -3,14 +3,25 @@ import { findApiToken } from '@octadash/db'
 import { handleMcp, RPC } from '@/lib/mcp'
 import { services } from '@/server/context'
 import { instructionsFor, toolsFor } from '@/server/mcp-tools'
+import { CORS, resourceMetadataUrl } from '@/server/oauth'
 
+/**
+ * No token, or one revoked or past its hour: the header tells the app where
+ * to sign in (RFC 9728), so it opens Octadash's approval screen by itself.
+ */
 function unauthorized() {
   return Response.json(
     {
       error:
-        'A token from Octadash settings > API tokens is needed: Authorization: Bearer oct_..., or the address /api/mcp/oct_...',
+        'Sign in to Octadash: connect with the address alone and approve the app, or send a token from Settings > AI apps as Authorization: Bearer oct_...',
     },
-    { status: 401, headers: { 'www-authenticate': 'Bearer realm="octadash"' } },
+    {
+      status: 401,
+      headers: {
+        ...CORS,
+        'www-authenticate': `Bearer resource_metadata="${resourceMetadataUrl()}"`,
+      },
+    },
   )
 }
 
@@ -18,14 +29,11 @@ function unauthorized() {
  * Octadash's MCP server (Streamable HTTP, JSON answers, no session): an AI
  * assistant reads uptime, emergencies, traffic and logs with an organization's
  * token; it sees only the tools the token's scopes allow. The token comes in
- * the Authorization header, or in the address for apps that cannot send a
- * header (Claude and ChatGPT custom connectors).
+ * the Authorization header only: from the sign-in (OAuth) or a manual token.
  */
-export async function serveMcp(request: Request, pathToken?: string) {
+export async function serveMcp(request: Request) {
   const header = request.headers.get('authorization') ?? ''
-  const token = header.toLowerCase().startsWith('bearer ')
-    ? header.slice(7).trim()
-    : (pathToken ?? '')
+  const token = header.toLowerCase().startsWith('bearer ') ? header.slice(7).trim() : ''
   const found = token ? await findApiToken(services().db, token) : null
   if (!found) return unauthorized()
 
@@ -35,7 +43,7 @@ export async function serveMcp(request: Request, pathToken?: string) {
   } catch {
     return Response.json(
       { jsonrpc: '2.0', id: null, error: { code: RPC.parse, message: 'Invalid JSON' } },
-      { status: 400 },
+      { status: 400, headers: CORS },
     )
   }
   const messages = Array.isArray(body) ? body : [body]
@@ -53,6 +61,6 @@ export async function serveMcp(request: Request, pathToken?: string) {
     if (answer !== null) answers.push(answer)
   }
   // Only notifications: accepted, nothing to say.
-  if (answers.length === 0) return new Response(null, { status: 202 })
-  return Response.json(Array.isArray(body) ? answers : answers[0])
+  if (answers.length === 0) return new Response(null, { status: 202, headers: CORS })
+  return Response.json(Array.isArray(body) ? answers : answers[0], { headers: CORS })
 }
