@@ -17,7 +17,6 @@ import {
   latestCertDays,
   listActiveMonitors,
   listAllConnections,
-  listAllSourcesWithKeys,
   listCostHours,
   listCostShares,
   listEnabledChannels,
@@ -51,7 +50,6 @@ import {
 import type { LivePublisher, LiveTopic } from '@octadash/queue'
 import type { PgBoss } from 'pg-boss'
 import { type AlertEvent, alertLocale, alertMessage } from './alert-text'
-import { type BlocklistResult, checkBlocklists, productsToCheck } from './blocklists'
 import type { Transition } from './uptime'
 
 export const ALERT_QUEUES = {
@@ -71,8 +69,6 @@ export const ALERT_QUEUES = {
   costs: 'alerts-costs',
   /** Sign-ups dropped, every hour: it compares whole days. */
   signups: 'alerts-signups',
-  /** Ad blocker lists, once a day: they change slowly and weigh megabytes. */
-  blocklists: 'alerts-blocklists',
 } as const
 
 /** The longest quiet spell a Log alert waits for before it closes, in minutes. */
@@ -175,11 +171,6 @@ export interface AlertsDeps {
    * addresses), so the emergency page can say what Octadash ruled out.
    */
   diagnose?: (transition: Transition) => Promise<Record<string, unknown> | null>
-  /** The ingest's public address, for the blocklist check. Unset: only own addresses are checked. */
-  ingestUrl?: string | null
-  /** Reads the lists; replaced in tests. */
-  blocklists?: typeof checkBlocklists
-  resolveCname?: (host: string) => Promise<string[]>
 }
 
 export function createAlerts(deps: AlertsDeps) {
@@ -788,62 +779,6 @@ export function createAlerts(deps: AlertsDeps) {
     }
   }
 
-  /**
-   * Blocklisted: each product's page script addresses against the ad blocker
-   * lists. One emergency per product, with every list and rule that blocks
-   * it. A list that could not be read closes nothing.
-   */
-  async function checkBlocklistsJob() {
-    const at = now()
-    const [rows, open] = await Promise.all([
-      listAllSourcesWithKeys(deps.db),
-      listOpenIncidentKeys(deps.db, 'blocklisted'),
-    ])
-    const products = productsToCheck(rows, deps.ingestUrl ?? null)
-    const run = deps.blocklists ?? checkBlocklists
-    const result: BlocklistResult = await run(products, {
-      fetch: fetchFn,
-      resolveCname: deps.resolveCname,
-    })
-    const keyOf = (projectId: string) => `blocklist:${projectId}`
-    const openKeys = new Set(open.map((row) => row.dedupe_key))
-    const complete = result.failed.length === 0
-    const seen = new Set<string>()
-    const changed = new Set<string>()
-    for (const product of products) {
-      const key = keyOf(product.projectId)
-      seen.add(key)
-      const rule = await ruleFor(deps.db, product.orgId, product.projectId, 'blocklisted')
-      const hits = rule.level === 'off' ? [] : (result.hits.get(product.projectId) ?? [])
-      if (hits.length > 0 && !openKeys.has(key)) {
-        const opened = await openIncident(deps.db, {
-          orgId: product.orgId,
-          projectId: product.projectId,
-          kind: 'blocklisted',
-          dedupeKey: key,
-          data: {
-            lists: [...new Set(hits.map((hit) => hit.list))],
-            hits: hits.slice(0, 10),
-          },
-          at,
-        })
-        if (opened) changed.add(product.orgId)
-      } else if (hits.length === 0 && openKeys.has(key) && (complete || rule.level === 'off')) {
-        if (await resolveIncident(deps.db, key, at)) changed.add(product.orgId)
-      }
-    }
-    // A product whose page script is gone has nothing left on a list.
-    for (const row of open) {
-      if (!seen.has(row.dedupe_key) && (await resolveIncident(deps.db, row.dedupe_key, at)))
-        changed.add(row.org_id)
-    }
-    if (result.failed.length > 0) deps.log.warn({ lists: result.failed }, 'blocklists not read')
-    if (changed.size > 0) {
-      await wake()
-      await tell(changed, 'incidents')
-    }
-  }
-
   return {
     onTransition,
     notify,
@@ -855,7 +790,6 @@ export function createAlerts(deps: AlertsDeps) {
     checkPaymentsFailing,
     checkCostRunaway,
     checkSignups,
-    checkBlocklists: checkBlocklistsJob,
   }
 }
 
@@ -903,11 +837,6 @@ export async function registerAlertJobs(boss: PgBoss, alerts: Alerts, log: Logge
   await boss.schedule(ALERT_QUEUES.signups, '7 * * * *')
   await boss.work(ALERT_QUEUES.signups, async () => {
     await alerts.checkSignups().catch((err) => log.warn({ err }, 'sign-ups check failed'))
-  })
-  await boss.createQueue(ALERT_QUEUES.blocklists)
-  await boss.schedule(ALERT_QUEUES.blocklists, '23 5 * * *')
-  await boss.work(ALERT_QUEUES.blocklists, async () => {
-    await alerts.checkBlocklists().catch((err) => log.warn({ err }, 'blocklist check failed'))
   })
 }
 

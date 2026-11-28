@@ -9,7 +9,6 @@ import {
   InfoIcon,
   ReceiptIcon,
   ShieldAlertIcon,
-  ShieldBanIcon,
   TerminalIcon,
   TriangleAlertIcon,
   TriangleIcon,
@@ -75,7 +74,6 @@ const KIND_ICON: Record<StripKind, typeof ActivityIcon> = {
   payments_failing: WalletIcon,
   cost_runaway: ReceiptIcon,
   signups_dropped: UserIcon,
-  blocklisted: ShieldBanIcon,
   other: TriangleAlertIcon,
 }
 

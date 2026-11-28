@@ -330,8 +330,7 @@
         "log_alert": "Alerta de log “{name}”",
         "payments_failing": "Pagamentos falhando",
         "cost_runaway": "Custo disparado",
-        "signups_dropped": "Cadastros caíram",
-        "blocklisted": "Em uma lista de bloqueio"
+        "signups_dropped": "Cadastros caíram"
       },
       "more": "{count, plural, one {Mais # na página do produto} other {Mais # na página do produto}}"
     }
@@ -702,12 +701,6 @@
         "title": "Cadastros caíram",
         "body": "Um sinal, sem mensagem: os cadastros de um produto nas últimas 24 horas bem abaixo do que essas horas da semana costumam ter.",
         "info": "Esperado = forma × nível. O nível são os 7 dias anteriores; a forma é a parte da semana que essas 24 horas da semana tiveram nas 4 semanas anteriores, então um domingo calmo espera poucos e uma campanha aumenta o esperado. Precisa de 4 semanas de cadastros e de pelo menos os cadastros que você definir esperados, para um produto pequeno que vai de 2 para 1 não virar “−50%”. Verificado a cada hora; fecha quando os cadastros voltam para dentro. Transforme em emergência para receber mensagem."
-      },
-      "blocklisted": {
-        "title": "Em uma lista de bloqueio",
-        "body": "Uma lista de bloqueio de anúncio bloqueia um endereço que o script da página usa: quem usa essa lista deixa de ser contado.",
-        "info": "Uma vez por dia o Octadash lê a EasyList, a EasyPrivacy, os filtros do uBlock Origin, a AdGuard Tracking Protection e a lista do Peter Lowe, e confere cada endereço que o script da página chama: o do ingest ou o endereço próprio do produto, com o caminho de cada fonte. Se uma regra bate, abre isto antes de os números caírem. Fecha quando nenhuma lista bloqueia mais o endereço. Usar um endereço próprio afasta a maioria das listas.",
-        "note": "Verificado uma vez por dia, às 02:23 de Brasília."
       }
     },
     "legend": "Níveis",
@@ -1079,10 +1072,7 @@
       "other": "Octadash",
       "errors": "Erros",
       "usage": "Uso do produto",
-      "logs": "Logs",
-      "traffic": "Tráfego",
-      "money": "Dinheiro",
-      "costs": "Custos"
+      "logs": "Logs"
     },
     "started": "Começou às {time} · {duration}",
     "titles": {
@@ -1095,8 +1085,7 @@
       "log_alert": "{product} · alerta de log “{search}”",
       "payments_failing": "{product} · pagamentos falhando",
       "cost_runaway": "{product} · custo disparado",
-      "signups_dropped": "{product} · cadastros caíram",
-      "blocklisted": "{product} · em uma lista de bloqueio"
+      "signups_dropped": "{product} · cadastros caíram"
     },
     "httpStatus": "HTTP {code}",
     "summary": {
@@ -1110,8 +1099,7 @@
       "logAlert": "A busca salva “{search}” ({query}) encontrou uma linha. Fecha sozinha depois de {minutes} min sem nenhuma.",
       "paymentsFailing": "{failed} de {total} cobranças falharam nos últimos {minutes} min. Fecha sozinha quando a parte volta a ficar abaixo da regra.",
       "costRunaway": "{spent} gastos em uma hora, {times}× uma hora normal ({normal}). Fecha sozinha quando uma hora volta para baixo da regra.",
-      "signupsDropped": "{count} cadastros nas últimas 24 horas, {percent}% abaixo dos {expected} esperados. Os 7 dias anteriores tiveram cerca de {lastWeek, number} por dia; as mesmas horas da semana nas 4 semanas anteriores, {sameHours, number}. Fecha sozinho quando os cadastros voltam para dentro da regra.",
-      "blocklisted": "{lists} bloqueia o script da página: a regra {rule} bate com {url}. Quem usa essa lista deixa de ser contado em Tráfego, Erros e Uso do produto. Levar o script para um endereço próprio (Fontes > Endereço próprio) costuma tirar da lista; o guia de bloqueadores de anúncio explica como."
+      "signupsDropped": "{count} cadastros nas últimas 24 horas, {percent}% abaixo dos {expected} esperados. Os 7 dias anteriores tiveram cerca de {lastWeek, number} por dia; as mesmas horas da semana nas 4 semanas anteriores, {sameHours, number}. Fecha sozinho quando os cadastros voltam para dentro da regra."
     },
     "onIt": "{name} está cuidando · desde {time}",
     "nobody": "Ninguém cuidando ainda",
@@ -1204,8 +1192,7 @@
       "log_alert": "{product} · alerta de log “{search}”",
       "payments_failing": "{product} · pagamentos falhando",
       "cost_runaway": "{product} · custo disparado",
-      "signups_dropped": "{product} · cadastros caíram",
-      "blocklisted": "{product} · esteve em uma lista de bloqueio"
+      "signups_dropped": "{product} · cadastros caíram"
     },
     "spike": {
       "title": "Issues por trás do pico",
@@ -1225,8 +1212,7 @@
       "log_alert": "{product}: alerta de log “{search}”",
       "payments_failing": "{product}: pagamentos falhando",
       "cost_runaway": "{product}: custo disparado",
-      "signups_dropped": "{product}: cadastros caíram",
-      "blocklisted": "{product}: em uma lista de bloqueio"
+      "signups_dropped": "{product}: cadastros caíram"
     },
     "short": {
       "monitor_down": "{product} fora do ar",
@@ -1238,8 +1224,7 @@
       "log_alert": "{product} alerta de log",
       "payments_failing": "{product} pagamentos falhando",
       "cost_runaway": "{product} custo disparado",
-      "signups_dropped": "{product} cadastros caíram",
-      "blocklisted": "{product} em uma lista de bloqueio"
+      "signups_dropped": "{product} cadastros caíram"
     },
     "detail": {
       "monitor_down": "Monitor “{name}”: {reason}",
@@ -1251,8 +1236,7 @@
       "log_alert": "{count, plural, one {# linha encontrada} other {# linhas encontradas}}",
       "payments_failing": "{percent}% das cobranças falhando ({failed} de {total})",
       "cost_runaway": "{spent} em uma hora, {times}× o normal",
-      "signups_dropped": "{count} em 24 h, {percent}% abaixo dos {expected} esperados",
-      "blocklisted": "{lists}"
+      "signups_dropped": "{count} em 24 h, {percent}% abaixo dos {expected} esperados"
     },
     "detailNoReason": {
       "monitor_down": "Monitor “{name}” não responde",
@@ -1264,8 +1248,7 @@
       "log_alert": "{count, plural, one {# linha encontrada} other {# linhas encontradas}}",
       "payments_failing": "{percent}% das cobranças falhando ({failed} de {total})",
       "cost_runaway": "{spent} em uma hora, {times}× o normal",
-      "signups_dropped": "{count} em 24 h, {percent}% abaixo dos {expected} esperados",
-      "blocklisted": "{lists}"
+      "signups_dropped": "{count} em 24 h, {percent}% abaixo dos {expected} esperados"
     },
     "kind": {
       "monitor_down": "Fora do ar",
@@ -1277,8 +1260,7 @@
       "log_alert": "Alerta de log",
       "payments_failing": "Pagamentos falhando",
       "cost_runaway": "Custo disparado",
-      "signups_dropped": "Cadastros caíram",
-      "blocklisted": "Lista de bloqueio"
+      "signups_dropped": "Cadastros caíram"
     },
     "count": "{count, plural, one {# emergência} other {# emergências}}",
     "countProducts": "{count} emergências em {products} produtos",
@@ -1341,8 +1323,7 @@
     "logQuiet": "{product}: “{search}” voltou ao silêncio",
     "paymentsBack": "{product}: os pagamentos voltaram a passar",
     "runawayOver": "{product}: o gasto voltou ao normal",
-    "signupsBack": "Os cadastros voltaram ao normal em {product}",
-    "unlisted": "{product} saiu das listas de bloqueio"
+    "signupsBack": "Os cadastros voltaram ao normal em {product}"
   },
   "traffic": {
     "title": "Tráfego",

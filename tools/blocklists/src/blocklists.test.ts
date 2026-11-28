@@ -1,14 +1,6 @@
 import { browserPrefix } from '@octadash/snippets'
 import { describe, expect, it } from 'vitest'
-import {
-  blockedBy,
-  checkBlocklists,
-  type Party,
-  parseList,
-  productsToCheck,
-  scriptUrls,
-  uncloaked,
-} from './blocklists'
+import { blockedBy, checkAll, type Party, parseList, targets } from './blocklists'
 
 const third: Party = { third: true, strictThird: true }
 const sameHost: Party = { third: false, strictThird: false }
@@ -86,97 +78,19 @@ describe('blockedBy', () => {
   })
 })
 
-const key = 'oct_pk_123'
-const prefix = browserPrefix(key)
-
-describe('scriptUrls', () => {
-  it('checks the neutral and old paths on the ingest, as a third party', () => {
-    const urls = scriptUrls({
-      ingestUrl: 'https://ingest.example/',
-      browserAddress: null,
-      prefixes: [prefix],
-      sentryId: '7',
-    })
-    expect(urls.map((u) => u.url)).toEqual([
-      `https://ingest.example/${prefix}/l.js`,
-      `https://ingest.example/${prefix}/v`,
-      `https://ingest.example/${prefix}/x`,
-      'https://ingest.example/o/v1/script.js',
-      'https://ingest.example/o/v1/events',
-      'https://ingest.example/api/7/envelope/',
-    ])
-    expect(urls.every((u) => u.party.third)).toBe(true)
-  })
-
-  it('checks the own address instead: a subdomain, or a path on the same host', () => {
-    const subdomain = scriptUrls({
-      ingestUrl: 'https://ingest.example',
-      browserAddress: 'https://e.pagebird.com',
-      prefixes: [prefix],
-      sentryId: null,
-    })
-    expect(subdomain.map((u) => u.url)).toEqual([
-      `https://e.pagebird.com/${prefix}/l.js`,
-      `https://e.pagebird.com/${prefix}/v`,
-      `https://e.pagebird.com/${prefix}/x`,
-    ])
-    expect(subdomain[0]?.party).toEqual(sub)
-    const path = scriptUrls({
-      ingestUrl: null,
-      browserAddress: 'https://pagebird.com/m/',
-      prefixes: [prefix],
-      sentryId: null,
-    })
-    expect(path[0]).toEqual({ url: `https://pagebird.com/m/${prefix}/l.js`, party: sameHost })
-  })
-
-  it('reads a subdomain that points at the ingest as the ingest', () => {
-    const urls = [{ url: `https://e.pagebird.com/${prefix}/v`, party: sub }]
-    expect(uncloaked(urls, 'e.pagebird.com', 'ingest.example')).toEqual([
-      { url: `https://ingest.example/${prefix}/v`, party: third },
-    ])
+describe('targets', () => {
+  it('covers each kind of host with whose request it is', () => {
+    const list = targets(['ingest.example'])
+    const prefix = browserPrefix('oct_pk_sample_1')
+    expect(list).toContainEqual({ url: `https://ingest.example/${prefix}/l.js`, party: third })
+    expect(list).toContainEqual({ url: 'https://ingest.example/o/v1/script.js', party: third })
+    expect(list).toContainEqual({ url: `https://e.pagebird.example/${prefix}/v`, party: sub })
+    expect(list).toContainEqual({ url: `https://pagebird.example/m/${prefix}/x`, party: sameHost })
+    expect(list.find((t) => t.url.endsWith('/i/v0/e/'))?.known).toBeTruthy()
   })
 })
 
-describe('productsToCheck', () => {
-  const row = {
-    org_id: 'o',
-    project_id: 'p',
-    ingest_id: '7',
-    browser_address: null,
-    public_key: key,
-  }
-  it('keeps products with a page script or the Sentry browser SDK', () => {
-    const products = productsToCheck(
-      [
-        { ...row, platform: 'html', areas: ['traffic'] },
-        { ...row, platform: 'nextjs', areas: ['errors'], public_key: 'oct_pk_456' },
-        { ...row, project_id: 'api', platform: 'node', areas: ['errors', 'logs'] },
-      ],
-      'https://ingest.example',
-    )
-    expect(products).toEqual([
-      {
-        orgId: 'o',
-        projectId: 'p',
-        ingestUrl: 'https://ingest.example',
-        browserAddress: null,
-        prefixes: [prefix],
-        sentryId: '7',
-      },
-    ])
-  })
-})
-
-describe('checkBlocklists', () => {
-  const product = {
-    orgId: 'o',
-    projectId: 'p',
-    ingestUrl: 'https://ingest.example',
-    browserAddress: null,
-    prefixes: [prefix],
-    sentryId: null,
-  }
+describe('checkAll', () => {
   const lists = [
     { id: 'a', name: 'List A', url: 'https://lists.example/a.txt' },
     { id: 'b', name: 'List B', url: 'https://lists.example/b.txt' },
@@ -187,36 +101,20 @@ describe('checkBlocklists', () => {
       url.endsWith('a.txt')
         ? new Response('||ingest.example^$third-party\n')
         : new Response('', { status: 503 })) as unknown as typeof fetch
-    const result = await checkBlocklists([product], { fetch: fetcher, lists })
-    expect(result.failed).toEqual(['List B'])
-    expect(result.hits.get('p')?.[0]).toEqual({
-      list: 'List A',
-      rule: '||ingest.example^$third-party',
-      url: `https://ingest.example/${prefix}/l.js`,
+    const result = await checkAll([{ url: 'https://ingest.example/k3x9qa/l.js', party: third }], {
+      fetch: fetcher,
+      lists,
     })
-  })
-
-  it('finds a subdomain a blocker follows to the ingest', async () => {
-    const fetcher = (async () =>
-      new Response('||ingest.example^$third-party\n')) as unknown as typeof fetch
-    const result = await checkBlocklists(
-      [{ ...product, ingestUrl: null, browserAddress: 'https://e.pagebird.com' }],
-      {
-        fetch: fetcher,
-        lists: lists.slice(0, 1),
-        resolveCname: async () => ['ingest.example'],
-      },
-    )
-    expect(result.hits.get('p')?.[0]?.url).toBe(`https://ingest.example/${prefix}/l.js`)
-  })
-
-  it('reads no list when no product has a page script', async () => {
-    const fetcher = (async () => {
-      throw new Error('should not fetch')
-    }) as unknown as typeof fetch
-    expect(await checkBlocklists([], { fetch: fetcher, lists })).toEqual({
-      hits: new Map(),
-      failed: [],
+    expect(result).toEqual({
+      found: [
+        {
+          list: 'List A',
+          rule: '||ingest.example^$third-party',
+          url: 'https://ingest.example/k3x9qa/l.js',
+          known: undefined,
+        },
+      ],
+      failed: ['List B'],
     })
   })
 })

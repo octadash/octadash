@@ -321,7 +321,6 @@ function kindKey(kind: string) {
     'payments_failing',
     'cost_runaway',
     'signups_dropped',
-    'blocklisted',
   ].includes(kind)
     ? kind
     : 'other'

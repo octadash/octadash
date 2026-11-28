@@ -20,14 +20,13 @@ such as `/k3x9qa/l.js`, and sends its data next to it. No list has one rule for
 every Octadash source. Tags copied before keep working (`/o/v1/script.js`);
 copy the tag again from Set up to switch.
 
-## Octadash watches the lists
+## We watch the lists
 
-Once a day Octadash reads EasyList, EasyPrivacy, the uBlock Origin filters,
-AdGuard Tracking Protection and Peter Lowe's list, and checks every address
-each product's page script calls. When a rule blocks one, the product gets an
-**On an ad blocker list** emergency with the list, the rule and the address,
-before the numbers fall. It closes on its own when no list blocks it any more.
-The rule lives in **Alert rules** under Traffic.
+Every day the Octadash project checks EasyList, EasyPrivacy, the uBlock Origin
+filters, AdGuard Tracking Protection and Peter Lowe's list for the addresses
+the page script calls, on any kind of host. When a rule starts blocking one,
+the fix ships in a release, so updating Octadash is enough. Your install never
+downloads the lists.
 
 The script sends with `fetch`: EasyPrivacy blocks every beacon
 (`navigator.sendBeacon`) sent to another domain. For the same reason, in the

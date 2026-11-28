@@ -14,7 +14,6 @@ export type StripKind =
   | 'payments_failing'
   | 'cost_runaway'
   | 'signups_dropped'
-  | 'blocklisted'
   | 'other'
 
 export interface StripItem {

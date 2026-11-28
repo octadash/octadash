@@ -1,9 +1,11 @@
 /**
  * Ad blockers block analytics by lists of rules: EasyList, EasyPrivacy, the
  * uBlock Origin filters, AdGuard's tracking list, Peter Lowe's list. Once a day
- * the worker reads them and checks the addresses each product's page script
- * uses (the ingest's, or the product's own, and the source's path). A rule
- * that matches opens an emergency on the product, before the numbers fall.
+ * a GitHub Action in this repository reads them and checks the addresses every
+ * Octadash install's page script uses: the neutral source paths, the old
+ * paths, the compatible APIs, on an ingest, a subdomain or a proxied path. A
+ * rule that matches opens an issue, and the fix reaches everyone in a release.
+ * No install downloads the lists.
  *
  * The matcher follows the Adblock Plus syntax closely enough to answer "would
  * this request be blocked": `||host^`, `|start`, `end|`, `*`, `^`, `/regex/`,
@@ -12,7 +14,6 @@
  * rules (`##`) hide page elements and never block a request: skipped.
  */
 
-import { hasPageScript } from '@octadash/db'
 import { browserPrefix } from '@octadash/snippets'
 
 export interface Blocklist {
@@ -264,27 +265,6 @@ export function blockedBy(list: ParsedList, url: string, party: Party): string |
   return hit.raw
 }
 
-export interface Listed {
-  list: string
-  rule: string
-  url: string
-}
-
-/** Every address a list blocks, with the list and the rule. */
-export function findListed(
-  lists: { list: Blocklist; parsed: ParsedList }[],
-  urls: { url: string; party: Party }[],
-): Listed[] {
-  const found: Listed[] = []
-  for (const { url, party } of urls) {
-    for (const { list, parsed } of lists) {
-      const rule = blockedBy(parsed, url, party)
-      if (rule) found.push({ list: list.name, rule, url })
-    }
-  }
-  return found
-}
-
 /** Downloads one list. Throws when it fails or is too big. */
 export async function fetchList(list: Blocklist, fetcher: typeof fetch = fetch): Promise<string> {
   const response = await fetcher(list.url, {
@@ -299,165 +279,85 @@ export async function fetchList(list: Blocklist, fetcher: typeof fetch = fetch):
   return text
 }
 
-/** A product's page script, as the worker reads it: where it loads from and its sources' keys. */
-export interface ProductScript {
-  /** The ingest's public address, or null when the worker does not know it. */
-  ingestUrl: string | null
-  /** The product's own address (`https://e.pagebird.com`, `https://pagebird.com/m`), or null. */
-  browserAddress: string | null
-  /** Path prefix of each source with a page script (`browserPrefix` of its key). */
-  prefixes: string[]
-  /** The ingest id, when a source sends errors with the Sentry browser SDK. */
-  sentryId: string | null
+export interface Target {
+  url: string
+  party: Party
+  /** Blocked today on purpose or out of our hands, with why; reported only when it stops. */
+  known?: string
 }
 
-const INGEST: Party = { third: true, strictThird: true }
+const THIRD: Party = { third: true, strictThird: true }
 const SUBDOMAIN: Party = { third: false, strictThird: true }
 const SAME_HOST: Party = { third: false, strictThird: false }
 
+/** Keys that stand for any source: the path prefix comes from the key, as in the panel. */
+const SAMPLE_KEYS = ['oct_pk_sample_1', 'oct_pk_sample_2', 'oct_pk_sample_3']
+
 /**
- * The addresses a product's pages call, with whose they are. The ingest is
- * another site. An own address with a path (`/m`) is the product's own host;
- * one without is a subdomain of it. Through the ingest, the old paths
- * (`/o/v1/script.js`) count too: snippets copied before the neutral paths
- * still use them.
+ * Every address an install's pages may call, on each kind of host: the
+ * ingest as another site (by the names people give it, and the cloud's), a
+ * subdomain of the product, and a path proxied on the product's own host.
+ * Paths that PostHog or Sentry browser SDKs call on the ingest count too.
  */
-export function scriptUrls(product: ProductScript): { url: string; party: Party }[] {
-  const out: { url: string; party: Party }[] = []
-  const add = (base: string, party: Party) => {
-    const root = base.replace(/\/+$/, '')
-    for (const prefix of product.prefixes) {
-      for (const path of ['l.js', 'v', 'x']) out.push({ url: `${root}/${prefix}/${path}`, party })
-    }
+export function targets(ingestHosts: string[]): Target[] {
+  const prefixes = SAMPLE_KEYS.map(browserPrefix)
+  const script = (root: string, party: Party): Target[] =>
+    prefixes.flatMap((prefix) =>
+      ['l.js', 'v', 'x'].map((path) => ({ url: `${root}/${prefix}/${path}`, party })),
+    )
+  const out: Target[] = []
+  for (const host of ingestHosts) {
+    const root = `https://${host}`
+    out.push(...script(root, THIRD))
+    for (const path of ['/o/v1/script.js', '/o/v1/events', '/o/v1/errors', '/api/1/envelope/'])
+      out.push({ url: root + path, party: THIRD })
+    for (const path of ['/e/', '/batch/', '/flags/?v=2', '/decide/?v=4'])
+      out.push({ url: root + path, party: THIRD })
+    out.push({
+      url: `${root}/i/v0/e/`,
+      party: THIRD,
+      known:
+        'EasyPrivacy blocks /i/v0/e/ (posthog-js) on every host: the docs say to use the Octadash script in the browser.',
+    })
   }
-  if (product.browserAddress) {
-    const own = new URL(product.browserAddress)
-    add(product.browserAddress, own.pathname.replace(/\/+$/, '') ? SAME_HOST : SUBDOMAIN)
-  }
-  if (product.ingestUrl) {
-    if (!product.browserAddress) add(product.ingestUrl, INGEST)
-    const root = product.ingestUrl.replace(/\/+$/, '')
-    if (product.prefixes.length > 0 && !product.browserAddress) {
-      out.push({ url: `${root}/o/v1/script.js`, party: INGEST })
-      out.push({ url: `${root}/o/v1/events`, party: INGEST })
-    }
-    if (product.sentryId)
-      out.push({ url: `${root}/api/${product.sentryId}/envelope/`, party: INGEST })
-  }
+  out.push(...script('https://e.pagebird.example', SUBDOMAIN))
+  out.push(...script('https://pagebird.example/m', SAME_HOST))
   return out
 }
 
-/**
- * The same addresses as a blocker that follows CNAME records sees them
- * (uBlock Origin on Firefox): a subdomain that points at the ingest is read as
- * the ingest. Cloudflare's proxy hides the record, so nothing is added then.
- */
-export function uncloaked(
-  urls: { url: string; party: Party }[],
-  host: string,
-  canonical: string,
-): { url: string; party: Party }[] {
-  return urls
-    .filter(({ url }) => new URL(url).hostname === host)
-    .map(({ url }) => {
-      const u = new URL(url)
-      u.hostname = canonical
-      return { url: u.href, party: INGEST }
-    })
+export interface Found {
+  list: string
+  rule: string
+  url: string
+  known?: string
 }
 
-/** One product to check: its organization and its page script. */
-export interface CheckedProduct extends ProductScript {
-  orgId: string
-  projectId: string
-}
-
-/** Sources as the database lists them, one row each. */
-export interface SourceRow {
-  org_id: string
-  project_id: string
-  platform: string
-  areas: string[]
-  ingest_id: string
-  browser_address: string | null
-  public_key: string | null
-}
-
-/** The products whose pages load something from Octadash, each with what it loads. */
-export function productsToCheck(rows: SourceRow[], ingestUrl: string | null): CheckedProduct[] {
-  const byId = new Map<string, CheckedProduct>()
-  for (const row of rows) {
-    const script = row.public_key !== null && hasPageScript(row.platform, row.areas)
-    const sentry = BROWSER_SENTRY.includes(row.platform) && row.areas.includes('errors')
-    if (!script && !sentry) continue
-    let product = byId.get(row.project_id)
-    if (!product) {
-      product = {
-        orgId: row.org_id,
-        projectId: row.project_id,
-        ingestUrl,
-        browserAddress: row.browser_address,
-        prefixes: [],
-        sentryId: null,
-      }
-      byId.set(row.project_id, product)
-    }
-    if (script && row.public_key) product.prefixes.push(browserPrefix(row.public_key))
-    if (sentry) product.sentryId = row.ingest_id
-  }
-  return [...byId.values()]
-}
-
-/** Platforms whose Errors code is the Sentry SDK in the browser. */
-const BROWSER_SENTRY = ['nextjs', 'react']
-
-export interface BlocklistResult {
-  /** What each product has on a list, by product id. Products with nothing are left out. */
-  hits: Map<string, Listed[]>
-  /** Lists that could not be read this time: nothing closes on their silence. */
+export interface CheckResult {
+  /** What some list blocks. */
+  found: Found[]
+  /** Lists that could not be read this time. */
   failed: string[]
 }
 
-/**
- * Reads each list, one at a time so only one is in memory, and checks every
- * product's addresses against it. A list that fails is skipped and named.
- */
-export async function checkBlocklists(
-  products: CheckedProduct[],
-  options: {
-    fetch?: typeof fetch
-    resolveCname?: (host: string) => Promise<string[]>
-    lists?: Blocklist[]
-  } = {},
-): Promise<BlocklistResult> {
-  const targets = new Map<string, { url: string; party: Party }[]>()
-  for (const product of products) {
-    const urls = scriptUrls(product)
-    if (product.browserAddress && options.resolveCname) {
-      const host = new URL(product.browserAddress).hostname
-      const canonical = await options
-        .resolveCname(host)
-        .then((names) => names[0] ?? null)
-        .catch(() => null)
-      if (canonical && canonical !== host) urls.push(...uncloaked(urls, host, canonical))
-    }
-    if (urls.length > 0) targets.set(product.projectId, urls)
-  }
-  const hits = new Map<string, Listed[]>()
+/** Reads each list, one at a time so only one is in memory, and checks every target. */
+export async function checkAll(
+  list: Target[],
+  options: { fetch?: typeof fetch; lists?: Blocklist[] } = {},
+): Promise<CheckResult> {
+  const found: Found[] = []
   const failed: string[] = []
-  if (targets.size === 0) return { hits, failed }
-  for (const list of options.lists ?? BLOCKLISTS) {
+  for (const blocklist of options.lists ?? BLOCKLISTS) {
     let parsed: ParsedList
     try {
-      parsed = parseList(await fetchList(list, options.fetch))
+      parsed = parseList(await fetchList(blocklist, options.fetch))
     } catch {
-      failed.push(list.name)
+      failed.push(blocklist.name)
       continue
     }
-    for (const [projectId, urls] of targets) {
-      const found = findListed([{ list, parsed }], urls)
-      if (found.length > 0) hits.set(projectId, [...(hits.get(projectId) ?? []), ...found])
+    for (const target of list) {
+      const rule = blockedBy(parsed, target.url, target.party)
+      if (rule) found.push({ list: blocklist.name, rule, url: target.url, known: target.known })
     }
   }
-  return { hits, failed }
+  return { found, failed }
 }

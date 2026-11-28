@@ -52,12 +52,6 @@ export const RULE_DEFAULTS = {
    */
   cost_runaway: { level: 'emergency', params: { times: 3, dollars: 5 } },
   /**
-   * An ad blocker list (EasyList, EasyPrivacy, uBlock, AdGuard, Peter Lowe's)
-   * blocks an address the product's page script uses: people with that list
-   * stop counting. Checked once a day; ends when no list blocks it any more.
-   */
-  blocklisted: { level: 'emergency', params: {} },
-  /**
    * A notice, not an emergency: a message for each issue seen for the first
    * time, off by default. It never reaches the strip or the timeline; it
    * closes itself, silently, once its message went out. Several new issues in

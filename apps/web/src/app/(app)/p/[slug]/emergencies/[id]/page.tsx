@@ -27,7 +27,6 @@ const KINDS = [
   'payments_failing',
   'cost_runaway',
   'signups_dropped',
-  'blocklisted',
 ] as const
 
 const AREA_OF: Record<Kind | 'other', string> = {
@@ -40,7 +39,6 @@ const AREA_OF: Record<Kind | 'other', string> = {
   payments_failing: 'money',
   cost_runaway: 'costs',
   signups_dropped: 'usage',
-  blocklisted: 'traffic',
   other: 'other',
 }
 type Kind = (typeof KINDS)[number]
@@ -102,9 +100,6 @@ export default async function EmergencyPage({
     normal: Math.round(typeof data.normal === 'number' ? data.normal : 0),
     issues: Array.isArray(data.issues) ? (data.issues as SpikeIssue[]) : [],
   }
-  const firstHit = Array.isArray(data.hits)
-    ? (data.hits[0] as { rule?: string; url?: string } | undefined)
-    : undefined
   const title = t(open ? `titles.${kind}` : `titlesOver.${kind}`, {
     product: incident.project_name,
     name,
@@ -164,13 +159,7 @@ export default async function EmergencyPage({
                         lastWeek: typeof data.lastWeek === 'number' ? data.lastWeek : 0,
                         sameHours: typeof data.sameHours === 'number' ? data.sameHours : 0,
                       })
-                    : kind === 'blocklisted'
-                      ? t('summary.blocklisted', {
-                          lists: Array.isArray(data.lists) ? data.lists.join(', ') : '',
-                          rule: firstHit?.rule ?? '',
-                          url: firstHit?.url ?? '',
-                        })
-                      : t('summary.other')
+                    : t('summary.other')
 
   return (
     <div className="flex flex-col gap-6">

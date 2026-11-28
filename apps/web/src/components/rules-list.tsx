@@ -24,22 +24,19 @@ import { RuleForm, type RuleFormLabels } from './rule-form'
 import { Card } from './ui/card'
 
 /** Which area each rule belongs to, so the list reads area by area. */
-const RULE_AREA: Record<
-  IncidentKind,
-  'uptime' | 'traffic' | 'errors' | 'usage' | 'logs' | 'money' | 'costs'
-> = {
-  monitor_down: 'uptime',
-  heartbeat_missed: 'uptime',
-  cert_expiring: 'uptime',
-  error_spike: 'errors',
-  key_event_stopped: 'usage',
-  log_alert: 'logs',
-  payments_failing: 'money',
-  cost_runaway: 'costs',
-  new_issue: 'errors',
-  signups_dropped: 'usage',
-  blocklisted: 'traffic',
-}
+const RULE_AREA: Record<IncidentKind, 'uptime' | 'errors' | 'usage' | 'logs' | 'money' | 'costs'> =
+  {
+    monitor_down: 'uptime',
+    heartbeat_missed: 'uptime',
+    cert_expiring: 'uptime',
+    error_spike: 'errors',
+    key_event_stopped: 'usage',
+    log_alert: 'logs',
+    payments_failing: 'money',
+    cost_runaway: 'costs',
+    new_issue: 'errors',
+    signups_dropped: 'usage',
+  }
 
 /**
  * Rules of areas not built yet, shown dimmed so people see what is coming and
@@ -146,7 +143,6 @@ export async function RulesList({
     .filter((channel) => channel.enabled)
     .map((channel) => ({ id: channel.id, name: channel.name }))
   const uptime = INCIDENT_KINDS.filter((kind) => RULE_AREA[kind] === 'uptime')
-  const traffic = INCIDENT_KINDS.filter((kind) => RULE_AREA[kind] === 'traffic')
   const errors = INCIDENT_KINDS.filter((kind) => RULE_AREA[kind] === 'errors')
   const usage = INCIDENT_KINDS.filter((kind) => RULE_AREA[kind] === 'usage')
   const logs = INCIDENT_KINDS.filter((kind) => RULE_AREA[kind] === 'logs')
@@ -246,22 +242,6 @@ export async function RulesList({
           </div>
         </section>
 
-        <section aria-labelledby="rules-traffic" className="border-t">
-          <AreaHeader
-            id="rules-traffic"
-            as={heading}
-            icon={GlobeIcon}
-            title={t('areas.traffic')}
-            note={t('rulesCount', { count: traffic.length })}
-          />
-          <div className="divide-y">
-            {traffic.map(form)}
-            {FUTURE.filter((f) => f.area === 'traffic').flatMap(({ rules: coming }) =>
-              coming.map((r) => future('traffic', r)),
-            )}
-          </div>
-        </section>
-
         <section aria-labelledby="rules-errors" className="border-t">
           <AreaHeader
             id="rules-errors"
@@ -322,7 +302,7 @@ export async function RulesList({
           <div className="divide-y">{costs.map(form)}</div>
         </section>
 
-        {FUTURE.filter((f) => !['uptime', 'traffic', 'usage'].includes(f.area)).map(
+        {FUTURE.filter((f) => f.area !== 'uptime' && f.area !== 'usage').map(
           ({ area, icon, rules: coming }) => (
             <section key={area} aria-labelledby={`rules-future-${area}`} className="border-t">
               <AreaHeader
