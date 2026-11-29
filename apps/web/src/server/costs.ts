@@ -12,6 +12,7 @@ import {
   customerNames,
   customerRevenueDays,
   fixedCostDays,
+  freeTierState,
   fxRates,
   getOrganizationSettings,
   listConnections,
@@ -21,14 +22,22 @@ import {
   listCostSplitHistory,
   listFixedCosts,
   listProjects,
+  listUsagePrices,
   type PaymentDay,
   paymentDays,
+  periodOf,
+  priceFor,
+  priceUsage,
   splitOn,
+  termsOn,
   trafficSeriesByProduct,
-  type UsageCostDay,
   type UsageCostItem,
-  usageCostDays,
+  type UsageDayItem,
+  type UsagePrice,
+  type UsagePriceTerms,
   usageCostItems,
+  usageDayItems,
+  usageFrom,
 } from '@octadash/db'
 import { type CostShare, costProvider, type SplitMode, splitCost } from '@octadash/integrations'
 import {
@@ -90,10 +99,51 @@ export interface AiCallsData {
   unpriced: number
 }
 
+/** One product's use of one provider's item in the period. */
+export interface UsageRow extends UsageCostItem {
+  product: { name: string; slug: string }
+  /** At list price, in minor units of the organization's currency. */
+  list: number
+  /** After the free tier: what the provider charges. */
+  cost: number
+  /** Units the free tier covered. */
+  freeUnits: number
+  /** Units sent without an amount that no unit price prices. */
+  noPrice: number
+}
+
+/** A price and free tier set in Costs, and how much of it the current period spent. */
+export interface FreeTier {
+  id: string
+  provider: string
+  item: string
+  account: string
+  /** Products sharing the provider account; empty: every product. */
+  products: { id: string; name: string; slug: string }[]
+  terms: UsagePriceTerms
+  /** Earlier terms, newest first. */
+  history: UsagePriceTerms[]
+  period: { from: string; to: string }
+  used: number
+  freeUsed: number
+  /** Minor units of the organization's currency. */
+  credit: number
+  creditUsed: number
+  list: number
+  cost: number
+  percent: number | null
+  state: 'near' | 'over' | null
+}
+
 /** Usage costs the products reported with `$cost` events, per provider and item. */
 export interface UsageData {
-  rows: (UsageCostItem & { product: { name: string; slug: string } })[]
+  rows: UsageRow[]
   events: number
+  /** In the period, in minor units of the organization's currency. */
+  list: number
+  cost: number
+  /** The prices and free tiers that cover the products in scope. */
+  freeTiers: FreeTier[]
 }
 
 /** One customer of one product: what it paid and what the apps reported it cost. */
@@ -173,15 +223,17 @@ export async function loadCosts(
   now = new Date(),
 ): Promise<CostsData> {
   const { db, clickhouse } = services()
-  const [settings, allProjects, connections, shares, history, fixed, budgets] = await Promise.all([
-    getOrganizationSettings(db, orgId),
-    listProjects(db, orgId),
-    listConnections(db, orgId),
-    listCostShares(db, orgId),
-    listCostSplitHistory(db, orgId),
-    listFixedCosts(db, orgId),
-    listCostBudgets(db, orgId),
-  ])
+  const [settings, allProjects, connections, shares, history, fixed, budgets, prices] =
+    await Promise.all([
+      getOrganizationSettings(db, orgId),
+      listProjects(db, orgId),
+      listConnections(db, orgId),
+      listCostShares(db, orgId),
+      listCostSplitHistory(db, orgId),
+      listFixedCosts(db, orgId),
+      listCostBudgets(db, orgId),
+      listUsagePrices(db, orgId),
+    ])
   const { timeZone, currency } = settings
   const today = dayOf(now, timeZone)
   const period = costPeriod(state.period, today)
@@ -189,6 +241,9 @@ export async function loadCosts(
   const weekFrom = new Date(Date.parse(`${today}T00:00:00Z`) - 7 * DAY).toISOString().slice(0, 10)
   const yesterday = new Date(Date.parse(`${today}T00:00:00Z`) - DAY).toISOString().slice(0, 10)
   const from = [period.previous.from, month.from, weekFrom].sort()[0] as string
+  // A free tier is spent from the first day of its period, which can start
+  // before the days shown; and by every product sharing the provider account.
+  const usageStart = usageFrom(prices, from)
 
   const projects = allProjects.filter((p) => projectIds === null || projectIds.includes(p.id))
   const inScope = new Set(projects.map((p) => p.id))
@@ -257,7 +312,7 @@ export async function loadCosts(
     customerRevenue,
     names,
   ] = await Promise.all([
-    fxRates(db, from, today),
+    fxRates(db, usageStart, today),
     listCostDays(db, orgId, from, today),
     usesTraffic
       ? safe(
@@ -311,17 +366,17 @@ export async function loadCosts(
     ),
     safe(
       () =>
-        usageCostDays(
+        usageDayItems(
           clickhouse,
           {
             orgId,
-            projectIds: ids,
-            from: startOfDay(new Date(`${from}T12:00:00Z`), timeZone),
+            projectIds: allProjects.map((p) => p.id),
+            from: startOfDay(new Date(`${usageStart}T12:00:00Z`), timeZone),
             to: now,
           },
           timeZone,
         ),
-      [] as UsageCostDay[],
+      [] as UsageDayItem[],
     ),
     safe(() => usageCostItems(clickhouse, periodScope), [] as UsageCostItem[]),
     safe(() => customerCostDays(clickhouse, periodScope, timeZone), [] as CustomerCostDay[]),
@@ -409,17 +464,22 @@ export async function loadCosts(
   }
   // What apps report with `$cost` counts as it comes: no bill of those
   // providers is read yet. When one is, it takes the days it covers, as the
-  // AI bills do for model calls.
+  // AI bills do for model calls. The prices and free tiers set in Costs price
+  // the uses sent without an amount and take off what the provider gives free.
   const minorOf = (amount: number, of: string) => amount * 10 ** currencyDigits(of)
-  for (const row of usageDays) {
-    const value = convert(minorOf(row.amount, row.currency), row.currency, row.day, true)
-    if (value)
-      landed.push({
-        connectionId: `${APP_USAGE}:${row.provider}`,
-        day: row.day,
-        projectId: row.projectId,
-        amount: value,
-      })
+  const priced = priceUsage(usageDays as UsageDayItem[], prices, (amount, of, day) => {
+    const value = convertMinor(minorOf(amount, of), of, currency, day, rates, true)
+    if (value === null && amount !== 0) unconverted.add(of)
+    return value
+  })
+  for (const row of priced.rows) {
+    if (row.day < from || !row.cost) continue
+    landed.push({
+      connectionId: `${APP_USAGE}:${row.provider}`,
+      day: row.day,
+      projectId: row.projectId,
+      amount: row.cost,
+    })
   }
   const within = (day: string, a: string, b: string) => day >= a && day <= b
   const sum = (filter: (l: Landed) => boolean) =>
@@ -543,7 +603,7 @@ export async function loadCosts(
       status: 'ok',
       syncedAt: null,
     })
-  const usageProviders = [...new Set(usageDays.map((r) => r.provider))]
+  const usageProviders = [...new Set(priced.rows.map((r) => r.provider))]
   for (const name of usageProviders) {
     const amount = sum(
       (l) =>
@@ -579,13 +639,23 @@ export async function loadCosts(
     }
     return row
   }
-  for (const row of customerCosts as CustomerCostDay[])
-    entry(row.projectId, row.customer).cost += convert(
-      minorOf(row.amount, row.currency),
-      row.currency,
-      row.day,
-      true,
-    )
+  // At list price: a free tier belongs to the provider account, not to one
+  // customer, so a customer costs what its use is worth.
+  for (const row of customerCosts as CustomerCostDay[]) {
+    let cost = convert(minorOf(row.amount, row.currency), row.currency, row.day, true)
+    if (row.unpriced > 0) {
+      const price = priceFor(prices, row.projectId, row.provider, row.item)
+      const terms = price ? termsOn(price, row.day) : undefined
+      if (terms?.unitPrice != null)
+        cost += convert(
+          minorOf(row.unpriced * terms.unitPrice, terms.currency),
+          terms.currency,
+          row.day,
+          true,
+        )
+    }
+    entry(row.projectId, row.customer).cost += cost
+  }
   // Payments keep the gateway's customer id hashed with its connection, so
   // each named customer is hashed with each connection that paid the product.
   const revenueRows = customerRevenue as CustomerRevenueDay[]
@@ -657,16 +727,97 @@ export async function loadCosts(
       calls: aiUse.reduce((n, r) => n + r.calls, 0),
       unpriced: aiUse.reduce((n, r) => n + r.unpriced, 0),
     },
-    usage: {
-      rows: usageItems.map((row) => {
-        const p = projects.find((x) => x.id === row.projectId)
-        return { ...row, product: { name: p?.name ?? '', slug: p?.slug ?? '' } }
-      }),
-      events: usageItems.reduce((n, r) => n + r.events, 0),
-    },
+    usage: usageOf(usageItems, priced, period, today, projects, allProjects, prices, inScope),
     customers: customerRows.slice(0, 100),
     customerCount: customerRows.length,
     unconverted: [...unconverted],
     complete,
+  }
+}
+
+/**
+ * The Costs usage table and free tiers: each product's items in the period,
+ * at list price and after the free tier, and each price's current period.
+ */
+function usageOf(
+  items: UsageCostItem[],
+  priced: ReturnType<typeof priceUsage>,
+  period: { from: string; to: string },
+  today: string,
+  projects: Project[],
+  allProjects: Project[],
+  prices: UsagePrice[],
+  inScope: Set<string>,
+): UsageData {
+  const key = (projectId: string, provider: string, item: string) =>
+    `${projectId}\u0000${provider}\u0000${item}`
+  const sums = new Map<string, { list: number; cost: number; freeUnits: number; noPrice: number }>()
+  for (const r of priced.rows) {
+    if (r.day < period.from || r.day > period.to) continue
+    const k = key(r.projectId, r.provider, r.item)
+    const sum = sums.get(k) ?? { list: 0, cost: 0, freeUnits: 0, noPrice: 0 }
+    sum.list += r.list
+    sum.cost += r.cost
+    sum.freeUnits += r.freeUnits
+    sum.noPrice += r.noPrice
+    sums.set(k, sum)
+  }
+  // One row per product, provider and item: currencies of one item add up.
+  const merged = new Map<string, UsageRow>()
+  for (const row of items) {
+    const k = key(row.projectId, row.provider, row.item)
+    const p = projects.find((x) => x.id === row.projectId)
+    const was = merged.get(k)
+    if (was) {
+      was.events += row.events
+      was.quantity += row.quantity
+      was.unpriced += row.unpriced
+      was.amount += row.amount
+      continue
+    }
+    const sum = sums.get(k) ?? { list: 0, cost: 0, freeUnits: 0, noPrice: 0 }
+    merged.set(k, { ...row, product: { name: p?.name ?? '', slug: p?.slug ?? '' }, ...sum })
+  }
+  const rows = [...merged.values()].sort((a, b) => b.list - a.list || b.events - a.events)
+  const named = (id: string) => {
+    const p = allProjects.find((x) => x.id === id)
+    return p ? [{ id: p.id, name: p.name, slug: p.slug }] : []
+  }
+  const freeTiers: FreeTier[] = prices
+    .filter((p) => p.products.length === 0 || p.products.some((id) => inScope.has(id)))
+    .flatMap((price) => {
+      const terms = termsOn(price, today)
+      if (!terms) return []
+      const span = periodOf(today, terms.resetDay)
+      const found = priced.periods.find((x) => x.priceId === price.id && x.from === span.from)
+      const state = found ? freeTierState(found) : { percent: null, state: null }
+      const percent = found || (!terms.freeQuantity && !terms.freeAmount) ? state.percent : 0
+      return [
+        {
+          id: price.id,
+          provider: price.provider,
+          item: price.item,
+          account: price.account,
+          products: price.products.flatMap(named),
+          terms,
+          history: price.versions.filter((v) => v !== terms).reverse(),
+          period: span,
+          used: found?.used ?? 0,
+          freeUsed: found?.freeUsed ?? 0,
+          credit: found?.credit ?? 0,
+          creditUsed: found?.creditUsed ?? 0,
+          list: found?.list ?? 0,
+          cost: found?.cost ?? 0,
+          percent,
+          state: state.state,
+        },
+      ]
+    })
+  return {
+    rows,
+    events: rows.reduce((n, r) => n + r.events, 0),
+    list: rows.reduce((n, r) => n + r.list, 0),
+    cost: rows.reduce((n, r) => n + r.cost, 0),
+    freeTiers,
   }
 }

@@ -324,7 +324,8 @@
         "payments_failing": "Payments failing",
         "cost_runaway": "Cost runaway",
         "signups_dropped": "Sign-ups dropped",
-        "pageviews_dropped": "Page views dropped"
+        "pageviews_dropped": "Page views dropped",
+        "free_tier": "Free tier"
       },
       "more": "{count, plural, one {# more on the product page} other {# more on the product page}}"
     }
@@ -767,6 +768,11 @@
         "title": "Page views dropped",
         "body": "A signal, no message: a product's page views in the last 24 hours well under a usual day while its server kept its pace. People still came, but the page script did not count them: an ad blocker or a broken script, most likely.",
         "info": "Compares the last 24 hours with the daily average of the 7 days before, for page views and for what the server saw (server spans from traces, or log lines). Fewer people lowers both and raises nothing, and so does a quiet Sunday; only page views falling alone counts. Needs a week of page views, at least the page views you set expected a day, and traces or logs from the product's server. Checked every hour; closes when page views come back within. Turn it into an emergency to get a message."
+      },
+      "free_tier": {
+        "title": "Free tier",
+        "body": "A free tier set in Costs (Prices and free tiers) reaches its warn percent this period, or runs out and the provider starts charging. A signal unless you raise it.",
+        "info": "Octadash adds what every product sharing the provider account used since the period started, as the provider counts it, and compares it with the free units and credit you set. One when the period reaches the warn percent of the price, another when the free tier runs out; each on the product that used the most of it. The one past the free tier closes when the period renews."
       }
     },
     "legend": "Levels",
@@ -1166,7 +1172,8 @@
       "payments_failing": "{product} · payments failing",
       "cost_runaway": "{product} · cost runaway",
       "signups_dropped": "{product} · sign-ups dropped",
-      "pageviews_dropped": "{product} · page views dropped"
+      "pageviews_dropped": "{product} · page views dropped",
+      "free_tier": "{product} · {name}: {stage, select, over {past the free tier} other {free tier near the end}}"
     },
     "httpStatus": "HTTP {code}",
     "summary": {
@@ -1185,7 +1192,8 @@
       "costRunaway": "{spent} spent in one hour, {times}× a normal hour ({normal}). It closes on its own when an hour falls back under the rule.",
       "signupsDropped": "{count} sign-ups in the last 24 hours, {percent}% under the {expected} expected. The 7 days before had about {lastWeek, number} a day; the same weekday hours of the 4 weeks before, {sameHours, number}. It closes on its own when sign-ups come back within the rule.",
       "pageviewsDropped": "{count} page views in the last 24 hours, {percent}% under the {expected} of a usual day, while the server answered requests at its usual pace ({server, number}%). People came and were not counted: an ad blocker or a broken script, most likely. The ad blockers guide shows how to check and fix it. It closes on its own when page views come back.",
-      "pageviewsDroppedLogs": "{count} page views in the last 24 hours, {percent}% under the {expected} of a usual day, while the server logged at its usual pace ({server, number}%). People came and were not counted: an ad blocker or a broken script, most likely. The ad blockers guide shows how to check and fix it. It closes on its own when page views come back."
+      "pageviewsDroppedLogs": "{count} page views in the last 24 hours, {percent}% under the {expected} of a usual day, while the server logged at its usual pace ({server, number}%). People came and were not counted: an ad blocker or a broken script, most likely. The ad blockers guide shows how to check and fix it. It closes on its own when page views come back.",
+      "freeTier": "{stage, select, over {{name} ran out of its free tier: {used, number} used this period, {free, number} were free. The provider charges from here on.} other {{name} used {percent}% of its free tier: {used, number} of {free, number} this period.}} It renews on {renews, date, ::d MMM}."
     },
     "onIt": "{name} is on it · since {time}",
     "nobody": "Nobody on it yet",
@@ -1282,7 +1290,8 @@
       "payments_failing": "{product} · payments failing",
       "cost_runaway": "{product} · cost runaway",
       "signups_dropped": "{product} · sign-ups dropped",
-      "pageviews_dropped": "{product} · page views dropped"
+      "pageviews_dropped": "{product} · page views dropped",
+      "free_tier": "{product} · {name}: {stage, select, over {past the free tier} other {free tier near the end}}"
     },
     "spike": {
       "title": "Issues behind the spike",
@@ -1306,7 +1315,8 @@
       "payments_failing": "{product}: payments failing",
       "cost_runaway": "{product}: cost runaway",
       "signups_dropped": "{product}: sign-ups dropped",
-      "pageviews_dropped": "{product}: page views dropped"
+      "pageviews_dropped": "{product}: page views dropped",
+      "free_tier": "{product}: {name} {stage, select, over {past the free tier} other {at {percent}% of the free tier}}"
     },
     "short": {
       "monitor_down": "{product} down",
@@ -1322,7 +1332,8 @@
       "payments_failing": "{product} payments failing",
       "cost_runaway": "{product} cost runaway",
       "signups_dropped": "{product} sign-ups dropped",
-      "pageviews_dropped": "{product} page views dropped"
+      "pageviews_dropped": "{product} page views dropped",
+      "free_tier": "{product} {name} free tier"
     },
     "detail": {
       "monitor_down": "Monitor “{name}”: {reason}",
@@ -1338,7 +1349,8 @@
       "payments_failing": "{percent}% of charges failing ({failed} of {total})",
       "cost_runaway": "{spent} in one hour, {times}× normal",
       "signups_dropped": "{count} in 24 h, {percent}% under the {expected} expected",
-      "pageviews_dropped": "{count} in 24 h, {percent}% under the {expected} expected"
+      "pageviews_dropped": "{count} in 24 h, {percent}% under the {expected} expected",
+      "free_tier": "{stage, select, over {Past the free tier} other {{percent}% of the free tier used}}"
     },
     "detailNoReason": {
       "monitor_down": "Monitor “{name}” is not answering",
@@ -1354,7 +1366,8 @@
       "payments_failing": "{percent}% of charges failing ({failed} of {total})",
       "cost_runaway": "{spent} in one hour, {times}× normal",
       "signups_dropped": "{count} in 24 h, {percent}% under the {expected} expected",
-      "pageviews_dropped": "{count} in 24 h, {percent}% under the {expected} expected"
+      "pageviews_dropped": "{count} in 24 h, {percent}% under the {expected} expected",
+      "free_tier": "{stage, select, over {Past the free tier} other {{percent}% of the free tier used}}"
     },
     "kind": {
       "monitor_down": "Down",
@@ -1370,7 +1383,8 @@
       "payments_failing": "Payments failing",
       "cost_runaway": "Cost runaway",
       "signups_dropped": "Sign-ups dropped",
-      "pageviews_dropped": "Page views dropped"
+      "pageviews_dropped": "Page views dropped",
+      "free_tier": "Free tier"
     },
     "count": "{count, plural, one {# emergency} other {# emergencies}}",
     "countProducts": "{count} emergencies on {products} products",
@@ -1436,7 +1450,8 @@
     "paymentsBack": "{product}: payments are going through again",
     "runawayOver": "{product}: spend is back to normal",
     "signupsBack": "Sign-ups are back to normal on {product}",
-    "pageviewsBack": "Page views are back to normal on {product}"
+    "pageviewsBack": "Page views are back to normal on {product}",
+    "freeTierRenewed": "{product}: {name} free tier renewed"
   },
   "traffic": {
     "title": "Traffic",
@@ -2951,13 +2966,17 @@
     "usage": {
       "title": "Usage your apps report",
       "infoLabel": "About usage your apps report",
-      "info": "What your apps paid a provider for each use that is not a model call (a map load, a phone minute, a WhatsApp conversation, a search request), sent as $cost events with the provider, the item and the amount. Shown in the currency the app sent, exact to the millionth; the spend above converts it at that day’s rate.",
+      "info": "What your apps paid a provider for each use that is not a model call (a map load, a phone minute, a WhatsApp conversation, a search request), sent as $cost events. List price is what the uses cost at the amount the app sent or at the unit price set in Prices and free tiers; cost is what is left after the free tier, what the provider charges. In the organization's currency at each day's rate.",
       "total": "{count, plural, one {# use} other {# uses}} reported",
       "product": "Product",
       "item": "Provider and item",
       "quantity": "Quantity",
       "cost": "Cost",
-      "noItem": "no item named"
+      "noItem": "no item named",
+      "list": "List price",
+      "free": "{count} free",
+      "noPrice": "{count} with no price",
+      "saved": "At list price {list}; after the free tiers {cost}."
     },
     "customers": {
       "title": "Cost and margin by customer",
@@ -2972,6 +2991,21 @@
       "margin": "Margin",
       "loss": "Costs more than it pays",
       "noRevenue": "no revenue with this id"
+    },
+    "freeTiers": {
+      "title": "Free tiers",
+      "infoLabel": "About free tiers",
+      "info": "What each provider gives free this period, as set in Prices and free tiers, and how much of it the products sharing the account used. The first uses of the period are free, whoever made them, as the provider counts them. An estimate until Octadash reads the provider's bill.",
+      "manage": "Prices and free tiers",
+      "near": "Near the end",
+      "over": "Past the free tier",
+      "progress": "{name}: {percent} of the free tier used",
+      "units": "{used} of {free} free units used",
+      "credit": "{used} of {credit} credit used",
+      "charged": "{amount} charged",
+      "renews": "renews on {date}",
+      "shared": "shared by {products}",
+      "everyProduct": "shared by every product"
     }
   },
   "costsSetup": {
@@ -4249,6 +4283,70 @@
         "body": "No span, log line or error with this trace id. Spans are kept {days} days; a trace that just happened may still be on its way.",
         "back": "Back to Traces"
       }
+    }
+  },
+  "usagePrices": {
+    "title": "Prices and free tiers",
+    "infoLabel": "About prices and free tiers",
+    "info": "Octadash never guesses a price. Here you, or your AI app through the MCP server, say what one unit of a provider's item costs (from the provider's price list) and what the provider gives free each period. Uses your app sends without an amount take the unit price; the free tier is taken off what all the products sharing the provider account used, from the first use of the period. A change holds for the whole current period on; closed periods keep the terms they had.",
+    "hint": "The unit price and the free tier of each provider and item your apps report with $cost: Costs shows the list price and what is left after the free tier.",
+    "empty": "No prices yet. Add one for a provider with a free tier, or for uses your app sends without an amount.",
+    "emptyMember": "No prices yet. Owners and admins add them.",
+    "new": "New price",
+    "edit": "Edit {name}",
+    "everyItem": "every item",
+    "everyProduct": "Every product",
+    "unitPrice": "{price} a unit",
+    "appPrice": "the app's amounts",
+    "freeQuantity": "{count} units free",
+    "freeAmount": "{amount} credit",
+    "resets": "renews on day {day}",
+    "shared": "Shares the account with {products}",
+    "since": "These terms since {date}",
+    "form": {
+      "title": "New price",
+      "editTitle": "Edit price",
+      "intro": "Copy the numbers from the provider's price list. Leave a field empty when it does not apply.",
+      "infoLabel": "What is this?",
+      "provider": "Provider",
+      "providerPlaceholder": "Google Maps",
+      "providerInfo": "As your app names it in $cost_provider. Capital letters do not matter.",
+      "item": "Item",
+      "itemPlaceholder": "Dynamic Maps",
+      "itemInfo": "The SKU or API, as your app names it in $cost_item. Empty: every item of this provider that has no price of its own.",
+      "unitPrice": "Price of one unit",
+      "unitPriceInfo": "What one unit costs at list price, after the free tier (US$ 5.00 for 1,000 requests is 0.005). Uses your app sends with an amount keep their amount. Empty: only the app's amounts count.",
+      "currency": "Currency",
+      "freeQuantity": "Free units each period",
+      "freeQuantityInfo": "How many units the provider gives free each period, counted over every product that shares the account.",
+      "freeAmount": "Free credit each period",
+      "freeAmountInfo": "Money the provider gives each period, in the currency above. It pays what the free units did not cover.",
+      "resetDay": "Period starts on day",
+      "resetDayInfo": "The day of the month the free tier starts again: 1 for a calendar month, or your billing day.",
+      "warn": "Warn at (% used)",
+      "warnInfo": "The \"Free tier\" alert warns when the period reaches this share of its free tier, and again when it runs out.",
+      "products": "Products sharing the account",
+      "productsInfo": "Products whose uses spend the same free tier, because they use the same provider account. A product cannot have two prices for the same item.",
+      "allProducts": "Every product, also the ones added later",
+      "thisProduct": "{product} (this product)",
+      "account": "Account name",
+      "accountPlaceholder": "Main billing account",
+      "accountInfo": "Optional. Tells two accounts of the same provider apart.",
+      "change": "A change holds for the whole current period on. Closed periods keep the terms they had.",
+      "save": "Save",
+      "cancel": "Cancel",
+      "delete": "Delete"
+    },
+    "errors": {
+      "notFound": "This product or price no longer exists.",
+      "provider": "Name the provider.",
+      "currency": "Use a three-letter currency code, such as USD or BRL.",
+      "nothing": "Fill in a unit price, free units or a free credit.",
+      "number": "Numbers must be zero or more.",
+      "resetDay": "The period starts on a day from 1 to 28.",
+      "warn": "Warn at a percent from 1 to 100.",
+      "conflict": "A product chosen already has a price for this provider and item. Edit that one instead.",
+      "products": "Choose at least one product."
     }
   }
 }

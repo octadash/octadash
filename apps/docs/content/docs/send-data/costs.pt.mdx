@@ -27,20 +27,65 @@ produto.
 | `$cost_item`       | Pelo que pagou: o SKU ou a API (`Dynamic Maps`, `Voice`, `search`).                   |
 | `$cost_quantity`   | Quantos, 1 por padrão. Aceita decimais (3,5 minutos).                                 |
 | `$cost_unit`       | `map load`, `minute`, `message`.                                                      |
-| `$cost_amount`     | Quanto custou, em unidades inteiras da moeda (`0.007`). Obrigatório, ou `$cost_unit_price`. |
+| `$cost_amount`     | Quanto custou, em unidades inteiras da moeda (`0.007`). Sem ele, vale o [preço por unidade definido em Custos](#prices-and-free-tiers). |
 | `$cost_unit_price` | O preço de uma unidade, multiplicado pela quantidade quando `$cost_amount` não vem.   |
 | `$cost_currency`   | ISO 4217, `USD` por padrão. Convertido para a moeda da organização pela cotação do dia. |
 | `$customer`        | O seu cliente (uma conta, uma empresa): para custo e margem por cliente.              |
 | `$customer_name`   | Um nome de empresa ou conta para mostrar no cliente. Nunca o nome de uma pessoa.      |
 
 Toda outra propriedade fica guardada com o custo (uma missão, um recurso), e o
-evento em si fica nos eventos de Uso. Um evento `$cost` sem provedor ou sem
-valor é guardado, mas não conta.
+evento em si fica nos eventos de Uso. Um evento `$cost` sem valor recebe o
+[preço por unidade definido em Custos](#prices-and-free-tiers); um sem
+provedor é guardado, mas não conta.
 
 - Mande depois que o uso aconteceu, uma vez só. Um lote de muitos usos pode ser
   um evento com a quantidade.
 - Usos antigos podem ir com o `timestamp` deles, para começar com histórico.
 - Um valor negativo (um crédito) diminui o custo.
+
+## Preços e franquias grátis [#prices-and-free-tiers]
+
+Muitos fornecedores dão parte do uso de graça todo mês, e alguns dão um
+crédito. O Octadash nunca deduz um preço nem uma franquia: você digita pela
+tabela de preços do fornecedor em **Custos > Configurar > Preços e franquias**,
+ou o seu app de IA define pelo [servidor MCP](/pt/use/mcp) (`set_usage_price`)
+depois de ler essa tabela. O app continua mandando todo uso, grátis ou não,
+pelo preço de tabela.
+
+| Campo                    | O que é                                                                                     |
+| ------------------------ | ------------------------------------------------------------------------------------------- |
+| Fornecedor e item        | Como o app manda em `$cost_provider` e `$cost_item`. Sem item: todos os itens do fornecedor sem preço próprio. |
+| Preço de uma unidade     | Para usos sem `$cost_amount`. Usos com valor mantêm o valor deles.                          |
+| Unidades grátis por período | Unidades que o fornecedor dá de graça.                                                   |
+| Crédito grátis por período | Dinheiro que o fornecedor dá, gasto no que as unidades grátis não cobriram.               |
+| Período começa no dia    | 1 para o mês do calendário, ou o dia da fatura (até 28). Os dias são os da organização.     |
+| Produtos que dividem a conta | Produtos cujos usos gastam a mesma franquia, porque usam uma conta só do fornecedor.    |
+| Avisar em                | Porcentagem da franquia em que o alerta **Franquia grátis** avisa, e de novo quando acaba.  |
+
+Como conta:
+
+- Os primeiros usos do período são grátis, de quem for, como o fornecedor
+  conta. Produtos que dividem a conta gastam uma franquia juntos; um dia
+  dividido entre vários é repartido pelas unidades de cada um.
+- Custos mostra os dois números: o **preço de tabela** (quanto os usos valem)
+  e o **custo** (o que sobra depois da franquia, o que o fornecedor cobra). O
+  gasto, a margem e a previsão usam o custo. O custo por cliente fica no preço
+  de tabela, porque a franquia é da conta, não de um cliente.
+- Uma mudança vale para o período atual inteiro em diante. Períodos fechados
+  mantêm as condições que tinham. Pelo MCP, `from` registra um preço que mudou
+  no passado.
+- Até o Octadash ler a fatura do fornecedor, o custo é uma estimativa feita com
+  o que os apps informam.
+
+Exemplo: Google Maps, como a [tabela de preços](https://developers.google.com/maps/billing-and-pricing/pricing)
+mostrava em 29 de novembro de 2026. Dynamic Maps tem 10.000 carregamentos
+grátis por mês, depois US$ 7,00 por 1.000: fornecedor `Google Maps`, item
+`Dynamic Maps`, preço de uma unidade `0.007`, unidades grátis `10000`, período
+no dia 1. O Google soma todos os projetos de uma conta de faturamento, então os
+produtos que dividem essa conta ficam em um preço só. Acima de 100.000 por mês
+o Google cobra menos por unidade; o Octadash usa um preço por unidade, então
+use o da sua faixa. Confira a tabela antes de copiar: os fornecedores mudam os
+preços.
 
 ## Custo e margem por cliente
 

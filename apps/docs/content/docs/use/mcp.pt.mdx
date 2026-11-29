@@ -52,7 +52,7 @@ pede e para onde você volta depois de aprovar. Donos e admins aprovam:
    | Preset        | O que permite                                                         |
    | ------------- | --------------------------------------------------------------------- |
    | Só leitura    | Lê todos os itens. Não muda nada.                                     |
-   | Setup com IA  | Lê todos os itens e escreve produtos, origens, monitores, funis e eventos-chave, para a [skill de setup](/pt/use/install-with-ai) colocar o Octadash em um projeto, vigiar os endereços dele e trazer os funis de outra ferramenta. Não apaga nada. |
+   | Setup com IA  | Lê todos os itens e escreve produtos, origens, monitores, funis, eventos-chave e custos, para a [skill de setup](/pt/use/install-with-ai) colocar o Octadash em um projeto, vigiar os endereços dele, trazer os funis de outra ferramenta e definir os preços e franquias das APIs que o app paga. Não apaga nada. |
    | Acesso total  | Lê, escreve e apaga em todos os itens. Para um assistente em que você confia por completo. |
 
    A primeira linha, **Todos os itens**, põe todos no mesmo nível, e a caixa
@@ -185,6 +185,8 @@ ferramentas o assistente vê.
 | `share_cost`       | Custos: escrita | A parte de um produto em um custo: as tags dele, se divide o resto e a divisão (igual, tráfego, percentual). |
 | `stop_cost_connection` | Custos: escrita e apagar | "Parar de usar aqui"; o último produto de uma conexão apaga a conexão. |
 | `set_cost_budget`  | Custos: escrita | O orçamento mensal de um produto e quando a previsão avisa. |
+| `list_usage_prices`, `set_usage_price` | Custos: leitura, escrita | Os [preços e franquias](/pt/send-data/costs#prices-and-free-tiers) dos custos que os apps informam; define um pela tabela do fornecedor (preço por unidade, unidades grátis, crédito grátis, o dia em que o período começa, os produtos que dividem a conta). |
+| `delete_usage_price` | Custos: escrita e apagar | Apaga um preço e franquia com o histórico. Os usos continuam. |
 | `update_channel`, `test_channel` | Alertas: escrita | Renomeia um canal, muda o idioma, desliga ou liga; manda uma mensagem de teste. |
 | `delete_channel`   | Alertas: escrita e apagar | Apaga um canal. |
 | `organization`     | Configurações: leitura | Nome, moeda, fuso horário e os membros com os papéis. |

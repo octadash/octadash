@@ -15,7 +15,9 @@ import type { EventRow, UsageCostRow } from '@octadash/db'
  *   $customer       the app's customer, for cost per customer
  *
  * The other properties are kept as tags (a mission, a feature). An event with
- * no provider or no amount is still kept in `events`, just not counted.
+ * no amount is kept with `priced` 0: the unit price set in Costs for its
+ * provider and item prices it (Octadash never guesses one). An event with no
+ * provider is still kept in `events`, just not counted.
  */
 
 const MAX_TAGS = 50
@@ -48,7 +50,6 @@ export function usageCostsFromEvents(events: EventRow[]): UsageCostRow[] {
     const quantity = number(p.$cost_quantity) ?? 1
     const unitPrice = number(p.$cost_unit_price)
     const amount = number(p.$cost_amount) ?? (unitPrice === null ? null : unitPrice * quantity)
-    if (amount === null) continue
     const currency = label(p.$cost_currency, 3).toUpperCase()
     const tags: Record<string, string> = {}
     for (const [name, value] of Object.entries(p)) {
@@ -66,7 +67,8 @@ export function usageCostsFromEvents(events: EventRow[]): UsageCostRow[] {
       item: label(p.$cost_item),
       quantity,
       unit: label(p.$cost_unit, 50),
-      amount_micros: Math.round(amount * 1e6),
+      amount_micros: amount === null ? 0 : Math.round(amount * 1e6),
+      priced: amount === null ? 0 : 1,
       currency: /^[A-Z]{3}$/.test(currency) ? currency : 'USD',
       customer: customerOf(p.$customer),
       tags,

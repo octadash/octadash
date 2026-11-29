@@ -84,6 +84,12 @@ export const RULE_DEFAULTS = {
    */
   cost_runaway: { level: 'emergency', params: { times: 3, dollars: 5 } },
   /**
+   * A free tier set in Costs (Prices and free tiers) reached its warn percent
+   * this period, or ran out. A signal by default: one per stage and period, on
+   * the product that used the most of it. Ends when the period renews.
+   */
+  free_tier: { level: 'signal', params: {} },
+  /**
    * A notice, not an emergency: a message for each issue seen for the first
    * time, off by default. It never reaches the strip or the timeline; it
    * closes itself, silently, once its message went out. Several new issues in

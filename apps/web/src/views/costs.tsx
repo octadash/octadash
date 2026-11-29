@@ -4,8 +4,10 @@ import Link from 'next/link'
 import { getFormatter, getLocale, getTranslations } from 'next-intl/server'
 import { InfoTip } from '@/components/info-tip'
 import { MetricChart } from '@/components/metric-chart'
+import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { Progress } from '@/components/ui/progress'
 import {
   Table,
   TableBody,
@@ -57,8 +59,6 @@ export async function CostsView({
       : `${new Intl.NumberFormat(locale, { maximumFractionDigits: 0 }).format(value)}%`
   const several = data.projects.length > 1
   const usd = (dollars: number) => formatMoney(dollars * 100, 'USD', locale)
-  const inCurrency = (major: number, code: string) =>
-    formatMoney(major * 10 ** digitsOf(code), code, locale)
   const setupOf = (slug: string) => `/p/${slug}/costs/setup`
 
   if (data.connected === 0 && data.aiCalls.calls === 0 && data.usage.events === 0) {
@@ -527,14 +527,13 @@ export async function CostsView({
                   {several && <TableHead>{t('usage.product')}</TableHead>}
                   <TableHead>{t('usage.item')}</TableHead>
                   <TableHead className="text-right">{t('usage.quantity')}</TableHead>
+                  <TableHead className="text-right">{t('usage.list')}</TableHead>
                   <TableHead className="text-right">{t('usage.cost')}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {data.usage.rows.map((row) => (
-                  <TableRow
-                    key={`${row.projectId}:${row.provider}:${row.item}:${row.unit}:${row.currency}`}
-                  >
+                  <TableRow key={`${row.projectId}:${row.provider}:${row.item}`}>
                     {several && (
                       <TableCell>
                         <Link
@@ -554,18 +553,139 @@ export async function CostsView({
                       </span>
                     </TableCell>
                     <TableCell className="text-right tabular-nums">
-                      {format.number(row.quantity, { maximumFractionDigits: 6 })}
+                      {format.number(row.quantity + row.unpriced, { maximumFractionDigits: 6 })}
                       {row.unit && (
                         <span className="block text-xs text-muted-foreground">{row.unit}</span>
                       )}
+                      {row.freeUnits > 0 && (
+                        <span className="block text-xs text-muted-foreground">
+                          {t('usage.free', {
+                            count: format.number(row.freeUnits, { maximumFractionDigits: 2 }),
+                          })}
+                        </span>
+                      )}
+                      {row.noPrice > 0 && (
+                        <span className="block text-xs text-warn">
+                          {t('usage.noPrice', {
+                            count: format.number(row.noPrice, { maximumFractionDigits: 6 }),
+                          })}
+                        </span>
+                      )}
                     </TableCell>
-                    <TableCell className="text-right tabular-nums">
-                      {inCurrency(row.amount, row.currency)}
+                    <TableCell className="text-right text-muted-foreground tabular-nums">
+                      {money(row.list)}
+                    </TableCell>
+                    <TableCell className="text-right font-medium tabular-nums">
+                      {money(row.cost)}
                     </TableCell>
                   </TableRow>
                 ))}
               </TableBody>
             </Table>
+            {data.usage.list !== data.usage.cost && (
+              <p className="mt-3 text-xs text-muted-foreground">
+                {t('usage.saved', {
+                  list: money(data.usage.list),
+                  cost: money(data.usage.cost),
+                })}
+              </p>
+            )}
+          </CardContent>
+        </Card>
+      )}
+
+      {data.usage.freeTiers.length > 0 && (
+        <Card className="min-w-0">
+          <CardHeader className="flex flex-wrap items-baseline justify-between gap-2">
+            <CardTitle>
+              <h2 className="flex items-center gap-1 text-base font-semibold">
+                {t('freeTiers.title')}
+                <InfoTip label={t('freeTiers.infoLabel')} title={t('freeTiers.title')}>
+                  {t('freeTiers.info')}
+                </InfoTip>
+              </h2>
+            </CardTitle>
+            {product && (
+              <Link
+                href={`${setupOf(product.slug)}#prices`}
+                className="text-xs text-brand underline underline-offset-4"
+              >
+                {t('freeTiers.manage')}
+              </Link>
+            )}
+          </CardHeader>
+          <CardContent>
+            <ul className="flex flex-col divide-y divide-border">
+              {data.usage.freeTiers.map((tier) => {
+                const renews = new Date(`${tier.period.to}T12:00:00Z`)
+                renews.setUTCDate(renews.getUTCDate() + 1)
+                const name = [tier.provider, tier.item, tier.account].filter(Boolean).join(' · ')
+                return (
+                  <li key={tier.id} className="flex flex-col gap-2 py-3 first:pt-0 last:pb-0">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="text-sm font-medium">{name}</span>
+                      {tier.state && (
+                        <Badge variant={tier.state === 'over' ? 'error' : 'warn'}>
+                          {t(`freeTiers.${tier.state}`)}
+                        </Badge>
+                      )}
+                    </div>
+                    {tier.percent !== null && (
+                      <Progress
+                        value={Math.min(100, tier.percent)}
+                        aria-label={t('freeTiers.progress', { name, percent: pct(tier.percent) })}
+                        className={cn(
+                          'h-2',
+                          tier.state === 'over'
+                            ? '[&>[data-slot=progress-indicator]]:bg-error'
+                            : tier.state === 'near'
+                              ? '[&>[data-slot=progress-indicator]]:bg-warn'
+                              : '',
+                        )}
+                      />
+                    )}
+                    <p className="text-xs text-muted-foreground">
+                      {[
+                        tier.terms.freeQuantity
+                          ? t('freeTiers.units', {
+                              used: format.number(tier.used, { maximumFractionDigits: 2 }),
+                              free: format.number(tier.terms.freeQuantity, {
+                                maximumFractionDigits: 2,
+                              }),
+                            })
+                          : null,
+                        tier.credit > 0
+                          ? t('freeTiers.credit', {
+                              used: money(tier.creditUsed),
+                              credit: money(tier.credit),
+                            })
+                          : null,
+                        tier.cost > 0 ? t('freeTiers.charged', { amount: money(tier.cost) }) : null,
+                        t('freeTiers.renews', {
+                          date: format.dateTime(renews, {
+                            day: 'numeric',
+                            month: 'short',
+                            timeZone: 'UTC',
+                          }),
+                        }),
+                        tier.products.length > 1
+                          ? t('freeTiers.shared', {
+                              products: format.list(
+                                tier.products.map((p) => p.name),
+                                { type: 'conjunction' },
+                              ),
+                            })
+                          : tier.products.length === 0
+                            ? t('freeTiers.everyProduct')
+                            : null,
+                      ]
+                        .filter(Boolean)
+                        .join(' · ')}
+                    </p>
+                  </li>
+                )
+              })}
+            </ul>
           </CardContent>
         </Card>
       )}
