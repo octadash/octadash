@@ -737,3 +737,13 @@ The maintainer reviewed the night's decisions that change the product or its ris
   (OIDC) once npm trusts `publish-node.yml`. The `NPM_TOKEN` secret only covers
   the first release; after it, the token can be deleted, because npm limits
   tokens that bypass 2FA from January 2027.
+
+## OpenAI costs by API key (2026-11-29)
+
+- **A key is a finer tag under its project.** OpenAI's Costs API groups by
+  `api_key_id`, so costs are read per project and key and tagged
+  `project/key`, with the exact amount OpenAI bills (no estimate from tokens).
+  Claiming a project still takes all its keys; a key claimed by another product
+  goes to that one, the closer claim. Accounts with one project and a key per
+  product split without reorganizing. OpenAI connections import their 90 days
+  again so past days have keys too.

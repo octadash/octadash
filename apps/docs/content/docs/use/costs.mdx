@@ -24,9 +24,12 @@ In a product, open **Costs** > **Set up** (or **Product settings** > **Areas** >
 Costs).
 
 - **OpenAI or Anthropic**: an admin key, used only to read costs and the list of
-  projects. Octadash reads the last 90 days in the background, then every hour.
-  Providers publish costs with a delay (Anthropic up to about 4 hours), so
-  today's numbers grow during the day.
+  projects (and, on OpenAI, each project's API keys). Octadash reads the last 90
+  days in the background, then every hour. Providers publish costs with a delay
+  (Anthropic up to about 4 hours), so today's numbers grow during the day.
+  On OpenAI a product takes a whole project or single API keys inside one, so
+  one project with a key per product splits as exactly as one project per
+  product: OpenAI itself bills each key.
 - **OpenRouter**: a management key made in the account menu (OpenRouter >
   Management keys), not inside a workspace: a key made in a workspace reads only
   that workspace and misses older activity. Used only to read the activity
@@ -55,6 +58,8 @@ margins do not move.
 To mark them, open the product's Costs, then **Manage costs**, and open **Which part
 is (product)'s** on the connection. The provider's projects or API keys
 are listed by name, read with the key Octadash keeps; tick the product's own.
+An OpenAI key ticked by one product goes to it even when another product ticked
+the project it sits in.
 What no product ticked is not shown and counts in no product's cost nor in the
 spend: Octadash never guesses whose it is.
 

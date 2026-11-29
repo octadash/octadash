@@ -35,7 +35,7 @@ interface ShareProps {
   others: number
   initial?: ShareInitial
   /** The provider's keys or projects by name, read with the stored key; null to type ids. */
-  tags: { id: string; name: string }[] | null
+  tags: { id: string; name: string; parent?: string }[] | null
 }
 
 /** Which part of a connection this product takes, on one it already uses. */
