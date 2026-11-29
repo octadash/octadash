@@ -11,6 +11,8 @@ export const STREAMS = {
   logs: 'octadash:ingest:logs',
   spans: 'octadash:ingest:spans',
   metrics: 'octadash:ingest:metrics',
+  /** Source map uploads and release calls from sentry-cli, done by the worker. */
+  uploads: 'octadash:ingest:uploads',
   /** Data no area reads yet, kept as it came (the `received` table). */
   received: 'octadash:ingest:received',
 } as const

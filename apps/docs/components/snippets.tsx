@@ -12,6 +12,10 @@ import {
   logSnippet,
   PROXY_WAYS,
   proxySnippet,
+  SOURCE_MAP_TOOLS,
+  type SourceMapTool,
+  sourceMapEnv,
+  sourceMapSnippet,
   TRAFFIC_PLATFORMS,
   type TrafficPlatform,
   trafficSnippet,
@@ -105,6 +109,20 @@ const COST_LANG: Record<CostTab, string> = {
   http: 'bash',
 }
 const COST_NAMES: Record<string, string> = { http: 'HTTP (curl)', posthog: 'PostHog' }
+
+const SOURCE_MAP_LANG: Record<SourceMapTool, string> = {
+  cli: 'json',
+  nextjs: 'ts',
+  vite: 'ts',
+  webpack: 'js',
+  'react-native': 'properties',
+}
+const SOURCE_MAP_NAMES: Record<string, string> = {
+  cli: 'sentry-cli',
+  vite: 'Vite',
+  webpack: 'webpack',
+  'react-native': 'React Native',
+}
 
 const USAGE_LANG: Record<UsageTab, string> = {
   browser: 'html',
@@ -216,6 +234,32 @@ function blocks(
           ],
         }
       })
+    case 'source-maps':
+      return SOURCE_MAP_TOOLS.map((t) => ({
+        id: t,
+        name: label(t, lang, SOURCE_MAP_NAMES),
+        blocks: [
+          {
+            ...sourceMapSnippet(t, { ingestUrl: INGEST, project: 'your-product' }),
+            lang: SOURCE_MAP_LANG[t],
+          },
+        ],
+      }))
+    case 'source-map-env':
+      return [
+        {
+          id: 'env',
+          name: lang === 'pt' ? 'Variáveis' : 'Variables',
+          blocks: [
+            {
+              file:
+                lang === 'pt' ? 'Onde o build roda (CI, .env)' : 'Where the build runs (CI, .env)',
+              code: sourceMapEnv({ ingestUrl: INGEST, project: 'your-product' }),
+              lang: 'bash',
+            },
+          ],
+        },
+      ]
     case 'costs':
       return COST_TABS.map((t) => ({
         id: t,
@@ -256,7 +300,15 @@ const WHERE_PT = {
 }
 
 interface Props {
-  area: 'traffic' | 'errors' | 'logs' | 'usage' | 'proxy' | 'costs'
+  area:
+    | 'traffic'
+    | 'errors'
+    | 'logs'
+    | 'usage'
+    | 'proxy'
+    | 'costs'
+    | 'source-maps'
+    | 'source-map-env'
   lang: Lang
   /** Errors: only the platforms of one place, as the panel asks (browser, then server). */
   runtime?: ErrorRuntime

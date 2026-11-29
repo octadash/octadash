@@ -1,15 +1,15 @@
 import { serve } from '@hono/node-server'
 import { createLogger, ingestEnvSchema, parseEnv } from '@octadash/core'
-import { createDb, findHeartbeatMonitor, findIngestKey } from '@octadash/db'
+import { allows, createDb, findApiToken, findHeartbeatMonitor, findIngestKey } from '@octadash/db'
 import { createValkey, ValkeyHeartbeats, ValkeySalts, ValkeySink } from '@octadash/queue'
 import { storageFromEnv } from '@octadash/storage'
 import { createApp } from './app'
-import { cachedHeartbeatResolver, cachedResolver } from './keys'
+import { cachedHeartbeatResolver, cachedResolver, cachedTokenResolver } from './keys'
 
 const env = parseEnv(ingestEnvSchema)
 const log = createLogger('ingest', env.LOG_LEVEL)
 
-// Postgres is only read to check keys and heartbeat tokens, and the answers are cached.
+// Postgres is only read to check keys, heartbeat tokens and API tokens, and the answers are cached.
 const { db, pool } = createDb(env.DATABASE_URL, { max: 3, applicationName: 'octadash-ingest' })
 const valkey = createValkey(env.VALKEY_URL, { name: 'octadash-ingest', failFast: true })
 valkey.on('error', (err) => log.warn({ err: err.message }, 'valkey connection error'))
@@ -26,6 +26,10 @@ const app = createApp({
   },
   salts: new ValkeySalts(valkey),
   files,
+  tokens: cachedTokenResolver(async (token) => {
+    const found = await findApiToken(db, token, { markUsed: false })
+    return found && { orgId: found.orgId, canUpload: allows(found.scopes, 'errors', 'write') }
+  }),
   onError: (err) => log.error({ err }, 'request failed'),
 })
 

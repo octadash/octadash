@@ -1,9 +1,15 @@
-import { createHash } from 'node:crypto'
 import { uuidv7 } from '@octadash/core'
 import {
+  cleanFilename,
+  culpritOf,
+  defaultGrouping,
   type ErrorBreadcrumb,
   type ErrorException,
   type ErrorFrame,
+  fingerprintOf,
+  groupingOf,
+  isAppFile,
+  isMappable,
   NO_SOURCE,
   type QueuedError,
   toClickHouseTime,
@@ -52,27 +58,26 @@ function list(value: unknown): unknown[] {
 }
 
 /**
- * A file as people read it: no protocol, host or query, no bundler prefix.
- * "https://shop.example/_next/static/chunks/app/page-3f2a.js?v=1" becomes
- * "/_next/static/chunks/app/page-3f2a.js"; "webpack://_N_E/./app/page.tsx"
- * becomes "app/page.tsx".
+ * The debug id of each built file, from `debug_meta.images` (the bundler
+ * plugins and sentry-cli inject one): the key to its source map.
  */
-export function cleanFilename(name: string): string {
-  let file = name.trim()
-  file = file.replace(/^webpack:\/\/[^/]*\//, '').replace(/^app:\/\/\/?/, '/')
-  file = file.replace(/^[a-z][a-z0-9+.-]*:\/\/[^/]*/i, '')
-  file = file.replace(/[?#].*$/, '')
-  file = file.replace(/^\.\//, '').replace(/^~\//, '')
-  return file
+function debugIdsOf(event: Json): Map<string, string> {
+  const ids = new Map<string, string>()
+  for (const value of list(obj(event.debug_meta)?.images)) {
+    const image = obj(value)
+    if (image?.type !== 'sourcemap') continue
+    const file = str(image.code_file, 1000)
+    const id = str(image.debug_id, 64).toLowerCase()
+    if (file && /^[0-9a-f]{8}-?[0-9a-f]{4}-?[0-9a-f]{4}-?[0-9a-f]{4}-?[0-9a-f]{12}$/.test(id))
+      ids.set(file, id)
+  }
+  return ids
 }
 
-/** Code that is not the app's own: packages, the runtime, the browser. */
-const NOT_APP =
-  /node_modules|^node:|^internal\/|\/vendor\/|^<anonymous>$|^\[native code\]$|site-packages|dist-packages|^\/usr\/lib\//
-
-function frameOf(value: unknown): ErrorFrame | null {
+function frameOf(value: unknown, debugIds: Map<string, string>): ErrorFrame | null {
   const frame = obj(value)
   if (!frame) return null
+  const absPath = str(frame.abs_path, 1000) || str(frame.filename, 1000)
   const filename = cleanFilename(str(frame.filename, 500) || str(frame.abs_path, 500))
   const module = str(frame.module, 300)
   // SDKs write "?" or "<anonymous>" for a function without a name, alone or
@@ -83,16 +88,19 @@ function frameOf(value: unknown): ErrorFrame | null {
   if (!filename && !module && !fn) return null
   const lines = (v: unknown) =>
     Array.isArray(v) ? v.slice(-5).map((line) => str(line, 300)) : undefined
-  const inApp =
-    typeof frame.in_app === 'boolean'
-      ? frame.in_app
-      : Boolean(filename || module) && !NOT_APP.test(filename || module)
+  const inApp = typeof frame.in_app === 'boolean' ? frame.in_app : isAppFile(filename || module)
   const out: ErrorFrame = { filename, function: fn, in_app: inApp }
   if (module) out.module = module
   const lineno = num(frame.lineno)
   const colno = num(frame.colno)
   if (lineno !== undefined) out.lineno = lineno
   if (colno !== undefined) out.colno = colno
+  // Where a source map can find it: the address as sent and the build's debug id.
+  if (absPath && lineno !== undefined) {
+    out.abs_path = absPath
+    const debugId = debugIds.get(absPath)
+    if (debugId) out.debug_id = debugId
+  }
   if (typeof frame.context_line === 'string') {
     out.context_line = str(frame.context_line, 300)
     out.pre_context = lines(frame.pre_context)
@@ -102,6 +110,7 @@ function frameOf(value: unknown): ErrorFrame | null {
 }
 
 function exceptionsOf(event: Json): ErrorException[] {
+  const debugIds = debugIdsOf(event)
   return list(event.exception)
     .slice(-MAX_EXCEPTIONS)
     .map((value) => {
@@ -110,7 +119,7 @@ function exceptionsOf(event: Json): ErrorException[] {
       const frames = list(
         obj(exception.stacktrace)?.frames ?? obj(exception.raw_stacktrace)?.frames,
       )
-        .map(frameOf)
+        .map((frame) => frameOf(frame, debugIds))
         .filter((frame): frame is ErrorFrame => frame !== null)
         .slice(-MAX_FRAMES)
       const out: ErrorException = {
@@ -181,69 +190,6 @@ function timeOf(value: unknown): Date | undefined {
 }
 
 /** Numbers, ids and addresses in a message, so "user 41 not found" and "user 42 not found" group. */
-export function normalizeMessage(message: string): string {
-  return message
-    .replace(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi, '<id>')
-    .replace(/\b[\w.+-]+@[\w-]+\.[\w.-]+\b/g, '<email>')
-    .replace(/\bhttps?:\/\/\S+/g, '<url>')
-    .replace(/\b(?:\d{1,3}\.){3}\d{1,3}\b/g, '<ip>')
-    .replace(/\b[0-9a-f]{8,}\b/gi, '<hex>')
-    .replace(/\d+(\.\d+)?/g, '<n>')
-    .slice(0, 500)
-}
-
-/** A file name without the content hash bundlers add, so a new build keeps the same issue. */
-function stableFilename(name: string): string {
-  return name
-    .replace(/[.-][0-9a-zA-Z_-]{6,}(?=\.(m?js|css)$)/, '')
-    .replace(/\b[0-9a-f]{16,}\b/g, '')
-}
-
-/**
- * The parts that make two events the same issue: the error's type and where it
- * happened (the app's own frames, or every frame when none is the app's), or
- * the message with numbers and ids taken out when there is no stack.
- */
-export function defaultGrouping(exceptions: ErrorException[], message: string): string[] {
-  const main = exceptions.at(-1)
-  if (main) {
-    const own = main.frames.filter((frame) => frame.in_app)
-    const frames = (own.length > 0 ? own : main.frames).slice(-10)
-    if (frames.length > 0) {
-      return [
-        main.type || 'Error',
-        ...frames.map((f) => `${f.module || stableFilename(f.filename)}|${f.function}`),
-      ]
-    }
-    return [main.type || 'Error', normalizeMessage(main.value)]
-  }
-  return ['message', normalizeMessage(message)]
-}
-
-export function fingerprintOf(parts: string[]): string {
-  return createHash('sha256').update(parts.join('\n')).digest('hex').slice(0, 32)
-}
-
-/** `fingerprint` sent by the app wins; `{{ default }}` in it stands for the usual grouping. */
-function groupingOf(event: Json, fallback: string[]): string[] {
-  const custom = Array.isArray(event.fingerprint)
-    ? event.fingerprint.map((part) => str(part, 200)).filter(Boolean)
-    : []
-  if (custom.length === 0) return fallback
-  return custom.flatMap((part) => (/^\{\{\s*default\s*\}\}$/.test(part) ? fallback : [part]))
-}
-
-/** "CartTotal in app/checkout/page.tsx": the app's innermost frame. */
-function culpritOf(exceptions: ErrorException[], event: Json): string {
-  const frames = exceptions.at(-1)?.frames ?? []
-  const frame = [...frames].reverse().find((f) => f.in_app) ?? frames.at(-1)
-  if (frame) {
-    const where = frame.filename || frame.module || ''
-    return (frame.function ? `${frame.function} in ${where}` : where).slice(0, 500)
-  }
-  return str(event.transaction, 500) || str(event.culprit, 500)
-}
-
 function header(headers: unknown, name: string): string {
   const lower = name.toLowerCase()
   if (Array.isArray(headers)) {
@@ -279,6 +225,7 @@ export async function toErrorRow(
   if (exceptions.length === 0 && !message) return null
 
   const main = exceptions.at(-1)
+  const fallbackCulprit = str(event.transaction, 500) || str(event.culprit, 500)
   const at = timeOf(event.timestamp)
   const time = !at || at.getTime() - received.getTime() > MAX_FUTURE_MS ? received : at
   const request = obj(event.request) ?? {}
@@ -308,7 +255,7 @@ export async function toErrorRow(
     event_id: /^[0-9a-f]{32}$/.test(str(event.event_id))
       ? str(event.event_id)
       : uuidv7().replaceAll('-', ''),
-    fingerprint: fingerprintOf(groupingOf(event, defaultGrouping(exceptions, message))),
+    fingerprint: fingerprintOf(groupingOf(event.fingerprint, defaultGrouping(exceptions, message))),
     timestamp: toClickHouseTime(time),
     received_at: toClickHouseTime(received),
     type: main?.type ?? '',
@@ -319,7 +266,7 @@ export async function toErrorRow(
     sdk: str(sdk?.name, 100),
     release: str(event.release, 200),
     environment: str(event.environment, 100),
-    culprit: culpritOf(exceptions, event),
+    culprit: culpritOf(exceptions, fallbackCulprit),
     url,
     path,
     browser: str(obj(contexts.browser)?.name, 100) || client.browser,
@@ -332,6 +279,17 @@ export async function toErrorRow(
     trace_id: traceIdOf(contexts),
     // Everything the SDK sent, masked, for what the columns above do not keep.
     event: JSON.stringify(maskDeep(scope.project_id, original).value),
+    // The worker groups again after a source map, from the same parts.
+    ...(exceptions.some((e) => e.frames.some(isMappable))
+      ? {
+          grouping: {
+            fingerprint: groupingOf(event.fingerprint, ['{{ default }}']),
+            message,
+            culprit: fallbackCulprit,
+            dist: str(event.dist, 64),
+          },
+        }
+      : {}),
   }
 }
 

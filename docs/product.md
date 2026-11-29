@@ -429,7 +429,7 @@ the maintainer does not need it.
 | App user agents: iOS (CFNetwork, Darwin) read as iOS, Android's okhttp not a bot                                                                  | Send to Myself                     | done                                 |
 | Alert on a fixed threshold of an event filtered by property (`call_tool_used` with outcome=failed ≥ 1 in 1 hour)                                  | Intelibot                          | done                                 |
 | Metrics shown with alerts above or below a value for some minutes (queues, concurrent calls, CPU)                                                 | Intelibot                          | done                                 |
-| Source maps uploaded with `sentry-cli` and the Sentry bundler plugins, React Native (Hermes) included                                             | Imobler, Send to Myself            | next                                 |
+| Source maps uploaded with `sentry-cli` and the Sentry bundler plugins, React Native (Hermes) included                                             | Imobler, Send to Myself            | done                                 |
 | Bill connectors that take over the days they cover from reported usage (Google Cloud Billing on BigQuery)                                         | Imobler                            | later                                |
 | Traces shown, a service that stops sending, breakdown by property in Product usage, TCP and UDP monitors, Coolify, BullMQ queues, provider status | Intelibot                          | later                                |
 | Mobile: setup per platform, events SDK, PostHog capture v1, dSYM symbols, crash-free sessions, RevenueCat                                         | Send to Myself                     | later                                |
@@ -571,7 +571,7 @@ it comes after them.
 
 | Item                               | Seen in              | Priority |
 | ---------------------------------- | -------------------- | -------- |
-| Source maps                        | Sentry               | high     |
+| Source maps (done, sentry-cli)     | Sentry               | high     |
 | Errors per release and regressions | Sentry               | high     |
 | Errors hitting paying customers    | none (needs revenue) | high     |
 | Breadcrumbs                        | Sentry               | medium   |

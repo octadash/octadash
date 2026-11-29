@@ -835,3 +835,31 @@ The maintainer reviewed the night's decisions that change the product or its ris
 - **Retention shown from the same variable.** The panel reads
   `OCTADASH_METRIC_RETENTION_DAYS` too, so the screen says how long points are
   kept; until each product has its own setting it is set on web and worker.
+
+## Source maps (2026-11-29)
+
+- **Sentry's upload protocol, not a new one.** The critical products already
+  build with `sentry-cli`, `withSentryConfig` and the React Native SDK. Octadash
+  answers the chunked upload (options, chunks, assemble) and the release calls,
+  so the change is `SENTRY_URL` and the token. Checked with sentry-cli 3.8.2:
+  upload, `--wait`, a second upload that sends nothing, releases, set-commits,
+  finalize and deploys.
+- **The upload API lives in the ingest.** It is the DSN's host, the address
+  people already have, and it has file storage in every compose; the panel does
+  not. The org in the path is ignored: the token says which organization.
+- **An API token with write on Errors.** No new kind of credential. Set up
+  Errors makes one that can do nothing else; the ingest reads tokens only
+  (cached a minute, `last_used_at` not touched), like ingest keys.
+- **The worker does the heavy part.** Chunks go to storage at once; the bundle
+  is put together and unpacked from the `uploads` stream, one at a time
+  (bundles up to 256 MB). A bundle that cannot be read is marked `error` and
+  sentry-cli shows why; an `assembling` state older than 15 minutes is queued
+  again.
+- **Mapped before grouping.** Frames are mapped in the worker before the issue
+  is found, and the issue is grouped again from the source, so every build of
+  one bug is one issue and the list names the real function and file. Only
+  organizations that uploaded anything pay for the lookup.
+- **Kept outside `files/`.** Maps are not trimmed by the storage limit (a build
+  in production needs its map however full the disk is); instead an upload no
+  error used for 90 days is removed. Release calls go to `received` until an
+  area reads releases.

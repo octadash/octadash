@@ -6,6 +6,7 @@ import {
   checkEventAlert,
   checkMetricAlert,
   closeIncident,
+  deleteArtifactBundle,
   deleteEventAlert,
   deleteFunnel,
   deleteLogSearch,
@@ -16,6 +17,7 @@ import {
   INCIDENT_KINDS,
   type IncidentKind,
   type IssueAction,
+  listArtifactBundles,
   listChannels,
   listEventAlerts,
   listFunnels,
@@ -48,6 +50,7 @@ import {
   trimLogs,
   updateIssue,
 } from '@octadash/db'
+import { sourceMapEnv } from '@octadash/snippets'
 import { z } from 'zod'
 import { ALERT_WINDOWS, eventAlertInputOf } from '@/lib/event-alerts'
 import { metricAlertInputOf } from '@/lib/metric-alerts'
@@ -747,6 +750,50 @@ export const OPERATION_TOOLS: Tool[] = [
       if (!alert) throw new Error('No such alert.')
       await deleteMetricAlert(db, orgId, id)
       return { deleted: alert.name }
+    },
+  },
+  {
+    name: 'list_source_maps',
+    needs: [['errors', 'read']],
+    title: 'Source map uploads',
+    description:
+      "The source maps a product's builds uploaded (sentry-cli, the Sentry bundler plugins, React Native), newest first: release, how many maps and files, when it was uploaded and last used by an error. Also the variables a build needs to upload them; the token is an API token with write on errors, made in the panel (panel_page).",
+    input: z.object({ product: oneProductInput }),
+    async run(input, { orgId }) {
+      const { db, env } = services()
+      const project = await oneProduct(orgId, String(input.product))
+      const uploads = await listArtifactBundles(db, orgId, project.id)
+      return {
+        setup: sourceMapEnv({ ingestUrl: env.OCTADASH_INGEST_URL, project: project.slug }),
+        uploads: uploads.map((u) => ({
+          id: u.id,
+          release: u.release,
+          dist: u.dist,
+          maps: u.maps,
+          files: u.files,
+          bytes: u.bytes,
+          everyProduct: u.projectIds.length === 0,
+          uploadedAt: u.createdAt.toISOString(),
+          lastUsedAt: u.lastUsedAt?.toISOString() ?? null,
+        })),
+      }
+    },
+  },
+  {
+    name: 'delete_source_map',
+    needs: [
+      ['errors', 'write'],
+      ['errors', 'delete'],
+    ],
+    title: 'Remove a source map upload',
+    description:
+      'Removes one upload: errors from that build stop showing the source. Errors already received keep what they show. Uploading the build again brings it back.',
+    input: z.object({ id: z.string().describe('The upload id, from list_source_maps.') }),
+    deletes: true,
+    async run(input, { orgId }) {
+      const removed = await deleteArtifactBundle(services().db, orgId, uuidOf(input.id, 'upload'))
+      if (!removed) throw new Error('No such upload.')
+      return { deleted: input.id }
     },
   },
   {

@@ -147,6 +147,8 @@ const PANEL_PAGES = {
   ai_apps: 'AI apps: connected apps and manual tokens.',
   integrations:
     'Integrations: every cost and money account of the organization, its state and the products that use it, and Connect account.',
+  source_maps:
+    'Errors, source maps: the variables for the build and the token it uploads with (shown once).',
 } as const
 
 export const ACCOUNT_TOOLS: Tool[] = [
@@ -163,15 +165,21 @@ export const ACCOUNT_TOOLS: Tool[] = [
       )} Give the person the link and what to paste; never ask for the secret in the chat. Then check with the list tools that it worked.`,
     input: z.object({
       page: z.enum(Object.keys(PANEL_PAGES) as [keyof typeof PANEL_PAGES]),
-      product: z.string().optional().describe('For money_keys and cost_keys: the product.'),
+      product: z
+        .string()
+        .optional()
+        .describe('For money_keys, cost_keys and source_maps: the product.'),
     }),
     async run(input, { orgId }) {
       const which = input.page as keyof typeof PANEL_PAGES
       let path: string
-      if (which === 'money_keys' || which === 'cost_keys') {
+      if (which === 'money_keys' || which === 'cost_keys' || which === 'source_maps') {
         if (!input.product) throw new Error('Name the product.')
         const project = await oneProduct(orgId, String(input.product))
-        path = `/p/${project.slug}/${which === 'money_keys' ? 'money' : 'costs'}/setup`
+        path =
+          which === 'source_maps'
+            ? `/p/${project.slug}/errors/setup?maps=1`
+            : `/p/${project.slug}/${which === 'money_keys' ? 'money' : 'costs'}/setup`
       } else {
         path = {
           channels: '/settings/channels',

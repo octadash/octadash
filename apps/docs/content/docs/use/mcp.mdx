@@ -123,6 +123,8 @@ the assistant sees.
 | `metrics`          | Logs: read | Without a metric, every metric each product sent (kind, unit, services, keys); with one, its value over time, read as on the Metrics tab and split by a key. |
 | `list_issues`      | Errors: read | Error issues, most recently seen first (unresolved, new, regressed, resolved or ignored), with events and people in the period. |
 | `issue_details`    | Errors: read | One issue with its newest event: exception chain and stack trace, the last breadcrumbs, tags, release and browser. |
+| `list_source_maps` | Errors: read | The source map uploads of a product's builds (release, maps, files, uploaded, last used) and the variables a build needs to upload. |
+| `delete_source_map` | Errors: write and delete | Removes one upload: errors from that build stop showing the source. |
 | `money`            | Money: read | Revenue, MRR, new subscriptions, churn and failed charges for a period (or `from` and `to` days) against the one before, per product, with the latest payments. |
 | `costs`            | Costs: read | Spend, revenue and margin for a period (or `from` and `to` days) against the one before, the month's forecast against budgets, AI today, per product and provider. |
 | `ai_usage`         | Costs: read | Model calls the products reported (OpenTelemetry `gen_ai`, PostHog AI events): calls, tokens and cost per product and model over the last days. |

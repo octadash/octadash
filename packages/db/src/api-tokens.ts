@@ -74,11 +74,13 @@ export async function revokeApiToken(db: Db, orgId: string, id: string): Promise
 
 /**
  * The organization and scope of a working token, or null. Marks it used, at
- * most once a minute, so the list shows when it was last used.
+ * most once a minute, so the list shows when it was last used; the ingest,
+ * which only reads Postgres, passes `markUsed: false`.
  */
 export async function findApiToken(
   db: Db,
   token: string,
+  options: { markUsed?: boolean } = {},
 ): Promise<{
   orgId: string
   scopes: TokenScopes
@@ -95,7 +97,8 @@ export async function findApiToken(
     .where((eb) => eb.or([eb('expires_at', 'is', null), eb('expires_at', '>', new Date())]))
     .executeTakeFirst()
   if (!row) return null
-  if (!row.last_used_at || Date.now() - row.last_used_at.getTime() > 60_000) {
+  const stale = !row.last_used_at || Date.now() - row.last_used_at.getTime() > 60_000
+  if (options.markUsed !== false && stale) {
     await db
       .updateTable('api_token')
       .set({ last_used_at: new Date() })

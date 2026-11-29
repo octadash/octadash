@@ -270,6 +270,7 @@ export async function ErrorIssueView({
                     ownOnly: t('issue.ownOnly'),
                     at: t.raw('issue.at') as string,
                     atLine: t.raw('issue.atLine') as string,
+                    built: t.raw('issue.built') as string,
                     hidden: t.raw('issue.hidden') as string,
                     showAll: t('issue.showAll'),
                     causedBy: t('issue.causedBy'),

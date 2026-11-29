@@ -592,6 +592,14 @@ const READ_AND_ADD_TOOLS: Tool[] = [
               column: f.colno,
               inApp: f.in_app,
               ...(f.context_line ? { code: f.context_line.trim() } : {}),
+              // Where it was in the built file, when a source map gave the lines above.
+              ...(f.minified
+                ? {
+                    built: [f.minified.filename, f.minified.lineno, f.minified.colno]
+                      .filter((part) => part !== undefined)
+                      .join(':'),
+                  }
+                : {}),
             })),
           })),
           breadcrumbs: event.breadcrumbs.slice(-20).map((b) => ({
