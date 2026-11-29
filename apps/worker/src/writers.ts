@@ -15,6 +15,7 @@ import {
   type QueuedMetric,
   type QueuedReceived,
   type QueuedSpan,
+  type UploadJob,
 } from '@octadash/db'
 import { type Redis, startConsumer } from '@octadash/queue'
 import { aiCallsFromEvents, aiCallsFromSpans } from './ai'
@@ -22,6 +23,7 @@ import { type ErrorWriterDeps, writeErrors } from './errors'
 import { createLogWriter, type LogWriterDeps } from './logs'
 import { cachedRetention } from './retention'
 import type { EventRouter } from './routing'
+import { runUpload, type UploadDeps } from './source-maps'
 import { usageCostsFromEvents } from './usage-costs'
 
 /**
@@ -39,6 +41,8 @@ export function startWriters(
   events: { loadRetention(projectIds: string[]): Promise<Map<string, number>> },
   log: Logger,
   retention: { receivedDays: number; traceDays: number; metricDays: number },
+  /** Source map uploads and release calls; left out without file storage. */
+  uploads?: UploadDeps,
 ) {
   const writeLogs = createLogWriter({ ...logs, router, log })
   const errorDeps: ErrorWriterDeps = {
@@ -125,6 +129,27 @@ export function startWriters(
       { log },
     ),
   ]
+  if (uploads) {
+    consumers.push(
+      startConsumer(
+        valkey,
+        'uploads',
+        async (jobs) => {
+          for (const job of jobs as UploadJob[]) {
+            try {
+              await runUpload(job, uploads)
+            } catch (err) {
+              // Retried with backoff; a job that still fails after half an hour stops holding the others.
+              if (Date.now() - job.at < 30 * 60_000) throw err
+              log.error({ err, org: job.orgId, type: job.type }, 'upload given up')
+            }
+          }
+        },
+        // One bundle at a time: each may be hundreds of megabytes.
+        { log, count: 1 },
+      ),
+    )
+  }
   return {
     async stop() {
       await Promise.all(consumers.map((consumer) => consumer.stop()))

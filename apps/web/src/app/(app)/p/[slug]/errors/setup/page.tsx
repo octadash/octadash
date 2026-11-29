@@ -1,5 +1,19 @@
-import { getProjectBySlug, hasPageScript, lastError, listSources, sentryDsn } from '@octadash/db'
-import { ArrowLeftIcon, CheckIcon, CodeIcon, PlusIcon, ShieldCheckIcon } from 'lucide-react'
+import {
+  getProjectBySlug,
+  hasPageScript,
+  lastError,
+  listArtifactBundles,
+  listSources,
+  sentryDsn,
+} from '@octadash/db'
+import {
+  ArrowLeftIcon,
+  CheckIcon,
+  CodeIcon,
+  FileCode2Icon,
+  PlusIcon,
+  ShieldCheckIcon,
+} from 'lucide-react'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
@@ -7,10 +21,12 @@ import { getFormatter, getTranslations } from 'next-intl/server'
 import { dismissAreaAction } from '@/actions/areas'
 import { addErrorsToSourceAction } from '@/actions/error-sources'
 import { CopyField } from '@/components/copy-field'
+import { DeleteSourceMapDialog } from '@/components/delete-source-map-dialog'
 import { ErrorSourceForm } from '@/components/error-source-form'
 import { ErrorsInstall } from '@/components/errors-install'
 import { InfoTip } from '@/components/info-tip'
 import { RouteDialog, RouteSheet } from '@/components/route-overlay'
+import { SourceMapsSetup } from '@/components/source-maps-setup'
 import { SourceTag } from '@/components/source-tag'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -36,17 +52,18 @@ export default async function ErrorsSetupPage({
   searchParams,
 }: {
   params: Promise<{ slug: string }>
-  searchParams: Promise<{ source?: string; add?: string }>
+  searchParams: Promise<{ source?: string; add?: string; maps?: string }>
 }) {
   const { slug } = await params
-  const { source: chosen, add } = await searchParams
+  const { source: chosen, add, maps } = await searchParams
   const { org } = await requireOrg()
   const { db, clickhouse, env } = services()
   const project = await getProjectBySlug(db, org.id, slug)
   if (!project) notFound()
   const manager = canManage(org.role)
-  const [sources, t, tp, format] = await Promise.all([
+  const [sources, uploads, t, tp, format] = await Promise.all([
     listSources(db, org.id, project.id),
+    listArtifactBundles(db, org.id, project.id),
     getTranslations('errorsSetup'),
     getTranslations('platforms'),
     getFormatter(),
@@ -182,6 +199,96 @@ export default async function ErrorsSetupPage({
                 )}
               </CardContent>
             </Card>
+          )}
+
+          {sending.length > 0 && (
+            <Card>
+              <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-3">
+                <div className="flex max-w-xl flex-col gap-1">
+                  <CardTitle>
+                    <h2 className="flex items-center gap-1 font-display text-lg font-semibold">
+                      {t('sourceMaps.title')}
+                      <InfoTip label={t('sourceMaps.infoLabel')} title={t('sourceMaps.title')}>
+                        {t('sourceMaps.info')}
+                      </InfoTip>
+                    </h2>
+                  </CardTitle>
+                  <p className="text-sm text-muted-foreground">{t('sourceMaps.intro')}</p>
+                </div>
+                <Button asChild size="sm" variant="outline">
+                  <Link href={`${base}?maps=1`} scroll={false}>
+                    <FileCode2Icon data-icon="inline-start" aria-hidden />
+                    {t('sourceMaps.setUp')}
+                  </Link>
+                </Button>
+              </CardHeader>
+              <CardContent>
+                {uploads.length === 0 ? (
+                  <p className="text-sm text-muted-foreground">{t('sourceMaps.empty')}</p>
+                ) : (
+                  <ul className="flex flex-col divide-y divide-border">
+                    {uploads.map((u) => (
+                      <li
+                        key={u.id}
+                        className="flex flex-wrap items-center gap-x-3 gap-y-1 py-3 first:pt-0 last:pb-0"
+                      >
+                        <div className="flex min-w-48 flex-1 flex-col gap-0.5">
+                          {u.release ? (
+                            <span className="font-mono text-sm font-medium break-all">
+                              {u.release}
+                              {u.dist ? ` (${u.dist})` : ''}
+                            </span>
+                          ) : (
+                            <span className="text-sm font-medium">{t('sourceMaps.noRelease')}</span>
+                          )}
+                          <span className="text-xs text-muted-foreground">
+                            {t('sourceMaps.meta', {
+                              maps: u.maps,
+                              files: u.files,
+                              size: format.number(u.bytes / 1_000_000, {
+                                maximumFractionDigits: 1,
+                              }),
+                              when: format.relativeTime(u.createdAt),
+                            })}
+                            {' · '}
+                            {u.lastUsedAt
+                              ? t('sourceMaps.used', { when: format.relativeTime(u.lastUsedAt) })
+                              : t('sourceMaps.notUsed')}
+                            {u.projectIds.length === 0 && ` · ${t('sourceMaps.everyProduct')}`}
+                          </span>
+                        </div>
+                        {manager && (
+                          <DeleteSourceMapDialog
+                            id={u.id}
+                            slug={project.slug}
+                            labels={{
+                              trigger: t('sourceMaps.delete', {
+                                release: u.release ?? t('sourceMaps.noRelease'),
+                              }),
+                              title: t('sourceMaps.deleteTitle'),
+                              body: t('sourceMaps.deleteBody'),
+                              cancel: t('sourceMaps.cancel'),
+                              confirm: t('sourceMaps.deleteConfirm'),
+                            }}
+                          />
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </CardContent>
+            </Card>
+          )}
+
+          {maps === '1' && (
+            <RouteSheet
+              closeHref={base}
+              title={t('sourceMaps.title')}
+              description={t('sourceMaps.sheetHint')}
+              closeLabel={t('close')}
+            >
+              <SourceMapsSetup slug={project.slug} ingestUrl={ingest} canCreate={manager} />
+            </RouteSheet>
           )}
 
           {manager && (add === '1' || add === 'server') && (

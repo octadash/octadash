@@ -97,6 +97,25 @@ export function cachedHeartbeatResolver(
   return { resolve }
 }
 
+/** The organization an API token (`oct_...`) works for, and whether it may upload source maps. */
+export interface UploadToken {
+  orgId: string
+  /** Needs write on errors. */
+  canUpload: boolean
+}
+
+export interface TokenResolver {
+  resolve(token: string): Promise<UploadToken | null>
+}
+
+/** API tokens for sentry-cli's uploads, cached like keys: revoking one takes up to a minute. */
+export function cachedTokenResolver(
+  lookup: (token: string) => Promise<UploadToken | null>,
+  options: CacheOptions = {},
+): TokenResolver {
+  return { resolve: cachedLookup(/^oct_[A-Za-z0-9_-]{32}$/, lookup, options) }
+}
+
 /** Fixed keys. For tests. */
 export function staticResolver(keys: Record<string, IngestScope>): KeyResolver {
   return { resolve: async (publicKey) => keys[publicKey] ?? null }

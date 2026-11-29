@@ -36,6 +36,7 @@ import * as m0034 from './0034_project_signup_event'
 import * as m0035 from './0035_openai_keys_reimport'
 import * as m0036 from './0036_event_alert'
 import * as m0037 from './0037_metric_alert'
+import * as m0038 from './0038_source_maps'
 
 /**
  * Migrations are imported statically (not read from disk) so they survive
@@ -79,4 +80,5 @@ export const migrations: Record<string, Migration> = {
   '0035_openai_keys_reimport': m0035,
   '0036_event_alert': m0036,
   '0037_metric_alert': m0037,
+  '0038_source_maps': m0038,
 }

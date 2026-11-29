@@ -78,6 +78,24 @@ export const ROUTES: Record<string, string> = {
   'POST /otlp/v1/traces': 'spans; gen_ai model calls also to ai_calls',
   'POST /v1/metrics': 'metrics',
   'POST /otlp/v1/metrics': 'metrics',
+  'GET /api/0/organizations/:org/chunk-upload/': "no data: answers sentry-cli's upload options",
+  'POST /api/0/organizations/:org/chunk-upload/':
+    'source map chunks to file storage (sourcemaps/chunks/), until their bundle is assembled',
+  'POST /api/0/organizations/:org/artifactbundle/assemble/':
+    'uploads (the worker unpacks the bundle into file storage and artifact_bundle)',
+  'POST /api/0/organizations/:org/releases/': 'uploads, then received (sentry.release)',
+  'POST /api/0/projects/:org/:project/releases/': 'uploads, then received (sentry.release)',
+  'PUT /api/0/organizations/:org/releases/:version/':
+    'uploads, then received (sentry.release: commits, finalize)',
+  'POST /api/0/organizations/:org/releases/:version/deploys/':
+    'uploads, then received (sentry.deploy)',
+  'GET /api/0/organizations/:org/releases/:version/': 'no data: answers sentry-cli',
+  'GET /api/0/organizations/:org/releases/': 'no data: answers sentry-cli',
+  'GET /api/0/organizations/:org/releases/:version/deploys/': 'no data: answers sentry-cli',
+  'GET /api/0/organizations/:org/releases/:version/commits/': 'no data: answers sentry-cli',
+  'GET /api/0/organizations/:org/releases/:version/previous-with-commits/':
+    'no data: answers sentry-cli',
+  'GET /api/0/organizations/:org/repos/': 'no data: answers sentry-cli',
 }
 
 /**

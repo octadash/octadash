@@ -13,6 +13,7 @@ import {
   createClickHouse,
   createDb,
   fileUsage,
+  findSourceMap,
   getWatcher,
   hitKey,
   insertErrors,
@@ -22,11 +23,18 @@ import {
   issuePeople,
   listActiveMonitors,
   listDismissedAreas,
+  listProjects,
   logRetention,
+  orgsWithBundles,
+  projectIdsBySlug,
+  purgeArtifactBundle,
   recordDiscarded,
   recordIssueHits,
   recordWatcherPing,
+  saveArtifactBundle,
   setMonitorStatus,
+  staleArtifactBundles,
+  touchArtifactBundles,
 } from '@octadash/db'
 import {
   createValkey,
@@ -43,6 +51,7 @@ import { registerFileJobs } from './files'
 import { registerJobs } from './jobs'
 import { createMoney, registerMoneyJobs } from './money'
 import { EventRouter } from './routing'
+import { createReleaseKeeper, createSymbolicator, registerSourceMapJobs } from './source-maps'
 import { createSummaries, registerSummaryJob } from './summary'
 import { startUptime, UptimeScheduler } from './uptime'
 import { pingUrl, startWatcher, Watcher } from './watcher'
@@ -108,10 +117,11 @@ await registerMoneyJobs(
 )
 await registerCostJobs(boss, createCosts({ db, secret: env.OCTADASH_SECRET, log }))
 const storageStatus = new ValkeyStorageStatus(valkey)
+const files = storageFromEnv(env)
 await registerFileJobs(
   boss,
   {
-    store: storageFromEnv(env),
+    store: files,
     host: env.STORAGE_ENDPOINT ? new URL(env.STORAGE_ENDPOINT).host : null,
     retentionDays: env.OCTADASH_RECEIVED_RETENTION_DAYS,
     limitBytes: Math.round(env.OCTADASH_STORAGE_LIMIT_GB * 1e9),
@@ -161,6 +171,17 @@ const writers = startWriters(
       return outcomes
     },
     insert: (rows, token) => insertErrors(clickhouse, rows, token),
+    ...(files
+      ? {
+          symbolicate: createSymbolicator({
+            store: files,
+            orgsWithBundles: (orgIds) => orgsWithBundles(db, orgIds),
+            findSourceMap: (orgId, projectId, frame) => findSourceMap(db, orgId, projectId, frame),
+            touch: (ids) => touchArtifactBundles(db, ids),
+            log,
+          }),
+        }
+      : {}),
     loadRetention: (projectIds) => areaRetention(db, 'errors', projectIds),
     onChange: async (changes) => {
       for (const orgId of new Set(changes.map((change) => change.orgId))) {
@@ -179,7 +200,27 @@ const writers = startWriters(
     traceDays: env.OCTADASH_TRACE_RETENTION_DAYS,
     metricDays: env.OCTADASH_METRIC_RETENTION_DAYS,
   },
+  files && {
+    store: files,
+    projectIdsBySlug: (orgId, slugs) => projectIdsBySlug(db, orgId, slugs),
+    saveBundle: (input) => saveArtifactBundle(db, input),
+    keepRelease: createReleaseKeeper({
+      projectIds: async (orgId) => (await listProjects(db, orgId)).map((p) => p.id),
+      insert: (rows) => insertReceived(clickhouse, rows),
+      retentionDays: env.OCTADASH_RECEIVED_RETENTION_DAYS,
+    }),
+    log,
+  },
 )
+if (files) {
+  await registerSourceMapJobs(boss, {
+    store: files,
+    staleBundles: (days) => staleArtifactBundles(db, days),
+    purgeBundle: (id) => purgeArtifactBundle(db, id),
+    now: Date.now,
+    log,
+  })
+}
 const heartbeats = new ValkeyHeartbeats(valkey)
 const uptime = startUptime(
   new UptimeScheduler({

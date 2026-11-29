@@ -23,6 +23,45 @@ First where the code runs, then the language, as in the panel. Next.js is in bot
 
 <Snippets area="errors" runtime="server" />
 
+## Source maps
+
+A build minifies the code, so an error from the browser or from React Native
+points to `app-3f2a.js` line 1. Upload the build's source maps and Octadash
+shows the file, function, line and code you wrote, with the built position under
+it. Every build of the same bug stays one issue.
+
+The upload uses the Sentry tools you may already have (sentry-cli, the Next.js,
+Vite and webpack plugins, React Native with Hermes), pointed at Octadash. In
+the panel, **Set up Errors** > **Source maps** makes the token and shows
+these with your addresses.
+
+Set these where the build runs:
+
+<Snippets area="source-map-env" />
+
+- `SENTRY_URL`: your Octadash ingest, the address of the DSN.
+- `SENTRY_AUTH_TOKEN`: an Octadash API token with write on **Errors**. **Set
+  up uploads** makes one that can do nothing else.
+- `SENTRY_PROJECT`: the product's slug.
+- `SENTRY_ORG`: the tools ask for it; Octadash reads the organization from the
+  token, so any value works.
+
+Then add the step for your tool:
+
+<Snippets area="source-maps" />
+
+Each tool adds a debug id to the built files, and the SDK sends it with each
+error, so the right map is found whatever the release. Uploads with only a
+release (older tools) are matched by release, `dist` and the file's address.
+
+- **What is kept.** The files go to file storage, outside the storage limit. An
+  upload no error used for 90 days is removed; **Remove** in the list removes one
+  at once. Errors already received keep what they show.
+- **Releases and deploys.** `sentry-cli releases` and the plugins' release
+  steps are answered and kept, so the build does not fail.
+- **No file storage.** Without `STORAGE_*` the upload is refused with a message;
+  the compose always sets the bundled storage.
+
 ## Notes
 
 - **DSN.** The address a Sentry SDK sends to. It holds the source's key, so each

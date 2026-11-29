@@ -13,6 +13,7 @@
     "test": "vitest run --passWithNoTests"
   },
   "dependencies": {
+    "@jridgewell/trace-mapping": "^0.3.31",
     "@octadash/auth": "workspace:*",
     "@octadash/core": "workspace:*",
     "@octadash/db": "workspace:*",
@@ -20,6 +21,7 @@
     "@octadash/queue": "workspace:*",
     "@octadash/storage": "workspace:*",
     "@octadash/uptime": "workspace:*",
+    "fflate": "^0.8.3",
     "pg-boss": "^12.40.0"
   },
   "devDependencies": {

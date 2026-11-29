@@ -257,6 +257,31 @@ versions and passwords generated at install. Each has one job.
   count reaches the rule's multiple of normal and its minimum (5× and 20 by
   default), names the top 3 issues, and closes when the last 15 minutes fall
   back under. The issues it names show "Spike" in the list.
+- Source maps come the way Sentry's build tools send them, so `sentry-cli`, the
+  Next.js, Vite and webpack plugins and React Native (Hermes) work by pointing
+  `SENTRY_URL` at the ingest with an Octadash API token (write on Errors). The
+  ingest answers `/api/0/organizations/:org/chunk-upload/` and
+  `.../artifactbundle/assemble/`: chunks (sha1-named, gzip) go straight to file
+  storage under `sourcemaps/chunks/<day>/<org>/`, and assembling only lists
+  them and queues the bundle on the `uploads` stream, so the request path still
+  reads no database but the cached token. The worker puts the chunks together,
+  checks the sha1, unpacks the artifact bundle (an 8-byte `SYSB` header and a
+  zip with `manifest.json`) into `sourcemaps/<org>/<checksum>/`, lists its
+  files in Postgres (`artifact_bundle`, `artifact_file`) and writes
+  `state.json`, which the ingest reads to answer the CLI. Release and deploy
+  calls are answered and kept in `received`.
+- Before grouping, the worker maps every JavaScript frame of an organization
+  that uploaded anything: by the build's debug id (`debug_meta`), else by
+  release, `dist` and the file's address (`~/static/app.js`), following the
+  file's `sourcemap` header. The frame takes the source's file, line, column and
+  code, the function name from its caller's call site (as Sentry does), and
+  keeps where it was in the build (`minified`). The fingerprint and culprit are
+  computed again from the mapped frames with the same code as the ingest
+  (`error-grouping.ts`), and the app's own `fingerprint` still wins. Parsed maps
+  are cached in memory; a frame with no map stays as it came.
+- An upload no error used for 90 days is removed, files and rows; one removed
+  in the panel leaves the lookups at once and its files go within the hour (the
+  panel does not reach file storage). Chunks never assembled go after two days.
 
 ### Product usage
 

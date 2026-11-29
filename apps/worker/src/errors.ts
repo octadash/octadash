@@ -15,6 +15,8 @@ export interface ErrorWriterDeps {
   insert(rows: ErrorRow[], token: string): Promise<void>
   /** Days each product keeps its errors; each event carries it for the table's TTL. */
   retentionOf(projectIds: string[]): Promise<Map<string, number>>
+  /** Turns built-file frames into the app's own code with uploaded source maps (and groups again). */
+  symbolicate?: (rows: QueuedError[]) => Promise<QueuedError[]>
   /** Called with the products that got a new or returning issue, once per batch. */
   onChange(
     changes: {
@@ -76,8 +78,9 @@ export function groupHits(rows: QueuedError[]): IssueHit[] {
  * deduplicates the insert.
  */
 export async function writeErrors(rows: QueuedError[], token: string, deps: ErrorWriterDeps) {
-  const kept = await deps.router.route(rows, () => 'errors')
-  if (kept.length === 0) return
+  const routed = await deps.router.route(rows, () => 'errors')
+  if (routed.length === 0) return
+  const kept = deps.symbolicate ? await deps.symbolicate(routed) : routed
   const hits = groupHits(kept)
   const outcomes = await deps.recordHits(hits)
   const days = await deps.retentionOf(kept.map((row) => row.project_id))
@@ -85,8 +88,10 @@ export async function writeErrors(rows: QueuedError[], token: string, deps: Erro
   for (const row of kept) {
     const issue = outcomes.get(hitKey(row.project_id, row.fingerprint))
     if (issue) {
+      // What grouping needed is not a column.
+      const { grouping: _, ...columns } = row
       written.push({
-        ...row,
+        ...columns,
         issue_id: issue.id,
         retention_days: days.get(row.project_id) ?? AREA_RETENTION.errors.defaultDays,
       })

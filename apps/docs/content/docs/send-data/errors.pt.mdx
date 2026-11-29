@@ -23,6 +23,46 @@ Primeiro onde o código roda, depois a linguagem, como no painel. O Next.js est�
 
 <Snippets area="errors" runtime="server" />
 
+## Source maps
+
+O build minifica o código, então um erro do navegador ou do React Native aponta
+para `app-3f2a.js` linha 1. Envie os source maps do build e o Octadash mostra o
+arquivo, a função, a linha e o código que você escreveu, com a posição do build
+embaixo. O mesmo bug de todos os builds fica em um problema só.
+
+O envio usa as ferramentas do Sentry que você talvez já tenha (sentry-cli, os
+plugins de Next.js, Vite e webpack, React Native com Hermes), apontadas para o
+Octadash. No painel, **Configurar Erros** > **Source maps** cria o token e
+mostra tudo isto com os seus endereços.
+
+Defina onde o build roda:
+
+<Snippets area="source-map-env" />
+
+- `SENTRY_URL`: o ingest do seu Octadash, o endereço do DSN.
+- `SENTRY_AUTH_TOKEN`: um token de API do Octadash com escrita em **Erros**.
+  **Configurar envio** cria um que não pode fazer mais nada.
+- `SENTRY_PROJECT`: o slug do produto.
+- `SENTRY_ORG`: as ferramentas pedem; o Octadash lê a organização do token,
+  então qualquer valor serve.
+
+Depois adicione o passo da sua ferramenta:
+
+<Snippets area="source-maps" />
+
+Cada ferramenta coloca um debug id nos arquivos do build, e o SDK manda esse id
+com cada erro, então o map certo é encontrado qualquer que seja a release.
+Envios só com release (ferramentas antigas) são achados pela release, pelo
+`dist` e pelo endereço do arquivo.
+
+- **O que fica guardado.** Os arquivos vão para o armazenamento de arquivos,
+  fora do limite de espaço. Um envio que nenhum erro usou em 90 dias é removido;
+  **Remover** na lista remove um na hora. Erros já recebidos continuam como estão.
+- **Releases e deploys.** `sentry-cli releases` e os passos de release dos
+  plugins são respondidos e guardados, então o build não falha.
+- **Sem armazenamento de arquivos.** Sem `STORAGE_*` o envio é recusado com uma
+  mensagem; o compose sempre configura o armazenamento embutido.
+
 ## Observações
 
 - **DSN.** O endereço para onde um SDK do Sentry envia. Ele leva a chave da

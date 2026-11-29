@@ -11,6 +11,15 @@ export interface ErrorFrame {
   lineno?: number
   colno?: number
   in_app: boolean
+  /** The file's address as the SDK sent it ("https://shop.example/app-3f2a.js"), for source maps. */
+  abs_path?: string
+  /** The build's debug id for that file, when the bundler injected one. */
+  debug_id?: string
+  /**
+   * Where the frame was in the built file, when a source map turned it into
+   * the app's own code (filename, function, lines and context then come from the map).
+   */
+  minified?: { filename: string; function: string; lineno?: number; colno?: number }
   /** Source lines around the frame, when the SDK or a source map gave them. */
   context_line?: string
   pre_context?: string[]
@@ -75,8 +84,23 @@ export interface ErrorRow {
   retention_days?: number
 }
 
+/**
+ * What grouping needs again when a source map changes the frames: the
+ * `fingerprint` the app sent, the message, and the culprit without frames.
+ * Queued only with frames a map could serve; never written to ClickHouse.
+ */
+export interface ErrorRegrouping {
+  fingerprint: string[]
+  message: string
+  culprit: string
+  /** The event's `dist`, which picks the map with the release when there is no debug id. */
+  dist: string
+}
+
 /** What the ingest queues: a row before the worker knows its issue. */
-export type QueuedError = Omit<ErrorRow, 'issue_id' | 'retention_days'>
+export type QueuedError = Omit<ErrorRow, 'issue_id' | 'retention_days'> & {
+  grouping?: ErrorRegrouping
+}
 
 export async function insertErrors(client: ClickHouseClient, rows: ErrorRow[], token?: string) {
   if (rows.length === 0) return

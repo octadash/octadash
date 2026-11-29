@@ -1,15 +1,9 @@
 import { gzipSync } from 'node:zlib'
+import { cleanFilename, defaultGrouping, normalizeMessage } from '@octadash/db'
 import { MemoryHeartbeats, MemorySalts, MemorySink } from '@octadash/queue'
 import { describe, expect, it } from 'vitest'
 import { createApp } from './app'
-import {
-  cleanFilename,
-  defaultGrouping,
-  normalizeMessage,
-  parseEnvelope,
-  sentryKey,
-  toErrorRow,
-} from './errors'
+import { parseEnvelope, sentryKey, toErrorRow } from './errors'
 import type { Sender } from './events'
 import { staticResolver } from './keys'
 
@@ -114,6 +108,53 @@ describe('error events', () => {
     const [main] = other.exception.values
     if (main) main.type = 'RangeError'
     expect((await toErrorRow(scope, other, browser))?.fingerprint).not.toBe(a?.fingerprint)
+  })
+
+  it('keeps what a source map needs: the address, the debug id and the grouping parts', async () => {
+    const event = {
+      ...sentryEvent(),
+      dist: 'web-1',
+      fingerprint: ['{{ default }}', 'checkout'],
+      debug_meta: {
+        images: [
+          {
+            type: 'sourcemap',
+            code_file: 'https://shop.example/_next/static/chunks/app/checkout/page-3f2a9c1b.js',
+            debug_id: '61058F89-3BC6-50FF-A1A9-4C3B6623894C',
+          },
+          { type: 'sourcemap', code_file: 'https://x.example/a.js', debug_id: 'not an id' },
+        ],
+      },
+    }
+    const row = await toErrorRow(scope, event, browser)
+    const frames = JSON.parse(row?.exception ?? '[]')[0].frames
+    expect(frames[1]).toMatchObject({
+      abs_path: 'https://shop.example/_next/static/chunks/app/checkout/page-3f2a9c1b.js',
+      debug_id: '61058f89-3bc6-50ff-a1a9-4c3b6623894c',
+    })
+    expect(frames[0].debug_id).toBeUndefined()
+    expect(row?.grouping).toEqual({
+      fingerprint: ['{{ default }}', 'checkout'],
+      message: '',
+      culprit: '',
+      dist: 'web-1',
+    })
+    // A Python stack has nothing a source map could serve.
+    const python = {
+      platform: 'python',
+      exception: {
+        values: [
+          {
+            type: 'KeyError',
+            value: 'price',
+            stacktrace: {
+              frames: [{ filename: 'app/cart.py', abs_path: '/srv/app/cart.py', lineno: 3 }],
+            },
+          },
+        ],
+      },
+    }
+    expect((await toErrorRow(scope, python, browser))?.grouping).toBeUndefined()
   })
 
   it('groups messages without a stack by their text without numbers', () => {

@@ -2034,7 +2034,8 @@
       "page": "Page",
       "received": "Received",
       "previous": "← Previous event",
-      "newest": "Newest event"
+      "newest": "Newest event",
+      "built": "From the build: {where}"
     },
     "spike": "Spike",
     "setUp": "Sources and code",
@@ -2162,6 +2163,45 @@
     "runtimeHints": {
       "browser": "A site or a web app: errors on the visitor's page.",
       "server": "An API, a backend or a job: errors in your code on the server. Next.js covers both."
+    },
+    "sourceMaps": {
+      "title": "Source maps",
+      "infoLabel": "About source maps",
+      "info": "A build makes code smaller and harder to read, so an error points to app-3f2a.js line 1. With the build's source maps, Octadash shows the file, function, line and code you wrote, and keeps every build of the same bug as one issue. They are uploaded by your build with the Sentry tools (sentry-cli, the Next.js, Vite and webpack plugins, React Native), pointed at Octadash.",
+      "intro": "Errors from minified code show the file, line and code you wrote. Your build uploads the maps; nothing changes in the app.",
+      "setUp": "Set up uploads",
+      "empty": "No uploads yet. Set up uploads and the next build sends its maps here.",
+      "noRelease": "No release",
+      "meta": "{maps, plural, one {# map} other {# maps}} in {files, plural, one {# file} other {# files}}, {size} MB, uploaded {when}",
+      "used": "last used {when}",
+      "notUsed": "not used yet",
+      "everyProduct": "for every product",
+      "delete": "Remove the upload {release}",
+      "deleteTitle": "Remove this upload?",
+      "deleteBody": "Errors from this build stop showing your code. Errors already received keep what they show. Upload again to bring it back.",
+      "deleteConfirm": "Remove",
+      "cancel": "Cancel",
+      "sheetHint": "Your build uploads its maps with the Sentry tools. Set these four variables where it runs (CI, Vercel, Coolify) and add the step for your tool.",
+      "envTitle": "Variables",
+      "envInfo": "SENTRY_URL is your Octadash ingest. SENTRY_AUTH_TOKEN is an Octadash token that can write Errors. SENTRY_PROJECT names this product. SENTRY_ORG is asked for by the tools; Octadash reads the organization from the token, so any value works.",
+      "createToken": "Create token",
+      "tokenHint": "A token that can only write Errors. It is shown once and stays in Settings, AI apps, where you can revoke it.",
+      "tokenOnce": "Copy the token now: it is not shown again. It stays in Settings, AI apps.",
+      "tokenFailed": "The token was not created. Try again.",
+      "tokenName": "Source maps for {name}",
+      "askManager": "Ask an owner or admin for a token that can write Errors.",
+      "buildTitle": "Build step",
+      "buildHint": "With debug ids (every tool here adds them), the map is found whatever the release. React Native with Hermes works the same.",
+      "tool": "Tool",
+      "tools": {
+        "cli": "sentry-cli",
+        "nextjs": "Next.js",
+        "vite": "Vite",
+        "webpack": "webpack",
+        "react-native": "React Native"
+      },
+      "copy": "Copy",
+      "copied": "Copied"
     }
   },
   "usageArea": {

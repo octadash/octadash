@@ -16,7 +16,7 @@ import {
   type Sender,
   toEventRows,
 } from './events'
-import type { HeartbeatResolver, IngestScope, KeyResolver } from './keys'
+import type { HeartbeatResolver, IngestScope, KeyResolver, TokenResolver } from './keys'
 import { MAX_LOGS_PER_REQUEST, toLogRows } from './logs'
 import { MAX_POINTS_PER_REQUEST, toMetricRows } from './metrics'
 import { decodeLogsJson, decodeLogsProtobuf, exportAnswer, type OtlpLog } from './otlp'
@@ -33,6 +33,7 @@ import {
 import { bodyOf, droppedRow, keepReceived, receivedRow, timeOf } from './received'
 import { redact } from './redact'
 import { BROWSER_SCRIPT, NEUTRAL_PREFIX } from './script'
+import { sentryApi } from './sentry-api'
 import { sentryLogs, standaloneSpan, transactionSpans } from './sentry-traces'
 import { MAX_SPANS_PER_REQUEST, toSpanRows } from './spans'
 import { visitorHash } from './visitor'
@@ -59,6 +60,8 @@ export interface IngestDeps {
   salts: SaltStore
   /** File storage for attachments, replays, profiles and anything over 1 MB. */
   files?: FileStore
+  /** API tokens, for source map uploads and releases from sentry-cli. */
+  tokens?: TokenResolver
   now?: () => number
   onError?: (err: unknown) => void
 }
@@ -72,6 +75,7 @@ export interface IngestDeps {
  *   - Sentry envelopes      /api/:projectId/envelope/          (errors step)
  *   - PostHog capture       /e/, /i/v0/e/, /batch/, /i/v0/ai/batch/, /capture/, /flags/
  *   - OpenTelemetry (OTLP)  /v1/logs, /v1/traces, /v1/metrics (also under /otlp/)
+ *   - sentry-cli            /api/0/organizations/:org/... (source maps, releases)
  * Heartbeat monitors ping /hb/<token> (GET or POST) from cron jobs and backups.
  * The health check touches nothing, so uptime probes never wake a database.
  */
@@ -598,6 +602,14 @@ export function createApp(deps: IngestDeps) {
     app.post(`${prefix}/v1/traces`, otlpLimit, otlp('spans'))
     app.post(`${prefix}/v1/metrics`, otlpLimit, otlp('dataPoints'))
   }
+
+  sentryApi(app, {
+    sink: deps.sink,
+    tokens: deps.tokens,
+    files: deps.files,
+    now,
+    onError: deps.onError,
+  })
 
   app.notFound((c) => c.json({ error: 'not_found' }, 404))
 

@@ -12,6 +12,8 @@ export interface StackLabels {
   ownOnly: string
   at: string
   atLine: string
+  /** "From the build: {where}", under a frame a source map turned into the code. */
+  built: string
   hidden: string
   showAll: string
   causedBy: string
@@ -24,6 +26,11 @@ function where(frame: ErrorFrame) {
 
 function Frame({ frame, open, labels }: { frame: ErrorFrame; open: boolean; labels: StackLabels }) {
   const hasCode = frame.context_line !== undefined
+  const built = frame.minified
+    ? [frame.minified.filename, frame.minified.lineno, frame.minified.colno]
+        .filter((part) => part !== undefined && part !== '')
+        .join(':')
+    : ''
   const head = (
     <span className="flex min-w-0 flex-wrap items-baseline gap-x-2">
       <span className="font-mono text-sm font-medium break-all">{where(frame)}</span>
@@ -35,6 +42,11 @@ function Frame({ frame, open, labels }: { frame: ErrorFrame; open: boolean; labe
           .filter(Boolean)
           .join(' ')}
       </span>
+      {built && (
+        <span className="basis-full font-mono text-xs break-all text-muted-foreground">
+          {labels.built.replace('{where}', built)}
+        </span>
+      )}
     </span>
   )
   if (!hasCode) {

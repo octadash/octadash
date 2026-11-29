@@ -24,6 +24,8 @@ export interface Database {
   log_search: LogSearchTable
   event_alert: EventAlertTable
   metric_alert: MetricAlertTable
+  artifact_bundle: ArtifactBundleTable
+  artifact_file: ArtifactFileTable
   connection: ConnectionTable
   connection_project: ConnectionProjectTable
   fx_rate: FxRateTable
@@ -145,6 +147,41 @@ export interface LogSearchTable {
 }
 
 /** A fixed limit on a filtered event; see migration 0036. */
+/** An upload of built files and their source maps (see migration 0038). */
+export interface ArtifactBundleTable {
+  id: string
+  org_id: string
+  /** SHA-1 of the zip, as sentry-cli names it. */
+  checksum: string
+  /** The products it serves; empty: every product of the organization. */
+  project_ids: ColumnType<string[], string[] | undefined, string[]>
+  release: string | null
+  dist: string | null
+  files: ColumnType<number, number | undefined, number>
+  bytes: ColumnType<string, number | undefined, number>
+  created_at: ColumnType<Date, Date | undefined, never>
+  last_used_at: Date | null
+  /** Removed in the panel; the worker removes its files and then the row. */
+  deleted_at: ColumnType<Date | null, Date | null | undefined, Date | null>
+}
+
+/** One file of an artifact bundle, unpacked into file storage at `storage_key`. */
+export interface ArtifactFileTable {
+  bundle_id: string
+  org_id: string
+  /** Its path inside the zip. */
+  path: string
+  /** source, minified_source, source_map or indexed_ram_bundle. */
+  type: string
+  /** Its address with "~" for any host: "~/static/js/app.js". */
+  url: string
+  debug_id: string | null
+  /** The `sourcemap` header of a built file: where its map is. */
+  sourcemap: string
+  storage_key: string
+  bytes: number
+}
+
 export interface EventAlertTable {
   id: string
   org_id: string
