@@ -15,9 +15,11 @@ on:
       - "docs/**"
       - "LICENSE"
 
+# A newer push to the same branch or PR cancels the run still going: on main
+# the newest image has everything the older one had. Each tag is its own group.
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  cancel-in-progress: ${{ github.ref_type != 'tag' }}
 
 permissions:
   contents: read
