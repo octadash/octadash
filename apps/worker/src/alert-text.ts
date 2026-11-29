@@ -36,6 +36,17 @@ interface Words {
   logAlertLines: (count: number, minutes: number) => string
   logAlertOver: (product: string, search: string) => string
   logAlertQuiet: (minutes: number) => string
+  eventAlert: (product: string, alert: string) => string
+  eventAlertValue: (
+    what: string,
+    value: string,
+    minutes: number,
+    comparison: 'at_least' | 'fewer_than',
+    threshold: string,
+  ) => string
+  eventAlertSum: (property: string, event: string) => string
+  eventAlertOver: (product: string, alert: string) => string
+  eventAlertLasted: (duration: string) => string
   paymentsFailing: (product: string, percent: number) => string
   paymentsFailed: (failed: number, total: number, minutes: number) => string
   paymentsBack: (product: string) => string
@@ -90,6 +101,12 @@ const words: Record<AlertLocale, Words> = {
     logAlertLines: (n, m) => `${n} matching ${n === 1 ? 'line' : 'lines'} in the last ${m} min.`,
     logAlertOver: (p, s) => `${s} is quiet again on ${p}`,
     logAlertQuiet: (m) => `No matching line for ${m} min.`,
+    eventAlert: (p, a) => `Event alert on ${p}: ${a}`,
+    eventAlertValue: (w, v, m, c, t) =>
+      `${w}: ${v} in the last ${m} min; the limit is ${c === 'at_least' ? 'at least' : 'fewer than'} ${t}.`,
+    eventAlertSum: (prop, e) => `${prop} of ${e}, added up`,
+    eventAlertOver: (p, a) => `${a} is back within its limit on ${p}`,
+    eventAlertLasted: (d) => `It lasted ${d}.`,
     paymentsFailing: (p, pct) => `Payments failing on ${p}: ${pct}% of charges`,
     paymentsFailed: (f, t, m) => `${f} of ${t} charges failed in the last ${m} min.`,
     paymentsBack: (p) => `Payments are going through again on ${p}`,
@@ -156,6 +173,12 @@ const words: Record<AlertLocale, Words> = {
       `${n} ${n === 1 ? 'linha encontrada' : 'linhas encontradas'} nos últimos ${m} min.`,
     logAlertOver: (p, s) => `${s} voltou ao silêncio em ${p}`,
     logAlertQuiet: (m) => `Nenhuma linha encontrada há ${m} min.`,
+    eventAlert: (p, a) => `Alerta de evento em ${p}: ${a}`,
+    eventAlertValue: (w, v, m, c, t) =>
+      `${w}: ${v} nos últimos ${m} min; o limite é ${c === 'at_least' ? 'pelo menos' : 'menos de'} ${t}.`,
+    eventAlertSum: (prop, e) => `soma de ${prop} em ${e}`,
+    eventAlertOver: (p, a) => `${a} voltou ao limite em ${p}`,
+    eventAlertLasted: (d) => `Durou ${d}.`,
     paymentsFailing: (p, pct) => `Pagamentos falhando em ${p}: ${pct}% das cobranças`,
     paymentsFailed: (f, t, m) => `${f} de ${t} cobranças falharam nos últimos ${m} min.`,
     paymentsBack: (p) => `Os pagamentos voltaram a passar em ${p}`,
@@ -225,6 +248,11 @@ interface IncidentData {
   /** Log alert: the saved search's name and the minutes its count covers. */
   search?: string
   window?: number
+  /** Event alert: the alert, what it measures and the value that crossed its limit. */
+  alert?: string
+  measureProperty?: string | null
+  comparison?: 'at_least' | 'fewer_than'
+  threshold?: number
   /** Payments failing: charges in the window and how many failed. */
   failed?: number
   total?: number
@@ -316,6 +344,29 @@ export function describe(
           detail: w.logAlertLines(data.count ?? 1, data.window ?? 60),
         }
   }
+  if (incident.kind === 'event_alert') {
+    const alert = data.alert ?? ''
+    if (event === 'resolve') {
+      return {
+        title: w.eventAlertOver(incident.project_name, alert),
+        detail: w.eventAlertLasted(duration(ended - started, locale)),
+      }
+    }
+    const number = new Intl.NumberFormat(locale, { maximumFractionDigits: 6 })
+    const what = data.measureProperty
+      ? w.eventAlertSum(data.measureProperty, data.event ?? '')
+      : (data.event ?? '')
+    return {
+      title: w.eventAlert(incident.project_name, alert),
+      detail: w.eventAlertValue(
+        what,
+        number.format(Number(data.value ?? 0)),
+        data.minutes ?? 60,
+        data.comparison === 'fewer_than' ? 'fewer_than' : 'at_least',
+        number.format(data.threshold ?? 0),
+      ),
+    }
+  }
   if (incident.kind === 'payments_failing') {
     return event === 'resolve'
       ? {
@@ -380,6 +431,7 @@ const PRODUCT_KINDS = new Set<string>([
   'error_spike',
   'key_event_stopped',
   'log_alert',
+  'event_alert',
   'payments_failing',
   'cost_runaway',
   'signups_dropped',

@@ -161,6 +161,8 @@ ferramentas o assistente vê.
 | `set_signup_event` | Eventos-chave: escrita | Escolhe o evento que conta como cadastro em um produto, ou volta aos nomes de costume (signed_up, signup...). |
 | `list_funnels`, `save_funnel` | Uso do produto: leitura, escrita | Os funis; cria ou muda um (2 a 8 passos, 1 a 90 dias). |
 | `delete_funnel`    | Uso do produto: escrita e apagar | Apaga um funil. Os eventos continuam. |
+| `list_event_alerts`, `save_event_alert` | Alertas: leitura, escrita | Os alertas de evento; cria ou muda um (evento, filtros, pelo menos ou menos de um número em uma janela, um produto ou todos). |
+| `delete_event_alert` | Alertas: escrita e apagar | Apaga um alerta de evento; as emergências abertas dele fecham sem mensagem. Os eventos continuam. |
 | `list_log_searches`, `save_log_search` | Logs: leitura, escrita | As buscas salvas; salva uma, com Alerta ligado ou desligado. |
 | `delete_log_search` | Logs: escrita e apagar | Apaga uma busca salva e o alerta dela. As linhas continuam. |
 | `data_kept`        | Produtos: leitura | Quantos dias cada produto guarda eventos, erros e logs, com as opções. |

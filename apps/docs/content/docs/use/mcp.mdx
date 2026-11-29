@@ -158,6 +158,8 @@ the assistant sees.
 | `set_signup_event` | Key events: write | Chooses the event that counts as a sign-up in a product, or goes back to the usual names (signed_up, signup...). |
 | `list_funnels`, `save_funnel` | Product usage: read, write | The funnels; creates or changes one (2 to 8 steps, 1 to 90 days). |
 | `delete_funnel`    | Product usage: write and delete | Deletes a funnel. The events stay. |
+| `list_event_alerts`, `save_event_alert` | Alerts: read, write | The event alerts; creates or changes one (event, filters, at least or fewer than a number in a window, one product or every product). |
+| `delete_event_alert` | Alerts: write and delete | Deletes an event alert; its open emergencies close quietly. The events stay. |
 | `list_log_searches`, `save_log_search` | Logs: read, write | The saved searches; saves one, with Alert on or off. |
 | `delete_log_search` | Logs: write and delete | Deletes a saved search and its alert. The lines stay. |
 | `data_kept`        | Products: read | Days each product keeps its events, errors and logs, with the choices. |

@@ -788,3 +788,24 @@ The maintainer reviewed the night's decisions that change the product or its ris
   goes to that one, the closer claim. Accounts with one project and a key per
   product split without reorganizing. OpenAI connections import their 90 days
   again so past days have keys too.
+
+## Event alerts (2026-11-29)
+
+- **A fixed limit, beside the alerts that learn normal.** Error spike, key
+  event stopped and sign-ups dropped compare with history; some things must
+  fire the first time (a failed tool call, no order in 6 hours). An event
+  alert is one event, conditions on its properties (all true), a count or the
+  total of a number property, at least or fewer than a number, a window from 1
+  minute to a day. Its own table (`event_alert`), not params on a rule: an
+  organization has as many as it needs.
+- **One product or every product, each on its own.** An alert for every
+  product opens one emergency per product that crosses it, never one for all.
+  Each alert says whether it is an emergency or a signal; the "Event alert"
+  rule can only lower that (off, or signal for all) and picks the channels.
+- **Counted from when it was turned on.** Like log alerts, events before the
+  alert existed (or before its last change) never fire it, so saving one does
+  not open an emergency about the past. "Fewer than" also waits one whole
+  window, and for every product looks only at products that sent the event in
+  the last 7 days, so a product that never sends it stays quiet.
+- **Bots left out**, like key events. Numbers sent as text ("5") count as
+  numbers; "is" matches `true`, `false` and numbers as the app sent them.

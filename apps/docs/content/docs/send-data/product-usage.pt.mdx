@@ -50,6 +50,34 @@ cadastros esperados, para um produto pequeno que vai de 2 para 1 não virar
 "−50%". Os dois números, e transformar em emergência que manda mensagem, ficam
 em **Regras de alerta**.
 
+## Alertas de evento
+
+Um limite fixo em um evento, filtrado pelas propriedades: "pelo menos 1
+`tool_called` com `outcome` igual a `failed` em 60 min", "menos de 1
+`order_paid` em 6 horas". Crie em **Uso do produto** > **Configurar** >
+**Alertas de evento** (donos e administradores), ou com `save_event_alert` no
+[servidor MCP](/use/mcp).
+
+- **Só quando**: condições nas propriedades, todas verdadeiras: é, não é,
+  contém, existe, não existe, é maior que, é menor que. "é" vale para números
+  e `true`/`false` como o app enviou.
+- **Contar**: quantos eventos, ou o total de uma propriedade numérica
+  (minutos, um valor).
+- **Pelo menos** abre quando a janela chega ao número; **menos de** abre
+  quando fica abaixo dele. Menos de espera uma janela inteira depois de salvar
+  e, para todos os produtos, só olha os produtos que enviaram o evento nos
+  últimos 7 dias.
+- **Produtos**: este, ou todos, cada um vigiado sozinho com a própria
+  emergência.
+- **Abre** uma emergência (mensagem para os canais, a faixa em todas as
+  telas) ou um sinal (sem mensagem, aparece no produto e no resumo do dia). A
+  regra **Alerta de evento** em **Regras de alerta** desliga todos ou escolhe
+  os canais.
+
+O Octadash conta a cada minuto, desde que o alerta foi ligado ou mudado pela
+última vez, e deixa robôs de fora. A emergência fecha sozinha quando a janela
+volta ao limite. As janelas vão de 5 minutos a um dia.
+
 ## Quanto tempo os eventos ficam
 
 13 meses por padrão; 3, 6 ou 25 meses em **Configurações do produto** >

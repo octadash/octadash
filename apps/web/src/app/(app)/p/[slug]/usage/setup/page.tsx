@@ -26,6 +26,7 @@ import { UsageSourceForm } from '@/components/usage-source-form'
 import { tabOf } from '@/lib/usage-setup'
 import { services } from '@/server/context'
 import { canManage, requireOrg } from '@/server/session'
+import { EventAlertsCard } from '@/views/event-alerts'
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations('usageSetup')
@@ -215,6 +216,13 @@ export default async function UsageSetupPage({
               </CardContent>
             </Card>
           )}
+
+          <EventAlertsCard
+            orgId={org.id}
+            project={{ id: project.id, slug: project.slug, name: project.name }}
+            manager={manager}
+            events={events.map((e) => e.event)}
+          />
 
           {sources.length === 0 && (
             <Card>

@@ -8,8 +8,11 @@ import {
   compileLogQuery,
   costTotalsByTag,
   type createClickHouse,
+  crosses,
   type Db,
   errorRates,
+  eventAlertValues,
+  FEWER_THAN_SEEN_DAYS,
   type IncidentKind,
   ignoredIssueIds,
   issueHeads,
@@ -20,6 +23,7 @@ import {
   listCostHours,
   listCostShares,
   listEnabledChannels,
+  listEventAlerts,
   listKeyEvents,
   listLogSearches,
   listOpenIncidentKeys,
@@ -34,6 +38,7 @@ import {
   pageviewNormals,
   parseLogQuery,
   paymentRates,
+  productsWithEvent,
   recentErrorProducts,
   recordNotification,
   resolveIncident,
@@ -65,6 +70,8 @@ export const ALERT_QUEUES = {
   usage: 'alerts-usage',
   /** Runs the saved Logs searches that have Alert on. */
   logs: 'alerts-logs',
+  /** Counts the events of each event alert in its window. */
+  events: 'alerts-events',
   /** Payments failing, every minute. */
   money: 'alerts-money',
   /** Cost runaway, every 10 minutes: costs arrive hourly at best. */
@@ -496,6 +503,98 @@ export function createAlerts(deps: AlertsDeps) {
   }
 
   /**
+   * Event alert: each enabled alert counts (or sums) its filtered event in
+   * each product it watches over its window, from when it was turned on. A
+   * product that crosses the limit gets an emergency (or a signal, by the
+   * alert's level); it closes when the window falls back. "Fewer than" waits
+   * one whole window after the alert was turned on or changed, and for every
+   * product it watches only those that sent the event in the last week, so a
+   * product that never sends it does not open an emergency. An alert deleted,
+   * switched off or moved to another product closes its emergencies silently.
+   */
+  async function checkEventAlerts() {
+    const at = now()
+    const [alerts, open] = await Promise.all([
+      listEventAlerts(deps.db, null),
+      listOpenIncidentKeys(deps.db, 'event_alert'),
+    ])
+    const keyOf = (alertId: string, projectId: string) => `events:${alertId}:${projectId}`
+    const live = new Map(alerts.map((a) => [a.id, a]))
+    const changed = new Set<string>()
+    for (const row of open) {
+      const [, alertId = '', projectId = ''] = row.dedupe_key.split(':')
+      const alert = live.get(alertId)
+      if (!alert || (alert.projectId !== null && alert.projectId !== projectId))
+        await resolveIncident(deps.db, row.dedupe_key, at, { silent: true })
+    }
+    const openKeys = new Set(open.map((row) => row.dedupe_key))
+    const projectsByOrg = new Map<string, string[]>()
+    for (const alert of alerts) {
+      let all = projectsByOrg.get(alert.orgId)
+      if (!all) {
+        all = (await listProjects(deps.db, alert.orgId)).map((p) => p.id)
+        projectsByOrg.set(alert.orgId, all)
+      }
+      let watched = alert.projectId ? all.filter((id) => id === alert.projectId) : all
+      if (watched.length === 0) continue
+      const windowMs = alert.windowMinutes * 60_000
+      const ripe = at.getTime() - alert.enabledSince.getTime() >= windowMs
+      const from = new Date(Math.max(at.getTime() - windowMs, alert.enabledSince.getTime()))
+      if (alert.comparison === 'fewer_than' && !alert.projectId) {
+        const seen = new Set(
+          await productsWithEvent(
+            deps.clickhouse,
+            alert.orgId,
+            watched,
+            alert.event,
+            new Date(at.getTime() - FEWER_THAN_SEEN_DAYS * 86_400_000),
+          ),
+        )
+        watched = watched.filter((id) => seen.has(id) || openKeys.has(keyOf(alert.id, id)))
+      }
+      const values = await eventAlertValues(deps.clickhouse, alert, watched, from, at)
+      const byProject = new Map(values.map((v) => [v.projectId, v]))
+      for (const projectId of watched) {
+        const key = keyOf(alert.id, projectId)
+        const found = byProject.get(projectId)
+        const over = crosses(alert, found?.value ?? 0)
+        if (openKeys.has(key)) {
+          if (!over && (await resolveIncident(deps.db, key, at))) changed.add(alert.orgId)
+          continue
+        }
+        if (!over || (alert.comparison === 'fewer_than' && !ripe)) continue
+        const opened = await openIncident(deps.db, {
+          orgId: alert.orgId,
+          projectId,
+          kind: 'event_alert',
+          dedupeKey: key,
+          level: alert.level,
+          data: {
+            alert: alert.name,
+            alertId: alert.id,
+            event: alert.event,
+            filters: alert.filters,
+            measure: alert.measure,
+            measureProperty: alert.measureProperty,
+            comparison: alert.comparison,
+            threshold: alert.threshold,
+            minutes: alert.windowMinutes,
+            value: found?.value ?? 0,
+            count: found?.count ?? 0,
+            last: found?.last.toISOString() ?? null,
+          },
+          at,
+        })
+        if (opened) changed.add(alert.orgId)
+      }
+    }
+    if (changed.size > 0) {
+      await wake()
+      await tell(changed, 'incidents')
+    }
+  }
+
+  /**
    * Log alert: each saved search with Alert on runs over the lines since it was
    * turned on (at most the last hour). A product with a match in the quiet
    * spell (`silence` minutes) gets an emergency; it closes once the spell
@@ -844,6 +943,7 @@ export function createAlerts(deps: AlertsDeps) {
     checkErrorSpikes,
     checkKeyEvents,
     checkLogAlerts,
+    checkEventAlerts,
     checkPaymentsFailing,
     checkCostRunaway,
     checkSignups,
@@ -878,6 +978,11 @@ export async function registerAlertJobs(boss: PgBoss, alerts: Alerts, log: Logge
   await boss.schedule(ALERT_QUEUES.logs, '* * * * *')
   await boss.work(ALERT_QUEUES.logs, async () => {
     await alerts.checkLogAlerts().catch((err) => log.warn({ err }, 'log alert check failed'))
+  })
+  await boss.createQueue(ALERT_QUEUES.events)
+  await boss.schedule(ALERT_QUEUES.events, '* * * * *')
+  await boss.work(ALERT_QUEUES.events, async () => {
+    await alerts.checkEventAlerts().catch((err) => log.warn({ err }, 'event alert check failed'))
   })
   await boss.createQueue(ALERT_QUEUES.money)
   await boss.schedule(ALERT_QUEUES.money, '* * * * *')
