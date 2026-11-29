@@ -19,6 +19,10 @@ import {
   listProjects,
   listSignupEvents,
   listSources,
+  METRIC_AGGS,
+  metricCatalog,
+  metricSeries,
+  metricStep,
   monitorStats,
   parseLogQuery,
   SCRIPT_PLATFORMS,
@@ -383,6 +387,86 @@ const READ_AND_ADD_TOOLS: Tool[] = [
           body: l.body,
           ...(l.traceId ? { traceId: l.traceId } : {}),
           attributes: l.attributes,
+        })),
+      }
+    },
+  },
+  {
+    name: 'metrics',
+    needs: [['logs', 'read']],
+    title: 'Metrics',
+    description:
+      'OpenTelemetry metrics. Without metric: every metric each product sent in the period, with its kind (gauge = a level, counter = a running total, distribution = histogram or summary), unit, services and attribute keys. With metric: its value over time, one point per step. agg: gauge avg, min, max or last (last adds up the last value of each series); counter increase or rate (per second, resets counted from zero); distribution dist_avg (sum over count) or count. by splits it into one line per value of a key (an attribute, service, or resource.<key>), top 10.',
+    input: z.object({
+      product,
+      metric: z.string().max(200).optional().describe('The metric name. Leave out for the list.'),
+      agg: z
+        .enum(METRIC_AGGS)
+        .optional()
+        .describe(
+          'How to read it. Default: avg for a gauge, rate for a counter, dist_avg for a distribution.',
+        ),
+      by: z.string().max(200).optional().describe('A key to split by, such as queue or host.name.'),
+      hours: z
+        .number()
+        .min(1)
+        .max(720)
+        .default(24)
+        .describe('How far back, in hours. 24 by default.'),
+    }),
+    async run(input, { orgId }) {
+      const { clickhouse } = services()
+      const { all, scope } = await productsOf(orgId, input.product as string | undefined)
+      const to = new Date()
+      const from = new Date(to.getTime() - Number(input.hours) * 3_600_000)
+      const metricScope = { orgId, projectIds: scope.map((p) => p.id), from, to }
+      const catalog = await metricCatalog(clickhouse, metricScope)
+      if (!input.metric) {
+        return {
+          period: { from, to },
+          metrics: catalog.map((m) => ({
+            product: slugOf(all, m.projectId),
+            name: m.name,
+            kind: m.kind,
+            unit: m.unit,
+            description: m.description,
+            services: m.services,
+            keys: m.keys,
+            points: m.points,
+            last: m.last,
+          })),
+        }
+      }
+      const name = String(input.metric)
+      const info = catalog.find((m) => m.name === name)
+      if (!info)
+        throw new Error(
+          `No metric "${name}" in the period. Call metrics without metric for the list.`,
+        )
+      const agg =
+        (input.agg as (typeof METRIC_AGGS)[number] | undefined) ??
+        ({ gauge: 'avg', counter: 'rate', distribution: 'dist_avg' } as const)[info.kind]
+      const step = metricStep(from, to)
+      const points = await metricSeries(
+        clickhouse,
+        metricScope,
+        { name, filters: [] },
+        agg,
+        step,
+        (input.by as string | undefined) || null,
+      )
+      return {
+        period: { from, to },
+        metric: name,
+        kind: info.kind,
+        unit: info.unit,
+        agg,
+        stepSeconds: step,
+        points: points.map((pt) => ({
+          product: slugOf(all, pt.projectId),
+          at: pt.at,
+          ...(input.by ? { group: pt.group } : {}),
+          value: pt.value,
         })),
       }
     },

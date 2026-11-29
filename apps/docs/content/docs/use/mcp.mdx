@@ -120,6 +120,7 @@ the assistant sees.
 | `traffic`          | Traffic: read | Visitors and page views over the last days (7 by default, up to 90) against the days before, with the top pages, sources, channels and countries, and any open "Page views dropped" signal. |
 | `usage`            | Product usage: read | Active people, sign-ups and key events over the last days against the days before, the top events with the people behind them, and any open "Sign-ups dropped" signal. |
 | `search_logs`      | Logs: read | Log lines, newest first, with the same search the Logs page takes (`level:error timeout`), up to 7 days back. |
+| `metrics`          | Logs: read | Without a metric, every metric each product sent (kind, unit, services, keys); with one, its value over time, read as on the Metrics tab and split by a key. |
 | `list_issues`      | Errors: read | Error issues, most recently seen first (unresolved, new, regressed, resolved or ignored), with events and people in the period. |
 | `issue_details`    | Errors: read | One issue with its newest event: exception chain and stack trace, the last breadcrumbs, tags, release and browser. |
 | `money`            | Money: read | Revenue, MRR, new subscriptions, churn and failed charges for a period (or `from` and `to` days) against the one before, per product, with the latest payments. |
@@ -160,6 +161,8 @@ the assistant sees.
 | `delete_funnel`    | Product usage: write and delete | Deletes a funnel. The events stay. |
 | `list_event_alerts`, `save_event_alert` | Alerts: read, write | The event alerts; creates or changes one (event, filters, at least or fewer than a number in a window, one product or every product). |
 | `delete_event_alert` | Alerts: write and delete | Deletes an event alert; its open emergencies close quietly. The events stay. |
+| `list_metric_alerts`, `save_metric_alert` | Alerts: read, write | The metric alerts; creates or changes one (metric, reading, filters, above or below a number over a window, one per group, one product or every product). |
+| `delete_metric_alert` | Alerts: write and delete | Deletes a metric alert; its open emergencies close quietly. The metrics stay. |
 | `list_log_searches`, `save_log_search` | Logs: read, write | The saved searches; saves one, with Alert on or off. |
 | `delete_log_search` | Logs: write and delete | Deletes a saved search and its alert. The lines stay. |
 | `data_kept`        | Products: read | Days each product keeps its events, errors and logs, with the choices. |

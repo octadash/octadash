@@ -1,6 +1,6 @@
 ---
 title: Logs
-description: Logs and traces over OpenTelemetry, searchable and tied to their error.
+description: Logs, traces and metrics over OpenTelemetry, searchable, tied to their error, with alerts on any metric.
 ---
 
 Octadash takes logs over OpenTelemetry (OTLP over HTTP), the open standard
@@ -20,13 +20,58 @@ repeat the most, grouped by message (numbers and ids blanked out, so
 when the last one came, the product and the service. Each opens the list on
 that message.
 
+## Metrics
+
+Metrics (`/v1/metrics`) go to the same address with the same key: point your
+OpenTelemetry metrics exporter at `https://<your ingest>/otlp/v1/metrics`. Every
+type works: gauges, counters (sums), histograms, exponential histograms and
+summaries. **Logs** > **Metrics** lists every metric each product sent, with
+its kind, unit, the services that sent it and its attribute keys, and draws the
+one you pick over the period.
+
+How a metric is read depends on its kind:
+
+| Kind         | What it is                                            | Read as                                     |
+| ------------ | ----------------------------------------------------- | ------------------------------------------- |
+| Level        | a gauge, or a sum that goes up and down: CPU, queue size | average, minimum, maximum or last value  |
+| Counter      | a running total: requests, bytes sent                 | increase per point, or per second           |
+| Distribution | a histogram or summary: request durations             | average measured (sum over count), how many measured |
+
+A series is one combination of service, attributes and resource. Average,
+minimum and maximum read each series and then across them; the last value adds
+up the last value of each series, so the queues of 3 workers add up. A counter
+sent as a cumulative total becomes increases per series, and a restart that
+sends it back to zero counts from zero, never as a drop. **One line per** splits
+the chart by an attribute (`queue`), `service` or `resource.<key>`, the 10
+groups with the most points.
+
+### Metric alerts
+
+**New alert** on the Metrics tab sets a fixed limit on one metric: how to read
+it, an optional filter on its attributes, above or below a number, and a window
+from 5 minutes to a day. Octadash reads the whole window every minute, so the
+reading picks the meaning:
+
+- Minimum above 1000 in 10 minutes: the queue stayed above 1000 for 10 minutes.
+- Maximum below 1 in 15 minutes: nothing in 15 minutes (a heartbeat metric).
+- Per second above 2 in 5 minutes, on a counter of 5xx responses.
+
+**One emergency per** (optional) takes a key such as `queue` or `host.name`:
+each value gets its own emergency, up to 50. **Every product** watches each
+product on its own. Each alert opens an emergency or a signal under the Metric
+alert rule ([Uptime](/use/uptime#emergencies-and-signals)). It waits one whole window after it is
+turned on or changed, and closes when the value is back within the limit or no
+point arrives in the window. Through MCP: `metrics`, `list_metric_alerts`,
+`save_metric_alert` and `delete_metric_alert`.
+
+Metric points are kept 30 days (`OCTADASH_METRIC_RETENTION_DAYS`).
+
 ## Notes
 
 - `service.name` says which part of the product a line came from: `api`,
   `worker`, `payments`.
 - Lines with a trace id link to the error and the request they belong to.
-- Traces (`/v1/traces`) and metrics (`/v1/metrics`) go to the same address and
-  are kept too.
+- Traces (`/v1/traces`) go to the same address and are kept too.
 - How long to keep lines is set per product in **Logs** > **Set up** or in
   **Product settings** > **Data kept**. Older
   lines are deleted every night.

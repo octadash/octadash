@@ -58,6 +58,13 @@ export const RULE_DEFAULTS = {
    */
   event_alert: { level: 'emergency', params: {} },
   /**
+   * A metric alert crossed its limit in a product (or one of its groups, such
+   * as a queue): its metric above or below a number over its window. Like
+   * event alerts, each says emergency or signal; this rule can only lower
+   * them and picks their channels. Ends when the value is back within.
+   */
+  metric_alert: { level: 'emergency', params: {} },
+  /**
    * In the last 15 minutes at least `percent` of a product's charges failed,
    * with at least `charges` charges. Ends when the rate falls back under.
    */

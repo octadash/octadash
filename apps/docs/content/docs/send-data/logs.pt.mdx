@@ -1,6 +1,6 @@
 ---
 title: Logs
-description: Logs e traces por OpenTelemetry, pesquisáveis e ligados ao erro.
+description: Logs, traces e métricas por OpenTelemetry, pesquisáveis, ligados ao erro, com alertas em qualquer métrica.
 ---
 
 O Octadash recebe logs por OpenTelemetry (OTLP por HTTP), o padrão aberto que
@@ -19,13 +19,58 @@ agrupados pela mensagem (números e ids apagados, então "timeout after 31 ms" e
 "timeout after 45 ms" são um só), com quantas vezes, quando veio o último, o
 produto e o serviço. Cada um abre a lista naquela mensagem.
 
+## Métricas
+
+Métricas (`/v1/metrics`) vão para o mesmo endereço com a mesma chave: aponte o
+exportador de métricas do OpenTelemetry para
+`https://<seu ingest>/otlp/v1/metrics`. Todo tipo funciona: gauges, contadores
+(sums), histogramas, histogramas exponenciais e resumos. **Logs** > **Métricas**
+lista cada métrica que cada produto enviou, com o tipo, a unidade, os serviços
+que enviaram e as chaves dos atributos, e desenha a escolhida no período.
+
+Como uma métrica é lida depende do tipo:
+
+| Tipo         | O que é                                               | Ler como                                    |
+| ------------ | ----------------------------------------------------- | ------------------------------------------- |
+| Nível        | um gauge, ou uma soma que sobe e desce: CPU, tamanho de fila | média, mínimo, máximo ou último valor |
+| Contador     | um total que só sobe: requisições, bytes enviados     | aumento por ponto, ou por segundo           |
+| Distribuição | um histograma ou resumo: duração das requisições      | média medida (soma dividida pela quantidade), quantas medições |
+
+Uma série é uma combinação de serviço, atributos e recurso. Média, mínimo e
+máximo leem cada série e depois juntam; o último valor soma o último valor de
+cada série, então as filas de 3 workers se somam. Um contador enviado como
+total acumulado vira aumentos por série, e um reinício que volta a zero conta a
+partir do zero, nunca como queda. **Uma linha por** divide o gráfico por um
+atributo (`queue`), `service` ou `resource.<chave>`, os 10 grupos com mais
+pontos.
+
+### Alertas de métrica
+
+**Novo alerta** na aba Métricas define um limite fixo em uma métrica: como ler,
+um filtro opcional nos atributos, acima ou abaixo de um número e uma janela de
+5 minutos a um dia. O Octadash lê a janela inteira a cada minuto, então a
+leitura escolhe o sentido:
+
+- Mínimo acima de 1000 em 10 minutos: a fila ficou acima de 1000 durante 10 minutos.
+- Máximo abaixo de 1 em 15 minutos: nada em 15 minutos (uma métrica de batimento).
+- Por segundo acima de 2 em 5 minutos, em um contador de respostas 5xx.
+
+**Uma emergência por** (opcional) recebe uma chave como `queue` ou `host.name`:
+cada valor ganha a sua emergência, até 50. **Todos os produtos** vigia cada
+produto sozinho. Cada alerta abre uma emergência ou um sinal pela regra Alerta
+de métrica ([Disponibilidade](/use/uptime#emergências-e-sinais)). Ele espera uma janela
+inteira depois de ligado ou mudado, e fecha quando o valor volta ao limite ou
+quando nenhum ponto chega na janela. Pelo MCP: `metrics`, `list_metric_alerts`,
+`save_metric_alert` e `delete_metric_alert`.
+
+Os pontos de métricas ficam guardados por 30 dias (`OCTADASH_METRIC_RETENTION_DAYS`).
+
 ## Observações
 
 - `service.name` diz de qual parte do produto a linha veio: `api`, `worker`,
   `payments`.
 - Linhas com trace id levam ao erro e à requisição de que fazem parte.
-- Traces (`/v1/traces`) e métricas (`/v1/metrics`) vão para o mesmo endereço e
-  também são guardados.
+- Traces (`/v1/traces`) vão para o mesmo endereço e também são guardados.
 - Por quanto tempo guardar as linhas é definido por produto em **Logs** >
   **Configurar** ou em **Configurações do produto** > **Quanto tempo guardar**. Linhas mais antigas são apagadas toda noite.
 - Health checks (`GET /health`, `/healthz`, `/ping` e as requisições do

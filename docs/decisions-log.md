@@ -809,3 +809,29 @@ The maintainer reviewed the night's decisions that change the product or its ris
   the last 7 days, so a product that never sends it stays quiet.
 - **Bots left out**, like key events. Numbers sent as text ("5") count as
   numbers; "is" matches `true`, `false` and numbers as the app sent them.
+
+## Metrics and metric alerts (2026-11-29)
+
+- **Metrics are a tab of Logs, not an area of their own.** Both arrive over
+  OpenTelemetry with the same key and the same Set up, and the people who read
+  one read the other. `/p/[slug]/logs/metrics`, with the period picker of Logs.
+- **The kind picks the reading.** A gauge (or a sum that goes up and down) reads
+  as average, minimum, maximum or last; a monotonic sum as increase or per
+  second; a histogram or summary as sum over count or how many. A series is one
+  combination of service, attributes and resource; cumulative counters become
+  deltas per series and a restart counts from zero, so a deploy never reads as
+  a drop. Several workers' queues add up under "last".
+- **A metric alert is a reading over a window, not a count of minutes.**
+  "Above 1000 for 10 minutes" is the minimum of the window above 1000, "nothing
+  for 15 minutes" the maximum below 1: one query a minute, no state between
+  runs. Above and below are strict.
+- **One emergency per group, up to 50.** An optional key (`queue`,
+  `host.name`) watches each value on its own, so one stuck queue opens its own
+  emergency and the others stay quiet. Without it, one per product.
+- **Waits one window after it is turned on or changed, closes with no point.**
+  Like event alerts, it never opens about the past. A metric that stops
+  arriving closes the emergency, since there is nothing left to compare; a
+  stopped sender is the job of a heartbeat or an alert with "below".
+- **Retention shown from the same variable.** The panel reads
+  `OCTADASH_METRIC_RETENTION_DAYS` too, so the screen says how long points are
+  kept; until each product has its own setting it is set on web and worker.

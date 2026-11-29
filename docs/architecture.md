@@ -507,7 +507,15 @@ safe), so upgrades are "pull the new image and restart".
   and sums in `value`, histograms in `count`, `sum`, `min`, `max` and their
   buckets, the rest in `extra` (JSON). Attributes are masked like logs. Kept
   30 days (`OCTADASH_METRIC_RETENTION_DAYS`) until each product has its own
-  setting. There is no Metrics screen yet.
+  setting (the panel reads the same variable to say so).
+- **Logs** > **Metrics** reads them back (`clickhouse/metric-queries.ts`). A
+  series is one combination of service, attributes and resource
+  (`cityHash64`). Levels (gauges, sums that go up and down) aggregate per series
+  first, then across them, so "last" adds up the last value of each series.
+  Monotonic sums become deltas per series with a window function, a negative
+  delta (a restart) counting the new value from zero; histograms and summaries
+  read as sum over count. Metric alerts (`metric_alert` table) run the same
+  query over their window every minute, one value per product and group.
 
 ### Uptime facts and heartbeat output
 

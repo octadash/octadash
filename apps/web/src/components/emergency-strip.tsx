@@ -5,6 +5,7 @@ import {
   ArrowRightIcon,
   BellRingIcon,
   BugIcon,
+  ChartLineIcon,
   CheckIcon,
   ClockIcon,
   GlobeIcon,
@@ -74,6 +75,7 @@ const KIND_ICON: Record<StripKind, typeof ActivityIcon> = {
   key_event_stopped: UserIcon,
   log_alert: TerminalIcon,
   event_alert: BellRingIcon,
+  metric_alert: ChartLineIcon,
   payments_failing: WalletIcon,
   cost_runaway: ReceiptIcon,
   signups_dropped: UserIcon,
@@ -298,7 +300,8 @@ function Bar({
       <div className="flex items-center gap-3 px-4 py-2 text-sm md:px-8">
         <Icon className="size-4 shrink-0" aria-hidden />
         <p className="flex min-w-0 flex-1 items-baseline gap-3">
-          <span className="shrink-0 font-semibold">{title}</span>
+          {/* A long title (an alert's name, a group) cuts on a phone instead of pushing the page wide. */}
+          <span className="min-w-0 truncate font-semibold sm:max-w-[65%] sm:shrink-0">{title}</span>
           <span className="hidden min-w-0 truncate sm:block">{detail}</span>
         </p>
         <div className="flex shrink-0 items-center gap-2">{actions}</div>

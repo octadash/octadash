@@ -23,6 +23,7 @@ export interface Database {
   funnel: FunnelTable
   log_search: LogSearchTable
   event_alert: EventAlertTable
+  metric_alert: MetricAlertTable
   connection: ConnectionTable
   connection_project: ConnectionProjectTable
   fx_rate: FxRateTable
@@ -165,6 +166,27 @@ export interface EventAlertTable {
   level: ColumnType<AlertLevel, AlertLevel | undefined, AlertLevel>
   enabled: ColumnType<boolean, boolean | undefined, boolean>
   /** When it was last turned on or changed: "fewer than" waits one window from here. */
+  enabled_since: ColumnType<Date, Date | undefined, Date>
+  created_by: string | null
+  created_at: CreatedAt
+  updated_at: ColumnType<Date, Date | undefined, Date>
+}
+
+/** A metric above or below a limit; see migration 0037. */
+export interface MetricAlertTable {
+  id: string
+  org_id: string
+  project_id: string | null
+  name: string
+  metric: string
+  filters: ColumnType<unknown, string | undefined, string>
+  agg: string
+  group_by: string | null
+  comparison: ColumnType<'above' | 'below', 'above' | 'below' | undefined, 'above' | 'below'>
+  threshold: number
+  window_minutes: number
+  level: ColumnType<AlertLevel, AlertLevel | undefined, AlertLevel>
+  enabled: ColumnType<boolean, boolean | undefined, boolean>
   enabled_since: ColumnType<Date, Date | undefined, Date>
   created_by: string | null
   created_at: CreatedAt

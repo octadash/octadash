@@ -4,10 +4,12 @@ import {
   allows,
   areaRetention,
   checkEventAlert,
+  checkMetricAlert,
   closeIncident,
   deleteEventAlert,
   deleteFunnel,
   deleteLogSearch,
+  deleteMetricAlert,
   getIncident,
   getIssue,
   getSummarySettings,
@@ -19,8 +21,10 @@ import {
   listFunnels,
   listKeyEvents,
   listLogSearches,
+  listMetricAlerts,
   listRules,
   listSignupEvents,
+  METRIC_AGGS,
   NOTICE_KINDS,
   RETENTION_AREAS,
   type RetentionArea,
@@ -30,6 +34,7 @@ import {
   saveEventAlert,
   saveFunnel,
   saveLogSearch,
+  saveMetricAlert,
   saveRule,
   saveSummarySettings,
   setAreaRetention,
@@ -45,6 +50,7 @@ import {
 } from '@octadash/db'
 import { z } from 'zod'
 import { ALERT_WINDOWS, eventAlertInputOf } from '@/lib/event-alerts'
+import { metricAlertInputOf } from '@/lib/metric-alerts'
 import { parseSteps } from '@/lib/usage'
 import { services } from './context'
 import { tellLive } from './live'
@@ -629,6 +635,117 @@ export const OPERATION_TOOLS: Tool[] = [
       const alert = (await listEventAlerts(db, orgId)).find((a) => a.id === id)
       if (!alert) throw new Error('No such alert.')
       await deleteEventAlert(db, orgId, id)
+      return { deleted: alert.name }
+    },
+  },
+  {
+    name: 'list_metric_alerts',
+    needs: [['alerts', 'read']],
+    title: 'Metric alerts',
+    description:
+      'The metric alerts: a fixed limit on one OpenTelemetry metric read over a window (above or below a number), optionally one per value of a key, for one product or every product. Crossing it opens an emergency or a signal (kind metric_alert).',
+    input: z.object({
+      product: z
+        .string()
+        .optional()
+        .describe('Product slug or name: the alerts that watch it. Leave out for every alert.'),
+    }),
+    async run(input, { orgId }) {
+      const { db } = services()
+      const { all } = await productsOf(orgId, undefined)
+      const project = input.product ? await oneProduct(orgId, String(input.product)) : null
+      const alerts = await listMetricAlerts(db, orgId, project?.id)
+      return alerts.map((a) => ({
+        id: a.id,
+        name: a.name,
+        product: a.projectId ? slugOf(all, a.projectId) : 'every product',
+        metric: a.metric,
+        filters: a.filters,
+        agg: a.agg,
+        groupBy: a.groupBy,
+        comparison: a.comparison,
+        threshold: a.threshold,
+        windowMinutes: a.windowMinutes,
+        level: a.level,
+        enabled: a.enabled,
+      }))
+    },
+  },
+  {
+    name: 'save_metric_alert',
+    needs: [['alerts', 'write']],
+    title: 'Create or change a metric alert',
+    description: `Creates a metric alert, or changes one with id (a change waits one whole window from now). Example: metric queue.size, agg min, groupBy queue, comparison above, threshold 1000, windowMinutes 10 means "a queue above 1000 for 10 minutes", one emergency per queue (up to 50). agg: gauge avg, min, max, last; counter increase, rate (per second); distribution dist_avg, count. Filter keys: an attribute, service, or resource.<key>; ops is, is_not, contains, exists, missing, gt, lt. It closes when the value is back within the limit or no point arrives in the window. The panel offers windows of ${ALERT_WINDOWS.join(', ')} minutes; any from 1 to 1440 works.`,
+    input: z.object({
+      id: z.string().optional().describe('To change one: its id, from list_metric_alerts.'),
+      product: z
+        .string()
+        .optional()
+        .describe('Product slug or name. Leave out for every product, each on its own.'),
+      name: z.string().trim().min(1).max(80),
+      metric: z.string().max(200).describe('The metric name exactly as the app sends it.'),
+      filters: z
+        .array(
+          z.object({
+            property: z.string().max(200),
+            op: z.enum(['is', 'is_not', 'contains', 'exists', 'missing', 'gt', 'lt']),
+            value: z.union([z.string(), z.number(), z.boolean()]).optional(),
+          }),
+        )
+        .max(10)
+        .optional()
+        .describe('All must match. Default none: every point of the metric counts.'),
+      agg: z.enum(METRIC_AGGS),
+      groupBy: z
+        .string()
+        .max(200)
+        .optional()
+        .describe('A key such as queue or host.name: one emergency per value. Default none.'),
+      comparison: z.enum(['above', 'below']).optional().describe('Default above.'),
+      threshold: z.number(),
+      windowMinutes: z.number().int().min(1).max(1440),
+      level: z.enum(['emergency', 'signal']).optional().describe('Default emergency.'),
+      enabled: z.boolean().optional().describe('Default true.'),
+    }),
+    writes: true,
+    async run(input, { orgId, userId }) {
+      const { db } = services()
+      const project = input.product ? await oneProduct(orgId, String(input.product)) : null
+      const alert = metricAlertInputOf(
+        {
+          ...input,
+          filters: ((input.filters as { value?: unknown }[] | undefined) ?? []).map((f) => ({
+            ...f,
+            value: String(f.value ?? ''),
+          })),
+        },
+        project?.id ?? null,
+      )
+      const wrong = checkMetricAlert(alert)
+      if (wrong) throw new Error(`Check ${wrong}.`)
+      const id = input.id ? uuidOf(input.id, 'alert') : undefined
+      const saved = await saveMetricAlert(db, orgId, alert, userId, id)
+      if (!saved) throw new Error('No such alert.')
+      return { id: saved, ...alert, product: project?.slug ?? 'every product' }
+    },
+  },
+  {
+    name: 'delete_metric_alert',
+    needs: [
+      ['alerts', 'write'],
+      ['alerts', 'delete'],
+    ],
+    title: 'Delete a metric alert',
+    description:
+      'Deletes a metric alert; its open emergencies close without a message. The metrics stay. This cannot be undone.',
+    input: z.object({ id: z.string().describe('The alert id, from list_metric_alerts.') }),
+    deletes: true,
+    async run(input, { orgId }) {
+      const { db } = services()
+      const id = uuidOf(input.id, 'alert')
+      const alert = (await listMetricAlerts(db, orgId)).find((a) => a.id === id)
+      if (!alert) throw new Error('No such alert.')
+      await deleteMetricAlert(db, orgId, id)
       return { deleted: alert.name }
     },
   },

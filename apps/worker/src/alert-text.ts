@@ -47,6 +47,15 @@ interface Words {
   eventAlertSum: (property: string, event: string) => string
   eventAlertOver: (product: string, alert: string) => string
   eventAlertLasted: (duration: string) => string
+  metricAlert: (product: string, alert: string, group: string) => string
+  metricAlertValue: (
+    metric: string,
+    value: string,
+    minutes: number,
+    comparison: 'above' | 'below',
+    threshold: string,
+  ) => string
+  metricAlertOver: (product: string, alert: string, group: string) => string
   paymentsFailing: (product: string, percent: number) => string
   paymentsFailed: (failed: number, total: number, minutes: number) => string
   paymentsBack: (product: string) => string
@@ -107,6 +116,10 @@ const words: Record<AlertLocale, Words> = {
     eventAlertSum: (prop, e) => `${prop} of ${e}, added up`,
     eventAlertOver: (p, a) => `${a} is back within its limit on ${p}`,
     eventAlertLasted: (d) => `It lasted ${d}.`,
+    metricAlert: (p, a, g) => `Metric alert on ${p}: ${a}${g ? ` (${g})` : ''}`,
+    metricAlertValue: (m, v, min, c, t) =>
+      `${m}: ${v} over the last ${min} min; the limit is ${c === 'above' ? 'above' : 'below'} ${t}.`,
+    metricAlertOver: (p, a, g) => `${a}${g ? ` (${g})` : ''} is back within its limit on ${p}`,
     paymentsFailing: (p, pct) => `Payments failing on ${p}: ${pct}% of charges`,
     paymentsFailed: (f, t, m) => `${f} of ${t} charges failed in the last ${m} min.`,
     paymentsBack: (p) => `Payments are going through again on ${p}`,
@@ -179,6 +192,10 @@ const words: Record<AlertLocale, Words> = {
     eventAlertSum: (prop, e) => `soma de ${prop} em ${e}`,
     eventAlertOver: (p, a) => `${a} voltou ao limite em ${p}`,
     eventAlertLasted: (d) => `Durou ${d}.`,
+    metricAlert: (p, a, g) => `Alerta de métrica em ${p}: ${a}${g ? ` (${g})` : ''}`,
+    metricAlertValue: (m, v, min, c, t) =>
+      `${m}: ${v} nos últimos ${min} min; o limite é ${c === 'above' ? 'acima de' : 'abaixo de'} ${t}.`,
+    metricAlertOver: (p, a, g) => `${a}${g ? ` (${g})` : ''} voltou ao limite em ${p}`,
     paymentsFailing: (p, pct) => `Pagamentos falhando em ${p}: ${pct}% das cobranças`,
     paymentsFailed: (f, t, m) => `${f} de ${t} cobranças falharam nos últimos ${m} min.`,
     paymentsBack: (p) => `Os pagamentos voltaram a passar em ${p}`,
@@ -248,10 +265,12 @@ interface IncidentData {
   /** Log alert: the saved search's name and the minutes its count covers. */
   search?: string
   window?: number
-  /** Event alert: the alert, what it measures and the value that crossed its limit. */
+  /** Event and metric alerts: the alert, what it measures and the value that crossed its limit. */
   alert?: string
   measureProperty?: string | null
-  comparison?: 'at_least' | 'fewer_than'
+  comparison?: 'at_least' | 'fewer_than' | 'above' | 'below'
+  metric?: string
+  group?: string
   threshold?: number
   /** Payments failing: charges in the window and how many failed. */
   failed?: number
@@ -367,6 +386,30 @@ export function describe(
       ),
     }
   }
+  if (incident.kind === 'metric_alert') {
+    const alert = data.alert ?? ''
+    const group = data.group ?? ''
+    if (event === 'resolve') {
+      return {
+        title: w.metricAlertOver(incident.project_name, alert, group),
+        detail: w.eventAlertLasted(duration(ended - started, locale)),
+      }
+    }
+    // A level read over a window has long decimals (510.4998...): 6 digits say
+    // it. The limit is what the person typed, shown whole.
+    const number = new Intl.NumberFormat(locale, { maximumSignificantDigits: 6 })
+    const limit = new Intl.NumberFormat(locale, { maximumFractionDigits: 6 })
+    return {
+      title: w.metricAlert(incident.project_name, alert, group),
+      detail: w.metricAlertValue(
+        data.metric ?? '',
+        number.format(Number(data.value ?? 0)),
+        data.minutes ?? 10,
+        data.comparison === 'below' ? 'below' : 'above',
+        limit.format(data.threshold ?? 0),
+      ),
+    }
+  }
   if (incident.kind === 'payments_failing') {
     return event === 'resolve'
       ? {
@@ -432,6 +475,7 @@ const PRODUCT_KINDS = new Set<string>([
   'key_event_stopped',
   'log_alert',
   'event_alert',
+  'metric_alert',
   'payments_failing',
   'cost_runaway',
   'signups_dropped',

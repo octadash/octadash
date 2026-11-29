@@ -1,19 +1,13 @@
 'use client'
 
-import { PencilIcon, PlusIcon, Trash2Icon } from 'lucide-react'
+import { PencilIcon, PlusIcon } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { useId, useState, useTransition } from 'react'
 import { deleteEventAlertAction, saveEventAlertAction } from '@/actions/event-alerts'
-import {
-  ALERT_WINDOWS,
-  type EventAlertFormValue,
-  type EventFilter,
-  FILTER_OPS,
-  OPS_WITH_VALUE,
-} from '@/lib/event-alerts'
+import { ALERT_WINDOWS, type EventAlertFormValue, type EventFilter } from '@/lib/event-alerts'
 import { ActionForm } from './action-form'
 import { Field } from './field'
-import { InfoTip } from './info-tip'
+import { FilterRows } from './filter-rows'
 import { SubmitButton } from './submit-button'
 import { Button } from './ui/button'
 import {
@@ -61,8 +55,6 @@ export function EventAlertDialog({
       setMeasure(alert?.measure ?? 'count')
     }
   }
-  const change = (i: number, patch: Partial<EventFilter>) =>
-    setFilters((list) => list.map((item, j) => (j === i ? { ...item, ...patch } : item)))
   const windowLabel = (minutes: number) =>
     minutes < 60 ? t('minutes', { count: minutes }) : t('hours', { count: minutes / 60 })
 
@@ -118,77 +110,23 @@ export function EventAlertDialog({
             ))}
           </datalist>
 
-          <fieldset className="flex flex-col gap-2">
-            <legend className="flex items-center gap-1 pb-1.5 text-sm leading-none font-medium">
-              {f('filters')}
-              <InfoTip label={f('infoLabel')} title={f('filters')}>
-                {f('filtersInfo')}
-              </InfoTip>
-            </legend>
-            {filters.length === 0 && (
-              <p className="text-xs text-muted-foreground">{f('noFilters')}</p>
-            )}
-            {filters.map((filter, i) => (
-              <div
-                // biome-ignore lint/suspicious/noArrayIndexKey: rows have no id of their own
-                key={i}
-                className="flex flex-wrap items-center gap-2"
-              >
-                <Input
-                  aria-label={f('property', { n: i + 1 })}
-                  value={filter.property}
-                  onChange={(e) => change(i, { property: e.target.value })}
-                  placeholder={f('propertyPlaceholder')}
-                  maxLength={200}
-                  className="w-36 font-mono"
-                />
-                <NativeSelect
-                  aria-label={f('op', { n: i + 1 })}
-                  value={filter.op}
-                  onChange={(e) => change(i, { op: e.target.value as EventFilter['op'] })}
-                >
-                  {FILTER_OPS.map((op) => (
-                    <NativeSelectOption key={op} value={op}>
-                      {t(`ops.${op}`)}
-                    </NativeSelectOption>
-                  ))}
-                </NativeSelect>
-                {OPS_WITH_VALUE.has(filter.op) && (
-                  <Input
-                    aria-label={f('value', { n: i + 1 })}
-                    value={filter.value}
-                    onChange={(e) => change(i, { value: e.target.value })}
-                    inputMode={filter.op === 'gt' || filter.op === 'lt' ? 'decimal' : undefined}
-                    maxLength={500}
-                    className="w-32 flex-1"
-                  />
-                )}
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon-sm"
-                  aria-label={f('removeFilter', { n: i + 1 })}
-                  onClick={() => setFilters((list) => list.filter((_, j) => j !== i))}
-                >
-                  <Trash2Icon aria-hidden />
-                </Button>
-              </div>
-            ))}
-            {filters.length < 10 && (
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                className="w-fit"
-                onClick={() =>
-                  setFilters((list) => [...list, { property: '', op: 'is', value: '' }])
-                }
-              >
-                <PlusIcon data-icon="inline-start" aria-hidden />
-                {f('addFilter')}
-              </Button>
-            )}
-          </fieldset>
+          <FilterRows
+            filters={filters}
+            onChange={setFilters}
+            labels={{
+              legend: f('filters'),
+              info: f('filtersInfo'),
+              infoLabel: f('infoLabel'),
+              none: f('noFilters'),
+              property: (n) => f('property', { n }),
+              propertyPlaceholder: f('propertyPlaceholder'),
+              op: (n) => f('op', { n }),
+              value: (n) => f('value', { n }),
+              remove: (n) => f('removeFilter', { n }),
+              add: f('addFilter'),
+              ops: (op) => t(`ops.${op}`),
+            }}
+          />
 
           <Field
             label={f('measure')}

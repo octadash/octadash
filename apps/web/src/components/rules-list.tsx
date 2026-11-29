@@ -35,6 +35,7 @@ const RULE_AREA: Record<
   key_event_stopped: 'usage',
   log_alert: 'logs',
   event_alert: 'usage',
+  metric_alert: 'logs',
   payments_failing: 'money',
   cost_runaway: 'costs',
   new_issue: 'errors',
