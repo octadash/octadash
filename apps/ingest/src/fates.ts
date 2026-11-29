@@ -25,32 +25,32 @@ export const ROUTES: Record<string, string> = {
   'POST /o/v1/hb/:token': 'heartbeat ping (Valkey), then a row in uptime_checks',
   'GET /o/v1/hb/:token/fail': 'heartbeat failure (Valkey), then a row in uptime_checks',
   'POST /o/v1/hb/:token/fail': 'heartbeat failure (Valkey), then a row in uptime_checks',
-  'POST /o/v1/events': 'events',
+  'POST /o/v1/events': 'events ($ai_generation also to ai_calls, $cost to usage_costs)',
   'POST /:prefix{[a-z][a-z0-9]{5}}/v': 'events (the browser script at a neutral path)',
   'POST /e':
-    'events ($ai_generation also to ai_calls); $exception to errors; other PostHog events to received',
+    'events ($ai_generation also to ai_calls, $cost to usage_costs); $exception to errors; other PostHog events to received',
   'POST /e/':
-    'events ($ai_generation also to ai_calls); $exception to errors; other PostHog events to received',
+    'events ($ai_generation also to ai_calls, $cost to usage_costs); $exception to errors; other PostHog events to received',
   'POST /i/v0/e':
-    'events ($ai_generation also to ai_calls); $exception to errors; other PostHog events to received',
+    'events ($ai_generation also to ai_calls, $cost to usage_costs); $exception to errors; other PostHog events to received',
   'POST /i/v0/e/':
-    'events ($ai_generation also to ai_calls); $exception to errors; other PostHog events to received',
+    'events ($ai_generation also to ai_calls, $cost to usage_costs); $exception to errors; other PostHog events to received',
   'POST /batch':
-    'events ($ai_generation also to ai_calls); $exception to errors; other PostHog events to received',
+    'events ($ai_generation also to ai_calls, $cost to usage_costs); $exception to errors; other PostHog events to received',
   'POST /batch/':
-    'events ($ai_generation also to ai_calls); $exception to errors; other PostHog events to received',
+    'events ($ai_generation also to ai_calls, $cost to usage_costs); $exception to errors; other PostHog events to received',
   'POST /i/v0/ai/batch':
-    'events ($ai_generation also to ai_calls); $exception to errors; other PostHog events to received',
+    'events ($ai_generation also to ai_calls, $cost to usage_costs); $exception to errors; other PostHog events to received',
   'POST /i/v0/ai/batch/':
-    'events ($ai_generation also to ai_calls); $exception to errors; other PostHog events to received',
+    'events ($ai_generation also to ai_calls, $cost to usage_costs); $exception to errors; other PostHog events to received',
   'POST /capture':
-    'events ($ai_generation also to ai_calls); $exception to errors; other PostHog events to received',
+    'events ($ai_generation also to ai_calls, $cost to usage_costs); $exception to errors; other PostHog events to received',
   'POST /capture/':
-    'events ($ai_generation also to ai_calls); $exception to errors; other PostHog events to received',
+    'events ($ai_generation also to ai_calls, $cost to usage_costs); $exception to errors; other PostHog events to received',
   'POST /track':
-    'events ($ai_generation also to ai_calls); $exception to errors; other PostHog events to received',
+    'events ($ai_generation also to ai_calls, $cost to usage_costs); $exception to errors; other PostHog events to received',
   'POST /track/':
-    'events ($ai_generation also to ai_calls); $exception to errors; other PostHog events to received',
+    'events ($ai_generation also to ai_calls, $cost to usage_costs); $exception to errors; other PostHog events to received',
   'POST /engage': 'received (person updates, masked)',
   'POST /engage/': 'received (person updates, masked)',
   'GET /flags': 'no data: answers the flags request',

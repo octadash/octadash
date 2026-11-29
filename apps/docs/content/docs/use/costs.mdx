@@ -102,8 +102,26 @@ show as **AI calls your apps report**. See [AI calls](/send-data/ai).
 Amounts are never rounded to whole units: R$ 7,90 shows as R$ 7,90, and less
 than a cent shows the digits it needs (US$ 0.0003).
 
+## Usage your apps report
+
+Apps that report what each use cost with a `$cost` event (a map load, a phone
+minute, a WhatsApp conversation, a search request) get a table of provider,
+item, quantity and cost, in the currency the app sent. Those costs count in
+the spend as they arrive, and per provider each shows under the name the app
+gave it. See [Usage costs](/send-data/costs).
+
+## Cost and margin by customer
+
+When the apps name the customer (`$customer`) on `$cost` events and AI calls,
+Costs lists each customer with its revenue, the cost the apps reported for
+it, the profit and the margin, the least profitable first (the first 100).
+The revenue is the payment gateway's customer with the same id, so send that
+id. Bills and fixed costs are not split by customer. See [Cost and margin per
+customer](/send-data/costs#cost-and-margin-per-customer).
+
 ## Ask your AI
 
 With a token that reads Costs, the [MCP server](/use/mcp) answers `costs`:
 spend, revenue and margin for a period against the one before, the month's
-forecast against budgets, AI today, per product and per provider.
+forecast against budgets, AI today, per product and per provider, the usage
+the apps reported and cost and margin per customer.

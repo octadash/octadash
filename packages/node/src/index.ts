@@ -9,10 +9,11 @@
  *   const octadash = new Octadash({ key: process.env.OCTADASH_KEY, host: 'https://ingest.example.com' })
  *   octadash.track('signed_up', { distinctId: user.id, properties: { plan: 'pro' } })
  *   octadash.captureException(err, { distinctId: user.id })
+ *   octadash.cost({ provider: 'Google Maps', item: 'Dynamic Maps', amount: 0.007, customer: 'cus_123' })
  */
 
 /** This package's version, sent with each error; a test keeps it equal to package.json. */
-export const VERSION = '0.1.1'
+export const VERSION = '0.2.0'
 
 export interface OctadashOptions {
   /** The source's key, from Set up in the panel. Empty turns the client off. */
@@ -36,6 +37,33 @@ export interface OctadashOptions {
 export interface TrackOptions {
   /** Who did it: your user id. Octadash keeps only a hash of it. */
   distinctId?: string
+  properties?: Record<string, unknown>
+  timestamp?: Date
+}
+
+/** One use your app paid a provider for, for Costs: a map load, a phone minute, an API request. */
+export interface CostOptions {
+  /** Who was paid: "Google Maps", "Twilio", "Tavily". */
+  provider: string
+  /** What was paid for: a SKU or an API ("Dynamic Maps", "SMS"). */
+  item?: string
+  /** 1 by default. */
+  quantity?: number
+  /** "map load", "minute", "message". */
+  unit?: string
+  /** What it cost, in major units (0.007). Or give `unitPrice`. */
+  amount?: number
+  /** Price of one unit; multiplied by `quantity` when `amount` is left out. */
+  unitPrice?: number
+  /** ISO 4217, "USD" by default. */
+  currency?: string
+  /** Your customer: send the payment gateway's customer id to see revenue next to cost. */
+  customer?: string
+  /** A company or account name to show for the customer. Never a person's name or e-mail. */
+  customerName?: string
+  /** Your user id, if one person made the use. */
+  distinctId?: string
+  /** Anything else to keep with it: a mission, a feature. */
   properties?: Record<string, unknown>
   timestamp?: Date
 }
@@ -150,6 +178,31 @@ export class Octadash {
       distinct_id: options.distinctId,
       properties: options.properties,
       timestamp: (options.timestamp ?? new Date()).toISOString(),
+    })
+  }
+
+  /** What one use cost, for Costs and cost per customer: a `$cost` event. */
+  cost(options: CostOptions): void {
+    if (!options?.provider) return
+    const props: Record<string, unknown> = {
+      ...options.properties,
+      $cost_provider: options.provider,
+    }
+    const set = (name: string, value: unknown) => {
+      if (value !== undefined && value !== null && value !== '') props[name] = value
+    }
+    set('$cost_item', options.item)
+    set('$cost_quantity', options.quantity)
+    set('$cost_unit', options.unit)
+    set('$cost_amount', options.amount)
+    set('$cost_unit_price', options.unitPrice)
+    set('$cost_currency', options.currency)
+    set('$customer', options.customer)
+    set('$customer_name', options.customerName)
+    this.track('$cost', {
+      distinctId: options.distinctId,
+      properties: props,
+      timestamp: options.timestamp,
     })
   }
 

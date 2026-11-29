@@ -91,6 +91,16 @@ clients, one per host, with the same event.
 - It is an estimate in US dollars. The bill of an AI account connected in
   Costs stays the total; the calls show which product and model spent it.
 
+## Per customer
+
+Name the customer on each call to see AI cost per customer in Costs:
+`$customer` on PostHog AI events, the `octadash.customer` attribute on
+OpenTelemetry spans. Use the customer's id at your payment gateway to see its
+revenue next to it. See [Cost and margin per
+customer](/send-data/costs#cost-and-margin-per-customer). Other costs your app
+pays per use (maps, phone minutes, search APIs) go as [Usage
+costs](/send-data/costs).
+
 ## Ask your AI
 
 With a token that reads Costs, the [MCP server](/use/mcp) answers `ai_usage`:

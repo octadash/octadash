@@ -2764,7 +2764,8 @@
       "failing": "Falhando ao ler",
       "importing": "Lendo os últimos 90 dias…",
       "calls": "Chamadas de IA que os apps informam",
-      "callsHow": "Ao vivo, nos dias que a fatura ainda não cobre. Quando a fatura traz o dia, ela substitui as chamadas."
+      "callsHow": "Ao vivo, nos dias que a fatura ainda não cobre. Quando a fatura traz o dia, ela substitui as chamadas.",
+      "usageHow": "Informado pelos seus apps com $cost, a cada uso."
     },
     "aiCalls": {
       "title": "Chamadas de IA dos seus apps",
@@ -2780,6 +2781,31 @@
       "errors": "{count, plural, one {# falhou} other {# falharam}}",
       "noPrice": "sem preço",
       "unpriced": "{count, plural, one {# chamada} other {# chamadas}} de modelos sem preço de tabela: os tokens contam, o custo não."
+    },
+    "usage": {
+      "title": "Uso que os seus apps informam",
+      "infoLabel": "Sobre o uso que os seus apps informam",
+      "info": "O que os seus apps pagaram a um provedor por cada uso que não é chamada de modelo (um carregamento de mapa, um minuto de ligação, uma conversa de WhatsApp, uma busca), enviado como eventos $cost com o provedor, o item e o valor. Mostrado na moeda que o app mandou, exato até o milionésimo; o gasto acima converte pela cotação do dia.",
+      "total": "{count, plural, one {# uso informado} other {# usos informados}}",
+      "product": "Produto",
+      "item": "Provedor e item",
+      "quantity": "Quantidade",
+      "cost": "Custo",
+      "noItem": "sem item"
+    },
+    "customers": {
+      "title": "Custo e margem por cliente",
+      "infoLabel": "Sobre custo por cliente",
+      "info": "Clientes que os seus apps nomeiam com $customer nos eventos $cost e nas chamadas de IA. O custo é só o que os apps informaram para aquele cliente: faturas e contas fixas não se dividem por cliente. A receita vem de Dinheiro, do cliente com o mesmo id no gateway, então mande o id do cliente no gateway (Stripe cus_…, Asaas cus_…) para ver os dois. Os menos lucrativos primeiro.",
+      "more": "Os {shown} menos lucrativos de {count} clientes.",
+      "product": "Produto",
+      "customer": "Cliente",
+      "revenue": "Receita",
+      "cost": "Custo",
+      "profit": "Lucro",
+      "margin": "Margem",
+      "loss": "Custa mais do que paga",
+      "noRevenue": "sem receita com este id"
     }
   },
   "costsSetup": {
@@ -3687,6 +3713,21 @@
       "apply": "Aplicar",
       "cancel": "Cancelar",
       "kept": "Os dados ficam guardados por {days} dias, então dias mais antigos não aparecem."
+    }
+  },
+  "appCosts": {
+    "title": "Uso que o seu app paga",
+    "body": "Para um custo que não é chamada de modelo (um carregamento de mapa, um minuto de ligação, uma conversa de WhatsApp, uma busca), mande um evento $cost depois de cada uso, com o provedor, o item e quanto custou. Inclua $customer com o id do cliente no seu gateway de pagamento para ver custo e margem por cliente.",
+    "code": "Código para informar um custo",
+    "source": "Origem",
+    "noSource": "Adicione uma origem a este produto antes: o código leva a chave dela.",
+    "more": "Todos os campos, e como mandar o preço por unidade no lugar do valor: <link>docs</link>.",
+    "tabs": {
+      "node": "Node",
+      "python": "Python",
+      "dotnet": ".NET",
+      "posthog": "PostHog",
+      "http": "HTTP"
     }
   }
 }

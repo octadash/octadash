@@ -9,6 +9,7 @@
     "./errors": "./src/errors.ts",
     "./logs": "./src/logs.ts",
     "./traffic": "./src/traffic.ts",
+    "./costs": "./src/costs.ts",
     "./usage": "./src/usage.ts"
   },
   "scripts": {

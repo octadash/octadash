@@ -27,6 +27,12 @@ const DOCUMENT =
   /^\s*(\d{3}\.?\d{3}\.?\d{3}-?\d{2}|\d{2}\.?\d{3}\.?\d{3}\/?\d{4}-?\d{2}|\d{3}-\d{2}-\d{4})\s*$/
 /** PostHog person properties: they exist to hold names and e-mails, and Octadash keeps no profiles. */
 const PERSON_PROPERTIES = new Set(['$set', '$set_once', '$unset', '$ip'])
+/**
+ * Octadash's own `$` properties that name a customer: kept only when they do
+ * not look like an e-mail or a document number, since a customer can be a
+ * person (an account id or a company name is what they are for).
+ */
+const CUSTOMER_PROPERTIES = new Set(['$customer', '$customer_name'])
 
 /** camelCase as snake_case, so userEmail reads as user_email. */
 const words = (name: string) => name.replace(/([a-z0-9])([A-Z])/g, '$1_$2')
@@ -57,6 +63,10 @@ export function withoutPersonalData(properties: Record<string, unknown>): Cleane
     for (const [name, value] of Object.entries(input)) {
       const path = prefix + name
       if (PERSON_PROPERTIES.has(name) && depth === 0) {
+        dropped.push(path)
+        continue
+      }
+      if (CUSTOMER_PROPERTIES.has(name) && personal(value)) {
         dropped.push(path)
         continue
       }

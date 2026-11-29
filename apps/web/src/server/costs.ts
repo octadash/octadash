@@ -3,7 +3,14 @@ import {
   type AiModelUse,
   aiDayCosts,
   aiModelUse,
+  type CustomerCostDay,
+  type CustomerRevenueDay,
   convertMinor,
+  currencyDigits,
+  customerCostDays,
+  customerHash,
+  customerNames,
+  customerRevenueDays,
   fixedCostDays,
   fxRates,
   getOrganizationSettings,
@@ -18,6 +25,10 @@ import {
   paymentDays,
   splitOn,
   trafficSeriesByProduct,
+  type UsageCostDay,
+  type UsageCostItem,
+  usageCostDays,
+  usageCostItems,
 } from '@octadash/db'
 import { type CostShare, costProvider, type SplitMode, splitCost } from '@octadash/integrations'
 import {
@@ -37,6 +48,8 @@ const DAY = 86_400_000
 
 /** The provider row of the calls apps report, on the days no bill covers yet. */
 export const APP_CALLS = 'app-calls'
+/** The provider rows of the costs apps report with `$cost`, one per provider they name. */
+export const APP_USAGE = 'app-usage'
 
 export interface ProductCost {
   project: { id: string; name: string; slug: string }
@@ -54,7 +67,10 @@ export interface ProductCost {
 export interface ProviderCost {
   id: string
   name: string
-  /** openai, anthropic, fixed, or app-calls (the calls apps report, on days no bill covers). */
+  /**
+   * openai, anthropic, fixed, app-calls (the calls apps report, on days no bill
+   * covers) or app-usage (what apps report with `$cost`, named as they name it).
+   */
   provider: string
   /** In scope, in the period. */
   amount: number
@@ -72,6 +88,26 @@ export interface AiCallsData {
   calls: number
   /** Calls of models the price list does not have. */
   unpriced: number
+}
+
+/** Usage costs the products reported with `$cost` events, per provider and item. */
+export interface UsageData {
+  rows: (UsageCostItem & { product: { name: string; slug: string } })[]
+  events: number
+}
+
+/** One customer of one product: what it paid and what the apps reported it cost. */
+export interface CustomerCost {
+  product: { id: string; name: string; slug: string }
+  /** The app's customer id, as it sent it (the gateway's id when it matches revenue). */
+  id: string
+  /** The `$customer_name` the app sent, if any. */
+  name: string | null
+  revenue: number
+  cost: number
+  /** Revenue less cost, in minor units of the organization's currency. */
+  profit: number
+  margin: number | null
 }
 
 export interface CostsData {
@@ -108,6 +144,11 @@ export interface CostsData {
   byProduct: ProductCost[]
   byProvider: ProviderCost[]
   aiCalls: AiCallsData
+  usage: UsageData
+  /** Customers the apps named, the least profitable first; at most 100. */
+  customers: CustomerCost[]
+  /** All customers named in the period, beyond the 100 listed. */
+  customerCount: number
   unconverted: string[]
   complete: boolean
 }
@@ -196,7 +237,26 @@ export async function loadCosts(
     from: dayStart(a),
     to: dayEnd(b),
   })
-  const [rates, days, traffic, revenueNow, revenueBefore, aiUse, aiDays] = await Promise.all([
+  const periodScope = {
+    orgId,
+    projectIds: ids,
+    from: startOfDay(new Date(`${period.from}T12:00:00Z`), timeZone),
+    to: now,
+  }
+  const [
+    rates,
+    days,
+    traffic,
+    revenueNow,
+    revenueBefore,
+    aiUse,
+    aiDays,
+    usageDays,
+    usageItems,
+    customerCosts,
+    customerRevenue,
+    names,
+  ] = await Promise.all([
     fxRates(db, from, today),
     listCostDays(db, orgId, from, today),
     usesTraffic
@@ -249,6 +309,27 @@ export async function loadCosts(
         ),
       [] as AiDayCost[],
     ),
+    safe(
+      () =>
+        usageCostDays(
+          clickhouse,
+          {
+            orgId,
+            projectIds: ids,
+            from: startOfDay(new Date(`${from}T12:00:00Z`), timeZone),
+            to: now,
+          },
+          timeZone,
+        ),
+      [] as UsageCostDay[],
+    ),
+    safe(() => usageCostItems(clickhouse, periodScope), [] as UsageCostItem[]),
+    safe(() => customerCostDays(clickhouse, periodScope, timeZone), [] as CustomerCostDay[]),
+    safe(
+      () => customerRevenueDays(clickhouse, periodDates(period.from, period.to), timeZone),
+      [] as CustomerRevenueDay[],
+    ),
+    safe(() => customerNames(clickhouse, periodScope), new Map<string, string>()),
   ])
 
   const visitors = new Map<string, Map<string, number>>()
@@ -262,8 +343,8 @@ export async function loadCosts(
   }
 
   const unconverted = new Set<string>()
-  const convert = (amount: number, from: string, day: string) => {
-    const value = convertMinor(amount, from, currency, day, rates)
+  const convert = (amount: number, from: string, day: string, exact = false) => {
+    const value = convertMinor(amount, from, currency, day, rates, exact)
     if (value === null) {
       if (amount !== 0) unconverted.add(from)
       return 0
@@ -317,10 +398,24 @@ export async function loadCosts(
   // the bill has the day, it is the total, so nothing counts twice.
   const billed = days.filter((row) => known.has(row.connectionId) && isAi(row.connectionId))
   for (const row of unbilledCalls(aiDays, billed, shares)) {
-    const value = convert(row.cost * 100, 'USD', row.day)
+    const value = convert(row.cost * 100, 'USD', row.day, true)
     if (value)
       landed.push({
         connectionId: APP_CALLS,
+        day: row.day,
+        projectId: row.projectId,
+        amount: value,
+      })
+  }
+  // What apps report with `$cost` counts as it comes: no bill of those
+  // providers is read yet. When one is, it takes the days it covers, as the
+  // AI bills do for model calls.
+  const minorOf = (amount: number, of: string) => amount * 10 ** currencyDigits(of)
+  for (const row of usageDays) {
+    const value = convert(minorOf(row.amount, row.currency), row.currency, row.day, true)
+    if (value)
+      landed.push({
+        connectionId: `${APP_USAGE}:${row.provider}`,
         day: row.day,
         projectId: row.projectId,
         amount: value,
@@ -389,7 +484,11 @@ export async function loadCosts(
   const connectedIds = new Set([
     ...shares.map((s) => s.projectId),
     ...landed
-      .filter((l) => l.connectionId === APP_CALLS && l.projectId)
+      .filter(
+        (l) =>
+          (l.connectionId === APP_CALLS || l.connectionId.startsWith(`${APP_USAGE}:`)) &&
+          l.projectId,
+      )
       .map((l) => l.projectId as string),
   ])
   const byProduct: ProductCost[] = projects.map((p) => {
@@ -444,7 +543,82 @@ export async function loadCosts(
       status: 'ok',
       syncedAt: null,
     })
+  const usageProviders = [...new Set(usageDays.map((r) => r.provider))]
+  for (const name of usageProviders) {
+    const amount = sum(
+      (l) =>
+        l.connectionId === `${APP_USAGE}:${name}` &&
+        mine(l) &&
+        within(l.day, period.from, period.to),
+    )
+    if (amount !== 0)
+      byProvider.push({
+        id: `${APP_USAGE}:${name}`,
+        name,
+        provider: APP_USAGE,
+        amount,
+        every: 'hour',
+        status: 'ok',
+        syncedAt: null,
+      })
+  }
   byProvider.sort((a, b) => b.amount - a.amount)
+
+  // Cost and revenue per customer: what the apps reported for each customer,
+  // against what the gateway received from the customer with the same id.
+  const perCustomer = new Map<
+    string,
+    { projectId: string; id: string; revenue: number; cost: number }
+  >()
+  const entry = (projectId: string, id: string) => {
+    const key = `${projectId}:${id}`
+    let row = perCustomer.get(key)
+    if (!row) {
+      row = { projectId, id, revenue: 0, cost: 0 }
+      perCustomer.set(key, row)
+    }
+    return row
+  }
+  for (const row of customerCosts as CustomerCostDay[])
+    entry(row.projectId, row.customer).cost += convert(
+      minorOf(row.amount, row.currency),
+      row.currency,
+      row.day,
+      true,
+    )
+  // Payments keep the gateway's customer id hashed with its connection, so
+  // each named customer is hashed with each connection that paid the product.
+  const revenueRows = customerRevenue as CustomerRevenueDay[]
+  const paidThrough = new Map<string, Set<string>>()
+  for (const r of revenueRows) {
+    const set = paidThrough.get(r.projectId) ?? new Set<string>()
+    set.add(r.connectionId)
+    paidThrough.set(r.projectId, set)
+  }
+  const byHash = new Map<string, string>()
+  for (const c of perCustomer.values())
+    for (const connectionId of paidThrough.get(c.projectId) ?? [])
+      byHash.set(`${c.projectId}:${customerHash(connectionId, c.id)}`, c.id)
+  for (const row of revenueRows) {
+    // Only customers some app reported a cost for: the rest are Money's.
+    const id = byHash.get(`${row.projectId}:${row.customer}`)
+    if (id === undefined) continue
+    entry(row.projectId, id).revenue += convert(row.amount, row.currency, row.day)
+  }
+  const customerRows: CustomerCost[] = [...perCustomer.values()]
+    .map((c) => {
+      const p = projects.find((x) => x.id === c.projectId)
+      return {
+        product: { id: c.projectId, name: p?.name ?? '', slug: p?.slug ?? '' },
+        id: c.id,
+        name: (names as Map<string, string>).get(`${c.projectId}:${c.id}`) ?? null,
+        revenue: c.revenue,
+        cost: c.cost,
+        profit: c.revenue - c.cost,
+        margin: marginOf(c.revenue, c.cost),
+      }
+    })
+    .sort((a, b) => a.profit - b.profit)
 
   const series = (a: string, b: string) =>
     daysBetween(a, b).map((day) => ({
@@ -483,6 +657,15 @@ export async function loadCosts(
       calls: aiUse.reduce((n, r) => n + r.calls, 0),
       unpriced: aiUse.reduce((n, r) => n + r.unpriced, 0),
     },
+    usage: {
+      rows: usageItems.map((row) => {
+        const p = projects.find((x) => x.id === row.projectId)
+        return { ...row, product: { name: p?.name ?? '', slug: p?.slug ?? '' } }
+      }),
+      events: usageItems.reduce((n, r) => n + r.events, 0),
+    },
+    customers: customerRows.slice(0, 100),
+    customerCount: customerRows.length,
     unconverted: [...unconverted],
     complete,
   }

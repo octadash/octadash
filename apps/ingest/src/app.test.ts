@@ -343,6 +343,36 @@ describe('privacy at the door', () => {
     expect(row.distinct_id).not.toBe('user-42')
     expect(JSON.parse(row.properties)).toEqual({ plan: 'pro', company: { size: 12 } })
   })
+
+  it('keeps a customer id and name, unless they look like a person', async () => {
+    const { sink, post } = setup()
+    await post(
+      {
+        events: [
+          {
+            event: '$cost',
+            properties: {
+              $cost_provider: 'Google Maps',
+              $cost_amount: 0.007,
+              $customer: 'cus_123',
+              $customer_name: 'Lumen Imóveis',
+            },
+          },
+          {
+            event: '$cost',
+            properties: { $customer: 'ana@shop.example', $customer_name: '123.456.789-09' },
+          },
+        ],
+      },
+      { 'x-octadash-key': KEY },
+    )
+    const [first, second] = (sink.batches[0]?.rows ?? []) as { properties: string }[]
+    expect(JSON.parse(first?.properties ?? '{}')).toMatchObject({
+      $customer: 'cus_123',
+      $customer_name: 'Lumen Imóveis',
+    })
+    expect(JSON.parse(second?.properties ?? '{}')).toEqual({})
+  })
 })
 
 describe('PostHog SDKs', () => {

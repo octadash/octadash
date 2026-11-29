@@ -261,7 +261,9 @@ export function currencyDigits(currency: string): number {
 /**
  * An amount in minor units of one currency as minor units of another, at the
  * rate of `day` or the last day before it with one. Null when either
- * currency has no rate yet.
+ * currency has no rate yet. Whole minor units unless `exact`: a cost of
+ * US$ 0,000123 converted stays a fraction of a cent, so a sum of many is
+ * never rounded away.
  */
 export function convertMinor(
   amount: number,
@@ -269,6 +271,7 @@ export function convertMinor(
   to: string,
   day: string,
   rates: FxRates,
+  exact = false,
 ): number | null {
   if (from === to) return amount
   const rate = (currency: string) => {
@@ -291,5 +294,6 @@ export function convertMinor(
   const target = rate(to)
   if (!source || !target) return null
   const major = amount / 10 ** currencyDigits(from)
-  return Math.round((major / source) * target * 10 ** currencyDigits(to))
+  const value = (major / source) * target * 10 ** currencyDigits(to)
+  return exact ? value : Math.round(value)
 }
