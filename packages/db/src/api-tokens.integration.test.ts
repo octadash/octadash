@@ -33,7 +33,9 @@ describe.skipIf(!url)('API tokens (needs DATABASE_URL)', () => {
       orgId: org,
       scopes: { levels: { logs: 'read' } },
     })
-    expect(await findApiToken(db, `${token.slice(0, -1)}x`)).toBeNull()
+    // One character off (a different one: the token may already end in 'x').
+    const off = `${token.slice(0, -1)}${token.endsWith('x') ? 'y' : 'x'}`
+    expect(await findApiToken(db, off)).toBeNull()
     expect(await findApiToken(db, 'not a token')).toBeNull()
 
     const [row] = await listApiTokens(db, org)
