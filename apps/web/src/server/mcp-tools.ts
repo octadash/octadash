@@ -7,7 +7,11 @@ import {
   createProject,
   createSource,
   currencyDigits,
+  eventBreakdown,
+  eventProperties,
+  filtersOf,
   getIssue,
+  getOrganizationSettings,
   hasPageScript,
   issueEvent,
   issueStats,
@@ -341,6 +345,97 @@ const READ_AND_ADD_TOOLS: Tool[] = [
               percentUnder: d.percent,
             }
           }),
+      }
+    },
+  },
+  {
+    name: 'event_breakdown',
+    needs: [['usage', 'read']],
+    title: 'One event, filtered and split by a property',
+    description:
+      'One event of Product usage looked at closely: how many times and by how many people, filtered by its properties and split by one of them, per hour (per day past 8 days). Example: event call_ended, by outcome; or event call_ended, filters [{property: "outcome", op: "is", value: "failed"}], by reason. The values list the most common first; "(missing)" is events without the property; the rest add up to other. Also lists the properties the event carries. Without a product, the event adds up across every product. Bots are left out.',
+    input: z.object({
+      product,
+      event: z.string().min(1).max(200).describe('The event name exactly as the app sends it.'),
+      by: z
+        .string()
+        .max(200)
+        .optional()
+        .describe('The property to split by. Leave out for the event as a whole.'),
+      filters: z
+        .array(
+          z.object({
+            property: z.string().max(200),
+            op: z.enum(['is', 'is_not', 'contains', 'exists', 'missing', 'gt', 'lt']),
+            value: z.union([z.string(), z.number(), z.boolean()]).optional(),
+          }),
+        )
+        .max(10)
+        .optional()
+        .describe(
+          'All must match. Ops: is, is_not, contains, exists, missing, gt, lt (gt and lt take a number).',
+        ),
+      days: z
+        .number()
+        .int()
+        .min(1)
+        .max(90)
+        .default(1)
+        .describe('How many days back, 1 by default.'),
+      values: z.number().int().min(1).max(100).default(20).describe('Values named, 20 by default.'),
+    }),
+    async run(input, { orgId }) {
+      const { db, clickhouse } = services()
+      const { scope: chosen } = await productsOf(orgId, input.product as string | undefined)
+      const { timeZone } = await getOrganizationSettings(db, orgId)
+      const days = Number(input.days)
+      const to = new Date()
+      const from = new Date(to.getTime() - days * 86_400_000)
+      const scope = { orgId, projectIds: chosen.map((p) => p.id), from, to, timeZone }
+      const bucket = days > 8 ? 'day' : 'hour'
+      const query = {
+        event: String(input.event),
+        by: typeof input.by === 'string' && input.by.trim() ? input.by.trim() : null,
+        filters: filtersOf(
+          ((input.filters as { value?: unknown }[] | undefined) ?? []).map((f) => ({
+            ...f,
+            value: String(f.value ?? ''),
+          })),
+        ),
+      }
+      const [found, properties] = await Promise.all([
+        eventBreakdown(clickhouse, scope, query, bucket, { values: Number(input.values) }),
+        eventProperties(clickhouse, scope, query.event, 50),
+      ])
+      const label = (line: { value: string | null | undefined; other?: true }) =>
+        line.other ? '(other)' : line.value === null ? '(missing)' : (line.value ?? query.event)
+      return {
+        period: { from, to, days, timeZone, every: bucket },
+        event: query.event,
+        filters: query.filters,
+        by: query.by,
+        count: found.count,
+        people: found.people,
+        ...(query.by
+          ? {
+              values: found.values.map((v) => ({
+                value: v.value ?? '(missing)',
+                count: v.count,
+                people: v.people,
+              })),
+              other: found.other,
+            }
+          : {}),
+        series: found.lines.map((line) => ({
+          line: label(line),
+          points: line.points.map((p) => [p.at.toISOString(), p.count]),
+        })),
+        properties: properties.map((p) => p.key),
+        ...(found.count === 0
+          ? {
+              note: 'No such event in the period with these filters. The usage tool lists the events sent.',
+            }
+          : {}),
       }
     },
   },

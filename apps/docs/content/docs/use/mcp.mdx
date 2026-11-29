@@ -119,6 +119,7 @@ the assistant sees.
 | `open_emergencies` | Alerts: read | What is open now: emergencies and signals, since when, and whether someone is on it.                  |
 | `traffic`          | Traffic: read | Visitors and page views over the last days (7 by default, up to 90) against the days before, with the top pages, sources, channels and countries, and any open "Page views dropped" signal. |
 | `usage`            | Product usage: read | Active people, sign-ups and key events over the last days against the days before, the top events with the people behind them, and any open "Sign-ups dropped" signal. |
+| `event_breakdown`  | Product usage: read | One event filtered by its properties and split by one of them, per hour or per day: count, people, the values with their share, and the properties it carries. |
 | `search_logs`      | Logs: read | Log lines, newest first, with the same search the Logs page takes (`level:error timeout`), up to 7 days back. |
 | `metrics`          | Logs: read | Without a metric, every metric each product sent (kind, unit, services, keys); with one, its value over time, read as on the Metrics tab and split by a key. |
 | `list_issues`      | Errors: read | Error issues, most recently seen first (unresolved, new, regressed, resolved or ignored), with events and people in the period. |

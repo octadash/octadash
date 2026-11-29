@@ -34,6 +34,7 @@ import {
   type UsageState,
   usageHref,
 } from '@/lib/usage'
+import { usageEventHref } from '@/lib/usage-event'
 import { cn } from '@/lib/utils'
 import { loadAreaSetup } from '@/server/area-setup'
 import { type FunnelResult, loadUsage, type UsageEvent } from '@/server/usage'
@@ -423,7 +424,21 @@ export async function UsageView({
                   <TableRow key={`${e.projectId}:${e.event}`}>
                     <TableCell className="font-mono text-sm font-medium">
                       <span className="flex items-center gap-1.5">
-                        {e.event}
+                        <Link
+                          href={usageEventHref(
+                            several ? `/p/${e.product.slug}/usage/event` : `${path}/event`,
+                            {
+                              period: state.period,
+                              source: state.source,
+                              name: e.event,
+                              by: null,
+                              filters: [],
+                            },
+                          )}
+                          className="hover:underline"
+                        >
+                          {e.event}
+                        </Link>
                         {e.key && (
                           <>
                             <CheckIcon aria-hidden className="size-3.5 text-brand" />

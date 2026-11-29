@@ -49,6 +49,25 @@ It is raised at 30% under the expected with at least 10 sign-ups expected, so a
 small product going from 2 to 1 is not "−50%". Both numbers, and turning it
 into an emergency that sends a message, are in **Alert rules**.
 
+## One event up close
+
+Open an event in the **Product usage** list to see it on its own: how many
+times and by how many people in the period, per hour (per day past a week),
+in one product, a group or every product.
+
+- **Split by** a property (`outcome`, `tool`, `reason`): one line per value on
+  the chart (the 8 most common) and one row per value in the list (up to 50),
+  with its count, share and people. Events without the property show as "no
+  value".
+- **Only events where**: the same conditions as event alerts, all true. The
+  properties offered are the ones the event carries in its latest events.
+- Open a value in the list to see only the events that have it, then split
+  them by another property: `call_ended` where `outcome` is `failed`, by
+  `reason`.
+
+The address keeps all of it, so a link shows the same view. Through MCP:
+`event_breakdown`.
+
 ## Event alerts
 
 A fixed limit on one event, filtered by its properties: "at least 1

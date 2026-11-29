@@ -887,3 +887,25 @@ The maintainer reviewed the night's decisions that change the product or its ris
   opens a new emergency.
 - **The rule's number is `missed`, not `expected`.** It counts minutes with
   data, not events, so the panel says it in those words.
+
+## One event split by a property (2026-11-29)
+
+- **A page per event, not a builder.** Product usage lists events; one opens
+  its own page (`/usage/event?name=...`) with the period, the source, the
+  filters and the split in the address, so a link shows the same thing. One
+  product, a group and every product read the same way.
+- **Filters are the event alerts' filters.** The same properties, ops and
+  query (`filterSql`), so what the page shows is what an alert on it counts.
+- **Missing apart from empty.** A value is kept as text with a mark: missing,
+  an empty string and `false` are three different rows, and a missing row opens
+  the event filtered by "is missing".
+- **8 lines, 50 values, the rest as "other".** The chart draws the 8 most
+  common values plus one "other" line; the list names 50 and says what the rest
+  add up to, people counted once.
+- **Per hour, per day past a week.** The bucket follows the period, as in
+  Traffic.
+- **Properties from the latest 5,000 events.** What the page offers to filter
+  and split by is read from recent events, the app's own first and the SDK's
+  `$` ones after, so it never scans the whole history.
+- **The same in the MCP.** `event_breakdown` answers the same question with the
+  same numbers.
