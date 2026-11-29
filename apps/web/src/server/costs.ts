@@ -187,11 +187,16 @@ export async function loadCosts(
       return fallback
     })
   const ids = projects.map((p) => p.id)
+  // Days are the organisation's days: a payment at 21:18 in São Paulo on the
+  // 28th is past midnight UTC and still belongs to the 28th.
+  const dayStart = (day: string) => startOfDay(new Date(`${day}T12:00:00Z`), timeZone)
+  const dayEnd = (day: string) =>
+    startOfDay(new Date(Date.parse(`${day}T12:00:00Z`) + DAY), timeZone)
   const periodDates = (a: string, b: string) => ({
     orgId,
     projectIds: ids,
-    from: new Date(`${a}T00:00:00Z`),
-    to: new Date(Date.parse(`${b}T00:00:00Z`) + DAY),
+    from: dayStart(a),
+    to: dayEnd(b),
   })
   const [rates, days, traffic, revenueNow, revenueBefore, aiUse, aiDays] = await Promise.all([
     fxRates(db, from, today),
@@ -204,7 +209,7 @@ export async function loadCosts(
               {
                 orgId,
                 projectIds: null,
-                from: new Date(`${from}T00:00:00Z`),
+                from: dayStart(from),
                 to: now,
                 timeZone,
               },
