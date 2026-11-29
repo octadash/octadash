@@ -655,7 +655,7 @@ export async function CostsView({
                       </span>
                     </TableCell>
                     <TableCell className="text-right tabular-nums">
-                      {format.number(row.quantity + row.unpriced, { maximumFractionDigits: 6 })}
+                      {format.number(row.quantity, { maximumFractionDigits: 6 })}
                       {row.unit && (
                         <span className="block text-xs text-muted-foreground">{row.unit}</span>
                       )}

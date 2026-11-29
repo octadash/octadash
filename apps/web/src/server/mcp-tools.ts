@@ -1057,7 +1057,7 @@ const READ_AND_ADD_TOOLS: Tool[] = [
             item: r.item,
             unit: r.unit,
             uses: r.events,
-            quantity: r.quantity + r.unpriced,
+            quantity: r.quantity,
             listPrice: major(r.list),
             cost: major(r.cost),
             ...(r.freeUnits ? { freeUnits: r.freeUnits } : {}),
