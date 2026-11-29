@@ -1,6 +1,6 @@
 {
   "name": "@octadash/node",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Send errors and events from Node.js to Octadash.",
   "type": "module",
   "license": "MIT",

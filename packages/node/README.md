@@ -34,5 +34,9 @@ try {
 - Without a key every call does nothing, so local runs send nothing.
 - In a short script, `await octadash.shutdown()` before it ends.
 
+Each version is published by GitHub Actions from
+[octadash/octadash](https://github.com/octadash/octadash) through npm trusted
+publishing, with provenance: `npm audit signatures` checks it.
+
 Docs: [docs.octadash.com/send-data/node](https://docs.octadash.com/send-data/node).
 MIT license.
