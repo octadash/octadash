@@ -5,16 +5,21 @@ import { toClickHouseTime } from './clickhouse/events'
 import { migrateClickHouse } from './clickhouse/migrate'
 import {
   buyerCounts,
+  insertMoneyEvent,
   insertPayments,
   insertSubscriptions,
-  knownEnds,
+  keptOf,
+  knownSubscriptions,
   latestPayments,
+  mergeSubscription,
+  moneyEvents,
   mrrAt,
   type PaymentRow,
   paymentDays,
   paymentKinds,
   paymentRates,
   type SubscriptionRow,
+  storeMoney,
   subscriptionChanges,
 } from './clickhouse/money'
 import { createDb } from './client'
@@ -55,6 +60,36 @@ describe('convertMinor', () => {
     expect(convertMinor(100, 'USD', 'JPY', '2026-11-28', rates)).toBeNull()
     // Before the first rate: the first one there is.
     expect(convertMinor(1000, 'USD', 'BRL', '2026-01-01', rates)).toBe(5400)
+  })
+})
+
+describe('mergeSubscription', () => {
+  const at = (day: number) => new Date(Date.UTC(2026, 10, day))
+  const s = {
+    id: 'tx_1',
+    status: 'active',
+    mrr: 990 as number | null,
+    currency: 'USD',
+    customer: 'u',
+    startedAt: at(1),
+    canceledAt: null as Date | null,
+    products: [],
+    tag: '',
+  }
+  it('keeps the earliest start, the first end and the last price', () => {
+    let kept = keptOf(undefined, s)
+    const renewal = { ...s, startedAt: at(20), mrr: null, currency: '', status: 'past_due' }
+    expect(mergeSubscription(kept, renewal)).toMatchObject({
+      startedAt: at(1),
+      mrr: 990,
+      currency: 'USD',
+      status: 'past_due',
+    })
+    kept = keptOf(kept, { ...renewal, status: 'canceled', canceledAt: at(25) })
+    kept = keptOf(kept, { ...renewal, status: 'canceled', canceledAt: at(28) })
+    expect(kept).toEqual({ startedAt: at(1), endedAt: at(25), mrr: 990, currency: 'USD' })
+    // A new price replaces the old one.
+    expect(keptOf(kept, { ...s, mrr: 1990 }).mrr).toBe(1990)
   })
 })
 
@@ -195,6 +230,7 @@ describe.skipIf(!chUrl)('money queries (needs CLICKHOUSE_URL)', () => {
   afterAll(async () => {
     await client.command({ query: `ALTER TABLE payments DELETE WHERE org_id = '${org}'` })
     await client.command({ query: `ALTER TABLE subscriptions DELETE WHERE org_id = '${org}'` })
+    await client.command({ query: `ALTER TABLE money_events DELETE WHERE org_id = '${org}'` })
     await client.close()
   })
 
@@ -290,7 +326,77 @@ describe.skipIf(!chUrl)('money queries (needs CLICKHOUSE_URL)', () => {
   })
 
   it('remembers when a subscription was first seen ended', async () => {
-    const ends = await knownEnds(client, org, connection, ['s1', 's2'])
-    expect([...ends.keys()]).toEqual(['s2'])
+    const known = await knownSubscriptions(client, org, connection, ['s1', 's2'])
+    expect([...known].filter(([, k]) => k.endedAt).map(([id]) => id)).toEqual(['s2'])
+  })
+
+  it('keeps the earliest start and the last price when a gateway leaves them out', async () => {
+    const hooked = randomUUID()
+    const target = { orgId: org, connectionId: hooked, gateway: 'revenuecat' }
+    const sub = {
+      id: 'tx_1',
+      status: 'active',
+      mrr: 990 as number | null,
+      currency: 'USD',
+      customer: 'user_1',
+      startedAt: new Date(T0.getTime() - 30 * 86_400_000),
+      canceledAt: null as Date | null,
+      products: [],
+      tag: '',
+    }
+    await storeMoney(client, target, () => project, { payments: [], subscriptions: [sub] }, T0)
+    // A billing issue a month later: no price, a later period start.
+    await storeMoney(
+      client,
+      target,
+      () => project,
+      {
+        payments: [],
+        subscriptions: [{ ...sub, status: 'past_due', mrr: null, currency: '', startedAt: T0 }],
+      },
+      new Date(T0.getTime() + 60_000),
+    )
+    const result = await client.query({
+      query: `SELECT status, mrr, currency, started_at FROM subscriptions FINAL
+        WHERE org_id = {org:UUID} AND connection_id = {c:UUID}`,
+      query_params: { org, c: hooked },
+      clickhouse_settings: { date_time_output_format: 'iso' },
+      format: 'JSONEachRow',
+    })
+    const rows = await result.json<{
+      status: string
+      mrr: string
+      currency: string
+      started_at: string
+    }>()
+    expect(rows).toHaveLength(1)
+    expect({ ...rows[0], mrr: Number(rows[0]?.mrr) }).toMatchObject({
+      status: 'past_due',
+      mrr: 990,
+      currency: 'USD',
+    })
+    expect(new Date(rows[0]?.started_at ?? '').getTime()).toBe(sub.startedAt.getTime())
+  })
+
+  it('keeps webhooks once each and reads them back in order, a page at a time', async () => {
+    const hooked = randomUUID()
+    const row = (id: string, minutes: number, body: string) => ({
+      org_id: org,
+      connection_id: hooked,
+      gateway: 'revenuecat',
+      id,
+      received_at: at(minutes),
+      body,
+      facts: '{}',
+    })
+    await insertMoneyEvent(client, row('e2', 2, 'second'))
+    await insertMoneyEvent(client, row('e1', 1, 'first'))
+    await insertMoneyEvent(client, row('e3', 3, 'third'))
+    // A retry of e3 replaces it.
+    await insertMoneyEvent(client, row('e3', 4, 'third again'))
+    const pages: string[][] = []
+    for await (const page of moneyEvents(client, org, hooked, 2))
+      pages.push(page.map((e) => e.body))
+    expect(pages).toEqual([['first', 'second'], ['third again']])
   })
 })

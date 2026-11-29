@@ -161,7 +161,7 @@
     "money": {
       "name": "Dinheiro",
       "body": "Receita, MRR, cancelamentos e reembolsos deste produto, separados entre contratado, pago e líquido.",
-      "how": "Conecta no Stripe, Asaas ou Paddle. Nada para instalar no produto."
+      "how": "Conecta no Stripe, Asaas, Paddle ou RevenueCat. Nada para instalar no produto."
     },
     "costs": {
       "name": "Custos",
@@ -510,7 +510,7 @@
         "body": "Uma conta de custo é da organização: conecte uma vez e depois diga, na página dela, qual projeto ou chave é de cada produto. Um gateway de pagamento é conectado a partir do primeiro produto que ele atende.",
         "area": "O que ela lê",
         "costsHint": "Provedores de IA (OpenAI, Anthropic, OpenRouter) ou uma conta fixa, como um servidor.",
-        "moneyHint": "Gateways de pagamento (Stripe, Asaas, Paddle): vendas, reembolsos e assinaturas.",
+        "moneyHint": "Gateways de pagamento e lojas de apps (Stripe, Asaas, Paddle, RevenueCat): vendas, reembolsos e assinaturas.",
         "product": "Primeiro produto que ele atende",
         "productHint": "Você pode adicionar os outros depois.",
         "go": "Continuar",
@@ -534,7 +534,7 @@
       "unassignedInfo": "O gasto deste mês de projetos ou chaves que nenhum produto pegou, quando ninguém divide o resto. Ele não conta para nenhum produto. Abra a conta para dar um produto a ele."
     },
     "integrations": "Integrações",
-    "integrationsKeywords": "contas, chaves, OpenAI, Anthropic, OpenRouter, Stripe, Asaas, Paddle, custos, dinheiro"
+    "integrationsKeywords": "contas, chaves, OpenAI, Anthropic, OpenRouter, Stripe, Asaas, Paddle, RevenueCat, custos, dinheiro"
   },
   "channels": {
     "title": "Canais de alerta",
@@ -2856,6 +2856,10 @@
       "asaas": {
         "title": "A chave do Asaas também pode cobrar",
         "body": "O Asaas não tem chave só de leitura: qualquer chave pode criar cobranças e fazer tudo o que a API do Asaas permite. O Octadash só faz leituras com ela (GET), mas quem conseguir a chave poderia cobrar. Crie uma chave só para o Octadash e apague-a em Asaas › Integrações para cortar o acesso na hora."
+      },
+      "revenuecat": {
+        "title": "Dê à chave só leitura",
+        "body": "Chaves secretas (v2) do RevenueCat têm só as permissões que você escolhe. Com Read only em Customer information e Project configuration e No access no resto, ninguém consegue liberar, reembolsar ou mudar nada com ela."
       }
     },
     "test": "Testar chave",
@@ -2871,18 +2875,21 @@
       "productsBody": "Pagamentos com um destes produtos.",
       "metadata": {
         "other": "Por metadata",
-        "asaas": "Por referência externa"
+        "asaas": "Por referência externa",
+        "revenuecat": "Por atributo do cliente"
       },
       "metadataBody": {
         "other": "Pagamentos com o metadata product igual a um destes valores.",
-        "asaas": "Pagamentos cuja referência externa (externalReference) é um destes valores."
+        "asaas": "Pagamentos cuja referência externa (externalReference) é um destes valores.",
+        "revenuecat": "Compras de clientes cujo atributo product (definido com Purchases.setAttributes) é um destes valores."
       },
       "found": "{picked} de {count} escolhidos",
       "ids": "Ids dos produtos",
       "idsHint": "Separados por vírgula. Use Testar chave para escolher em uma lista.",
       "tags": {
         "other": "Valores de product",
-        "asaas": "Referências externas"
+        "asaas": "Referências externas",
+        "revenuecat": "Valores do atributo product"
       },
       "tagsHint": "Separados por vírgula, como o seu código grava.",
       "customers": "Pelos clientes que {product} nomeia",
@@ -2891,7 +2898,8 @@
     "webhook": {
       "stripe": "Adicione este webhook em Stripe › Desenvolvedores › Webhooks, com os eventos charge.* e customer.subscription.*, para os pagamentos aparecerem em segundos. Sem ele, o Octadash lê a cada 5 min.",
       "paddle": "Adicione este destino de notificação em Paddle › Developer tools › Notifications, com os eventos transaction.* e subscription.*, para os pagamentos aparecerem em segundos. Sem ele, o Octadash lê a cada 5 min.",
-      "asaas": "Adicione este webhook em Asaas › Integrações › Webhooks, com os eventos de cobrança e de assinatura, e cole nele o token de acesso abaixo, para os pagamentos aparecerem em segundos. Sem ele, o Octadash lê a cada 5 min."
+      "asaas": "Adicione este webhook em Asaas › Integrações › Webhooks, com os eventos de cobrança e de assinatura, e cole nele o token de acesso abaixo, para os pagamentos aparecerem em segundos. Sem ele, o Octadash lê a cada 5 min.",
+      "revenuecat": "Adicione este webhook em RevenueCat › Integrations › Webhooks, para compras de produção, com o valor abaixo como cabeçalho de autorização. A API do RevenueCat não tem lista de pagamentos, então eles chegam só por este webhook."
     },
     "webhookUrl": "URL do webhook",
     "signingSecret": "Segredo de assinatura",
@@ -2899,11 +2907,18 @@
       "stripe": "Do webhook que você criou no Stripe (whsec_…). Sem ele, os webhooks são recusados.",
       "paddle": "Do destino de notificação que você criou no Paddle. Sem ele, os webhooks são recusados."
     },
-    "asaasToken": "Token de acesso do webhook",
-    "asaasTokenHint": "O Asaas manda ele em cada webhook, assim o Octadash sabe que veio da sua conta. Copie agora: ele não aparece de novo.",
+    "hookToken": {
+      "asaas": "Token de acesso do webhook",
+      "revenuecat": "Valor do cabeçalho de autorização"
+    },
+    "hookTokenHint": {
+      "asaas": "O Asaas manda ele em cada webhook, assim o Octadash sabe que veio da sua conta. Copie agora: ele não aparece de novo.",
+      "revenuecat": "Cole como cabeçalho de autorização (authorization header) do webhook no RevenueCat, assim o Octadash sabe que veio do seu projeto. Copie agora: ele não aparece de novo."
+    },
     "copy": "Copiar",
     "copied": "Copiado",
     "history": "O Octadash importa os últimos 12 meses para o MRR e o churn já começarem com histórico. Roda em segundo plano; cerca de 4 min para 10.000 pagamentos.",
+    "historyWebhook": "A API do {gateway} não lista pagamentos passados, então Dinheiro conta a partir do primeiro webhook: compras, renovações, reembolsos e cobranças que falharam, na hora em que acontecem. Todo webhook fica guardado, então mudar quais pagamentos são deste produto vale para todos eles.",
     "connect": "Conectar e importar",
     "addAnother": "Conectar outro gateway",
     "state": {
@@ -2914,6 +2929,7 @@
       "webhook": "Webhook",
       "webhookAt": "Último recebido {time}",
       "noWebhook": "Nenhum recebido ainda; lido a cada 5 min.",
+      "noWebhookOnly": "Nenhum recebido ainda; os pagamentos do {gateway} chegam só por webhook.",
       "key": "Chave",
       "alsoServes": "Também serve"
     },
@@ -2944,7 +2960,7 @@
       "emergencyTitle": "Emergência que começa aqui",
       "emergencyBody": "Pagamentos falhando: 20% das cobranças falham em 15 min, com pelo menos 10 cobranças. Dá para mudar nas regras de alerta do produto.",
       "keyTitle": "O que a chave pode fazer",
-      "keyBody": "O Octadash só lê pagamentos, assinaturas e produtos, e nunca cobra, estorna ou muda nada. As chaves da Stripe e do Paddle podem ser limitadas à leitura; as do Asaas não, como diz o passo 2. A chave fica guardada criptografada e nunca volta para o navegador."
+      "keyBody": "O Octadash só lê pagamentos, assinaturas e produtos, e nunca cobra, estorna ou muda nada. As chaves da Stripe, do Paddle e do RevenueCat podem ser limitadas à leitura; as do Asaas não, como diz o passo 2. A chave fica guardada criptografada e nunca volta para o navegador."
     },
     "errors": {
       "notFound": "Este produto ou conexão não existe mais. Recarregue a página.",

@@ -9,6 +9,7 @@ import {
   deleteChannel,
   deleteConnection,
   deleteConnectionData,
+  deleteMoneyEvents,
   deleteUsagePrice,
   getChannel,
   getOrganizationSettings,
@@ -322,6 +323,7 @@ export const ACCOUNT_TOOLS: Tool[] = [
       if (deleted) {
         await deleteConnection(db, orgId, connection.id)
         await deleteConnectionData(clickhouse, orgId, connection.id)
+        await deleteMoneyEvents(clickhouse, orgId, connection.id)
       } else {
         await deleteConnectionData(clickhouse, orgId, connection.id)
         await markConnection(db, connection.id, { status: 'importing', importedAt: null })

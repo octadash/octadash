@@ -105,7 +105,7 @@ export function MoneyKeysForm({
           className="font-mono"
         />
       </Field>
-      {gateway.id !== 'asaas' && (
+      {gateway.id !== 'asaas' && gateway.id !== 'revenuecat' && (
         <Field label={t('signingSecret')} hint={t('keysKeep')}>
           <Input
             type="password"

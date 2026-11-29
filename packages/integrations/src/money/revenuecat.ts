@@ -1,0 +1,341 @@
+import { createHash } from 'node:crypto'
+import type { IntegrationContext } from '../types'
+import { getJson, perMonth, sameText, toMinor } from './shared'
+import {
+  type MoneyConfig,
+  type MoneyGateway,
+  type MoneyPayment,
+  type MoneySubscription,
+  type WebhookResult,
+  WebhookSignatureError,
+} from './types'
+
+/**
+ * RevenueCat: the purchases of apps on the App Store, Google Play and the
+ * other stores RevenueCat reads. Its API lists customers but no payments, so
+ * Money gets them from the webhook as they happen (`webhookOnly`); the
+ * read-only key checks the account, lists its products for "Only these
+ * products" and finds when a subscription started. Sandbox purchases are not
+ * money and are left out, but they still mark the webhook as received.
+ */
+
+const API = 'https://api.revenuecat.com/v2'
+
+/** One webhook event, the fields Money reads (all optional: RevenueCat leaves many out). */
+export interface RevenueCatEvent {
+  id: string
+  type: string
+  app_user_id?: string | null
+  original_app_user_id?: string | null
+  product_id?: string | null
+  period_type?: string | null
+  purchased_at_ms?: number | null
+  expiration_at_ms?: number | null
+  event_timestamp_ms?: number | null
+  environment?: string | null
+  store?: string | null
+  currency?: string | null
+  price_in_purchased_currency?: number | null
+  commission_percentage?: number | null
+  transaction_id?: string | null
+  original_transaction_id?: string | null
+  cancel_reason?: string | null
+  expiration_reason?: string | null
+  subscriber_attributes?: Record<string, { value?: string | null }> | null
+}
+
+interface V2List<T> {
+  items: T[]
+  next_page?: string | null
+}
+
+interface V2Subscription {
+  store_subscription_identifier?: string | number | null
+  starts_at?: number | null
+}
+
+const headers = (config: MoneyConfig) => ({ authorization: `Bearer ${config.key}` })
+
+const get = <T>(config: MoneyConfig, ctx: IntegrationContext, path: string) =>
+  getJson<T>(
+    ctx,
+    path.startsWith('/v2/') ? `${API}${path.slice(3)}` : `${API}${path}`,
+    headers(config),
+  )
+
+/** A secret key v2 belongs to one project; the id is asked once per key. */
+const projects = new Map<string, string>()
+
+async function projectOf(config: MoneyConfig, ctx: IntegrationContext): Promise<string> {
+  const cacheKey = createHash('sha256').update(config.key).digest('hex')
+  const known = projects.get(cacheKey)
+  if (known) return known
+  const list = await get<V2List<{ id: string }>>(config, ctx, '/projects?limit=2')
+  const id = list.items[0]?.id
+  if (!id) throw new Error('the key sees no project')
+  projects.set(cacheKey, id)
+  return id
+}
+
+/** The product as the event names it, and without a plan (`premium:p1m` is also `premium`). */
+const productsOf = (productId: string | null | undefined) => {
+  if (!productId) return []
+  const base = productId.split(':')[0] ?? productId
+  return base === productId ? [productId] : [productId, base]
+}
+
+/** One period's length as the interval `perMonth` reads. */
+export function periodOf(fromMs: number, toMs: number): { interval: string; count: number } {
+  const days = (toMs - fromMs) / 86_400_000
+  if (days < 1.5) return { interval: 'day', count: 1 }
+  if (days < 27) return { interval: 'week', count: Math.max(1, Math.round(days / 7)) }
+  if (days < 330) return { interval: 'month', count: Math.max(1, Math.round(days / 30.44)) }
+  return { interval: 'year', count: Math.max(1, Math.round(days / 365.25)) }
+}
+
+/** The price of the event in minor units, as a positive number; null when RevenueCat did not say. */
+function priceOf(e: RevenueCatEvent): number | null {
+  if (e.price_in_purchased_currency == null || !e.currency) return null
+  return Math.abs(toMinor(e.price_in_purchased_currency, e.currency.toUpperCase()))
+}
+
+function paymentOf(
+  e: RevenueCatEvent,
+  status: MoneyPayment['status'],
+  amount: number,
+  extra: Partial<MoneyPayment> = {},
+): MoneyPayment {
+  // An App Store renewal can be charged up to a day before its period starts.
+  const at = Math.min(
+    e.purchased_at_ms ?? e.event_timestamp_ms ?? 0,
+    e.event_timestamp_ms ?? Number.POSITIVE_INFINITY,
+  )
+  const renews = e.type !== 'NON_RENEWING_PURCHASE'
+  return {
+    id: e.transaction_id || e.id,
+    status,
+    amount,
+    refunded: 0,
+    fee:
+      e.commission_percentage == null || status !== 'paid'
+        ? null
+        : Math.round(amount * e.commission_percentage),
+    currency: (e.currency ?? '').toUpperCase(),
+    method: (e.store ?? '').toLowerCase(),
+    customer: e.app_user_id ?? e.original_app_user_id ?? '',
+    subscriptionId: renews ? (e.original_transaction_id ?? '') : '',
+    at: new Date(at),
+    failure: '',
+    products: productsOf(e.product_id),
+    tag: e.subscriber_attributes?.product?.value ?? '',
+    ...extra,
+  }
+}
+
+function subscriptionOf(
+  e: RevenueCatEvent,
+  status: MoneySubscription['status'],
+  mrr: number | null,
+  canceledAt: Date | null = null,
+): MoneySubscription | null {
+  if (!e.original_transaction_id) return null
+  return {
+    id: e.original_transaction_id,
+    status,
+    mrr,
+    currency: (e.currency ?? '').toUpperCase(),
+    customer: e.app_user_id ?? e.original_app_user_id ?? '',
+    // The period's start; Money keeps the earliest seen, and the webhook asks
+    // RevenueCat for the real start when it can.
+    startedAt: new Date(e.purchased_at_ms ?? e.event_timestamp_ms ?? 0),
+    canceledAt,
+    products: productsOf(e.product_id),
+    tag: e.subscriber_attributes?.product?.value ?? '',
+  }
+}
+
+/** The price per month of the period this event bought, or null when it does not say. */
+function mrrOf(e: RevenueCatEvent): number | null {
+  const price = priceOf(e)
+  if (price === null || !e.purchased_at_ms || !e.expiration_at_ms) return null
+  const { interval, count } = periodOf(e.purchased_at_ms, e.expiration_at_ms)
+  return perMonth(price, interval, count)
+}
+
+/**
+ * One webhook event in Money's shape. Payments: a purchase or renewal paid,
+ * a refund (CANCELLATION by customer support), a refund reversed, a failed
+ * charge (BILLING_ISSUE). Subscriptions: active or trial, past due, ended
+ * (EXPIRATION). A cancel without a refund changes nothing until it expires.
+ * Two RENEWAL events with the same transaction (a Stripe plan change in
+ * RevenueCat) keep the last one.
+ */
+export function revenueCatEvent(e: RevenueCatEvent): WebhookResult {
+  const none: WebhookResult = { payments: [], subscriptions: [] }
+  if (e.environment === 'SANDBOX') return none
+  const price = priceOf(e)
+  const sub = (
+    status: MoneySubscription['status'],
+    mrr: number | null,
+    canceledAt: Date | null = null,
+  ) => {
+    const s = subscriptionOf(e, status, mrr, canceledAt)
+    return s ? [s] : []
+  }
+  switch (e.type) {
+    case 'INITIAL_PURCHASE':
+    case 'RENEWAL': {
+      const trial = e.period_type === 'TRIAL'
+      return {
+        payments: price ? [paymentOf(e, 'paid', price)] : [],
+        subscriptions: sub(trial ? 'trialing' : 'active', trial ? null : mrrOf(e)),
+      }
+    }
+    case 'NON_RENEWING_PURCHASE':
+      return { payments: price ? [paymentOf(e, 'paid', price)] : [], subscriptions: [] }
+    case 'CANCELLATION':
+      if (e.cancel_reason === 'CUSTOMER_SUPPORT' && price)
+        return {
+          payments: [paymentOf(e, 'refunded', price, { refunded: price })],
+          subscriptions: [],
+        }
+      if (e.cancel_reason === 'BILLING_ERROR')
+        return { payments: [], subscriptions: sub('past_due', null) }
+      return none
+    case 'REFUND_REVERSED':
+      return { payments: price ? [paymentOf(e, 'paid', price)] : [], subscriptions: [] }
+    case 'UNCANCELLATION':
+      return { payments: [], subscriptions: sub('active', null) }
+    case 'BILLING_ISSUE':
+      return {
+        payments: [
+          paymentOf(e, 'failed', price ?? 0, {
+            // One per charge that failed, not the transaction it renews.
+            id: e.id,
+            failure: 'billing_issue',
+          }),
+        ],
+        subscriptions: sub('past_due', null),
+      }
+    case 'EXPIRATION':
+      if (e.expiration_reason === 'SUBSCRIPTION_PAUSED')
+        return { payments: [], subscriptions: sub('paused', null) }
+      return {
+        payments: [],
+        subscriptions: sub(
+          'canceled',
+          null,
+          new Date(e.expiration_at_ms ?? e.event_timestamp_ms ?? 0),
+        ),
+      }
+    default:
+      return none
+  }
+}
+
+/** Checks the Authorization header RevenueCat sends, with or without "Bearer ". */
+export function verifyRevenueCatAuthorization(header: string | null, token: string | undefined) {
+  if (!token || !header) throw new WebhookSignatureError('missing Authorization')
+  const sent = header.trim().replace(/^Bearer\s+/i, '')
+  if (!sameText(sent, token)) throw new WebhookSignatureError()
+}
+
+/** When the subscription started, from RevenueCat; null when the key cannot say. */
+async function startOf(
+  config: MoneyConfig,
+  ctx: IntegrationContext,
+  customer: string,
+  transaction: string,
+): Promise<Date | null> {
+  if (!config.key || !customer) return null
+  try {
+    const project = await projectOf(config, ctx)
+    const list = await get<V2List<V2Subscription>>(
+      config,
+      ctx,
+      `/projects/${project}/customers/${encodeURIComponent(customer)}/subscriptions?limit=100`,
+    )
+    const found = list.items.find((s) => String(s.store_subscription_identifier) === transaction)
+    return found?.starts_at ? new Date(found.starts_at) : null
+  } catch {
+    return null
+  }
+}
+
+export const revenuecat: MoneyGateway = {
+  id: 'revenuecat',
+  name: 'RevenueCat',
+  keyPlaceholder: 'sk_...',
+  keyHelp: {
+    en: 'Octadash only reads: the project, its products and each customer’s subscriptions. Create a secret API key (v2) in RevenueCat › Project settings › API keys with Read only on Customer information and Project configuration, and No access on the rest. The key is stored encrypted and never comes back to the browser.',
+    'pt-BR':
+      'O Octadash só lê: o projeto, os produtos dele e as assinaturas de cada cliente. Crie uma chave secreta (v2) em RevenueCat › Project settings › API keys com Read only em Customer information e Project configuration, e No access no resto. A chave fica guardada criptografada e nunca volta para o navegador.',
+  },
+  hasProducts: true,
+  webhookOnly: true,
+
+  async check(config, ctx) {
+    try {
+      const project = await projectOf(config, ctx)
+      await get(config, ctx, `/projects/${project}/products?limit=1`)
+      return { ok: true }
+    } catch (err) {
+      return { ok: false, message: (err as Error).message }
+    }
+  },
+
+  async products(config, ctx) {
+    const project = await projectOf(config, ctx)
+    const out: { id: string; name: string }[] = []
+    let path: string | null = `/projects/${project}/products?limit=100`
+    for (let page = 0; path && page < 100; page++) {
+      const list: V2List<{ store_identifier: string; display_name?: string | null }> = await get(
+        config,
+        ctx,
+        path,
+      )
+      for (const p of list.items)
+        if (!out.some((o) => o.id === p.store_identifier))
+          out.push({ id: p.store_identifier, name: p.display_name || p.store_identifier })
+      path = list.next_page ?? null
+    }
+    return out
+  },
+
+  // RevenueCat's API has no list of payments: they come from the webhook.
+  async *payments() {},
+  async *subscriptions() {},
+
+  async webhook(input, config, ctx) {
+    verifyRevenueCatAuthorization(input.headers.get('authorization'), config.webhookSecret)
+    const e = (JSON.parse(input.body) as { event?: RevenueCatEvent }).event
+    if (!e) return { payments: [], subscriptions: [] }
+    const result: WebhookResult = { ...revenueCatEvent(e), eventId: e.id }
+    if (
+      result.subscriptions.length > 0 &&
+      e.type !== 'INITIAL_PURCHASE' &&
+      e.original_transaction_id
+    ) {
+      const started = await startOf(
+        config,
+        ctx,
+        e.app_user_id ?? e.original_app_user_id ?? '',
+        e.original_transaction_id,
+      )
+      if (started) {
+        for (const s of result.subscriptions) s.startedAt = started
+        result.facts = { startedAt: started.getTime() }
+      }
+    }
+    return result
+  },
+
+  replay(body, facts) {
+    const e = (JSON.parse(body) as { event?: RevenueCatEvent }).event
+    if (!e) return { payments: [], subscriptions: [] }
+    const result: WebhookResult = { ...revenueCatEvent(e), eventId: e.id }
+    if (typeof facts.startedAt === 'number')
+      for (const s of result.subscriptions) s.startedAt = new Date(facts.startedAt)
+    return result
+  },
+}

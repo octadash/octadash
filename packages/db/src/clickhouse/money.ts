@@ -54,26 +54,59 @@ const iso = (value: string) => new Date(value.endsWith('Z') ? value : `${value}Z
  * When each of these subscriptions was first seen ended, for gateways that do
  * not say (Asaas): a later sync must not move the date forward.
  */
-export async function knownEnds(
+/** What Octadash already kept of these subscriptions, to fill what a newer read leaves out. */
+export interface KnownSubscription {
+  /** The earliest start seen. */
+  startedAt: Date
+  /** The first end seen, or null when none was. */
+  endedAt: Date | null
+  /** The last price per month seen above zero, or null when none was. */
+  mrr: number | null
+  currency: string
+}
+
+export async function knownSubscriptions(
   client: ClickHouseClient,
   orgId: string,
   connectionId: string,
   ids: string[],
-): Promise<Map<string, Date>> {
+): Promise<Map<string, KnownSubscription>> {
   if (ids.length === 0) return new Map()
   const result = await client.query({
     query: `
-      SELECT id, min(canceled_at) AS ended
+      SELECT
+        id,
+        min(started_at) AS started,
+        min(canceled_at) AS ended,
+        countIf(mrr > 0) AS priced,
+        argMaxIf(mrr, updated_at, mrr > 0) AS last_mrr,
+        argMaxIf(currency, updated_at, mrr > 0) AS last_currency
       FROM subscriptions
       WHERE org_id = {org:UUID} AND connection_id = {connection:UUID} AND id IN {ids:Array(String)}
-        AND canceled_at IS NOT NULL
       GROUP BY id`,
     query_params: { org: orgId, connection: connectionId, ids },
     clickhouse_settings: ISO_TIMES,
     format: 'JSONEachRow',
   })
-  const rows = await result.json<{ id: string; ended: string }>()
-  return new Map(rows.map((r) => [r.id, iso(r.ended)]))
+  const rows = await result.json<{
+    id: string
+    started: string
+    ended: string | null
+    priced: string
+    last_mrr: string
+    last_currency: string
+  }>()
+  return new Map(
+    rows.map((r) => [
+      r.id,
+      {
+        startedAt: iso(r.started),
+        endedAt: r.ended ? iso(r.ended) : null,
+        mrr: Number(r.priced) > 0 ? Number(r.last_mrr) : null,
+        currency: r.last_currency,
+      },
+    ]),
+  )
 }
 
 export interface MoneyScope {
@@ -487,7 +520,11 @@ export async function latestPayments(
   }))
 }
 
-/** Removes what a connection brought, when it is deleted. ClickHouse runs it in the background. */
+/**
+ * Removes the payments and subscriptions a connection brought, when it is
+ * deleted or read again. Its kept webhooks stay (`deleteMoneyEvents` removes
+ * them with the connection). ClickHouse runs it in the background.
+ */
 export async function deleteConnectionData(
   client: ClickHouseClient,
   orgId: string,
@@ -521,13 +558,118 @@ export interface StorablePayment {
 export interface StorableSubscription {
   id: string
   status: string
-  mrr: number
+  /** null: not said this time, so the last price seen stays. */
+  mrr: number | null
   currency: string
   customer: string
   startedAt: Date
   canceledAt: Date | null
   products: string[]
   tag: string
+}
+
+/**
+ * A subscription as read now, with what was kept of it before: the earliest
+ * start, the first end, and the last price when this read does not say it.
+ */
+export function mergeSubscription<T extends StorableSubscription>(
+  before: KnownSubscription | undefined,
+  s: T,
+): T {
+  if (!before) return s
+  const canceledAt =
+    s.canceledAt && before.endedAt && before.endedAt < s.canceledAt ? before.endedAt : s.canceledAt
+  const startedAt = before.startedAt < s.startedAt ? before.startedAt : s.startedAt
+  const unpriced = s.mrr === null
+  return {
+    ...s,
+    startedAt,
+    canceledAt,
+    mrr: unpriced ? before.mrr : s.mrr,
+    currency: s.currency || (unpriced ? before.currency : ''),
+  }
+}
+
+/** What `mergeSubscription` keeps after this version, for the next one. */
+export function keptOf(
+  before: KnownSubscription | undefined,
+  s: StorableSubscription,
+): KnownSubscription {
+  const merged = mergeSubscription(before, s)
+  const ends = [before?.endedAt, merged.canceledAt].filter((d): d is Date => !!d)
+  const priced = merged.mrr !== null && merged.mrr > 0
+  return {
+    startedAt: merged.startedAt,
+    endedAt: ends.length > 0 ? new Date(Math.min(...ends.map((d) => d.getTime()))) : null,
+    mrr: priced ? merged.mrr : (before?.mrr ?? null),
+    currency: priced ? merged.currency : (before?.currency ?? merged.currency),
+  }
+}
+
+/** One webhook as it arrived (see the money_events migration). */
+export interface MoneyEventRow {
+  org_id: string
+  connection_id: string
+  gateway: string
+  id: string
+  received_at: string
+  body: string
+  facts: string
+}
+
+export async function insertMoneyEvent(client: ClickHouseClient, row: MoneyEventRow) {
+  await client.insert({ table: 'money_events', values: [row], format: 'JSONEachRow' })
+}
+
+/** A connection's webhooks in the order they arrived, a page at a time. */
+export async function* moneyEvents(
+  client: ClickHouseClient,
+  orgId: string,
+  connectionId: string,
+  page = 1000,
+): AsyncGenerator<{ id: string; receivedAt: Date; body: string; facts: string }[]> {
+  let after = { at: '1970-01-01 00:00:00.000', id: '' }
+  for (;;) {
+    const result = await client.query({
+      query: `
+        SELECT id, received_at, body, facts
+        FROM money_events FINAL
+        WHERE org_id = {org:UUID} AND connection_id = {connection:UUID}
+          AND (received_at, id) > ({at:DateTime64(3, 'UTC')}, {id:String})
+        ORDER BY received_at, id
+        LIMIT {page:UInt32}`,
+      query_params: { org: orgId, connection: connectionId, at: after.at, id: after.id, page },
+      format: 'JSONEachRow',
+    })
+    const rows = await result.json<{
+      id: string
+      received_at: string
+      body: string
+      facts: string
+    }>()
+    if (rows.length === 0) return
+    yield rows.map((r) => ({
+      id: r.id,
+      receivedAt: new Date(`${r.received_at.replace(' ', 'T')}Z`),
+      body: r.body,
+      facts: r.facts,
+    }))
+    const last = rows[rows.length - 1] as (typeof rows)[number]
+    after = { at: last.received_at, id: last.id }
+    if (rows.length < page) return
+  }
+}
+
+/** Removes a connection's webhooks: only when the connection itself goes. */
+export async function deleteMoneyEvents(
+  client: ClickHouseClient,
+  orgId: string,
+  connectionId: string,
+) {
+  await client.command({
+    query: `ALTER TABLE money_events DELETE WHERE org_id = {org:UUID} AND connection_id = {connection:UUID}`,
+    query_params: { org: orgId, connection: connectionId },
+  })
 }
 
 /**
@@ -542,7 +684,8 @@ export const customerHash = (connectionId: string, customer: string) =>
 /**
  * Writes what a gateway gave: each item goes to the product `projectOf`
  * picks, and items no product picks are left out. A subscription keeps the
- * first end date Octadash saw for it. Returns how many rows were written.
+ * earliest start and the first end date Octadash saw for it, and its last
+ * price when a gateway does not say it again (`mrr` null). Returns how many rows were written.
  */
 export async function storeMoney(
   client: ClickHouseClient,
@@ -577,28 +720,27 @@ export async function storeMoney(
       failure: p.failure,
     })
   }
-  const ends = await knownEnds(
+  const known = await knownSubscriptions(
     client,
     connection.orgId,
     connection.connectionId,
-    items.subscriptions.filter((s) => s.canceledAt).map((s) => s.id),
+    items.subscriptions.map((s) => s.id),
   )
   const subscriptions: SubscriptionRow[] = []
-  for (const s of items.subscriptions) {
-    const project = projectOf(s)
+  for (const item of items.subscriptions) {
+    const project = projectOf(item)
     if (!project) continue
-    const known = ends.get(s.id)
-    const ended = s.canceledAt && known && known < s.canceledAt ? known : s.canceledAt
+    const s = mergeSubscription(known.get(item.id), item)
     subscriptions.push({
       ...base,
       project_id: project,
       id: s.id,
       status: s.status,
-      mrr: s.mrr,
+      mrr: s.mrr ?? 0,
       currency: s.currency,
       customer: customerHash(connection.connectionId, s.customer),
       started_at: toClickHouseTime(s.startedAt),
-      canceled_at: ended ? toClickHouseTime(ended) : null,
+      canceled_at: s.canceledAt ? toClickHouseTime(s.canceledAt) : null,
     })
   }
   await insertPayments(client, payments)

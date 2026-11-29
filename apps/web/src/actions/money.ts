@@ -7,6 +7,7 @@ import {
   createConnection,
   deleteConnection,
   deleteConnectionData,
+  deleteMoneyEvents,
   getConnection,
   getProjectBySlug,
   listConnectionProjects,
@@ -250,6 +251,7 @@ export async function stopMoneyAction(_: FormState, formData: FormData): Promise
   if (!all.some((p) => p.connectionId === connection.id)) {
     await deleteConnection(db, found.org.id, connection.id)
     await deleteConnectionData(clickhouse, found.org.id, connection.id)
+    await deleteMoneyEvents(clickhouse, found.org.id, connection.id)
   } else {
     await readAgain(found.org.id, connection.id, true)
   }

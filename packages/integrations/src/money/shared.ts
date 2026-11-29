@@ -39,11 +39,16 @@ export async function getJson<T>(
     let message = text.slice(0, 300)
     try {
       const body = JSON.parse(text) as {
+        message?: string
         error?: { message?: string; detail?: string }
         errors?: { description?: string }[]
       }
       message =
-        body.error?.message ?? body.error?.detail ?? body.errors?.[0]?.description ?? message
+        body.error?.message ??
+        body.error?.detail ??
+        body.errors?.[0]?.description ??
+        body.message ??
+        message
     } catch {
       // Not JSON: keep the text.
     }

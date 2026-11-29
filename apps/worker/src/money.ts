@@ -4,10 +4,14 @@ import {
   type ConnectionRow,
   type createClickHouse,
   type Db,
+  type KnownSubscription,
+  keptOf,
   latestFxDay,
   listAllConnections,
   listConnectionProjects,
   markConnection,
+  mergeSubscription,
+  moneyEvents,
   namedCustomers,
   saveFxRates,
   storeMoney,
@@ -15,6 +19,8 @@ import {
 import {
   type MoneyConfig,
   type MoneyGateway,
+  type MoneyPayment,
+  type MoneySubscription,
   matchProject,
   moneyGateway,
   type ProductRule,
@@ -132,6 +138,10 @@ export function createMoney(deps: MoneyDeps) {
         : work.since
     try {
       let payments = 0
+      if (gateway.webhookOnly && gateway.replay && work.kind === 'import') {
+        const read = await replayConnection(row, gateway, projectOf)
+        payments += read.payments
+      }
       for await (const page of gateway.payments(config, ctx, since)) {
         payments += (
           await storeMoney(
@@ -178,6 +188,61 @@ export function createMoney(deps: MoneyDeps) {
         syncedAt: started,
       })
     }
+  }
+
+  /**
+   * A webhook-only gateway (RevenueCat) read again: its kept webhooks in the
+   * order they arrived, folded to each payment's and subscription's last
+   * state the same way storing them one by one would, then stored.
+   */
+  async function replayConnection(
+    row: ConnectionRow,
+    gateway: MoneyGateway,
+    projectOf: (item: { products: string[]; tag: string; customer: string }) => string | null,
+  ) {
+    const paid = new Map<string, MoneyPayment>()
+    const subs = new Map<string, { kept: KnownSubscription; last: MoneySubscription }>()
+    let unreadable = 0
+    for await (const page of moneyEvents(deps.clickhouse, row.org_id, row.id)) {
+      for (const event of page) {
+        let facts: Record<string, unknown> = {}
+        try {
+          facts = JSON.parse(event.facts || '{}') as Record<string, unknown>
+        } catch {
+          // Facts are a help, not needed.
+        }
+        let result: ReturnType<NonNullable<MoneyGateway['replay']>>
+        try {
+          result = gateway.replay?.(event.body, facts) ?? { payments: [], subscriptions: [] }
+        } catch {
+          unreadable++
+          continue
+        }
+        for (const p of result.payments) paid.set(p.id, p)
+        for (const s of result.subscriptions) {
+          const before = subs.get(s.id)?.kept
+          subs.set(s.id, { kept: keptOf(before, s), last: mergeSubscription(before, s) })
+        }
+      }
+    }
+    if (unreadable > 0)
+      deps.log.warn({ connection: row.id, unreadable }, 'kept webhooks that could not be read')
+    const target = { orgId: row.org_id, connectionId: row.id, gateway: gateway.id }
+    const payments = [...paid.values()]
+    const subscriptions = [...subs.values()].map((s) => s.last)
+    let stored = 0
+    for (let i = 0; i < Math.max(payments.length, subscriptions.length); i += 500) {
+      stored += (
+        await storeMoney(
+          deps.clickhouse,
+          target,
+          projectOf,
+          { payments: payments.slice(i, i + 500), subscriptions: subscriptions.slice(i, i + 500) },
+          now(),
+        )
+      ).payments
+    }
+    return { payments: stored }
   }
 
   return {

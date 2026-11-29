@@ -127,13 +127,14 @@ export async function moneyConnectProps(slug: string, product: string) {
     keyPlaceholder: g.keyPlaceholder,
     keyHelp: locale === 'pt-BR' ? g.keyHelp['pt-BR'] : g.keyHelp.en,
     hasProducts: g.hasProducts,
+    webhookOnly: g.webhookOnly === true,
   }))
   return {
     slug,
     product,
     gateways,
     token: randomBytes(16).toString('hex'),
-    asaasToken: randomBytes(16).toString('hex'),
+    hookToken: randomBytes(16).toString('hex'),
     hooksUrl: `${env.OCTADASH_URL.replace(/\/$/, '')}/hooks`,
   }
 }

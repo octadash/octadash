@@ -1,5 +1,13 @@
+import { createHash } from 'node:crypto'
 import { decryptSecret } from '@octadash/core'
-import { connectionByToken, listConnectionProjects, markConnection, storeMoney } from '@octadash/db'
+import {
+  connectionByToken,
+  insertMoneyEvent,
+  listConnectionProjects,
+  markConnection,
+  storeMoney,
+  toClickHouseTime,
+} from '@octadash/db'
 import { matchProject, moneyGateway, WebhookSignatureError } from '@octadash/integrations'
 import { services } from '@/server/context'
 
@@ -7,8 +15,10 @@ import { services } from '@/server/context'
  * Webhooks from the payment gateways: /hooks/<gateway>/<token>. The token
  * finds the connection; the gateway's signature (or Asaas's access token)
  * proves it came from there. A payment shows in seconds instead of at the
- * next 5-minute read. When storing fails the answer is 500, so the gateway
- * sends it again: its retries are the queue.
+ * next 5-minute read. Each checked webhook is kept as it arrived
+ * (money_events) before it is stored: a gateway whose API has no list of
+ * payments is read again from them. When storing fails the answer is 500, so
+ * the gateway sends it again: its retries are the queue.
  */
 export async function POST(
   request: Request,
@@ -33,6 +43,15 @@ export async function POST(
   try {
     const result = await gateway.webhook({ body, headers: request.headers, received }, config, {
       fetch,
+    })
+    await insertMoneyEvent(clickhouse, {
+      org_id: connection.org_id,
+      connection_id: connection.id,
+      gateway: gateway.id,
+      id: result.eventId || createHash('sha256').update(body).digest('hex').slice(0, 32),
+      received_at: toClickHouseTime(received),
+      body,
+      facts: JSON.stringify(result.facts ?? {}),
     })
     const rules = (await listConnectionProjects(db, connection.org_id))
       .filter((p) => p.connectionId === connection.id)

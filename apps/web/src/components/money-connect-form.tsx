@@ -14,12 +14,14 @@ import { Button } from './ui/button'
 import { Input } from './ui/input'
 
 export interface GatewayChoice {
-  id: 'stripe' | 'asaas' | 'paddle'
+  id: 'stripe' | 'asaas' | 'paddle' | 'revenuecat'
   name: string
   keyPlaceholder: string
   /** In the viewer's language. */
   keyHelp: string
   hasProducts: boolean
+  /** Payments arrive only by webhook (RevenueCat): no import. */
+  webhookOnly: boolean
 }
 
 function Step({ n, title, children }: { n: number; title: string; children: ReactNode }) {
@@ -72,7 +74,7 @@ export function MoneyConnectForm({
   product,
   gateways,
   token,
-  asaasToken,
+  hookToken,
   hooksUrl,
 }: {
   slug: string
@@ -80,8 +82,8 @@ export function MoneyConnectForm({
   gateways: GatewayChoice[]
   /** The webhook URL's token, made on the page so the URL can be added before saving. */
   token: string
-  /** The access token Asaas sends with each webhook. */
-  asaasToken: string
+  /** The token Asaas (access token) or RevenueCat (Authorization header) sends with each webhook. */
+  hookToken: string
   /** `${OCTADASH_URL}/hooks`. */
   hooksUrl: string
 }) {
@@ -222,12 +224,14 @@ export function MoneyConnectForm({
             <span className="text-sm font-medium">{t('webhookUrl')}</span>
             <CopyField value={webhookUrl} label={t('webhookUrl')} {...copy} />
           </div>
-          {gateway.id === 'asaas' ? (
+          {gateway.id === 'asaas' || gateway.id === 'revenuecat' ? (
             <div className="flex flex-col gap-1.5">
-              <input type="hidden" name="webhookSecret" value={asaasToken} />
-              <span className="text-sm font-medium">{t('asaasToken')}</span>
-              <CopyField value={asaasToken} label={t('asaasToken')} {...copy} />
-              <span className="text-xs text-muted-foreground">{t('asaasTokenHint')}</span>
+              <input type="hidden" name="webhookSecret" value={hookToken} />
+              <span className="text-sm font-medium">{t(`hookToken.${gateway.id}`)}</span>
+              <CopyField value={hookToken} label={t(`hookToken.${gateway.id}`)} {...copy} />
+              <span className="text-xs text-muted-foreground">
+                {t(`hookTokenHint.${gateway.id}`)}
+              </span>
             </div>
           ) : (
             <Field label={t('signingSecret')} hint={t(`signingSecretHint.${gateway.id}`)}>
@@ -244,7 +248,9 @@ export function MoneyConnectForm({
         </Step>
 
         <Step n={5} title={t('steps.history')}>
-          <p className="text-sm text-muted-foreground">{t('history')}</p>
+          <p className="text-sm text-muted-foreground">
+            {gateway.webhookOnly ? t('historyWebhook', { gateway: gateway.name }) : t('history')}
+          </p>
           <SubmitButton className="self-start">{t('connect')}</SubmitButton>
         </Step>
       </ol>

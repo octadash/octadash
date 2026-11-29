@@ -26,7 +26,7 @@ import { cn } from '@/lib/utils'
 import { loadConnectionSetup } from '@/server/connection-setup'
 import { loadMoney } from '@/server/money'
 
-const GATEWAYS = { stripe: 'Stripe', asaas: 'Asaas', paddle: 'Paddle' }
+const GATEWAYS = { stripe: 'Stripe', asaas: 'Asaas', paddle: 'Paddle', revenuecat: 'RevenueCat' }
 
 import { AreaProductsPage } from './area-start'
 import { AccountProducts, MoneyStartView } from './area-start-accounts'

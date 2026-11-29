@@ -161,7 +161,7 @@
     "money": {
       "name": "Money",
       "body": "Revenue, MRR, churn and refunds for this product, with contracted, paid and net kept apart.",
-      "how": "Connects to Stripe, Asaas or Paddle. Nothing to install in the product."
+      "how": "Connects to Stripe, Asaas, Paddle or RevenueCat. Nothing to install in the product."
     },
     "costs": {
       "name": "Costs",
@@ -510,7 +510,7 @@
         "body": "A cost account is the organization's: connect it once, then say on its page which project or key is each product's. A payment gateway is connected from the first product it serves.",
         "area": "What it reads",
         "costsHint": "AI providers (OpenAI, Anthropic, OpenRouter) or a fixed bill, such as a server.",
-        "moneyHint": "Payment gateways (Stripe, Asaas, Paddle): sales, refunds and subscriptions.",
+        "moneyHint": "Payment gateways and app stores (Stripe, Asaas, Paddle, RevenueCat): sales, refunds and subscriptions.",
         "product": "First product it serves",
         "productHint": "You can add the others afterwards.",
         "go": "Continue",
@@ -534,7 +534,7 @@
       "unassignedInfo": "This month's spend of projects or keys that no product takes, when nobody shares the rest. It counts for no product. Open the account to give it one."
     },
     "integrations": "Integrations",
-    "integrationsKeywords": "accounts, keys, OpenAI, Anthropic, OpenRouter, Stripe, Asaas, Paddle, costs, money"
+    "integrationsKeywords": "accounts, keys, OpenAI, Anthropic, OpenRouter, Stripe, Asaas, Paddle, RevenueCat, costs, money"
   },
   "channels": {
     "title": "Alert channels",
@@ -2856,6 +2856,10 @@
       "asaas": {
         "title": "An Asaas key can also charge",
         "body": "Asaas has no read-only keys: any key can create charges and do everything the Asaas API allows. Octadash only reads with it (GET requests), but anyone who gets the key could charge. Create a key just for Octadash and delete it in Asaas › Integrations to cut access at once."
+      },
+      "revenuecat": {
+        "title": "Give the key Read only",
+        "body": "RevenueCat secret keys (v2) have only the permissions you pick. With Read only on Customer information and Project configuration and No access on the rest, nobody can grant, refund or change anything with it."
       }
     },
     "test": "Test key",
@@ -2871,18 +2875,21 @@
       "productsBody": "Payments with one of these products.",
       "metadata": {
         "other": "By metadata",
-        "asaas": "By external reference"
+        "asaas": "By external reference",
+        "revenuecat": "By customer attribute"
       },
       "metadataBody": {
         "other": "Payments with the metadata product set to one of these values.",
-        "asaas": "Payments whose external reference (externalReference) is one of these values."
+        "asaas": "Payments whose external reference (externalReference) is one of these values.",
+        "revenuecat": "Purchases of customers whose attribute product (set with Purchases.setAttributes) is one of these values."
       },
       "found": "{picked} of {count} picked",
       "ids": "Product ids",
       "idsHint": "Separated by commas. Press Test key to pick them from a list.",
       "tags": {
         "other": "Values of product",
-        "asaas": "External references"
+        "asaas": "External references",
+        "revenuecat": "Values of the product attribute"
       },
       "tagsHint": "Separated by commas, as your code sets them.",
       "customers": "By the customers {product} names",
@@ -2891,7 +2898,8 @@
     "webhook": {
       "stripe": "Add this webhook in Stripe › Developers › Webhooks, with the charge.* and customer.subscription.* events, so payments show in seconds. Without it, Octadash reads every 5 min.",
       "paddle": "Add this notification destination in Paddle › Developer tools › Notifications, with the transaction.* and subscription.* events, so payments show in seconds. Without it, Octadash reads every 5 min.",
-      "asaas": "Add this webhook in Asaas › Integrations › Webhooks, with the payment and subscription events, and paste the access token below in it, so payments show in seconds. Without it, Octadash reads every 5 min."
+      "asaas": "Add this webhook in Asaas › Integrations › Webhooks, with the payment and subscription events, and paste the access token below in it, so payments show in seconds. Without it, Octadash reads every 5 min.",
+      "revenuecat": "Add this webhook in RevenueCat › Integrations › Webhooks, for production purchases, with the value below as its authorization header. RevenueCat’s API has no list of payments, so they arrive only through this webhook."
     },
     "webhookUrl": "Webhook URL",
     "signingSecret": "Signing secret",
@@ -2899,11 +2907,18 @@
       "stripe": "From the webhook you created in Stripe (whsec_…). Without it, webhooks are refused.",
       "paddle": "From the notification destination you created in Paddle. Without it, webhooks are refused."
     },
-    "asaasToken": "Access token for the webhook",
-    "asaasTokenHint": "Asaas sends it with every webhook, so Octadash knows it came from your account. Copy it now: it is not shown again.",
+    "hookToken": {
+      "asaas": "Access token for the webhook",
+      "revenuecat": "Authorization header value"
+    },
+    "hookTokenHint": {
+      "asaas": "Asaas sends it with every webhook, so Octadash knows it came from your account. Copy it now: it is not shown again.",
+      "revenuecat": "Paste it as the webhook’s authorization header in RevenueCat, so Octadash knows it came from your project. Copy it now: it is not shown again."
+    },
     "copy": "Copy",
     "copied": "Copied",
     "history": "Octadash imports the last 12 months so MRR and churn start with history. It runs in the background; about 4 min for 10,000 payments.",
+    "historyWebhook": "{gateway}’s API cannot list past payments, so Money counts from the first webhook on: purchases, renewals, refunds and failed charges as they happen. Every webhook is kept, so changing which payments are this product’s applies to them all.",
     "connect": "Connect and import",
     "addAnother": "Connect another gateway",
     "state": {
@@ -2914,6 +2929,7 @@
       "webhook": "Webhook",
       "webhookAt": "Last received {time}",
       "noWebhook": "None received yet; read every 5 min.",
+      "noWebhookOnly": "None received yet; {gateway} payments arrive only by webhook.",
       "key": "Key",
       "alsoServes": "Also serves"
     },
@@ -2944,7 +2960,7 @@
       "emergencyTitle": "Emergency that starts here",
       "emergencyBody": "Payments failing: 20% of charges fail in 15 min, with at least 10 charges. Changeable in the product’s alert rules.",
       "keyTitle": "What the key can do",
-      "keyBody": "Octadash only reads payments, subscriptions and products, and never charges, refunds or changes anything. Stripe and Paddle keys can be limited to reading; Asaas keys cannot, as step 2 says. The key is stored encrypted and never comes back to the browser."
+      "keyBody": "Octadash only reads payments, subscriptions and products, and never charges, refunds or changes anything. Stripe, Paddle and RevenueCat keys can be limited to reading; Asaas keys cannot, as step 2 says. The key is stored encrypted and never comes back to the browser."
     },
     "errors": {
       "notFound": "This product or connection no longer exists. Reload the page.",
