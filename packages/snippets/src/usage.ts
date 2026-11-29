@@ -64,8 +64,8 @@ export function usageSnippet(tab: UsageTab, o: UsageSnippetOptions): UsageSnippe
     case 'node':
       return {
         where: 'server',
-        track: `await fetch('${base}/o/v1/events', {\n  method: 'POST',\n  headers: { 'content-type': 'application/json', 'x-octadash-key': '${key}' },\n  body: JSON.stringify({\n    events: [{ event: 'signed_up', distinct_id: user.id, properties: { plan: 'pro' } }],\n  }),\n})`,
-        identify: `// distinct_id in each event is the person: Octadash keeps only a hash of it.\n{ event: 'signed_up', distinct_id: user.id }`,
+        track: `// npm install @octadash/node\nimport { Octadash } from '@octadash/node'\n\nconst octadash = new Octadash({ key: '${key}', host: '${base}' })\n\noctadash.track('signed_up', { distinctId: user.id, properties: { plan: 'pro' } })`,
+        identify: `// distinctId in each event is the person: Octadash keeps only a hash of it.\noctadash.track('signed_up', { distinctId: user.id })`,
       }
     case 'python':
       return {

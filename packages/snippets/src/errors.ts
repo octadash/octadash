@@ -3,8 +3,9 @@ import { scriptSrc } from './traffic'
 /**
  * Set up Errors, as closed in the Errors canvas: the code for each platform.
  * Octadash speaks the Sentry protocol, so every server and app platform is the
- * Sentry SDK with the source's DSN; the browser can use the Octadash script,
- * which reports uncaught errors without an SDK.
+ * Sentry SDK with the source's DSN, except Node, which has @octadash/node; the
+ * browser can use the Octadash script, which reports uncaught errors without
+ * an SDK.
  */
 
 export const ERROR_PLATFORMS = [
@@ -86,10 +87,11 @@ export function errorSnippet(platform: ErrorPlatform, o: ErrorSnippetOptions): E
         code: `import * as Sentry from '@sentry/react'\n\nSentry.init({\n  dsn: '${dsn}',\n  release: import.meta.env.VITE_RELEASE,\n})`,
       }
     case 'node':
+      // Our own SDK (MIT, no dependencies); any Sentry SDK with the DSN works too.
       return {
-        install: 'npm install @sentry/node',
-        file: 'instrument.js (import it before anything else)',
-        code: `const Sentry = require('@sentry/node')\n\nSentry.init({\n  dsn: '${dsn}',\n  release: process.env.RELEASE,\n})`,
+        install: 'npm install @octadash/node',
+        file: 'octadash.ts (import it before anything else)',
+        code: `import { Octadash } from '@octadash/node'\n\nexport const octadash = new Octadash({\n  key: '${o.publicKey}',\n  host: '${o.ingestUrl.replace(/\/+$/, '')}',\n  release: process.env.RELEASE,\n})`,
       }
     case 'python':
       return {
