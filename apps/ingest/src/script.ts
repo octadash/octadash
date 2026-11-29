@@ -23,6 +23,8 @@ export const NEUTRAL_PREFIX = '{[a-z][a-z0-9]{5}}'
  * `window.octadash.identify(userId)` ties the events after it to a person
  * (the ingest keeps only a hash of the id); it lives in memory, so the app
  * calls it on each page load once it knows the user, and `reset()` on logout.
+ * Every event says `client: 'web'` (`'extension'` on a browser extension's
+ * own page); a `client` in the properties wins.
  * Visits from localhost are skipped unless the tag has `data-local`.
  *
  * With `data-visitor="persistent"` (a source that counts returning visitors)
@@ -80,6 +82,7 @@ export const BROWSER_SCRIPT = `(function () {
     if (off) return;
     var props = { $current_url: location.href, $title: document.title, $screen_width: screen.width };
     if (vid) props.$visitor_id = vid;
+    props.client = /-extension:$/.test(location.protocol) ? 'extension' : 'web';
     for (var k in properties) props[k] = properties[k];
     var event = { event: name, timestamp: Date.now(), properties: props };
     if (uid) event.distinct_id = uid;

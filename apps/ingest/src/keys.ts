@@ -8,6 +8,8 @@ export interface IngestScope {
   source_id: string | null
   /** How the source counts visitors; `daily` for a key from before sources. */
   visitor_mode: VisitorMode
+  /** The source's platform (node, nextjs, mobile...), which says `client` when an event does not. */
+  platform?: string
 }
 
 export interface KeyResolver {
@@ -77,6 +79,7 @@ export function cachedResolver(
             project_id: found.project_id,
             source_id: found.source_id,
             visitor_mode: found.visitor_mode,
+            platform: found.platform ?? '',
           }
         : null
     },

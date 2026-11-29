@@ -13,9 +13,11 @@ import {
   listSignupEvents,
   retentionCohorts,
   signupsByProduct,
+  type UsageClient,
   type UsageEventRow,
   type UsagePoint,
   type UsageTotals,
+  usageClients,
   usageEvents,
   usageSeries,
   usageTotals,
@@ -76,6 +78,8 @@ export interface UsageData {
   sources: ScopeSource[]
   /** The source the page is filtered to, when it belongs to the scope. */
   source: ScopeSource | null
+  /** Where the period's actions came from (`client`), every client, most first. */
+  clients: UsageClient[]
   signals: SignupSignal[]
   /** Products sending events with no sign-up in 30 days and no sign-up event chosen. */
   askSignup: { name: string; slug: string }[]
@@ -114,12 +118,14 @@ export async function loadUsage(
     from: period.from,
     to: period.to,
     timeZone,
+    client: state.client,
   }
   const previousScope = { ...scope, ...period.previous }
   // Whether anything ever arrived is asked of every source: one quiet source is not "nothing set up".
   const month = {
     ...scope,
     sourceIds: [],
+    client: null,
     from: new Date(now.getTime() - 30 * 86_400_000),
     to: now,
   }
@@ -132,22 +138,34 @@ export async function loadUsage(
       return fallback
     })
   const none = { people: 0, returned: 0 }
-  const [totals, before, series, previousSeries, back, backBefore, rows, cohorts, seen, monthly] =
-    await Promise.all([
-      safe(() => usageTotals(clickhouse, scope, signupRule, refs), NONE),
-      safe(() => usageTotals(clickhouse, previousScope, signupRule, refs), NONE),
-      safe(() => usageSeries(clickhouse, scope, period.bucket, signupRule, refs), []),
-      safe(() => usageSeries(clickhouse, previousScope, period.bucket, signupRule, refs), []),
-      safe(() => cameBackWeek1(clickhouse, scope, signupRule), none),
-      safe(() => cameBackWeek1(clickhouse, previousScope, signupRule), none),
-      safe(
-        () => usageEvents(clickhouse, scope, [period.previous, ...normalWindows(period)], 500),
-        [],
-      ),
-      safe(() => retentionCohorts(clickhouse, { ...scope, to: now }, signupRule), []),
-      safe(() => usageTotals(clickhouse, month, signupRule, refs), NONE),
-      safe(() => signupsByProduct(clickhouse, month, signupRule), null),
-    ])
+  const [
+    totals,
+    before,
+    series,
+    previousSeries,
+    back,
+    backBefore,
+    rows,
+    cohorts,
+    seen,
+    monthly,
+    clients,
+  ] = await Promise.all([
+    safe(() => usageTotals(clickhouse, scope, signupRule, refs), NONE),
+    safe(() => usageTotals(clickhouse, previousScope, signupRule, refs), NONE),
+    safe(() => usageSeries(clickhouse, scope, period.bucket, signupRule, refs), []),
+    safe(() => usageSeries(clickhouse, previousScope, period.bucket, signupRule, refs), []),
+    safe(() => cameBackWeek1(clickhouse, scope, signupRule), none),
+    safe(() => cameBackWeek1(clickhouse, previousScope, signupRule), none),
+    safe(
+      () => usageEvents(clickhouse, scope, [period.previous, ...normalWindows(period)], 500),
+      [],
+    ),
+    safe(() => retentionCohorts(clickhouse, { ...scope, to: now }, signupRule), []),
+    safe(() => usageTotals(clickhouse, month, signupRule, refs), NONE),
+    safe(() => signupsByProduct(clickhouse, month, signupRule), null),
+    safe(() => usageClients(clickhouse, scope), []),
+  ])
   const funnelCounts = await Promise.all(
     funnels.map((f) =>
       safe(
@@ -248,6 +266,7 @@ export async function loadUsage(
     complete,
     sources: inScope,
     source,
+    clients,
     signals: incidents
       .filter((i) => i.kind === 'signups_dropped' && byId.has(i.project_id))
       .map((i) => {

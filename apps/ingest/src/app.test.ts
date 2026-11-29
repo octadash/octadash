@@ -7,6 +7,7 @@ import { personId } from './privacy'
 
 const KEY = 'a'.repeat(32)
 const PERSISTENT = 'd'.repeat(32)
+const SERVER = 'e'.repeat(32)
 const TOKEN = 'T'.repeat(32)
 const MONITOR = '00000000-0000-4000-8000-0000000000c1'
 const scope = {
@@ -24,6 +25,7 @@ function setup() {
     keys: staticResolver({
       [KEY]: scope,
       [PERSISTENT]: { ...scope, visitor_mode: 'persistent' },
+      [SERVER]: { ...scope, platform: 'node' },
     }),
     heartbeats: {
       resolver: { resolve: async (token) => (token === TOKEN ? MONITOR : null) },
@@ -230,6 +232,35 @@ describe('POST /o/v1/events', () => {
       [1, '', 'desktop'],
       [0, 'iOS', 'mobile'],
     ])
+  })
+
+  it('says where each action came from, as sent or as the sender shows', async () => {
+    const { sink, post } = setup()
+    const clientOf = async (body: unknown, headers: Record<string, string>) => {
+      await post(body, headers)
+      const row = sink.batches.at(-1)?.rows[0] as { properties: string }
+      const { client, $client_inferred } = JSON.parse(row.properties)
+      return [client, $client_inferred ?? false]
+    }
+    const one = (properties: Record<string, unknown> = {}) => ({
+      events: [{ event: 'note_saved', properties }],
+    })
+    const browser = { 'x-octadash-key': KEY, 'user-agent': 'Mozilla/5.0 Firefox/140.0' }
+    expect(await clientOf(one({ client: 'iOS' }), { 'x-octadash-key': SERVER })).toEqual([
+      'ios',
+      false,
+    ])
+    expect(await clientOf(one(), { 'x-octadash-key': SERVER })).toEqual(['api', true])
+    expect(await clientOf(one(), { ...browser, origin: 'https://pagebird.com' })).toEqual([
+      'web',
+      true,
+    ])
+    expect(await clientOf(one(), { ...browser, origin: 'chrome-extension://abcdef' })).toEqual([
+      'extension',
+      true,
+    ])
+    // A server of a source with no platform says nothing.
+    expect(await clientOf(one(), { 'x-octadash-key': KEY })).toEqual([undefined, false])
   })
 
   it('reads an app screen as a view and its install id as the visitor of the day', async () => {

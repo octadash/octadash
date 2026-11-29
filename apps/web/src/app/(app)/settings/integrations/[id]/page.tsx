@@ -1,299 +1,260 @@
-import { listConnectionResources, listProjects } from '@octadash/db'
-import { infraPlatform } from '@octadash/integrations'
-import {
-  ArrowLeftIcon,
-  CircleCheckIcon,
-  ExternalLinkIcon,
-  LoaderCircleIcon,
-  ServerIcon,
-  TriangleAlertIcon,
-} from 'lucide-react'
+import { CircleCheckIcon, LoaderCircleIcon, TriangleAlertIcon } from 'lucide-react'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { getFormatter, getLocale, getTranslations } from 'next-intl/server'
-import { InfoTip } from '@/components/info-tip'
-import { InfraConnectDialog } from '@/components/infra-connect-dialog'
-import { InfraProductSelect, RemoveInfraDialog } from '@/components/infra-forms'
-import { SettingsHeader } from '@/components/settings-page'
-import { StatusDot } from '@/components/status-dot'
-import { Badge } from '@/components/ui/badge'
-import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty'
 import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table'
-import { infraLook, infraWord } from '@/lib/infra'
-import { services } from '@/server/context'
-import { byGroup, infraConnection, infraUrl } from '@/server/infra'
+  AccountBillDialog,
+  AccountKeyDialog,
+  RemoveAccountDialog,
+  RenameAccountDialog,
+} from '@/components/account-dialogs'
+import { AccountPartsForm } from '@/components/account-parts-form'
+import { Badge } from '@/components/ui/badge'
+import { digitsOf, formatMoney } from '@/lib/money'
+import { type Amounts, loadAccountParts } from '@/server/accounts'
+import { costTagLabel } from '@/server/connection-setup'
+import { infraConnection } from '@/server/infra'
 import { canManage, requireOrg } from '@/server/session'
+import { InfraConnectionView } from '@/views/infra-connection'
 
 export async function generateMetadata(): Promise<Metadata> {
-  const t = await getTranslations('infra')
+  const t = await getTranslations('accounts')
   return { title: t('pageTitle') }
 }
 
 /**
- * One platform connection (Coolify): what it runs, grouped as the platform
- * groups it, and the product each resource belongs to. Nothing opens an
- * emergency until a resource has a product.
+ * One account of the organization: its key and state, every project or key
+ * the provider shows with this month's spend and the product that takes it,
+ * and who shares the rest. Products set the same parts from their own Costs
+ * page; this page sets all of them at once.
  */
-export default async function InfraConnectionPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function AccountPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
   const { org } = await requireOrg()
-  const connection = await infraConnection(org.id, id)
-  if (!connection) notFound()
-  const platform = infraPlatform(connection.integration)
-  const { db } = services()
-  const [t, tc, format, locale, resources, products] = await Promise.all([
-    getTranslations('infra'),
-    getTranslations('common'),
-    getFormatter(),
+  if (!/^[0-9a-f-]{36}$/.test(id)) notFound()
+  // A hosting platform (Coolify) has its own page: what it runs and whose each item is.
+  const platform = await infraConnection(org.id, id)
+  if (platform) return <InfraConnectionView org={org} connection={platform} />
+  const [account, t, locale, format] = await Promise.all([
+    loadAccountParts(org.id, id),
+    getTranslations('accounts'),
     getLocale(),
-    listConnectionResources(db, id),
-    listProjects(db, org.id),
+    getFormatter(),
   ])
+  if (!account) notFound()
   const manager = canManage(org.role)
-  const url = infraUrl(connection)
-  const slugOf = new Map(products.map((p) => [p.id, p.slug]))
-  const options = products.map((p) => ({ slug: p.slug, name: p.name }))
-  const live = resources.filter((r) => !r.goneAt)
-  const gone = resources.filter((r) => r.goneAt)
-  const groups = byGroup(live)
-  const now = new Date()
-  const connectLabels = {
-    button: t('changeKey'),
-    title: t('changeKeyTitle'),
-    body: t('changeKeyBody'),
-    url: t('connect.url'),
-    urlHint: t('connect.urlHint'),
-    name: t('connect.name'),
-    nameHint: t('connect.nameHint'),
-    key: t('connect.key'),
-    keyInfoLabel: t('connect.keyInfoLabel'),
-    keyInfo: platform?.keyHelp[locale === 'pt-BR' ? 'pt-BR' : 'en'] ?? '',
-    submit: t('changeKeySubmit'),
-    cancel: tc('cancel'),
-  }
+  const { connection, provider, gateway } = account
+  const money = (list: Amounts) =>
+    list.map((a) => formatMoney(a.amount, a.currency, locale)).join(' + ')
+  const nameOf = new Map(account.products.map((p) => [p.id, p]))
+  const served = [
+    ...new Set([
+      ...account.rows.flatMap((r) => (r.owner ? [r.owner] : [])),
+      ...account.restProducts.map((r) => r.projectId),
+      ...account.moneyRules.map((r) => r.projectId),
+    ]),
+  ].flatMap((pid) => nameOf.get(pid) ?? [])
+  const area = account.group === 'money' ? 'money' : 'costs'
+  const kind = provider?.name ?? gateway?.name ?? t('fixed')
+  const monthText = format.dateTimeRange(
+    new Date(`${account.month.from}T12:00:00Z`),
+    new Date(`${account.month.to}T12:00:00Z`),
+    { day: 'numeric', month: 'short', timeZone: 'UTC' },
+  )
 
   return (
     <div className="flex max-w-5xl flex-col gap-6">
-      <Link
-        href="/settings/integrations"
-        className="inline-flex w-fit items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
-      >
-        <ArrowLeftIcon aria-hidden className="size-4" />
-        {t('back')}
-      </Link>
-      <SettingsHeader
-        title={connection.name}
-        intro={
-          <span className="inline-flex flex-wrap items-center gap-1">
-            {t('pageIntro', { platform: platform?.name ?? '' })}
-            <InfoTip label={t('infoLabel')} title={t('pageTitle')}>
-              {t('pageInfo')}
-            </InfoTip>
-          </span>
-        }
-        action={
-          manager ? (
-            <div className="flex flex-wrap gap-2">
-              <InfraConnectDialog
-                labels={connectLabels}
-                connection={connection.id}
-                url={url}
-                variant="outline"
+      <nav aria-label={t('trail')} className="text-sm text-muted-foreground">
+        <Link href="/settings/integrations" className="text-brand underline underline-offset-4">
+          {t('integrations')}
+        </Link>{' '}
+        / {account.label}
+      </nav>
+
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div className="flex max-w-2xl flex-col gap-1.5">
+          <h1 className="flex flex-wrap items-center gap-2 font-display text-2xl font-semibold">
+            {connection.name}
+            {connection.name !== kind && <Badge variant="secondary">{kind}</Badge>}
+          </h1>
+          <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground">
+            {connection.key_hint && (
+              <span className="font-mono text-xs">
+                {t('keyHint', { hint: connection.key_hint })}
+              </span>
+            )}
+            {account.group === 'fixed' && account.bill ? (
+              <span>
+                {t(`billPer.${account.bill.every}`, {
+                  amount: formatMoney(account.bill.amount, account.bill.currency, locale),
+                })}
+              </span>
+            ) : connection.status === 'failing' ? (
+              <span className="inline-flex items-start gap-1.5">
+                <TriangleAlertIcon aria-hidden className="mt-0.5 size-4 shrink-0 text-error" />
+                <span>
+                  <span className="font-medium text-error">{t('state.failing')}</span>{' '}
+                  <span className="wrap-anywhere">{connection.last_error}</span>
+                </span>
+              </span>
+            ) : connection.status === 'importing' ? (
+              <span className="inline-flex items-center gap-1.5">
+                <LoaderCircleIcon aria-hidden className="size-4" />
+                {t('state.importing')}
+              </span>
+            ) : (
+              <span className="inline-flex items-center gap-1.5">
+                <CircleCheckIcon aria-hidden className="size-4 text-ok" />
+                {connection.synced_at
+                  ? t('state.ok', { time: format.relativeTime(connection.synced_at, new Date()) })
+                  : t('state.waiting')}
+                {provider && ` · ${t(provider.every <= 60 ? 'hourly' : 'daily')}`}
+              </span>
+            )}
+          </p>
+          <p className="text-sm text-muted-foreground">
+            {served.length === 0
+              ? t('servesNone')
+              : t('serves', {
+                  products: format.list(
+                    served.map((p) => p.name),
+                    { type: 'conjunction' },
+                  ),
+                })}
+          </p>
+        </div>
+        {manager && (
+          <div className="flex flex-wrap gap-2">
+            <RenameAccountDialog connectionId={connection.id} name={connection.name} />
+            {provider && (
+              <AccountKeyDialog
+                connectionId={connection.id}
+                provider={provider.name}
+                placeholder={provider.keyPlaceholder}
+                help={locale === 'pt-BR' ? provider.keyHelp['pt-BR'] : provider.keyHelp.en}
               />
-              <RemoveInfraDialog
-                connection={connection.id}
-                labels={{
-                  trigger: t('remove'),
-                  title: t('removeTitle', { name: connection.name }),
-                  body: t('removeBody'),
-                  cancel: tc('cancel'),
-                  confirm: t('removeConfirm'),
+            )}
+            {account.group === 'fixed' && account.bill && (
+              <AccountBillDialog
+                connectionId={connection.id}
+                bill={{
+                  name: connection.name,
+                  amount: String(account.bill.amount / 10 ** digitsOf(account.bill.currency)),
+                  currency: account.bill.currency,
+                  every: account.bill.every,
+                  startsOn: account.bill.startsOn,
                 }}
               />
-            </div>
-          ) : null
-        }
-      />
-      <dl className="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-[auto_1fr]">
-        <dt className="text-muted-foreground">{t('address')}</dt>
-        <dd className="wrap-anywhere">
-          {url ? (
-            <a
-              href={url}
-              target="_blank"
-              rel="noreferrer"
-              className="inline-flex items-center gap-1 text-brand underline-offset-4 hover:underline"
-            >
-              {url}
-              <ExternalLinkIcon aria-hidden className="size-3.5" />
-            </a>
-          ) : null}
-        </dd>
-        <dt className="text-muted-foreground">{t('token')}</dt>
-        <dd className="font-mono text-xs">{t('tokenHint', { hint: connection.key_hint })}</dd>
-        <dt className="text-muted-foreground">{t('state')}</dt>
-        <dd>
-          {connection.status === 'failing' ? (
-            <span className="inline-flex items-start gap-1.5">
-              <TriangleAlertIcon aria-hidden className="mt-0.5 size-4 shrink-0 text-error" />
-              <span>
-                <span className="font-medium text-error">{t('failing')}</span>
-                {connection.last_error && (
-                  <span className="block wrap-anywhere text-xs text-muted-foreground">
-                    {connection.last_error}
-                  </span>
-                )}
-              </span>
-            </span>
-          ) : connection.status === 'importing' ? (
-            <span className="inline-flex items-center gap-1.5">
-              <LoaderCircleIcon aria-hidden className="size-4 text-muted-foreground" />
-              {t('importing')}
-            </span>
-          ) : (
-            <span className="inline-flex items-center gap-1.5">
-              <CircleCheckIcon aria-hidden className="size-4 text-ok" />
-              {connection.synced_at
-                ? t('read', { time: format.relativeTime(connection.synced_at, now) })
-                : t('importing')}
-            </span>
-          )}
-        </dd>
-      </dl>
+            )}
+            <RemoveAccountDialog
+              connectionId={connection.id}
+              name={connection.name}
+              products={format.list(
+                served.map((p) => p.name),
+                { type: 'conjunction' },
+              )}
+            />
+          </div>
+        )}
+      </div>
 
-      {live.length === 0 ? (
-        <Empty className="border border-dashed border-border">
-          <EmptyHeader>
-            <EmptyMedia variant="icon">
-              <ServerIcon />
-            </EmptyMedia>
-            <EmptyTitle>
-              <h2>{t('emptyTitle')}</h2>
-            </EmptyTitle>
-            <EmptyDescription>{t('emptyBody')}</EmptyDescription>
-          </EmptyHeader>
-        </Empty>
-      ) : (
-        <div className="flex flex-col gap-6">
-          <p className="text-sm text-muted-foreground">{t('productsHint')}</p>
-          {groups.map(({ group, items }) => {
-            const slugs = new Set(items.map((r) => (r.projectId ? slugOf.get(r.projectId) : '')))
-            const common = slugs.size === 1 ? ([...slugs][0] ?? '') : null
-            const title = group || t('noGroup')
-            return (
-              <section key={group} className="flex flex-col gap-2" aria-label={title}>
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h2 className="font-medium">{title}</h2>
-                  {manager && items.length > 1 && (
-                    <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                      <span aria-hidden>{t('allOf')}</span>
-                      <InfraProductSelect
-                        connection={connection.id}
-                        resources={items.map((r) => r.id)}
-                        current={common}
-                        products={options}
-                        label={t('groupProductLabel', { group: title })}
-                        none={t('noProduct')}
-                        mixed={t('mixed')}
-                        saved={t('saved')}
-                      />
-                    </div>
-                  )}
-                </div>
-                <div className="overflow-x-auto rounded-xl border border-border bg-card">
-                  <Table>
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead>{t('columns.name')}</TableHead>
-                        <TableHead>{t('columns.state')}</TableHead>
-                        <TableHead className="text-right">{t('columns.restarts')}</TableHead>
-                        <TableHead>{t('columns.product')}</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {items.map((r) => {
-                        const slug = r.projectId ? (slugOf.get(r.projectId) ?? '') : ''
-                        const product = products.find((p) => p.id === r.projectId)
-                        return (
-                          <TableRow key={r.id}>
-                            <TableCell>
-                              <div className="flex flex-col gap-0.5">
-                                <span className="flex flex-wrap items-center gap-2 font-medium">
-                                  {r.link ? (
-                                    <a
-                                      href={r.link}
-                                      target="_blank"
-                                      rel="noreferrer"
-                                      className="underline-offset-4 hover:underline"
-                                    >
-                                      {r.name}
-                                    </a>
-                                  ) : (
-                                    r.name
-                                  )}
-                                  <Badge variant="secondary">{t(`kinds.${r.kind}`)}</Badge>
-                                </span>
-                                {r.url && (
-                                  <span className="wrap-anywhere text-xs text-muted-foreground">
-                                    {r.url}
-                                  </span>
-                                )}
-                              </div>
-                            </TableCell>
-                            <TableCell className="text-sm">
-                              <span className="inline-flex items-center gap-1.5">
-                                <StatusDot status={infraLook(r)} />
-                                {t(`states.${infraWord(r)}`)}
-                              </span>
-                              <span className="block text-xs text-muted-foreground">
-                                {t('since', { time: format.relativeTime(r.stateSince, now) })}
-                              </span>
-                            </TableCell>
-                            <TableCell className="text-right text-sm tabular-nums">
-                              {r.restarts}
-                              {r.gaveUp && (
-                                <span className="block text-xs text-error">{t('gaveUp')}</span>
-                              )}
-                            </TableCell>
-                            <TableCell>
-                              {manager ? (
-                                <InfraProductSelect
-                                  connection={connection.id}
-                                  resources={[r.id]}
-                                  current={slug}
-                                  products={options}
-                                  label={t('productLabel', { name: r.name })}
-                                  none={t('noProduct')}
-                                  saved={t('saved')}
-                                />
-                              ) : (
-                                <span className="text-sm">{product?.name ?? t('noProduct')}</span>
-                              )}
-                            </TableCell>
-                          </TableRow>
-                        )
-                      })}
-                    </TableBody>
-                  </Table>
-                </div>
-              </section>
-            )
-          })}
-          {gone.length > 0 && (
+      {account.group === 'money' ? (
+        <section className="flex flex-col gap-3 rounded-xl border border-border bg-card p-5">
+          <h2 className="font-semibold">{t('money.title')}</h2>
+          <p className="text-sm text-muted-foreground">{t('money.body')}</p>
+          {account.moneyRules.length === 0 ? (
+            <p className="text-sm text-muted-foreground">{t('servesNone')}</p>
+          ) : (
+            <ul className="flex flex-col divide-y divide-border">
+              {account.moneyRules.map((r) => {
+                const p = nameOf.get(r.projectId)
+                if (!p) return null
+                return (
+                  <li
+                    key={r.projectId}
+                    className="flex flex-wrap justify-between gap-2 py-2 text-sm"
+                  >
+                    <span className="font-medium">{p.name}</span>
+                    <span className="text-muted-foreground">
+                      {t(`money.rule.${r.mode}`, { count: r.values.length })}
+                    </span>
+                    <Link
+                      href={`/p/${p.slug}/${area}/setup`}
+                      className="text-brand underline underline-offset-4"
+                    >
+                      {t('money.change')}
+                    </Link>
+                  </li>
+                )
+              })}
+            </ul>
+          )}
+        </section>
+      ) : manager ? (
+        <>
+          {provider && (
             <p className="text-sm text-muted-foreground">
-              {t('gone', { count: gone.length, names: gone.map((r) => r.name).join(', ') })}
+              {t('spendNote', { month: monthText })}
+              {!account.listed && ` ${t('notListed')}`}
             </p>
           )}
-        </div>
+          <AccountPartsForm
+            connectionId={connection.id}
+            rows={account.rows.map((r) => ({
+              id: r.id,
+              name: r.name,
+              parent: r.parent,
+              spend: r.spend.length > 0 ? money(r.spend) : '',
+              owner: r.owner,
+              gone: r.gone,
+              suggestion: r.suggestion,
+            }))}
+            products={account.products.map((p) => ({ id: p.id, name: p.name }))}
+            restProducts={account.restProducts}
+            split={account.split}
+            rest={account.rest.length > 0 ? money(account.rest) : ''}
+            tagName={provider ? costTagLabel(provider, locale) : null}
+            bill={account.group === 'fixed'}
+          />
+        </>
+      ) : (
+        <ReadOnlyParts
+          rows={account.rows.map((r) => ({
+            name: r.name,
+            parent: r.parent,
+            spend: r.spend.length > 0 ? money(r.spend) : '',
+            product: nameOf.get(r.owner ?? r.inherited ?? '')?.name ?? '',
+          }))}
+          labels={{ none: t('parts.noProduct'), title: t('parts.title') }}
+        />
       )}
     </div>
+  )
+}
+
+/** What a member who cannot change anything sees: each row and its product. */
+function ReadOnlyParts({
+  rows,
+  labels,
+}: {
+  rows: { name: string; parent: string | null; spend: string; product: string }[]
+  labels: { none: string; title: string }
+}) {
+  return (
+    <section aria-label={labels.title} className="rounded-xl border border-border bg-card p-5">
+      <ul className="flex flex-col divide-y divide-border text-sm">
+        {rows.map((r) => (
+          <li
+            key={`${r.parent ?? ''}${r.name}`}
+            className={`flex flex-wrap justify-between gap-2 py-2 ${r.parent ? 'pl-6' : ''}`}
+          >
+            <span>{r.name}</span>
+            <span className="tabular-nums">{r.spend}</span>
+            <span className="text-muted-foreground">{r.product || labels.none}</span>
+          </li>
+        ))}
+      </ul>
+    </section>
   )
 }

@@ -13,7 +13,7 @@
  */
 
 /** This package's version, sent with each error; a test keeps it equal to package.json. */
-export const VERSION = '0.2.0'
+export const VERSION = '0.3.0'
 
 export interface OctadashOptions {
   /** The source's key, from Set up in the panel. Empty turns the client off. */
@@ -30,6 +30,13 @@ export interface OctadashOptions {
   flushInterval?: number
   /** Most events kept while the ingest does not answer; the oldest go first. 1000 by default. */
   maxQueue?: number
+  /**
+   * Where the person did what `track` reports, as the event's `client`
+   * property: "api" by default. A `client` in an event's properties wins, so
+   * an API that serves several apps can say which one called (web, ios,
+   * android, extension, mcp).
+   */
+  client?: string
   /** For tests and other runtimes. */
   fetch?: typeof fetch
 }
@@ -153,6 +160,7 @@ export class Octadash {
   private readonly maxQueue: number
   private readonly release?: string
   private readonly environment: string
+  private readonly client: string
 
   constructor(options: OctadashOptions) {
     this.key = options.key?.trim() ?? ''
@@ -162,6 +170,7 @@ export class Octadash {
     this.maxQueue = options.maxQueue ?? 1_000
     this.release = options.release
     this.environment = options.environment ?? process.env.NODE_ENV ?? 'production'
+    this.client = options.client?.trim() || 'api'
     if (this.enabled && options.captureUncaught !== false) this.captureUncaught()
   }
 
@@ -176,7 +185,7 @@ export class Octadash {
     this.push('event', {
       event,
       distinct_id: options.distinctId,
-      properties: options.properties,
+      properties: { client: this.client, ...options.properties },
       timestamp: (options.timestamp ?? new Date()).toISOString(),
     })
   }

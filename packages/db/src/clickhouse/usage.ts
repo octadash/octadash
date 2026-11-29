@@ -19,6 +19,11 @@ export interface UsageScope {
   to: Date
   /** IANA zone that days and weeks follow. Default UTC. */
   timeZone?: string
+  /**
+   * Only actions with this `client` (web, ios, api...); '' for those that do
+   * not say; null or left out, every client.
+   */
+  client?: string | null
 }
 
 /** A key event of a product, as `has()` reads it: "<project id>:<event>". */
@@ -26,7 +31,11 @@ export type KeyEventRef = { projectId: string; event: string }
 
 const PERSON = `if(distinct_id != '', distinct_id, visitor_id)`
 const PRODUCT_EVENT = `event NOT IN ('$pageview', '$pageleave', '$screen') AND is_bot = 0`
-const IN_SOURCES = `(empty({sources:Array(UUID)}) OR source_id IN {sources:Array(UUID)})`
+/** `client`, the property every product uses for where the person did the action. */
+export const CLIENT_OF = `JSONExtractString(properties, 'client')`
+const ANY_CLIENT = '*'
+const IN_SOURCES = `(empty({sources:Array(UUID)}) OR source_id IN {sources:Array(UUID)})
+  AND ({client:String} = '${ANY_CLIENT}' OR ${CLIENT_OF} = {client:String})`
 const IN_SCOPE = `org_id = {org:UUID} AND project_id IN {projects:Array(UUID)} AND ${IN_SOURCES}
   AND timestamp >= {from:DateTime64(3, 'UTC')} AND timestamp < {to:DateTime64(3, 'UTC')}`
 const IS_KEY = `has({keys:Array(String)}, concat(toString(project_id), ':', event))`
@@ -59,7 +68,13 @@ function params(scope: UsageScope) {
     from: toClickHouseTime(scope.from),
     to: toClickHouseTime(scope.to),
     tz: scope.timeZone ?? 'UTC',
+    client: clientParam(scope.client),
   }
+}
+
+/** The `client` query parameter: '*' for every client. */
+export function clientParam(value: string | null | undefined): string {
+  return value === null || value === undefined ? ANY_CLIENT : value
 }
 
 export interface UsageTotals {
@@ -533,5 +548,48 @@ export async function signupNormals(
     sameHours: Number(r.sameHours),
     fourWeeks: Number(r.fourWeeks),
     oldest: new Date(r.oldest),
+  }))
+}
+
+export interface UsageClient {
+  /** The `client` the actions said, or '' for those that did not say. */
+  client: string
+  count: number
+  people: number
+  /** Of them, how many the ingest inferred from the sender. */
+  inferred: number
+}
+
+/**
+ * Where the actions of the period came from: the app's own events (not page
+ * views, nor the SDKs' `$...` events) by their `client`, most first. Every
+ * client, whatever the scope's own `client` says, so the page can offer them.
+ */
+export async function usageClients(
+  client: ClickHouseClient,
+  scope: UsageScope,
+  limit = 20,
+): Promise<UsageClient[]> {
+  if (scope.projectIds.length === 0) return []
+  const result = await client.query({
+    query: `SELECT ${CLIENT_OF} AS client, count() AS count,
+        uniqIf(${PERSON}, ${PERSON} != '') AS people,
+        countIf(JSONExtractBool(properties, '$client_inferred')) AS inferred
+      FROM events WHERE ${IN_SCOPE} AND ${PRODUCT_EVENT} AND NOT startsWith(event, '$')
+      GROUP BY client ORDER BY count DESC, client LIMIT {limit:UInt32}`,
+    query_params: { ...params({ ...scope, client: null }), limit },
+    format: 'JSONEachRow',
+  })
+  const rows = await result.json<{
+    client: string
+    count: string
+    people: string
+    inferred: string
+  }>()
+  return rows.map((r) => ({
+    client: r.client,
+    count: Number(r.count),
+    people: Number(r.people),
+    inferred: Number(r.inferred),
   }))
 }

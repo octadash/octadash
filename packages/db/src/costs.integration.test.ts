@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { createDb } from './client'
 import {
+  connectionSpendByTag,
   costDayTotals,
   fixedCostDays,
   listCostDays,
@@ -9,6 +10,7 @@ import {
   listCostShares,
   listCostSplitHistory,
   recordCostSplit,
+  replaceCostShares,
   saveCostDays,
   saveCostHours,
   setConnectionSplit,
@@ -158,5 +160,34 @@ describe.skipIf(!url)('costs in Postgres', () => {
     expect(history[1]?.shares).toHaveLength(2)
     await recordCostSplit(db, orgId, connectionId)
     expect((await listCostSplitHistory(db, orgId)).length).toBe(3)
+  })
+
+  it('sums spend per tag and currency over the days asked', async () => {
+    const rows = await connectionSpendByTag(db, orgId, '2026-11-27', '2026-11-28', connectionId)
+    expect(rows).toEqual([{ connectionId, tag: 'proj_a', amount: 14.5, currency: 'USD' }])
+    expect(await connectionSpendByTag(db, orgId, '2026-12-01', '2026-12-31')).toEqual([])
+  })
+
+  it('replaces every part of a connection at once', async () => {
+    const a = randomUUID()
+    const b = randomUUID()
+    await setCostShare(db, orgId, connectionId, a, { tags: ['proj_x'], rest: false, percent: null })
+    await replaceCostShares(db, orgId, connectionId, 'traffic', [
+      { projectId: b, tags: ['proj_x', 'proj_y'], rest: true, percent: null },
+    ])
+    const mine = (await listCostShares(db, orgId)).filter((s) => s.connectionId === connectionId)
+    expect(mine).toEqual([
+      { connectionId, projectId: b, tags: ['proj_x', 'proj_y'], rest: true, percent: null },
+    ])
+    const split = await db
+      .selectFrom('connection')
+      .select('split')
+      .where('id', '=', connectionId)
+      .executeTakeFirst()
+    expect(split?.split).toBe('traffic')
+    await replaceCostShares(db, orgId, connectionId, 'equal', [])
+    expect((await listCostShares(db, orgId)).some((s) => s.connectionId === connectionId)).toBe(
+      false,
+    )
   })
 })

@@ -1,24 +1,10 @@
-import {
-  listConnectionProjects,
-  listConnections,
-  listCostShares,
-  listOrgInfra,
-  listProjects,
-} from '@octadash/db'
-import { costProvider, infraPlatform, moneyGateway } from '@octadash/integrations'
-import {
-  CircleCheckIcon,
-  LoaderCircleIcon,
-  PlugIcon,
-  ServerIcon,
-  TriangleAlertIcon,
-} from 'lucide-react'
+import { listProjects } from '@octadash/db'
+import { CircleCheckIcon, LoaderCircleIcon, PlugIcon, TriangleAlertIcon } from 'lucide-react'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { getFormatter, getLocale, getTranslations } from 'next-intl/server'
-import { type AccountArea, ConnectAccountDialog } from '@/components/connect-account-dialog'
+import { ConnectAccountDialog } from '@/components/connect-account-dialog'
 import { InfoTip } from '@/components/info-tip'
-import { InfraConnectDialog } from '@/components/infra-connect-dialog'
 import { SettingsHeader } from '@/components/settings-page'
 import { Badge } from '@/components/ui/badge'
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty'
@@ -30,92 +16,39 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
+import { formatMoney } from '@/lib/money'
+import { type AccountGroup, type AccountSummary, loadAccounts } from '@/server/accounts'
 import { services } from '@/server/context'
 import { canManage, requireOrg } from '@/server/session'
+import { InfraConnections } from '@/views/infra-connections'
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations('settings.integrationsPage')
   return { title: t('title') }
 }
 
+const GROUPS: AccountGroup[] = ['costs', 'fixed', 'money']
+
 /**
- * Settings › Integrations: every account the organization connected (cost
- * providers, fixed bills, payment gateways), with the products each serves.
- * An account is the organization's; each product marks its own part on its
- * own screen, so the products here link there.
+ * Settings › Integrations: every account the organization connected, in
+ * three groups (AI and infrastructure read with a key, fixed bills, payment
+ * gateways). Each opens its own page, where every project or key is given
+ * to a product. What no product takes this month shows here, so it is never
+ * lost in silence.
  */
 export default async function IntegrationsPage() {
   const { org } = await requireOrg()
-  const { db } = services()
-  const [t, ti, tc, format, locale, connections, shares, moneyProjects, products, infra] =
-    await Promise.all([
-      getTranslations('settings.integrationsPage'),
-      getTranslations('infra'),
-      getTranslations('common'),
-      getFormatter(),
-      getLocale(),
-      listConnections(db, org.id),
-      listCostShares(db, org.id),
-      listConnectionProjects(db, org.id),
-      listProjects(db, org.id),
-      listOrgInfra(db, org.id),
-    ])
-  const productOf = new Map(products.map((p) => [p.id, p]))
+  const [t, format, locale, accounts, products] = await Promise.all([
+    getTranslations('settings.integrationsPage'),
+    getFormatter(),
+    getLocale(),
+    loadAccounts(org.id),
+    listProjects(services().db, org.id),
+  ])
   const now = new Date()
-  const rows = connections.flatMap((c) => {
-    const gateway = moneyGateway(c.integration)
-    const provider = costProvider(c.integration)
-    const area: AccountArea | null = gateway
-      ? 'money'
-      : provider || c.integration === 'fixed'
-        ? 'costs'
-        : null
-    if (!area) return []
-    const served = (
-      area === 'money'
-        ? moneyProjects.filter((m) => m.connectionId === c.id)
-        : shares.filter((s) => s.connectionId === c.id)
-    )
-      .map((s) => productOf.get(s.projectId))
-      .filter((p) => p !== undefined)
-    return [
-      {
-        id: c.id,
-        name: c.name,
-        kind: gateway?.name ?? provider?.name ?? t('fixed'),
-        area,
-        read: c.integration !== 'fixed',
-        status: c.status,
-        error: c.last_error,
-        synced: c.synced_at,
-        keyHint: c.key_hint,
-        served,
-      },
-    ]
-  })
   const manager = canManage(org.role)
-  const servers: ServerRow[] = connections.flatMap((c) => {
-    const platform = infraPlatform(c.integration)
-    if (!platform) return []
-    const mine = infra.filter((r) => r.connectionId === c.id)
-    const owned = mine.filter((r) => r.projectId).length
-    const served = new Set(mine.map((r) => r.projectId).filter(Boolean))
-    return [
-      {
-        id: c.id,
-        name: c.name,
-        platform: platform.name,
-        failing: c.status === 'failing',
-        state:
-          c.status === 'failing'
-            ? ti('failing')
-            : c.synced_at
-              ? ti('read', { time: format.relativeTime(c.synced_at, now) })
-              : ti('importing'),
-        resources: ti('resourcesCount', { count: mine.length, owned, products: served.size }),
-      },
-    ]
-  })
+  const money = (list: AccountSummary['unassigned']) =>
+    list.map((a) => formatMoney(a.amount, a.currency, locale)).join(' + ')
   const dialog = manager ? (
     <ConnectAccountDialog
       products={products.map((p) => ({ slug: p.slug, name: p.name }))}
@@ -128,13 +61,14 @@ export default async function IntegrationsPage() {
         areaHints: { costs: t('connect.costsHint'), money: t('connect.moneyHint') },
         product: t('connect.product'),
         productHint: t('connect.productHint'),
+        noProducts: t('connect.noProducts'),
         go: t('connect.go'),
       }}
     />
   ) : null
 
   return (
-    <div className="flex max-w-4xl flex-col gap-6">
+    <div className="flex max-w-4xl flex-col gap-8">
       <SettingsHeader
         title={t('title')}
         intro={
@@ -147,7 +81,7 @@ export default async function IntegrationsPage() {
         }
         action={dialog}
       />
-      {rows.length === 0 ? (
+      {accounts.length === 0 ? (
         <Empty className="border border-dashed border-border">
           <EmptyHeader>
             <EmptyMedia variant="icon">
@@ -161,215 +95,129 @@ export default async function IntegrationsPage() {
           {dialog}
         </Empty>
       ) : (
-        <div className="rounded-xl border border-border bg-card">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>{t('columns.account')}</TableHead>
-                <TableHead>{t('columns.area')}</TableHead>
-                <TableHead>{t('columns.state')}</TableHead>
-                <TableHead>{t('columns.products')}</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {rows.map((r) => (
-                <TableRow key={r.id}>
-                  <TableCell>
-                    <div className="flex flex-col gap-0.5">
-                      <span className="flex flex-wrap items-center gap-2 font-medium">
-                        {r.name}
-                        {r.name !== r.kind && <Badge variant="secondary">{r.kind}</Badge>}
-                      </span>
-                      {r.read && r.keyHint && (
-                        <span className="font-mono text-xs text-muted-foreground">
-                          {t('key', { hint: r.keyHint })}
-                        </span>
+        GROUPS.map((group) => {
+          const rows = accounts.filter((a) => a.group === group)
+          if (rows.length === 0) return null
+          return (
+            <section key={group} aria-labelledby={`group-${group}`} className="flex flex-col gap-3">
+              <div className="flex flex-col gap-0.5">
+                <h2 id={`group-${group}`} className="font-semibold">
+                  {t(`groups.${group}.title`)}
+                </h2>
+                <p className="text-sm text-muted-foreground">{t(`groups.${group}.body`)}</p>
+              </div>
+              <div className="rounded-xl border border-border bg-card">
+                <Table scrollLabel={t(`groups.${group}.title`)}>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>{t('columns.account')}</TableHead>
+                      <TableHead>{t('columns.state')}</TableHead>
+                      <TableHead>{t('columns.products')}</TableHead>
+                      {group === 'costs' && (
+                        <TableHead className="text-right">
+                          <span className="inline-flex items-center gap-1">
+                            {t('columns.unassigned')}
+                            <InfoTip label={t('unassignedLabel')} title={t('columns.unassigned')}>
+                              {t('unassignedInfo')}
+                            </InfoTip>
+                          </span>
+                        </TableHead>
                       )}
-                    </div>
-                  </TableCell>
-                  <TableCell>{t(`areas.${r.area}`)}</TableCell>
-                  <TableCell className="text-sm">
-                    {!r.read ? (
-                      <span className="text-muted-foreground">{t('state.bill')}</span>
-                    ) : r.status === 'failing' ? (
-                      <span className="inline-flex items-start gap-1.5">
-                        <TriangleAlertIcon
-                          aria-hidden
-                          className="mt-0.5 size-4 shrink-0 text-error"
-                        />
-                        <span>
-                          <span className="font-medium text-error">{t('state.failing')}</span>
-                          {r.error && (
-                            <span className="block max-w-64 wrap-anywhere text-xs text-muted-foreground">
-                              {r.error}
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {rows.map((r) => (
+                      <TableRow key={r.id}>
+                        <TableCell className="align-top">
+                          <div className="flex flex-col gap-0.5">
+                            <span className="flex flex-wrap items-center gap-2">
+                              <Link
+                                href={`/settings/integrations/${r.id}`}
+                                className="font-medium text-brand underline-offset-4 hover:underline"
+                              >
+                                {r.name}
+                              </Link>
+                              {r.kind && r.name !== r.kind && (
+                                <Badge variant="secondary">{r.kind}</Badge>
+                              )}
+                            </span>
+                            {r.group !== 'fixed' && r.keyHint && (
+                              <span className="font-mono text-xs text-muted-foreground">
+                                {t('key', { hint: r.keyHint })}
+                              </span>
+                            )}
+                          </div>
+                        </TableCell>
+                        <TableCell className="align-top text-sm whitespace-normal">
+                          {r.group === 'fixed' ? (
+                            <span className="text-muted-foreground">{t('state.bill')}</span>
+                          ) : r.status === 'failing' ? (
+                            <span className="inline-flex items-start gap-1.5">
+                              <TriangleAlertIcon
+                                aria-hidden
+                                className="mt-0.5 size-4 shrink-0 text-error"
+                              />
+                              <span>
+                                <span className="font-medium text-error">{t('state.failing')}</span>
+                                {r.error && (
+                                  <span className="block max-w-64 wrap-anywhere text-xs text-muted-foreground">
+                                    {r.error}
+                                  </span>
+                                )}
+                              </span>
+                            </span>
+                          ) : r.status === 'importing' ? (
+                            <span className="inline-flex items-center gap-1.5">
+                              <LoaderCircleIcon
+                                aria-hidden
+                                className="size-4 text-muted-foreground"
+                              />
+                              {t('state.importing')}
+                            </span>
+                          ) : (
+                            <span className="inline-flex items-center gap-1.5">
+                              <CircleCheckIcon aria-hidden className="size-4 text-ok" />
+                              {r.syncedAt
+                                ? t('state.ok', { time: format.relativeTime(r.syncedAt, now) })
+                                : t('state.waiting')}
                             </span>
                           )}
-                        </span>
-                      </span>
-                    ) : r.status === 'importing' ? (
-                      <span className="inline-flex items-center gap-1.5">
-                        <LoaderCircleIcon aria-hidden className="size-4 text-muted-foreground" />
-                        {t('state.importing')}
-                      </span>
-                    ) : (
-                      <span className="inline-flex items-center gap-1.5">
-                        <CircleCheckIcon aria-hidden className="size-4 text-ok" />
-                        {r.synced
-                          ? t('state.ok', { time: format.relativeTime(r.synced, now) })
-                          : t('state.waiting')}
-                      </span>
-                    )}
-                  </TableCell>
-                  <TableCell>
-                    {r.served.length === 0 ? (
-                      <span className="text-sm text-muted-foreground">{t('noProducts')}</span>
-                    ) : (
-                      <ul className="flex flex-wrap gap-x-3 gap-y-1 text-sm">
-                        {r.served.map((p) => (
-                          <li key={p.id}>
-                            <Link
-                              href={`/p/${p.slug}/${r.area}/setup`}
-                              className="text-brand underline-offset-4 hover:underline"
-                              aria-label={t('partLabel', { product: p.name, account: r.name })}
-                            >
-                              {p.name}
-                            </Link>
-                          </li>
-                        ))}
-                      </ul>
-                    )}
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </div>
+                        </TableCell>
+                        <TableCell className="min-w-40 align-top text-sm whitespace-normal">
+                          {r.products.length === 0 ? (
+                            <span className="text-muted-foreground">{t('noProducts')}</span>
+                          ) : (
+                            format.list(
+                              r.products.map((p) => p.name),
+                              { type: 'conjunction' },
+                            )
+                          )}
+                        </TableCell>
+                        {group === 'costs' && (
+                          <TableCell className="text-right align-top text-sm whitespace-nowrap tabular-nums">
+                            {r.unassigned.length > 0 ? (
+                              <Link
+                                href={`/settings/integrations/${r.id}`}
+                                className="text-warn underline-offset-4 hover:underline"
+                              >
+                                {money(r.unassigned)}
+                              </Link>
+                            ) : (
+                              <span className="text-muted-foreground">–</span>
+                            )}
+                          </TableCell>
+                        )}
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </div>
+            </section>
+          )
+        })
       )}
-      <p className="text-sm text-muted-foreground">{t('howParts')}</p>
-      <InfraSection
-        rows={servers}
-        manager={manager}
-        labels={{
-          title: ti('sectionTitle'),
-          intro: ti('sectionIntro'),
-          infoLabel: ti('infoLabel'),
-          info: ti('pageInfo'),
-          empty: ti('sectionEmpty'),
-          columns: {
-            account: ti('columns.connection'),
-            state: ti('columns.state'),
-            resources: ti('columns.resources'),
-          },
-        }}
-        dialog={
-          <InfraConnectDialog
-            labels={{
-              button: ti('connect.button'),
-              title: ti('connect.title'),
-              body: ti('connect.body'),
-              url: ti('connect.url'),
-              urlHint: ti('connect.urlHint'),
-              name: ti('connect.name'),
-              nameHint: ti('connect.nameHint'),
-              key: ti('connect.key'),
-              keyInfoLabel: ti('connect.keyInfoLabel'),
-              keyInfo: infraPlatform('coolify')?.keyHelp[locale === 'pt-BR' ? 'pt-BR' : 'en'] ?? '',
-              submit: ti('connect.submit'),
-              cancel: tc('cancel'),
-            }}
-            variant={servers.length > 0 ? 'outline' : 'default'}
-          />
-        }
-      />
+      {accounts.length > 0 && <p className="text-sm text-muted-foreground">{t('howParts')}</p>}
+      <InfraConnections orgId={org.id} manager={manager} />
     </div>
-  )
-}
-
-interface ServerRow {
-  id: string
-  name: string
-  platform: string
-  state: string
-  resources: string
-  failing: boolean
-}
-
-/** Hosting platforms (Coolify): each connection, how it reads and what it runs. */
-function InfraSection({
-  rows,
-  manager,
-  labels,
-  dialog,
-}: {
-  rows: ServerRow[]
-  manager: boolean
-  labels: {
-    title: string
-    intro: string
-    infoLabel: string
-    info: string
-    empty: string
-    columns: { account: string; state: string; resources: string }
-  }
-  dialog: React.ReactNode
-}) {
-  return (
-    <section className="flex flex-col gap-3" aria-labelledby="infra-title">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="flex max-w-2xl flex-col gap-1">
-          <h2 id="infra-title" className="font-display text-lg font-semibold">
-            {labels.title}
-          </h2>
-          <p className="inline-flex flex-wrap items-center gap-1 text-sm text-muted-foreground">
-            {labels.intro}
-            <InfoTip label={labels.infoLabel} title={labels.title}>
-              {labels.info}
-            </InfoTip>
-          </p>
-        </div>
-        {manager && dialog}
-      </div>
-      {rows.length === 0 ? (
-        <p className="flex items-center gap-2 rounded-xl border border-dashed border-border p-4 text-sm text-muted-foreground">
-          <ServerIcon aria-hidden className="size-4 shrink-0" />
-          {labels.empty}
-        </p>
-      ) : (
-        <div className="rounded-xl border border-border bg-card">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>{labels.columns.account}</TableHead>
-                <TableHead>{labels.columns.state}</TableHead>
-                <TableHead>{labels.columns.resources}</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {rows.map((r) => (
-                <TableRow key={r.id}>
-                  <TableCell>
-                    <Link
-                      href={`/settings/integrations/${r.id}`}
-                      className="font-medium text-brand underline-offset-4 hover:underline"
-                    >
-                      {r.name}
-                    </Link>
-                    <Badge variant="secondary" className="ml-2">
-                      {r.platform}
-                    </Badge>
-                  </TableCell>
-                  <TableCell className="text-sm">
-                    <span className={r.failing ? 'font-medium text-error' : undefined}>
-                      {r.state}
-                    </span>
-                  </TableCell>
-                  <TableCell className="text-sm">{r.resources}</TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </div>
-      )}
-    </section>
   )
 }

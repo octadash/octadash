@@ -16,8 +16,10 @@ export const octadash = new Octadash({
   release: process.env.RELEASE,
 })
 
-// Product usage
+// Product usage. Each event says `client: 'api'`; when one API serves several
+// apps, say which app the person used, so Product usage splits by it.
 octadash.track('signed_up', { distinctId: user.id, properties: { plan: 'pro' } })
+octadash.track('note_saved', { distinctId: user.id, properties: { client: session.client } }) // 'web', 'ios'...
 
 // Errors
 try {
@@ -36,6 +38,8 @@ octadash.cost({
 })
 ```
 
+- `client` in the options changes the default (`'api'`); a `client` in an
+  event's properties wins.
 - Uncaught exceptions and unhandled rejections are reported, then the process
   exits with 1, as Node does. `captureUncaught: false` turns that off.
 - Calls never throw and never wait. What is sent is batched and tried again a

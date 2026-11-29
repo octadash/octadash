@@ -11,6 +11,7 @@ describe('usage page state', () => {
       q: 'pay',
       show: 200,
       source: null,
+      client: null,
     })
     expect(usageHref('/all/usage', state, { period: { id: '7d' }, q: '', show: 25 })).toBe(
       '/all/usage',
@@ -19,6 +20,15 @@ describe('usage page state', () => {
       '/all/usage?period=30d&metric=signups&q=pay&show=200',
     )
     expect(parseUsageState({ show: '-1' }).show).toBe(25)
+  })
+
+  it('keeps the client in the address, "-" for not said', () => {
+    expect(parseUsageState({ client: 'ios' }).client).toBe('ios')
+    expect(parseUsageState({ client: '-' }).client).toBe('')
+    expect(parseUsageState({ client: 'iOS!' }).client).toBeNull()
+    const state = parseUsageState({})
+    expect(usageHref('/all/usage', state, { client: 'web' })).toBe('/all/usage?client=web')
+    expect(usageHref('/all/usage', state, { client: '' })).toBe('/all/usage?client=-')
   })
 })
 

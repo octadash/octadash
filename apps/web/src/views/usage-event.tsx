@@ -58,7 +58,7 @@ export async function UsageEventView({
   const { breakdown } = data
   const back = usageHref(
     usagePath,
-    { period: state.period, metric: 'active', q: '', show: 25, source: state.source },
+    { period: state.period, metric: 'active', q: '', show: 25, source: state.source, client: null },
     {},
   )
   const scope = product
@@ -136,6 +136,13 @@ export async function UsageEventView({
             </CardTitle>
           </CardHeader>
           <CardContent className="flex flex-col gap-4">
+            {state.by !== 'client' && data.properties.some((p) => p.key === 'client') && (
+              <div>
+                <Button asChild variant="outline" size="sm">
+                  <Link href={href({ by: 'client' })}>{t('byClient')}</Link>
+                </Button>
+              </div>
+            )}
             <UsageEventForm
               path={path}
               hidden={[

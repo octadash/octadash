@@ -12,6 +12,19 @@ import { Label } from './ui/label'
 
 export type Split = 'equal' | 'traffic' | 'percent'
 
+/** One of the provider's projects or keys, as a product picks its part. */
+export interface ShareTag {
+  id: string
+  name: string
+  parent?: string
+  /** This month's spend, formatted. */
+  spend?: string
+  /** Another product takes it: its name. Changed on the account's page. */
+  taken?: string
+  /** Its name looks like this product's. */
+  suggested?: boolean
+}
+
 export interface ShareInitial {
   tags: string[]
   rest: boolean
@@ -36,7 +49,7 @@ export function CostShareFields({
   /** "OpenAI project"; null for a fixed bill. */
   tagName: string | null
   /** The provider's projects after "Test key"; null when not read, so ids are typed. */
-  tags: { id: string; name: string; parent?: string }[] | null
+  tags: ShareTag[] | null
   initial?: ShareInitial
   split?: Split
   /** How many other products share this connection. */
@@ -60,25 +73,58 @@ export function CostShareFields({
               </legend>
               <p className="text-xs text-muted-foreground">{t('tagsHint', { product })}</p>
               <div className="flex max-h-56 flex-col gap-1.5 overflow-auto">
-                {tags.map((tag) => (
-                  <div key={tag.id} className={cn('flex items-center gap-2', tag.parent && 'pl-6')}>
-                    <Checkbox
-                      id={`${id}-t-${tag.id}`}
-                      name="tag"
-                      value={tag.id}
-                      checked={picked.includes(tag.id)}
-                      onCheckedChange={(on) =>
-                        setPicked((list) =>
-                          on ? [...list, tag.id] : list.filter((v) => v !== tag.id),
-                        )
-                      }
-                    />
-                    <Label htmlFor={`${id}-t-${tag.id}`} className="font-normal">
-                      {tag.name}
-                      <span className="font-mono text-xs text-muted-foreground">{tag.id}</span>
-                    </Label>
-                  </div>
-                ))}
+                {tags.map((tag) => {
+                  // A key goes with its project unless it is picked on its own.
+                  const withProject =
+                    tag.parent !== undefined &&
+                    picked.includes(tag.parent) &&
+                    !picked.includes(tag.id)
+                  return (
+                    <div
+                      key={tag.id}
+                      className={cn('flex items-start gap-2', tag.parent && 'pl-6')}
+                    >
+                      <Checkbox
+                        id={`${id}-t-${tag.id}`}
+                        name="tag"
+                        value={tag.id}
+                        disabled={
+                          withProject || (tag.taken !== undefined && !picked.includes(tag.id))
+                        }
+                        checked={withProject || picked.includes(tag.id)}
+                        onCheckedChange={(on) =>
+                          setPicked((list) =>
+                            on ? [...list, tag.id] : list.filter((v) => v !== tag.id),
+                          )
+                        }
+                        className="mt-0.5"
+                      />
+                      <Label
+                        htmlFor={`${id}-t-${tag.id}`}
+                        className="flex flex-1 flex-wrap items-baseline gap-x-2 gap-y-0.5 font-normal"
+                      >
+                        <span>{tag.name}</span>
+                        {tag.spend && (
+                          <span className="text-xs text-muted-foreground tabular-nums">
+                            {t('spend', { amount: tag.spend })}
+                          </span>
+                        )}
+                        {withProject ? (
+                          <span className="text-xs text-muted-foreground">{t('withProject')}</span>
+                        ) : (
+                          tag.taken && (
+                            <span className="text-xs text-muted-foreground">
+                              {t('taken', { product: tag.taken })}
+                            </span>
+                          )
+                        )}
+                        {tag.suggested && !picked.includes(tag.id) && (
+                          <span className="text-xs text-brand">{t('suggested', { product })}</span>
+                        )}
+                      </Label>
+                    </div>
+                  )
+                })}
               </div>
             </fieldset>
           ) : (
