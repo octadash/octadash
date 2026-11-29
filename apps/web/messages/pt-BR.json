@@ -2723,7 +2723,6 @@
       "unassigned": "{amount} sem produto (uma chave, projeto ou conta que nenhum produto marcou). Não entra no custo de nenhum produto.",
       "calls": "Chamadas de IA que os apps informam",
       "callsHow": "Ao vivo, nos dias que a fatura ainda não cobre. Quando a fatura traz o dia, ela substitui as chamadas.",
-      "assign": "Marcar as chaves do {product}",
       "assignWhere": "Para dar a um produto, abra Custos do produto, depois Gerenciar custos, e marque as chaves dele."
     },
     "aiCalls": {

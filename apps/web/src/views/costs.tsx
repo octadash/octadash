@@ -413,16 +413,7 @@ export async function CostsView({
             {unassigned > 0 && (
               <p className="text-xs text-muted-foreground">
                 {t('providers.unassigned', { amount: money(unassigned) })}{' '}
-                {product ? (
-                  <Link
-                    href={setupOf(product.slug)}
-                    className="text-brand underline underline-offset-2"
-                  >
-                    {t('providers.assign', { product: product.name })}
-                  </Link>
-                ) : (
-                  t('providers.assignWhere')
-                )}
+                {t('providers.assignWhere')}
               </p>
             )}
           </CardContent>
