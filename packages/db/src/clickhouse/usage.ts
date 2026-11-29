@@ -25,7 +25,7 @@ export interface UsageScope {
 export type KeyEventRef = { projectId: string; event: string }
 
 const PERSON = `if(distinct_id != '', distinct_id, visitor_id)`
-const PRODUCT_EVENT = `event NOT IN ('$pageview', '$pageleave') AND is_bot = 0`
+const PRODUCT_EVENT = `event NOT IN ('$pageview', '$pageleave', '$screen') AND is_bot = 0`
 const IN_SOURCES = `(empty({sources:Array(UUID)}) OR source_id IN {sources:Array(UUID)})`
 const IN_SCOPE = `org_id = {org:UUID} AND project_id IN {projects:Array(UUID)} AND ${IN_SOURCES}
   AND timestamp >= {from:DateTime64(3, 'UTC')} AND timestamp < {to:DateTime64(3, 'UTC')}`

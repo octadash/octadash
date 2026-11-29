@@ -31,6 +31,9 @@ export interface Source {
 /** Platforms where the source's code is the Octadash page script. */
 export const SCRIPT_PLATFORMS = ['html', 'nextjs', 'react', 'wordpress', 'gtm']
 
+/** Platforms where the source's code is an Octadash app SDK (@octadash/react-native). */
+export const APP_SDK_PLATFORMS = ['react-native']
+
 /** The areas a source can feed. */
 export const SOURCE_AREAS = ['errors', 'traffic', 'usage', 'logs'] as const
 
@@ -57,7 +60,9 @@ export function hasPageScript(platform: string, areas: readonly string[]): boole
  * other area asks to install it again.
  */
 export function sourceAreas(platform: string, areas: readonly string[]): string[] {
-  const all = hasPageScript(platform, areas) ? [...areas, ...SCRIPT_AREAS] : areas
+  // The app SDK, like the page script, sends screens, events and errors with one install.
+  const one = hasPageScript(platform, areas) || APP_SDK_PLATFORMS.includes(platform)
+  const all = one ? [...areas, ...SCRIPT_AREAS] : areas
   return [...new Set(all)].sort()
 }
 

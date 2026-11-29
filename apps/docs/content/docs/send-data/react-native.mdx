@@ -1,0 +1,178 @@
+---
+title: React Native and Expo
+description: Screens, events, sessions and errors from an iOS or Android app, with one package and no native code.
+---
+
+`@octadash/react-native` sends what an app does to Octadash: each screen as a
+view (**Traffic**), events (**Product usage**), costs (**Costs**) and
+JavaScript errors (**Errors**). One install feeds the three areas, with the
+source's key. It has no native code, so it works in Expo Go, in a development
+build and in a bare React Native app (0.70 or newer, Hermes or JavaScriptCore).
+
+## Install
+
+```sh
+npx expo install @octadash/react-native @react-native-async-storage/async-storage expo-application
+```
+
+Outside Expo, `npm install` the same packages (`expo-application` is optional;
+pass the version yourself).
+
+```ts title="octadash.ts"
+import AsyncStorage from '@react-native-async-storage/async-storage'
+import * as Application from 'expo-application'
+import { Octadash } from '@octadash/react-native'
+
+export const octadash = new Octadash({
+  key: process.env.EXPO_PUBLIC_OCTADASH_KEY, // the source's key, from Set up
+  host: 'https://ingest.example.com', // your Octadash ingest
+  storage: AsyncStorage,
+  appVersion: Application.nativeApplicationVersion,
+  appBuild: Application.nativeBuildVersion,
+  appId: Application.applicationId,
+})
+```
+
+Use an **app** source: **Add source** > **React Native / Expo**. The key is a
+public key, made to ship inside the app.
+
+`storage` keeps what was not sent yet and the install id between launches. Any
+store with `getItem` and `setItem` works (AsyncStorage, MMKV, expo-secure-store).
+Without it nothing survives a restart: each launch is a new visitor and what
+was waiting is lost.
+
+## Screens
+
+Each screen is a view in **Traffic**, as a page is on a site: the **Pages** card
+lists screens, and visitors, countries, systems and devices count the same way.
+
+With Expo Router, in the root layout:
+
+```tsx title="app/_layout.tsx"
+import { usePathname } from 'expo-router'
+import { useEffect } from 'react'
+import { octadash } from '../octadash'
+
+const pathname = usePathname()
+useEffect(() => octadash.screen(pathname), [pathname])
+```
+
+With React Navigation:
+
+```tsx
+const ref = useNavigationContainerRef()
+
+<NavigationContainer
+  ref={ref}
+  onReady={() => octadash.screen(ref.getCurrentRoute()?.name)}
+  onStateChange={() => octadash.screen(ref.getCurrentRoute()?.name)}
+>
+```
+
+The same screen twice in a row counts once.
+
+## Events and people
+
+```ts
+octadash.track('item_saved', { properties: { kind: 'video' } })
+
+octadash.identify(user.id) // at login
+octadash.reset() // at logout: a new install id and session
+```
+
+Same rules as [Product usage](/send-data/product-usage): names in `snake_case`,
+no names, e-mails or documents in properties. Octadash keeps only a hash of the
+user id.
+
+The app also sends, unless `captureLifecycle: false`:
+
+| Event              | When                                                    |
+| ------------------ | ------------------------------------------------------- |
+| `$app_installed`   | the first launch after install                          |
+| `$app_updated`     | the first launch of a new version (`previous_version`) |
+| `$app_opened`      | each launch and each return from the background         |
+| `$app_backgrounded`| each time the app leaves the screen                     |
+
+## Costs
+
+```ts
+octadash.cost({ provider: 'Tavily', item: 'search', amount: 0.008, customer: 'cus_123' })
+```
+
+A `$cost` event for [Usage costs](/send-data/costs). A cost the server pays is
+better sent from the server, with [`@octadash/node`](/send-data/node).
+
+## Errors
+
+Uncaught errors and, in a release build on Hermes, unhandled promise
+rejections are reported by themselves. A fatal error is sent (or stored, when
+offline) before the app closes, waiting at most 2 seconds.
+
+```ts
+try {
+  await upload(file)
+} catch (err) {
+  octadash.captureException(err, { tags: { screen: 'Upload' } })
+}
+```
+
+Each error carries the release (`<appId>@<appVersion>+<appBuild>`), the dist
+(the build number), the system, the device and the session. To see your own
+code instead of `index.android.bundle` line 1, upload the source maps with the
+Sentry tools pointed at Octadash ([Source maps](/send-data/errors#source-maps),
+**React Native**). When the bundle has debug ids (the Expo and Sentry Metro
+plugins add them), the SDK sends them and the map is found whatever the release.
+
+Native crashes (Swift, Kotlin, a library's native code) do not reach
+JavaScript. For those, add the Sentry React Native SDK with the source's DSN as
+well: Octadash takes both.
+
+## How it sends
+
+- Calls never throw and never wait. Events go in batches every 10 seconds or
+  every 20 events, errors right away, and everything when the app goes to the
+  background.
+- Offline, what was not sent waits in `storage` (at most 1,000 items, the oldest
+  go first) and goes when the network comes back, also after the app was
+  closed. A refusal, such as a wrong key, is not tried again.
+- A session ends after 30 minutes in the background (`sessionTimeout`).
+- Without a key every call does nothing: pass no key in development to send
+  nothing.
+
+## What is stored
+
+- The install id is a random id kept on the phone. Octadash stores only a hash
+  of it: by default a new one each day (as the site script counts visitors), or
+  the same hash across days when the source counts returning visitors.
+- No advertising id, contacts or location; the IP address gives only the
+  country and is not stored. For the
+  App Store's privacy answers: usage data and diagnostics, not linked to the
+  person unless you call `identify`, not used for tracking.
+
+| Option             | Default                         | What it does                                  |
+| ------------------ | ------------------------------- | --------------------------------------------- |
+| `key`              | (required)                      | The source's key; empty turns the client off  |
+| `host`             | (required)                      | The ingest's public address                   |
+| `storage`          | none                            | Keeps the queue and ids between launches      |
+| `appVersion`       | none                            | The version people see                        |
+| `appBuild`         | none                            | The build number                              |
+| `appId`            | none                            | The bundle id or package name                 |
+| `release`          | `<appId>@<appVersion>+<appBuild>` | Must match the source map upload            |
+| `dist`             | `appBuild`                      | Must match the source map upload              |
+| `environment`      | `production` (`development` in dev) | Shown with each error                     |
+| `client`           | `ios` or `android`                  | Where the person acted, on every event   |
+| `captureErrors`    | `true`                          | Report uncaught errors                        |
+| `captureLifecycle` | `true`                          | Send the `$app_*` events                      |
+| `sessionTimeout`   | `30`                            | Minutes in the background before a new session |
+| `flushInterval`    | `10000`                         | Milliseconds events wait to go together       |
+| `flushAt`          | `20`                            | Events that make a batch go at once           |
+| `maxQueue`         | `1000`                          | Most items kept while offline                 |
+
+## Other app platforms
+
+Swift, Kotlin and Flutter apps send errors with the Sentry SDK of each platform
+and the source's DSN ([Errors](/send-data/errors)), and events with
+`POST /o/v1/events` ([Product usage](/send-data/product-usage)). A screen is the
+event `$screen` with `$screen_name`, the install id `$visitor_id` (32 hex
+characters) and the session `session_id`: the same format this package sends,
+so a native SDK can be added later without changing what Octadash shows.

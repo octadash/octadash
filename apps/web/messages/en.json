@@ -1648,9 +1648,11 @@
       "react": "Paste in the '<head>' of index.html",
       "wordpress": "Add to your theme's functions.php",
       "gtm": "Add a Custom HTML tag that fires on All Pages",
+      "react-native": "Install the package and send each screen",
       "other": "Paste in the '<head>' of every page"
     },
     "step1Note": "Under 2.5 KB. Follows client-side navigation (single-page apps). Visits from localhost are skipped.",
+    "step1NoteApp": "No native code: works in Expo Go and in a build. Each screen is a view, each install a visitor; what is sent offline waits and goes later. The same package sends events and errors.",
     "codeLabel": "Platform",
     "copy": "Copy",
     "copied": "Copied",
@@ -1699,6 +1701,7 @@
     "go": "Go",
     "php": "PHP",
     "ruby": "Ruby",
+    "react-native": "React Native / Expo",
     "mobile": "Mobile app",
     "other": "Other"
   },
@@ -2235,11 +2238,13 @@
     "runtime": "Where does the code run?",
     "runtimes": {
       "browser": "In the browser",
-      "server": "On a server"
+      "server": "On a server",
+      "app": "In an app"
     },
     "runtimeHints": {
       "browser": "A site or a web app: errors on the visitor's page.",
-      "server": "An API, a backend or a job: errors in your code on the server. Next.js covers both."
+      "server": "An API, a backend or a job: errors in your code on the server. Next.js covers both.",
+      "app": "An iOS or Android app: React Native and Expo with the Octadash SDK. Native code (Swift, Kotlin, Flutter) uses the Sentry SDK with the DSN, under Other."
     },
     "sourceMaps": {
       "title": "Source maps",
@@ -2261,11 +2266,11 @@
       "sheetHint": "Your build uploads its maps with the Sentry tools. Set these four variables where it runs (CI, Vercel, Coolify) and add the step for your tool.",
       "envTitle": "Variables",
       "envInfo": "SENTRY_URL is your Octadash ingest. SENTRY_AUTH_TOKEN is an Octadash token that can write Errors. SENTRY_PROJECT names this product. SENTRY_ORG is asked for by the tools; Octadash reads the organization from the token, so any value works.",
-      "createToken": "Create token",
-      "tokenHint": "A token that can only write Errors. It is shown once and stays in Settings, AI apps, where you can revoke it.",
-      "tokenOnce": "Copy the token now: it is not shown again. It stays in Settings, AI apps.",
-      "tokenFailed": "The token was not created. Try again.",
-      "tokenName": "Source maps for {name}",
+      "tokenHint": "Copy makes a token that can only write to Errors and copies the four lines with it. The token only shows in what you paste; it stays in Settings, AI apps, where it can be revoked.",
+      "tokenOnce": "Token made and copied. It does not show again: paste it now where the build runs. Copying again in this window takes the same token.",
+      "tokenFailed": "The token was not made. Try again.",
+      "copyFailed": "The token was made, but the copy failed. Try again: the same token is used.",
+      "tokenName": "Source maps for {name}, {date}",
       "askManager": "Ask an owner or admin for a token that can write Errors.",
       "buildTitle": "Build step",
       "buildHint": "With debug ids (every tool here adds them), the map is found whatever the release. React Native with Hermes works the same.",
@@ -2465,6 +2470,7 @@
     "codeLabel": "Platform",
     "tabs": {
       "browser": "Browser",
+      "react-native": "React Native / Expo",
       "node": "Next.js / Node",
       "python": "Python",
       "dotnet": ".NET",
@@ -2474,6 +2480,7 @@
       "head": "The script in '<head>', then the call where it happens",
       "page": "Where it happens, in the page",
       "server": "Where it happens, in your server code",
+      "app": "Where it happens, in the app",
       "posthog": "Where PostHog starts"
     },
     "copy": "Copy",

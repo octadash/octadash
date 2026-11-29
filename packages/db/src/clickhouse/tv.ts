@@ -100,7 +100,7 @@ export async function tvActivity(
           SELECT toString(project_id) AS product, toStartOfFiveMinutes(timestamp) AS at,
             uniq(${VISITOR}) AS visitors
           FROM events
-          WHERE ${where} AND event = '$pageview' AND is_bot = 0
+          WHERE ${where} AND event IN ('$pageview', '$screen') AND is_bot = 0
             AND timestamp >= {from:DateTime64(3, 'UTC')}
           GROUP BY product, at`,
         query_params: params,
@@ -112,11 +112,11 @@ export async function tvActivity(
       .query({
         query: `
           SELECT toString(project_id) AS product,
-            countIf(event = '$pageview' AND is_bot = 0
+            countIf(event IN ('$pageview', '$screen') AND is_bot = 0
               AND timestamp >= {day:DateTime64(3, 'UTC')}) AS pageviews,
-            countIf(event NOT IN ('$pageview', '$pageleave')
+            countIf(event NOT IN ('$pageview', '$pageleave', '$screen')
               AND timestamp >= {day:DateTime64(3, 'UTC')}) AS events,
-            uniqIf(${VISITOR}, event = '$pageview' AND is_bot = 0
+            uniqIf(${VISITOR}, event IN ('$pageview', '$screen') AND is_bot = 0
               AND timestamp >= {recent:DateTime64(3, 'UTC')}) AS online
           FROM events
           WHERE ${where}

@@ -1,3 +1,4 @@
+import { REACT_NATIVE_INSTALL, reactNativeClient } from './react-native'
 import { scriptSrc } from './traffic'
 
 /**
@@ -13,6 +14,7 @@ export const ERROR_PLATFORMS = [
   'nextjs',
   'react',
   'node',
+  'react-native',
   'python',
   'dotnet',
   'php',
@@ -29,19 +31,24 @@ export function isErrorPlatform(value: string): value is ErrorPlatform {
 
 /**
  * Set up Errors asks in two steps: where the code runs, then the language.
- * Next.js is in both, since one SDK covers the page and the server.
+ * Next.js is in both, since one SDK covers the page and the server. An app is
+ * React Native or Expo with @octadash/react-native; native code (Swift,
+ * Kotlin, Flutter) uses the Sentry SDK with the DSN, under Other.
  */
-export const ERROR_RUNTIMES = ['browser', 'server'] as const
+export const ERROR_RUNTIMES = ['browser', 'server', 'app'] as const
 export type ErrorRuntime = (typeof ERROR_RUNTIMES)[number]
 
 export const ERROR_PLATFORMS_BY_RUNTIME: Record<ErrorRuntime, readonly ErrorPlatform[]> = {
   browser: ['html', 'react', 'nextjs'],
   server: ['nextjs', 'node', 'python', 'dotnet', 'php', 'java', 'go', 'ruby', 'other'],
+  app: ['react-native', 'other'],
 }
 
 /** Where a platform's code runs, for the first step: a page script or React is the browser. */
 export function errorRuntimeOf(platform: ErrorPlatform): ErrorRuntime {
-  return ERROR_PLATFORMS_BY_RUNTIME.browser.includes(platform) ? 'browser' : 'server'
+  if (ERROR_PLATFORMS_BY_RUNTIME.browser.includes(platform)) return 'browser'
+  if (platform === 'react-native') return 'app'
+  return 'server'
 }
 
 export interface ErrorSnippetOptions {
@@ -92,6 +99,13 @@ export function errorSnippet(platform: ErrorPlatform, o: ErrorSnippetOptions): E
         install: 'npm install @octadash/node',
         file: 'octadash.ts (import it before anything else)',
         code: `import { Octadash } from '@octadash/node'\n\nexport const octadash = new Octadash({\n  key: '${o.publicKey}',\n  host: '${o.ingestUrl.replace(/\/+$/, '')}',\n  release: process.env.RELEASE,\n})`,
+      }
+    case 'react-native':
+      // Our own SDK (MIT, no native code): screens, events and JavaScript errors.
+      return {
+        install: REACT_NATIVE_INSTALL,
+        file: 'octadash.ts',
+        code: reactNativeClient(o.ingestUrl, o.publicKey),
       }
     case 'python':
       return {

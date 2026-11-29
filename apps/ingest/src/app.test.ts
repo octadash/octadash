@@ -232,6 +232,45 @@ describe('POST /o/v1/events', () => {
     ])
   })
 
+  it('reads an app screen as a view and its install id as the visitor of the day', async () => {
+    const { sink, post } = setup()
+    const app = { 'x-octadash-key': KEY, 'user-agent': 'okhttp/4.12.0' }
+    const screen = (id: string, name: string) => ({
+      events: [
+        {
+          event: '$screen',
+          session_id: 's1',
+          properties: {
+            $screen_name: name,
+            $app_namespace: 'com.Example.App',
+            $visitor_id: id,
+            $os: 'Android',
+            $device_type: 'mobile',
+          },
+        },
+      ],
+    })
+    await post(screen('a'.repeat(32), 'Home'), app)
+    await post(screen('a'.repeat(32), '/settings'), app)
+    await post(screen('b'.repeat(32), 'Home'), app)
+    const rows = sink.batches.map((batch) => batch.rows[0] as Record<string, unknown>)
+    expect(rows[0]).toMatchObject({
+      event: '$screen',
+      path: 'Home',
+      host: 'com.example.app',
+      session_id: 's1',
+      os: 'Android',
+      device: 'mobile',
+      is_bot: 0,
+    })
+    expect(rows[1]?.path).toBe('/settings')
+    expect(rows[0]?.visitor_id).toMatch(/^[0-9a-f]{32}$/)
+    expect(rows[1]?.visitor_id).toBe(rows[0]?.visitor_id)
+    expect(rows[2]?.visitor_id).not.toBe(rows[0]?.visitor_id)
+    // The install id itself is never stored.
+    expect(rows[0]?.visitor_id).not.toBe('a'.repeat(32))
+  })
+
   it('counts a returning visitor by the browser id only where the source allows it', async () => {
     const { sink, post } = setup()
     const browser = { origin: 'https://pagebird.com.br', 'user-agent': 'Mozilla/5.0 Firefox/140.0' }
