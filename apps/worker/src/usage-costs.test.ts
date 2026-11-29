@@ -36,6 +36,7 @@ describe('usageCostsFromEvents', () => {
       quantity: 3,
       unit: 'map load',
       amount_micros: 21_000,
+      priced: 1,
       currency: 'USD',
       customer: 'cus_123',
       tags: { mission: 'm-9', retried: 'true' },
@@ -58,11 +59,17 @@ describe('usageCostsFromEvents', () => {
     expect(row).toMatchObject({ amount_micros: 7_900_000, currency: 'BRL', customer: '42' })
   })
 
-  it('counts nothing without a provider or an amount, and ignores other events', () => {
+  it('keeps a use sent without an amount for the price set in Costs', () => {
+    const [row] = usageCostsFromEvents([
+      event({ $cost_provider: 'Google Maps', $cost_item: 'Dynamic Maps', $cost_quantity: 4 }),
+    ])
+    expect(row).toMatchObject({ quantity: 4, amount_micros: 0, priced: 0 })
+  })
+
+  it('counts nothing without a provider, and ignores other events', () => {
     expect(
       usageCostsFromEvents([
         event({ $cost_amount: 1 }),
-        event({ $cost_provider: 'Twilio' }),
         event({ $cost_provider: 'Twilio', $cost_amount: 1 }, 'signed_up'),
       ]),
     ).toEqual([])

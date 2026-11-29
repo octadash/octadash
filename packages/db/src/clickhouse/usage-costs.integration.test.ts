@@ -9,6 +9,7 @@ import {
   type UsageCostRow,
   usageCostDays,
   usageCostItems,
+  usageDayItems,
 } from './usage-costs'
 
 const chUrl = process.env.CLICKHOUSE_URL
@@ -79,6 +80,7 @@ describe.skipIf(!chUrl)('usage costs (needs CLICKHOUSE_URL)', () => {
           customer: '',
         }),
         cost({ timestamp: '2026-10-01 12:00:00.000' }),
+        cost({ item: 'Geocoding', quantity: 5, amount_micros: 0, priced: 0, customer: 'cus_2' }),
       ],
       crypto.randomUUID(),
     )
@@ -91,6 +93,13 @@ describe.skipIf(!chUrl)('usage costs (needs CLICKHOUSE_URL)', () => {
   it('sums usage per product, provider and item, exact to the millionth', async () => {
     expect(await usageCostItems(client, scope)).toEqual([
       expect.objectContaining({ provider: 'Resend', currency: 'BRL', events: 1, amount: 39 }),
+      expect.objectContaining({
+        item: 'Geocoding',
+        events: 1,
+        quantity: 5,
+        unpriced: 5,
+        amount: 0,
+      }),
       {
         projectId: project,
         provider: 'Google Maps',
@@ -99,6 +108,7 @@ describe.skipIf(!chUrl)('usage costs (needs CLICKHOUSE_URL)', () => {
         currency: 'USD',
         events: 2,
         quantity: 3,
+        unpriced: 0,
         amount: 0.021,
       },
     ])
@@ -116,16 +126,47 @@ describe.skipIf(!chUrl)('usage costs (needs CLICKHOUSE_URL)', () => {
     expect(days).toHaveLength(2)
   })
 
+  it('splits each day by item into units with an amount and units without one', async () => {
+    const rows = await usageDayItems(client, scope, 'UTC')
+    expect(rows).toContainEqual({
+      projectId: project,
+      day: '2026-11-20',
+      provider: 'Google Maps',
+      item: 'Geocoding',
+      currency: 'USD',
+      quantity: 0,
+      amount: 0,
+      unpriced: 5,
+    })
+    expect(rows).toContainEqual(
+      expect.objectContaining({ item: 'Dynamic Maps', quantity: 3, amount: 0.021, unpriced: 0 }),
+    )
+  })
+
   it('adds usage and model calls per customer', async () => {
     const rows = await customerCostDays(client, scope, 'UTC')
-    expect(rows).toEqual([
-      {
-        projectId: project,
-        customer: 'cus_1',
-        day: '2026-11-20',
-        currency: 'USD',
-        amount: 0.021123,
-      },
-    ])
+    const day = { projectId: project, day: '2026-11-20', currency: 'USD' }
+    expect(rows).toHaveLength(3)
+    expect(rows).toEqual(
+      expect.arrayContaining([
+        {
+          ...day,
+          customer: 'cus_1',
+          provider: 'Google Maps',
+          item: 'Dynamic Maps',
+          amount: 0.021,
+          unpriced: 0,
+        },
+        { ...day, customer: 'cus_1', provider: '', item: '', amount: 0.000123, unpriced: 0 },
+        {
+          ...day,
+          customer: 'cus_2',
+          provider: 'Google Maps',
+          item: 'Geocoding',
+          amount: 0,
+          unpriced: 5,
+        },
+      ]),
+    )
   })
 })

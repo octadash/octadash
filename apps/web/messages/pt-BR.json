@@ -324,7 +324,8 @@
         "payments_failing": "Pagamentos falhando",
         "cost_runaway": "Custo disparado",
         "signups_dropped": "Cadastros caíram",
-        "pageviews_dropped": "Visualizações caíram"
+        "pageviews_dropped": "Visualizações caíram",
+        "free_tier": "Franquia grátis"
       },
       "more": "{count, plural, one {Mais # na página do produto} other {Mais # na página do produto}}"
     }
@@ -767,6 +768,11 @@
         "title": "Visualizações caíram",
         "body": "Um sinal, sem mensagem: as visualizações de um produto nas últimas 24 horas bem abaixo de um dia normal enquanto o servidor manteve o ritmo. As pessoas vieram, mas o script da página não contou: provavelmente um bloqueador de anúncio ou o script quebrado.",
         "info": "Compara as últimas 24 horas com a média diária dos 7 dias anteriores, para as visualizações e para o que o servidor viu (spans de servidor dos traces, ou linhas de log). Menos gente derruba os dois e não abre nada, assim como um domingo calmo; só conta quando as visualizações caem sozinhas. Precisa de uma semana de visualizações, de pelo menos as visualizações que você definir esperadas por dia, e de traces ou logs do servidor do produto. Verificado a cada hora; fecha quando as visualizações voltam para dentro. Transforme em emergência para receber mensagem."
+      },
+      "free_tier": {
+        "title": "Franquia grátis",
+        "body": "Uma franquia grátis definida em Custos (Preços e franquias) chega à porcentagem de aviso neste período, ou acaba e o fornecedor começa a cobrar. Um sinal, a menos que você aumente.",
+        "info": "O Octadash soma o que todos os produtos que dividem a conta do fornecedor usaram desde que o período começou, como o fornecedor conta, e compara com as unidades e o crédito grátis que você definiu. Um quando o período chega à porcentagem de aviso do preço, outro quando a franquia acaba; cada um no produto que mais usou. O de franquia esgotada fecha quando o período renova."
       }
     },
     "legend": "Níveis",
@@ -1166,7 +1172,8 @@
       "payments_failing": "{product} · pagamentos falhando",
       "cost_runaway": "{product} · custo disparado",
       "signups_dropped": "{product} · cadastros caíram",
-      "pageviews_dropped": "{product} · visualizações caíram"
+      "pageviews_dropped": "{product} · visualizações caíram",
+      "free_tier": "{product} · {name}: {stage, select, over {passou da franquia grátis} other {franquia grátis perto do fim}}"
     },
     "httpStatus": "HTTP {code}",
     "summary": {
@@ -1185,7 +1192,8 @@
       "costRunaway": "{spent} gastos em uma hora, {times}× uma hora normal ({normal}). Fecha sozinha quando uma hora volta para baixo da regra.",
       "signupsDropped": "{count} cadastros nas últimas 24 horas, {percent}% abaixo dos {expected} esperados. Os 7 dias anteriores tiveram cerca de {lastWeek, number} por dia; as mesmas horas da semana nas 4 semanas anteriores, {sameHours, number}. Fecha sozinho quando os cadastros voltam para dentro da regra.",
       "pageviewsDropped": "{count} visualizações nas últimas 24 horas, {percent}% abaixo das {expected} de um dia normal, enquanto o servidor atendeu requisições no ritmo de sempre ({server, number}%). As pessoas vieram e não foram contadas: provavelmente um bloqueador de anúncio ou o script quebrado. O guia de bloqueadores de anúncio mostra como conferir e corrigir. Fecha sozinho quando as visualizações voltam.",
-      "pageviewsDroppedLogs": "{count} visualizações nas últimas 24 horas, {percent}% abaixo das {expected} de um dia normal, enquanto o servidor registrou logs no ritmo de sempre ({server, number}%). As pessoas vieram e não foram contadas: provavelmente um bloqueador de anúncio ou o script quebrado. O guia de bloqueadores de anúncio mostra como conferir e corrigir. Fecha sozinho quando as visualizações voltam."
+      "pageviewsDroppedLogs": "{count} visualizações nas últimas 24 horas, {percent}% abaixo das {expected} de um dia normal, enquanto o servidor registrou logs no ritmo de sempre ({server, number}%). As pessoas vieram e não foram contadas: provavelmente um bloqueador de anúncio ou o script quebrado. O guia de bloqueadores de anúncio mostra como conferir e corrigir. Fecha sozinho quando as visualizações voltam.",
+      "freeTier": "{stage, select, over {{name} esgotou a franquia grátis: {used, number} usados neste período, {free, number} eram grátis. O fornecedor cobra daqui em diante.} other {{name} usou {percent}% da franquia grátis: {used, number} de {free, number} neste período.}} Renova em {renews, date, ::d MMM}."
     },
     "onIt": "{name} está cuidando · desde {time}",
     "nobody": "Ninguém cuidando ainda",
@@ -1282,7 +1290,8 @@
       "payments_failing": "{product} · pagamentos falhando",
       "cost_runaway": "{product} · custo disparado",
       "signups_dropped": "{product} · cadastros caíram",
-      "pageviews_dropped": "{product} · visualizações caíram"
+      "pageviews_dropped": "{product} · visualizações caíram",
+      "free_tier": "{product} · {name}: {stage, select, over {passou da franquia grátis} other {franquia grátis perto do fim}}"
     },
     "spike": {
       "title": "Issues por trás do pico",
@@ -1306,7 +1315,8 @@
       "payments_failing": "{product}: pagamentos falhando",
       "cost_runaway": "{product}: custo disparado",
       "signups_dropped": "{product}: cadastros caíram",
-      "pageviews_dropped": "{product}: visualizações caíram"
+      "pageviews_dropped": "{product}: visualizações caíram",
+      "free_tier": "{product}: {name} {stage, select, over {passou da franquia grátis} other {em {percent}% da franquia grátis}}"
     },
     "short": {
       "monitor_down": "{product} fora do ar",
@@ -1322,7 +1332,8 @@
       "payments_failing": "{product} pagamentos falhando",
       "cost_runaway": "{product} custo disparado",
       "signups_dropped": "{product} cadastros caíram",
-      "pageviews_dropped": "{product} visualizações caíram"
+      "pageviews_dropped": "{product} visualizações caíram",
+      "free_tier": "{product} {name} franquia"
     },
     "detail": {
       "monitor_down": "Monitor “{name}”: {reason}",
@@ -1338,7 +1349,8 @@
       "payments_failing": "{percent}% das cobranças falhando ({failed} de {total})",
       "cost_runaway": "{spent} em uma hora, {times}× o normal",
       "signups_dropped": "{count} em 24 h, {percent}% abaixo dos {expected} esperados",
-      "pageviews_dropped": "{count} em 24 h, {percent}% abaixo das {expected} esperadas"
+      "pageviews_dropped": "{count} em 24 h, {percent}% abaixo das {expected} esperadas",
+      "free_tier": "{stage, select, over {Passou da franquia grátis} other {{percent}% da franquia grátis usada}}"
     },
     "detailNoReason": {
       "monitor_down": "Monitor “{name}” não responde",
@@ -1354,7 +1366,8 @@
       "payments_failing": "{percent}% das cobranças falhando ({failed} de {total})",
       "cost_runaway": "{spent} em uma hora, {times}× o normal",
       "signups_dropped": "{count} em 24 h, {percent}% abaixo dos {expected} esperados",
-      "pageviews_dropped": "{count} em 24 h, {percent}% abaixo das {expected} esperadas"
+      "pageviews_dropped": "{count} em 24 h, {percent}% abaixo das {expected} esperadas",
+      "free_tier": "{stage, select, over {Passou da franquia grátis} other {{percent}% da franquia grátis usada}}"
     },
     "kind": {
       "monitor_down": "Fora do ar",
@@ -1370,7 +1383,8 @@
       "payments_failing": "Pagamentos falhando",
       "cost_runaway": "Custo disparado",
       "signups_dropped": "Cadastros caíram",
-      "pageviews_dropped": "Visualizações caíram"
+      "pageviews_dropped": "Visualizações caíram",
+      "free_tier": "Franquia grátis"
     },
     "count": "{count, plural, one {# emergência} other {# emergências}}",
     "countProducts": "{count} emergências em {products} produtos",
@@ -1436,7 +1450,8 @@
     "paymentsBack": "{product}: os pagamentos voltaram a passar",
     "runawayOver": "{product}: o gasto voltou ao normal",
     "signupsBack": "Os cadastros voltaram ao normal em {product}",
-    "pageviewsBack": "As visualizações voltaram ao normal em {product}"
+    "pageviewsBack": "As visualizações voltaram ao normal em {product}",
+    "freeTierRenewed": "{product}: franquia grátis de {name} renovou"
   },
   "traffic": {
     "title": "Tráfego",
@@ -2951,13 +2966,17 @@
     "usage": {
       "title": "Uso que os seus apps informam",
       "infoLabel": "Sobre o uso que os seus apps informam",
-      "info": "O que os seus apps pagaram a um provedor por cada uso que não é chamada de modelo (um carregamento de mapa, um minuto de ligação, uma conversa de WhatsApp, uma busca), enviado como eventos $cost com o provedor, o item e o valor. Mostrado na moeda que o app mandou, exato até o milionésimo; o gasto acima converte pela cotação do dia.",
+      "info": "O que os seus apps pagaram a um provedor por cada uso que não é chamada de modelo (um carregamento de mapa, um minuto de ligação, uma conversa de WhatsApp, uma busca), enviado como eventos $cost. Preço de tabela é quanto os usos custam pelo valor que o app mandou ou pelo preço por unidade definido em Preços e franquias; custo é o que sobra depois da franquia grátis, o que o provedor cobra. Na moeda da organização, pela cotação de cada dia.",
       "total": "{count, plural, one {# uso informado} other {# usos informados}}",
       "product": "Produto",
       "item": "Provedor e item",
       "quantity": "Quantidade",
       "cost": "Custo",
-      "noItem": "sem item"
+      "noItem": "sem item",
+      "list": "Preço de tabela",
+      "free": "{count} grátis",
+      "noPrice": "{count} sem preço",
+      "saved": "Pelo preço de tabela, {list}; depois das franquias, {cost}."
     },
     "customers": {
       "title": "Custo e margem por cliente",
@@ -2972,6 +2991,21 @@
       "margin": "Margem",
       "loss": "Custa mais do que paga",
       "noRevenue": "sem receita com este id"
+    },
+    "freeTiers": {
+      "title": "Franquias grátis",
+      "infoLabel": "Sobre franquias grátis",
+      "info": "O que cada provedor dá de graça neste período, como definido em Preços e franquias, e quanto os produtos que dividem a conta já usaram. Os primeiros usos do período são grátis, de quem for, como o provedor conta. É uma estimativa até o Octadash ler a fatura do provedor.",
+      "manage": "Preços e franquias",
+      "near": "Perto do fim",
+      "over": "Passou da franquia",
+      "progress": "{name}: {percent} da franquia usada",
+      "units": "{used} de {free} unidades grátis usadas",
+      "credit": "{used} de {credit} de crédito usados",
+      "charged": "{amount} cobrados",
+      "renews": "renova em {date}",
+      "shared": "dividida entre {products}",
+      "everyProduct": "dividida entre todos os produtos"
     }
   },
   "costsSetup": {
@@ -4249,6 +4283,70 @@
         "body": "Nenhum span, linha de log ou erro com este id de trace. Os spans ficam guardados por {days} dias; um trace que acabou de acontecer pode ainda estar a caminho.",
         "back": "Voltar para Traces"
       }
+    }
+  },
+  "usagePrices": {
+    "title": "Preços e franquias",
+    "infoLabel": "Sobre preços e franquias",
+    "info": "O Octadash nunca deduz um preço. Aqui você, ou o seu app de IA pelo servidor MCP, diz quanto custa uma unidade de um item do fornecedor (pela tabela de preços dele) e quanto o fornecedor dá de graça por período. Usos que o app manda sem valor recebem o preço por unidade; a franquia é descontada do que todos os produtos que dividem a conta do fornecedor usaram, a partir do primeiro uso do período. Uma mudança vale para o período atual inteiro em diante; períodos fechados mantêm as condições que tinham.",
+    "hint": "O preço por unidade e a franquia grátis de cada fornecedor e item que os seus apps informam com $cost: Custos mostra o preço de tabela e o que sobra depois da franquia.",
+    "empty": "Nenhum preço ainda. Adicione um para um fornecedor com franquia grátis, ou para usos que o app manda sem valor.",
+    "emptyMember": "Nenhum preço ainda. Donos e administradores adicionam.",
+    "new": "Novo preço",
+    "edit": "Editar {name}",
+    "everyItem": "todos os itens",
+    "everyProduct": "Todos os produtos",
+    "unitPrice": "{price} por unidade",
+    "appPrice": "valores do app",
+    "freeQuantity": "{count} unidades grátis",
+    "freeAmount": "{amount} de crédito",
+    "resets": "renova no dia {day}",
+    "shared": "Divide a conta com {products}",
+    "since": "Estas condições desde {date}",
+    "form": {
+      "title": "Novo preço",
+      "editTitle": "Editar preço",
+      "intro": "Copie os números da tabela de preços do fornecedor. Deixe vazio o campo que não se aplica.",
+      "infoLabel": "O que é isso?",
+      "provider": "Fornecedor",
+      "providerPlaceholder": "Google Maps",
+      "providerInfo": "Como o seu app chama em $cost_provider. Maiúsculas não importam.",
+      "item": "Item",
+      "itemPlaceholder": "Dynamic Maps",
+      "itemInfo": "O SKU ou a API, como o seu app chama em $cost_item. Vazio: todos os itens deste fornecedor que não têm preço próprio.",
+      "unitPrice": "Preço de uma unidade",
+      "unitPriceInfo": "Quanto custa uma unidade pelo preço de tabela, depois da franquia (US$ 5,00 por 1.000 requisições é 0.005). Usos que o app manda com valor mantêm o valor dele. Vazio: só contam os valores do app.",
+      "currency": "Moeda",
+      "freeQuantity": "Unidades grátis por período",
+      "freeQuantityInfo": "Quantas unidades o fornecedor dá de graça por período, contadas sobre todos os produtos que dividem a conta.",
+      "freeAmount": "Crédito grátis por período",
+      "freeAmountInfo": "Dinheiro que o fornecedor dá por período, na moeda acima. Paga o que as unidades grátis não cobriram.",
+      "resetDay": "Período começa no dia",
+      "resetDayInfo": "O dia do mês em que a franquia recomeça: 1 para o mês do calendário, ou o dia da sua fatura.",
+      "warn": "Avisar em (% usado)",
+      "warnInfo": "O alerta \"Franquia grátis\" avisa quando o período chega a esta parte da franquia, e de novo quando ela acaba.",
+      "products": "Produtos que dividem a conta",
+      "productsInfo": "Produtos cujos usos gastam a mesma franquia, porque usam a mesma conta do fornecedor. Um produto não pode ter dois preços para o mesmo item.",
+      "allProducts": "Todos os produtos, inclusive os que entrarem depois",
+      "thisProduct": "{product} (este produto)",
+      "account": "Nome da conta",
+      "accountPlaceholder": "Conta de faturamento principal",
+      "accountInfo": "Opcional. Separa duas contas do mesmo fornecedor.",
+      "change": "Uma mudança vale para o período atual inteiro em diante. Períodos fechados mantêm as condições que tinham.",
+      "save": "Salvar",
+      "cancel": "Cancelar",
+      "delete": "Apagar"
+    },
+    "errors": {
+      "notFound": "Este produto ou preço não existe mais.",
+      "provider": "Diga o fornecedor.",
+      "currency": "Use um código de moeda de três letras, como USD ou BRL.",
+      "nothing": "Preencha um preço por unidade, unidades grátis ou um crédito grátis.",
+      "number": "Os números precisam ser zero ou mais.",
+      "resetDay": "O período começa em um dia de 1 a 28.",
+      "warn": "Avise em uma porcentagem de 1 a 100.",
+      "conflict": "Um dos produtos escolhidos já tem preço para este fornecedor e item. Edite aquele.",
+      "products": "Escolha pelo menos um produto."
     }
   }
 }

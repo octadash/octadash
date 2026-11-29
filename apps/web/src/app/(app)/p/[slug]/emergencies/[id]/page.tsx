@@ -29,6 +29,7 @@ const KINDS = [
   'metric_alert',
   'payments_failing',
   'cost_runaway',
+  'free_tier',
   'signups_dropped',
   'pageviews_dropped',
 ] as const
@@ -45,6 +46,7 @@ const AREA_OF: Record<Kind | 'other', string> = {
   metric_alert: 'logs',
   payments_failing: 'money',
   cost_runaway: 'costs',
+  free_tier: 'costs',
   signups_dropped: 'usage',
   pageviews_dropped: 'traffic',
   other: 'other',
@@ -117,6 +119,7 @@ export default async function EmergencyPage({
     search: typeof data.search === 'string' ? data.search : '',
     alert: typeof data.alert === 'string' ? data.alert : '',
     group: typeof data.group === 'string' && data.group ? data.group : 'none',
+    stage: data.stage === 'over' ? 'over' : 'near',
   })
   const words = { ok: t('checked.ok'), fail: t('checked.fail') }
   const failureAt = emergency.timeline.find((e) => e.kind === 'firstFailure')?.at ?? null
@@ -197,30 +200,44 @@ export default async function EmergencyPage({
                             normal: usd(typeof data.normal === 'number' ? data.normal : 0),
                             times: typeof data.times === 'number' ? data.times : 0,
                           })
-                        : kind === 'signups_dropped'
-                          ? t('summary.signupsDropped', {
-                              count: typeof data.count === 'number' ? data.count : 0,
-                              expected: typeof data.expected === 'number' ? data.expected : 0,
-                              percent:
-                                typeof data.percent === 'number' ? Math.abs(data.percent) : 0,
-                              lastWeek: typeof data.lastWeek === 'number' ? data.lastWeek : 0,
-                              sameHours: typeof data.sameHours === 'number' ? data.sameHours : 0,
+                        : kind === 'free_tier'
+                          ? t('summary.freeTier', {
+                              name: typeof data.name === 'string' ? data.name : '',
+                              stage: data.stage === 'over' ? 'over' : 'near',
+                              percent: typeof data.percent === 'number' ? data.percent : 0,
+                              used: typeof data.used === 'number' ? data.used : 0,
+                              free: typeof data.free === 'number' ? data.free : 0,
+                              renews:
+                                typeof data.renews === 'string'
+                                  ? new Date(`${data.renews}T12:00:00Z`)
+                                  : incident.started_at,
                             })
-                          : kind === 'pageviews_dropped'
-                            ? t(
-                                data.server === 'logs'
-                                  ? 'summary.pageviewsDroppedLogs'
-                                  : 'summary.pageviewsDropped',
-                                {
-                                  count: typeof data.count === 'number' ? data.count : 0,
-                                  expected: typeof data.expected === 'number' ? data.expected : 0,
-                                  percent:
-                                    typeof data.percent === 'number' ? Math.abs(data.percent) : 0,
-                                  server:
-                                    typeof data.serverPercent === 'number' ? data.serverPercent : 0,
-                                },
-                              )
-                            : t('summary.other')
+                          : kind === 'signups_dropped'
+                            ? t('summary.signupsDropped', {
+                                count: typeof data.count === 'number' ? data.count : 0,
+                                expected: typeof data.expected === 'number' ? data.expected : 0,
+                                percent:
+                                  typeof data.percent === 'number' ? Math.abs(data.percent) : 0,
+                                lastWeek: typeof data.lastWeek === 'number' ? data.lastWeek : 0,
+                                sameHours: typeof data.sameHours === 'number' ? data.sameHours : 0,
+                              })
+                            : kind === 'pageviews_dropped'
+                              ? t(
+                                  data.server === 'logs'
+                                    ? 'summary.pageviewsDroppedLogs'
+                                    : 'summary.pageviewsDropped',
+                                  {
+                                    count: typeof data.count === 'number' ? data.count : 0,
+                                    expected: typeof data.expected === 'number' ? data.expected : 0,
+                                    percent:
+                                      typeof data.percent === 'number' ? Math.abs(data.percent) : 0,
+                                    server:
+                                      typeof data.serverPercent === 'number'
+                                        ? data.serverPercent
+                                        : 0,
+                                  },
+                                )
+                              : t('summary.other')
 
   return (
     <div className="flex flex-col gap-6">

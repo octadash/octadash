@@ -38,6 +38,7 @@ import * as m0036 from './0036_event_alert'
 import * as m0037 from './0037_metric_alert'
 import * as m0038 from './0038_source_maps'
 import * as m0039 from './0039_monitor_ports'
+import * as m0040 from './0040_usage_prices'
 
 /**
  * Migrations are imported statically (not read from disk) so they survive
@@ -83,4 +84,5 @@ export const migrations: Record<string, Migration> = {
   '0037_metric_alert': m0037,
   '0038_source_maps': m0038,
   '0039_monitor_ports': m0039,
+  '0040_usage_prices': m0040,
 }

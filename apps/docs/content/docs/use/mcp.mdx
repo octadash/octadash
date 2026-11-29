@@ -50,7 +50,7 @@ asks and where you go back after approving. Owners and admins approve:
    | Preset        | What it allows                                                        |
    | ------------- | --------------------------------------------------------------------- |
    | Read only     | Reads every item. Changes nothing.                                    |
-   | Setup with AI | Reads every item, and writes products, sources, monitors, funnels and key events, so the [setup skill](/use/install-with-ai) can put Octadash in a project, watch its addresses and bring over the funnels of another tool. Deletes nothing. |
+   | Setup with AI | Reads every item, and writes products, sources, monitors, funnels, key events and costs, so the [setup skill](/use/install-with-ai) can put Octadash in a project, watch its addresses, bring over the funnels of another tool and set the prices and free tiers of the APIs the app pays for. Deletes nothing. |
    | Full access   | Reads, writes and deletes in every item. For an assistant you fully trust. |
 
    The first line, **All items**, sets every item to the same level, and its
@@ -182,6 +182,8 @@ the assistant sees.
 | `share_cost`       | Costs: write | A product's part of a cost: its own tags, whether it shares the rest, and the split (equal, traffic, percent). |
 | `stop_cost_connection` | Costs: write and delete | "Stop using here"; the last product on a connection deletes it. |
 | `set_cost_budget`  | Costs: write | A product's monthly budget and when the forecast warns. |
+| `list_usage_prices`, `set_usage_price` | Costs: read, write | The [prices and free tiers](/send-data/costs#prices-and-free-tiers) of the costs apps report; sets one from the provider's price list (unit price, free units, free credit, the day a period starts, the products sharing the account). |
+| `delete_usage_price` | Costs: write and delete | Deletes a price and free tier with its history. The uses stay. |
 | `update_channel`, `test_channel` | Alerts: write | Renames a channel, changes its language, turns it off or on; sends a test message. |
 | `delete_channel`   | Alerts: write and delete | Deletes a channel. |
 | `organization`     | Settings: read | Name, currency, time zone and the members with their roles. |

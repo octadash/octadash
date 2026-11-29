@@ -1,4 +1,5 @@
 import type { ClickHouseClient } from '@clickhouse/client'
+import type { UsageDayItem } from '../usage-prices'
 import { toClickHouseTime } from './events'
 
 /** One `$cost` event, as the worker writes it to `usage_costs`. */
@@ -15,8 +16,10 @@ export interface UsageCostRow {
   quantity: number
   /** "request", "minute", "message"... empty when the app did not say. */
   unit: string
-  /** Millionths of `currency`. */
+  /** Millionths of `currency`; 0 when the app sent no amount (`priced` 0). */
   amount_micros: number
+  /** 1 when the app sent the amount, 0 when the unit price set in Costs prices it. */
+  priced?: number
   /** ISO 4217, upper case. */
   currency: string
   /** The app's customer: an account, a company, the gateway's customer id. */
@@ -103,6 +106,50 @@ export async function usageCostDays(
   }))
 }
 
+/**
+ * What the apps reported per product, day, provider, item and currency, for
+ * the prices and free tiers of Costs: the units sent with an amount and that
+ * amount, and the units sent without one. Days in `timeZone`.
+ */
+export async function usageDayItems(
+  client: ClickHouseClient,
+  scope: CostScope,
+  timeZone: string,
+): Promise<UsageDayItem[]> {
+  if (scope.projectIds.length === 0) return []
+  const result = await client.query({
+    query: `SELECT toString(project_id) AS project, toString(toDate(timestamp, {tz:String})) AS day,
+        provider, item, currency,
+        sumIf(quantity, priced = 1) AS quantity, sumIf(amount_micros, priced = 1) AS micros,
+        sumIf(quantity, priced = 0) AS unpriced
+      FROM usage_costs
+      WHERE ${WHERE}
+      GROUP BY project_id, day, provider, item, currency`,
+    query_params: params(scope, { tz: timeZone }),
+    format: 'JSONEachRow',
+  })
+  const rows = await result.json<{
+    project: string
+    day: string
+    provider: string
+    item: string
+    currency: string
+    quantity: number
+    micros: string
+    unpriced: number
+  }>()
+  return rows.map((r) => ({
+    projectId: r.project,
+    day: r.day,
+    provider: r.provider,
+    item: r.item,
+    currency: r.currency,
+    quantity: Number(r.quantity),
+    amount: Number(r.micros) / 1e6,
+    unpriced: Number(r.unpriced),
+  }))
+}
+
 /** What one product spent on one item of one provider in the period. */
 export interface UsageCostItem {
   projectId: string
@@ -113,6 +160,8 @@ export interface UsageCostItem {
   /** Events reported. */
   events: number
   quantity: number
+  /** Units sent without an amount, priced by the unit price set in Costs. */
+  unpriced: number
   /** In major units of `currency`, exact to the millionth. */
   amount: number
 }
@@ -125,7 +174,8 @@ export async function usageCostItems(
   if (scope.projectIds.length === 0) return []
   const result = await client.query({
     query: `SELECT toString(project_id) AS project, provider, item, unit, currency,
-        count() AS events, sum(quantity) AS quantity, sum(amount_micros) AS micros
+        count() AS events, sum(quantity) AS quantity, sum(amount_micros) AS micros,
+        sumIf(quantity, priced = 0) AS unpriced
       FROM usage_costs
       WHERE ${WHERE}
       GROUP BY project_id, provider, item, unit, currency
@@ -142,11 +192,13 @@ export async function usageCostItems(
     events: string
     quantity: number
     micros: string
+    unpriced: number
   }>()
   return rows.map((r) => ({
     projectId: r.project,
     provider: r.provider,
     item: r.item,
+    unpriced: Number(r.unpriced),
     unit: r.unit,
     currency: r.currency,
     events: Number(r.events),
@@ -155,14 +207,19 @@ export async function usageCostItems(
   }))
 }
 
-/** What the apps reported for one customer on one day, in one currency. */
+/** What the apps reported for one customer on one day, provider, item and currency. */
 export interface CustomerCostDay {
   projectId: string
   customer: string
   day: string
   currency: string
+  /** `$cost` provider and item; empty for model calls. */
+  provider: string
+  item: string
   /** In major units of `currency`: usage costs plus model calls (in USD). */
   amount: number
+  /** Units sent without an amount, priced by the unit price set in Costs. */
+  unpriced: number
 }
 
 /**
@@ -177,19 +234,21 @@ export async function customerCostDays(
 ): Promise<CustomerCostDay[]> {
   if (scope.projectIds.length === 0) return []
   const result = await client.query({
-    query: `SELECT project, customer, day, currency, sum(micros) AS micros FROM (
+    query: `SELECT project, customer, day, currency, provider, item,
+        sum(micros) AS micros, sum(unpriced) AS unpriced FROM (
         SELECT toString(project_id) AS project, customer,
           toString(toDate(timestamp, {tz:String})) AS day, toString(currency) AS currency,
-          amount_micros AS micros
+          toString(provider) AS provider, toString(item) AS item, amount_micros AS micros,
+          if(priced = 0, quantity, 0) AS unpriced
         FROM usage_costs WHERE ${WHERE} AND customer != ''
         UNION ALL
         SELECT toString(project_id) AS project, customer,
           toString(toDate(timestamp, {tz:String})) AS day, 'USD' AS currency,
-          toInt64(cost_micros) AS micros
+          '' AS provider, '' AS item, toInt64(cost_micros) AS micros, toFloat64(0) AS unpriced
         FROM ai_calls WHERE ${WHERE} AND customer != ''
       )
-      GROUP BY project, customer, day, currency
-      HAVING micros != 0`,
+      GROUP BY project, customer, day, currency, provider, item
+      HAVING micros != 0 OR unpriced != 0`,
     query_params: params(scope, { tz: timeZone }),
     format: 'JSONEachRow',
   })
@@ -198,14 +257,20 @@ export async function customerCostDays(
     customer: string
     day: string
     currency: string
+    provider: string
+    item: string
     micros: string
+    unpriced: number
   }>()
   return rows.map((r) => ({
     projectId: r.project,
     customer: r.customer,
     day: r.day,
     currency: r.currency,
+    provider: r.provider,
+    item: r.item,
     amount: Number(r.micros) / 1e6,
+    unpriced: Number(r.unpriced),
   }))
 }
 

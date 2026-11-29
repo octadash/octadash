@@ -43,6 +43,7 @@ import { tagsByConnection, withChosen } from '@/server/cost-tags'
 import { canManage, requireOrg } from '@/server/session'
 import { AppCosts } from '@/views/app-costs'
 import { OpenRouterBroadcast } from '@/views/openrouter-broadcast'
+import { UsagePricesCard } from '@/views/usage-prices'
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations('costsSetup')
@@ -148,6 +149,15 @@ export default async function CostsSetupPage({ params }: { params: Promise<{ slu
               </CardContent>
             </Card>
           )}
+          <Card>
+            <CardContent>
+              <UsagePricesCard
+                orgId={org.id}
+                project={{ id: project.id, slug: project.slug, name: project.name }}
+                manager={manager}
+              />
+            </CardContent>
+          </Card>
           {mine.map((c) => (
             <Card key={c.id}>
               <CardHeader>
