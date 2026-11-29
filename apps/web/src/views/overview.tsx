@@ -66,7 +66,7 @@ export async function OverviewView({
     return d ? { ...d, up: d.down, down: d.up } : null
   }
   const quiet = rows.length - overview.timeline.length
-  const moneyOf = (minor: number, currency: string) => formatMoney(minor, currency, locale, true)
+  const moneyOf = (minor: number, currency: string) => formatMoney(minor, currency, locale)
   const percent = (value: number | null) => percentOf(value, locale)
 
   return (
@@ -334,7 +334,7 @@ export function AreaTiles({
     const d = deltaOf(t, current, previous)
     return d ? { ...d, up: d.down, down: d.up } : null
   }
-  const moneyOf = (minor: number, currency: string) => formatMoney(minor, currency, locale, true)
+  const moneyOf = (minor: number, currency: string) => formatMoney(minor, currency, locale)
   const percent = (value: number | null) => percentOf(value, locale)
   return (
     <>

@@ -52,7 +52,7 @@ import { z } from 'zod'
 import type { McpTool } from '@/lib/mcp'
 import { SOURCE_PLATFORMS } from '@/lib/sources'
 import { services } from './context'
-import { loadCosts } from './costs'
+import { APP_CALLS, loadCosts } from './costs'
 import { ACCOUNT_TOOLS } from './mcp-account-tools'
 import { OPERATION_TOOLS } from './mcp-operation-tools'
 import { SETUP_TOOLS } from './mcp-setup-tools'
@@ -625,7 +625,10 @@ const READ_AND_ADD_TOOLS: Tool[] = [
           ...(p.budget ? { budget: p.budget } : {}),
         })),
         byProvider: data.byProvider.map((c) => ({
-          name: c.name,
+          name:
+            c.provider === APP_CALLS
+              ? 'AI calls the apps report (days no bill covers yet)'
+              : c.name,
           provider: c.provider,
           amount: major(c.amount),
           unassigned: major(c.unassigned),

@@ -323,7 +323,7 @@ export default async function ProductPage({
                 numbers={[
                   {
                     label: tOverview('tiles.revenue'),
-                    value: formatMoney(row.money.revenue, overview.money.currency, locale, true),
+                    value: formatMoney(row.money.revenue, overview.money.currency, locale),
                     note: periodName,
                   },
                   ...(row.money.mrr === null
@@ -331,7 +331,7 @@ export default async function ProductPage({
                     : [
                         {
                           label: 'MRR',
-                          value: formatMoney(row.money.mrr, overview.money.currency, locale, true),
+                          value: formatMoney(row.money.mrr, overview.money.currency, locale),
                         },
                       ]),
                 ]}
@@ -345,7 +345,7 @@ export default async function ProductPage({
                 numbers={[
                   {
                     label: tOverview(period.id === '24h' ? 'tiles.costsToday' : 'tiles.costs'),
-                    value: formatMoney(row.costs.cost, overview.costs.currency, locale, true),
+                    value: formatMoney(row.costs.cost, overview.costs.currency, locale),
                   },
                   {
                     label: tOverview('table.margin'),

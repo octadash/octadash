@@ -101,3 +101,32 @@ export function parseAmount(text: string, digits = 2): number | null {
   const value = Number(`${whole || '0'}${fraction ? `.${fraction}` : ''}`)
   return Number.isFinite(value) ? Math.round(value * 10 ** digits) : null
 }
+
+/**
+ * The days of app-reported calls that count in the spend: those no AI bill of
+ * the product covers yet. A bill covers a product when the connection gives
+ * it a part, up to the last day it has (a provider shows a day once it closes
+ * it); from then on the bill is the total, so nothing counts twice. A product
+ * with no AI bill counts its calls every day.
+ */
+export function unbilledCalls<T extends { projectId: string; day: string }>(
+  calls: T[],
+  billed: { connectionId: string; day: string }[],
+  shares: { connectionId: string; projectId: string }[],
+): T[] {
+  const last = new Map<string, string>()
+  for (const row of billed) {
+    const current = last.get(row.connectionId)
+    if (!current || row.day > current) last.set(row.connectionId, row.day)
+  }
+  const through = new Map<string, string>()
+  for (const s of shares) {
+    const day = last.get(s.connectionId)
+    const current = through.get(s.projectId)
+    if (day && (!current || day > current)) through.set(s.projectId, day)
+  }
+  return calls.filter((c) => {
+    const day = through.get(c.projectId)
+    return !day || c.day > day
+  })
+}

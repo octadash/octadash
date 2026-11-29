@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { type AiCallRow, aiModelUse, insertAiCalls } from './ai'
+import { type AiCallRow, aiDayCosts, aiModelUse, insertAiCalls } from './ai'
 import { createClickHouse } from './client'
 import { NO_SOURCE } from './events'
 import { migrateClickHouse } from './migrate'
@@ -76,5 +76,20 @@ describe.skipIf(!chUrl)('AI calls (needs CLICKHOUSE_URL)', () => {
     expect(
       await aiModelUse(client, { orgId: org, projectIds: [], from: new Date(0), to: new Date() }),
     ).toEqual([])
+  })
+
+  it('sums the cost per product and day in a time zone', async () => {
+    const scope = {
+      orgId: org,
+      projectIds: [project],
+      from: new Date('2026-09-01T00:00:00Z'),
+      to: new Date('2026-12-01T00:00:00Z'),
+    }
+    const rows = await aiDayCosts(client, scope, 'America/Sao_Paulo')
+    expect(rows.sort((a, b) => a.day.localeCompare(b.day))).toEqual([
+      { projectId: project, day: '2026-10-01', cost: 0.0035 },
+      { projectId: project, day: '2026-11-20', cost: 0.005 },
+    ])
+    expect(await aiDayCosts(client, { ...scope, projectIds: [] }, 'UTC')).toEqual([])
   })
 })
