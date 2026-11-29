@@ -52,8 +52,21 @@ export interface Sender {
   ip: string
   userAgent: string
   country: string
+  /**
+   * The request's user agent even when no browser sent it: an app's own
+   * client (CFNetwork on iOS, okhttp on Android) tells the system and device.
+   */
+  clientAgent?: string
   /** Hash for an address and browser on the received day. */
   visitor(ip: string, userAgent: string): Promise<string>
+}
+
+const PAGE_EVENTS = new Set(['$pageview', '$pageleave'])
+
+/** PostHog's `$device_type` (Mobile, Tablet, Desktop) as a device. */
+function deviceOf(value: unknown): 'desktop' | 'mobile' | 'tablet' | '' {
+  const v = typeof value === 'string' ? value.toLowerCase() : ''
+  return v === 'mobile' || v === 'tablet' || v === 'desktop' ? v : ''
 }
 
 function text(value: unknown, max = 1000): string {
@@ -85,6 +98,15 @@ export async function toEventRows(
     const ip = text(event.properties?.$ip, 100) || sender.ip
     const userAgent = text(event.properties?.$user_agent) || sender.userAgent
     const client = parseUserAgent(userAgent)
+    // An app calling from a phone has no browser, but its HTTP client and
+    // the SDK's own properties ($os, $device_type) still say where it runs.
+    const app = userAgent ? null : parseUserAgent(sender.clientAgent ?? '')
+    const appOs = app && /cfnetwork|okhttp/i.test(sender.clientAgent ?? '') ? app.os : ''
+    const os = client.os || text(event.properties?.$os, 50) || appOs
+    const device =
+      client.device ||
+      deviceOf(event.properties?.$device_type) ||
+      (appOs ? (app?.device ?? '') : '')
     rows.push({
       org_id: scope.org_id,
       project_id: scope.project_id,
@@ -104,10 +126,12 @@ export async function toEventRows(
           : await sender.visitor(ip, userAgent),
       ...pageFields(event.properties),
       browser: client.browser,
-      os: client.os,
-      device: client.device,
+      os,
+      device,
       country: sender.country,
-      is_bot: client.isBot ? 1 : 0,
+      // A page loaded by an HTTP library is a bot; an event sent by one is a
+      // server or an app reporting what happened.
+      is_bot: client.isBot || (client.isLibrary && PAGE_EVENTS.has(event.event)) ? 1 : 0,
     })
   }
   return rows

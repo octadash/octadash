@@ -38,6 +38,7 @@ const text = (value: FormDataEntryValue | null) => (typeof value === 'string' ? 
 function ruleOf(formData: FormData): ConnectionRule | null {
   const mode = formData.get('mode')
   if (mode === 'all') return { mode: 'all' }
+  if (mode === 'customers') return { mode: 'customers', values: [] }
   if (mode === 'products') {
     // Ticked from "Test key", or typed as ids separated by commas.
     const values = [

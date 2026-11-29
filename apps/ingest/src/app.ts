@@ -157,6 +157,7 @@ export function createApp(deps: IngestDeps) {
     return {
       ip: fromBrowser ? request.ip : '',
       userAgent: fromBrowser ? request.userAgent : '',
+      clientAgent: request.userAgent,
       country: request.country,
       visitor: (ip, ua) => visitorHash(deps.salts, received, projectId, ip, ua),
     }

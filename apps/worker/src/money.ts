@@ -8,6 +8,7 @@ import {
   listAllConnections,
   listConnectionProjects,
   markConnection,
+  namedCustomers,
   saveFxRates,
   storeMoney,
 } from '@octadash/db'
@@ -40,6 +41,9 @@ const RETRY_IMPORT_MS = 15 * 60_000
 /** Exchange rates: the European Central Bank's, through Frankfurter (free, no key). */
 const FX_URL = 'https://api.frankfurter.dev/v1'
 const FX_HISTORY_DAYS = 400
+
+/** How far back a product's `$customer` names count for its "customers" rule. */
+const NAMED_DAYS = 400
 
 export interface MoneyDeps {
   db: Db
@@ -120,7 +124,8 @@ export function createMoney(deps: MoneyDeps) {
     const config = connectionConfig(row, deps.secret)
     const ctx = { fetch: fetcher }
     const target = { orgId: row.org_id, connectionId: row.id, gateway: gateway.id }
-    const projectOf = (item: { products: string[]; tag: string }) => matchProject(item, rules)
+    const projectOf = (item: { products: string[]; tag: string; customer: string }) =>
+      matchProject(item, rules)
     const since =
       work.kind === 'import'
         ? new Date(started.getTime() - IMPORT_MONTHS * 30.5 * 86_400_000)
@@ -187,6 +192,18 @@ export function createMoney(deps: MoneyDeps) {
           .filter((p) => p.connectionId === row.id)
           .map((p) => ({ projectId: p.projectId, rule: p.rule }))
         if (rules.length === 0) continue
+        // A "customers" rule takes the customers its product named, read now.
+        const byCustomers = rules.filter((r) => r.rule.mode === 'customers')
+        if (byCustomers.length > 0) {
+          const named = await namedCustomers(
+            deps.clickhouse,
+            row.org_id,
+            byCustomers.map((r) => r.projectId),
+            new Date(now().getTime() - NAMED_DAYS * 86_400_000),
+          ).catch(() => new Map<string, string[]>())
+          for (const r of byCustomers)
+            r.rule = { mode: 'customers', values: named.get(r.projectId) ?? [] }
+        }
         await readConnection(row, rules)
       }
     },

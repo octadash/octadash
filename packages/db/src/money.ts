@@ -6,6 +6,11 @@ export type ConnectionRule =
   | { mode: 'all' }
   | { mode: 'products'; values: string[] }
   | { mode: 'metadata'; values: string[] }
+  /**
+   * Payments of the customers this product names with `$customer` (the
+   * gateway's customer id). Stored with no values; the worker fills them in.
+   */
+  | { mode: 'customers'; values: string[] }
 
 export interface ConnectionInput {
   integration: string
@@ -133,7 +138,10 @@ export async function setConnectionProject(
   projectId: string,
   rule: ConnectionRule,
 ) {
-  const values = rule.mode === 'all' ? [] : [...new Set(rule.values.map((v) => v.trim()))]
+  const values =
+    rule.mode === 'all' || rule.mode === 'customers'
+      ? []
+      : [...new Set(rule.values.map((v) => v.trim()))]
   await db
     .insertInto('connection_project')
     .values({
@@ -183,7 +191,9 @@ export async function listConnectionProjects(
     rule:
       row.mode === 'products' || row.mode === 'metadata'
         ? { mode: row.mode, values: row.values }
-        : { mode: 'all' },
+        : row.mode === 'customers'
+          ? { mode: 'customers', values: [] }
+          : { mode: 'all' },
   }))
 }
 

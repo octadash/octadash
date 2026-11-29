@@ -17,10 +17,19 @@ export interface Client {
   os: string
   device: 'desktop' | 'mobile' | 'tablet' | ''
   isBot: boolean
+  /**
+   * An HTTP library, not a browser (python-requests, okhttp, curl): a bot
+   * when it loads a page, but the normal sender of a server's or an app's
+   * events.
+   */
+  isLibrary: boolean
 }
 
 const BOT =
-  /bot\b|crawl|spider|slurp|bingpreview|facebookexternalhit|embedly|quora link preview|whatsapp|telegrambot|discordbot|headlesschrome|lighthouse|pingdom|uptimerobot|python-requests|curl\/|wget\/|go-http-client|node-fetch|axios\/|httpclient|okhttp|java\/|gptbot|chatgpt-user|claudebot|perplexitybot|ccbot|bytespider|petalbot|ahrefsbot|semrushbot|yandex/i
+  /bot\b|crawl|spider|slurp|bingpreview|facebookexternalhit|embedly|quora link preview|whatsapp|telegrambot|discordbot|headlesschrome|lighthouse|pingdom|uptimerobot|gptbot|chatgpt-user|claudebot|perplexitybot|ccbot|bytespider|petalbot|ahrefsbot|semrushbot|yandex/i
+
+const LIBRARY =
+  /python-requests|python-httpx|aiohttp|curl\/|wget\/|go-http-client|node-fetch|axios\/|undici|httpclient|okhttp|java\/|dart\/|cfnetwork/i
 
 const BROWSERS: [RegExp, string][] = [
   [/edg(e|a|ios)?\//i, 'Edge'],
@@ -36,20 +45,25 @@ const SYSTEMS: [RegExp, string][] = [
   [/windows nt/i, 'Windows'],
   [/iphone|ipad|ipod/i, 'iOS'],
   [/android/i, 'Android'],
+  // An iOS app's own requests (React Native, Expo, URLSession): "App/1.0 CFNetwork/1494 Darwin/23.4".
+  [/cfnetwork\/.*darwin\//i, 'iOS'],
+  // An Android app's own requests (React Native, most HTTP stacks there).
+  [/okhttp\//i, 'Android'],
   [/cros/i, 'ChromeOS'],
   [/mac os x|macintosh/i, 'macOS'],
   [/linux/i, 'Linux'],
 ]
 
 export function parseUserAgent(ua: string): Client {
-  if (!ua) return { browser: '', os: '', device: '', isBot: false }
+  if (!ua) return { browser: '', os: '', device: '', isBot: false, isLibrary: false }
   const isBot = BOT.test(ua)
+  const isLibrary = LIBRARY.test(ua)
   const browser = BROWSERS.find(([re]) => re.test(ua))?.[1] ?? ''
   const os = SYSTEMS.find(([re]) => re.test(ua))?.[1] ?? ''
   let device: Client['device'] = 'desktop'
   if (/ipad|tablet/i.test(ua) || (/android/i.test(ua) && !/mobile/i.test(ua))) device = 'tablet'
-  else if (/mobi|iphone|ipod/i.test(ua)) device = 'mobile'
-  return { browser, os, device, isBot }
+  else if (/mobi|iphone|ipod|cfnetwork\/.*darwin\/|okhttp\//i.test(ua)) device = 'mobile'
+  return { browser, os, device, isBot, isLibrary }
 }
 
 /** Headers proxies and CDNs set with the visitor's country. */

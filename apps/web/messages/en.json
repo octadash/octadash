@@ -2618,7 +2618,9 @@
         "other": "Values of product",
         "asaas": "External references"
       },
-      "tagsHint": "Separated by commas, as your code sets them."
+      "tagsHint": "Separated by commas, as your code sets them.",
+      "customers": "By the customers {product} names",
+      "customersBody": "For an account several products share: the payments of the customers {product} names with $customer on its events, by their {gateway} customer id. A customer named later counts from its next payment; saving this rule again reads the last 12 months again."
     },
     "webhook": {
       "stripe": "Add this webhook in Stripe › Developers › Webhooks, with the charge.* and customer.subscription.* events, so payments show in seconds. Without it, Octadash reads every 5 min.",
