@@ -1,8 +1,12 @@
 import { uuidv7 } from '@octadash/core'
 import { type EventRow, NO_SOURCE, toClickHouseTime } from '@octadash/db'
 import { z } from 'zod'
+<<<<<<< HEAD
 import { withClient } from './client'
 import { pageFields, parseUserAgent } from './context'
+=======
+import { type PageFields, pageFields, parseUserAgent } from './context'
+>>>>>>> origin/main
 import type { IngestScope } from './keys'
 import { personId, withoutPersonalData } from './privacy'
 import { BROWSER_ID, persistentVisitor } from './visitor'
@@ -66,7 +70,21 @@ export interface Sender {
   visitor(ip: string, userAgent: string): Promise<string>
 }
 
-const PAGE_EVENTS = new Set(['$pageview', '$pageleave'])
+const PAGE_EVENTS = new Set(['$pageview', '$pageleave', '$screen'])
+
+/**
+ * A screen of an app (`$screen`, sent by @octadash/react-native and PostHog's
+ * mobile SDKs) has no address: its name is the page and the app's bundle id
+ * the host, so Traffic lists screens as it lists pages.
+ */
+function screenFields(event: IncomingEvent): Partial<PageFields> {
+  if (event.event !== '$screen' || event.properties?.$current_url) return {}
+  const name = text(event.properties?.$screen_name, 1000).trim()
+  return {
+    ...(name ? { path: name } : {}),
+    host: text(event.properties?.$app_namespace, 255).toLowerCase(),
+  }
+}
 
 /** PostHog's `$device_type` (Mobile, Tablet, Desktop) as a device. */
 function deviceOf(value: unknown): 'desktop' | 'mobile' | 'tablet' | '' {
@@ -76,6 +94,26 @@ function deviceOf(value: unknown): 'desktop' | 'mobile' | 'tablet' | '' {
 
 function text(value: unknown, max = 1000): string {
   return typeof value === 'string' ? value.slice(0, max) : ''
+}
+
+/**
+ * The visitor of an event. A browser is its address and user agent, hashed
+ * with the day's salt, or the id it keeps when the source counts returning
+ * visitors. An app has no address that speaks for the person (the request
+ * comes from the phone's HTTP client), so its install id (`$visitor_id`) takes
+ * that place: hashed with the day's salt too, or kept across days.
+ */
+async function visitorOf(
+  scope: IngestScope,
+  sender: Sender,
+  sentId: unknown,
+  ip: string,
+  userAgent: string,
+): Promise<string> {
+  const id = typeof sentId === 'string' && BROWSER_ID.test(sentId) ? sentId : ''
+  if (id && scope.visitor_mode === 'persistent') return persistentVisitor(scope.project_id, id)
+  if (id && !ip && !userAgent) return sender.visitor('', `app:${id}`)
+  return sender.visitor(ip, userAgent)
 }
 
 /**
@@ -130,13 +168,9 @@ export async function toEventRows(
       distinct_id: personId(scope.project_id, event.distinct_id ?? ''),
       session_id: event.session_id ?? '',
       properties,
-      visitor_id:
-        scope.visitor_mode === 'persistent' &&
-        typeof browserId === 'string' &&
-        BROWSER_ID.test(browserId)
-          ? persistentVisitor(scope.project_id, browserId)
-          : await sender.visitor(ip, userAgent),
+      visitor_id: await visitorOf(scope, sender, browserId, ip, userAgent),
       ...pageFields(event.properties),
+      ...screenFields(event),
       browser: client.browser,
       os,
       device,

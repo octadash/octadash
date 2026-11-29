@@ -283,6 +283,23 @@ versions and passwords generated at install. Each has one job.
   in the panel leaves the lookups at once and its files go within the hour (the
   panel does not reach file storage). Chunks never assembled go after two days.
 
+Apps follow the same model with no page. A screen is `$screen` with
+`$screen_name` (PostHog's names, so posthog-react-native fills the same
+columns): the ingest writes the name as `path` and the bundle id
+(`$app_namespace`) as `host`, and Traffic counts `$pageview` and `$screen` as
+views. The request comes from the phone's HTTP client, not from a browser, so
+no address speaks for the person: the app keeps a random install id and sends
+it as `$visitor_id`, which the ingest hashes with the day's salt (or keeps
+across days, hashed, when the source counts returning visitors). The app SDK
+also sends `session_id` (a new one after 30 minutes in the background), the
+system, device, app version and build, and `$app_installed`, `$app_updated`,
+`$app_opened` and `$app_backgrounded` as product events. A native SDK (Swift,
+Kotlin, Flutter) speaks this same contract; until one exists, those apps send
+errors with the Sentry SDK and events with `POST /o/v1/events`. Native crashes
+come from the Sentry SDK of each platform, React Native included; the Octadash
+package covers JavaScript errors, with debug ids read from
+`globalThis._sentryDebugIds` so the Expo and Sentry Metro plugins' uploads match.
+
 ### Product usage
 
 - Events arrive in the Octadash format (`/o/v1/events`, the script's
@@ -607,7 +624,9 @@ changing one URL:
   row in `ai_calls` with its tokens and cost.
 
 Octadash writes its own SDKs only where it adds something: one browser script
-(traffic, errors and events) and a Node.js and Next.js package. Every other
+(traffic, errors and events), a Node.js and Next.js package, and a React Native
+and Expo package (`@octadash/react-native`: screens, events, sessions, an
+offline queue and JavaScript errors, with no native code). Every other
 language uses the Sentry, PostHog or OpenTelemetry SDK. The docs carry a
 "supported SDKs" table with the versions tested, and CI runs those real SDKs
 against the ingest on every pull request and once a week against their latest

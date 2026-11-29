@@ -30,7 +30,7 @@ export interface UsageScope {
 export type KeyEventRef = { projectId: string; event: string }
 
 const PERSON = `if(distinct_id != '', distinct_id, visitor_id)`
-const PRODUCT_EVENT = `event NOT IN ('$pageview', '$pageleave') AND is_bot = 0`
+const PRODUCT_EVENT = `event NOT IN ('$pageview', '$pageleave', '$screen') AND is_bot = 0`
 /** `client`, the property every product uses for where the person did the action. */
 export const CLIENT_OF = `JSONExtractString(properties, 'client')`
 const ANY_CLIENT = '*'

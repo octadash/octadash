@@ -1632,9 +1632,11 @@
       "react": "Cole no '<head>' do index.html",
       "wordpress": "Adicione ao functions.php do tema",
       "gtm": "Crie uma tag de HTML personalizado que dispara em Todas as páginas",
+      "react-native": "Instale o pacote e envie cada tela",
       "other": "Cole no '<head>' de todas as páginas"
     },
     "step1Note": "Menos de 2,5 KB. Acompanha a navegação no navegador (apps de página única). Visitas de localhost são ignoradas.",
+    "step1NoteApp": "Sem código nativo: funciona no Expo Go e em um build. Cada tela é uma visualização, cada instalação um visitante; o que é enviado sem rede espera e vai depois. O mesmo pacote manda eventos e erros.",
     "codeLabel": "Plataforma",
     "copy": "Copiar",
     "copied": "Copiado",
@@ -1683,6 +1685,7 @@
     "go": "Go",
     "php": "PHP",
     "ruby": "Ruby",
+    "react-native": "React Native / Expo",
     "mobile": "App de celular",
     "other": "Outro"
   },
@@ -2219,11 +2222,13 @@
     "runtime": "Onde o código roda?",
     "runtimes": {
       "browser": "No navegador",
-      "server": "Em um servidor"
+      "server": "Em um servidor",
+      "app": "Em um app"
     },
     "runtimeHints": {
       "browser": "Um site ou uma aplicação web: erros na página de quem visita.",
-      "server": "Uma API, um backend ou uma tarefa: erros no seu código no servidor. O Next.js cobre os dois."
+      "server": "Uma API, um backend ou uma tarefa: erros no seu código no servidor. O Next.js cobre os dois.",
+      "app": "Um app de iOS ou Android: React Native e Expo com o SDK do Octadash. Código nativo (Swift, Kotlin, Flutter) usa o SDK do Sentry com o DSN, em Outro."
     },
     "sourceMaps": {
       "title": "Source maps",
@@ -2245,11 +2250,11 @@
       "sheetHint": "O seu build envia os maps com as ferramentas do Sentry. Defina estas quatro variáveis onde ele roda (CI, Vercel, Coolify) e adicione o passo da sua ferramenta.",
       "envTitle": "Variáveis",
       "envInfo": "SENTRY_URL é o ingest do seu Octadash. SENTRY_AUTH_TOKEN é um token do Octadash que pode escrever em Erros. SENTRY_PROJECT indica este produto. SENTRY_ORG é pedido pelas ferramentas; o Octadash lê a organização do token, então qualquer valor serve.",
-      "createToken": "Criar token",
-      "tokenHint": "Um token que só pode escrever em Erros. Ele aparece uma vez e fica em Configurações, Apps de IA, onde dá para revogar.",
-      "tokenOnce": "Copie o token agora: ele não aparece de novo. Ele fica em Configurações, Apps de IA.",
+      "tokenHint": "Copiar cria um token que só pode escrever em Erros e copia as quatro linhas com ele. O token só aparece no que você colar; ele fica em Configurações, Apps de IA, onde dá para revogar.",
+      "tokenOnce": "Token criado e copiado. Ele não aparece de novo: cole agora onde o build roda. Copiar de novo nesta janela leva o mesmo token.",
       "tokenFailed": "O token não foi criado. Tente de novo.",
-      "tokenName": "Source maps de {name}",
+      "copyFailed": "O token foi criado, mas a cópia falhou. Tente de novo: o mesmo token é usado.",
+      "tokenName": "Source maps de {name}, {date}",
       "askManager": "Peça a um dono ou administrador um token que possa escrever em Erros.",
       "buildTitle": "Passo do build",
       "buildHint": "Com debug ids (todas as ferramentas daqui colocam), o map é encontrado qualquer que seja a release. React Native com Hermes funciona igual.",
@@ -2461,6 +2466,7 @@
     "codeLabel": "Plataforma",
     "tabs": {
       "browser": "Navegador",
+      "react-native": "React Native / Expo",
       "node": "Next.js / Node",
       "python": "Python",
       "dotnet": ".NET",
@@ -2470,6 +2476,7 @@
       "head": "O script no '<head>', depois a chamada onde acontece",
       "page": "Onde acontece, na página",
       "server": "Onde acontece, no código do servidor",
+      "app": "Onde acontece, no app",
       "posthog": "Onde o PostHog é iniciado"
     },
     "copy": "Copiar",

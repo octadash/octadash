@@ -1,3 +1,4 @@
+import { REACT_NATIVE_INSTALL } from './react-native'
 import { scriptSrc } from './traffic'
 
 /**
@@ -7,7 +8,14 @@ import { scriptSrc } from './traffic'
  * a product already on PostHog changes only the host.
  */
 
-export const USAGE_TABS = ['browser', 'node', 'python', 'dotnet', 'posthog'] as const
+export const USAGE_TABS = [
+  'browser',
+  'react-native',
+  'node',
+  'python',
+  'dotnet',
+  'posthog',
+] as const
 export type UsageTab = (typeof USAGE_TABS)[number]
 
 /** What "Add source" asks: where the code runs. */
@@ -15,6 +23,7 @@ export const USAGE_SOURCE_PLATFORMS = [
   'html',
   'nextjs',
   'react',
+  'react-native',
   'node',
   'python',
   'dotnet',
@@ -28,6 +37,7 @@ export function isUsageTab(value: string): value is UsageTab {
 /** The tab a source opens on, from where its code runs. */
 export function tabOf(platform: string | null): UsageTab {
   if (platform === 'node') return 'node'
+  if (platform === 'react-native') return 'react-native'
   if (platform === 'python') return 'python'
   if (platform === 'dotnet') return 'dotnet'
   return 'browser'
@@ -44,7 +54,7 @@ export interface UsageSnippetOptions {
 
 export interface UsageSnippet {
   /** Where the code goes, as a message key under usageSetup.where. */
-  where: 'head' | 'page' | 'server' | 'posthog'
+  where: 'head' | 'page' | 'server' | 'app' | 'posthog'
   /** Sends one event. */
   track: string
   /** Ties what follows to a person. */
@@ -60,6 +70,12 @@ export function usageSnippet(tab: UsageTab, o: UsageSnippetOptions): UsageSnippe
         where: o.hasScript ? 'page' : 'head',
         track: `${o.hasScript ? '' : `<script defer src="${scriptSrc(o.browserUrl || base, key)}" data-key="${key}"></script>\n\n`}window.octadash.track('signed_up', { plan: 'pro' })`,
         identify: 'window.octadash.identify(user.id)',
+      }
+    case 'react-native':
+      return {
+        where: 'app',
+        track: `// ${REACT_NATIVE_INSTALL}\nimport { octadash } from './octadash'\n\noctadash.track('signed_up', { properties: { plan: 'pro' } })`,
+        identify: `// At login; octadash.reset() at logout. Octadash keeps only a hash of the id.\noctadash.identify(user.id)`,
       }
     case 'node':
       return {

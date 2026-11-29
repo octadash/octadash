@@ -9,8 +9,8 @@ import { withArea } from './sources'
  * (Product usage) with the same source key.
  */
 
-/** Event names the browser script sends for page views. Everything else is a product event. */
-const TRAFFIC_EVENTS = new Set(['$pageview', '$pageleave'])
+/** Page views of a site and screens of an app. Everything else is a product event. */
+const TRAFFIC_EVENTS = new Set(['$pageview', '$pageleave', '$screen'])
 
 export function areaOfEvent(event: string): AreaId {
   return TRAFFIC_EVENTS.has(event) ? 'traffic' : 'usage'

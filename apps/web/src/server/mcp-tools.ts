@@ -1232,7 +1232,7 @@ const READ_AND_ADD_TOOLS: Tool[] = [
       platform: z
         .enum(SOURCE_PLATFORMS)
         .describe(
-          'Where its code runs. html (any page), nextjs, react (any browser app built with a bundler), wordpress, gtm (Google Tag Manager), node, python, dotnet, java, go, php, ruby, mobile, other.',
+          'Where its code runs. html (any page), nextjs, react (any browser app built with a bundler), wordpress, gtm (Google Tag Manager), node, python, dotnet, java, go, php, ruby, react-native (React Native or Expo app: @octadash/react-native sends screens, events and errors), mobile (native iOS, Android or Flutter app: Sentry SDK with the DSN), other.',
         ),
       areas: z
         .array(z.enum(SOURCE_AREAS))
@@ -1300,7 +1300,9 @@ const READ_AND_ADD_TOOLS: Tool[] = [
       const browserUrl = project.browser_address
       const dsn = sentryDsn(ingestUrl, publicKey, String(project.ingest_id))
       const platform = source.platform
-      const browser = isTrafficPlatform(platform) && platform !== 'other'
+      const browser =
+        isTrafficPlatform(platform) && platform !== 'other' && platform !== 'react-native'
+      const app = platform === 'react-native'
       const docs = 'https://docs.octadash.com/send-data'
       return {
         product: project.slug,
@@ -1311,7 +1313,7 @@ const READ_AND_ADD_TOOLS: Tool[] = [
         dsn,
         env: { OCTADASH_KEY: publicKey, OCTADASH_HOST: ingestUrl, SENTRY_DSN: dsn },
         code: {
-          ...(browser
+          ...(browser || app
             ? {
                 traffic: {
                   ...trafficSnippet(platform, {
@@ -1361,6 +1363,7 @@ const READ_AND_ADD_TOOLS: Tool[] = [
           },
         },
         ...(platform === 'node' ? { nodeSdk: `${docs}/node` } : {}),
+        ...(app ? { reactNativeSdk: `${docs}/react-native` } : {}),
         check:
           'After installing, open the app once and call list_sources: lastData shows what arrived.',
       }
@@ -1371,7 +1374,9 @@ const READ_AND_ADD_TOOLS: Tool[] = [
 /** Every tool; a token sees those its scopes allow. */
 /** What a new source feeds when the call names nothing: the page script on a page, errors elsewhere. */
 function defaultAreas(platform: string): string[] {
-  return SCRIPT_PLATFORMS.includes(platform) ? ['traffic'] : ['errors']
+  return SCRIPT_PLATFORMS.includes(platform) || platform === 'react-native'
+    ? ['traffic']
+    : ['errors']
 }
 
 export const MCP_TOOLS: Tool[] = [

@@ -1,9 +1,20 @@
+import { REACT_NATIVE_SCREENS, reactNativeClient } from './react-native'
+
 /**
  * Set up Traffic, as closed in the Traffic canvas (frame 3): where the script
- * goes on each platform, and what each option adds to it.
+ * goes on each platform, and what each option adds to it. An app has no
+ * script: @octadash/react-native sends each screen as a view.
  */
 
-export const TRAFFIC_PLATFORMS = ['html', 'nextjs', 'react', 'wordpress', 'gtm', 'other'] as const
+export const TRAFFIC_PLATFORMS = [
+  'html',
+  'nextjs',
+  'react',
+  'wordpress',
+  'gtm',
+  'react-native',
+  'other',
+] as const
 export type TrafficPlatform = (typeof TRAFFIC_PLATFORMS)[number]
 
 export function isTrafficPlatform(value: string): value is TrafficPlatform {
@@ -74,6 +85,11 @@ export function trafficSnippet(platform: TrafficPlatform, o: SnippetOptions) {
       }
     case 'gtm':
       return { file: 'Google Tag Manager · Custom HTML · All Pages', code: scriptTag(o) }
+    case 'react-native':
+      return {
+        file: 'octadash.ts · app/_layout.tsx',
+        code: `${reactNativeClient(o.ingestUrl, o.publicKey)}\n\n${REACT_NATIVE_SCREENS}`,
+      }
     default:
       return { file: '<head>', code: scriptTag(o) }
   }
