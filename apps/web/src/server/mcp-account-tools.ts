@@ -4,10 +4,12 @@ import {
   type ConnectionRow,
   type ConnectionRule,
   type CostSplit,
+  checkUsagePrice,
   createConnection,
   deleteChannel,
   deleteConnection,
   deleteConnectionData,
+  deleteUsagePrice,
   getChannel,
   getOrganizationSettings,
   getWatcher,
@@ -21,17 +23,20 @@ import {
   listFixedCosts,
   listMembers,
   listProjects,
+  listUsagePrices,
   markConnection,
   recordCostSplit,
   removeConnectionProject,
   removeCostShare,
   saveFixedCost,
   saveOrganizationSettings,
+  saveUsagePrice,
   setConnectionProject,
   setConnectionSplit,
   setCostBudget,
   setCostShare,
   setProjectArea,
+  type UsagePrice,
   updateChannel,
   updateConnection,
 } from '@octadash/db'
@@ -45,6 +50,8 @@ import {
 import { z } from 'zod'
 import { parseAmount } from '@/lib/costs'
 import { digitsOf } from '@/lib/money'
+import { dayIn, isDay } from '@/lib/period'
+import { usagePriceInputOf } from '@/lib/usage-prices'
 import { services } from './context'
 import { tagsByConnection } from './cost-tags'
 import { oneProduct, oneProductInput, panelUrl, slugOf, type Tool } from './mcp-shared'
@@ -578,6 +585,157 @@ export const ACCOUNT_TOOLS: Tool[] = [
     },
   },
   {
+    name: 'list_usage_prices',
+    needs: [['costs', 'read']],
+    title: 'Prices and free tiers',
+    description:
+      'The prices and free tiers set for the costs apps report with $cost: per provider and item, the price of one unit (for uses sent without an amount), the units and the credit free each period, the day a period starts, the products sharing the provider account (empty: every product) and every earlier version. Octadash never guesses these: they come from the person or an AI app reading the provider price list. Costs (the costs tool, usage.freeTiers) says how much of each free tier this period used.',
+    input: z.object({
+      product: oneProductInput.optional().describe('Only the prices that cover this product.'),
+    }),
+    async run(input, { orgId }) {
+      const { db } = services()
+      const [prices, projects] = await Promise.all([
+        listUsagePrices(db, orgId),
+        listProjects(db, orgId),
+      ])
+      const project = input.product ? await oneProduct(orgId, String(input.product)) : null
+      return {
+        prices: prices
+          .filter((p) => !project || p.products.length === 0 || p.products.includes(project.id))
+          .map((p) => usagePriceOut(p, projects)),
+      }
+    },
+  },
+  {
+    name: 'set_usage_price',
+    needs: [['costs', 'write']],
+    title: 'Set a price and free tier',
+    description:
+      "Creates or changes the price and free tier of one provider's item, from the provider's price list (never guess a number: read the provider's pricing page, or ask). The app keeps sending $cost events; uses it sends without $cost_amount take unit_price, and the free units and credit are taken off what every product sharing the provider account used, from the first use of each period. A change holds for the whole current period on; closed periods keep their terms. Give id to change one from list_usage_prices; without it, a provider and item that already have a price for these products is an error.",
+    input: z.object({
+      id: z.string().optional().describe('The price to change, from list_usage_prices.'),
+      provider: z
+        .string()
+        .trim()
+        .min(1)
+        .max(100)
+        .describe('As the app sends it in $cost_provider: "Google Maps". Case does not matter.'),
+      item: z
+        .string()
+        .trim()
+        .max(200)
+        .default('')
+        .describe(
+          'As the app sends it in $cost_item: the SKU or API ("Dynamic Maps"). Empty: every item of the provider with no price of its own.',
+        ),
+      products: z
+        .array(z.string())
+        .optional()
+        .describe(
+          'Products (slugs or names) that share this provider account, and so one free tier. Omitted or empty: every product.',
+        ),
+      unit_price: z
+        .string()
+        .nullable()
+        .optional()
+        .describe(
+          'What one unit costs at list price, as text, never rounded: "0.007". null or omitted: only the amounts the app sends count.',
+        ),
+      currency: z.string().length(3).default('USD').describe('ISO 4217 of the prices: USD, BRL.'),
+      free_quantity: z
+        .string()
+        .nullable()
+        .optional()
+        .describe('Units free each period, as text: "10000". null: none.'),
+      free_amount: z
+        .string()
+        .nullable()
+        .optional()
+        .describe('Credit free each period in currency, as text: "200". null: none.'),
+      reset_day: z
+        .number()
+        .int()
+        .min(1)
+        .max(28)
+        .default(1)
+        .describe('Day of the month a period starts: 1 for calendar months, or the billing day.'),
+      warn_at_percent: z
+        .number()
+        .int()
+        .min(1)
+        .max(100)
+        .default(80)
+        .describe('Percent of the free tier at which the "Free tier" alert warns.'),
+      account: z
+        .string()
+        .trim()
+        .max(80)
+        .default('')
+        .describe('Optional name of the provider account, to tell two accounts apart.'),
+      from: z
+        .string()
+        .optional()
+        .describe(
+          'YYYY-MM-DD: when these terms started, for a price that changed in the past. Default today; the terms hold from the start of the period that day falls in.',
+        ),
+    }),
+    writes: true,
+    async run(input, { orgId }) {
+      const { db } = services()
+      const [projects, prices, settings] = await Promise.all([
+        listProjects(db, orgId),
+        listUsagePrices(db, orgId),
+        getOrganizationSettings(db, orgId),
+      ])
+      const chosen = (input.products as string[] | undefined) ?? []
+      const products: string[] = []
+      for (const name of chosen) products.push((await oneProduct(orgId, name)).id)
+      const id = input.id ? String(input.id) : undefined
+      if (id && !prices.some((p) => p.id === id)) throw new Error('No such price.')
+      const from = input.from ? String(input.from) : dayIn(new Date(), settings.timeZone)
+      if (!isDay(from)) throw new Error('from is a day, YYYY-MM-DD.')
+      const typed = (v: unknown) => (v === undefined ? null : v)
+      const terms = usagePriceInputOf({
+        provider: input.provider,
+        item: input.item,
+        account: input.account,
+        products,
+        unitPrice: typed(input.unit_price),
+        currency: input.currency,
+        freeQuantity: typed(input.free_quantity),
+        freeAmount: typed(input.free_amount),
+        resetDay: input.reset_day,
+        warn: input.warn_at_percent,
+      })
+      const wrong = checkUsagePrice(terms, prices, id)
+      if (wrong) throw new Error(USAGE_PRICE_PROBLEMS[wrong])
+      const saved = await saveUsagePrice(db, orgId, terms, { id, from })
+      if (!saved) throw new Error('No such price.')
+      const price = (await listUsagePrices(db, orgId)).find((p) => p.id === saved)
+      return price ? usagePriceOut(price, projects) : { id: saved }
+    },
+  },
+  {
+    name: 'delete_usage_price',
+    needs: [
+      ['costs', 'write'],
+      ['costs', 'delete'],
+    ],
+    title: 'Delete a price and free tier',
+    description:
+      'Deletes a price and free tier with its history: the uses count at the amounts the apps sent again, and uses sent without an amount have no price. The uses stay. This cannot be undone.',
+    input: z.object({ id: z.string().describe('The price id, from list_usage_prices.') }),
+    deletes: true,
+    async run(input, { orgId }) {
+      const { db } = services()
+      const price = (await listUsagePrices(db, orgId)).find((p) => p.id === String(input.id))
+      if (!price) throw new Error('No such price.')
+      await deleteUsagePrice(db, orgId, price.id)
+      return { deleted: { provider: price.provider, item: price.item } }
+    },
+  },
+  {
     name: 'update_channel',
     needs: [['alerts', 'write']],
     title: 'Rename, turn on or off an alert channel',
@@ -718,3 +876,40 @@ export const ACCOUNT_TOOLS: Tool[] = [
     },
   },
 ]
+
+const USAGE_PRICE_PROBLEMS = {
+  provider: 'Name the provider.',
+  currency: 'currency is a three-letter code, such as USD.',
+  nothing: 'Give unit_price, free_quantity or free_amount.',
+  number: 'Numbers are zero or more, written as text: "0.007".',
+  resetDay: 'reset_day is 1 to 28.',
+  warn: 'warn_at_percent is 1 to 100.',
+  conflict:
+    'One of these products already has a price for this provider and item: change it with its id from list_usage_prices.',
+} as const
+
+/** A price as the MCP tools give it: numbers as the provider list has them, never rounded. */
+function usagePriceOut(price: UsagePrice, projects: { id: string; slug: string }[]) {
+  const terms = (v: UsagePrice['versions'][number]) => ({
+    from: v.validFrom,
+    unitPrice: v.unitPrice,
+    currency: v.currency,
+    freeQuantity: v.freeQuantity,
+    freeAmount: v.freeAmount,
+    resetDay: v.resetDay,
+    warnAtPercent: v.warn,
+  })
+  const [current, ...earlier] = [...price.versions].reverse()
+  return {
+    id: price.id,
+    provider: price.provider,
+    item: price.item,
+    account: price.account,
+    products:
+      price.products.length === 0
+        ? 'every product'
+        : price.products.map((id) => projects.find((p) => p.id === id)?.slug ?? id),
+    terms: current ? terms(current) : null,
+    earlier: earlier.map(terms),
+  }
+}

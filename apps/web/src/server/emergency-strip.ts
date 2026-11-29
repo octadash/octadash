@@ -20,6 +20,7 @@ const KINDS: StripKind[] = [
   'metric_alert',
   'payments_failing',
   'cost_runaway',
+  'free_tier',
   'signups_dropped',
   'pageviews_dropped',
 ]
@@ -89,6 +90,7 @@ export async function loadStrip(
         times: typeof data.times === 'number' ? data.times : 0,
         expected: typeof data.expected === 'number' ? data.expected : 0,
         spent: `US$ ${((typeof data.spent === 'number' ? data.spent : 0) / 100).toFixed(2)}`,
+        stage: data.stage === 'over' ? 'over' : 'near',
       }
       const checked = data.checked as { controls?: { target: string; ms: number | null }[] }
       return {
@@ -144,11 +146,13 @@ export async function loadStrip(
                             ? 'paymentsBack'
                             : incident.kind === 'cost_runaway'
                               ? 'runawayOver'
-                              : incident.kind === 'signups_dropped'
-                                ? 'signupsBack'
-                                : incident.kind === 'pageviews_dropped'
-                                  ? 'pageviewsBack'
-                                  : 'back',
+                              : incident.kind === 'free_tier'
+                                ? 'freeTierRenewed'
+                                : incident.kind === 'signups_dropped'
+                                  ? 'signupsBack'
+                                  : incident.kind === 'pageviews_dropped'
+                                    ? 'pageviewsBack'
+                                    : 'back',
               {
                 product: incident.project_name,
                 name: typeof data.name === 'string' ? data.name : '',

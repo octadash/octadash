@@ -6,14 +6,19 @@ import {
   closeNotices,
   closeStaleMonitorIncidents,
   compileLogQuery,
+  convertMinor,
   costTotalsByTag,
   type createClickHouse,
   crosses,
+  currencyDigits,
   type Db,
   errorRates,
   eventAlertValues,
   existingProducts,
   FEWER_THAN_SEEN_DAYS,
+  freeTierState,
+  fxRates,
+  getOrganizationSettings,
   type IncidentKind,
   ignoredIssueIds,
   issueHeads,
@@ -32,6 +37,7 @@ import {
   listOpenIncidentKeys,
   listProjects,
   listSignupEvents,
+  listUsagePrices,
   logMatches,
   markNotified,
   metricCrosses,
@@ -43,6 +49,8 @@ import {
   pageviewNormals,
   parseLogQuery,
   paymentRates,
+  periodOf,
+  priceUsage,
   productsWithEvent,
   recentErrorProducts,
   recordNotification,
@@ -51,6 +59,10 @@ import {
   type SignupNormal,
   serviceNormals,
   signupNormals,
+  termsOn,
+  type UsagePrice,
+  usageDayItems,
+  usageFrom,
 } from '@octadash/db'
 import {
   builtinIntegrations,
@@ -205,6 +217,18 @@ const SERVICE_NORMAL_TTL_MS = 60 * 60_000
 /** The dedupe key of a quiet service: one emergency per product and service. */
 export const serviceKey = (projectId: string, service: string) =>
   `logs:${projectId}:${service}:silent`
+
+/** The dedupe key of a free tier's stage in one period: "costs:free:<price>:<period start>:<stage>". */
+export const freeTierKey = (priceId: string, periodFrom: string, stage: 'near' | 'over') =>
+  `costs:free:${priceId}:${periodFrom}:${stage}`
+
+const dayIn = (date: Date, timeZone: string) =>
+  new Intl.DateTimeFormat('en-CA', {
+    timeZone,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(date)
 
 export function createAlerts(deps: AlertsDeps) {
   const now = deps.now ?? (() => new Date())
@@ -1033,6 +1057,109 @@ export function createAlerts(deps: AlertsDeps) {
   }
 
   /**
+   * Free tier: each price set in Costs with free units or a credit, against
+   * what every product sharing its provider account used this period (see
+   * `priceUsage`). Opens one incident when the period reaches the price's warn
+   * percent and another when the free tier runs out (the first closes then,
+   * quietly); each on the product that used the most of it. The one past the
+   * free tier closes, with a message, when the period renews.
+   */
+  async function checkFreeTiers() {
+    const at = now()
+    const [prices, open] = await Promise.all([
+      listUsagePrices(deps.db, null),
+      listOpenIncidentKeys(deps.db, 'free_tier'),
+    ])
+    const byOrg = new Map<string, UsagePrice[]>()
+    for (const p of prices) {
+      const list = byOrg.get(p.orgId) ?? []
+      list.push(p)
+      byOrg.set(p.orgId, list)
+    }
+    const seen = new Set<string>()
+    const changed = new Set<string>()
+    for (const [orgId, list] of byOrg) {
+      const settings = await getOrganizationSettings(deps.db, orgId)
+      const today = dayIn(at, settings.timeZone)
+      const watched = list.filter((p) => {
+        const terms = termsOn(p, today)
+        return Boolean(terms?.freeQuantity || terms?.freeAmount)
+      })
+      if (watched.length === 0) continue
+      const start = usageFrom(watched, today)
+      const projects = await listProjects(deps.db, orgId)
+      const [rows, rates] = await Promise.all([
+        usageDayItems(
+          deps.clickhouse,
+          {
+            orgId,
+            projectIds: projects.map((p) => p.id),
+            // A day early: the rows are days in the organization's time zone.
+            from: new Date(Date.parse(`${start}T00:00:00Z`) - 86_400_000),
+            to: at,
+          },
+          settings.timeZone,
+        ),
+        fxRates(deps.db, start, today),
+      ])
+      const { periods } = priceUsage(rows, watched, (amount, currency, day) =>
+        convertMinor(
+          amount * 10 ** currencyDigits(currency),
+          currency,
+          settings.currency,
+          day,
+          rates,
+          true,
+        ),
+      )
+      for (const price of watched) {
+        const terms = termsOn(price, today)
+        if (!terms) continue
+        const span = periodOf(today, terms.resetDay)
+        const period = periods.find((p) => p.priceId === price.id && p.from === span.from)
+        if (!period) continue
+        const { percent, state } = freeTierState(period)
+        if (!state) continue
+        const top = [...period.byProduct].sort((a, b) => b[1] - a[1])[0]?.[0]
+        if (!top) continue
+        const key = freeTierKey(price.id, span.from, state)
+        seen.add(key)
+        if (open.some((row) => row.dedupe_key === key)) continue
+        const renews = new Date(Date.parse(`${span.to}T00:00:00Z`) + 86_400_000)
+        const opened = await openIncident(deps.db, {
+          orgId,
+          projectId: top,
+          kind: 'free_tier',
+          dedupeKey: key,
+          data: {
+            priceId: price.id,
+            name: [price.provider, price.item, price.account].filter(Boolean).join(' · '),
+            stage: state,
+            percent: Math.round(percent ?? 0),
+            used: period.used,
+            free: terms.freeQuantity,
+            renews: renews.toISOString().slice(0, 10),
+          },
+          at,
+        })
+        if (opened) changed.add(orgId)
+      }
+    }
+    const live = new Set(prices.map((p) => p.id))
+    for (const row of open) {
+      if (seen.has(row.dedupe_key)) continue
+      // "Near" gives way to "past it" quietly; a deleted price goes quietly too.
+      const [, , priceId, , stage] = row.dedupe_key.split(':')
+      const silent = stage !== 'over' || !live.has(priceId ?? '')
+      if (await resolveIncident(deps.db, row.dedupe_key, at, { silent })) changed.add(row.org_id)
+    }
+    if (changed.size > 0) {
+      await wake()
+      await tell(changed, 'incidents')
+    }
+  }
+
+  /**
    * Sign-ups dropped, a signal: each product's last 24 hours against what
    * they usually hold (see `signupsDropped`). A product learning what is
    * normal, back within the band or with the rule off closes its signal.
@@ -1150,6 +1277,7 @@ export function createAlerts(deps: AlertsDeps) {
     checkMetricAlerts,
     checkPaymentsFailing,
     checkCostRunaway,
+    checkFreeTiers,
     checkSignups,
     checkPageviews,
   }
@@ -1209,6 +1337,7 @@ export async function registerAlertJobs(boss: PgBoss, alerts: Alerts, log: Logge
   await boss.schedule(ALERT_QUEUES.costs, '*/10 * * * *')
   await boss.work(ALERT_QUEUES.costs, async () => {
     await alerts.checkCostRunaway().catch((err) => log.warn({ err }, 'cost runaway check failed'))
+    await alerts.checkFreeTiers().catch((err) => log.warn({ err }, 'free tier check failed'))
   })
   await boss.createQueue(ALERT_QUEUES.signups)
   await boss.schedule(ALERT_QUEUES.signups, '7 * * * *')

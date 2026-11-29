@@ -312,6 +312,7 @@ function kindKey(kind: string) {
     'metric_alert',
     'payments_failing',
     'cost_runaway',
+    'free_tier',
     'signups_dropped',
     'pageviews_dropped',
   ].includes(kind)

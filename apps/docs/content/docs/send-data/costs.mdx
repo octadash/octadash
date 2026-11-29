@@ -26,20 +26,62 @@ PostHog SDKs pointed at Octadash), with any source key of the product.
 | `$cost_item`       | What was paid for: the SKU or the API (`Dynamic Maps`, `Voice`, `search`).          |
 | `$cost_quantity`   | How many, 1 by default. Decimals allowed (3.5 minutes).                             |
 | `$cost_unit`       | `map load`, `minute`, `message`.                                                    |
-| `$cost_amount`     | What it cost, in major units (`0.007`). Required, or `$cost_unit_price`.            |
+| `$cost_amount`     | What it cost, in major units (`0.007`). Leave it out to use the [unit price set in Costs](#prices-and-free-tiers). |
 | `$cost_unit_price` | The price of one unit, multiplied by the quantity when `$cost_amount` is left out.  |
 | `$cost_currency`   | ISO 4217, `USD` by default. Converted to the organization's currency at that day's rate. |
 | `$customer`        | Your customer (an account, a company): for cost and margin per customer.            |
 | `$customer_name`   | A company or account name to show for the customer. Never a person's name.          |
 
 Every other property is kept with the cost (a mission, a feature), and the
-event itself stays in Product usage's events. A `$cost` event with no provider
-or no amount is kept, not counted.
+event itself stays in Product usage's events. A `$cost` event with no amount is
+priced by the [unit price set in Costs](#prices-and-free-tiers); one with no
+provider is kept, not counted.
 
 - Send it after the use happened, once. A batch of many uses can be one event
   with its quantity.
 - Past uses can be sent with their `timestamp`, to start with history.
 - A negative amount (a credit) lowers the cost.
+
+## Prices and free tiers [#prices-and-free-tiers]
+
+Many providers give some use free each month, and some give a credit. Octadash
+never guesses a price or a free tier: you type them from the provider's price
+list in **Costs > Set up > Prices and free tiers**, or your AI app sets them
+through the [MCP server](/use/mcp) (`set_usage_price`) after reading that list.
+The app keeps sending every use, free or not, at list price.
+
+| Field                    | What it is                                                                                   |
+| ------------------------ | -------------------------------------------------------------------------------------------- |
+| Provider and item        | As the app sends them in `$cost_provider` and `$cost_item`. No item: every item of the provider with no price of its own. |
+| Price of one unit        | For uses sent without `$cost_amount`. Uses sent with an amount keep it.                     |
+| Free units each period   | Units the provider gives free.                                                               |
+| Free credit each period  | Money the provider gives, spent on what the free units did not cover.                       |
+| Period starts on day     | 1 for a calendar month, or the billing day (up to 28). Days are the organization's.          |
+| Products sharing the account | Products whose uses spend the same free tier, because they use one provider account. |
+| Warn at                  | Percent of the free tier at which the **Free tier** alert warns, and again when it runs out. |
+
+How it counts:
+
+- The first uses of the period are free, whoever made them, as the provider
+  counts them. Products sharing the account spend one free tier together; one
+  day shared by several is divided by their units.
+- Costs shows both numbers: the **list price** (what the uses are worth) and
+  the **cost** (what is left after the free tier, what the provider charges).
+  The spend, the margin and the forecast use the cost. Cost per customer stays
+  at list price, since a free tier belongs to the account, not to a customer.
+- A change holds for the whole current period on. Closed periods keep the
+  terms they had. Through MCP, `from` records a price that changed in the past.
+- Until Octadash reads the provider's bill, the cost is an estimate built from
+  what the apps report.
+
+Example: Google Maps, as its [price list](https://developers.google.com/maps/billing-and-pricing/pricing)
+showed on 29 November 2026. Dynamic Maps has 10,000 free loads a month, then
+US$ 7.00 per 1,000: provider `Google Maps`, item `Dynamic Maps`, price of one
+unit `0.007`, free units `10000`, period on day 1. Google adds every project of
+one billing account, so products that share it go in one price. Above 100,000
+a month Google charges less per unit; Octadash takes one unit price, so set
+the one of your range. Check the list before you copy it: providers change
+their prices.
 
 ## Cost and margin per customer
 

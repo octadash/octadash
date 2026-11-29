@@ -68,6 +68,10 @@ interface Words {
   runawaySpent: (spent: string, normal: string) => string
   runawayOver: (product: string) => string
   runawayLasted: (duration: string) => string
+  freeTierNear: (product: string, name: string, percent: number) => string
+  freeTierOver: (product: string, name: string) => string
+  freeTierUsed: (used: string, free: string, renews: string) => string
+  freeTierRenewed: (name: string) => string
   signupsDropped: (product: string, percent: number) => string
   signupsCount: (count: number, expected: number) => string
   signupsBack: (product: string) => string
@@ -138,6 +142,11 @@ const words: Record<AlertLocale, Words> = {
     runawaySpent: (s, n) => `${s} spent in one hour; a normal hour is ${n}.`,
     runawayOver: (p) => `Spend is back to normal on ${p}`,
     runawayLasted: (d) => `It ran high for ${d}.`,
+    freeTierNear: (p, n, pct) => `${n} on ${p}: ${pct}% of the free tier used`,
+    freeTierOver: (p, n) => `${n} on ${p}: past the free tier, now charged`,
+    freeTierUsed: (u, f, r) =>
+      f ? `${u} of ${f} free this period; renews on ${r}.` : `Renews on ${r}.`,
+    freeTierRenewed: (n) => `The free tier of ${n} renewed`,
     signupsDropped: (p, x) => `Sign-ups dropped on ${p}: ${x}% under expected`,
     signupsCount: (c, e) => `${c} in the last 24 hours; about ${e} were expected.`,
     signupsBack: (p) => `Sign-ups are back to normal on ${p}`,
@@ -224,6 +233,11 @@ const words: Record<AlertLocale, Words> = {
     runawaySpent: (s, n) => `${s} gastos em uma hora; uma hora normal é ${n}.`,
     runawayOver: (p) => `O gasto voltou ao normal em ${p}`,
     runawayLasted: (d) => `Ficou alto por ${d}.`,
+    freeTierNear: (p, n, pct) => `${n} em ${p}: ${pct}% da franquia grátis usada`,
+    freeTierOver: (p, n) => `${n} em ${p}: passou da franquia grátis, agora é cobrado`,
+    freeTierUsed: (u, f, r) =>
+      f ? `${u} de ${f} grátis neste período; renova em ${r}.` : `Renova em ${r}.`,
+    freeTierRenewed: (n) => `A franquia grátis de ${n} renovou`,
     signupsDropped: (p, x) => `Cadastros caíram em ${p}: ${x}% abaixo do esperado`,
     signupsCount: (c, e) => `${c} nas últimas 24 horas; eram esperados cerca de ${e}.`,
     signupsBack: (p) => `Os cadastros voltaram ao normal em ${p}`,
@@ -306,6 +320,11 @@ interface IncidentData {
   spent?: number
   times?: number
   hour?: string
+  /** Free tier: near its warn percent or over, units used and free, and the day it renews. */
+  stage?: 'near' | 'over'
+  used?: number
+  free?: number | null
+  renews?: string
   /** Sign-ups dropped: sign-ups expected in the 24 hours (`count` has the real ones). */
   expected?: number
   /** Page views dropped: which server signal they were compared with. */
@@ -477,6 +496,23 @@ export function describe(
           detail: w.runawaySpent(usd(data.spent ?? 0), usd(data.normal ?? 0)),
         }
   }
+  if (incident.kind === 'free_tier') {
+    const units = (n: number) =>
+      new Intl.NumberFormat(locale, { maximumFractionDigits: 2 }).format(n)
+    const renews = data.renews
+      ? new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(
+          new Date(`${data.renews}T12:00:00Z`),
+        )
+      : ''
+    if (event === 'resolve') return { title: w.freeTierRenewed(name), detail: '' }
+    return {
+      title:
+        data.stage === 'over'
+          ? w.freeTierOver(incident.project_name, name)
+          : w.freeTierNear(incident.project_name, name, Math.round(data.percent ?? 0)),
+      detail: w.freeTierUsed(units(data.used ?? 0), data.free ? units(data.free) : '', renews),
+    }
+  }
   if (incident.kind === 'signups_dropped') {
     return event === 'resolve'
       ? {
@@ -522,6 +558,7 @@ const PRODUCT_KINDS = new Set<string>([
   'metric_alert',
   'payments_failing',
   'cost_runaway',
+  'free_tier',
   'signups_dropped',
   'pageviews_dropped',
 ])

@@ -80,6 +80,7 @@ const KIND_ICON: Record<StripKind, typeof ActivityIcon> = {
   metric_alert: ChartLineIcon,
   payments_failing: WalletIcon,
   cost_runaway: ReceiptIcon,
+  free_tier: ReceiptIcon,
   signups_dropped: UserIcon,
   pageviews_dropped: GlobeIcon,
   other: TriangleAlertIcon,
