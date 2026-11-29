@@ -422,3 +422,64 @@ export async function trimLogs(
     query_params: { org: orgId, project: projectId, days },
   })
 }
+
+/** Errors and warnings that repeat, grouped by message, for the top of Logs. */
+export interface LogProblem {
+  projectId: string
+  /** error (with fatal) or warn. */
+  level: 'error' | 'warn'
+  service: string
+  /** The latest line of the group, as it arrived. */
+  message: string
+  count: number
+  last: Date
+}
+
+/**
+ * The errors and warnings of the period that repeat the most, grouped by
+ * message with numbers and ids blanked out, so "timeout after 31ms" and
+ * "timeout after 45ms" are one. Errors come before warnings.
+ */
+export async function logProblems(
+  client: ClickHouseClient,
+  scope: LogScope,
+  query: CompiledLogQuery,
+  limit = 5,
+): Promise<LogProblem[]> {
+  if (scope.projectIds.length === 0) return []
+  const result = await client.query({
+    query: `
+      SELECT
+        toString(project_id) AS project,
+        if(level IN ('error', 'fatal'), 'error', 'warn') AS kind,
+        service,
+        left(replaceRegexpAll(body, '[0-9a-fA-F]{8,}|[0-9]+', '#'), 200) AS shape,
+        argMax(body, timestamp) AS message,
+        count() AS n,
+        max(timestamp) AS last
+      FROM logs
+      WHERE ${inScope(scope)} AND (${query.where}) AND level IN ('error', 'fatal', 'warn')
+      GROUP BY project, kind, service, shape
+      ORDER BY kind = 'error' DESC, n DESC, last DESC
+      LIMIT {limit:UInt32}`,
+    query_params: { ...scopeParams(scope), ...query.params, limit },
+    clickhouse_settings: ISO_TIMES,
+    format: 'JSONEachRow',
+  })
+  const rows = await result.json<{
+    project: string
+    kind: 'error' | 'warn'
+    service: string
+    message: string
+    n: string
+    last: string
+  }>()
+  return rows.map((r) => ({
+    projectId: r.project,
+    level: r.kind,
+    service: r.service,
+    message: r.message,
+    count: Number(r.n),
+    last: new Date(r.last),
+  }))
+}
