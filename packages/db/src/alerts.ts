@@ -29,6 +29,15 @@ export const RULE_DEFAULTS = {
    */
   key_event_stopped: { level: 'emergency', params: { expected: 5, silence: 30 } },
   /**
+   * A service went quiet: one of a product's services (the `service.name` of
+   * its logs, traces and metrics) sent nothing for the time `missed` minutes
+   * with data normally take at this time of day (the same hour of the last 7
+   * days), and never for less than `silence` minutes. A service that sends only
+   * now and then at this hour, or that was not heard in the last day, never
+   * fires. Ends when it sends again; closed by hand, it waits for that.
+   */
+  service_silent: { level: 'emergency', params: { missed: 3, silence: 10 } },
+  /**
    * A signal, not an emergency: a product's sign-ups in the last 24 hours are
    * `drop` percent or more below what is expected, and at least `signups` were
    * expected. Expected = shape × level: the 7 days before (the level) times the
@@ -530,6 +539,43 @@ export async function recordNotification(
       error: input.error ?? null,
     })
     .execute()
+}
+
+/**
+ * When each key of a kind was last closed by a person, from `since` on. A
+ * check that finds the same thing still wrong uses it to respect that choice
+ * (a service removed on purpose) instead of opening it again a minute later.
+ * Closes by the check itself do not count: a service that came back and went
+ * quiet again opens a new emergency.
+ */
+export async function lastClosedByHand(db: Db, kind: IncidentKind, since: Date) {
+  const rows = await db
+    .selectFrom('incident')
+    .innerJoin('incident_event', 'incident_event.incident_id', 'incident.id')
+    .select(['incident.dedupe_key', (eb) => eb.fn.max('incident_event.at').as('closed')])
+    .where('incident.kind', '=', kind)
+    .where('incident_event.kind', '=', 'closed')
+    .where('incident_event.at', '>=', since)
+    .groupBy('incident.dedupe_key')
+    .execute()
+  return new Map(
+    rows.flatMap((r) => (r.closed ? [[r.dedupe_key, new Date(r.closed as Date)] as const] : [])),
+  )
+}
+
+/**
+ * Which of these products still exist, as `org|project`, for jobs across every
+ * organization that hold product ids outside Postgres (a deleted product's
+ * services stay in Valkey until they are forgotten).
+ */
+export async function existingProducts(db: Db, projectIds: string[]) {
+  if (projectIds.length === 0) return new Set<string>()
+  const rows = await db
+    .selectFrom('project')
+    .select(['id', 'org_id'])
+    .where('id', 'in', [...new Set(projectIds)])
+    .execute()
+  return new Set(rows.map((r) => `${r.org_id}|${r.id}`))
 }
 
 /** Open incidents of a kind across every organization, for the jobs that resolve them. */

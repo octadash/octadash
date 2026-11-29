@@ -33,6 +33,7 @@ const RULE_AREA: Record<
   cert_expiring: 'uptime',
   error_spike: 'errors',
   key_event_stopped: 'usage',
+  service_silent: 'logs',
   log_alert: 'logs',
   event_alert: 'usage',
   metric_alert: 'logs',
@@ -105,7 +106,7 @@ export async function RulesList({
       for (const [key, value] of Object.entries(override.params)) {
         if (base && base.params[key] === value) continue
         parts.push(
-          key === 'days' || key === 'minutes' || key === 'silence'
+          key === 'days' || key === 'minutes' || key === 'silence' || key === 'missed'
             ? unit(value, key === 'days' ? 'day' : 'minute')
             : key === 'times'
               ? `${value}×`
@@ -130,6 +131,7 @@ export async function RulesList({
       events: { label: t('params.events'), unit: t('params.eventsUnit') },
       expected: { label: t('params.expected'), unit: t('params.expectedUnit') },
       silence: { label: t('params.silence'), unit: t('params.silenceUnit') },
+      missed: { label: t('params.missed'), unit: t('params.missedUnit') },
       percent: { label: t('params.percent'), unit: t('params.percentUnit') },
       charges: { label: t('params.charges'), unit: t('params.chargesUnit') },
       dollars: { label: t('params.dollars'), unit: t('params.dollarsUnit') },

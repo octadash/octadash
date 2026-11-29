@@ -65,6 +65,24 @@ quando nenhum ponto chega na janela. Pelo MCP: `metrics`, `list_metric_alerts`,
 
 Os pontos de métricas ficam guardados por 30 dias (`OCTADASH_METRIC_RETENTION_DAYS`).
 
+## Serviço que parou de enviar
+
+Cada `service.name` de um produto (seus logs, traces e métricas juntos) é
+acompanhado sozinho. Quando um serviço não envia nada por mais tempo do que
+costuma levar naquele horário, o Octadash abre uma emergência pela regra Serviço
+parou de enviar ([Disponibilidade](/use/uptime#emergências-e-sinais)), com o
+nome do serviço.
+
+- A espera vem do mesmo horário dos últimos 7 dias: quantos minutos daquela hora
+  tiveram dados. Um worker que envia a cada minuto dispara depois do mínimo (10
+  minutos); um cron que registra uma vez por hora espera cerca de 3 horas.
+- Um serviço que nunca enviou naquele horário não dispara, e um que não envia há
+  um dia conta como renomeado ou removido.
+- Fecha sozinha quando o serviço volta a enviar. Fechada à mão (um serviço
+  removido de propósito), fica fechada até ele voltar a enviar.
+- Só conta o que chega ao Octadash, pela hora em que chega: um exportador que
+  envia atrasado continua vivo.
+
 ## Observações
 
 - `service.name` diz de qual parte do produto a linha veio: `api`, `worker`,

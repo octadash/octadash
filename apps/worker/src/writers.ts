@@ -17,7 +17,7 @@ import {
   type QueuedSpan,
   type UploadJob,
 } from '@octadash/db'
-import { type Redis, startConsumer } from '@octadash/queue'
+import { type Redis, type ServicesHeardStore, servicesOf, startConsumer } from '@octadash/queue'
 import { aiCallsFromEvents, aiCallsFromSpans } from './ai'
 import { type ErrorWriterDeps, writeErrors } from './errors'
 import { createLogWriter, type LogWriterDeps } from './logs'
@@ -43,7 +43,14 @@ export function startWriters(
   retention: { receivedDays: number; traceDays: number; metricDays: number },
   /** Source map uploads and release calls; left out without file storage. */
   uploads?: UploadDeps,
+  /** When each service last sent: the "service went quiet" check reads it. */
+  heard?: ServicesHeardStore,
 ) {
+  // A failed write here only delays that check by a minute; the data is kept.
+  const markHeard = (rows: { org_id: string; project_id: string; service: string }[]) =>
+    heard
+      ?.mark(servicesOf(rows), new Date())
+      .catch((err) => log.warn({ err }, 'could not mark services heard'))
   const writeLogs = createLogWriter({ ...logs, router, log })
   const errorDeps: ErrorWriterDeps = {
     ...errors,
@@ -83,7 +90,15 @@ export function startWriters(
       (rows, token) => writeErrors(rows as QueuedError[], token, errorDeps),
       { log },
     ),
-    startConsumer(valkey, 'logs', (rows, token) => writeLogs(rows as QueuedLog[], token), { log }),
+    startConsumer(
+      valkey,
+      'logs',
+      async (rows, token) => {
+        await writeLogs(rows as QueuedLog[], token)
+        await markHeard(rows as QueuedLog[])
+      },
+      { log },
+    ),
     startConsumer(
       valkey,
       'received',
@@ -110,6 +125,7 @@ export function startWriters(
         )
         // Model calls (`gen_ai` spans) also feed AI cost, kept longer than the spans.
         await insertAiCalls(clickhouse, aiCallsFromSpans(rows as QueuedSpan[]), token)
+        await markHeard(rows as QueuedSpan[])
         log.debug({ rows: rows.length }, 'spans written')
       },
       { log },
@@ -124,6 +140,7 @@ export function startWriters(
           (rows as QueuedMetric[]).map((row) => ({ ...row, retention_days: retention.metricDays })),
           token,
         )
+        await markHeard(rows as QueuedMetric[])
         log.debug({ rows: rows.length }, 'metrics written')
       },
       { log },

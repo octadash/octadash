@@ -14,6 +14,7 @@ const KINDS: StripKind[] = [
   'cert_expiring',
   'error_spike',
   'key_event_stopped',
+  'service_silent',
   'log_alert',
   'event_alert',
   'metric_alert',
@@ -74,6 +75,7 @@ export async function loadStrip(
         minutes: typeof data.minutes === 'number' ? data.minutes : 15,
         normal: roundNormal(typeof data.normal === 'number' ? data.normal : 0, kind),
         event: typeof data.event === 'string' ? data.event : '',
+        service: typeof data.service === 'string' ? data.service : '',
         search: typeof data.search === 'string' ? data.search : '',
         alert: typeof data.alert === 'string' ? data.alert : '',
         value: typeof data.value === 'number' ? data.value : 0,
@@ -132,23 +134,26 @@ export async function loadStrip(
                   ? 'spikeOver'
                   : incident.kind === 'key_event_stopped'
                     ? 'keyBack'
-                    : incident.kind === 'log_alert'
-                      ? 'logQuiet'
-                      : incident.kind === 'event_alert' || incident.kind === 'metric_alert'
-                        ? 'eventAlertBack'
-                        : incident.kind === 'payments_failing'
-                          ? 'paymentsBack'
-                          : incident.kind === 'cost_runaway'
-                            ? 'runawayOver'
-                            : incident.kind === 'signups_dropped'
-                              ? 'signupsBack'
-                              : incident.kind === 'pageviews_dropped'
-                                ? 'pageviewsBack'
-                                : 'back',
+                    : incident.kind === 'service_silent'
+                      ? 'serviceBack'
+                      : incident.kind === 'log_alert'
+                        ? 'logQuiet'
+                        : incident.kind === 'event_alert' || incident.kind === 'metric_alert'
+                          ? 'eventAlertBack'
+                          : incident.kind === 'payments_failing'
+                            ? 'paymentsBack'
+                            : incident.kind === 'cost_runaway'
+                              ? 'runawayOver'
+                              : incident.kind === 'signups_dropped'
+                                ? 'signupsBack'
+                                : incident.kind === 'pageviews_dropped'
+                                  ? 'pageviewsBack'
+                                  : 'back',
               {
                 product: incident.project_name,
                 name: typeof data.name === 'string' ? data.name : '',
                 event: typeof data.event === 'string' ? data.event : '',
+                service: typeof data.service === 'string' ? data.service : '',
                 search: typeof data.search === 'string' ? data.search : '',
                 alert: typeof data.alert === 'string' ? data.alert : '',
               },

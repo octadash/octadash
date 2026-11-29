@@ -863,3 +863,27 @@ The maintainer reviewed the night's decisions that change the product or its ris
   in production needs its map however full the disk is); instead an upload no
   error used for 90 days is removed. Release calls go to `received` until an
   area reads releases.
+
+## A service that stops sending (2026-11-29)
+
+- **One check for logs, traces and metrics together.** A service is its
+  `service.name`; a worker that logs little but exports metrics every minute is
+  alive. Rows with no service name are not watched (no name, nothing to say).
+- **Last seen by arrival, in Valkey.** The worker marks each service of each
+  batch it writes (one hash field per service, one write per batch), so the
+  check every minute reads one hash and never scans ClickHouse. Arrival, not
+  the time inside the data, so a late exporter still counts as alive.
+- **The normal from the same hour of the last 7 days.** Minutes with data in
+  the hour around this time on each of those days, read from ClickHouse once an
+  hour and only for those 7 hours. The wait is the time 3 of those minutes take,
+  never less than 10 minutes: a worker fires after 10, an hourly cron after
+  about 3 hours, a service never heard at this hour never fires.
+- **Gone after a day.** A service not heard for 24 hours counts as renamed or
+  removed and never opens one; after 8 days it is forgotten. A deleted product's
+  services are skipped.
+- **A close by hand is respected.** Closed by a person (a service removed on
+  purpose), it does not open again until the service sends; a close by the
+  check itself does not count, so a service that comes back and dies again
+  opens a new emergency.
+- **The rule's number is `missed`, not `expected`.** It counts minutes with
+  data, not events, so the panel says it in those words.

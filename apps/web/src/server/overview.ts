@@ -445,10 +445,17 @@ export async function loadOverview(
   }
 }
 
-/** What an incident is about: a monitor's name, or a key event's. */
+/** What an incident is about: a monitor's name, a key event's, a service's. */
 function nameOf(data: unknown): string | null {
-  const d = (data ?? {}) as { name?: unknown; event?: unknown; search?: unknown; alert?: unknown }
+  const d = (data ?? {}) as {
+    name?: unknown
+    event?: unknown
+    search?: unknown
+    alert?: unknown
+    service?: unknown
+  }
   if (typeof d.name === 'string') return d.name
+  if (typeof d.service === 'string') return d.service
   if (typeof d.search === 'string') return d.search
   if (typeof d.alert === 'string') return d.alert
   return typeof d.event === 'string' ? d.event : null

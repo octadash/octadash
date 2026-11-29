@@ -32,6 +32,10 @@ interface Words {
   stoppedFor: (duration: string, normal: number) => string
   stoppedBack: (product: string, event: string) => string
   stoppedLasted: (duration: string) => string
+  serviceSilent: (product: string, service: string) => string
+  serviceSilentFor: (duration: string, normal: number) => string
+  serviceBack: (product: string, service: string) => string
+  serviceLasted: (duration: string) => string
   logAlert: (product: string, search: string) => string
   logAlertLines: (count: number, minutes: number) => string
   logAlertOver: (product: string, search: string) => string
@@ -106,6 +110,11 @@ const words: Record<AlertLocale, Words> = {
     stoppedFor: (d, n) => `None for ${d}; normal for this time is about ${n} an hour.`,
     stoppedBack: (p, e) => `${e} is arriving again on ${p}`,
     stoppedLasted: (d) => `It was missing for ${d}.`,
+    serviceSilent: (p, sv) => `${sv} went quiet on ${p}`,
+    serviceSilentFor: (d, n) =>
+      `No logs, traces or metrics for ${d}; at this time it normally sends in ${n} of every 60 minutes.`,
+    serviceBack: (p, sv) => `${sv} is sending again on ${p}`,
+    serviceLasted: (d) => `It was quiet for ${d}.`,
     logAlert: (p, s) => `Log alert on ${p}: ${s}`,
     logAlertLines: (n, m) => `${n} matching ${n === 1 ? 'line' : 'lines'} in the last ${m} min.`,
     logAlertOver: (p, s) => `${s} is quiet again on ${p}`,
@@ -181,6 +190,11 @@ const words: Record<AlertLocale, Words> = {
     stoppedFor: (d, n) => `Nenhum há ${d}; o normal para este horário é cerca de ${n} por hora.`,
     stoppedBack: (p, e) => `${e} voltou a chegar em ${p}`,
     stoppedLasted: (d) => `Ficou sem chegar por ${d}.`,
+    serviceSilent: (p, sv) => `${sv} parou de enviar em ${p}`,
+    serviceSilentFor: (d, n) =>
+      `Nenhum log, trace ou métrica há ${d}; neste horário ele costuma enviar em ${n} de cada 60 minutos.`,
+    serviceBack: (p, sv) => `${sv} voltou a enviar em ${p}`,
+    serviceLasted: (d) => `Ficou sem enviar por ${d}.`,
     logAlert: (p, s) => `Alerta de log em ${p}: ${s}`,
     logAlertLines: (n, m) =>
       `${n} ${n === 1 ? 'linha encontrada' : 'linhas encontradas'} nos últimos ${m} min.`,
@@ -262,6 +276,8 @@ interface IncidentData {
   /** Key event stopped: the event, when it last came and its normal per hour. */
   event?: string
   last?: string
+  /** Service went quiet: its `service.name` (`last` and `normal` as above, in minutes per hour). */
+  service?: string
   /** Log alert: the saved search's name and the minutes its count covers. */
   search?: string
   window?: number
@@ -348,6 +364,23 @@ export function describe(
       detail: w.stoppedFor(
         duration(now.getTime() - last, locale),
         normal >= 10 ? Math.round(normal) : Math.round(normal * 10) / 10,
+      ),
+    }
+  }
+  if (incident.kind === 'service_silent') {
+    const service = data.service ?? ''
+    const last = data.last ? new Date(data.last).getTime() : started
+    if (event === 'resolve') {
+      return {
+        title: w.serviceBack(incident.project_name, service),
+        detail: w.serviceLasted(duration(ended - last, locale)),
+      }
+    }
+    return {
+      title: w.serviceSilent(incident.project_name, service),
+      detail: w.serviceSilentFor(
+        duration(now.getTime() - last, locale),
+        Math.max(1, Math.round(data.normal ?? 0)),
       ),
     }
   }
@@ -473,6 +506,7 @@ export function describe(
 const PRODUCT_KINDS = new Set<string>([
   'error_spike',
   'key_event_stopped',
+  'service_silent',
   'log_alert',
   'event_alert',
   'metric_alert',

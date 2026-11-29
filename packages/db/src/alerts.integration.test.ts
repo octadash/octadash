@@ -4,6 +4,8 @@ import {
   claimPendingIncidents,
   closeNotices,
   closeStaleMonitorIncidents,
+  existingProducts,
+  lastClosedByHand,
   listIncidentsBetween,
   listOpenIncidents,
   listResolvedSince,
@@ -16,6 +18,7 @@ import {
 } from './alerts'
 import { createChannel, deleteChannel, listChannels } from './channels'
 import { createDb } from './client'
+import { closeIncident } from './emergency'
 import { migrateToLatest } from './migrate'
 import { createMonitor, setMonitorStatus } from './monitors'
 import { createProject } from './projects'
@@ -165,6 +168,43 @@ describe.skipIf(!url)('alerts (needs DATABASE_URL)', () => {
     expect(await listIncidentsBetween(db, org, null, at(500_000), at(600_000))).toEqual([])
     expect(await listIncidentsBetween(db, org, [], T0, at(600_000))).toEqual([])
     expect(await listIncidentsBetween(db, other, null, T0, at(600_000))).toEqual([])
+  })
+
+  it('tells a close by hand from a close by the check, and which products still exist', async () => {
+    const project = await createProject(db, org, { name: 'Services' })
+    const open = (service: string, at: Date) =>
+      openIncident(db, {
+        orgId: org,
+        projectId: project.id,
+        kind: 'service_silent',
+        dedupeKey: `logs:${project.id}:${service}:silent`,
+        data: { service },
+        at,
+      })
+    const byHand = await open('worker', T0)
+    const byCheck = await open('api', T0)
+    expect(byHand && byCheck).toBeTruthy()
+    const closedAt = new Date(T0.getTime() + 600_000)
+    await closeIncident(
+      db,
+      org,
+      byHand?.id ?? '',
+      crypto.randomUUID(),
+      'Removed on purpose',
+      closedAt,
+    )
+    await resolveIncident(db, `logs:${project.id}:api:silent`, closedAt)
+    const closed = await lastClosedByHand(db, 'service_silent', T0)
+    expect(closed.get(`logs:${project.id}:worker:silent`)).toEqual(closedAt)
+    expect(closed.has(`logs:${project.id}:api:silent`)).toBe(false)
+    // Only closes from `since` on.
+    const later = await lastClosedByHand(db, 'service_silent', new Date(closedAt.getTime() + 1))
+    expect(later.has(`logs:${project.id}:worker:silent`)).toBe(false)
+
+    const gone = crypto.randomUUID()
+    const found = await existingProducts(db, [project.id, project.id, gone])
+    expect(found).toEqual(new Set([`${org}|${project.id}`]))
+    expect(await existingProducts(db, [])).toEqual(new Set())
   })
 
   it('does not open incidents for a rule that is off', async () => {
