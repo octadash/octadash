@@ -172,7 +172,8 @@ ferramentas o assistente vê.
 | `delete_log_search` | Logs: escrita e apagar | Apaga uma busca salva e o alerta dela. As linhas continuam. |
 | `data_kept`        | Produtos: leitura | Quantos dias cada produto guarda eventos, erros e logs, com as opções. |
 | `set_data_kept`    | Produtos: escrita | Muda um deles. Uma opção menor apaga os dados mais antigos, então também precisa de Apagar naquele item (eventos: tráfego e uso do produto). |
-| `panel_page`       | Qualquer | A página do painel para o que só uma pessoa faz lá: colar uma chave de Dinheiro ou Custos, adicionar um canal ou trocar o token dele, membros e convites, o vigia externo, links de TV, apps de IA, integrações. |
+| `panel_page`       | Qualquer | A página do painel para o que só uma pessoa faz lá: colar uma chave de Dinheiro ou Custos, adicionar um canal ou trocar o token dele, membros e convites, o vigia externo, links de TV, apps de IA, integrações, o token dos source maps. |
+| `watcher_status`   | Qualquer | Se o vigia externo está configurado e se o último ping funcionou. |
 | `list_money_connections` | Dinheiro: leitura | As contas de pagamento conectadas, os 4 últimos caracteres da chave, o status e quais produtos recebem de cada uma, por qual regra. |
 | `use_money_connection` | Dinheiro: escrita | Faz um produto receber pagamentos de uma conta por uma regra (tudo, estes produtos do gateway, ou metadados), ou muda a regra. |
 | `stop_money_connection` | Dinheiro: escrita e apagar | "Parar de usar aqui"; o último produto de uma conta apaga a conta com o que foi lido dela. |

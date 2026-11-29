@@ -10,6 +10,7 @@ import {
   deleteConnectionData,
   getChannel,
   getOrganizationSettings,
+  getWatcher,
   isCurrency,
   isTimeZone,
   listChannels,
@@ -191,6 +192,24 @@ export const ACCOUNT_TOOLS: Tool[] = [
         }[which]
       }
       return { url: page(path), what: PANEL_PAGES[which] }
+    },
+  },
+  {
+    name: 'watcher_status',
+    needs: [],
+    title: 'Outside watcher',
+    description:
+      'Whether this Octadash has an outside watcher (the service it pings every minute, so someone hears when Octadash itself goes down) and whether the last ping worked, as Settings, Outside watcher shows. When it is not set, panel_page with watcher gives the page to set it up.',
+    input: z.object({}),
+    async run() {
+      const watcher = await getWatcher(services().db)
+      if (!watcher?.watcher_url) return { configured: false, setUp: page('/settings/watcher') }
+      return {
+        configured: true,
+        status: watcher.watcher_status === 'unknown' ? 'waiting' : watcher.watcher_status,
+        lastPingAt: watcher.watcher_checked_at?.toISOString() ?? null,
+        ...(watcher.watcher_status === 'failing' ? { error: watcher.watcher_error } : {}),
+      }
     },
   },
   {
