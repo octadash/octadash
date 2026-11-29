@@ -8,7 +8,10 @@ import { Checkbox } from './ui/checkbox'
 import { Input } from './ui/input'
 import { Label } from './ui/label'
 
-/** Which payments of a gateway account are this product's: All, Only these products, By metadata. */
+/**
+ * Which payments of a gateway account are this product's: All, Only these
+ * products, By metadata, By the customers the product names.
+ */
 export function MoneyRuleFields({
   gateway,
   product,
@@ -39,6 +42,11 @@ export function MoneyRuleFields({
         ]
       : []),
     { mode: 'metadata', label: t(`metadata.${tag}`), body: t(`metadataBody.${tag}`) },
+    {
+      mode: 'customers',
+      label: t('customers', { product }),
+      body: t('customersBody', { product, gateway: gateway.name }),
+    },
   ]
   return (
     <fieldset className="flex flex-col gap-2">

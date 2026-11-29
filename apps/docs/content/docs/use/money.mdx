@@ -21,8 +21,16 @@ Money), pick the gateway and follow the steps.
 
 2. **Which payments are this product's.** All of the account, only some of the
    gateway's products, or by metadata (`product` in Stripe and Paddle, the
-   external reference in Asaas). One account can serve several products without
-   counting anything twice.
+   external reference in Asaas), or by the customers the product names. One
+   account can serve several products without counting anything twice.
+
+   **By the customers the product names** fits an account shared by products
+   that set their own ids in the metadata (an Asaas external reference with an
+   internal id, say): each product sends `$customer` with the gateway's
+   customer id on its events ([Usage costs](/send-data/costs#cost-and-margin-per-customer)
+   or any event), and takes that customer's payments. A customer named later
+   counts from its next payment; saving the rule again reads the 12 months
+   again.
 3. **Live updates.** Add the webhook the page shows (Stripe: `charge.*` and
    `customer.subscription.*`; Paddle: `transaction.*` and `subscription.*`;
    Asaas: payment and subscription events, with the access token). Without it,

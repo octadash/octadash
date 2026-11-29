@@ -229,3 +229,39 @@ export async function customerNames(
   const rows = await result.json<{ project: string; customer: string; name: string }>()
   return new Map(rows.map((r) => [`${r.project}:${r.customer}`, r.name]))
 }
+
+/**
+ * Every customer each product named with `$customer` (on any event, `$cost`
+ * or AI call) since `since`: the payments a gateway account shared by several
+ * products gives to each one, by its "customers" rule.
+ */
+export async function namedCustomers(
+  client: ClickHouseClient,
+  orgId: string,
+  projectIds: string[],
+  since: Date,
+): Promise<Map<string, string[]>> {
+  if (projectIds.length === 0) return new Map()
+  const result = await client.query({
+    query: `SELECT project, groupUniqArray(100000)(customer) AS customers FROM (
+        SELECT toString(project_id) AS project, JSONExtractString(properties, '$customer') AS customer
+        FROM events
+        WHERE org_id = {org:UUID} AND project_id IN {projects:Array(UUID)}
+          AND timestamp >= {since:DateTime64(3, 'UTC')} AND JSONHas(properties, '$customer')
+        UNION ALL
+        SELECT toString(project_id) AS project, customer FROM ai_calls
+        WHERE org_id = {org:UUID} AND project_id IN {projects:Array(UUID)}
+          AND timestamp >= {since:DateTime64(3, 'UTC')} AND customer != ''
+      )
+      WHERE customer != ''
+      GROUP BY project`,
+    query_params: {
+      org: orgId,
+      projects: projectIds,
+      since: toClickHouseTime(since),
+    },
+    format: 'JSONEachRow',
+  })
+  const rows = await result.json<{ project: string; customers: string[] }>()
+  return new Map(rows.map((r) => [r.project, r.customers]))
+}

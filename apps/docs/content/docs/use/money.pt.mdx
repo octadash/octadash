@@ -21,8 +21,17 @@ produto** > **Áreas** > Dinheiro), escolha o gateway e siga os passos.
 
 2. **Quais pagamentos são deste produto.** A conta inteira, só alguns produtos
    do gateway, ou por metadado (`product` no Stripe e no Paddle, a referência
-   externa no Asaas). Uma conta pode servir vários produtos sem contar nada duas
-   vezes.
+   externa no Asaas), ou pelos clientes que o produto nomeia. Uma conta pode
+   servir vários produtos sem contar nada duas vezes.
+
+   **Pelos clientes que o produto nomeia** serve para uma conta dividida por
+   produtos que põem ids próprios no metadado (uma referência externa do Asaas
+   com um id interno, por exemplo): cada produto manda `$customer` com o id do
+   cliente no gateway nos eventos dele ([Custos de
+   uso](/pt/send-data/costs#custo-e-margem-por-cliente) ou qualquer evento), e
+   fica com os pagamentos desse cliente. Um cliente nomeado depois conta a
+   partir do próximo pagamento; salvar a regra de novo lê os 12 meses outra
+   vez.
 3. **Atualização ao vivo.** Adicione o webhook que a página mostra (Stripe:
    `charge.*` e `customer.subscription.*`; Paddle: `transaction.*` e
    `subscription.*`; Asaas: eventos de pagamento e assinatura, com o token de

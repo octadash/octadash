@@ -762,3 +762,20 @@ The maintainer reviewed the night's decisions that change the product or its ris
 - **A customer is not a person.** `$customer` and `$customer_name` are kept as
   sent (they are business ids), except values that look like an e-mail or a
   document number, dropped at the door like any personal property.
+
+## Shared gateway accounts and app clients (2026-11-29)
+
+- **A fourth rule, "by the customers the product names".** An account shared
+  by products whose metadata holds internal ids (an Asaas external reference)
+  could not be split. Each product now can take the payments of the customers
+  it names with `$customer` on any event, read by the worker before each sync
+  (400 days of names). It sits between "only these products" and "all", so a
+  product with "all" keeps what nobody named. Payments of a customer named
+  later count from its next payment, or when the rule is saved again (which
+  reads the 12 months again, as any rule change does).
+- **HTTP libraries are bots only when they load a page.** `python-requests`,
+  `okhttp`, `curl` and the like stay bots for page views, but an event sent by
+  a server or an app is what it says. Requests without a browser still keep no
+  user agent for the visitor hash; an app's own client (CFNetwork on iOS,
+  okhttp on Android) and PostHog's `$os` and `$device_type` give the system and
+  device.
