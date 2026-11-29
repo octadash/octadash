@@ -1050,3 +1050,33 @@ The maintainer reviewed the night's decisions that change the product or its ris
 - **Served without indentation and comment lines** to stay under 5 KB.
 - **Set up Errors for apps** opens a mobile source on React Native, with a tab
   for `@sentry/react-native` (only the DSN changes) beside `@octadash/react-native`.
+
+## RevenueCat in Money, from its webhook (2026-11-29)
+
+- **The webhook is the source.** RevenueCat's API v2 lists customers and each
+  customer's subscriptions, but no payments and no prices per period, so a
+  12-month import would mean one call per customer and still miss the amounts.
+  Money counts from the first webhook on (`webhookOnly`): purchases and
+  renewals as paid with the store commission as the fee, refunds (cancellation
+  by customer support), failed charges (billing issue), past due, expired and
+  paused. Turning off renewal changes nothing until the period ends. Trials
+  are not money until they pay. Sandbox events are not money; they still mark
+  the webhook as received.
+- **Every checked webhook is kept** (`money_events` in ClickHouse, for every
+  gateway). For RevenueCat it is the only copy of the data, so a rule change or
+  a product leaving the account reads the kept webhooks again instead of
+  deleting what cannot be imported. They go only when the account is removed.
+- **Read-only key.** A secret key v2 with Read only on Customer information and
+  Project configuration: it checks the account, lists the products (store ids)
+  for "Only these products" and asks when a subscription started when a
+  renewal arrives first. The answer is kept with the webhook, so reading again
+  calls nothing.
+- **A price is kept when an event does not say it.** Subscriptions keep the
+  earliest start, the first end and the last price above zero seen (for every
+  gateway), so an expiration without a price still counts its MRR as churned.
+- **Authorization header, not HMAC.** RevenueCat sends a fixed Authorization
+  header on every plan; Octadash makes the value (like Asaas's access token)
+  and the account can make a new one in Update keys. Creating the webhook
+  through the API would need a read and write key, so it is added by hand.
+- **Taxes are not subtracted.** RevenueCat only estimates them per country.
+- **Also fixed:** removing a payment account also removes its kept webhooks.

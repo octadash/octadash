@@ -138,9 +138,11 @@ export function createMoney(deps: MoneyDeps) {
         : work.since
     try {
       let payments = 0
+      let subscriptions = 0
       if (gateway.webhookOnly && gateway.replay && work.kind === 'import') {
         const read = await replayConnection(row, gateway, projectOf)
         payments += read.payments
+        subscriptions += read.subscriptions
       }
       for await (const page of gateway.payments(config, ctx, since)) {
         payments += (
@@ -153,7 +155,6 @@ export function createMoney(deps: MoneyDeps) {
           )
         ).payments
       }
-      let subscriptions = 0
       if (work.kind === 'import' || work.subscriptions) {
         for await (const page of gateway.subscriptions(config, ctx)) {
           subscriptions += (
@@ -230,19 +231,19 @@ export function createMoney(deps: MoneyDeps) {
     const target = { orgId: row.org_id, connectionId: row.id, gateway: gateway.id }
     const payments = [...paid.values()]
     const subscriptions = [...subs.values()].map((s) => s.last)
-    let stored = 0
+    const stored = { payments: 0, subscriptions: 0 }
     for (let i = 0; i < Math.max(payments.length, subscriptions.length); i += 500) {
-      stored += (
-        await storeMoney(
-          deps.clickhouse,
-          target,
-          projectOf,
-          { payments: payments.slice(i, i + 500), subscriptions: subscriptions.slice(i, i + 500) },
-          now(),
-        )
-      ).payments
+      const page = await storeMoney(
+        deps.clickhouse,
+        target,
+        projectOf,
+        { payments: payments.slice(i, i + 500), subscriptions: subscriptions.slice(i, i + 500) },
+        now(),
+      )
+      stored.payments += page.payments
+      stored.subscriptions += page.subscriptions
     }
-    return { payments: stored }
+    return stored
   }
 
   return {

@@ -2919,6 +2919,8 @@
     "asaasTokenHint": "O Asaas manda ele em cada webhook, assim o Octadash sabe que veio da sua conta. Copie agora: ele não aparece de novo.",
     "revenuecatToken": "Valor do cabeçalho de autorização",
     "revenuecatTokenHint": "Cole como cabeçalho de autorização (authorization header) do webhook no RevenueCat, assim o Octadash sabe que veio do seu projeto. Copie agora: ele não aparece de novo.",
+    "revenuecatNewToken": "Gerar um novo valor do cabeçalho de autorização",
+    "revenuecatNewTokenHint": "Cole no webhook do RevenueCat e depois clique em Atualizar chaves. Webhooks com o valor antigo passam a ser recusados.",
     "copy": "Copiar",
     "copied": "Copiado",
     "history": "O Octadash importa os últimos 12 meses para o MRR e o churn já começarem com histórico. Roda em segundo plano; cerca de 4 min para 10.000 pagamentos.",

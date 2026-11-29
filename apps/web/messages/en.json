@@ -2919,6 +2919,8 @@
     "asaasTokenHint": "Asaas sends it with every webhook, so Octadash knows it came from your account. Copy it now: it is not shown again.",
     "revenuecatToken": "Authorization header value",
     "revenuecatTokenHint": "Paste it as the webhook’s authorization header in RevenueCat, so Octadash knows it came from your project. Copy it now: it is not shown again.",
+    "revenuecatNewToken": "Make a new authorization header value",
+    "revenuecatNewTokenHint": "Paste it in the webhook in RevenueCat, then Update keys. Webhooks with the old value are refused from then on.",
     "copy": "Copy",
     "copied": "Copied",
     "history": "Octadash imports the last 12 months so MRR and churn start with history. It runs in the background; about 4 min for 10,000 payments.",

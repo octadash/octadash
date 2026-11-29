@@ -1,6 +1,6 @@
 ---
 title: Dinheiro
-description: Receita, MRR, churn e pagamentos falhos de cada produto, lidos do Stripe, do Paddle e do Asaas com uma chave só de leitura.
+description: Receita, MRR, churn e pagamentos falhos de cada produto, lidos do Stripe, do Paddle, do Asaas e do RevenueCat com uma chave só de leitura.
 ---
 
 Dinheiro lê pagamentos e assinaturas dos seus gateways de pagamento. Ele nunca
@@ -22,10 +22,12 @@ produto recebe a regra dele (passo 2); nada é lido até o primeiro produto usar
    | Stripe  | Uma chave restrita (`rk_…`) com Somente leitura. Uma chave secreta (`sk_…`) é recusada, porque ela cobra e estorna.   |
    | Paddle  | Uma chave com Leitura em transações, assinaturas e produtos, e nada mais.                                             |
    | Asaas   | O Asaas não tem chave só de leitura. Crie uma só para o Octadash e apague no Asaas para cortar o acesso na hora.       |
+   | RevenueCat | Uma chave secreta (v2) com Read only em Customer information e Project configuration, No access no resto.         |
 
 2. **Quais pagamentos são deste produto.** A conta inteira, só alguns produtos
    do gateway, ou por metadado (`product` no Stripe e no Paddle, a referência
-   externa no Asaas), ou pelos clientes que o produto nomeia. Uma conta pode
+   externa no Asaas, o atributo de cliente `product` no RevenueCat), ou pelos
+   clientes que o produto nomeia. Uma conta pode
    servir vários produtos sem contar nada duas vezes.
 
    **Pelos clientes que o produto nomeia** serve para uma conta dividida por
@@ -42,9 +44,35 @@ produto recebe a regra dele (passo 2); nada é lido até o primeiro produto usar
    conta). No Stripe (`charge.*` e `customer.subscription.*`) e no Paddle
    (`transaction.*` e `subscription.*`), uma chave só de leitura não cria
    webhook: o passo diz onde clicar, com um botão que abre o gateway, e a URL
-   para colar. Sem webhook, o Octadash lê a cada 5 minutos.
+   para colar. Sem webhook, o Octadash lê a cada 5 minutos. No RevenueCat o
+   webhook é obrigatório (veja abaixo): cole a URL e o valor do cabeçalho de
+   autorização que o passo mostra, para compras de produção.
 4. **Histórico.** Os últimos 12 meses são importados em segundo plano, para MRR e
    churn já começarem com histórico.
+
+### RevenueCat
+
+O [RevenueCat](https://www.revenuecat.com) traz as compras de apps na App
+Store, no Google Play e nas outras lojas que ele lê. A API dele não tem lista
+de pagamentos, então Dinheiro conta a partir do primeiro webhook: não há
+importação de 12 meses nem leitura a cada 5 minutos. O Octadash guarda todo
+webhook que recebe, então mudar a regra de um produto, ou um produto sair da
+conta, vale para todas as compras recebidas até ali.
+
+- **Compras e renovações** contam como pagas, com a comissão da loja como
+  taxa. Os impostos da loja não são descontados: o RevenueCat só estima.
+- **Reembolsos** (cancelamento pelo suporte), **cobranças que falharam**
+  (problema de cobrança) e **assinaturas que terminaram** (expiração)
+  atualizam os mesmos números. Uma assinatura desligada conta até o fim do
+  período.
+- **Testes grátis** contam quando pagam. Compras de **sandbox** ficam de fora,
+  mas mostram que o webhook chegou.
+- A chave descobre quando uma assinatura começou, para renovações de
+  assinaturas compradas antes do webhook existir, e lista os produtos para
+  **Só estes produtos do RevenueCat** (pelo id da loja, como `pro_monthly`).
+- O valor do cabeçalho de autorização aparece uma vez. Um valor perdido é
+  trocado em **Atualizar chaves** > **Gerar um novo valor do cabeçalho de
+  autorização**.
 
 ## Onde ficam as contas
 

@@ -11,6 +11,7 @@ import {
   updateMoneyKeysAction,
 } from '@/actions/money'
 import { ActionForm } from './action-form'
+import { CopyField } from './copy-field'
 import { Field } from './field'
 import { MoneyRuleFields } from './money-rule-fields'
 import { SubmitButton } from './submit-button'
@@ -168,6 +169,50 @@ export function MoneyAddAccount({
   )
 }
 
+/**
+ * RevenueCat's authorization header value is shown once; a lost one is
+ * replaced with a new one, saved with "Update keys" and pasted in RevenueCat.
+ */
+function NewHeaderToken() {
+  const t = useTranslations('moneySetup')
+  const id = useId()
+  const [token, setToken] = useState('')
+  return (
+    <div className="flex flex-col gap-2">
+      <label htmlFor={id} className="flex items-center gap-2 text-sm">
+        <input
+          id={id}
+          type="checkbox"
+          className="size-4 accent-brand"
+          checked={Boolean(token)}
+          onChange={(event) =>
+            setToken(
+              event.target.checked
+                ? Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) =>
+                    b.toString(16).padStart(2, '0'),
+                  ).join('')
+                : '',
+            )
+          }
+        />
+        {t('revenuecatNewToken')}
+      </label>
+      {token && (
+        <div className="flex flex-col gap-1.5">
+          <input type="hidden" name="webhookSecret" value={token} />
+          <CopyField
+            value={token}
+            label={t('revenuecatToken')}
+            copyLabel={t('copy')}
+            copiedLabel={t('copied')}
+          />
+          <span className="text-xs text-muted-foreground">{t('revenuecatNewTokenHint')}</span>
+        </div>
+      )}
+    </div>
+  )
+}
+
 /** A new read-only key or webhook secret, when one was rotated or was wrong. */
 export function MoneyKeysForm({
   connectionId,
@@ -189,6 +234,7 @@ export function MoneyKeysForm({
           className="font-mono"
         />
       </Field>
+      {gateway.id === 'revenuecat' && <NewHeaderToken />}
       {gateway.id !== 'asaas' && gateway.id !== 'revenuecat' && (
         <Field label={t('signingSecret')} hint={t('keysKeep')}>
           <Input

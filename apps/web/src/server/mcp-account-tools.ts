@@ -146,7 +146,7 @@ const major = (minor: number, currency: string) => minor / 10 ** digitsOf(curren
 
 const PANEL_PAGES = {
   money_keys:
-    'Money: connect Stripe, Asaas or Paddle with a read-only key. One account serves many products. To change a key or webhook secret, the account page in integrations.',
+    'Money: connect Stripe, Asaas, Paddle or RevenueCat with a read-only key. One account serves many products. To change a key or webhook secret, the account page in integrations.',
   cost_keys:
     'Costs: connect OpenAI, Anthropic, OpenRouter or another provider with a read-only key. One account serves many products. To change a key, the account page in integrations.',
   channels: 'Alert channels: add one (e-mail, Telegram, Slack, webhook) or change its token.',
@@ -233,7 +233,7 @@ export const ACCOUNT_TOOLS: Tool[] = [
     needs: [['money', 'read']],
     title: 'Money connections',
     description:
-      "The payment accounts of the organization (Stripe, Asaas, Paddle): name, gateway, the last 4 characters of the key, status (no_product: no product uses it, so nothing is read), the account's page in the panel, and which products take payments from each and by which rule.",
+      "The payment accounts of the organization (Stripe, Asaas, Paddle, RevenueCat): name, gateway, the last 4 characters of the key, status (no_product: no product uses it, so nothing is read), the account's page in the panel, and which products take payments from each and by which rule.",
     input: z.object({}),
     async run(_input, { orgId }) {
       const { db } = services()
