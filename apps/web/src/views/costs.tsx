@@ -162,8 +162,6 @@ export async function CostsView({
       ? t('introGroup', { group, currency: data.currency })
       : t('intro', { currency: data.currency })
 
-  const unassigned = data.byProvider.reduce((n, p) => n + p.unassigned, 0)
-
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
@@ -409,11 +407,6 @@ export async function CostsView({
                   </li>
                 ))}
               </ul>
-            )}
-            {unassigned > 0 && (
-              <p className="text-xs text-muted-foreground">
-                {t('providers.unassigned', { amount: money(unassigned) })}
-              </p>
             )}
           </CardContent>
         </Card>

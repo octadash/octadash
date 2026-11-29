@@ -39,6 +39,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { digitsOf, formatMoney } from '@/lib/money'
 import { costConnectProps, costTagLabel } from '@/server/connection-setup'
 import { services } from '@/server/context'
+import { tagsByConnection, withChosen } from '@/server/cost-tags'
 import { canManage, requireOrg } from '@/server/session'
 import { OpenRouterBroadcast } from '@/views/openrouter-broadcast'
 
@@ -95,6 +96,17 @@ export default async function CostsSetupPage({ params }: { params: Promise<{ slu
   const mine = rows.filter((r) => r.share)
   const elsewhere = rows.filter((r) => !r.share && r.others.length > 0)
   const budget = budgets.find((b) => b.projectId === project.id)
+  // The provider's keys and projects by name, to pick from instead of typing ids.
+  const tags = manager
+    ? await tagsByConnection([...mine, ...elsewhere].filter((r) => r.provider))
+    : new Map<string, null>()
+  const tagNames = (id: string, list: string[]) => {
+    const named = new Map((tags.get(id) ?? []).map((tag) => [tag.id, tag.name]))
+    return format.list(
+      list.map((tag) => named.get(tag) ?? tag),
+      { type: 'conjunction' },
+    )
+  }
   const ago = (date: Date | null) => (date ? format.relativeTime(date, now) : '')
   const otherNames = (others: { projectId: string }[]) =>
     format.list(
@@ -193,7 +205,12 @@ export default async function CostsSetupPage({ params }: { params: Promise<{ slu
                   <dt className="text-muted-foreground">{t('state.part')}</dt>
                   <dd>
                     {c.share && c.share.tags.length > 0
-                      ? t('state.tags', { count: c.share.tags.length, tag: c.tagName ?? '' })
+                      ? tags.get(c.id)
+                        ? t('state.named', {
+                            tag: c.tagName ?? '',
+                            names: tagNames(c.id, c.share.tags),
+                          })
+                        : t('state.tags', { count: c.share.tags.length, tag: c.tagName ?? '' })
                       : ''}
                     {c.share && c.share.tags.length > 0 && c.share.rest ? ' · ' : ''}
                     {c.share?.rest
@@ -224,6 +241,7 @@ export default async function CostsSetupPage({ params }: { params: Promise<{ slu
                           split={c.split as Split}
                           others={c.others.length}
                           initial={c.share ?? undefined}
+                          tags={withChosen(tags.get(c.id) ?? null, c.share?.tags ?? [])}
                         />
                       </div>
                     </details>
@@ -301,6 +319,7 @@ export default async function CostsSetupPage({ params }: { params: Promise<{ slu
                             tagName={c.tagName}
                             split={c.split as Split}
                             others={c.others.length}
+                            tags={tags.get(c.id) ?? null}
                           />
                         </div>
                       </details>

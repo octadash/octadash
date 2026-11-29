@@ -2720,7 +2720,6 @@
       },
       "failing": "Failing to read",
       "importing": "Reading the last 90 days…",
-      "unassigned": "{amount} no product takes (a project or bill without a product for its rest). Counted in no product’s cost.",
       "calls": "AI calls your apps report",
       "callsHow": "Live, on the days a bill does not cover yet. Once the bill has the day, it replaces them."
     },
@@ -2827,7 +2826,8 @@
         "percent": "{percent}% of the rest",
         "percentNone": "an equal part of what the percents leave"
       },
-      "alsoServes": "Shared with"
+      "alsoServes": "Shared with",
+      "named": "{tag}: {names}"
     },
     "shareNote": "The change holds from today on. Past days keep the split they had, so past margins do not move.",
     "saveShare": "Save",

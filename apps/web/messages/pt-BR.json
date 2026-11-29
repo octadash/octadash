@@ -2720,7 +2720,6 @@
       },
       "failing": "Falhando ao ler",
       "importing": "Lendo os últimos 90 dias…",
-      "unassigned": "{amount} sem produto (um projeto ou conta sem produto para o resto). Não entra no custo de nenhum produto.",
       "calls": "Chamadas de IA que os apps informam",
       "callsHow": "Ao vivo, nos dias que a fatura ainda não cobre. Quando a fatura traz o dia, ela substitui as chamadas."
     },
@@ -2827,7 +2826,8 @@
         "percent": "{percent}% do resto",
         "percentNone": "uma parte igual do que as porcentagens deixam"
       },
-      "alsoServes": "Dividido com"
+      "alsoServes": "Dividido com",
+      "named": "{tag}: {names}"
     },
     "shareNote": "A mudança vale de hoje em diante. Os dias passados mantêm a divisão que tinham, então as margens passadas não mudam.",
     "saveShare": "Salvar",

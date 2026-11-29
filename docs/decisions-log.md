@@ -727,3 +727,13 @@ The maintainer reviewed the night's decisions that change the product or its ris
   invite an admin would turn into an account that outlives the token's
   revocation, the same escalation that keeps token making out of MCP. The
   assistant can list members and roles and send the person to the page.
+
+## Publishing @octadash/node (2026-11-29)
+
+- **Run by hand, trusted by npm.** The publish workflow also runs from Actions
+  (Run workflow), since sessions here cannot push tags. It refuses a version
+  already on npm, packs with pnpm (so `publishConfig` points exports at
+  `dist`) and publishes the tarball with npm 11, which uses trusted publishing
+  (OIDC) once npm trusts `publish-node.yml`. The `NPM_TOKEN` secret only covers
+  the first release; after it, the token can be deleted, because npm limits
+  tokens that bypass 2FA from January 2027.

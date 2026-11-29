@@ -1,8 +1,11 @@
 name: Publish @octadash/node
 
-# A tag such as node-v0.1.0 publishes packages/node to npm, with provenance.
-# Needs the NPM_TOKEN secret (an npm automation token of the @octadash org).
+# Publishes packages/node to npm, with provenance: run it by hand (Actions >
+# Publish @octadash/node > Run workflow) or push a tag such as node-v0.1.0.
+# npm trusts this workflow (trusted publishing, OIDC), so no token is needed;
+# the NPM_TOKEN secret is only a fallback while that is not set up.
 on:
+  workflow_dispatch:
   push:
     tags: ["node-v*"]
 
@@ -23,10 +26,23 @@ jobs:
           registry-url: https://registry.npmjs.org
       - run: pnpm install --frozen-lockfile
       - name: The tag matches the package version
+        if: github.ref_type == 'tag'
         run: test "node-v$(node -p "require('./packages/node/package.json').version")" = "${GITHUB_REF_NAME}"
+      - name: This version is not on npm yet
+        run: |
+          version=$(node -p "require('./packages/node/package.json').version")
+          if npm view "@octadash/node@${version}" version >/dev/null 2>&1; then
+            echo "@octadash/node@${version} is already published; bump the version." >&2
+            exit 1
+          fi
+      # Trusted publishing needs npm 11.5.1 or later.
+      - run: npm install -g npm@11
       - run: pnpm --filter @octadash/node test
       - run: pnpm --filter @octadash/node build
-      - run: pnpm publish --access public --no-git-checks --provenance
+      # pnpm pack applies publishConfig (exports from dist); npm publishes the
+      # tarball, with OIDC when npm trusts this workflow, else the token.
+      - run: pnpm pack --pack-destination "$RUNNER_TEMP"
         working-directory: packages/node
+      - run: npm publish "$RUNNER_TEMP"/octadash-node-*.tgz --access public --provenance
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
