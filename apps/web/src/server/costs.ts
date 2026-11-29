@@ -58,8 +58,6 @@ export interface ProviderCost {
   provider: string
   /** In scope, in the period. */
   amount: number
-  /** Not given to any product. */
-  unassigned: number
   /** How it is read: hourly, daily, monthly, yearly. */
   every: 'hour' | 'day' | 'month' | 'year'
   status: string
@@ -424,15 +422,6 @@ export async function loadCosts(
         amount: sum(
           (l) => l.connectionId === c.id && mine(l) && within(l.day, period.from, period.to),
         ),
-        unassigned:
-          projectIds === null
-            ? sum(
-                (l) =>
-                  l.connectionId === c.id &&
-                  l.projectId === null &&
-                  within(l.day, period.from, period.to),
-              )
-            : 0,
         every: (provider
           ? provider.every <= 60
             ? 'hour'
@@ -451,7 +440,6 @@ export async function loadCosts(
       name: '',
       provider: APP_CALLS,
       amount: callsAmount,
-      unassigned: 0,
       every: 'hour',
       status: 'ok',
       syncedAt: null,

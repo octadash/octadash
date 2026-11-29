@@ -2720,10 +2720,8 @@
       },
       "failing": "Falhando ao ler",
       "importing": "Lendo os últimos 90 dias…",
-      "unassigned": "{amount} sem produto (uma chave, projeto ou conta que nenhum produto marcou). Não entra no custo de nenhum produto.",
       "calls": "Chamadas de IA que os apps informam",
-      "callsHow": "Ao vivo, nos dias que a fatura ainda não cobre. Quando a fatura traz o dia, ela substitui as chamadas.",
-      "assignWhere": "Para dar a um produto, abra Custos do produto, depois Gerenciar custos, e marque as chaves dele."
+      "callsHow": "Ao vivo, nos dias que a fatura ainda não cobre. Quando a fatura traz o dia, ela substitui as chamadas."
     },
     "aiCalls": {
       "title": "Chamadas de IA dos seus apps",

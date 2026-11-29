@@ -658,7 +658,6 @@ const READ_AND_ADD_TOOLS: Tool[] = [
               : c.name,
           provider: c.provider,
           amount: major(c.amount),
-          unassigned: major(c.unassigned),
           status: c.status,
           syncedAt: c.syncedAt,
         })),

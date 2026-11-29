@@ -2720,10 +2720,8 @@
       },
       "failing": "Failing to read",
       "importing": "Reading the last 90 days…",
-      "unassigned": "{amount} no product takes (a key, project or bill no product ticked). Counted in no product’s cost.",
       "calls": "AI calls your apps report",
-      "callsHow": "Live, on the days a bill does not cover yet. Once the bill has the day, it replaces them.",
-      "assignWhere": "To give it to a product, open that product’s Costs, then Manage costs, and tick its keys."
+      "callsHow": "Live, on the days a bill does not cover yet. Once the bill has the day, it replaces them."
     },
     "aiCalls": {
       "title": "AI calls from your apps",
