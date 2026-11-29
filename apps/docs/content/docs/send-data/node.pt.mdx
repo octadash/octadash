@@ -35,6 +35,22 @@ octadash.track('signed_up', { distinctId: user.id, properties: { plan: 'pro' } }
 
 O `distinctId` é a pessoa: o Octadash guarda só um hash dele.
 
+## Custos
+
+```ts
+octadash.cost({
+  provider: 'Google Maps',
+  item: 'Dynamic Maps',
+  amount: 0.007, // ou unitPrice, vezes quantity
+  currency: 'USD',
+  customer: account.gatewayCustomerId,
+})
+```
+
+Quanto custou um uso, como evento `$cost`, para [Custos de uso](/pt/send-data/costs).
+`customer` com o id do cliente no gateway de pagamento coloca a receita dele ao
+lado do custo. Desde a 0.2.0.
+
 ## Erros
 
 ```ts

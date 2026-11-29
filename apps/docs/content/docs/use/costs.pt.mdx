@@ -100,8 +100,28 @@ apps informam**. Veja [Chamadas de IA](/pt/send-data/ai).
 Os valores nunca são arredondados para inteiro: R$ 7,90 aparece como R$ 7,90,
 e menos de um centavo mostra as casas que precisar (US$ 0,0003).
 
+## Uso que os seus apps informam
+
+Apps que informam quanto custou cada uso com um evento `$cost` (um
+carregamento de mapa, um minuto de ligação, uma conversa de WhatsApp, uma
+busca) ganham uma tabela com provedor, item, quantidade e custo, na moeda que o
+app mandou. Esses custos entram no gasto assim que chegam, e em Por provedor
+cada um aparece com o nome que o app deu. Veja [Custos de
+uso](/pt/send-data/costs).
+
+## Custo e margem por cliente
+
+Quando os apps nomeiam o cliente (`$customer`) nos eventos `$cost` e nas
+chamadas de IA, Custos lista cada cliente com a receita, o custo que os apps
+informaram para ele, o lucro e a margem, com os menos lucrativos primeiro (os
+100 primeiros). A receita é a do cliente com o mesmo id no gateway de
+pagamento, então mande esse id. Faturas e contas fixas não se dividem por
+cliente. Veja [Custo e margem por
+cliente](/pt/send-data/costs#custo-e-margem-por-cliente).
+
 ## Pergunte à sua IA
 
 Com um token que lê Custos, o [servidor MCP](/pt/use/mcp) responde `costs`:
 gasto, receita e margem de um período contra o anterior, a previsão do mês
-contra os orçamentos, IA hoje, por produto e por provedor.
+contra os orçamentos, IA hoje, por produto e por provedor, o uso que os apps
+informaram e custo e margem por cliente.

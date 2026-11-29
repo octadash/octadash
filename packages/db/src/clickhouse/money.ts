@@ -601,3 +601,50 @@ export async function storeMoney(
   await insertSubscriptions(client, subscriptions)
   return { payments: payments.length, subscriptions: subscriptions.length }
 }
+
+/** What one customer paid on one day, in one currency. */
+export interface CustomerRevenueDay {
+  projectId: string
+  /** The gateway's customer id. */
+  customer: string
+  day: string
+  currency: string
+  /** Paid less refunded, in minor units. */
+  amount: number
+}
+
+/** Revenue per customer and day, for cost and margin per customer. */
+export async function customerRevenueDays(
+  client: ClickHouseClient,
+  scope: MoneyScope,
+  timeZone: string,
+): Promise<CustomerRevenueDay[]> {
+  if (scope.projectIds.length === 0) return []
+  const result = await client.query({
+    query: `
+      SELECT toString(project_id) AS project, customer,
+        toString(toDate(at, {tz:String})) AS day, currency,
+        sumIf(amount, status IN ('paid', 'refunded')) - sum(refunded) AS amount
+      FROM payments FINAL
+      WHERE ${IN_SCOPE} AND customer != ''
+        AND at >= {from:DateTime64(3, 'UTC')} AND at < {to:DateTime64(3, 'UTC')}
+      GROUP BY project, customer, day, currency
+      HAVING amount != 0`,
+    query_params: { ...scopeParams(scope), tz: timeZone },
+    format: 'JSONEachRow',
+  })
+  const rows = await result.json<{
+    project: string
+    customer: string
+    day: string
+    currency: string
+    amount: string
+  }>()
+  return rows.map((r) => ({
+    projectId: r.project,
+    customer: r.customer,
+    day: r.day,
+    currency: r.currency,
+    amount: Number(r.amount),
+  }))
+}

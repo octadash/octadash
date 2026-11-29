@@ -63,6 +63,32 @@ describe('Octadash', () => {
     ])
   })
 
+  it('sends a cost as a $cost event', async () => {
+    const { calls, send } = fakeFetch()
+    const octadash = client(send)
+    octadash.cost({
+      provider: 'Google Maps',
+      item: 'Dynamic Maps',
+      amount: 0.007,
+      customer: 'cus_123',
+      properties: { mission: 'm1' },
+    })
+    octadash.cost({ provider: '' })
+    await octadash.flush()
+    const events = calls[0]?.body.events as Record<string, unknown>[]
+    expect(events).toHaveLength(1)
+    expect(events[0]).toMatchObject({
+      event: '$cost',
+      properties: {
+        $cost_provider: 'Google Maps',
+        $cost_item: 'Dynamic Maps',
+        $cost_amount: 0.007,
+        $customer: 'cus_123',
+        mission: 'm1',
+      },
+    })
+  })
+
   it('sends an error as a Sentry event, with its causes', async () => {
     const { calls, send } = fakeFetch()
     const octadash = new Octadash({

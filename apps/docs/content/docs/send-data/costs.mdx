@@ -1,0 +1,69 @@
+---
+title: Usage costs
+description: What your app pays a provider for each use that is not a model call (maps, phone minutes, WhatsApp, search APIs, e-mail), and cost and margin per customer.
+---
+
+Some costs grow with each use: a map load, a phone minute, a WhatsApp
+conversation, a search API request, an e-mail. Your app usually knows the
+price of each one, so it reports it: one `$cost` event after each use, with
+the provider, the item and what it cost. Octadash counts it in
+[Costs](/use/costs) as it arrives, per product, provider and item, in any
+currency, exact to the millionth. Model calls have their own page:
+[AI calls](/send-data/ai).
+
+## Report a cost
+
+<Snippets area="costs" />
+
+The event goes to the same address as any other (`POST /o/v1/events`, or the
+PostHog SDKs pointed at Octadash), with any source key of the product.
+
+## Fields
+
+| Property           | What it is                                                                          |
+| ------------------ | ----------------------------------------------------------------------------------- |
+| `$cost_provider`   | Who was paid: `Google Maps`, `Twilio`, `Tavily`. Required.                          |
+| `$cost_item`       | What was paid for: the SKU or the API (`Dynamic Maps`, `Voice`, `search`).          |
+| `$cost_quantity`   | How many, 1 by default. Decimals allowed (3.5 minutes).                             |
+| `$cost_unit`       | `map load`, `minute`, `message`.                                                    |
+| `$cost_amount`     | What it cost, in major units (`0.007`). Required, or `$cost_unit_price`.            |
+| `$cost_unit_price` | The price of one unit, multiplied by the quantity when `$cost_amount` is left out.  |
+| `$cost_currency`   | ISO 4217, `USD` by default. Converted to the organization's currency at that day's rate. |
+| `$customer`        | Your customer (an account, a company): for cost and margin per customer.            |
+| `$customer_name`   | A company or account name to show for the customer. Never a person's name.          |
+
+Every other property is kept with the cost (a mission, a feature), and the
+event itself stays in Product usage's events. A `$cost` event with no provider
+or no amount is kept, not counted.
+
+- Send it after the use happened, once. A batch of many uses can be one event
+  with its quantity.
+- Past uses can be sent with their `timestamp`, to start with history.
+- A negative amount (a credit) lowers the cost.
+
+## Cost and margin per customer
+
+Add `$customer` to `$cost` events and to [AI calls](/send-data/ai)
+(`$customer` on PostHog AI events, `octadash.customer` on OpenTelemetry
+spans) and Costs shows, per customer, what the apps reported it cost, what it
+paid and the profit, the least profitable first.
+
+To see revenue next to cost, send **the customer's id at your payment
+gateway** (Stripe `cus_…`, Asaas `cus_…`): Octadash matches it with the
+payments [Money](/use/money) reads. A customer with no payment shows its cost
+with no revenue, which is the customer to look at.
+
+Only what the apps report is split by customer. Bills (an AI account, a
+server) and fixed costs stay per product.
+
+## Privacy
+
+`$customer` and `$customer_name` that look like an e-mail or a document number
+are dropped at the door. Use an account id and a company name.
+
+## Provider bills
+
+When a connector reads the real bill of a provider whose uses your app also
+reports, the bill counts for the days it has and the reported uses only show
+what spent it, as with [AI calls](/send-data/ai). No such connector reads
+these providers yet: until one does, the uses your app reports are the cost.

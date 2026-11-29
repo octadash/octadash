@@ -598,7 +598,7 @@ const READ_AND_ADD_TOOLS: Tool[] = [
     needs: [['costs', 'read']],
     title: 'Costs and margin',
     description:
-      'What the products cost (AI providers and fixed bills, split between products), revenue and margin for a period against the period before, this month forecast against budgets, and AI spend today against its average. Amounts in the organization currency.',
+      'What the products cost (AI providers and fixed bills, split between products, plus the usage the apps report with $cost events), revenue and margin for a period against the period before, this month forecast against budgets, AI spend today against its average, the usage the apps reported per provider and item (in the currency they sent), and cost, revenue and margin per customer the apps named with $customer, least profitable first. Amounts in the organization currency unless said otherwise.',
     input: z.object({
       product,
       period: z
@@ -661,6 +661,29 @@ const READ_AND_ADD_TOOLS: Tool[] = [
           status: c.status,
           syncedAt: c.syncedAt,
         })),
+        usage: data.usage.rows.map((r) => ({
+          product: r.product.slug,
+          provider: r.provider,
+          item: r.item,
+          unit: r.unit,
+          uses: r.events,
+          quantity: r.quantity,
+          amount: r.amount,
+          currency: r.currency,
+        })),
+        customers: {
+          note: 'Cost is what the apps reported for the customer ($cost and AI calls with $customer); bills and fixed costs are not split by customer. Revenue is the gateway customer with the same id.',
+          count: data.customerCount,
+          rows: data.customers.map((c) => ({
+            product: c.product.slug,
+            customer: c.id,
+            ...(c.name ? { name: c.name } : {}),
+            revenue: major(c.revenue),
+            cost: major(c.cost),
+            profit: major(c.profit),
+            marginPercent: oneDecimal(c.margin),
+          })),
+        },
         ...(data.unconverted.length > 0 ? { leftOutNoRate: data.unconverted } : {}),
         ...(data.complete ? {} : { partial: true }),
       }
@@ -694,7 +717,7 @@ const READ_AND_ADD_TOOLS: Tool[] = [
         from,
         to,
       })
-      const usd = (value: number) => Math.round(value * 10_000) / 10_000
+      const usd = (value: number) => Math.round(value * 1e6) / 1e6
       return {
         period: { from, to, days },
         pricesFrom: `LiteLLM price list of ${AI_PRICES_DATE}`,

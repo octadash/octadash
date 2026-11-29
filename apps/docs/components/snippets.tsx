@@ -1,4 +1,7 @@
 import {
+  COST_TABS,
+  type CostTab,
+  costSnippet,
   ERROR_PLATFORMS,
   ERROR_PLATFORMS_BY_RUNTIME,
   type ErrorPlatform,
@@ -93,6 +96,15 @@ const LOG_LANG: Record<LogTab, string> = {
   collector: 'yaml',
   other: 'bash',
 }
+
+const COST_LANG: Record<CostTab, string> = {
+  node: 'ts',
+  python: 'python',
+  dotnet: 'csharp',
+  posthog: 'ts',
+  http: 'bash',
+}
+const COST_NAMES: Record<string, string> = { http: 'HTTP (curl)', posthog: 'PostHog' }
 
 const USAGE_LANG: Record<UsageTab, string> = {
   browser: 'html',
@@ -204,6 +216,21 @@ function blocks(
           ],
         }
       })
+    case 'costs':
+      return COST_TABS.map((t) => ({
+        id: t,
+        name: label(t, lang, COST_NAMES),
+        blocks: [
+          {
+            file:
+              lang === 'pt'
+                ? 'Depois de cada uso, no código do servidor'
+                : 'After each use, in your server code',
+            code: costSnippet(t, { ingestUrl: INGEST, publicKey: KEY }),
+            lang: COST_LANG[t],
+          },
+        ],
+      }))
   }
 }
 
@@ -229,7 +256,7 @@ const WHERE_PT = {
 }
 
 interface Props {
-  area: 'traffic' | 'errors' | 'logs' | 'usage' | 'proxy'
+  area: 'traffic' | 'errors' | 'logs' | 'usage' | 'proxy' | 'costs'
   lang: Lang
   /** Errors: only the platforms of one place, as the panel asks (browser, then server). */
   runtime?: ErrorRuntime

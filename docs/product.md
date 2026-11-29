@@ -90,25 +90,27 @@ the service name OpenTelemetry already sends.
 
 ### On screen
 
-| Name                            | Portuguese                      | Meaning                                                                                                                                     |
-| ------------------------------- | ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| Product page                    | Página do produto               | Overview with one product: one card per area.                                                                                               |
-| Set up                          | Configurar                      | Opens an area's setup: what it does, add a source, instructions per platform.                                                               |
-| Add source                      | Adicionar origem                | Creates a source with a name and a platform and shows its snippet.                                                                          |
-| I won't use this                | Não vou usar                    | Moves an area's card to the collapsed strip.                                                                                                |
-| Also available for this product | Também disponível neste produto | The collapsed strip with the areas put aside; "Use again" brings one back.                                                                  |
-| Example                         | Exemplo                         | Label on a blurred sample card: set up, no data yet. Never "waiting".                                                                       |
-| Emergency                       | Emergência                      | Needs action now. Goes to the channels and to the emergency strip.                                                                          |
-| Signal                          | Sinal                           | Out of normal, no message. Highlighted in its area and in the signals strip.                                                                |
-| Data                            | Dado                            | Everything else, shown neutral.                                                                                                             |
-| Emergency strip                 | Faixa de emergência             | The red bar on top of every screen. One bar for any number of emergencies: "2 emergencies: …" with "See all 2". Ignores the product picker. |
-| Signals strip                   | Faixa de sinais                 | "3 things out of normal today" on the Overview.                                                                                             |
-| I'm on it                       | Estou cuidando                  | Button on an emergency. Stops repeated messages and shows everyone, live, "Ana is on it · 6 min". The strip stays until it is resolved.     |
-| Resolved                        | Resolvido                       | The emergency ended (the check passed again, or someone closed it).                                                                         |
-| Still learning what is normal   | Aprendendo o normal             | A product with less than 4 weeks of data: no signals yet.                                                                                   |
-| Unassigned spend                | Gasto sem produto               | Cost seen on a provider account that no product claims.                                                                                     |
-| TV mode                         | Modo TV                         | Full screen Overview for All products or a group, updated live.                                                                             |
-| Finding                         | Achado                          | A security problem found on a product: severity, since when, how to fix. Stays open until fixed or accepted.                                |
+| Name                            | Portuguese                      | Meaning                                                                                                                                              |
+| ------------------------------- | ------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Product page                    | Página do produto               | Overview with one product: one card per area.                                                                                                        |
+| Set up                          | Configurar                      | Opens an area's setup: what it does, add a source, instructions per platform.                                                                        |
+| Add source                      | Adicionar origem                | Creates a source with a name and a platform and shows its snippet.                                                                                   |
+| I won't use this                | Não vou usar                    | Moves an area's card to the collapsed strip.                                                                                                         |
+| Also available for this product | Também disponível neste produto | The collapsed strip with the areas put aside; "Use again" brings one back.                                                                           |
+| Example                         | Exemplo                         | Label on a blurred sample card: set up, no data yet. Never "waiting".                                                                                |
+| Emergency                       | Emergência                      | Needs action now. Goes to the channels and to the emergency strip.                                                                                   |
+| Signal                          | Sinal                           | Out of normal, no message. Highlighted in its area and in the signals strip.                                                                         |
+| Data                            | Dado                            | Everything else, shown neutral.                                                                                                                      |
+| Emergency strip                 | Faixa de emergência             | The red bar on top of every screen. One bar for any number of emergencies: "2 emergencies: …" with "See all 2". Ignores the product picker.          |
+| Signals strip                   | Faixa de sinais                 | "3 things out of normal today" on the Overview.                                                                                                      |
+| I'm on it                       | Estou cuidando                  | Button on an emergency. Stops repeated messages and shows everyone, live, "Ana is on it · 6 min". The strip stays until it is resolved.              |
+| Resolved                        | Resolvido                       | The emergency ended (the check passed again, or someone closed it).                                                                                  |
+| Still learning what is normal   | Aprendendo o normal             | A product with less than 4 weeks of data: no signals yet.                                                                                            |
+| Unassigned spend                | Gasto sem produto               | Cost seen on a provider account that no product claims.                                                                                              |
+| Usage cost                      | Custo de uso                    | What an app paid a provider for one use that is not a model call (a map load, a phone minute), sent as a `$cost` event.                              |
+| Customer                        | Cliente                         | Who pays a product: an account or a company, named by the app with `$customer` (ideally the gateway's id). Costs shows cost and margin per customer. |
+| TV mode                         | Modo TV                         | Full screen Overview for All products or a group, updated live.                                                                                      |
+| Finding                         | Achado                          | A security problem found on a product: severity, since when, how to fix. Stays open until fixed or accepted.                                         |
 
 ## Areas
 
@@ -227,6 +229,7 @@ for this product" says the area is receiving data that is turned off.
 | Errors        | Octadash SDK for the browser and Node | Sentry SDKs (every language Sentry supports)         |
 | Product usage | Octadash SDK for the browser and Node | OpenTelemetry; PostHog SDKs as a compatibility extra |
 | Costs (AI)    | OpenTelemetry `gen_ai`                | PostHog `$ai_generation`                             |
+| Costs (usage) | `$cost` event (Octadash SDK for Node) | any HTTP client; PostHog `capture`                   |
 | Logs          | OpenTelemetry (OTLP over HTTP)        | any OpenTelemetry SDK                                |
 | Uptime, Money | nothing to install                    |                                                      |
 
@@ -410,6 +413,27 @@ What other tools deliver and the roadmap does not cover yet. "Seen in" names
 tools that already do it. Priority is a suggestion: **high** right after the
 module it extends, **medium** when someone needs it, **low** only with time to
 spare.
+
+### Asked by the maintainer's products (2026-11-29)
+
+Each critical product listed what it uses today and what Octadash lacks before
+the old tool can go (Imobler, Intelibot, Send to Myself). These come first, in
+this order; the rest of the backlog keeps its priorities. Session replay is out:
+the maintainer does not need it.
+
+| Item                                                                                                                                              | Asked by                           | State                                |
+| ------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------- | ------------------------------------ |
+| Usage cost from the app: a `$cost` event (provider, item, quantity, unit, amount, currency, tags)                                                 | Imobler, Intelibot, Send to Myself | done                                 |
+| Customer as a dimension: cost, revenue and margin per customer (`$customer`, the gateway's id)                                                    | Imobler, Intelibot                 | done in Costs; errors and usage next |
+| A gateway account shared by several products, split by the customers each product names                                                           | Imobler                            | next                                 |
+| App user agents: iOS (CFNetwork, Darwin) read as iOS, Android's okhttp not a bot                                                                  | Send to Myself                     | next                                 |
+| Alert on a fixed threshold of an event filtered by property (`call_tool_used` with outcome=failed ≥ 1 in 1 hour)                                  | Intelibot                          | next                                 |
+| Metrics shown with alerts above or below a value for some minutes (queues, concurrent calls, CPU)                                                 | Intelibot                          | next                                 |
+| Source maps uploaded with `sentry-cli` and the Sentry bundler plugins, React Native (Hermes) included                                             | Imobler, Send to Myself            | next                                 |
+| Bill connectors that take over the days they cover from reported usage (Google Cloud Billing on BigQuery)                                         | Imobler                            | later                                |
+| Traces shown, a service that stops sending, breakdown by property in Product usage, TCP and UDP monitors, Coolify, BullMQ queues, provider status | Intelibot                          | later                                |
+| Mobile: setup per platform, events SDK, PostHog capture v1, dSYM symbols, crash-free sessions, RevenueCat                                         | Send to Myself                     | later                                |
+| Public status page                                                                                                                                | Intelibot                          | later                                |
 
 ### Base: availability and alerts
 
