@@ -120,7 +120,7 @@ export async function usageDayItems(
   const result = await client.query({
     query: `SELECT toString(project_id) AS project, toString(toDate(timestamp, {tz:String})) AS day,
         provider, item, currency,
-        sumIf(quantity, priced = 1) AS quantity, sumIf(amount_micros, priced = 1) AS micros,
+        sumIf(quantity, priced = 1) AS units, sumIf(amount_micros, priced = 1) AS micros,
         sumIf(quantity, priced = 0) AS unpriced
       FROM usage_costs
       WHERE ${WHERE}
@@ -134,7 +134,7 @@ export async function usageDayItems(
     provider: string
     item: string
     currency: string
-    quantity: number
+    units: number
     micros: string
     unpriced: number
   }>()
@@ -144,7 +144,7 @@ export async function usageDayItems(
     provider: r.provider,
     item: r.item,
     currency: r.currency,
-    quantity: Number(r.quantity),
+    quantity: Number(r.units),
     amount: Number(r.micros) / 1e6,
     unpriced: Number(r.unpriced),
   }))
@@ -174,7 +174,7 @@ export async function usageCostItems(
   if (scope.projectIds.length === 0) return []
   const result = await client.query({
     query: `SELECT toString(project_id) AS project, provider, item, unit, currency,
-        count() AS events, sum(quantity) AS quantity, sum(amount_micros) AS micros,
+        count() AS events, sum(quantity) AS units, sum(amount_micros) AS micros,
         sumIf(quantity, priced = 0) AS unpriced
       FROM usage_costs
       WHERE ${WHERE}
@@ -190,7 +190,7 @@ export async function usageCostItems(
     unit: string
     currency: string
     events: string
-    quantity: number
+    units: number
     micros: string
     unpriced: number
   }>()
@@ -202,7 +202,7 @@ export async function usageCostItems(
     unit: r.unit,
     currency: r.currency,
     events: Number(r.events),
-    quantity: Number(r.quantity),
+    quantity: Number(r.units),
     amount: Number(r.micros) / 1e6,
   }))
 }
