@@ -94,6 +94,8 @@ export const webEnvSchema = baseEnvSchema
       .enum(['true', 'false'])
       .default('false')
       .transform((value) => value === 'true'),
+    /** Days metric data points are kept (the worker applies it), shown on the Metrics screen. */
+    OCTADASH_METRIC_RETENTION_DAYS: z.coerce.number().int().min(1).max(3650).default(30),
   })
   .extend(clickhouseEnvSchema.shape)
   .extend(storageEnvSchema.shape)

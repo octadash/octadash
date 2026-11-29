@@ -12,6 +12,7 @@ export type StripKind =
   | 'key_event_stopped'
   | 'log_alert'
   | 'event_alert'
+  | 'metric_alert'
   | 'payments_failing'
   | 'cost_runaway'
   | 'signups_dropped'

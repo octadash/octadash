@@ -17,6 +17,7 @@ import { loadAreaSetup } from '@/server/area-setup'
 import { loadLogs } from '@/server/logs'
 import { AreaProducts, AreaProductsPage } from './area-start'
 import { LogsStartView } from './area-start-views'
+import { LogsTabs } from './logs-tabs'
 import { PeriodNav, periodWords } from './period-nav'
 
 /**
@@ -56,7 +57,13 @@ export async function LogsView({
   const setup = await loadAreaSetup(orgId, data.projects, 'logs')
   if (!data.anyLine && !setup.some((s) => s.state === 'sending')) {
     const [first] = setup
-    if (product && first) return <LogsStartView orgId={orgId} product={product} setup={first} />
+    if (product && first)
+      return (
+        <div className="flex flex-col gap-4">
+          <LogsTabs slug={product.slug} current="lines" />
+          <LogsStartView orgId={orgId} product={product} setup={first} />
+        </div>
+      )
     return (
       <AreaProductsPage title={t('title')} intro={t('intro')}>
         <AreaProducts area="logs" setup={setup} folded={false} />
@@ -158,6 +165,7 @@ export async function LogsView({
           <p className="text-sm text-muted-foreground">
             {intro} {kept}
           </p>
+          {product && <LogsTabs slug={product.slug} current="lines" />}
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {product && (

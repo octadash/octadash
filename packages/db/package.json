@@ -7,6 +7,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./event-alert-rules": "./src/event-alert-rules.ts",
+    "./metric-rules": "./src/metric-rules.ts",
     "./token-scopes": "./src/token-scopes.ts"
   },
   "scripts": {

@@ -123,6 +123,7 @@ ferramentas o assistente vê.
 | `traffic`          | Tráfego: leitura | Visitantes e páginas vistas nos últimos dias (7 por padrão, até 90) contra os dias anteriores, com as principais páginas, origens, canais e países, e qualquer sinal "Visualizações caíram" aberto. |
 | `usage`            | Uso do produto: leitura | Pessoas ativas, cadastros e eventos-chave nos últimos dias contra os dias anteriores, os principais eventos com as pessoas por trás deles e qualquer sinal "Cadastros caíram" aberto. |
 | `search_logs`      | Logs: leitura | Linhas de log, das mais novas, com a mesma busca da página Logs (`level:error timeout`), até 7 dias atrás. |
+| `metrics`          | Logs: leitura | Sem métrica, cada métrica que cada produto enviou (tipo, unidade, serviços, chaves); com uma, o valor dela no tempo, lido como na aba Métricas e dividido por uma chave. |
 | `list_issues`      | Erros: leitura | Problemas de erro, dos vistos mais recentemente (não resolvidos, novos, que voltaram, resolvidos ou ignorados), com eventos e pessoas no período. |
 | `issue_details`    | Erros: leitura | Um problema com o evento mais novo: cadeia de exceções e stack trace, os últimos breadcrumbs, tags, release e navegador. |
 | `money`            | Dinheiro: leitura | Receita, MRR, novas assinaturas, churn e cobranças falhas de um período (ou dos dias `from` a `to`) contra o anterior, por produto, com os últimos pagamentos. |
@@ -163,6 +164,8 @@ ferramentas o assistente vê.
 | `delete_funnel`    | Uso do produto: escrita e apagar | Apaga um funil. Os eventos continuam. |
 | `list_event_alerts`, `save_event_alert` | Alertas: leitura, escrita | Os alertas de evento; cria ou muda um (evento, filtros, pelo menos ou menos de um número em uma janela, um produto ou todos). |
 | `delete_event_alert` | Alertas: escrita e apagar | Apaga um alerta de evento; as emergências abertas dele fecham sem mensagem. Os eventos continuam. |
+| `list_metric_alerts`, `save_metric_alert` | Alertas: leitura, escrita | Os alertas de métrica; cria ou muda um (métrica, leitura, filtros, acima ou abaixo de um número em uma janela, um por grupo, um produto ou todos). |
+| `delete_metric_alert` | Alertas: escrita e apagar | Apaga um alerta de métrica; as emergências abertas dele fecham sem mensagem. As métricas continuam. |
 | `list_log_searches`, `save_log_search` | Logs: leitura, escrita | As buscas salvas; salva uma, com Alerta ligado ou desligado. |
 | `delete_log_search` | Logs: escrita e apagar | Apaga uma busca salva e o alerta dela. As linhas continuam. |
 | `data_kept`        | Produtos: leitura | Quantos dias cada produto guarda eventos, erros e logs, com as opções. |

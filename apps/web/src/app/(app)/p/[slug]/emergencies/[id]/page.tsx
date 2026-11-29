@@ -25,6 +25,7 @@ const KINDS = [
   'key_event_stopped',
   'log_alert',
   'event_alert',
+  'metric_alert',
   'payments_failing',
   'cost_runaway',
   'signups_dropped',
@@ -39,6 +40,7 @@ const AREA_OF: Record<Kind | 'other', string> = {
   key_event_stopped: 'usage',
   log_alert: 'logs',
   event_alert: 'usage',
+  metric_alert: 'logs',
   payments_failing: 'money',
   cost_runaway: 'costs',
   signups_dropped: 'usage',
@@ -111,6 +113,7 @@ export default async function EmergencyPage({
     event: typeof data.event === 'string' ? data.event : '',
     search: typeof data.search === 'string' ? data.search : '',
     alert: typeof data.alert === 'string' ? data.alert : '',
+    group: typeof data.group === 'string' && data.group ? data.group : 'none',
   })
   const words = { ok: t('checked.ok'), fail: t('checked.fail') }
   const failureAt = emergency.timeline.find((e) => e.kind === 'firstFailure')?.at ?? null
@@ -144,55 +147,65 @@ export default async function EmergencyPage({
                   query: typeof data.query === 'string' ? data.query : '',
                   minutes: typeof data.minutes === 'number' ? data.minutes : 15,
                 })
-              : kind === 'event_alert'
-                ? t('summary.eventAlert', {
+              : kind === 'metric_alert'
+                ? t('summary.metricAlert', {
                     alert: typeof data.alert === 'string' ? data.alert : '',
-                    event: typeof data.event === 'string' ? data.event : '',
+                    metric: typeof data.metric === 'string' ? data.metric : '',
                     value: typeof data.value === 'number' ? data.value : 0,
                     threshold: typeof data.threshold === 'number' ? data.threshold : 0,
-                    comparison: data.comparison === 'fewer_than' ? 'fewer_than' : 'at_least',
-                    // "none" picks the count wording; a sum names its property.
-                    property:
-                      typeof data.measureProperty === 'string' && data.measureProperty
-                        ? data.measureProperty
-                        : 'none',
-                    minutes: typeof data.minutes === 'number' ? data.minutes : 60,
+                    comparison: data.comparison === 'below' ? 'below' : 'above',
+                    minutes: typeof data.minutes === 'number' ? data.minutes : 10,
+                    group: typeof data.group === 'string' && data.group ? data.group : 'none',
                   })
-                : kind === 'payments_failing'
-                  ? t('summary.paymentsFailing', {
-                      failed: typeof data.failed === 'number' ? data.failed : 0,
-                      total: typeof data.total === 'number' ? data.total : 0,
-                      minutes: typeof data.minutes === 'number' ? data.minutes : 15,
+                : kind === 'event_alert'
+                  ? t('summary.eventAlert', {
+                      alert: typeof data.alert === 'string' ? data.alert : '',
+                      event: typeof data.event === 'string' ? data.event : '',
+                      value: typeof data.value === 'number' ? data.value : 0,
+                      threshold: typeof data.threshold === 'number' ? data.threshold : 0,
+                      comparison: data.comparison === 'fewer_than' ? 'fewer_than' : 'at_least',
+                      // "none" picks the count wording; a sum names its property.
+                      property:
+                        typeof data.measureProperty === 'string' && data.measureProperty
+                          ? data.measureProperty
+                          : 'none',
+                      minutes: typeof data.minutes === 'number' ? data.minutes : 60,
                     })
-                  : kind === 'cost_runaway'
-                    ? t('summary.costRunaway', {
-                        spent: usd(typeof data.spent === 'number' ? data.spent : 0),
-                        normal: usd(typeof data.normal === 'number' ? data.normal : 0),
-                        times: typeof data.times === 'number' ? data.times : 0,
+                  : kind === 'payments_failing'
+                    ? t('summary.paymentsFailing', {
+                        failed: typeof data.failed === 'number' ? data.failed : 0,
+                        total: typeof data.total === 'number' ? data.total : 0,
+                        minutes: typeof data.minutes === 'number' ? data.minutes : 15,
                       })
-                    : kind === 'signups_dropped'
-                      ? t('summary.signupsDropped', {
-                          count: typeof data.count === 'number' ? data.count : 0,
-                          expected: typeof data.expected === 'number' ? data.expected : 0,
-                          percent: typeof data.percent === 'number' ? Math.abs(data.percent) : 0,
-                          lastWeek: typeof data.lastWeek === 'number' ? data.lastWeek : 0,
-                          sameHours: typeof data.sameHours === 'number' ? data.sameHours : 0,
+                    : kind === 'cost_runaway'
+                      ? t('summary.costRunaway', {
+                          spent: usd(typeof data.spent === 'number' ? data.spent : 0),
+                          normal: usd(typeof data.normal === 'number' ? data.normal : 0),
+                          times: typeof data.times === 'number' ? data.times : 0,
                         })
-                      : kind === 'pageviews_dropped'
-                        ? t(
-                            data.server === 'logs'
-                              ? 'summary.pageviewsDroppedLogs'
-                              : 'summary.pageviewsDropped',
-                            {
-                              count: typeof data.count === 'number' ? data.count : 0,
-                              expected: typeof data.expected === 'number' ? data.expected : 0,
-                              percent:
-                                typeof data.percent === 'number' ? Math.abs(data.percent) : 0,
-                              server:
-                                typeof data.serverPercent === 'number' ? data.serverPercent : 0,
-                            },
-                          )
-                        : t('summary.other')
+                      : kind === 'signups_dropped'
+                        ? t('summary.signupsDropped', {
+                            count: typeof data.count === 'number' ? data.count : 0,
+                            expected: typeof data.expected === 'number' ? data.expected : 0,
+                            percent: typeof data.percent === 'number' ? Math.abs(data.percent) : 0,
+                            lastWeek: typeof data.lastWeek === 'number' ? data.lastWeek : 0,
+                            sameHours: typeof data.sameHours === 'number' ? data.sameHours : 0,
+                          })
+                        : kind === 'pageviews_dropped'
+                          ? t(
+                              data.server === 'logs'
+                                ? 'summary.pageviewsDroppedLogs'
+                                : 'summary.pageviewsDropped',
+                              {
+                                count: typeof data.count === 'number' ? data.count : 0,
+                                expected: typeof data.expected === 'number' ? data.expected : 0,
+                                percent:
+                                  typeof data.percent === 'number' ? Math.abs(data.percent) : 0,
+                                server:
+                                  typeof data.serverPercent === 'number' ? data.serverPercent : 0,
+                              },
+                            )
+                          : t('summary.other')
 
   return (
     <div className="flex flex-col gap-6">

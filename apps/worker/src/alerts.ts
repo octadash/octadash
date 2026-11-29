@@ -26,11 +26,14 @@ import {
   listEventAlerts,
   listKeyEvents,
   listLogSearches,
+  listMetricAlerts,
   listOpenIncidentKeys,
   listProjects,
   listSignupEvents,
   logMatches,
   markNotified,
+  metricCrosses,
+  metricValues,
   NOTICE_KINDS,
   openIncident,
   type PageviewNormal,
@@ -72,6 +75,8 @@ export const ALERT_QUEUES = {
   logs: 'alerts-logs',
   /** Counts the events of each event alert in its window. */
   events: 'alerts-events',
+  /** Reads the metric of each metric alert over its window. */
+  metrics: 'alerts-metrics',
   /** Payments failing, every minute. */
   money: 'alerts-money',
   /** Cost runaway, every 10 minutes: costs arrive hourly at best. */
@@ -595,6 +600,100 @@ export function createAlerts(deps: AlertsDeps) {
   }
 
   /**
+   * Metric alert: each enabled alert reads its metric over its window (from
+   * when it was turned on, and only once a whole window has passed), per
+   * product and per group. A value above or below the limit opens an
+   * emergency (or a signal); back within, or no point in the whole window,
+   * closes it. At most 50 groups per alert, the busiest. An alert deleted,
+   * switched off or moved closes its emergencies silently.
+   */
+  async function checkMetricAlerts() {
+    const at = now()
+    const [alerts, open] = await Promise.all([
+      listMetricAlerts(deps.db, null),
+      listOpenIncidentKeys(deps.db, 'metric_alert'),
+    ])
+    const keyOf = (alertId: string, projectId: string, group: string) =>
+      `metrics:${alertId}:${projectId}:${encodeURIComponent(group)}`
+    const live = new Map(alerts.map((a) => [a.id, a]))
+    const changed = new Set<string>()
+    for (const row of open) {
+      const [, alertId = '', projectId = ''] = row.dedupe_key.split(':')
+      const alert = live.get(alertId)
+      if (!alert || (alert.projectId !== null && alert.projectId !== projectId))
+        await resolveIncident(deps.db, row.dedupe_key, at, { silent: true })
+    }
+    const projectsByOrg = new Map<string, string[]>()
+    for (const alert of alerts) {
+      let all = projectsByOrg.get(alert.orgId)
+      if (!all) {
+        all = (await listProjects(deps.db, alert.orgId)).map((p) => p.id)
+        projectsByOrg.set(alert.orgId, all)
+      }
+      const watched = alert.projectId ? all.filter((id) => id === alert.projectId) : all
+      if (watched.length === 0) continue
+      const windowMs = alert.windowMinutes * 60_000
+      const ripe = at.getTime() - alert.enabledSince.getTime() >= windowMs
+      const prefix = `metrics:${alert.id}:`
+      const mine = open.filter((row) => row.dedupe_key.startsWith(prefix))
+      if (!ripe && mine.length === 0) continue
+      const values = await metricValues(
+        deps.clickhouse,
+        {
+          orgId: alert.orgId,
+          projectIds: watched,
+          from: new Date(at.getTime() - windowMs),
+          to: at,
+        },
+        { name: alert.metric, filters: alert.filters },
+        alert.agg,
+        alert.groupBy,
+      )
+      const seen = new Set<string>()
+      for (const v of values) {
+        const key = keyOf(alert.id, v.projectId, v.group)
+        seen.add(key)
+        const over = metricCrosses(alert, v.value)
+        if (mine.some((row) => row.dedupe_key === key)) {
+          if (!over && (await resolveIncident(deps.db, key, at))) changed.add(alert.orgId)
+          continue
+        }
+        if (!over || !ripe) continue
+        const opened = await openIncident(deps.db, {
+          orgId: alert.orgId,
+          projectId: v.projectId,
+          kind: 'metric_alert',
+          dedupeKey: key,
+          level: alert.level,
+          data: {
+            alert: alert.name,
+            alertId: alert.id,
+            metric: alert.metric,
+            agg: alert.agg,
+            group: v.group,
+            groupBy: alert.groupBy,
+            comparison: alert.comparison,
+            threshold: alert.threshold,
+            minutes: alert.windowMinutes,
+            value: v.value,
+          },
+          at,
+        })
+        if (opened) changed.add(alert.orgId)
+      }
+      // No point at all in the window: nothing to compare, so it closes.
+      for (const row of mine) {
+        if (!seen.has(row.dedupe_key) && (await resolveIncident(deps.db, row.dedupe_key, at)))
+          changed.add(alert.orgId)
+      }
+    }
+    if (changed.size > 0) {
+      await wake()
+      await tell(changed, 'incidents')
+    }
+  }
+
+  /**
    * Log alert: each saved search with Alert on runs over the lines since it was
    * turned on (at most the last hour). A product with a match in the quiet
    * spell (`silence` minutes) gets an emergency; it closes once the spell
@@ -944,6 +1043,7 @@ export function createAlerts(deps: AlertsDeps) {
     checkKeyEvents,
     checkLogAlerts,
     checkEventAlerts,
+    checkMetricAlerts,
     checkPaymentsFailing,
     checkCostRunaway,
     checkSignups,
@@ -983,6 +1083,11 @@ export async function registerAlertJobs(boss: PgBoss, alerts: Alerts, log: Logge
   await boss.schedule(ALERT_QUEUES.events, '* * * * *')
   await boss.work(ALERT_QUEUES.events, async () => {
     await alerts.checkEventAlerts().catch((err) => log.warn({ err }, 'event alert check failed'))
+  })
+  await boss.createQueue(ALERT_QUEUES.metrics)
+  await boss.schedule(ALERT_QUEUES.metrics, '* * * * *')
+  await boss.work(ALERT_QUEUES.metrics, async () => {
+    await alerts.checkMetricAlerts().catch((err) => log.warn({ err }, 'metric alert check failed'))
   })
   await boss.createQueue(ALERT_QUEUES.money)
   await boss.schedule(ALERT_QUEUES.money, '* * * * *')

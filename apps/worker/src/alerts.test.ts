@@ -202,6 +202,34 @@ describe('alert text', () => {
     expect(back.body).toBe('Ficou sem chegar por 1 h.')
   })
 
+  it('says a metric alert with its group, value and limit', () => {
+    const crossing = incident({
+      kind: 'metric_alert',
+      data: {
+        alert: 'Queue too long',
+        metric: 'queue.size',
+        group: 'emails',
+        comparison: 'above',
+        threshold: 1000,
+        minutes: 10,
+        value: 1520.25,
+      },
+    })
+    const open = alertMessage([crossing], 'open', {
+      now: NOW,
+      locale: 'en',
+      panelUrl: 'https://x.dev',
+    })
+    expect(open.title).toBe('Metric alert on Lumen Notes: Queue too long (emails)')
+    expect(open.body).toBe('queue.size: 1,520.25 over the last 10 min; the limit is above 1,000.')
+    const back = alertMessage([{ ...crossing, resolved_at: NOW }], 'resolve', {
+      now: NOW,
+      locale: 'pt-BR',
+      panelUrl: 'https://x.dev',
+    })
+    expect(back.title).toBe('Queue too long (emails) voltou ao limite em Lumen Notes')
+  })
+
   it('waits for the time a key event normally takes, never less than the minimum', () => {
     const rule = { expected: 5, silence: 30 }
     // 60 an hour: 5 take 5 minutes, so the 30-minute minimum applies.
