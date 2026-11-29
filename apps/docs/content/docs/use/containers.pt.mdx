@@ -1,0 +1,80 @@
+---
+title: Containers (Coolify)
+description: Conecte o Coolify com um token só de leitura e veja o estado, os reinícios e os deploys do que cada produto roda, com emergência quando um container para, reinicia sem parar ou um deploy falha.
+---
+
+Os monitores olham os seus produtos de fora. A plataforma de hospedagem sabe o
+que acontece dentro: um container que parou, um que a plataforma reinicia sem
+parar, um deploy que falhou enquanto a versão antiga segue respondendo. O
+Octadash lê isso do [Coolify](https://coolify.io) a cada minuto.
+
+## Conecte o Coolify
+
+1. No Coolify, abra **Keys & Tokens** > **API tokens** > **Create** e dê ao
+   token só a permissão **read**. O Octadash nunca faz deploy, reinicia ou muda
+   nada lá.
+2. No Octadash, **Configurações do Octadash** > **Integrações** > **Servidores e
+   containers** > **Conectar Coolify**. Informe o endereço em que você abre o
+   Coolify (`https://coolify.example.com`) e cole o token.
+
+O Octadash confere o endereço e o token antes de guardar os dois,
+criptografados; o token nunca volta para o navegador. A primeira leitura traz
+todos os apps, serviços e bancos com os últimos 10 deploys de cada app, e não
+abre nada: só registra como as coisas estão.
+
+<Callout title="Coolify em endereço privado">
+  Como nos monitores, uma conexão com endereço privado (`10.0.0.5`,
+  `coolify.internal`) é recusada, a não ser que a instalação defina
+  `OCTADASH_UPTIME_ALLOW_PRIVATE=true`.
+</Callout>
+
+## Dê um produto a cada item
+
+A página da conexão lista o que o Coolify roda, agrupado como o Coolify agrupa
+(projeto e ambiente). Escolha o produto de cada app, serviço e banco; a seleção
+acima de um grupo vale para todos os itens dele de uma vez.
+
+Enquanto um item não tiver produto, ele só aparece nessa página e não abre
+emergência, então um app de teste ou um banco esquecido nunca acorda ninguém.
+
+## O que cada produto mostra
+
+A **Disponibilidade** ganha uma tabela **Containers** com os itens dos produtos
+escolhidos, problemas primeiro:
+
+| Coluna          | O que diz                                                                        |
+| --------------- | -------------------------------------------------------------------------------- |
+| Nome            | O item, o tipo (app, serviço, banco) e a conexão. Abre o item no Coolify.        |
+| Estado          | Rodando, falhando no health check, iniciando, reiniciando, parte parada, parado ou desconhecido, e desde quando. |
+| Reinícios (24 h)| Os reinícios que a plataforma contou nas últimas 24 horas, e se ela desistiu de reiniciar. |
+| Último deploy   | Publicado, falhou, publicando ou na fila, quando, o commit e a mensagem. Abre o deploy no Coolify. |
+
+## Emergências
+
+Três regras vêm com a conexão. Mude em **Configurações do Octadash** >
+**Regras de alerta**, como as outras:
+
+| Regra                  | Abre quando                                                                  | Valor inicial |
+| ---------------------- | ---------------------------------------------------------------------------- | ------------- |
+| Container parou        | um item que rodava para, ou o health check falha, por alguns minutos, sem deploy rodando nele | 2 minutos |
+| Container reiniciando  | um item reiniciou algumas vezes em 15 minutos, ou a plataforma desistiu de reiniciar | 3 reinícios |
+| Deploy falhou          | um sinal: o deploy de um app falhou (a versão anterior segue rodando)        | sinal         |
+
+Cada uma acaba sozinha: o container volta a rodar saudável, passam 15 minutos
+sem reinício, um deploy seguinte conclui. Um item removido do Coolify fecha as
+emergências dele sem mensagem de "voltou"; o histórico fica. Parar um item de
+propósito no Coolify também abre uma: feche-a, e ela fica fechada até o item
+rodar de novo.
+
+## CPU e memória
+
+A API do Coolify não traz CPU nem memória por container. Elas virão pelas
+estatísticas de Docker do OpenTelemetry Collector, enviadas ao Octadash como
+qualquer outra [métrica](/pt/send-data/logs).
+
+## Pergunte a um assistente
+
+O [servidor MCP](/pt/use/mcp) tem `containers` (o que cada produto roda, estado,
+reinícios e último deploy, mais os itens ainda sem produto) e
+`set_container_product` (a mesma escolha de produto da página da conexão).
+Conectar fica no painel, porque pede o token.

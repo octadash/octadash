@@ -28,6 +28,8 @@ export interface Database {
   artifact_file: ArtifactFileTable
   connection: ConnectionTable
   connection_project: ConnectionProjectTable
+  infra_resource: InfraResourceTable
+  infra_event: InfraEventTable
   fx_rate: FxRateTable
   cost_share: CostShareTable
   cost_split_history: CostSplitHistoryTable
@@ -257,6 +259,53 @@ export interface ConnectionTable {
   split: Generated<string>
   created_at: CreatedAt
   updated_at: ColumnType<Date, Date | undefined, Date>
+}
+
+/** What a hosting platform (Coolify) runs, as last read. */
+export interface InfraResourceTable {
+  connection_id: string
+  /** The platform's id. */
+  id: string
+  org_id: string
+  /** The product it belongs to; null until someone says. */
+  project_id: ColumnType<string | null, string | null | undefined, string | null>
+  /** app, service or database. */
+  kind: string
+  name: string
+  /** The platform's project and environment. */
+  grp: Generated<string>
+  /** The platform's own words ("running:healthy"). */
+  status: Generated<string>
+  /** running, starting, restarting, degraded, stopped or unknown. */
+  state: Generated<string>
+  /** healthy, unhealthy or unknown. */
+  health: Generated<string>
+  state_since: Generated<Date>
+  restarts: Generated<number>
+  last_restart_at: Date | null
+  last_restart_reason: string | null
+  gave_up: Generated<boolean>
+  url: string | null
+  link: string | null
+  /** The deploy running on it now. */
+  deploying: ColumnType<string | null, string | null | undefined, string | null>
+  seen_at: Generated<Date>
+  gone_at: ColumnType<Date | null, Date | null | undefined, Date | null>
+  created_at: CreatedAt
+}
+
+/** One change read from a hosting platform: state, restart, deploy, added, removed. */
+export interface InfraEventTable {
+  id: string
+  org_id: string
+  connection_id: string
+  resource_id: string
+  project_id: string | null
+  kind: string
+  /** The deploy id, for a deploy; '' otherwise. */
+  key: Generated<string>
+  at: Date
+  data: Json
 }
 
 export interface ConnectionProjectTable {

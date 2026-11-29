@@ -995,3 +995,40 @@ The maintainer reviewed the night's decisions that change the product or its ris
   second opens; the second closes with a message when the period renews.
 - **An estimate until the bill.** Bill connectors (Google Cloud Billing) stay in
   the backlog and will take over the days they cover.
+
+## Containers and deploys from Coolify (2026-11-29)
+
+- **Read from the platform, never acting on it.** A Coolify connection takes a
+  read-only token and reads `/resources`, `/deployments` and each app's
+  deploys every minute. Octadash never deploys or restarts: a safe action on an
+  emergency stays in the backlog, run only on a person's click.
+- **The connection belongs to the organization; each item gets a product.** One
+  Coolify runs many products, so the person (or their AI app with
+  `set_container_product`) picks the product of each app, service and
+  database, one by one or a whole Coolify group at once. An item with no
+  product opens nothing: test apps and forgotten databases wake nobody.
+- **Only what moved is written.** Each read compares with the last one and saves
+  the items that changed and an event per change (state, restart, deploy,
+  added, removed). A quiet minute writes nothing; the connection is marked
+  read at most every 5 minutes. The first read records how things are, with no
+  events or emergencies, and keeps the last 10 deploys of each app.
+- **Secrets never kept.** `/resources` returns passwords and environment
+  values to a token that may read them; only the fields Octadash shows are
+  taken.
+- **Down means it was up.** "Container stopped" opens when an item that was
+  running stops, is partly stopped or fails its health check, and not while a
+  deploy runs on it or right after one ends. It waits the rule's minutes (2) as
+  "Monitor down" does, and closes when it runs healthy again.
+- **Restarts are the platform's count that grew.** Coolify resets its count on
+  a deploy, so only a count that went up is a restart. "Container restarting"
+  opens at 3 in 15 minutes or when Coolify gives up, and closes after 15
+  minutes without one with the item running.
+- **A failed deploy is a signal.** The version before keeps running, so nothing
+  is down; a later finished deploy closes it.
+- **Deploys shorter than a minute.** The list of running deploys misses them,
+  so each app's last 3 deploys are read again every 30 minutes, and right
+  after a deploy seen running ends.
+- **Removed items keep their history** and close their emergencies without a
+  "back up" message.
+- **CPU and memory per container are not in Coolify's API.** They come later
+  with the OpenTelemetry Collector's Docker stats, as metrics.

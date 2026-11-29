@@ -325,7 +325,10 @@
         "cost_runaway": "Custo disparado",
         "signups_dropped": "Cadastros caíram",
         "pageviews_dropped": "Visualizações caíram",
-        "free_tier": "Franquia grátis"
+        "free_tier": "Franquia grátis",
+        "container_down": "“{name}” parou",
+        "container_restarting": "“{name}” reiniciando",
+        "deploy_failed": "Deploy de “{name}” falhou"
       },
       "more": "{count, plural, one {Mais # na página do produto} other {Mais # na página do produto}}"
     }
@@ -689,7 +692,9 @@
       "signups": "Pelo menos",
       "signupsUnit": "cadastros esperados em 24 h",
       "views": "No mínimo",
-      "viewsUnit": "visualizações por dia, normalmente"
+      "viewsUnit": "visualizações por dia, normalmente",
+      "restarts": "Pelo menos",
+      "restartsUnit": "reinícios em 15 min"
     },
     "allChannels": "Todos os canais",
     "noChannels": "Nenhum canal ainda. Sem canal, a emergência aparece só no painel.",
@@ -736,12 +741,14 @@
       "event_alert": {
         "title": "Alerta de evento",
         "body": "Um alerta que você criou em um evento passa do limite: pelo menos (ou menos de) um número de um evento filtrado na janela. Cada produto que passa ganha o seu.",
-        "info": "Crie alertas de evento em Configurar Uso do produto, em cada produto. Cada um diz se abre uma emergência ou um sinal; esta regra desliga todos, deixa todos como sinal ou escolhe os canais. O Octadash conta a cada minuto, desde que o alerta foi ligado. Fecha quando a janela volta ao limite."
+        "info": "Crie alertas de evento em Configurar Uso do produto, em cada produto. Cada um diz se abre uma emergência ou um sinal; esta regra desliga todos, deixa todos como sinal ou escolhe os canais. O Octadash conta a cada minuto, desde que o alerta foi ligado. Fecha quando a janela volta ao limite.",
+        "note": "O limite e a janela ficam em cada alerta, em Uso."
       },
       "metric_alert": {
         "title": "Alerta de métrica",
         "body": "Um alerta que você criou em uma métrica passa do limite: acima (ou abaixo) de um número na janela. Cada produto, e cada grupo se o alerta tiver, ganha o seu.",
-        "info": "Crie alertas de métrica em Logs, aba Métricas, em cada produto. Cada um diz se abre uma emergência ou um sinal; esta regra desliga todos, deixa todos como sinal ou escolhe os canais. O Octadash lê a cada minuto e espera uma janela inteira depois que o alerta é ligado. Fecha quando o valor volta ao limite ou quando nenhum ponto chega na janela."
+        "info": "Crie alertas de métrica em Logs, aba Métricas, em cada produto. Cada um diz se abre uma emergência ou um sinal; esta regra desliga todos, deixa todos como sinal ou escolhe os canais. O Octadash lê a cada minuto e espera uma janela inteira depois que o alerta é ligado. Fecha quando o valor volta ao limite ou quando nenhum ponto chega na janela.",
+        "note": "O limite e a janela ficam em cada alerta, em Logs > Métricas."
       },
       "payments_failing": {
         "title": "Pagamentos falhando",
@@ -772,7 +779,24 @@
       "free_tier": {
         "title": "Franquia grátis",
         "body": "Uma franquia grátis definida em Custos (Preços e franquias) chega à porcentagem de aviso neste período, ou acaba e o fornecedor começa a cobrar. Um sinal, a menos que você aumente.",
-        "info": "O Octadash soma o que todos os produtos que dividem a conta do fornecedor usaram desde que o período começou, como o fornecedor conta, e compara com as unidades e o crédito grátis que você definiu. Um quando o período chega à porcentagem de aviso do preço, outro quando a franquia acaba; cada um no produto que mais usou. O de franquia esgotada fecha quando o período renova."
+        "info": "O Octadash soma o que todos os produtos que dividem a conta do fornecedor usaram desde que o período começou, como o fornecedor conta, e compara com as unidades e o crédito grátis que você definiu. Um quando o período chega à porcentagem de aviso do preço, outro quando a franquia acaba; cada um no produto que mais usou. O de franquia esgotada fecha quando o período renova.",
+        "note": "A porcentagem de aviso fica em cada preço, em Custos."
+      },
+      "container_down": {
+        "title": "Container parou",
+        "body": "Um app, serviço ou banco de um produto no Coolify para, ou segue rodando com o health check falhando, depois de estar rodando.",
+        "info": "Lido a cada minuto. Não durante um deploy dele. Só contam os itens a que você deu um produto (Configurações, Integrações). Fecha quando ele volta a rodar saudável; uma que você fechar à mão fica fechada até lá. Parar um app de propósito no Coolify também abre uma: feche-a."
+      },
+      "container_restarting": {
+        "title": "Container reiniciando",
+        "body": "Um app, serviço ou banco de um produto reinicia sem parar: pelo menos o número definido em 15 minutos, ou o Coolify desiste de reiniciar.",
+        "info": "Os reinícios são os que o Coolify conta (uma queda, um container morto por usar memória demais). Fecha depois de 15 minutos sem reinício, com ele rodando."
+      },
+      "deploy_failed": {
+        "title": "Deploy falhou",
+        "body": "Um deploy de um app do produto falha no Coolify, e a versão anterior continua rodando.",
+        "info": "Um sinal por padrão: nada caiu, mas a versão nova não saiu. Fecha quando um deploy seguinte desse app termina.",
+        "note": "Lido da plataforma a cada minuto; nada para ajustar."
       }
     },
     "legend": "Níveis",
@@ -1173,7 +1197,10 @@
       "cost_runaway": "{product} · custo disparado",
       "signups_dropped": "{product} · cadastros caíram",
       "pageviews_dropped": "{product} · visualizações caíram",
-      "free_tier": "{product} · {name}: {stage, select, over {passou da franquia grátis} other {franquia grátis perto do fim}}"
+      "free_tier": "{product} · {name}: {stage, select, over {passou da franquia grátis} other {franquia grátis perto do fim}}",
+      "container_down": "{product} · {name} parou",
+      "container_restarting": "{product} · {name} não para de reiniciar",
+      "deploy_failed": "{product} · deploy de {name} falhou"
     },
     "httpStatus": "HTTP {code}",
     "summary": {
@@ -1193,7 +1220,11 @@
       "signupsDropped": "{count} cadastros nas últimas 24 horas, {percent}% abaixo dos {expected} esperados. Os 7 dias anteriores tiveram cerca de {lastWeek, number} por dia; as mesmas horas da semana nas 4 semanas anteriores, {sameHours, number}. Fecha sozinho quando os cadastros voltam para dentro da regra.",
       "pageviewsDropped": "{count} visualizações nas últimas 24 horas, {percent}% abaixo das {expected} de um dia normal, enquanto o servidor atendeu requisições no ritmo de sempre ({server, number}%). As pessoas vieram e não foram contadas: provavelmente um bloqueador de anúncio ou o script quebrado. O guia de bloqueadores de anúncio mostra como conferir e corrigir. Fecha sozinho quando as visualizações voltam.",
       "pageviewsDroppedLogs": "{count} visualizações nas últimas 24 horas, {percent}% abaixo das {expected} de um dia normal, enquanto o servidor registrou logs no ritmo de sempre ({server, number}%). As pessoas vieram e não foram contadas: provavelmente um bloqueador de anúncio ou o script quebrado. O guia de bloqueadores de anúncio mostra como conferir e corrigir. Fecha sozinho quando as visualizações voltam.",
-      "freeTier": "{stage, select, over {{name} esgotou a franquia grátis: {used, number} usados neste período, {free, number} eram grátis. O fornecedor cobra daqui em diante.} other {{name} usou {percent}% da franquia grátis: {used, number} de {free, number} neste período.}} Renova em {renews, date, ::d MMM}."
+      "freeTier": "{stage, select, over {{name} esgotou a franquia grátis: {used, number} usados neste período, {free, number} eram grátis. O fornecedor cobra daqui em diante.} other {{name} usou {percent}% da franquia grátis: {used, number} de {free, number} neste período.}} Renova em {renews, date, ::d MMM}.",
+      "containerDown": "O {platform} mostra {name} como {state} ({status}). Fecha sozinha quando ele volta a rodar saudável.",
+      "containerRestarting": "{name} reiniciou {count, plural, one {# vez} other {# vezes}} em 15 minutos{reason, select, none {} other { (último: {reason})}}. Fecha depois de 15 minutos sem reinício.",
+      "containerGaveUp": "O {platform} desistiu de reiniciar {name}: caiu vezes demais. Inicie de novo no {platform} quando a causa estiver resolvida.",
+      "deployFailed": "O deploy de {name}{commit, select, none {} other { ({commit})}} falhou; a versão anterior continua rodando. Fecha quando um deploy seguinte terminar."
     },
     "onIt": "{name} está cuidando · desde {time}",
     "nobody": "Ninguém cuidando ainda",
@@ -1291,7 +1322,10 @@
       "cost_runaway": "{product} · custo disparado",
       "signups_dropped": "{product} · cadastros caíram",
       "pageviews_dropped": "{product} · visualizações caíram",
-      "free_tier": "{product} · {name}: {stage, select, over {passou da franquia grátis} other {franquia grátis perto do fim}}"
+      "free_tier": "{product} · {name}: {stage, select, over {passou da franquia grátis} other {franquia grátis perto do fim}}",
+      "container_down": "{product} · {name} parou",
+      "container_restarting": "{product} · {name} reiniciou sem parar",
+      "deploy_failed": "{product} · deploy de {name} falhou"
     },
     "spike": {
       "title": "Issues por trás do pico",
@@ -1316,7 +1350,10 @@
       "cost_runaway": "{product}: custo disparado",
       "signups_dropped": "{product}: cadastros caíram",
       "pageviews_dropped": "{product}: visualizações caíram",
-      "free_tier": "{product}: {name} {stage, select, over {passou da franquia grátis} other {em {percent}% da franquia grátis}}"
+      "free_tier": "{product}: {name} {stage, select, over {passou da franquia grátis} other {em {percent}% da franquia grátis}}",
+      "container_down": "{product}: {name} parou",
+      "container_restarting": "{product}: {name} não para de reiniciar",
+      "deploy_failed": "{product}: deploy de {name} falhou"
     },
     "short": {
       "monitor_down": "{product} fora do ar",
@@ -1333,7 +1370,10 @@
       "cost_runaway": "{product} custo disparado",
       "signups_dropped": "{product} cadastros caíram",
       "pageviews_dropped": "{product} visualizações caíram",
-      "free_tier": "{product} {name} franquia"
+      "free_tier": "{product} {name} franquia",
+      "container_down": "{product} {name} parado",
+      "container_restarting": "{product} {name} reiniciando",
+      "deploy_failed": "{product} deploy falhou"
     },
     "detail": {
       "monitor_down": "Monitor “{name}”: {reason}",
@@ -1350,7 +1390,10 @@
       "cost_runaway": "{spent} em uma hora, {times}× o normal",
       "signups_dropped": "{count} em 24 h, {percent}% abaixo dos {expected} esperados",
       "pageviews_dropped": "{count} em 24 h, {percent}% abaixo das {expected} esperadas",
-      "free_tier": "{stage, select, over {Passou da franquia grátis} other {{percent}% da franquia grátis usada}}"
+      "free_tier": "{stage, select, over {Passou da franquia grátis} other {{percent}% da franquia grátis usada}}",
+      "container_down": "{name} não está rodando",
+      "container_restarting": "{count, plural, one {# reinício} other {# reinícios}} em 15 min",
+      "deploy_failed": "A versão anterior continua rodando"
     },
     "detailNoReason": {
       "monitor_down": "Monitor “{name}” não responde",
@@ -1367,7 +1410,10 @@
       "cost_runaway": "{spent} em uma hora, {times}× o normal",
       "signups_dropped": "{count} em 24 h, {percent}% abaixo dos {expected} esperados",
       "pageviews_dropped": "{count} em 24 h, {percent}% abaixo das {expected} esperadas",
-      "free_tier": "{stage, select, over {Passou da franquia grátis} other {{percent}% da franquia grátis usada}}"
+      "free_tier": "{stage, select, over {Passou da franquia grátis} other {{percent}% da franquia grátis usada}}",
+      "container_down": "{name} não está rodando",
+      "container_restarting": "{count, plural, one {# reinício} other {# reinícios}} em 15 min",
+      "deploy_failed": "A versão anterior continua rodando"
     },
     "kind": {
       "monitor_down": "Fora do ar",
@@ -1384,7 +1430,10 @@
       "cost_runaway": "Custo disparado",
       "signups_dropped": "Cadastros caíram",
       "pageviews_dropped": "Visualizações caíram",
-      "free_tier": "Franquia grátis"
+      "free_tier": "Franquia grátis",
+      "container_down": "Container parou",
+      "container_restarting": "Container reiniciando",
+      "deploy_failed": "Deploy falhou"
     },
     "count": "{count, plural, one {# emergência} other {# emergências}}",
     "countProducts": "{count} emergências em {products} produtos",
@@ -1451,7 +1500,9 @@
     "runawayOver": "{product}: o gasto voltou ao normal",
     "signupsBack": "Os cadastros voltaram ao normal em {product}",
     "pageviewsBack": "As visualizações voltaram ao normal em {product}",
-    "freeTierRenewed": "{product}: franquia grátis de {name} renovou"
+    "freeTierRenewed": "{product}: franquia grátis de {name} renovou",
+    "containerBack": "{product}: {name} voltou a rodar",
+    "deployBack": "{product}: {name} publicado"
   },
   "traffic": {
     "title": "Tráfego",
@@ -4354,6 +4405,105 @@
       "warn": "Avise em uma porcentagem de 1 a 100.",
       "conflict": "Um dos produtos escolhidos já tem preço para este fornecedor e item. Edite aquele.",
       "products": "Escolha pelo menos um produto."
+    }
+  },
+  "infra": {
+    "pageTitle": "Plataforma de hospedagem",
+    "pageIntro": "O que o {platform} roda, e o produto de cada app, serviço e banco.",
+    "infoLabel": "Sobre os containers",
+    "pageInfo": "O Octadash lê a plataforma a cada minuto com um token só de leitura: o estado de cada app, serviço e banco, o health check, os reinícios que a plataforma conta e os deploys de cada app. Dê um produto a cada um: ele passa a aparecer na Disponibilidade desse produto, e parar, reiniciar sem parar ou um deploy que falhou abre uma emergência ou um sinal (Configurações, Regras de alerta). CPU e memória por container não vêm na API da plataforma; chegam pelo OpenTelemetry Collector (veja os docs).",
+    "back": "Integrações",
+    "changeKey": "Trocar token",
+    "changeKeyTitle": "Trocar token",
+    "changeKeyBody": "Um novo token só de leitura, e o endereço se ele mudou. Os dois são conferidos antes de salvar.",
+    "changeKeySubmit": "Conferir e salvar",
+    "remove": "Remover",
+    "removeTitle": "Remover {name}?",
+    "removeBody": "O Octadash para de ler esta plataforma e esquece os apps, serviços e bancos dela, seus produtos e seu histórico. As emergências abertas dela fecham. Nada muda na plataforma.",
+    "removeConfirm": "Remover conexão",
+    "address": "Endereço",
+    "token": "Token",
+    "tokenHint": "terminado em {hint}",
+    "state": "Estado",
+    "failing": "Leitura falhou",
+    "importing": "Primeira leitura em um minuto",
+    "read": "Lido {time}",
+    "emptyTitle": "Nada lido ainda",
+    "emptyBody": "A primeira leitura leva até um minuto. Se nada aparecer depois disso, confira o token: ele precisa da permissão read no time dono dos apps.",
+    "productsHint": "Escolha o produto de cada app, serviço e banco. Enquanto não tiver um, ele só aparece aqui e não abre emergência. Escolher um produto para um grupo vale para todos os itens dele.",
+    "noGroup": "Sem projeto",
+    "allOf": "Todos:",
+    "groupProductLabel": "Produto de tudo em {group}",
+    "productLabel": "Produto de {name}",
+    "noProduct": "Sem produto",
+    "mixed": "Vários produtos",
+    "saved": "Salvo.",
+    "columns": {
+      "name": "Nome",
+      "state": "Estado",
+      "restarts": "Reinícios",
+      "product": "Produto",
+      "connection": "Conexão",
+      "resources": "O que roda",
+      "productName": "Produto",
+      "restartsDay": "Reinícios (24 h)",
+      "deploy": "Último deploy"
+    },
+    "kinds": {
+      "app": "App",
+      "service": "Serviço",
+      "database": "Banco"
+    },
+    "states": {
+      "running": "Rodando",
+      "unhealthy": "Falhando no health check",
+      "starting": "Iniciando",
+      "restarting": "Reiniciando",
+      "degraded": "Parte parada",
+      "stopped": "Parado",
+      "unknown": "Desconhecido"
+    },
+    "since": "desde {time}",
+    "gaveUp": "A plataforma desistiu de reiniciar",
+    "gone": "{count, plural, one {# item} other {# itens}} que a plataforma não lista mais, guardados com o histórico: {names}.",
+    "sectionTitle": "Servidores e containers",
+    "sectionIntro": "Plataformas de hospedagem que o Octadash acompanha: estado, reinícios e deploys do que elas rodam.",
+    "sectionEmpty": "Nenhuma plataforma conectada. Conecte o Coolify para ver os containers de cada produto na Disponibilidade e ser avisado quando um parar ou não parar de reiniciar.",
+    "resourcesCount": "{count, plural, one {# item} other {# itens}}, {owned} com produto ({products, plural, one {# produto} other {# produtos}})",
+    "connect": {
+      "button": "Conectar Coolify",
+      "title": "Conectar Coolify",
+      "body": "O Octadash lê o que o Coolify roda a cada minuto. Nunca faz deploy, reinicia ou muda nada lá.",
+      "url": "Endereço do Coolify",
+      "urlHint": "O endereço em que você abre o Coolify, como https://coolify.example.com.",
+      "name": "Nome",
+      "nameHint": "Opcional. Sem nome, usa o endereço.",
+      "key": "Token da API",
+      "keyInfoLabel": "Como criar o token",
+      "submit": "Conferir e conectar"
+    },
+    "errors": {
+      "platform": "Por enquanto só o Coolify pode ser conectado.",
+      "url": "Informe o endereço completo, como https://coolify.example.com.",
+      "blocked": "Esse endereço é de uma rede privada, que esta instalação não alcança.",
+      "noKey": "Cole o token da API.",
+      "key": "O Coolify recusou o token. Confira se ele tem a permissão \"read\".",
+      "keyWith": "Não deu para ler o Coolify nesse endereço: {message}",
+      "notFound": "Esta conexão ou item não existe mais.",
+      "product": "Esse produto não existe."
+    },
+    "boardTitle": "Containers",
+    "boardInfo": "Os apps, serviços e bancos destes produtos nas plataformas de hospedagem que você conectou, lidos a cada minuto. Reinícios são os contados nas últimas 24 horas. Um container que para, não para de reiniciar ou tem um deploy que falha abre uma emergência ou um sinal (Configurações, Regras de alerta).",
+    "boardNone": "Containers do Coolify podem aparecer aqui, com reinícios e deploys.",
+    "boardNoProduct": "Há uma plataforma conectada, mas nenhum app dela tem este produto ainda.",
+    "boardLink": "Escolher os produtos",
+    "deploy": {
+      "queued": "Na fila",
+      "running": "Publicando",
+      "finished": "Publicado",
+      "failed": "Falhou",
+      "cancelled": "Cancelado",
+      "none": "Nenhum deploy lido ainda"
     }
   }
 }

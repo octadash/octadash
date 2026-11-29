@@ -119,6 +119,7 @@ ferramentas o assistente vê.
 | ------------------ | ------- | ------------------------------------------------------------------------------------------- |
 | `list_products`    | Produtos: leitura | Os produtos (slug e nome) e os grupos salvos.                                                         |
 | `uptime_status`    | Monitores: leitura | Cada monitor: estado agora, disponibilidade e tempo de resposta mediano em 24 horas e 30 dias, dias restantes do certificado. |
+| `containers`       | Monitores: leitura | O que os produtos rodam nas plataformas de hospedagem conectadas (Coolify): estado, health check, desde quando, reinícios em 24 horas, se a plataforma desistiu, último deploy. Sem produto, também os itens ainda sem produto. |
 | `open_emergencies` | Alertas: leitura | O que está aberto agora: emergências e sinais, desde quando e se alguém está cuidando.                |
 | `traffic`          | Tráfego: leitura | Visitantes e páginas vistas nos últimos dias (7 por padrão, até 90) contra os dias anteriores, com as principais páginas, origens, canais e países, e qualquer sinal "Visualizações caíram" aberto. |
 | `usage`            | Uso do produto: leitura | Pessoas ativas, cadastros e eventos-chave nos últimos dias contra os dias anteriores, os principais eventos com as pessoas por trás deles e qualquer sinal "Cadastros caíram" aberto. |
@@ -154,6 +155,7 @@ ferramentas o assistente vê.
 | `check_url`        | Monitores: escrita | Uma checagem real, igual a **Checar agora** no painel: status, tempo, certificado e http para https de um endereço; se uma porta TCP ou UDP responde, e o que respondeu. |
 | `create_monitor`   | Monitores: escrita | Vigia um site, um endpoint `/health`, um heartbeat (a cada intervalo, todo dia em um horário, ou um cron) ou uma porta TCP ou UDP (com mensagem, `sip_options` para SIP e um texto que a resposta deve conter). Devolve o endereço do heartbeat. Mesmo produto e endereço devolve o que já existe. |
 | `update_monitor`   | Monitores: escrita | Muda nome, endereço, mensagem, texto esperado, intervalo, tempo limite, tolerância ou agenda de um monitor, ou pausa. |
+| `set_container_product` | Monitores: escrita | Dá a apps, serviços ou bancos de uma plataforma o seu produto (ou nenhum), como a escolha da página da conexão. |
 | `delete_monitor`   | Monitores: escrita e apagar | Para e apaga um monitor. |
 | `list_channels`    | Alertas: leitura | Os canais de alerta: nome, tipo e se cada um está ligado. Nunca os segredos. |
 | `list_alert_rules` | Alertas: leitura | As regras (nível, números, canais) da organização ou de um produto, e o resumo diário. |

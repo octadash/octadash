@@ -49,6 +49,7 @@ import { PgBoss } from 'pg-boss'
 import { createAlerts, registerAlertJobs } from './alerts'
 import { createCosts, registerCostJobs } from './costs'
 import { registerFileJobs } from './files'
+import { createInfra, registerInfraJobs } from './infra'
 import { registerJobs } from './jobs'
 import { createMoney, registerMoneyJobs } from './money'
 import { EventRouter } from './routing'
@@ -119,6 +120,7 @@ await registerMoneyJobs(
   log,
 )
 await registerCostJobs(boss, createCosts({ db, secret: env.OCTADASH_SECRET, log }))
+await registerInfraJobs(boss, createInfra({ db, secret: env.OCTADASH_SECRET, log, boss, live }))
 const storageStatus = new ValkeyStorageStatus(valkey)
 const files = storageFromEnv(env)
 await registerFileJobs(
