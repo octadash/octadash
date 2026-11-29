@@ -50,6 +50,25 @@ cadastros esperados, para um produto pequeno que vai de 2 para 1 não virar
 "−50%". Os dois números, e transformar em emergência que manda mensagem, ficam
 em **Regras de alerta**.
 
+## Um evento de perto
+
+Abra um evento da lista de **Uso do produto** para vê-lo sozinho: quantas vezes
+e quantas pessoas no período, por hora (por dia acima de uma semana), em um
+produto, em um grupo ou em todos.
+
+- **Separar por** uma propriedade (`outcome`, `tool`, `reason`): uma linha por
+  valor no gráfico (os 8 mais comuns) e uma fileira por valor na lista (até 50),
+  com contagem, parte e pessoas. Eventos sem a propriedade aparecem como "sem
+  valor".
+- **Só eventos em que**: as mesmas condições dos alertas de evento, todas
+  verdadeiras. As propriedades sugeridas são as que o evento traz nos eventos
+  mais recentes.
+- Abra um valor da lista para ver só os eventos que o têm, e depois separe por
+  outra propriedade: `call_ended` em que `outcome` é `failed`, por `reason`.
+
+O endereço guarda tudo isso, então um link mostra a mesma visão. Pelo MCP:
+`event_breakdown`.
+
 ## Alertas de evento
 
 Um limite fixo em um evento, filtrado pelas propriedades: "pelo menos 1
