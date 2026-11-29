@@ -98,7 +98,14 @@ export function CostKeyForm({
       <input type="hidden" name="slug" value={slug} />
       <input type="hidden" name="connection" value={connectionId} />
       <Field label={t('key', { provider })}>
-        <Input name="key" required autoComplete="off" spellCheck={false} className="font-mono" />
+        <Input
+          type="password"
+          name="key"
+          required
+          autoComplete="off"
+          spellCheck={false}
+          className="font-mono"
+        />
       </Field>
       <SubmitButton variant="outline" className="self-start">
         {t('updateKey')}
