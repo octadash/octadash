@@ -234,7 +234,6 @@ describe('POST /o/v1/events', () => {
     ])
   })
 
-<<<<<<< HEAD
   it('says where each action came from, as sent or as the sender shows', async () => {
     const { sink, post } = setup()
     const clientOf = async (body: unknown, headers: Record<string, string>) => {
@@ -262,7 +261,8 @@ describe('POST /o/v1/events', () => {
     ])
     // A server of a source with no platform says nothing.
     expect(await clientOf(one(), { 'x-octadash-key': KEY })).toEqual([undefined, false])
-=======
+  })
+
   it('reads an app screen as a view and its install id as the visitor of the day', async () => {
     const { sink, post } = setup()
     const app = { 'x-octadash-key': KEY, 'user-agent': 'okhttp/4.12.0' }
@@ -300,7 +300,6 @@ describe('POST /o/v1/events', () => {
     expect(rows[2]?.visitor_id).not.toBe(rows[0]?.visitor_id)
     // The install id itself is never stored.
     expect(rows[0]?.visitor_id).not.toBe('a'.repeat(32))
->>>>>>> origin/main
   })
 
   it('counts a returning visitor by the browser id only where the source allows it', async () => {

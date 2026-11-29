@@ -1,12 +1,8 @@
 import { uuidv7 } from '@octadash/core'
 import { type EventRow, NO_SOURCE, toClickHouseTime } from '@octadash/db'
 import { z } from 'zod'
-<<<<<<< HEAD
 import { withClient } from './client'
-import { pageFields, parseUserAgent } from './context'
-=======
 import { type PageFields, pageFields, parseUserAgent } from './context'
->>>>>>> origin/main
 import type { IngestScope } from './keys'
 import { personId, withoutPersonalData } from './privacy'
 import { BROWSER_ID, persistentVisitor } from './visitor'
