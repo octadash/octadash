@@ -1,28 +1,27 @@
 /**
  * The Costs pages, as closed in the Costs canvas. Costs arrive by the day
- * (OpenAI and the cloud publish days), so the periods are this month (the
- * default, what a budget is about), the last 7 days and the last 30.
+ * (OpenAI and the cloud publish days), so the periods are whole days: today,
+ * the last 7 and 30 days, this month (the default, what a budget is about) and
+ * any range of days.
  */
 
-export const COST_PERIODS = ['month', '7d', '30d'] as const
-export type CostPeriodId = (typeof COST_PERIODS)[number]
+import { COST_PRESETS, type PeriodChoice, type Preset, parseChoice, setChoice } from './period'
+
+export const COST_DEFAULT: Preset = 'month'
 
 export interface CostsState {
-  /** `today` is for the Overview's 24 hours: costs come by the day. */
-  period: CostPeriodId | 'today'
+  period: PeriodChoice
 }
 
-const one = (value: string | string[] | undefined) => (Array.isArray(value) ? value[0] : value)
-
-export function parseCostsState(search: Record<string, string | string[] | undefined>): {
-  period: CostPeriodId
-} {
-  const period = one(search.period)
-  return { period: COST_PERIODS.find((p) => p === period) ?? 'month' }
+export function parseCostsState(search: Record<string, string | string[] | undefined>): CostsState {
+  return { period: parseChoice(search, COST_DEFAULT, COST_PRESETS) }
 }
 
-export function costsHref(path: string, state: { period: CostPeriodId }): string {
-  return state.period === 'month' ? path : `${path}?period=${state.period}`
+export function costsHref(path: string, state: CostsState): string {
+  const params = new URLSearchParams()
+  setChoice(params, state.period, COST_DEFAULT)
+  const query = params.toString()
+  return query ? `${path}?${query}` : path
 }
 
 const DAY = 86_400_000
@@ -42,10 +41,18 @@ export function daysBetween(from: string, to: string): string[] {
  * month compares with the same days of last month.
  */
 export function costPeriod(
-  id: CostsState['period'],
+  choice: PeriodChoice,
   today: string,
 ): { from: string; to: string; previous: { from: string; to: string } } {
-  if (id === 'today') {
+  const id = choice.id
+  if (choice.id === 'custom') {
+    const to = choice.to > today ? today : choice.to
+    const from = choice.from > to ? to : choice.from
+    const n = Math.round((ms(to) - ms(from)) / DAY) + 1
+    return { from, to, previous: { from: iso(ms(from) - n * DAY), to: iso(ms(from) - DAY) } }
+  }
+  // Costs come by the day: the last 24 hours are today.
+  if (id === 'today' || id === '24h') {
     const yesterday = iso(ms(today) - DAY)
     return { from: today, to: today, previous: { from: yesterday, to: yesterday } }
   }

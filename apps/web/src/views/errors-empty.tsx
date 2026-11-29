@@ -126,6 +126,7 @@ export async function ErrorsQuiet({
   from,
   several,
   resolved,
+  periodIn,
 }: {
   orgId: string
   setup: ProductSetup[]
@@ -135,16 +136,15 @@ export async function ErrorsQuiet({
   from: Date
   several: boolean
   resolved: number
+  /** "in the last 24 hours", "on 1–15 Nov". */
+  periodIn: string
 }) {
-  const [t, ts, format] = await Promise.all([
-    getTranslations('errorsArea.quiet'),
-    getTranslations('errorsArea.since'),
-    getFormatter(),
-  ])
+  const [t, format] = await Promise.all([getTranslations('errorsArea.quiet'), getFormatter()])
   const latest = setup
     .filter((s) => s.last)
     .sort((a, b) => (b.last?.lastSeen.getTime() ?? 0) - (a.last?.lastSeen.getTime() ?? 0))[0]
-  const wider = state.period === '7d' ? '30d' : state.period === '30d' ? null : '7d'
+  const p = state.period.id
+  const wider = p === 'today' || p === '24h' ? '7d' : p === '7d' ? '30d' : null
   const last = latest?.last
 
   const sources = setup.flatMap((s) =>
@@ -187,7 +187,7 @@ export async function ErrorsQuiet({
             <CheckIcon className="size-6" />
           </span>
           <h2 id="errors-quiet-title" className="font-display text-2xl font-semibold">
-            {t('title', { period: ts(state.period) })}
+            {t('title', { period: periodIn })}
           </h2>
           {seen && rows.length > 0 && silent.length === 0 && (
             <p className="text-muted-foreground">{t('real')}</p>
@@ -208,7 +208,9 @@ export async function ErrorsQuiet({
           <div className="flex flex-wrap gap-2">
             {wider && (
               <Button asChild variant="outline">
-                <Link href={errorsHref(path, state, { period: wider })}>{t(`wider.${wider}`)}</Link>
+                <Link href={errorsHref(path, state, { period: { id: wider } })}>
+                  {t(`wider.${wider}`)}
+                </Link>
               </Button>
             )}
             {last && latest && (
@@ -264,7 +266,7 @@ export async function ErrorsQuiet({
                 sources: format.list(silent.slice(0, SILENT_SHOWN).map(label), {
                   type: 'conjunction',
                 }),
-                period: ts(state.period),
+                period: periodIn,
               })}
               {silent.length > SILENT_SHOWN &&
                 ` ${t('silentMore', { count: silent.length - SILENT_SHOWN })}`}

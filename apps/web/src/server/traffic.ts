@@ -17,7 +17,8 @@ import {
   trafficSeries,
   trafficSummary,
 } from '@octadash/db'
-import { type TrafficPeriod, type TrafficPeriodId, trafficPeriod } from '@/lib/traffic'
+import type { PeriodChoice } from '@/lib/period'
+import { type TrafficPeriod, trafficPeriod } from '@/lib/traffic'
 import { services } from './context'
 
 type Project = Awaited<ReturnType<typeof listProjects>>[number]
@@ -82,7 +83,7 @@ export interface TrafficData {
 export async function loadTraffic(
   orgId: string,
   projectIds: string[] | null,
-  periodId: TrafficPeriodId,
+  choice: PeriodChoice,
   filters: TrafficFilter[],
   now = new Date(),
 ): Promise<TrafficData> {
@@ -95,7 +96,7 @@ export async function loadTraffic(
     listOpenIncidents(db, orgId),
   ])
   const timeZone = settings.timeZone
-  const period = trafficPeriod(periodId, now, timeZone)
+  const period = trafficPeriod(choice, now, timeZone)
   const keep = (id: string) => projectIds === null || projectIds.includes(id)
   const projects = allProjects.filter((p) => keep(p.id))
   const sources = allSources.filter((s) => keep(s.project_id))

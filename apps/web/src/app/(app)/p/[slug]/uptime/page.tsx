@@ -1,6 +1,7 @@
 import { getProjectBySlug } from '@octadash/db'
 import { notFound } from 'next/navigation'
-import { parseUptimePeriod } from '@/lib/uptime-board'
+import { parseChoice } from '@/lib/period'
+import { UPTIME_DEFAULT } from '@/lib/uptime-board'
 import { services } from '@/server/context'
 import { canManage, requireOrg } from '@/server/session'
 import { UptimeBoardView } from '@/views/uptime-board'
@@ -11,10 +12,10 @@ export default async function ProductUptimePage({
   searchParams,
 }: {
   params: Promise<{ slug: string }>
-  searchParams: Promise<{ period?: string }>
+  searchParams: Promise<{ period?: string; from?: string; to?: string }>
 }) {
   const { slug } = await params
-  const { period } = await searchParams
+  const search = await searchParams
   const { org } = await requireOrg()
   const project = await getProjectBySlug(services().db, org.id, slug)
   if (!project) notFound()
@@ -23,7 +24,7 @@ export default async function ProductUptimePage({
       orgId={org.id}
       projectIds={[project.id]}
       base={`/p/${project.slug}`}
-      periodId={parseUptimePeriod(period)}
+      period={parseChoice(search, UPTIME_DEFAULT)}
       manager={canManage(org.role)}
       single={{ slug: project.slug }}
     />

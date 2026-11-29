@@ -2,7 +2,7 @@ import Link from 'next/link'
 import type { ReactNode } from 'react'
 import { Card, CardContent } from '@/components/ui/card'
 import { duration } from '@/lib/duration'
-import { PERIODS, type Period, type PeriodId, percentChange } from '@/lib/period'
+import { percentChange } from '@/lib/period'
 import { cn } from '@/lib/utils'
 import type { HourState, TimelineItem } from '@/server/overview'
 
@@ -17,12 +17,13 @@ export { duration }
 type Translate = (key: string, values?: Record<string, string | number>) => string
 
 /** Formats in the reader's language and the organization's time zone. */
-export function formats(locale: string, timeZone: string, period: PeriodId) {
+/** `span`: how long the period is, so times of a day show without the date. */
+export function formats(locale: string, timeZone: string, span: '24h' | '7d' | '30d') {
   return {
     time: new Intl.DateTimeFormat(locale, { timeStyle: 'short', timeZone }),
     dateTime: new Intl.DateTimeFormat(
       locale,
-      period === '24h'
+      span === '24h'
         ? { timeStyle: 'short', timeZone }
         : { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZone },
     ),
@@ -53,16 +54,18 @@ export function deltaOf(t: Translate, current: number, previous: number): Delta 
 export function PageHeader({
   title,
   subtitle,
-  base,
-  period,
+  periodNav,
+  previous,
   online,
   actions,
   t,
 }: {
   title: string
   subtitle: string
-  base: string
-  period: Period
+  /** The period picker. */
+  periodNav: ReactNode
+  /** "the 7 days before". */
+  previous: string
   online: number | null
   actions?: ReactNode
   t: Translate
@@ -74,23 +77,9 @@ export function PageHeader({
         <p className="text-sm text-muted-foreground">{subtitle}</p>
       </div>
       <div className="flex flex-wrap items-center gap-3">
-        <nav aria-label={t('period')} className="flex rounded-lg border border-border p-0.5">
-          {PERIODS.map((id) => (
-            <Link
-              key={id}
-              href={id === '24h' ? base : `${base}?period=${id}`}
-              aria-current={id === period.id ? 'true' : undefined}
-              className={cn(
-                'rounded-md px-3 py-1.5 text-sm text-muted-foreground hover:text-foreground',
-                id === period.id && 'bg-secondary font-medium text-foreground',
-              )}
-            >
-              {t(`periods.${id}`)}
-            </Link>
-          ))}
-        </nav>
+        {periodNav}
         <span className="text-sm text-muted-foreground">
-          {t('vsPrevious', { period: t(`periods.${period.id}`) })}
+          {t('vsPrevious', { period: previous })}
         </span>
         {online !== null && (
           <span className="flex items-center gap-2 text-sm">
@@ -238,7 +227,7 @@ export function Timeline({
 }: {
   title: string
   rows: { key: string; name: string; href: string; items: TimelineItem[] }[]
-  period: Period
+  period: { from: Date; to: Date }
   /** The line under the timeline about rows with nothing, or null. */
   quiet: string | null
   t: Translate

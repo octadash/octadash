@@ -12,31 +12,43 @@ import {
 
 describe('costs state', () => {
   it('defaults to this month', () => {
-    expect(parseCostsState({})).toEqual({ period: 'month' })
-    expect(parseCostsState({ period: '7d' })).toEqual({ period: '7d' })
-    expect(costsHref('/all/costs', { period: 'month' })).toBe('/all/costs')
-    expect(costsHref('/all/costs', { period: '30d' })).toBe('/all/costs?period=30d')
+    expect(parseCostsState({})).toEqual({ period: { id: 'month' } })
+    expect(parseCostsState({ period: '7d' })).toEqual({ period: { id: '7d' } })
+    // Costs come by the day: no 24 hours.
+    expect(parseCostsState({ period: '24h' })).toEqual({ period: { id: 'month' } })
+    expect(costsHref('/all/costs', { period: { id: 'month' } })).toBe('/all/costs')
+    expect(costsHref('/all/costs', { period: { id: '30d' } })).toBe('/all/costs?period=30d')
+    expect(
+      costsHref('/all/costs', { period: { id: 'custom', from: '2026-11-01', to: '2026-11-15' } }),
+    ).toBe('/all/costs?from=2026-11-01&to=2026-11-15')
   })
 })
 
 describe('costPeriod', () => {
   it('compares this month with the same days of last month', () => {
-    expect(costPeriod('month', '2026-11-28')).toEqual({
+    expect(costPeriod({ id: 'month' }, '2026-11-28')).toEqual({
       from: '2026-11-01',
       to: '2026-11-28',
       previous: { from: '2026-10-01', to: '2026-10-28' },
     })
-    expect(costPeriod('month', '2026-03-31').previous).toEqual({
+    expect(costPeriod({ id: 'month' }, '2026-03-31').previous).toEqual({
       from: '2026-02-01',
       to: '2026-02-28',
     })
   })
 
   it('compares the last days with as many before', () => {
-    expect(costPeriod('7d', '2026-11-28')).toEqual({
+    expect(costPeriod({ id: '7d' }, '2026-11-28')).toEqual({
       from: '2026-11-22',
       to: '2026-11-28',
       previous: { from: '2026-11-15', to: '2026-11-21' },
+    })
+    expect(
+      costPeriod({ id: 'custom', from: '2026-11-20', to: '2026-12-05' }, '2026-11-28'),
+    ).toEqual({
+      from: '2026-11-20',
+      to: '2026-11-28',
+      previous: { from: '2026-11-11', to: '2026-11-19' },
     })
     expect(daysBetween('2026-11-29', '2026-12-02')).toEqual([
       '2026-11-29',

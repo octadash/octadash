@@ -16,7 +16,6 @@ import {
 import {
   digitsOf,
   formatMoney,
-  MONEY_PERIODS,
   type MoneyMetric,
   type MoneyState,
   moneyHref,
@@ -31,6 +30,7 @@ const GATEWAYS = { stripe: 'Stripe', asaas: 'Asaas', paddle: 'Paddle' }
 
 import { AreaProductsPage } from './area-start'
 import { AccountProducts, MoneyStartView } from './area-start-accounts'
+import { PeriodNav } from './period-nav'
 /**
  * Money, as closed in the Money canvas: revenue, MRR, new subscriptions,
  * churn and failed payments on top, the chart, every product with its
@@ -222,21 +222,11 @@ export async function MoneyView({
               <Link href={`/p/${product.slug}/money/setup`}>{t('setUp')}</Link>
             </Button>
           )}
-          <nav aria-label={t('periodLabel')} className="flex rounded-lg border border-border p-0.5">
-            {MONEY_PERIODS.map((id) => (
-              <Link
-                key={id}
-                href={moneyHref(path, state, { period: id })}
-                aria-current={id === state.period ? 'true' : undefined}
-                className={cn(
-                  'rounded-md px-3 py-1.5 text-sm text-muted-foreground hover:text-foreground',
-                  id === state.period && 'bg-secondary font-medium text-foreground',
-                )}
-              >
-                {t(`periods.${id}`)}
-              </Link>
-            ))}
-          </nav>
+          <PeriodNav
+            choice={state.period}
+            href={(period) => moneyHref(path, state, { period })}
+            timeZone={data.timeZone}
+          />
         </div>
       </div>
 
@@ -330,7 +320,7 @@ export async function MoneyView({
         locale={locale}
         timeZone={data.timeZone}
         bucket={data.period.bucket}
-        span={state.period === 'today' ? '24h' : state.period}
+        span={data.period.span}
       />
 
       <div className={cn('grid gap-6', several && 'lg:grid-cols-[minmax(0,1fr)_24rem]')}>

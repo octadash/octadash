@@ -25,11 +25,11 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
-import { percentChange } from '@/lib/period'
+import { choiceEntries, percentChange } from '@/lib/period'
 import {
   EVENTS_PAGE,
   type NormalStatus,
-  USAGE_PERIODS,
+  USAGE_DEFAULT,
   type UsageMetric,
   type UsageState,
   usageHref,
@@ -39,6 +39,7 @@ import { loadAreaSetup } from '@/server/area-setup'
 import { type FunnelResult, loadUsage, type UsageEvent } from '@/server/usage'
 import { AreaProducts, AreaProductsPage } from './area-start'
 import { UsageStartView } from './area-start-views'
+import { PeriodNav, periodWords } from './period-nav'
 
 /** "Normal?": a shape and the words, never the color alone. */
 const NORMAL_ICON: Record<NormalStatus, { icon: typeof CircleIcon; className: string }> = {
@@ -81,6 +82,7 @@ export async function UsageView({
   const percent = new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 0 })
   const now = new Date()
   const several = data.projects.length > 1
+  const words = await periodWords(data.period, data.timeZone)
 
   const setup = await loadAreaSetup(orgId, data.projects, 'usage')
   if (!data.anyEvent && !setup.some((s) => s.state === 'sending')) {
@@ -203,21 +205,12 @@ export async function UsageView({
               <Link href={`/p/${product.slug}/usage/setup`}>{t('setUp')}</Link>
             </Button>
           )}
-          <nav aria-label={t('periodLabel')} className="flex rounded-lg border border-border p-0.5">
-            {USAGE_PERIODS.map((id) => (
-              <Link
-                key={id}
-                href={usageHref(path, state, { period: id })}
-                aria-current={id === state.period ? 'true' : undefined}
-                className={cn(
-                  'rounded-md px-3 py-1.5 text-sm text-muted-foreground hover:text-foreground',
-                  id === state.period && 'bg-secondary font-medium text-foreground',
-                )}
-              >
-                {t(`periods.${id}`)}
-              </Link>
-            ))}
-          </nav>
+          <PeriodNav
+            choice={state.period}
+            href={(period) => usageHref(path, state, { period })}
+            timeZone={data.timeZone}
+            kept={{ area: 'events', projectIds: data.projects.map((p) => p.id) }}
+          />
           <SourceFilter
             label={t('source')}
             all={t('allSources')}
@@ -367,7 +360,7 @@ export async function UsageView({
         locale={locale}
         timeZone={data.timeZone}
         bucket={data.period.bucket}
-        span={state.period === 'today' ? '24h' : state.period}
+        span={data.period.span}
       />
 
       <Card className="gap-0 py-0">
@@ -382,7 +375,9 @@ export async function UsageView({
           </CardTitle>
           <div className="flex flex-wrap items-center gap-2">
             <form action={path} className="relative">
-              {state.period !== '7d' && <input type="hidden" name="period" value={state.period} />}
+              {choiceEntries(state.period, USAGE_DEFAULT).map(([key, value]) => (
+                <input key={key} type="hidden" name={key} value={value} />
+              ))}
               {state.metric !== 'active' && (
                 <input type="hidden" name="metric" value={state.metric} />
               )}
@@ -415,7 +410,7 @@ export async function UsageView({
                 <TableHead>{t('table.event')}</TableHead>
                 {several && <TableHead>{t('table.product')}</TableHead>}
                 <TableHead>{t('source')}</TableHead>
-                <TableHead className="text-right">{t(`table.count.${state.period}`)}</TableHead>
+                <TableHead className="text-right">{words.short}</TableHead>
                 <TableHead className="text-right">{t('table.vsBefore')}</TableHead>
                 <TableHead className="text-right">{t('table.people')}</TableHead>
                 <TableHead>{t('table.normal')}</TableHead>

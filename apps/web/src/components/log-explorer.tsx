@@ -83,7 +83,8 @@ export function LogExplorer({
   /** `all`, `g:<group>` or `p:<product>`. */
   scope: string
   q: string
-  period: string
+  /** The period's address parameters: `period`, or `from` and `to`. */
+  period: [string, string][]
   /** The source the page is filtered to, or null for every source. */
   source: string | null
   /** Health checks shown too (they are hidden by default). */
@@ -122,7 +123,7 @@ export function LogExplorer({
       const params = new URLSearchParams({
         scope,
         q,
-        period,
+        ...Object.fromEntries(period),
         ...(source ? { source } : {}),
         ...(health ? { health: '1' } : {}),
         ...cursor,
@@ -197,7 +198,7 @@ export function LogExplorer({
   })
   const searchFor = (extra: string) => {
     const params = new URLSearchParams()
-    if (period !== '24h') params.set('period', period)
+    for (const [key, value] of period) params.set(key, value)
     params.set('q', [q, extra].filter(Boolean).join(' '))
     if (source) params.set('source', source)
     return `${path}?${params}`
@@ -215,7 +216,9 @@ export function LogExplorer({
       <div className="flex flex-wrap items-center gap-2">
         <search className="flex min-w-64 flex-1">
           <form action={path} className="flex flex-1 gap-2">
-            {period !== '24h' && <input type="hidden" name="period" value={period} />}
+            {period.map(([key, value]) => (
+              <input key={key} type="hidden" name={key} value={value} />
+            ))}
             {!live && <input type="hidden" name="live" value="0" />}
             {source && <input type="hidden" name="source" value={source} />}
             {health && <input type="hidden" name="health" value="1" />}

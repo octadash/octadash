@@ -69,7 +69,6 @@ export interface UptimeTableLabels {
   lateOrSlow: string
   paused: string
   search: string
-  periods: string
   product: string
   now: string
   bars: string
@@ -111,12 +110,13 @@ const SHOWN = 5
  */
 export function UptimeTable({
   products,
-  periods,
+  period,
   labels,
   open: openAtStart = false,
 }: {
   products: ProductLine[]
-  periods: { id: string; label: string; href: string; current: boolean }[]
+  /** The period picker of the board. */
+  period: ReactNode
   labels: UptimeTableLabels
   /** Start with every product open: the page of a single product. */
   open?: boolean
@@ -187,21 +187,7 @@ export function UptimeTable({
             className="h-8 pl-8"
           />
         </div>
-        <nav aria-label={labels.periods} className="flex rounded-md border border-input">
-          {periods.map((p) => (
-            <Link
-              key={p.id}
-              href={p.href}
-              aria-current={p.current ? 'page' : undefined}
-              className={cn(
-                'px-2.5 py-1 text-sm first:rounded-l-md last:rounded-r-md hover:bg-secondary',
-                p.current && 'bg-secondary font-semibold',
-              )}
-            >
-              {p.label}
-            </Link>
-          ))}
-        </nav>
+        {period}
       </div>
 
       <div className="overflow-hidden rounded-xl border border-border bg-card">

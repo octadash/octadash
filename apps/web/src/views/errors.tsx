@@ -18,7 +18,6 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import {
-  ERROR_PERIODS,
   ERROR_SORTS,
   type ErrorMetric,
   type ErrorsState,
@@ -32,6 +31,7 @@ import { type IssueRow, loadErrors } from '@/server/errors'
 import { AreaProducts } from './area-start'
 import { ignoreLabels } from './error-labels'
 import { ErrorsQuiet, ErrorsStartView } from './errors-empty'
+import { PeriodNav, periodWords } from './period-nav'
 
 /** Bars of the last 24 hours, one per hour; the numbers are in the row's Events cell. */
 function Bars({ values, label }: { values: number[]; label: string }) {
@@ -117,6 +117,7 @@ export async function ErrorsView({
   const now = new Date()
   const ago = (date: Date) => format.relativeTime(date, now)
   const several = data.projects.length > 1
+  const words = await periodWords(data.period, data.timeZone)
   const anyIssue = Object.values(data.counts).some((n) => n > 0)
 
   const sendingSetup = data.setup.filter((s) => s.state === 'sending')
@@ -173,7 +174,7 @@ export async function ErrorsView({
       id: 'newIssues',
       value: data.totals.newIssues,
       delta: null,
-      note: t(`since.${state.period}`),
+      note: words.in,
     },
     {
       id: 'people',
@@ -230,21 +231,12 @@ export async function ErrorsView({
               <Link href={`/p/${product.slug}/errors/setup`}>{t('setUp')}</Link>
             </Button>
           )}
-          <nav aria-label={t('periodLabel')} className="flex rounded-lg border border-border p-0.5">
-            {ERROR_PERIODS.map((id) => (
-              <Link
-                key={id}
-                href={errorsHref(path, state, { period: id })}
-                aria-current={id === state.period ? 'true' : undefined}
-                className={cn(
-                  'rounded-md px-3 py-1.5 text-sm text-muted-foreground hover:text-foreground',
-                  id === state.period && 'bg-secondary font-medium text-foreground',
-                )}
-              >
-                {t(`periods.${id}`)}
-              </Link>
-            ))}
-          </nav>
+          <PeriodNav
+            choice={state.period}
+            href={(period) => errorsHref(path, state, { period, show: ISSUES_PAGE })}
+            timeZone={data.timeZone}
+            kept={{ area: 'errors', projectIds: data.projects.map((p) => p.id) }}
+          />
           <SourceFilter
             label={t('source')}
             all={t('allSources')}
@@ -284,6 +276,7 @@ export async function ErrorsView({
           state={state}
           several={several}
           resolved={data.counts.resolved}
+          periodIn={words.in}
         />
         {several && <AreaProducts area="errors" setup={data.setup} folded />}
       </div>
@@ -356,7 +349,7 @@ export async function ErrorsView({
         locale={locale}
         timeZone={data.timeZone}
         bucket={data.period.bucket}
-        span={state.period === 'today' ? '24h' : state.period}
+        span={data.period.span}
       />
 
       <section aria-labelledby="issues-title" className="flex flex-col gap-3">

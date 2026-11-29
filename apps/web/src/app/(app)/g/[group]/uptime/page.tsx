@@ -1,4 +1,5 @@
-import { parseUptimePeriod } from '@/lib/uptime-board'
+import { parseChoice } from '@/lib/period'
+import { UPTIME_DEFAULT } from '@/lib/uptime-board'
 import { requireGroup } from '@/server/group'
 import { canManage } from '@/server/session'
 import { UptimeBoardView } from '@/views/uptime-board'
@@ -9,17 +10,17 @@ export default async function GroupUptimePage({
   searchParams,
 }: {
   params: Promise<{ group: string }>
-  searchParams: Promise<{ period?: string }>
+  searchParams: Promise<{ period?: string; from?: string; to?: string }>
 }) {
   const { group: slug } = await params
-  const { period } = await searchParams
+  const search = await searchParams
   const { org, group } = await requireGroup(slug)
   return (
     <UptimeBoardView
       orgId={org.id}
       projectIds={group.project_ids}
       base={`/g/${group.slug}`}
-      periodId={parseUptimePeriod(period)}
+      period={parseChoice(search, UPTIME_DEFAULT)}
       title={group.name}
       manager={canManage(org.role)}
     />

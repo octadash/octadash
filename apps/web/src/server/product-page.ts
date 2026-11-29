@@ -16,7 +16,7 @@ import {
   trafficBreakdown,
   uptimeHistory,
 } from '@octadash/db'
-import type { PeriodId } from '@/lib/period'
+import type { PeriodChoice } from '@/lib/period'
 import { services } from './context'
 import { type HourState, loadOverview, type Overview, type OverviewProduct } from './overview'
 import { safeMonitorStats } from './uptime-view'
@@ -72,11 +72,11 @@ const DAY = 86_400_000
 export async function loadProductPage(
   orgId: string,
   product: OverviewProduct,
-  periodId: PeriodId,
+  choice: PeriodChoice,
   now = new Date(),
 ): Promise<ProductPage> {
   const { db, clickhouse } = services()
-  const overview = await loadOverview(orgId, [product], periodId, now)
+  const overview = await loadOverview(orgId, [product], choice, now)
   const { period, timeZone } = overview
   const scope = {
     orgId,

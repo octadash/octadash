@@ -10,12 +10,14 @@ import { SourceFilter } from '@/components/source-filter'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { LOG_PERIODS, type LogsState, logsHref } from '@/lib/logs'
+import { LOG_DEFAULT, type LogsState, logsHref, plainLogText, searchablePhrase } from '@/lib/logs'
+import { choiceEntries } from '@/lib/period'
 import { cn } from '@/lib/utils'
 import { loadAreaSetup } from '@/server/area-setup'
 import { loadLogs } from '@/server/logs'
 import { AreaProducts, AreaProductsPage } from './area-start'
 import { LogsStartView } from './area-start-views'
+import { PeriodNav, periodWords } from './period-nav'
 
 /**
  * Logs, as closed in the Logs canvas: one search box over every line, a
@@ -76,13 +78,9 @@ export async function LogsView({
     { id: 'info', term: 'level<warn', count: counts.info, dot: 'bg-muted-foreground' },
   ] as const
   const levelNow = levels.find((l) => state.q.split(/\s+/).includes(l.term))?.id ?? null
-  const phraseOf = (message: string) =>
-    `"${message
-      .replace(/["\n\r]+/g, ' ')
-      .trim()
-      .slice(0, 80)
-      .trim()}"`
+  const phraseOf = (message: string) => `"${searchablePhrase(message)}"`
   const now = new Date()
+  const words = await periodWords(data.period, data.timeZone)
 
   const kept =
     data.retention.min === data.retention.max
@@ -97,7 +95,7 @@ export async function LogsView({
           <span className="font-semibold tabular-nums">
             {t('lines', { count: data.total, formatted: number.format(data.total) })}
           </span>{' '}
-          <span className="text-muted-foreground">{t(`in.${state.period}`)}</span>
+          <span className="text-muted-foreground">{words.in}</span>
           {(state.health || data.hiddenHealthChecks > 0) && (
             <>
               {' · '}
@@ -147,7 +145,7 @@ export async function LogsView({
         }}
         locale={locale}
         timeZone={data.timeZone}
-        long={state.period === '7d' || state.period === '30d'}
+        long={data.period.span !== '24h'}
       />
     </>
   )
@@ -167,21 +165,12 @@ export async function LogsView({
               <Link href={`/p/${product.slug}/logs/setup`}>{t('setUp')}</Link>
             </Button>
           )}
-          <nav aria-label={t('periodLabel')} className="flex rounded-lg border border-border p-0.5">
-            {LOG_PERIODS.map((id) => (
-              <Link
-                key={id}
-                href={logsHref(path, state, { period: id })}
-                aria-current={id === state.period ? 'true' : undefined}
-                className={cn(
-                  'rounded-md px-3 py-1.5 text-sm text-muted-foreground hover:text-foreground',
-                  id === state.period && 'bg-secondary font-medium text-foreground',
-                )}
-              >
-                {t(`periods.${id}`)}
-              </Link>
-            ))}
-          </nav>
+          <PeriodNav
+            choice={state.period}
+            href={(period) => logsHref(path, state, { period })}
+            timeZone={data.timeZone}
+            kept={{ area: 'logs', projectIds: data.projects.map((p) => p.id) }}
+          />
           <SourceFilter
             label={t('source')}
             all={t('allSources')}
@@ -268,7 +257,7 @@ export async function LogsView({
                           {t(`levels.${p.level}`)}
                         </Badge>
                         <span className="line-clamp-2 min-w-0 font-mono text-sm break-all">
-                          {p.message}
+                          {plainLogText(p.message)}
                         </span>
                       </span>
                       <span className="text-xs text-muted-foreground">
@@ -346,7 +335,7 @@ export async function LogsView({
             initial={data.lines}
             scope={scope}
             q={state.q}
-            period={state.period}
+            period={choiceEntries(state.period, LOG_DEFAULT)}
             source={data.source?.id ?? null}
             health={state.health}
             path={path}
@@ -354,7 +343,7 @@ export async function LogsView({
             several={several}
             locale={locale}
             timeZone={data.timeZone}
-            withDate={state.period === '7d' || state.period === '30d'}
+            withDate={data.period.span !== '24h'}
             saveButton={<LogSearchDialog query={state.q} canAlert={canManage} />}
             header={header}
             labels={{

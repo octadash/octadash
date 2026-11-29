@@ -24,7 +24,7 @@ import {
   usageTotals,
 } from '@octadash/db'
 import { type ProductStatus, worstStatus } from '@/lib/monitors'
-import { type Period, type PeriodId, periodOf } from '@/lib/period'
+import { type PeriodChoice, type Range, resolveChoice } from '@/lib/period'
 import { services } from './context'
 import { loadCosts } from './costs'
 import { loadMoney } from './money'
@@ -70,7 +70,7 @@ export interface TimelineItem {
 }
 
 export interface Overview {
-  period: Period
+  period: Range
   timeZone: string
   /** False when ClickHouse did not answer: numbers from it are missing. */
   complete: boolean
@@ -131,13 +131,13 @@ async function safely<T>(work: () => Promise<T>, fallback: T, failed: () => void
 export async function loadOverview(
   orgId: string,
   products: OverviewProduct[],
-  periodId: PeriodId,
+  choice: PeriodChoice,
   now = new Date(),
 ): Promise<Overview> {
   const { db, clickhouse } = services()
   const settings = await getOrganizationSettings(db, orgId)
   const timeZone = settings.timeZone
-  const period = periodOf(periodId, now)
+  const period = resolveChoice(choice, now, timeZone)
   const ids = products.map((p) => p.id)
   const scope = { orgId, projectIds: ids, from: period.from, to: period.to, timeZone }
   const previousScope = { ...scope, ...period.previous }
@@ -234,18 +234,13 @@ export async function loadOverview(
         : [],
       moneyIds.length > 0
         ? safely(
-            () => loadMoney(orgId, moneyIds, { period: period.id, metric: 'revenue' }, now),
+            () => loadMoney(orgId, moneyIds, { period: choice, metric: 'revenue' }, now),
             null,
             failed,
           )
         : null,
       costIds.length > 0
-        ? safely(
-            () =>
-              loadCosts(orgId, costIds, { period: period.id === '24h' ? 'today' : period.id }, now),
-            null,
-            failed,
-          )
+        ? safely(() => loadCosts(orgId, costIds, { period: choice }, now), null, failed)
         : null,
     ])
   if (money && !money.complete) failed()

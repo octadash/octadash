@@ -1,14 +1,13 @@
 import { ISSUE_TABS, type IssueTab } from '@octadash/db'
+import { type PeriodChoice, type Preset, parseChoice, setChoice } from './period'
 import { sourceParam } from './source-scope'
-import { TRAFFIC_PERIODS, type TrafficPeriodId } from './traffic'
 
 /**
  * The Errors pages, as closed in the Errors canvas: the periods of Traffic,
  * the issue tabs and the orders of the list, all kept in the address.
  */
 
-export const ERROR_PERIODS = TRAFFIC_PERIODS
-export type ErrorPeriodId = TrafficPeriodId
+export const ERROR_DEFAULT: Preset = '24h'
 
 export const ERROR_SORTS = ['people', 'events', 'newest', 'recent'] as const
 export type ErrorSort = (typeof ERROR_SORTS)[number]
@@ -20,7 +19,7 @@ export type ErrorMetric = (typeof ERROR_METRICS)[number]
 export const ISSUES_PAGE = 50
 
 export interface ErrorsState {
-  period: ErrorPeriodId
+  period: PeriodChoice
   tab: IssueTab
   sort: ErrorSort
   metric: ErrorMetric
@@ -34,13 +33,12 @@ const one = (value: string | string[] | undefined) => (Array.isArray(value) ? va
 export function parseErrorsState(
   search: Record<string, string | string[] | undefined>,
 ): ErrorsState {
-  const period = one(search.period)
   const tab = one(search.tab)
   const sort = one(search.sort)
   const metric = one(search.metric)
   const show = Number(one(search.show))
   return {
-    period: ERROR_PERIODS.find((p) => p === period) ?? '24h',
+    period: parseChoice(search, ERROR_DEFAULT),
     tab: ISSUE_TABS.find((t) => t === tab) ?? 'unresolved',
     sort: ERROR_SORTS.find((s) => s === sort) ?? 'people',
     metric: ERROR_METRICS.find((m) => m === metric) ?? 'events',
@@ -53,7 +51,7 @@ export function parseErrorsState(
 export function errorsHref(path: string, state: ErrorsState, change: Partial<ErrorsState>): string {
   const next = { ...state, ...change }
   const params = new URLSearchParams()
-  if (next.period !== '24h') params.set('period', next.period)
+  setChoice(params, next.period, ERROR_DEFAULT)
   if (next.tab !== 'unresolved') params.set('tab', next.tab)
   if (next.sort !== 'people') params.set('sort', next.sort)
   if (next.metric !== 'events') params.set('metric', next.metric)

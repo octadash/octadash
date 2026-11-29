@@ -1,13 +1,14 @@
 import { describe, expect, it } from 'vitest'
+import { parseChoice } from './period'
 import {
   type BoardMonitor,
   barState,
   type MonitorNumbers,
   monitorState,
   type OpenMonitorIncident,
-  parseUptimePeriod,
   sameIpGroups,
   statusCodeOf,
+  UPTIME_DEFAULT,
   uptimePeriod,
   worstState,
 } from './uptime-board'
@@ -40,12 +41,13 @@ function numbers(overrides: Partial<MonitorNumbers> = {}): MonitorNumbers {
 }
 
 describe('uptime periods', () => {
-  it('defaults to 45 days and cuts a day in hours', () => {
-    expect(parseUptimePeriod(undefined)).toBe('45d')
-    expect(parseUptimePeriod('nope')).toBe('45d')
-    expect(uptimePeriod('24h', NOW).bucket).toBe('hour')
-    const p = uptimePeriod('90d', NOW)
+  it('defaults to 30 days and cuts a day in hours', () => {
+    expect(parseChoice({}, UPTIME_DEFAULT)).toEqual({ id: '30d' })
+    expect(parseChoice({ period: '45d' }, UPTIME_DEFAULT)).toEqual({ id: '30d' })
+    expect(uptimePeriod({ id: '24h' }, NOW, 'UTC').bucket).toBe('hour')
+    const p = uptimePeriod({ id: 'custom', from: '2026-08-01', to: '2026-10-29' }, NOW, 'UTC')
     expect(p.bucket).toBe('day')
+    expect(p.days.count).toBe(90)
     expect(p.previous.to).toEqual(p.from)
   })
 })

@@ -13,13 +13,13 @@ describe('traffic page', () => {
   it('starts today at local midnight and compares with yesterday until the same hour', () => {
     const now = new Date('2026-11-28T15:30:00Z')
     expect(startOfDay(now, 'America/Sao_Paulo').toISOString()).toBe('2026-11-28T03:00:00.000Z')
-    const today = trafficPeriod('today', now, 'America/Sao_Paulo')
+    const today = trafficPeriod({ id: 'today' }, now, 'America/Sao_Paulo')
     expect(today.from.toISOString()).toBe('2026-11-28T03:00:00.000Z')
     expect(today.previous.from.toISOString()).toBe('2026-11-27T03:00:00.000Z')
     expect(today.previous.to.toISOString()).toBe('2026-11-27T15:30:00.000Z')
-    expect(trafficPeriod('30d', now, 'UTC').bucket).toBe('day')
-    expect(trafficPeriod('7d', now, 'UTC').previous.to).toEqual(
-      trafficPeriod('7d', now, 'UTC').from,
+    expect(trafficPeriod({ id: '30d' }, now, 'UTC').bucket).toBe('day')
+    expect(trafficPeriod({ id: '7d' }, now, 'UTC').previous.to).toEqual(
+      trafficPeriod({ id: '7d' }, now, 'UTC').from,
     )
   })
 
@@ -36,11 +36,11 @@ describe('traffic page', () => {
   })
 
   it('builds the address with one change', () => {
-    const state = { period: '30d' as const, metric: 'visitors' as const, filters: [] }
+    const state = { period: { id: '30d' as const }, metric: 'visitors' as const, filters: [] }
     expect(trafficHref('/all/traffic', state, {})).toBe('/all/traffic')
     expect(
       trafficHref('/all/traffic', state, {
-        period: '7d',
+        period: { id: '7d' },
         filters: [{ dimension: 'source', value: 'google.com' }],
       }),
     ).toBe('/all/traffic?period=7d&f=source%3Agoogle.com')

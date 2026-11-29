@@ -237,7 +237,7 @@
       "lines": "Lines",
       "errors": "Errors",
       "warnings": "Warnings",
-      "bars": "Lines over {period}; errors in red, warnings in yellow"
+      "bars": "Lines {period}; errors in red, warnings in yellow"
     }
   },
   "areaPage": {
@@ -249,18 +249,7 @@
   "overview": {
     "count": "{count, plural, one {# product} other {# products}}.",
     "subtitle": "{count, plural, one {# product} other {# products}} · {period}, until {time}",
-    "period": "Period",
-    "periods": {
-      "24h": "24 hours",
-      "7d": "7 days",
-      "30d": "30 days"
-    },
-    "last": {
-      "24h": "Last 24 hours",
-      "7d": "Last 7 days",
-      "30d": "Last 30 days"
-    },
-    "vsPrevious": "vs previous {period}",
+    "vsPrevious": "vs {period}",
     "online": "{count} online now",
     "change": "{change}%",
     "incomplete": "Some numbers are missing because the events database did not answer. Uptime states and emergencies are up to date.",
@@ -268,13 +257,13 @@
     "tiles": {
       "uptime": "Uptime",
       "upNow": "{up} of {total}",
-      "uptimeSub": "up now · {ratio} in {period}",
+      "uptimeSub": "up now · {ratio} {period}",
       "visitors": "Visitors",
-      "uptimeRatio": "{ratio} in {period}",
+      "uptimeRatio": "{ratio} {period}",
       "errors": "Errors",
       "newIssues": "{count, plural, =0 {no new issues} one {# new issue} other {# new issues}}",
       "signups": "Sign-ups",
-      "signupsSub": "in {period}",
+      "signupsSub": "{period}",
       "revenue": "Revenue",
       "mrr": "MRR {mrr}",
       "costs": "Costs",
@@ -987,19 +976,6 @@
     "intro": "Every monitor, problems first. Checked from this server, each on its own interval.",
     "incomplete": "Some numbers did not load. The states are current; uptime, response times and bars come back when the data store answers.",
     "totals": "Totals",
-    "periods": {
-      "24h": "24 hours",
-      "7d": "7 days",
-      "45d": "45 days",
-      "90d": "90 days"
-    },
-    "periodShort": {
-      "24h": "24h",
-      "7d": "7d",
-      "45d": "45d",
-      "90d": "90d"
-    },
-    "periodsLabel": "Period",
     "state": {
       "paused": "Paused",
       "waiting": "Waiting for the first check",
@@ -1013,8 +989,8 @@
     },
     "bars": {
       "none": "No checks in this period",
-      "hours": "{bad, plural, =0 {No failures in the last {count} hours} other {Failures in # of the last {count} hours}}",
-      "days": "{bad, plural, =0 {No failures in the last {count} days} other {Failures on # of the last {count} days}}"
+      "hours": "{bad, plural, =0 {No failures in {count} hours} other {Failures in # of {count} hours}}",
+      "days": "{bad, plural, =0 {No failures in {count} days} other {Failures on # of {count} days}}"
     },
     "kind": {
       "site": "Site",
@@ -1026,11 +1002,11 @@
       "upNowValue": "{up} of {total}",
       "downOn": "{count} down on {products, plural, one {# product} other {# products}}",
       "allUp": "All up",
-      "uptime": "Uptime, {period}",
+      "uptime": "Uptime {period}",
       "weighted": "All monitors, weighted by checks",
       "response": "Response, median",
       "noPrevious": "Nothing to compare with yet",
-      "vsPrevious": "{change}% vs previous {period}",
+      "vsPrevious": "{change}% vs {period}",
       "certificates": "Certificates",
       "expiring": "{count} expiring",
       "noneExpiring": "None expiring",
@@ -1054,7 +1030,7 @@
     "search": "Search monitors or products",
     "product": "Product",
     "now": "Now",
-    "last": "Last {period}",
+    "last": "{period}",
     "actions": "Actions",
     "expand": "Show monitors",
     "collapse": "Hide monitors",
@@ -1352,19 +1328,6 @@
     "introGroup": "Visitors and where they come from, for the products of {group}. No cookies; bots are counted apart.",
     "introOne": "{product} · {count, plural, =0 {no source sends page views yet} one {# source: {sources}} other {# sources: {sources}}}",
     "online": "{count} online now",
-    "periodLabel": "Period",
-    "periods": {
-      "today": "Today",
-      "24h": "24h",
-      "7d": "7d",
-      "30d": "30d"
-    },
-    "periodNames": {
-      "today": "today",
-      "24h": "the 24 hours before",
-      "7d": "the 7 days before",
-      "30d": "the 30 days before"
-    },
     "compared": "Compared with {period}",
     "bots": "{count, plural, one {# bot visit} other {# bot visits}} left out",
     "filtersLabel": "Filters",
@@ -1852,13 +1815,6 @@
     "introGroup": "Errors from the products of {group}, grouped into issues: the same error in the same place counts once.",
     "introOne": "Errors from {product}, grouped into issues: the same error in the same place counts once, with how many people it hit.",
     "sending": "{count, plural, one {# product} other {# products}} · {sending} send errors",
-    "periodLabel": "Period",
-    "periods": {
-      "today": "Today",
-      "24h": "24h",
-      "7d": "7d",
-      "30d": "30d"
-    },
     "incomplete": "Some numbers are missing: the event store did not answer. The list of issues is complete.",
     "tiles": {
       "label": "Numbers of the period",
@@ -1868,12 +1824,6 @@
       "people": "People hit"
     },
     "change": "{change} compared with the period before",
-    "since": {
-      "today": "since midnight",
-      "24h": "in the last 24 hours",
-      "7d": "in the last 7 days",
-      "30d": "in the last 30 days"
-    },
     "chart": {
       "current": "This period",
       "previous": "Period before",
@@ -2150,13 +2100,6 @@
     "sending": "{count, plural, one {# product} other {# products}} · {sending} send events",
     "setUp": "Sources and key events",
     "addSource": "Add a source",
-    "periodLabel": "Period",
-    "periods": {
-      "today": "Today",
-      "24h": "24h",
-      "7d": "7d",
-      "30d": "30d"
-    },
     "incomplete": "Some numbers are missing: the event store did not answer.",
     "change": "{change}% compared with the period before",
     "changePoints": "{change} percentage points compared with the period before",
@@ -2192,12 +2135,6 @@
     "table": {
       "event": "Event",
       "product": "Product",
-      "count": {
-        "today": "Today",
-        "24h": "24h",
-        "7d": "7 days",
-        "30d": "30 days"
-      },
       "vsBefore": "vs before",
       "people": "People",
       "normal": "Normal?",
@@ -2368,12 +2305,6 @@
       "hint": "Requests that only ask whether the app is up (GET /health, /healthz, /ping and Octadash's own monitor). They arrive every minute and bury the rest, so the list and the chart leave them out. They are still kept, and searches find them once you show them."
     },
     "lines": "{count, plural, one {{formatted} line} other {{formatted} lines}}",
-    "in": {
-      "today": "today",
-      "24h": "in 24 h",
-      "7d": "in 7 days",
-      "30d": "in 30 days"
-    },
     "levels": {
       "error": "Error",
       "warn": "Warning",
@@ -2382,13 +2313,6 @@
     "asTable": "Show as a table",
     "setUp": "Sources and retention",
     "addSource": "Add a source",
-    "periodLabel": "Period",
-    "periods": {
-      "today": "Today",
-      "24h": "24h",
-      "7d": "7d",
-      "30d": "30d"
-    },
     "incomplete": "Some numbers are missing: the log database did not answer.",
     "unknownProduct": "No product is called {names}. Check the name after product:.",
     "saved": {
@@ -2525,13 +2449,6 @@
     "introOne": "Revenue, subscriptions and failed payments of {product}, read from its payment gateways. Shown in {currency}; other currencies converted at the day’s rate.",
     "introGroup": "Revenue, subscriptions and failed payments of the products in {group}. Shown in {currency}; other currencies converted at the day’s rate.",
     "setUp": "Gateways",
-    "periodLabel": "Period",
-    "periods": {
-      "today": "Today",
-      "24h": "24h",
-      "7d": "7d",
-      "30d": "30d"
-    },
     "incomplete": "Some numbers are missing: the payment database did not answer.",
     "unconverted": "Payments in {currencies} are left out of the totals until today’s exchange rate arrives.",
     "tiles": {
@@ -2734,12 +2651,6 @@
     "introOne": "What {product} costs to run (AI, servers, fixed bills) and its margin against Money. Shown in {currency}; other currencies converted at the day’s rate.",
     "introGroup": "What the products in {group} cost to run and their margin against Money. Shown in {currency}; other currencies converted at the day’s rate.",
     "setUp": "Manage costs",
-    "periodLabel": "Period",
-    "periods": {
-      "month": "This month",
-      "7d": "7d",
-      "30d": "30d"
-    },
     "incomplete": "Some numbers are missing: the traffic or payment database did not answer.",
     "unconverted": "Costs in {currencies} are left out of the totals until today’s exchange rate arrives.",
     "tiles": {
@@ -2747,7 +2658,9 @@
       "spendOf": {
         "month": "Spend this month",
         "7d": "Spend, last 7 days",
-        "30d": "Spend, last 30 days"
+        "30d": "Spend, last 30 days",
+        "today": "Spend today",
+        "custom": "Spend, {range}"
       },
       "forecast": "Forecast this month",
       "ai": "AI today",
@@ -3690,5 +3603,47 @@
     "noSource": "This product has no source with a key yet. <link>Add a source</link> and come back: its key goes in the headers.",
     "once": "Use this or the calls the app reports itself, not both: the same call would count twice.",
     "docs": "Step by step in the docs"
+  },
+  "period": {
+    "label": "Period",
+    "presets": {
+      "today": "Today",
+      "24h": "24h",
+      "7d": "7d",
+      "30d": "30d",
+      "month": "This month",
+      "custom": "Custom"
+    },
+    "in": {
+      "today": "today",
+      "24h": "in the last 24 hours",
+      "7d": "in the last 7 days",
+      "30d": "in the last 30 days",
+      "month": "this month",
+      "custom": "on {range}"
+    },
+    "title": {
+      "today": "Today",
+      "24h": "Last 24 hours",
+      "7d": "Last 7 days",
+      "30d": "Last 30 days",
+      "month": "This month",
+      "custom": "{range}"
+    },
+    "previous": {
+      "today": "yesterday up to this hour",
+      "24h": "the 24 hours before",
+      "7d": "the 7 days before",
+      "30d": "the 30 days before",
+      "month": "the same days of last month",
+      "custom": "{days, plural, one {the day before} other {the # days before}}"
+    },
+    "picker": {
+      "title": "Choose the period",
+      "hint": "Click the first day, then the last. For a single day, click it once.",
+      "apply": "Apply",
+      "cancel": "Cancel",
+      "kept": "Data is kept for {days} days, so older days are not shown."
+    }
   }
 }

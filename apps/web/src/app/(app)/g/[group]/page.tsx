@@ -3,7 +3,7 @@ import { getTranslations } from 'next-intl/server'
 import { TvButton } from '@/components/tv-button'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
-import { parsePeriod } from '@/lib/period'
+import { OVERVIEW_DEFAULT, parseChoice } from '@/lib/period'
 import { requireGroup } from '@/server/group'
 import { loadOverview } from '@/server/overview'
 import { canManage } from '@/server/session'
@@ -15,9 +15,9 @@ export default async function GroupPage({
   searchParams,
 }: {
   params: Promise<{ group: string }>
-  searchParams: Promise<{ period?: string | string[] }>
+  searchParams: Promise<{ period?: string; from?: string; to?: string }>
 }) {
-  const [{ group: slug }, { period }] = await Promise.all([params, searchParams])
+  const [{ group: slug }, search] = await Promise.all([params, searchParams])
   const { org, group, projects } = await requireGroup(slug)
   const t = await getTranslations()
   const edit = canManage(org.role) && (
@@ -38,7 +38,7 @@ export default async function GroupPage({
       </>
     )
   }
-  const overview = await loadOverview(org.id, projects, parsePeriod(period))
+  const overview = await loadOverview(org.id, projects, parseChoice(search, OVERVIEW_DEFAULT))
   return (
     <OverviewView
       title={group.name}

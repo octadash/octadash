@@ -6,7 +6,8 @@ import {
   type TrafficDimension,
   trafficBreakdown,
 } from '@octadash/db'
-import { FILTER_DIMENSIONS, parseFilters, parseTrafficPeriod, trafficPeriod } from '@/lib/traffic'
+import { parseChoice } from '@/lib/period'
+import { FILTER_DIMENSIONS, parseFilters, TRAFFIC_DEFAULT, trafficPeriod } from '@/lib/traffic'
 import { services } from '@/server/context'
 import { getViewer, listMemberships } from '@/server/session'
 
@@ -59,7 +60,7 @@ export async function GET(request: Request) {
 
   const settings = await getOrganizationSettings(db, org.id)
   const period = trafficPeriod(
-    parseTrafficPeriod(url.searchParams.get('period') ?? undefined),
+    parseChoice(Object.fromEntries(url.searchParams), TRAFFIC_DEFAULT),
     new Date(),
     settings.timeZone,
   )

@@ -1,5 +1,5 @@
+import { type PeriodChoice, type Preset, parseChoice, setChoice } from './period'
 import { sourceParam } from './source-scope'
-import { TRAFFIC_PERIODS, type TrafficPeriodId } from './traffic'
 
 /**
  * The Product usage pages, as closed in the Product usage canvas: Traffic's
@@ -7,8 +7,7 @@ import { TRAFFIC_PERIODS, type TrafficPeriodId } from './traffic'
  * events the list shows, all kept in the address.
  */
 
-export const USAGE_PERIODS = TRAFFIC_PERIODS
-export type UsagePeriodId = TrafficPeriodId
+export const USAGE_DEFAULT: Preset = '7d'
 
 export const USAGE_METRICS = ['active', 'signups', 'keyEvents'] as const
 export type UsageMetric = (typeof USAGE_METRICS)[number]
@@ -17,7 +16,7 @@ export type UsageMetric = (typeof USAGE_METRICS)[number]
 export const EVENTS_PAGE = 25
 
 export interface UsageState {
-  period: UsagePeriodId
+  period: PeriodChoice
   metric: UsageMetric
   /** Part of an event name, from the search box. */
   q: string
@@ -29,11 +28,10 @@ export interface UsageState {
 const one = (value: string | string[] | undefined) => (Array.isArray(value) ? value[0] : value)
 
 export function parseUsageState(search: Record<string, string | string[] | undefined>): UsageState {
-  const period = one(search.period)
   const metric = one(search.metric)
   const show = Number(one(search.show))
   return {
-    period: USAGE_PERIODS.find((p) => p === period) ?? '7d',
+    period: parseChoice(search, USAGE_DEFAULT),
     metric: USAGE_METRICS.find((m) => m === metric) ?? 'active',
     q: (one(search.q) ?? '').trim().slice(0, 100),
     show: Number.isInteger(show) && show > 0 ? Math.min(show, 200) : EVENTS_PAGE,
@@ -45,7 +43,7 @@ export function parseUsageState(search: Record<string, string | string[] | undef
 export function usageHref(path: string, state: UsageState, change: Partial<UsageState>): string {
   const next = { ...state, ...change }
   const params = new URLSearchParams()
-  if (next.period !== '7d') params.set('period', next.period)
+  setChoice(params, next.period, USAGE_DEFAULT)
   if (next.metric !== 'active') params.set('metric', next.metric)
   if (next.q) params.set('q', next.q)
   if (next.show !== EVENTS_PAGE) params.set('show', String(next.show))

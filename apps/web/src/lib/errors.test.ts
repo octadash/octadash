@@ -5,7 +5,7 @@ describe('errors list state', () => {
   it('reads the address and keeps defaults out of links', () => {
     const state = parseErrorsState({ tab: 'mine', sort: 'nope', show: '100' })
     expect(state).toEqual({
-      period: '24h',
+      period: { id: '24h' },
       tab: 'mine',
       sort: 'people',
       metric: 'events',
@@ -13,7 +13,7 @@ describe('errors list state', () => {
       source: null,
     })
     expect(errorsHref('/all/errors', state, { tab: 'unresolved', show: 50 })).toBe('/all/errors')
-    expect(errorsHref('/all/errors', state, { period: '7d' })).toBe(
+    expect(errorsHref('/all/errors', state, { period: { id: '7d' } })).toBe(
       '/all/errors?period=7d&tab=mine&show=100',
     )
     expect(parseErrorsState({ show: '-3' }).show).toBe(50)

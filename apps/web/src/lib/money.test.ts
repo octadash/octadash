@@ -12,13 +12,13 @@ import {
 
 describe('money state', () => {
   it('defaults to 30 days of revenue and ignores unknown values', () => {
-    expect(parseMoneyState({})).toEqual({ period: '30d', metric: 'revenue' })
+    expect(parseMoneyState({})).toEqual({ period: { id: '30d' }, metric: 'revenue' })
     expect(parseMoneyState({ period: 'year', metric: 'profit' })).toEqual({
-      period: '30d',
+      period: { id: '30d' },
       metric: 'revenue',
     })
     expect(parseMoneyState({ period: '7d', metric: 'mrr' })).toEqual({
-      period: '7d',
+      period: { id: '7d' },
       metric: 'mrr',
     })
   })
@@ -26,7 +26,7 @@ describe('money state', () => {
   it('keeps only what differs from the defaults in the address', () => {
     const state = parseMoneyState({})
     expect(moneyHref('/all/money', state, {})).toBe('/all/money')
-    expect(moneyHref('/all/money', state, { metric: 'mrr', period: '7d' })).toBe(
+    expect(moneyHref('/all/money', state, { metric: 'mrr', period: { id: '7d' } })).toBe(
       '/all/money?period=7d&metric=mrr',
     )
   })

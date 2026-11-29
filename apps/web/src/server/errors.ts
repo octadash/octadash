@@ -160,7 +160,12 @@ export async function loadErrors(
     }
   })
   // One source: the issues it sent in the period (issues belong to the product).
-  const sorted = sortIssues(source ? rows.filter((issue) => stats.has(issue.id)) : rows, state.sort)
+  // A range that ended before now: only the issues seen in it.
+  const ended = period.to.getTime() < now.getTime()
+  const sorted = sortIssues(
+    source || ended ? rows.filter((issue) => stats.has(issue.id)) : rows,
+    state.sort,
+  )
   const sendingIds = new Set(
     sources.filter((s) => s.areas.includes('errors')).map((s) => s.project_id),
   )

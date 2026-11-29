@@ -13,6 +13,7 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import { digitsOf, formatMoney } from '@/lib/money'
+import { OVERVIEW_DEFAULT, periodHref } from '@/lib/period'
 import { cn } from '@/lib/utils'
 import type { HourState, Overview, OverviewRow } from '@/server/overview'
 import { formatUptime } from '@/server/uptime-view'
@@ -27,6 +28,7 @@ import {
   Tiles,
   Timeline,
 } from './overview-parts'
+import { PeriodNav, periodWords } from './period-nav'
 
 /**
  * The Overview of several products (every product or a group), as closed in
@@ -55,8 +57,8 @@ export async function OverviewView({
     getLocale(),
   ])
   const { period, timeZone, rows, uptime, traffic, errors, signups, money, costs } = overview
-  const periodName = t(`periods.${period.id}`)
-  const format = formats(locale, timeZone, period.id)
+  const words = await periodWords(period, timeZone)
+  const format = formats(locale, timeZone, period.span)
   const { number, elapsed } = format
   const now = period.to
   const delta = (current: number, previous: number) => deltaOf(t, current, previous)
@@ -75,11 +77,17 @@ export async function OverviewView({
         title={title}
         subtitle={t('subtitle', {
           count: rows.length,
-          period: t(`last.${period.id}`),
+          period: words.title,
           time: format.time.format(now),
         })}
-        base={base}
-        period={period}
+        periodNav={
+          <PeriodNav
+            choice={period.choice}
+            href={(choice) => periodHref(base, choice, OVERVIEW_DEFAULT)}
+            timeZone={timeZone}
+          />
+        }
+        previous={words.previous}
         online={traffic ? traffic.online : null}
         actions={action}
         t={t}
@@ -103,7 +111,7 @@ export async function OverviewView({
               value={t('tiles.upNow', { up: uptime.upNow, total: uptime.products })}
               sub={t('tiles.uptimeSub', {
                 ratio: formatUptime(uptime.ratio, locale),
-                period: periodName,
+                period: words.in,
               })}
               spark={uptime.spark}
               alert={uptime.upNow < uptime.products}
@@ -131,7 +139,14 @@ export async function OverviewView({
               spark={errors.series.map((p) => p.events)}
             />
           )}
-          <AreaTiles overview={overview} base={base} t={t} tRoot={tRoot} locale={locale} />
+          <AreaTiles
+            overview={overview}
+            base={base}
+            t={t}
+            tRoot={tRoot}
+            locale={locale}
+            periodIn={words.in}
+          />
         </Tiles>
       )}
 
@@ -176,11 +191,11 @@ export async function OverviewView({
             at: m.at.toISOString(),
             label: rows.find((r) => r.id === m.product)?.name ?? '',
           }))}
-          labels={chartLabels(t, period.id)}
+          labels={chartLabels(t, words.title)}
           locale={locale}
           timeZone={timeZone}
           bucket={period.chart}
-          span={period.id}
+          span={period.span}
         />
       )}
 
@@ -197,7 +212,7 @@ export async function OverviewView({
               <TableHeader>
                 <TableRow>
                   <TableHead className="px-4">{t('table.product')}</TableHead>
-                  {uptime && <TableHead>{t('table.uptime', { period: periodName })}</TableHead>}
+                  {uptime && <TableHead>{t('table.uptime', { period: words.title })}</TableHead>}
                   {traffic && <TableHead className="text-right">{t('table.visitors')}</TableHead>}
                   {errors && <TableHead className="text-right">{t('table.errors')}</TableHead>}
                   {signups && <TableHead className="text-right">{t('table.signups')}</TableHead>}
@@ -289,7 +304,7 @@ export async function OverviewView({
       </section>
 
       <Timeline
-        title={t('timeline.title', { period: periodName })}
+        title={t('timeline.title', { period: words.title })}
         rows={overview.timeline.map(({ product, items }) => ({
           key: product.id,
           name: product.name,
@@ -319,15 +334,17 @@ export function AreaTiles({
   t,
   tRoot,
   locale,
+  periodIn,
 }: {
   overview: Overview
   base: string
   t: Translator
   tRoot: Translator
   locale: string
+  /** "in the last 7 days". */
+  periodIn: string
 }) {
   const { period, signups, money, costs } = overview
-  const periodName = t(`periods.${period.id}`)
   const number = new Intl.NumberFormat(locale)
   const delta = (current: number, previous: number) => deltaOf(t, current, previous)
   const errorDelta = (current: number, previous: number) => {
@@ -345,7 +362,7 @@ export function AreaTiles({
           area={tRoot('areas.usage.name')}
           value={number.format(signups.count)}
           delta={delta(signups.count, signups.previous)}
-          sub={t('tiles.signupsSub', { period: periodName })}
+          sub={t('tiles.signupsSub', { period: periodIn })}
           spark={signups.series.map((p) => p.count)}
         />
       )}
@@ -367,7 +384,11 @@ export function AreaTiles({
       {costs && (
         <Tile
           href={`${base}/costs`}
-          label={t(period.id === '24h' ? 'tiles.costsToday' : 'tiles.costs')}
+          label={t(
+            period.choice.id === '24h' || period.choice.id === 'today'
+              ? 'tiles.costsToday'
+              : 'tiles.costs',
+          )}
           area={tRoot('areas.costs.name')}
           value={moneyOf(costs.spend, costs.currency)}
           delta={errorDelta(costs.spend, costs.previous)}
@@ -428,10 +449,11 @@ export function areaMetrics(overview: Overview, t: Translator) {
 
 export function chartLabels(
   t: (key: string, values?: Record<string, string | number>) => string,
-  period: string,
+  /** "Last 24 hours", "1–15 Nov". */
+  current: string,
 ) {
   return {
-    current: t(`last.${period}`),
+    current,
     previous: t('chart.previous'),
     emergency: t('chart.emergency'),
     asTable: t('chart.asTable'),

@@ -14,14 +14,15 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
-import { COST_PERIODS, type CostPeriodId, costsHref } from '@/lib/costs'
+import { type CostsState, costsHref, daysBetween } from '@/lib/costs'
 import { digitsOf, formatMoney, pointsBetween } from '@/lib/money'
-import { percentChange } from '@/lib/period'
+import { COST_PRESETS, dayIn, percentChange } from '@/lib/period'
 import { cn } from '@/lib/utils'
 import { loadConnectionSetup } from '@/server/connection-setup'
 import { APP_CALLS, loadCosts } from '@/server/costs'
 import { AreaProductsPage } from './area-start'
 import { AccountProducts, CostsStartView } from './area-start-accounts'
+import { formatDays, PeriodNav } from './period-nav'
 /**
  * Costs, as closed in the Costs canvas: spend, the month's forecast against
  * the budget, AI today against its average and the margin on top; the daily
@@ -39,7 +40,7 @@ export async function CostsView({
   projectIds: string[] | null
   /** "/all/costs", "/g/<slug>/costs", "/p/<slug>/costs". */
   path: string
-  state: { period: CostPeriodId }
+  state: CostsState
   group?: string
   product?: { name: string; slug: string }
 }) {
@@ -176,21 +177,12 @@ export async function CostsView({
               <Link href={setupOf(product.slug)}>{t('setUp')}</Link>
             </Button>
           )}
-          <nav aria-label={t('periodLabel')} className="flex rounded-lg border border-border p-0.5">
-            {COST_PERIODS.map((id) => (
-              <Link
-                key={id}
-                href={costsHref(path, { period: id })}
-                aria-current={id === state.period ? 'true' : undefined}
-                className={cn(
-                  'rounded-md px-3 py-1.5 text-sm text-muted-foreground hover:text-foreground',
-                  id === state.period && 'bg-secondary font-medium text-foreground',
-                )}
-              >
-                {t(`periods.${id}`)}
-              </Link>
-            ))}
-          </nav>
+          <PeriodNav
+            choice={state.period}
+            href={(period) => costsHref(path, { period })}
+            timeZone={data.timeZone}
+            presets={COST_PRESETS}
+          />
         </div>
       </div>
 
@@ -217,7 +209,18 @@ export async function CostsView({
               className="flex flex-col gap-1 rounded-xl border border-border bg-card p-4"
             >
               <span className="flex items-center gap-1 text-sm text-muted-foreground">
-                {tile.id === 'spend' ? t(`tiles.spendOf.${state.period}`) : t(`tiles.${tile.id}`)}
+                {tile.id === 'spend'
+                  ? state.period.id === 'custom'
+                    ? t('tiles.spendOf.custom', {
+                        range: formatDays(
+                          data.period.from,
+                          data.period.to,
+                          locale,
+                          dayIn(new Date(), data.timeZone),
+                        ),
+                      })
+                    : t(`tiles.spendOf.${state.period.id === '24h' ? 'today' : state.period.id}`)
+                  : t(`tiles.${tile.id}`)}
                 {(tile.id === 'forecast' || tile.id === 'margin') && (
                   <InfoTip
                     label={t(`tiles.${tile.id}InfoLabel`)}
@@ -282,7 +285,7 @@ export async function CostsView({
         locale={locale}
         timeZone={data.timeZone}
         bucket="day"
-        span={state.period === '7d' ? '7d' : '30d'}
+        span={daysBetween(data.period.from, data.period.to).length <= 7 ? '7d' : '30d'}
       />
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
