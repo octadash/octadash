@@ -57,6 +57,7 @@ describe.skipIf(!url)('sources (needs DATABASE_URL)', () => {
       project_id: project.id,
       source_id: site?.id,
       visitor_mode: 'daily',
+      platform: 'nextjs',
     })
     expect(await setSourceVisitorMode(db, other, site?.id ?? '', 'persistent')).toBe(false)
     expect(await setSourceVisitorMode(db, org, site?.id ?? '', 'persistent')).toBe(true)
