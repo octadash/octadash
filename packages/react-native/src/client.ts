@@ -165,6 +165,7 @@ export class OctadashClient {
   private leftAt = 0
   private lastScreen = ''
   private debugIds: Map<string, string> | null = null
+  private readonly startedAt = new Date()
   private saveTimer: ReturnType<typeof setTimeout> | undefined
   /** Resolves when the ids and the waiting queue were read from storage. */
   readonly loaded: Promise<void>
@@ -451,16 +452,21 @@ export class OctadashClient {
       }
     }
     this.ready = true
-    for (const fn of this.waiting.splice(0)) fn()
     if (firstLaunch) void this.write(STORE.visitor, this.visitorId)
     const version = this.options.appVersion ?? ''
+    // The launch comes first, at the time the app started, then what was called meanwhile.
     if (this.options.captureLifecycle !== false) {
-      if (firstLaunch) this.track('$app_installed', { properties: { version } })
+      const timestamp = this.startedAt
+      if (firstLaunch) this.track('$app_installed', { timestamp, properties: { version } })
       else if (stored && version && stored.version && stored.version !== version) {
-        this.track('$app_updated', { properties: { version, previous_version: stored.version } })
+        this.track('$app_updated', {
+          timestamp,
+          properties: { version, previous_version: stored.version },
+        })
       }
-      this.track('$app_opened', { properties: { from_background: false } })
+      this.track('$app_opened', { timestamp, properties: { from_background: false } })
     }
+    for (const fn of this.waiting.splice(0)) fn()
     if (version && stored?.version !== version) void this.write(STORE.version, version)
     if (this.queue.length > 0) this.schedule(1_000)
   }
