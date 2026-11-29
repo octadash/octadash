@@ -204,6 +204,29 @@ export async function searchLogs(
   return (await result.json<LineRow>()).map(toLine)
 }
 
+/** The log lines that carry a trace id, oldest first, for the trace page. */
+export async function traceLogs(
+  client: ClickHouseClient,
+  orgId: string,
+  projectIds: string[],
+  traceId: string,
+  limit = 500,
+): Promise<LogLine[]> {
+  if (projectIds.length === 0 || !traceId) return []
+  const result = await client.query({
+    query: `
+      SELECT ${LINE_COLUMNS}
+      FROM logs
+      WHERE org_id = {org:UUID} AND project_id IN {projects:Array(UUID)} AND trace_id = {trace:String}
+      ORDER BY timestamp
+      LIMIT {limit:UInt32}`,
+    query_params: { org: orgId, projects: projectIds, trace: traceId, limit },
+    clickhouse_settings: ISO_TIMES,
+    format: 'JSONEachRow',
+  })
+  return (await result.json<LineRow>()).map(toLine)
+}
+
 export interface LogBucket {
   at: Date
   error: number

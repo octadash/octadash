@@ -394,6 +394,24 @@ export async function ErrorIssueView({
                     <dt className="text-xs text-muted-foreground uppercase">{t('issue.source')}</dt>
                     <dd>{data.source?.name ?? '—'}</dd>
                   </div>
+                  {event.trace_id && (
+                    <div>
+                      <dt className="text-xs text-muted-foreground uppercase">
+                        {t('issue.trace')}
+                      </dt>
+                      <dd className="flex flex-col gap-0.5">
+                        <Link
+                          href={`/p/${product.slug}/logs/traces/${event.trace_id}?at=${encodeURIComponent(new Date(event.timestamp).toISOString())}`}
+                          className="text-brand underline underline-offset-4"
+                        >
+                          {t('issue.openTrace')}
+                        </Link>
+                        <span className="font-mono text-xs break-all text-muted-foreground">
+                          {event.trace_id}
+                        </span>
+                      </dd>
+                    </div>
+                  )}
                   {event.url && (
                     <div>
                       <dt className="text-xs text-muted-foreground uppercase">{t('issue.page')}</dt>

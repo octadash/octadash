@@ -518,8 +518,11 @@ safe), so upgrades are "pull the new image and restart".
   the trace id that finds them.
 - A span with no valid trace or span id belongs to no trace: OTLP answers it
   as rejected, and a Sentry one leaves a `dropped:` count.
-- There is no Traces screen yet; the data is kept so the screen starts with
-  history.
+- Logs > Traces reads them back (`packages/db/src/clickhouse/traces.ts`): a
+  request is its entry span (the root, or a server or consumer span); endpoints
+  group them by service and name, the slowest requests come one per trace
+  (`LIMIT 1 BY trace_id`), and one trace is read by id across every product of
+  the organization, with the log lines and errors that carry the same id.
 
 ### Metrics
 

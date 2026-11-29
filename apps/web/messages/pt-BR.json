@@ -2075,6 +2075,8 @@
       "environment": "Ambiente",
       "release": "Versão",
       "source": "Origem",
+      "trace": "Trace",
+      "openTrace": "A requisição, passo a passo",
       "page": "Página",
       "received": "Recebido",
       "previous": "← Evento anterior",
@@ -2563,6 +2565,7 @@
       "resource": "Recurso",
       "trace": "Trace",
       "traceLines": "Linhas deste trace",
+      "openTrace": "Abrir o trace",
       "errorsInTrace": "Erros neste trace: #",
       "span": "Span",
       "scope": "Escopo",
@@ -3981,9 +3984,10 @@
     "intro": "Os números que {name} envia por OpenTelemetry: CPU, memória, tamanho de fila, duração de requisições, tudo o que o seu código mede.",
     "kept": "Guardadas por {days} dias.",
     "tabs": {
-      "label": "Logs e métricas",
+      "label": "Logs, métricas e traces",
       "lines": "Linhas",
-      "metrics": "Métricas"
+      "metrics": "Métricas",
+      "traces": "Traces"
     },
     "alerts": {
       "title": "Alertas de métrica",
@@ -4119,6 +4123,132 @@
       "window": "Escolha uma janela de até um dia.",
       "group": "A chave para agrupar é longa demais.",
       "filter": "“maior que” e “menor que” precisam de um número."
+    }
+  },
+  "tracesArea": {
+    "title": "Traces",
+    "intro": "Cada requisição que {name} atendeu, passo a passo: qual endpoint está lento, para onde foi o tempo e as linhas de log e os erros da mesma requisição.",
+    "kept": "Guardados por {days} dias.",
+    "noService": "Sem nome de serviço",
+    "copy": "Copiar",
+    "copied": "Copiado",
+    "empty": {
+      "title": "Nenhum trace ainda",
+      "body": "Os traces chegam por OpenTelemetry, no mesmo endereço e com a mesma chave dos logs e das métricas. Ligue o tracing no SDK do OpenTelemetry do seu app e aponte o exportador de traces para cá:",
+      "endpoint": "Endereço dos traces",
+      "key": "Envie a chave do produto no cabeçalho x-octadash-key, como nos logs.",
+      "sentry": "Já usa um SDK do Sentry? Defina tracesSampleRate e as transações dele aparecem aqui também.",
+      "setUp": "Configurar",
+      "docs": "Como enviar traces"
+    },
+    "emptyPeriod": {
+      "title": "Nenhuma requisição neste período",
+      "body": "Nenhuma requisição chegou {period}. Escolha um período maior."
+    },
+    "health": {
+      "hidden": "{count, plural, one {# checagem de saúde escondida.} other {# checagens de saúde escondidas.}}",
+      "show": "{count, plural, one {Mostrar a # checagem de saúde.} other {Mostrar as # checagens de saúde.}}",
+      "showShort": "Mostrar",
+      "hide": "Esconder checagens de saúde"
+    },
+    "endpoints": {
+      "title": "Endpoints",
+      "infoLabel": "Sobre endpoints",
+      "info": "Cada endpoint é onde uma requisição entrou em um serviço: uma rota da sua API, um job que um worker pegou. O do topo gastou mais tempo no total (o quanto é lento vezes o quanto é chamado), então é o primeiro a acelerar.",
+      "hint": "Requisições {period}, o endpoint que gastou mais tempo no total primeiro. Escolha um para ver as requisições mais lentas dele.",
+      "endpoint": "Endpoint",
+      "requests": "Requisições",
+      "failed": "Falharam",
+      "p50": "Típico",
+      "p50Long": "Mediana: metade das requisições foi mais rápida que isso",
+      "p95": "Lento",
+      "p95Long": "Percentil 95: 1 requisição em 20 foi mais lenta que isso",
+      "slowest": "Mais lenta",
+      "total": "Tempo no total"
+    },
+    "requests": {
+      "slowest": "Requisições mais lentas",
+      "newest": "Requisições mais novas",
+      "of": "De",
+      "every": "Todos os endpoints",
+      "when": "Quando",
+      "request": "Requisição",
+      "duration": "Levou",
+      "spans": "Spans",
+      "status": "Situação",
+      "services": "{count} serviços",
+      "failedBadge": "Falhou",
+      "spanErrors": "{count, plural, one {# passo falhou} other {# passos falharam}}",
+      "ok": "OK",
+      "none": "Nenhuma requisição corresponde. Mude o filtro ou escolha um período maior.",
+      "limit": "{count, plural, one {# requisição mostrada.} other {As primeiras # requisições mostradas.}} Cada uma abre a cascata dela."
+    },
+    "filter": {
+      "order": "Ordem",
+      "slowest": "Mais lentas primeiro",
+      "newest": "Mais novas primeiro",
+      "min": "Pelo menos (ms)",
+      "minInfoLabel": "Sobre a requisição mais curta",
+      "minInfo": "Só requisições que levaram pelo menos esses milissegundos, para achar as lentas no meio de muitas rápidas.",
+      "errors": "Só as que falharam",
+      "show": "Mostrar"
+    },
+    "kinds": {
+      "server": "Servidor: recebeu uma requisição",
+      "client": "Cliente: chamou outra coisa",
+      "producer": "Produtor: pôs uma mensagem em uma fila",
+      "consumer": "Consumidor: pegou uma mensagem de uma fila",
+      "internal": "Interno",
+      "unspecified": "Não informado"
+    },
+    "statuses": {
+      "ok": "OK",
+      "error": "Erro",
+      "unset": "Não definido"
+    },
+    "trace": {
+      "title": "Trace",
+      "breadcrumb": "Onde você está",
+      "untitled": "Trace sem spans",
+      "id": "Id do trace",
+      "copyId": "Copiar id do trace",
+      "duration": "Levou",
+      "started": "Começou",
+      "spans": "Spans",
+      "services": "Serviços",
+      "errors": "Erros",
+      "errorsValue": "{spans, plural, one {# passo} other {# passos}}, {errors, plural, one {# em Erros} other {# em Erros}}",
+      "waterfall": "Cascata",
+      "waterfallHint": "Cada linha é um passo da requisição, abaixo do passo que o chamou, com uma barra de quando ele rodou. Abra um para ver os detalhes.",
+      "noSpans": "Nenhum span deste trace chegou; as linhas de log e os erros dele estão abaixo.",
+      "error": "Erro",
+      "spanTiming": "Começa em {start}, leva {duration}.",
+      "starts": "Começa",
+      "startsValue": "{offset} depois do primeiro passo ({at})",
+      "takes": "Leva",
+      "kind": "Tipo",
+      "status": "Situação",
+      "product": "Produto",
+      "scope": "Instrumentação",
+      "spanId": "Id do span",
+      "events": "Eventos",
+      "attributes": "Atributos",
+      "resource": "Recurso",
+      "links": "Traces ligados",
+      "masked": "{count, plural, one {# valor mascarado antes de guardar.} other {# valores mascarados antes de guardar.}}",
+      "dropped": "{count, plural, one {# atributo ou evento deixado de fora pelo app ou pelo limite de tamanho.} other {# atributos ou eventos deixados de fora pelo app ou pelo limite de tamanho.}}",
+      "cut": "Mostrando os primeiros {shown} de {count} spans.",
+      "logs": "{count, plural, =0 {Linhas de log} one {# linha de log} other {# linhas de log}}",
+      "noLogs": "Nenhuma linha de log tem este id de trace. Loggers que conhecem o span ativo (pino, Serilog, logging do Python com OpenTelemetry) adicionam sozinhos.",
+      "openLogs": "Abrir estas linhas em Logs",
+      "errorsTitle": "{count, plural, =0 {Erros} one {# erro} other {# erros}}",
+      "noErrors": "Nenhum erro tem este id de trace.",
+      "errorUntitled": "Erro",
+      "missing": {
+        "title": "Este trace não está aqui",
+        "body": "Nenhum span, linha de log ou erro com este id de trace. Os spans ficam guardados por {days} dias; um trace que acabou de acontecer pode ainda estar a caminho.",
+        "back": "Voltar para Traces"
+      }
     }
   }
 }

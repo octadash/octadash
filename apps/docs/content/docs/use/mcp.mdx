@@ -122,6 +122,8 @@ the assistant sees.
 | `event_breakdown`  | Product usage: read | One event filtered by its properties and split by one of them, per hour or per day: count, people, the values with their share, and the properties it carries. |
 | `search_logs`      | Logs: read | Log lines, newest first, with the same search the Logs page takes (`level:error timeout`), up to 7 days back. |
 | `metrics`          | Logs: read | Without a metric, every metric each product sent (kind, unit, services, keys); with one, its value over time, read as on the Metrics tab and split by a key. |
+| `traces`           | Logs: read | Endpoints with requests, failed, p50, p95, slowest and time in all, and the slowest (or newest) requests, one per trace, by endpoint, length or failure. |
+| `trace`            | Logs: read | One trace whole from any product: spans in waterfall order with offset and duration, and the log lines and errors with the same trace id. |
 | `list_issues`      | Errors: read | Error issues, most recently seen first (unresolved, new, regressed, resolved or ignored), with events and people in the period. |
 | `issue_details`    | Errors: read | One issue with its newest event: exception chain and stack trace, the last breadcrumbs, tags, release and browser. |
 | `list_source_maps` | Errors: read | The source map uploads of a product's builds (release, maps, files, uploaded, last used) and the variables a build needs to upload. |

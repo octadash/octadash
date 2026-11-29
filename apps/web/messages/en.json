@@ -2075,6 +2075,8 @@
       "environment": "Environment",
       "release": "Release",
       "source": "Source",
+      "trace": "Trace",
+      "openTrace": "The request, step by step",
       "page": "Page",
       "received": "Received",
       "previous": "← Previous event",
@@ -2563,6 +2565,7 @@
       "resource": "Resource",
       "trace": "Trace",
       "traceLines": "Lines of this trace",
+      "openTrace": "Open the trace",
       "errorsInTrace": "Errors in this trace: #",
       "span": "Span",
       "scope": "Scope",
@@ -3981,9 +3984,10 @@
     "intro": "The numbers {name} sends over OpenTelemetry: CPU, memory, queue sizes, request durations, anything your code measures.",
     "kept": "Kept for {days} days.",
     "tabs": {
-      "label": "Logs and metrics",
+      "label": "Logs, metrics and traces",
       "lines": "Lines",
-      "metrics": "Metrics"
+      "metrics": "Metrics",
+      "traces": "Traces"
     },
     "alerts": {
       "title": "Metric alerts",
@@ -4119,6 +4123,132 @@
       "window": "Pick a window of up to a day.",
       "group": "The key to group by is too long.",
       "filter": "“more than” and “less than” need a number."
+    }
+  },
+  "tracesArea": {
+    "title": "Traces",
+    "intro": "Each request {name} handled, step by step: which endpoint is slow, where the time went, and the log lines and errors of the same request.",
+    "kept": "Kept for {days} days.",
+    "noService": "No service name",
+    "copy": "Copy",
+    "copied": "Copied",
+    "empty": {
+      "title": "No traces yet",
+      "body": "Traces come over OpenTelemetry, to the same address and with the same key as logs and metrics. Turn on tracing in the OpenTelemetry SDK of your app and point the traces exporter here:",
+      "endpoint": "Traces address",
+      "key": "Send the product's key in the x-octadash-key header, as for logs.",
+      "sentry": "Already on a Sentry SDK? Set tracesSampleRate and its transactions show here too.",
+      "setUp": "Set up",
+      "docs": "How to send traces"
+    },
+    "emptyPeriod": {
+      "title": "No requests in this period",
+      "body": "No request arrived {period}. Pick a longer period."
+    },
+    "health": {
+      "hidden": "{count, plural, one {# health check hidden.} other {# health checks hidden.}}",
+      "show": "{count, plural, one {Show the # health check.} other {Show the # health checks.}}",
+      "showShort": "Show",
+      "hide": "Hide health checks"
+    },
+    "endpoints": {
+      "title": "Endpoints",
+      "infoLabel": "About endpoints",
+      "info": "Each endpoint is where a request entered a service: a route of your API, a job a worker took. The one at the top took the most time in all (how slow it is times how often it is called), so it is the first to speed up.",
+      "hint": "Requests {period}, the endpoint taking the most time in all first. Pick one to see its slowest requests.",
+      "endpoint": "Endpoint",
+      "requests": "Requests",
+      "failed": "Failed",
+      "p50": "Typical",
+      "p50Long": "Median: half of the requests were faster than this",
+      "p95": "Slow",
+      "p95Long": "95th percentile: 1 request in 20 was slower than this",
+      "slowest": "Slowest",
+      "total": "Time in all"
+    },
+    "requests": {
+      "slowest": "Slowest requests",
+      "newest": "Newest requests",
+      "of": "Of",
+      "every": "Every endpoint",
+      "when": "When",
+      "request": "Request",
+      "duration": "Took",
+      "spans": "Spans",
+      "status": "Status",
+      "services": "{count} services",
+      "failedBadge": "Failed",
+      "spanErrors": "{count, plural, one {# step failed} other {# steps failed}}",
+      "ok": "OK",
+      "none": "No request matches. Change the filter or pick a longer period.",
+      "limit": "{count, plural, one {# request shown.} other {The first # requests shown.}} Each one opens its waterfall."
+    },
+    "filter": {
+      "order": "Order",
+      "slowest": "Slowest first",
+      "newest": "Newest first",
+      "min": "At least (ms)",
+      "minInfoLabel": "About the shortest request",
+      "minInfo": "Only requests that took at least this many milliseconds, to find the slow ones among many fast ones.",
+      "errors": "Only failed",
+      "show": "Show"
+    },
+    "kinds": {
+      "server": "Server: took a request",
+      "client": "Client: called something else",
+      "producer": "Producer: put a message on a queue",
+      "consumer": "Consumer: took a message from a queue",
+      "internal": "Internal",
+      "unspecified": "Not said"
+    },
+    "statuses": {
+      "ok": "OK",
+      "error": "Error",
+      "unset": "Not set"
+    },
+    "trace": {
+      "title": "Trace",
+      "breadcrumb": "Where you are",
+      "untitled": "Trace without spans",
+      "id": "Trace id",
+      "copyId": "Copy trace id",
+      "duration": "Took",
+      "started": "Started",
+      "spans": "Spans",
+      "services": "Services",
+      "errors": "Errors",
+      "errorsValue": "{spans, plural, one {# step} other {# steps}}, {errors, plural, one {# in Errors} other {# in Errors}}",
+      "waterfall": "Waterfall",
+      "waterfallHint": "Each line is a step of the request, under the step that called it, with a bar for when it ran. Open one for its details.",
+      "noSpans": "No span of this trace arrived; its log lines and errors are below.",
+      "error": "Error",
+      "spanTiming": "Starts at {start}, takes {duration}.",
+      "starts": "Starts",
+      "startsValue": "{offset} after the first step ({at})",
+      "takes": "Takes",
+      "kind": "Kind",
+      "status": "Status",
+      "product": "Product",
+      "scope": "Instrumentation",
+      "spanId": "Span id",
+      "events": "Events",
+      "attributes": "Attributes",
+      "resource": "Resource",
+      "links": "Linked traces",
+      "masked": "{count, plural, one {# value masked before storing.} other {# values masked before storing.}}",
+      "dropped": "{count, plural, one {# attribute or event left out by the app or the size limit.} other {# attributes or events left out by the app or the size limit.}}",
+      "cut": "Showing the first {shown} of {count} spans.",
+      "logs": "{count, plural, =0 {Log lines} one {# log line} other {# log lines}}",
+      "noLogs": "No log line carries this trace id. Loggers that know the active span (pino, Serilog, Python logging with OpenTelemetry) add it on their own.",
+      "openLogs": "Open these lines in Logs",
+      "errorsTitle": "{count, plural, =0 {Errors} one {# error} other {# errors}}",
+      "noErrors": "No error carries this trace id.",
+      "errorUntitled": "Error",
+      "missing": {
+        "title": "This trace is not here",
+        "body": "No span, log line or error with this trace id. Spans are kept {days} days; a trace that just happened may still be on its way.",
+        "back": "Back to Traces"
+      }
     }
   }
 }

@@ -125,6 +125,8 @@ ferramentas o assistente vê.
 | `event_breakdown`  | Uso do produto: leitura | Um evento filtrado pelas propriedades e separado por uma delas, por hora ou por dia: contagem, pessoas, os valores com sua parte e as propriedades que ele traz. |
 | `search_logs`      | Logs: leitura | Linhas de log, das mais novas, com a mesma busca da página Logs (`level:error timeout`), até 7 dias atrás. |
 | `metrics`          | Logs: leitura | Sem métrica, cada métrica que cada produto enviou (tipo, unidade, serviços, chaves); com uma, o valor dela no tempo, lido como na aba Métricas e dividido por uma chave. |
+| `traces`           | Logs: leitura | Endpoints com requisições, falhas, p50, p95, mais lenta e tempo no total, e as requisições mais lentas (ou mais novas), uma por trace, por endpoint, duração ou falha. |
+| `trace`            | Logs: leitura | Um trace inteiro de qualquer produto: spans na ordem da cascata com início e duração, e as linhas de log e os erros com o mesmo id de trace. |
 | `list_issues`      | Erros: leitura | Problemas de erro, dos vistos mais recentemente (não resolvidos, novos, que voltaram, resolvidos ou ignorados), com eventos e pessoas no período. |
 | `issue_details`    | Erros: leitura | Um problema com o evento mais novo: cadeia de exceções e stack trace, os últimos breadcrumbs, tags, release e navegador. |
 | `list_source_maps` | Erros: leitura | Os envios de source maps dos builds de um produto (release, maps, arquivos, quando foi enviado e usado) e as variáveis que um build precisa para enviar. |

@@ -371,6 +371,7 @@ export async function LogsView({
               resource: t('list.resource'),
               trace: t('list.trace'),
               traceLines: t('list.traceLines'),
+              openTrace: t('list.openTrace'),
               errorsInTrace: t('list.errorsInTrace'),
               span: t('list.span'),
               scope: t('list.scope'),
