@@ -16,6 +16,8 @@ export interface SourceMapSnippetOptions {
   project: string
   /** The token, when it was just made; else a placeholder. */
   token?: string
+  /** What stands for the token until there is one. `oct_...` by default. */
+  tokenPlaceholder?: string
 }
 
 /** What sentry-cli and the plugins read, as lines of a .env file or CI variables. */
@@ -24,7 +26,7 @@ export function sourceMapEnv(o: SourceMapSnippetOptions): string {
     `SENTRY_URL=${o.ingestUrl.replace(/\/+$/, '')}`,
     'SENTRY_ORG=octadash',
     `SENTRY_PROJECT=${o.project}`,
-    `SENTRY_AUTH_TOKEN=${o.token ?? 'oct_...'}`,
+    `SENTRY_AUTH_TOKEN=${o.token ?? o.tokenPlaceholder ?? 'oct_...'}`,
   ].join('\n')
 }
 
