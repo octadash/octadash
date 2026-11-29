@@ -34,6 +34,8 @@ interface ShareProps {
   split: Split
   others: number
   initial?: ShareInitial
+  /** The provider's keys or projects by name, read with the stored key; null to type ids. */
+  tags: { id: string; name: string }[] | null
 }
 
 /** Which part of a connection this product takes, on one it already uses. */
@@ -46,7 +48,7 @@ export function CostShareForm(props: ShareProps) {
       <CostShareFields
         product={props.product}
         tagName={props.tagName}
-        tags={null}
+        tags={props.tags}
         initial={props.initial}
         split={props.split}
         others={props.others}
@@ -69,7 +71,7 @@ export function CostReuseForm(props: ShareProps) {
       <CostShareFields
         product={props.product}
         tagName={props.tagName}
-        tags={null}
+        tags={props.tags}
         split={props.split}
         others={props.others}
       />

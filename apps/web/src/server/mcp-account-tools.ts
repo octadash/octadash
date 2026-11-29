@@ -45,6 +45,7 @@ import { z } from 'zod'
 import { parseAmount } from '@/lib/costs'
 import { digitsOf } from '@/lib/money'
 import { services } from './context'
+import { tagsByConnection } from './cost-tags'
 import { oneProduct, oneProductInput, panelUrl, slugOf, type Tool } from './mcp-shared'
 
 /**
@@ -288,7 +289,7 @@ export const ACCOUNT_TOOLS: Tool[] = [
     needs: [['costs', 'read']],
     title: 'Cost connections',
     description:
-      "Where costs come from: providers read with a key (OpenAI, Anthropic...) and fixed bills typed in, with how each is split (equal, traffic or percent), which products take part and by which tags, and each product's monthly budget.",
+      "Where costs come from: providers read with a key (OpenAI, Anthropic...) and fixed bills typed in, with how each is split (equal, traffic or percent), which products take part and by which tags, the provider's tags by name to pick from (its projects, workspaces or keys, for share_cost), and each product's monthly budget.",
     input: z.object({}),
     async run(_input, { orgId }) {
       const { db } = services()
@@ -300,14 +301,18 @@ export const ACCOUNT_TOOLS: Tool[] = [
         listProjects(db, orgId),
         getOrganizationSettings(db, orgId),
       ])
+      const costs = all.filter(isCost)
+      const named = await tagsByConnection(costs.filter((c) => c.integration !== 'fixed'))
       return {
-        connections: all.filter(isCost).map((c) => {
+        connections: costs.map((c) => {
           const bill = bills.find((b) => b.connectionId === c.id)
+          const tags = named.get(c.id)
           return {
             id: c.id,
             name: c.name,
             provider: c.integration,
             ...(c.integration === 'fixed' ? {} : { keyEndsWith: c.key_hint }),
+            ...(tags ? { tagsToPick: tags } : {}),
             status: c.status,
             split: c.split,
             ...(bill
