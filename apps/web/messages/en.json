@@ -2764,7 +2764,8 @@
       "failing": "Failing to read",
       "importing": "Reading the last 90 days…",
       "calls": "AI calls your apps report",
-      "callsHow": "Live, on the days a bill does not cover yet. Once the bill has the day, it replaces them."
+      "callsHow": "Live, on the days a bill does not cover yet. Once the bill has the day, it replaces them.",
+      "usageHow": "Reported by your apps with $cost, as each use happens."
     },
     "aiCalls": {
       "title": "AI calls from your apps",
@@ -2780,6 +2781,31 @@
       "errors": "{count, plural, one {# failed} other {# failed}}",
       "noPrice": "no price",
       "unpriced": "{count, plural, one {# call} other {# calls}} of models without a list price: their tokens count, their cost does not."
+    },
+    "usage": {
+      "title": "Usage your apps report",
+      "infoLabel": "About usage your apps report",
+      "info": "What your apps paid a provider for each use that is not a model call (a map load, a phone minute, a WhatsApp conversation, a search request), sent as $cost events with the provider, the item and the amount. Shown in the currency the app sent, exact to the millionth; the spend above converts it at that day’s rate.",
+      "total": "{count, plural, one {# use} other {# uses}} reported",
+      "product": "Product",
+      "item": "Provider and item",
+      "quantity": "Quantity",
+      "cost": "Cost",
+      "noItem": "no item named"
+    },
+    "customers": {
+      "title": "Cost and margin by customer",
+      "infoLabel": "About cost by customer",
+      "info": "Customers your apps name with $customer on $cost events and AI calls. The cost is only what the apps reported for that customer: bills and fixed costs are not split by customer. The revenue comes from Money, for the customer with the same id at the gateway, so send the gateway’s customer id (Stripe cus_…, Asaas cus_…) to see both. Least profitable first.",
+      "more": "The {shown} least profitable of {count} customers.",
+      "product": "Product",
+      "customer": "Customer",
+      "revenue": "Revenue",
+      "cost": "Cost",
+      "profit": "Profit",
+      "margin": "Margin",
+      "loss": "Costs more than it pays",
+      "noRevenue": "no revenue with this id"
     }
   },
   "costsSetup": {
@@ -3687,6 +3713,21 @@
       "apply": "Apply",
       "cancel": "Cancel",
       "kept": "Data is kept for {days} days, so older days are not shown."
+    }
+  },
+  "appCosts": {
+    "title": "Usage your app pays for",
+    "body": "For a cost that is not a model call (a map load, a phone minute, a WhatsApp conversation, a search API request), send a $cost event after each use with the provider, the item and what it cost. Add $customer with the customer’s id at your payment gateway to see cost and margin per customer.",
+    "code": "Code to report a cost",
+    "source": "Source",
+    "noSource": "Add a source to this product first: the code carries its key.",
+    "more": "Every field, and sending a unit price instead of the amount: <link>docs</link>.",
+    "tabs": {
+      "node": "Node",
+      "python": "Python",
+      "dotnet": ".NET",
+      "posthog": "PostHog",
+      "http": "HTTP"
     }
   }
 }

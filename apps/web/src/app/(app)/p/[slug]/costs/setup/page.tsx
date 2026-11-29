@@ -41,6 +41,7 @@ import { costConnectProps, costTagLabel } from '@/server/connection-setup'
 import { services } from '@/server/context'
 import { tagsByConnection, withChosen } from '@/server/cost-tags'
 import { canManage, requireOrg } from '@/server/session'
+import { AppCosts } from '@/views/app-costs'
 import { OpenRouterBroadcast } from '@/views/openrouter-broadcast'
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -137,6 +138,13 @@ export default async function CostsSetupPage({ params }: { params: Promise<{ slu
             <Card>
               <CardContent>
                 <OpenRouterBroadcast orgId={org.id} slug={project.slug} heading="h2" />
+              </CardContent>
+            </Card>
+          )}
+          {manager && (
+            <Card>
+              <CardContent>
+                <AppCosts orgId={org.id} slug={project.slug} />
               </CardContent>
             </Card>
           )}

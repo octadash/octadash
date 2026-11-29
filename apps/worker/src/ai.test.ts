@@ -169,10 +169,12 @@ describe('aiCallsFromEvents', () => {
         $ai_output_tokens: 20,
         $ai_total_cost_usd: 0.0123,
         $ai_latency: 0.8,
+        $customer: 'acct-7',
       }),
       event('signed_up', {}),
     ])
     expect(call).toMatchObject({
+      customer: 'acct-7',
       origin: 'posthog',
       cost_micros: 12_300,
       priced: 'sent',

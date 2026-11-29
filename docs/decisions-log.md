@@ -737,3 +737,28 @@ The maintainer reviewed the night's decisions that change the product or its ris
   (OIDC) once npm trusts `publish-node.yml`. The `NPM_TOKEN` secret only covers
   the first release; after it, the token can be deleted, because npm limits
   tokens that bypass 2FA from January 2027.
+
+## Usage cost and customers (2026-11-29)
+
+- **One generic `$cost` event, not a connector per provider.** The critical
+  products already know the price of each use (Google Maps per SKU, phone
+  minutes, WhatsApp, search APIs), so the app reports it: provider, item,
+  quantity, unit, amount or unit price, currency, customer, and every other
+  property as tags. It goes through the event pipeline every SDK already
+  reaches (`/o/v1/events`, PostHog `capture`), into `usage_costs`; the event
+  stays in `events`. A bill connector for one of those providers will take
+  the days it covers, as AI bills do with model calls.
+- **Exact amounts.** `amount_micros` keeps millionths of the currency the app
+  sent; conversion to the organization's currency keeps fractions of a cent
+  for reported costs (`convertMinor(..., exact)`), so a sum of many tiny uses
+  is never rounded away.
+- **The customer is the app's, matched to the gateway by id.** `$customer`
+  on `$cost` and AI calls (`octadash.customer` on spans). Revenue per customer
+  comes from payments whose gateway customer id is the same string, so the
+  docs ask for the gateway's id; a customer with cost and no payment shows as
+  "no revenue with this id". Only what apps report splits by customer: bills
+  and fixed costs stay per product. The table lists only customers some app
+  named, least profitable first, 100 at most.
+- **A customer is not a person.** `$customer` and `$customer_name` are kept as
+  sent (they are business ids), except values that look like an e-mail or a
+  document number, dropped at the door like any personal property.

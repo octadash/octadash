@@ -25,6 +25,15 @@ try {
 } catch (err) {
   octadash.captureException(err, { distinctId: user.id, tags: { gateway: 'stripe' } })
 }
+
+// Costs: what one use cost, and for which customer
+octadash.cost({
+  provider: 'Google Maps',
+  item: 'Dynamic Maps',
+  amount: 0.007, // or unitPrice with quantity
+  currency: 'USD',
+  customer: account.stripeCustomerId, // the gateway's id, to see revenue next to cost
+})
 ```
 
 - Uncaught exceptions and unhandled rejections are reported, then the process

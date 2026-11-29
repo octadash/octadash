@@ -26,6 +26,8 @@ export interface AiCallRow {
   is_error: number
   trace_id: string
   span_id: string
+  /** The app's customer (`$customer`, `octadash.customer`); empty when it did not say. */
+  customer?: string
 }
 
 export async function insertAiCalls(client: ClickHouseClient, rows: AiCallRow[], token?: string) {

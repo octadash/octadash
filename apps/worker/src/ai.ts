@@ -1,5 +1,6 @@
 import type { AiCallRow, EventRow, QueuedSpan } from '@octadash/db'
 import { aiCostMicros, aiPrice } from '@octadash/integrations'
+import { customerOf } from './usage-costs'
 
 /**
  * Model calls an app reported, for AI cost: OpenTelemetry `gen_ai` spans (the
@@ -109,6 +110,7 @@ export function aiCallsFromSpans(spans: QueuedSpan[]): AiCallRow[] {
       is_error: span.status_code === 'error' || a['error.type'] ? 1 : 0,
       trace_id: span.trace_id,
       span_id: span.span_id,
+      customer: customerOf(a['octadash.customer']),
     })
   }
   return rows
@@ -154,6 +156,7 @@ export function aiCallsFromEvents(events: EventRow[]): AiCallRow[] {
       is_error: p.$ai_is_error === true || p.$ai_is_error === 'true' ? 1 : 0,
       trace_id: typeof p.$ai_trace_id === 'string' ? p.$ai_trace_id : '',
       span_id: typeof p.$ai_span_id === 'string' ? p.$ai_span_id : '',
+      customer: customerOf(p.$customer),
     })
   }
   return rows

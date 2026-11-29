@@ -3,6 +3,7 @@
  * panel's Set up pages and the public docs both render these, so the two never
  * show different code.
  */
+export * from './costs'
 export * from './errors'
 export * from './logs'
 export * from './openrouter'

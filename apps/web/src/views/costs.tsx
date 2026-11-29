@@ -19,7 +19,7 @@ import { digitsOf, formatMoney, pointsBetween } from '@/lib/money'
 import { COST_PRESETS, dayIn, percentChange } from '@/lib/period'
 import { cn } from '@/lib/utils'
 import { loadConnectionSetup } from '@/server/connection-setup'
-import { APP_CALLS, loadCosts } from '@/server/costs'
+import { APP_CALLS, APP_USAGE, loadCosts } from '@/server/costs'
 import { AreaProductsPage } from './area-start'
 import { AccountProducts, CostsStartView } from './area-start-accounts'
 import { formatDays, PeriodNav } from './period-nav'
@@ -57,9 +57,11 @@ export async function CostsView({
       : `${new Intl.NumberFormat(locale, { maximumFractionDigits: 0 }).format(value)}%`
   const several = data.projects.length > 1
   const usd = (dollars: number) => formatMoney(dollars * 100, 'USD', locale)
+  const inCurrency = (major: number, code: string) =>
+    formatMoney(major * 10 ** digitsOf(code), code, locale)
   const setupOf = (slug: string) => `/p/${slug}/costs/setup`
 
-  if (data.connected === 0 && data.aiCalls.calls === 0) {
+  if (data.connected === 0 && data.aiCalls.calls === 0 && data.usage.events === 0) {
     const setup = await loadConnectionSetup(orgId, data.projects, 'costs')
     const [first] = setup
     if (product && first) return <CostsStartView orgId={orgId} product={product} setup={first} />
@@ -387,7 +389,9 @@ export async function CostsView({
                       <span className="text-xs text-muted-foreground">
                         {p.provider === APP_CALLS
                           ? t('providers.callsHow')
-                          : `${t(`providers.how.${p.provider === 'fixed' ? 'fixed' : 'api'}`)} · ${t(`providers.every.${p.every}`)}`}
+                          : p.provider === APP_USAGE
+                            ? t('providers.usageHow')
+                            : `${t(`providers.how.${p.provider === 'fixed' ? 'fixed' : 'api'}`)} · ${t(`providers.every.${p.every}`)}`}
                       </span>
                       {p.status === 'failing' && (
                         <span className="flex items-center gap-1 text-xs font-medium text-error">
@@ -497,6 +501,154 @@ export async function CostsView({
                 {t('aiCalls.unpriced', { count: data.aiCalls.unpriced })}
               </p>
             )}
+          </CardContent>
+        </Card>
+      )}
+
+      {data.usage.events > 0 && (
+        <Card className="min-w-0">
+          <CardHeader className="flex flex-wrap items-baseline justify-between gap-2">
+            <CardTitle>
+              <h2 className="flex items-center gap-1 text-base font-semibold">
+                {t('usage.title')}
+                <InfoTip label={t('usage.infoLabel')} title={t('usage.title')}>
+                  {t('usage.info')}
+                </InfoTip>
+              </h2>
+            </CardTitle>
+            <p className="text-xs text-muted-foreground">
+              {t('usage.total', { count: data.usage.events })}
+            </p>
+          </CardHeader>
+          <CardContent>
+            <Table scrollLabel={t('usage.title')}>
+              <TableHeader>
+                <TableRow>
+                  {several && <TableHead>{t('usage.product')}</TableHead>}
+                  <TableHead>{t('usage.item')}</TableHead>
+                  <TableHead className="text-right">{t('usage.quantity')}</TableHead>
+                  <TableHead className="text-right">{t('usage.cost')}</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {data.usage.rows.map((row) => (
+                  <TableRow
+                    key={`${row.projectId}:${row.provider}:${row.item}:${row.unit}:${row.currency}`}
+                  >
+                    {several && (
+                      <TableCell>
+                        <Link
+                          href={`/p/${row.product.slug}/costs`}
+                          className="font-medium hover:underline"
+                        >
+                          {row.product.name}
+                        </Link>
+                      </TableCell>
+                    )}
+                    <TableCell>
+                      <span className="flex flex-col">
+                        <span className="font-medium">{row.provider}</span>
+                        <span className="text-xs text-muted-foreground">
+                          {row.item || t('usage.noItem')}
+                        </span>
+                      </span>
+                    </TableCell>
+                    <TableCell className="text-right tabular-nums">
+                      {format.number(row.quantity, { maximumFractionDigits: 6 })}
+                      {row.unit && (
+                        <span className="block text-xs text-muted-foreground">{row.unit}</span>
+                      )}
+                    </TableCell>
+                    <TableCell className="text-right tabular-nums">
+                      {inCurrency(row.amount, row.currency)}
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </CardContent>
+        </Card>
+      )}
+
+      {data.customers.length > 0 && (
+        <Card className="min-w-0">
+          <CardHeader className="flex flex-wrap items-baseline justify-between gap-2">
+            <CardTitle>
+              <h2 className="flex items-center gap-1 text-base font-semibold">
+                {t('customers.title')}
+                <InfoTip label={t('customers.infoLabel')} title={t('customers.title')}>
+                  {t('customers.info')}
+                </InfoTip>
+              </h2>
+            </CardTitle>
+            {data.customerCount > data.customers.length && (
+              <p className="text-xs text-muted-foreground">
+                {t('customers.more', {
+                  shown: data.customers.length,
+                  count: data.customerCount,
+                })}
+              </p>
+            )}
+          </CardHeader>
+          <CardContent>
+            <Table scrollLabel={t('customers.title')}>
+              <TableHeader>
+                <TableRow>
+                  {several && <TableHead>{t('customers.product')}</TableHead>}
+                  <TableHead>{t('customers.customer')}</TableHead>
+                  <TableHead className="text-right">{t('customers.revenue')}</TableHead>
+                  <TableHead className="text-right">{t('customers.cost')}</TableHead>
+                  <TableHead className="text-right">{t('customers.profit')}</TableHead>
+                  <TableHead className="text-right">{t('customers.margin')}</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {data.customers.map((row) => (
+                  <TableRow key={`${row.product.id}:${row.id}`}>
+                    {several && (
+                      <TableCell>
+                        <Link
+                          href={`/p/${row.product.slug}/costs`}
+                          className="font-medium hover:underline"
+                        >
+                          {row.product.name}
+                        </Link>
+                      </TableCell>
+                    )}
+                    <TableCell>
+                      <span className="flex flex-col">
+                        <span className="font-medium">{row.name ?? row.id}</span>
+                        {row.name && (
+                          <span className="text-xs text-muted-foreground">{row.id}</span>
+                        )}
+                      </span>
+                    </TableCell>
+                    <TableCell className="text-right tabular-nums">
+                      {row.revenue !== 0 ? (
+                        money(row.revenue)
+                      ) : (
+                        <span className="text-xs text-muted-foreground">
+                          {t('customers.noRevenue')}
+                        </span>
+                      )}
+                    </TableCell>
+                    <TableCell className="text-right tabular-nums">{money(row.cost)}</TableCell>
+                    <TableCell
+                      className={cn(
+                        'text-right tabular-nums',
+                        row.profit < 0 && 'font-semibold text-error',
+                      )}
+                    >
+                      {money(row.profit)}
+                      {row.profit < 0 && (
+                        <span className="block text-xs font-medium">{t('customers.loss')}</span>
+                      )}
+                    </TableCell>
+                    <TableCell className="text-right tabular-nums">{pct(row.margin)}</TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
           </CardContent>
         </Card>
       )}

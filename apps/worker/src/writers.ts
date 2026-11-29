@@ -9,6 +9,7 @@ import {
   insertMetrics,
   insertReceived,
   insertSpans,
+  insertUsageCosts,
   type QueuedError,
   type QueuedLog,
   type QueuedMetric,
@@ -21,6 +22,7 @@ import { type ErrorWriterDeps, writeErrors } from './errors'
 import { createLogWriter, type LogWriterDeps } from './logs'
 import { cachedRetention } from './retention'
 import type { EventRouter } from './routing'
+import { usageCostsFromEvents } from './usage-costs'
 
 /**
  * Moves what the ingest queued into ClickHouse: one consumer per stream. More
@@ -65,6 +67,8 @@ export function startWriters(
         )
         // PostHog's AI events also feed AI cost; the event itself stays in `events`.
         await insertAiCalls(clickhouse, aiCallsFromEvents(kept), token)
+        // `$cost` events feed usage cost the same way.
+        await insertUsageCosts(clickhouse, usageCostsFromEvents(kept), token)
         log.debug({ rows: kept.length, discarded: rows.length - kept.length }, 'events written')
       },
       { log },

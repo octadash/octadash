@@ -91,6 +91,16 @@ clientes, um por host, com o mesmo evento.
 - É uma estimativa em dólares. A conta de uma conta de IA conectada em Custos
   continua sendo o total; as chamadas mostram qual produto e modelo gastou.
 
+## Por cliente
+
+Nomeie o cliente em cada chamada para ver o custo de IA por cliente em Custos:
+`$customer` nos eventos de IA do PostHog, o atributo `octadash.customer` nos
+spans do OpenTelemetry. Use o id do cliente no seu gateway de pagamento para ver
+a receita ao lado. Veja [Custo e margem por
+cliente](/pt/send-data/costs#custo-e-margem-por-cliente). Outros custos que o
+seu app paga por uso (mapas, minutos de ligação, APIs de busca) vão como
+[Custos de uso](/pt/send-data/costs).
+
 ## Pergunte à sua IA
 
 Com um token que lê Custos, o [servidor MCP](/pt/use/mcp) responde `ai_usage`:
