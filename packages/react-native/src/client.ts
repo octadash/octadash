@@ -35,6 +35,11 @@ export interface OctadashOptions {
   dist?: string
   /** "production" by default ("development" in a dev build). */
   environment?: string
+  /**
+   * Where the person acted, sent as the `client` property of every event: "ios" or
+   * "android" by default (Platform.OS). A `client` in an event's properties wins.
+   */
+  client?: string
   /** Report uncaught errors and unhandled promise rejections. true by default. */
   captureErrors?: boolean
   /** Send $app_installed, $app_updated, $app_opened and $app_backgrounded. true by default. */
@@ -344,6 +349,7 @@ export class OctadashClient {
     return clean({
       $lib: 'octadash-react-native',
       $lib_version: VERSION,
+      client: this.options.client || d.os.toLowerCase() || undefined,
       $os: d.os,
       $os_version: d.osVersion,
       $device_type: d.deviceType,

@@ -130,10 +130,22 @@ describe('OctadashClient', () => {
       $app_namespace: 'com.example.app',
       $locale: 'pt-BR',
       $lib: 'octadash-react-native',
+      client: 'ios',
     })
     expect(props.$visitor_id).toMatch(/^[0-9a-f]{32}$/)
     expect(sent[0]?.session_id).toBe(sent[1]?.session_id)
     expect(sent[0]?.distinct_id).toBeUndefined()
+  })
+
+  it('sends where the person acted as client, and lets the app or the event say otherwise', async () => {
+    const own = make({ captureLifecycle: false, client: 'tv' })
+    own.client.track('a')
+    own.client.track('b', { properties: { client: 'widget' } })
+    await own.client.flush()
+    expect(own.events().map((e) => (e.properties as Record<string, unknown>).client)).toEqual([
+      'tv',
+      'widget',
+    ])
   })
 
   it('ties events to the user after identify and forgets them on reset', async () => {
