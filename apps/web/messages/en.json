@@ -2840,8 +2840,8 @@
     "addAnother": "Connect another cost",
     "share": {
       "tags": "Each {tag} that is {product}’s",
-      "tagsHint": "Their costs go whole to {product}.",
-      "tagIdsHint": "Ids separated by commas; their costs go whole to {product}. Press Test key to pick them from a list. Empty when the account has no split.",
+      "tagsHint": "Their costs go whole to {product}. A key marked here goes to {product} even when another product took its project.",
+      "tagIdsHint": "Comma-separated ids; their cost goes whole to {product}. An OpenAI key is written project/key (proj_…/key_…). Use Test key to pick from a list. Empty when the account has no split.",
       "rest": "{product} takes a part of the rest",
       "restHint": "The rest: costs of no {tag}, or of one no product takes.",
       "split": "How the rest is split",

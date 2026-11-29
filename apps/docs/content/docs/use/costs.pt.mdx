@@ -25,9 +25,13 @@ Em um produto, abra **Custos** > **Configurar** (ou **Configurações do
 produto** > **Áreas** > Custos).
 
 - **OpenAI ou Anthropic**: uma chave de admin, usada só para ler custos e a
-  lista de projetos. O Octadash lê os últimos 90 dias em segundo plano, depois
-  a cada hora. Os provedores publicam custos com atraso (a Anthropic até umas 4
-  horas), então os números de hoje crescem ao longo do dia.
+  lista de projetos (e, na OpenAI, as chaves de API de cada projeto). O
+  Octadash lê os últimos 90 dias em segundo plano, depois a cada hora. Os
+  provedores publicam custos com atraso (a Anthropic até umas 4 horas), então
+  os números de hoje crescem ao longo do dia. Na OpenAI um produto fica com um
+  projeto inteiro ou com chaves de API soltas dentro de um, então um projeto
+  com uma chave por produto divide tão exato quanto um projeto por produto: a
+  própria OpenAI cobra cada chave.
 - **OpenRouter**: uma management key criada no menu da conta (OpenRouter >
   Management keys), não dentro de um workspace: uma chave criada em um workspace
   lê só aquele workspace e não vê a atividade antiga. Usada só para ler o
@@ -58,7 +62,8 @@ tinham, então margens passadas não mudam.
 Para marcar, abra Custos do produto, depois **Gerenciar custos**, e abra **Qual
 parte é de (produto)** na conexão. Os projetos ou chaves de API do provedor
 aparecem pelo nome, lidos com a chave que o Octadash guarda; marque os do
-produto. O que nenhum produto marcou não aparece e não entra no custo de nenhum
+produto. Uma chave da OpenAI marcada por um produto vai para ele mesmo se
+outro produto marcou o projeto em que ela está. O que nenhum produto marcou não aparece e não entra no custo de nenhum
 produto nem no gasto: o Octadash nunca adivinha de quem é.
 
 ## Onde ficam as contas

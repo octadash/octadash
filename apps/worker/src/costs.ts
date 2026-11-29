@@ -92,7 +92,9 @@ export function costHours(items: CostItem[]) {
 /**
  * The growth of today's total per tag since the last read: the spend of the
  * hours between reads, for providers that only give days. Never negative (a
- * provider's correction is not a refund).
+ * provider's correction is not a refund). Nested tags ("project/key") are
+ * held to their root's growth, so a root that starts showing its keys (the
+ * day OpenAI is first read by key) does not count the day twice.
  */
 export function growth(
   before: ReadonlyMap<string, number>,
@@ -100,10 +102,27 @@ export function growth(
 ): Map<string, number> {
   const after = new Map<string, number>()
   for (const row of today) after.set(row.tag, (after.get(row.tag) ?? 0) + row.amount)
-  const out = new Map<string, number>()
+  const root = (tag: string) => tag.split('/')[0] ?? tag
+  const rootTotal = (m: ReadonlyMap<string, number>) => {
+    const out = new Map<string, number>()
+    for (const [tag, amount] of m) out.set(root(tag), (out.get(root(tag)) ?? 0) + amount)
+    return out
+  }
+  const rootsBefore = rootTotal(before)
+  const rootsAfter = rootTotal(after)
+  const grew = new Map<string, number>()
   for (const [tag, amount] of after) {
-    const grew = amount - (before.get(tag) ?? 0)
-    if (grew > 0.0001) out.set(tag, grew)
+    const g = amount - (before.get(tag) ?? 0)
+    if (g > 0.0001) grew.set(tag, g)
+  }
+  const out = new Map<string, number>()
+  for (const [r, total] of rootsAfter) {
+    const allowed = total - (rootsBefore.get(r) ?? 0)
+    if (allowed <= 0.0001) continue
+    const mine = [...grew].filter(([tag]) => root(tag) === r)
+    const sum = mine.reduce((n, [, g]) => n + g, 0)
+    const scale = Math.min(1, allowed / sum)
+    for (const [tag, g] of mine) out.set(tag, g * scale)
   }
   return out
 }

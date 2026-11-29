@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { anthropicCosts } from './anthropic'
 import { openaiCosts } from './openai'
 import { openrouter, openrouterCosts, openrouterRest } from './openrouter'
-import { splitCost } from './split'
+import { splitCost, tagOwner } from './split'
 
 describe('openai costs', () => {
   it('turns daily buckets into items in cents, per project and line item', () => {
@@ -37,6 +37,36 @@ describe('openai costs', () => {
   })
 })
 
+describe('openai keys', () => {
+  it('tags a cost with its project and key when OpenAI says which key spent it', () => {
+    const items = openaiCosts({
+      data: [
+        {
+          start_time: 1_764_288_000,
+          end_time: 1_764_374_400,
+          results: [
+            {
+              amount: { value: 0.5, currency: 'usd' },
+              line_item: 'gpt-5, input',
+              project_id: 'proj_a',
+              api_key_id: 'key_site',
+            },
+            {
+              amount: { value: 0.25, currency: 'usd' },
+              line_item: 'file search',
+              project_id: 'proj_a',
+              api_key_id: null,
+            },
+          ],
+        },
+      ],
+      has_more: false,
+      next_page: null,
+    })
+    expect(items.map((i) => i.tag)).toEqual(['proj_a/key_site', 'proj_a'])
+  })
+})
+
 describe('anthropic costs', () => {
   it('reads cents from decimal strings, per workspace and model, in hours', () => {
     const items = anthropicCosts({
@@ -66,6 +96,23 @@ describe('splitCost', () => {
     expect(splitCost({ tag: 'proj_app', amount: 100 }, shares, 'equal')).toEqual(
       new Map([['app', 100]]),
     )
+  })
+
+  it('gives a key to the product that claims it before the one that claims its project', () => {
+    const nested = [
+      { projectId: 'site', tags: ['proj_all'], rest: false, percent: null },
+      { projectId: 'app', tags: ['proj_all/key_app'], rest: false, percent: null },
+    ]
+    expect(splitCost({ tag: 'proj_all/key_app', amount: 10 }, nested, 'equal')).toEqual(
+      new Map([['app', 10]]),
+    )
+    expect(splitCost({ tag: 'proj_all/key_other', amount: 10 }, nested, 'equal')).toEqual(
+      new Map([['site', 10]]),
+    )
+    expect(splitCost({ tag: 'proj_all', amount: 10 }, nested, 'equal')).toEqual(
+      new Map([['site', 10]]),
+    )
+    expect(tagOwner('proj_allx', nested)).toBeUndefined()
   })
 
   it('divides the rest equally, by percent or by traffic', () => {

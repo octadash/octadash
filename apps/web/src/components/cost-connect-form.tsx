@@ -133,6 +133,7 @@ export function CostConnectForm({
               }}
             >
               <Input
+                type="password"
                 name="key"
                 required
                 autoComplete="off"

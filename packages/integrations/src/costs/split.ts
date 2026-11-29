@@ -2,9 +2,11 @@
  * How a shared cost is divided between products, the same for every
  * provider and for fixed bills:
  *
- * - A product can claim the provider's own splits (`tags`: OpenAI projects,
- *   Anthropic workspaces). A tagged cost goes whole to the product that
- *   claims its tag.
+ * - A product can claim the provider's own splits (`tags`: OpenAI projects
+ *   or keys, Anthropic workspaces). A tagged cost goes whole to the product
+ *   that claims its tag. Tags nest as "parent/child" (an OpenAI key in its
+ *   project): claiming the parent takes its children too, and a child
+ *   claimed by another product goes to that one, the closer claim.
  * - Everything else (untagged, or a tag nobody claims) is the rest. It goes
  *   to the products marked `rest`, divided equally, by each product's traffic
  *   that day, or by fixed percents (scaled to add up to 100). A product
@@ -25,6 +27,27 @@ export type SplitMode = 'equal' | 'traffic' | 'percent'
 
 export const SPLIT_MODES: SplitMode[] = ['equal', 'traffic', 'percent']
 
+/** Whether a claimed tag covers a cost's tag: the same, or a parent of it. */
+export function tagCovers(claim: string, tag: string): boolean {
+  return claim !== '' && (tag === claim || tag.startsWith(`${claim}/`))
+}
+
+/** The share whose claim covers the tag most closely: a key before its project. */
+export function tagOwner<S extends Pick<CostShare, 'tags'>>(
+  tag: string,
+  shares: S[],
+): S | undefined {
+  let best: S | undefined
+  let length = -1
+  for (const s of shares)
+    for (const claim of s.tags)
+      if (tagCovers(claim, tag) && claim.length > length) {
+        best = s
+        length = claim.length
+      }
+  return best
+}
+
 export function splitCost(
   item: { tag: string; amount: number },
   shares: CostShare[],
@@ -34,7 +57,7 @@ export function splitCost(
 ): Map<string, number> {
   const out = new Map<string, number>()
   if (item.tag) {
-    const owner = shares.find((s) => s.tags.includes(item.tag))
+    const owner = tagOwner(item.tag, shares)
     if (owner) {
       out.set(owner.projectId, item.amount)
       return out

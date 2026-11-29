@@ -2840,8 +2840,8 @@
     "addAnother": "Conectar outro custo",
     "share": {
       "tags": "Cada {tag} que é de {product}",
-      "tagsHint": "O custo deles vai inteiro para {product}.",
-      "tagIdsHint": "Ids separados por vírgula; o custo deles vai inteiro para {product}. Use Testar chave para escolher de uma lista. Vazio quando a conta não tem divisão.",
+      "tagsHint": "O custo deles vai inteiro para {product}. Uma chave marcada aqui vai para {product} mesmo se o projeto dela for de outro produto.",
+      "tagIdsHint": "Ids separados por vírgula; o custo deles vai inteiro para {product}. Uma chave da OpenAI se escreve projeto/chave (proj_…/key_…). Use Testar chave para escolher de uma lista. Vazio quando a conta não tem divisão.",
       "rest": "{product} fica com uma parte do resto",
       "restHint": "O resto: custos sem {tag}, ou de um que nenhum produto pegou.",
       "split": "Como o resto é dividido",

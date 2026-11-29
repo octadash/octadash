@@ -154,6 +154,7 @@ export function MoneyConnectForm({
             }}
           >
             <Input
+              type="password"
               name="key"
               required
               autoComplete="off"
@@ -231,6 +232,7 @@ export function MoneyConnectForm({
           ) : (
             <Field label={t('signingSecret')} hint={t(`signingSecretHint.${gateway.id}`)}>
               <Input
+                type="password"
                 name="webhookSecret"
                 autoComplete="off"
                 spellCheck={false}

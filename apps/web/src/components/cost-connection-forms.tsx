@@ -35,7 +35,7 @@ interface ShareProps {
   others: number
   initial?: ShareInitial
   /** The provider's keys or projects by name, read with the stored key; null to type ids. */
-  tags: { id: string; name: string }[] | null
+  tags: { id: string; name: string; parent?: string }[] | null
 }
 
 /** Which part of a connection this product takes, on one it already uses. */
@@ -98,7 +98,14 @@ export function CostKeyForm({
       <input type="hidden" name="slug" value={slug} />
       <input type="hidden" name="connection" value={connectionId} />
       <Field label={t('key', { provider })}>
-        <Input name="key" required autoComplete="off" spellCheck={false} className="font-mono" />
+        <Input
+          type="password"
+          name="key"
+          required
+          autoComplete="off"
+          spellCheck={false}
+          className="font-mono"
+        />
       </Field>
       <SubmitButton variant="outline" className="self-start">
         {t('updateKey')}

@@ -103,6 +103,18 @@ describe('cost rows', () => {
       ]),
     )
   })
+
+  it('does not count a project twice the first time its keys show', () => {
+    const before = new Map([['proj_a', 100]])
+    const today = [
+      { day: '2026-11-28', tag: 'proj_a/key_1', lineItem: 'x', amount: 70, currency: 'USD' },
+      { day: '2026-11-28', tag: 'proj_a/key_2', lineItem: 'x', amount: 40, currency: 'USD' },
+    ]
+    const grew = growth(before, today)
+    const total = [...grew.values()].reduce((a, b) => a + b, 0)
+    expect(total).toBeCloseTo(10)
+    expect([...grew.keys()]).toEqual(['proj_a/key_1', 'proj_a/key_2'])
+  })
 })
 
 describe('costRunaway', () => {

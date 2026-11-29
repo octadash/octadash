@@ -90,7 +90,7 @@ export async function testCostKeyAction(input: {
   if (!result.ok) return { ok: false, message: result.message, tags: [] }
   try {
     const tags = await provider.tags({ key }, { fetch, signal: AbortSignal.timeout(15_000) })
-    return { ok: true, tags: tags.slice(0, 200) }
+    return { ok: true, tags: tags.slice(0, 500) }
   } catch (err) {
     return { ok: true, message: err instanceof Error ? err.message : String(err), tags: [] }
   }
