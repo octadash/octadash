@@ -1,7 +1,7 @@
 'use server'
 
 import { randomBytes, randomUUID } from 'node:crypto'
-import { encryptSecret } from '@octadash/core'
+import { decryptSecret, encryptSecret } from '@octadash/core'
 import {
   type CostShareInput,
   type CostSplit,
@@ -134,9 +134,17 @@ export async function connectCostAction(_: FormState, formData: FormData): Promi
     if (!provider) return { error: t('errors.provider') }
     const key = text(formData.get('key'))
     if (!key) return { error: t('errors.noKey') }
-    const same = (await listConnections(db, org.id)).find(
-      (c) => c.integration === provider.id && c.key_hint === key.slice(-4),
-    )
+    // The same key twice would count its cost twice. The hint only narrows
+    // the search: two keys can end alike, so the saved key itself is compared.
+    const same = (await listConnections(db, org.id)).find((c) => {
+      if (c.integration !== provider.id || c.key_hint !== key.slice(-4)) return false
+      try {
+        const saved = JSON.parse(c.secrets) as { key?: string }
+        return saved.key ? decryptSecret(saved.key, env.OCTADASH_SECRET) === key : false
+      } catch {
+        return false
+      }
+    })
     if (same) return { error: t('errors.sameKey', { name: same.name }) }
     const result = await checkKey(provider.id, key)
     if (!result.ok) return { error: t('errors.key', { message: result.message ?? '' }) }
