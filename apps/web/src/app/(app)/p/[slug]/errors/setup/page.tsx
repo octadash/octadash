@@ -32,7 +32,7 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { canFeed } from '@/lib/area-setup'
-import { isErrorPlatform } from '@/lib/errors-setup'
+import { errorPlatformOf } from '@/lib/errors-setup'
 import { services } from '@/server/context'
 import { canManage, requireOrg } from '@/server/session'
 
@@ -336,9 +336,7 @@ export default async function ErrorsSetupPage({
                 browserUrl={project.browser_address}
                 publicKey={current.public_key}
                 dsn={sentryDsn(ingest, current.public_key, String(project.ingest_id))}
-                platform={
-                  current.platform && isErrorPlatform(current.platform) ? current.platform : 'other'
-                }
+                platform={errorPlatformOf(current.platform)}
                 issueHref={`/p/${project.slug}/errors`}
                 errorsHref={`/p/${project.slug}/errors`}
                 scriptOn={hasPageScript(current.platform ?? '', current.areas)}

@@ -42,7 +42,9 @@ export async function addErrorSourceAction(_: FormState, formData: FormData): Pr
   const { db } = services()
   const source = await createSource(db, found.org.id, found.project.id, {
     name: parsed.data.name,
-    platform: parsed.data.platform,
+    // The Sentry SDK tab is a way to install, not a platform of its own.
+    platform:
+      parsed.data.platform === 'react-native-sentry' ? 'react-native' : parsed.data.platform,
     areas: ['errors'],
   })
   if (!source) return { error: t('notFound') }

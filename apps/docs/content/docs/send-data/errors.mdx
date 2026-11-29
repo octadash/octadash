@@ -78,6 +78,11 @@ release (older tools) are matched by release, `dist` and the file's address.
   With the script, change `data-release`.
 - **Script limits.** Uncaught errors and rejected promises, up to 10 per page.
   It skips `localhost` unless the tag has `data-local`.
+- **Script and a Sentry SDK on the same page.** The script stops reporting
+  uncaught errors on its own while a Sentry SDK (versions 7 to 11) on the page
+  sends to this Octadash (its DSN has the source's key or the ingest's host), so
+  an error is counted once. `data-errors="off"` on the tag turns its reports off
+  anyway; `octadash.captureException` still sends.
 - **No SDK.** POST the same event JSON to `/o/v1/errors` with the key.
 - **How long events are kept.** 90 days by default; 30, 180 or 365 in
   **Product settings** > **Data kept**. A shorter time deletes older events at

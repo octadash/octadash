@@ -15,6 +15,7 @@ export const ERROR_PLATFORMS = [
   'react',
   'node',
   'react-native',
+  'react-native-sentry',
   'python',
   'dotnet',
   'php',
@@ -32,8 +33,9 @@ export function isErrorPlatform(value: string): value is ErrorPlatform {
 /**
  * Set up Errors asks in two steps: where the code runs, then the language.
  * Next.js is in both, since one SDK covers the page and the server. An app is
- * React Native or Expo with @octadash/react-native; native code (Swift,
- * Kotlin, Flutter) uses the Sentry SDK with the DSN, under Other.
+ * React Native or Expo with @octadash/react-native, or with the Sentry SDK it
+ * may already have (@sentry/react-native, only the DSN changes); native code
+ * (Swift, Kotlin, Flutter) uses the Sentry SDK with the DSN, under Other.
  */
 export const ERROR_RUNTIMES = ['browser', 'server', 'app'] as const
 export type ErrorRuntime = (typeof ERROR_RUNTIMES)[number]
@@ -41,14 +43,23 @@ export type ErrorRuntime = (typeof ERROR_RUNTIMES)[number]
 export const ERROR_PLATFORMS_BY_RUNTIME: Record<ErrorRuntime, readonly ErrorPlatform[]> = {
   browser: ['html', 'react', 'nextjs'],
   server: ['nextjs', 'node', 'python', 'dotnet', 'php', 'java', 'go', 'ruby', 'other'],
-  app: ['react-native', 'other'],
+  app: ['react-native', 'react-native-sentry', 'other'],
 }
 
 /** Where a platform's code runs, for the first step: a page script or React is the browser. */
 export function errorRuntimeOf(platform: ErrorPlatform): ErrorRuntime {
   if (ERROR_PLATFORMS_BY_RUNTIME.browser.includes(platform)) return 'browser'
-  if (platform === 'react-native') return 'app'
+  if (platform === 'react-native' || platform === 'react-native-sentry') return 'app'
   return 'server'
+}
+
+/**
+ * The Set up tab for a source's platform: a mobile app opens on React Native,
+ * anything unknown on Other.
+ */
+export function errorPlatformOf(sourcePlatform: string | null | undefined): ErrorPlatform {
+  if (sourcePlatform && isErrorPlatform(sourcePlatform)) return sourcePlatform
+  return sourcePlatform === 'mobile' ? 'react-native' : 'other'
 }
 
 export interface ErrorSnippetOptions {
@@ -106,6 +117,13 @@ export function errorSnippet(platform: ErrorPlatform, o: ErrorSnippetOptions): E
         install: REACT_NATIVE_INSTALL,
         file: 'octadash.ts',
         code: reactNativeClient(o.ingestUrl, o.publicKey),
+      }
+    case 'react-native-sentry':
+      // An app that already has the Sentry SDK keeps it: only the DSN changes.
+      return {
+        install: 'npx expo install @sentry/react-native',
+        file: 'App.tsx',
+        code: `import * as Sentry from '@sentry/react-native'\n\nSentry.init({\n  dsn: '${dsn}',\n})\n\nexport default Sentry.wrap(App)`,
       }
     case 'python':
       return {

@@ -1753,6 +1753,7 @@
     "php": "PHP",
     "ruby": "Ruby",
     "react-native": "React Native / Expo",
+    "react-native-sentry": "React Native (SDK do Sentry)",
     "mobile": "App de celular",
     "other": "Outro"
   },
@@ -2295,7 +2296,7 @@
     "runtimeHints": {
       "browser": "Um site ou uma aplicação web: erros na página de quem visita.",
       "server": "Uma API, um backend ou uma tarefa: erros no seu código no servidor. O Next.js cobre os dois.",
-      "app": "Um app de iOS ou Android: React Native e Expo com o SDK do Octadash. Código nativo (Swift, Kotlin, Flutter) usa o SDK do Sentry com o DSN, em Outro."
+      "app": "Um app iOS ou Android: React Native e Expo com o SDK do Octadash, ou o SDK do Sentry que você já usa com este DSN. Código nativo (Swift, Kotlin, Flutter) usa o SDK do Sentry com o DSN, em Outro."
     },
     "sourceMaps": {
       "title": "Source maps",

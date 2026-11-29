@@ -50,6 +50,7 @@ const NAMES: Record<string, string> = {
   php: 'PHP',
   ruby: 'Ruby',
   'react-native': 'React Native / Expo',
+  'react-native-sentry': 'React Native (Sentry SDK)',
   browser: 'Browser',
   collector: 'OpenTelemetry Collector',
   posthog: 'Already on PostHog',
@@ -59,6 +60,7 @@ const NAMES: Record<string, string> = {
 const NAMES_PT: Record<string, string> = {
   browser: 'Navegador',
   posthog: 'Já uso PostHog',
+  'react-native-sentry': 'React Native (SDK do Sentry)',
   other: 'Outro',
 }
 
@@ -82,6 +84,7 @@ const ERROR_LANG: Record<ErrorPlatform, string> = {
   go: 'go',
   ruby: 'ruby',
   'react-native': 'ts',
+  'react-native-sentry': 'tsx',
   other: 'txt',
 }
 

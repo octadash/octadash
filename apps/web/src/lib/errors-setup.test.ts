@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { areaSetup } from './area-setup'
 import {
   ERROR_PLATFORMS,
+  errorPlatformOf,
+  errorRuntimeOf,
   errorSnippet,
   errorsSetup,
   isErrorPlatform,
@@ -39,6 +41,11 @@ describe('Set up Errors', () => {
   it('knows its platforms and sends a test error the ingest reads', () => {
     expect(isErrorPlatform('dotnet')).toBe(true)
     expect(isErrorPlatform('wordpress')).toBe(false)
+    // A mobile source opens Set up on the app SDKs, with the Sentry SDK beside ours.
+    expect(errorPlatformOf('mobile')).toBe('react-native')
+    expect(errorPlatformOf('wordpress')).toBe('other')
+    expect(errorRuntimeOf('react-native-sentry')).toBe('app')
+    expect(errorSnippet('react-native-sentry', options).install).toContain('@sentry/react-native')
     const body = testError('abc', new Date(1_795_000_000_000))
     expect(body.key).toBe('abc')
     expect(body.events[0]?.exception.values[0]?.type).toBe('OctadashTestError')

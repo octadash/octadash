@@ -35,12 +35,16 @@ export const NEUTRAL_PREFIX = '{[a-z][a-z0-9]{5}}'
  * Sentry event format (at most 10 per page, each message once), and gives
  * `window.octadash.captureException(error)` for handled ones. `data-release`
  * and `data-environment` on the tag mark them, so an issue knows the release
- * it started in.
+ * it started in. `data-errors="off"` stops the automatic reports (the handled
+ * ones still go), and they stop on their own while a Sentry SDK on the page
+ * sends to this same Octadash (its DSN has this key or this host), so an
+ * error is never counted twice.
  *
- * Kept as plain ES2017 in a string so the ingest bundle serves it as is; under
- * 5 KB before gzip (about 2 KB gzipped).
+ * Kept as plain ES2017 in a string so the ingest bundle serves it as is, with
+ * the indentation and the comment lines taken out: under 5 KB before gzip
+ * (about 2 KB gzipped).
  */
-export const BROWSER_SCRIPT = `(function () {
+const SOURCE = `(function () {
   'use strict';
   var tag = document.currentScript;
   if (!tag || window.octadash) return;
@@ -119,10 +123,22 @@ export const BROWSER_SCRIPT = `(function () {
     });
     return out.slice(-50);
   }
+  var auto = tag.getAttribute('data-errors') !== 'off';
+  function sentry() {
+    try {
+      var c = window.__SENTRY__ || {};
+      var h = c[c.version] || {};
+      var d = (h.defaultCurrentScope || h.defaultIsolationScope || c.hub).getClient().getDsn();
+      return d.publicKey === key || d.host === new URL(dir).hostname;
+    } catch (e) {
+      return false;
+    }
+  }
   function report(error, handled, mechanism) {
     var type = (error && error.name) || 'Error';
     var value = String((error && error.message) || error || '');
     if (off || reported >= 10 || !value || value === 'Script error.' || seen[type + value]) return;
+    if (!handled && (!auto || sentry())) return;
     seen[type + value] = 1;
     reported++;
     var event = {
@@ -178,3 +194,5 @@ export const BROWSER_SCRIPT = `(function () {
   }
 })();
 `
+
+export const BROWSER_SCRIPT = SOURCE.replace(/^[ \t]+/gm, '').replace(/^\/\/.*\n/gm, '')
