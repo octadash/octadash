@@ -1,5 +1,5 @@
 import type { PendingIncident } from '@octadash/db'
-import type { AlertMessage } from '@octadash/integrations'
+import { type AlertMessage, coolifyStatus } from '@octadash/integrations'
 import { type FailureKey, failureOf } from '@octadash/uptime/failure'
 
 /**
@@ -9,6 +9,12 @@ import { type FailureKey, failureOf } from '@octadash/uptime/failure'
  * zone is unknown and the channel shows when the message arrived.
  */
 export type AlertLocale = 'en' | 'pt-BR'
+
+/** The platform's status words ("exited:unhealthy") as one word the dictionary knows. */
+function containerWord(status: string): string {
+  const { state, health } = coolifyStatus(status)
+  return state === 'running' && health === 'unhealthy' ? 'unhealthy' : state
+}
 
 export function alertLocale(value: string): AlertLocale {
   return value === 'pt-BR' ? 'pt-BR' : 'en'
@@ -36,6 +42,16 @@ interface Words {
   serviceSilentFor: (duration: string, normal: number) => string
   serviceBack: (product: string, service: string) => string
   serviceLasted: (duration: string) => string
+  containerDown: (product: string, name: string) => string
+  containerDownStatus: (platform: string, state: string, status: string) => string
+  containerBack: (product: string, name: string) => string
+  containerLasted: (duration: string) => string
+  restarting: (product: string, name: string) => string
+  restartingCount: (count: number, reason: string) => string
+  restartingGaveUp: (platform: string) => string
+  deployFailed: (product: string, name: string) => string
+  deployFailedDetail: (commit: string) => string
+  deployBack: (product: string, name: string) => string
   logAlert: (product: string, search: string) => string
   logAlertLines: (count: number, minutes: number) => string
   logAlertOver: (product: string, search: string) => string
@@ -119,6 +135,26 @@ const words: Record<AlertLocale, Words> = {
       `No logs, traces or metrics for ${d}; at this time it normally sends in ${n} of every 60 minutes.`,
     serviceBack: (p, sv) => `${sv} is sending again on ${p}`,
     serviceLasted: (d) => `It was quiet for ${d}.`,
+    containerDown: (p, n) => `${n} stopped on ${p}`,
+    containerDownStatus: (pl, state, st) =>
+      `${pl} shows it ${
+        {
+          stopped: 'stopped',
+          degraded: 'partly stopped',
+          unhealthy: 'failing its health check',
+          restarting: 'restarting',
+          starting: 'starting',
+        }[state] ?? 'not running'
+      }${st ? ` (${st})` : ''}.`,
+    containerBack: (p, n) => `${n} is running again on ${p}`,
+    containerLasted: (d) => `It was down for ${d}.`,
+    restarting: (p, n) => `${n} keeps restarting on ${p}`,
+    restartingCount: (n, r) =>
+      `${n} ${n === 1 ? 'restart' : 'restarts'} in 15 min${r ? ` (last: ${r})` : ''}.`,
+    restartingGaveUp: (pl) => `${pl} gave up restarting it: it crashed too many times.`,
+    deployFailed: (p, n) => `Deploy of ${n} failed on ${p}`,
+    deployFailedDetail: (c) => `${c ? `Commit ${c}. ` : ''}The version before keeps running.`,
+    deployBack: (p, n) => `${n} deployed on ${p}`,
     logAlert: (p, s) => `Log alert on ${p}: ${s}`,
     logAlertLines: (n, m) => `${n} matching ${n === 1 ? 'line' : 'lines'} in the last ${m} min.`,
     logAlertOver: (p, s) => `${s} is quiet again on ${p}`,
@@ -209,6 +245,26 @@ const words: Record<AlertLocale, Words> = {
       `Nenhum log, trace ou métrica há ${d}; neste horário ele costuma enviar em ${n} de cada 60 minutos.`,
     serviceBack: (p, sv) => `${sv} voltou a enviar em ${p}`,
     serviceLasted: (d) => `Ficou sem enviar por ${d}.`,
+    containerDown: (p, n) => `${n} parou em ${p}`,
+    containerDownStatus: (pl, state, st) =>
+      `O ${pl} mostra que ele está ${
+        {
+          stopped: 'parado',
+          degraded: 'com parte parada',
+          unhealthy: 'falhando no health check',
+          restarting: 'reiniciando',
+          starting: 'iniciando',
+        }[state] ?? 'fora do ar'
+      }${st ? ` (${st})` : ''}.`,
+    containerBack: (p, n) => `${n} voltou a rodar em ${p}`,
+    containerLasted: (d) => `Ficou parado por ${d}.`,
+    restarting: (p, n) => `${n} não para de reiniciar em ${p}`,
+    restartingCount: (n, r) =>
+      `${n} ${n === 1 ? 'reinício' : 'reinícios'} em 15 min${r ? ` (último: ${r})` : ''}.`,
+    restartingGaveUp: (pl) => `O ${pl} desistiu de reiniciar: caiu vezes demais.`,
+    deployFailed: (p, n) => `Deploy de ${n} falhou em ${p}`,
+    deployFailedDetail: (c) => `${c ? `Commit ${c}. ` : ''}A versão anterior continua rodando.`,
+    deployBack: (p, n) => `${n} publicado em ${p}`,
     logAlert: (p, s) => `Alerta de log em ${p}: ${s}`,
     logAlertLines: (n, m) =>
       `${n} ${n === 1 ? 'linha encontrada' : 'linhas encontradas'} nos últimos ${m} min.`,
@@ -302,6 +358,12 @@ interface IncidentData {
   last?: string
   /** Service went quiet: its `service.name` (`last` and `normal` as above, in minutes per hour). */
   service?: string
+  /** Containers: what the platform said, why it restarted, the deploy's commit. */
+  status?: string
+  platform?: string
+  gaveUp?: boolean
+  why?: string | null
+  commit?: string
   /** Log alert: the saved search's name and the minutes its count covers. */
   search?: string
   window?: number
@@ -535,6 +597,42 @@ export function describe(
           detail: w.pageviewsServer(data.count ?? 0, data.expected ?? 0, data.server ?? 'spans'),
         }
   }
+  if (incident.kind === 'container_down') {
+    return event === 'resolve'
+      ? {
+          title: w.containerBack(incident.project_name, name),
+          detail: w.containerLasted(duration(ended - started, locale)),
+        }
+      : {
+          title: w.containerDown(incident.project_name, name),
+          detail: w.containerDownStatus(
+            data.platform ?? 'Coolify',
+            containerWord(data.status ?? ''),
+            data.status ?? '',
+          ),
+        }
+  }
+  if (incident.kind === 'container_restarting') {
+    if (event === 'resolve')
+      return {
+        title: w.containerBack(incident.project_name, name),
+        detail: w.containerLasted(duration(ended - started, locale)),
+      }
+    return {
+      title: w.restarting(incident.project_name, name),
+      detail: data.gaveUp
+        ? w.restartingGaveUp(data.platform ?? 'Coolify')
+        : w.restartingCount(data.count ?? 0, data.why ?? ''),
+    }
+  }
+  if (incident.kind === 'deploy_failed') {
+    return event === 'resolve'
+      ? { title: w.deployBack(incident.project_name, name), detail: '' }
+      : {
+          title: w.deployFailed(incident.project_name, name),
+          detail: w.deployFailedDetail((data.commit ?? '').slice(0, 7)),
+        }
+  }
   if (incident.kind === 'cert_expiring') {
     return event === 'open'
       ? { title: w.cert(name, data.days ?? 0), detail: data.url ?? '' }
@@ -550,6 +648,9 @@ export function describe(
 
 /** Kinds about a whole product, not a monitor: their title names the product and they link to the emergency. */
 const PRODUCT_KINDS = new Set<string>([
+  'container_down',
+  'container_restarting',
+  'deploy_failed',
   'error_spike',
   'key_event_stopped',
   'service_silent',

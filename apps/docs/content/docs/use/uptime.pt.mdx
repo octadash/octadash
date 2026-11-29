@@ -110,6 +110,9 @@ um produto:
 | Monitor fora do ar    | um monitor de site, health ou porta fica fora por alguns minutos                    | 2 minutos              |
 | Heartbeat perdido     | um job não chamou a tempo, ou chamou `/fail`                                        | sem espera extra       |
 | Certificado vencendo  | o certificado vence em alguns dias ou menos                                         | 7 dias                 |
+| Container parou       | um [container](/pt/use/containers) do produto parou, ou o health check falha, por alguns minutos, fora de um deploy | 2 minutos |
+| Container reiniciando | um [container](/pt/use/containers) reiniciou algumas vezes em 15 minutos, ou a plataforma desistiu | 3 reinícios |
+| Deploy falhou         | um sinal: um deploy na [plataforma de hospedagem](/pt/use/containers) falhou      | sinal                  |
 | Pico de erros         | os erros em 15 minutos chegam a algumas vezes o normal daquela hora, com um mínimo | 5 vezes, 20 erros      |
 | Evento-chave parou    | um evento-chave não chegou no tempo que costuma levar, com um mínimo               | 5 eventos, 30 minutos  |
 | Serviço parou de enviar | um [serviço](/send-data/logs#serviço-que-parou-de-enviar) não enviou log, trace nem métrica no tempo que costuma levar, com um mínimo | 3 minutos com dados, 10 minutos |

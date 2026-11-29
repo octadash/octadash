@@ -20,6 +20,7 @@ import { formatMoney } from '@/lib/money'
 import { type AccountGroup, type AccountSummary, loadAccounts } from '@/server/accounts'
 import { services } from '@/server/context'
 import { canManage, requireOrg } from '@/server/session'
+import { InfraConnections } from '@/views/infra-connections'
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations('settings.integrationsPage')
@@ -216,6 +217,7 @@ export default async function IntegrationsPage() {
         })
       )}
       {accounts.length > 0 && <p className="text-sm text-muted-foreground">{t('howParts')}</p>}
+      <InfraConnections orgId={org.id} manager={manager} />
     </div>
   )
 }

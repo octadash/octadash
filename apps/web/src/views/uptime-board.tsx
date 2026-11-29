@@ -35,6 +35,7 @@ import { loadUptimeSetup } from '@/server/connection-setup'
 import { type BoardMonitorData, loadUptimeBoard } from '@/server/uptime-board'
 import { formatUptime } from '@/server/uptime-view'
 import { AccountProducts, UptimeStartView } from './area-start-accounts'
+import { InfraContainers } from './infra-containers'
 import { duration } from './overview-parts'
 import { PeriodNav, periodWords } from './period-nav'
 /**
@@ -285,11 +286,22 @@ export async function UptimeBoardView({
   if (board.products.length === 0) {
     const setup = await loadUptimeSetup(orgId, board.without)
     const [first] = setup
-    if (single && first) return <UptimeStartView product={first.product} setup={first} />
+    // Containers show even before the first monitor: a product can be on Coolify first.
+    const containers = (
+      <InfraContainers orgId={orgId} projectIds={projectIds} manager={manager} hint={false} />
+    )
+    if (single && first)
+      return (
+        <div className="flex flex-col gap-6">
+          <UptimeStartView product={first.product} setup={first} />
+          {containers}
+        </div>
+      )
     return (
       <>
         {heading}
         <AccountProducts area="uptime" setup={setup} folded={false} />
+        {containers}
       </>
     )
   }
@@ -461,6 +473,8 @@ export async function UptimeBoardView({
           nothing: t('nothing'),
         }}
       />
+
+      <InfraContainers orgId={orgId} projectIds={projectIds} manager={manager} />
     </>
   )
 }

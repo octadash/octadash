@@ -1,0 +1,80 @@
+---
+title: Containers (Coolify)
+description: Connect Coolify with a read-only token and see the state, restarts and deploys of what each product runs, with emergencies when a container stops, keeps restarting or a deploy fails.
+---
+
+Monitors check your products from outside. A hosting platform knows what
+happens inside: a container that stopped, one the platform keeps restarting, a
+deploy that failed while the old version keeps answering. Octadash reads that
+from [Coolify](https://coolify.io) every minute.
+
+## Connect Coolify
+
+1. In Coolify, open **Keys & Tokens** > **API tokens** > **Create** and give
+   the token the **read** permission only. Octadash never deploys, restarts or
+   changes anything there.
+2. In Octadash, **Octadash settings** > **Integrations** > **Servers and
+   containers** > **Connect Coolify**. Give the address you open Coolify at
+   (`https://coolify.example.com`) and paste the token.
+
+Octadash checks the address and the token before keeping them, both
+encrypted; the token never comes back to the browser. The first read brings
+every app, service and database with the last 10 deploys of each app, and
+opens nothing: it records how things are.
+
+<Callout title="Coolify on a private address">
+  Like monitors, a connection to a private address (`10.0.0.5`,
+  `coolify.internal`) is refused unless the install sets
+  `OCTADASH_UPTIME_ALLOW_PRIVATE=true`.
+</Callout>
+
+## Give each item its product
+
+The connection's page lists what Coolify runs, grouped as Coolify groups it
+(project and environment). Pick the product of each app, service and database;
+the select above a group sets all of its items at once.
+
+Until an item has a product it only shows on that page and opens no
+emergency, so a test app or a forgotten database never wakes anyone.
+
+## What each product shows
+
+**Uptime** gets a **Containers** table with the items of the products chosen,
+problems first:
+
+| Column      | What it says                                                                    |
+| ----------- | ------------------------------------------------------------------------------- |
+| Name        | The item, its kind (app, service, database) and the connection. Opens it in Coolify. |
+| State       | Running, failing its health check, starting, restarting, partly stopped, stopped or unknown, and since when. |
+| Restarts (24 h)| The restarts the platform counted in the last 24 hours, and whether it gave up restarting. |
+| Last deploy | Deployed, failed, deploying or waiting, when, its commit and message. Opens the deploy in Coolify. |
+
+## Emergencies
+
+Three rules come with the connection. Change them in **Octadash settings** >
+**Alert rules**, like the others:
+
+| Rule                 | Raised when                                                                 | Seed      |
+| -------------------- | --------------------------------------------------------------------------- | --------- |
+| Container stopped    | an item that was running stops, or its health check fails, for some minutes, while no deploy runs on it | 2 minutes |
+| Container restarting | an item restarted some times in 15 minutes, or the platform gave up restarting it | 3 restarts |
+| Deploy failed        | a signal: an app's deploy failed (the version before keeps running)         | signal    |
+
+Each ends on its own: the container runs healthy again, 15 minutes pass
+without a restart, a later deploy finishes. An item removed from Coolify
+closes its emergencies without a "back up" message; its history stays.
+Stopping an item on purpose in Coolify opens one too: close it, and it stays
+closed until the item runs again.
+
+## CPU and memory
+
+Coolify's API does not give CPU or memory per container. They will come with
+the OpenTelemetry Collector's Docker stats, sent to Octadash like any other
+[metric](/send-data/logs).
+
+## Ask an assistant
+
+The [MCP server](/use/mcp) has `containers` (what each product runs, its state,
+restarts and last deploy, plus the items with no product yet) and
+`set_container_product` (the same product picker as the connection page).
+Connecting stays in the panel, since it takes the token.

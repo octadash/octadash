@@ -106,8 +106,10 @@ export async function loadEmergency(
 
   const sameTime: SameTime[] = open
     .filter(
+      // Only emergencies: a signal (a failed deploy, fewer sign-ups) is not down.
       (other) =>
         other.id !== id &&
+        other.level === 'emergency' &&
         Math.abs(other.started_at.getTime() - incident.started_at.getTime()) <= SAME_TIME_MS,
     )
     .map((other) => {

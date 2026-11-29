@@ -14,7 +14,9 @@ import { Badge } from '@/components/ui/badge'
 import { digitsOf, formatMoney } from '@/lib/money'
 import { type Amounts, loadAccountParts } from '@/server/accounts'
 import { costTagLabel } from '@/server/connection-setup'
+import { infraConnection } from '@/server/infra'
 import { canManage, requireOrg } from '@/server/session'
+import { InfraConnectionView } from '@/views/infra-connection'
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations('accounts')
@@ -31,6 +33,9 @@ export default async function AccountPage({ params }: { params: Promise<{ id: st
   const { id } = await params
   const { org } = await requireOrg()
   if (!/^[0-9a-f-]{36}$/.test(id)) notFound()
+  // A hosting platform (Coolify) has its own page: what it runs and whose each item is.
+  const platform = await infraConnection(org.id, id)
+  if (platform) return <InfraConnectionView org={org} connection={platform} />
   const [account, t, locale, format] = await Promise.all([
     loadAccountParts(org.id, id),
     getTranslations('accounts'),

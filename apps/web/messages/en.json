@@ -325,7 +325,10 @@
         "cost_runaway": "Cost runaway",
         "signups_dropped": "Sign-ups dropped",
         "pageviews_dropped": "Page views dropped",
-        "free_tier": "Free tier"
+        "free_tier": "Free tier",
+        "container_down": "“{name}” stopped",
+        "container_restarting": "“{name}” restarting",
+        "deploy_failed": "Deploy of “{name}” failed"
       },
       "more": "{count, plural, one {# more on the product page} other {# more on the product page}}"
     }
@@ -705,7 +708,9 @@
       "signups": "At least",
       "signupsUnit": "sign-ups expected in 24 h",
       "views": "At least",
-      "viewsUnit": "page views a day, usually"
+      "viewsUnit": "page views a day, usually",
+      "restarts": "At least",
+      "restartsUnit": "restarts in 15 min"
     },
     "allChannels": "All channels",
     "noChannels": "No channels yet. Without one, the emergency shows only in the panel.",
@@ -752,12 +757,14 @@
       "event_alert": {
         "title": "Event alert",
         "body": "An alert you set on one event crosses its limit: at least (or fewer than) a number of a filtered event in its window. Each product that crosses it gets its own.",
-        "info": "Create event alerts in Set up Product usage, on each product. Each one says whether it opens an emergency or a signal; this rule turns them all off, keeps them all as signals, or picks their channels. Octadash counts every minute, from when the alert was turned on. It closes when the window falls back within the limit."
+        "info": "Create event alerts in Set up Product usage, on each product. Each one says whether it opens an emergency or a signal; this rule turns them all off, keeps them all as signals, or picks their channels. Octadash counts every minute, from when the alert was turned on. It closes when the window falls back within the limit.",
+        "note": "The limit and the window are set on each alert, in Product usage."
       },
       "metric_alert": {
         "title": "Metric alert",
         "body": "An alert you set on one metric crosses its limit: above (or below) a number over its window. Each product, and each group if the alert has one, gets its own.",
-        "info": "Create metric alerts in Logs, Metrics tab, on each product. Each one says whether it opens an emergency or a signal; this rule turns them all off, keeps them all as signals, or picks their channels. Octadash reads every minute and waits one whole window after the alert is turned on. It closes when the value is back within the limit, or when no point arrives in the window."
+        "info": "Create metric alerts in Logs, Metrics tab, on each product. Each one says whether it opens an emergency or a signal; this rule turns them all off, keeps them all as signals, or picks their channels. Octadash reads every minute and waits one whole window after the alert is turned on. It closes when the value is back within the limit, or when no point arrives in the window.",
+        "note": "The limit and the window are set on each alert, in Logs > Metrics."
       },
       "payments_failing": {
         "title": "Payments failing",
@@ -788,7 +795,24 @@
       "free_tier": {
         "title": "Free tier",
         "body": "A free tier set in Costs (Prices and free tiers) reaches its warn percent this period, or runs out and the provider starts charging. A signal unless you raise it.",
-        "info": "Octadash adds what every product sharing the provider account used since the period started, as the provider counts it, and compares it with the free units and credit you set. One when the period reaches the warn percent of the price, another when the free tier runs out; each on the product that used the most of it. The one past the free tier closes when the period renews."
+        "info": "Octadash adds what every product sharing the provider account used since the period started, as the provider counts it, and compares it with the free units and credit you set. One when the period reaches the warn percent of the price, another when the free tier runs out; each on the product that used the most of it. The one past the free tier closes when the period renews.",
+        "note": "The warn percent is set on each price, in Costs."
+      },
+      "container_down": {
+        "title": "Container stopped",
+        "body": "An app, service or database of a product on Coolify stops, or keeps running with its health check failing, after it had been running.",
+        "info": "Read every minute. Not while a deploy runs on it. Only items you gave a product (Settings, Integrations) count. It closes when it runs healthy again; one you close by hand stays closed until then. Stopping an app on purpose in Coolify opens one too: close it."
+      },
+      "container_restarting": {
+        "title": "Container restarting",
+        "body": "An app, service or database of a product restarts again and again: at least the number set in 15 minutes, or Coolify gives up restarting it.",
+        "info": "Restarts are the ones Coolify counts (a crash, a container killed for using too much memory). It closes after 15 minutes without a restart, with it running."
+      },
+      "deploy_failed": {
+        "title": "Deploy failed",
+        "body": "A deploy of a product's app fails on Coolify, so the version before it keeps running.",
+        "info": "A signal by default: nothing is down, but the new version is not out. It closes when a later deploy of that app finishes.",
+        "note": "Read from the platform every minute; nothing to set."
       }
     },
     "legend": "Levels",
@@ -1189,7 +1213,10 @@
       "cost_runaway": "{product} · cost runaway",
       "signups_dropped": "{product} · sign-ups dropped",
       "pageviews_dropped": "{product} · page views dropped",
-      "free_tier": "{product} · {name}: {stage, select, over {past the free tier} other {free tier near the end}}"
+      "free_tier": "{product} · {name}: {stage, select, over {past the free tier} other {free tier near the end}}",
+      "container_down": "{product} · {name} stopped",
+      "container_restarting": "{product} · {name} keeps restarting",
+      "deploy_failed": "{product} · deploy of {name} failed"
     },
     "httpStatus": "HTTP {code}",
     "summary": {
@@ -1209,7 +1236,11 @@
       "signupsDropped": "{count} sign-ups in the last 24 hours, {percent}% under the {expected} expected. The 7 days before had about {lastWeek, number} a day; the same weekday hours of the 4 weeks before, {sameHours, number}. It closes on its own when sign-ups come back within the rule.",
       "pageviewsDropped": "{count} page views in the last 24 hours, {percent}% under the {expected} of a usual day, while the server answered requests at its usual pace ({server, number}%). People came and were not counted: an ad blocker or a broken script, most likely. The ad blockers guide shows how to check and fix it. It closes on its own when page views come back.",
       "pageviewsDroppedLogs": "{count} page views in the last 24 hours, {percent}% under the {expected} of a usual day, while the server logged at its usual pace ({server, number}%). People came and were not counted: an ad blocker or a broken script, most likely. The ad blockers guide shows how to check and fix it. It closes on its own when page views come back.",
-      "freeTier": "{stage, select, over {{name} ran out of its free tier: {used, number} used this period, {free, number} were free. The provider charges from here on.} other {{name} used {percent}% of its free tier: {used, number} of {free, number} this period.}} It renews on {renews, date, ::d MMM}."
+      "freeTier": "{stage, select, over {{name} ran out of its free tier: {used, number} used this period, {free, number} were free. The provider charges from here on.} other {{name} used {percent}% of its free tier: {used, number} of {free, number} this period.}} It renews on {renews, date, ::d MMM}.",
+      "containerDown": "{platform} shows {name} as {state} ({status}). It closes on its own when it runs healthy again.",
+      "containerRestarting": "{name} restarted {count, plural, one {# time} other {# times}} in 15 minutes{reason, select, none {} other { (last: {reason})}}. It closes after 15 minutes without a restart.",
+      "containerGaveUp": "{platform} gave up restarting {name}: it crashed too many times. Start it again in {platform} once the cause is fixed.",
+      "deployFailed": "The deploy of {name}{commit, select, none {} other { ({commit})}} failed; the version before keeps running. It closes when a later deploy finishes."
     },
     "onIt": "{name} is on it · since {time}",
     "nobody": "Nobody on it yet",
@@ -1307,7 +1338,10 @@
       "cost_runaway": "{product} · cost runaway",
       "signups_dropped": "{product} · sign-ups dropped",
       "pageviews_dropped": "{product} · page views dropped",
-      "free_tier": "{product} · {name}: {stage, select, over {past the free tier} other {free tier near the end}}"
+      "free_tier": "{product} · {name}: {stage, select, over {past the free tier} other {free tier near the end}}",
+      "container_down": "{product} · {name} stopped",
+      "container_restarting": "{product} · {name} kept restarting",
+      "deploy_failed": "{product} · deploy of {name} failed"
     },
     "spike": {
       "title": "Issues behind the spike",
@@ -1332,7 +1366,10 @@
       "cost_runaway": "{product}: cost runaway",
       "signups_dropped": "{product}: sign-ups dropped",
       "pageviews_dropped": "{product}: page views dropped",
-      "free_tier": "{product}: {name} {stage, select, over {past the free tier} other {at {percent}% of the free tier}}"
+      "free_tier": "{product}: {name} {stage, select, over {past the free tier} other {at {percent}% of the free tier}}",
+      "container_down": "{product}: {name} stopped",
+      "container_restarting": "{product}: {name} keeps restarting",
+      "deploy_failed": "{product}: deploy of {name} failed"
     },
     "short": {
       "monitor_down": "{product} down",
@@ -1349,7 +1386,10 @@
       "cost_runaway": "{product} cost runaway",
       "signups_dropped": "{product} sign-ups dropped",
       "pageviews_dropped": "{product} page views dropped",
-      "free_tier": "{product} {name} free tier"
+      "free_tier": "{product} {name} free tier",
+      "container_down": "{product} {name} stopped",
+      "container_restarting": "{product} {name} restarting",
+      "deploy_failed": "{product} deploy failed"
     },
     "detail": {
       "monitor_down": "Monitor “{name}”: {reason}",
@@ -1366,7 +1406,10 @@
       "cost_runaway": "{spent} in one hour, {times}× normal",
       "signups_dropped": "{count} in 24 h, {percent}% under the {expected} expected",
       "pageviews_dropped": "{count} in 24 h, {percent}% under the {expected} expected",
-      "free_tier": "{stage, select, over {Past the free tier} other {{percent}% of the free tier used}}"
+      "free_tier": "{stage, select, over {Past the free tier} other {{percent}% of the free tier used}}",
+      "container_down": "{name} is not running",
+      "container_restarting": "{count, plural, one {# restart} other {# restarts}} in 15 min",
+      "deploy_failed": "The version before keeps running"
     },
     "detailNoReason": {
       "monitor_down": "Monitor “{name}” is not answering",
@@ -1383,7 +1426,10 @@
       "cost_runaway": "{spent} in one hour, {times}× normal",
       "signups_dropped": "{count} in 24 h, {percent}% under the {expected} expected",
       "pageviews_dropped": "{count} in 24 h, {percent}% under the {expected} expected",
-      "free_tier": "{stage, select, over {Past the free tier} other {{percent}% of the free tier used}}"
+      "free_tier": "{stage, select, over {Past the free tier} other {{percent}% of the free tier used}}",
+      "container_down": "{name} is not running",
+      "container_restarting": "{count, plural, one {# restart} other {# restarts}} in 15 min",
+      "deploy_failed": "The version before keeps running"
     },
     "kind": {
       "monitor_down": "Down",
@@ -1400,7 +1446,10 @@
       "cost_runaway": "Cost runaway",
       "signups_dropped": "Sign-ups dropped",
       "pageviews_dropped": "Page views dropped",
-      "free_tier": "Free tier"
+      "free_tier": "Free tier",
+      "container_down": "Container stopped",
+      "container_restarting": "Container restarting",
+      "deploy_failed": "Deploy failed"
     },
     "count": "{count, plural, one {# emergency} other {# emergencies}}",
     "countProducts": "{count} emergencies on {products} products",
@@ -1467,7 +1516,9 @@
     "runawayOver": "{product}: spend is back to normal",
     "signupsBack": "Sign-ups are back to normal on {product}",
     "pageviewsBack": "Page views are back to normal on {product}",
-    "freeTierRenewed": "{product}: {name} free tier renewed"
+    "freeTierRenewed": "{product}: {name} free tier renewed",
+    "containerBack": "{product}: {name} is running again",
+    "deployBack": "{product}: {name} deployed"
   },
   "traffic": {
     "title": "Traffic",
@@ -4414,6 +4465,105 @@
       "warn": "Warn at a percent from 1 to 100.",
       "conflict": "A product chosen already has a price for this provider and item. Edit that one instead.",
       "products": "Choose at least one product."
+    }
+  },
+  "infra": {
+    "pageTitle": "Hosting platform",
+    "pageIntro": "What {platform} runs, and the product each app, service and database belongs to.",
+    "infoLabel": "About containers",
+    "pageInfo": "Octadash reads the platform every minute with a read-only token: the state of each app, service and database, its health check, the restarts the platform counts and each app's deploys. Give each one its product: it then shows in that product's Uptime, and stopping, restarting over and over or a failed deploy opens an emergency or a signal (Settings, Alert rules). CPU and memory per container are not in the platform's API; they come with the OpenTelemetry Collector (see the docs).",
+    "back": "Integrations",
+    "changeKey": "Change token",
+    "changeKeyTitle": "Change token",
+    "changeKeyBody": "A new read-only token, and the address if it moved. Both are checked before saving.",
+    "changeKeySubmit": "Check and save",
+    "remove": "Remove",
+    "removeTitle": "Remove {name}?",
+    "removeBody": "Octadash stops reading this platform and forgets its apps, services and databases, their products and their history. Its open emergencies close. Nothing changes on the platform.",
+    "removeConfirm": "Remove connection",
+    "address": "Address",
+    "token": "Token",
+    "tokenHint": "ending in {hint}",
+    "state": "State",
+    "failing": "Reading failed",
+    "importing": "First read in a minute",
+    "read": "Read {time}",
+    "emptyTitle": "Nothing read yet",
+    "emptyBody": "The first read takes up to a minute. If nothing shows after that, check the token: it needs the read permission on the team that owns the apps.",
+    "productsHint": "Pick the product of each app, service and database. Until it has one, it only shows here and opens no emergency. Picking a product for a group sets all of its items.",
+    "noGroup": "No project",
+    "allOf": "All:",
+    "groupProductLabel": "Product of everything in {group}",
+    "productLabel": "Product of {name}",
+    "noProduct": "No product",
+    "mixed": "Several products",
+    "saved": "Saved.",
+    "columns": {
+      "name": "Name",
+      "state": "State",
+      "restarts": "Restarts",
+      "product": "Product",
+      "connection": "Connection",
+      "resources": "What it runs",
+      "productName": "Product",
+      "restartsDay": "Restarts (24 h)",
+      "deploy": "Last deploy"
+    },
+    "kinds": {
+      "app": "App",
+      "service": "Service",
+      "database": "Database"
+    },
+    "states": {
+      "running": "Running",
+      "unhealthy": "Failing its health check",
+      "starting": "Starting",
+      "restarting": "Restarting",
+      "degraded": "Partly stopped",
+      "stopped": "Stopped",
+      "unknown": "Unknown"
+    },
+    "since": "since {time}",
+    "gaveUp": "The platform gave up restarting it",
+    "gone": "{count, plural, one {# item} other {# items}} the platform no longer lists, kept with their history: {names}.",
+    "sectionTitle": "Servers and containers",
+    "sectionIntro": "Hosting platforms Octadash watches: the state, restarts and deploys of what they run.",
+    "sectionEmpty": "No platform connected. Connect Coolify to see each product's containers in Uptime and be told when one stops or keeps restarting.",
+    "resourcesCount": "{count, plural, one {# item} other {# items}}, {owned} with a product ({products, plural, one {# product} other {# products}})",
+    "connect": {
+      "button": "Connect Coolify",
+      "title": "Connect Coolify",
+      "body": "Octadash reads what Coolify runs every minute. It never deploys, restarts or changes anything there.",
+      "url": "Coolify address",
+      "urlHint": "The address you open Coolify at, such as https://coolify.example.com.",
+      "name": "Name",
+      "nameHint": "Optional. Defaults to the address.",
+      "key": "API token",
+      "keyInfoLabel": "How to create the token",
+      "submit": "Check and connect"
+    },
+    "errors": {
+      "platform": "Only Coolify can be connected for now.",
+      "url": "Give the full address, such as https://coolify.example.com.",
+      "blocked": "That address is on a private network, which this install does not reach.",
+      "noKey": "Paste the API token.",
+      "key": "Coolify refused the token. Check that it has the \"read\" permission.",
+      "keyWith": "Could not read Coolify at that address: {message}",
+      "notFound": "This connection or item no longer exists.",
+      "product": "That product does not exist."
+    },
+    "boardTitle": "Containers",
+    "boardInfo": "The apps, services and databases of these products on the hosting platforms you connected, read every minute. Restarts are the ones counted in the last 24 hours. A container that stops, keeps restarting or whose deploy fails opens an emergency or a signal (Settings, Alert rules).",
+    "boardNone": "Containers on Coolify can show here, with their restarts and deploys.",
+    "boardNoProduct": "A platform is connected, but none of its apps has this product yet.",
+    "boardLink": "Pick the products",
+    "deploy": {
+      "queued": "Waiting",
+      "running": "Deploying",
+      "finished": "Deployed",
+      "failed": "Failed",
+      "cancelled": "Cancelled",
+      "none": "No deploy read yet"
     }
   },
   "accounts": {
