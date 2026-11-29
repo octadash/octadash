@@ -1,4 +1,4 @@
-import type { IntegrationContext, LocalizedText, TestResult } from '../types'
+import type { IntegrationContext, LocalizedText, SetupGuide, TestResult } from '../types'
 
 /**
  * What Costs reads from a provider, the same for every provider: what was
@@ -51,6 +51,8 @@ export interface CostProvider {
   kind: 'ai' | 'cloud'
   keyPlaceholder: string
   keyHelp: LocalizedText
+  /** Where the key is made and how. */
+  keyGuide: SetupGuide
   /** What the provider's split is called: "project", "workspace". */
   tagName: LocalizedText
   /** Minutes between reads: AI providers every hour, cloud once a day. */

@@ -167,6 +167,42 @@ export const paddle: MoneyGateway = {
     'pt-BR':
       'O Octadash só lê: transações, assinaturas e produtos. Crie a chave em Paddle › Developer tools › Authentication com Leitura nesses três e mais nada. A chave fica guardada criptografada e nunca volta para o navegador.',
   },
+  keyGuide: {
+    url: 'https://vendors.paddle.com/authentication-v2',
+    steps: [
+      {
+        en: 'Open Paddle › Developer tools › Authentication and click New API key.',
+        'pt-BR': 'Abra Paddle › Developer tools › Authentication e clique em New API key.',
+      },
+      {
+        en: 'Name it Octadash and give it Read on Transactions, Subscriptions and Products, and nothing else.',
+        'pt-BR':
+          'Dê o nome Octadash e dê Leitura (Read) em Transactions, Subscriptions e Products, e mais nada.',
+      },
+      {
+        en: 'Save and copy the key, which starts with pdl_live_apikey_.',
+        'pt-BR': 'Salve e copie a chave, que começa com pdl_live_apikey_.',
+      },
+    ],
+  },
+  webhookGuide: {
+    url: 'https://vendors.paddle.com/',
+    steps: [
+      {
+        en: 'Open Paddle › Developer tools › Notifications and click New destination.',
+        'pt-BR': 'Abra Paddle › Developer tools › Notifications e clique em New destination.',
+      },
+      {
+        en: 'Paste the webhook URL below and tick the transaction.* and subscription.* events.',
+        'pt-BR': 'Cole a URL do webhook abaixo e marque os eventos transaction.* e subscription.*.',
+      },
+      {
+        en: 'Save, open the destination again and copy its secret key (pdl_ntfset_...) into the field below.',
+        'pt-BR':
+          'Salve, abra o destino de novo e copie a secret key (pdl_ntfset_...) para o campo abaixo.',
+      },
+    ],
+  },
   hasProducts: true,
 
   async check(config, ctx) {

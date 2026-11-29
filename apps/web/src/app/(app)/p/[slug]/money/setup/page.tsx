@@ -22,14 +22,16 @@ import { dismissAreaAction } from '@/actions/areas'
 import { CopyField } from '@/components/copy-field'
 import { MoneyConnectForm } from '@/components/money-connect-form'
 import {
+  MoneyAddAccount,
   MoneyKeysForm,
-  MoneyReuseForm,
   MoneyRuleForm,
+  MoneyWebhookButton,
   StopMoneyDialog,
 } from '@/components/money-connection-forms'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { WebhookNotice } from '@/components/webhook-notice'
 import { moneyConnectProps } from '@/server/connection-setup'
 import { services } from '@/server/context'
 import { canManage, requireOrg } from '@/server/session'
@@ -40,12 +42,19 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 /**
- * Connect a payment gateway, as closed in the Money canvas: the connections
- * this product uses with their state, the ones other products use (one
- * account, several products), and a new one.
+ * A product's payment accounts: the ones it uses, with their state, and
+ * "Add an account", which uses one the organization already has or
+ * connects a new one.
  */
-export default async function MoneySetupPage({ params }: { params: Promise<{ slug: string }> }) {
+export default async function MoneySetupPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ slug: string }>
+  searchParams: Promise<Record<string, string | string[] | undefined>>
+}) {
   const { slug } = await params
+  const search = await searchParams
   const { org } = await requireOrg()
   const { db, env } = services()
   const project = await getProjectBySlug(db, org.id, slug)
@@ -68,13 +77,15 @@ export default async function MoneySetupPage({ params }: { params: Promise<{ slu
       {
         ...c,
         gateway: { id: gateway.id, name: gateway.name, hasProducts: gateway.hasProducts },
+        auto: Boolean(gateway.createWebhook),
         rule: served.find((l) => l.projectId === project.id)?.rule ?? null,
         others: served.filter((l) => l.projectId !== project.id),
       },
     ]
   })
   const mine = rows.filter((r) => r.rule)
-  const elsewhere = rows.filter((r) => !r.rule && r.others.length > 0)
+  // Every account this product does not use yet, including ones no product uses.
+  const elsewhere = rows.filter((r) => !r.rule)
   const hooksUrl = `${env.OCTADASH_URL.replace(/\/$/, '')}/hooks`
   const ago = (date: Date | null) => (date ? format.relativeTime(date, now) : '')
   const otherNames = (others: { projectId: string }[]) =>
@@ -83,7 +94,23 @@ export default async function MoneySetupPage({ params }: { params: Promise<{ slu
       { type: 'conjunction' },
     )
 
-  const form = <MoneyConnectForm {...(await moneyConnectProps(project.slug, project.name))} />
+  // Accounts other products use, or none does, appear only as a choice inside
+  // "Add an account": this page lists the ones this product uses.
+  const add = (
+    <MoneyAddAccount
+      slug={project.slug}
+      product={project.name}
+      accounts={elsewhere.map((c) => ({
+        id: c.id,
+        label: c.name === c.gateway.name ? c.name : `${c.gateway.name} · ${c.name}`,
+        gateway: c.gateway,
+        serves: c.others.length > 0 ? otherNames(c.others) : '',
+        allTaken: c.others.some((o) => o.rule.mode === 'all'),
+      }))}
+    >
+      <MoneyConnectForm {...(await moneyConnectProps(project.slug, project.name))} />
+    </MoneyAddAccount>
+  )
 
   return (
     <>
@@ -94,12 +121,15 @@ export default async function MoneySetupPage({ params }: { params: Promise<{ slu
         / {project.name}
       </nav>
       <div className="flex max-w-2xl flex-col gap-1">
-        <h1 className="font-display text-3xl font-semibold">{t('title')}</h1>
+        <h1 className="font-display text-3xl font-semibold">
+          {mine.length > 0 ? t('titleHas', { product: project.name }) : t('title')}
+        </h1>
         <p className="text-sm text-muted-foreground">{t('intro')}</p>
       </div>
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <div className="flex min-w-0 flex-col gap-6">
+          {mine[0] && <WebhookNotice search={search} gateway={mine.at(-1)?.gateway.name ?? ''} />}
           {mine.map((c) => (
             <Card key={c.id}>
               <CardHeader>
@@ -159,6 +189,12 @@ export default async function MoneySetupPage({ params }: { params: Promise<{ slu
                     </>
                   )}
                 </dl>
+                <Link
+                  href={`/settings/integrations/${c.id}`}
+                  className="self-start text-sm text-brand underline underline-offset-4"
+                >
+                  {t('accountLink')}
+                </Link>
                 <div className="flex flex-col gap-1.5">
                   <span className="text-sm font-medium">{t('webhookUrl')}</span>
                   <CopyField
@@ -168,6 +204,14 @@ export default async function MoneySetupPage({ params }: { params: Promise<{ slu
                     copiedLabel={t('copied')}
                   />
                 </div>
+                {c.auto && manager && (
+                  <div className="flex flex-col gap-2">
+                    <p className="text-sm text-muted-foreground">
+                      {t('webhookAutoAccount', { gateway: c.gateway.name })}
+                    </p>
+                    <MoneyWebhookButton connectionId={c.id} gateway={c.gateway.name} />
+                  </div>
+                )}
                 {manager && (
                   <>
                     <details className="rounded-lg border border-border px-4 py-2 open:pb-4">
@@ -176,7 +220,7 @@ export default async function MoneySetupPage({ params }: { params: Promise<{ slu
                       </summary>
                       <div className="pt-3">
                         <MoneyRuleForm
-                          slug={project.slug}
+                          of={{ slug: project.slug }}
                           connectionId={c.id}
                           gateway={c.gateway}
                           product={project.name}
@@ -189,19 +233,15 @@ export default async function MoneySetupPage({ params }: { params: Promise<{ slu
                         {t('updateKeys')}
                       </summary>
                       <div className="pt-3">
-                        <MoneyKeysForm
-                          slug={project.slug}
-                          connectionId={c.id}
-                          gateway={c.gateway}
-                        />
+                        <MoneyKeysForm connectionId={c.id} gateway={c.gateway} />
                       </div>
                     </details>
                     <div>
                       <StopMoneyDialog
-                        slug={project.slug}
+                        of={{ slug: project.slug }}
                         connectionId={c.id}
                         name={c.name}
-                        last={c.others.length === 0}
+                        others={c.others.length}
                       />
                     </div>
                   </>
@@ -210,66 +250,20 @@ export default async function MoneySetupPage({ params }: { params: Promise<{ slu
             </Card>
           ))}
 
-          {manager && elsewhere.length > 0 && (
-            <Card>
-              <CardHeader>
-                <CardTitle>
-                  <h2 className="font-display text-lg font-semibold">{t('reuse.title')}</h2>
-                </CardTitle>
-                <p className="text-sm text-muted-foreground">{t('reuse.body')}</p>
-              </CardHeader>
-              <CardContent>
-                <ul className="flex flex-col gap-3">
-                  {elsewhere.map((c) => (
-                    <li key={c.id}>
-                      <details className="rounded-lg border border-border px-4 py-2 open:pb-4">
-                        <summary className="cursor-pointer text-sm">
-                          <span className="font-medium">
-                            {c.name === c.gateway.name ? c.name : `${c.gateway.name} · ${c.name}`}
-                          </span>{' '}
-                          <span className="text-muted-foreground">
-                            {t('reuse.serves', { products: otherNames(c.others) })}
-                          </span>
-                        </summary>
-                        <div className="pt-3">
-                          <MoneyReuseForm
-                            slug={project.slug}
-                            connectionId={c.id}
-                            gateway={c.gateway}
-                            product={project.name}
-                            initial={
-                              c.others.some((o) => o.rule.mode === 'all')
-                                ? c.gateway.hasProducts
-                                  ? { mode: 'products', values: [] }
-                                  : { mode: 'metadata', values: [] }
-                                : undefined
-                            }
-                          />
-                        </div>
-                      </details>
-                    </li>
-                  ))}
-                </ul>
-              </CardContent>
-            </Card>
-          )}
-
           {manager &&
             (mine.length === 0 ? (
               <Card>
                 <CardHeader>
                   <CardTitle>
-                    <h2 className="font-display text-lg font-semibold">
-                      {elsewhere.length > 0 ? t('newTitle') : t('title')}
-                    </h2>
+                    <h2 className="font-display text-lg font-semibold">{t('add.title')}</h2>
                   </CardTitle>
                 </CardHeader>
-                <CardContent>{form}</CardContent>
+                <CardContent>{add}</CardContent>
               </Card>
             ) : (
               <details className="rounded-xl border border-border px-5 py-3 open:pb-5">
-                <summary className="cursor-pointer text-sm font-medium">{t('addAnother')}</summary>
-                <div className="pt-4">{form}</div>
+                <summary className="cursor-pointer text-sm font-medium">{t('add.title')}</summary>
+                <div className="pt-4">{add}</div>
               </details>
             ))}
 

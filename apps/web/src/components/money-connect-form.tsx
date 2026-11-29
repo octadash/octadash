@@ -9,6 +9,7 @@ import { Option } from './choice'
 import { CopyField } from './copy-field'
 import { Field } from './field'
 import { MoneyRuleFields } from './money-rule-fields'
+import { SetupGuide } from './setup-guide'
 import { SubmitButton } from './submit-button'
 import { Button } from './ui/button'
 import { Input } from './ui/input'
@@ -19,6 +20,12 @@ export interface GatewayChoice {
   keyPlaceholder: string
   /** In the viewer's language. */
   keyHelp: string
+  /** Where the key is made and how, in the viewer's language. */
+  keyGuide: { url: string; steps: string[] }
+  /** Where the webhook is added by hand and how. */
+  webhookGuide: { url: string; steps: string[] }
+  /** Octadash adds the webhook itself with the key (Asaas). */
+  autoWebhook: boolean
   hasProducts: boolean
 }
 
@@ -65,7 +72,9 @@ function KeyNote({ risky, title, body }: { risky: boolean; title: string; body: 
 /**
  * Connect a payment gateway, as closed in the Money canvas: gateway, a
  * read-only key checked before saving, which payments are this product's,
- * the webhook for live updates and the 12-month import.
+ * the webhook for live updates and the 12-month import. Without a product
+ * (from Integrations) the account is the organization's and serves no
+ * product yet: its page comes next, where each product gets its rule.
  */
 export function MoneyConnectForm({
   slug,
@@ -75,8 +84,9 @@ export function MoneyConnectForm({
   asaasToken,
   hooksUrl,
 }: {
-  slug: string
-  product: string
+  /** The product it serves right away; omitted from Integrations. */
+  slug?: string
+  product?: string
   gateways: GatewayChoice[]
   /** The webhook URL's token, made on the page so the URL can be added before saving. */
   token: string
@@ -94,13 +104,15 @@ export function MoneyConnectForm({
   const tested = test && test.key === key.trim() && test.gateway === gateway.id ? test : null
   const webhookUrl = `${hooksUrl}/${gateway.id}/${token}`
   const copy = { copyLabel: t('copy'), copiedLabel: t('copied') }
+  // Step numbers: the rule is a step only when a product is known.
+  const step = slug && product ? [1, 2, 3, 4, 5] : [1, 2, 0, 3, 4]
 
   return (
     <ActionForm action={connectMoneyAction}>
-      <input type="hidden" name="slug" value={slug} />
+      {slug && <input type="hidden" name="slug" value={slug} />}
       <input type="hidden" name="token" value={token} />
       <ol className="flex flex-col gap-5">
-        <Step n={1} title={t('steps.gateway')}>
+        <Step n={step[0] as number} title={t('steps.gateway')}>
           <fieldset className="flex flex-col gap-2">
             <legend className="sr-only">{t('steps.gateway')}</legend>
             <div className="flex flex-wrap gap-2">
@@ -138,7 +150,13 @@ export function MoneyConnectForm({
           </Field>
         </Step>
 
-        <Step n={2} title={t('steps.key')}>
+        <Step n={step[1] as number} title={t('steps.key')}>
+          <SetupGuide
+            url={gateway.keyGuide.url}
+            steps={gateway.keyGuide.steps}
+            open={t('openGateway', { gateway: gateway.name })}
+            title={t('keySteps', { gateway: gateway.name })}
+          />
           <KeyNote
             risky={gateway.id === 'asaas'}
             title={t(`keyNote.${gateway.id}.title`)}
@@ -174,7 +192,6 @@ export function MoneyConnectForm({
                 startTest(async () => {
                   const keyNow = key.trim()
                   const result = await testMoneyKeyAction({
-                    slug,
                     gateway: gateway.id,
                     key: keyNow,
                   })
@@ -207,45 +224,81 @@ export function MoneyConnectForm({
           </div>
         </Step>
 
-        <Step n={3} title={t('steps.rule', { product })}>
-          <MoneyRuleFields
-            key={gateway.id}
-            gateway={gateway}
-            product={product}
-            products={tested?.ok && tested.products.length > 0 ? tested.products : null}
-          />
-        </Step>
+        {slug && product && (
+          <Step n={step[2] as number} title={t('steps.rule', { product })}>
+            <MoneyRuleFields
+              key={gateway.id}
+              gateway={gateway}
+              product={product}
+              products={tested?.ok && tested.products.length > 0 ? tested.products : null}
+            />
+          </Step>
+        )}
 
-        <Step n={4} title={t('steps.webhook')}>
-          <p className="text-sm text-muted-foreground">{t(`webhook.${gateway.id}`)}</p>
-          <div className="flex flex-col gap-1.5">
-            <span className="text-sm font-medium">{t('webhookUrl')}</span>
-            <CopyField value={webhookUrl} label={t('webhookUrl')} {...copy} />
-          </div>
-          {gateway.id === 'asaas' ? (
-            <div className="flex flex-col gap-1.5">
+        <Step n={step[3] as number} title={t('steps.webhook')}>
+          {gateway.autoWebhook ? (
+            <>
+              <p className="flex gap-2 text-sm">
+                <CircleCheckIcon aria-hidden className="mt-0.5 size-4 shrink-0 text-ok" />
+                {t('webhookAuto', { gateway: gateway.name })}
+              </p>
               <input type="hidden" name="webhookSecret" value={asaasToken} />
-              <span className="text-sm font-medium">{t('asaasToken')}</span>
-              <CopyField value={asaasToken} label={t('asaasToken')} {...copy} />
-              <span className="text-xs text-muted-foreground">{t('asaasTokenHint')}</span>
-            </div>
+              <details className="rounded-lg border border-border px-4 py-2 open:pb-4">
+                <summary className="cursor-pointer text-sm font-medium">
+                  {t('webhookByHand')}
+                </summary>
+                <div className="flex flex-col gap-3 pt-3">
+                  <SetupGuide
+                    url={gateway.webhookGuide.url}
+                    steps={gateway.webhookGuide.steps}
+                    open={t('openGateway', { gateway: gateway.name })}
+                    title={t('webhookSteps', { gateway: gateway.name })}
+                  />
+                  <div className="flex flex-col gap-1.5">
+                    <span className="text-sm font-medium">{t('webhookUrl')}</span>
+                    <CopyField value={webhookUrl} label={t('webhookUrl')} {...copy} />
+                  </div>
+                  <div className="flex flex-col gap-1.5">
+                    <span className="text-sm font-medium">{t('asaasToken')}</span>
+                    <CopyField value={asaasToken} label={t('asaasToken')} {...copy} />
+                  </div>
+                </div>
+              </details>
+            </>
           ) : (
-            <Field label={t('signingSecret')} hint={t(`signingSecretHint.${gateway.id}`)}>
-              <Input
-                type="password"
-                name="webhookSecret"
-                autoComplete="off"
-                spellCheck={false}
-                placeholder={gateway.id === 'stripe' ? 'whsec_...' : 'pdl_ntfset_...'}
-                className="font-mono"
+            <>
+              <p className="text-sm text-muted-foreground">{t(`webhook.${gateway.id}`)}</p>
+              <SetupGuide
+                url={gateway.webhookGuide.url}
+                steps={gateway.webhookGuide.steps}
+                open={t('openGateway', { gateway: gateway.name })}
+                title={t('webhookSteps', { gateway: gateway.name })}
               />
-            </Field>
+              <div className="flex flex-col gap-1.5">
+                <span className="text-sm font-medium">{t('webhookUrl')}</span>
+                <CopyField value={webhookUrl} label={t('webhookUrl')} {...copy} />
+              </div>
+              <Field label={t('signingSecret')} hint={t(`signingSecretHint.${gateway.id}`)}>
+                <Input
+                  type="password"
+                  name="webhookSecret"
+                  autoComplete="off"
+                  spellCheck={false}
+                  placeholder={gateway.id === 'stripe' ? 'whsec_...' : 'pdl_ntfset_...'}
+                  className="font-mono"
+                />
+              </Field>
+            </>
           )}
         </Step>
 
-        <Step n={5} title={t('steps.history')}>
-          <p className="text-sm text-muted-foreground">{t('history')}</p>
-          <SubmitButton className="self-start">{t('connect')}</SubmitButton>
+        <Step n={step[4] as number} title={t('steps.history')}>
+          <p className="text-sm text-muted-foreground">
+            {slug ? t('history') : t('historyAccount')}
+          </p>
+          <SubmitButton className="self-start">
+            {slug ? t('connect') : t('connectAccount')}
+          </SubmitButton>
         </Step>
       </ol>
     </ActionForm>

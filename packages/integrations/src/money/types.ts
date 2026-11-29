@@ -1,4 +1,4 @@
-import type { IntegrationContext, LocalizedText, TestResult } from '../types'
+import type { IntegrationContext, LocalizedText, SetupGuide, TestResult } from '../types'
 
 /**
  * What Money reads from a payment gateway, the same for every gateway.
@@ -89,6 +89,20 @@ export interface MoneyGateway {
   keyPlaceholder: string
   /** Which permissions the key needs, for the "i" next to it. */
   keyHelp: LocalizedText
+  /** Where the key is made and how. */
+  keyGuide: SetupGuide
+  /** Where the webhook is added and how, when it is added by hand. */
+  webhookGuide: SetupGuide
+  /**
+   * Adds the webhook in the gateway with the key itself, when the key can
+   * (an Asaas key can do everything): nothing to do by hand. A webhook with
+   * the same URL is updated instead of added twice.
+   */
+  createWebhook?(
+    config: MoneyConfig,
+    input: { url: string; token: string; email: string; name: string },
+    ctx: IntegrationContext,
+  ): Promise<{ id: string }>
   /** Whether payments can be split by the gateway's products. */
   hasProducts: boolean
   /** Checks the key reads what Money needs. */

@@ -13,6 +13,7 @@ import {
   costProvider,
   MONEY_GATEWAYS,
   moneyGateway,
+  type SetupGuide,
 } from '@octadash/integrations'
 import { getLocale } from 'next-intl/server'
 import type { CostProviderChoice } from '@/components/cost-connect-form'
@@ -78,12 +79,10 @@ export async function loadConnectionSetup(
   })
   return projects
     .map((p) => {
-      // A cost account no product takes yet can serve this one too: it is
-      // the organization's, connected with no product asked.
+      // An account no product takes yet can serve this one too: it is the
+      // organization's, connected with no product asked.
       const shared = accounts
-        .filter(
-          (a) => (a.projectIds.length > 0 || area === 'costs') && !a.projectIds.includes(p.id),
-        )
+        .filter((a) => !a.projectIds.includes(p.id))
         .map((a) => ({
           id: a.id,
           name: a.name,
@@ -118,14 +117,25 @@ export async function loadUptimeSetup(
     .sort((a, b) => ORDER[a.state] - ORDER[b.state])
 }
 
+/** A provider's guide in the viewer's language. */
+export function guideIn(guide: SetupGuide, locale: string) {
+  return {
+    url: guide.url,
+    steps: guide.steps.map((s) => (locale === 'pt-BR' ? s['pt-BR'] : s.en)),
+  }
+}
+
 /** What the Money connect form needs, made on the page. */
-export async function moneyConnectProps(slug: string, product: string) {
+export async function moneyConnectProps(slug?: string, product?: string) {
   const [locale, env] = [await getLocale(), services().env]
   const gateways: GatewayChoice[] = MONEY_GATEWAYS.map((g) => ({
     id: g.id,
     name: g.name,
     keyPlaceholder: g.keyPlaceholder,
     keyHelp: locale === 'pt-BR' ? g.keyHelp['pt-BR'] : g.keyHelp.en,
+    keyGuide: guideIn(g.keyGuide, locale),
+    webhookGuide: guideIn(g.webhookGuide, locale),
+    autoWebhook: Boolean(g.createWebhook),
     hasProducts: g.hasProducts,
   }))
   return {
@@ -154,6 +164,7 @@ export async function costConnectProps(orgId: string, slug?: string, product?: s
     name: p.name,
     keyPlaceholder: p.keyPlaceholder,
     keyHelp: locale === 'pt-BR' ? p.keyHelp['pt-BR'] : p.keyHelp.en,
+    keyGuide: guideIn(p.keyGuide, locale),
     tagName: costTagLabel(p, locale),
   }))
   const today = new Intl.DateTimeFormat('en-CA', {

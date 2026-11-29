@@ -83,6 +83,24 @@ export const openai: CostProvider = {
     'pt-BR':
       'Uma chave de admin só lê uso e custos; o Octadash nunca chama um modelo com ela. Donos da organização criam em OpenAI › Settings › Organization › Admin keys. A chave fica guardada criptografada e nunca volta para o navegador.',
   },
+  keyGuide: {
+    url: 'https://platform.openai.com/settings/organization/admin-keys',
+    steps: [
+      {
+        en: 'Open OpenAI › Settings › Organization › Admin keys. Only organization owners see it.',
+        'pt-BR':
+          'Abra OpenAI › Settings › Organization › Admin keys. Só donos da organização veem essa tela.',
+      },
+      {
+        en: 'Click Create new admin key and name it Octadash.',
+        'pt-BR': 'Clique em Create new admin key e dê o nome Octadash.',
+      },
+      {
+        en: 'Copy it right away: OpenAI shows it only once. It starts with sk-admin-.',
+        'pt-BR': 'Copie na hora: a OpenAI mostra a chave uma vez só. Ela começa com sk-admin-.',
+      },
+    ],
+  },
   tagName: { en: 'project or key', 'pt-BR': 'projeto ou chave' },
   every: 60,
   async check(config, ctx) {

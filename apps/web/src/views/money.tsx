@@ -30,6 +30,7 @@ const GATEWAYS = { stripe: 'Stripe', asaas: 'Asaas', paddle: 'Paddle' }
 
 import { AreaProductsPage } from './area-start'
 import { AccountProducts, MoneyStartView } from './area-start-accounts'
+import { MoneySources } from './money-sources'
 import { PeriodNav } from './period-nav'
 /**
  * Money, as closed in the Money canvas: revenue, MRR, new subscriptions,
@@ -480,6 +481,9 @@ export async function MoneyView({
           </CardContent>
         </Card>
       </div>
+      {product && projectIds?.[0] && (
+        <MoneySources orgId={orgId} product={{ id: projectIds[0], ...product }} />
+      )}
     </div>
   )
 }

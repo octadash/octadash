@@ -167,11 +167,14 @@ export function RemoveAccountDialog({
   connectionId,
   name,
   products,
+  money = false,
 }: {
   connectionId: string
   name: string
   /** "Pagebird and Lumen", or empty when none. */
   products: string
+  /** A payment gateway: what goes is payments and subscriptions, not costs. */
+  money?: boolean
 }) {
   const t = useTranslations('accounts.remove')
   return (
@@ -185,7 +188,13 @@ export function RemoveAccountDialog({
         <AlertDialogHeader>
           <AlertDialogTitle>{t('title', { name })}</AlertDialogTitle>
           <AlertDialogDescription>
-            {products ? t('body', { products }) : t('bodyNone')}
+            {money
+              ? products
+                ? t('bodyMoney', { products })
+                : t('bodyMoneyNone')
+              : products
+                ? t('body', { products })
+                : t('bodyNone')}
           </AlertDialogDescription>
         </AlertDialogHeader>
         <ActionForm action={removeAccountAction} className="flex flex-col gap-3">
