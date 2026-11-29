@@ -23,6 +23,17 @@ export interface UsageState {
   show: number
   /** One source of the scope, or every source (null). */
   source: string | null
+  /**
+   * Only actions with this `client` (web, ios, api...), '' for those that do
+   * not say, or every client (null). In the address, '-' is "not said".
+   */
+  client: string | null
+}
+
+/** `client` in the address: a value as the ingest keeps it, '-' for "not said". */
+export function clientParam(value: string | undefined): string | null {
+  if (value === '-') return ''
+  return value && /^[a-z0-9][a-z0-9.-]{0,31}$/.test(value) ? value : null
 }
 
 const one = (value: string | string[] | undefined) => (Array.isArray(value) ? value[0] : value)
@@ -36,6 +47,7 @@ export function parseUsageState(search: Record<string, string | string[] | undef
     q: (one(search.q) ?? '').trim().slice(0, 100),
     show: Number.isInteger(show) && show > 0 ? Math.min(show, 200) : EVENTS_PAGE,
     source: sourceParam(search.source),
+    client: clientParam(one(search.client)),
   }
 }
 
@@ -48,6 +60,7 @@ export function usageHref(path: string, state: UsageState, change: Partial<Usage
   if (next.q) params.set('q', next.q)
   if (next.show !== EVENTS_PAGE) params.set('show', String(next.show))
   if (next.source) params.set('source', next.source)
+  if (next.client !== null) params.set('client', next.client || '-')
   const query = params.toString()
   return query ? `${path}?${query}` : path
 }

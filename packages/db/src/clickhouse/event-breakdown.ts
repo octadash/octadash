@@ -3,7 +3,7 @@ import type { EventFilter } from '../event-alert-rules'
 import { type Bucket, bucketSql, bucketStarts, ISO_TIMES } from './buckets'
 import { filterSql } from './event-alerts'
 import { toClickHouseTime } from './events'
-import type { UsageScope } from './usage'
+import { CLIENT_OF, clientParam, type UsageScope } from './usage'
 
 /**
  * One event of Product usage looked at closely: how many and who, filtered by
@@ -13,7 +13,8 @@ import type { UsageScope } from './usage'
  */
 
 const PERSON = `if(distinct_id != '', distinct_id, visitor_id)`
-const IN_SOURCES = `(empty({sources:Array(UUID)}) OR source_id IN {sources:Array(UUID)})`
+const IN_SOURCES = `(empty({sources:Array(UUID)}) OR source_id IN {sources:Array(UUID)})
+  AND ({client:String} = '*' OR ${CLIENT_OF} = {client:String})`
 const MATCHES = `org_id = {org:UUID} AND project_id IN {projects:Array(UUID)} AND ${IN_SOURCES}
   AND timestamp >= {from:DateTime64(3, 'UTC')} AND timestamp < {to:DateTime64(3, 'UTC')}
   AND event = {event:String} AND is_bot = 0`
@@ -73,6 +74,7 @@ function scopeParams(scope: UsageScope, query: EventQuery) {
       from: toClickHouseTime(scope.from),
       to: toClickHouseTime(scope.to),
       tz: scope.timeZone ?? 'UTC',
+      client: clientParam(scope.client),
       event: query.event,
       ...(query.by ? { by: query.by } : {}),
       ...filters.params,
@@ -195,8 +197,9 @@ export interface EventProperty {
 
 /**
  * The properties an event carries, read from its latest events in the period
- * (up to 5,000), the app's own first and the SDK's (`$...`) after, most common
- * first: what the page offers to filter and split by.
+ * (up to 5,000): `client` first (where the person did it), then the app's
+ * own and the SDK's (`$...`) after, most common first: what the page offers
+ * to filter and split by.
  */
 export async function eventProperties(
   client: ClickHouseClient,
@@ -211,7 +214,7 @@ export async function eventProperties(
         SELECT properties FROM events WHERE ${MATCHES}
         ORDER BY timestamp DESC LIMIT 5000
       ) ARRAY JOIN JSONExtractKeys(properties) AS key
-      GROUP BY key ORDER BY startsWith(key, '$'), count DESC, key
+      GROUP BY key ORDER BY key != 'client', startsWith(key, '$'), count DESC, key
       LIMIT {limit:UInt32}`,
     query_params: { ...params, limit },
     format: 'JSONEachRow',

@@ -2378,6 +2378,17 @@
       "text": "No sign-up arrived in 30 days, but events do: your app may name its sign-up differently.",
       "textOf": "{product}: no sign-up arrived in 30 days, but events do: the app may name its sign-up differently.",
       "link": "Which event is your sign-up?"
+    },
+    "clients": {
+      "label": "Where actions come from",
+      "title": "Where actions come from",
+      "infoLabel": "About where actions come from",
+      "info": "Each action says where the person did it in its client property: web, ios, android, desktop, extension, mcp or api. When an event does not say, Octadash works it out from who sent it (a browser, an extension, a server SDK, an app) where that is clear. Choose one to see Product usage for it only.",
+      "all": "All",
+      "notSaid": "Not said",
+      "none": "No action says where it came from yet. Send client (web, ios, android, api...) with each event to split Product usage by it.",
+      "docs": "How to send client",
+      "inferred": "{count} worked out"
     }
   },
   "usageEvent": {
@@ -2426,7 +2437,8 @@
     "onlyThis": "Only events with {value}",
     "missing": "no value",
     "empty": "(empty)",
-    "other": "Other"
+    "other": "Other",
+    "byClient": "Split by client"
   },
   "usageSetup": {
     "title": "Set up Product usage",

@@ -2,6 +2,7 @@ import { afterAll, describe, expect, it } from 'vitest'
 import { createClickHouse } from './client'
 import { eventBreakdown, eventProperties } from './event-breakdown'
 import { type EventRow, insertEvents, NO_SOURCE, toClickHouseTime } from './events'
+import { usageClients, usageTotals } from './usage'
 
 const url = process.env.CLICKHOUSE_URL
 const org = '00000000-0000-4000-8000-0000000004c1'
@@ -152,5 +153,65 @@ describe.skipIf(!url)('event breakdown (needs CLICKHOUSE_URL)', () => {
       ['tool', 3],
       ['duration', 1],
     ])
+  })
+
+  it('splits and filters actions by where they came from (client)', async () => {
+    const project = crypto.randomUUID()
+    const from = new Date('2026-11-28T10:00:00Z')
+    const to = new Date('2026-11-28T11:00:00Z')
+    let n = 0
+    const event = (name: string, properties: Record<string, unknown>): EventRow => {
+      n += 1
+      const at = toClickHouseTime(new Date(from.getTime() + n * 60_000))
+      return {
+        org_id: org,
+        project_id: project,
+        source_id: NO_SOURCE,
+        uuid: crypto.randomUUID(),
+        timestamp: at,
+        received_at: at,
+        event: name,
+        distinct_id: `person-${n % 2}`,
+        session_id: '',
+        properties: JSON.stringify(properties),
+      }
+    }
+    await insertEvents(client, [
+      event('note_saved', { client: 'web' }),
+      event('note_saved', { client: 'web' }),
+      event('note_saved', { client: 'ios', $client_inferred: true }),
+      event('note_saved', {}),
+      // Not actions: a page view and an SDK event.
+      event('$pageview', { client: 'web' }),
+      event('$cost', { client: 'api' }),
+    ])
+    const scope = { orgId: org, projectIds: [project], from, to, timeZone: 'UTC' }
+    const signups = { names: [], custom: [] }
+
+    expect(await usageClients(client, { ...scope, client: 'ios' })).toEqual([
+      { client: 'web', count: 2, people: 2, inferred: 0 },
+      { client: '', count: 1, people: 1, inferred: 0 },
+      { client: 'ios', count: 1, people: 1, inferred: 1 },
+    ])
+    const ios = await eventBreakdown(
+      client,
+      { ...scope, client: 'ios' },
+      { event: 'note_saved', filters: [], by: null },
+      'hour',
+    )
+    expect(ios.count).toBe(1)
+    const notSaid = await eventBreakdown(
+      client,
+      { ...scope, client: '' },
+      { event: 'note_saved', filters: [], by: null },
+      'hour',
+    )
+    expect(notSaid.count).toBe(1)
+    const all = await usageTotals(client, scope, signups, [])
+    const web = await usageTotals(client, { ...scope, client: 'web' }, signups, [])
+    expect([all.active, web.active]).toEqual([2, 2])
+
+    const keys = await eventProperties(client, scope, 'note_saved')
+    expect(keys[0]?.key).toBe('client')
   })
 })

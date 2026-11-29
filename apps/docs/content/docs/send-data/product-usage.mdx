@@ -24,6 +24,53 @@ has the Traffic script, add one line where something happens: no new key.
   `$device_type`. Events sent by servers and apps are never counted as bots;
   only a page view from an HTTP library is.
 
+## Where the action came from: `client` [#client]
+
+Every product says where the person did the action in one property,
+`client`, so Product usage splits and filters any of them the same way:
+
+| Value | Where |
+| --- | --- |
+| `web` | A site or web app in the browser |
+| `ios`, `android` | A phone or tablet app |
+| `desktop` | A desktop app (Electron, Tauri, native) |
+| `extension` | A browser extension |
+| `mcp` | An AI app through your MCP server |
+| `api` | Your API called directly (a script, an integration) |
+
+Any other value works too (`watch`, `smart-tv`). Octadash keeps one shape:
+lower case, with dashes for spaces, and the usual other names folded in
+(`iOS` and `iphone` are `ios`, `browser` is `web`, `server` is `api`). A value
+it had to change stays as sent in `$client_sent`.
+
+The Octadash SDKs fill it: the page script sends `web` (`extension` on an
+extension's own page), `@octadash/react-native` sends `ios` or `android`, and
+`@octadash/node` sends `api`, or the `client` option you give it. A `client`
+in the event's properties always wins.
+
+When an event does not say, Octadash works it out only where the sender is
+clear, and marks it with `$client_inferred`: PostHog's `$lib` (`web`,
+`posthog-ios`, `posthog-node`...), then an extension's Origin, then a browser,
+then the source's platform (a server SDK is `api`; an app goes by its system).
+Anything else shows as **Not said**.
+
+**Count each action once.** When the same action can be reported by the app
+and by your API, send it from one place only, usually the API, where it is
+sure to have happened, with the `client` of the app that asked for it (read it
+from the session or a header your apps send). The apps then send only what the
+API cannot see: page views, screens, errors.
+
+```ts
+octadash.track('note_saved', { distinctId: user.id, properties: { client: session.client } })
+```
+
+**Product usage** shows **Where actions come from** under the totals: each
+client with its actions and share. Choose one to see the whole page (totals,
+chart, events, funnels) for that client only; an event opened from there keeps
+the filter. On an event's page, **Split by client** splits it by where it came
+from. Through MCP, `usage` returns `byClient` and takes `client`, and
+`event_breakdown` takes `by: "client"`.
+
 ## Your sign-up event
 
 When your app names its sign-up differently (`account_opened`, say), choose

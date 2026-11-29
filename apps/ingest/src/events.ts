@@ -1,6 +1,7 @@
 import { uuidv7 } from '@octadash/core'
 import { type EventRow, NO_SOURCE, toClickHouseTime } from '@octadash/db'
 import { z } from 'zod'
+import { withClient } from './client'
 import { pageFields, parseUserAgent } from './context'
 import type { IngestScope } from './keys'
 import { personId, withoutPersonalData } from './privacy'
@@ -57,6 +58,10 @@ export interface Sender {
    * client (CFNetwork on iOS, okhttp on Android) tells the system and device.
    */
   clientAgent?: string
+  /** The request carried an Origin or a Referer. */
+  fromBrowser?: boolean
+  /** The request's Origin header: a browser extension's says so. */
+  origin?: string
   /** Hash for an address and browser on the received day. */
   visitor(ip: string, userAgent: string): Promise<string>
 }
@@ -91,10 +96,6 @@ export async function toEventRows(
   const rows: EventRow[] = []
   for (const event of events) {
     const { $visitor_id: browserId, ...sent } = event.properties ?? {}
-    const properties = JSON.stringify(withoutPersonalData(sent).properties)
-    if (Buffer.byteLength(properties) > MAX_PROPERTIES_BYTES) {
-      throw new PropertiesTooLargeError(event.event)
-    }
     const ip = text(event.properties?.$ip, 100) || sender.ip
     const userAgent = text(event.properties?.$user_agent) || sender.userAgent
     const client = parseUserAgent(userAgent)
@@ -107,6 +108,17 @@ export async function toEventRows(
       client.device ||
       deviceOf(event.properties?.$device_type) ||
       (appOs ? (app?.device ?? '') : '')
+    const kept = withClient(withoutPersonalData(sent).properties, {
+      lib: text(event.properties?.$lib, 100),
+      os,
+      origin: sender.origin ?? '',
+      fromBrowser: sender.fromBrowser ?? Boolean(sender.ip || sender.userAgent),
+      platform: scope.platform ?? '',
+    })
+    const properties = JSON.stringify(kept)
+    if (Buffer.byteLength(properties) > MAX_PROPERTIES_BYTES) {
+      throw new PropertiesTooLargeError(event.event)
+    }
     rows.push({
       org_id: scope.org_id,
       project_id: scope.project_id,

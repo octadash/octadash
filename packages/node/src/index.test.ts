@@ -63,6 +63,31 @@ describe('Octadash', () => {
     ])
   })
 
+  it('says where the action came from: api, the client option, or the event', async () => {
+    const { calls, send } = fakeFetch()
+    const web = new Octadash({
+      key: 'pk_test',
+      host: 'https://ingest.example.com',
+      client: 'web',
+      fetch: send,
+      captureUncaught: false,
+    })
+    web.track('b')
+    web.track('c', { properties: { client: 'ios' } })
+    const one = client(send)
+    one.track('a')
+    await one.flush()
+    await web.flush()
+    const clients = calls
+      .flatMap((c) => c.body.events as { event: string; properties: { client: string } }[])
+      .map((e) => [e.event, e.properties.client])
+    expect(clients).toEqual([
+      ['a', 'api'],
+      ['b', 'web'],
+      ['c', 'ios'],
+    ])
+  })
+
   it('sends a cost as a $cost event', async () => {
     const { calls, send } = fakeFetch()
     const octadash = client(send)

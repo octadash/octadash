@@ -300,6 +300,16 @@ versions and passwords generated at install. Each has one job.
   phone, CPF, CNPJ, password, address and the like, or whose value looks like
   an e-mail or a document number, are dropped, as are PostHog's person
   properties (`$set`, `$set_once`) and the ids it repeats in properties.
+- `client` is the one property for where the person did the action (`web`,
+  `ios`, `android`, `desktop`, `extension`, `mcp`, `api`, or any value). The
+  ingest keeps it in one shape (lower case, the usual aliases folded, the
+  value as sent in `$client_sent` when it changed) and, when it is missing,
+  infers it only where the sender is clear, marked `$client_inferred`:
+  PostHog's `$lib`, an extension's Origin, a browser, then the source's
+  platform (server SDK = `api`, app = its `$os`). The SDKs fill it. Product
+  usage splits and filters every query by it (`client` in the address, `-`
+  for not said). An action reported by both an app and the API is sent from
+  the API only, with the app's `client`.
 - A product event is any event but page views; a person is the hashed id, else
   the visitor hash of the day. Sign-ups are the standard names
   (`signup.completed`, `signed_up` and the ones other tools use), with no

@@ -1,3 +1,4 @@
+import type { UsageClient } from '@octadash/db'
 import {
   CheckIcon,
   CircleDotIcon,
@@ -341,6 +342,26 @@ export async function UsageView({
         })}
       </section>
 
+      <ClientSplit
+        clients={data.clients}
+        chosen={state.client}
+        href={(client) => usageHref(path, state, { client })}
+        docs={`https://docs.octadash.com${locale.startsWith('pt') ? '/pt' : ''}/send-data/product-usage#client`}
+        number={number}
+        percent={percent}
+        labels={{
+          label: t('clients.label'),
+          title: t('clients.title'),
+          info: t('clients.info'),
+          infoLabel: t('clients.infoLabel'),
+          all: t('clients.all'),
+          notSaid: t('clients.notSaid'),
+          none: t('clients.none'),
+          docs: t('clients.docs'),
+          inferred: (count) => t('clients.inferred', { count }),
+        }}
+      />
+
       <MetricChart
         metrics={[
           {
@@ -432,7 +453,7 @@ export async function UsageView({
                               source: state.source,
                               name: e.event,
                               by: null,
-                              filters: [],
+                              filters: clientFilters(state.client),
                             },
                           )}
                           className="hover:underline"
@@ -703,5 +724,104 @@ async function Retention({
         )}
       </CardContent>
     </Card>
+  )
+}
+
+/** The event page's filter for the client the Usage page is showing. */
+function clientFilters(client: string | null) {
+  if (client === null) return []
+  return [
+    client === ''
+      ? { property: 'client', op: 'missing' as const, value: '' }
+      : { property: 'client', op: 'is' as const, value: client },
+  ]
+}
+
+/**
+ * "Where actions come from": the period's actions by their `client` (web,
+ * ios, api...), each a link that shows Product usage for that client only.
+ * Every client is listed whatever is chosen, so going back is one click.
+ */
+function ClientSplit({
+  clients,
+  chosen,
+  href,
+  docs,
+  number,
+  percent,
+  labels,
+}: {
+  clients: UsageClient[]
+  chosen: string | null
+  href: (client: string | null) => string
+  docs: string
+  number: Intl.NumberFormat
+  percent: Intl.NumberFormat
+  labels: {
+    label: string
+    title: string
+    info: string
+    infoLabel: string
+    all: string
+    notSaid: string
+    none: string
+    docs: string
+    inferred: (count: string) => string
+  }
+}) {
+  if (clients.length === 0) return null
+  const total = clients.reduce((sum, c) => sum + c.count, 0)
+  const said = clients.some((c) => c.client !== '')
+  const chip = (key: string, text: string, to: string, on: boolean, detail?: string) => (
+    <li key={key}>
+      <Link
+        href={to}
+        aria-current={on ? 'true' : undefined}
+        className={cn(
+          'inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-sm hover:border-brand focus-visible:border-brand',
+          on ? 'border-brand bg-brand/10 font-medium' : 'border-border',
+        )}
+      >
+        {text}
+        {detail && <span className="text-xs text-muted-foreground tabular-nums">{detail}</span>}
+      </Link>
+    </li>
+  )
+  return (
+    <section
+      aria-label={labels.label}
+      className="flex flex-col gap-2 rounded-xl border border-border bg-card p-4"
+    >
+      <h2 className="flex items-center gap-1 text-sm font-semibold">
+        {labels.title}
+        <InfoTip label={labels.infoLabel} title={labels.title}>
+          {labels.info}
+        </InfoTip>
+      </h2>
+      {said ? (
+        <ul className="flex flex-wrap gap-2">
+          {chip('*', labels.all, href(null), chosen === null)}
+          {clients.map((c) => {
+            const share = percent.format(total > 0 ? c.count / total : 0)
+            const inferred =
+              c.inferred > 0 ? ` · ${labels.inferred(number.format(c.inferred))}` : ''
+            return chip(
+              c.client || '-',
+              c.client || labels.notSaid,
+              href(c.client),
+              chosen === c.client,
+              `${number.format(c.count)} · ${share}${inferred}`,
+            )
+          })}
+        </ul>
+      ) : (
+        <p className="text-sm text-muted-foreground">
+          {labels.none}{' '}
+          <a href={docs} className="text-brand underline underline-offset-2">
+            {labels.docs}
+          </a>
+        </p>
+      )}
+    </section>
   )
 }
