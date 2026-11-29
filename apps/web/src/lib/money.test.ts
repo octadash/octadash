@@ -40,8 +40,15 @@ describe('money numbers', () => {
   })
 
   it('formats minor units', () => {
-    expect(formatMoney(4182000, 'USD', 'en', true)).toBe('$41,820')
+    expect(formatMoney(4182000, 'USD', 'en')).toBe('$41,820.00')
     expect(formatMoney(12990, 'BRL', 'pt-BR')).toMatch(/R\$\s?129,90/)
+    // Never rounded to whole units: R$ 7,90 is not R$ 8.
+    expect(formatMoney(790, 'BRL', 'pt-BR')).toMatch(/R\$\s?7,90/)
+    expect(formatMoney(553.7, 'BRL', 'pt-BR')).toMatch(/R\$\s?5,54/)
+    // Less than a cent keeps the digits it needs.
+    expect(formatMoney(0.35, 'BRL', 'pt-BR')).toMatch(/R\$\s?0,0035/)
+    expect(formatMoney(0.03, 'USD', 'en')).toBe('$0.0003')
+    expect(formatMoney(0, 'USD', 'en')).toBe('$0.00')
   })
 
   it('compares shares in points', () => {

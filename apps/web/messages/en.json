@@ -2776,12 +2776,14 @@
       },
       "failing": "Failing to read",
       "importing": "Reading the last 90 days…",
-      "unassigned": "{amount} no product takes (a project or bill without a product for its rest). Counted in no product’s cost."
+      "unassigned": "{amount} no product takes (a project or bill without a product for its rest). Counted in no product’s cost.",
+      "calls": "AI calls your apps report",
+      "callsHow": "Live, on the days a bill does not cover yet. Once the bill has the day, it replaces them."
     },
     "aiCalls": {
       "title": "AI calls from your apps",
       "infoLabel": "About AI calls from your apps",
-      "info": "Each model call your apps report with OpenTelemetry (gen_ai spans) or PostHog AI events, priced at the provider’s list price (LiteLLM’s price list of {date}) unless the app sent its own cost. Cached tokens are priced at their own rate. It is an estimate in US dollars, apart from the bills of connected accounts, which stay the total.",
+      "info": "Each model call your apps report with OpenTelemetry (gen_ai spans) or PostHog AI events, priced at the provider’s list price (LiteLLM’s price list of {date}) unless the app sent its own cost. Cached tokens are priced at their own rate. In US dollars. They count in the spend on the days no bill of the product covers yet (today, for OpenRouter); once the bill has the day, the bill is the total.",
       "total": "{calls, plural, one {# call} other {# calls}} · {cost}",
       "product": "Product",
       "model": "Model",

@@ -7,6 +7,7 @@ import {
   marginOf,
   parseAmount,
   parseCostsState,
+  unbilledCalls,
 } from './costs'
 
 describe('costs state', () => {
@@ -70,5 +71,28 @@ describe('parseAmount', () => {
     expect(parseAmount('')).toBeNull()
     expect(parseAmount('abc')).toBeNull()
     expect(parseAmount('-5')).toBeNull()
+  })
+})
+
+describe('unbilledCalls', () => {
+  const calls = [
+    { projectId: 'shop', day: '2026-11-27', cost: 1 },
+    { projectId: 'shop', day: '2026-11-28', cost: 2 },
+    { projectId: 'blog', day: '2026-11-27', cost: 3 },
+  ]
+  it('keeps only the days after the last one the bill has', () => {
+    const billed = [
+      { connectionId: 'router', day: '2026-11-26' },
+      { connectionId: 'router', day: '2026-11-27' },
+    ]
+    const shares = [{ connectionId: 'router', projectId: 'shop' }]
+    expect(unbilledCalls(calls, billed, shares)).toEqual([
+      { projectId: 'shop', day: '2026-11-28', cost: 2 },
+      // No bill gives this product a part: its calls count every day.
+      { projectId: 'blog', day: '2026-11-27', cost: 3 },
+    ])
+  })
+  it('counts every call when the bill has no day yet', () => {
+    expect(unbilledCalls(calls, [], [{ connectionId: 'router', projectId: 'shop' }])).toEqual(calls)
   })
 })

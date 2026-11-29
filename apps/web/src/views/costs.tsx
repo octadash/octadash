@@ -19,7 +19,7 @@ import { digitsOf, formatMoney, pointsBetween } from '@/lib/money'
 import { percentChange } from '@/lib/period'
 import { cn } from '@/lib/utils'
 import { loadConnectionSetup } from '@/server/connection-setup'
-import { loadCosts } from '@/server/costs'
+import { APP_CALLS, loadCosts } from '@/server/costs'
 import { AreaProductsPage } from './area-start'
 import { AccountProducts, CostsStartView } from './area-start-accounts'
 /**
@@ -49,18 +49,13 @@ export async function CostsView({
     getLocale(),
     getFormatter(),
   ])
-  const money = (minor: number) => formatMoney(minor, data.currency, locale, true)
+  const money = (minor: number) => formatMoney(minor, data.currency, locale)
   const pct = (value: number | null) =>
     value === null
       ? '–'
       : `${new Intl.NumberFormat(locale, { maximumFractionDigits: 0 }).format(value)}%`
   const several = data.projects.length > 1
-  const usd = (dollars: number) =>
-    new Intl.NumberFormat(locale, {
-      style: 'currency',
-      currency: 'USD',
-      maximumFractionDigits: dollars < 10 ? 4 : 2,
-    }).format(dollars)
+  const usd = (dollars: number) => formatMoney(dollars * 100, 'USD', locale)
   const setupOf = (slug: string) => `/p/${slug}/costs/setup`
 
   if (data.connected === 0 && data.aiCalls.calls === 0) {
@@ -385,10 +380,13 @@ export async function CostsView({
                 {data.byProvider.map((p) => (
                   <li key={p.id} className="flex items-start justify-between gap-3 py-2.5">
                     <span className="flex min-w-0 flex-col">
-                      <span className="truncate font-medium">{p.name}</span>
+                      <span className="truncate font-medium">
+                        {p.provider === APP_CALLS ? t('providers.calls') : p.name}
+                      </span>
                       <span className="text-xs text-muted-foreground">
-                        {t(`providers.how.${p.provider === 'fixed' ? 'fixed' : 'api'}`)} ·{' '}
-                        {t(`providers.every.${p.every}`)}
+                        {p.provider === APP_CALLS
+                          ? t('providers.callsHow')
+                          : `${t(`providers.how.${p.provider === 'fixed' ? 'fixed' : 'api'}`)} · ${t(`providers.every.${p.every}`)}`}
                       </span>
                       {p.status === 'failing' && (
                         <span className="flex items-center gap-1 text-xs font-medium text-error">

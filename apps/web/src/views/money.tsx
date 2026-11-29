@@ -61,7 +61,7 @@ export async function MoneyView({
     getTranslations('moneyArea'),
     getLocale(),
   ])
-  const money = (minor: number) => formatMoney(minor, data.currency, locale, true)
+  const money = (minor: number) => formatMoney(minor, data.currency, locale)
   const pct = (value: number | null, digits = 1) =>
     value === null
       ? '–'

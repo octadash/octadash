@@ -1,5 +1,7 @@
 import {
+  type AiDayCost,
   type AiModelUse,
+  aiDayCosts,
   aiModelUse,
   convertMinor,
   fixedCostDays,
@@ -18,13 +20,23 @@ import {
   trafficSeriesByProduct,
 } from '@octadash/db'
 import { type CostShare, costProvider, type SplitMode, splitCost } from '@octadash/integrations'
-import { type CostsState, costPeriod, daysBetween, forecastMonth, marginOf } from '@/lib/costs'
+import {
+  type CostsState,
+  costPeriod,
+  daysBetween,
+  forecastMonth,
+  marginOf,
+  unbilledCalls,
+} from '@/lib/costs'
 import { startOfDay } from '@/lib/traffic'
 import { services } from './context'
 
 type Project = Awaited<ReturnType<typeof listProjects>>[number]
 
 const DAY = 86_400_000
+
+/** The provider row of the calls apps report, on the days no bill covers yet. */
+export const APP_CALLS = 'app-calls'
 
 export interface ProductCost {
   project: { id: string; name: string; slug: string }
@@ -42,7 +54,7 @@ export interface ProductCost {
 export interface ProviderCost {
   id: string
   name: string
-  /** openai, anthropic or fixed. */
+  /** openai, anthropic, fixed, or app-calls (the calls apps report, on days no bill covers). */
   provider: string
   /** In scope, in the period. */
   amount: number
@@ -181,7 +193,7 @@ export async function loadCosts(
     from: new Date(`${a}T00:00:00Z`),
     to: new Date(Date.parse(`${b}T00:00:00Z`) + DAY),
   })
-  const [rates, days, traffic, revenueNow, revenueBefore, aiUse] = await Promise.all([
+  const [rates, days, traffic, revenueNow, revenueBefore, aiUse, aiDays] = await Promise.all([
     fxRates(db, from, today),
     listCostDays(db, orgId, from, today),
     usesTraffic
@@ -219,6 +231,20 @@ export async function loadCosts(
           to: now,
         }),
       [] as AiModelUse[],
+    ),
+    safe(
+      () =>
+        aiDayCosts(
+          clickhouse,
+          {
+            orgId,
+            projectIds: ids,
+            from: startOfDay(new Date(`${from}T12:00:00Z`), timeZone),
+            to: now,
+          },
+          timeZone,
+        ),
+      [] as AiDayCost[],
     ),
   ])
 
@@ -279,8 +305,24 @@ export async function loadCosts(
   }
 
   const isAi = (connectionId: string) =>
+    connectionId === APP_CALLS ||
     costProvider(costConnections.find((c) => c.id === connectionId)?.integration ?? '')?.kind ===
-    'ai'
+      'ai'
+
+  // The calls apps report count on the days no AI bill of the product covers
+  // yet (a bill shows a day once the provider closes it), and only then: once
+  // the bill has the day, it is the total, so nothing counts twice.
+  const billed = days.filter((row) => known.has(row.connectionId) && isAi(row.connectionId))
+  for (const row of unbilledCalls(aiDays, billed, shares)) {
+    const value = convert(row.cost * 100, 'USD', row.day)
+    if (value)
+      landed.push({
+        connectionId: APP_CALLS,
+        day: row.day,
+        projectId: row.projectId,
+        amount: value,
+      })
+  }
   const within = (day: string, a: string, b: string) => day >= a && day <= b
   const sum = (filter: (l: Landed) => boolean) =>
     landed.reduce((n, l) => (filter(l) ? n + l.amount : n), 0)
@@ -341,7 +383,12 @@ export async function loadCosts(
     return avg > 0 ? now / avg : null
   }
 
-  const connectedIds = new Set(shares.map((s) => s.projectId))
+  const connectedIds = new Set([
+    ...shares.map((s) => s.projectId),
+    ...landed
+      .filter((l) => l.connectionId === APP_CALLS && l.projectId)
+      .map((l) => l.projectId as string),
+  ])
   const byProduct: ProductCost[] = projects.map((p) => {
     const cost = sum((l) => l.projectId === p.id && within(l.day, period.from, period.to))
     const rev = revenueOf(revenueNow, p.id)
@@ -390,7 +437,21 @@ export async function loadCosts(
         syncedAt: provider ? c.synced_at : null,
       }
     })
-    .sort((a, b) => b.amount - a.amount)
+  const callsAmount = sum(
+    (l) => l.connectionId === APP_CALLS && mine(l) && within(l.day, period.from, period.to),
+  )
+  if (callsAmount > 0)
+    byProvider.push({
+      id: APP_CALLS,
+      name: '',
+      provider: APP_CALLS,
+      amount: callsAmount,
+      unassigned: 0,
+      every: 'hour',
+      status: 'ok',
+      syncedAt: null,
+    })
+  byProvider.sort((a, b) => b.amount - a.amount)
 
   const series = (a: string, b: string) =>
     daysBetween(a, b).map((day) => ({

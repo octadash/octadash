@@ -108,3 +108,43 @@ export async function aiModelUse(client: ClickHouseClient, scope: AiScope): Prom
     unpriced: Number(r.unpriced),
   }))
 }
+
+/** What one product's model calls cost on one day. */
+export interface AiDayCost {
+  projectId: string
+  /** "2026-11-28", in the time zone asked for. */
+  day: string
+  /** US dollars, from what the app sent and the price list. */
+  cost: number
+}
+
+/**
+ * Model call cost per product and day, in a time zone: what Costs counts on
+ * the days a provider bill does not cover yet.
+ */
+export async function aiDayCosts(
+  client: ClickHouseClient,
+  scope: AiScope,
+  timeZone: string,
+): Promise<AiDayCost[]> {
+  if (scope.projectIds.length === 0) return []
+  const result = await client.query({
+    query: `SELECT toString(project_id) AS project, toString(toDate(timestamp, {tz:String})) AS day,
+        sum(cost_micros) AS micros
+      FROM ai_calls
+      WHERE org_id = {org:UUID} AND project_id IN {projects:Array(UUID)}
+        AND timestamp >= {from:DateTime64(3, 'UTC')} AND timestamp < {to:DateTime64(3, 'UTC')}
+      GROUP BY project_id, day
+      HAVING micros > 0`,
+    query_params: {
+      org: scope.orgId,
+      projects: scope.projectIds,
+      from: toClickHouseTime(scope.from),
+      to: toClickHouseTime(scope.to),
+      tz: timeZone,
+    },
+    format: 'JSONEachRow',
+  })
+  const rows = await result.json<{ project: string; day: string; micros: string }>()
+  return rows.map((r) => ({ projectId: r.project, day: r.day, cost: Number(r.micros) / 1e6 }))
+}
