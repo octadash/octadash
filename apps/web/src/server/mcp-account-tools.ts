@@ -142,6 +142,8 @@ const PANEL_PAGES = {
   watcher: 'The outside watcher: the address that is pinged while Octadash is up.',
   tv: 'TV mode: the TV button on the Overview makes or stops the private link for a screen.',
   ai_apps: 'AI apps: connected apps and manual tokens.',
+  integrations:
+    'Integrations: every cost and money account of the organization, its state and the products that use it, and Connect account.',
 } as const
 
 export const ACCOUNT_TOOLS: Tool[] = [
@@ -174,6 +176,7 @@ export const ACCOUNT_TOOLS: Tool[] = [
           watcher: '/settings/watcher',
           tv: '/all',
           ai_apps: '/settings/api-tokens',
+          integrations: '/settings/integrations',
         }[which]
       }
       return { url: page(path), what: PANEL_PAGES[which] }

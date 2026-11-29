@@ -462,7 +462,50 @@
       "create": "Criar organização"
     },
     "apiTokens": "Apps de IA",
-    "apiTokensKeywords": "mcp claude chatgpt cursor ia app oauth conectar token api chave"
+    "apiTokensKeywords": "mcp claude chatgpt cursor ia app oauth conectar token api chave",
+    "integrationsPage": {
+      "title": "Integrações",
+      "intro": "As contas que a organização conectou para ler custos e receita, e os produtos que cada uma atende.",
+      "infoLabel": "Sobre integrações",
+      "info": "Uma conta (uma chave do OpenRouter ou da OpenAI, uma conta fixa, um gateway Stripe ou Asaas) é da organização e é digitada uma vez. Depois cada produto marca a parte dele na própria tela: as chaves, projetos ou preços que são dele. O que nenhum produto marca não conta em lugar nenhum.",
+      "fixed": "Conta fixa",
+      "key": "Chave terminada em {hint}",
+      "areas": {
+        "costs": "Custos",
+        "money": "Dinheiro"
+      },
+      "columns": {
+        "account": "Conta",
+        "area": "Área",
+        "state": "Estado",
+        "products": "Produtos"
+      },
+      "state": {
+        "ok": "Lida {time}",
+        "waiting": "Esperando a primeira leitura",
+        "importing": "Lendo o histórico…",
+        "failing": "Falhando ao ler",
+        "bill": "Digitada, sem leitura"
+      },
+      "noProducts": "Nenhum produto usa",
+      "partLabel": "Parte de {product} em {account}",
+      "howParts": "Para mudar qual parte de uma conta um produto pega, clique no produto.",
+      "emptyTitle": "Nenhuma conta conectada ainda",
+      "emptyBody": "Conecte um provedor de IA, uma conta fixa ou um gateway de pagamento para ver custos, receita e margem por produto.",
+      "connect": {
+        "button": "Conectar conta",
+        "title": "Conectar uma conta",
+        "body": "A conta é da organização. Você digita a chave uma vez, na tela do primeiro produto que ela atende, e marca ali a parte dele. Os outros produtos usam a mesma conta sem a chave.",
+        "area": "O que ela lê",
+        "costsHint": "Provedores de IA (OpenAI, Anthropic, OpenRouter) ou uma conta fixa, como um servidor.",
+        "moneyHint": "Gateways de pagamento (Stripe, Asaas, Paddle): vendas, reembolsos e assinaturas.",
+        "product": "Primeiro produto que ela atende",
+        "productHint": "Você pode adicionar os outros depois.",
+        "go": "Continuar"
+      }
+    },
+    "integrations": "Integrações",
+    "integrationsKeywords": "contas, chaves, OpenAI, Anthropic, OpenRouter, Stripe, Asaas, Paddle, custos, dinheiro"
   },
   "channels": {
     "title": "Canais de alerta",
