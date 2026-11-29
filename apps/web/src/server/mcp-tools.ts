@@ -50,6 +50,7 @@ import {
 } from '@octadash/db'
 import { AI_PRICES_DATE } from '@octadash/integrations'
 import {
+  errorPlatformOf,
   errorSnippet,
   isErrorPlatform,
   isTrafficPlatform,
@@ -1328,10 +1329,15 @@ const READ_AND_ADD_TOOLS: Tool[] = [
                 },
               }
             : {}),
-          ...(isErrorPlatform(platform)
+          ...(isErrorPlatform(platform) || platform === 'mobile'
             ? {
                 errors: {
-                  ...errorSnippet(platform, { ingestUrl, browserUrl, publicKey, dsn }),
+                  ...errorSnippet(errorPlatformOf(platform), {
+                    ingestUrl,
+                    browserUrl,
+                    publicKey,
+                    dsn,
+                  }),
                   docs: `${docs}/errors`,
                 },
               }

@@ -15,7 +15,7 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { canFeed } from '@/lib/area-setup'
 import { type ErrorsState, errorsHref, issueTitle } from '@/lib/errors'
-import { isErrorPlatform } from '@/lib/errors-setup'
+import { errorPlatformOf } from '@/lib/errors-setup'
 import { services } from '@/server/context'
 import type { ProductSetup } from '@/server/errors'
 import { AreaExample, AreaStartShell, ExampleTiles, sourceAreaStep } from './area-start'
@@ -83,7 +83,7 @@ export async function ErrorsStartView({
         browserUrl={project.browser_address}
         publicKey={source.public_key}
         dsn={sentryDsn(ingest, source.public_key, String(project.ingest_id))}
-        platform={isErrorPlatform(source.platform) ? source.platform : 'other'}
+        platform={errorPlatformOf(source.platform)}
         issueHref={errorsPath}
         errorsHref={errorsPath}
         scriptOn={hasPageScript(source.platform, source.areas)}

@@ -79,6 +79,11 @@ Envios só com release (ferramentas antigas) são achados pela release, pelo
   Com o script, troque `data-release`.
 - **Limites do script.** Erros não tratados e promises rejeitadas, até 10 por
   página. Ignora `localhost`, a não ser que a tag tenha `data-local`.
+- **Script e SDK do Sentry na mesma página.** O script para sozinho de relatar
+  erros não tratados enquanto um SDK do Sentry (versões 7 a 11) na página envia
+  para este Octadash (o DSN tem a chave da origem ou o host do ingest), então
+  cada erro conta uma vez. `data-errors="off"` na tag desliga os relatos de
+  qualquer jeito; `octadash.captureException` continua enviando.
 - **Sem SDK.** Faça um POST do mesmo JSON de evento para `/o/v1/errors` com a chave.
 - **Por quanto tempo os eventos ficam.** 90 dias por padrão; 30, 180 ou 365 em
   **Configurações do produto** > **Quanto tempo guardar**. Um tempo menor apaga

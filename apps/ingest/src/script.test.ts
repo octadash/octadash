@@ -99,3 +99,71 @@ describe('browser script', () => {
     expect(beacons).toEqual(['https://e.pagebird.com/k3x9qa/v'])
   })
 })
+
+/** Loads the script and fires one uncaught error; returns where it posted. */
+function uncaught(attributes: Record<string, string>, sentry?: unknown) {
+  const posts: string[] = []
+  const listeners: Record<string, (e: unknown) => void> = {}
+  const attrs: Record<string, string> = { 'data-key': 'k', ...attributes }
+  const window: Record<string, unknown> = sentry ? { __SENTRY__: sentry } : {}
+  const context = {
+    window,
+    document: {
+      currentScript: {
+        src: 'https://ingest.example.com/o/v1/script.js',
+        getAttribute: (name: string) => attrs[name] ?? null,
+        hasAttribute: (name: string) => name in attrs,
+      },
+      title: '',
+      referrer: '',
+      visibilityState: 'visible',
+      addEventListener: () => {},
+    },
+    location: { hostname: 'pagebird.com', href: 'https://pagebird.com/' },
+    screen: { width: 1 },
+    history: { pushState() {}, replaceState() {} },
+    navigator: {},
+    fetch: (url: string) => {
+      posts.push(url)
+      return Promise.resolve()
+    },
+    URL,
+    addEventListener: (name: string, fn: (e: unknown) => void) => {
+      listeners[name] = fn
+    },
+  }
+  Object.assign(window, context)
+  runInNewContext(BROWSER_SCRIPT, context)
+  listeners.error?.({ error: new Error('boom') })
+  ;(window.octadash as { captureException(e: Error): void }).captureException(new Error('handled'))
+  return posts.filter((p) => p.endsWith('/errors'))
+}
+
+const sentryWith = (dsn: { publicKey: string; host: string }) => {
+  const client = { getDsn: () => dsn }
+  return { version: '8.55.0', '8.55.0': { defaultCurrentScope: { getClient: () => client } } }
+}
+
+describe('browser script errors', () => {
+  it('reports uncaught and handled errors', () => {
+    expect(uncaught({})).toHaveLength(2)
+  })
+
+  it('leaves uncaught errors out with data-errors="off"', () => {
+    expect(uncaught({ 'data-errors': 'off' })).toHaveLength(1)
+  })
+
+  it('steps aside for a Sentry SDK that sends to this Octadash', () => {
+    expect(uncaught({}, sentryWith({ publicKey: 'k', host: 'other.example.com' }))).toHaveLength(1)
+    expect(
+      uncaught({}, sentryWith({ publicKey: 'other', host: 'ingest.example.com' })),
+    ).toHaveLength(1)
+    // Sentry 7 keeps its client on the hub.
+    const hub = { hub: { getClient: () => ({ getDsn: () => ({ publicKey: 'k', host: 'x' }) }) } }
+    expect(uncaught({}, hub)).toHaveLength(1)
+  })
+
+  it('keeps reporting when Sentry sends elsewhere', () => {
+    expect(uncaught({}, sentryWith({ publicKey: 'o', host: 'o.ingest.sentry.io' }))).toHaveLength(2)
+  })
+})

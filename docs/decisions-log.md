@@ -1032,3 +1032,21 @@ The maintainer reviewed the night's decisions that change the product or its ris
   "back up" message.
 - **CPU and memory per container are not in Coolify's API.** They come later
   with the OpenTelemetry Collector's Docker stats, as metrics.
+
+## Errors counted once with the script and a Sentry SDK (2026-11-29)
+
+- **The script steps aside on its own.** A page with the Octadash script and a
+  Sentry SDK sending to the same Octadash reported each uncaught error twice.
+  The script now reads the Sentry SDK's client on the page (versions 7 to 11,
+  through `window.__SENTRY__`) at each error and skips its own report when the
+  DSN has the source's key or the ingest's host. A Sentry SDK sending
+  elsewhere changes nothing, so no error is lost while someone still has
+  Sentry. Handled errors (`octadash.captureException`) always go.
+- **`data-errors="off"`** stops the script's automatic reports. Projects had
+  added it expecting this; it was ignored until now.
+- **No dedupe in the ingest for now.** The script is the only side that knows
+  both are on the page; a dedupe in the ingest would have to guess from type,
+  message and time and could merge two real errors.
+- **Served without indentation and comment lines** to stay under 5 KB.
+- **Set up Errors for apps** opens a mobile source on React Native, with a tab
+  for `@sentry/react-native` (only the DSN changes) beside `@octadash/react-native`.
