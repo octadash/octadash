@@ -56,8 +56,9 @@ export function CostConnectForm({
   currency,
   today,
 }: {
-  slug: string
-  product: string
+  /** The product it is connected from, which then takes its part; none from Integrations. */
+  slug?: string
+  product?: string
   providers: CostProviderChoice[]
   /** The organization's currency, the bill's default. */
   currency: string
@@ -75,7 +76,7 @@ export function CostConnectForm({
 
   return (
     <ActionForm action={connectCostAction}>
-      <input type="hidden" name="slug" value={slug} />
+      {slug && <input type="hidden" name="slug" value={slug} />}
       <ol className="flex flex-col gap-5">
         <Step n={1} title={t('steps.provider')}>
           <fieldset>
@@ -153,7 +154,6 @@ export function CostConnectForm({
                   startTest(async () => {
                     const keyNow = key.trim()
                     const result = await testCostKeyAction({
-                      slug,
                       provider: provider.id,
                       key: keyNow,
                     })
@@ -189,19 +189,22 @@ export function CostConnectForm({
           </Step>
         )}
 
-        <Step n={3} title={t('steps.share', { product })}>
-          <CostShareFields
-            key={kind}
-            product={product}
-            tagName={provider ? provider.tagName : null}
-            tags={tested?.ok && tested.tags.length > 0 ? tested.tags : null}
-            others={0}
-          />
-        </Step>
+        {product && (
+          <Step n={3} title={t('steps.share', { product })}>
+            <CostShareFields
+              key={kind}
+              product={product}
+              tagName={provider ? provider.tagName : null}
+              tags={tested?.ok && tested.tags.length > 0 ? tested.tags : null}
+              others={0}
+            />
+          </Step>
+        )}
 
-        <Step n={4} title={t('steps.connect')}>
+        <Step n={product ? 4 : 3} title={t('steps.connect')}>
           <p className="text-sm text-muted-foreground">
             {provider ? t('history') : t('historyFixed')}
+            {!product && ` ${t('thenParts')}`}
           </p>
           <SubmitButton className="self-start">{t('connect')}</SubmitButton>
         </Step>

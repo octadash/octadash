@@ -17,7 +17,12 @@ export function partsOf(
     if (!tag || !productIds.has(value)) continue
     tagsOf.set(value, [...(tagsOf.get(value) ?? []), tag])
   }
-  const rest = new Set(formData.getAll('rest').map(text).filter((id) => productIds.has(id)))
+  const rest = new Set(
+    formData
+      .getAll('rest')
+      .map(text)
+      .filter((id) => productIds.has(id)),
+  )
   const split = text(formData.get('split'))
   const mode: CostSplit = (SPLIT_MODES as string[]).includes(split) ? (split as CostSplit) : 'equal'
   const ids = [...new Set([...tagsOf.keys(), ...rest])]

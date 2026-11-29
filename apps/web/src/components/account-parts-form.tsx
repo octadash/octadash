@@ -79,7 +79,11 @@ export function AccountPartsForm({
     (!onlyFree || !effective(row))
 
   return (
-    <ActionForm action={saveAccountPartsAction} doneMessage={t('saved')} className="flex flex-col gap-6">
+    <ActionForm
+      action={saveAccountPartsAction}
+      doneMessage={t('saved')}
+      className="flex flex-col gap-6"
+    >
       <input type="hidden" name="connection" value={connectionId} />
       {tagName !== null && (
         <section aria-labelledby={`${id}-rows`} className="flex flex-col gap-3">
@@ -125,7 +129,7 @@ export function AccountPartsForm({
               <Table scrollLabel={t('title')}>
                 <TableHeader>
                   <TableRow>
-                    <TableHead>{tagName}</TableHead>
+                    <TableHead>{tagName.charAt(0).toUpperCase() + tagName.slice(1)}</TableHead>
                     <TableHead className="text-right">{t('spend')}</TableHead>
                     <TableHead>{t('product')}</TableHead>
                   </TableRow>

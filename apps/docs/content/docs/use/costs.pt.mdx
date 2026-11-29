@@ -21,8 +21,18 @@ de cada produto. O Octadash nunca paga nada.
 
 ## Conecte um custo
 
-Em um produto, abra **Custos** > **Configurar** (ou **Configurações do
-produto** > **Áreas** > Custos).
+Uma conta é da organização e atende quantos produtos você quiser, então ela é
+conectada uma vez:
+
+- em **Configurações > Integrações** > **Conectar conta**, sem perguntar
+  produto: a página da conta abre em seguida, para dizer qual projeto ou chave
+  é de cada produto; ou
+- em **Custos** de um produto > **Adicionar custo** > **Conectar uma conta**: a
+  conta continua sendo da organização, e aquele produto já pega a parte dele.
+
+Você pode conectar várias contas do mesmo provedor (por exemplo, duas
+organizações da OpenAI), cada uma com o seu nome. A mesma chave duas vezes é
+recusada, com o nome da conta que já tem ela.
 
 - **OpenAI ou Anthropic**: uma chave de admin, usada só para ler custos e a
   lista de projetos (e, na OpenAI, as chaves de API de cada projeto). O
@@ -45,11 +55,11 @@ produto** > **Áreas** > Custos).
   ferramenta paga por ano): nome, valor, moeda, desde quando, todo mês ou todo
   ano. Contada dia a dia, para cada mês fechar com o valor da conta.
 
-## Custos compartilhados
+## Qual parte é de cada produto
 
-Uma conta de IA ou um servidor muitas vezes serve vários produtos. Cada produto
-fica com os projetos do provedor que são só dele, e com uma parte do resto,
-dividida:
+Uma conta de IA ou um servidor muitas vezes serve vários produtos. Cada projeto
+ou chave da conta vai inteiro para um produto, e o resto (o que não tem
+projeto, ou um que você deixou sem produto) pode ser dividido:
 
 - **Igualmente** entre os produtos que compartilham;
 - **Pelo tráfego**: a fatia de visitantes de cada produto naquele dia, vinda de
@@ -59,20 +69,39 @@ dividida:
 Uma mudança vale de hoje em diante: os dias passados mantêm a divisão que
 tinham, então margens passadas não mudam.
 
-Para marcar, abra Custos do produto, depois **Gerenciar custos**, e abra **Qual
-parte é de (produto)** na conexão. Os projetos ou chaves de API do provedor
-aparecem pelo nome, lidos com a chave que o Octadash guarda; marque os do
-produto. Uma chave da OpenAI marcada por um produto vai para ele mesmo se
-outro produto marcou o projeto em que ela está. O que nenhum produto marcou não aparece e não entra no custo de nenhum
-produto nem no gasto: o Octadash nunca adivinha de quem é.
+As partes são definidas em dois lugares, que mostram sempre a mesma coisa:
+
+- **A página da conta** (Configurações > Integrações > a conta): todo projeto e
+  chave que o provedor lista, quanto cada um gastou no mês e um seletor de
+  produto para cada um, salvos de uma vez. Uma chave segue o projeto dela, a
+  não ser que você escolha outro produto para ela. Com muitas linhas, busque
+  pelo nome ou mostre só as sem produto. Um projeto ou chave que o provedor não
+  lista mais (uma chave apagada) continua, marcado **Removido**, enquanto tiver
+  gasto ou produto.
+- **A página Custos do produto**: **De onde vem o custo de (produto)** lista
+  cada conta de que o produto pega uma parte, a parte em palavras e **Mudar
+  esta parte**, que mostra só as linhas daquele produto. As linhas de outro
+  produto aparecem com o nome dele e mudam na página da conta.
+
+Quando o nome de um projeto tem o nome de um produto, a linha sugere aquele
+produto, mas nada conta até você escolher: o Octadash nunca adivinha de quem é
+um custo. O que nenhum produto pegou não entra no custo de nenhum produto nem
+no gasto, e **Configurações > Integrações** mostra esse valor por conta, em
+**Sem produto**, para ele nunca sumir em silêncio.
+
+**Parar de usar aqui** na parte de um produto tira o produto da conta; a conta
+continua para os outros. **Remover conta**, na página da conta, apaga a conta
+com todo custo lido dela (nada muda no provedor).
 
 ## Onde ficam as contas
 
-Uma conta (uma chave de provedor, uma conta fixa, um gateway de pagamento) é
-da organização: você digita a chave uma vez, no primeiro produto que ela
-atende, e os outros produtos usam a mesma conta sem a chave. **Configurações >
-Integrações** lista todas as contas, o estado delas e os produtos que as usam,
-e **Conectar conta** começa uma nova.
+**Configurações > Integrações** lista todas as contas em três grupos (IA e
+infraestrutura, contas fixas, pagamentos), com o estado, os produtos que
+atende e, nas contas lidas com chave, o gasto do mês sem produto. Cada uma abre
+a sua página: nome, final da chave, última leitura, **Renomear**, **Trocar
+chave** (testada antes de salvar), **Mudar conta** para uma conta fixa e
+**Remover conta**. Em **Configurações do produto** > **Áreas** > Custos abre
+**Adicionar custo**.
 
 ## O que mostra
 
@@ -115,7 +144,8 @@ aparece com o nome que o app deu. Veja [Custos de uso](/pt/send-data/costs).
 
 ## Franquias grátis
 
-Os preços e franquias definidos em **Configurar > Preços e franquias** (ou por
+Os preços e franquias definidos em **Preços e franquias**, no fim de Custos do
+produto (ou por
 um app de IA pelo MCP) descontam o que cada fornecedor dá de graça: o custo é o
 que sobra, e o preço de tabela fica ao lado. **Franquias grátis** mostra, para
 cada uma, as unidades e o crédito que todos os produtos que dividem a conta já

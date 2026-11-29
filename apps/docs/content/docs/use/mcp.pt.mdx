@@ -181,9 +181,13 @@ ferramentas o assistente vê.
 | `use_money_connection` | Dinheiro: escrita | Faz um produto receber pagamentos de uma conta por uma regra (tudo, estes produtos do gateway, ou metadados), ou muda a regra. |
 | `stop_money_connection` | Dinheiro: escrita e apagar | "Parar de usar aqui"; o último produto de uma conta apaga a conta com o que foi lido dela. |
 | `list_cost_connections` | Custos: leitura | Provedores de custo e contas fixas, como cada um é dividido, quais produtos participam e os orçamentos. |
-| `add_fixed_cost`, `update_fixed_cost` | Custos: escrita | Uma conta digitada (servidor, ferramenta, assinatura): valor, moeda, mês ou ano, desde quando. |
+| `add_fixed_cost`, `update_fixed_cost` | Custos: escrita | Uma conta digitada (servidor, ferramenta, assinatura): valor, moeda, mês ou ano, desde quando; com ou sem produto. |
 | `share_cost`       | Custos: escrita | A parte de um produto em um custo: as tags dele, se divide o resto e a divisão (igual, tráfego, percentual). |
-| `stop_cost_connection` | Custos: escrita e apagar | "Parar de usar aqui"; o último produto de uma conexão apaga a conexão. |
+| `account_parts`    | Custos: leitura | Uma conta de custo inteira, como a página dela mostra: cada projeto ou chave, o gasto do mês, o produto que fica com ele, uma sugestão pelo nome e o resto sem produto. |
+| `set_account_parts` | Custos: escrita | Várias partes de uma conta de uma vez: qual produto fica com cada projeto ou chave, e quem divide o resto e como. Vale de hoje em diante. |
+| `rename_cost_connection` | Custos: escrita | Renomeia uma conta, para separar duas do mesmo provedor. |
+| `stop_cost_connection` | Custos: escrita | "Parar de usar aqui": o produto sai da conta, que continua para os outros. |
+| `remove_cost_connection` | Custos: escrita e apagar | "Remover conta": apaga a conta com todo custo lido dela. |
 | `set_cost_budget`  | Custos: escrita | O orçamento mensal de um produto e quando a previsão avisa. |
 | `list_usage_prices`, `set_usage_price` | Custos: leitura, escrita | Os [preços e franquias](/pt/send-data/costs#prices-and-free-tiers) dos custos que os apps informam; define um pela tabela do fornecedor (preço por unidade, unidades grátis, crédito grátis, o dia em que o período começa, os produtos que dividem a conta). |
 | `delete_usage_price` | Custos: escrita e apagar | Apaga um preço e franquia com o histórico. Os usos continuam. |

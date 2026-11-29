@@ -70,15 +70,28 @@ async function SharedAccounts({
   return (
     <div className="flex flex-col gap-3 rounded-lg border border-brand/40 bg-brand/5 p-4">
       <p className="text-sm">
-        {ta('canUse', {
-          account: first.name,
-          products: format.list(first.products, { type: 'conjunction' }),
-          product,
-        })}
+        {first.products.length === 0
+          ? ta('canUseFree', { account: first.name, product })
+          : ta('canUse', {
+              account: first.name,
+              products: format.list(first.products, { type: 'conjunction' }),
+              product,
+            })}
         {setup.shared.length > 1 && ` ${ta('canUseMore', { count: setup.shared.length - 1 })}`}
       </p>
       <Button asChild size="sm" className="self-start">
-        <Link href={`/p/${slug}/${area}/setup`}>{ta('canUseAction')}</Link>
+        <Link
+          href={
+            area === 'money'
+              ? `/p/${slug}/money/setup`
+              : setup.shared.length === 1
+                ? `/p/${slug}/costs?dialog=part:${first.id}`
+                : `/p/${slug}/costs?dialog=add`
+          }
+          scroll={false}
+        >
+          {ta('canUseAction')}
+        </Link>
       </Button>
     </div>
   )
@@ -285,11 +298,20 @@ export async function AccountProducts({
       let action: ReactNode = null
       const [first] = s.shared
       if (s.state === 'canUse' && first) {
-        status = ta('canUseRow', {
-          account: first.name,
-          products: format.list(first.products, { type: 'conjunction' }),
-        })
-        if (manager) action = <SetUpLink href={href} label={ta('canUseAction')} />
+        status =
+          first.products.length === 0
+            ? ta('canUseRowFree', { account: first.name })
+            : ta('canUseRow', {
+                account: first.name,
+                products: format.list(first.products, { type: 'conjunction' }),
+              })
+        if (manager)
+          action = (
+            <SetUpLink
+              href={area === 'costs' ? `${href}?dialog=add` : href}
+              label={ta('canUseAction')}
+            />
+          )
       } else if (s.state === 'dismissed') {
         status = t('products.dismissed', { area: name })
         if (manager) action = <DismissedLink href={href} label={t('products.actions.dismissed')} />

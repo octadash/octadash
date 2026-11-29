@@ -9,7 +9,7 @@ import {
   updateFixedCostAction,
 } from '@/actions/costs'
 import { ActionForm } from './action-form'
-import { CostShareFields, type ShareInitial, type Split } from './cost-share-fields'
+import { CostShareFields, type ShareInitial, type ShareTag, type Split } from './cost-share-fields'
 import { Field } from './field'
 import { FixedBillFields } from './fixed-bill-fields'
 import { SubmitButton } from './submit-button'
@@ -35,7 +35,7 @@ interface ShareProps {
   others: number
   initial?: ShareInitial
   /** The provider's keys or projects by name, read with the stored key; null to type ids. */
-  tags: { id: string; name: string; parent?: string }[] | null
+  tags: ShareTag[] | null
 }
 
 /** Which part of a connection this product takes, on one it already uses. */
@@ -200,13 +200,10 @@ export function StopCostDialog({
   slug,
   connectionId,
   name,
-  last,
 }: {
   slug: string
   connectionId: string
   name: string
-  /** No other product uses the connection. */
-  last: boolean
 }) {
   const t = useTranslations('costsSetup.stop')
   return (
@@ -219,7 +216,7 @@ export function StopCostDialog({
       <AlertDialogContent>
         <AlertDialogHeader>
           <AlertDialogTitle>{t('title', { name })}</AlertDialogTitle>
-          <AlertDialogDescription>{last ? t('bodyLast') : t('body')}</AlertDialogDescription>
+          <AlertDialogDescription>{t('body')}</AlertDialogDescription>
         </AlertDialogHeader>
         <ActionForm action={stopCostAction} className="flex flex-col gap-3">
           <input type="hidden" name="slug" value={slug} />

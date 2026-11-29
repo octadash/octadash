@@ -1,6 +1,9 @@
 import {
   type ConnectionRow,
+  type CostShareInput,
+  type CostSplit,
   connectionSpendByTag,
+  deleteConnection,
   getConnection,
   getOrganizationSettings,
   listConnectionProjects,
@@ -8,6 +11,9 @@ import {
   listCostShares,
   listFixedCosts,
   listProjects,
+  recordCostSplit,
+  replaceCostShares,
+  setProjectArea,
 } from '@octadash/db'
 import {
   type CostProvider,
@@ -218,7 +224,10 @@ export async function loadAccountParts(
   const spend = provider
     ? await connectionSpendByTag(db, orgId, month.from, month.to, connectionId)
     : []
-  const rows = buildRows(tags ?? [], spend, mine, products)
+  // Without the provider's list, nothing can be said to be gone from it.
+  const rows = buildRows(tags ?? [], spend, mine, products).map((r) =>
+    tags === null ? { ...r, gone: false } : r,
+  )
   const rest: Amounts = []
   for (const s of spend) if (!tagOwner(s.tag, mine)) add(rest, s.amount, s.currency)
   const bill = fixed.find((f) => f.connectionId === connectionId) ?? null
@@ -241,7 +250,11 @@ export async function loadAccountParts(
       : null,
     moneyRules: links
       .filter((l) => l.connectionId === connectionId)
-      .map((l) => ({ projectId: l.projectId, mode: l.rule.mode, values: 'values' in l.rule ? l.rule.values : [] })),
+      .map((l) => ({
+        projectId: l.projectId,
+        mode: l.rule.mode,
+        values: 'values' in l.rule ? l.rule.values : [],
+      })),
     month: { from: month.from, to: month.to },
   }
 }
@@ -281,7 +294,8 @@ export function buildRows(
       for (const id of goneChildren.get(projectId) ?? [])
         all.push({ id, name: id.slice(projectId.length + 1), parent: projectId, gone: true })
   }
-  for (const id of extra) {
+  // In id order, so a key the provider no longer lists comes right after its project.
+  for (const id of [...extra].sort()) {
     const slash = id.indexOf('/')
     const parent = slash > 0 ? id.slice(0, slash) : null
     if (parent && listed.has(parent)) continue
@@ -303,11 +317,56 @@ export function buildRows(
       owner,
       inherited: through?.projectId ?? null,
       gone: row.gone,
-      suggestion:
-        owner || through ? null : row.gone ? null : suggestProduct(row.name, products),
+      suggestion: owner || through ? null : row.gone ? null : suggestProduct(row.name, products),
     }
   })
 }
 
 /** Whether any amount is not zero. */
 export const spent = (list: Amounts) => total(list) > 0
+
+/**
+ * Every product's part of a cost account at once, as the account's page
+ * saves it: the split from today on, and Costs marked set up for the products
+ * that take a part, or not set up for the ones left with no account at all.
+ */
+export async function applyAccountParts(
+  orgId: string,
+  connectionId: string,
+  split: CostSplit,
+  shares: (CostShareInput & { projectId: string })[],
+) {
+  const { db } = services()
+  const before = await listCostShares(db, orgId)
+  await replaceCostShares(db, orgId, connectionId, split, shares)
+  await recordCostSplit(db, orgId, connectionId)
+  const now = new Set(shares.map((s) => s.projectId))
+  for (const id of now) await setProjectArea(db, orgId, id, 'costs', 'set_up')
+  for (const s of before)
+    if (
+      s.connectionId === connectionId &&
+      !now.has(s.projectId) &&
+      !before.some((o) => o.projectId === s.projectId && o.connectionId !== connectionId)
+    )
+      await setProjectArea(db, orgId, s.projectId, 'costs', null)
+}
+
+/**
+ * Removes an account with every cost or payment read from it, for every
+ * product it served. Products left with nothing in that area go back to
+ * "not set up". Nothing changes at the provider.
+ */
+export async function removeAccount(orgId: string, connection: ConnectionRow) {
+  const { db } = services()
+  const area = accountGroup(connection.integration) === 'money' ? 'money' : 'costs'
+  const [shares, links] = await Promise.all([
+    listCostShares(db, orgId),
+    listConnectionProjects(db, orgId),
+  ])
+  const list = area === 'money' ? links : shares
+  const served = list.filter((s) => s.connectionId === connection.id)
+  await deleteConnection(db, orgId, connection.id)
+  for (const s of served)
+    if (!list.some((o) => o.projectId === s.projectId && o.connectionId !== connection.id))
+      await setProjectArea(db, orgId, s.projectId, area, null)
+}

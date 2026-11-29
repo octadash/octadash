@@ -524,7 +524,6 @@ export async function replaceCostShares(
         shares.map((s) => s.projectId),
       )
     await remove.execute()
-    for (const share of shares)
-      await setCostShare(trx, orgId, connectionId, share.projectId, share)
+    for (const share of shares) await setCostShare(trx, orgId, connectionId, share.projectId, share)
   })
 }

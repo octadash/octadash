@@ -75,7 +75,9 @@ export default async function AccountPage({ params }: { params: Promise<{ id: st
           </h1>
           <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground">
             {connection.key_hint && (
-              <span className="font-mono text-xs">{t('key', { hint: connection.key_hint })}</span>
+              <span className="font-mono text-xs">
+                {t('keyHint', { hint: connection.key_hint })}
+              </span>
             )}
             {account.group === 'fixed' && account.bill ? (
               <span>
@@ -164,7 +166,10 @@ export default async function AccountPage({ params }: { params: Promise<{ id: st
                 const p = nameOf.get(r.projectId)
                 if (!p) return null
                 return (
-                  <li key={r.projectId} className="flex flex-wrap justify-between gap-2 py-2 text-sm">
+                  <li
+                    key={r.projectId}
+                    className="flex flex-wrap justify-between gap-2 py-2 text-sm"
+                  >
                     <span className="font-medium">{p.name}</span>
                     <span className="text-muted-foreground">
                       {t(`money.rule.${r.mode}`, { count: r.values.length })}

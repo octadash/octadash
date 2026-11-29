@@ -52,6 +52,7 @@ import { parseAmount } from '@/lib/costs'
 import { digitsOf } from '@/lib/money'
 import { dayIn, isDay } from '@/lib/period'
 import { usagePriceInputOf } from '@/lib/usage-prices'
+import { applyAccountParts, loadAccountParts, removeAccount } from './accounts'
 import { services } from './context'
 import { tagsByConnection } from './cost-tags'
 import { oneProduct, oneProductInput, panelUrl, slugOf, type Tool } from './mcp-shared'
@@ -147,7 +148,7 @@ const major = (minor: number, currency: string) => minor / 10 ** digitsOf(curren
 const PANEL_PAGES = {
   money_keys: 'Money: connect Stripe, Asaas or Paddle, or update a key or webhook secret.',
   cost_keys:
-    'Costs: connect OpenAI, Anthropic or another provider with a read-only key, or update it.',
+    'Costs: connect OpenAI, Anthropic, OpenRouter or another provider with a read-only key. One account serves many products. To change a key, the account page in integrations.',
   channels: 'Alert channels: add one (e-mail, Telegram, Slack, webhook) or change its token.',
   members: 'Members and invitations: invite someone, change a role, remove someone.',
   watcher: 'The outside watcher: the address that is pinged while Octadash is up.',
@@ -176,18 +177,24 @@ export const ACCOUNT_TOOLS: Tool[] = [
       product: z
         .string()
         .optional()
-        .describe('For money_keys, cost_keys and source_maps: the product.'),
+        .describe(
+          'For money_keys and source_maps: the product. For cost_keys, optional: the product that takes its part right away; without it the account is connected for the organization, and account_parts and set_account_parts give each product its part.',
+        ),
     }),
     async run(input, { orgId }) {
       const which = input.page as keyof typeof PANEL_PAGES
       let path: string
-      if (which === 'money_keys' || which === 'cost_keys' || which === 'source_maps') {
+      if (which === 'cost_keys' && !input.product) {
+        path = '/settings/integrations/new'
+      } else if (which === 'money_keys' || which === 'cost_keys' || which === 'source_maps') {
         if (!input.product) throw new Error('Name the product.')
         const project = await oneProduct(orgId, String(input.product))
         path =
           which === 'source_maps'
             ? `/p/${project.slug}/errors/setup?maps=1`
-            : `/p/${project.slug}/${which === 'money_keys' ? 'money' : 'costs'}/setup`
+            : which === 'money_keys'
+              ? `/p/${project.slug}/money/setup`
+              : `/p/${project.slug}/costs?dialog=connect`
       } else {
         path = {
           channels: '/settings/channels',
@@ -389,9 +396,9 @@ export const ACCOUNT_TOOLS: Tool[] = [
     needs: [['costs', 'write']],
     title: 'Add a fixed bill',
     description:
-      'A cost with no key to read, typed in: a server, a tool, a subscription. Its amount, currency, every month or year, and since when. The product takes all of it, or shares it with others added later through share_cost.',
+      'A cost with no key to read, typed in: a server, a tool, a subscription. Its amount, currency, every month or year, and since when. With a product, that product takes all of it; others join later through share_cost or set_account_parts. Without one, it counts for no product until set_account_parts says who shares it.',
     input: z.object({
-      product: oneProductInput,
+      product: oneProductInput.optional(),
       name: z.string().trim().min(1).max(80).describe('Such as "Hetzner server".'),
       amount: z.string().describe('In the currency, as typed: "49.90".'),
       currency: z.string().length(3).describe('Such as USD, EUR, BRL.'),
@@ -401,7 +408,7 @@ export const ACCOUNT_TOOLS: Tool[] = [
     writes: true,
     async run(input, { orgId }) {
       const { db } = services()
-      const project = await oneProduct(orgId, String(input.product))
+      const project = input.product ? await oneProduct(orgId, String(input.product)) : null
       const currency = String(input.currency).toUpperCase()
       if (!isCurrency(currency)) throw new Error(`Unknown currency ${currency}.`)
       const amount = minorUnits(input.amount, currency)
@@ -423,15 +430,16 @@ export const ACCOUNT_TOOLS: Tool[] = [
         every: input.every as 'month' | 'year',
         startsOn,
       })
-      await setConnectionSplit(db, orgId, connection.id, 'equal')
-      await setCostShare(db, orgId, connection.id, project.id, {
-        tags: [],
-        rest: true,
-        percent: null,
-      })
-      await recordCostSplit(db, orgId, connection.id)
-      await setProjectArea(db, orgId, project.id, 'costs', 'set_up')
-      return { product: project.slug, connection: { id: connection.id, name: connection.name } }
+      await applyAccountParts(
+        orgId,
+        connection.id,
+        'equal',
+        project ? [{ projectId: project.id, tags: [], rest: true, percent: null }] : [],
+      )
+      return {
+        product: project?.slug ?? null,
+        connection: { id: connection.id, name: connection.name },
+      }
     },
   },
   {
@@ -527,30 +535,187 @@ export const ACCOUNT_TOOLS: Tool[] = [
   },
   {
     name: 'stop_cost_connection',
-    needs: [
-      ['costs', 'write'],
-      ['costs', 'delete'],
-    ],
+    needs: [['costs', 'write']],
     title: 'Stop using a cost for a product',
     description:
-      '"Stop using here": the product leaves the cost connection. When it was the last product on it, the connection is deleted with every cost read from it. Confirm with the person first.',
+      '"Stop using here": the product leaves the cost connection and stops counting any part of it. The account stays, with the other products\' parts; remove_cost_connection deletes it.',
     input: z.object({
       product: oneProductInput,
       connection: z.string().describe('Connection name or id, from list_cost_connections.'),
     }),
-    deletes: true,
+    writes: true,
     async run(input, { orgId }) {
       const { db } = services()
       const project = await oneProduct(orgId, String(input.product))
       const connection = await oneConnection(orgId, input.connection, 'costs')
       await removeCostShare(db, orgId, connection.id, project.id)
+      await recordCostSplit(db, orgId, connection.id)
       const shares = await listCostShares(db, orgId)
-      const deleted = !shares.some((s) => s.connectionId === connection.id)
-      if (deleted) await deleteConnection(db, orgId, connection.id)
-      else await recordCostSplit(db, orgId, connection.id)
       if (!shares.some((s) => s.projectId === project.id))
         await setProjectArea(db, orgId, project.id, 'costs', null)
-      return { product: project.slug, connection: connection.name, connectionDeleted: deleted }
+      return { product: project.slug, connection: connection.name }
+    },
+  },
+  {
+    name: 'account_parts',
+    needs: [['costs', 'read']],
+    title: 'Every part of a cost account',
+    description:
+      "One cost account seen whole, as its page in Integrations shows it: each project or key the provider lists (a key sits under its project), what it spent this month, the product that takes it (or the product it reaches through its project), a product whose name it carries as a suggestion, and the rest: this month's spend no product takes, who shares it and how. Spend without a product counts for no product. A suggestion is never applied on its own: confirm with the person, then set_account_parts.",
+    input: z.object({
+      connection: z.string().describe('Connection name or id, from list_cost_connections.'),
+    }),
+    async run(input, { orgId }) {
+      const connection = await oneConnection(orgId, input.connection, 'costs')
+      const account = await loadAccountParts(orgId, connection.id)
+      if (!account) throw new Error('No such connection.')
+      const slug = (id: string | null) =>
+        id ? (account.products.find((p) => p.id === id)?.slug ?? null) : null
+      const amounts = (list: { amount: number; currency: string }[]) =>
+        list.map((a) => ({ amount: major(a.amount, a.currency), currency: a.currency }))
+      return {
+        connection: { id: connection.id, name: account.label },
+        month: account.month,
+        ...(account.provider
+          ? {
+              providerListed: account.listed,
+              rows: account.rows.map((r) => ({
+                id: r.id,
+                name: r.name,
+                ...(r.parent ? { project: r.parent } : {}),
+                spentThisMonth: amounts(r.spend),
+                product: slug(r.owner),
+                ...(r.inherited ? { throughItsProject: slug(r.inherited) } : {}),
+                ...(r.suggestion ? { suggestion: slug(r.suggestion) } : {}),
+                ...(r.gone ? { goneAtProvider: true } : {}),
+              })),
+              restThisMonth: amounts(account.rest),
+            }
+          : { bill: account.bill }),
+        restSharedBy: account.restProducts.map((r) => ({
+          product: slug(r.projectId),
+          ...(r.percent !== null ? { percent: r.percent } : {}),
+        })),
+        split: account.split,
+      }
+    },
+  },
+  {
+    name: 'set_account_parts',
+    needs: [['costs', 'write']],
+    title: "Set the products' parts of a cost account",
+    description:
+      'Changes several parts of one cost account at once, as Save on its page: which product takes each project or key (product null gives it back to the rest; a key with no product of its own follows its project), and who shares the rest and how. What is left out stays as it is. Holds from today on; past days keep the parts they had.',
+    input: z.object({
+      connection: z.string().describe('Connection name or id, from list_cost_connections.'),
+      owners: z
+        .array(
+          z.object({
+            row: z.string().describe('A row id from account_parts: a project, or project/key.'),
+            product: z.string().nullable().describe('Product slug or name; null for none.'),
+          }),
+        )
+        .max(500)
+        .optional(),
+      rest: z
+        .object({
+          products: z
+            .array(z.string())
+            .describe('The products that share the rest; empty: it counts for no product.'),
+          split: z.enum(SPLIT_MODES as [CostSplit, ...CostSplit[]]).optional(),
+          percents: z
+            .record(z.string(), z.number().min(0).max(100))
+            .optional()
+            .describe('With split percent: product slug to its percent.'),
+        })
+        .optional(),
+    }),
+    writes: true,
+    async run(input, { orgId }) {
+      const { db } = services()
+      const connection = await oneConnection(orgId, input.connection, 'costs')
+      const [projects, shares] = await Promise.all([
+        listProjects(db, orgId),
+        listCostShares(db, orgId),
+      ])
+      const productId = async (chosen: string) => (await oneProduct(orgId, chosen)).id
+      const mine = shares.filter((s) => s.connectionId === connection.id)
+      const owner = new Map<string, string>()
+      for (const s of mine) for (const tag of s.tags) owner.set(tag, s.projectId)
+      for (const o of (input.owners as { row: string; product: string | null }[]) ?? []) {
+        const row = String(o.row).trim()
+        if (!row) continue
+        if (o.product === null || o.product === '') owner.delete(row)
+        else owner.set(row, await productId(String(o.product)))
+      }
+      const restInput = input.rest as
+        | { products: string[]; split?: CostSplit; percents?: Record<string, number> }
+        | undefined
+      const split = restInput?.split ?? (connection.split as CostSplit)
+      const restOf = new Map<string, number | null>()
+      if (restInput) {
+        for (const chosen of restInput.products) restOf.set(await productId(chosen), null)
+        for (const [chosen, percent] of Object.entries(restInput.percents ?? {})) {
+          const id = await productId(chosen)
+          if (!restOf.has(id))
+            throw new Error(`${chosen} has a percent but does not share the rest.`)
+          restOf.set(id, percent)
+        }
+      } else for (const s of mine) if (s.rest) restOf.set(s.projectId, s.percent)
+      const ids = new Set([...owner.values(), ...restOf.keys()])
+      const next = [...ids].map((projectId) => ({
+        projectId,
+        tags: [...owner].filter(([, p]) => p === projectId).map(([tag]) => tag),
+        rest: restOf.has(projectId),
+        percent: split === 'percent' ? (restOf.get(projectId) ?? null) : null,
+      }))
+      await applyAccountParts(orgId, connection.id, split, next)
+      return {
+        connection: connection.name,
+        split,
+        products: next.map((s) => ({
+          product: slugOf(projects, s.projectId),
+          rows: s.tags,
+          sharesTheRest: s.rest,
+          ...(s.percent !== null ? { percent: s.percent } : {}),
+        })),
+      }
+    },
+  },
+  {
+    name: 'rename_cost_connection',
+    needs: [['costs', 'write']],
+    title: 'Rename a cost account',
+    description:
+      'Its own name, to tell two accounts of one provider apart (such as Main and Clients).',
+    input: z.object({
+      connection: z.string().describe('Connection name or id, from list_cost_connections.'),
+      name: z.string().trim().min(1).max(80),
+    }),
+    writes: true,
+    async run(input, { orgId }) {
+      const connection = await oneConnection(orgId, input.connection, 'costs')
+      await updateConnection(services().db, orgId, connection.id, { name: String(input.name) })
+      return { connection: { id: connection.id, name: String(input.name) } }
+    },
+  },
+  {
+    name: 'remove_cost_connection',
+    needs: [
+      ['costs', 'write'],
+      ['costs', 'delete'],
+    ],
+    title: 'Remove a cost account',
+    description:
+      '"Remove account": deletes the account with every cost read from it, for every product it served. Nothing changes at the provider. Cannot be undone: confirm with the person first.',
+    input: z.object({
+      connection: z.string().describe('Connection name or id, from list_cost_connections.'),
+    }),
+    deletes: true,
+    async run(input, { orgId }) {
+      const connection = await oneConnection(orgId, input.connection, 'costs')
+      await removeAccount(orgId, connection)
+      return { removed: connection.name }
     },
   },
   {

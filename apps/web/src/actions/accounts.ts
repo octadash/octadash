@@ -2,16 +2,10 @@
 
 import { encryptSecret } from '@octadash/core'
 import {
-  deleteConnection,
   getConnection,
-  listConnectionProjects,
-  listCostShares,
   listProjects,
   markConnection,
-  recordCostSplit,
-  replaceCostShares,
   saveFixedCost,
-  setProjectArea,
   updateConnection,
 } from '@octadash/db'
 import { costProvider } from '@octadash/integrations'
@@ -20,7 +14,7 @@ import { redirect } from 'next/navigation'
 import { getTranslations } from 'next-intl/server'
 import type { FormState } from '@/components/action-form'
 import { billFrom, partsOf } from '@/lib/accounts'
-import { accountGroup } from '@/server/accounts'
+import { accountGroup, applyAccountParts, removeAccount } from '@/server/accounts'
 import { services } from '@/server/context'
 import { requireManager } from '@/server/session'
 
@@ -39,28 +33,15 @@ async function accountOf(id: unknown) {
  * keys, and who shares the rest. Products left with no part leave the
  * account. Holds from today on; past days keep the division they had.
  */
-export async function saveAccountPartsAction(
-  _: FormState,
-  formData: FormData,
-): Promise<FormState> {
+export async function saveAccountPartsAction(_: FormState, formData: FormData): Promise<FormState> {
   const t = await getTranslations('accounts')
   const found = await accountOf(formData.get('connection'))
-  if (!found || accountGroup(found.connection.integration) === 'money') return { error: t('errors.notFound') }
-  const { db } = services()
+  if (!found || accountGroup(found.connection.integration) === 'money')
+    return { error: t('errors.notFound') }
   const { org, connection } = found
-  const [projects, before] = await Promise.all([
-    listProjects(db, org.id),
-    listCostShares(db, org.id),
-  ])
+  const projects = await listProjects(services().db, org.id)
   const { split, shares } = partsOf(formData, new Set(projects.map((p) => p.id)))
-  await replaceCostShares(db, org.id, connection.id, split, shares)
-  await recordCostSplit(db, org.id, connection.id)
-  const now = new Set(shares.map((s) => s.projectId))
-  for (const id of now) await setProjectArea(db, org.id, id, 'costs', 'set_up')
-  const left = before.filter((s) => s.connectionId === connection.id && !now.has(s.projectId))
-  for (const s of left)
-    if (!before.some((o) => o.projectId === s.projectId && o.connectionId !== connection.id))
-      await setProjectArea(db, org.id, s.projectId, 'costs', null)
+  await applyAccountParts(org.id, connection.id, split, shares)
   revalidatePath('/', 'layout')
   return { done: true }
 }
@@ -113,19 +94,7 @@ export async function removeAccountAction(_: FormState, formData: FormData): Pro
   if (!found) return { error: t('errors.notFound') }
   if (text(formData.get('confirm')) !== found.connection.name)
     return { error: t('errors.confirm', { name: found.connection.name }) }
-  const { db } = services()
-  const { org, connection } = found
-  const area = accountGroup(connection.integration) === 'money' ? 'money' : 'costs'
-  const [shares, links] = await Promise.all([
-    listCostShares(db, org.id),
-    listConnectionProjects(db, org.id),
-  ])
-  const served = (area === 'money' ? links : shares).filter((s) => s.connectionId === connection.id)
-  await deleteConnection(db, org.id, connection.id)
-  const rest = (area === 'money' ? links : shares).filter((s) => s.connectionId !== connection.id)
-  for (const s of served)
-    if (!rest.some((o) => o.projectId === s.projectId))
-      await setProjectArea(db, org.id, s.projectId, area, null)
+  await removeAccount(found.org.id, found.connection)
   revalidatePath('/', 'layout')
   redirect('/settings/integrations')
 }

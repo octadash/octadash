@@ -70,4 +70,20 @@ describe('buildRows', () => {
       },
     ])
   })
+
+  it('puts a key after its project when the provider list could not be read', () => {
+    const rows = buildRows(
+      [],
+      [
+        { tag: 'proj_b/key_1', amount: 5, currency: 'USD' },
+        { tag: 'proj_b', amount: 10, currency: 'USD' },
+      ],
+      [],
+      products,
+    )
+    expect(rows.map((r) => [r.id, r.parent])).toEqual([
+      ['proj_b', null],
+      ['proj_b/key_1', 'proj_b'],
+    ])
+  })
 })

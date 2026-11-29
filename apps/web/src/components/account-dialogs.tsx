@@ -70,7 +70,13 @@ function FormDialog({
   )
 }
 
-export function RenameAccountDialog({ connectionId, name }: { connectionId: string; name: string }) {
+export function RenameAccountDialog({
+  connectionId,
+  name,
+}: {
+  connectionId: string
+  name: string
+}) {
   const t = useTranslations('accounts.rename')
   return (
     <FormDialog
@@ -133,7 +139,13 @@ export function AccountBillDialog({
   bill,
 }: {
   connectionId: string
-  bill: { name: string; amount: string; currency: string; every: 'month' | 'year'; startsOn: string }
+  bill: {
+    name: string
+    amount: string
+    currency: string
+    every: 'month' | 'year'
+    startsOn: string
+  }
 }) {
   const t = useTranslations('accounts.bill')
   return (

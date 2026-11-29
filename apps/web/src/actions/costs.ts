@@ -6,7 +6,6 @@ import {
   type CostShareInput,
   type CostSplit,
   createConnection,
-  deleteConnection,
   getConnection,
   getOrganizationSettings,
   getProjectBySlug,
@@ -195,8 +194,7 @@ export async function shareCostAction(_: FormState, formData: FormData): Promise
   await recordCostSplit(db, found.org.id, connection.id)
   await setProjectArea(db, found.org.id, found.project.id, 'costs', 'set_up')
   revalidatePath(`/p/${found.project.slug}`, 'layout')
-  if (formData.get('intent') === 'reuse') redirect(`/p/${found.project.slug}/costs/setup`)
-  return { done: true }
+  redirect(`/p/${found.project.slug}/costs`)
 }
 
 /** "Update key": a new read-only key, checked first; a failing connection is read again now. */
@@ -239,8 +237,8 @@ export async function updateFixedCostAction(_: FormState, formData: FormData): P
 }
 
 /**
- * "Stop using here": the product leaves the connection. The last product to
- * leave deletes it, with every cost read from it.
+ * "Stop using here": the product leaves the account. The account stays in
+ * Integrations, with what was read, for the other products or for later.
  */
 export async function stopCostAction(_: FormState, formData: FormData): Promise<FormState> {
   const t = await getTranslations('costsSetup')
@@ -250,14 +248,12 @@ export async function stopCostAction(_: FormState, formData: FormData): Promise<
   const connection = await getConnection(db, found.org.id, text(formData.get('connection')))
   if (!connection) return { error: t('errors.notFound') }
   await removeCostShare(db, found.org.id, connection.id, found.project.id)
+  await recordCostSplit(db, found.org.id, connection.id)
   const shares = await listCostShares(db, found.org.id)
-  if (!shares.some((s) => s.connectionId === connection.id))
-    await deleteConnection(db, found.org.id, connection.id)
-  else await recordCostSplit(db, found.org.id, connection.id)
   if (!shares.some((s) => s.projectId === found.project.id))
     await setProjectArea(db, found.org.id, found.project.id, 'costs', null)
-  revalidatePath(`/p/${found.project.slug}`, 'layout')
-  return { done: true }
+  revalidatePath('/', 'layout')
+  redirect(`/p/${found.project.slug}/costs`)
 }
 
 /** The product's monthly budget, in the organization's currency; empty clears it. */
