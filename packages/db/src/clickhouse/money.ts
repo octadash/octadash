@@ -530,7 +530,11 @@ export interface StorableSubscription {
   tag: string
 }
 
-const customerHash = (connectionId: string, customer: string) =>
+/**
+ * How a gateway's customer id is kept: hashed with its connection. Cost per
+ * customer hashes the app's `$customer` the same way to find its payments.
+ */
+export const customerHash = (connectionId: string, customer: string) =>
   customer
     ? createHash('sha256').update(`${connectionId}:${customer}`).digest('hex').slice(0, 32)
     : ''
@@ -605,7 +609,8 @@ export async function storeMoney(
 /** What one customer paid on one day, in one currency. */
 export interface CustomerRevenueDay {
   projectId: string
-  /** The gateway's customer id. */
+  connectionId: string
+  /** The gateway's customer id, hashed with the connection (see `customerHash`). */
   customer: string
   day: string
   currency: string
@@ -622,19 +627,20 @@ export async function customerRevenueDays(
   if (scope.projectIds.length === 0) return []
   const result = await client.query({
     query: `
-      SELECT toString(project_id) AS project, customer,
+      SELECT toString(project_id) AS project, toString(connection_id) AS connection, customer,
         toString(toDate(at, {tz:String})) AS day, currency,
         sumIf(amount, status IN ('paid', 'refunded')) - sum(refunded) AS amount
       FROM payments FINAL
       WHERE ${IN_SCOPE} AND customer != ''
         AND at >= {from:DateTime64(3, 'UTC')} AND at < {to:DateTime64(3, 'UTC')}
-      GROUP BY project, customer, day, currency
+      GROUP BY project, connection, customer, day, currency
       HAVING amount != 0`,
     query_params: { ...scopeParams(scope), tz: timeZone },
     format: 'JSONEachRow',
   })
   const rows = await result.json<{
     project: string
+    connection: string
     customer: string
     day: string
     currency: string
@@ -642,6 +648,7 @@ export async function customerRevenueDays(
   }>()
   return rows.map((r) => ({
     projectId: r.project,
+    connectionId: r.connection,
     customer: r.customer,
     day: r.day,
     currency: r.currency,

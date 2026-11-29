@@ -8,6 +8,7 @@ import {
   convertMinor,
   currencyDigits,
   customerCostDays,
+  customerHash,
   customerNames,
   customerRevenueDays,
   fixedCostDays,
@@ -585,11 +586,24 @@ export async function loadCosts(
       row.day,
       true,
     )
-  const named = new Set(perCustomer.keys())
-  for (const row of customerRevenue as CustomerRevenueDay[]) {
+  // Payments keep the gateway's customer id hashed with its connection, so
+  // each named customer is hashed with each connection that paid the product.
+  const revenueRows = customerRevenue as CustomerRevenueDay[]
+  const paidThrough = new Map<string, Set<string>>()
+  for (const r of revenueRows) {
+    const set = paidThrough.get(r.projectId) ?? new Set<string>()
+    set.add(r.connectionId)
+    paidThrough.set(r.projectId, set)
+  }
+  const byHash = new Map<string, string>()
+  for (const c of perCustomer.values())
+    for (const connectionId of paidThrough.get(c.projectId) ?? [])
+      byHash.set(`${c.projectId}:${customerHash(connectionId, c.id)}`, c.id)
+  for (const row of revenueRows) {
     // Only customers some app reported a cost for: the rest are Money's.
-    if (!named.has(`${row.projectId}:${row.customer}`)) continue
-    entry(row.projectId, row.customer).revenue += convert(row.amount, row.currency, row.day)
+    const id = byHash.get(`${row.projectId}:${row.customer}`)
+    if (id === undefined) continue
+    entry(row.projectId, id).revenue += convert(row.amount, row.currency, row.day)
   }
   const customerRows: CustomerCost[] = [...perCustomer.values()]
     .map((c) => {
