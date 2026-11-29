@@ -1,4 +1,5 @@
 import { getMonitor, getOrganizationSettings, getProjectBySlug } from '@octadash/db'
+import { parsePortTarget } from '@octadash/uptime/target'
 import { notFound } from 'next/navigation'
 import { getTranslations } from 'next-intl/server'
 import { DeleteMonitorDialog } from '@/components/delete-monitor-dialog'
@@ -29,6 +30,7 @@ export default async function EditMonitorPage({
     getTranslations('common'),
   ])
   if (!project || !monitor || monitor.project_id !== project.id) notFound()
+  const target = parsePortTarget(monitor.url)
   const stats =
     monitor.kind === 'heartbeat'
       ? (await safeMonitorStats(clickhouse, org.id, [monitor.id])).get(monitor.id)
@@ -55,6 +57,11 @@ export default async function EditMonitorPage({
           name: monitor.name,
           kind: monitor.kind,
           url: monitor.url ?? '',
+          host: target?.host ?? '',
+          port: target ? String(target.port) : '',
+          payload: monitor.payload ?? '',
+          keyword: monitor.keyword ?? '',
+          keywordAbsent: monitor.keyword_absent,
           interval: monitor.interval_seconds,
           timeout: monitor.timeout_seconds,
           grace: monitor.grace_seconds,

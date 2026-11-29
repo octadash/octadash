@@ -152,4 +152,46 @@ describe.skipIf(!url)('monitors (needs DATABASE_URL)', () => {
     expect(paused).toMatchObject({ status: 'down', interval_seconds: 120, paused: true })
     expect((await listActiveMonitors(db)).some((m) => m.id === id)).toBe(false)
   })
+
+  it('keeps TCP and UDP targets with their payload, and keywords for pages', async () => {
+    const project = await createProject(db, orgA, { name: 'Ports' })
+    const sip = await createMonitor(db, orgA, project.id, {
+      name: 'SIP',
+      kind: 'udp',
+      url: 'udp://voice.example.com:5080',
+      intervalSeconds: 60,
+      graceSeconds: 0,
+      payload: 'OPTIONS sip:voice.example.com:5080 SIP/2.0\n\n',
+      keyword: 'SIP/2.0',
+      keywordAbsent: true,
+    })
+    // A port monitor never reads "must not contain": it is for pages.
+    expect(sip).toMatchObject({
+      kind: 'udp',
+      url: 'udp://voice.example.com:5080',
+      keyword: 'SIP/2.0',
+      keyword_absent: false,
+    })
+    const page = await createMonitor(db, orgA, project.id, {
+      name: 'Site',
+      kind: 'site',
+      url: 'https://example.com',
+      intervalSeconds: 60,
+      graceSeconds: 0,
+      payload: 'ignored',
+      keyword: 'Maintenance',
+      keywordAbsent: true,
+    })
+    expect(page).toMatchObject({ payload: null, keyword: 'Maintenance', keyword_absent: true })
+    const cleared = await updateMonitor(db, orgA, sip?.id ?? '', {
+      name: 'SIP',
+      url: 'udp://voice.example.com:5080',
+      intervalSeconds: 60,
+      graceSeconds: 0,
+      keyword: null,
+    })
+    expect(cleared).toMatchObject({ keyword: null, payload: expect.stringContaining('OPTIONS') })
+    const active = (await listActiveMonitors(db)).find((m) => m.id === sip?.id)
+    expect(active).toMatchObject({ kind: 'udp', payload: expect.stringContaining('OPTIONS') })
+  })
 })

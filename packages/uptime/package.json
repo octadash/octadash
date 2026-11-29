@@ -10,7 +10,8 @@
     "./heartbeat": "./src/heartbeat.ts",
     "./diagnose": "./src/diagnose.ts",
     "./net": "./src/net.ts",
-    "./browser-address": "./src/browser-address.ts"
+    "./browser-address": "./src/browser-address.ts",
+    "./target": "./src/target.ts"
   },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json",

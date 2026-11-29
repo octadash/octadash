@@ -19,6 +19,9 @@ function monitor(overrides: Partial<ActiveMonitor> = {}): ActiveMonitor {
     heartbeat_token: null,
     schedule: null,
     timeout_seconds: 10,
+    payload: null,
+    keyword: null,
+    keyword_absent: false,
     time_zone: 'UTC',
     status: 'unknown',
     status_since: null,
@@ -51,11 +54,16 @@ function setup(monitors: ActiveMonitor[], answers: boolean[] = [], online = { va
   const statuses = new Map<string, MonitorStatus>(monitors.map((m) => [m.id, m.status]))
   const pings = new Map<string, number>()
   const failures = new Map<string, number>()
-  const checks: { deep?: boolean }[] = []
+  const checks: { url: string; deep?: boolean; keyword?: unknown }[] = []
+  const ports: { target: string; payload?: string | null; keyword?: string | null }[] = []
   const scheduler = new UptimeScheduler({
     loadMonitors: async () => monitors,
-    check: async (_url, options) => {
-      checks.push({ deep: options.deep })
+    checkPort: async (target, options) => {
+      ports.push({ target, payload: options.payload, keyword: options.keyword })
+      return result(answers.shift() ?? true, { status: null, error: 'no reply' })
+    },
+    check: async (url, options) => {
+      checks.push({ url, deep: options.deep, keyword: options.keyword })
       return result(
         answers.shift() ?? true,
         options.deep ? { tls: { validTo: '', daysLeft: 20, issuer: null, trusted: true } } : {},
@@ -100,6 +108,7 @@ function setup(monitors: ActiveMonitor[], answers: boolean[] = [], online = { va
     pings,
     failures,
     checks,
+    ports,
     advance,
     setNow: (t: number) => (now = t),
   }
@@ -275,5 +284,39 @@ describe('UptimeScheduler', () => {
     fail = false
     await t.scheduler.flush()
     expect(written).toEqual([3])
+  })
+
+  it('checks TCP and UDP monitors as ports, and pages for their keyword', async () => {
+    const t = setup(
+      [
+        monitor({
+          id: 'sip',
+          kind: 'udp',
+          url: 'udp://voice.example.com:5080',
+          payload: 'OPTIONS sip:voice.example.com:5080 SIP/2.0\n\n',
+          keyword: 'SIP/2.0',
+        }),
+        monitor({ id: 'page', keyword: 'Maintenance', keyword_absent: true }),
+      ],
+      [false, false, false, false, false, false],
+    )
+    await t.scheduler.reload()
+    await t.advance(120_000)
+    expect(t.ports[0]).toEqual({
+      target: 'udp://voice.example.com:5080',
+      payload: 'OPTIONS sip:voice.example.com:5080 SIP/2.0\n\n',
+      keyword: 'SIP/2.0',
+    })
+    expect(t.checks[0]).toMatchObject({
+      url: 'https://example.com',
+      keyword: { text: 'Maintenance', absent: true },
+    })
+    const sip = t.transitions.find((x) => x.monitor.id === 'sip')
+    expect(sip).toMatchObject({ to: 'down', reason: 'no reply' })
+    expect(t.rows.find((r) => r.monitor_id === 'sip')).toMatchObject({
+      up: 0,
+      status_code: null,
+      error: 'no reply',
+    })
   })
 })

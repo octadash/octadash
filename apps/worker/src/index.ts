@@ -44,7 +44,7 @@ import {
   ValkeyStorageStatus,
 } from '@octadash/queue'
 import { storageFromEnv } from '@octadash/storage'
-import { checkUrl, diagnose } from '@octadash/uptime'
+import { checkPort, checkUrl, diagnose } from '@octadash/uptime'
 import { PgBoss } from 'pg-boss'
 import { createAlerts, registerAlertJobs } from './alerts'
 import { createCosts, registerCostJobs } from './costs'
@@ -230,6 +230,7 @@ const uptime = startUptime(
   new UptimeScheduler({
     loadMonitors: () => listActiveMonitors(db),
     check: checkUrl,
+    checkPort,
     readPings: (ids) => heartbeats.read(ids),
     readFailures: (ids) => heartbeats.readFailures(ids),
     readOutputs: (ids, failed) => heartbeats.readOutputs(ids, failed),

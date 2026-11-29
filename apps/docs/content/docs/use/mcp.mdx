@@ -146,9 +146,9 @@ the assistant sees.
 | `list_keys`        | Sources and keys: read | A source's keys: the current one and old ones still inside their overlap. |
 | `rotate_key`       | Sources: read, keys: write | Makes a new key; the old one keeps working now, for an hour, a day or a week. |
 | `stop_old_key`     | Sources: read, keys: write | Stops an old key before its overlap ends. |
-| `check_url`        | Monitors: write | One real check of an address, the same as **Check now** in the panel: status, time, certificate, http to https. |
-| `create_monitor`   | Monitors: write | Watches a site, a `/health` endpoint or a heartbeat (every interval, every day at a time, or a cron). Returns the heartbeat address. Same product and address returns the existing one. |
-| `update_monitor`   | Monitors: write | Changes a monitor's name, address, interval, timeout, grace or schedule, or pauses it. |
+| `check_url`        | Monitors: write | One real check, the same as **Check now** in the panel: status, time, certificate and http to https for an address; whether a TCP or UDP port answers, and what it said. |
+| `create_monitor`   | Monitors: write | Watches a site, a `/health` endpoint, a heartbeat (every interval, every day at a time, or a cron) or a TCP or UDP port (with a payload, `sip_options` for SIP, and a keyword the answer must contain). Returns the heartbeat address. Same product and address returns the existing one. |
+| `update_monitor`   | Monitors: write | Changes a monitor's name, address, payload, keyword, interval, timeout, grace or schedule, or pauses it. |
 | `delete_monitor`   | Monitors: write and delete | Stops and deletes a monitor. |
 | `list_channels`    | Alerts: read | The alert channels: name, kind and whether each is on. Never their secrets. |
 | `list_alert_rules` | Alerts: read | The rules (level, numbers, channels) of the organization or of one product, and the daily summary. |

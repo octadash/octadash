@@ -50,7 +50,19 @@ export async function assertPublicUrl(url: URL, allowPrivate: boolean): Promise<
   if (url.protocol !== 'http:' && url.protocol !== 'https:') {
     throw new BlockedAddressError(`unsupported protocol ${url.protocol}`)
   }
-  const host = url.hostname.replace(/^\[|\]$/g, '')
+  return assertPublicHost(url.hostname, allowPrivate)
+}
+
+/**
+ * The address to reach a host at: its first public address. Throws when it
+ * resolves to a private one. With `allowPrivate`, a host that does not
+ * resolve gives null (the connection then fails on its own).
+ */
+export async function assertPublicHost(
+  name: string,
+  allowPrivate: boolean,
+): Promise<string | null> {
+  const host = name.replace(/^\[|\]$/g, '')
   if (allowPrivate) {
     if (isIP(host)) return host
     return lookup(host, { verbatim: true }).then(

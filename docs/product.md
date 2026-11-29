@@ -307,7 +307,8 @@ and email, the daily summary only by email.
 - A product can have **several monitors**, each with a name, a URL and a type:
   site (GET the home page), API or `/health` (GET, expects 2xx and not HTML),
   heartbeat (a cron job or backup calls an Octadash URL; silence is an
-  emergency), and TCP port later. The first monitor is suggested as "Site", so
+  emergency), and TCP or UDP port (connects, or sends a message and waits for
+  the answer, optionally with text the answer must contain). The first monitor is suggested as "Site", so
   the owner only pastes the URL. The product's "Uptime" card shows the worst
   state among its monitors.
 - **Waking the database.** The monitor form recommends a `/health` endpoint
@@ -433,7 +434,8 @@ the maintainer does not need it.
 | Bill connectors that take over the days they cover from reported usage (Google Cloud Billing on BigQuery)        | Imobler                            | later                                |
 | A service that stops sending (its logs, traces and metrics) opens an emergency                                   | Intelibot                          | done                                 |
 | One event filtered and split by a property in Product usage, per hour (`call_ended` by `outcome`)                | Intelibot                          | done                                 |
-| Traces shown, TCP and UDP monitors, Coolify, BullMQ queues, provider status                                      | Intelibot                          | later                                |
+| TCP and UDP monitors (SIP over UDP, LiveKit over TCP) and text the answer must contain                           | Intelibot                          | done                                 |
+| Traces shown, Coolify, BullMQ queues, provider status                                                            | Intelibot                          | later                                |
 | Mobile: setup per platform, events SDK, PostHog capture v1, dSYM symbols, crash-free sessions, RevenueCat        | Send to Myself                     | later                                |
 | Public status page                                                                                               | Intelibot                          | later                                |
 
@@ -442,21 +444,22 @@ the maintainer does not need it.
 | Item                                                                                                                                             | Seen in                                 | Priority |
 | ------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------- | -------- |
 | Heartbeats for cron jobs, workers, backups                                                                                                       | Healthchecks.io, Better Stack           | high     |
-| Content check (200 but broken page)                                                                                                              | UptimeRobot                             | high     |
+| Content check (200 but broken page): text the page must or must not contain                                                                      | UptimeRobot                             | done     |
 | Domain expiry                                                                                                                                    | UptimeRobot                             | high     |
 | Public status page (see [Status page](#status-page))                                                                                             | Better Stack, Uptime Kuma               | high     |
 | Maintenance windows                                                                                                                              | Better Stack                            | high     |
 | Octadash watching its own health (outside watcher, step 2)                                                                                       | all                                     | high     |
 | Full-screen TV mode for the "All products" tab                                                                                                   | Grafana, Geckoboard                     | high     |
 | DNS resolution and DNS changes                                                                                                                   | UptimeRobot                             | medium   |
-| TCP ports and ping                                                                                                                               | UptimeRobot, Uptime Kuma                | medium   |
+| TCP and UDP ports, with a message to send and text the answer must contain                                                                       | UptimeRobot, Uptime Kuma                | done     |
+| Ping (ICMP)                                                                                                                                      | UptimeRobot, Uptime Kuma                | medium   |
 | SLA and SLO reports                                                                                                                              | Better Stack                            | medium   |
 | Vendor status (Stripe, Vercel, OpenAI down)                                                                                                      | Better Stack                            | medium   |
 | Synthetic tests with Playwright                                                                                                                  | Checkly                                 | medium   |
 | Time per stage (DNS, connect, TLS, first byte) and a "slow" state with its own threshold                                                         | Better Stack, Checkly                   | medium   |
 | Evidence when a monitor goes down: screenshot of the page, traceroute                                                                            | Better Stack                            | medium   |
 | Remote probe: a small Octadash process on another server that runs checks there and reports back; solves "same server" and gives several regions | OpenStatus (private locations), Checkly | medium   |
-| Mail server monitors (SMTP, IMAP, POP) and UDP                                                                                                   | Better Stack                            | low      |
+| Mail server monitors (SMTP, IMAP, POP): a TCP port with its banner as the text expected                                                          | Better Stack                            | done     |
 | Runbook per monitor or rule ("if this goes down, do this"), shown on the emergency                                                               | Better Stack, PagerDuty                 | medium   |
 | Safe action on an emergency: a webhook the owner set up (restart in Coolify, clear a cache), run only on a person's click                        | Datadog, PagerDuty                      | low      |
 | Visual diff between versions                                                                                                                     | Checkly                                 | low      |

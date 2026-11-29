@@ -14,10 +14,21 @@ export interface MonitorInput {
   schedule?: string | null
   /** Sites and /health: how long to wait for an answer. Default 10. */
   timeoutSeconds?: number
+  /** TCP and UDP: what is sent (see the monitor table). */
+  payload?: string | null
+  /** Sites, /health, TCP and UDP: text the answer must contain. */
+  keyword?: string | null
+  /** Sites and /health: the keyword must not be in the page. */
+  keywordAbsent?: boolean
   /** Heartbeats only: the token already shown to the owner before saving. */
   heartbeatToken?: string
   /** The source of the same product it checks; null unlinks, undefined keeps it. */
   sourceId?: string | null
+}
+
+/** TCP and UDP monitors: their target is `tcp://host:port` and they may send a payload. */
+export function portKind(kind: MonitorKind): kind is 'tcp' | 'udp' {
+  return kind === 'tcp' || kind === 'udp'
 }
 
 /** The source id when it belongs to this product of this organization, else null. */
@@ -90,6 +101,9 @@ export async function createMonitor(db: Db, orgId: string, projectId: string, in
       'schedule',
       'timeout_seconds',
       'source_id',
+      'payload',
+      'keyword',
+      'keyword_absent',
     ])
     .expression((eb) =>
       eb
@@ -115,6 +129,11 @@ export async function createMonitor(db: Db, orgId: string, projectId: string, in
           eb.val(heartbeat ? (input.schedule ?? null) : null).as('schedule'),
           eb.val(input.timeoutSeconds ?? 10).as('timeout_seconds'),
           eb.val(sourceId).as('source_id'),
+          eb.val(portKind(input.kind) ? (input.payload ?? null) : null).as('payload'),
+          eb.val(heartbeat ? null : (input.keyword ?? null)).as('keyword'),
+          eb
+            .val(!heartbeat && !portKind(input.kind) && (input.keywordAbsent ?? false))
+            .as('keyword_absent'),
         ])
         .where('org_id', '=', orgId)
         .where('id', '=', projectId),
@@ -148,6 +167,18 @@ export async function updateMonitor(
         ? {}
         : { schedule: current.kind === 'heartbeat' ? input.schedule : null }),
       ...(input.timeoutSeconds === undefined ? {} : { timeout_seconds: input.timeoutSeconds }),
+      ...(input.payload === undefined
+        ? {}
+        : { payload: portKind(current.kind) ? input.payload : null }),
+      ...(input.keyword === undefined
+        ? {}
+        : { keyword: current.kind === 'heartbeat' ? null : input.keyword }),
+      ...(input.keywordAbsent === undefined
+        ? {}
+        : {
+            keyword_absent:
+              current.kind !== 'heartbeat' && !portKind(current.kind) && input.keywordAbsent,
+          }),
       ...(input.paused === undefined ? {} : { paused: input.paused }),
       ...(sourceId === undefined ? {} : { source_id: sourceId }),
       updated_at: new Date(),
@@ -206,6 +237,9 @@ export function listActiveMonitors(db: Db) {
       'monitor.heartbeat_token',
       'monitor.schedule',
       'monitor.timeout_seconds',
+      'monitor.payload',
+      'monitor.keyword',
+      'monitor.keyword_absent',
       'monitor.status',
       'monitor.status_since',
       'monitor.updated_at',

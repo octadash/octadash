@@ -149,9 +149,9 @@ ferramentas o assistente vê.
 | `list_keys`        | Origens e chaves: leitura | As chaves de uma origem: a atual e as antigas ainda dentro da sobreposição. |
 | `rotate_key`       | Origens: leitura, chaves: escrita | Cria uma chave nova; a antiga continua valendo agora, por uma hora, um dia ou uma semana. |
 | `stop_old_key`     | Origens: leitura, chaves: escrita | Para uma chave antiga antes do fim da sobreposição. |
-| `check_url`        | Monitores: escrita | Uma checagem real de um endereço, igual a **Checar agora** no painel: status, tempo, certificado, http para https. |
-| `create_monitor`   | Monitores: escrita | Vigia um site, um endpoint `/health` ou um heartbeat (a cada intervalo, todo dia em um horário, ou um cron). Devolve o endereço do heartbeat. Mesmo produto e endereço devolve o que já existe. |
-| `update_monitor`   | Monitores: escrita | Muda nome, endereço, intervalo, tempo limite, tolerância ou agenda de um monitor, ou pausa. |
+| `check_url`        | Monitores: escrita | Uma checagem real, igual a **Checar agora** no painel: status, tempo, certificado e http para https de um endereço; se uma porta TCP ou UDP responde, e o que respondeu. |
+| `create_monitor`   | Monitores: escrita | Vigia um site, um endpoint `/health`, um heartbeat (a cada intervalo, todo dia em um horário, ou um cron) ou uma porta TCP ou UDP (com mensagem, `sip_options` para SIP e um texto que a resposta deve conter). Devolve o endereço do heartbeat. Mesmo produto e endereço devolve o que já existe. |
+| `update_monitor`   | Monitores: escrita | Muda nome, endereço, mensagem, texto esperado, intervalo, tempo limite, tolerância ou agenda de um monitor, ou pausa. |
 | `delete_monitor`   | Monitores: escrita e apagar | Para e apaga um monitor. |
 | `list_channels`    | Alertas: leitura | Os canais de alerta: nome, tipo e se cada um está ligado. Nunca os segredos. |
 | `list_alert_rules` | Alertas: leitura | As regras (nível, números, canais) da organização ou de um produto, e o resumo diário. |

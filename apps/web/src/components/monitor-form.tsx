@@ -1,5 +1,6 @@
 'use client'
 
+import { sipOptions } from '@octadash/uptime/target'
 import { ChevronDownIcon, CircleCheckIcon, TriangleAlertIcon } from 'lucide-react'
 import Link from 'next/link'
 import { startTransition, useActionState, useState } from 'react'
@@ -21,8 +22,12 @@ import { Card, CardContent } from './ui/card'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from './ui/collapsible'
 import { Input } from './ui/input'
 import { NativeSelect, NativeSelectOption } from './ui/native-select'
+import { Textarea } from './ui/textarea'
 
-export type MonitorKind = 'site' | 'health' | 'heartbeat'
+export type MonitorKind = 'site' | 'health' | 'heartbeat' | 'tcp' | 'udp'
+/** The choices shown: TCP and UDP are one choice, with the protocol under it. */
+type Choice = 'site' | 'health' | 'heartbeat' | 'port'
+const choiceOf = (kind: MonitorKind): Choice => (kind === 'tcp' || kind === 'udp' ? 'port' : kind)
 type Expect = 'interval' | 'daily' | 'cron'
 
 export interface MonitorFormValues {
@@ -30,6 +35,14 @@ export interface MonitorFormValues {
   name: string
   kind: MonitorKind
   url: string
+  /** TCP and UDP: where to connect. */
+  host: string
+  port: string
+  /** TCP and UDP: what is sent. */
+  payload: string
+  /** Text the answer must contain, or with `keywordAbsent` must not. */
+  keyword: string
+  keywordAbsent: boolean
   interval: number
   timeout: number
   grace: number
@@ -42,13 +55,26 @@ export interface MonitorFormValues {
 
 export interface MonitorFormLabels {
   what: string
-  kinds: Record<MonitorKind | 'tcp', { label: string; hint: string }>
-  later: string
+  kinds: Record<Choice, { label: string; hint: string }>
   name: string
   /** With {name} replaced as the person types. */
   nameHint: string
   url: string
   urlHint: Record<'site' | 'health', string>
+  protocol: string
+  host: string
+  hostHint: string
+  portNumber: string
+  payload: string
+  payloadHint: Record<'tcp' | 'udp', string>
+  payloadInfo: { label: string; body: string }
+  sip: string
+  keyword: string
+  keywordHintPort: string
+  pageText: string
+  keywordModes: Record<'contains' | 'absent', string>
+  keywordText: string
+  keywordPageHint: string
   homeTitle: string
   homeMore: string
   homeBody: string
@@ -125,6 +151,11 @@ export function MonitorForm({
   const [kind, setKind] = useState<MonitorKind>(values.kind)
   const [name, setName] = useState(values.name)
   const [url, setUrl] = useState(values.url)
+  const [host, setHost] = useState(values.host)
+  const [port, setPort] = useState(values.port)
+  const [payload, setPayload] = useState(values.payload)
+  const [keyword, setKeyword] = useState(values.keyword)
+  const [keywordAbsent, setKeywordAbsent] = useState(values.keywordAbsent)
   const [interval, setIntervalValue] = useState(String(values.interval))
   const [timeout, setTimeoutValue] = useState(String(values.timeout))
   const daily = dailyTime(values.schedule)
@@ -136,6 +167,21 @@ export function MonitorForm({
     undefined,
   )
   const home = kind === 'site' && isHomePage(url)
+  const choice = choiceOf(kind)
+  const portKind = kind === 'tcp' || kind === 'udp'
+  const checkNow = () => {
+    const data = new FormData()
+    data.set('kind', kind)
+    data.set('timeout', timeout)
+    data.set('url', url)
+    data.set('host', host)
+    data.set('port', port)
+    data.set('payload', payload)
+    data.set('keyword', keyword)
+    data.set('keywordMode', keywordAbsent ? 'absent' : 'contains')
+    startTransition(() => checkAction(data))
+  }
+  const ready = portKind ? Boolean(host.trim() && port.trim()) : Boolean(url.trim())
 
   return (
     <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
@@ -150,17 +196,17 @@ export function MonitorForm({
             <input type="hidden" name="token" value={values.token} />
 
             <OptionGroup legend={labels.what}>
-              {(['site', 'health', 'heartbeat'] as const).map((option) => (
+              {(['site', 'health', 'heartbeat', 'port'] as const).map((option) => (
                 <Option
                   key={option}
-                  name="kind"
+                  name="choice"
                   value={option}
-                  checked={kind === option}
-                  disabled={editing && kind !== option}
+                  checked={choice === option}
+                  disabled={editing && choice !== option}
                   onChange={() => {
-                    if (!name || name === labels.kinds[kind].label)
+                    if (!name || name === labels.kinds[choice].label)
                       setName(labels.kinds[option].label)
-                    setKind(option)
+                    setKind(option === 'port' ? 'tcp' : option)
                   }}
                 >
                   <span className="flex flex-col items-start gap-0.5 py-0.5">
@@ -171,24 +217,12 @@ export function MonitorForm({
                   </span>
                 </Option>
               ))}
-              <Option
-                name="kind-later"
-                checked={false}
-                disabled
-                badge={labels.later}
-                onChange={() => {}}
-              >
-                <span className="flex flex-col items-start gap-0.5 py-0.5">
-                  <span>{labels.kinds.tcp.label}</span>
-                  <span className="text-xs font-normal">{labels.kinds.tcp.hint}</span>
-                </span>
-              </Option>
             </OptionGroup>
-            {editing && <input type="hidden" name="kind" value={kind} />}
+            <input type="hidden" name="kind" value={kind} />
 
             <Field
               label={labels.name}
-              hint={labels.nameHint.replace('{name}', name || labels.kinds[kind].label)}
+              hint={labels.nameHint.replace('{name}', name || labels.kinds[choice].label)}
             >
               <Input
                 name="name"
@@ -222,19 +256,139 @@ export function MonitorForm({
 
             {kind !== 'heartbeat' ? (
               <>
-                <Field label={labels.url} hint={labels.urlHint[kind]}>
-                  <Input
-                    name="url"
-                    value={url}
-                    onChange={(event) => setUrl(event.target.value)}
-                    placeholder={
-                      kind === 'health' ? 'https://api.example.com/health' : 'https://example.com'
-                    }
-                    inputMode="url"
-                    autoComplete="off"
-                    required
-                  />
-                </Field>
+                {portKind ? (
+                  <>
+                    <div className="flex flex-wrap items-start gap-4">
+                      <Field label={labels.protocol}>
+                        <NativeSelect
+                          value={kind}
+                          onChange={(event) => setKind(event.target.value as 'tcp' | 'udp')}
+                          disabled={editing}
+                          className="w-28"
+                        >
+                          <NativeSelectOption value="tcp">TCP</NativeSelectOption>
+                          <NativeSelectOption value="udp">UDP</NativeSelectOption>
+                        </NativeSelect>
+                      </Field>
+                      <Field label={labels.host} hint={labels.hostHint} className="min-w-56 flex-1">
+                        <Input
+                          name="host"
+                          value={host}
+                          onChange={(event) => setHost(event.target.value)}
+                          placeholder="voice.example.com"
+                          autoComplete="off"
+                          spellCheck={false}
+                          required
+                        />
+                      </Field>
+                      <Field label={labels.portNumber}>
+                        <Input
+                          name="port"
+                          value={port}
+                          onChange={(event) => setPort(event.target.value.replace(/\D/g, ''))}
+                          placeholder={kind === 'udp' ? '5060' : '443'}
+                          inputMode="numeric"
+                          maxLength={5}
+                          className="w-24"
+                          required
+                        />
+                      </Field>
+                    </div>
+                    <Field
+                      label={labels.payload}
+                      hint={labels.payloadHint[kind]}
+                      info={{
+                        label: labels.payloadInfo.label,
+                        title: labels.payload,
+                        body: labels.payloadInfo.body,
+                      }}
+                    >
+                      <Textarea
+                        name="payload"
+                        value={payload}
+                        onChange={(event) => setPayload(event.target.value)}
+                        rows={kind === 'udp' ? 6 : 2}
+                        maxLength={2000}
+                        spellCheck={false}
+                        className="font-mono text-xs"
+                      />
+                    </Field>
+                    {kind === 'udp' && (
+                      <div className="-mt-3">
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          disabled={!host.trim() || !port.trim()}
+                          onClick={() => {
+                            setPayload(sipOptions(host.trim(), Number(port)))
+                            if (!keyword) setKeyword('SIP/2.0')
+                          }}
+                        >
+                          {labels.sip}
+                        </Button>
+                      </div>
+                    )}
+                    <Field label={labels.keyword} hint={labels.keywordHintPort}>
+                      <Input
+                        name="keyword"
+                        value={keyword}
+                        onChange={(event) => setKeyword(event.target.value)}
+                        maxLength={200}
+                        autoComplete="off"
+                        spellCheck={false}
+                        className="font-mono"
+                      />
+                    </Field>
+                  </>
+                ) : (
+                  <Field label={labels.url} hint={labels.urlHint[kind]}>
+                    <Input
+                      name="url"
+                      value={url}
+                      onChange={(event) => setUrl(event.target.value)}
+                      placeholder={
+                        kind === 'health' ? 'https://api.example.com/health' : 'https://example.com'
+                      }
+                      inputMode="url"
+                      autoComplete="off"
+                      required
+                    />
+                  </Field>
+                )}
+
+                {!portKind && (
+                  <fieldset className="flex flex-col gap-1.5">
+                    <legend className="mb-1.5 text-sm font-medium">{labels.pageText}</legend>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <NativeSelect
+                        name="keywordMode"
+                        value={keywordAbsent ? 'absent' : 'contains'}
+                        onChange={(event) => setKeywordAbsent(event.target.value === 'absent')}
+                        aria-label={labels.pageText}
+                        className="w-44"
+                      >
+                        <NativeSelectOption value="contains">
+                          {labels.keywordModes.contains}
+                        </NativeSelectOption>
+                        <NativeSelectOption value="absent">
+                          {labels.keywordModes.absent}
+                        </NativeSelectOption>
+                      </NativeSelect>
+                      <Input
+                        name="keyword"
+                        value={keyword}
+                        onChange={(event) => setKeyword(event.target.value)}
+                        aria-label={labels.keywordText}
+                        placeholder={labels.keywordText}
+                        maxLength={200}
+                        autoComplete="off"
+                        className="min-w-48 flex-1"
+                      />
+                    </div>
+                    <p className="text-xs text-muted-foreground">{labels.keywordPageHint}</p>
+                  </fieldset>
+                )}
 
                 {home && (
                   <Collapsible className="rounded-lg border border-warn/40 bg-warn/10 px-3 py-2 text-sm">
@@ -298,14 +452,8 @@ export function MonitorForm({
                   <Button
                     type="button"
                     variant="outline"
-                    disabled={checking || !url.trim()}
-                    onClick={() => {
-                      const data = new FormData()
-                      data.set('url', url)
-                      data.set('kind', kind)
-                      data.set('timeout', timeout)
-                      startTransition(() => checkAction(data))
-                    }}
+                    disabled={checking || !ready}
+                    onClick={checkNow}
                   >
                     {labels.checkNow}
                   </Button>
