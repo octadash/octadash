@@ -28,7 +28,8 @@ export interface TrafficFilter {
 
 /** A person: the id the app gave them, else the daily hash. */
 const VISITOR = `if(distinct_id != '', distinct_id, visitor_id)`
-const PAGEVIEW = `event = '$pageview'`
+/** A page of a site or a screen of an app: both are views. */
+const PAGEVIEW = `event IN ('$pageview', '$screen')`
 
 /** The product and time part, without filters: what "first page of the day" is read from. */
 function base(scope: TrafficScope) {

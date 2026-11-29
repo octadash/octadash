@@ -5,7 +5,8 @@ description: Browser and server errors, grouped, with how many people each one h
 
 Octadash speaks the Sentry protocol. Every server and app platform uses the
 Sentry SDK with the source's DSN; the browser uses the Octadash script, which
-reports uncaught errors without an SDK.
+reports uncaught errors without an SDK, and React Native and Expo apps use
+[`@octadash/react-native`](/send-data/react-native).
 
 A source that already has the script, installed for Traffic or Product usage,
 already sends its browser errors. Errors says so and does not ask you to install
@@ -22,6 +23,12 @@ First where the code runs, then the language, as in the panel. Next.js is in bot
 ### On a server
 
 <Snippets area="errors" runtime="server" />
+
+### In an app
+
+React Native and Expo: [`@octadash/react-native`](/send-data/react-native), which also sends screens and events. Swift, Kotlin and Flutter: the Sentry SDK of the platform with the DSN, under **Other**.
+
+<Snippets area="errors" runtime="app" />
 
 ## Source maps
 

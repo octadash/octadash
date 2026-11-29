@@ -303,6 +303,47 @@ describe.skipIf(!url)('clickhouse (needs CLICKHOUSE_URL)', () => {
     expect(Math.abs((s?.lastAt?.getTime() ?? 0) - (Date.now() - 60_000))).toBeLessThan(5_000)
   })
 
+  it('counts the screens of an app as views and its pages as screens', async () => {
+    const app = crypto.randomUUID()
+    const day = new Date('2026-11-21T00:00:00Z')
+    const at = (minutes: number) => toClickHouseTime(new Date(day.getTime() + minutes * 60_000))
+    const screen = (visitor: string, path: string, minutes: number) => ({
+      org_id: org,
+      project_id: app,
+      source_id: crypto.randomUUID(),
+      uuid: crypto.randomUUID(),
+      timestamp: at(minutes),
+      received_at: at(minutes),
+      event: '$screen',
+      distinct_id: '',
+      session_id: 's1',
+      properties: '{}',
+      visitor_id: visitor,
+      path,
+      host: 'com.example.app',
+      os: 'iOS',
+      device: 'mobile',
+      is_bot: 0,
+    })
+    await insertEvents(client, [
+      screen('i1', 'Home', 1),
+      screen('i1', 'Settings', 2),
+      screen('i2', 'Home', 3),
+      { ...screen('i2', '', 4), event: 'item_saved' },
+    ])
+    const scope = {
+      orgId: org,
+      projectIds: [app],
+      from: day,
+      to: new Date(day.getTime() + 86_400_000),
+    }
+    expect(await trafficSummary(client, scope)).toEqual({ pageviews: 3, visitors: 2, bots: 0 })
+    expect(await trafficBreakdown(client, scope, 'page')).toEqual([
+      { value: 'Home', pageviews: 2, visitors: 2 },
+      { value: 'Settings', pageviews: 1, visitors: 1 },
+    ])
+  })
+
   it('counts traffic for all products, a list or one, without bots', async () => {
     const a = crypto.randomUUID()
     const b = crypto.randomUUID()

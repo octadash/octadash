@@ -25,8 +25,8 @@ export async function sourceActivity(
     query: `
       SELECT toString(source_id) AS source,
         max(received_at) AS last,
-        countIf(event = '$pageview' AND received_at >= {day:DateTime64(3, 'UTC')}) AS pageviews,
-        countIf(event NOT IN ('$pageview', '$pageleave') AND received_at >= {day:DateTime64(3, 'UTC')}) AS events
+        countIf(event IN ('$pageview', '$screen') AND received_at >= {day:DateTime64(3, 'UTC')}) AS pageviews,
+        countIf(event NOT IN ('$pageview', '$pageleave', '$screen') AND received_at >= {day:DateTime64(3, 'UTC')}) AS events
       FROM events
       WHERE org_id = {org:UUID} AND project_id = {project:UUID}
         AND timestamp >= {month:DateTime64(3, 'UTC')}
@@ -85,7 +85,7 @@ export async function sourcesLastData(
   const result = await client.query({
     query: `
       SELECT toString(source_id) AS source,
-        if(event = '$pageview', 'pageview', 'event') AS kind, max(received_at) AS last
+        if(event IN ('$pageview', '$screen'), 'pageview', 'event') AS kind, max(received_at) AS last
         FROM events WHERE ${where} AND event != '$pageleave' GROUP BY source_id, kind
       UNION ALL
       SELECT toString(source_id), 'error', max(received_at)

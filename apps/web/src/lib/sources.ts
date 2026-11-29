@@ -12,6 +12,7 @@ export const SOURCE_PLATFORMS = [
   'go',
   'php',
   'ruby',
+  'react-native',
   'mobile',
   'other',
 ] as const

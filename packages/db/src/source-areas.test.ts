@@ -7,6 +7,7 @@ describe('one install per source', () => {
     expect(sourceAreas('html', ['usage'])).toEqual(['errors', 'traffic', 'usage'])
     expect(sourceAreas('html', ['errors'])).toEqual(['errors', 'traffic', 'usage'])
     expect(sourceAreas('wordpress', ['traffic'])).toEqual(['errors', 'traffic', 'usage'])
+    expect(sourceAreas('react-native', ['errors'])).toEqual(['errors', 'traffic', 'usage'])
   })
 
   it('leaves alone what is not the page script', () => {

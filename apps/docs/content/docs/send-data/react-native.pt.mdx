@@ -1,0 +1,183 @@
+---
+title: React Native e Expo
+description: Telas, eventos, sessões e erros de um app de iOS ou Android, com um pacote e sem código nativo.
+---
+
+`@octadash/react-native` manda para o Octadash o que um app faz: cada tela como
+visualização (**Tráfego**), eventos (**Uso do produto**), custos (**Custos**) e
+erros de JavaScript (**Erros**). Uma instalação alimenta as três áreas, com a
+chave da origem. Não tem código nativo, então funciona no Expo Go, em um
+development build e em um app React Native puro (0.70 ou mais novo, Hermes ou
+JavaScriptCore).
+
+## Instalar
+
+```sh
+npx expo install @octadash/react-native @react-native-async-storage/async-storage expo-application
+```
+
+Fora do Expo, rode `npm install` com os mesmos pacotes (`expo-application` é
+opcional; informe a versão você mesmo).
+
+```ts title="octadash.ts"
+import AsyncStorage from '@react-native-async-storage/async-storage'
+import * as Application from 'expo-application'
+import { Octadash } from '@octadash/react-native'
+
+export const octadash = new Octadash({
+  key: process.env.EXPO_PUBLIC_OCTADASH_KEY, // a chave da origem, em Configurar
+  host: 'https://ingest.example.com', // o ingest do seu Octadash
+  storage: AsyncStorage,
+  appVersion: Application.nativeApplicationVersion,
+  appBuild: Application.nativeBuildVersion,
+  appId: Application.applicationId,
+})
+```
+
+Use uma origem de **app**: **Adicionar origem** > **React Native / Expo**. A
+chave é pública, feita para ir dentro do app.
+
+`storage` guarda o que ainda não foi enviado e o id da instalação entre uma
+abertura e outra. Serve qualquer armazenamento com `getItem` e `setItem`
+(AsyncStorage, MMKV, expo-secure-store). Sem ele nada sobrevive a um reinício:
+cada abertura é um visitante novo e o que estava esperando se perde.
+
+## Telas
+
+Cada tela é uma visualização em **Tráfego**, como uma página em um site: o
+card **Páginas** lista as telas, e visitantes, países, sistemas e aparelhos
+contam do mesmo jeito.
+
+Com Expo Router, no layout raiz:
+
+```tsx title="app/_layout.tsx"
+import { usePathname } from 'expo-router'
+import { useEffect } from 'react'
+import { octadash } from '../octadash'
+
+const pathname = usePathname()
+useEffect(() => octadash.screen(pathname), [pathname])
+```
+
+Com React Navigation:
+
+```tsx
+const ref = useNavigationContainerRef()
+
+<NavigationContainer
+  ref={ref}
+  onReady={() => octadash.screen(ref.getCurrentRoute()?.name)}
+  onStateChange={() => octadash.screen(ref.getCurrentRoute()?.name)}
+>
+```
+
+A mesma tela duas vezes seguidas conta uma vez.
+
+## Eventos e pessoas
+
+```ts
+octadash.track('item_saved', { properties: { kind: 'video' } })
+
+octadash.identify(user.id) // no login
+octadash.reset() // no logout: novo id de instalação e nova sessão
+```
+
+As regras são as de [Uso do produto](/pt/send-data/product-usage): nomes em
+`snake_case`, sem nomes, e-mails ou documentos nas propriedades. O Octadash
+guarda só um hash do id da pessoa.
+
+O app também manda, a menos que `captureLifecycle: false`:
+
+| Evento              | Quando                                                     |
+| ------------------- | ---------------------------------------------------------- |
+| `$app_installed`    | a primeira abertura depois de instalar                     |
+| `$app_updated`      | a primeira abertura de uma versão nova (`previous_version`) |
+| `$app_opened`       | cada abertura e cada volta do segundo plano                |
+| `$app_backgrounded` | cada vez que o app sai da tela                             |
+
+## Custos
+
+```ts
+octadash.cost({ provider: 'Tavily', item: 'search', amount: 0.008, customer: 'cus_123' })
+```
+
+Um evento `$cost` para [Custos de uso](/pt/send-data/costs). Um custo que o
+servidor paga é melhor enviado pelo servidor, com
+[`@octadash/node`](/pt/send-data/node).
+
+## Erros
+
+Erros não capturados e, em build de release com Hermes, promises rejeitadas sem
+tratamento são enviados sozinhos. Um erro fatal é enviado (ou guardado, se
+estiver sem rede) antes de o app fechar, esperando no máximo 2 segundos.
+
+```ts
+try {
+  await upload(file)
+} catch (err) {
+  octadash.captureException(err, { tags: { screen: 'Upload' } })
+}
+```
+
+Cada erro leva a release (`<appId>@<appVersion>+<appBuild>`), o dist (o número
+do build), o sistema, o aparelho e a sessão. Para ver o seu código em vez de
+`index.android.bundle` linha 1, envie os source maps com as ferramentas do
+Sentry apontadas para o Octadash ([Source maps](/pt/send-data/errors#source-maps),
+**React Native**). Quando o bundle tem debug ids (os plugins de Metro do Expo e
+do Sentry colocam), o SDK manda junto e o mapa é achado qualquer que seja a
+release.
+
+Crash nativo (Swift, Kotlin, código nativo de uma biblioteca) não chega ao
+JavaScript. Para esses, adicione também o SDK do Sentry para React Native com o
+DSN da origem: o Octadash recebe os dois.
+
+## Como envia
+
+- As chamadas nunca dão erro e nunca esperam. Eventos vão em lotes a cada 10
+  segundos ou a cada 20 eventos, erros na hora, e tudo quando o app vai para o
+  segundo plano.
+- Sem rede, o que não foi enviado espera no `storage` (no máximo 1.000 itens,
+  os mais antigos saem primeiro) e vai quando a rede volta, também depois que o
+  app foi fechado. Uma recusa, como chave errada, não é tentada de novo.
+- Uma sessão termina depois de 30 minutos em segundo plano (`sessionTimeout`).
+- Sem chave toda chamada não faz nada: não passe chave em desenvolvimento para
+  não enviar nada.
+
+## O que é guardado
+
+- O id da instalação é um id aleatório guardado no celular. O Octadash guarda
+  só um hash dele: por padrão um novo a cada dia (como o script do site conta
+  visitantes), ou o mesmo hash entre dias quando a origem conta visitantes que
+  voltam.
+- Nada de id de publicidade, contatos ou localização; o endereço IP só dá o
+  país e não é guardado. Para as respostas de privacidade da App Store: dados de uso e diagnóstico,
+  não ligados à pessoa a menos que você chame `identify`, não usados para
+  rastreamento.
+
+| Opção              | Padrão                          | O que faz                                      |
+| ------------------ | ------------------------------- | ---------------------------------------------- |
+| `key`              | (obrigatória)                   | A chave da origem; vazia desliga o cliente     |
+| `host`             | (obrigatório)                   | O endereço público do ingest                   |
+| `storage`          | nenhum                          | Guarda a fila e os ids entre aberturas         |
+| `appVersion`       | nenhuma                         | A versão que as pessoas veem                   |
+| `appBuild`         | nenhum                          | O número do build                              |
+| `appId`            | nenhum                          | O bundle id ou o nome do pacote                |
+| `release`          | `<appId>@<appVersion>+<appBuild>` | Precisa bater com o envio dos source maps    |
+| `dist`             | `appBuild`                      | Precisa bater com o envio dos source maps      |
+| `environment`      | `production` (`development` em dev) | Aparece em cada erro                       |
+| `captureErrors`    | `true`                          | Envia erros não capturados                     |
+| `captureLifecycle` | `true`                          | Envia os eventos `$app_*`                      |
+| `sessionTimeout`   | `30`                            | Minutos em segundo plano até uma sessão nova   |
+| `flushInterval`    | `10000`                         | Milissegundos que os eventos esperam juntos    |
+| `flushAt`          | `20`                            | Eventos que fazem um lote ir na hora           |
+| `maxQueue`         | `1000`                          | Máximo de itens guardados sem rede             |
+
+## Outras plataformas de app
+
+Apps em Swift, Kotlin e Flutter mandam erros com o SDK do Sentry de cada
+plataforma e o DSN da origem ([Erros](/pt/send-data/errors)), e eventos com
+`POST /o/v1/events` ([Uso do produto](/pt/send-data/product-usage)). Uma tela é o
+evento `$screen` com `$screen_name`, o id da instalação `$visitor_id` (32
+caracteres hexadecimais) e a sessão `session_id`: o mesmo formato que este
+pacote manda, então um SDK nativo pode vir depois sem mudar o que o Octadash
+mostra.
