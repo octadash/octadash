@@ -65,6 +65,35 @@ quando nenhum ponto chega na janela. Pelo MCP: `metrics`, `list_metric_alerts`,
 
 Os pontos de métricas ficam guardados por 30 dias (`OCTADASH_METRIC_RETENTION_DAYS`).
 
+## Traces
+
+A aba **Traces** de Logs mostra cada requisição que o produto atendeu, passo a
+passo. Os traces chegam por OpenTelemetry no mesmo endereço e com a mesma chave
+dos logs (`/otlp/v1/traces`). Um SDK do Sentry com `tracesSampleRate` definido
+também envia as transações dele para lá.
+
+- **Endpoints**: onde as requisições entraram em cada serviço (uma rota da API,
+  um job que um worker pegou de uma fila), com requisições, falhas (status de
+  erro ou resposta 5xx), típico (mediana), lento (percentil 95), mais lenta e o
+  tempo no total. O que gastou mais tempo no total vem primeiro: o quanto é lento
+  vezes o quanto é chamado, então é o primeiro a acelerar.
+- **Requisições mais lentas**: uma linha por requisição, das mais lentas ou das
+  mais novas, de um endpoint ou de todos, com pelo menos alguns milissegundos ou
+  só as que falharam.
+- Uma requisição abre a **cascata** dela: cada passo abaixo do passo que o
+  chamou, com uma barra de quando rodou. Um passo abre para mostrar atributos,
+  eventos (exceções incluídas), situação e recurso. Passos em outro produto da
+  organização (uma API em um, um worker em outro) aparecem no mesmo trace.
+- Abaixo da cascata: as linhas de log e os erros que têm o mesmo id de trace.
+  Uma linha de log com id de trace tem **Abrir o trace**, e um evento de erro em
+  Erros também.
+- Checagens de saúde ficam escondidas, como nas linhas; **Mostrar** traz de
+  volta.
+
+Os spans ficam guardados por 14 dias (`OCTADASH_TRACE_RETENTION_DAYS`). Pelo
+MCP: `traces` (endpoints e requisições mais lentas) e `trace` (um trace
+inteiro).
+
 ## Serviço que parou de enviar
 
 Cada `service.name` de um produto (seus logs, traces e métricas juntos) é
@@ -87,8 +116,8 @@ nome do serviço.
 
 - `service.name` diz de qual parte do produto a linha veio: `api`, `worker`,
   `payments`.
-- Linhas com trace id levam ao erro e à requisição de que fazem parte.
-- Traces (`/v1/traces`) vão para o mesmo endereço e também são guardados.
+- Linhas com trace id levam ao erro e à requisição de que fazem parte
+  ([Traces](#traces)).
 - Por quanto tempo guardar as linhas é definido por produto em **Logs** >
   **Configurar** ou em **Configurações do produto** > **Quanto tempo guardar**. Linhas mais antigas são apagadas toda noite.
 - Health checks (`GET /health`, `/healthz`, `/ping` e as requisições do

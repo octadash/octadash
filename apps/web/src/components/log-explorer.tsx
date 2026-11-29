@@ -36,6 +36,7 @@ export interface LogExplorerLabels {
   resource: string
   trace: string
   traceLines: string
+  openTrace: string
   errorsInTrace: string
   span: string
   scope: string
@@ -316,6 +317,14 @@ export function LogExplorer({
                               <span className="font-sans text-muted-foreground">
                                 {labels.traceLines}
                               </span>
+                              {line.product.slug && (
+                                <Link
+                                  href={`/p/${line.product.slug}/logs/traces/${line.traceId}?at=${encodeURIComponent(line.timestamp)}`}
+                                  className="font-sans text-brand underline-offset-2 hover:underline"
+                                >
+                                  · {labels.openTrace}
+                                </Link>
+                              )}
                               {line.error && (
                                 <Link
                                   href={line.error.href}

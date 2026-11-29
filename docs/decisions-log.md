@@ -934,3 +934,32 @@ The maintainer reviewed the night's decisions that change the product or its ris
 - **Same address rules.** Ports resolve like sites: private addresses are
   refused unless `OCTADASH_UPTIME_ALLOW_PRIVATE`. Ping (ICMP) needs raw sockets
   and stays in the backlog.
+
+## Traces shown (2026-11-29)
+
+- **A tab of Logs, not an area of its own.** Traces come over OpenTelemetry
+  with the same key and address as logs and metrics, and the people reading
+  them are the ones reading logs. Logs gets Lines, Metrics and Traces.
+- **A request is its entry span.** The root of the trace, or a server or
+  consumer span: where a request entered a service. A trace crossing an API and
+  a worker counts once in each, so the worker's job shows as an endpoint of its
+  own.
+- **Endpoints by time in all.** The table puts first the endpoint that costs
+  the most time in all (slow times frequent), the one worth speeding up first;
+  p50, p95 and slowest sit beside it. A request failed when its entry span has
+  the error status or answered 5xx.
+- **One trace reads across the organization.** A trace id is global, so its
+  page reads every product of the organization: an API in one product calling a
+  worker in another shows as one waterfall, each step saying its product.
+- **The waterfall is plain HTML.** Each step is a `<details>`: it opens with
+  the keyboard, a screen reader hears "starts at, takes", and the page needs no
+  client code. A trace past 2,000 spans shows the first ones and says so.
+- **Linked by trace id.** The log lines and errors with the same id sit under
+  the waterfall; a log line and an error event link to the trace. The address
+  carries when the request happened (`?at=`) so the read stays to two days.
+- **Health checks hidden, as in lines.** The same paths and the monitor's
+  User-Agent, by span name and HTTP attributes; **Show** brings them back.
+- **Retention in the panel too.** `OCTADASH_TRACE_RETENTION_DAYS` is read by
+  the panel to say how long spans are kept and limit the period picker.
+- **Same in the MCP.** `traces` gives the endpoints and the slowest requests;
+  `trace` gives one trace whole, its log lines and its errors.

@@ -12,9 +12,11 @@ import {
   filtersOf,
   getIssue,
   getOrganizationSettings,
+  getTrace,
   hasPageScript,
   issueEvent,
   issueStats,
+  isTraceId,
   listGroups,
   listIssues,
   listKeyEvents,
@@ -23,6 +25,7 @@ import {
   listProjects,
   listSignupEvents,
   listSources,
+  listTraces,
   METRIC_AGGS,
   metricCatalog,
   metricSeries,
@@ -38,6 +41,7 @@ import {
   sourceAreas,
   sourcesLastData,
   type TokenScopes,
+  traceEndpoints,
   trafficBreakdown,
   trafficSummary,
   usageEvents,
@@ -60,6 +64,7 @@ import { z } from 'zod'
 import type { McpTool } from '@/lib/mcp'
 import { isDay, type PeriodChoice, type Preset } from '@/lib/period'
 import { SOURCE_PLATFORMS } from '@/lib/sources'
+import { waterfall } from '@/lib/traces'
 import { services } from './context'
 import { APP_CALLS, loadCosts } from './costs'
 import { ACCOUNT_TOOLS } from './mcp-account-tools'
@@ -563,6 +568,181 @@ const READ_AND_ADD_TOOLS: Tool[] = [
           ...(input.by ? { group: pt.group } : {}),
           value: pt.value,
         })),
+      }
+    },
+  },
+  {
+    name: 'traces',
+    needs: [['logs', 'read']],
+    title: 'Traces',
+    description:
+      'Requests from OpenTelemetry traces and Sentry transactions. endpoints: where requests entered each service (a route, a queue job), with count, failed (error status or 5xx), p50, p95 and slowest in ms, and total ms (the one costing the most time first). traces: the slowest requests (or newest), one per trace, filtered by endpoint (service and name), min_ms or errors_only. Health checks are left out. Open one with trace.',
+    input: z.object({
+      product,
+      hours: z
+        .number()
+        .min(1)
+        .max(720)
+        .default(24)
+        .describe('How far back, in hours. 24 by default.'),
+      service: z.string().max(100).optional().describe('Only this service (service.name).'),
+      name: z.string().max(1000).optional().describe('Only this endpoint, such as GET /orders.'),
+      min_ms: z.number().min(0).optional().describe('Only requests at least this long.'),
+      errors_only: z.boolean().default(false).describe('Only requests that failed.'),
+      order: z.enum(['slowest', 'newest']).default('slowest'),
+      limit: z.number().int().min(1).max(100).default(20).describe('Most requests, 20 by default.'),
+    }),
+    async run(input, { orgId }) {
+      const { clickhouse, env } = services()
+      const { all, scope } = await productsOf(orgId, input.product as string | undefined)
+      const to = new Date()
+      const from = new Date(to.getTime() - Number(input.hours) * 3_600_000)
+      const traceScope = {
+        orgId,
+        projectIds: scope.map((p) => p.id),
+        from,
+        to,
+        hideHealthChecks: true,
+      }
+      const [endpoints, traces] = await Promise.all([
+        traceEndpoints(clickhouse, traceScope, 50),
+        listTraces(
+          clickhouse,
+          traceScope,
+          {
+            service: (input.service as string | undefined) ?? null,
+            name: (input.name as string | undefined) ?? null,
+            minMs: (input.min_ms as number | undefined) ?? null,
+            errorsOnly: Boolean(input.errors_only),
+            order: input.order as 'slowest' | 'newest',
+          },
+          Number(input.limit),
+        ),
+      ])
+      const round = (ms: number) => Math.round(ms * 100) / 100
+      return {
+        period: { from, to },
+        endpoints: endpoints.map((e) => ({
+          product: slugOf(all, e.projectId),
+          service: e.service,
+          name: e.name,
+          count: e.count,
+          failed: e.errors,
+          p50Ms: round(e.p50Ms),
+          p95Ms: round(e.p95Ms),
+          slowestMs: round(e.maxMs),
+          totalMs: round(e.totalMs),
+        })),
+        traces: traces.map((t) => {
+          const slug = slugOf(all, t.projectId)
+          return {
+            traceId: t.traceId,
+            product: slug,
+            service: t.service,
+            name: t.name,
+            at: t.start,
+            durationMs: round(t.durationMs),
+            ...(t.httpStatus ? { httpStatus: t.httpStatus } : {}),
+            failed: t.error,
+            spans: t.spans,
+            services: t.services,
+            failedSpans: t.errorSpans,
+            url: `${panelUrl(env.OCTADASH_URL)}/p/${slug}/logs/traces/${t.traceId}`,
+          }
+        }),
+      }
+    },
+  },
+  {
+    name: 'trace',
+    needs: [['logs', 'read']],
+    title: 'One trace',
+    description:
+      'One trace whole, from any product of the organization: its spans in waterfall order (offsetMs from the first start, depth under the span that called it), the log lines and the errors with the same trace id. Takes the trace id a log line, an error or traces gives.',
+    input: z.object({
+      trace_id: z.string().describe('32 hex digits.'),
+      spans: z
+        .number()
+        .int()
+        .min(1)
+        .max(2000)
+        .default(300)
+        .describe('Most spans, 300 by default; the slowest are kept when cut.'),
+      attributes: z
+        .boolean()
+        .default(false)
+        .describe('Add each span attributes. Off by default to keep the answer short.'),
+    }),
+    async run(input, { orgId }) {
+      const { clickhouse, env } = services()
+      const id = String(input.trace_id).trim().toLowerCase()
+      if (!isTraceId(id)) throw new Error('A trace id is 32 hex digits.')
+      const all = await listProjects(services().db, orgId)
+      const trace = await getTrace(
+        clickhouse,
+        orgId,
+        all.map((p) => p.id),
+        id,
+      )
+      if (!trace) throw new Error(`No span, log line or error with trace id ${id}.`)
+      const rows = waterfall(trace.spans)
+      const max = Number(input.spans)
+      const keep =
+        rows.length > max
+          ? new Set(
+              [...rows]
+                .sort((a, b) => b.span.durationMs - a.span.durationMs)
+                .slice(0, max)
+                .map((r) => r.span.spanId),
+            )
+          : null
+      const round = (ms: number) => Math.round(ms * 1000) / 1000
+      const first = trace.spans[0]
+      const slug = first ? slugOf(all, first.projectId) : null
+      return {
+        traceId: id,
+        start: trace.start,
+        durationMs: round(trace.durationMs),
+        spanCount: trace.spanCount,
+        ...(slug ? { url: `${panelUrl(env.OCTADASH_URL)}/p/${slug}/logs/traces/${id}` } : {}),
+        spans: rows
+          .filter((r) => !keep || keep.has(r.span.spanId))
+          .map(({ span, depth }) => ({
+            spanId: span.spanId,
+            parentSpanId: span.parentSpanId || undefined,
+            depth,
+            product: slugOf(all, span.projectId),
+            service: span.service,
+            name: span.name,
+            kind: span.kind,
+            offsetMs: round(span.offsetMs),
+            durationMs: round(span.durationMs),
+            status: span.status,
+            ...(span.statusMessage ? { statusMessage: span.statusMessage } : {}),
+            ...(span.events.length > 0
+              ? { events: span.events.map((e) => ({ offsetMs: round(e.offsetMs), name: e.name })) }
+              : {}),
+            ...(input.attributes ? { attributes: span.attributes } : {}),
+          })),
+        logs: trace.logs.slice(0, 100).map((l) => ({
+          product: slugOf(all, l.projectId),
+          at: l.timestamp,
+          level: l.level,
+          service: l.service,
+          body: l.body,
+          ...(l.spanId ? { spanId: l.spanId } : {}),
+        })),
+        errors: trace.errors.map((e) => {
+          const where = slugOf(all, e.projectId)
+          return {
+            product: where,
+            issueId: e.issueId,
+            type: e.type,
+            value: e.value,
+            at: e.timestamp,
+            url: `${panelUrl(env.OCTADASH_URL)}/p/${where}/errors/${e.issueId}`,
+          }
+        }),
       }
     },
   },

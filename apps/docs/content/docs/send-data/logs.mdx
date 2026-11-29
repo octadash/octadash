@@ -66,6 +66,33 @@ point arrives in the window. Through MCP: `metrics`, `list_metric_alerts`,
 
 Metric points are kept 30 days (`OCTADASH_METRIC_RETENTION_DAYS`).
 
+## Traces
+
+The **Traces** tab of Logs shows each request the product handled, step by
+step. Traces come over OpenTelemetry to the same address and with the same key
+as logs (`/otlp/v1/traces`). A Sentry SDK with `tracesSampleRate` set sends
+its transactions there too.
+
+- **Endpoints**: where requests entered each service (a route of the API, a
+  job a worker took from a queue), with requests, failed (error status or a 5xx
+  answer), typical (median), slow (95th percentile), slowest and the time in
+  all. The one taking the most time in all comes first: how slow it is times how
+  often it is called, so it is the first to speed up.
+- **Slowest requests**: one line per request, slowest or newest first, of one
+  endpoint or all of them, with at least some milliseconds or only the failed
+  ones.
+- A request opens its **waterfall**: each step under the step that called it,
+  with a bar for when it ran. A step opens to show its attributes, events
+  (exceptions included), status and resource. Steps in another product of the
+  organization (an API in one, a worker in another) show in the same trace.
+- Under the waterfall: the log lines and the errors that carry the same trace
+  id. A log line with a trace id has **Open the trace**, and so does an error
+  event in Errors.
+- Health checks are hidden, as in the lines; **Show** brings them back.
+
+Spans are kept 14 days (`OCTADASH_TRACE_RETENTION_DAYS`). Through MCP:
+`traces` (endpoints and slowest requests) and `trace` (one trace whole).
+
 ## A service that stops sending
 
 Each `service.name` of a product (its logs, traces and metrics together) is
@@ -87,8 +114,8 @@ rule ([Uptime](/use/uptime#emergencies-and-signals)), naming the service.
 
 - `service.name` says which part of the product a line came from: `api`,
   `worker`, `payments`.
-- Lines with a trace id link to the error and the request they belong to.
-- Traces (`/v1/traces`) go to the same address and are kept too.
+- Lines with a trace id link to the error and the request they belong to
+  ([Traces](#traces)).
 - How long to keep lines is set per product in **Logs** > **Set up** or in
   **Product settings** > **Data kept**. Older
   lines are deleted every night.

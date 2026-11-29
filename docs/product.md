@@ -435,7 +435,8 @@ the maintainer does not need it.
 | A service that stops sending (its logs, traces and metrics) opens an emergency                                   | Intelibot                          | done                                 |
 | One event filtered and split by a property in Product usage, per hour (`call_ended` by `outcome`)                | Intelibot                          | done                                 |
 | TCP and UDP monitors (SIP over UDP, LiveKit over TCP) and text the answer must contain                           | Intelibot                          | done                                 |
-| Traces shown, Coolify, BullMQ queues, provider status                                                            | Intelibot                          | later                                |
+| Traces shown (Logs > Traces: endpoints, slowest requests, waterfall with logs and errors)                        | Intelibot                          | done                                 |
+| Coolify, BullMQ queues, provider status                                                                          | Intelibot                          | later                                |
 | Mobile: setup per platform, events SDK, PostHog capture v1, dSYM symbols, crash-free sessions, RevenueCat        | Send to Myself                     | later                                |
 | Public status page                                                                                               | Intelibot                          | later                                |
 
@@ -642,7 +643,7 @@ it comes after them.
 
 | Item                                                                                                                | Seen in                            | Priority |
 | ------------------------------------------------------------------------------------------------------------------- | ---------------------------------- | -------- |
-| Traces shown: the waterfall of one request, linked to its logs and errors by trace id, and slow traces per endpoint | Better Stack, Sentry, Seq, Datadog | high     |
+| Traces shown: the waterfall of one request, linked to its logs and errors by trace id, and slow traces per endpoint | Better Stack, Sentry, Seq, Datadog | done     |
 | Saved queries and alerts on a pattern                                                                               | Seq                                | high     |
 | Request and correlation IDs across logs, errors, traces                                                             | Seq, Sentry                        | high     |
 | Secret and personal data redaction                                                                                  | Seq                                | high     |
