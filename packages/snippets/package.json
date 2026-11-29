@@ -10,7 +10,8 @@
     "./logs": "./src/logs.ts",
     "./traffic": "./src/traffic.ts",
     "./costs": "./src/costs.ts",
-    "./usage": "./src/usage.ts"
+    "./usage": "./src/usage.ts",
+    "./react-native": "./src/react-native.ts"
   },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json",

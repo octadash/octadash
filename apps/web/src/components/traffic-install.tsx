@@ -144,7 +144,9 @@ export function TrafficInstall({
             )
           })}
         </Tabs>
-        <p className="text-xs text-muted-foreground">{t('step1Note')}</p>
+        <p className="text-xs text-muted-foreground">
+          {tab === 'react-native' ? t('step1NoteApp') : t('step1Note')}
+        </p>
       </Step>
 
       <Step n={2} title={t('step2')}>
@@ -169,7 +171,8 @@ export function TrafficInstall({
               </p>
             </div>
           </div>
-          <div className="flex items-start gap-3">
+          {/* An app has no localhost visits to skip. */}
+          <div className={tab === 'react-native' ? 'hidden' : 'flex items-start gap-3'}>
             <Switch
               id={`${ids}-local`}
               checked={local}

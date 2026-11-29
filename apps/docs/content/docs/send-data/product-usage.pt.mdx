@@ -19,6 +19,9 @@ script do Tráfego, adicione uma linha onde algo acontece: sem chave nova.
   `sign_up`, `signup.completed`, `user_signed_up`, `user_signup` e
   `account_created`.
 - `distinct_id` é a pessoa. O Octadash guarda só um hash dele.
+- De um app React Native ou Expo, use o
+  [`@octadash/react-native`](/pt/send-data/react-native): ele junta o aparelho, a
+  versão do app e a sessão em cada evento.
 - De um app de celular, o sistema e o aparelho vêm do cliente HTTP do próprio
   app (CFNetwork no iOS, okhttp no Android) ou do `$os` e do `$device_type` do
   PostHog. Eventos enviados por servidores e apps nunca contam como robô; só uma

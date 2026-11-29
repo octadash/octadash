@@ -1632,9 +1632,11 @@
       "react": "Cole no '<head>' do index.html",
       "wordpress": "Adicione ao functions.php do tema",
       "gtm": "Crie uma tag de HTML personalizado que dispara em Todas as páginas",
+      "react-native": "Instale o pacote e envie cada tela",
       "other": "Cole no '<head>' de todas as páginas"
     },
     "step1Note": "Menos de 2,5 KB. Acompanha a navegação no navegador (apps de página única). Visitas de localhost são ignoradas.",
+    "step1NoteApp": "Sem código nativo: funciona no Expo Go e em um build. Cada tela é uma visualização, cada instalação um visitante; o que é enviado sem rede espera e vai depois. O mesmo pacote manda eventos e erros.",
     "codeLabel": "Plataforma",
     "copy": "Copiar",
     "copied": "Copiado",
@@ -1683,6 +1685,7 @@
     "go": "Go",
     "php": "PHP",
     "ruby": "Ruby",
+    "react-native": "React Native / Expo",
     "mobile": "App de celular",
     "other": "Outro"
   },
@@ -2219,11 +2222,13 @@
     "runtime": "Onde o código roda?",
     "runtimes": {
       "browser": "No navegador",
-      "server": "Em um servidor"
+      "server": "Em um servidor",
+      "app": "Em um app"
     },
     "runtimeHints": {
       "browser": "Um site ou uma aplicação web: erros na página de quem visita.",
-      "server": "Uma API, um backend ou uma tarefa: erros no seu código no servidor. O Next.js cobre os dois."
+      "server": "Uma API, um backend ou uma tarefa: erros no seu código no servidor. O Next.js cobre os dois.",
+      "app": "Um app de iOS ou Android: React Native e Expo com o SDK do Octadash. Código nativo (Swift, Kotlin, Flutter) usa o SDK do Sentry com o DSN, em Outro."
     },
     "sourceMaps": {
       "title": "Source maps",
@@ -2449,6 +2454,7 @@
     "codeLabel": "Plataforma",
     "tabs": {
       "browser": "Navegador",
+      "react-native": "React Native / Expo",
       "node": "Next.js / Node",
       "python": "Python",
       "dotnet": ".NET",
@@ -2458,6 +2464,7 @@
       "head": "O script no '<head>', depois a chamada onde acontece",
       "page": "Onde acontece, na página",
       "server": "Onde acontece, no código do servidor",
+      "app": "Onde acontece, no app",
       "posthog": "Onde o PostHog é iniciado"
     },
     "copy": "Copiar",

@@ -21,6 +21,10 @@ describe('Set up Errors', () => {
       if (platform === 'html') {
         expect(snippet.code).toMatch(/src="https:\/\/in\.example\/[a-z][a-z0-9]{5}\/l\.js"/)
         expect(snippet.code).toContain(`data-key="${options.publicKey}"`)
+      } else if (platform === 'react-native') {
+        expect(snippet.install).toContain('@octadash/react-native')
+        expect(snippet.code).toContain(`key: '${options.publicKey}'`)
+        expect(snippet.code).toContain(`host: 'https://in.example'`)
       } else if (platform === 'node') {
         expect(snippet.install).toBe('npm install @octadash/node')
         expect(snippet.code).toContain(`key: '${options.publicKey}'`)

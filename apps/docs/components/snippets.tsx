@@ -49,6 +49,7 @@ const NAMES: Record<string, string> = {
   go: 'Go',
   php: 'PHP',
   ruby: 'Ruby',
+  'react-native': 'React Native / Expo',
   browser: 'Browser',
   collector: 'OpenTelemetry Collector',
   posthog: 'Already on PostHog',
@@ -80,6 +81,7 @@ const ERROR_LANG: Record<ErrorPlatform, string> = {
   java: 'java',
   go: 'go',
   ruby: 'ruby',
+  'react-native': 'ts',
   other: 'txt',
 }
 
@@ -89,6 +91,7 @@ const TRAFFIC_LANG: Record<TrafficPlatform, string> = {
   react: 'html',
   wordpress: 'php',
   gtm: 'html',
+  'react-native': 'tsx',
   other: 'html',
 }
 
@@ -126,6 +129,7 @@ const SOURCE_MAP_NAMES: Record<string, string> = {
 
 const USAGE_LANG: Record<UsageTab, string> = {
   browser: 'html',
+  'react-native': 'ts',
   node: 'ts',
   python: 'python',
   dotnet: 'csharp',
@@ -289,6 +293,7 @@ const WHERE = {
   head: "The script in '<head>', then the call where it happens",
   page: 'Where it happens, in the page',
   server: 'Where it happens, in your server code',
+  app: 'Where it happens, in the app',
   posthog: 'Where PostHog starts',
 }
 
@@ -296,6 +301,7 @@ const WHERE_PT = {
   head: "O script no '<head>', depois a chamada onde acontece",
   page: 'Onde acontece, na página',
   server: 'Onde acontece, no código do servidor',
+  app: 'Onde acontece, no app',
   posthog: 'Onde o PostHog é iniciado',
 }
 
