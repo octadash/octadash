@@ -579,20 +579,21 @@ it comes after them.
 
 ### AI (beyond step 7)
 
-| Item                                            | Seen in                        | Priority |
-| ----------------------------------------------- | ------------------------------ | -------- |
-| Cost per user, feature, session and agent       | Helicone, Langfuse             | high     |
-| Budget per product with alert                   | Helicone                       | high     |
-| Margin per AI user                              | none (needs revenue)           | high     |
-| Latency, time to first token, tokens per second | Helicone, Langfuse             | medium   |
-| Rate limits, retries and fallbacks              | Helicone                       | medium   |
-| Cached and reasoning tokens                     | Helicone                       | medium   |
-| Agent traces, tool calls and MCP calls          | LangSmith, Langfuse            | medium   |
-| Agent loops                                     | LangSmith                      | medium   |
-| Prompt versions                                 | Langfuse                       | medium   |
-| Human feedback on answers                       | Langfuse, Helicone             | medium   |
-| Audio, image and phone call cost                | Helicone                       | medium   |
-| Automatic evaluations and RAG quality           | LangSmith, Braintrust, Phoenix | low      |
+| Item                                                                                                                                                                                                                                                                                  | Seen in                        | Priority |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------ | -------- |
+| A call counted once when it arrives two ways (OpenRouter Broadcast and the app): the generation id (`gen_ai.response.id`, `$ai_generation_id`) taken on both paths, calls deduplicated by it, a warning when one product receives calls both ways, and the setup skill sending the id | none                           | high     |
+| Cost per user, feature, session and agent                                                                                                                                                                                                                                             | Helicone, Langfuse             | high     |
+| Budget per product with alert                                                                                                                                                                                                                                                         | Helicone                       | high     |
+| Margin per AI user                                                                                                                                                                                                                                                                    | none (needs revenue)           | high     |
+| Latency, time to first token, tokens per second                                                                                                                                                                                                                                       | Helicone, Langfuse             | medium   |
+| Rate limits, retries and fallbacks                                                                                                                                                                                                                                                    | Helicone                       | medium   |
+| Cached and reasoning tokens                                                                                                                                                                                                                                                           | Helicone                       | medium   |
+| Agent traces, tool calls and MCP calls                                                                                                                                                                                                                                                | LangSmith, Langfuse            | medium   |
+| Agent loops                                                                                                                                                                                                                                                                           | LangSmith                      | medium   |
+| Prompt versions                                                                                                                                                                                                                                                                       | Langfuse                       | medium   |
+| Human feedback on answers                                                                                                                                                                                                                                                             | Langfuse, Helicone             | medium   |
+| Audio, image and phone call cost                                                                                                                                                                                                                                                      | Helicone                       | medium   |
+| Automatic evaluations and RAG quality                                                                                                                                                                                                                                                 | LangSmith, Braintrust, Phoenix | low      |
 
 ### Infrastructure and cost (beyond step 8)
 
