@@ -155,7 +155,7 @@ const PANEL_PAGES = {
   tv: 'TV mode: the TV button on the Overview makes or stops the private link for a screen.',
   ai_apps: 'AI apps: connected apps and manual tokens.',
   integrations:
-    'Integrations: every cost and money account of the organization, its state and the products that use it, and Connect account.',
+    'Integrations: every cost and money account of the organization, its state and the products that use it, and Connect account; and the hosting platforms (Connect Coolify, its token).',
   source_maps:
     'Errors, source maps: the variables for the build and the token it uploads with (shown once).',
 } as const

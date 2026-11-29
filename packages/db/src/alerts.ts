@@ -17,6 +17,25 @@ export const RULE_DEFAULTS = {
   /** A certificate expires in `days` or fewer. */
   cert_expiring: { level: 'emergency', params: { days: 7 } },
   /**
+   * A product's container (an app, service or database on Coolify) stopped,
+   * or kept running with its health check failing, after it had been
+   * running. Not while a deploy runs on it. `minutes`: how long before
+   * telling anyone. Ends when it runs healthy again; closed by hand, it waits
+   * for that.
+   */
+  container_down: { level: 'emergency', params: { minutes: 2 } },
+  /**
+   * A product's container restarted `restarts` times or more in 15 minutes,
+   * or the platform gave up restarting it. Ends after 15 minutes without a
+   * restart, with it running.
+   */
+  container_restarting: { level: 'emergency', params: { restarts: 3 } },
+  /**
+   * A signal: a deploy of a product's app failed, so the version before it
+   * still runs. Ends when a later deploy of that app finishes.
+   */
+  deploy_failed: { level: 'signal', params: {} },
+  /**
    * A product's errors in the last 15 minutes reach `times` its normal for
    * this time of day and at least `events`. Ends when they fall back under.
    */

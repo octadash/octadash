@@ -12,6 +12,9 @@ const KINDS: StripKind[] = [
   'monitor_down',
   'heartbeat_missed',
   'cert_expiring',
+  'container_down',
+  'container_restarting',
+  'deploy_failed',
   'error_spike',
   'key_event_stopped',
   'service_silent',
@@ -132,27 +135,31 @@ export async function loadStrip(
           : t(
               incident.kind === 'cert_expiring'
                 ? 'renewed'
-                : incident.kind === 'error_spike'
-                  ? 'spikeOver'
-                  : incident.kind === 'key_event_stopped'
-                    ? 'keyBack'
-                    : incident.kind === 'service_silent'
-                      ? 'serviceBack'
-                      : incident.kind === 'log_alert'
-                        ? 'logQuiet'
-                        : incident.kind === 'event_alert' || incident.kind === 'metric_alert'
-                          ? 'eventAlertBack'
-                          : incident.kind === 'payments_failing'
-                            ? 'paymentsBack'
-                            : incident.kind === 'cost_runaway'
-                              ? 'runawayOver'
-                              : incident.kind === 'free_tier'
-                                ? 'freeTierRenewed'
-                                : incident.kind === 'signups_dropped'
-                                  ? 'signupsBack'
-                                  : incident.kind === 'pageviews_dropped'
-                                    ? 'pageviewsBack'
-                                    : 'back',
+                : incident.kind === 'container_down' || incident.kind === 'container_restarting'
+                  ? 'containerBack'
+                  : incident.kind === 'deploy_failed'
+                    ? 'deployBack'
+                    : incident.kind === 'error_spike'
+                      ? 'spikeOver'
+                      : incident.kind === 'key_event_stopped'
+                        ? 'keyBack'
+                        : incident.kind === 'service_silent'
+                          ? 'serviceBack'
+                          : incident.kind === 'log_alert'
+                            ? 'logQuiet'
+                            : incident.kind === 'event_alert' || incident.kind === 'metric_alert'
+                              ? 'eventAlertBack'
+                              : incident.kind === 'payments_failing'
+                                ? 'paymentsBack'
+                                : incident.kind === 'cost_runaway'
+                                  ? 'runawayOver'
+                                  : incident.kind === 'free_tier'
+                                    ? 'freeTierRenewed'
+                                    : incident.kind === 'signups_dropped'
+                                      ? 'signupsBack'
+                                      : incident.kind === 'pageviews_dropped'
+                                        ? 'pageviewsBack'
+                                        : 'back',
               {
                 product: incident.project_name,
                 name: typeof data.name === 'string' ? data.name : '',

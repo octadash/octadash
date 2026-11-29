@@ -15,7 +15,9 @@ import { digitsOf, formatMoney } from '@/lib/money'
 import { type Amounts, loadAccountParts } from '@/server/accounts'
 import { costTagLabel } from '@/server/connection-setup'
 import { services } from '@/server/context'
+import { infraConnection } from '@/server/infra'
 import { canManage, requireOrg } from '@/server/session'
+import { InfraConnectionView } from '@/views/infra-connection'
 import { MoneyAccountSection } from '@/views/money-account'
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -40,6 +42,9 @@ export default async function AccountPage({
   const search = await searchParams
   const { org } = await requireOrg()
   if (!/^[0-9a-f-]{36}$/.test(id)) notFound()
+  // A hosting platform (Coolify) has its own page: what it runs and whose each item is.
+  const platform = await infraConnection(org.id, id)
+  if (platform) return <InfraConnectionView org={org} connection={platform} />
   const [account, t, locale, format] = await Promise.all([
     loadAccountParts(org.id, id),
     getTranslations('accounts'),
