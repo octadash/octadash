@@ -159,8 +159,9 @@ export interface UsageCostItem {
   currency: string
   /** Events reported. */
   events: number
+  /** Every unit reported, with or without an amount. */
   quantity: number
-  /** Units sent without an amount, priced by the unit price set in Costs. */
+  /** Of `quantity`, the units sent without an amount, priced by the unit price set in Costs. */
   unpriced: number
   /** In major units of `currency`, exact to the millionth. */
   amount: number
