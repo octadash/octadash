@@ -1,7 +1,12 @@
 import type { Logger } from '@octadash/core'
 import type { ActiveMonitor, MonitorStatus, UptimeCheckRow } from '@octadash/db'
 import { toClickHouseTime } from '@octadash/db'
-import { type CheckOptions, type CheckResult, judgeHeartbeat } from '@octadash/uptime'
+import {
+  type CheckOptions,
+  type CheckResult,
+  judgeHeartbeat,
+  type PortCheckOptions,
+} from '@octadash/uptime'
 
 /** Failed checks in a row before a site or health monitor is down. */
 export const FAILURES_TO_DOWN = 3
@@ -29,6 +34,8 @@ export interface Transition {
 export interface UptimeDeps {
   loadMonitors(): Promise<ActiveMonitor[]>
   check(url: string, options: CheckOptions): Promise<CheckResult>
+  /** TCP and UDP monitors. */
+  checkPort(target: string, options: PortCheckOptions): Promise<CheckResult>
   readPings(monitorIds: string[]): Promise<Map<string, number>>
   /** When each heartbeat's job last called /fail. */
   readFailures?(monitorIds: string[]): Promise<Map<string, number>>
@@ -171,16 +178,28 @@ export class UptimeScheduler {
     const started = this.deps.now()
     const deep = started - slot.lastDeepAt >= DEEP_EVERY_MS
     try {
-      const result = await this.deps.check(monitor.url ?? '', {
-        kind: monitor.kind === 'health' ? 'health' : 'site',
-        deep,
-        allowPrivate: this.deps.allowPrivate,
-        timeoutMs: Math.min(
-          (monitor.timeout_seconds ?? 10) * 1000,
-          30_000,
-          monitor.interval_seconds * 500,
-        ),
-      })
+      const timeoutMs = Math.min(
+        (monitor.timeout_seconds ?? 10) * 1000,
+        30_000,
+        monitor.interval_seconds * 500,
+      )
+      const port = monitor.kind === 'tcp' || monitor.kind === 'udp'
+      const result = port
+        ? await this.deps.checkPort(monitor.url ?? '', {
+            timeoutMs,
+            payload: monitor.payload,
+            keyword: monitor.keyword,
+            allowPrivate: this.deps.allowPrivate,
+          })
+        : await this.deps.check(monitor.url ?? '', {
+            kind: monitor.kind === 'health' ? 'health' : 'site',
+            deep,
+            allowPrivate: this.deps.allowPrivate,
+            timeoutMs,
+            keyword: monitor.keyword
+              ? { text: monitor.keyword, absent: monitor.keyword_absent }
+              : null,
+          })
       if (deep) slot.lastDeepAt = started
       const at = new Date(this.deps.now())
       this.rows.push({

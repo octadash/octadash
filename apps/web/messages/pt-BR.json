@@ -120,6 +120,7 @@
     "notFound": "Não encontrado.",
     "confirmDelete": "Confirme a exclusão antes.",
     "invalidUrl": "Digite um endereço completo, como https://exemplo.com.br/health.",
+    "invalidPort": "Digite um host ou endereço IP e uma porta de 1 a 65535.",
     "monitorName": "Dê um nome ao monitor.",
     "ownersOnly": "Só donos podem fazer isso.",
     "typeName": "Digite o nome exatamente como ele é para confirmar.",
@@ -369,6 +370,11 @@
       "noPingFor": "Sem ping há {minutes} min",
       "private": "Aponta para um endereço privado",
       "tooManyRedirects": "Redirecionamentos demais",
+      "keywordMissing": "O texto esperado não está na resposta",
+      "keywordFound": "A resposta tem o texto que não podia ter",
+      "noReply": "Não respondeu à mensagem enviada",
+      "closed": "Fechou a conexão sem responder",
+      "unreachable": "O servidor não pode ser alcançado",
       "other": "{code}"
     },
     "statusUp": "No ar",
@@ -949,12 +955,11 @@
         "label": "Heartbeat",
         "hint": "Espera uma chamada de uma tarefa. O silêncio é a falha."
       },
-      "tcp": {
-        "label": "Porta TCP",
-        "hint": "Checa se uma porta responde."
+      "port": {
+        "label": "Porta TCP ou UDP",
+        "hint": "Conecta em uma porta, ou envia uma mensagem e espera a resposta."
       }
     },
-    "later": "Depois",
     "name": "Nome",
     "nameHint": "Aparece nos alertas: “{product} · {name} fora do ar”.",
     "url": "Endereço",
@@ -1033,7 +1038,27 @@
     "sourceHint": "Opcional. A Disponibilidade mostra ao lado do monitor.",
     "sourceNone": "Nenhuma",
     "sourceInfoLabel": "Sobre Origem",
-    "sourceInfo": "Qual origem do produto este monitor checa, como Docs, para a lista de Disponibilidade diferenciar uma da outra. Apagar a origem mantém o monitor e só tira o vínculo."
+    "sourceInfo": "Qual origem do produto este monitor checa, como Docs, para a lista de Disponibilidade diferenciar uma da outra. Apagar a origem mantém o monitor e só tira o vínculo.",
+    "protocol": "Protocolo",
+    "host": "Host",
+    "hostHint": "Um domínio ou endereço IP, como voz.exemplo.com.br.",
+    "portNumber": "Porta",
+    "payload": "Mensagem a enviar",
+    "payloadHintTcp": "Opcional. Enviada assim que conecta, como PING para o Redis. Quebras de linha saem como CRLF.",
+    "payloadHintUdp": "Uma mensagem que o serviço responde, como um OPTIONS do SIP. Quebras de linha saem como CRLF.",
+    "payloadInfoLabel": "Sobre a mensagem",
+    "payloadInfo": "O UDP não tem conexão, então o único jeito de saber se um serviço UDP está vivo é mandar algo que ele responde. Para SIP, preencha um OPTIONS: qualquer resposta (200, 401, 404) quer dizer que o servidor está no ar. Uma porta fechada responde \"inalcançável\" e conta como fora do ar; o silêncio também conta. O TCP não precisa de mensagem: a porta aceitar a conexão basta, a não ser que você também peça um texto na resposta.",
+    "sip": "Preencher um OPTIONS do SIP",
+    "keyword": "A resposta deve conter",
+    "keywordHintPort": "Opcional. Sem ele, o TCP está no ar quando a porta aceita e o UDP quando qualquer resposta chega.",
+    "pageText": "Texto na página",
+    "keywordModes": {
+      "contains": "Deve conter",
+      "absent": "Não pode conter"
+    },
+    "keywordText": "Texto",
+    "keywordPageHint": "Opcional. Lido nos primeiros 64 KB da resposta. Uma página que responde 200 com “Manutenção” passa a contar como fora do ar.",
+    "checkPortOk": "Respondeu em {ms} ms"
   },
   "uptimeBoard": {
     "intro": "Todos os monitores, problemas primeiro. Checados deste servidor, cada um no seu intervalo.",
@@ -1058,7 +1083,9 @@
     "kind": {
       "site": "Site",
       "health": "API",
-      "heartbeat": "Heartbeat"
+      "heartbeat": "Heartbeat",
+      "tcp": "TCP",
+      "udp": "UDP"
     },
     "tiles": {
       "upNow": "No ar agora",

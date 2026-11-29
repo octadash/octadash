@@ -15,6 +15,11 @@ export type FailureKey =
   | 'noPingFor'
   | 'private'
   | 'tooManyRedirects'
+  | 'keywordMissing'
+  | 'keywordFound'
+  | 'noReply'
+  | 'closed'
+  | 'unreachable'
   | 'other'
 
 export interface Failure {
@@ -31,6 +36,11 @@ export function failureOf(code: string): Failure {
   if (code === 'not a health answer') return { key: 'notHealth' }
   if (code === 'no ping yet') return { key: 'noPingYet' }
   if (code === 'too many redirects') return { key: 'tooManyRedirects' }
+  if (code === 'keyword missing') return { key: 'keywordMissing' }
+  if (code === 'keyword found') return { key: 'keywordFound' }
+  if (code === 'no reply') return { key: 'noReply' }
+  if (code === 'closed') return { key: 'closed' }
+  if (code === 'EHOSTUNREACH' || code === 'ENETUNREACH') return { key: 'unreachable' }
   if (code.includes('private address')) return { key: 'private' }
   const http = /^HTTP (\d{3})$/.exec(code)
   if (http) return { key: 'http', values: { status: http[1] ?? '' } }

@@ -24,7 +24,15 @@ import {
   updateMonitor,
   updateProject,
 } from '@octadash/db'
-import { checkUrl, isValidSchedule } from '@octadash/uptime'
+import {
+  checkPort,
+  checkUrl,
+  describeTarget,
+  isValidSchedule,
+  parsePortTarget,
+  portTarget,
+  sipOptions,
+} from '@octadash/uptime'
 import { z } from 'zod'
 import { ROTATE_OVERLAPS, SOURCE_PLATFORMS } from '@/lib/sources'
 import { BROWSER_ADDRESS_ERRORS, saveBrowserAddress } from './browser-address'
@@ -85,6 +93,44 @@ function checkedUrl(value: string | undefined) {
   return url
 }
 
+function checkedTarget(kind: 'tcp' | 'udp', host: string | undefined, port: number | undefined) {
+  const target = portTarget(kind, host ?? '', port ?? 0)
+  if (!target) throw new Error('Give a host name or IP address and a port from 1 to 65535.')
+  return target
+}
+
+/**
+ * The payload and keyword given, as the monitor keeps them: undefined keeps
+ * the current one, "" removes it. sip_options fills a SIP OPTIONS for the
+ * target and, without a keyword, expects "SIP/2.0" back.
+ */
+function answerChecks(
+  kind: string,
+  url: string | null,
+  input: Record<string, unknown>,
+): { payload?: string | null; keyword?: string | null; keywordAbsent?: boolean } {
+  const port = kind === 'tcp' || kind === 'udp'
+  const out: { payload?: string | null; keyword?: string | null; keywordAbsent?: boolean } = {}
+  if (input.sip_options) {
+    const target = parsePortTarget(url)
+    if (kind !== 'udp' || !target) throw new Error('sip_options is for UDP monitors.')
+    out.payload = sipOptions(target.host, target.port)
+    if (input.keyword === undefined) out.keyword = 'SIP/2.0'
+  } else if (input.payload !== undefined) {
+    if (!port && input.payload) throw new Error('payload is for TCP and UDP monitors.')
+    out.payload = String(input.payload) || null
+  }
+  if (input.keyword !== undefined) {
+    if (kind === 'heartbeat') throw new Error('A heartbeat has no answer to read.')
+    out.keyword = String(input.keyword).trim() || null
+  }
+  if (input.keyword_absent !== undefined) {
+    if (port && input.keyword_absent) throw new Error('keyword_absent is for sites and /health.')
+    out.keywordAbsent = Boolean(input.keyword_absent)
+  }
+  return out
+}
+
 /** A heartbeat's expectation: every N seconds, once a day at a time, or a cron schedule. */
 async function scheduleOf(
   orgId: string,
@@ -115,6 +161,8 @@ const monitorView = (m: NonNullable<Awaited<ReturnType<typeof getMonitor>>>) => 
     timeoutSeconds: m.timeout_seconds,
     graceSeconds: m.grace_seconds,
     schedule: m.schedule,
+    ...(m.payload ? { payload: m.payload } : {}),
+    ...(m.keyword ? { keyword: m.keyword, keywordAbsent: m.keyword_absent } : {}),
     paused: m.paused,
     ...(m.heartbeat_token ? { heartbeatUrl: `${ingest}/o/v1/hb/${m.heartbeat_token}` } : {}),
   }
@@ -129,6 +177,32 @@ const interval = z
   .describe(
     'Seconds between checks (sites, /health) or the most between beats (heartbeats). 60 by default.',
   )
+const host = z
+  .string()
+  .max(260)
+  .optional()
+  .describe('TCP and UDP: the host name or IP address, such as voice.example.com.')
+const port = z.number().int().min(1).max(65_535).optional().describe('TCP and UDP: the port.')
+const payload = z
+  .string()
+  .max(2000)
+  .optional()
+  .describe(
+    'TCP: sent once connected (PING for Redis). UDP: the message the service answers. Line breaks go out as CRLF. "" removes it.',
+  )
+const sipOptionsInput = z
+  .boolean()
+  .optional()
+  .describe('UDP: send a SIP OPTIONS to the host and port; any SIP answer means up.')
+const keyword = z
+  .string()
+  .max(200)
+  .optional()
+  .describe('Text the answer must contain (the first 64 KB of a page). "" removes it.')
+const keywordAbsent = z
+  .boolean()
+  .optional()
+  .describe('Sites and /health: true when the keyword must NOT be on the page ("Maintenance").')
 const timeout = z
   .number()
   .int()
@@ -497,10 +571,10 @@ export const SETUP_TOOLS: Tool[] = [
     needs: [['monitors', 'write']],
     title: 'Create a monitor',
     description:
-      'Watches a product: "site" (a page must answer), "health" (a /health endpoint must answer 2xx) or "heartbeat" (a job must call its address on time; the answer has the address to call). Returns the existing monitor when the product already watches that address, or has a heartbeat with that name (existed: true).',
+      'Watches a product: "site" (a page must answer), "health" (a /health endpoint must answer 2xx), "heartbeat" (a job must call its address on time; the answer has the address to call), "tcp" (a port must accept connections) or "udp" (a service must answer the payload sent, such as a SIP OPTIONS). Sites, /health, TCP and UDP can also require text in the answer (keyword). Returns the existing monitor when the product already watches that address, or has a heartbeat with that name (existed: true).',
     input: z.object({
       product: oneProductInput,
-      kind: z.enum(['site', 'health', 'heartbeat']),
+      kind: z.enum(['site', 'health', 'heartbeat', 'tcp', 'udp']),
       name: z
         .string()
         .trim()
@@ -508,6 +582,12 @@ export const SETUP_TOOLS: Tool[] = [
         .max(80)
         .describe('Short, such as "Site", "API" or "Nightly backup".'),
       url: z.string().max(2000).optional().describe('Sites and /health: the full address.'),
+      host,
+      port,
+      payload,
+      sip_options: sipOptionsInput,
+      keyword,
+      keyword_absent: keywordAbsent,
       interval,
       timeout,
       grace,
@@ -519,9 +599,15 @@ export const SETUP_TOOLS: Tool[] = [
     async run(input, { orgId }) {
       const { db } = services()
       const project = await oneProduct(orgId, String(input.product))
-      const kind = input.kind as 'site' | 'health' | 'heartbeat'
+      const kind = input.kind as 'site' | 'health' | 'heartbeat' | 'tcp' | 'udp'
       const heartbeat = kind === 'heartbeat'
-      const url = heartbeat ? null : checkedUrl(input.url as string | undefined)
+      const port = kind === 'tcp' || kind === 'udp'
+      const url = heartbeat
+        ? null
+        : port
+          ? checkedTarget(kind, input.host as string | undefined, input.port as number | undefined)
+          : checkedUrl(input.url as string | undefined)
+      const checks = answerChecks(kind, url, input)
       const name = String(input.name).trim()
       const existing = (await listOrgMonitors(db, orgId)).find(
         (m) =>
@@ -545,6 +631,9 @@ export const SETUP_TOOLS: Tool[] = [
         timeoutSeconds: (input.timeout as number | undefined) ?? 10,
         schedule,
         sourceId,
+        payload: checks.payload ?? null,
+        keyword: checks.keyword ?? null,
+        keywordAbsent: checks.keywordAbsent ?? false,
       })
       if (!monitor) throw new Error('The product is gone.')
       await setProjectArea(db, orgId, project.id, 'uptime', 'set_up')
@@ -561,12 +650,18 @@ export const SETUP_TOOLS: Tool[] = [
     needs: [['monitors', 'write']],
     title: 'Change a monitor',
     description:
-      'Changes what was given and keeps the rest: name, address, interval, timeout, grace, the heartbeat schedule (daily_at or cron; every_interval: true goes back to an interval), or pauses it. The kind is fixed.',
+      'Changes what was given and keeps the rest: name, address (url, or host and port for TCP and UDP), payload, keyword ("" removes it), interval, timeout, grace, the heartbeat schedule (daily_at or cron; every_interval: true goes back to an interval), or pauses it. The kind is fixed.',
     input: z.object({
       monitor: monitorInput,
       product: z.string().optional().describe('Product slug or name, when the name is not unique.'),
       name: z.string().trim().min(1).max(80).optional(),
       url: z.string().max(2000).optional(),
+      host,
+      port,
+      payload,
+      sip_options: sipOptionsInput,
+      keyword,
+      keyword_absent: keywordAbsent,
       interval,
       timeout,
       grace,
@@ -586,6 +681,23 @@ export const SETUP_TOOLS: Tool[] = [
         input.product as string | undefined,
       )
       const heartbeat = current.kind === 'heartbeat'
+      const kind = current.kind
+      const port = kind === 'tcp' || kind === 'udp'
+      const before = parsePortTarget(current.url)
+      const url = heartbeat
+        ? current.url
+        : port
+          ? input.host === undefined && input.port === undefined
+            ? current.url
+            : checkedTarget(
+                kind,
+                (input.host as string | undefined) ?? before?.host,
+                (input.port as number | undefined) ?? before?.port,
+              )
+          : input.url === undefined
+            ? current.url
+            : checkedUrl(input.url as string)
+      const checks = answerChecks(kind, url, input)
       const schedule =
         heartbeat && (input.daily_at || input.cron)
           ? await scheduleOf(orgId, input as { daily_at?: string; cron?: string })
@@ -599,12 +711,13 @@ export const SETUP_TOOLS: Tool[] = [
           (schedule === null && current.schedule ? 3600 : current.interval_seconds))
       const updated = await updateMonitor(services().db, orgId, current.id, {
         name: (input.name as string | undefined) ?? current.name,
-        url: heartbeat || input.url === undefined ? current.url : checkedUrl(input.url as string),
+        url,
         intervalSeconds,
         graceSeconds: (input.grace as number | undefined) ?? current.grace_seconds,
         timeoutSeconds: input.timeout as number | undefined,
         schedule,
         paused: input.paused as boolean | undefined,
+        ...checks,
       })
       if (!updated) throw new Error('The monitor is gone.')
       return { monitor: monitorView(updated) }
@@ -642,22 +755,55 @@ export const SETUP_TOOLS: Tool[] = [
     needs: [['monitors', 'write']],
     title: 'Check an address now',
     description:
-      'One real check of an address, as the monitor would do it: status, response time, certificate days left and whether http goes to https. Use it before create_monitor.',
+      'One real check, as the monitor would do it. Sites and /health: status, response time, certificate days left and whether http goes to https. TCP and UDP (kind "tcp" or "udp" with host and port): whether the port accepts or the service answers the payload, and the start of what it answered. Use it before create_monitor.',
     input: z.object({
-      url: z.string().max(2000),
+      url: z.string().max(2000).optional().describe('Sites and /health: the full address.'),
       kind: z
-        .enum(['site', 'health'])
+        .enum(['site', 'health', 'tcp', 'udp'])
         .optional()
-        .describe('"health" expects a 2xx from a /health endpoint.'),
+        .describe('"health" expects a 2xx from a /health endpoint. "site" by default.'),
+      host,
+      port,
+      payload,
+      sip_options: sipOptionsInput,
+      keyword,
+      keyword_absent: keywordAbsent,
       timeout,
     }),
     async run(input) {
-      const url = checkedUrl(input.url as string)
+      const kind = (input.kind as 'site' | 'health' | 'tcp' | 'udp' | undefined) ?? 'site'
+      const timeoutMs = ((input.timeout as number | undefined) ?? 10) * 1000
+      const allowPrivate = services().env.OCTADASH_UPTIME_ALLOW_PRIVATE
+      if (kind === 'tcp' || kind === 'udp') {
+        const target = checkedTarget(
+          kind,
+          input.host as string | undefined,
+          input.port as number | undefined,
+        )
+        const checks = answerChecks(kind, target, input)
+        const result = await checkPort(target, {
+          timeoutMs,
+          payload: checks.payload ?? null,
+          keyword: checks.keyword ?? null,
+          allowPrivate,
+        })
+        return {
+          target: describeTarget(target),
+          up: result.up,
+          durationMs: result.durationMs,
+          error: result.error ?? null,
+          ip: result.ip,
+          answered: result.answer?.body ?? null,
+        }
+      }
+      const url = checkedUrl(input.url as string | undefined)
+      const checks = answerChecks(kind, url, input)
       const result = await checkUrl(url, {
-        kind: input.kind === 'health' ? 'health' : 'site',
-        timeoutMs: ((input.timeout as number | undefined) ?? 10) * 1000,
+        kind: kind === 'health' ? 'health' : 'site',
+        timeoutMs,
         deep: true,
-        allowPrivate: services().env.OCTADASH_UPTIME_ALLOW_PRIVATE,
+        allowPrivate,
+        keyword: checks.keyword ? { text: checks.keyword, absent: checks.keywordAbsent } : null,
       })
       return {
         url,

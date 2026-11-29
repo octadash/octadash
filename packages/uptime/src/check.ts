@@ -7,6 +7,8 @@ const MAX_REDIRECTS = 6
 const DEFAULT_TIMEOUT_MS = 15_000
 /** Enough to tell a health answer from an HTML page; the rest of the body is skipped. */
 const BODY_LIMIT = 4096
+/** With a keyword to find, more of the page is read. */
+const KEYWORD_BODY_LIMIT = 65_536
 /** Kept from a failed check's body: enough to read the error page. */
 const ANSWER_BODY_CHARS = 1024
 
@@ -56,6 +58,11 @@ export interface CheckOptions {
   allowPrivate?: boolean
   /** Also check the http to https redirect and the certificate (the slower parts). */
   deep?: boolean
+  /**
+   * Text the page must contain (or, with `absent`, must not), read from the
+   * first 64 KB of the body: a page that answers 200 with "Maintenance" is down.
+   */
+  keyword?: { text: string; absent?: boolean } | null
   fetch?: typeof fetch
   inspectTls?: (host: string, port: number) => Promise<TlsInfo | null>
   now?: () => number
@@ -208,8 +215,13 @@ export async function checkUrl(input: string, options: CheckOptions = {}): Promi
   const durationMs = Math.round(now() - started)
   const { status } = page.response
   const contentType = page.response.headers.get('content-type') ?? ''
-  const body = await readLimited(page.response, BODY_LIMIT).catch(() => '')
-  const up = isUp(kind, status, contentType, body)
+  const keyword = options.keyword?.text ? options.keyword : null
+  const body = await readLimited(page.response, keyword ? KEYWORD_BODY_LIMIT : BODY_LIMIT).catch(
+    () => '',
+  )
+  const answered = isUp(kind, status, contentType, body)
+  const keywordError = !answered || !keyword ? null : keywordProblem(body, keyword)
+  const up = answered && !keywordError
   const https = page.url.protocol === 'https:'
 
   const [httpsRedirect, tls] = options.deep
@@ -226,7 +238,10 @@ export async function checkUrl(input: string, options: CheckOptions = {}): Promi
     up,
     status,
     durationMs,
-    error: up ? null : kind === 'health' && status < 300 ? 'not a health answer' : `HTTP ${status}`,
+    error: up
+      ? null
+      : (keywordError ??
+        (kind === 'health' && status < 300 ? 'not a health answer' : `HTTP ${status}`)),
     ip,
     finalUrl: page.url.href,
     redirects: page.redirects,
@@ -234,6 +249,12 @@ export async function checkUrl(input: string, options: CheckOptions = {}): Promi
     tls,
     answer: up ? null : answerOf(page.response.headers, body),
   }
+}
+
+function keywordProblem(body: string, keyword: { text: string; absent?: boolean }) {
+  const found = body.includes(keyword.text)
+  if (keyword.absent) return found ? 'keyword found' : null
+  return found ? null : 'keyword missing'
 }
 
 /** The answer of a failed check, small: no cookies, the first KB of the body. */

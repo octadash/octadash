@@ -165,4 +165,31 @@ describe('checkUrl', () => {
     })
     expect(result.error).toBe('too many redirects')
   })
+
+  it('is down when the page lacks the keyword, or has the one that must be absent', async () => {
+    const page = () => new Response(`<html>${'x'.repeat(10_000)} Welcome back</html>`)
+    const fetch = fakeFetch({ 'https://example.com/': page })
+    const base = { allowPrivate: true, fetch }
+    expect(
+      await checkUrl('https://example.com/', { ...base, keyword: { text: 'Welcome back' } }),
+    ).toMatchObject({ up: true, error: null })
+    const missing = await checkUrl('https://example.com/', {
+      ...base,
+      keyword: { text: 'Sign in' },
+    })
+    expect(missing).toMatchObject({ up: false, status: 200, error: 'keyword missing' })
+    expect(missing.answer?.body.startsWith('<html>')).toBe(true)
+    expect(
+      await checkUrl('https://example.com/', {
+        ...base,
+        keyword: { text: 'Welcome', absent: true },
+      }),
+    ).toMatchObject({ up: false, error: 'keyword found' })
+    expect(
+      await checkUrl('https://example.com/', {
+        ...base,
+        keyword: { text: 'Maintenance', absent: true },
+      }),
+    ).toMatchObject({ up: true })
+  })
 })

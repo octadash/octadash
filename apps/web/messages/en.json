@@ -120,6 +120,7 @@
     "notFound": "Not found.",
     "confirmDelete": "Confirm the deletion first.",
     "invalidUrl": "Enter a full address, like https://example.com/health.",
+    "invalidPort": "Enter a host name or IP address and a port from 1 to 65535.",
     "monitorName": "Give the monitor a name.",
     "ownersOnly": "Only owners can do this.",
     "typeName": "Type the name exactly as it is to confirm.",
@@ -369,6 +370,11 @@
       "noPingFor": "No ping for {minutes} min",
       "private": "Points to a private address",
       "tooManyRedirects": "Too many redirects",
+      "keywordMissing": "The expected text is missing from the answer",
+      "keywordFound": "The answer has the text it must not have",
+      "noReply": "No reply to the message sent",
+      "closed": "Closed the connection without answering",
+      "unreachable": "The server cannot be reached",
       "other": "{code}"
     },
     "statusUp": "Up",
@@ -949,12 +955,11 @@
         "label": "Heartbeat",
         "hint": "Waits for a call from a job. Silence is the failure."
       },
-      "tcp": {
-        "label": "TCP port",
-        "hint": "Checks that a port answers."
+      "port": {
+        "label": "TCP or UDP port",
+        "hint": "Connects to a port, or sends a message and waits for the answer."
       }
     },
-    "later": "Later",
     "name": "Name",
     "nameHint": "Shown in alerts: “{product} · {name} is down”.",
     "url": "Address",
@@ -1033,7 +1038,27 @@
     "sourceHint": "Optional. Uptime shows it next to the monitor.",
     "sourceNone": "None",
     "sourceInfoLabel": "About Source",
-    "sourceInfo": "Which of the product’s sources this monitor checks, such as Docs, so the Uptime list tells them apart. Deleting the source keeps the monitor and only drops the link."
+    "sourceInfo": "Which of the product’s sources this monitor checks, such as Docs, so the Uptime list tells them apart. Deleting the source keeps the monitor and only drops the link.",
+    "protocol": "Protocol",
+    "host": "Host",
+    "hostHint": "A domain or IP address, such as voice.example.com.",
+    "portNumber": "Port",
+    "payload": "Message to send",
+    "payloadHintTcp": "Optional. Sent once connected, such as PING for Redis. Line breaks go out as CRLF.",
+    "payloadHintUdp": "A message the service answers, such as a SIP OPTIONS. Line breaks go out as CRLF.",
+    "payloadInfoLabel": "About the message",
+    "payloadInfo": "UDP has no connection, so the only way to know a UDP service is alive is to send it something it answers. For SIP, fill in an OPTIONS: any answer (200, 401, 404) means the server is up. A closed port answers \"unreachable\" and counts as down; silence counts as down too. TCP does not need a message: the port accepting the connection is enough, unless you also ask for text in the answer.",
+    "sip": "Fill in a SIP OPTIONS",
+    "keyword": "Answer must contain",
+    "keywordHintPort": "Optional. Without it, TCP is up once the port accepts and UDP once anything answers.",
+    "pageText": "Text on the page",
+    "keywordModes": {
+      "contains": "Must contain",
+      "absent": "Must not contain"
+    },
+    "keywordText": "Text",
+    "keywordPageHint": "Optional. Read from the first 64 KB of the answer. A page that answers 200 with “Maintenance” then counts as down.",
+    "checkPortOk": "Answered in {ms} ms"
   },
   "uptimeBoard": {
     "intro": "Every monitor, problems first. Checked from this server, each on its own interval.",
@@ -1058,7 +1083,9 @@
     "kind": {
       "site": "Site",
       "health": "API",
-      "heartbeat": "Heartbeat"
+      "heartbeat": "Heartbeat",
+      "tcp": "TCP",
+      "udp": "UDP"
     },
     "tiles": {
       "upNow": "Up now",

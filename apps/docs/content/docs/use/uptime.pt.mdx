@@ -16,6 +16,7 @@ monitor** pede um nome, um tipo e um endereço:
 | Site        | Faz GET na página e espera resposta 2xx.                                                |
 | API ou `/health` | Faz GET no endpoint e espera resposta 2xx que não seja uma página HTML.            |
 | Heartbeat   | Espera seu job (cron, backup, worker) chamar o Octadash. Silêncio é queda.              |
+| Porta TCP ou UDP | Conecta em uma porta TCP, ou envia uma mensagem UDP e espera a resposta.      |
 
 As checagens vão de cada 30 segundos até uma vez por dia. Depois de uma falha, a
 próxima checagem vem cerca de 20 segundos depois, e um monitor de site ou health
@@ -37,6 +38,33 @@ a disponibilidade em 24 horas e 30 dias.
 
 Um monitor pode indicar a origem que checa ("Docs"), para a Disponibilidade
 diferenciar o site, os docs e o app de um mesmo produto.
+
+### Texto na página
+
+Um monitor de site ou `/health` também pode ler a resposta: **Deve conter** um
+texto (a página cai quando ele falta) ou **Não pode conter** (uma página que
+responde 200 com "Manutenção" conta como fora do ar). O Octadash lê os
+primeiros 64 KB da resposta.
+
+## Portas TCP e UDP
+
+Para o que não é um endereço web: um servidor SIP, uma porta do LiveKit ou do
+TURN, um banco, um servidor de e-mail. Informe um host (um domínio ou um
+endereço IP) e uma porta.
+
+- **TCP** está no ar quando a porta aceita a conexão. Para checar o serviço por
+  trás dela, informe uma **mensagem a enviar** e o texto que **a resposta deve
+  conter**: `PING` e `+PONG` para o Redis, nada e `220` para o banner de um
+  SMTP.
+- **UDP** não tem conexão, então o monitor envia uma mensagem e espera a
+  resposta. Uma porta fechada responde "inalcançável" e conta como fora do ar;
+  o silêncio também conta ("Não respondeu à mensagem enviada"). Para SIP,
+  **Preencher um OPTIONS do SIP** escreve a requisição e espera `SIP/2.0` de
+  volta: qualquer resposta (200, 401, 404) quer dizer que o servidor está no ar.
+
+As quebras de linha da mensagem saem como CRLF, como os protocolos de texto
+esperam. O monitor mostra o tempo até a resposta e, quando falha, o começo do
+que o servidor respondeu. Endereços privados são recusados, como nos sites.
 
 ## Heartbeats
 
@@ -79,7 +107,7 @@ um produto:
 
 | Regra                 | Abre quando                                                                         | Valor inicial          |
 | --------------------- | ----------------------------------------------------------------------------------- | ---------------------- |
-| Monitor fora do ar    | um monitor de site ou health fica fora por alguns minutos                           | 2 minutos              |
+| Monitor fora do ar    | um monitor de site, health ou porta fica fora por alguns minutos                    | 2 minutos              |
 | Heartbeat perdido     | um job não chamou a tempo, ou chamou `/fail`                                        | sem espera extra       |
 | Certificado vencendo  | o certificado vence em alguns dias ou menos                                         | 7 dias                 |
 | Pico de erros         | os erros em 15 minutos chegam a algumas vezes o normal daquela hora, com um mínimo | 5 vezes, 20 erros      |

@@ -1,4 +1,5 @@
 import type { ProductUptimeHistory } from '@octadash/db'
+import { describeTarget, parsePortTarget } from '@octadash/uptime/target'
 import { PlusIcon, ServerIcon, TriangleAlertIcon, XIcon } from 'lucide-react'
 import Link from 'next/link'
 import { getLocale, getTranslations } from 'next-intl/server'
@@ -135,6 +136,8 @@ export async function UptimeBoardView({
     site: t('kind.site'),
     health: t('kind.health'),
     heartbeat: t('kind.heartbeat'),
+    tcp: t('kind.tcp'),
+    udp: t('kind.udp'),
   }
 
   const sortByState = (a: { state: MonitorState }, b: { state: MonitorState }) =>
@@ -504,7 +507,9 @@ function Tile({
  */
 function monitorDetail(kind: string, url: string | null, source: string | null): string {
   let where = kind
-  if (url) {
+  if (parsePortTarget(url)) {
+    where = describeTarget(url)
+  } else if (url) {
     try {
       where = new URL(url).host
     } catch {

@@ -12,7 +12,7 @@ import {
   setProjectArea,
   updateMonitor,
 } from '@octadash/db'
-import { checkUrl, isValidSchedule } from '@octadash/uptime'
+import { checkPort, checkUrl, isValidSchedule, portTarget } from '@octadash/uptime'
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { getTranslations } from 'next-intl/server'
@@ -24,8 +24,15 @@ import { requireManager } from '@/server/session'
 
 const monitorSchema = z.object({
   name: z.string().trim().min(1).max(80),
-  kind: z.enum(['site', 'health', 'heartbeat']),
+  kind: z.enum(['site', 'health', 'heartbeat', 'tcp', 'udp']),
   url: z.string().trim().max(2000).optional().default(''),
+  /** TCP and UDP. */
+  host: z.string().trim().max(260).optional().default(''),
+  port: z.string().trim().max(5).optional().default(''),
+  payload: z.string().max(2000).optional().default(''),
+  /** Text the answer must contain, or with keywordMode "absent" must not. */
+  keyword: z.string().max(200).optional().default(''),
+  keywordMode: z.enum(['contains', 'absent']).optional().default('contains'),
   interval: z.coerce.number().int().min(30).max(86_400),
   timeout: z.coerce.number().int().min(1).max(30).optional().default(10),
   grace: z.coerce.number().int().min(0).max(86_400).optional().default(0),
@@ -49,11 +56,16 @@ async function parse(formData: FormData, timeZone: string) {
     return { error: nameIssue ? t('monitorName') : t('checkFields') } as const
   }
   const { name, kind, interval, grace, timeout, expect } = parsed.data
+  const port = kind === 'tcp' || kind === 'udp'
   let url: string | null = null
-  if (kind !== 'heartbeat') {
+  if (port) {
+    url = portTarget(kind, parsed.data.host, Number(parsed.data.port))
+    if (!url) return { error: t('invalidPort') } as const
+  } else if (kind !== 'heartbeat') {
     url = normalizeUrl(parsed.data.url)
     if (!url || !/^https?:\/\//.test(url)) return { error: t('invalidUrl') } as const
   }
+  const keyword = kind === 'heartbeat' ? '' : parsed.data.keyword.trim()
   let schedule: string | null = null
   if (kind === 'heartbeat' && expect === 'daily') {
     if (!parsed.data.at) return { error: t('checkFields') } as const
@@ -73,6 +85,9 @@ async function parse(formData: FormData, timeZone: string) {
       graceSeconds: kind === 'heartbeat' ? grace : 0,
       timeoutSeconds: timeout,
       schedule,
+      payload: port && parsed.data.payload.trim() ? parsed.data.payload : null,
+      keyword: keyword || null,
+      keywordAbsent: !port && !!keyword && parsed.data.keywordMode === 'absent',
       heartbeatToken: parsed.data.token,
       sourceId: parsed.data.source || null,
     },
@@ -133,16 +148,49 @@ export async function checkNowAction(_: CheckNowState, formData: FormData): Prom
   const t = await getTranslations('monitorForm')
   const tu = await getTranslations('uptime')
   const { env } = services()
+  const kind = String(formData.get('kind') ?? '')
+  const timeout = Math.min(30, Math.max(1, Number(formData.get('timeout')) || 10))
+  const keyword = String(formData.get('keyword') ?? '').trim()
+  if (kind === 'tcp' || kind === 'udp') {
+    const target = portTarget(
+      kind,
+      String(formData.get('host') ?? ''),
+      Number(formData.get('port') ?? ''),
+    )
+    if (!target) return { ok: false, text: (await getTranslations('errors'))('invalidPort') }
+    const result = await checkPort(target, {
+      timeoutMs: timeout * 1000,
+      payload: String(formData.get('payload') ?? '') || null,
+      keyword: keyword || null,
+      allowPrivate: env.OCTADASH_UPTIME_ALLOW_PRIVATE,
+    })
+    const reply = result.answer?.body.trim().split('\n')[0]?.slice(0, 120)
+    return {
+      ok: result.up,
+      text: result.up
+        ? t('checkPortOk', { ms: result.durationMs ?? 0 })
+        : [
+            t('checkFailed', {
+              reason: describeFailure(result.error ?? 'unknown', (key, values) =>
+                tu(`failure.${key}`, values),
+              ),
+            }),
+            reply,
+          ]
+            .filter(Boolean)
+            .join(' · '),
+    }
+  }
   const url = normalizeUrl(String(formData.get('url') ?? ''))
   if (!url || !/^https?:\/\//.test(url)) {
     return { ok: false, text: (await getTranslations('errors'))('invalidUrl') }
   }
-  const timeout = Math.min(30, Math.max(1, Number(formData.get('timeout')) || 10))
   const result = await checkUrl(url, {
-    kind: formData.get('kind') === 'health' ? 'health' : 'site',
+    kind: kind === 'health' ? 'health' : 'site',
     timeoutMs: timeout * 1000,
     deep: true,
     allowPrivate: env.OCTADASH_UPTIME_ALLOW_PRIVATE,
+    keyword: keyword ? { text: keyword, absent: formData.get('keywordMode') === 'absent' } : null,
   })
   const parts: string[] = []
   if (result.up && result.status !== null) {

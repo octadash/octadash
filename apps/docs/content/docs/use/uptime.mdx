@@ -16,6 +16,7 @@ name, a type and an address:
 | Site        | GETs the page and expects a 2xx answer.                                            |
 | API or `/health` | GETs the endpoint and expects a 2xx answer that is not an HTML page.          |
 | Heartbeat   | Waits for your job (a cron, a backup, a worker) to call Octadash. Silence is an outage. |
+| TCP or UDP port | Connects to a TCP port, or sends a UDP message and waits for the answer. |
 
 Checks run every 30 seconds up to once a day. After a failure the next check
 comes about 20 seconds later, and a site or health monitor is down after 3
@@ -36,6 +37,31 @@ hours and 30 days.
 
 A monitor can name the source it checks ("Docs"), so Uptime tells the site,
 the docs and the app of one product apart.
+
+### Text on the page
+
+A site or `/health` monitor can also read the answer: **Must contain** a text
+(the page is down when it is missing) or **Must not contain** one (a page that
+answers 200 with "Maintenance" is down). Octadash reads the first 64 KB of the
+answer.
+
+## TCP and UDP ports
+
+For what is not a web address: a SIP server, a LiveKit or TURN port, a
+database, a mail server. Give a host (a domain or an IP address) and a port.
+
+- **TCP** is up when the port accepts the connection. To check the service
+  behind it, give a **message to send** and the text the **answer must
+  contain**: `PING` and `+PONG` for Redis, nothing and `220` for an SMTP banner.
+- **UDP** has no connection, so the monitor sends a message and waits for the
+  answer. A closed port answers "unreachable" and counts as down; silence counts
+  as down too ("No reply to the message sent"). For SIP, **Fill in a SIP
+  OPTIONS** writes the request and expects `SIP/2.0` back: any answer (200, 401,
+  404) means the server is up.
+
+Line breaks in the message go out as CRLF, as text protocols expect. The
+monitor shows the time to the answer and, when it fails, the start of what the
+server answered. Private addresses are refused, as for sites.
 
 ## Heartbeats
 
@@ -77,7 +103,7 @@ whole organization or, under **Product settings**, for one product:
 
 | Rule                 | Raised when                                                                     | Seed            |
 | -------------------- | ------------------------------------------------------------------------------- | --------------- |
-| Monitor down         | a site or health monitor is down for some minutes                               | 2 minutes       |
+| Monitor down         | a site, health or port monitor is down for some minutes                         | 2 minutes       |
 | Heartbeat missed     | a job did not call in time, or called `/fail`                                   | no extra wait   |
 | Certificate expiring | the certificate expires in some days or fewer                                   | 7 days          |
 | Error spike          | errors in 15 minutes reach some times the normal for that hour, with a minimum | 5 times, 20 errors |

@@ -486,7 +486,7 @@ export interface ProjectAreaTable {
   retention_days: ColumnType<number | null, number | null | undefined, number | null>
 }
 
-export type MonitorKind = 'site' | 'health' | 'heartbeat'
+export type MonitorKind = 'site' | 'health' | 'heartbeat' | 'tcp' | 'udp'
 export type MonitorStatus = 'unknown' | 'up' | 'down'
 
 export interface MonitorTable {
@@ -502,6 +502,11 @@ export interface MonitorTable {
   /** Heartbeats: five-field cron in the organization's time zone; null means every interval. */
   schedule: ColumnType<string | null, string | null | undefined, string | null>
   timeout_seconds: Generated<number>
+  /** TCP: sent once connected; UDP: the datagram sent. Null sends nothing (an empty datagram). */
+  payload: ColumnType<string | null, string | null | undefined, string | null>
+  /** Text the answer must contain, or with `keyword_absent` must not. */
+  keyword: ColumnType<string | null, string | null | undefined, string | null>
+  keyword_absent: Generated<boolean>
   paused: Generated<boolean>
   status: Generated<MonitorStatus>
   status_since: Date | null

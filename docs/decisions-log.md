@@ -909,3 +909,28 @@ The maintainer reviewed the night's decisions that change the product or its ris
   `$` ones after, so it never scans the whole history.
 - **The same in the MCP.** `event_breakdown` answers the same question with the
   same numbers.
+
+## TCP and UDP monitors (2026-11-29)
+
+- **Two kinds, one choice.** `tcp` and `udp` are kinds of their own, so rules,
+  alerts and the board read them like any monitor; the form shows one "TCP or
+  UDP port" choice with the protocol under it. The target lives in `url` as
+  `tcp://host:port`, so everything that shows, groups or diagnoses monitors by
+  address keeps working.
+- **UDP sends and waits.** UDP has no connection: the monitor sends a message
+  and is up when anything answers (with the keyword, when given). A closed port
+  comes back as "unreachable" on the connected socket; silence is down too. SIP
+  gets a ready OPTIONS (fixed ids are fine: checks are further apart than a SIP
+  transaction lives) expecting `SIP/2.0`.
+- **TCP is up on connect.** A message and a keyword are optional and check the
+  service behind the port (Redis `PING`/`+PONG`, an SMTP `220` banner), which
+  also covers mail servers without a kind for each.
+- **Line breaks go out as CRLF.** Text protocols expect it, and nobody types a
+  CR in a form.
+- **Text on the page for sites and /health.** "Must contain" or "must not
+  contain", read from the first 64 KB (only when a keyword is set, so plain
+  checks stay at 4 KB). "Must not contain" is only for pages: on a port it
+  would mean waiting for the whole timeout every time.
+- **Same address rules.** Ports resolve like sites: private addresses are
+  refused unless `OCTADASH_UPTIME_ALLOW_PRIVATE`. Ping (ICMP) needs raw sockets
+  and stays in the backlog.

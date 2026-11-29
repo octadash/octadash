@@ -1,4 +1,5 @@
 import { cloneElement, isValidElement, type ReactNode, useId } from 'react'
+import { cn } from '@/lib/utils'
 import { InfoTip } from './info-tip'
 
 /**
@@ -10,9 +11,12 @@ export function Field({
   label,
   hint,
   info,
+  className,
   children,
 }: {
   label: string
+  /** Extra classes for the wrapper, such as a width in a row of fields. */
+  className?: string
   hint?: ReactNode
   info?: { label: string; title?: string; body: ReactNode }
   children: ReactNode
@@ -22,7 +26,7 @@ export function Field({
   if (!info || !isValidElement<{ id?: string; 'aria-describedby'?: string }>(children)) {
     return (
       // biome-ignore lint/a11y/noLabelWithoutControl: the control is passed as children
-      <label className="flex flex-col gap-1.5">
+      <label className={cn('flex flex-col gap-1.5', className)}>
         <span className="text-sm leading-none font-medium">{label}</span>
         {children}
         {hint && <span className="text-xs text-muted-foreground">{hint}</span>}
@@ -30,7 +34,7 @@ export function Field({
     )
   }
   return (
-    <div className="flex flex-col gap-1.5">
+    <div className={cn('flex flex-col gap-1.5', className)}>
       <div className="flex items-center gap-1">
         <label htmlFor={id} className="text-sm leading-none font-medium">
           {label}
