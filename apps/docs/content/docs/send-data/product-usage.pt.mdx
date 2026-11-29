@@ -20,6 +20,17 @@ script do Tráfego, adicione uma linha onde algo acontece: sem chave nova.
   `account_created`.
 - `distinct_id` é a pessoa. O Octadash guarda só um hash dele.
 
+## O seu evento de cadastro
+
+Quando o seu app dá outro nome ao cadastro (`account_opened`, por exemplo),
+escolha em **Uso** > **Configurar** > **Qual evento é o seu cadastro?**, ou com
+`set_signup_event` no [servidor MCP](/pt/use/mcp). A partir daí, só esse evento
+conta como cadastro naquele produto: Cadastros, quem volta e o sinal Cadastros
+caíram. Escolha os nomes de costume de novo para voltar.
+
+Um produto que envia eventos mas não teve cadastro em 30 dias, sem evento
+escolhido, mostra essa pergunta no topo de Uso em vez de um 0 seco.
+
 ## Cadastros caíram
 
 Quando um produto tem 4 semanas de cadastros, o Octadash aprende o normal e

@@ -2178,7 +2178,8 @@
       "cameBackOf": "de {count, plural, one {# pessoa} other {# pessoas}} que se cadastraram na semana anterior",
       "cameBackNone": "Precisa de cadastros ligados a uma pessoa",
       "cameBackInfoLabel": "Sobre Voltaram na semana 1",
-      "cameBackInfo": "Das pessoas que se cadastraram 7 dias antes deste período, a parte que fez qualquer coisa de 7 a 14 dias depois do cadastro. Precisa do identify (um id da pessoa), porque um visitante sem ele ganha um hash novo a cada dia. Cadastros são signed_up, signup.completed e os nomes que outras ferramentas usam."
+      "cameBackInfo": "Das pessoas que se cadastraram 7 dias antes deste período, a parte que fez qualquer coisa de 7 a 14 dias depois do cadastro. Precisa do identify (um id da pessoa), porque um visitante sem ele ganha um hash novo a cada dia. Cadastros são signed_up, signup.completed e os nomes que outras ferramentas usam.",
+      "askSignup": "Qual evento é o seu cadastro?"
     },
     "events": "Eventos",
     "eventsInfoLabel": "Sobre Normal?",
@@ -2261,6 +2262,12 @@
       "label": "Fora do normal",
       "signupsDropped": "Cadastros caíram em {product}: {count} nas últimas 24 horas, {percent}% abaixo dos {expected} esperados.",
       "see": "Ver por quê"
+    },
+    "askSignup": {
+      "label": "Evento de cadastro",
+      "text": "Nenhum cadastro chegou em 30 dias, mas eventos chegam: o seu app pode dar outro nome ao cadastro.",
+      "textOf": "{product}: nenhum cadastro chegou em 30 dias, mas eventos chegam: o app pode dar outro nome ao cadastro.",
+      "link": "Qual evento é o seu cadastro?"
     }
   },
   "usageSetup": {
@@ -2330,7 +2337,21 @@
     "empty": "Este produto ainda não tem origem. Adicione uma: ela ganha código e chave próprios.",
     "addSourceHint": "Um site, app ou servidor deste produto. Ganha código e chave próprios. Uma origem que já tem o script do Octadash não precisa de nova instalação.",
     "codeHint": "O código para mandar eventos desta origem, e a conferência ao vivo de que chegam.",
-    "close": "Fechar"
+    "close": "Fechar",
+    "signup": {
+      "title": "Qual evento é o seu cadastro?",
+      "infoLabel": "Sobre o evento de cadastro",
+      "info": "Cadastros, quem volta e o sinal Cadastros caíram contam este evento. Sem escolha, os nomes que a maioria dos apps usa contam sozinhos; escolha um só quando o seu app usar outro nome.",
+      "hint": "O Octadash já conta signed_up, signup e os nomes que outras ferramentas usam. Se o seu app manda outro nome, escolha aqui.",
+      "label": "Evento de cadastro",
+      "known": "Os nomes de costume ({names})",
+      "new": "Ou digite o nome",
+      "newHint": "Exatamente como o app envia, mesmo que nenhum tenha chegado ainda. Ele substitui a escolha acima.",
+      "save": "Salvar evento de cadastro",
+      "saved": "Salvo.",
+      "currentKnown": "Cadastros são os nomes de costume (signed_up, signup...).",
+      "currentOwn": "Cadastros são o evento {event}."
+    }
   },
   "logsArea": {
     "title": "Logs",

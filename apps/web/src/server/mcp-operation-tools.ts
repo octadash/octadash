@@ -17,11 +17,13 @@ import {
   listKeyEvents,
   listLogSearches,
   listRules,
+  listSignupEvents,
   NOTICE_KINDS,
   RETENTION_AREAS,
   type RetentionArea,
   RULE_DEFAULTS,
   resetRule,
+  SIGNUP_EVENTS,
   saveFunnel,
   saveLogSearch,
   saveRule,
@@ -29,6 +31,7 @@ import {
   setAreaRetention,
   setKeyEvent,
   setProjectArea,
+  setSignupEvent,
   type TokenResource,
   takeIncidents,
   trimErrors,
@@ -360,19 +363,26 @@ export const OPERATION_TOOLS: Tool[] = [
     needs: [['key_events', 'read']],
     title: 'Key events',
     description:
-      'The events marked as key (sign-up, purchase...) per product: they lead Product usage and the "key event stopped" rule watches them.',
+      'The events marked as key (sign-up, purchase...) per product: they lead Product usage and the "key event stopped" rule watches them. Also which event counts as a sign-up: the known names, or the one a product chose (set_signup_event).',
     input: z.object({
       product: z.string().optional().describe('Product slug or name; leave out for every product.'),
     }),
     async run(input, { orgId }) {
       const { all, scope } = await productsOf(orgId, input.product as string | undefined)
-      const events = await listKeyEvents(
-        services().db,
-        orgId,
-        scope.map((p) => p.id),
-      )
+      const ids = scope.map((p) => p.id)
+      const [events, signups] = await Promise.all([
+        listKeyEvents(services().db, orgId, ids),
+        listSignupEvents(services().db, orgId, ids),
+      ])
       return {
         keyEvents: events.map((e) => ({ product: slugOf(all, e.projectId), event: e.event })),
+        signupEvents: {
+          knownNames: signups.names,
+          chosen: signups.custom.map((c) => ({
+            product: slugOf(all, c.projectId),
+            event: c.event,
+          })),
+        },
       }
     },
   },
@@ -396,6 +406,30 @@ export const OPERATION_TOOLS: Tool[] = [
       await setKeyEvent(db, orgId, project.id, event, Boolean(input.key), userId)
       if (input.key) await setProjectArea(db, orgId, project.id, 'usage', 'set_up')
       return { product: project.slug, event, key: Boolean(input.key) }
+    },
+  },
+  {
+    name: 'set_signup_event',
+    needs: [['key_events', 'write']],
+    title: 'Choose the sign-up event',
+    description:
+      'Chooses the event that counts as a sign-up in a product, when the app names it differently from the names Octadash knows (signed_up, signup, sign_up, signup.completed, user_signed_up, user_signup, account_created). Leave event empty to go back to those names. Sign-ups, retention and the "Sign-ups dropped" signal read it.',
+    input: z.object({
+      product: oneProductInput,
+      event: z
+        .string()
+        .max(200)
+        .describe('The event name exactly as the app sends it, or empty for the known names.'),
+    }),
+    writes: true,
+    async run(input, { orgId }) {
+      const { db } = services()
+      const project = await oneProduct(orgId, String(input.product))
+      const event = String(input.event ?? '').trim()
+      if (event && !EVENT_NAME.test(event))
+        throw new Error('An event name, without a leading space.')
+      await setSignupEvent(db, orgId, project.id, event || null)
+      return { product: project.slug, signupEvent: event || null, knownNames: SIGNUP_EVENTS }
     },
   },
   {

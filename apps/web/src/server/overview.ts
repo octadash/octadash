@@ -11,9 +11,9 @@ import {
   listIncidentsBetween,
   listOrgAreas,
   listOrgMonitors,
+  listSignupEvents,
   onlineNow,
   type ProductUptimeHistory,
-  SIGNUP_EVENTS,
   signupsByProduct,
   type TrafficPoint,
   trafficBreakdown,
@@ -191,9 +191,10 @@ export async function loadOverview(
 
   // Product usage, Money and Costs, only for the products that use them: set
   // up, or with sign-ups, a gateway or a cost.
+  const signupRule = await listSignupEvents(db, orgId, ids)
   const [signupsNow, signupsBefore] = await Promise.all([
-    safely(() => signupsByProduct(clickhouse, scope, SIGNUP_EVENTS), new Map(), failed),
-    safely(() => signupsByProduct(clickhouse, previousScope, SIGNUP_EVENTS), new Map(), failed),
+    safely(() => signupsByProduct(clickhouse, scope, signupRule), new Map(), failed),
+    safely(() => signupsByProduct(clickhouse, previousScope, signupRule), new Map(), failed),
   ])
   const setUp = (id: string, area: 'usage' | 'money' | 'costs') =>
     areas.get(id)?.get(area) === 'set_up'
@@ -212,21 +213,21 @@ export async function loadOverview(
   const [signupTotals, signupPrevious, signupSeries, signupPreviousSeries, money, costs] =
     await Promise.all([
       usageIds.length > 0
-        ? safely(() => usageTotals(clickhouse, usageScope, SIGNUP_EVENTS, []), none, failed)
+        ? safely(() => usageTotals(clickhouse, usageScope, signupRule, []), none, failed)
         : none,
       usageIds.length > 0
-        ? safely(() => usageTotals(clickhouse, usagePrevious, SIGNUP_EVENTS, []), none, failed)
+        ? safely(() => usageTotals(clickhouse, usagePrevious, signupRule, []), none, failed)
         : none,
       usageIds.length > 0
         ? safely(
-            () => usageSeries(clickhouse, usageScope, period.chart, SIGNUP_EVENTS, []),
+            () => usageSeries(clickhouse, usageScope, period.chart, signupRule, []),
             [],
             failed,
           )
         : [],
       usageIds.length > 0
         ? safely(
-            () => usageSeries(clickhouse, usagePrevious, period.chart, SIGNUP_EVENTS, []),
+            () => usageSeries(clickhouse, usagePrevious, period.chart, signupRule, []),
             [],
             failed,
           )

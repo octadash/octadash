@@ -30,9 +30,26 @@ const IN_SOURCES = `(empty({sources:Array(UUID)}) OR source_id IN {sources:Array
 const IN_SCOPE = `org_id = {org:UUID} AND project_id IN {projects:Array(UUID)} AND ${IN_SOURCES}
   AND timestamp >= {from:DateTime64(3, 'UTC')} AND timestamp < {to:DateTime64(3, 'UTC')}`
 const IS_KEY = `has({keys:Array(String)}, concat(toString(project_id), ':', event))`
-const IS_SIGNUP = `event IN {signups:Array(String)}`
+/**
+ * Which events are sign-ups: the known names, except in the products that
+ * chose their own event, where only that one counts.
+ */
+export interface SignupEvents {
+  names: string[]
+  custom: KeyEventRef[]
+}
+
+const IS_SIGNUP = `if(has({signupProjects:Array(String)}, toString(project_id)),
+  has({signupRefs:Array(String)}, concat(toString(project_id), ':', event)),
+  event IN {signups:Array(String)})`
 
 const keyRefs = (keys: KeyEventRef[]) => keys.map((k) => `${k.projectId}:${k.event}`)
+
+const signupParams = (signups: SignupEvents) => ({
+  signups: signups.names,
+  signupProjects: signups.custom.map((c) => c.projectId),
+  signupRefs: keyRefs(signups.custom),
+})
 
 function params(scope: UsageScope) {
   return {
@@ -58,7 +75,7 @@ const NO_TOTALS: UsageTotals = { active: 0, signups: 0, keyEvents: 0 }
 export async function usageTotals(
   client: ClickHouseClient,
   scope: UsageScope,
-  signups: string[],
+  signups: SignupEvents,
   keys: KeyEventRef[],
 ): Promise<UsageTotals> {
   if (scope.projectIds.length === 0) return NO_TOTALS
@@ -66,7 +83,7 @@ export async function usageTotals(
     query: `SELECT uniqIf(${PERSON}, ${PERSON} != '') AS active,
         countIf(${IS_SIGNUP}) AS signups, countIf(${IS_KEY}) AS key_events
       FROM events WHERE ${IN_SCOPE} AND ${PRODUCT_EVENT}`,
-    query_params: { ...params(scope), signups, keys: keyRefs(keys) },
+    query_params: { ...params(scope), ...signupParams(signups), keys: keyRefs(keys) },
     format: 'JSONEachRow',
   })
   const [row] = await result.json<{ active: string; signups: string; key_events: string }>()
@@ -81,14 +98,14 @@ export async function usageTotals(
 export async function signupsByProduct(
   client: ClickHouseClient,
   scope: UsageScope,
-  signups: string[],
+  signups: SignupEvents,
 ): Promise<Map<string, number>> {
   if (scope.projectIds.length === 0) return new Map()
   const result = await client.query({
     query: `SELECT toString(project_id) AS project, count() AS signups
       FROM events WHERE ${IN_SCOPE} AND ${PRODUCT_EVENT} AND ${IS_SIGNUP}
       GROUP BY project`,
-    query_params: { ...params(scope), signups },
+    query_params: { ...params(scope), ...signupParams(signups) },
     format: 'JSONEachRow',
   })
   const rows = await result.json<{ project: string; signups: string }>()
@@ -104,7 +121,7 @@ export async function usageSeries(
   client: ClickHouseClient,
   scope: UsageScope,
   bucket: Bucket,
-  signups: string[],
+  signups: SignupEvents,
   keys: KeyEventRef[],
 ): Promise<UsagePoint[]> {
   if (scope.projectIds.length === 0) return []
@@ -121,7 +138,7 @@ export async function usageSeries(
         FROM ${start}(toDateTime({from:DateTime64(3, 'UTC')}, 'UTC'), {tz:String})
         TO toDateTime({to:DateTime64(3, 'UTC')}, 'UTC')
         STEP ${step}`,
-    query_params: { ...params(scope), signups, keys: keyRefs(keys) },
+    query_params: { ...params(scope), ...signupParams(signups), keys: keyRefs(keys) },
     clickhouse_settings: ISO_TIMES,
     format: 'JSONEachRow',
   })
@@ -229,7 +246,7 @@ export interface CameBack {
 export async function cameBackWeek1(
   client: ClickHouseClient,
   scope: UsageScope,
-  signups: string[],
+  signups: SignupEvents,
 ): Promise<CameBack> {
   if (scope.projectIds.length === 0) return { people: 0, returned: 0 }
   const WEEK = 7 * 86_400_000
@@ -257,7 +274,7 @@ export async function cameBackWeek1(
       )`,
     query_params: {
       ...params(scope),
-      signups,
+      ...signupParams(signups),
       sfrom: toClickHouseTime(new Date(scope.from.getTime() - WEEK)),
       sto: toClickHouseTime(new Date(scope.to.getTime() - WEEK)),
       eto: toClickHouseTime(new Date(scope.to.getTime() + WEEK)),
@@ -285,7 +302,7 @@ export interface Cohort {
 export async function retentionCohorts(
   client: ClickHouseClient,
   scope: Omit<UsageScope, 'from'>,
-  signups: string[],
+  signups: SignupEvents,
   weeks = 6,
 ): Promise<Cohort[]> {
   if (scope.projectIds.length === 0) return []
@@ -316,7 +333,7 @@ export async function retentionCohorts(
       GROUP BY week, k
       HAVING k >= 0 AND k < {weeks:UInt8}
       ORDER BY week, k`,
-    query_params: { ...params({ ...scope, from: since }), signups, weeks },
+    query_params: { ...params({ ...scope, from: since }), ...signupParams(signups), weeks },
     format: 'JSONEachRow',
   })
   const rows = await result.json<{ week: string; k: string; n: string }>()
@@ -470,7 +487,7 @@ export interface SignupNormal {
 export async function signupNormals(
   client: ClickHouseClient,
   at: Date,
-  signups: string[],
+  signups: SignupEvents,
 ): Promise<SignupNormal[]> {
   const ms = (days: number) => toClickHouseTime(new Date(at.getTime() - days * DAY_S * 1000))
   const result = await client.query({
@@ -489,7 +506,7 @@ export async function signupNormals(
         AND timestamp >= {d35:DateTime64(3, 'UTC')} AND timestamp <= {at:DateTime64(3, 'UTC')}
       GROUP BY org_id, project_id`,
     query_params: {
-      signups,
+      ...signupParams(signups),
       at: toClickHouseTime(at),
       d1: ms(1),
       d8: ms(8),

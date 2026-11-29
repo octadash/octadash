@@ -10,8 +10,9 @@ import {
   listOpenIncidents,
   listOrgSources,
   listProjects,
+  listSignupEvents,
   retentionCohorts,
-  SIGNUP_EVENTS,
+  signupsByProduct,
   type UsageEventRow,
   type UsagePoint,
   type UsageTotals,
@@ -76,6 +77,8 @@ export interface UsageData {
   /** The source the page is filtered to, when it belongs to the scope. */
   source: ScopeSource | null
   signals: SignupSignal[]
+  /** Products sending events with no sign-up in 30 days and no sign-up event chosen. */
+  askSignup: { name: string; slug: string }[]
 }
 
 const NONE: UsageTotals = { active: 0, signups: 0, keyEvents: 0 }
@@ -97,10 +100,11 @@ export async function loadUsage(
   const period = trafficPeriod(state.period, now, timeZone)
   const projects = allProjects.filter((p) => projectIds === null || projectIds.includes(p.id))
   const ids = projects.map((p) => p.id)
-  const [keys, funnels, incidents] = await Promise.all([
+  const [keys, funnels, incidents, signupRule] = await Promise.all([
     listKeyEvents(db, orgId, ids),
     listFunnels(db, orgId, ids),
     listOpenIncidents(db, orgId),
+    listSignupEvents(db, orgId, ids),
   ])
   const { sources: inScope, source } = scopeSources(sources, projects, state.source)
   const scope = {
@@ -128,20 +132,21 @@ export async function loadUsage(
       return fallback
     })
   const none = { people: 0, returned: 0 }
-  const [totals, before, series, previousSeries, back, backBefore, rows, cohorts, seen] =
+  const [totals, before, series, previousSeries, back, backBefore, rows, cohorts, seen, monthly] =
     await Promise.all([
-      safe(() => usageTotals(clickhouse, scope, SIGNUP_EVENTS, refs), NONE),
-      safe(() => usageTotals(clickhouse, previousScope, SIGNUP_EVENTS, refs), NONE),
-      safe(() => usageSeries(clickhouse, scope, period.bucket, SIGNUP_EVENTS, refs), []),
-      safe(() => usageSeries(clickhouse, previousScope, period.bucket, SIGNUP_EVENTS, refs), []),
-      safe(() => cameBackWeek1(clickhouse, scope, SIGNUP_EVENTS), none),
-      safe(() => cameBackWeek1(clickhouse, previousScope, SIGNUP_EVENTS), none),
+      safe(() => usageTotals(clickhouse, scope, signupRule, refs), NONE),
+      safe(() => usageTotals(clickhouse, previousScope, signupRule, refs), NONE),
+      safe(() => usageSeries(clickhouse, scope, period.bucket, signupRule, refs), []),
+      safe(() => usageSeries(clickhouse, previousScope, period.bucket, signupRule, refs), []),
+      safe(() => cameBackWeek1(clickhouse, scope, signupRule), none),
+      safe(() => cameBackWeek1(clickhouse, previousScope, signupRule), none),
       safe(
         () => usageEvents(clickhouse, scope, [period.previous, ...normalWindows(period)], 500),
         [],
       ),
-      safe(() => retentionCohorts(clickhouse, { ...scope, to: now }, SIGNUP_EVENTS), []),
-      safe(() => usageTotals(clickhouse, month, SIGNUP_EVENTS, refs), NONE),
+      safe(() => retentionCohorts(clickhouse, { ...scope, to: now }, signupRule), []),
+      safe(() => usageTotals(clickhouse, month, signupRule, refs), NONE),
+      safe(() => signupsByProduct(clickhouse, month, signupRule), null),
     ])
   const funnelCounts = await Promise.all(
     funnels.map((f) =>
@@ -210,9 +215,21 @@ export async function loadUsage(
   )
   for (const row of rows) sendingIds.add(row.projectId)
 
+  // Products sending events with no sign-up in 30 days and no event chosen:
+  // most likely the app names its sign-up differently, so the page asks.
+  const chosen = new Set(signupRule.custom.map((c) => c.projectId))
+  const askSignup = monthly
+    ? projects
+        .filter(
+          (p) => !chosen.has(p.id) && rows.some((r) => r.projectId === p.id) && !monthly.get(p.id),
+        )
+        .map((p) => ({ name: p.name, slug: p.slug }))
+    : []
+
   return {
     period,
     timeZone,
+    askSignup,
     projects,
     sending: projects.filter((p) => sendingIds.has(p.id)).length,
     totals: { ...totals, cameBack: back },

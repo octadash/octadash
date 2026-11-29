@@ -3,6 +3,7 @@ import {
   lastUsageEvent,
   listKeyEvents,
   listSources,
+  SIGNUP_EVENTS,
   usageEvents,
 } from '@octadash/db'
 import { ArrowLeftIcon, CheckIcon, CodeIcon, PlusIcon, ShieldCheckIcon } from 'lucide-react'
@@ -12,8 +13,10 @@ import { notFound } from 'next/navigation'
 import { getFormatter, getTranslations } from 'next-intl/server'
 import { dismissAreaAction } from '@/actions/areas'
 import { addUsageToSourceAction } from '@/actions/usage'
+import { InfoTip } from '@/components/info-tip'
 import { KeyEventsForm } from '@/components/key-events-form'
 import { RouteDialog, RouteSheet } from '@/components/route-overlay'
+import { SignupEventForm } from '@/components/signup-event-form'
 import { SourceTag } from '@/components/source-tag'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -184,6 +187,31 @@ export default async function UsageSetupPage({
                 {sources.some((s) => s.areas.includes('traffic')) && (
                   <p className="pt-3 text-xs text-muted-foreground">{t('scriptHint')}</p>
                 )}
+              </CardContent>
+            </Card>
+          )}
+
+          {sending.length > 0 && (
+            <Card id="signup" className="scroll-mt-20">
+              <CardHeader>
+                <CardTitle>
+                  <h2 className="flex items-center gap-1 font-display text-lg font-semibold">
+                    {t('signup.title')}
+                    <InfoTip label={t('signup.infoLabel')} title={t('signup.title')}>
+                      {t('signup.info')}
+                    </InfoTip>
+                  </h2>
+                </CardTitle>
+                <p className="text-sm text-muted-foreground">{t('signup.hint')}</p>
+              </CardHeader>
+              <CardContent>
+                <SignupEventForm
+                  slug={project.slug}
+                  events={seen.map((e) => e.event)}
+                  current={project.signup_event}
+                  known={SIGNUP_EVENTS}
+                  canEdit={manager}
+                />
               </CardContent>
             </Card>
           )}

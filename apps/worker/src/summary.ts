@@ -12,13 +12,13 @@ import {
   listIncidentsBetween,
   listOpenForSummary,
   listProjects,
+  listSignupEvents,
   listSummaryOrganizations,
   newIssuesByProduct,
   type PaymentDay,
   type PendingIncident,
   paymentDays,
   recordNotification,
-  SIGNUP_EVENTS,
   signupsByProduct,
   trafficBreakdown,
   uptimeHistory,
@@ -140,10 +140,11 @@ export async function collectSummary(
   orgId: string,
   day: string,
 ): Promise<SummaryData> {
-  const [settings, projects, open] = await Promise.all([
+  const [settings, projects, open, signupRule] = await Promise.all([
     getOrganizationSettings(db, orgId),
     listProjects(db, orgId),
     listOpenForSummary(db, orgId),
+    listSignupEvents(db, orgId),
   ])
   const { timeZone, currency } = settings
   const ids = projects.map((p) => p.id)
@@ -181,8 +182,8 @@ export async function collectSummary(
     listIncidentsBetween(db, orgId, ids, from, to),
     safely(() => trafficBreakdown(clickhouse, today, 'product', Math.max(ids.length, 1)), []),
     safely(() => trafficBreakdown(clickhouse, yesterday, 'product', Math.max(ids.length, 1)), []),
-    safely(() => signupsByProduct(clickhouse, today, SIGNUP_EVENTS), empty),
-    safely(() => signupsByProduct(clickhouse, yesterday, SIGNUP_EVENTS), empty),
+    safely(() => signupsByProduct(clickhouse, today, signupRule), empty),
+    safely(() => signupsByProduct(clickhouse, yesterday, signupRule), empty),
     safely(() => errorsByProduct(clickhouse, today), noErrors),
     safely(() => errorsByProduct(clickhouse, yesterday), noErrors),
     newIssuesByProduct(db, orgId, ids, from, to),

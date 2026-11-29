@@ -328,6 +328,8 @@ export interface ProjectTable {
    * or `https://pagebird.com/m`), checked before saving. Null: the ingest's.
    */
   browser_address: ColumnType<string | null, string | null | undefined, string | null>
+  /** The event that counts as a sign-up in this product. Null: the known names (SIGNUP_EVENTS). */
+  signup_event: ColumnType<string | null, string | null | undefined, string | null>
   created_at: CreatedAt
   updated_at: ColumnType<Date, Date | undefined, Date>
 }
