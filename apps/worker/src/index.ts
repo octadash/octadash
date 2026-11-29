@@ -40,6 +40,7 @@ import {
   createValkey,
   ValkeyHeartbeats,
   ValkeyLivePublisher,
+  ValkeyServicesHeard,
   ValkeyStorageStatus,
 } from '@octadash/queue'
 import { storageFromEnv } from '@octadash/storage'
@@ -78,6 +79,7 @@ valkey.on('error', (err) => log.warn({ err: err.message }, 'valkey connection er
 const streams = createValkey(env.VALKEY_URL, { name: 'octadash-worker-streams' })
 streams.on('error', (err) => log.warn({ err: err.message }, 'valkey connection error'))
 const live = new ValkeyLivePublisher(valkey)
+const servicesHeard = new ValkeyServicesHeard(valkey)
 
 await boss.start()
 await registerJobs(boss, db, log)
@@ -88,6 +90,7 @@ const alerts = createAlerts({
   secret: env.OCTADASH_SECRET,
   panelUrl: env.OCTADASH_URL,
   live,
+  servicesHeard,
   log,
   diagnose: async ({ monitor, reason, ip, status }) => {
     const found = await diagnose(
@@ -211,6 +214,7 @@ const writers = startWriters(
     }),
     log,
   },
+  servicesHeard,
 )
 if (files) {
   await registerSourceMapJobs(boss, {

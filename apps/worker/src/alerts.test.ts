@@ -202,6 +202,30 @@ describe('alert text', () => {
     expect(back.body).toBe('Ficou sem chegar por 1 h.')
   })
 
+  it('says which service went quiet, for how long and how often it normally sends', () => {
+    const quiet = incident({
+      kind: 'service_silent',
+      data: { service: 'billing-worker', last: '2026-11-28T11:45:00Z', normal: 57.6, minutes: 10 },
+    })
+    const open = alertMessage([quiet], 'open', {
+      now: NOW,
+      locale: 'en',
+      panelUrl: 'https://x.dev',
+    })
+    expect(open.title).toBe('billing-worker went quiet on Lumen Notes')
+    expect(open.body).toBe(
+      'No logs, traces or metrics for 25 min; at this time it normally sends in 58 of every 60 minutes.',
+    )
+    expect(open.url).toBe('https://x.dev/p/lumen/emergencies/i1')
+    const back = alertMessage([{ ...quiet, resolved_at: NOW }], 'resolve', {
+      now: NOW,
+      locale: 'pt-BR',
+      panelUrl: 'https://x.dev',
+    })
+    expect(back.title).toBe('billing-worker voltou a enviar em Lumen Notes')
+    expect(back.body).toBe('Ficou sem enviar por 25 min.')
+  })
+
   it('says a metric alert with its group, value and limit', () => {
     const crossing = incident({
       kind: 'metric_alert',
@@ -238,6 +262,16 @@ describe('alert text', () => {
     expect(stoppedAfter(2, rule)).toBe(150)
     // Under 5 a day at this hour: too rare to tell.
     expect(stoppedAfter(0.2, rule)).toBeNull()
+    expect(stoppedAfter(0, rule)).toBeNull()
+  })
+
+  it('waits longer for a service that sends now and then than for one that sends every minute', () => {
+    const rule = { expected: 3, silence: 10 }
+    // A worker with data in every minute: the 10-minute minimum.
+    expect(stoppedAfter(60, rule)).toBe(10)
+    // A cron that logs in one minute an hour: 3 of its minutes take 3 hours.
+    expect(stoppedAfter(1, rule)).toBe(180)
+    // Never heard at this hour in the last 7 days: never fires.
     expect(stoppedAfter(0, rule)).toBeNull()
   })
 

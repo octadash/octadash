@@ -66,6 +66,23 @@ point arrives in the window. Through MCP: `metrics`, `list_metric_alerts`,
 
 Metric points are kept 30 days (`OCTADASH_METRIC_RETENTION_DAYS`).
 
+## A service that stops sending
+
+Each `service.name` of a product (its logs, traces and metrics together) is
+watched on its own. When a service sends nothing for longer than it usually
+takes at that hour, Octadash opens an emergency under the Service went quiet
+rule ([Uptime](/use/uptime#emergencies-and-signals)), naming the service.
+
+- The wait comes from the same hour of the last 7 days: how many minutes of that
+  hour had data. A worker that sends every minute fires after the minimum (10
+  minutes); a cron that logs once an hour waits about 3 hours.
+- A service never heard at that hour does not fire, and one not heard for a day
+  counts as renamed or removed.
+- It closes on its own when the service sends again. Closed by hand (a service
+  removed on purpose), it stays closed until the service sends again.
+- Only data that reaches Octadash counts, by when it arrives: an exporter that
+  sends late is still alive.
+
 ## Notes
 
 - `service.name` says which part of the product a line came from: `api`,

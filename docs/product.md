@@ -421,19 +421,20 @@ the old tool can go (Imobler, Intelibot, Send to Myself). These come first, in
 this order; the rest of the backlog keeps its priorities. Session replay is out:
 the maintainer does not need it.
 
-| Item                                                                                                                                              | Asked by                           | State                                |
-| ------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------- | ------------------------------------ |
-| Usage cost from the app: a `$cost` event (provider, item, quantity, unit, amount, currency, tags)                                                 | Imobler, Intelibot, Send to Myself | done                                 |
-| Customer as a dimension: cost, revenue and margin per customer (`$customer`, the gateway's id)                                                    | Imobler, Intelibot                 | done in Costs; errors and usage next |
-| A gateway account shared by several products, split by the customers each product names                                                           | Imobler                            | done                                 |
-| App user agents: iOS (CFNetwork, Darwin) read as iOS, Android's okhttp not a bot                                                                  | Send to Myself                     | done                                 |
-| Alert on a fixed threshold of an event filtered by property (`call_tool_used` with outcome=failed ≥ 1 in 1 hour)                                  | Intelibot                          | done                                 |
-| Metrics shown with alerts above or below a value for some minutes (queues, concurrent calls, CPU)                                                 | Intelibot                          | done                                 |
-| Source maps uploaded with `sentry-cli` and the Sentry bundler plugins, React Native (Hermes) included                                             | Imobler, Send to Myself            | done                                 |
-| Bill connectors that take over the days they cover from reported usage (Google Cloud Billing on BigQuery)                                         | Imobler                            | later                                |
-| Traces shown, a service that stops sending, breakdown by property in Product usage, TCP and UDP monitors, Coolify, BullMQ queues, provider status | Intelibot                          | later                                |
-| Mobile: setup per platform, events SDK, PostHog capture v1, dSYM symbols, crash-free sessions, RevenueCat                                         | Send to Myself                     | later                                |
-| Public status page                                                                                                                                | Intelibot                          | later                                |
+| Item                                                                                                                | Asked by                           | State                                |
+| ------------------------------------------------------------------------------------------------------------------- | ---------------------------------- | ------------------------------------ |
+| Usage cost from the app: a `$cost` event (provider, item, quantity, unit, amount, currency, tags)                   | Imobler, Intelibot, Send to Myself | done                                 |
+| Customer as a dimension: cost, revenue and margin per customer (`$customer`, the gateway's id)                      | Imobler, Intelibot                 | done in Costs; errors and usage next |
+| A gateway account shared by several products, split by the customers each product names                             | Imobler                            | done                                 |
+| App user agents: iOS (CFNetwork, Darwin) read as iOS, Android's okhttp not a bot                                    | Send to Myself                     | done                                 |
+| Alert on a fixed threshold of an event filtered by property (`call_tool_used` with outcome=failed ≥ 1 in 1 hour)    | Intelibot                          | done                                 |
+| Metrics shown with alerts above or below a value for some minutes (queues, concurrent calls, CPU)                   | Intelibot                          | done                                 |
+| Source maps uploaded with `sentry-cli` and the Sentry bundler plugins, React Native (Hermes) included               | Imobler, Send to Myself            | done                                 |
+| Bill connectors that take over the days they cover from reported usage (Google Cloud Billing on BigQuery)           | Imobler                            | later                                |
+| A service that stops sending (its logs, traces and metrics) opens an emergency                                      | Intelibot                          | done                                 |
+| Traces shown, breakdown by property in Product usage, TCP and UDP monitors, Coolify, BullMQ queues, provider status | Intelibot                          | later                                |
+| Mobile: setup per platform, events SDK, PostHog capture v1, dSYM symbols, crash-free sessions, RevenueCat           | Send to Myself                     | later                                |
+| Public status page                                                                                                  | Intelibot                          | later                                |
 
 ### Base: availability and alerts
 

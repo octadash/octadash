@@ -2,9 +2,11 @@ import { afterAll, describe, expect, it } from 'vitest'
 import { bucketStarts } from './buckets'
 import { createClickHouse, parseClickHouseUrl } from './client'
 import { insertEvents, toClickHouseTime } from './events'
+import { insertLogs } from './logs'
 import { insertMetrics } from './metrics'
 import { migrateClickHouse } from './migrate'
 import { fileUsage, insertReceived } from './received'
+import { serviceNormals } from './services'
 import { sourceActivity } from './sources'
 import { insertSpans } from './spans'
 import {
@@ -55,6 +57,7 @@ describe.skipIf(!url)('clickhouse (needs CLICKHOUSE_URL)', () => {
     await client.command({ query: `DELETE FROM received WHERE org_id = '${org}'` }).catch(() => {})
     await client.command({ query: `DELETE FROM spans WHERE org_id = '${org}'` }).catch(() => {})
     await client.command({ query: `DELETE FROM metrics WHERE org_id = '${org}'` }).catch(() => {})
+    await client.command({ query: `DELETE FROM logs WHERE org_id = '${org}'` }).catch(() => {})
     await client.close()
   })
 
@@ -611,5 +614,112 @@ describe.skipIf(!url)('clickhouse (needs CLICKHOUSE_URL)', () => {
     expect(tile?.checks?.filter((c) => c === 'down')).toHaveLength(1)
     expect(tile?.spark.reduce((a, b) => a + b, 0)).toBe(3)
     expect(await tvActivity(client, org, [], dayStart, now)).toEqual(new Map())
+  })
+
+  it('reads how many minutes a service sends in at this hour, across logs, spans and metrics', async () => {
+    const project = crypto.randomUUID()
+    const source = '00000000-0000-4000-8000-0000000000c3'
+    const at = new Date(Date.UTC(2026, 10, 28, 12, 0, 0))
+    // A day back, hours and minutes from `at`, as ClickHouse's nanosecond text.
+    const back = (days: number, minutes: number) =>
+      `${toClickHouseTime(new Date(at.getTime() - days * 86_400_000 + minutes * 60_000))}000000`
+    const log = (timestamp: string, service: string) => ({
+      org_id: org,
+      project_id: project,
+      source_id: source,
+      timestamp,
+      observed_at: timestamp,
+      severity_number: 9,
+      level: 'info',
+      service,
+      body: 'tick',
+      trace_id: '',
+      span_id: '',
+      scope: '',
+      attributes: {},
+      resource: {},
+      masked: 0,
+      retention_days: 3650,
+    })
+    await insertLogs(client, [
+      // Two lines in one minute, a day back: one minute.
+      log(back(1, 5), 'worker'),
+      log(back(1, 5), 'worker'),
+      // Two hours off the hour it compares: not counted.
+      log(back(1, 120), 'worker'),
+      // Today, inside the hour: not history, not counted.
+      log(back(0, -10), 'worker'),
+    ])
+    await insertMetrics(client, [
+      {
+        org_id: org,
+        project_id: project,
+        source_id: source,
+        // The same minute as the log lines: still one minute.
+        timestamp: back(1, 5),
+        start_timestamp: back(1, 4),
+        name: 'queue.depth',
+        description: '',
+        unit: '',
+        type: 'gauge',
+        temporality: '',
+        is_monotonic: 0,
+        service: 'worker',
+        scope: '',
+        attributes: {},
+        resource: {},
+        value: 3,
+        count: 0,
+        sum: null,
+        min: null,
+        max: null,
+        bucket_counts: [],
+        explicit_bounds: [],
+        extra: '',
+        flags: 0,
+        masked: 0,
+        retention_days: 3650,
+      },
+    ])
+    await insertSpans(client, [
+      {
+        org_id: org,
+        project_id: project,
+        source_id: source,
+        timestamp: back(3, -20),
+        duration_ns: 1_000_000,
+        trace_id: 'c'.repeat(32),
+        span_id: 'd'.repeat(16),
+        parent_span_id: '',
+        trace_state: '',
+        name: 'job',
+        kind: 'internal',
+        service: 'worker',
+        scope: '',
+        scope_version: '',
+        status_code: 'ok',
+        status_message: '',
+        attributes: {},
+        resource: {},
+        events: '[]',
+        links: '[]',
+        dropped: 0,
+        masked: 0,
+        retention_days: 3650,
+      },
+    ])
+    const normals = await serviceNormals(
+      client,
+      [
+        { orgId: org, projectId: project, service: 'worker' },
+        { orgId: org, projectId: project, service: 'idle' },
+      ],
+      at,
+    )
+    expect(normals.map((n) => [n.service, n.minutesPerHour])).toEqual([
+      ['worker', 2 / 7],
+      ['idle', 0],
+    ])
+    expect(await serviceNormals(client, [], at)).toEqual([])
   })
 })

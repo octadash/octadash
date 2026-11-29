@@ -10,6 +10,7 @@ export type StripKind =
   | 'cert_expiring'
   | 'error_spike'
   | 'key_event_stopped'
+  | 'service_silent'
   | 'log_alert'
   | 'event_alert'
   | 'metric_alert'

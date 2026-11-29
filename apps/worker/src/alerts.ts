@@ -12,11 +12,13 @@ import {
   type Db,
   errorRates,
   eventAlertValues,
+  existingProducts,
   FEWER_THAN_SEEN_DAYS,
   type IncidentKind,
   ignoredIssueIds,
   issueHeads,
   keyEventRates,
+  lastClosedByHand,
   latestCertDays,
   listActiveMonitors,
   listAllConnections,
@@ -47,6 +49,7 @@ import {
   resolveIncident,
   ruleFor,
   type SignupNormal,
+  serviceNormals,
   signupNormals,
 } from '@octadash/db'
 import {
@@ -57,7 +60,7 @@ import {
   type SplitMode,
   splitCost,
 } from '@octadash/integrations'
-import type { LivePublisher, LiveTopic } from '@octadash/queue'
+import type { LivePublisher, LiveTopic, ServicesHeardStore } from '@octadash/queue'
 import type { PgBoss } from 'pg-boss'
 import { type AlertEvent, alertLocale, alertMessage } from './alert-text'
 import type { Transition } from './uptime'
@@ -71,6 +74,8 @@ export const ALERT_QUEUES = {
   errors: 'alerts-errors',
   /** Looks for key events that stopped arriving. */
   usage: 'alerts-usage',
+  /** Looks for services (logs, traces, metrics) that went quiet. */
+  services: 'alerts-services',
   /** Runs the saved Logs searches that have Alert on. */
   logs: 'alerts-logs',
   /** Counts the events of each event alert in its window. */
@@ -187,7 +192,19 @@ export interface AlertsDeps {
    * addresses), so the emergency page can say what Octadash ruled out.
    */
   diagnose?: (transition: Transition) => Promise<Record<string, unknown> | null>
+  /** When each service last sent; without it the "service went quiet" check does nothing. */
+  servicesHeard?: ServicesHeardStore
 }
+
+/** A service not heard for this long is taken as removed: it no longer fires, and is forgotten after a week. */
+export const SERVICE_GONE_MINUTES = 24 * 60
+const SERVICE_FORGET_DAYS = 8
+/** How long the normal of each service is reused before it is read again. */
+const SERVICE_NORMAL_TTL_MS = 60 * 60_000
+
+/** The dedupe key of a quiet service: one emergency per product and service. */
+export const serviceKey = (projectId: string, service: string) =>
+  `logs:${projectId}:${service}:silent`
 
 export function createAlerts(deps: AlertsDeps) {
   const now = deps.now ?? (() => new Date())
@@ -501,6 +518,92 @@ export function createAlerts(deps: AlertsDeps) {
       })
       if (opened) changed.add(rate.orgId)
     }
+    if (changed.size > 0) {
+      await wake()
+      await tell(changed, 'incidents')
+    }
+  }
+
+  let serviceNormalCache: { at: number; byKey: Map<string, number> } | null = null
+
+  /**
+   * Opens "Service went quiet" for each service of a product (its logs, spans
+   * and metrics) not heard for longer than its rule allows at this hour, and
+   * closes it when it sends again. Arrival times come from the worker as it
+   * writes; the normal comes from ClickHouse once an hour. A service not heard
+   * in a day counts as removed and never opens one; one a person closed by
+   * hand waits until it sends again.
+   */
+  async function checkServices() {
+    const store = deps.servicesHeard
+    if (!store) return
+    const at = now()
+    const [heard, open] = await Promise.all([
+      store.list(),
+      listOpenIncidentKeys(deps.db, 'service_silent'),
+    ])
+    const changed = new Set<string>()
+    const lastOf = new Map(heard.map((h) => [serviceKey(h.projectId, h.service), h]))
+    for (const row of open) {
+      const h = lastOf.get(row.dedupe_key)
+      if (h && h.at > new Date(row.started_at)) {
+        if (await resolveIncident(deps.db, row.dedupe_key, at)) changed.add(row.org_id)
+      }
+    }
+    const openKeys = new Set(open.map((row) => row.dedupe_key))
+    const recent = heard.filter(
+      (h) =>
+        !openKeys.has(serviceKey(h.projectId, h.service)) &&
+        at.getTime() - h.at.getTime() < SERVICE_GONE_MINUTES * 60_000,
+    )
+    const products = await existingProducts(
+      deps.db,
+      recent.map((h) => h.projectId),
+    )
+    const candidates = recent.filter((h) => products.has(`${h.orgId}|${h.projectId}`))
+    if (
+      !serviceNormalCache ||
+      at.getTime() - serviceNormalCache.at > SERVICE_NORMAL_TTL_MS ||
+      candidates.some((h) => !serviceNormalCache?.byKey.has(serviceKey(h.projectId, h.service)))
+    ) {
+      const normals = await serviceNormals(deps.clickhouse, candidates, at)
+      serviceNormalCache = {
+        at: at.getTime(),
+        byKey: new Map(normals.map((n) => [serviceKey(n.projectId, n.service), n.minutesPerHour])),
+      }
+    }
+    const closed = await lastClosedByHand(
+      deps.db,
+      'service_silent',
+      new Date(at.getTime() - SERVICE_GONE_MINUTES * 60_000),
+    )
+    for (const h of candidates) {
+      const key = serviceKey(h.projectId, h.service)
+      const closedAt = closed.get(key)
+      if (closedAt && closedAt > h.at) continue
+      const normal = serviceNormalCache.byKey.get(key) ?? 0
+      const rule = await ruleFor(deps.db, h.orgId, h.projectId, 'service_silent')
+      if (rule.level === 'off') continue
+      const params = { missed: 3, silence: 10, ...rule.params }
+      const wait = stoppedAfter(normal, { silence: params.silence, expected: params.missed })
+      const silent = (at.getTime() - h.at.getTime()) / 60_000
+      if (wait === null || silent < wait) continue
+      const opened = await openIncident(deps.db, {
+        orgId: h.orgId,
+        projectId: h.projectId,
+        kind: 'service_silent',
+        dedupeKey: key,
+        data: {
+          service: h.service,
+          last: h.at.toISOString(),
+          normal: Math.round(normal * 10) / 10,
+          minutes: wait,
+        },
+        at,
+      })
+      if (opened) changed.add(h.orgId)
+    }
+    await store.forget(new Date(at.getTime() - SERVICE_FORGET_DAYS * 86_400_000))
     if (changed.size > 0) {
       await wake()
       await tell(changed, 'incidents')
@@ -1041,6 +1144,7 @@ export function createAlerts(deps: AlertsDeps) {
     checkCerts,
     checkErrorSpikes,
     checkKeyEvents,
+    checkServices,
     checkLogAlerts,
     checkEventAlerts,
     checkMetricAlerts,
@@ -1073,6 +1177,11 @@ export async function registerAlertJobs(boss: PgBoss, alerts: Alerts, log: Logge
   await boss.schedule(ALERT_QUEUES.usage, '* * * * *')
   await boss.work(ALERT_QUEUES.usage, async () => {
     await alerts.checkKeyEvents().catch((err) => log.warn({ err }, 'key event check failed'))
+  })
+  await boss.createQueue(ALERT_QUEUES.services)
+  await boss.schedule(ALERT_QUEUES.services, '* * * * *')
+  await boss.work(ALERT_QUEUES.services, async () => {
+    await alerts.checkServices().catch((err) => log.warn({ err }, 'service check failed'))
   })
   await boss.createQueue(ALERT_QUEUES.logs)
   await boss.schedule(ALERT_QUEUES.logs, '* * * * *')

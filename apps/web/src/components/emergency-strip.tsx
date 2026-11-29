@@ -15,6 +15,7 @@ import {
   TerminalIcon,
   TriangleAlertIcon,
   TriangleIcon,
+  UnplugIcon,
   UserIcon,
   WalletIcon,
 } from 'lucide-react'
@@ -73,6 +74,7 @@ const KIND_ICON: Record<StripKind, typeof ActivityIcon> = {
   cert_expiring: ShieldAlertIcon,
   error_spike: BugIcon,
   key_event_stopped: UserIcon,
+  service_silent: UnplugIcon,
   log_alert: TerminalIcon,
   event_alert: BellRingIcon,
   metric_alert: ChartLineIcon,
