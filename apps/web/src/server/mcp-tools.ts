@@ -17,11 +17,11 @@ import {
   listOpenIncidents,
   listOrgMonitors,
   listProjects,
+  listSignupEvents,
   listSources,
   monitorStats,
   parseLogQuery,
   SCRIPT_PLATFORMS,
-  SIGNUP_EVENTS,
   SOURCE_AREAS,
   searchLogs,
   sentryDsn,
@@ -265,13 +265,16 @@ const READ_AND_ADD_TOOLS: Tool[] = [
       const previous = { from: new Date(from.getTime() - days * 86_400_000), to: from }
       const ids = chosen.map((p) => p.id)
       const scope = { orgId, projectIds: ids, from, to }
-      const keys = await listKeyEvents(db, orgId, ids)
+      const [keys, signupRule] = await Promise.all([
+        listKeyEvents(db, orgId, ids),
+        listSignupEvents(db, orgId, ids),
+      ])
       const refs = keys.map((k) => ({ projectId: k.projectId, event: k.event }))
       const [now, before, events, signups, incidents] = await Promise.all([
-        usageTotals(clickhouse, scope, SIGNUP_EVENTS, refs),
-        usageTotals(clickhouse, { ...scope, ...previous }, SIGNUP_EVENTS, refs),
+        usageTotals(clickhouse, scope, signupRule, refs),
+        usageTotals(clickhouse, { ...scope, ...previous }, signupRule, refs),
         usageEvents(clickhouse, scope, [previous], Number(input.top)),
-        chosen.length > 1 ? signupsByProduct(clickhouse, scope, SIGNUP_EVENTS) : new Map(),
+        chosen.length > 1 ? signupsByProduct(clickhouse, scope, signupRule) : new Map(),
         listOpenIncidents(db, orgId),
       ])
       const isKey = new Set(keys.map((k) => `${k.projectId}:${k.event}`))
@@ -285,7 +288,11 @@ const READ_AND_ADD_TOOLS: Tool[] = [
           signups: before.signups,
           keyEvents: before.keyEvents,
         },
-        signupEvents: SIGNUP_EVENTS,
+        signupEvents: signupRule.names,
+        chosenSignupEvents: signupRule.custom.map((c) => ({
+          product: slugOf(all, c.projectId),
+          event: c.event,
+        })),
         markedKeyEvents: keys.map((k) => ({ product: slugOf(all, k.projectId), event: k.event })),
         topEvents: events.map((e) => ({
           ...(chosen.length > 1 ? { product: slugOf(all, e.projectId) } : {}),

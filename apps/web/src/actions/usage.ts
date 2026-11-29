@@ -11,6 +11,7 @@ import {
   saveFunnel,
   setKeyEvent,
   setProjectArea,
+  setSignupEvent,
 } from '@octadash/db'
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
@@ -99,6 +100,21 @@ export async function saveKeyEventsAction(_: FormState, formData: FormData): Pro
   await setProjectArea(db, found.org.id, found.project.id, 'usage', 'set_up')
   revalidatePath(`/p/${found.project.slug}`, 'layout')
   revalidatePath('/all/usage')
+  return { done: true }
+}
+
+/** "Which event is your sign-up?": one event of the product, or empty for the known names. */
+export async function saveSignupEventAction(_: FormState, formData: FormData): Promise<FormState> {
+  const t = await getTranslations('errors')
+  const found = await productOf(String(formData.get('slug') ?? ''))
+  if (!found) return { error: t('notFound') }
+  const typed = String(formData.get('new') ?? '').trim()
+  const event = typed || String(formData.get('event') ?? '').trim()
+  if (event && !EVENT_NAME.test(event)) return { error: t('checkFields') }
+  const { db } = services()
+  await setSignupEvent(db, found.org.id, found.project.id, event || null)
+  revalidatePath(`/p/${found.project.slug}`, 'layout')
+  revalidatePath('/all', 'layout')
   return { done: true }
 }
 

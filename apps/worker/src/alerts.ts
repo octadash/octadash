@@ -24,6 +24,7 @@ import {
   listLogSearches,
   listOpenIncidentKeys,
   listProjects,
+  listSignupEvents,
   logMatches,
   markNotified,
   NOTICE_KINDS,
@@ -37,7 +38,6 @@ import {
   recordNotification,
   resolveIncident,
   ruleFor,
-  SIGNUP_EVENTS,
   type SignupNormal,
   signupNormals,
 } from '@octadash/db'
@@ -738,8 +738,9 @@ export function createAlerts(deps: AlertsDeps) {
    */
   async function checkSignups() {
     const at = now()
+    const signupRule = await listSignupEvents(deps.db, null)
     const [rows, open] = await Promise.all([
-      signupNormals(deps.clickhouse, at, SIGNUP_EVENTS),
+      signupNormals(deps.clickhouse, at, signupRule),
       listOpenIncidentKeys(deps.db, 'signups_dropped'),
     ])
     const keyOf = (projectId: string) => `usage:${projectId}:signups:dropped`

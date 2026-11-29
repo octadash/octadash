@@ -1,4 +1,5 @@
 import { uuidv7 } from '@octadash/core'
+import type { SignupEvents } from './clickhouse/usage'
 import type { Db } from './client'
 
 /**
@@ -23,6 +24,48 @@ export const SIGNUP_EVENTS = [
   'user.signed_up',
   'registration_completed',
 ]
+
+/** The known names, for every product: what counts before anyone chose an event. */
+export const DEFAULT_SIGNUPS: SignupEvents = { names: SIGNUP_EVENTS, custom: [] }
+
+/**
+ * What counts as a sign-up in some products, or in every product (all
+ * organizations) when the organization is null: the known names, and the
+ * event each product chose instead of them.
+ */
+export async function listSignupEvents(
+  db: Db,
+  orgId: string | null,
+  projectIds: string[] | null = null,
+): Promise<SignupEvents> {
+  if (projectIds?.length === 0) return DEFAULT_SIGNUPS
+  let query = db
+    .selectFrom('project')
+    .select(['id', 'signup_event'])
+    .where('signup_event', 'is not', null)
+  if (orgId) query = query.where('org_id', '=', orgId)
+  if (projectIds) query = query.where('id', 'in', projectIds)
+  const rows = await query.execute()
+  return {
+    names: SIGNUP_EVENTS,
+    custom: rows.map((r) => ({ projectId: r.id, event: r.signup_event ?? '' })),
+  }
+}
+
+/** Chooses the event that counts as a sign-up in one product; null goes back to the known names. */
+export async function setSignupEvent(
+  db: Db,
+  orgId: string,
+  projectId: string,
+  event: string | null,
+): Promise<void> {
+  await db
+    .updateTable('project')
+    .set({ signup_event: event, updated_at: new Date() })
+    .where('org_id', '=', orgId)
+    .where('id', '=', projectId)
+    .execute()
+}
 
 export interface KeyEvent {
   orgId: string

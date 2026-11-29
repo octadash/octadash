@@ -20,6 +20,17 @@ has the Traffic script, add one line where something happens: no new key.
   `account_created`.
 - `distinct_id` is the person. Octadash keeps only a hash of it.
 
+## Your sign-up event
+
+When your app names its sign-up differently (`account_opened`, say), choose
+it in **Product usage** > **Set up** > **Which event is your sign-up?**, or
+with `set_signup_event` on the [MCP server](/use/mcp). From then on only that
+event counts as a sign-up in that product: Sign-ups, who comes back and the
+Sign-ups dropped signal. Choose the usual names again to go back.
+
+A product that sends events but had no sign-up in 30 days, with no event
+chosen, shows that question on top of Product usage instead of a bare 0.
+
 ## Sign-ups dropped
 
 Once a product has 4 weeks of sign-ups, Octadash learns what is normal and

@@ -154,7 +154,8 @@ the assistant sees.
 | `add_emergency_note` | Alerts: write | A note on an emergency's timeline, as you. |
 | `close_emergency`  | Alerts: write | "Close anyway", with why. |
 | `update_issue`     | Errors: write | Resolve, resolve in next release, ignore (until more events, more people, a day or never), reopen, take or leave an issue. |
-| `list_key_events`, `set_key_event` | Key events: read, write | The key events per product; marks or unmarks one. |
+| `list_key_events`, `set_key_event` | Key events: read, write | The key events per product, and which event counts as a sign-up; marks or unmarks one. |
+| `set_signup_event` | Key events: write | Chooses the event that counts as a sign-up in a product, or goes back to the usual names (signed_up, signup...). |
 | `list_funnels`, `save_funnel` | Product usage: read, write | The funnels; creates or changes one (2 to 8 steps, 1 to 90 days). |
 | `delete_funnel`    | Product usage: write and delete | Deletes a funnel. The events stay. |
 | `list_log_searches`, `save_log_search` | Logs: read, write | The saved searches; saves one, with Alert on or off. |

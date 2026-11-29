@@ -2178,7 +2178,8 @@
       "cameBackOf": "of {count, plural, one {# person} other {# people}} who signed up the week before",
       "cameBackNone": "Needs sign-ups tied to a person",
       "cameBackInfoLabel": "About Came back week 1",
-      "cameBackInfo": "Of the people who signed up 7 days before this period, the share who did anything 7 to 14 days after signing up. It needs identify (a person id), since a visitor without one gets a new hash every day. Sign-ups are signed_up, signup.completed and the names other tools use."
+      "cameBackInfo": "Of the people who signed up 7 days before this period, the share who did anything 7 to 14 days after signing up. It needs identify (a person id), since a visitor without one gets a new hash every day. Sign-ups are signed_up, signup.completed and the names other tools use.",
+      "askSignup": "Which event is your sign-up?"
     },
     "events": "Events",
     "eventsInfoLabel": "About Normal?",
@@ -2261,6 +2262,12 @@
       "label": "Out of normal",
       "signupsDropped": "Sign-ups dropped on {product}: {count} in the last 24 hours, {percent}% under the {expected} expected.",
       "see": "See why"
+    },
+    "askSignup": {
+      "label": "Sign-up event",
+      "text": "No sign-up arrived in 30 days, but events do: your app may name its sign-up differently.",
+      "textOf": "{product}: no sign-up arrived in 30 days, but events do: the app may name its sign-up differently.",
+      "link": "Which event is your sign-up?"
     }
   },
   "usageSetup": {
@@ -2330,7 +2337,21 @@
     "empty": "This product has no source yet. Add one: it gets its own code and key.",
     "addSourceHint": "A site, app or server of this product. It gets its own code and key. A source that already has the Octadash script needs no new install.",
     "codeHint": "The code to send events from this source, and a live check that they arrive.",
-    "close": "Close"
+    "close": "Close",
+    "signup": {
+      "title": "Which event is your sign-up?",
+      "infoLabel": "About the sign-up event",
+      "info": "Sign-ups, who comes back and the Sign-ups dropped signal count this event. With no choice, the names most apps use count on their own; choose one only when your app names it differently.",
+      "hint": "Octadash counts signed_up, signup and the names other tools use on its own. If your app sends another name, choose it here.",
+      "label": "Sign-up event",
+      "known": "The usual names ({names})",
+      "new": "Or type the name",
+      "newHint": "Exactly as the app sends it, even if none arrived yet. It takes the place of the choice above.",
+      "save": "Save sign-up event",
+      "saved": "Saved.",
+      "currentKnown": "Sign-ups are the usual names (signed_up, signup...).",
+      "currentOwn": "Sign-ups are the event {event}."
+    }
   },
   "logsArea": {
     "title": "Logs",

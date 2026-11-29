@@ -121,6 +121,7 @@ export async function UsageView({
       id: 'signups',
       value: number.format(data.totals.signups),
       delta: delta(data.totals.signups, data.previous.signups),
+      note: data.askSignup.length > 0 && !several ? t('tiles.askSignup') : undefined,
     },
     {
       id: 'keyEvents',
@@ -260,6 +261,27 @@ export async function UsageView({
               </span>
               <Link href={s.href} className="text-brand underline underline-offset-2">
                 {t('signals.see')}
+              </Link>
+            </p>
+          ))}
+        </section>
+      )}
+
+      {data.askSignup.length > 0 && (
+        <section
+          aria-label={t('askSignup.label')}
+          className="flex flex-col gap-1 rounded-lg border border-border bg-card p-3 text-sm"
+        >
+          {data.askSignup.map((p) => (
+            <p key={p.slug} className="flex flex-wrap items-center gap-x-2 gap-y-1">
+              <span>
+                {several ? t('askSignup.textOf', { product: p.name }) : t('askSignup.text')}
+              </span>
+              <Link
+                href={`/p/${p.slug}/usage/setup#signup`}
+                className="font-medium text-brand underline underline-offset-2"
+              >
+                {t('askSignup.link')}
               </Link>
             </p>
           ))}

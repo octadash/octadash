@@ -18,12 +18,14 @@ import { createDb } from './client'
 import { migrateToLatest } from './migrate'
 import { createProject } from './projects'
 import {
+  DEFAULT_SIGNUPS,
   deleteFunnel,
   listFunnels,
   listKeyEvents,
-  SIGNUP_EVENTS,
+  listSignupEvents,
   saveFunnel,
   setKeyEvent,
+  setSignupEvent,
 } from './usage'
 
 const url = process.env.DATABASE_URL
@@ -46,6 +48,20 @@ describe.skipIf(!url)('key events and funnels (needs DATABASE_URL)', () => {
   afterAll(async () => {
     await db.deleteFrom('project').where('org_id', '=', org).execute()
     await pool.end()
+  })
+
+  it('chooses the sign-up event of a product and goes back to the known names', async () => {
+    expect(await listSignupEvents(db, org, [product])).toEqual(DEFAULT_SIGNUPS)
+    await setSignupEvent(db, org, product, 'account_opened')
+    expect((await listSignupEvents(db, org, [product])).custom).toEqual([
+      { projectId: product, event: 'account_opened' },
+    ])
+    expect((await listSignupEvents(db, null)).custom).toContainEqual({
+      projectId: product,
+      event: 'account_opened',
+    })
+    await setSignupEvent(db, org, product, null)
+    expect((await listSignupEvents(db, org, [product])).custom).toEqual([])
   })
 
   it('marks and unmarks key events', async () => {
@@ -156,24 +172,34 @@ describe.skipIf(!chUrl)('product usage queries (needs CLICKHOUSE_URL)', () => {
   const keys = [{ projectId: project, event: 'purchase_completed' }]
 
   it('counts active people, sign-ups and key events, and draws them', async () => {
-    expect(await usageTotals(client, scope, SIGNUP_EVENTS, keys)).toEqual({
+    expect(await usageTotals(client, scope, DEFAULT_SIGNUPS, keys)).toEqual({
       active: 3,
       signups: 2,
       keyEvents: 1,
     })
-    const series = await usageSeries(client, scope, 'hour', SIGNUP_EVENTS, keys)
+    const series = await usageSeries(client, scope, 'hour', DEFAULT_SIGNUPS, keys)
     expect(series).toHaveLength(25)
     expect(series[1]).toMatchObject({ active: 3, signups: 2, keyEvents: 1 })
-    const byProduct = await signupsByProduct(client, scope, SIGNUP_EVENTS)
+    const byProduct = await signupsByProduct(client, scope, DEFAULT_SIGNUPS)
     expect([...byProduct.values()].reduce((a, b) => a + b, 0)).toBe(2)
-    expect(await signupsByProduct(client, { ...scope, projectIds: [] }, SIGNUP_EVENTS)).toEqual(
+    expect(await signupsByProduct(client, { ...scope, projectIds: [] }, DEFAULT_SIGNUPS)).toEqual(
       new Map(),
     )
-    expect(await usageTotals(client, { ...scope, projectIds: [] }, SIGNUP_EVENTS, keys)).toEqual({
+    expect(await usageTotals(client, { ...scope, projectIds: [] }, DEFAULT_SIGNUPS, keys)).toEqual({
       active: 0,
       signups: 0,
       keyEvents: 0,
     })
+  })
+
+  it('counts only the event a product chose as its sign-up', async () => {
+    const chosen = {
+      ...DEFAULT_SIGNUPS,
+      custom: [{ projectId: project, event: 'purchase_completed' }],
+    }
+    expect((await usageTotals(client, scope, chosen, keys)).signups).toBe(1)
+    const other = { ...DEFAULT_SIGNUPS, custom: [{ projectId: crypto.randomUUID(), event: 'x' }] }
+    expect((await usageTotals(client, scope, other, keys)).signups).toBe(2)
   })
 
   it('lists events with their people and the periods before', async () => {
@@ -196,13 +222,13 @@ describe.skipIf(!chUrl)('product usage queries (needs CLICKHOUSE_URL)', () => {
     const events = await usageEvents(client, week)
     expect(events[0]?.sourceIds).toEqual([NO_SOURCE])
     const other = { ...scope, sourceIds: ['00000000-0000-4000-8000-0000000003ff'] }
-    expect(await usageTotals(client, other, SIGNUP_EVENTS, keys)).toEqual({
+    expect(await usageTotals(client, other, DEFAULT_SIGNUPS, keys)).toEqual({
       active: 0,
       signups: 0,
       keyEvents: 0,
     })
     expect(
-      await usageTotals(client, { ...scope, sourceIds: [NO_SOURCE] }, SIGNUP_EVENTS, keys),
+      await usageTotals(client, { ...scope, sourceIds: [NO_SOURCE] }, DEFAULT_SIGNUPS, keys),
     ).toEqual({ active: 3, signups: 2, keyEvents: 1 })
   })
 
@@ -210,13 +236,13 @@ describe.skipIf(!chUrl)('product usage queries (needs CLICKHOUSE_URL)', () => {
     const back = await cameBackWeek1(
       client,
       { ...scope, from: at(7, -60), to: at(8) },
-      SIGNUP_EVENTS,
+      DEFAULT_SIGNUPS,
     )
     expect(back).toEqual({ people: 2, returned: 1 })
     const cohorts = await retentionCohorts(
       client,
       { orgId: org, projectIds: [project], to: at(14) },
-      SIGNUP_EVENTS,
+      DEFAULT_SIGNUPS,
     )
     expect(cohorts).toEqual([
       { week: '2026-11-02', people: 2, active: [2, 1] },
@@ -250,7 +276,7 @@ describe.skipIf(!chUrl)('product usage queries (needs CLICKHOUSE_URL)', () => {
   })
 
   it('reads sign-ups for the Sign-ups dropped signal', async () => {
-    const rows = await signupNormals(client, at(8, 30), SIGNUP_EVENTS)
+    const rows = await signupNormals(client, at(8, 30), DEFAULT_SIGNUPS)
     // a and b on Nov 2 (8 days before), c on Nov 9 (a day before): none in the last 24 hours.
     expect(rows.find((r) => r.projectId === project)).toEqual({
       orgId: org,
@@ -261,7 +287,7 @@ describe.skipIf(!chUrl)('product usage queries (needs CLICKHOUSE_URL)', () => {
       fourWeeks: 3,
       oldest: at(0),
     })
-    const [later] = (await signupNormals(client, at(14, 30), SIGNUP_EVENTS)).filter(
+    const [later] = (await signupNormals(client, at(14, 30), DEFAULT_SIGNUPS)).filter(
       (r) => r.projectId === project,
     )
     // Nov 9 and Nov 2 are now one and two weeks back, inside the same weekday hours.
