@@ -22,6 +22,7 @@ export interface Database {
   key_event: KeyEventTable
   funnel: FunnelTable
   log_search: LogSearchTable
+  event_alert: EventAlertTable
   connection: ConnectionTable
   connection_project: ConnectionProjectTable
   fx_rate: FxRateTable
@@ -137,6 +138,34 @@ export interface LogSearchTable {
   alert: ColumnType<boolean, boolean | undefined, boolean>
   /** When the alert was turned on: lines before it never fire. */
   alert_since: Date | null
+  created_by: string | null
+  created_at: CreatedAt
+  updated_at: ColumnType<Date, Date | undefined, Date>
+}
+
+/** A fixed limit on a filtered event; see migration 0035. */
+export interface EventAlertTable {
+  id: string
+  org_id: string
+  /** Null: every product of the organization, each on its own. */
+  project_id: string | null
+  name: string
+  event: string
+  /** JSON: [{ property, op, value }]. */
+  filters: ColumnType<unknown, string | undefined, string>
+  measure: ColumnType<'count' | 'sum', 'count' | 'sum' | undefined, 'count' | 'sum'>
+  measure_property: string | null
+  comparison: ColumnType<
+    'at_least' | 'fewer_than',
+    'at_least' | 'fewer_than' | undefined,
+    'at_least' | 'fewer_than'
+  >
+  threshold: number
+  window_minutes: number
+  level: ColumnType<AlertLevel, AlertLevel | undefined, AlertLevel>
+  enabled: ColumnType<boolean, boolean | undefined, boolean>
+  /** When it was last turned on or changed: "fewer than" waits one window from here. */
+  enabled_since: ColumnType<Date, Date | undefined, Date>
   created_by: string | null
   created_at: CreatedAt
   updated_at: ColumnType<Date, Date | undefined, Date>

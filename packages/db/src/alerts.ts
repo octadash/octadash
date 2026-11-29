@@ -51,6 +51,13 @@ export const RULE_DEFAULTS = {
    */
   log_alert: { level: 'emergency', params: { silence: 15 } },
   /**
+   * An event alert crossed its limit in a product: at least (or fewer than)
+   * its number of a filtered event in its window. Each alert says whether it
+   * is an emergency or a signal; this rule turns them all off and picks their
+   * channels. Ends when the window falls back.
+   */
+  event_alert: { level: 'emergency', params: {} },
+  /**
    * In the last 15 minutes at least `percent` of a product's charges failed,
    * with at least `charges` charges. Ends when the rate falls back under.
    */
@@ -198,6 +205,8 @@ export interface OpenIncidentInput {
   dedupeKey: string
   data: Record<string, unknown>
   at: Date
+  /** The level this one opens at (an event alert sets its own). The rule set to off or signal still wins. */
+  level?: AlertLevel
 }
 
 /**
@@ -217,7 +226,8 @@ export async function openIncident(db: Db, input: OpenIncidentInput) {
       monitor_id: input.monitorId ?? null,
       parent_id: null,
       kind: input.kind,
-      level: rule.level,
+      // The rule can only lower it: a rule set to signal keeps every one a signal.
+      level: rule.level === 'signal' ? 'signal' : (input.level ?? rule.level),
       dedupe_key: input.dedupeKey,
       data: JSON.stringify(input.data),
       channel_ids: rule.channelIds,

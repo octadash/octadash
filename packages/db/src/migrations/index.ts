@@ -33,6 +33,7 @@ import * as m0031 from './0031_oauth'
 import * as m0032 from './0032_project_browser_address'
 import * as m0033 from './0033_openrouter_reimport'
 import * as m0034 from './0034_project_signup_event'
+import * as m0035 from './0035_event_alert'
 
 /**
  * Migrations are imported statically (not read from disk) so they survive
@@ -73,4 +74,5 @@ export const migrations: Record<string, Migration> = {
   '0032_project_browser_address': m0032,
   '0033_openrouter_reimport': m0033,
   '0034_project_signup_event': m0034,
+  '0035_event_alert': m0035,
 }

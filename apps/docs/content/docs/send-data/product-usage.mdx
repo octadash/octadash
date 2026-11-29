@@ -49,6 +49,34 @@ It is raised at 30% under the expected with at least 10 sign-ups expected, so a
 small product going from 2 to 1 is not "−50%". Both numbers, and turning it
 into an emergency that sends a message, are in **Alert rules**.
 
+## Event alerts
+
+A fixed limit on one event, filtered by its properties: "at least 1
+`tool_called` where `outcome` is `failed` in 60 min", "fewer than 1
+`order_paid` in 6 hours". Create them in **Product usage** > **Set up** >
+**Event alerts** (owners and admins), or with `save_event_alert` on the
+[MCP server](/use/mcp).
+
+- **Only when**: conditions on the properties, all true: is, is not,
+  contains, exists, is missing, is more than, is less than. "is" matches
+  numbers and `true`/`false` as the app sent them.
+- **Count**: how many events, or the total of a number property (minutes,
+  an amount).
+- **At least** opens when the window reaches the number; **fewer than**
+  opens when it stays under it. Fewer than waits one whole window after you
+  save it, and for every product it looks only at products that sent the
+  event in the last 7 days.
+- **Products**: this one, or every product, each watched on its own with its
+  own emergency.
+- **It opens** an emergency (a message to the channels, the strip on every
+  screen) or a signal (no message, shown on the product and in the daily
+  summary). The **Event alert** rule in **Alert rules** turns them all off or
+  picks their channels.
+
+Octadash counts every minute, from when the alert was turned on or last
+changed, and leaves bots out. The emergency closes on its own when the window
+falls back within the limit. Windows go from 5 minutes to a day.
+
 ## How long events are kept
 
 13 months by default; 3, 6 or 25 months in **Product settings** > **Data kept**

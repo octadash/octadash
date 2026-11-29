@@ -15,6 +15,7 @@ const KINDS: StripKind[] = [
   'error_spike',
   'key_event_stopped',
   'log_alert',
+  'event_alert',
   'payments_failing',
   'cost_runaway',
   'signups_dropped',
@@ -73,6 +74,10 @@ export async function loadStrip(
         normal: roundNormal(typeof data.normal === 'number' ? data.normal : 0, kind),
         event: typeof data.event === 'string' ? data.event : '',
         search: typeof data.search === 'string' ? data.search : '',
+        alert: typeof data.alert === 'string' ? data.alert : '',
+        value: typeof data.value === 'number' ? data.value : 0,
+        threshold: typeof data.threshold === 'number' ? data.threshold : 0,
+        comparison: data.comparison === 'fewer_than' ? 'fewer_than' : 'at_least',
         percent: typeof data.percent === 'number' ? data.percent : 0,
         failed: typeof data.failed === 'number' ? data.failed : 0,
         total: typeof data.total === 'number' ? data.total : 0,
@@ -126,20 +131,23 @@ export async function loadStrip(
                     ? 'keyBack'
                     : incident.kind === 'log_alert'
                       ? 'logQuiet'
-                      : incident.kind === 'payments_failing'
-                        ? 'paymentsBack'
-                        : incident.kind === 'cost_runaway'
-                          ? 'runawayOver'
-                          : incident.kind === 'signups_dropped'
-                            ? 'signupsBack'
-                            : incident.kind === 'pageviews_dropped'
-                              ? 'pageviewsBack'
-                              : 'back',
+                      : incident.kind === 'event_alert'
+                        ? 'eventAlertBack'
+                        : incident.kind === 'payments_failing'
+                          ? 'paymentsBack'
+                          : incident.kind === 'cost_runaway'
+                            ? 'runawayOver'
+                            : incident.kind === 'signups_dropped'
+                              ? 'signupsBack'
+                              : incident.kind === 'pageviews_dropped'
+                                ? 'pageviewsBack'
+                                : 'back',
               {
                 product: incident.project_name,
                 name: typeof data.name === 'string' ? data.name : '',
                 event: typeof data.event === 'string' ? data.event : '',
                 search: typeof data.search === 'string' ? data.search : '',
+                alert: typeof data.alert === 'string' ? data.alert : '',
               },
             ),
         lastedMs: resolvedAt - incident.started_at.getTime(),

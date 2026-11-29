@@ -3,6 +3,7 @@
 import {
   ActivityIcon,
   ArrowRightIcon,
+  BellRingIcon,
   BugIcon,
   CheckIcon,
   ClockIcon,
@@ -72,6 +73,7 @@ const KIND_ICON: Record<StripKind, typeof ActivityIcon> = {
   error_spike: BugIcon,
   key_event_stopped: UserIcon,
   log_alert: TerminalIcon,
+  event_alert: BellRingIcon,
   payments_failing: WalletIcon,
   cost_runaway: ReceiptIcon,
   signups_dropped: UserIcon,

@@ -6,6 +6,7 @@
   "license": "AGPL-3.0-only",
   "exports": {
     ".": "./src/index.ts",
+    "./event-alert-rules": "./src/event-alert-rules.ts",
     "./token-scopes": "./src/token-scopes.ts"
   },
   "scripts": {

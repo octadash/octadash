@@ -3,7 +3,9 @@ import {
   addIncidentNote,
   allows,
   areaRetention,
+  checkEventAlert,
   closeIncident,
+  deleteEventAlert,
   deleteFunnel,
   deleteLogSearch,
   getIncident,
@@ -13,6 +15,7 @@ import {
   type IncidentKind,
   type IssueAction,
   listChannels,
+  listEventAlerts,
   listFunnels,
   listKeyEvents,
   listLogSearches,
@@ -24,6 +27,7 @@ import {
   RULE_DEFAULTS,
   resetRule,
   SIGNUP_EVENTS,
+  saveEventAlert,
   saveFunnel,
   saveLogSearch,
   saveRule,
@@ -40,6 +44,7 @@ import {
   updateIssue,
 } from '@octadash/db'
 import { z } from 'zod'
+import { ALERT_WINDOWS, eventAlertInputOf } from '@/lib/event-alerts'
 import { parseSteps } from '@/lib/usage'
 import { services } from './context'
 import { tellLive } from './live'
@@ -518,6 +523,113 @@ export const OPERATION_TOOLS: Tool[] = [
       if (!own.some((f) => f.id === id)) throw new Error(`No such funnel in ${project.slug}.`)
       await deleteFunnel(db, orgId, id)
       return { product: project.slug, deleted: id }
+    },
+  },
+  {
+    name: 'list_event_alerts',
+    needs: [['alerts', 'read']],
+    title: 'Event alerts',
+    description:
+      'The event alerts: a fixed limit on one event, filtered by its properties (at least or fewer than a number in a window), for one product or every product. Crossing it opens an emergency or a signal (kind event_alert) in that product.',
+    input: z.object({
+      product: z
+        .string()
+        .optional()
+        .describe('Product slug or name: the alerts that watch it. Leave out for every alert.'),
+    }),
+    async run(input, { orgId }) {
+      const { db } = services()
+      const { all } = await productsOf(orgId, undefined)
+      const project = input.product ? await oneProduct(orgId, String(input.product)) : null
+      const alerts = await listEventAlerts(db, orgId, project?.id)
+      return alerts.map((a) => ({
+        id: a.id,
+        name: a.name,
+        product: a.projectId ? slugOf(all, a.projectId) : 'every product',
+        event: a.event,
+        filters: a.filters,
+        measure: a.measure,
+        measureProperty: a.measureProperty,
+        comparison: a.comparison,
+        threshold: a.threshold,
+        windowMinutes: a.windowMinutes,
+        level: a.level,
+        enabled: a.enabled,
+      }))
+    },
+  },
+  {
+    name: 'save_event_alert',
+    needs: [['alerts', 'write']],
+    title: 'Create or change an event alert',
+    description: `Creates an event alert, or changes one with id (a change starts its count again from now). Example: event tool_called, filters [{property: "outcome", op: "is", value: "failed"}], comparison at_least, threshold 1, windowMinutes 60. Ops: is, is_not, contains, exists, missing, gt, lt (gt and lt take a number). measure sum adds up measureProperty instead of counting. fewer_than waits one whole window and, for every product, watches only products that sent the event in the last 7 days. The panel offers windows of ${ALERT_WINDOWS.join(', ')} minutes; any from 1 to 1440 works.`,
+    input: z.object({
+      id: z.string().optional().describe('To change one: its id, from list_event_alerts.'),
+      product: z
+        .string()
+        .optional()
+        .describe('Product slug or name. Leave out for every product, each on its own.'),
+      name: z.string().trim().min(1).max(80),
+      event: z.string().max(200).describe('The event name exactly as the app sends it.'),
+      filters: z
+        .array(
+          z.object({
+            property: z.string().max(200),
+            op: z.enum(['is', 'is_not', 'contains', 'exists', 'missing', 'gt', 'lt']),
+            value: z.union([z.string(), z.number(), z.boolean()]).optional(),
+          }),
+        )
+        .max(10)
+        .optional()
+        .describe('All must match. Default none: every event with this name counts.'),
+      measure: z.enum(['count', 'sum']).optional().describe('Default count.'),
+      measureProperty: z.string().max(200).optional().describe('The number property sum adds up.'),
+      comparison: z.enum(['at_least', 'fewer_than']).optional().describe('Default at_least.'),
+      threshold: z.number().min(0),
+      windowMinutes: z.number().int().min(1).max(1440),
+      level: z.enum(['emergency', 'signal']).optional().describe('Default emergency.'),
+      enabled: z.boolean().optional().describe('Default true.'),
+    }),
+    writes: true,
+    async run(input, { orgId, userId }) {
+      const { db } = services()
+      const project = input.product ? await oneProduct(orgId, String(input.product)) : null
+      const alert = eventAlertInputOf(
+        {
+          ...input,
+          filters: ((input.filters as { value?: unknown }[] | undefined) ?? []).map((f) => ({
+            ...f,
+            value: String(f.value ?? ''),
+          })),
+        },
+        project?.id ?? null,
+      )
+      const wrong = checkEventAlert(alert)
+      if (wrong) throw new Error(`Check ${wrong}.`)
+      const id = input.id ? uuidOf(input.id, 'alert') : undefined
+      const saved = await saveEventAlert(db, orgId, alert, userId, id)
+      if (!saved) throw new Error('No such alert.')
+      return { id: saved, ...alert, product: project?.slug ?? 'every product' }
+    },
+  },
+  {
+    name: 'delete_event_alert',
+    needs: [
+      ['alerts', 'write'],
+      ['alerts', 'delete'],
+    ],
+    title: 'Delete an event alert',
+    description:
+      'Deletes an event alert; its open emergencies close without a message. The events stay. This cannot be undone.',
+    input: z.object({ id: z.string().describe('The alert id, from list_event_alerts.') }),
+    deletes: true,
+    async run(input, { orgId }) {
+      const { db } = services()
+      const id = uuidOf(input.id, 'alert')
+      const alert = (await listEventAlerts(db, orgId)).find((a) => a.id === id)
+      if (!alert) throw new Error('No such alert.')
+      await deleteEventAlert(db, orgId, id)
+      return { deleted: alert.name }
     },
   },
   {
