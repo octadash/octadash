@@ -1,5 +1,6 @@
+import { listCostShares } from '@octadash/db'
 import { AI_PRICES_DATE } from '@octadash/integrations'
-import { TriangleAlertIcon } from 'lucide-react'
+import { PlusIcon, TriangleAlertIcon } from 'lucide-react'
 import Link from 'next/link'
 import { getFormatter, getLocale, getTranslations } from 'next-intl/server'
 import { InfoTip } from '@/components/info-tip'
@@ -21,10 +22,13 @@ import { digitsOf, formatMoney, pointsBetween } from '@/lib/money'
 import { COST_PRESETS, dayIn, percentChange } from '@/lib/period'
 import { cn } from '@/lib/utils'
 import { loadConnectionSetup } from '@/server/connection-setup'
+import { services } from '@/server/context'
 import { APP_CALLS, APP_USAGE, loadCosts } from '@/server/costs'
+import { canManage, requireOrg } from '@/server/session'
 import { AreaProductsPage } from './area-start'
 import { AccountProducts, CostsStartView } from './area-start-accounts'
 import { formatDays, PeriodNav } from './period-nav'
+import { UsagePricesCard } from './usage-prices'
 /**
  * Costs, as closed in the Costs canvas: spend, the month's forecast against
  * the budget, AI today against its average and the margin on top; the daily
@@ -59,7 +63,14 @@ export async function CostsView({
       : `${new Intl.NumberFormat(locale, { maximumFractionDigits: 0 }).format(value)}%`
   const several = data.projects.length > 1
   const usd = (dollars: number) => formatMoney(dollars * 100, 'USD', locale)
-  const setupOf = (slug: string) => `/p/${slug}/costs/setup`
+  const setupOf = (slug: string) => `/p/${slug}/costs?dialog=add`
+  const { org } = await requireOrg()
+  const manager = canManage(org.role)
+  // The product's part of each account, to say where each number comes from.
+  const productId = product && projectIds?.length === 1 ? projectIds[0] : null
+  const myShares = productId
+    ? (await listCostShares(services().db, orgId)).filter((s) => s.projectId === productId)
+    : []
 
   if (data.connected === 0 && data.aiCalls.calls === 0 && data.usage.events === 0) {
     const setup = await loadConnectionSetup(orgId, data.projects, 'costs')
@@ -172,10 +183,20 @@ export async function CostsView({
           <p className="text-sm text-muted-foreground">{intro}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          {product && (
-            <Button asChild variant="outline" size="sm">
-              <Link href={setupOf(product.slug)}>{t('setUp')}</Link>
-            </Button>
+          {product && manager && (
+            <>
+              <Button asChild variant="outline" size="sm">
+                <Link href={`/p/${product.slug}/costs?dialog=budget`} scroll={false}>
+                  {t('budget')}
+                </Link>
+              </Button>
+              <Button asChild size="sm">
+                <Link href={setupOf(product.slug)} scroll={false}>
+                  <PlusIcon data-icon="inline-start" aria-hidden />
+                  {t('add')}
+                </Link>
+              </Button>
+            </>
           )}
           <PeriodNav
             choice={state.period}
@@ -372,7 +393,12 @@ export async function CostsView({
         <Card className="h-fit">
           <CardHeader>
             <CardTitle>
-              <h2 className="text-base font-semibold">{t('providers.title')}</h2>
+              <h2 className="flex items-center gap-1 text-base font-semibold">
+                {product ? t('sources.title', { product: product.name }) : t('providers.title')}
+                <InfoTip label={t('sources.infoLabel')} title={t('sources.infoTitle')}>
+                  {t('sources.info')}
+                </InfoTip>
+              </h2>
             </CardTitle>
           </CardHeader>
           <CardContent className="flex flex-col gap-3">
@@ -380,37 +406,113 @@ export async function CostsView({
               <p className="text-sm text-muted-foreground">{t('providers.empty')}</p>
             ) : (
               <ul className="flex flex-col divide-y divide-border">
-                {data.byProvider.map((p) => (
-                  <li key={p.id} className="flex items-start justify-between gap-3 py-2.5">
-                    <span className="flex min-w-0 flex-col">
-                      <span className="truncate font-medium">
-                        {p.provider === APP_CALLS ? t('providers.calls') : p.name}
-                      </span>
-                      <span className="text-xs text-muted-foreground">
-                        {p.provider === APP_CALLS
-                          ? t('providers.callsHow')
-                          : p.provider === APP_USAGE
-                            ? t('providers.usageHow')
-                            : `${t(`providers.how.${p.provider === 'fixed' ? 'fixed' : 'api'}`)} · ${t(`providers.every.${p.every}`)}`}
-                      </span>
-                      {p.status === 'failing' && (
-                        <span className="flex items-center gap-1 text-xs font-medium text-error">
-                          <TriangleAlertIcon aria-hidden className="size-3.5" />
-                          {t('providers.failing')}
-                        </span>
-                      )}
-                      {p.status === 'importing' && (
+                {data.byProvider.map((p) => {
+                  const account = p.provider !== APP_CALLS && p.provider !== APP_USAGE
+                  const share = myShares.find((s) => s.connectionId === p.id)
+                  const part = !share
+                    ? null
+                    : [
+                        share.tags.length > 0
+                          ? t('sources.tags', { count: share.tags.length })
+                          : '',
+                        share.rest
+                          ? p.split === 'percent'
+                            ? share.percent === null
+                              ? t('sources.restEven')
+                              : t('sources.restPercent', {
+                                  percent: format.number(share.percent, {
+                                    maximumFractionDigits: 2,
+                                  }),
+                                })
+                            : t(`sources.rest.${p.split}`)
+                          : '',
+                      ]
+                        .filter(Boolean)
+                        .join(' · ')
+                  const why =
+                    p.amount !== 0 || !account || p.status !== 'ok'
+                      ? null
+                      : share && share.tags.length === 0 && !share.rest
+                        ? t('sources.zero.noPart')
+                        : p.provider === 'fixed'
+                          ? t('sources.zero.bill')
+                          : p.syncedAt
+                            ? t('sources.zero.read', {
+                                time: format.relativeTime(p.syncedAt, new Date()),
+                              })
+                            : t('sources.zero.waiting')
+                  return (
+                    <li key={p.id} className="flex items-start justify-between gap-3 py-2.5">
+                      <span className="flex min-w-0 flex-col gap-0.5">
+                        {account ? (
+                          <Link
+                            href={`/settings/integrations/${p.id}`}
+                            className="truncate font-medium hover:underline"
+                          >
+                            {p.label}
+                          </Link>
+                        ) : (
+                          <span className="truncate font-medium">
+                            {p.provider === APP_CALLS ? t('providers.calls') : p.name}
+                          </span>
+                        )}
                         <span className="text-xs text-muted-foreground">
-                          {t('providers.importing')}
+                          {p.provider === APP_CALLS
+                            ? t('providers.callsHow')
+                            : p.provider === APP_USAGE
+                              ? t('providers.usageHow')
+                              : `${t(`providers.how.${p.provider === 'fixed' ? 'fixed' : 'api'}`)} · ${t(`providers.every.${p.every}`)}`}
                         </span>
-                      )}
-                    </span>
-                    <span className="font-display font-semibold tabular-nums">
-                      {money(p.amount)}
-                    </span>
-                  </li>
-                ))}
+                        {part && (
+                          <span className="text-xs">
+                            {t('sources.part', { product: product?.name ?? '', part })}
+                          </span>
+                        )}
+                        {p.status === 'failing' && (
+                          <span className="flex items-center gap-1 text-xs font-medium text-error">
+                            <TriangleAlertIcon aria-hidden className="size-3.5" />
+                            {t('providers.failing')}
+                          </span>
+                        )}
+                        {p.status === 'importing' && (
+                          <span className="text-xs text-muted-foreground">
+                            {t('providers.importing')}
+                          </span>
+                        )}
+                        {why && <span className="text-xs text-muted-foreground">{why}</span>}
+                        {product && manager && account && (
+                          <Link
+                            href={`/p/${product.slug}/costs?dialog=part:${p.id}`}
+                            scroll={false}
+                            className="self-start text-xs text-brand underline underline-offset-4"
+                          >
+                            {t('sources.change')}
+                          </Link>
+                        )}
+                        {product && p.provider === APP_USAGE && (
+                          <Link
+                            href="#prices"
+                            className="self-start text-xs text-brand underline underline-offset-4"
+                          >
+                            {t('sources.prices')}
+                          </Link>
+                        )}
+                      </span>
+                      <span className="font-display font-semibold tabular-nums">
+                        {money(p.amount)}
+                      </span>
+                    </li>
+                  )
+                })}
               </ul>
+            )}
+            {product && manager && (
+              <Button asChild variant="outline" size="sm" className="self-start">
+                <Link href={setupOf(product.slug)} scroll={false}>
+                  <PlusIcon data-icon="inline-start" aria-hidden />
+                  {t('add')}
+                </Link>
+              </Button>
             )}
           </CardContent>
         </Card>
@@ -606,10 +708,7 @@ export async function CostsView({
               </h2>
             </CardTitle>
             {product && (
-              <Link
-                href={`${setupOf(product.slug)}#prices`}
-                className="text-xs text-brand underline underline-offset-4"
-              >
+              <Link href="#prices" className="text-xs text-brand underline underline-offset-4">
                 {t('freeTiers.manage')}
               </Link>
             )}
@@ -769,6 +868,17 @@ export async function CostsView({
                 ))}
               </TableBody>
             </Table>
+          </CardContent>
+        </Card>
+      )}
+      {product && productId && (data.usage.events > 0 || data.usage.freeTiers.length > 0) && (
+        <Card className="min-w-0">
+          <CardContent>
+            <UsagePricesCard
+              orgId={orgId}
+              project={{ id: productId, slug: product.slug, name: product.name }}
+              manager={manager}
+            />
           </CardContent>
         </Card>
       )}

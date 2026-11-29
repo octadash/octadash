@@ -81,6 +81,10 @@ export interface ProviderCost {
    * covers) or app-usage (what apps report with `$cost`, named as they name it).
    */
   provider: string
+  /** "OpenAI · Main", or the name alone when it is the provider's. */
+  label: string
+  /** How the rest is split among the products that share it. */
+  split: 'equal' | 'traffic' | 'percent'
   /** In scope, in the period. */
   amount: number
   /** How it is read: hourly, daily, monthly, yearly. */
@@ -578,6 +582,8 @@ export async function loadCosts(
         id: c.id,
         name: c.name,
         provider: c.integration,
+        label: provider && c.name !== provider.name ? `${provider.name} · ${c.name}` : c.name,
+        split: (c.split ?? 'equal') as ProviderCost['split'],
         amount: sum(
           (l) => l.connectionId === c.id && mine(l) && within(l.day, period.from, period.to),
         ),
@@ -598,6 +604,8 @@ export async function loadCosts(
       id: APP_CALLS,
       name: '',
       provider: APP_CALLS,
+      label: '',
+      split: 'equal',
       amount: callsAmount,
       every: 'hour',
       status: 'ok',
@@ -616,6 +624,8 @@ export async function loadCosts(
         id: `${APP_USAGE}:${name}`,
         name,
         provider: APP_USAGE,
+        label: name,
+        split: 'equal',
         amount,
         every: 'hour',
         status: 'ok',

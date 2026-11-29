@@ -178,9 +178,13 @@ the assistant sees.
 | `use_money_connection` | Money: write | Makes a product take payments from an account by a rule (all, these gateway products, or metadata), or changes its rule. |
 | `stop_money_connection` | Money: write and delete | "Stop using here"; the last product on an account deletes it with what was read from it. |
 | `list_cost_connections` | Costs: read | Cost providers and fixed bills, how each is split, which products share it, and the budgets. |
-| `add_fixed_cost`, `update_fixed_cost` | Costs: write | A bill typed in (server, tool, subscription): amount, currency, month or year, since when. |
+| `add_fixed_cost`, `update_fixed_cost` | Costs: write | A bill typed in (server, tool, subscription): amount, currency, month or year, since when; with or without a product. |
 | `share_cost`       | Costs: write | A product's part of a cost: its own tags, whether it shares the rest, and the split (equal, traffic, percent). |
-| `stop_cost_connection` | Costs: write and delete | "Stop using here"; the last product on a connection deletes it. |
+| `account_parts`    | Costs: read | One cost account whole, as its page shows it: each project or key, this month's spend, the product that takes it, a suggestion by name, and the rest without a product. |
+| `set_account_parts` | Costs: write | Several parts of one account at once: which product takes each project or key, and who shares the rest and how. Holds from today on. |
+| `rename_cost_connection` | Costs: write | Renames an account, to tell two of one provider apart. |
+| `stop_cost_connection` | Costs: write | "Stop using here": the product leaves the account, which stays for the others. |
+| `remove_cost_connection` | Costs: write and delete | "Remove account": deletes it with every cost read from it. |
 | `set_cost_budget`  | Costs: write | A product's monthly budget and when the forecast warns. |
 | `list_usage_prices`, `set_usage_price` | Costs: read, write | The [prices and free tiers](/send-data/costs#prices-and-free-tiers) of the costs apps report; sets one from the provider's price list (unit price, free units, free credit, the day a period starts, the products sharing the account). |
 | `delete_usage_price` | Costs: write and delete | Deletes a price and free tier with its history. The uses stay. |

@@ -468,3 +468,62 @@ export async function costTotalsByTag(
     amount: Number(r.amount),
   }))
 }
+
+/** What a connection spent per tag over whole days, in each currency it billed in. */
+export async function connectionSpendByTag(
+  db: Db,
+  orgId: string,
+  from: string,
+  to: string,
+  connectionId?: string,
+): Promise<{ connectionId: string; tag: string; amount: number; currency: string }[]> {
+  let query = db
+    .selectFrom('cost_day')
+    .select(['connection_id', 'tag', 'currency', sql<number>`sum(amount)`.as('amount')])
+    .where('org_id', '=', orgId)
+    .where('day', '>=', from)
+    .where('day', '<=', to)
+  if (connectionId) query = query.where('connection_id', '=', connectionId)
+  const rows = await query.groupBy(['connection_id', 'tag', 'currency']).execute()
+  return rows.map((r) => ({
+    connectionId: r.connection_id,
+    tag: r.tag,
+    amount: Number(r.amount),
+    currency: r.currency,
+  }))
+}
+
+/**
+ * Every product's part of one connection at once, from the account's own
+ * page: the products listed get these parts, every other product leaves the
+ * connection. The split is the connection's. Callers record the division
+ * with `recordCostSplit` after.
+ */
+export async function replaceCostShares(
+  db: Db,
+  orgId: string,
+  connectionId: string,
+  split: CostSplit,
+  shares: (CostShareInput & { projectId: string })[],
+) {
+  await db.transaction().execute(async (trx) => {
+    await trx
+      .updateTable('connection')
+      .set({ split, updated_at: new Date() })
+      .where('org_id', '=', orgId)
+      .where('id', '=', connectionId)
+      .execute()
+    let remove = trx
+      .deleteFrom('cost_share')
+      .where('org_id', '=', orgId)
+      .where('connection_id', '=', connectionId)
+    if (shares.length > 0)
+      remove = remove.where(
+        'project_id',
+        'not in',
+        shares.map((s) => s.projectId),
+      )
+    await remove.execute()
+    for (const share of shares) await setCostShare(trx, orgId, connectionId, share.projectId, share)
+  })
+}

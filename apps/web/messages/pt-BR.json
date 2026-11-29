@@ -475,9 +475,9 @@
     "apiTokensKeywords": "mcp claude chatgpt cursor ia app oauth conectar token api chave",
     "integrationsPage": {
       "title": "Integrações",
-      "intro": "As contas que a organização conectou para ler custos e receita, e os produtos que cada uma atende.",
+      "intro": "As contas que a organização conectou para ler custos e receita. Abra uma para dizer qual projeto ou chave é de cada produto.",
       "infoLabel": "Sobre integrações",
-      "info": "Uma conta (uma chave do OpenRouter ou da OpenAI, uma conta fixa, um gateway Stripe ou Asaas) é da organização e é digitada uma vez. Depois cada produto marca a parte dele na própria tela: as chaves, projetos ou preços que são dele. O que nenhum produto marca não conta em lugar nenhum.",
+      "info": "Uma conta (uma chave da OpenAI ou da OpenRouter, uma conta fixa, um gateway Stripe ou Asaas) é da organização e é conectada uma vez. Cada projeto ou chave dela vai para um produto, e o resto pode ser dividido. Você muda a parte de um produto aqui, na página da conta, ou na página Custos do produto: as duas mostram a mesma coisa.",
       "fixed": "Conta fixa",
       "key": "Chave terminada em {hint}",
       "areas": {
@@ -486,9 +486,9 @@
       },
       "columns": {
         "account": "Conta",
-        "area": "Área",
         "state": "Estado",
-        "products": "Produtos"
+        "products": "Produtos",
+        "unassigned": "Sem produto"
       },
       "state": {
         "ok": "Lida {time}",
@@ -498,21 +498,37 @@
         "bill": "Digitada, sem leitura"
       },
       "noProducts": "Nenhum produto usa",
-      "partLabel": "Parte de {product} em {account}",
-      "howParts": "Para mudar qual parte de uma conta um produto pega, clique no produto.",
+      "howParts": "A parte de um produto em uma conta muda na página da conta ou na página Custos do produto.",
       "emptyTitle": "Nenhuma conta conectada ainda",
       "emptyBody": "Conecte um provedor de IA, uma conta fixa ou um gateway de pagamento para ver custos, receita e margem por produto.",
       "connect": {
         "button": "Conectar conta",
         "title": "Conectar uma conta",
-        "body": "A conta é da organização. Você digita a chave uma vez, na tela do primeiro produto que ela atende, e marca ali a parte dele. Os outros produtos usam a mesma conta sem a chave.",
+        "body": "Uma conta de custo é da organização: conecte uma vez e depois diga, na página dela, qual projeto ou chave é de cada produto. Um gateway de pagamento é conectado a partir do primeiro produto que ele atende.",
         "area": "O que ela lê",
         "costsHint": "Provedores de IA (OpenAI, Anthropic, OpenRouter) ou uma conta fixa, como um servidor.",
         "moneyHint": "Gateways de pagamento (Stripe, Asaas, Paddle): vendas, reembolsos e assinaturas.",
-        "product": "Primeiro produto que ela atende",
+        "product": "Primeiro produto que ele atende",
         "productHint": "Você pode adicionar os outros depois.",
-        "go": "Continuar"
-      }
+        "go": "Continuar",
+        "noProducts": "Crie um produto antes: um gateway é conectado a partir do produto cujas vendas ele lê."
+      },
+      "groups": {
+        "costs": {
+          "title": "IA e infraestrutura",
+          "body": "Lidas com uma chave, a cada hora ou todo dia."
+        },
+        "fixed": {
+          "title": "Contas fixas",
+          "body": "Um servidor, um plano, uma ferramenta: digitadas uma vez, divididas entre os produtos que você marcar."
+        },
+        "money": {
+          "title": "Pagamentos",
+          "body": "Gateways que leem vendas, reembolsos e assinaturas."
+        }
+      },
+      "unassignedLabel": "Sobre gasto sem produto",
+      "unassignedInfo": "O gasto deste mês de projetos ou chaves que nenhum produto pegou, quando ninguém divide o resto. Ele não conta para nenhum produto. Abra a conta para dar um produto a ele."
     },
     "integrations": "Integrações",
     "integrationsKeywords": "contas, chaves, OpenAI, Anthropic, OpenRouter, Stripe, Asaas, Paddle, custos, dinheiro"
@@ -3025,6 +3041,31 @@
       "renews": "renova em {date}",
       "shared": "dividida entre {products}",
       "everyProduct": "dividida entre todos os produtos"
+    },
+    "add": "Adicionar custo",
+    "budget": "Orçamento",
+    "sources": {
+      "title": "De onde vem o custo de {product}",
+      "infoLabel": "De onde vem o custo",
+      "infoTitle": "De onde vem o custo",
+      "info": "Cada conta é da organização e pode atender vários produtos. Este produto conta só a parte dele: os projetos ou chaves que pega e a fatia do resto. Mude a parte aqui ou na página da conta em Integrações.",
+      "tags": "{count, plural, one {# projeto ou chave} other {# projetos ou chaves}}",
+      "rest": {
+        "equal": "uma parte igual do resto",
+        "traffic": "a fatia do resto por tráfego",
+        "percent": "uma porcentagem do resto"
+      },
+      "restEven": "uma parte igual do que as porcentagens deixam",
+      "restPercent": "{percent}% do resto",
+      "part": "{product} fica com: {part}",
+      "zero": {
+        "noPart": "Zero: nenhum projeto e nenhum resto marcados para este produto.",
+        "bill": "Zero neste período: a conta começa depois.",
+        "read": "Zero neste período. Lida {time}.",
+        "waiting": "Aguardando a primeira leitura."
+      },
+      "change": "Mudar esta parte",
+      "prices": "Preços e franquias"
     }
   },
   "costsSetup": {
@@ -3076,7 +3117,11 @@
       },
       "splitShared": "{count, plural, one {Muda também para o outro produto.} other {Muda também para os outros # produtos.}}",
       "percent": "Porcentagem de {product}",
-      "percentHint": "De 0 a 100. Vazio: uma parte igual do que as porcentagens dos outros produtos deixam."
+      "percentHint": "De 0 a 100. Vazio: uma parte igual do que as porcentagens dos outros produtos deixam.",
+      "spend": "{amount} este mês",
+      "taken": "De {product}. Mude na página da conta.",
+      "suggested": "Parece de {product}",
+      "withProject": "Junto com o projeto"
     },
     "bill": {
       "name": "Nome",
@@ -3144,8 +3189,7 @@
     "stop": {
       "button": "Parar de usar aqui",
       "title": "Parar de usar {name} aqui?",
-      "body": "Este produto deixa de ficar com parte do custo. Os outros produtos continuam, e o resto é dividido entre eles.",
-      "bodyLast": "Nenhum outro produto usa, então a conexão é apagada com todos os custos lidos dela. Nada muda no provedor.",
+      "body": "Este produto deixa de contar uma parte do custo. A conta continua em Integrações, com as partes dos outros produtos.",
       "cancel": "Cancelar"
     },
     "readOnly": "Nenhum custo está conectado. Um dono ou admin conecta aqui.",
@@ -3170,8 +3214,10 @@
       "currency": "Digite a moeda com 3 letras, como USD ou BRL.",
       "amount": "Digite o valor, como 49,90.",
       "startsOn": "Escolha o dia em que a conta começa.",
-      "tagTaken": "Um destes já é de {product}. Um projeto ou workspace é de um produto só; o resto pode ser dividido."
-    }
+      "tagTaken": "Um destes já é de {product}. Um projeto ou workspace é de um produto só; o resto pode ser dividido.",
+      "sameKey": "Esta chave já está conectada como {name}. Abra em Integrações e pegue a sua parte."
+    },
+    "thenParts": "Depois você diz qual projeto ou chave é de cada produto."
   },
   "areaStart": {
     "siteName": "Site",
@@ -3577,7 +3623,7 @@
         },
         "canUse": "A conta {account} já é dividida com {products}. Ela pode entrar nos custos de {product} também: você escolhe a parte deste produto.",
         "canUseMore": "{count, plural, one {Há mais # conta que pode ser dividida.} other {Há mais # contas que podem ser divididas.}}",
-        "canUseAction": "Dividir uma conta que já existe",
+        "canUseAction": "Pegar uma parte de uma conta que já existe",
         "canUseRow": "A conta {account} de {products} pode ser dividida com este também",
         "noneRow": "Nenhum custo conectado",
         "noneAction": "Conectar",
@@ -3636,7 +3682,9 @@
         ],
         "productsTitle": "Nenhum produto tem custo conectado ainda",
         "productsBody": "Quando conectar, esta página soma o custo de todos e mostra a margem de cada produto contra Dinheiro.",
-        "more": "{count, plural, one {Mais # produto pode conectar custos} other {Mais # produtos podem conectar custos}}"
+        "more": "{count, plural, one {Mais # produto pode conectar custos} other {Mais # produtos podem conectar custos}}",
+        "canUseFree": "A conta {account} está conectada e nenhum produto pegou ainda. Ela pode entrar nos custos de {product}: você escolhe a parte deste produto.",
+        "canUseRowFree": "A conta {account} ainda não tem produto e pode entrar nos custos deste"
       },
       "uptime": {
         "name": "Disponibilidade",
@@ -4366,6 +4414,158 @@
       "warn": "Avise em uma porcentagem de 1 a 100.",
       "conflict": "Um dos produtos escolhidos já tem preço para este fornecedor e item. Edite aquele.",
       "products": "Escolha pelo menos um produto."
+    }
+  },
+  "accounts": {
+    "title": "Integrações",
+    "pageTitle": "Conta",
+    "trail": "Onde você está",
+    "integrations": "Integrações",
+    "fixed": "Conta fixa",
+    "key": {
+      "button": "Trocar chave",
+      "title": "Trocar a chave da {provider}",
+      "body": "Para uma chave trocada ou revogada. A nova é testada antes de salvar, e o histórico é lido de novo.",
+      "label": "Nova chave da {provider}",
+      "infoLabel": "Onde achar a chave",
+      "save": "Testar e salvar"
+    },
+    "billPer": {
+      "month": "{amount} por mês",
+      "year": "{amount} por ano"
+    },
+    "state": {
+      "failing": "Falha ao ler.",
+      "importing": "Lendo os últimos 90 dias…",
+      "ok": "Lida {time}",
+      "waiting": "Aguardando a primeira leitura"
+    },
+    "hourly": "a cada hora",
+    "daily": "todo dia",
+    "servesNone": "Nenhum produto usa ainda.",
+    "serves": "Atende {products}.",
+    "money": {
+      "title": "Produtos",
+      "body": "Quais vendas desta conta são de cada produto. Mude na página Dinheiro do produto.",
+      "rule": {
+        "all": "Todas as vendas",
+        "products": "{count, plural, one {# produto do gateway} other {# produtos do gateway}}",
+        "metadata": "{count, plural, one {# valor de metadata} other {# valores de metadata}}",
+        "customers": "{count, plural, one {# cliente} other {# clientes}}"
+      },
+      "change": "Mudar"
+    },
+    "spendNote": "Gasto deste mês ({month}).",
+    "notListed": "A chave não conseguiu listar os projetos agora, então só aparecem os que têm gasto.",
+    "connect": {
+      "title": "Conectar uma conta",
+      "intro": "Uma conta atende quantos produtos você quiser. Conecte uma vez; na página dela você diz qual projeto ou chave é de cada produto."
+    },
+    "parts": {
+      "title": "Qual produto fica com cada um",
+      "infoLabel": "Como as partes funcionam",
+      "info": "Cada {tag} vai inteiro para o produto que você escolher. Uma chave segue o projeto dela, a não ser que você escolha outro produto para ela. O que fica sem produto é o resto, abaixo. Nada é adivinhado: uma sugestão só vale depois que você escolhe.",
+      "none": "A chave ainda não listou nenhum projeto ou chave. O gasto aparece aqui depois da primeira leitura.",
+      "count": "{count, plural, one {# item} other {# itens}}, {free, plural, =0 {todos com produto} one {# sem produto} other {# sem produto}}",
+      "search": "Buscar por nome ou id",
+      "onlyFree": "Só os sem produto",
+      "spend": "Este mês",
+      "product": "Produto",
+      "gone": "Removido",
+      "follows": "Igual ao projeto ({product})",
+      "followsNone": "Igual ao projeto (sem produto)",
+      "noProduct": "Sem produto",
+      "suggest": "Parece de {product}: usar",
+      "billTitle": "Quem divide a conta",
+      "restTitle": "O resto",
+      "restInfoLabel": "O que é o resto",
+      "billInfo": "Uma conta fixa não tem projetos: o valor inteiro é dividido entre os produtos que você marcar, do jeito que escolher.",
+      "restInfo": "O resto é o gasto sem projeto ou chave, ou de um que você deixou sem produto. Ele não conta para nenhum produto, a não ser que você divida aqui.",
+      "restAmount": "{amount} este mês.",
+      "restNothing": "Nada este mês.",
+      "restNowhere": "Não contar para nenhum produto",
+      "restShare": "Dividir entre produtos",
+      "who": "Produtos que dividem",
+      "how": "Como é dividido",
+      "splits": {
+        "equal": "Igual",
+        "traffic": "Por tráfego",
+        "percent": "Porcentagem fixa"
+      },
+      "splitsBody": {
+        "equal": "Cada produto fica com a mesma parte.",
+        "traffic": "Cada produto fica com a fatia dos visitantes daquele dia que teve. Dia sem tráfego divide igual.",
+        "percent": "Cada produto fica com sua porcentagem; as porcentagens são ajustadas para somar 100."
+      },
+      "percentHint": "De 0 a 100. Vazio: uma parte igual do que as outras porcentagens deixam.",
+      "fromToday": "Vale de hoje em diante: os meses passados mantêm as partes que tinham.",
+      "save": "Salvar partes",
+      "saved": "Partes salvas."
+    },
+    "rename": {
+      "button": "Renomear",
+      "title": "Renomear a conta",
+      "body": "O nome separa duas contas do mesmo provedor, como Principal e Clientes.",
+      "name": "Nome",
+      "save": "Salvar"
+    },
+    "bill": {
+      "button": "Mudar conta",
+      "title": "Mudar a conta",
+      "body": "O valor novo vale a partir do dia que você escolher. Os dias antes mantêm o antigo.",
+      "save": "Salvar"
+    },
+    "remove": {
+      "button": "Remover conta",
+      "title": "Remover {name}?",
+      "body": "{products} deixam de contar o custo dela, e todo custo lido dela é apagado. Nada muda no provedor.",
+      "bodyNone": "Todo custo lido dela é apagado. Nada muda no provedor.",
+      "confirm": "Digite {name} para confirmar",
+      "cancel": "Cancelar"
+    },
+    "errors": {
+      "notFound": "Esta conta não existe mais. Recarregue a página.",
+      "name": "Dê um nome para a conta.",
+      "noKey": "Cole a chave.",
+      "key": "A chave não funcionou: {message}",
+      "confirm": "Digite {name} exatamente para remover.",
+      "currency": "Digite a moeda com 3 letras, como USD ou BRL.",
+      "amount": "Digite o valor, como 49,90.",
+      "startsOn": "Escolha o dia em que a conta começa."
+    },
+    "keyHint": "Chave terminada em {hint}"
+  },
+  "productCosts": {
+    "add": {
+      "title": "Adicionar custo",
+      "body": "De onde vem o custo de {product}.",
+      "existing": "Uma conta que você já conectou",
+      "existingShared": "{count, plural, one {Usada por # produto. Pegue a sua parte.} other {Usada por # produtos. Pegue a sua parte.}}",
+      "existingFree": "Nenhum produto usa ainda.",
+      "new": "Algo novo",
+      "connect": "Conectar uma conta",
+      "connectBody": "OpenAI, Anthropic, OpenRouter ou uma conta fixa, como um servidor.",
+      "app": "Custos que o app informa",
+      "appBody": "Cada chamada de IA ou uso, enviado pelo app na hora.",
+      "all": "Todas as contas, em Integrações"
+    },
+    "connect": {
+      "title": "Conectar uma conta",
+      "body": "Ela fica salva para a organização toda. {product} pega a parte dele, e outros produtos podem pegar a deles depois."
+    },
+    "app": {
+      "title": "Custos que o app informa",
+      "body": "O app envia cada chamada de IA ou uso com o custo. Não precisa de chave."
+    },
+    "budget": {
+      "title": "Orçamento de {product}"
+    },
+    "part": {
+      "title": "Parte de {product} em {account}",
+      "body": "Escolha os projetos ou chaves que são de {product}, e se ele divide o resto.",
+      "bodyBill": "Se {product} divide esta conta, e como.",
+      "account": "Todas as partes de {account}",
+      "spendNote": "Gasto deste mês ({month})."
     }
   }
 }

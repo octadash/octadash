@@ -475,9 +475,9 @@
     "apiTokensKeywords": "mcp claude chatgpt cursor ai app oauth connect token api",
     "integrationsPage": {
       "title": "Integrations",
-      "intro": "The accounts the organization connected to read costs and revenue, and the products each one serves.",
+      "intro": "The accounts the organization connected to read costs and revenue. Open one to say which project or key is each product's.",
       "infoLabel": "About integrations",
-      "info": "An account (an OpenRouter or OpenAI key, a fixed bill, a Stripe or Asaas gateway) belongs to the organization and is typed once. Each product then marks its own part on its screen: the keys, projects or prices that are its. What no product marks counts nowhere.",
+      "info": "An account (an OpenAI or OpenRouter key, a fixed bill, a Stripe or Asaas gateway) belongs to the organization and is connected once. Each project or key in it goes to one product, and the rest can be split. You can change a product's part here, on the account's page, or on the product's Costs page: both show the same thing.",
       "fixed": "Fixed bill",
       "key": "Key ending in {hint}",
       "areas": {
@@ -486,9 +486,9 @@
       },
       "columns": {
         "account": "Account",
-        "area": "Area",
         "state": "State",
-        "products": "Products"
+        "products": "Products",
+        "unassigned": "Without a product"
       },
       "state": {
         "ok": "Read {time}",
@@ -498,21 +498,37 @@
         "bill": "Typed in, no reading"
       },
       "noProducts": "No product uses it",
-      "partLabel": "{product}’s part of {account}",
-      "howParts": "To change which part of an account a product takes, click the product.",
+      "howParts": "A product's part of an account changes on the account's page or on the product's Costs page.",
       "emptyTitle": "No account connected yet",
       "emptyBody": "Connect an AI provider, a fixed bill or a payment gateway to see costs, revenue and margin per product.",
       "connect": {
         "button": "Connect account",
         "title": "Connect an account",
-        "body": "The account is the organization’s. You type the key once, on the screen of the first product it serves, and mark that product’s part there. Other products reuse it without the key.",
+        "body": "A cost account is the organization's: connect it once, then say on its page which project or key is each product's. A payment gateway is connected from the first product it serves.",
         "area": "What it reads",
         "costsHint": "AI providers (OpenAI, Anthropic, OpenRouter) or a fixed bill, such as a server.",
         "moneyHint": "Payment gateways (Stripe, Asaas, Paddle): sales, refunds and subscriptions.",
         "product": "First product it serves",
         "productHint": "You can add the others afterwards.",
-        "go": "Continue"
-      }
+        "go": "Continue",
+        "noProducts": "Create a product first: a gateway is connected from the product whose sales it reads."
+      },
+      "groups": {
+        "costs": {
+          "title": "AI and infrastructure",
+          "body": "Read with a key, every hour or every day."
+        },
+        "fixed": {
+          "title": "Fixed bills",
+          "body": "A server, a plan, a tool: typed in once, split among the products you mark."
+        },
+        "money": {
+          "title": "Payments",
+          "body": "Gateways that read sales, refunds and subscriptions."
+        }
+      },
+      "unassignedLabel": "About spend without a product",
+      "unassignedInfo": "This month's spend of projects or keys that no product takes, when nobody shares the rest. It counts for no product. Open the account to give it one."
     },
     "integrations": "Integrations",
     "integrationsKeywords": "accounts, keys, OpenAI, Anthropic, OpenRouter, Stripe, Asaas, Paddle, costs, money"
@@ -3025,6 +3041,31 @@
       "renews": "renews on {date}",
       "shared": "shared by {products}",
       "everyProduct": "shared by every product"
+    },
+    "add": "Add a cost",
+    "budget": "Budget",
+    "sources": {
+      "title": "Where {product}'s cost comes from",
+      "infoLabel": "Where the cost comes from",
+      "infoTitle": "Where the cost comes from",
+      "info": "Each account is the organization's and can serve several products. This product counts only its part: the projects or keys it takes, and its share of the rest. Change the part here or on the account's page in Integrations.",
+      "tags": "{count, plural, one {# project or key} other {# projects or keys}}",
+      "rest": {
+        "equal": "an equal part of the rest",
+        "traffic": "its share of the rest by traffic",
+        "percent": "a percent of the rest"
+      },
+      "restEven": "an equal part of what the percents leave",
+      "restPercent": "{percent}% of the rest",
+      "part": "{product} takes: {part}",
+      "zero": {
+        "noPart": "Zero: no project and no rest marked for this product.",
+        "bill": "Zero in this period: the bill starts later.",
+        "read": "Zero in this period. Read {time}.",
+        "waiting": "Waiting for the first read."
+      },
+      "change": "Change this part",
+      "prices": "Prices and free tiers"
     }
   },
   "costsSetup": {
@@ -3076,7 +3117,11 @@
       },
       "splitShared": "{count, plural, one {It changes for the other product too.} other {It changes for the # other products too.}}",
       "percent": "Percent for {product}",
-      "percentHint": "0 to 100. Empty: an equal part of what the other products’ percents leave."
+      "percentHint": "0 to 100. Empty: an equal part of what the other products’ percents leave.",
+      "spend": "{amount} this month",
+      "taken": "{product}'s. Change it on the account's page.",
+      "suggested": "Looks like {product}'s",
+      "withProject": "With its project"
     },
     "bill": {
       "name": "Name",
@@ -3144,8 +3189,7 @@
     "stop": {
       "button": "Stop using here",
       "title": "Stop using {name} here?",
-      "body": "This product stops taking part of its cost. The other products keep it, and the rest is split between them.",
-      "bodyLast": "No other product uses it, so the connection is deleted with every cost read from it. Nothing changes at the provider.",
+      "body": "This product stops counting part of its cost. The account stays in Integrations, with the other products' parts.",
       "cancel": "Cancel"
     },
     "readOnly": "No cost is connected. An owner or admin connects one here.",
@@ -3170,8 +3214,10 @@
       "currency": "Type the currency as 3 letters, like USD or BRL.",
       "amount": "Type the amount, like 49.90.",
       "startsOn": "Pick the day the bill starts.",
-      "tagTaken": "One of these is already {product}’s. A project or workspace belongs to one product; the rest can be shared."
-    }
+      "tagTaken": "One of these is already {product}’s. A project or workspace belongs to one product; the rest can be shared.",
+      "sameKey": "This key is already connected as {name}. Open it in Integrations and take your part."
+    },
+    "thenParts": "Then you say which project or key is each product's."
   },
   "areaStart": {
     "siteName": "Site",
@@ -3577,7 +3623,7 @@
         },
         "canUse": "The {account} account is already split with {products}. It can count toward {product} too: you choose this product’s part.",
         "canUseMore": "{count, plural, one {# more account can be split.} other {# more accounts can be split.}}",
-        "canUseAction": "Split an existing account",
+        "canUseAction": "Take a part of an existing account",
         "canUseRow": "The {account} account of {products} can be split with this one too",
         "noneRow": "No cost connected",
         "noneAction": "Connect",
@@ -3636,7 +3682,9 @@
         ],
         "productsTitle": "No product has a cost connected yet",
         "productsBody": "Once connected, this page adds up the cost of all of them and shows each product's margin against Money.",
-        "more": "{count, plural, one {# more product can connect costs} other {# more products can connect costs}}"
+        "more": "{count, plural, one {# more product can connect costs} other {# more products can connect costs}}",
+        "canUseFree": "The {account} account is connected and no product takes it yet. It can count toward {product}: you choose this product's part.",
+        "canUseRowFree": "The {account} account has no product yet and can count toward this one"
       },
       "uptime": {
         "name": "Uptime",
@@ -4366,6 +4414,158 @@
       "warn": "Warn at a percent from 1 to 100.",
       "conflict": "A product chosen already has a price for this provider and item. Edit that one instead.",
       "products": "Choose at least one product."
+    }
+  },
+  "accounts": {
+    "title": "Integrations",
+    "pageTitle": "Account",
+    "trail": "Where you are",
+    "integrations": "Integrations",
+    "fixed": "Fixed bill",
+    "key": {
+      "button": "Change key",
+      "title": "Change the {provider} key",
+      "body": "For a rotated or revoked key. The new one is checked before it is saved, and history is read again.",
+      "label": "New {provider} key",
+      "infoLabel": "Where to find the key",
+      "save": "Check and save"
+    },
+    "billPer": {
+      "month": "{amount} a month",
+      "year": "{amount} a year"
+    },
+    "state": {
+      "failing": "Failing to read.",
+      "importing": "Reading the last 90 days…",
+      "ok": "Read {time}",
+      "waiting": "Waiting for the first read"
+    },
+    "hourly": "every hour",
+    "daily": "every day",
+    "servesNone": "No product uses it yet.",
+    "serves": "Serves {products}.",
+    "money": {
+      "title": "Products",
+      "body": "Which sales of this account are each product's. Change it on the product's Money page.",
+      "rule": {
+        "all": "Every sale",
+        "products": "{count, plural, one {# gateway product} other {# gateway products}}",
+        "metadata": "{count, plural, one {# metadata value} other {# metadata values}}",
+        "customers": "{count, plural, one {# customer} other {# customers}}"
+      },
+      "change": "Change"
+    },
+    "spendNote": "This month's spend ({month}).",
+    "notListed": "The key could not list its projects now, so only the ones with spend show.",
+    "connect": {
+      "title": "Connect an account",
+      "intro": "One account serves as many products as you want. Connect it once; on its page you say which project or key is each product's."
+    },
+    "parts": {
+      "title": "Which product takes each one",
+      "infoLabel": "How the parts work",
+      "info": "Each {tag} goes whole to the product you pick. A key follows its project unless you pick another product for it. What you leave without a product is the rest, below. Nothing is guessed: a suggestion only counts once you pick it.",
+      "none": "The key did not list any project or key yet. Its spend shows here after the first read.",
+      "count": "{count, plural, one {# item} other {# items}}, {free, plural, =0 {all with a product} one {# without a product} other {# without a product}}",
+      "search": "Search by name or id",
+      "onlyFree": "Only without a product",
+      "spend": "This month",
+      "product": "Product",
+      "gone": "Gone",
+      "follows": "Same as the project ({product})",
+      "followsNone": "Same as the project (no product)",
+      "noProduct": "No product",
+      "suggest": "Looks like {product}'s: use it",
+      "billTitle": "Who shares the bill",
+      "restTitle": "The rest",
+      "restInfoLabel": "What the rest is",
+      "billInfo": "A fixed bill has no projects: the whole amount is split among the products you mark, the way you choose.",
+      "restInfo": "The rest is the spend of no project or key, or of one you left without a product. It counts for no product unless you split it here.",
+      "restAmount": "{amount} this month.",
+      "restNothing": "Nothing this month.",
+      "restNowhere": "Count it for no product",
+      "restShare": "Split it among products",
+      "who": "Products that share it",
+      "how": "How it is split",
+      "splits": {
+        "equal": "Equally",
+        "traffic": "By traffic",
+        "percent": "Fixed percent"
+      },
+      "splitsBody": {
+        "equal": "Each product takes the same part.",
+        "traffic": "Each product takes the share of that day's visitors it had. A day without traffic splits equally.",
+        "percent": "Each product takes its percent; percents are scaled to add up to 100."
+      },
+      "percentHint": "0 to 100. Empty: an equal part of what the other percents leave.",
+      "fromToday": "Holds from today on: past months keep the parts they had.",
+      "save": "Save parts",
+      "saved": "Parts saved."
+    },
+    "rename": {
+      "button": "Rename",
+      "title": "Rename the account",
+      "body": "A name tells two accounts of the same provider apart, like Main and Clients.",
+      "name": "Name",
+      "save": "Save"
+    },
+    "bill": {
+      "button": "Change bill",
+      "title": "Change the bill",
+      "body": "The new amount holds from the day you pick. Days before keep the old one.",
+      "save": "Save"
+    },
+    "remove": {
+      "button": "Remove account",
+      "title": "Remove {name}?",
+      "body": "{products} stop counting its cost, and every cost read from it is deleted. Nothing changes at the provider.",
+      "bodyNone": "Every cost read from it is deleted. Nothing changes at the provider.",
+      "confirm": "Type {name} to confirm",
+      "cancel": "Cancel"
+    },
+    "errors": {
+      "notFound": "This account no longer exists. Reload the page.",
+      "name": "Give the account a name.",
+      "noKey": "Paste the key.",
+      "key": "The key did not work: {message}",
+      "confirm": "Type {name} exactly to remove it.",
+      "currency": "Type the currency as 3 letters, like USD or BRL.",
+      "amount": "Type the amount, like 49.90.",
+      "startsOn": "Pick the day the bill starts."
+    },
+    "keyHint": "Key ending in {hint}"
+  },
+  "productCosts": {
+    "add": {
+      "title": "Add a cost",
+      "body": "Where {product}'s cost comes from.",
+      "existing": "An account you already connected",
+      "existingShared": "{count, plural, one {Used by # product. Take your part of it.} other {Used by # products. Take your part of it.}}",
+      "existingFree": "No product uses it yet.",
+      "new": "Something new",
+      "connect": "Connect an account",
+      "connectBody": "OpenAI, Anthropic, OpenRouter or a fixed bill like a server.",
+      "app": "Costs the app reports",
+      "appBody": "Each AI call or use, sent by the app as it happens.",
+      "all": "Every account, in Integrations"
+    },
+    "connect": {
+      "title": "Connect an account",
+      "body": "It is saved for the whole organization. {product} takes its part, and other products can take theirs later."
+    },
+    "app": {
+      "title": "Costs the app reports",
+      "body": "The app sends each AI call or use with its cost. No key needed."
+    },
+    "budget": {
+      "title": "Budget of {product}"
+    },
+    "part": {
+      "title": "{product}'s part of {account}",
+      "body": "Pick the projects or keys that are {product}'s, and whether it shares the rest.",
+      "bodyBill": "Whether {product} shares this bill, and how.",
+      "account": "Every part of {account}",
+      "spendNote": "This month's spend ({month})."
     }
   }
 }

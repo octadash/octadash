@@ -78,8 +78,12 @@ export async function loadConnectionSetup(
   })
   return projects
     .map((p) => {
+      // A cost account no product takes yet can serve this one too: it is
+      // the organization's, connected with no product asked.
       const shared = accounts
-        .filter((a) => a.projectIds.length > 0 && !a.projectIds.includes(p.id))
+        .filter(
+          (a) => (a.projectIds.length > 0 || area === 'costs') && !a.projectIds.includes(p.id),
+        )
         .map((a) => ({
           id: a.id,
           name: a.name,
@@ -140,7 +144,7 @@ export function costTagLabel(p: CostProvider, locale: string) {
 }
 
 /** What the Costs connect form needs, in the organization's currency and day. */
-export async function costConnectProps(orgId: string, slug: string, product: string) {
+export async function costConnectProps(orgId: string, slug?: string, product?: string) {
   const [locale, settings] = await Promise.all([
     getLocale(),
     getOrganizationSettings(services().db, orgId),

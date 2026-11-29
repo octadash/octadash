@@ -1,15 +1,15 @@
 'use server'
 
 import { randomBytes, randomUUID } from 'node:crypto'
-import { encryptSecret } from '@octadash/core'
+import { decryptSecret, encryptSecret } from '@octadash/core'
 import {
   type CostShareInput,
   type CostSplit,
   createConnection,
-  deleteConnection,
   getConnection,
   getOrganizationSettings,
   getProjectBySlug,
+  listConnections,
   listCostShares,
   markConnection,
   recordCostSplit,
@@ -26,6 +26,7 @@ import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { getTranslations } from 'next-intl/server'
 import type { FormState } from '@/components/action-form'
+import { billFrom } from '@/lib/accounts'
 import { parseAmount } from '@/lib/costs'
 import { digitsOf } from '@/lib/money'
 import { services } from '@/server/context'
@@ -77,12 +78,11 @@ export interface CostKeyTest {
 
 /** "Test key": reads the provider and lists its projects or workspaces. */
 export async function testCostKeyAction(input: {
-  slug: string
   provider: string
   key: string
 }): Promise<CostKeyTest> {
   const t = await getTranslations('costsSetup')
-  if (!(await productOf(input.slug))) return { ok: false, message: t('errors.notFound'), tags: [] }
+  await requireManager()
   const provider = costProvider(input.provider)
   const key = input.key.trim()
   if (!provider || !key) return { ok: false, message: t('errors.noKey'), tags: [] }
@@ -96,31 +96,18 @@ export async function testCostKeyAction(input: {
   }
 }
 
-/** A fixed bill from the form; an error key when a field is wrong. */
-async function billOf(formData: FormData) {
-  const currency = text(formData.get('currency')).toUpperCase()
-  if (!/^[A-Z]{3}$/.test(currency)) return { error: 'currency' as const }
-  const amount = parseAmount(text(formData.get('amount')), digitsOf(currency))
-  if (amount === null || amount <= 0) return { error: 'amount' as const }
-  const startsOn = text(formData.get('startsOn'))
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(startsOn) || Number.isNaN(Date.parse(startsOn)))
-    return { error: 'startsOn' as const }
-  return {
-    amount,
-    currency,
-    every: text(formData.get('every')) === 'year' ? ('year' as const) : ('month' as const),
-    startsOn,
-  }
-}
-
 /**
  * "Connect": a provider read with a read-only key, or a fixed bill typed in.
  * The worker reads the last 90 days of a provider within minutes.
  */
 export async function connectCostAction(_: FormState, formData: FormData): Promise<FormState> {
   const t = await getTranslations('costsSetup')
-  const found = await productOf(formData.get('slug'))
-  if (!found) return { error: t('errors.notFound') }
+  // From a product, that product takes its part; from Integrations, the
+  // account's own page asks which product takes each part.
+  const slug = formData.get('slug')
+  const found = slug ? await productOf(slug) : null
+  if (slug && !found) return { error: t('errors.notFound') }
+  const { org } = found ?? (await requireManager())
   const { db, env } = services()
   const kind = text(formData.get('provider'))
   const { share, split } = shareOf(formData)
@@ -130,9 +117,9 @@ export async function connectCostAction(_: FormState, formData: FormData): Promi
   if (kind === 'fixed') {
     const name = text(formData.get('name')).slice(0, 80)
     if (!name) return { error: t('errors.name') }
-    const bill = await billOf(formData)
+    const bill = billFrom(formData)
     if ('error' in bill) return { error: t(`errors.${bill.error}`) }
-    const connection = await createConnection(db, found.org.id, randomUUID(), {
+    const connection = await createConnection(db, org.id, randomUUID(), {
       integration: 'fixed',
       name,
       secrets: '{}',
@@ -140,16 +127,28 @@ export async function connectCostAction(_: FormState, formData: FormData): Promi
       webhookToken: token,
     })
     await markConnection(db, connection.id, { status: 'ok' })
-    await saveFixedCost(db, found.org.id, { connectionId: connection.id, ...bill })
+    await saveFixedCost(db, org.id, { connectionId: connection.id, ...bill })
     connectionId = connection.id
   } else {
     const provider = costProvider(kind)
     if (!provider) return { error: t('errors.provider') }
     const key = text(formData.get('key'))
     if (!key) return { error: t('errors.noKey') }
+    // The same key twice would count its cost twice. The hint only narrows
+    // the search: two keys can end alike, so the saved key itself is compared.
+    const same = (await listConnections(db, org.id)).find((c) => {
+      if (c.integration !== provider.id || c.key_hint !== key.slice(-4)) return false
+      try {
+        const saved = JSON.parse(c.secrets) as { key?: string }
+        return saved.key ? decryptSecret(saved.key, env.OCTADASH_SECRET) === key : false
+      } catch {
+        return false
+      }
+    })
+    if (same) return { error: t('errors.sameKey', { name: same.name }) }
     const result = await checkKey(provider.id, key)
     if (!result.ok) return { error: t('errors.key', { message: result.message ?? '' }) }
-    const connection = await createConnection(db, found.org.id, randomUUID(), {
+    const connection = await createConnection(db, org.id, randomUUID(), {
       integration: provider.id,
       name: text(formData.get('name')).slice(0, 80) || provider.name,
       secrets: JSON.stringify({ key: encryptSecret(key, env.OCTADASH_SECRET) }),
@@ -158,12 +157,16 @@ export async function connectCostAction(_: FormState, formData: FormData): Promi
     })
     connectionId = connection.id
   }
-  await setConnectionSplit(db, found.org.id, connectionId, split)
-  await setCostShare(db, found.org.id, connectionId, found.project.id, share)
-  await recordCostSplit(db, found.org.id, connectionId)
-  await setProjectArea(db, found.org.id, found.project.id, 'costs', 'set_up')
+  await setConnectionSplit(db, org.id, connectionId, split)
+  if (!found) {
+    revalidatePath('/settings/integrations')
+    redirect(`/settings/integrations/${connectionId}`)
+  }
+  await setCostShare(db, org.id, connectionId, found.project.id, share)
+  await recordCostSplit(db, org.id, connectionId)
+  await setProjectArea(db, org.id, found.project.id, 'costs', 'set_up')
   revalidatePath(`/p/${found.project.slug}`, 'layout')
-  redirect(`/p/${found.project.slug}/costs/setup`)
+  redirect(`/p/${found.project.slug}/costs`)
 }
 
 /**
@@ -199,8 +202,7 @@ export async function shareCostAction(_: FormState, formData: FormData): Promise
   await recordCostSplit(db, found.org.id, connection.id)
   await setProjectArea(db, found.org.id, found.project.id, 'costs', 'set_up')
   revalidatePath(`/p/${found.project.slug}`, 'layout')
-  if (formData.get('intent') === 'reuse') redirect(`/p/${found.project.slug}/costs/setup`)
-  return { done: true }
+  redirect(`/p/${found.project.slug}/costs`)
 }
 
 /** "Update key": a new read-only key, checked first; a failing connection is read again now. */
@@ -232,7 +234,7 @@ export async function updateFixedCostAction(_: FormState, formData: FormData): P
   const { db } = services()
   const connection = await getConnection(db, found.org.id, text(formData.get('connection')))
   if (connection?.integration !== 'fixed') return { error: t('errors.notFound') }
-  const bill = await billOf(formData)
+  const bill = billFrom(formData)
   if ('error' in bill) return { error: t(`errors.${bill.error}`) }
   const name = text(formData.get('name')).slice(0, 80)
   if (name && name !== connection.name)
@@ -243,8 +245,8 @@ export async function updateFixedCostAction(_: FormState, formData: FormData): P
 }
 
 /**
- * "Stop using here": the product leaves the connection. The last product to
- * leave deletes it, with every cost read from it.
+ * "Stop using here": the product leaves the account. The account stays in
+ * Integrations, with what was read, for the other products or for later.
  */
 export async function stopCostAction(_: FormState, formData: FormData): Promise<FormState> {
   const t = await getTranslations('costsSetup')
@@ -254,14 +256,12 @@ export async function stopCostAction(_: FormState, formData: FormData): Promise<
   const connection = await getConnection(db, found.org.id, text(formData.get('connection')))
   if (!connection) return { error: t('errors.notFound') }
   await removeCostShare(db, found.org.id, connection.id, found.project.id)
+  await recordCostSplit(db, found.org.id, connection.id)
   const shares = await listCostShares(db, found.org.id)
-  if (!shares.some((s) => s.connectionId === connection.id))
-    await deleteConnection(db, found.org.id, connection.id)
-  else await recordCostSplit(db, found.org.id, connection.id)
   if (!shares.some((s) => s.projectId === found.project.id))
     await setProjectArea(db, found.org.id, found.project.id, 'costs', null)
-  revalidatePath(`/p/${found.project.slug}`, 'layout')
-  return { done: true }
+  revalidatePath('/', 'layout')
+  redirect(`/p/${found.project.slug}/costs`)
 }
 
 /** The product's monthly budget, in the organization's currency; empty clears it. */

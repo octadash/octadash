@@ -20,8 +20,19 @@ product's margin. Octadash never pays anything.
 
 ## Connect a cost
 
-In a product, open **Costs** > **Set up** (or **Product settings** > **Areas** >
-Costs).
+An account belongs to the organization and serves as many products as you
+want, so it is connected once:
+
+- from **Settings > Integrations** > **Connect account**, with no product
+  asked: the account's page opens next, to say which project or key is each
+  product's; or
+- from a product's **Costs** > **Add a cost** > **Connect an account**: the
+  account is still the organization's, and that product takes its part right
+  away.
+
+You can connect several accounts of the same provider (say, two OpenAI
+organizations), each with its own name. The same key twice is refused, with
+the account that already has it.
 
 - **OpenAI or Anthropic**: an admin key, used only to read costs and the list of
   projects (and, on OpenAI, each project's API keys). Octadash reads the last 90
@@ -42,10 +53,11 @@ Costs).
   name, amount, currency, since when, every month or year. Counted day by day,
   so each month adds up to the bill.
 
-## Shared costs
+## Which part is each product's
 
-One AI account or one server often serves several products. Each product takes
-the provider's projects that are its own, and a part of the rest, split:
+One AI account or one server often serves several products. Each project or
+key of the account goes whole to one product, and the rest (what has no
+project, or one you left without a product) can be split:
 
 - **Equally** between the products sharing it;
 - **By traffic**: each product's share of that day's visitors, from
@@ -55,21 +67,38 @@ the provider's projects that are its own, and a part of the rest, split:
 A change holds from today on: past days keep the split they had, so past
 margins do not move.
 
-To mark them, open the product's Costs, then **Manage costs**, and open **Which part
-is (product)'s** on the connection. The provider's projects or API keys
-are listed by name, read with the key Octadash keeps; tick the product's own.
-An OpenAI key ticked by one product goes to it even when another product ticked
-the project it sits in.
-What no product ticked is not shown and counts in no product's cost nor in the
-spend: Octadash never guesses whose it is.
+The parts are set from two places, which always show the same thing:
+
+- **The account's page** (Settings > Integrations > the account): every
+  project and key the provider lists, what each spent this month and a
+  product picker for each, all saved at once. A key follows its project unless
+  you pick another product for it. With many rows, search by name or show only
+  the ones without a product. A project or key the provider no longer lists
+  (a deleted key) stays, marked **Gone**, while it has spend or a product.
+- **The product's Costs page**: **Where (product)'s cost comes from** lists
+  each account the product takes a part of, the part in words and **Change
+  this part**, which shows only that product's rows. Rows another product
+  takes show its name and are changed on the account's page.
+
+When a project's name carries a product's name, the row suggests that
+product, but nothing counts until you pick it: Octadash never guesses whose a
+cost is. What no product takes counts in no product's cost nor in the spend,
+and **Settings > Integrations** shows it per account, in **Without a
+product**, so it is never lost in silence.
+
+**Stop using here** on a product's part takes the product out of the account;
+the account stays for the others. **Remove account**, on the account's page,
+deletes it with every cost read from it (nothing changes at the provider).
 
 ## Where accounts live
 
-An account (a provider key, a fixed bill, a payment gateway) belongs to the
-organization: you type its key once, on the first product it serves, and
-other products reuse it without the key. **Settings > Integrations** lists
-every account, its state and the products that use it, and **Connect account**
-starts a new one.
+**Settings > Integrations** lists every account in three groups (AI and
+infrastructure, fixed bills, payments), with its state, the products it serves
+and, for accounts read with a key, this month's spend without a product. Each
+opens its page: its name, key ending, last read, **Rename**, **Change key**
+(checked before it is saved), **Change bill** for a fixed bill, and **Remove
+account**. A product's **Product settings** > **Areas** > Costs opens **Add a
+cost**.
 
 ## What it shows
 
@@ -112,7 +141,8 @@ arrive, and per provider each shows under the name the app gave it. See
 
 ## Free tiers
 
-The prices and free tiers set in **Set up > Prices and free tiers** (or by an
+The prices and free tiers set in **Prices and free tiers**, at the end of a
+product's Costs (or by an
 AI app through MCP) take off what each provider gives free: the cost is what
 is left, and the list price stays beside it. **Free tiers** shows, for each
 one, the units and credit this period used by every product sharing the
