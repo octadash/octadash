@@ -46,7 +46,11 @@ export async function GET(request: Request) {
       projects,
       all,
       state.q,
-      { from: period.from, to: new Date(now.getTime() + 60_000) },
+      {
+        from: period.from,
+        // A range that ended before now stays there; otherwise lines written this minute count.
+        to: period.to.getTime() < now.getTime() ? period.to : new Date(now.getTime() + 60_000),
+      },
       { before, after },
       orgSources,
       source ? [source.id] : [],

@@ -1,29 +1,27 @@
-import { TRAFFIC_PERIODS, type TrafficPeriodId } from './traffic'
+import { type PeriodChoice, type Preset, parseChoice, setChoice } from './period'
 
 /**
  * The Money pages, as closed in the Money canvas: Traffic's periods and the
  * number the chart shows, kept in the address.
  */
 
-export const MONEY_PERIODS = TRAFFIC_PERIODS
-export type MoneyPeriodId = TrafficPeriodId
+export const MONEY_DEFAULT: Preset = '30d'
 
 /** Numbers the chart can draw; the others are shares or counts for the period. */
 export const MONEY_METRICS = ['revenue', 'mrr'] as const
 export type MoneyMetric = (typeof MONEY_METRICS)[number]
 
 export interface MoneyState {
-  period: MoneyPeriodId
+  period: PeriodChoice
   metric: MoneyMetric
 }
 
 const one = (value: string | string[] | undefined) => (Array.isArray(value) ? value[0] : value)
 
 export function parseMoneyState(search: Record<string, string | string[] | undefined>): MoneyState {
-  const period = one(search.period)
   const metric = one(search.metric)
   return {
-    period: MONEY_PERIODS.find((p) => p === period) ?? '30d',
+    period: parseChoice(search, MONEY_DEFAULT),
     metric: MONEY_METRICS.find((m) => m === metric) ?? 'revenue',
   }
 }
@@ -31,7 +29,7 @@ export function parseMoneyState(search: Record<string, string | string[] | undef
 export function moneyHref(path: string, state: MoneyState, change: Partial<MoneyState>): string {
   const next = { ...state, ...change }
   const params = new URLSearchParams()
-  if (next.period !== '30d') params.set('period', next.period)
+  setChoice(params, next.period, MONEY_DEFAULT)
   if (next.metric !== 'revenue') params.set('metric', next.metric)
   const query = params.toString()
   return query ? `${path}?${query}` : path

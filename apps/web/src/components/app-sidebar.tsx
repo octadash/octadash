@@ -2,7 +2,7 @@
 
 import { ArrowUpCircleIcon, SettingsIcon, SlidersVerticalIcon } from 'lucide-react'
 import Link from 'next/link'
-import { usePathname } from 'next/navigation'
+import { usePathname, useSearchParams } from 'next/navigation'
 import { AREA_ITEMS, OverviewIcon, scopeOf } from '@/lib/areas'
 import { cn } from '@/lib/utils'
 import { Logo } from './logo'
@@ -41,7 +41,15 @@ export function AppSidebar({
   version: { label: string; title: string }
 }) {
   const pathname = usePathname()
+  const search = useSearchParams()
   const scope = scopeOf(pathname)
+  // The period goes along from one page to the next; a page without it falls back to its own.
+  const kept = new URLSearchParams()
+  for (const key of ['period', 'from', 'to']) {
+    const value = search.get(key)
+    if (value) kept.set(key, value)
+  }
+  const withPeriod = (href: string) => (kept.size > 0 ? `${href}?${kept}` : href)
   // Three settings: Octadash's own, always at the bottom; the product's or the
   // group's below the areas, following the picker (none for every product).
   const settings =
@@ -81,7 +89,7 @@ export function AppSidebar({
         {items.map((item) => (
           <SidebarLink
             key={item.href}
-            href={item.href}
+            href={withPeriod(item.href)}
             label={item.label}
             icon={item.icon}
             active={item.exact ? pathname === item.href : isWithin(pathname, item.href)}

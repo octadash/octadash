@@ -1,19 +1,18 @@
+import { type PeriodChoice, type Preset, parseChoice, setChoice } from './period'
 import { sourceParam } from './source-scope'
-import { TRAFFIC_PERIODS, type TrafficPeriodId } from './traffic'
 
 /**
  * The Logs page, as closed in the Logs canvas: Traffic's periods, the search
  * box and Live, kept in the address so a search can be shared.
  */
 
-export const LOG_PERIODS = TRAFFIC_PERIODS
-export type LogPeriodId = TrafficPeriodId
+export const LOG_DEFAULT: Preset = '24h'
 
 /** Lines the list shows at first, and how many "Load older" adds. */
 export const LOG_PAGE = 100
 
 export interface LogsState {
-  period: LogPeriodId
+  period: PeriodChoice
   /** What is in the search box. */
   q: string
   /** False when the person switched Live off. */
@@ -27,9 +26,8 @@ export interface LogsState {
 const one = (value: string | string[] | undefined) => (Array.isArray(value) ? value[0] : value)
 
 export function parseLogsState(search: Record<string, string | string[] | undefined>): LogsState {
-  const period = one(search.period)
   return {
-    period: LOG_PERIODS.find((p) => p === period) ?? '24h',
+    period: parseChoice(search, LOG_DEFAULT),
     q: (one(search.q) ?? '').trim().slice(0, 2000),
     live: one(search.live) !== '0',
     source: sourceParam(search.source),
@@ -41,7 +39,7 @@ export function parseLogsState(search: Record<string, string | string[] | undefi
 export function logsHref(path: string, state: LogsState, change: Partial<LogsState>): string {
   const next = { ...state, ...change }
   const params = new URLSearchParams()
-  if (next.period !== '24h') params.set('period', next.period)
+  setChoice(params, next.period, LOG_DEFAULT)
   if (next.q) params.set('q', next.q)
   if (!next.live) params.set('live', '0')
   if (next.source) params.set('source', next.source)
@@ -50,12 +48,14 @@ export function logsHref(path: string, state: LogsState, change: Partial<LogsSta
   return query ? `${path}?${query}` : path
 }
 
-/** Slices of the histogram: about 90 bars whatever the period. */
-export function histogramStep(period: LogPeriodId, lengthMs: number): number {
-  if (period === '30d') return 8 * 3600
-  if (period === '7d') return 2 * 3600
-  // Today and 24 hours: 15 minutes, or 5 early in the day.
-  return lengthMs < 6 * 3_600_000 ? 300 : 900
+/** Slices of the histogram: about 90 bars or fewer whatever the period. */
+export function histogramStep(lengthMs: number): number {
+  const hours = lengthMs / 3_600_000
+  if (hours <= 6) return 300
+  if (hours <= 48) return 900
+  if (hours <= 8 * 24) return 2 * 3600
+  if (hours <= 31 * 24) return 8 * 3600
+  return 24 * 3600
 }
 
 /** The three-letter level the list shows, as Seq does. */
@@ -112,4 +112,23 @@ const BARE_SGR = /\[(\d{1,3}(;\d{1,3})*)?m/g
  */
 export function plainLogText(body: string): string {
   return body.replace(ANSI_CSI, '').replace(ANSI_OSC, '').replace(BARE_SGR, '')
+}
+
+const CUT = '\u0000'
+
+/**
+ * The longest stretch of a line with no color codes in it: searching for it
+ * finds the stored line, which keeps the codes between words.
+ */
+export function searchablePhrase(body: string, max = 80): string {
+  const pieces = body
+    .replace(ANSI_CSI, CUT)
+    .replace(ANSI_OSC, CUT)
+    .replace(BARE_SGR, CUT)
+    // A quoted phrase cannot hold a quote or a line break either.
+    .split(CUT)
+    .flatMap((piece) => piece.split(/["\n\r]+/))
+    .map((piece) => piece.trim())
+  const longest = pieces.reduce((best, piece) => (piece.length > best.length ? piece : best), '')
+  return longest.slice(0, max).trim()
 }

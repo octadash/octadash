@@ -1,4 +1,12 @@
 import type { Bucket, TrafficDimension, TrafficFilter } from '@octadash/db'
+import {
+  type PeriodChoice,
+  type Preset,
+  type Range,
+  resolveChoice,
+  setChoice,
+  startOfDay,
+} from './period'
 
 /**
  * The Traffic page, as closed in the Traffic canvas: its periods, the filters
@@ -6,54 +14,17 @@ import type { Bucket, TrafficDimension, TrafficFilter } from '@octadash/db'
  * shared), and the numbers on top that switch the chart.
  */
 
-export const TRAFFIC_PERIODS = ['today', '24h', '7d', '30d'] as const
-export type TrafficPeriodId = (typeof TRAFFIC_PERIODS)[number]
+export const TRAFFIC_DEFAULT: Preset = '30d'
 
-export interface TrafficPeriod {
-  id: TrafficPeriodId
-  from: Date
-  to: Date
-  previous: { from: Date; to: Date }
-  bucket: Bucket
-}
+/** A resolved period with the buckets of its big chart. */
+export type TrafficPeriod = Range & { bucket: Bucket }
 
-const HOUR = 3_600_000
-const DAY = 24 * HOUR
+export { startOfDay }
 
-export function parseTrafficPeriod(value: string | string[] | undefined): TrafficPeriodId {
-  return TRAFFIC_PERIODS.find((p) => p === value) ?? '30d'
-}
-
-/** Midnight of `now`'s day in a time zone, as an instant. */
-export function startOfDay(now: Date, timeZone: string): Date {
-  const parts = new Intl.DateTimeFormat('en-US', {
-    timeZone,
-    hourCycle: 'h23',
-    hour: 'numeric',
-    minute: 'numeric',
-    second: 'numeric',
-  }).formatToParts(now)
-  const get = (type: string) => Number(parts.find((p) => p.type === type)?.value ?? 0)
-  const since = ((get('hour') * 60 + get('minute')) * 60 + get('second')) * 1000
-  return new Date(Math.floor((now.getTime() - since) / 1000) * 1000)
-}
-
-/** The period ending now and the same length right before it. Today compares with yesterday until this hour. */
-export function trafficPeriod(id: TrafficPeriodId, now: Date, timeZone: string): TrafficPeriod {
-  const from =
-    id === 'today'
-      ? startOfDay(now, timeZone)
-      : new Date(now.getTime() - (id === '24h' ? DAY : id === '7d' ? 7 * DAY : 30 * DAY))
-  const length = now.getTime() - from.getTime()
-  const previousFrom =
-    id === 'today' ? new Date(from.getTime() - DAY) : new Date(from.getTime() - length)
-  return {
-    id,
-    from,
-    to: now,
-    previous: { from: previousFrom, to: new Date(previousFrom.getTime() + length) },
-    bucket: id === '30d' ? 'day' : 'hour',
-  }
+/** The period ending now (or at the end of a chosen range) and the same length right before it. */
+export function trafficPeriod(choice: PeriodChoice, now: Date, timeZone: string): TrafficPeriod {
+  const range = resolveChoice(choice, now, timeZone)
+  return { ...range, bucket: range.chart }
 }
 
 /** The dimensions a row can filter by, in the order the page shows them. */
@@ -98,15 +69,17 @@ export function parseMetric(value: string | string[] | undefined): TrafficMetric
   return TRAFFIC_METRICS.find((m) => m === value) ?? 'visitors'
 }
 
+export interface TrafficState {
+  period: PeriodChoice
+  metric: TrafficMetric
+  filters: TrafficFilter[]
+}
+
 /** The page's address with one thing changed: a filter added or removed, the period, the metric. */
-export function trafficHref(
-  path: string,
-  state: { period: TrafficPeriodId; metric: TrafficMetric; filters: TrafficFilter[] },
-  change: Partial<{ period: TrafficPeriodId; metric: TrafficMetric; filters: TrafficFilter[] }>,
-) {
+export function trafficHref(path: string, state: TrafficState, change: Partial<TrafficState>) {
   const next = { ...state, ...change }
   const params = new URLSearchParams()
-  if (next.period !== '30d') params.set('period', next.period)
+  setChoice(params, next.period, TRAFFIC_DEFAULT)
   if (next.metric !== 'visitors') params.set('metric', next.metric)
   for (const f of next.filters) params.append('f', `${f.dimension}:${f.value}`)
   const query = params.toString()

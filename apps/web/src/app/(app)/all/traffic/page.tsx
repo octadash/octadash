@@ -1,20 +1,28 @@
-import { parseFilters, parseMetric, parseTrafficPeriod } from '@/lib/traffic'
+import { parseChoice } from '@/lib/period'
+import { parseFilters, parseMetric, TRAFFIC_DEFAULT } from '@/lib/traffic'
 import { requireOrg } from '@/server/session'
 import { TrafficView } from '@/views/traffic'
 
-type Search = Promise<{ period?: string; metric?: string; f?: string | string[] }>
+type Search = Promise<{
+  period?: string
+  from?: string
+  to?: string
+  metric?: string
+  f?: string | string[]
+}>
 
 /** Traffic of every product. */
 export default async function AllTrafficPage({ searchParams }: { searchParams: Search }) {
   const { org } = await requireOrg()
-  const { period, metric, f } = await searchParams
+  const search = await searchParams
+  const { metric, f } = search
   return (
     <TrafficView
       orgId={org.id}
       projectIds={null}
       path="/all/traffic"
       scope="all"
-      periodId={parseTrafficPeriod(period)}
+      period={parseChoice(search, TRAFFIC_DEFAULT)}
       metric={parseMetric(metric)}
       filters={parseFilters(f)}
     />

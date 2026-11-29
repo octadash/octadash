@@ -18,14 +18,15 @@ import {
   UptimeTable,
 } from '@/components/uptime-table'
 import { describeFailure } from '@/lib/monitors'
+import { type PeriodChoice, setChoice } from '@/lib/period'
 import {
   barState,
   CERT_WARN_DAYS,
   type MonitorState,
   STATE_ORDER,
   statusCodeOf,
-  UPTIME_PERIODS,
-  type UptimePeriodId,
+  UPTIME_DEFAULT,
+  UPTIME_KEPT_DAYS,
   worstState,
 } from '@/lib/uptime-board'
 import { cn } from '@/lib/utils'
@@ -34,6 +35,7 @@ import { type BoardMonitorData, loadUptimeBoard } from '@/server/uptime-board'
 import { formatUptime } from '@/server/uptime-view'
 import { AccountProducts, UptimeStartView } from './area-start-accounts'
 import { duration } from './overview-parts'
+import { PeriodNav, periodWords } from './period-nav'
 /**
  * The Uptime board, as closed in the Uptime canvas (frame 3): every monitor of
  * every product, problems first. A group or a single product gets the same
@@ -44,7 +46,7 @@ export async function UptimeBoardView({
   orgId,
   projectIds,
   base,
-  periodId,
+  period: choice,
   title,
   manager,
   single,
@@ -53,7 +55,7 @@ export async function UptimeBoardView({
   projectIds: string[] | null
   /** "/all", "/g/<slug>" or "/p/<slug>": where the period links point. */
   base: string
-  periodId: UptimePeriodId
+  period: PeriodChoice
   /** Shown after "Uptime" for a group: "Uptime · Main". */
   title?: string
   manager: boolean
@@ -62,7 +64,7 @@ export async function UptimeBoardView({
 }) {
   const now = new Date()
   const [board, t, tu, locale] = await Promise.all([
-    loadUptimeBoard(orgId, projectIds, periodId, now),
+    loadUptimeBoard(orgId, projectIds, choice, now),
     getTranslations('uptimeBoard'),
     getTranslations('uptime'),
     getLocale(),
@@ -84,7 +86,7 @@ export async function UptimeBoardView({
     const ms = now.getTime() - at.getTime()
     return ms < 60_000 ? seconds.format(Math.max(1, Math.round(ms / 1000))) : duration(locale, ms)
   }
-  const periodName = t(`periods.${period.id}`)
+  const words = await periodWords(period, timeZone)
 
   const stateText = (state: MonitorState, kind: string, withCode: boolean): string => {
     switch (state.state) {
@@ -314,7 +316,7 @@ export async function UptimeBoardView({
           alert={down.length > 0}
         />
         <Tile
-          label={t('tiles.uptime', { period: periodName })}
+          label={t('tiles.uptime', { period: words.in })}
           value={formatUptime(ratio, locale)}
           sub={t('tiles.weighted')}
         />
@@ -326,7 +328,7 @@ export async function UptimeBoardView({
               ? t('tiles.noPrevious')
               : t('tiles.vsPrevious', {
                   change: `${change > 0 ? '+' : change < 0 ? '−' : ''}${Math.abs(change)}`,
-                  period: periodName,
+                  period: words.previous,
                 })
           }
         />
@@ -416,12 +418,19 @@ export async function UptimeBoardView({
       <UptimeTable
         products={products}
         open={!!single}
-        periods={UPTIME_PERIODS.map((id) => ({
-          id,
-          label: t(`periodShort.${id}`),
-          href: `${base}/uptime${id === '45d' ? '' : `?period=${id}`}`,
-          current: id === period.id,
-        }))}
+        period={
+          <PeriodNav
+            choice={choice}
+            href={(next) => {
+              const params = new URLSearchParams()
+              setChoice(params, next, UPTIME_DEFAULT)
+              const query = params.toString()
+              return `${base}/uptime${query ? `?${query}` : ''}`
+            }}
+            timeZone={timeZone}
+            keptDays={UPTIME_KEPT_DAYS}
+          />
+        }
         labels={{
           filters: t('filters'),
           all: t('filter.all'),
@@ -429,10 +438,9 @@ export async function UptimeBoardView({
           lateOrSlow: t('filter.lateOrSlow'),
           paused: t('filter.paused'),
           search: t('search'),
-          periods: t('periodsLabel'),
           product: t('product'),
           now: t('now'),
-          bars: t('last', { period: periodName }),
+          bars: t('last', { period: words.title }),
           uptime: t('uptimeColumn'),
           response: tu('response'),
           certificate: tu('certificate'),

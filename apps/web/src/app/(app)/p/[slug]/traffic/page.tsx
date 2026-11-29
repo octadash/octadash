@@ -1,11 +1,18 @@
 import { getProjectBySlug } from '@octadash/db'
 import { notFound } from 'next/navigation'
-import { parseFilters, parseMetric, parseTrafficPeriod } from '@/lib/traffic'
+import { parseChoice } from '@/lib/period'
+import { parseFilters, parseMetric, TRAFFIC_DEFAULT } from '@/lib/traffic'
 import { services } from '@/server/context'
 import { requireOrg } from '@/server/session'
 import { TrafficView } from '@/views/traffic'
 
-type Search = Promise<{ period?: string; metric?: string; f?: string | string[] }>
+type Search = Promise<{
+  period?: string
+  from?: string
+  to?: string
+  metric?: string
+  f?: string | string[]
+}>
 
 /** Traffic of one product; before any source sends page views, the way to set it up. */
 export default async function ProductTrafficPage({
@@ -16,7 +23,8 @@ export default async function ProductTrafficPage({
   searchParams: Search
 }) {
   const { slug } = await params
-  const { period, metric, f } = await searchParams
+  const search = await searchParams
+  const { metric, f } = search
   const { org } = await requireOrg()
   const project = await getProjectBySlug(services().db, org.id, slug)
   if (!project) notFound()
@@ -26,7 +34,7 @@ export default async function ProductTrafficPage({
       projectIds={[project.id]}
       path={`/p/${project.slug}/traffic`}
       scope={`p:${project.slug}`}
-      periodId={parseTrafficPeriod(period)}
+      period={parseChoice(search, TRAFFIC_DEFAULT)}
       metric={parseMetric(metric)}
       filters={parseFilters(f)}
       product={{ name: project.name, slug: project.slug }}

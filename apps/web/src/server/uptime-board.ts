@@ -11,6 +11,7 @@ import {
   uptimeHistory,
   uptimeTotals,
 } from '@octadash/db'
+import type { PeriodChoice } from '@/lib/period'
 import {
   type MonitorState,
   monitorState,
@@ -18,7 +19,6 @@ import {
   type SameIpGroup,
   sameIpGroups,
   type UptimePeriod,
-  type UptimePeriodId,
   uptimePeriod,
 } from '@/lib/uptime-board'
 import { services } from './context'
@@ -67,7 +67,7 @@ const EMPTY: UptimeTotals = { checks: 0, ups: 0, medianMs: null }
 export async function loadUptimeBoard(
   orgId: string,
   projectIds: string[] | null,
-  periodId: UptimePeriodId,
+  choice: PeriodChoice,
   now = new Date(),
 ): Promise<UptimeBoard> {
   const { db, clickhouse, env } = services()
@@ -80,11 +80,17 @@ export async function loadUptimeBoard(
     listOrgSources(db, orgId),
   ])
   const timeZone = settings.timeZone
-  const period = uptimePeriod(periodId, now)
+  const period = uptimePeriod(choice, now, timeZone)
   const projects = allProjects.filter((p) => keep(p.id))
   const monitors = allMonitors.filter((m) => keep(m.project_id))
   const ids = monitors.map((m) => m.id)
-  const scope = { orgId, projectIds: projects.map((p) => p.id), ...period, timeZone }
+  const scope = {
+    orgId,
+    projectIds: projects.map((p) => p.id),
+    from: period.from,
+    to: period.to,
+    timeZone,
+  }
 
   let complete = true
   const safe = <T>(promise: Promise<T>, fallback: T) =>
@@ -93,7 +99,10 @@ export async function loadUptimeBoard(
       return fallback
     })
   const [stats, recent, byProduct, byMonitor, totals, previous, sameServer] = await Promise.all([
-    safe(monitorStats(clickhouse, orgId, ids, period), new Map<string, MonitorStats>()),
+    safe(
+      monitorStats(clickhouse, orgId, ids, { from: period.from, to: period.to }),
+      new Map<string, MonitorStats>(),
+    ),
     safe(
       monitorStats(clickhouse, orgId, ids, { from: new Date(now.getTime() - 3_600_000), to: now }),
       new Map<string, MonitorStats>(),

@@ -237,7 +237,7 @@
       "lines": "Linhas",
       "errors": "Erros",
       "warnings": "Avisos",
-      "bars": "Linhas em {period}; erros em vermelho, avisos em amarelo"
+      "bars": "Linhas {period}; erros em vermelho, avisos em amarelo"
     }
   },
   "areaPage": {
@@ -249,18 +249,7 @@
   "overview": {
     "count": "{count, plural, one {# produto} other {# produtos}}.",
     "subtitle": "{count, plural, one {# produto} other {# produtos}} · {period}, até {time}",
-    "period": "Período",
-    "periods": {
-      "24h": "24 horas",
-      "7d": "7 dias",
-      "30d": "30 dias"
-    },
-    "last": {
-      "24h": "Últimas 24 horas",
-      "7d": "Últimos 7 dias",
-      "30d": "Últimos 30 dias"
-    },
-    "vsPrevious": "contra o período anterior",
+    "vsPrevious": "contra {period}",
     "online": "{count} online agora",
     "change": "{change}%",
     "incomplete": "Alguns números estão faltando porque o banco de eventos não respondeu. O estado da disponibilidade e as emergências estão em dia.",
@@ -268,13 +257,13 @@
     "tiles": {
       "uptime": "Disponibilidade",
       "upNow": "{up} de {total}",
-      "uptimeSub": "no ar agora · {ratio} em {period}",
+      "uptimeSub": "no ar agora · {ratio} {period}",
       "visitors": "Visitantes",
-      "uptimeRatio": "{ratio} em {period}",
+      "uptimeRatio": "{ratio} {period}",
       "errors": "Erros",
       "newIssues": "{count, plural, =0 {nenhuma issue nova} one {# issue nova} other {# issues novas}}",
       "signups": "Cadastros",
-      "signupsSub": "em {period}",
+      "signupsSub": "{period}",
       "revenue": "Receita",
       "mrr": "MRR {mrr}",
       "costs": "Custos",
@@ -987,19 +976,6 @@
     "intro": "Todos os monitores, problemas primeiro. Checados deste servidor, cada um no seu intervalo.",
     "incomplete": "Alguns números não carregaram. Os estados estão atualizados; disponibilidade, tempos de resposta e barras voltam quando o banco de dados de métricas responder.",
     "totals": "Totais",
-    "periods": {
-      "24h": "24 horas",
-      "7d": "7 dias",
-      "45d": "45 dias",
-      "90d": "90 dias"
-    },
-    "periodShort": {
-      "24h": "24h",
-      "7d": "7d",
-      "45d": "45d",
-      "90d": "90d"
-    },
-    "periodsLabel": "Período",
     "state": {
       "paused": "Pausado",
       "waiting": "Esperando a primeira checagem",
@@ -1013,8 +989,8 @@
     },
     "bars": {
       "none": "Nenhuma checagem neste período",
-      "hours": "{bad, plural, =0 {Nenhuma falha nas últimas {count} horas} other {Falhas em # das últimas {count} horas}}",
-      "days": "{bad, plural, =0 {Nenhuma falha nos últimos {count} dias} other {Falhas em # dos últimos {count} dias}}"
+      "hours": "{bad, plural, =0 {Nenhuma falha em {count} horas} other {Falhas em # de {count} horas}}",
+      "days": "{bad, plural, =0 {Nenhuma falha em {count} dias} other {Falhas em # de {count} dias}}"
     },
     "kind": {
       "site": "Site",
@@ -1026,11 +1002,11 @@
       "upNowValue": "{up} de {total}",
       "downOn": "{count} fora do ar em {products, plural, one {# produto} other {# produtos}}",
       "allUp": "Todos no ar",
-      "uptime": "Disponibilidade, {period}",
+      "uptime": "Disponibilidade {period}",
       "weighted": "Todos os monitores, pesados pelas checagens",
       "response": "Resposta, mediana",
       "noPrevious": "Ainda sem período anterior para comparar",
-      "vsPrevious": "{change}% em relação aos {period} anteriores",
+      "vsPrevious": "{change}% em relação a {period}",
       "certificates": "Certificados",
       "expiring": "{count} vencendo",
       "noneExpiring": "Nenhum vencendo",
@@ -1054,7 +1030,7 @@
     "search": "Buscar monitores ou produtos",
     "product": "Produto",
     "now": "Agora",
-    "last": "Últimos {period}",
+    "last": "{period}",
     "actions": "Ações",
     "expand": "Mostrar monitores",
     "collapse": "Esconder monitores",
@@ -1352,19 +1328,6 @@
     "introGroup": "Visitantes e de onde vêm, dos produtos de {group}. Sem cookies; bots são contados à parte.",
     "introOne": "{product} · {count, plural, =0 {nenhuma origem envia visualizações ainda} one {# origem: {sources}} other {# origens: {sources}}}",
     "online": "{count} online agora",
-    "periodLabel": "Período",
-    "periods": {
-      "today": "Hoje",
-      "24h": "24h",
-      "7d": "7d",
-      "30d": "30d"
-    },
-    "periodNames": {
-      "today": "ontem até esta hora",
-      "24h": "as 24 horas anteriores",
-      "7d": "os 7 dias anteriores",
-      "30d": "os 30 dias anteriores"
-    },
     "compared": "Comparado com {period}",
     "bots": "{count, plural, one {# visita de bot deixada de fora} other {# visitas de bots deixadas de fora}}",
     "filtersLabel": "Filtros",
@@ -1852,13 +1815,6 @@
     "introGroup": "Erros dos produtos de {group}, agrupados em issues: o mesmo erro no mesmo lugar conta uma vez.",
     "introOne": "Erros de {product}, agrupados em issues: o mesmo erro no mesmo lugar conta uma vez, com quantas pessoas ele atingiu.",
     "sending": "{count, plural, one {# produto} other {# produtos}} · {sending} enviam erros",
-    "periodLabel": "Período",
-    "periods": {
-      "today": "Hoje",
-      "24h": "24h",
-      "7d": "7d",
-      "30d": "30d"
-    },
     "incomplete": "Faltam alguns números: o banco de eventos não respondeu. A lista de issues está completa.",
     "tiles": {
       "label": "Números do período",
@@ -1868,12 +1824,6 @@
       "people": "Pessoas atingidas"
     },
     "change": "{change} em relação ao período anterior",
-    "since": {
-      "today": "desde a meia-noite",
-      "24h": "nas últimas 24 horas",
-      "7d": "nos últimos 7 dias",
-      "30d": "nos últimos 30 dias"
-    },
     "chart": {
       "current": "Este período",
       "previous": "Período anterior",
@@ -2150,13 +2100,6 @@
     "sending": "{count, plural, one {# produto} other {# produtos}} · {sending} enviam eventos",
     "setUp": "Fontes e eventos importantes",
     "addSource": "Adicionar origem",
-    "periodLabel": "Período",
-    "periods": {
-      "today": "Hoje",
-      "24h": "24h",
-      "7d": "7d",
-      "30d": "30d"
-    },
     "incomplete": "Faltam alguns números: o banco de eventos não respondeu.",
     "change": "{change}% em relação ao período anterior",
     "changePoints": "{change} pontos percentuais em relação ao período anterior",
@@ -2192,12 +2135,6 @@
     "table": {
       "event": "Evento",
       "product": "Produto",
-      "count": {
-        "today": "Hoje",
-        "24h": "24h",
-        "7d": "7 dias",
-        "30d": "30 dias"
-      },
       "vsBefore": "vs antes",
       "people": "Pessoas",
       "normal": "Normal?",
@@ -2368,12 +2305,6 @@
       "hint": "Requisições que só perguntam se o app está no ar (GET /health, /healthz, /ping e as do monitor do Octadash). Chegam a cada minuto e escondem o resto, por isso ficam ocultas na lista e no gráfico. Continuam guardadas e a busca acha quando você pede para mostrar."
     },
     "lines": "{count, plural, one {{formatted} linha} other {{formatted} linhas}}",
-    "in": {
-      "today": "hoje",
-      "24h": "em 24 h",
-      "7d": "em 7 dias",
-      "30d": "em 30 dias"
-    },
     "levels": {
       "error": "Erro",
       "warn": "Aviso",
@@ -2382,13 +2313,6 @@
     "asTable": "Mostrar como tabela",
     "setUp": "Fontes e retenção",
     "addSource": "Adicionar origem",
-    "periodLabel": "Período",
-    "periods": {
-      "today": "Hoje",
-      "24h": "24h",
-      "7d": "7d",
-      "30d": "30d"
-    },
     "incomplete": "Faltam alguns números: o banco de logs não respondeu.",
     "unknownProduct": "Nenhum produto se chama {names}. Confira o nome depois de product:.",
     "saved": {
@@ -2525,13 +2449,6 @@
     "introOne": "Receita, assinaturas e pagamentos com falha de {product}, lidos dos gateways dele. Em {currency}; outras moedas convertidas pela cotação do dia.",
     "introGroup": "Receita, assinaturas e pagamentos com falha dos produtos de {group}. Em {currency}; outras moedas convertidas pela cotação do dia.",
     "setUp": "Gateways",
-    "periodLabel": "Período",
-    "periods": {
-      "today": "Hoje",
-      "24h": "24h",
-      "7d": "7d",
-      "30d": "30d"
-    },
     "incomplete": "Faltam alguns números: o banco de pagamentos não respondeu.",
     "unconverted": "Pagamentos em {currencies} ficam fora dos totais até chegar a cotação de hoje.",
     "tiles": {
@@ -2734,12 +2651,6 @@
     "introOne": "Quanto {product} custa para rodar (IA, servidores, contas fixas) e sua margem contra Dinheiro. Em {currency}; outras moedas convertidas pela cotação do dia.",
     "introGroup": "Quanto os produtos de {group} custam para rodar e sua margem contra Dinheiro. Em {currency}; outras moedas convertidas pela cotação do dia.",
     "setUp": "Gerenciar custos",
-    "periodLabel": "Período",
-    "periods": {
-      "month": "Este mês",
-      "7d": "7d",
-      "30d": "30d"
-    },
     "incomplete": "Faltam alguns números: o banco de tráfego ou de pagamentos não respondeu.",
     "unconverted": "Custos em {currencies} ficam fora dos totais até chegar a cotação de hoje.",
     "tiles": {
@@ -2747,7 +2658,9 @@
       "spendOf": {
         "month": "Gasto este mês",
         "7d": "Gasto, últimos 7 dias",
-        "30d": "Gasto, últimos 30 dias"
+        "30d": "Gasto, últimos 30 dias",
+        "today": "Gasto hoje",
+        "custom": "Gasto, {range}"
       },
       "forecast": "Previsão do mês",
       "ai": "IA hoje",
@@ -3690,5 +3603,47 @@
     "noSource": "Este produto ainda não tem fonte com chave. <link>Crie uma fonte</link> e volte aqui: a chave dela vai nos headers.",
     "once": "Use isto ou as chamadas que o próprio app informa, não os dois: a mesma chamada contaria duas vezes.",
     "docs": "Passo a passo na documentação"
+  },
+  "period": {
+    "label": "Período",
+    "presets": {
+      "today": "Hoje",
+      "24h": "24h",
+      "7d": "7d",
+      "30d": "30d",
+      "month": "Este mês",
+      "custom": "Personalizado"
+    },
+    "in": {
+      "today": "hoje",
+      "24h": "nas últimas 24 horas",
+      "7d": "nos últimos 7 dias",
+      "30d": "nos últimos 30 dias",
+      "month": "neste mês",
+      "custom": "em {range}"
+    },
+    "title": {
+      "today": "Hoje",
+      "24h": "Últimas 24 horas",
+      "7d": "Últimos 7 dias",
+      "30d": "Últimos 30 dias",
+      "month": "Este mês",
+      "custom": "{range}"
+    },
+    "previous": {
+      "today": "ontem até esta hora",
+      "24h": "as 24 horas anteriores",
+      "7d": "os 7 dias anteriores",
+      "30d": "os 30 dias anteriores",
+      "month": "os mesmos dias do mês passado",
+      "custom": "{days, plural, one {o dia anterior} other {os # dias anteriores}}"
+    },
+    "picker": {
+      "title": "Escolha o período",
+      "hint": "Clique no primeiro dia e depois no último. Para um dia só, clique nele uma vez.",
+      "apply": "Aplicar",
+      "cancel": "Cancelar",
+      "kept": "Os dados ficam guardados por {days} dias, então dias mais antigos não aparecem."
+    }
   }
 }

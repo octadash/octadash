@@ -3,7 +3,7 @@ import { getTranslations } from 'next-intl/server'
 import { FirstProduct } from '@/components/first-product'
 import { GetStarted } from '@/components/get-started'
 import { TvButton } from '@/components/tv-button'
-import { parsePeriod } from '@/lib/period'
+import { OVERVIEW_DEFAULT, parseChoice } from '@/lib/period'
 import { services } from '@/server/context'
 import { loadGetStarted } from '@/server/get-started'
 import { loadOverview } from '@/server/overview'
@@ -14,10 +14,10 @@ import { OverviewView } from '@/views/overview'
 export default async function AllPage({
   searchParams,
 }: {
-  searchParams: Promise<{ period?: string | string[] }>
+  searchParams: Promise<{ period?: string; from?: string; to?: string }>
 }) {
   const { org } = await requireOrg()
-  const [projects, t, { period }, getStarted] = await Promise.all([
+  const [projects, t, search, getStarted] = await Promise.all([
     listProjects(services().db, org.id),
     getTranslations(),
     searchParams,
@@ -28,7 +28,7 @@ export default async function AllPage({
     return <FirstProduct orgName={org.name} canCreate={canManage(org.role)} />
   }
 
-  const overview = await loadOverview(org.id, projects, parsePeriod(period))
+  const overview = await loadOverview(org.id, projects, parseChoice(search, OVERVIEW_DEFAULT))
   return (
     <OverviewView
       title={t('areas.overview.name')}

@@ -5,11 +5,12 @@ import { ArrowRightIcon, DownloadIcon, SearchIcon } from 'lucide-react'
 import Link from 'next/link'
 import { useLocale, useTranslations } from 'next-intl'
 import { useEffect, useId, useMemo, useState } from 'react'
+import { setChoice } from '@/lib/period'
 import {
   flagOf,
   shareOf,
-  type TrafficMetric,
-  type TrafficPeriodId,
+  TRAFFIC_DEFAULT,
+  type TrafficState,
   trafficHref,
   withFilters,
 } from '@/lib/traffic'
@@ -33,7 +34,7 @@ export interface TrafficContext {
   path: string
   /** For "Details": `all`, `g:<group>` or `p:<product>`. */
   scope: string
-  state: { period: TrafficPeriodId; metric: TrafficMetric; filters: TrafficFilter[] }
+  state: TrafficState
   /** Product id to name. */
   products: Record<string, string>
   /** Source id to name: "Site", "Docs", "App". */
@@ -251,12 +252,8 @@ function Details({ dimension, context }: { dimension: TrafficDimension; context:
   const name = t(`dimensions.${dimension}`)
 
   const params = (extra: Record<string, string>) => {
-    const p = new URLSearchParams({
-      scope: context.scope,
-      period: context.state.period,
-      dimension,
-      ...extra,
-    })
+    const p = new URLSearchParams({ scope: context.scope, dimension, ...extra })
+    setChoice(p, context.state.period, TRAFFIC_DEFAULT)
     for (const f of context.state.filters) p.append('f', `${f.dimension}:${f.value}`)
     return p.toString()
   }

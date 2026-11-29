@@ -1,5 +1,6 @@
 import type { Bucket, MonitorKind, MonitorStatus } from '@octadash/db'
 import { judgeHeartbeat } from '@octadash/uptime/heartbeat'
+import { type PeriodChoice, type Preset, type Range, resolveChoice } from './period'
 
 /**
  * The rules of the Uptime board, apart from the page so they can be tested:
@@ -7,40 +8,16 @@ import { judgeHeartbeat } from '@octadash/uptime/heartbeat'
  * the colour of a bar, and which emergencies share an address.
  */
 
-export const UPTIME_PERIODS = ['24h', '7d', '45d', '90d'] as const
-export type UptimePeriodId = (typeof UPTIME_PERIODS)[number]
+export const UPTIME_DEFAULT: Preset = '30d'
+/** Checks are kept 13 months. */
+export const UPTIME_KEPT_DAYS = 395
 
-const DAY = 86_400_000
-const LENGTH: Record<UptimePeriodId, number> = {
-  '24h': DAY,
-  '7d': 7 * DAY,
-  '45d': 45 * DAY,
-  '90d': 90 * DAY,
-}
+/** A period of the board: one bar per hour over a day or two, per day otherwise. */
+export type UptimePeriod = Range & { bucket: Bucket }
 
-export interface UptimePeriod {
-  id: UptimePeriodId
-  from: Date
-  to: Date
-  previous: { from: Date; to: Date }
-  /** One bar per hour over a day, per day otherwise. */
-  bucket: Bucket
-}
-
-export function parseUptimePeriod(value: string | string[] | undefined): UptimePeriodId {
-  return UPTIME_PERIODS.find((p) => p === value) ?? '45d'
-}
-
-export function uptimePeriod(id: UptimePeriodId, now: Date): UptimePeriod {
-  const length = LENGTH[id]
-  const from = new Date(now.getTime() - length)
-  return {
-    id,
-    from,
-    to: now,
-    previous: { from: new Date(from.getTime() - length), to: from },
-    bucket: id === '24h' ? 'hour' : 'day',
-  }
+export function uptimePeriod(choice: PeriodChoice, now: Date, timeZone: string): UptimePeriod {
+  const range = resolveChoice(choice, now, timeZone)
+  return { ...range, bucket: range.row }
 }
 
 /** Certificates this close to expiring are counted and painted amber. */

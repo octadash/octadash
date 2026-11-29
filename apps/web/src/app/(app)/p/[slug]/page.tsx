@@ -14,7 +14,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { AREA_ITEMS } from '@/lib/areas'
 import { issueTitle } from '@/lib/errors'
 import { formatMoney } from '@/lib/money'
-import { parsePeriod } from '@/lib/period'
+import { OVERVIEW_DEFAULT, parseChoice, periodHref } from '@/lib/period'
 import { cn } from '@/lib/utils'
 import { services } from '@/server/context'
 import { loadGetStarted } from '@/server/get-started'
@@ -36,6 +36,7 @@ import {
   Tiles,
   Timeline,
 } from '@/views/overview-parts'
+import { PeriodNav, periodWords } from '@/views/period-nav'
 
 type AreaItem = (typeof AREA_ITEMS)[number]
 type Translate = Awaited<ReturnType<typeof getTranslations>>
@@ -52,14 +53,14 @@ export default async function ProductPage({
   searchParams,
 }: {
   params: Promise<{ slug: string }>
-  searchParams: Promise<{ period?: string | string[] }>
+  searchParams: Promise<{ period?: string; from?: string; to?: string }>
 }) {
-  const [{ slug }, { period: periodParam }] = await Promise.all([params, searchParams])
+  const [{ slug }, search] = await Promise.all([params, searchParams])
   const { org } = await requireOrg()
   const project = await getProjectBySlug(services().db, org.id, slug)
   if (!project) notFound()
   const [data, t, tOverview, locale, getStarted] = await Promise.all([
-    loadProductPage(org.id, project, parsePeriod(periodParam)),
+    loadProductPage(org.id, project, parseChoice(search, OVERVIEW_DEFAULT)),
     getTranslations(),
     getTranslations('overview'),
     getLocale(),
@@ -67,8 +68,8 @@ export default async function ProductPage({
   ])
   const { overview, states, monitors, response } = data
   const { period, timeZone, traffic, uptime, errors } = overview
-  const periodName = tOverview(`periods.${period.id}`)
-  const format = formats(locale, timeZone, period.id)
+  const words = await periodWords(period, timeZone)
+  const format = formats(locale, timeZone, period.span)
   const row = overview.rows[0]
   const manager = canManage(org.role)
   const inUse = AREA_ITEMS.filter((area) => states.get(area.id) !== 'dismissed')
@@ -143,8 +144,14 @@ export default async function ProductPage({
       <PageHeader
         title={project.name}
         subtitle={t('productPage.status', { receiving, waiting: Math.max(0, waiting), toSetUp })}
-        base={base}
-        period={period}
+        periodNav={
+          <PeriodNav
+            choice={period.choice}
+            href={(choice) => periodHref(base, choice, OVERVIEW_DEFAULT)}
+            timeZone={timeZone}
+          />
+        }
+        previous={words.previous}
         online={traffic ? traffic.online : null}
         actions={
           <>
@@ -184,7 +191,7 @@ export default async function ProductPage({
               }
               sub={tOverview('tiles.uptimeRatio', {
                 ratio: formatUptime(uptime.ratio, locale),
-                period: periodName,
+                period: words.in,
               })}
               spark={uptime.spark}
               alert={row.status === 'down'}
@@ -212,7 +219,14 @@ export default async function ProductPage({
               spark={errors.series.map((p) => p.events)}
             />
           )}
-          <AreaTiles overview={overview} base={base} t={tOverview} tRoot={t} locale={locale} />
+          <AreaTiles
+            overview={overview}
+            base={base}
+            t={tOverview}
+            tRoot={t}
+            locale={locale}
+            periodIn={words.in}
+          />
         </Tiles>
       )}
 
@@ -220,17 +234,17 @@ export default async function ProductPage({
         <MetricChart
           metrics={metrics}
           marks={overview.marks.map((m) => ({ at: m.at.toISOString(), label: project.name }))}
-          labels={chartLabels(tOverview, period.id)}
+          labels={chartLabels(tOverview, words.title)}
           locale={locale}
           timeZone={timeZone}
           bucket={period.chart}
-          span={period.id}
+          span={period.span}
         />
       )}
 
       {(monitors.length > 0 || traffic) && (
         <Timeline
-          title={tOverview('timeline.title', { period: periodName })}
+          title={tOverview('timeline.title', { period: words.title })}
           rows={[...byMonitor].map(([name, items]) => ({
             key: name,
             name,
@@ -294,7 +308,7 @@ export default async function ProductPage({
                 area={area}
                 base={base}
                 buckets={data.logs}
-                period={periodName}
+                period={words.in}
                 number={format.number}
                 t={t}
               />
@@ -324,7 +338,7 @@ export default async function ProductPage({
                   {
                     label: tOverview('tiles.revenue'),
                     value: formatMoney(row.money.revenue, overview.money.currency, locale),
-                    note: periodName,
+                    note: words.title,
                   },
                   ...(row.money.mrr === null
                     ? []
@@ -344,7 +358,11 @@ export default async function ProductPage({
                 t={t}
                 numbers={[
                   {
-                    label: tOverview(period.id === '24h' ? 'tiles.costsToday' : 'tiles.costs'),
+                    label: tOverview(
+                      period.choice.id === '24h' || period.choice.id === 'today'
+                        ? 'tiles.costsToday'
+                        : 'tiles.costs',
+                    ),
                     value: formatMoney(row.costs.cost, overview.costs.currency, locale),
                   },
                   {

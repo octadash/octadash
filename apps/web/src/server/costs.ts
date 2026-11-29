@@ -146,7 +146,7 @@ export async function loadCosts(
   const { timeZone, currency } = settings
   const today = dayOf(now, timeZone)
   const period = costPeriod(state.period, today)
-  const month = costPeriod('month', today)
+  const month = costPeriod({ id: 'month' }, today)
   const weekFrom = new Date(Date.parse(`${today}T00:00:00Z`) - 7 * DAY).toISOString().slice(0, 10)
   const yesterday = new Date(Date.parse(`${today}T00:00:00Z`) - DAY).toISOString().slice(0, 10)
   const from = [period.previous.from, month.from, weekFrom].sort()[0] as string

@@ -157,7 +157,7 @@ export async function loadLogs(
   const terms = parseLogQuery(state.q)
   const slugs = new Map(allProjects.map((p) => [p.slug, p.id]))
   const query = compileLogQuery(terms, slugs)
-  const step = histogramStep(state.period, period.to.getTime() - period.from.getTime())
+  const step = histogramStep(period.to.getTime() - period.from.getTime())
   const { sources: inScope, source } = scopeSources(sources, projects, state.source)
   const sourceIds = source ? [source.id] : []
   const scope = {

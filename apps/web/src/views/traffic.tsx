@@ -9,20 +9,14 @@ import { SourceFilter } from '@/components/source-filter'
 import { TrafficCard, type TrafficContext } from '@/components/traffic-lists'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
-import { percentChange } from '@/lib/period'
-import {
-  flagOf,
-  TRAFFIC_PERIODS,
-  type TrafficMetric,
-  type TrafficPeriodId,
-  trafficHref,
-  withFilters,
-} from '@/lib/traffic'
+import { type PeriodChoice, percentChange } from '@/lib/period'
+import { flagOf, type TrafficMetric, trafficHref, withFilters } from '@/lib/traffic'
 import { cn } from '@/lib/utils'
 import { loadAreaSetup } from '@/server/area-setup'
 import { loadTraffic, TRAFFIC_CARDS } from '@/server/traffic'
 import { AreaProducts, AreaProductsPage } from './area-start'
 import { TrafficStartView } from './area-start-views'
+import { PeriodNav, periodWords } from './period-nav'
 
 /**
  * The Traffic page, as closed in the Traffic canvas: numbers on top that
@@ -36,7 +30,7 @@ export async function TrafficView({
   projectIds,
   path,
   scope,
-  periodId,
+  period: choice,
   metric,
   filters,
   group,
@@ -48,21 +42,22 @@ export async function TrafficView({
   path: string
   /** For "Details": `all`, `g:<slug>`, `p:<slug>`. */
   scope: string
-  periodId: TrafficPeriodId
+  period: PeriodChoice
   metric: TrafficMetric
   filters: TrafficFilter[]
   group?: string
   product?: { name: string; slug: string }
 }) {
   const [data, t, locale] = await Promise.all([
-    loadTraffic(orgId, projectIds, periodId, filters),
+    loadTraffic(orgId, projectIds, choice, filters),
     getTranslations('traffic'),
     getLocale(),
   ])
   const number = new Intl.NumberFormat(locale)
   const decimal = new Intl.NumberFormat(locale, { maximumFractionDigits: 2 })
   const percent = new Intl.NumberFormat(locale, { style: 'percent' })
-  const state = { period: periodId, metric, filters }
+  const state = { period: choice, metric, filters }
+  const words = await periodWords(data.period, data.timeZone)
   const names = Object.fromEntries(data.projects.map((p) => [p.id, p.name]))
   const origins = Object.fromEntries(data.sources.map((s) => [s.id, s.name]))
   const several = data.projects.length > 1
@@ -235,23 +230,13 @@ export async function TrafficView({
       )}
 
       <div className="flex flex-wrap items-center gap-3">
-        <nav aria-label={t('periodLabel')} className="flex rounded-lg border border-border p-0.5">
-          {TRAFFIC_PERIODS.map((id) => (
-            <Link
-              key={id}
-              href={trafficHref(path, state, { period: id })}
-              aria-current={id === periodId ? 'true' : undefined}
-              className={cn(
-                'rounded-md px-3 py-1.5 text-sm text-muted-foreground hover:text-foreground',
-                id === periodId && 'bg-secondary font-medium text-foreground',
-              )}
-            >
-              {t(`periods.${id}`)}
-            </Link>
-          ))}
-        </nav>
+        <PeriodNav
+          choice={choice}
+          href={(period) => trafficHref(path, state, { period })}
+          timeZone={data.timeZone}
+        />
         <p className="text-sm text-muted-foreground">
-          {t('compared', { period: t(`periodNames.${periodId}`) })}
+          {t('compared', { period: words.previous })}
           {totals.bots > 0 && ` · ${t('bots', { count: totals.bots })}`}
         </p>
       </div>
@@ -365,7 +350,7 @@ export async function TrafficView({
         locale={locale}
         timeZone={data.timeZone}
         bucket={data.period.bucket}
-        span={periodId === 'today' ? '24h' : periodId}
+        span={data.period.span}
       />
 
       <div className="grid gap-4 lg:grid-cols-2">

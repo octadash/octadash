@@ -50,6 +50,7 @@ import {
 } from '@octadash/snippets'
 import { z } from 'zod'
 import type { McpTool } from '@/lib/mcp'
+import { isDay, type PeriodChoice, type Preset } from '@/lib/period'
 import { SOURCE_PLATFORMS } from '@/lib/sources'
 import { services } from './context'
 import { APP_CALLS, loadCosts } from './costs'
@@ -77,6 +78,19 @@ import { loadMoney } from './money'
 
 /** Already in percent, to one decimal. */
 const oneDecimal = (value: number | null) => (value === null ? null : Math.round(value * 10) / 10)
+/** A day as the panel's range picker takes it. */
+const dayInput = z.string().regex(/^\d{4}-\d{2}-\d{2}$/)
+
+/** The period a tool was asked for: a range of days when both ends are given, else the preset. */
+function choiceOf(input: { period?: unknown; from?: unknown; to?: unknown }): PeriodChoice {
+  const from = typeof input.from === 'string' ? input.from : undefined
+  const to = typeof input.to === 'string' ? input.to : undefined
+  if (isDay(from) && isDay(to)) {
+    return from <= to ? { id: 'custom', from, to } : { id: 'custom', from: to, to: from }
+  }
+  return { id: input.period as Preset }
+}
+
 const pct = (value: number | null) => (value === null ? null : Math.round(value * 10_000) / 100)
 
 const READ_AND_ADD_TOOLS: Tool[] = [
@@ -518,12 +532,14 @@ const READ_AND_ADD_TOOLS: Tool[] = [
       period: z
         .enum(['today', '24h', '7d', '30d'])
         .default('30d')
-        .describe('today, 24h, 7d or 30d (default).'),
+        .describe('today, 24h, 7d or 30d (default). from and to choose days instead.'),
+      from: dayInput.optional().describe('First day of a range, YYYY-MM-DD, with to.'),
+      to: dayInput.optional().describe('Last day of a range, YYYY-MM-DD, included.'),
     }),
     async run(input, { orgId }) {
       const { scope } = await productsOf(orgId, input.product as string | undefined)
       const data = await loadMoney(orgId, input.product ? scope.map((p) => p.id) : null, {
-        period: input.period as '30d',
+        period: choiceOf(input),
         metric: 'revenue',
       })
       const major = (minor: number) => minor / 10 ** currencyDigits(data.currency)
@@ -586,14 +602,18 @@ const READ_AND_ADD_TOOLS: Tool[] = [
     input: z.object({
       product,
       period: z
-        .enum(['month', '7d', '30d'])
+        .enum(['today', 'month', '7d', '30d'])
         .default('month')
-        .describe('month (this calendar month, default), 7d or 30d.'),
+        .describe(
+          'today, month (this calendar month, default), 7d or 30d. from and to choose days instead.',
+        ),
+      from: dayInput.optional().describe('First day of a range, YYYY-MM-DD, with to.'),
+      to: dayInput.optional().describe('Last day of a range, YYYY-MM-DD, included.'),
     }),
     async run(input, { orgId }) {
       const { scope } = await productsOf(orgId, input.product as string | undefined)
       const data = await loadCosts(orgId, input.product ? scope.map((p) => p.id) : null, {
-        period: input.period as 'month',
+        period: choiceOf(input),
       })
       const major = (minor: number) => minor / 10 ** currencyDigits(data.currency)
       return {
