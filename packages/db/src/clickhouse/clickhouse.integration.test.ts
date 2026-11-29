@@ -304,11 +304,13 @@ describe.skipIf(!url)('clickhouse (needs CLICKHOUSE_URL)', () => {
   })
 
   it('counts the screens of an app as views and its pages as screens', async () => {
+    // An organization of its own: the other Traffic tests count every product of theirs.
+    const appOrg = crypto.randomUUID()
     const app = crypto.randomUUID()
     const day = new Date('2026-11-21T00:00:00Z')
     const at = (minutes: number) => toClickHouseTime(new Date(day.getTime() + minutes * 60_000))
     const screen = (visitor: string, path: string, minutes: number) => ({
-      org_id: org,
+      org_id: appOrg,
       project_id: app,
       source_id: crypto.randomUUID(),
       uuid: crypto.randomUUID(),
@@ -332,7 +334,7 @@ describe.skipIf(!url)('clickhouse (needs CLICKHOUSE_URL)', () => {
       { ...screen('i2', '', 4), event: 'item_saved' },
     ])
     const scope = {
-      orgId: org,
+      orgId: appOrg,
       projectIds: [app],
       from: day,
       to: new Date(day.getTime() + 86_400_000),
