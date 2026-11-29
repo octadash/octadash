@@ -15,12 +15,16 @@ const options = {
 }
 
 describe('Set up Errors', () => {
-  it('puts the DSN in every SDK snippet and the key in the script', () => {
+  it('puts the DSN in every Sentry SDK snippet and the key in the script and the Node SDK', () => {
     for (const platform of ERROR_PLATFORMS) {
       const snippet = errorSnippet(platform, options)
       if (platform === 'html') {
         expect(snippet.code).toMatch(/src="https:\/\/in\.example\/[a-z][a-z0-9]{5}\/l\.js"/)
         expect(snippet.code).toContain(`data-key="${options.publicKey}"`)
+      } else if (platform === 'node') {
+        expect(snippet.install).toBe('npm install @octadash/node')
+        expect(snippet.code).toContain(`key: '${options.publicKey}'`)
+        expect(snippet.code).toContain(`host: 'https://in.example'`)
       } else {
         expect(snippet.code).toContain(options.dsn)
       }
