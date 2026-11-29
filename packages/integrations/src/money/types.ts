@@ -41,8 +41,12 @@ export type SubscriptionStatus = 'active' | 'trialing' | 'past_due' | 'paused' |
 export interface MoneySubscription {
   id: string
   status: SubscriptionStatus
-  /** What it adds to MRR: the price per month, in minor units. */
-  mrr: number
+  /**
+   * What it adds to MRR: the price per month, in minor units. null when this
+   * read does not say it (a RevenueCat event without a price): the last price
+   * Octadash saw stays.
+   */
+  mrr: number | null
   currency: string
   customer: string
   startedAt: Date
@@ -60,12 +64,16 @@ export interface GatewayProduct {
 export interface WebhookResult {
   payments: MoneyPayment[]
   subscriptions: MoneySubscription[]
+  /** The gateway's id for the event, so a retry replaces it; a hash of the body when absent. */
+  eventId?: string
+  /** What was learned when it arrived, kept with it for `replay` (a subscription's start). */
+  facts?: Record<string, unknown>
 }
 
 export interface MoneyConfig {
   /** The read-only key. */
   key: string
-  /** Webhook signing secret (Stripe, Paddle) or access token (Asaas). */
+  /** Webhook signing secret (Stripe, Paddle) or the token sent with it (Asaas, RevenueCat). */
   webhookSecret?: string
 }
 
@@ -83,7 +91,7 @@ export interface WebhookInput {
  */
 export interface MoneyGateway {
   /** Stored in the database; never renamed. */
-  id: 'stripe' | 'asaas' | 'paddle'
+  id: 'stripe' | 'asaas' | 'paddle' | 'revenuecat'
   name: string
   /** What the key looks like, for the form. */
   keyPlaceholder: string
@@ -105,6 +113,11 @@ export interface MoneyGateway {
   ): Promise<{ id: string }>
   /** Whether payments can be split by the gateway's products. */
   hasProducts: boolean
+  /**
+   * Payments arrive only by webhook: the gateway's API has no list of past
+   * payments (RevenueCat), so there is no import or 5-minute read.
+   */
+  webhookOnly?: boolean
   /** Checks the key reads what Money needs. */
   check(config: MoneyConfig, ctx: IntegrationContext): Promise<TestResult>
   products(config: MoneyConfig, ctx: IntegrationContext): Promise<GatewayProduct[]>
@@ -125,6 +138,12 @@ export interface MoneyGateway {
    * returns empty lists for events Money does not use.
    */
   webhook(input: WebhookInput, config: MoneyConfig, ctx: IntegrationContext): Promise<WebhookResult>
+  /**
+   * A webhook kept earlier, read again without checks or calls, with the
+   * facts it was kept with. Only for `webhookOnly` gateways, whose payments
+   * cannot be read again from their API.
+   */
+  replay?(body: string, facts: Record<string, unknown>): WebhookResult
 }
 
 export class WebhookSignatureError extends Error {

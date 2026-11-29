@@ -1,6 +1,6 @@
 ---
 title: Money
-description: Revenue, MRR, churn and failed payments of every product, read from Stripe, Paddle and Asaas with a read-only key.
+description: Revenue, MRR, churn and failed payments of every product, read from Stripe, Paddle, Asaas and RevenueCat with a read-only key.
 ---
 
 Money reads payments and subscriptions from your payment gateways. It never
@@ -23,10 +23,12 @@ account** > Money. Its page comes next, where each product gets its rule
    | Stripe  | A restricted key (`rk_…`) with Read only. A secret key (`sk_…`) is refused, since it can charge and refund. |
    | Paddle  | A key with Read on transactions, subscriptions and products, and nothing else.                              |
    | Asaas   | Asaas has no read-only keys. Create one just for Octadash and delete it in Asaas to cut access at once.     |
+   | RevenueCat | A secret key (v2) with Read only on Customer information and Project configuration, No access on the rest. |
 
 2. **Which payments are this product's.** All of the account, only some of the
    gateway's products, or by metadata (`product` in Stripe and Paddle, the
-   external reference in Asaas), or by the customers the product names. One
+   external reference in Asaas, the customer attribute `product` in
+   RevenueCat), or by the customers the product names. One
    account can serve several products without counting anything twice.
 
    **By the customers the product names** fits an account shared by products
@@ -42,9 +44,33 @@ account** > Money. Its page comes next, where each product gets its rule
    page too). In Stripe (`charge.*` and `customer.subscription.*`) and Paddle
    (`transaction.*` and `subscription.*`), a read-only key cannot create it:
    the step lists where to click, with a button that opens the gateway, and
-   the URL to paste. Without a webhook, Octadash reads every 5 minutes.
+   the URL to paste. Without a webhook, Octadash reads every 5 minutes. In
+   RevenueCat the webhook is required (see below): paste the URL and the
+   authorization header value the step shows, for production purchases.
 4. **History.** The last 12 months are imported in the background, so MRR and
    churn start with history.
+
+### RevenueCat
+
+[RevenueCat](https://www.revenuecat.com) brings the purchases of apps on the
+App Store, Google Play and the other stores it reads. Its API has no list of
+payments, so Money counts from the first webhook on: there is no 12-month
+import and no 5-minute read. Octadash keeps every webhook it receives, so
+changing a product's rule, or a product leaving the account, applies to every
+purchase received so far.
+
+- **Purchases and renewals** count as paid, with the store commission as the
+  fee. Store taxes are not taken out: RevenueCat only estimates them.
+- **Refunds** (a cancellation by customer support), **failed charges**
+  (billing issue) and **subscriptions that ended** (expiration) update the
+  same numbers. A subscription turned off counts until its period ends.
+- **Trials** count once they pay. **Sandbox** purchases are left out, but they
+  show the webhook arrived.
+- The key finds when a subscription started, for renewals of subscriptions
+  bought before the webhook existed, and lists the products for **Only these
+  RevenueCat products** (by their store id, such as `pro_monthly`).
+- The authorization header value is shown once. A lost one is replaced in
+  **Update keys** > **Make a new authorization header value**.
 
 ## Where accounts live
 

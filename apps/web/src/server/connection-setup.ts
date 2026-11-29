@@ -137,13 +137,14 @@ export async function moneyConnectProps(slug?: string, product?: string) {
     webhookGuide: guideIn(g.webhookGuide, locale),
     autoWebhook: Boolean(g.createWebhook),
     hasProducts: g.hasProducts,
+    webhookOnly: g.webhookOnly === true,
   }))
   return {
     slug,
     product,
     gateways,
     token: randomBytes(16).toString('hex'),
-    asaasToken: randomBytes(16).toString('hex'),
+    hookToken: randomBytes(16).toString('hex'),
     hooksUrl: `${env.OCTADASH_URL.replace(/\/$/, '')}/hooks`,
   }
 }

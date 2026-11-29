@@ -5,6 +5,7 @@ import {
   connectionSpendByTag,
   deleteConnection,
   deleteConnectionData,
+  deleteMoneyEvents,
   getConnection,
   getOrganizationSettings,
   listConnectionProjects,
@@ -367,8 +368,11 @@ export async function removeAccount(orgId: string, connection: ConnectionRow) {
   const list = area === 'money' ? links : shares
   const served = list.filter((s) => s.connectionId === connection.id)
   await deleteConnection(db, orgId, connection.id)
-  // Payments and subscriptions live in ClickHouse; costs go with the connection's rows.
-  if (area === 'money') await deleteConnectionData(clickhouse, orgId, connection.id)
+  // Payments, subscriptions and kept webhooks live in ClickHouse; costs go with the connection's rows.
+  if (area === 'money') {
+    await deleteConnectionData(clickhouse, orgId, connection.id)
+    await deleteMoneyEvents(clickhouse, orgId, connection.id)
+  }
   for (const s of served)
     if (!list.some((o) => o.projectId === s.projectId && o.connectionId !== connection.id))
       await setProjectArea(db, orgId, s.projectId, area, null)

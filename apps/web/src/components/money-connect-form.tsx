@@ -15,7 +15,7 @@ import { Button } from './ui/button'
 import { Input } from './ui/input'
 
 export interface GatewayChoice {
-  id: 'stripe' | 'asaas' | 'paddle'
+  id: 'stripe' | 'asaas' | 'paddle' | 'revenuecat'
   name: string
   keyPlaceholder: string
   /** In the viewer's language. */
@@ -27,6 +27,8 @@ export interface GatewayChoice {
   /** Octadash adds the webhook itself with the key (Asaas). */
   autoWebhook: boolean
   hasProducts: boolean
+  /** Payments arrive only by webhook (RevenueCat): nothing to import. */
+  webhookOnly: boolean
 }
 
 function Step({ n, title, children }: { n: number; title: string; children: ReactNode }) {
@@ -81,7 +83,7 @@ export function MoneyConnectForm({
   product,
   gateways,
   token,
-  asaasToken,
+  hookToken,
   hooksUrl,
 }: {
   /** The product it serves right away; omitted from Integrations. */
@@ -90,8 +92,8 @@ export function MoneyConnectForm({
   gateways: GatewayChoice[]
   /** The webhook URL's token, made on the page so the URL can be added before saving. */
   token: string
-  /** The access token Asaas sends with each webhook. */
-  asaasToken: string
+  /** The token Asaas (access token) or RevenueCat (authorization header) sends with each webhook. */
+  hookToken: string
   /** `${OCTADASH_URL}/hooks`. */
   hooksUrl: string
 }) {
@@ -242,7 +244,7 @@ export function MoneyConnectForm({
                 <CircleCheckIcon aria-hidden className="mt-0.5 size-4 shrink-0 text-ok" />
                 {t('webhookAuto', { gateway: gateway.name })}
               </p>
-              <input type="hidden" name="webhookSecret" value={asaasToken} />
+              <input type="hidden" name="webhookSecret" value={hookToken} />
               <details className="rounded-lg border border-border px-4 py-2 open:pb-4">
                 <summary className="cursor-pointer text-sm font-medium">
                   {t('webhookByHand')}
@@ -260,7 +262,7 @@ export function MoneyConnectForm({
                   </div>
                   <div className="flex flex-col gap-1.5">
                     <span className="text-sm font-medium">{t('asaasToken')}</span>
-                    <CopyField value={asaasToken} label={t('asaasToken')} {...copy} />
+                    <CopyField value={hookToken} label={t('asaasToken')} {...copy} />
                   </div>
                 </div>
               </details>
@@ -278,23 +280,36 @@ export function MoneyConnectForm({
                 <span className="text-sm font-medium">{t('webhookUrl')}</span>
                 <CopyField value={webhookUrl} label={t('webhookUrl')} {...copy} />
               </div>
-              <Field label={t('signingSecret')} hint={t(`signingSecretHint.${gateway.id}`)}>
-                <Input
-                  type="password"
-                  name="webhookSecret"
-                  autoComplete="off"
-                  spellCheck={false}
-                  placeholder={gateway.id === 'stripe' ? 'whsec_...' : 'pdl_ntfset_...'}
-                  className="font-mono"
-                />
-              </Field>
+              {gateway.id === 'revenuecat' ? (
+                <div className="flex flex-col gap-1.5">
+                  <input type="hidden" name="webhookSecret" value={hookToken} />
+                  <span className="text-sm font-medium">{t('revenuecatToken')}</span>
+                  <CopyField value={hookToken} label={t('revenuecatToken')} {...copy} />
+                  <span className="text-xs text-muted-foreground">{t('revenuecatTokenHint')}</span>
+                </div>
+              ) : (
+                <Field label={t('signingSecret')} hint={t(`signingSecretHint.${gateway.id}`)}>
+                  <Input
+                    type="password"
+                    name="webhookSecret"
+                    autoComplete="off"
+                    spellCheck={false}
+                    placeholder={gateway.id === 'stripe' ? 'whsec_...' : 'pdl_ntfset_...'}
+                    className="font-mono"
+                  />
+                </Field>
+              )}
             </>
           )}
         </Step>
 
         <Step n={step[4] as number} title={t('steps.history')}>
           <p className="text-sm text-muted-foreground">
-            {slug ? t('history') : t('historyAccount')}
+            {gateway.webhookOnly
+              ? t('historyWebhook', { gateway: gateway.name })
+              : slug
+                ? t('history')
+                : t('historyAccount')}
           </p>
           <SubmitButton className="self-start">
             {slug ? t('connect') : t('connectAccount')}

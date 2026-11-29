@@ -29,7 +29,7 @@ export function MoneyRuleFields({
   const [mode, setMode] = useState<ConnectionRule['mode']>(initial?.mode ?? 'all')
   const values = initial && initial.mode !== 'all' ? initial.values : []
   const [picked, setPicked] = useState<string[]>(initial?.mode === 'products' ? values : [])
-  const tag = gateway.id === 'asaas' ? 'asaas' : 'other'
+  const tag = gateway.id === 'asaas' || gateway.id === 'revenuecat' ? gateway.id : 'other'
   const choices: { mode: ConnectionRule['mode']; label: string; body: string }[] = [
     { mode: 'all', label: t('all', { gateway: gateway.name }), body: t('allBody', { product }) },
     ...(gateway.hasProducts
@@ -115,7 +115,11 @@ export function MoneyRuleFields({
                   name="productIds"
                   defaultValue={initial?.mode === 'products' ? values.join(', ') : ''}
                   placeholder={
-                    gateway.id === 'paddle' ? 'pro_01h…, pro_01j…' : 'prod_P1…, prod_Q2…'
+                    gateway.id === 'paddle'
+                      ? 'pro_01h…, pro_01j…'
+                      : gateway.id === 'revenuecat'
+                        ? 'pro_monthly, credits_100'
+                        : 'prod_P1…, prod_Q2…'
                   }
                   aria-describedby={`${id}-ids-hint`}
                   className="font-mono text-xs md:text-xs"

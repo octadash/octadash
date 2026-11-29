@@ -76,7 +76,12 @@ export default async function MoneySetupPage({
     return [
       {
         ...c,
-        gateway: { id: gateway.id, name: gateway.name, hasProducts: gateway.hasProducts },
+        gateway: {
+          id: gateway.id,
+          name: gateway.name,
+          hasProducts: gateway.hasProducts,
+          webhookOnly: gateway.webhookOnly === true,
+        },
         auto: Boolean(gateway.createWebhook),
         rule: served.find((l) => l.projectId === project.id)?.rule ?? null,
         others: served.filter((l) => l.projectId !== project.id),
@@ -178,7 +183,9 @@ export default async function MoneySetupPage({
                   <dd>
                     {c.webhook_at
                       ? t('state.webhookAt', { time: ago(c.webhook_at) })
-                      : t('state.noWebhook')}
+                      : c.gateway.webhookOnly
+                        ? t('state.noWebhookOnly', { gateway: c.gateway.name })
+                        : t('state.noWebhook')}
                   </dd>
                   <dt className="text-muted-foreground">{t('state.key')}</dt>
                   <dd className="font-mono text-xs">•••• {c.key_hint}</dd>

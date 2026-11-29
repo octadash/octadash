@@ -175,7 +175,9 @@ export async function MoneyAccountSection({
             ? tm('state.webhookAt', {
                 time: format.relativeTime(connection.webhook_at, new Date()),
               })
-            : tm('state.noWebhook')}
+            : full?.webhookOnly
+              ? tm('state.noWebhookOnly', { gateway: gateway.name })
+              : tm('state.noWebhook')}
         </p>
         {auto && <p className="text-sm">{tm('webhookAutoAccount', { gateway: gateway.name })}</p>}
         {auto && manager && (
