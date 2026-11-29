@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   asaas,
   matchProject,
+  type ProductRule,
   paddle,
   perMonth,
   stripe,
@@ -63,6 +64,24 @@ describe('shared', () => {
     expect(matchProject({ products: [], tag: '', customer: 'cus_3' }, rules)).toBe('calls')
     expect(matchProject({ products: [], tag: '', customer: 'cus_9' }, rules)).toBe('shop')
     expect(matchProject({ products: [], tag: '', customer: 'cus_9' }, rules.slice(0, 2))).toBeNull()
+  })
+
+  it('gives every purchase of an app to the product that picked it, new plans included', () => {
+    const rules: ProductRule[] = [
+      { projectId: 'notes', rule: { mode: 'apps', values: ['app_ios', 'app_android'] } },
+      { projectId: 'photos', rule: { mode: 'apps', values: ['app_photos'] } },
+      { projectId: 'promo', rule: { mode: 'products', values: ['launch_offer'] } },
+    ]
+    expect(matchProject({ products: ['new_plan'], tag: '', app: 'app_android' }, rules)).toBe(
+      'notes',
+    )
+    expect(matchProject({ products: ['pro'], tag: '', app: 'app_photos' }, rules)).toBe('photos')
+    // A product rule is narrower than an app, so it wins.
+    expect(matchProject({ products: ['launch_offer'], tag: '', app: 'app_ios' }, rules)).toBe(
+      'promo',
+    )
+    expect(matchProject({ products: ['pro'], tag: '', app: 'app_other' }, rules)).toBeNull()
+    expect(matchProject({ products: ['pro'], tag: '' }, rules)).toBeNull()
   })
 })
 

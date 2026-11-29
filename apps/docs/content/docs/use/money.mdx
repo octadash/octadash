@@ -25,8 +25,8 @@ account** > Money. Its page comes next, where each product gets its rule
    | Asaas   | Asaas has no read-only keys. Create one just for Octadash and delete it in Asaas to cut access at once.     |
    | RevenueCat | A secret key (v2) with Read only on Customer information and Project configuration, No access on the rest. |
 
-2. **Which payments are this product's.** All of the account, only some of the
-   gateway's products, or by metadata (`product` in Stripe and Paddle, the
+2. **Which payments are this product's.** All of the account, by RevenueCat
+   app, only some of the gateway's products, or by metadata (`product` in Stripe and Paddle, the
    external reference in Asaas, the customer attribute `product` in
    RevenueCat), or by the customers the product names. One
    account can serve several products without counting anything twice.
@@ -66,9 +66,18 @@ purchase received so far.
   same numbers. A subscription turned off counts until its period ends.
 - **Trials** count once they pay. **Sandbox** purchases are left out, but they
   show the webhook arrived.
+- **By RevenueCat app** is the rule a product starts on. One RevenueCat
+  project usually holds several apps (an App Store and a Google Play app of
+  the same product, or apps of different products), and every webhook says
+  which app it came from. Each product ticks its apps from the list the key
+  reads, and takes every purchase of them, new plans and products included,
+  with nothing to change when you add one. Add the webhook in RevenueCat for
+  **all apps** of the project, once: Octadash splits it.
 - The key finds when a subscription started, for renewals of subscriptions
-  bought before the webhook existed, and lists the products for **Only these
-  RevenueCat products** (by their store id, such as `pro_monthly`).
+  bought before the webhook existed, and lists the apps and the products for
+  **Only these RevenueCat products** (by their store id, such as
+  `pro_monthly`). **Only these products** is narrower than an app, so it wins
+  when both match.
 - The authorization header value is shown once. A lost one is replaced in
   **Update keys** > **Make a new authorization header value**.
 

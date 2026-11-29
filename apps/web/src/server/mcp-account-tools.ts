@@ -55,6 +55,7 @@ import { applyAccountParts, loadAccountParts, removeAccount } from './accounts'
 import { services } from './context'
 import { tagsByConnection } from './cost-tags'
 import { oneProduct, oneProductInput, panelUrl, slugOf, type Tool } from './mcp-shared'
+import { moneyChoices } from './money-choices'
 
 /**
  * The tools for accounts and settings: Money and Costs connections, alert
@@ -110,9 +111,9 @@ function notifier(id: string) {
 
 const ruleInput = z.object({
   mode: z
-    .enum(['all', 'products', 'metadata', 'customers'])
+    .enum(['all', 'products', 'apps', 'metadata', 'customers'])
     .describe(
-      "all: every payment of the account. products: only these gateway product ids. metadata: payments whose metadata has these values (such as the product's name). customers: payments of the customers the product names with $customer on its events (the gateway's customer id), no values needed.",
+      "all: every payment of the account. products: only these gateway product ids. apps: every payment from these apps of the account (RevenueCat app ids, from money_account_choices), new plans included; the best rule when one RevenueCat project has several apps. metadata: payments whose metadata has these values (such as the product's name). customers: payments of the customers the product names with $customer on its events (the gateway's customer id), no values needed.",
     ),
   values: z.array(z.string()).optional(),
 })
@@ -122,10 +123,16 @@ function ruleOf(value: unknown): ConnectionRule {
   if (raw?.mode === 'all') return { mode: 'all' }
   if (raw?.mode === 'customers') return { mode: 'customers', values: [] }
   const values = [...new Set((raw?.values ?? []).map((v) => String(v).trim()).filter(Boolean))]
-  if ((raw?.mode === 'products' || raw?.mode === 'metadata') && values.length > 0)
-    return { mode: raw.mode, values: values.slice(0, raw.mode === 'products' ? 200 : 50) }
+  if (
+    (raw?.mode === 'products' || raw?.mode === 'metadata' || raw?.mode === 'apps') &&
+    values.length > 0
+  )
+    return {
+      mode: raw.mode,
+      values: values.slice(0, raw.mode === 'products' ? 200 : raw.mode === 'apps' ? 100 : 50),
+    }
   throw new Error(
-    'Give the rule: mode all or customers, or products or metadata with at least one value.',
+    'Give the rule: mode all or customers, or products, apps or metadata with at least one value.',
   )
 }
 
@@ -255,6 +262,28 @@ export const ACCOUNT_TOOLS: Tool[] = [
             .filter((l) => l.connectionId === c.id)
             .map((l) => ({ product: slugOf(projects, l.projectId), rule: l.rule })),
         })),
+      }
+    },
+  },
+  {
+    name: 'money_account_choices',
+    needs: [['money', 'read']],
+    title: 'What a payment account can be split by',
+    description:
+      'What a product can pick on a payment account, read from the gateway with the key: its products (ids for the products rule) and, for RevenueCat, its apps (ids for the apps rule, one per store and app of the project). The same lists the panel shows when a product picks its rule.',
+    input: z.object({
+      connection: z.string().describe('Connection name or id, from list_money_connections.'),
+    }),
+    async run(input, { orgId }) {
+      const connection = await oneConnection(orgId, input.connection, 'money')
+      const choices = await moneyChoices(connection, { products: true })
+      return {
+        connection: connection.name,
+        gateway: connection.integration,
+        products: choices.products ?? 'not available: the gateway did not answer or lists none',
+        ...(moneyGateway(connection.integration)?.apps
+          ? { apps: choices.apps ?? 'not available: the gateway did not answer' }
+          : {}),
       }
     },
   },

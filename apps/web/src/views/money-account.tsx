@@ -14,11 +14,13 @@ import {
 import { SetupGuide } from '@/components/setup-guide'
 import { WebhookNotice } from '@/components/webhook-notice'
 import { guideIn } from '@/server/connection-setup'
+import { moneyChoices, withChosenApps } from '@/server/money-choices'
 
 interface Gateway {
   id: string
   name: string
   hasProducts: boolean
+  hasApps?: boolean
 }
 
 /**
@@ -63,6 +65,11 @@ export async function MoneyAccountSection({
   const free = products.filter((p) => !rules.some((r) => r.projectId === p.id))
   const allTaken = rules.some((r) => r.mode === 'all')
   const webhookUrl = `${hooksUrl}/${gateway.id}/${connection.webhook_token}`
+  // The apps of a RevenueCat account, read with its key, for By app and to name them.
+  const apps = gateway.hasApps && manager ? (await moneyChoices(connection)).apps : null
+  const appNames = new Map((apps ?? []).map((a) => [a.id, a.name]))
+  const shown = (r: { mode: string; values: string[] }) =>
+    r.mode === 'apps' ? r.values.map((v) => appNames.get(v) ?? v) : r.values
 
   return (
     <div className="flex flex-col gap-6">
@@ -101,8 +108,8 @@ export async function MoneyAccountSection({
                     {r.values.length > 0 && r.values.length <= 3 && (
                       <>
                         {': '}
-                        <span className="font-mono text-xs">
-                          {format.list(r.values, { type: 'conjunction' })}
+                        <span className={r.mode === 'apps' ? 'text-xs' : 'font-mono text-xs'}>
+                          {format.list(shown(r), { type: 'conjunction' })}
                         </span>
                       </>
                     )}
@@ -125,6 +132,7 @@ export async function MoneyAccountSection({
                               ? { mode: 'all' }
                               : { mode: r.mode, values: r.values }) as ConnectionRule
                           }
+                          apps={withChosenApps(apps, r.mode === 'apps' ? r.values : [])}
                         />
                       </div>
                     </details>
@@ -154,6 +162,7 @@ export async function MoneyAccountSection({
                 gateway={gateway}
                 products={free.map((p) => ({ id: p.id, name: p.name }))}
                 allTaken={allTaken}
+                apps={apps}
               />
             </div>
           </details>

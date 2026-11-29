@@ -138,6 +138,7 @@ export async function moneyConnectProps(slug?: string, product?: string) {
     autoWebhook: Boolean(g.createWebhook),
     hasProducts: g.hasProducts,
     webhookOnly: g.webhookOnly === true,
+    hasApps: Boolean(g.apps),
   }))
   return {
     slug,

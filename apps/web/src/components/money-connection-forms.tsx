@@ -34,6 +34,16 @@ interface Gateway {
   id: string
   name: string
   hasProducts: boolean
+  /** One key serves several apps (RevenueCat): By app is the first rule. */
+  hasApps?: boolean
+}
+
+type Choice = { id: string; name: string }
+
+/** Where a product starts when another one already takes All: by app, products or metadata. */
+function narrowRule(gateway: Gateway): ConnectionRule {
+  if (gateway.hasApps) return { mode: 'apps', values: [] }
+  return gateway.hasProducts ? { mode: 'products', values: [] } : { mode: 'metadata', values: [] }
 }
 
 /** The product a form acts for: by slug on its Money page, by id on the account's page. */
@@ -54,19 +64,28 @@ export function MoneyRuleForm({
   gateway,
   product,
   rule,
+  apps = null,
 }: {
   of: ProductRef
   connectionId: string
   gateway: Gateway
   product: string
   rule: ConnectionRule
+  /** The account's apps (RevenueCat), read with its key; null to type ids. */
+  apps?: Choice[] | null
 }) {
   const t = useTranslations('moneySetup')
   return (
     <ActionForm action={serveMoneyAction} doneMessage={t('saved')}>
       <ProductInput of={of} />
       <input type="hidden" name="connection" value={connectionId} />
-      <MoneyRuleFields gateway={gateway} product={product} products={null} initial={rule} />
+      <MoneyRuleFields
+        gateway={gateway}
+        product={product}
+        products={null}
+        apps={apps}
+        initial={rule}
+      />
       <p className="text-xs text-muted-foreground">{t('ruleNote')}</p>
       <SubmitButton variant="outline" className="self-start">
         {t('saveRule')}
@@ -85,6 +104,8 @@ export interface UsableAccount {
   serves: string
   /** Another product takes All, so this one starts on products or metadata. */
   allTaken: boolean
+  /** The account's apps (RevenueCat), read with its key; null to type ids. */
+  apps?: Choice[] | null
 }
 
 /**
@@ -150,13 +171,8 @@ export function MoneyAddAccount({
             gateway={account.gateway}
             product={product}
             products={null}
-            initial={
-              account.allTaken
-                ? account.gateway.hasProducts
-                  ? { mode: 'products', values: [] }
-                  : { mode: 'metadata', values: [] }
-                : undefined
-            }
+            apps={account.apps ?? null}
+            initial={account.allTaken ? narrowRule(account.gateway) : undefined}
           />
           <SubmitButton name="intent" value="reuse" className="self-start">
             {t('button', { product })}
@@ -311,9 +327,12 @@ export function MoneyAddProductForm({
   gateway,
   products,
   allTaken,
+  apps = null,
 }: {
   connectionId: string
   gateway: Gateway
+  /** The account's apps (RevenueCat), read with its key; null to type ids. */
+  apps?: Choice[] | null
   /** Products that do not use the account yet. */
   products: { id: string; name: string }[]
   /** Another product already takes All, so this one starts on products or metadata. */
@@ -346,13 +365,8 @@ export function MoneyAddProductForm({
         gateway={gateway}
         product={name}
         products={null}
-        initial={
-          allTaken
-            ? gateway.hasProducts
-              ? { mode: 'products', values: [] }
-              : { mode: 'metadata', values: [] }
-            : undefined
-        }
+        apps={apps}
+        initial={allTaken ? narrowRule(gateway) : undefined}
       />
       <p className="text-xs text-muted-foreground">{t('addNote')}</p>
       <SubmitButton name="intent" value="add" className="self-start">

@@ -1080,3 +1080,22 @@ The maintainer reviewed the night's decisions that change the product or its ris
   through the API would need a read and write key, so it is added by hand.
 - **Taxes are not subtracted.** RevenueCat only estimates them per country.
 - **Also fixed:** removing a payment account also removes its kept webhooks.
+
+## RevenueCat: a product takes its apps (2026-11-29)
+
+- **By app is a rule of its own, and the first one offered for RevenueCat.**
+  One secret key belongs to a RevenueCat project, and a project usually holds
+  several apps: the App Store and Google Play apps of one product, or apps of
+  different products. Every webhook carries `app_id` (the dashboard app of the
+  event), and API v2 lists the project's apps (`/projects/{id}/apps`, covered
+  by Read only on Project configuration). A product ticks its apps and takes
+  every purchase of them, so a new plan or product in the app counts without
+  touching the rule; "Only these products" would miss it.
+- **The webhook goes on all apps.** One webhook for the project, split by
+  Octadash, instead of one per app.
+- **Order:** metadata, products, apps, customers, all. A product rule is
+  narrower than an app, so a promotion product can go to another product.
+- The app is read from the kept webhooks, so choosing By app on an account
+  that already has webhooks applies to all of them when it is read again.
+- MCP: `money_account_choices` lists the products and apps a rule can take;
+  `use_money_connection` takes `apps`.

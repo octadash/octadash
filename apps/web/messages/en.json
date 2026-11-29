@@ -2879,6 +2879,8 @@
       "legend": "Which payments are {product}’s",
       "all": "All of this {gateway} account",
       "allBody": "The account is used only by {product}.",
+      "apps": "By {gateway} app",
+      "appsBody": "Purchases from the apps you tick, such as the App Store and Google Play apps of {product}. New plans and products of those apps count without changing anything here.",
       "products": "Only these {gateway} products",
       "productsBody": "Payments with one of these products.",
       "metadata": {
@@ -2901,7 +2903,10 @@
       },
       "tagsHint": "Separated by commas, as your code sets them.",
       "customers": "By the customers {product} names",
-      "customersBody": "For an account several products share: the payments of the customers {product} names with $customer on its events, by their {gateway} customer id. A customer named later counts from its next payment; saving this rule again reads the last 12 months again."
+      "customersBody": "For an account several products share: the payments of the customers {product} names with $customer on its events, by their {gateway} customer id. A customer named later counts from its next payment; saving this rule again reads the last 12 months again.",
+      "appsFound": "{picked} of {count} apps picked",
+      "appIds": "App ids",
+      "appIdsHint": "Separated by commas, as RevenueCat › Project settings › Apps shows them (app1a2b3c4). The list appears when the key can read the project configuration."
     },
     "webhook": {
       "stripe": "Add this webhook in Stripe › Developers › Webhooks, with the charge.* and customer.subscription.* events, so payments show in seconds. Without it, Octadash reads every 5 min.",
@@ -2980,7 +2985,7 @@
       "noKey": "Paste the key.",
       "key": "The key did not work: {message}",
       "rule": "Pick at least one product or value.",
-      "allTaken": "{product} already takes every payment of this account. Pick products or metadata here, or change {product} first.",
+      "allTaken": "{product} already takes every payment of this account. Pick apps, products or metadata here, or change {product} first.",
       "nothing": "Paste a new key or secret."
     },
     "accountLink": "Open the account in Integrations",
@@ -4646,7 +4651,8 @@
         "all": "Every sale",
         "products": "{count, plural, one {# gateway product} other {# gateway products}}",
         "metadata": "{count, plural, one {# metadata value} other {# metadata values}}",
-        "customers": "{count, plural, one {# customer} other {# customers}}"
+        "customers": "{count, plural, one {# customer} other {# customers}}",
+        "apps": "{count, plural, one {# app} other {# apps}}"
       },
       "none": "No product uses this account, so nothing is read from it yet. Add the first product below and its 12 months are imported.",
       "add": "Add a product",

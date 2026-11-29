@@ -22,6 +22,7 @@ const event = (over: Partial<RevenueCatEvent>): RevenueCatEvent => ({
   commission_percentage: 0.15,
   transaction_id: 'tx_1',
   original_transaction_id: 'tx_1',
+  app_id: 'app_ios',
   ...over,
 })
 
@@ -56,6 +57,7 @@ describe('revenuecat', () => {
         failure: '',
         products: ['pro_monthly'],
         tag: '',
+        app: 'app_ios',
       },
     ])
     expect(r.subscriptions).toEqual([
@@ -69,6 +71,7 @@ describe('revenuecat', () => {
         canceledAt: null,
         products: ['pro_monthly'],
         tag: '',
+        app: 'app_ios',
       },
     ])
   })
@@ -207,6 +210,37 @@ describe('revenuecat', () => {
     expect(await revenuecat.check({ key: 'sk_bad' }, { fetch: refused })).toMatchObject({
       ok: false,
     })
+  })
+
+  it('lists the apps of the project with their store and id there', async () => {
+    const fetch = (async (url: string) => {
+      const u = String(url)
+      if (u.endsWith('/projects?limit=2')) return Response.json({ items: [{ id: 'proj3' }] })
+      if (u.endsWith('/projects/proj3/apps?limit=100'))
+        return Response.json({
+          items: [
+            {
+              id: 'app_ios',
+              name: 'Example',
+              type: 'app_store',
+              app_store: { bundle_id: 'com.example.app' },
+            },
+            {
+              id: 'app_android',
+              name: 'Example',
+              type: 'play_store',
+              play_store: { package_name: 'com.example.app' },
+            },
+            { id: 'app_test', name: 'Test Store', type: 'test_store' },
+          ],
+        })
+      return Response.json({ message: 'not found' }, { status: 404 })
+    }) as never
+    expect(await revenuecat.apps?.({ key: 'sk_apps' }, { fetch })).toEqual([
+      { id: 'app_ios', name: 'Example (App Store, com.example.app)' },
+      { id: 'app_android', name: 'Example (Google Play, com.example.app)' },
+      { id: 'app_test', name: 'Test Store (Test Store)' },
+    ])
   })
 })
 

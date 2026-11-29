@@ -130,7 +130,7 @@ export function createMoney(deps: MoneyDeps) {
     const config = connectionConfig(row, deps.secret)
     const ctx = { fetch: fetcher }
     const target = { orgId: row.org_id, connectionId: row.id, gateway: gateway.id }
-    const projectOf = (item: { products: string[]; tag: string; customer: string }) =>
+    const projectOf = (item: { products: string[]; tag: string; customer: string; app?: string }) =>
       matchProject(item, rules)
     const since =
       work.kind === 'import'
@@ -199,7 +199,12 @@ export function createMoney(deps: MoneyDeps) {
   async function replayConnection(
     row: ConnectionRow,
     gateway: MoneyGateway,
-    projectOf: (item: { products: string[]; tag: string; customer: string }) => string | null,
+    projectOf: (item: {
+      products: string[]
+      tag: string
+      customer: string
+      app?: string
+    }) => string | null,
   ) {
     const paid = new Map<string, MoneyPayment>()
     const subs = new Map<string, { kept: KnownSubscription; last: MoneySubscription }>()
