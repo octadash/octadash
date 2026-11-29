@@ -547,7 +547,7 @@ export const customerHash = (connectionId: string, customer: string) =>
 export async function storeMoney(
   client: ClickHouseClient,
   connection: { orgId: string; connectionId: string; gateway: string },
-  projectOf: (item: { products: string[]; tag: string }) => string | null,
+  projectOf: (item: { products: string[]; tag: string; customer: string }) => string | null,
   items: { payments: StorablePayment[]; subscriptions: StorableSubscription[] },
   now = new Date(),
 ): Promise<{ payments: number; subscriptions: number }> {

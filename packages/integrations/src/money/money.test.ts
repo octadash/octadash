@@ -52,6 +52,18 @@ describe('shared', () => {
     expect(matchProject({ products: ['prod_x'], tag: 'other' }, rules)).toBe('shop')
     expect(matchProject({ products: [], tag: '' }, rules.slice(1))).toBeNull()
   })
+
+  it('gives payments of a shared account to the product that names the customer', () => {
+    const rules = [
+      { projectId: 'maps', rule: { mode: 'customers' as const, values: ['cus_1', 'cus_2'] } },
+      { projectId: 'calls', rule: { mode: 'customers' as const, values: ['cus_3'] } },
+      { projectId: 'shop', rule: { mode: 'all' as const } },
+    ]
+    expect(matchProject({ products: [], tag: '42', customer: 'cus_2' }, rules)).toBe('maps')
+    expect(matchProject({ products: [], tag: '', customer: 'cus_3' }, rules)).toBe('calls')
+    expect(matchProject({ products: [], tag: '', customer: 'cus_9' }, rules)).toBe('shop')
+    expect(matchProject({ products: [], tag: '', customer: 'cus_9' }, rules.slice(0, 2))).toBeNull()
+  })
 })
 
 describe('stripe', () => {

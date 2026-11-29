@@ -102,9 +102,9 @@ function notifier(id: string) {
 
 const ruleInput = z.object({
   mode: z
-    .enum(['all', 'products', 'metadata'])
+    .enum(['all', 'products', 'metadata', 'customers'])
     .describe(
-      "all: every payment of the account. products: only these gateway product ids. metadata: payments whose metadata has these values (such as the product's name).",
+      "all: every payment of the account. products: only these gateway product ids. metadata: payments whose metadata has these values (such as the product's name). customers: payments of the customers the product names with $customer on its events (the gateway's customer id), no values needed.",
     ),
   values: z.array(z.string()).optional(),
 })
@@ -112,10 +112,13 @@ const ruleInput = z.object({
 function ruleOf(value: unknown): ConnectionRule {
   const raw = value as { mode?: string; values?: string[] }
   if (raw?.mode === 'all') return { mode: 'all' }
+  if (raw?.mode === 'customers') return { mode: 'customers', values: [] }
   const values = [...new Set((raw?.values ?? []).map((v) => String(v).trim()).filter(Boolean))]
   if ((raw?.mode === 'products' || raw?.mode === 'metadata') && values.length > 0)
     return { mode: raw.mode, values: values.slice(0, raw.mode === 'products' ? 200 : 50) }
-  throw new Error('Give the rule: mode all, or products or metadata with at least one value.')
+  throw new Error(
+    'Give the rule: mode all or customers, or products or metadata with at least one value.',
+  )
 }
 
 function sameRule(a: ConnectionRule, b: ConnectionRule) {

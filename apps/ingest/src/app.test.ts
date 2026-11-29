@@ -205,6 +205,33 @@ describe('POST /o/v1/events', () => {
     expect(rows[3]).toMatchObject({ visitor_id: '', browser: '', path: '' })
   })
 
+  it('takes events from HTTP libraries and app clients, and their page views as bots', async () => {
+    const { sink, post } = setup()
+    const as = (ua: string) => ({ 'x-octadash-key': KEY, 'user-agent': ua })
+    await post({ events: [{ event: 'signed_up' }] }, as('python-requests/2.32.3'))
+    await post({ events: [{ event: 'opened_app' }] }, as('okhttp/4.12.0'))
+    await post(
+      { events: [{ event: 'opened_app' }] },
+      as('Fieldnote/1.4 CFNetwork/1568.100.1 Darwin/24.0.0'),
+    )
+    await post(
+      { events: [{ event: '$pageview', properties: { $user_agent: 'curl/8.7.1' } }] },
+      as('posthog-node/5.0'),
+    )
+    await post(
+      { events: [{ event: 'opened_app', properties: { $os: 'iOS', $device_type: 'Mobile' } }] },
+      as('posthog-ios/3.0'),
+    )
+    const rows = sink.batches.map((batch) => batch.rows[0] as Record<string, unknown>)
+    expect(rows.map((r) => [r.is_bot, r.os, r.device])).toEqual([
+      [0, '', ''],
+      [0, 'Android', 'mobile'],
+      [0, 'iOS', 'mobile'],
+      [1, '', 'desktop'],
+      [0, 'iOS', 'mobile'],
+    ])
+  })
+
   it('counts a returning visitor by the browser id only where the source allows it', async () => {
     const { sink, post } = setup()
     const browser = { origin: 'https://pagebird.com.br', 'user-agent': 'Mozilla/5.0 Firefox/140.0' }

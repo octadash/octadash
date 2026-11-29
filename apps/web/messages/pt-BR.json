@@ -2618,7 +2618,9 @@
         "other": "Valores de product",
         "asaas": "Referências externas"
       },
-      "tagsHint": "Separados por vírgula, como o seu código grava."
+      "tagsHint": "Separados por vírgula, como o seu código grava.",
+      "customers": "Pelos clientes que {product} nomeia",
+      "customersBody": "Para uma conta que vários produtos dividem: os pagamentos dos clientes que {product} nomeia com $customer nos eventos, pelo id do cliente no {gateway}. Um cliente nomeado depois conta a partir do próximo pagamento; salvar esta regra de novo lê os últimos 12 meses outra vez."
     },
     "webhook": {
       "stripe": "Adicione este webhook em Stripe › Desenvolvedores › Webhooks, com os eventos charge.* e customer.subscription.*, para os pagamentos aparecerem em segundos. Sem ele, o Octadash lê a cada 5 min.",

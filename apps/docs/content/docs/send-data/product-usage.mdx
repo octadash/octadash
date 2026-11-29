@@ -19,6 +19,10 @@ has the Traffic script, add one line where something happens: no new key.
   `sign_up`, `signup.completed`, `user_signed_up`, `user_signup` and
   `account_created`.
 - `distinct_id` is the person. Octadash keeps only a hash of it.
+- From a phone app, the system and device come from the app's own HTTP
+  client (iOS's CFNetwork, Android's okhttp) or from PostHog's `$os` and
+  `$device_type`. Events sent by servers and apps are never counted as bots;
+  only a page view from an HTTP library is.
 
 ## Your sign-up event
 

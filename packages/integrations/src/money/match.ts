@@ -10,16 +10,18 @@ export type MatchRule =
   | { mode: 'products'; values: string[] }
   /** Payments whose `product` metadata (or Asaas external reference) is one of these. */
   | { mode: 'metadata'; values: string[] }
+  /** Payments of these customers (gateway ids), the ones the product names with `$customer`. */
+  | { mode: 'customers'; values: string[] }
 
 export interface ProductRule {
   projectId: string
   rule: MatchRule
 }
 
-const SPECIFIC = { metadata: 0, products: 1, all: 2 } as const
+const SPECIFIC = { metadata: 0, products: 1, customers: 2, all: 3 } as const
 
 export function matchProject(
-  item: { products: string[]; tag: string },
+  item: { products: string[]; tag: string; customer?: string },
   rules: ProductRule[],
 ): string | null {
   const sorted = [...rules].sort((a, b) => SPECIFIC[a.rule.mode] - SPECIFIC[b.rule.mode])
@@ -27,6 +29,8 @@ export function matchProject(
     if (rule.mode === 'all') return projectId
     if (rule.mode === 'metadata' && item.tag && rule.values.includes(item.tag)) return projectId
     if (rule.mode === 'products' && item.products.some((p) => rule.values.includes(p)))
+      return projectId
+    if (rule.mode === 'customers' && item.customer && rule.values.includes(item.customer))
       return projectId
   }
   return null

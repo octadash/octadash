@@ -28,6 +28,12 @@ describe('parseUserAgent', () => {
       { browser: '', os: '', device: 'desktop', isBot: true },
     ],
     ['Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; GPTBot/1.2)', { isBot: true }],
+    [
+      'Fieldnote/1.4 CFNetwork/1568.100.1 Darwin/24.0.0',
+      { os: 'iOS', device: 'mobile', isBot: false, isLibrary: true },
+    ],
+    ['okhttp/4.12.0', { os: 'Android', device: 'mobile', isBot: false, isLibrary: true }],
+    ['python-requests/2.32.3', { isBot: false, isLibrary: true }],
   ])('%s', (ua, expected) => {
     expect(parseUserAgent(ua)).toMatchObject(expected)
   })
