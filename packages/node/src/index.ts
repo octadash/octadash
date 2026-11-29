@@ -11,6 +11,9 @@
  *   octadash.captureException(err, { distinctId: user.id })
  */
 
+/** This package's version, sent with each error; a test keeps it equal to package.json. */
+export const VERSION = '0.1.1'
+
 export interface OctadashOptions {
   /** The source's key, from Set up in the panel. Empty turns the client off. */
   key: string | undefined
@@ -163,7 +166,7 @@ export class Octadash {
       release: this.release,
       environment: this.environment,
       server_name: process.env.HOSTNAME,
-      sdk: { name: 'octadash.node', version: '0.1.0' },
+      sdk: { name: 'octadash.node', version: VERSION },
       user: options.distinctId ? { id: options.distinctId } : undefined,
       tags: options.tags,
       extra: options.extra,

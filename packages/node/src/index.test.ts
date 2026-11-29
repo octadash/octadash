@@ -1,5 +1,6 @@
+import { readFileSync } from 'node:fs'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { Octadash, parseStack } from './index'
+import { Octadash, parseStack, VERSION } from './index'
 
 type Sent = Record<string, unknown> & { exception: { values: { type: string; value: string }[] } }
 type Call = { url: string; body: Record<string, unknown>; headers: Record<string, string> }
@@ -138,5 +139,12 @@ describe('Octadash', () => {
     await octadash.flush()
     const events = calls[0]?.body.events as { event: string }[]
     expect(events.map((e) => e.event)).toEqual(['b', 'c'])
+  })
+})
+
+describe('version', () => {
+  it('sends the version in package.json', () => {
+    const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'))
+    expect(VERSION).toBe(pkg.version)
   })
 })
