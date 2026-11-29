@@ -34,6 +34,11 @@ octadash.track('signed_up', { distinctId: user.id, properties: { plan: 'pro' } }
 
 `distinctId` is the person: Octadash keeps only a hash of it.
 
+Each event says `client: 'api'`. When one API serves several apps, pass the
+app the person used (`client: 'web'`, `'ios'`...) in the properties, or set
+the `client` option, so Product usage splits by it. See
+[Where the action came from](/send-data/product-usage#client). Since 0.3.0.
+
 ## Costs
 
 ```ts
@@ -84,3 +89,4 @@ An error's `cause` chain is kept.
 | `captureUncaught` | `true`                 | Report crashes, then exit as Node does       |
 | `flushInterval`   | `2000`                 | Milliseconds events wait to go together      |
 | `maxQueue`        | `1000`                 | Most items kept while the ingest is down     |
+| `client`          | `api`                  | Each event's `client`; one in the properties wins |

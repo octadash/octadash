@@ -86,13 +86,13 @@ export function usageSnippet(tab: UsageTab, o: UsageSnippetOptions): UsageSnippe
     case 'python':
       return {
         where: 'server',
-        track: `import requests\n\nrequests.post(\n    "${base}/o/v1/events",\n    headers={"x-octadash-key": "${key}"},\n    json={"events": [{"event": "signed_up", "distinct_id": str(user.id), "properties": {"plan": "pro"}}]},\n    timeout=5,\n)`,
+        track: `import requests\n\nrequests.post(\n    "${base}/o/v1/events",\n    headers={"x-octadash-key": "${key}"},\n    json={"events": [{"event": "signed_up", "distinct_id": str(user.id), "properties": {"plan": "pro", "client": "api"}}]},\n    timeout=5,\n)`,
         identify: `# distinct_id in each event is the person: Octadash keeps only a hash of it.\n{"event": "signed_up", "distinct_id": str(user.id)}`,
       }
     case 'dotnet':
       return {
         where: 'server',
-        track: `using var http = new HttpClient();\nhttp.DefaultRequestHeaders.Add("x-octadash-key", "${key}");\nawait http.PostAsJsonAsync("${base}/o/v1/events", new {\n    events = new[] { new { @event = "signed_up", distinct_id = user.Id.ToString(), properties = new { plan = "pro" } } }\n});`,
+        track: `using var http = new HttpClient();\nhttp.DefaultRequestHeaders.Add("x-octadash-key", "${key}");\nawait http.PostAsJsonAsync("${base}/o/v1/events", new {\n    events = new[] { new { @event = "signed_up", distinct_id = user.Id.ToString(), properties = new { plan = "pro", client = "api" } } }\n});`,
         identify: `// distinct_id in each event is the person: Octadash keeps only a hash of it.\nnew { @event = "signed_up", distinct_id = user.Id.ToString() }`,
       }
     case 'posthog':

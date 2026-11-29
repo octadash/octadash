@@ -44,6 +44,7 @@ import {
   traceEndpoints,
   trafficBreakdown,
   trafficSummary,
+  usageClients,
   usageEvents,
   usageTotals,
 } from '@octadash/db'
@@ -271,7 +272,7 @@ const READ_AND_ADD_TOOLS: Tool[] = [
     needs: [['usage', 'read']],
     title: 'Product usage',
     description:
-      'What people do in the product over the last days, against the days before: active people, sign-ups and key events, the top events with how many people did each, and any open "Sign-ups dropped" signal (sign-ups in the last 24 hours well under what is expected). Page views and bots are left out.',
+      'What people do in the product over the last days, against the days before: active people, sign-ups and key events, the top events with how many people did each, where the actions came from (byClient: the client property, web, ios, android, extension, mcp, api; "(not said)" for events without it), and any open "Sign-ups dropped" signal (sign-ups in the last 24 hours well under what is expected). Give client to count only the actions of one client. Page views and bots are left out.',
     input: z.object({
       product,
       days: z
@@ -282,6 +283,13 @@ const READ_AND_ADD_TOOLS: Tool[] = [
         .default(7)
         .describe('How many days back, 7 by default.'),
       top: z.number().int().min(1).max(100).default(20).describe('Events listed, 20 by default.'),
+      client: z
+        .string()
+        .max(32)
+        .optional()
+        .describe(
+          'Only actions from this client (web, ios, android, extension, mcp, api), or "" for those that do not say. Leave out for every client.',
+        ),
     }),
     async run(input, { orgId }) {
       const { db, clickhouse } = services()
@@ -291,22 +299,25 @@ const READ_AND_ADD_TOOLS: Tool[] = [
       const from = new Date(to.getTime() - days * 86_400_000)
       const previous = { from: new Date(from.getTime() - days * 86_400_000), to: from }
       const ids = chosen.map((p) => p.id)
-      const scope = { orgId, projectIds: ids, from, to }
+      const client = typeof input.client === 'string' ? input.client.trim().toLowerCase() : null
+      const scope = { orgId, projectIds: ids, from, to, client }
       const [keys, signupRule] = await Promise.all([
         listKeyEvents(db, orgId, ids),
         listSignupEvents(db, orgId, ids),
       ])
       const refs = keys.map((k) => ({ projectId: k.projectId, event: k.event }))
-      const [now, before, events, signups, incidents] = await Promise.all([
+      const [now, before, events, signups, incidents, clients] = await Promise.all([
         usageTotals(clickhouse, scope, signupRule, refs),
         usageTotals(clickhouse, { ...scope, ...previous }, signupRule, refs),
         usageEvents(clickhouse, scope, [previous], Number(input.top)),
         chosen.length > 1 ? signupsByProduct(clickhouse, scope, signupRule) : new Map(),
         listOpenIncidents(db, orgId),
+        usageClients(clickhouse, scope),
       ])
       const isKey = new Set(keys.map((k) => `${k.projectId}:${k.event}`))
       return {
         period: { from, to, days },
+        ...(client !== null ? { client: client || '(not said)' } : {}),
         activePeople: now.active,
         signups: now.signups,
         keyEvents: now.keyEvents,
@@ -329,6 +340,12 @@ const READ_AND_ADD_TOOLS: Tool[] = [
           previousPeriod: e.baseline[0] ?? 0,
           key: isKey.has(`${e.projectId}:${e.event}`),
           last: e.last,
+        })),
+        byClient: clients.map((c) => ({
+          client: c.client || '(not said)',
+          actions: c.count,
+          people: c.people,
+          inferred: c.inferred,
         })),
         ...(signups.size > 0
           ? {
@@ -358,7 +375,7 @@ const READ_AND_ADD_TOOLS: Tool[] = [
     needs: [['usage', 'read']],
     title: 'One event, filtered and split by a property',
     description:
-      'One event of Product usage looked at closely: how many times and by how many people, filtered by its properties and split by one of them, per hour (per day past 8 days). Example: event call_ended, by outcome; or event call_ended, filters [{property: "outcome", op: "is", value: "failed"}], by reason. The values list the most common first; "(missing)" is events without the property; the rest add up to other. Also lists the properties the event carries. Without a product, the event adds up across every product. Bots are left out.',
+      'One event of Product usage looked at closely: how many times and by how many people, filtered by its properties and split by one of them, per hour (per day past 8 days). Example: event call_ended, by outcome; or event call_ended, filters [{property: "outcome", op: "is", value: "failed"}], by reason. The values list the most common first; "(missing)" is events without the property; the rest add up to other. by client splits by where the person did it (web, ios, android, extension, mcp, api). Also lists the properties the event carries. Without a product, the event adds up across every product. Bots are left out.',
     input: z.object({
       product,
       event: z.string().min(1).max(200).describe('The event name exactly as the app sends it.'),

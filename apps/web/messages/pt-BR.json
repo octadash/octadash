@@ -2383,6 +2383,17 @@
       "text": "Nenhum cadastro chegou em 30 dias, mas eventos chegam: o seu app pode dar outro nome ao cadastro.",
       "textOf": "{product}: nenhum cadastro chegou em 30 dias, mas eventos chegam: o app pode dar outro nome ao cadastro.",
       "link": "Qual evento é o seu cadastro?"
+    },
+    "clients": {
+      "label": "De onde vêm as ações",
+      "title": "De onde vêm as ações",
+      "infoLabel": "Sobre de onde vêm as ações",
+      "info": "Cada ação diz onde a pessoa a fez na propriedade client: web, ios, android, desktop, extension, mcp ou api. Quando o evento não diz, o Octadash descobre por quem enviou (um navegador, uma extensão, um SDK de servidor, um app), quando isso é claro. Escolha um para ver o Uso só dele.",
+      "all": "Todos",
+      "notSaid": "Não informado",
+      "none": "Nenhuma ação diz de onde veio ainda. Envie client (web, ios, android, api...) em cada evento para separar o Uso por ele.",
+      "docs": "Como enviar client",
+      "inferred": "{count} descobertos"
     }
   },
   "usageEvent": {
@@ -2431,7 +2442,8 @@
     "onlyThis": "Só eventos com {value}",
     "missing": "sem valor",
     "empty": "(vazio)",
-    "other": "Outros"
+    "other": "Outros",
+    "byClient": "Separar por client"
   },
   "usageSetup": {
     "title": "Configurar Uso do produto",

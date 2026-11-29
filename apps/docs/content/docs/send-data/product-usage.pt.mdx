@@ -27,6 +27,53 @@ script do Tráfego, adicione uma linha onde algo acontece: sem chave nova.
   PostHog. Eventos enviados por servidores e apps nunca contam como robô; só uma
   visualização de página feita por uma biblioteca HTTP conta.
 
+## De onde veio a ação: `client` [#client]
+
+Todo produto diz onde a pessoa fez a ação em uma propriedade só, `client`,
+para o Uso separar e filtrar qualquer produto do mesmo jeito:
+
+| Valor | Onde |
+| --- | --- |
+| `web` | Um site ou app web no navegador |
+| `ios`, `android` | Um app de celular ou tablet |
+| `desktop` | Um app de computador (Electron, Tauri, nativo) |
+| `extension` | Uma extensão de navegador |
+| `mcp` | Um app de IA pelo seu servidor MCP |
+| `api` | A sua API chamada direto (um script, uma integração) |
+
+Qualquer outro valor também funciona (`watch`, `smart-tv`). O Octadash mantém
+um formato só: minúsculas, hífen no lugar de espaço, e os outros nomes comuns
+viram um (`iOS` e `iphone` viram `ios`, `browser` vira `web`, `server` vira
+`api`). Um valor que precisou mudar fica como veio em `$client_sent`.
+
+Os SDKs do Octadash preenchem: o script da página envia `web` (`extension` na
+página da própria extensão), o `@octadash/react-native` envia `ios` ou
+`android`, e o `@octadash/node` envia `api`, ou a opção `client` que você der a
+ele. Um `client` nas propriedades do evento sempre ganha.
+
+Quando o evento não diz, o Octadash descobre só quando quem enviou é claro, e
+marca com `$client_inferred`: o `$lib` do PostHog (`web`, `posthog-ios`,
+`posthog-node`...), depois o Origin de uma extensão, depois um navegador,
+depois a plataforma da origem (um SDK de servidor é `api`; um app vai pelo
+sistema). O resto aparece como **Não informado**.
+
+**Conte cada ação uma vez.** Quando a mesma ação pode ser enviada pelo app e
+pela sua API, envie de um lugar só, em geral a API, onde ela com certeza
+aconteceu, com o `client` do app que pediu (leia da sessão ou de um header que
+os seus apps enviam). Os apps então enviam só o que a API não vê: visitas,
+telas, erros.
+
+```ts
+octadash.track('note_saved', { distinctId: user.id, properties: { client: session.client } })
+```
+
+O **Uso** mostra **De onde vêm as ações** abaixo dos totais: cada client com as
+suas ações e a fatia. Escolha um para ver a página inteira (totais, gráfico,
+eventos, funis) só dele; um evento aberto dali mantém o filtro. Na página de
+um evento, **Separar por client** separa por onde veio. Pelo MCP, `usage`
+devolve `byClient` e aceita `client`, e `event_breakdown` aceita
+`by: "client"`.
+
 ## O seu evento de cadastro
 
 Quando o seu app dá outro nome ao cadastro (`account_opened`, por exemplo),

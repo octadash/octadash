@@ -162,6 +162,7 @@ export function findIngestKey(db: Db, publicKey: string) {
         'source_key.source_id',
         // A product key from before sources counts by the day.
         sql<VisitorMode>`coalesce(source.visitor_mode, 'daily')`.as('visitor_mode'),
+        sql<string>`coalesce(source.platform, '')`.as('platform'),
       ])
       .where('source_key.public_key', '=', publicKey)
       // A rotated key keeps working until its revocation time.
