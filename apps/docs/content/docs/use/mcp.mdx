@@ -177,7 +177,8 @@ the assistant sees.
 | `panel_page`       | Any | The panel page for what only a person does there: paste a Money or Costs key, add a channel or change its token, members and invitations, the outside watcher, TV links, AI apps, integrations, the source maps token. |
 | `watcher_status`   | Any | Whether the outside watcher is set and its last ping worked. |
 | `list_money_connections` | Money: read | The payment accounts connected, the key's last 4 characters, status, and which products take payments from each, by which rule. |
-| `use_money_connection` | Money: write | Makes a product take payments from an account by a rule (all, these gateway products, or metadata), or changes its rule. |
+| `money_account_choices` | Money: read | What a product can pick on a payment account: the gateway's products and, for RevenueCat, the project's apps, with the ids the rule takes. |
+| `use_money_connection` | Money: write | Makes a product take payments from an account by a rule (all, these gateway products, these RevenueCat apps, metadata, or its customers), or changes its rule. |
 | `stop_money_connection` | Money: write | "Stop using here": the product leaves the account and its payments leave its numbers. The account stays. |
 | `rename_money_connection` | Money: write | Renames a payment account, to tell two of one gateway apart. |
 | `remove_money_connection` | Money: write and delete | "Remove account": deletes it with every payment and subscription read from it. |

@@ -27,6 +27,8 @@ export interface GatewayChoice {
   /** Octadash adds the webhook itself with the key (Asaas). */
   autoWebhook: boolean
   hasProducts: boolean
+  /** One key serves several apps (RevenueCat): By app is the first rule. */
+  hasApps: boolean
   /** Payments arrive only by webhook (RevenueCat): nothing to import. */
   webhookOnly: boolean
 }
@@ -233,6 +235,7 @@ export function MoneyConnectForm({
               gateway={gateway}
               product={product}
               products={tested?.ok && tested.products.length > 0 ? tested.products : null}
+              apps={tested?.ok && tested.apps.length > 0 ? tested.apps : null}
             />
           </Step>
         )}

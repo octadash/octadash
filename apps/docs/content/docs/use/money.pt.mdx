@@ -24,8 +24,8 @@ produto recebe a regra dele (passo 2); nada é lido até o primeiro produto usar
    | Asaas   | O Asaas não tem chave só de leitura. Crie uma só para o Octadash e apague no Asaas para cortar o acesso na hora.       |
    | RevenueCat | Uma chave secreta (v2) com Read only em Customer information e Project configuration, No access no resto.         |
 
-2. **Quais pagamentos são deste produto.** A conta inteira, só alguns produtos
-   do gateway, ou por metadado (`product` no Stripe e no Paddle, a referência
+2. **Quais pagamentos são deste produto.** A conta inteira, por app do
+   RevenueCat, só alguns produtos do gateway, ou por metadado (`product` no Stripe e no Paddle, a referência
    externa no Asaas, o atributo de cliente `product` no RevenueCat), ou pelos
    clientes que o produto nomeia. Uma conta pode
    servir vários produtos sem contar nada duas vezes.
@@ -67,9 +67,18 @@ conta, vale para todas as compras recebidas até ali.
   período.
 - **Testes grátis** contam quando pagam. Compras de **sandbox** ficam de fora,
   mas mostram que o webhook chegou.
+- **Por app do RevenueCat** é a regra com que um produto começa. Um projeto do
+  RevenueCat costuma ter vários apps (o app da App Store e o do Google Play do
+  mesmo produto, ou apps de produtos diferentes), e todo webhook diz de qual
+  app veio. Cada produto marca os apps dele na lista que a chave lê e fica com
+  todas as compras deles, planos e produtos novos incluídos, sem mudar nada
+  quando você cria um. Adicione o webhook no RevenueCat para **todos os apps**
+  do projeto, uma vez só: o Octadash separa.
 - A chave descobre quando uma assinatura começou, para renovações de
-  assinaturas compradas antes do webhook existir, e lista os produtos para
-  **Só estes produtos do RevenueCat** (pelo id da loja, como `pro_monthly`).
+  assinaturas compradas antes do webhook existir, e lista os apps e os
+  produtos para **Só estes produtos do RevenueCat** (pelo id da loja, como
+  `pro_monthly`). **Só estes produtos** é mais estreito que um app, então
+  vence quando os dois batem.
 - O valor do cabeçalho de autorização aparece uma vez. Um valor perdido é
   trocado em **Atualizar chaves** > **Gerar um novo valor do cabeçalho de
   autorização**.

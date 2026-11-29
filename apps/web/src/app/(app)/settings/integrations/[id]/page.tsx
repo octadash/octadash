@@ -172,7 +172,12 @@ export default async function AccountPage({
       {account.group === 'money' && gateway ? (
         <MoneyAccountSection
           connection={connection}
-          gateway={{ id: gateway.id, name: gateway.name, hasProducts: gateway.hasProducts }}
+          gateway={{
+            id: gateway.id,
+            name: gateway.name,
+            hasProducts: gateway.hasProducts,
+            hasApps: Boolean(gateway.apps),
+          }}
           rules={account.moneyRules}
           products={account.products}
           manager={manager}

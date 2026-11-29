@@ -6,6 +6,8 @@ export type ConnectionRule =
   | { mode: 'all' }
   | { mode: 'products'; values: string[] }
   | { mode: 'metadata'; values: string[] }
+  /** Payments from these apps of the gateway (RevenueCat's app ids): new plans of the app included. */
+  | { mode: 'apps'; values: string[] }
   /**
    * Payments of the customers this product names with `$customer` (the
    * gateway's customer id). Stored with no values; the worker fills them in.
@@ -189,7 +191,7 @@ export async function listConnectionProjects(
     connectionId: row.connection_id,
     projectId: row.project_id,
     rule:
-      row.mode === 'products' || row.mode === 'metadata'
+      row.mode === 'products' || row.mode === 'metadata' || row.mode === 'apps'
         ? { mode: row.mode, values: row.values }
         : row.mode === 'customers'
           ? { mode: 'customers', values: [] }

@@ -2879,6 +2879,8 @@
       "legend": "Quais pagamentos são de {product}",
       "all": "Toda esta conta do {gateway}",
       "allBody": "A conta é usada só por {product}.",
+      "apps": "Por app do {gateway}",
+      "appsBody": "Compras dos apps que você marcar, como os apps de {product} na App Store e no Google Play. Planos e produtos novos desses apps entram sem mudar nada aqui.",
       "products": "Só estes produtos do {gateway}",
       "productsBody": "Pagamentos com um destes produtos.",
       "metadata": {
@@ -2901,7 +2903,10 @@
       },
       "tagsHint": "Separados por vírgula, como o seu código grava.",
       "customers": "Pelos clientes que {product} nomeia",
-      "customersBody": "Para uma conta que vários produtos dividem: os pagamentos dos clientes que {product} nomeia com $customer nos eventos, pelo id do cliente no {gateway}. Um cliente nomeado depois conta a partir do próximo pagamento; salvar esta regra de novo lê os últimos 12 meses outra vez."
+      "customersBody": "Para uma conta que vários produtos dividem: os pagamentos dos clientes que {product} nomeia com $customer nos eventos, pelo id do cliente no {gateway}. Um cliente nomeado depois conta a partir do próximo pagamento; salvar esta regra de novo lê os últimos 12 meses outra vez.",
+      "appsFound": "{picked} de {count} apps marcados",
+      "appIds": "Ids dos apps",
+      "appIdsHint": "Separados por vírgula, como aparecem em RevenueCat › Project settings › Apps (app1a2b3c4). A lista aparece quando a chave pode ler a configuração do projeto."
     },
     "webhook": {
       "stripe": "Adicione este webhook em Stripe › Desenvolvedores › Webhooks, com os eventos charge.* e customer.subscription.*, para os pagamentos aparecerem em segundos. Sem ele, o Octadash lê a cada 5 min.",
@@ -2980,7 +2985,7 @@
       "noKey": "Cole a chave.",
       "key": "A chave não funcionou: {message}",
       "rule": "Escolha pelo menos um produto ou valor.",
-      "allTaken": "{product} já fica com todos os pagamentos desta conta. Escolha produtos ou metadata aqui, ou mude {product} antes.",
+      "allTaken": "{product} já pega todos os pagamentos desta conta. Escolha apps, produtos ou metadados aqui, ou mude {product} antes.",
       "nothing": "Cole uma chave ou segredo novo."
     },
     "accountLink": "Ver a conta em Integrações",
@@ -4646,7 +4651,8 @@
         "all": "Todas as vendas",
         "products": "{count, plural, one {# produto do gateway} other {# produtos do gateway}}",
         "metadata": "{count, plural, one {# valor de metadata} other {# valores de metadata}}",
-        "customers": "{count, plural, one {# cliente} other {# clientes}}"
+        "customers": "{count, plural, one {# cliente} other {# clientes}}",
+        "apps": "{count, plural, one {# app} other {# apps}}"
       },
       "none": "Nenhum produto usa esta conta, então nada é lido dela ainda. Adicione o primeiro produto abaixo e os 12 meses dele são importados.",
       "add": "Adicionar um produto",

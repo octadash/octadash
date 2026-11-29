@@ -34,6 +34,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { WebhookNotice } from '@/components/webhook-notice'
 import { moneyConnectProps } from '@/server/connection-setup'
 import { services } from '@/server/context'
+import { moneyChoices, withChosenApps } from '@/server/money-choices'
 import { canManage, requireOrg } from '@/server/session'
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -80,6 +81,7 @@ export default async function MoneySetupPage({
           id: gateway.id,
           name: gateway.name,
           hasProducts: gateway.hasProducts,
+          hasApps: Boolean(gateway.apps),
           webhookOnly: gateway.webhookOnly === true,
         },
         auto: Boolean(gateway.createWebhook),
@@ -88,6 +90,18 @@ export default async function MoneySetupPage({
       },
     ]
   })
+  // The apps of each RevenueCat account, read with its key, for By app.
+  const apps = new Map(
+    manager
+      ? await Promise.all(
+          rows
+            .filter((r) => r.gateway.hasApps)
+            .map(async (r) => [r.id, (await moneyChoices(r)).apps] as const),
+        )
+      : [],
+  )
+  const appsOf = (r: (typeof rows)[number]) =>
+    withChosenApps(apps.get(r.id) ?? null, r.rule?.mode === 'apps' ? r.rule.values : [])
   const mine = rows.filter((r) => r.rule)
   // Every account this product does not use yet, including ones no product uses.
   const elsewhere = rows.filter((r) => !r.rule)
@@ -111,6 +125,7 @@ export default async function MoneySetupPage({
         gateway: c.gateway,
         serves: c.others.length > 0 ? otherNames(c.others) : '',
         allTaken: c.others.some((o) => o.rule.mode === 'all'),
+        apps: appsOf(c),
       }))}
     >
       <MoneyConnectForm {...(await moneyConnectProps(project.slug, project.name))} />
@@ -232,6 +247,7 @@ export default async function MoneySetupPage({
                           gateway={c.gateway}
                           product={project.name}
                           rule={c.rule as ConnectionRule}
+                          apps={appsOf(c)}
                         />
                       </div>
                     </details>

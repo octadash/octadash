@@ -34,6 +34,8 @@ export interface MoneyPayment {
   products: string[]
   /** The `product` metadata (Stripe), custom data (Paddle) or external reference (Asaas). */
   tag: string
+  /** The gateway's app the payment came from (RevenueCat's app id), for "By app". */
+  app?: string
 }
 
 export type SubscriptionStatus = 'active' | 'trialing' | 'past_due' | 'paused' | 'canceled'
@@ -53,6 +55,8 @@ export interface MoneySubscription {
   canceledAt: Date | null
   products: string[]
   tag: string
+  /** The gateway's app (RevenueCat's app id), for "By app". */
+  app?: string
 }
 
 export interface GatewayProduct {
@@ -121,6 +125,12 @@ export interface MoneyGateway {
   /** Checks the key reads what Money needs. */
   check(config: MoneyConfig, ctx: IntegrationContext): Promise<TestResult>
   products(config: MoneyConfig, ctx: IntegrationContext): Promise<GatewayProduct[]>
+  /**
+   * The apps of the account, when one key serves several (RevenueCat: one
+   * project, an app per store and app), for "By app": a product takes every
+   * payment of its apps, new plans included.
+   */
+  apps?(config: MoneyConfig, ctx: IntegrationContext): Promise<GatewayProduct[]>
   /** Payments created since `since`, a page at a time. */
   payments(
     config: MoneyConfig,

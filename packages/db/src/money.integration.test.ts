@@ -134,6 +134,12 @@ describe.skipIf(!url)('connections and rates (needs DATABASE_URL)', () => {
       mode: 'metadata',
       values: ['acme-pay'],
     })
+    // By app keeps its app ids, like the other lists.
+    await setConnectionProject(db, org, id, pay, { mode: 'apps', values: ['app_ios', 'app_ios'] })
+    expect((await listConnectionProjects(db, org)).find((p) => p.projectId === pay)?.rule).toEqual({
+      mode: 'apps',
+      values: ['app_ios'],
+    })
     await removeConnectionProject(db, org, id, pay)
     expect(await listConnectionProjects(db, org)).toHaveLength(1)
     expect(await deleteConnection(db, org, id)).toBe(true)

@@ -63,6 +63,14 @@ function ruleOf(formData: FormData): ConnectionRule | null {
       .slice(0, 200)
     return values.length > 0 ? { mode: 'products', values } : null
   }
+  if (mode === 'apps') {
+    // Ticked from the account's apps, or typed as app ids separated by commas.
+    const values = [...formData.getAll('app').map(text), ...text(formData.get('appIds')).split(',')]
+      .map((v) => v.trim())
+      .filter(Boolean)
+      .slice(0, 100)
+    return values.length > 0 ? { mode: 'apps', values: [...new Set(values)] } : null
+  }
   if (mode === 'metadata') {
     const values = text(formData.get('tags'))
       .split(',')
@@ -127,6 +135,8 @@ export interface KeyTest {
   ok: boolean
   message?: string
   products: GatewayProduct[]
+  /** The account's apps, for "By app" (RevenueCat); empty when the gateway has none. */
+  apps: GatewayProduct[]
 }
 
 /** "Test key": reads the gateway and lists its products for "Only these products". */
@@ -138,15 +148,23 @@ export async function testMoneyKeyAction(input: {
   await requireManager()
   const gateway = moneyGateway(input.gateway)
   const key = input.key.trim()
-  if (!gateway || !key) return { ok: false, message: t('errors.noKey'), products: [] }
+  if (!gateway || !key) return { ok: false, message: t('errors.noKey'), products: [], apps: [] }
   const result = await checkKey(gateway.id, { key })
-  if (!result.ok) return { ok: false, message: result.message, products: [] }
-  if (!gateway.hasProducts) return { ok: true, products: [] }
+  if (!result.ok) return { ok: false, message: result.message, products: [], apps: [] }
+  const ctx = { fetch, signal: AbortSignal.timeout(15_000) }
   try {
-    const products = await gateway.products({ key }, { fetch, signal: AbortSignal.timeout(15_000) })
-    return { ok: true, products: products.slice(0, 200) }
+    const [products, apps] = await Promise.all([
+      gateway.hasProducts ? gateway.products({ key }, ctx) : [],
+      gateway.apps ? gateway.apps({ key }, ctx) : [],
+    ])
+    return { ok: true, products: products.slice(0, 200), apps: apps.slice(0, 100) }
   } catch (err) {
-    return { ok: true, message: err instanceof Error ? err.message : String(err), products: [] }
+    return {
+      ok: true,
+      message: err instanceof Error ? err.message : String(err),
+      products: [],
+      apps: [],
+    }
   }
 }
 

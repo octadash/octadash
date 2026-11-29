@@ -42,6 +42,8 @@ export interface RevenueCatEvent {
   cancel_reason?: string | null
   expiration_reason?: string | null
   subscriber_attributes?: Record<string, { value?: string | null }> | null
+  /** The dashboard app (store configuration) of the event: `app1a2b3c4`. */
+  app_id?: string | null
 }
 
 interface V2List<T> {
@@ -52,6 +54,43 @@ interface V2List<T> {
 interface V2Subscription {
   store_subscription_identifier?: string | number | null
   starts_at?: number | null
+}
+
+interface V2App {
+  id: string
+  name?: string | null
+  type?: string | null
+  app_store?: { bundle_id?: string | null } | null
+  mac_app_store?: { bundle_id?: string | null } | null
+  play_store?: { package_name?: string | null } | null
+  amazon?: { package_name?: string | null } | null
+}
+
+const STORES: Record<string, string> = {
+  app_store: 'App Store',
+  mac_app_store: 'Mac App Store',
+  play_store: 'Google Play',
+  amazon: 'Amazon',
+  stripe: 'Stripe',
+  rc_billing: 'Web Billing',
+  roku: 'Roku',
+  paddle: 'Paddle',
+  galaxy: 'Galaxy Store',
+  test_store: 'Test Store',
+}
+
+/** "Example (App Store, com.example.app)": the name people gave it, its store and its id there. */
+function appName(a: V2App): string {
+  const store = a.type ? (STORES[a.type] ?? a.type) : ''
+  const storeId =
+    a.app_store?.bundle_id ??
+    a.mac_app_store?.bundle_id ??
+    a.play_store?.package_name ??
+    a.amazon?.package_name ??
+    ''
+  const detail = [store, storeId].filter(Boolean).join(', ')
+  const name = a.name || a.id
+  return detail ? `${name} (${detail})` : name
 }
 
 const headers = (config: MoneyConfig) => ({ authorization: `Bearer ${config.key}` })
@@ -128,6 +167,7 @@ function paymentOf(
     failure: '',
     products: productsOf(e.product_id),
     tag: e.subscriber_attributes?.product?.value ?? '',
+    app: e.app_id ?? '',
     ...extra,
   }
 }
@@ -151,6 +191,7 @@ function subscriptionOf(
     canceledAt,
     products: productsOf(e.product_id),
     tag: e.subscriber_attributes?.product?.value ?? '',
+    app: e.app_id ?? '',
   }
 }
 
@@ -304,9 +345,9 @@ export const revenuecat: MoneyGateway = {
           'Dê o nome Octadash, cole a URL do webhook abaixo e o valor do cabeçalho de autorização abaixo.',
       },
       {
-        en: 'Send events for production purchases, for all apps of the project (or this product’s app), every event type, and save.',
+        en: 'Send events for production purchases, for all apps of the project (each product then picks its apps in Octadash), every event type, and save.',
         'pt-BR':
-          'Envie os eventos de compras de produção, de todos os apps do projeto (ou do app deste produto), todos os tipos de evento, e salve.',
+          'Envie os eventos de compras de produção, de todos os apps do projeto (cada produto escolhe os apps dele no Octadash), todos os tipos de evento, e salve.',
       },
     ],
   },
@@ -336,6 +377,18 @@ export const revenuecat: MoneyGateway = {
       for (const p of list.items)
         if (!out.some((o) => o.id === p.store_identifier))
           out.push({ id: p.store_identifier, name: p.display_name || p.store_identifier })
+      path = list.next_page ?? null
+    }
+    return out
+  },
+
+  async apps(config, ctx) {
+    const project = await projectOf(config, ctx)
+    const out: { id: string; name: string }[] = []
+    let path: string | null = `/projects/${project}/apps?limit=100`
+    for (let page = 0; path && page < 20; page++) {
+      const list: V2List<V2App> = await get(config, ctx, path)
+      for (const a of list.items) out.push({ id: a.id, name: appName(a) })
       path = list.next_page ?? null
     }
     return out
