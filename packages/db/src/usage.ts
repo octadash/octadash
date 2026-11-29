@@ -9,12 +9,16 @@ import type { Db } from './client'
 /**
  * Event names that mean "someone signed up", counted as Sign-ups without any
  * setting: the standard name, the snake_case one the setup suggests, and the
- * ones other tools use.
+ * ones other tools and apps use.
  */
 export const SIGNUP_EVENTS = [
   'signup.completed',
   'signed_up',
   'sign_up',
+  'signup',
+  'sign-up',
+  'user_signup',
+  'account_created',
   'user_signed_up',
   'user.signed_up',
   'registration_completed',

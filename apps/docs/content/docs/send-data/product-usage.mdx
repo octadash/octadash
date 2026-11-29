@@ -15,7 +15,9 @@ has the Traffic script, add one line where something happens: no new key.
 
 - Event names in `snake_case`. Properties are optional.
 - Never send names, e-mails or documents. They are dropped anyway.
-- `signed_up` counts as a sign-up with no setting.
+- `signed_up` counts as a sign-up with no setting, and so do `signup`,
+  `sign_up`, `signup.completed`, `user_signed_up`, `user_signup` and
+  `account_created`.
 - `distinct_id` is the person. Octadash keeps only a hash of it.
 
 ## Sign-ups dropped
