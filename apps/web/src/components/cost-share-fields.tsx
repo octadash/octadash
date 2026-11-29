@@ -2,6 +2,7 @@
 
 import { useTranslations } from 'next-intl'
 import { useId, useState } from 'react'
+import { cn } from '@/lib/utils'
 import { Option } from './choice'
 import { Field } from './field'
 import { InfoTip } from './info-tip'
@@ -35,7 +36,7 @@ export function CostShareFields({
   /** "OpenAI project"; null for a fixed bill. */
   tagName: string | null
   /** The provider's projects after "Test key"; null when not read, so ids are typed. */
-  tags: { id: string; name: string }[] | null
+  tags: { id: string; name: string; parent?: string }[] | null
   initial?: ShareInitial
   split?: Split
   /** How many other products share this connection. */
@@ -60,7 +61,7 @@ export function CostShareFields({
               <p className="text-xs text-muted-foreground">{t('tagsHint', { product })}</p>
               <div className="flex max-h-56 flex-col gap-1.5 overflow-auto">
                 {tags.map((tag) => (
-                  <div key={tag.id} className="flex items-center gap-2">
+                  <div key={tag.id} className={cn('flex items-center gap-2', tag.parent && 'pl-6')}>
                     <Checkbox
                       id={`${id}-t-${tag.id}`}
                       name="tag"

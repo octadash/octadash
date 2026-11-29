@@ -143,7 +143,7 @@ export interface LogSearchTable {
   updated_at: ColumnType<Date, Date | undefined, Date>
 }
 
-/** A fixed limit on a filtered event; see migration 0035. */
+/** A fixed limit on a filtered event; see migration 0036. */
 export interface EventAlertTable {
   id: string
   org_id: string

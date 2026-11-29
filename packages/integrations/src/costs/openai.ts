@@ -18,6 +18,7 @@ interface CostsPage {
       amount: { value: number; currency: string }
       line_item: string | null
       project_id: string | null
+      api_key_id?: string | null
     }[]
   }[]
   has_more: boolean
@@ -30,7 +31,24 @@ interface ProjectsPage {
   last_id?: string | null
 }
 
-/** OpenAI's daily cost buckets, one item per project and line item. Amounts come in dollars. */
+interface KeysPage {
+  data: { id: string; name: string }[]
+  has_more: boolean
+  last_id?: string | null
+}
+
+/**
+ * The tag of a cost: its project, or "project/key" when OpenAI says which
+ * API key spent it. A product claims a whole project or one key in it
+ * (`splitCost` gives a key to whoever claims it before its project), so an
+ * organization with one project and a key per product still splits exactly.
+ */
+export function openaiTag(projectId: string | null, keyId: string | null | undefined): string {
+  if (!projectId) return ''
+  return keyId ? `${projectId}/${keyId}` : projectId
+}
+
+/** OpenAI's daily cost buckets, one item per project, key and line item. Amounts come in dollars. */
 export function openaiCosts(page: CostsPage): CostItem[] {
   const items: CostItem[] = []
   for (const bucket of page.data) {
@@ -40,7 +58,7 @@ export function openaiCosts(page: CostsPage): CostItem[] {
       items.push({
         at: new Date(bucket.start_time * 1000),
         hours: Math.max(1, Math.round((bucket.end_time - bucket.start_time) / 3600)),
-        tag: r.project_id ?? '',
+        tag: openaiTag(r.project_id, r.api_key_id),
         lineItem: r.line_item ?? '',
         amount: value * 100,
         currency: (r.amount.currency || 'usd').toUpperCase(),
@@ -65,7 +83,7 @@ export const openai: CostProvider = {
     'pt-BR':
       'Uma chave de admin só lê uso e custos; o Octadash nunca chama um modelo com ela. Donos da organização criam em OpenAI › Settings › Organization › Admin keys. A chave fica guardada criptografada e nunca volta para o navegador.',
   },
-  tagName: { en: 'project', 'pt-BR': 'projeto' },
+  tagName: { en: 'project or key', 'pt-BR': 'projeto ou chave' },
   every: 60,
   async check(config, ctx) {
     if (!config.key.startsWith('sk-admin-'))
@@ -78,7 +96,7 @@ export const openai: CostProvider = {
     return { ok: true }
   },
   async tags(config, ctx) {
-    const tags: CostTag[] = []
+    const projects: CostTag[] = []
     let after = ''
     for (let i = 0; i < 20; i++) {
       const page = await get<ProjectsPage>(
@@ -86,28 +104,68 @@ export const openai: CostProvider = {
         ctx,
         `/organization/projects?limit=100&include_archived=true${after ? `&after=${after}` : ''}`,
       )
-      tags.push(...page.data.map((p) => ({ id: p.id, name: p.name })))
+      projects.push(...page.data.map((p) => ({ id: p.id, name: p.name })))
       if (!page.has_more || !page.last_id) break
       after = page.last_id
     }
-    return tags
+    // Each project's API keys, by name, right under it; a project whose keys
+    // cannot be read is still listed whole.
+    const keys = await Promise.all(
+      projects.map(async (p) => {
+        const list: CostTag[] = []
+        try {
+          let from = ''
+          for (let i = 0; i < 10; i++) {
+            const page = await get<KeysPage>(
+              config,
+              ctx,
+              `/organization/projects/${encodeURIComponent(p.id)}/api_keys?limit=100${from ? `&after=${from}` : ''}`,
+            )
+            list.push(
+              ...page.data.map((k) => ({
+                id: openaiTag(p.id, k.id),
+                name: `${p.name} › ${k.name || k.id}`,
+                parent: p.id,
+              })),
+            )
+            if (!page.has_more || !page.last_id) break
+            from = page.last_id
+          }
+        } catch {
+          // Listed as a project only.
+        }
+        return list
+      }),
+    )
+    return projects.flatMap((p, i) => [p, ...(keys[i] ?? [])])
   },
   async *costs(config, ctx, from, to) {
-    const params = new URLSearchParams({
-      start_time: String(Math.floor(from.getTime() / 1000)),
-      end_time: String(Math.floor(to.getTime() / 1000)),
-      bucket_width: '1d',
-      limit: '180',
-    })
-    params.append('group_by', 'project_id')
-    params.append('group_by', 'line_item')
+    const params = (byKey: boolean) => {
+      const p = new URLSearchParams({
+        start_time: String(Math.floor(from.getTime() / 1000)),
+        end_time: String(Math.floor(to.getTime() / 1000)),
+        bucket_width: '1d',
+        limit: '180',
+      })
+      p.append('group_by', 'project_id')
+      if (byKey) p.append('group_by', 'api_key_id')
+      p.append('group_by', 'line_item')
+      return p
+    }
+    // By key when OpenAI allows it; an organization where it does not still
+    // reads by project.
+    let byKey = true
     let page = ''
     for (let i = 0; i < 100; i++) {
-      const body = await get<CostsPage>(
-        config,
-        ctx,
-        `/organization/costs?${params}${page ? `&page=${encodeURIComponent(page)}` : ''}`,
-      )
+      const path = `/organization/costs?${params(byKey)}${page ? `&page=${encodeURIComponent(page)}` : ''}`
+      let body: CostsPage
+      try {
+        body = await get<CostsPage>(config, ctx, path)
+      } catch (err) {
+        if (!byKey || page) throw err
+        byKey = false
+        body = await get<CostsPage>(config, ctx, `/organization/costs?${params(false)}`)
+      }
       yield openaiCosts(body)
       if (!body.has_more || !body.next_page) return
       page = body.next_page

@@ -97,11 +97,23 @@ export function MoneyKeysForm({
       <input type="hidden" name="slug" value={slug} />
       <input type="hidden" name="connection" value={connectionId} />
       <Field label={t('key', { gateway: gateway.name })} hint={t('keysKeep')}>
-        <Input name="key" autoComplete="off" spellCheck={false} className="font-mono" />
+        <Input
+          type="password"
+          name="key"
+          autoComplete="off"
+          spellCheck={false}
+          className="font-mono"
+        />
       </Field>
       {gateway.id !== 'asaas' && (
         <Field label={t('signingSecret')} hint={t('keysKeep')}>
-          <Input name="webhookSecret" autoComplete="off" spellCheck={false} className="font-mono" />
+          <Input
+            type="password"
+            name="webhookSecret"
+            autoComplete="off"
+            spellCheck={false}
+            className="font-mono"
+          />
         </Field>
       )}
       <SubmitButton variant="outline" className="self-start">

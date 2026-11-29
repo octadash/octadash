@@ -12,7 +12,11 @@ export interface CostItem {
   at: Date
   /** 24 for a day, 1 for an hour. */
   hours: number
-  /** The provider's split: project or workspace id; '' when none. */
+  /**
+   * The provider's split: project or workspace id; '' when none. A finer
+   * split sits under its parent as "parent/child" (an OpenAI key in its
+   * project), so claiming the parent still takes all of it.
+   */
   tag: string
   /** What was billed: a model, a service; '' when the provider does not say. */
   lineItem: string
@@ -26,6 +30,8 @@ export interface CostItem {
 export interface CostTag {
   id: string
   name: string
+  /** For a finer split (an OpenAI key): the tag it sits under, listed right before it. */
+  parent?: string
 }
 
 export interface CostConfig {
