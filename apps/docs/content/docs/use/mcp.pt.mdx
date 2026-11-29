@@ -179,7 +179,9 @@ ferramentas o assistente vê.
 | `watcher_status`   | Qualquer | Se o vigia externo está configurado e se o último ping funcionou. |
 | `list_money_connections` | Dinheiro: leitura | As contas de pagamento conectadas, os 4 últimos caracteres da chave, o status e quais produtos recebem de cada uma, por qual regra. |
 | `use_money_connection` | Dinheiro: escrita | Faz um produto receber pagamentos de uma conta por uma regra (tudo, estes produtos do gateway, ou metadados), ou muda a regra. |
-| `stop_money_connection` | Dinheiro: escrita e apagar | "Parar de usar aqui"; o último produto de uma conta apaga a conta com o que foi lido dela. |
+| `stop_money_connection` | Dinheiro: escrita | "Parar de usar aqui": o produto sai da conta e os pagamentos dele saem dos números dele. A conta continua. |
+| `rename_money_connection` | Dinheiro: escrita | Renomeia uma conta de pagamento, para separar duas do mesmo gateway. |
+| `remove_money_connection` | Dinheiro: escrita e apagar | "Remover conta": apaga a conta com todo pagamento e assinatura lidos dela. |
 | `list_cost_connections` | Custos: leitura | Provedores de custo e contas fixas, como cada um é dividido, quais produtos participam e os orçamentos. |
 | `add_fixed_cost`, `update_fixed_cost` | Custos: escrita | Uma conta digitada (servidor, ferramenta, assinatura): valor, moeda, mês ou ano, desde quando; com ou sem produto. |
 | `share_cost`       | Custos: escrita | A parte de um produto em um custo: as tags dele, se divide o resto e a divisão (igual, tráfego, percentual). |

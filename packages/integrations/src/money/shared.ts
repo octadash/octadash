@@ -27,13 +27,19 @@ export function sameText(a: string, b: string): boolean {
   return left.length === right.length && timingSafeEqual(left, right)
 }
 
-/** GET a gateway's JSON; a non-2xx answer becomes a GatewayError with the gateway's message. */
-export async function getJson<T>(
+/** A gateway's JSON; a non-2xx answer becomes a GatewayError with the gateway's message. */
+export async function requestJson<T>(
   ctx: IntegrationContext,
   url: string,
   headers: Record<string, string>,
+  init: { method?: 'GET' | 'POST' | 'PUT'; body?: unknown } = {},
 ): Promise<T> {
-  const response = await ctx.fetch(url, { headers, signal: ctx.signal })
+  const response = await ctx.fetch(url, {
+    method: init.method ?? 'GET',
+    headers: init.body === undefined ? headers : { ...headers, 'content-type': 'application/json' },
+    body: init.body === undefined ? undefined : JSON.stringify(init.body),
+    signal: ctx.signal,
+  })
   const text = await response.text()
   if (!response.ok) {
     let message = text.slice(0, 300)
@@ -51,6 +57,10 @@ export async function getJson<T>(
   }
   return JSON.parse(text) as T
 }
+
+/** GET a gateway's JSON. */
+export const getJson = <T>(ctx: IntegrationContext, url: string, headers: Record<string, string>) =>
+  requestJson<T>(ctx, url, headers)
 
 /** Minor units from a decimal amount ("129.90" or 129.9) in a currency with cents. */
 export function toMinor(value: number | string, currency: string): number {

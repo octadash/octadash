@@ -1,4 +1,3 @@
-import { listProjects } from '@octadash/db'
 import { CircleCheckIcon, LoaderCircleIcon, PlugIcon, TriangleAlertIcon } from 'lucide-react'
 import type { Metadata } from 'next'
 import Link from 'next/link'
@@ -18,7 +17,6 @@ import {
 } from '@/components/ui/table'
 import { formatMoney } from '@/lib/money'
 import { type AccountGroup, type AccountSummary, loadAccounts } from '@/server/accounts'
-import { services } from '@/server/context'
 import { canManage, requireOrg } from '@/server/session'
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -37,12 +35,11 @@ const GROUPS: AccountGroup[] = ['costs', 'fixed', 'money']
  */
 export default async function IntegrationsPage() {
   const { org } = await requireOrg()
-  const [t, format, locale, accounts, products] = await Promise.all([
+  const [t, format, locale, accounts] = await Promise.all([
     getTranslations('settings.integrationsPage'),
     getFormatter(),
     getLocale(),
     loadAccounts(org.id),
-    listProjects(services().db, org.id),
   ])
   const now = new Date()
   const manager = canManage(org.role)
@@ -50,7 +47,6 @@ export default async function IntegrationsPage() {
     list.map((a) => formatMoney(a.amount, a.currency, locale)).join(' + ')
   const dialog = manager ? (
     <ConnectAccountDialog
-      products={products.map((p) => ({ slug: p.slug, name: p.name }))}
       labels={{
         button: t('connect.button'),
         title: t('connect.title'),
@@ -58,9 +54,6 @@ export default async function IntegrationsPage() {
         area: t('connect.area'),
         areas: { costs: t('areas.costs'), money: t('areas.money') },
         areaHints: { costs: t('connect.costsHint'), money: t('connect.moneyHint') },
-        product: t('connect.product'),
-        productHint: t('connect.productHint'),
-        noProducts: t('connect.noProducts'),
         go: t('connect.go'),
       }}
     />
@@ -150,6 +143,8 @@ export default async function IntegrationsPage() {
                         <TableCell className="align-top text-sm whitespace-normal">
                           {r.group === 'fixed' ? (
                             <span className="text-muted-foreground">{t('state.bill')}</span>
+                          ) : r.group === 'money' && r.products.length === 0 ? (
+                            <span className="text-muted-foreground">{t('state.noProduct')}</span>
                           ) : r.status === 'failing' ? (
                             <span className="inline-flex items-start gap-1.5">
                               <TriangleAlertIcon

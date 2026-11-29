@@ -176,7 +176,9 @@ the assistant sees.
 | `watcher_status`   | Any | Whether the outside watcher is set and its last ping worked. |
 | `list_money_connections` | Money: read | The payment accounts connected, the key's last 4 characters, status, and which products take payments from each, by which rule. |
 | `use_money_connection` | Money: write | Makes a product take payments from an account by a rule (all, these gateway products, or metadata), or changes its rule. |
-| `stop_money_connection` | Money: write and delete | "Stop using here"; the last product on an account deletes it with what was read from it. |
+| `stop_money_connection` | Money: write | "Stop using here": the product leaves the account and its payments leave its numbers. The account stays. |
+| `rename_money_connection` | Money: write | Renames a payment account, to tell two of one gateway apart. |
+| `remove_money_connection` | Money: write and delete | "Remove account": deletes it with every payment and subscription read from it. |
 | `list_cost_connections` | Costs: read | Cost providers and fixed bills, how each is split, which products share it, and the budgets. |
 | `add_fixed_cost`, `update_fixed_cost` | Costs: write | A bill typed in (server, tool, subscription): amount, currency, month or year, since when; with or without a product. |
 | `share_cost`       | Costs: write | A product's part of a cost: its own tags, whether it shares the rest, and the split (equal, traffic, percent). |

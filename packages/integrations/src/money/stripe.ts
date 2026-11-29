@@ -170,6 +170,43 @@ export const stripe: MoneyGateway = {
     'pt-BR':
       'O Octadash só lê: cobranças (charges), faturas (invoices), assinaturas, produtos e saldo (para as taxas). Ele não cobra, não estorna e não muda nada. Crie em Stripe › Desenvolvedores › Chaves de API › Criar chave restrita, com Leitura nesses cinco e mais nada. A chave fica guardada criptografada e nunca volta para o navegador.',
   },
+  keyGuide: {
+    url: 'https://dashboard.stripe.com/apikeys',
+    steps: [
+      {
+        en: 'Open Stripe › Developers › API keys and click Create restricted key.',
+        'pt-BR': 'Abra Stripe › Desenvolvedores › Chaves de API e clique em Criar chave restrita.',
+      },
+      {
+        en: 'Name it Octadash and set Read on Charges, Invoices, Subscriptions, Products and Balance. Leave everything else at None.',
+        'pt-BR':
+          'Dê o nome Octadash e marque Leitura em Cobranças (Charges), Faturas (Invoices), Assinaturas, Produtos e Saldo (Balance). Deixe o resto em Nenhum.',
+      },
+      {
+        en: 'Create it and copy the key, which starts with rk_live_.',
+        'pt-BR': 'Crie e copie a chave, que começa com rk_live_.',
+      },
+    ],
+  },
+  webhookGuide: {
+    url: 'https://dashboard.stripe.com/workbench',
+    steps: [
+      {
+        en: 'Open Stripe › Workbench › Webhooks and click Add destination.',
+        'pt-BR': 'Abra Stripe › Workbench › Webhooks e clique em Adicionar destino.',
+      },
+      {
+        en: 'Pick the events charge.* and customer.subscription.*, then Webhook endpoint.',
+        'pt-BR':
+          'Escolha os eventos charge.* e customer.subscription.*, depois Endpoint de webhook.',
+      },
+      {
+        en: 'Paste the webhook URL below and create it. Copy its signing secret (whsec_...) into the field below.',
+        'pt-BR':
+          'Cole a URL do webhook abaixo e crie. Copie o segredo de assinatura (whsec_...) para o campo abaixo.',
+      },
+    ],
+  },
   hasProducts: true,
 
   async check(config, ctx) {
