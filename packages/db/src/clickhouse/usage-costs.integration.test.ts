@@ -93,13 +93,6 @@ describe.skipIf(!chUrl)('usage costs (needs CLICKHOUSE_URL)', () => {
   it('sums usage per product, provider and item, exact to the millionth', async () => {
     expect(await usageCostItems(client, scope)).toEqual([
       expect.objectContaining({ provider: 'Resend', currency: 'BRL', events: 1, amount: 39 }),
-      expect.objectContaining({
-        item: 'Geocoding',
-        events: 1,
-        quantity: 5,
-        unpriced: 5,
-        amount: 0,
-      }),
       {
         projectId: project,
         provider: 'Google Maps',
@@ -111,6 +104,13 @@ describe.skipIf(!chUrl)('usage costs (needs CLICKHOUSE_URL)', () => {
         unpriced: 0,
         amount: 0.021,
       },
+      expect.objectContaining({
+        item: 'Geocoding',
+        events: 1,
+        quantity: 5,
+        unpriced: 5,
+        amount: 0,
+      }),
     ])
   })
 
