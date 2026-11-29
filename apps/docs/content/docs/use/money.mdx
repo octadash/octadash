@@ -8,10 +8,15 @@ charges, refunds or changes anything.
 
 ## Connect a gateway
 
-In a product, open **Money** > **Set up** (or **Product settings** > **Areas** >
-Money), pick the gateway and follow the steps.
+In a product, open **Money** > **Gateways** (or **Product settings** > **Areas**
+> Money), pick the gateway and follow the steps. Or connect it for the
+organization, with no product yet: **Settings > Integrations** > **Connect
+account** > Money. Its page comes next, where each product gets its rule
+(step 2); nothing is read until the first product uses it.
 
-1. **Key.** Octadash checks it when you save and stores it encrypted.
+1. **Key.** Octadash checks it when you save and stores it encrypted. The
+   step shows how to create the key in the gateway, with a button that opens
+   the right page.
 
    | Gateway | Key                                                                                                         |
    | ------- | ----------------------------------------------------------------------------------------------------------- |
@@ -31,20 +36,38 @@ Money), pick the gateway and follow the steps.
    or any event), and takes that customer's payments. A customer named later
    counts from its next payment; saving the rule again reads the 12 months
    again.
-3. **Live updates.** Add the webhook the page shows (Stripe: `charge.*` and
-   `customer.subscription.*`; Paddle: `transaction.*` and `subscription.*`;
-   Asaas: payment and subscription events, with the access token). Without it,
-   Octadash reads every 5 minutes.
+3. **Live updates.** In Asaas, Octadash creates the webhook itself with the
+   key, when you connect; nothing to do. If it fails, the page says why and
+   **Add the webhook in Asaas again** tries once more (on the account's
+   page too). In Stripe (`charge.*` and `customer.subscription.*`) and Paddle
+   (`transaction.*` and `subscription.*`), a read-only key cannot create it:
+   the step lists where to click, with a button that opens the gateway, and
+   the URL to paste. Without a webhook, Octadash reads every 5 minutes.
 4. **History.** The last 12 months are imported in the background, so MRR and
    churn start with history.
 
 ## Where accounts live
 
-An account (a provider key, a fixed bill, a payment gateway) belongs to the
-organization: you type its key once, on the first product it serves, and
-other products reuse it without the key. **Settings > Integrations** lists
-every account, its state and the products that use it, and **Connect account**
-starts a new one.
+A payment account belongs to the organization: you type its key once, and
+every product that uses it picks its payments by its own rule. You can see
+and change the same rules from both sides, and both always show the same:
+
+- **The account's page** (**Settings > Integrations**, then the account):
+  every product it serves with its rule, **Add a product**, **Stop using in**
+  a product, the webhook URL, **Update keys**, **Rename** and **Remove
+  account**. An account no product uses shows **Waiting for a product** and
+  reads nothing.
+- **The product's Money page**: **Where the revenue comes from** lists each
+  account the product reads, its rule and who else it serves, with links to
+  the account and to **Gateways**. **Gateways** shows only the accounts this
+  product uses. **Add an account** there either uses one the organization
+  already has (another product's, or one no product uses yet), with this
+  product's rule, or connects a new one.
+
+**Stop using here** takes the product off the account: its payments leave the
+product's numbers, and the account stays for the other products or for later.
+**Remove account**, on the account's page, deletes it with every payment and
+subscription read from it. Nothing changes at the gateway either way.
 
 ## What it shows
 

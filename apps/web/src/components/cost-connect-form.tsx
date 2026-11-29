@@ -10,6 +10,7 @@ import { Option } from './choice'
 import { CostShareFields } from './cost-share-fields'
 import { Field } from './field'
 import { FixedBillFields } from './fixed-bill-fields'
+import { SetupGuide } from './setup-guide'
 import { SubmitButton } from './submit-button'
 import { Button } from './ui/button'
 import { Input } from './ui/input'
@@ -20,6 +21,8 @@ export interface CostProviderChoice {
   keyPlaceholder: string
   /** In the viewer's language. */
   keyHelp: string
+  /** Where the key is made and how, in the viewer's language. */
+  keyGuide: { url: string; steps: string[] }
   /** "OpenAI project", in the viewer's language. */
   tagName: string
 }
@@ -124,6 +127,12 @@ export function CostConnectForm({
 
         {provider ? (
           <Step n={2} title={t('steps.key')}>
+            <SetupGuide
+              url={provider.keyGuide.url}
+              steps={provider.keyGuide.steps}
+              open={t('openProvider', { provider: provider.name })}
+              title={t('keySteps', { provider: provider.name })}
+            />
             <Field
               label={t('key', { provider: provider.name })}
               hint={t('keyHint')}

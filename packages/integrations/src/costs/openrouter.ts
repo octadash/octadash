@@ -81,6 +81,24 @@ export const openrouter: CostProvider = {
     'pt-BR':
       'Uma management key lê o relatório de atividade e a lista de chaves de API; o Octadash nunca chama um modelo com ela, nem cria ou muda chave. Crie no menu da conta, OpenRouter › Management keys, não dentro de um workspace: uma chave criada em um workspace lê só aquele workspace e não vê a atividade antiga. A chave fica guardada criptografada e nunca volta para o navegador.',
   },
+  keyGuide: {
+    url: 'https://openrouter.ai/settings/management-keys',
+    steps: [
+      {
+        en: 'Open OpenRouter › Settings › Management keys, from the account menu, not inside a workspace.',
+        'pt-BR':
+          'Abra OpenRouter › Settings › Management keys, pelo menu da conta, não dentro de um workspace.',
+      },
+      {
+        en: 'Click Create new key and name it Octadash.',
+        'pt-BR': 'Clique em Create new key e dê o nome Octadash.',
+      },
+      {
+        en: 'Copy it right away: it is shown only once.',
+        'pt-BR': 'Copie na hora: ela aparece uma vez só.',
+      },
+    ],
+  },
   tagName: { en: 'API key', 'pt-BR': 'chave de API' },
   every: 60,
   async check(config, ctx) {

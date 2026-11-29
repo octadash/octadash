@@ -1,5 +1,5 @@
 import type { IntegrationContext } from '../types'
-import { getJson, perMonth, sameText, toMinor } from './shared'
+import { getJson, perMonth, requestJson, sameText, toMinor } from './shared'
 import {
   type MoneyConfig,
   type MoneyGateway,
@@ -43,6 +43,33 @@ interface AsaasList<T> {
   data: T[]
   hasMore: boolean
 }
+
+/** The events Money reads: every change to a payment or a subscription. */
+export const ASAAS_EVENTS = [
+  'PAYMENT_CREATED',
+  'PAYMENT_UPDATED',
+  'PAYMENT_AUTHORIZED',
+  'PAYMENT_CONFIRMED',
+  'PAYMENT_RECEIVED',
+  'PAYMENT_ANTICIPATED',
+  'PAYMENT_OVERDUE',
+  'PAYMENT_DELETED',
+  'PAYMENT_RESTORED',
+  'PAYMENT_REFUNDED',
+  'PAYMENT_PARTIALLY_REFUNDED',
+  'PAYMENT_REFUND_IN_PROGRESS',
+  'PAYMENT_RECEIVED_IN_CASH_UNDONE',
+  'PAYMENT_CHARGEBACK_REQUESTED',
+  'PAYMENT_CHARGEBACK_DISPUTE',
+  'PAYMENT_AWAITING_CHARGEBACK_REVERSAL',
+  'PAYMENT_AWAITING_RISK_ANALYSIS',
+  'PAYMENT_APPROVED_BY_RISK_ANALYSIS',
+  'PAYMENT_REPROVED_BY_RISK_ANALYSIS',
+  'SUBSCRIPTION_CREATED',
+  'SUBSCRIPTION_UPDATED',
+  'SUBSCRIPTION_INACTIVATED',
+  'SUBSCRIPTION_DELETED',
+]
 
 /** Production keys start with $aact_prod_, sandbox keys with $aact_hmlg_. */
 export function asaasBase(key: string): string {
@@ -140,9 +167,74 @@ export const asaas: MoneyGateway = {
   name: 'Asaas',
   keyPlaceholder: '$aact_prod_...',
   keyHelp: {
-    en: 'Octadash only reads payments and subscriptions. Asaas keys can also create charges, so make one just for Octadash in Asaas › Integrations › API key, and delete it to cut access. The key is stored encrypted, never comes back to the browser, and Octadash only ever sends GET requests with it.',
+    en: 'Octadash only reads payments and subscriptions, and adds its own webhook once so payments show in seconds. Asaas keys can also create charges, so make one just for Octadash in Asaas › Integrations › API keys, and delete it to cut access. The key is stored encrypted and never comes back to the browser.',
     'pt-BR':
-      'O Octadash só lê cobranças e assinaturas. As chaves do Asaas também podem criar cobranças, então crie uma só para o Octadash em Asaas › Integrações › Chave de API, e apague-a para cortar o acesso. A chave fica guardada criptografada, nunca volta para o navegador, e o Octadash só faz leituras (GET) com ela.',
+      'O Octadash só lê cobranças e assinaturas, e cria uma vez o próprio webhook para os pagamentos aparecerem em segundos. As chaves do Asaas também podem criar cobranças, então crie uma só para o Octadash em Asaas › Integrações › Chaves de API, e apague-a para cortar o acesso. A chave fica guardada criptografada e nunca volta para o navegador.',
+  },
+  keyGuide: {
+    url: 'https://www.asaas.com/customerApiAccessToken/index',
+    steps: [
+      {
+        en: 'Open Asaas › Integrations › API keys, in the browser (the app does not show it).',
+        'pt-BR':
+          'Abra Asaas › Integrações › Chaves de API, no navegador (o aplicativo não mostra).',
+      },
+      {
+        en: 'Click Generate API key and name it Octadash, so you know which one to delete later.',
+        'pt-BR':
+          'Clique em Gerar chave de API e dê o nome Octadash, para saber qual apagar depois.',
+      },
+      {
+        en: 'Copy it right away: Asaas shows it only once. It starts with $aact_prod_.',
+        'pt-BR': 'Copie na hora: o Asaas mostra a chave uma vez só. Ela começa com $aact_prod_.',
+      },
+    ],
+  },
+  webhookGuide: {
+    url: 'https://www.asaas.com/customerApiAccessToken/index',
+    steps: [
+      {
+        en: 'Open Asaas › Integrations › Webhooks and click Create webhook.',
+        'pt-BR': 'Abra Asaas › Integrações › Webhooks e clique em Criar Webhook.',
+      },
+      {
+        en: 'Paste the webhook URL and the access token below, with your e-mail for alerts.',
+        'pt-BR': 'Cole a URL do webhook e o token de acesso abaixo, com o seu e-mail para avisos.',
+      },
+      {
+        en: 'Tick the payment (cobranças) and subscription events, and save.',
+        'pt-BR': 'Marque os eventos de cobranças e de assinaturas, e salve.',
+      },
+    ],
+  },
+  async createWebhook(config, input, ctx) {
+    const base = asaasBase(config.key)
+    const headers = { access_token: config.key, 'user-agent': 'Octadash' }
+    const body = {
+      name: input.name,
+      url: input.url,
+      email: input.email,
+      enabled: true,
+      interrupted: false,
+      apiVersion: 3,
+      authToken: input.token,
+      sendType: 'NON_SEQUENTIALLY',
+      events: ASAAS_EVENTS,
+    }
+    // An account holds up to 10 webhooks: the same URL is updated, not added again.
+    const list = await requestJson<{ data: { id: string; url: string }[] }>(
+      ctx,
+      `${base}/webhooks?limit=100`,
+      headers,
+    )
+    const same = list.data.find((w) => w.url === input.url)
+    const saved = await requestJson<{ id: string }>(
+      ctx,
+      same ? `${base}/webhooks/${same.id}` : `${base}/webhooks`,
+      headers,
+      { method: same ? 'PUT' : 'POST', body },
+    )
+    return { id: saved.id }
   },
   hasProducts: false,
 

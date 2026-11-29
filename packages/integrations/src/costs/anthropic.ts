@@ -67,6 +67,24 @@ export const anthropic: CostProvider = {
     'pt-BR':
       'Uma chave de Admin API lê o relatório de custos; o Octadash nunca chama um modelo nem muda a organização com ela. Admins criam em Claude Console › Settings › Admin keys. A chave fica guardada criptografada e nunca volta para o navegador.',
   },
+  keyGuide: {
+    url: 'https://platform.claude.com/settings/admin-keys',
+    steps: [
+      {
+        en: 'Open Claude Console › Settings › Admin keys. Only organization admins see it.',
+        'pt-BR':
+          'Abra Claude Console › Settings › Admin keys. Só admins da organização veem essa tela.',
+      },
+      {
+        en: 'Click Create admin key and name it Octadash.',
+        'pt-BR': 'Clique em Create admin key e dê o nome Octadash.',
+      },
+      {
+        en: 'Copy it right away: it is shown only once. It starts with sk-ant-admin.',
+        'pt-BR': 'Copie na hora: ela aparece uma vez só. Ela começa com sk-ant-admin.',
+      },
+    ],
+  },
   tagName: { en: 'workspace', 'pt-BR': 'workspace' },
   every: 60,
   async check(config, ctx) {

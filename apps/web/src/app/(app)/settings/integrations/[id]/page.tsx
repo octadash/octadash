@@ -14,9 +14,11 @@ import { Badge } from '@/components/ui/badge'
 import { digitsOf, formatMoney } from '@/lib/money'
 import { type Amounts, loadAccountParts } from '@/server/accounts'
 import { costTagLabel } from '@/server/connection-setup'
+import { services } from '@/server/context'
 import { infraConnection } from '@/server/infra'
 import { canManage, requireOrg } from '@/server/session'
 import { InfraConnectionView } from '@/views/infra-connection'
+import { MoneyAccountSection } from '@/views/money-account'
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations('accounts')
@@ -29,8 +31,15 @@ export async function generateMetadata(): Promise<Metadata> {
  * and who shares the rest. Products set the same parts from their own Costs
  * page; this page sets all of them at once.
  */
-export default async function AccountPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function AccountPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>
+  searchParams: Promise<Record<string, string | string[] | undefined>>
+}) {
   const { id } = await params
+  const search = await searchParams
   const { org } = await requireOrg()
   if (!/^[0-9a-f-]{36}$/.test(id)) notFound()
   // A hosting platform (Coolify) has its own page: what it runs and whose each item is.
@@ -55,7 +64,6 @@ export default async function AccountPage({ params }: { params: Promise<{ id: st
       ...account.moneyRules.map((r) => r.projectId),
     ]),
   ].flatMap((pid) => nameOf.get(pid) ?? [])
-  const area = account.group === 'money' ? 'money' : 'costs'
   const kind = provider?.name ?? gateway?.name ?? t('fixed')
   const monthText = format.dateTimeRange(
     new Date(`${account.month.from}T12:00:00Z`),
@@ -90,7 +98,8 @@ export default async function AccountPage({ params }: { params: Promise<{ id: st
                   amount: formatMoney(account.bill.amount, account.bill.currency, locale),
                 })}
               </span>
-            ) : connection.status === 'failing' ? (
+            ) : account.group === 'money' &&
+              account.moneyRules.length === 0 ? null : connection.status === 'failing' ? (
               <span className="inline-flex items-start gap-1.5">
                 <TriangleAlertIcon aria-hidden className="mt-0.5 size-4 shrink-0 text-error" />
                 <span>
@@ -150,6 +159,7 @@ export default async function AccountPage({ params }: { params: Promise<{ id: st
             <RemoveAccountDialog
               connectionId={connection.id}
               name={connection.name}
+              money={account.group === 'money'}
               products={format.list(
                 served.map((p) => p.name),
                 { type: 'conjunction' },
@@ -159,38 +169,16 @@ export default async function AccountPage({ params }: { params: Promise<{ id: st
         )}
       </div>
 
-      {account.group === 'money' ? (
-        <section className="flex flex-col gap-3 rounded-xl border border-border bg-card p-5">
-          <h2 className="font-semibold">{t('money.title')}</h2>
-          <p className="text-sm text-muted-foreground">{t('money.body')}</p>
-          {account.moneyRules.length === 0 ? (
-            <p className="text-sm text-muted-foreground">{t('servesNone')}</p>
-          ) : (
-            <ul className="flex flex-col divide-y divide-border">
-              {account.moneyRules.map((r) => {
-                const p = nameOf.get(r.projectId)
-                if (!p) return null
-                return (
-                  <li
-                    key={r.projectId}
-                    className="flex flex-wrap justify-between gap-2 py-2 text-sm"
-                  >
-                    <span className="font-medium">{p.name}</span>
-                    <span className="text-muted-foreground">
-                      {t(`money.rule.${r.mode}`, { count: r.values.length })}
-                    </span>
-                    <Link
-                      href={`/p/${p.slug}/${area}/setup`}
-                      className="text-brand underline underline-offset-4"
-                    >
-                      {t('money.change')}
-                    </Link>
-                  </li>
-                )
-              })}
-            </ul>
-          )}
-        </section>
+      {account.group === 'money' && gateway ? (
+        <MoneyAccountSection
+          connection={connection}
+          gateway={{ id: gateway.id, name: gateway.name, hasProducts: gateway.hasProducts }}
+          rules={account.moneyRules}
+          products={account.products}
+          manager={manager}
+          hooksUrl={`${services().env.OCTADASH_URL.replace(/\/$/, '')}/hooks`}
+          search={search}
+        />
       ) : manager ? (
         <>
           {provider && (

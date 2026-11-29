@@ -271,6 +271,45 @@ export const revenuecat: MoneyGateway = {
     'pt-BR':
       'O Octadash só lê: o projeto, os produtos dele e as assinaturas de cada cliente. Crie uma chave secreta (v2) em RevenueCat › Project settings › API keys com Read only em Customer information e Project configuration, e No access no resto. A chave fica guardada criptografada e nunca volta para o navegador.',
   },
+  keyGuide: {
+    url: 'https://app.revenuecat.com/',
+    steps: [
+      {
+        en: 'Open your project in RevenueCat › Project settings › API keys and click New secret API key.',
+        'pt-BR':
+          'Abra o seu projeto no RevenueCat › Project settings › API keys e clique em New secret API key.',
+      },
+      {
+        en: 'Name it Octadash, pick API version V2 and give Read only on Customer information and Project configuration, No access on the rest.',
+        'pt-BR':
+          'Dê o nome Octadash, escolha a versão V2 da API e dê Read only em Customer information e Project configuration, No access no resto.',
+      },
+      {
+        en: 'Generate it and paste the key (sk_...) below.',
+        'pt-BR': 'Gere a chave e cole (sk_...) abaixo.',
+      },
+    ],
+  },
+  webhookGuide: {
+    url: 'https://app.revenuecat.com/',
+    steps: [
+      {
+        en: 'Open your project in RevenueCat › Integrations › Webhooks and click Add new configuration.',
+        'pt-BR':
+          'Abra o seu projeto no RevenueCat › Integrations › Webhooks e clique em Add new configuration.',
+      },
+      {
+        en: 'Name it Octadash, paste the webhook URL below and the authorization header value below.',
+        'pt-BR':
+          'Dê o nome Octadash, cole a URL do webhook abaixo e o valor do cabeçalho de autorização abaixo.',
+      },
+      {
+        en: 'Send events for production purchases, for all apps of the project (or this product’s app), every event type, and save.',
+        'pt-BR':
+          'Envie os eventos de compras de produção, de todos os apps do projeto (ou do app deste produto), todos os tipos de evento, e salve.',
+      },
+    ],
+  },
   hasProducts: true,
   webhookOnly: true,
 

@@ -235,6 +235,47 @@ describe('asaas', () => {
     externalReference: 'acme-shop',
   }
 
+  it('adds its webhook with the key, and updates the one with the same URL instead of adding twice', async () => {
+    const input = {
+      url: 'https://octa.example.test/hooks/asaas/abc',
+      token: 'x'.repeat(48),
+      email: 'owner@example.test',
+      name: 'Octadash · Main',
+    }
+    const sent: { method: string; path: string; body: Record<string, unknown> }[] = []
+    const record = (id: string) => (url: URL, init?: RequestInit) => {
+      sent.push({
+        method: init?.method ?? 'GET',
+        path: url.pathname,
+        body: JSON.parse(String(init?.body ?? '{}')),
+      })
+      return { id }
+    }
+    const first = fakeFetch({
+      '/v3/webhooks': (url: URL, init?: RequestInit) =>
+        init?.method === 'POST' ? record('wh_new')(url, init) : { data: [] },
+    })
+    expect(await asaas.createWebhook?.({ key: '$aact_prod_1' }, input, first)).toEqual({
+      id: 'wh_new',
+    })
+    expect(sent[0]).toMatchObject({
+      method: 'POST',
+      path: '/v3/webhooks',
+      body: { url: input.url, authToken: input.token, email: input.email, enabled: true },
+    })
+    expect(sent[0]?.body.events).toContain('PAYMENT_RECEIVED')
+    expect(sent[0]?.body.events).toContain('SUBSCRIPTION_DELETED')
+
+    const again = fakeFetch({
+      '/v3/webhooks': { data: [{ id: 'wh_old', url: input.url }] },
+      '/v3/webhooks/wh_old': record('wh_old'),
+    })
+    expect(await asaas.createWebhook?.({ key: '$aact_prod_1' }, input, again)).toEqual({
+      id: 'wh_old',
+    })
+    expect(sent[1]).toMatchObject({ method: 'PUT', path: '/v3/webhooks/wh_old' })
+  })
+
   it('picks sandbox or production by the key', async () => {
     const { fetch, calls } = fakeFetch({ '/v3/payments': { data: [payment], hasMore: false } })
     const payments = await collect(

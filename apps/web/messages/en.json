@@ -478,9 +478,9 @@
     "apiTokensKeywords": "mcp claude chatgpt cursor ai app oauth connect token api",
     "integrationsPage": {
       "title": "Integrations",
-      "intro": "The accounts the organization connected to read costs and revenue. Open one to say which project or key is each product's.",
+      "intro": "The accounts the organization connected to read costs and revenue. Open one to say which project, key or sales are each product’s.",
       "infoLabel": "About integrations",
-      "info": "An account (an OpenAI or OpenRouter key, a fixed bill, a Stripe or Asaas gateway) belongs to the organization and is connected once. Each project or key in it goes to one product, and the rest can be split. You can change a product's part here, on the account's page, or on the product's Costs page: both show the same thing.",
+      "info": "An account (an OpenAI or OpenRouter key, a fixed bill, a Stripe or Asaas gateway) belongs to the organization and is connected once. Each project or key of a cost account goes to one product, and the rest can be split; each product picks its sales of a gateway by a rule. You change a product’s part on the account’s page or on the product’s Costs or Money page: both show the same thing.",
       "fixed": "Fixed bill",
       "key": "Key ending in {hint}",
       "areas": {
@@ -498,23 +498,21 @@
         "waiting": "Waiting for the first reading",
         "importing": "Reading the history…",
         "failing": "Failing to read",
-        "bill": "Typed in, no reading"
+        "bill": "Typed in, no reading",
+        "noProduct": "Waiting for a product"
       },
       "noProducts": "No product uses it",
-      "howParts": "A product's part of an account changes on the account's page or on the product's Costs page.",
+      "howParts": "A product’s part of an account changes on the account’s page or on the product’s Costs or Money page: both show the same.",
       "emptyTitle": "No account connected yet",
       "emptyBody": "Connect an AI provider, a fixed bill or a payment gateway to see costs, revenue and margin per product.",
       "connect": {
         "button": "Connect account",
         "title": "Connect an account",
-        "body": "A cost account is the organization's: connect it once, then say on its page which project or key is each product's. A payment gateway is connected from the first product it serves.",
+        "body": "Every account is the organization’s: connect it once, then say on its page which project, key or sales are each product’s.",
         "area": "What it reads",
         "costsHint": "AI providers (OpenAI, Anthropic, OpenRouter) or a fixed bill, such as a server.",
         "moneyHint": "Payment gateways and app stores (Stripe, Asaas, Paddle, RevenueCat): sales, refunds and subscriptions.",
-        "product": "First product it serves",
-        "productHint": "You can add the others afterwards.",
-        "go": "Continue",
-        "noProducts": "Create a product first: a gateway is connected from the product whose sales it reads."
+        "go": "Continue"
       },
       "groups": {
         "costs": {
@@ -2822,11 +2820,21 @@
     },
     "model": {
       "oneOff": "Sold one purchase at a time (one-off sales or credit packs), so MRR and churn are not shown. They show up by themselves when a subscription comes in."
+    },
+    "sources": {
+      "title": "Where {product}’s revenue comes from",
+      "infoLabel": "About where the revenue comes from",
+      "info": "Each payment account this product reads and the rule that picks its payments. An account can serve several products; its page in Integrations shows every product and its rule.",
+      "alsoServes": "Also serves {products}",
+      "failing": "Failing to read",
+      "importing": "Reading the history…",
+      "change": "Change",
+      "add": "Add or connect an account"
     }
   },
   "moneySetup": {
     "title": "Connect a payment gateway",
-    "newTitle": "Connect another account",
+    "titleHas": "{product}’s payment accounts",
     "intro": "Octadash reads your payments; it never charges or refunds. One connection can serve several products.",
     "trail": "Where you are",
     "money": "Money",
@@ -2899,7 +2907,7 @@
       "stripe": "Add this webhook in Stripe › Developers › Webhooks, with the charge.* and customer.subscription.* events, so payments show in seconds. Without it, Octadash reads every 5 min.",
       "paddle": "Add this notification destination in Paddle › Developer tools › Notifications, with the transaction.* and subscription.* events, so payments show in seconds. Without it, Octadash reads every 5 min.",
       "asaas": "Add this webhook in Asaas › Integrations › Webhooks, with the payment and subscription events, and paste the access token below in it, so payments show in seconds. Without it, Octadash reads every 5 min.",
-      "revenuecat": "Add this webhook in RevenueCat › Integrations › Webhooks, for production purchases, with the value below as its authorization header. RevenueCat’s API has no list of payments, so they arrive only through this webhook."
+      "revenuecat": "RevenueCat’s API has no list of payments, so they arrive only through this webhook: add it for production purchases, with the value below as its authorization header."
     },
     "webhookUrl": "Webhook URL",
     "signingSecret": "Signing secret",
@@ -2907,20 +2915,14 @@
       "stripe": "From the webhook you created in Stripe (whsec_…). Without it, webhooks are refused.",
       "paddle": "From the notification destination you created in Paddle. Without it, webhooks are refused."
     },
-    "hookToken": {
-      "asaas": "Access token for the webhook",
-      "revenuecat": "Authorization header value"
-    },
-    "hookTokenHint": {
-      "asaas": "Asaas sends it with every webhook, so Octadash knows it came from your account. Copy it now: it is not shown again.",
-      "revenuecat": "Paste it as the webhook’s authorization header in RevenueCat, so Octadash knows it came from your project. Copy it now: it is not shown again."
-    },
+    "asaasToken": "Access token for the webhook",
+    "asaasTokenHint": "Asaas sends it with every webhook, so Octadash knows it came from your account. Copy it now: it is not shown again.",
+    "revenuecatToken": "Authorization header value",
+    "revenuecatTokenHint": "Paste it as the webhook’s authorization header in RevenueCat, so Octadash knows it came from your project. Copy it now: it is not shown again.",
     "copy": "Copy",
     "copied": "Copied",
     "history": "Octadash imports the last 12 months so MRR and churn start with history. It runs in the background; about 4 min for 10,000 payments.",
-    "historyWebhook": "{gateway}’s API cannot list past payments, so Money counts from the first webhook on: purchases, renewals, refunds and failed charges as they happen. Every webhook is kept, so changing which payments are this product’s applies to them all.",
     "connect": "Connect and import",
-    "addAnother": "Connect another gateway",
     "state": {
       "label": "State",
       "importing": "Importing the last 12 months…",
@@ -2938,18 +2940,26 @@
     "saved": "Saved.",
     "updateKeys": "Update keys",
     "keysKeep": "Leave empty to keep the one you have.",
-    "reuse": {
-      "title": "Already connected for another product",
-      "body": "One account can serve several products. Pick which of its payments are this product’s.",
-      "serves": "serves {products}",
-      "button": "Use it here too"
+    "add": {
+      "title": "Add an account",
+      "use": "Use an account already connected",
+      "useHint": "Payment accounts are the organization’s. One account can serve several products, each with its own payments.",
+      "new": "Connect a new account",
+      "newHint": "A gateway or an account Octadash does not read yet.",
+      "which": "Account",
+      "serves": "used by {products}",
+      "free": "no product uses it yet",
+      "button": "Use in {product}"
     },
     "stop": {
       "button": "Stop using here",
       "title": "Stop using {name} here?",
-      "body": "This product stops reading payments from it. The other products keep it.",
-      "bodyLast": "No other product uses it, so the connection is deleted with every payment and subscription read from it. The gateway itself is not touched.",
-      "cancel": "Cancel"
+      "body": "This product stops reading payments from it, and its payments read so far leave its numbers. The other products keep using it. The account stays in Integrations.",
+      "bodyLast": "This product stops reading payments from it, and its payments read so far leave its numbers. No other product uses it: the account stays in Integrations, reading nothing, until a product uses it again. To delete it, use Remove account on its page. The gateway itself is not touched.",
+      "cancel": "Cancel",
+      "buttonFor": "Stop using in {product}",
+      "titleFor": "Stop using {name} in {product}?",
+      "confirm": "Stop using"
     },
     "readOnly": "No payment gateway is connected. An owner or admin connects one here.",
     "back": "Back to {name}",
@@ -2970,7 +2980,21 @@
       "rule": "Pick at least one product or value.",
       "allTaken": "{product} already takes every payment of this account. Pick products or metadata here, or change {product} first.",
       "nothing": "Paste a new key or secret."
-    }
+    },
+    "accountLink": "Open the account in Integrations",
+    "historyAccount": "The account is connected for the organization. Its page comes next, where you pick which products use it and which sales are each one’s. Octadash imports the last 12 months when the first product uses it.",
+    "historyWebhook": "{gateway}’s API cannot list past payments, so Money counts from the first webhook on: purchases, renewals, refunds and failed charges as they happen. Every webhook is kept, so changing which payments are this product’s applies to them all.",
+    "connectAccount": "Connect account",
+    "openGateway": "Open {gateway}",
+    "keySteps": "How to create the {gateway} key",
+    "webhookSteps": "How to add the webhook in {gateway}",
+    "webhookAuto": "Nothing to do here: Octadash adds this webhook in your {gateway} by itself when you connect, with the key above, so payments show in seconds.",
+    "webhookByHand": "Prefer to add it by hand?",
+    "webhookAutoAccount": "Octadash added this webhook in {gateway} by itself. If you deleted it there, or payments take 5 minutes to show, add it again.",
+    "webhookAgain": "Add the webhook in {gateway} again",
+    "webhookCreated": "Webhook added in {gateway}: payments show here seconds after they happen.",
+    "webhookFailed": "Could not add the webhook: {message}",
+    "webhookFailedAfter": "The account is connected, but {gateway} refused the webhook ({message}). Payments are read every 5 minutes meanwhile. Try again below, or add it by hand."
   },
   "costsArea": {
     "title": "Costs",
@@ -3285,7 +3309,9 @@
       "tagTaken": "One of these is already {product}’s. A project or workspace belongs to one product; the rest can be shared.",
       "sameKey": "This key is already connected as {name}. Open it in Integrations and take your part."
     },
-    "thenParts": "Then you say which project or key is each product's."
+    "thenParts": "Then you say which project or key is each product's.",
+    "openProvider": "Open {provider}",
+    "keySteps": "How to create the {provider} key"
   },
   "areaStart": {
     "siteName": "Site",
@@ -4613,20 +4639,29 @@
     "serves": "Serves {products}.",
     "money": {
       "title": "Products",
-      "body": "Which sales of this account are each product's. Change it on the product's Money page.",
+      "body": "Which sales of this account are each product’s. It is the same rule as on each product’s Money page: change it here or there, both show the same.",
       "rule": {
         "all": "Every sale",
         "products": "{count, plural, one {# gateway product} other {# gateway products}}",
         "metadata": "{count, plural, one {# metadata value} other {# metadata values}}",
         "customers": "{count, plural, one {# customer} other {# customers}}"
       },
-      "change": "Change"
+      "none": "No product uses this account, so nothing is read from it yet. Add the first product below and its 12 months are imported.",
+      "add": "Add a product",
+      "addWhich": "Product",
+      "addNote": "The account is read again from the start, so payments already stored move to the product they now belong to. The numbers fill again in a few minutes.",
+      "addButton": "Use in {product}",
+      "added": "Product added.",
+      "changeRule": "Change {product}’s rule",
+      "noProductsYet": "Create a product to use this account."
     },
     "spendNote": "This month's spend ({month}).",
     "notListed": "The key could not list its projects now, so only the ones with spend show.",
     "connect": {
       "title": "Connect an account",
-      "intro": "One account serves as many products as you want. Connect it once; on its page you say which project or key is each product's."
+      "intro": "One account serves as many products as you want. Connect it once; on its page you say which project or key is each product's.",
+      "moneyTitle": "Connect a payment gateway",
+      "moneyIntro": "One account serves as many products as you want. Connect it once; on its page you pick which sales are each product’s."
     },
     "parts": {
       "title": "Which product takes each one",
@@ -4685,10 +4720,12 @@
     "remove": {
       "button": "Remove account",
       "title": "Remove {name}?",
-      "body": "{products} stop counting its cost, and every cost read from it is deleted. Nothing changes at the provider.",
+      "body": "Its cost leaves {products}, and every cost read from it is deleted. Nothing changes at the provider.",
       "bodyNone": "Every cost read from it is deleted. Nothing changes at the provider.",
       "confirm": "Type {name} to confirm",
-      "cancel": "Cancel"
+      "cancel": "Cancel",
+      "bodyMoney": "Its sales leave {products}, and every payment and subscription read from it is deleted. Nothing changes at the gateway.",
+      "bodyMoneyNone": "Every payment and subscription read from it is deleted. Nothing changes at the gateway."
     },
     "errors": {
       "notFound": "This account no longer exists. Reload the page.",

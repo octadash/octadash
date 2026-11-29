@@ -18,16 +18,13 @@ import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
 export type AccountArea = 'costs' | 'money'
 
 /**
- * "Connect an account": what it reads. A cost account is connected for the
- * whole organization, with no product asked: its own page comes next, with
- * each project or key and the product that takes it. A gateway is still
- * connected from the first product it serves, which marks its sales there.
+ * "Connect an account": what it reads. Every account is the organization's,
+ * connected with no product asked: its own page comes next, with each
+ * project, key or rule and the product that takes it.
  */
 export function ConnectAccountDialog({
-  products,
   labels,
 }: {
-  products: { slug: string; name: string }[]
   labels: {
     button: string
     title: string
@@ -35,16 +32,11 @@ export function ConnectAccountDialog({
     area: string
     areas: Record<AccountArea, string>
     areaHints: Record<AccountArea, string>
-    product: string
-    productHint: string
-    /** A gateway needs a product first. */
-    noProducts: string
     go: string
   }
 }) {
   const id = useId()
   const [area, setArea] = useState<AccountArea>('costs')
-  const [slug, setSlug] = useState(products[0]?.slug ?? '')
   return (
     <Dialog>
       <DialogTrigger asChild>
@@ -74,37 +66,17 @@ export function ConnectAccountDialog({
               {labels.areaHints[area]}
             </p>
           </div>
-          {area === 'money' && (
-            <div className="flex flex-col gap-1.5">
-              <Label htmlFor={`${id}-product`}>{labels.product}</Label>
-              <NativeSelect
-                id={`${id}-product`}
-                value={slug}
-                onChange={(e) => setSlug(e.target.value)}
-                aria-describedby={`${id}-product-hint`}
-              >
-                {products.map((p) => (
-                  <NativeSelectOption key={p.slug} value={p.slug}>
-                    {p.name}
-                  </NativeSelectOption>
-                ))}
-              </NativeSelect>
-              <p id={`${id}-product-hint`} className="text-xs text-muted-foreground">
-                {labels.productHint}
-              </p>
-            </div>
-          )}
-          {area === 'money' && products.length === 0 ? (
-            <p className="text-sm text-muted-foreground">{labels.noProducts}</p>
-          ) : (
-            <Button asChild className="self-end">
-              <Link
-                href={area === 'costs' ? '/settings/integrations/new' : `/p/${slug}/money/setup`}
-              >
-                {labels.go}
-              </Link>
-            </Button>
-          )}
+          <Button asChild className="self-end">
+            <Link
+              href={
+                area === 'costs'
+                  ? '/settings/integrations/new'
+                  : '/settings/integrations/new?area=money'
+              }
+            >
+              {labels.go}
+            </Link>
+          </Button>
         </div>
       </DialogContent>
     </Dialog>

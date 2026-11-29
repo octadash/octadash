@@ -7,9 +7,7 @@ import {
   checkUsagePrice,
   createConnection,
   deleteChannel,
-  deleteConnection,
   deleteConnectionData,
-  deleteMoneyEvents,
   deleteUsagePrice,
   getChannel,
   getOrganizationSettings,
@@ -147,7 +145,8 @@ function minorUnits(value: unknown, currency: string) {
 const major = (minor: number, currency: string) => minor / 10 ** digitsOf(currency)
 
 const PANEL_PAGES = {
-  money_keys: 'Money: connect Stripe, Asaas or Paddle, or update a key or webhook secret.',
+  money_keys:
+    'Money: connect Stripe, Asaas or Paddle with a read-only key. One account serves many products. To change a key or webhook secret, the account page in integrations.',
   cost_keys:
     'Costs: connect OpenAI, Anthropic, OpenRouter or another provider with a read-only key. One account serves many products. To change a key, the account page in integrations.',
   channels: 'Alert channels: add one (e-mail, Telegram, Slack, webhook) or change its token.',
@@ -179,7 +178,7 @@ export const ACCOUNT_TOOLS: Tool[] = [
         .string()
         .optional()
         .describe(
-          'For money_keys and source_maps: the product. For cost_keys, optional: the product that takes its part right away; without it the account is connected for the organization, and account_parts and set_account_parts give each product its part.',
+          'For source_maps: the product. For cost_keys and money_keys, optional: the product that uses the account right away; without it the account is connected for the organization, and then set_account_parts (costs) or use_money_connection (money) gives each product its part.',
         ),
     }),
     async run(input, { orgId }) {
@@ -187,6 +186,8 @@ export const ACCOUNT_TOOLS: Tool[] = [
       let path: string
       if (which === 'cost_keys' && !input.product) {
         path = '/settings/integrations/new'
+      } else if (which === 'money_keys' && !input.product) {
+        path = '/settings/integrations/new?area=money'
       } else if (which === 'money_keys' || which === 'cost_keys' || which === 'source_maps') {
         if (!input.product) throw new Error('Name the product.')
         const project = await oneProduct(orgId, String(input.product))
@@ -232,7 +233,7 @@ export const ACCOUNT_TOOLS: Tool[] = [
     needs: [['money', 'read']],
     title: 'Money connections',
     description:
-      'The payment accounts connected (Stripe, Asaas, Paddle): name, gateway, the last 4 characters of the key, status, and which products take payments from each and by which rule.',
+      "The payment accounts of the organization (Stripe, Asaas, Paddle): name, gateway, the last 4 characters of the key, status (no_product: no product uses it, so nothing is read), the account's page in the panel, and which products take payments from each and by which rule.",
     input: z.object({}),
     async run(_input, { orgId }) {
       const { db } = services()
@@ -247,7 +248,8 @@ export const ACCOUNT_TOOLS: Tool[] = [
           name: c.name,
           gateway: c.integration,
           keyEndsWith: c.key_hint,
-          status: c.status,
+          status: links.some((l) => l.connectionId === c.id) ? c.status : 'no_product',
+          page: page(`/settings/integrations/${c.id}`),
           ...(c.last_error ? { lastError: c.last_error } : {}),
           products: links
             .filter((l) => l.connectionId === c.id)
@@ -301,36 +303,67 @@ export const ACCOUNT_TOOLS: Tool[] = [
   },
   {
     name: 'stop_money_connection',
-    needs: [
-      ['money', 'write'],
-      ['money', 'delete'],
-    ],
+    needs: [['money', 'write']],
     title: 'Stop using a payment account for a product',
     description:
-      '"Stop using here": the product stops taking payments from the account. When it was the last product on it, the connection is deleted with every payment and subscription read from it. Confirm with the person first.',
+      '"Stop using here": the product stops taking payments from the account, and the payments read for it leave its numbers. The account stays, for the other products or a product later; remove_money_connection deletes it.',
     input: z.object({
       product: oneProductInput,
       connection: z.string().describe('Connection name or id, from list_money_connections.'),
     }),
-    deletes: true,
+    writes: true,
     async run(input, { orgId }) {
       const { db, clickhouse } = services()
       const project = await oneProduct(orgId, String(input.product))
       const connection = await oneConnection(orgId, input.connection, 'money')
       await removeConnectionProject(db, orgId, connection.id, project.id)
+      // Read again from the start, so what this product had goes with it.
+      await deleteConnectionData(clickhouse, orgId, connection.id)
+      await markConnection(db, connection.id, { status: 'importing', importedAt: null })
       const all = await listConnectionProjects(db, orgId)
-      const deleted = !all.some((p) => p.connectionId === connection.id)
-      if (deleted) {
-        await deleteConnection(db, orgId, connection.id)
-        await deleteConnectionData(clickhouse, orgId, connection.id)
-        await deleteMoneyEvents(clickhouse, orgId, connection.id)
-      } else {
-        await deleteConnectionData(clickhouse, orgId, connection.id)
-        await markConnection(db, connection.id, { status: 'importing', importedAt: null })
-      }
       if (!all.some((p) => p.projectId === project.id))
         await setProjectArea(db, orgId, project.id, 'money', null)
-      return { product: project.slug, connection: connection.name, connectionDeleted: deleted }
+      return {
+        product: project.slug,
+        connection: connection.name,
+        productsLeft: all.filter((p) => p.connectionId === connection.id).length,
+      }
+    },
+  },
+  {
+    name: 'rename_money_connection',
+    needs: [['money', 'write']],
+    title: 'Rename a payment account',
+    description:
+      'Its own name, to tell two accounts of one gateway apart (such as Main and Marketplace).',
+    input: z.object({
+      connection: z.string().describe('Connection name or id, from list_money_connections.'),
+      name: z.string().trim().min(1).max(80),
+    }),
+    writes: true,
+    async run(input, { orgId }) {
+      const connection = await oneConnection(orgId, input.connection, 'money')
+      await updateConnection(services().db, orgId, connection.id, { name: String(input.name) })
+      return { connection: { id: connection.id, name: String(input.name) } }
+    },
+  },
+  {
+    name: 'remove_money_connection',
+    needs: [
+      ['money', 'write'],
+      ['money', 'delete'],
+    ],
+    title: 'Remove a payment account',
+    description:
+      '"Remove account": deletes the account with every payment and subscription read from it, for every product it served. Nothing changes at the gateway. Cannot be undone: confirm with the person first.',
+    input: z.object({
+      connection: z.string().describe('Connection name or id, from list_money_connections.'),
+    }),
+    deletes: true,
+    async run(input, { orgId }) {
+      const connection = await oneConnection(orgId, input.connection, 'money')
+      await removeAccount(orgId, connection)
+      return { removed: connection.name }
     },
   },
   {

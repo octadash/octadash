@@ -7,6 +7,16 @@ export interface LocalizedText {
 }
 
 /**
+ * Where something is made in a provider's own dashboard, and how: a direct
+ * link and a few short steps, shown beside the field so nobody has to find
+ * the page on their own.
+ */
+export interface SetupGuide {
+  url: string
+  steps: LocalizedText[]
+}
+
+/**
  * What an integration does:
  * - `notification`: a channel that receives alerts (email, Telegram, Slack, webhook...).
  * - `source`: a service Octadash reads data from (Stripe, Asaas, Paddle, OpenAI...).

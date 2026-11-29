@@ -368,8 +368,8 @@ export async function removeAccount(orgId: string, connection: ConnectionRow) {
   const list = area === 'money' ? links : shares
   const served = list.filter((s) => s.connectionId === connection.id)
   await deleteConnection(db, orgId, connection.id)
+  // Payments, subscriptions and kept webhooks live in ClickHouse; costs go with the connection's rows.
   if (area === 'money') {
-    // Payments live in ClickHouse, outside the connection's rows.
     await deleteConnectionData(clickhouse, orgId, connection.id)
     await deleteMoneyEvents(clickhouse, orgId, connection.id)
   }
