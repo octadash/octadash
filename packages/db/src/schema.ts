@@ -35,6 +35,8 @@ export interface Database {
   cost_day: CostDayTable
   cost_hour: CostHourTable
   cost_budget: CostBudgetTable
+  usage_price: UsagePriceTable
+  usage_price_version: UsagePriceVersionTable
   source: SourceTable
   source_key: SourceKeyTable
   project_area: ProjectAreaTable
@@ -328,6 +330,33 @@ export interface CostBudgetTable {
   amount: ColumnType<number, number, number>
   warn: Generated<number>
   updated_at: ColumnType<Date, Date | undefined, Date>
+}
+
+/** One provider account's terms for one item of the costs apps report. */
+export interface UsagePriceTable {
+  id: string
+  org_id: string
+  provider: string
+  item: Generated<string>
+  account: Generated<string>
+  products: ColumnType<string[], string[] | undefined, string[]>
+  created_by: string | null
+  created_at: Generated<Date>
+  updated_at: ColumnType<Date, Date | undefined, Date>
+}
+
+/** A usage price's terms from `valid_from` on. Numbers are `numeric`, read as text. */
+export interface UsagePriceVersionTable {
+  price_id: string
+  org_id: string
+  valid_from: ColumnType<string, string, string>
+  unit_price: ColumnType<string | null, number | null, number | null>
+  currency: string
+  free_quantity: ColumnType<string | null, number | null, number | null>
+  free_amount: ColumnType<string | null, number | null, number | null>
+  reset_day: ColumnType<number, number | undefined, number>
+  warn: ColumnType<number, number | undefined, number>
+  created_at: Generated<Date>
 }
 
 export interface FxRateTable {

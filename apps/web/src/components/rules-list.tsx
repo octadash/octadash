@@ -39,6 +39,7 @@ const RULE_AREA: Record<
   metric_alert: 'logs',
   payments_failing: 'money',
   cost_runaway: 'costs',
+  free_tier: 'costs',
   new_issue: 'errors',
   signups_dropped: 'usage',
   pageviews_dropped: 'traffic',

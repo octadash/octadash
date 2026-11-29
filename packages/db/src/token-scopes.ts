@@ -40,7 +40,8 @@ export const TOKEN_PRESETS = {
   read: { levels: every('read'), delete: [] },
   /**
    * What the octadash-setup skill needs: products, sources and monitors, the
-   * funnels and key events it brings over from another tool, and reads their keys.
+   * funnels and key events it brings over from another tool, the prices and
+   * free tiers of the costs the app reports, and reads their keys.
    */
   setup: {
     levels: {
@@ -50,6 +51,7 @@ export const TOKEN_PRESETS = {
       monitors: 'write',
       usage: 'write',
       key_events: 'write',
+      costs: 'write',
     },
     delete: [],
   },

@@ -965,7 +965,7 @@ const READ_AND_ADD_TOOLS: Tool[] = [
     needs: [['costs', 'read']],
     title: 'Costs and margin',
     description:
-      'What the products cost (AI providers and fixed bills, split between products, plus the usage the apps report with $cost events), revenue and margin for a period against the period before, this month forecast against budgets, AI spend today against its average, the usage the apps reported per provider and item (in the currency they sent), and cost, revenue and margin per customer the apps named with $customer, least profitable first. Amounts in the organization currency unless said otherwise.',
+      'What the products cost (AI providers and fixed bills, split between products, plus the usage the apps report with $cost events), revenue and margin for a period against the period before, this month forecast against budgets, AI spend today against its average, the usage the apps reported per provider and item at list price and after the free tiers set with set_usage_price, how much of each free tier this period used, and cost, revenue and margin per customer the apps named with $customer, least profitable first. Amounts in the organization currency unless said otherwise.',
     input: z.object({
       product,
       period: z
@@ -1028,16 +1028,40 @@ const READ_AND_ADD_TOOLS: Tool[] = [
           status: c.status,
           syncedAt: c.syncedAt,
         })),
-        usage: data.usage.rows.map((r) => ({
-          product: r.product.slug,
-          provider: r.provider,
-          item: r.item,
-          unit: r.unit,
-          uses: r.events,
-          quantity: r.quantity,
-          amount: r.amount,
-          currency: r.currency,
-        })),
+        usage: {
+          note: 'Per product, provider and item in the period. listPrice is at the amounts the apps sent or the unit price set with set_usage_price; cost is what is left after the free tier, what the provider charges. Both in the organization currency.',
+          listPrice: major(data.usage.list),
+          cost: major(data.usage.cost),
+          rows: data.usage.rows.map((r) => ({
+            product: r.product.slug,
+            provider: r.provider,
+            item: r.item,
+            unit: r.unit,
+            uses: r.events,
+            quantity: r.quantity + r.unpriced,
+            listPrice: major(r.list),
+            cost: major(r.cost),
+            ...(r.freeUnits ? { freeUnits: r.freeUnits } : {}),
+            ...(r.noPrice
+              ? { unitsWithoutPrice: r.noPrice, fix: 'set_usage_price with unit_price' }
+              : {}),
+          })),
+          freeTiers: data.usage.freeTiers.map((f) => ({
+            id: f.id,
+            provider: f.provider,
+            item: f.item,
+            ...(f.account ? { account: f.account } : {}),
+            products: f.products.length === 0 ? 'every product' : f.products.map((p) => p.slug),
+            period: f.period,
+            used: f.used,
+            freeQuantity: f.terms.freeQuantity,
+            freeUsed: f.freeUsed,
+            ...(f.credit ? { credit: major(f.credit), creditUsed: major(f.creditUsed) } : {}),
+            charged: major(f.cost),
+            percentUsed: oneDecimal(f.percent),
+            ...(f.state ? { state: f.state } : {}),
+          })),
+        },
         customers: {
           note: 'Cost is what the apps reported for the customer ($cost and AI calls with $customer); bills and fixed costs are not split by customer. Revenue is the gateway customer with the same id.',
           count: data.customerCount,

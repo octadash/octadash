@@ -963,3 +963,35 @@ The maintainer reviewed the night's decisions that change the product or its ris
   the panel to say how long spans are kept and limit the period picker.
 - **Same in the MCP.** `traces` gives the endpoints and the slowest requests;
   `trace` gives one trace whole, its log lines and its errors.
+
+## Prices and free tiers of reported usage (2026-11-29)
+
+- **Never guessed.** The unit price and the free tier of each provider's item
+  come from the person, or from their AI app reading the provider's price list
+  (`set_usage_price` over MCP, now part of the Setup with AI preset as Costs:
+  write). Octadash ships no price list of its own for these providers.
+- **The app sends list price, Octadash takes off the free tier.** The app keeps
+  reporting every use; a use sent without `$cost_amount` is kept (`priced` 0)
+  and the unit price set in Costs prices it. A use sent with an amount keeps it.
+  Costs shows both numbers: list price (what the uses are worth) and cost (what
+  the provider charges); spend, margin and forecast use the cost.
+- **The free tier belongs to the provider account.** Providers count every
+  project of a billing account together (Google Maps does, checked on its price
+  list on 2026-11-29), so one price lists the products sharing the account
+  (empty: every product), and a product cannot have two prices for one item.
+- **First uses free, in day order.** As the provider bills it, the first units
+  of a period are free whoever made them; one day shared by products is divided
+  by their units. A credit pays what the free units left. Cost per customer
+  stays at list price: a free tier is the account's, not a customer's.
+- **History without rewriting.** A change is a new version from the start of
+  the period it falls in; closed periods keep their terms. MCP can record a
+  past change with `from`.
+- **One unit price, no volume tiers yet.** Tiers above the free tier (Google
+  charges less past 100,000 a month) are in the backlog; the person sets the
+  price of their range.
+- **Free tier alert.** A signal by default (the rule can make it an emergency):
+  one when the period reaches the price's warn percent, one when it runs out,
+  each on the product that used the most. The first closes quietly when the
+  second opens; the second closes with a message when the period renews.
+- **An estimate until the bill.** Bill connectors (Google Cloud Billing) stay in
+  the backlog and will take over the days they cover.

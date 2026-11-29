@@ -33,6 +33,7 @@ describe('token scopes', () => {
     expect(allows(setup, 'monitors', 'write')).toBe(true)
     expect(allows(setup, 'usage', 'write')).toBe(true)
     expect(allows(setup, 'key_events', 'write')).toBe(true)
+    expect(allows(setup, 'costs', 'write')).toBe(true)
     expect(allows(setup, 'keys', 'read')).toBe(true)
     expect(allows(setup, 'keys', 'write')).toBe(false)
     expect(setup.delete).toEqual([])

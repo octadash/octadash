@@ -106,9 +106,19 @@ than a cent shows the digits it needs (US$ 0.0003).
 
 Apps that report what each use cost with a `$cost` event (a map load, a phone
 minute, a WhatsApp conversation, a search request) get a table of provider,
-item, quantity and cost, in the currency the app sent. Those costs count in
-the spend as they arrive, and per provider each shows under the name the app
-gave it. See [Usage costs](/send-data/costs).
+item, quantity, list price and cost. Those costs count in the spend as they
+arrive, and per provider each shows under the name the app gave it. See
+[Usage costs](/send-data/costs).
+
+## Free tiers
+
+The prices and free tiers set in **Set up > Prices and free tiers** (or by an
+AI app through MCP) take off what each provider gives free: the cost is what
+is left, and the list price stays beside it. **Free tiers** shows, for each
+one, the units and credit this period used by every product sharing the
+account, what was charged past it and the day it renews. The **Free tier**
+alert warns when a period reaches its warn percent and when it runs out. See
+[Prices and free tiers](/send-data/costs#prices-and-free-tiers).
 
 ## Cost and margin by customer
 
