@@ -462,7 +462,50 @@
       "create": "Create organization"
     },
     "apiTokens": "AI apps",
-    "apiTokensKeywords": "mcp claude chatgpt cursor ai app oauth connect token api"
+    "apiTokensKeywords": "mcp claude chatgpt cursor ai app oauth connect token api",
+    "integrationsPage": {
+      "title": "Integrations",
+      "intro": "The accounts the organization connected to read costs and revenue, and the products each one serves.",
+      "infoLabel": "About integrations",
+      "info": "An account (an OpenRouter or OpenAI key, a fixed bill, a Stripe or Asaas gateway) belongs to the organization and is typed once. Each product then marks its own part on its screen: the keys, projects or prices that are its. What no product marks counts nowhere.",
+      "fixed": "Fixed bill",
+      "key": "Key ending in {hint}",
+      "areas": {
+        "costs": "Costs",
+        "money": "Money"
+      },
+      "columns": {
+        "account": "Account",
+        "area": "Area",
+        "state": "State",
+        "products": "Products"
+      },
+      "state": {
+        "ok": "Read {time}",
+        "waiting": "Waiting for the first reading",
+        "importing": "Reading the history…",
+        "failing": "Failing to read",
+        "bill": "Typed in, no reading"
+      },
+      "noProducts": "No product uses it",
+      "partLabel": "{product}’s part of {account}",
+      "howParts": "To change which part of an account a product takes, click the product.",
+      "emptyTitle": "No account connected yet",
+      "emptyBody": "Connect an AI provider, a fixed bill or a payment gateway to see costs, revenue and margin per product.",
+      "connect": {
+        "button": "Connect account",
+        "title": "Connect an account",
+        "body": "The account is the organization’s. You type the key once, on the screen of the first product it serves, and mark that product’s part there. Other products reuse it without the key.",
+        "area": "What it reads",
+        "costsHint": "AI providers (OpenAI, Anthropic, OpenRouter) or a fixed bill, such as a server.",
+        "moneyHint": "Payment gateways (Stripe, Asaas, Paddle): sales, refunds and subscriptions.",
+        "product": "First product it serves",
+        "productHint": "You can add the others afterwards.",
+        "go": "Continue"
+      }
+    },
+    "integrations": "Integrations",
+    "integrationsKeywords": "accounts, keys, OpenAI, Anthropic, OpenRouter, Stripe, Asaas, Paddle, costs, money"
   },
   "channels": {
     "title": "Alert channels",
