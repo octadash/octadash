@@ -10,6 +10,15 @@ quase toda linguagem tem. A chave vai no cabeçalho `x-octadash-key`.
 
 <Snippets area="logs" />
 
+## Lendo a página
+
+No topo de **Logs**, as linhas do período por nível: erros, avisos e as
+outras. Cada um filtra a lista (`level>=error`, `level:warn`, `level<warn`);
+clique de novo para ver todas. Abaixo, os erros e avisos que mais se repetem,
+agrupados pela mensagem (números e ids apagados, então "timeout after 31 ms" e
+"timeout after 45 ms" são um só), com quantas vezes, quando veio o último, o
+produto e o serviço. Cada um abre a lista naquela mensagem.
+
 ## Observações
 
 - `service.name` diz de qual parte do produto a linha veio: `api`, `worker`,

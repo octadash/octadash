@@ -7,11 +7,13 @@ import {
   healthCheckCount,
   type LogBucket,
   type LogLine,
+  type LogProblem,
   type LogSearch,
   listLogSearches,
   listOrgSources,
   listProjects,
   logHistogram,
+  logProblems,
   logRetention,
   parseLogQuery,
   productsIn,
@@ -39,6 +41,10 @@ export interface LogsData {
   projects: Project[]
   lines: ShownLine[]
   histogram: LogBucket[]
+  /** Lines by level for the search without its level terms: the summary's filters. */
+  levels: { error: number; warn: number; info: number }
+  /** The errors and warnings that repeat the most, grouped by message. */
+  problems: (LogProblem & { product: { name: string; slug: string } })[]
   /** Seconds per bar. */
   step: number
   total: number
@@ -169,44 +175,52 @@ export async function loadLogs(
       complete = false
       return fallback
     })
-  const [lines, histogram, seen, retention, hiddenHealthChecks] = await Promise.all([
-    safe(
-      () =>
-        loadLines(
-          orgId,
-          projects,
-          allProjects,
-          state.q,
-          period,
-          {},
-          sources,
-          sourceIds,
-          !state.health,
-        ),
-      [] as ShownLine[],
-    ),
-    safe(() => logHistogram(clickhouse, scope, query, step), [] as LogBucket[]),
-    safe(
-      () =>
-        searchLogs(
-          clickhouse,
-          {
-            ...scope,
-            sourceIds: [],
-            from: new Date(now.getTime() - 90 * 86_400_000),
-            to: now,
-            hideHealthChecks: false,
-          },
-          compileLogQuery([]),
-          { limit: 1 },
-        ),
-      [],
-    ),
-    logRetention(db, ids),
-    state.health
-      ? 0
-      : safe(() => healthCheckCount(clickhouse, { ...scope, hideHealthChecks: false }, query), 0),
-  ])
+  const anyLevel = compileLogQuery(
+    terms.filter((term) => !(term.kind === 'field' && /^(level|severity)$/i.test(term.field))),
+    slugs,
+  )
+  const whole = Math.max(1, Math.ceil((period.to.getTime() - period.from.getTime()) / 1000))
+  const [lines, histogram, seen, retention, hiddenHealthChecks, problems, byLevel] =
+    await Promise.all([
+      safe(
+        () =>
+          loadLines(
+            orgId,
+            projects,
+            allProjects,
+            state.q,
+            period,
+            {},
+            sources,
+            sourceIds,
+            !state.health,
+          ),
+        [] as ShownLine[],
+      ),
+      safe(() => logHistogram(clickhouse, scope, query, step), [] as LogBucket[]),
+      safe(
+        () =>
+          searchLogs(
+            clickhouse,
+            {
+              ...scope,
+              sourceIds: [],
+              from: new Date(now.getTime() - 90 * 86_400_000),
+              to: now,
+              hideHealthChecks: false,
+            },
+            compileLogQuery([]),
+            { limit: 1 },
+          ),
+        [],
+      ),
+      logRetention(db, ids),
+      state.health
+        ? 0
+        : safe(() => healthCheckCount(clickhouse, { ...scope, hideHealthChecks: false }, query), 0),
+      safe(() => logProblems(clickhouse, scope, query), [] as LogProblem[]),
+      safe(() => logHistogram(clickhouse, scope, anyLevel, whole), [] as LogBucket[]),
+    ])
   const days = [...retention.values()]
   const sendingIds = new Set(
     sources.filter((s) => s.areas.includes('logs')).map((s) => s.project_id),
@@ -217,6 +231,14 @@ export async function loadLogs(
     projects,
     lines,
     histogram,
+    levels: byLevel.reduce(
+      (n, b) => ({ error: n.error + b.error, warn: n.warn + b.warn, info: n.info + b.info }),
+      { error: 0, warn: 0, info: 0 },
+    ),
+    problems: problems.map((p) => {
+      const found = allProjects.find((x) => x.id === p.projectId)
+      return { ...p, product: { name: found?.name ?? '', slug: found?.slug ?? '' } }
+    }),
     step,
     total: histogram.reduce((n, b) => n + b.error + b.warn + b.info, 0),
     searches,

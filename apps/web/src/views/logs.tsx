@@ -1,6 +1,6 @@
 import { BellRingIcon } from 'lucide-react'
 import Link from 'next/link'
-import { getLocale, getTranslations } from 'next-intl/server'
+import { getFormatter, getLocale, getTranslations } from 'next-intl/server'
 import { AddSourceAction } from '@/components/add-source-action'
 import { InfoTip } from '@/components/info-tip'
 import { LogExplorer } from '@/components/log-explorer'
@@ -42,10 +42,11 @@ export async function LogsView({
   canManage: boolean
   product?: { name: string; slug: string }
 }) {
-  const [data, t, locale] = await Promise.all([
+  const [data, t, locale, format] = await Promise.all([
     loadLogs(orgId, projectIds, state),
     getTranslations('logsArea'),
     getLocale(),
+    getFormatter(),
   ])
   const number = new Intl.NumberFormat(locale)
   const several = data.projects.length > 1
@@ -60,6 +61,28 @@ export async function LogsView({
       </AreaProductsPage>
     )
   }
+
+  // The summary on top: lines by level, each a filter, and what repeats most.
+  const withoutLevel = state.q
+    .replace(/(^|\s)-?(level|severity)(:|>=|<=|>|<)\S+/gi, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+  const levelHref = (term: string | null) =>
+    logsHref(path, state, { q: [term, withoutLevel].filter(Boolean).join(' ') })
+  const counts = data.levels
+  const levels = [
+    { id: 'error', term: 'level>=error', count: counts.error, dot: 'bg-error' },
+    { id: 'warn', term: 'level:warn', count: counts.warn, dot: 'bg-warn' },
+    { id: 'info', term: 'level<warn', count: counts.info, dot: 'bg-muted-foreground' },
+  ] as const
+  const levelNow = levels.find((l) => state.q.split(/\s+/).includes(l.term))?.id ?? null
+  const phraseOf = (message: string) =>
+    `"${message
+      .replace(/["\n\r]+/g, ' ')
+      .trim()
+      .slice(0, 80)
+      .trim()}"`
+  const now = new Date()
 
   const kept =
     data.retention.min === data.retention.max
@@ -188,6 +211,81 @@ export async function LogsView({
           {t('unknownProduct', { names: data.unknownProducts.join(', ') })}
         </p>
       )}
+
+      <section aria-labelledby="logs-summary" className="flex flex-col gap-3">
+        <h2 id="logs-summary" className="sr-only">
+          {t('summary.title')}
+        </h2>
+        <nav aria-label={t('summary.levels')} className="flex flex-wrap gap-2">
+          {levels.map((l) => (
+            <Link
+              key={l.id}
+              href={levelHref(levelNow === l.id ? null : l.term)}
+              aria-current={levelNow === l.id ? 'true' : undefined}
+              className={cn(
+                'flex items-center gap-2 rounded-lg border border-border bg-card px-3 py-2 text-sm hover:bg-secondary',
+                levelNow === l.id && 'border-foreground/40 bg-secondary',
+              )}
+            >
+              <span aria-hidden className={cn('size-2.5 rounded-sm', l.dot)} />
+              <span className="font-semibold tabular-nums">{number.format(l.count)}</span>
+              <span className="text-muted-foreground">
+                {t(`summary.${l.id}`, { count: l.count })}
+              </span>
+            </Link>
+          ))}
+        </nav>
+        {data.problems.length > 0 && (
+          <Card>
+            <CardHeader>
+              <CardTitle>
+                <h3 className="text-base font-semibold">{t('summary.repeating')}</h3>
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <ul className="flex flex-col divide-y divide-border">
+                {data.problems.map((p) => (
+                  <li key={`${p.projectId}:${p.level}:${p.service}:${p.message}`}>
+                    <Link
+                      href={logsHref(path, state, {
+                        q: [
+                          phraseOf(p.message),
+                          several && p.product.slug ? `product:${p.product.slug}` : '',
+                        ]
+                          .filter(Boolean)
+                          .join(' '),
+                      })}
+                      className="flex flex-col gap-1 py-2.5 first:pt-0 last:pb-0 hover:text-brand"
+                    >
+                      <span className="flex items-start gap-2">
+                        <Badge
+                          variant="secondary"
+                          className={cn(
+                            'shrink-0 font-mono',
+                            p.level === 'error' ? 'text-error' : 'text-warn',
+                          )}
+                        >
+                          {t(`levels.${p.level}`)}
+                        </Badge>
+                        <span className="line-clamp-2 min-w-0 font-mono text-sm break-all">
+                          {p.message}
+                        </span>
+                      </span>
+                      <span className="text-xs text-muted-foreground">
+                        {t('summary.times', { count: p.count, formatted: number.format(p.count) })}
+                        {' · '}
+                        {t('summary.last', { ago: format.relativeTime(p.last, now) })}
+                        {several && p.product.name ? ` · ${p.product.name}` : ''}
+                        {p.service ? ` · ${p.service}` : ''}
+                      </span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </CardContent>
+          </Card>
+        )}
+      </section>
 
       <div className="grid gap-6 lg:grid-cols-[16rem_minmax(0,1fr)]">
         <Card className="order-2 h-fit lg:order-1">

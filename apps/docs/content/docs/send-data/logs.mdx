@@ -10,6 +10,16 @@ almost every language has. The key goes in the `x-octadash-key` header.
 
 <Snippets area="logs" />
 
+## Read the page
+
+On top of **Logs**, the lines of the period by level: errors, warnings and
+the other lines. Each one filters the list (`level>=error`, `level:warn`,
+`level<warn`); click it again to see all. Below, the errors and warnings that
+repeat the most, grouped by message (numbers and ids blanked out, so
+"timeout after 31 ms" and "timeout after 45 ms" are one), with how many times,
+when the last one came, the product and the service. Each opens the list on
+that message.
+
 ## Notes
 
 - `service.name` says which part of the product a line came from: `api`,

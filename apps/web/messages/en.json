@@ -2450,7 +2450,17 @@
     },
     "addSourceTo": "Add a source to",
     "source": "Source",
-    "allSources": "All sources"
+    "allSources": "All sources",
+    "summary": {
+      "title": "Summary",
+      "levels": "Lines by level",
+      "error": "{count, plural, one {error} other {errors}}",
+      "warn": "{count, plural, one {warning} other {warnings}}",
+      "info": "other",
+      "repeating": "Errors and warnings that repeat the most",
+      "times": "{count, plural, one {once} other {{formatted} times}}",
+      "last": "last {ago}"
+    }
   },
   "logsSetup": {
     "title": "Set up Logs",

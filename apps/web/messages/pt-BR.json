@@ -2450,7 +2450,17 @@
     },
     "addSourceTo": "Adicionar origem em",
     "source": "Origem",
-    "allSources": "Todas as origens"
+    "allSources": "Todas as origens",
+    "summary": {
+      "title": "Resumo",
+      "levels": "Linhas por nível",
+      "error": "{count, plural, one {erro} other {erros}}",
+      "warn": "{count, plural, one {aviso} other {avisos}}",
+      "info": "outras",
+      "repeating": "Erros e avisos que mais se repetem",
+      "times": "{count, plural, one {1 vez} other {{formatted} vezes}}",
+      "last": "última {ago}"
+    }
   },
   "logsSetup": {
     "title": "Configurar Logs",

@@ -11,6 +11,7 @@ import {
   lastLogLine,
   logHistogram,
   logMatches,
+  logProblems,
   maskedCount,
   searchLogs,
 } from './clickhouse/logs'
@@ -248,6 +249,17 @@ describe.skipIf(!chUrl)('log queries (needs CLICKHOUSE_URL)', () => {
     const errors = await errorsInTraces(client, org, [trace, 'none'])
     expect(errors.get(trace)?.count).toBe(1)
     expect(errors.has('none')).toBe(false)
+  })
+
+  it('groups the errors and warnings that repeat, errors first', async () => {
+    const problems = await logProblems(client, scope, all)
+    expect(problems.map((p) => [p.level, p.message, p.count])).toEqual([
+      ['error', 'Out of memory', 1],
+      ['error', 'NpgsqlException: Timeout during reading', 1],
+      ['warn', 'Retrying connection to db-1', 1],
+    ])
+    expect(problems[2]?.service).toBe('worker')
+    expect(await logProblems(client, { ...scope, projectIds: [] }, all)).toEqual([])
   })
 
   it('tells the newest line of a source', async () => {
