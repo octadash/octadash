@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { parseTvSettings, TV_DEFAULTS, tvHref, tvPages } from './tv'
+import { parseTvSettings, TV_DEFAULTS, TV_MAX_METRICS, tvHref, tvPages } from './tv'
 
 describe('TV settings', () => {
   it('reads the address and falls back to the defaults', () => {
@@ -15,7 +15,7 @@ describe('TV settings', () => {
       parseTvSettings({
         metrics: ['visitorsNow', 'pageviewsToday', 'eventsToday', 'responseMs', 'revenueToday'],
       }).metrics,
-    ).toHaveLength(3)
+    ).toHaveLength(TV_MAX_METRICS)
     const href = tvHref({ ...TV_DEFAULTS, scope: 'p:shop', sound: true })
     const params = Object.fromEntries(new URL(href, 'http://x').searchParams)
     expect(parseTvSettings(params)).toEqual({ ...TV_DEFAULTS, scope: 'p:shop', sound: true })
@@ -30,6 +30,11 @@ describe('TV settings', () => {
     expect(pages).toHaveLength(2)
     expect(pages.every((page) => page[0]?.id === 'down')).toBe(true)
     expect(pages.flat().filter((t) => !t.pinned)).toHaveLength(10)
+    const even = tvPages(
+      Array.from({ length: 12 }, (_, i) => ({ id: `p${i}`, pinned: false })),
+      9,
+    )
+    expect(even.map((page) => page.length)).toEqual([6, 6])
     expect(tvPages([{ id: 'a', pinned: false }], 9)).toEqual([[{ id: 'a', pinned: false }]])
     expect(tvPages([], 9)).toEqual([[]])
   })

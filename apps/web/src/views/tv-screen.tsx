@@ -15,7 +15,7 @@ import {
 } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { useFormatter, useLocale, useTranslations } from 'next-intl'
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { type CSSProperties, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { duration } from '@/lib/duration'
 import { formatMoney } from '@/lib/money'
@@ -161,7 +161,7 @@ function Sparkline({ values, alarm }: { values: number[]; alarm: boolean }) {
       aria-hidden
       viewBox="0 0 100 30"
       preserveAspectRatio="none"
-      className="mt-auto h-7 min-h-0 w-full overflow-visible"
+      className="mt-auto max-h-28 min-h-0 w-full flex-1 basis-7 overflow-visible"
     >
       <polyline
         points={points}
@@ -430,10 +430,18 @@ export function TvScreen({
           <p className="flex-1 text-xl text-muted-foreground">{t('empty')}</p>
         ) : (
           <ul
+            // Every page has the rows of the fullest page, so a tile keeps its
+            // size from page to page and no row sits empty.
+            style={
+              {
+                '--rows3': Math.ceil(Math.max(...pages.map((p) => p.length), 1) / 3),
+                '--rows4': Math.ceil(Math.max(...pages.map((p) => p.length), 1) / 4),
+              } as CSSProperties
+            }
             className={cn(
-              'grid min-w-0 flex-1 auto-rows-fr gap-4',
+              'grid min-w-0 flex-1 auto-rows-fr gap-4 xl:grid-rows-[repeat(var(--rows3),minmax(0,1fr))]',
               settings.perPage === 12
-                ? 'grid-cols-1 md:grid-cols-3 2xl:grid-cols-4'
+                ? 'grid-cols-1 md:grid-cols-3 2xl:grid-cols-4 2xl:grid-rows-[repeat(var(--rows4),minmax(0,1fr))]'
                 : 'grid-cols-1 md:grid-cols-3',
             )}
           >
@@ -714,7 +722,9 @@ function Tile({
   return (
     <li
       className={cn(
-        'flex min-h-0 flex-col gap-2 overflow-hidden rounded-2xl border bg-card px-5 py-4',
+        // On a wide screen the tile is a size container: a short tile (many
+        // products, four numbers, an emergency strip) uses smaller numbers.
+        'flex min-h-0 flex-col gap-2 overflow-hidden rounded-2xl border bg-card px-5 py-4 xl:[container-type:size]',
         e
           ? 'border-2 border-error bg-error/10'
           : tile.signal
@@ -722,14 +732,11 @@ function Tile({
             : 'border-border',
       )}
     >
-      <div className="flex shrink-0 items-start gap-3">
-        <h2 className="min-w-0 flex-1 truncate font-display text-2xl font-semibold">{tile.name}</h2>
-        <span
-          className={cn(
-            'flex shrink-0 items-center gap-1.5 text-lg font-semibold',
-            status.className,
-          )}
-        >
+      <div className="flex shrink-0 flex-wrap items-baseline justify-between gap-x-3">
+        <h2 className="min-w-0 max-w-full truncate font-display text-2xl font-semibold">
+          {tile.name}
+        </h2>
+        <span className={cn('flex items-center gap-1.5 text-lg font-semibold', status.className)}>
           <Icon aria-hidden className={cn('size-4', !e && !tile.signal && 'fill-current')} />
           {status.word}
         </span>
@@ -748,11 +755,15 @@ function Tile({
       <dl className="flex shrink-0 flex-col">
         {numbers.map((n) => (
           <div key={n.label} className="flex min-w-0 items-baseline justify-between gap-3">
-            <dt className="shrink-0 text-base text-muted-foreground">{n.label}</dt>
+            <dt className="shrink-0 text-base text-muted-foreground [@container(max-height:250px)]:text-sm">
+              {n.label}
+            </dt>
             <dd
               className={cn(
                 'min-w-0 truncate text-right font-display leading-snug font-semibold tabular-nums',
-                n.text ? 'text-xl' : 'text-[28px]',
+                n.text
+                  ? 'text-xl [@container(max-height:250px)]:text-lg'
+                  : 'text-[26px] [@container(max-height:250px)]:text-[21px]',
                 n.alarm && 'text-error',
               )}
             >
