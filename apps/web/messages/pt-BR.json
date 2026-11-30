@@ -4837,7 +4837,8 @@
         "day": "Lido todo dia",
         "month": "Conta mensal",
         "year": "Conta anual"
-      }
+      },
+      "covers": "vale {months} meses"
     },
     "owner": {
       "all": "Todos os produtos",
@@ -4884,7 +4885,8 @@
       "split": "Escolha como dividir.",
       "shares": "Escolha o produto (ou os produtos) que pagam.",
       "percent": "Cada percentual é maior que 0, e juntos somam 100% ou menos.",
-      "product": "Um dos produtos não é desta organização."
+      "product": "Um dos produtos não é desta organização.",
+      "covers": "Os meses de uso vão de 1 a 120 e não valem para assinatura."
     },
     "form": {
       "pickProduct": "Escolher produto",
@@ -4933,6 +4935,11 @@
       "paidOnHint": "O mesmo dia da compra, a não ser que o cartão pague depois.",
       "endsOn": "Termina em (opcional)",
       "endsOnHint": "Vazio enquanto continuar.",
+      "covers": "Vale por",
+      "coversUnit": "meses",
+      "coversHint": "Quantos meses de uso este pagamento cobre: um plano anual pago de uma vez vale 12. No Resultado por mês de uso, o valor se divide por esses meses. Vazio: conta no mês da compra.",
+      "coversEach": "Por mês de uso: {amount} por mês, de {from} a {to}.",
+      "yearUseHint": "No Resultado por mês de uso, cada cobrança anual se divide pelos 12 meses que ela paga.",
       "preview": "Quando é pago",
       "installmentOf": "parcela {n} de {of}",
       "previewUntil": "Depois, no mesmo dia de cada período, até {date}.",
@@ -4991,10 +4998,10 @@
     "infoLabel": "O que é isto",
     "basis": {
       "label": "Quando um gasto conta",
+      "use": "Por mês de uso",
       "paid": "Quando paga",
-      "bought": "Quando comprou",
       "infoLabel": "O que é isto",
-      "info": "Quando paga: cada parcela no mês em que é paga, como a fatura do cartão. Quando comprou: a compra inteira no mês em que você comprou. Assinaturas e integrações contam igual nas duas."
+      "info": "Por mês de uso: cada gasto nos meses que ele paga. Um plano anual conta 1/12 em cada um dos seus meses, e uma compra sem meses de uso conta no mês da compra. É a visão que diz se um produto dá lucro. Quando paga: cada gasto no mês em que o dinheiro sai, como a fatura do cartão. Integrações contam igual nas duas."
     },
     "tiles": {
       "month": "Mês · {month}",

@@ -8,6 +8,7 @@ import {
   type ExpenseOwner,
   type ExpenseSplit,
   expenseCharges,
+  splitCents,
 } from '@octadash/db/expense-rules'
 import { PlusIcon, XIcon } from 'lucide-react'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
@@ -202,6 +203,7 @@ export function ExpenseForm({
   const [when, setWhen] = useState<When>(initialWhen)
   const [firstDate, setFirstDate] = useState(expense?.firstPaymentOn ?? today)
   const [endsOn, setEndsOn] = useState(expense?.endsOn ?? '')
+  const [covers, setCovers] = useState(expense?.coversMonths ? String(expense.coversMonths) : '')
   const [picking, setPicking] = useState(false)
   const [confirmDelete, setConfirmDelete] = useState(false)
 
@@ -215,6 +217,16 @@ export function ExpenseForm({
     new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeZone: 'UTC' }).format(
       new Date(`${day}T12:00:00Z`),
     )
+
+  const coversMonths = Math.max(0, Math.min(120, Math.floor(Number(covers) || 0)))
+  const monthName = (day: string) =>
+    /^\d{4}-\d{2}-\d{2}$/.test(day)
+      ? new Intl.DateTimeFormat(locale, {
+          month: 'short',
+          year: 'numeric',
+          timeZone: 'UTC',
+        }).format(new Date(`${day}T12:00:00Z`))
+      : ''
 
   // The months it falls in, as the person types.
   const preview =
@@ -418,6 +430,35 @@ export function ExpenseForm({
               className="w-44"
             />
           </Field>
+        )}
+        {kind !== 'recurring' && (
+          <Field label={t('covers')} hint={t('coversHint')}>
+            <span className="flex items-center gap-2">
+              <Input
+                name="coversMonths"
+                type="number"
+                min={1}
+                max={120}
+                value={covers}
+                onChange={(e) => setCovers(e.target.value)}
+                placeholder="12"
+                className="w-24 tabular-nums"
+              />
+              <span className="text-sm text-muted-foreground">{t('coversUnit')}</span>
+            </span>
+          </Field>
+        )}
+        {kind !== 'recurring' && minor && minor > 0 && coversMonths > 1 && (
+          <p className="-mt-2 text-xs text-muted-foreground tabular-nums">
+            {t('coversEach', {
+              amount: money(splitCents(minor, coversMonths)[0] ?? 0),
+              from: monthName(boughtOn),
+              to: monthName(addMonths(boughtOn, coversMonths - 1)),
+            })}
+          </p>
+        )}
+        {kind === 'recurring' && every === 'year' && (
+          <p className="-mt-2 text-xs text-muted-foreground">{t('yearUseHint')}</p>
         )}
         {preview.length > 0 && (
           <div className="rounded-lg border border-border bg-secondary/40 p-3 text-sm">

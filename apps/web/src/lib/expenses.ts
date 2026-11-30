@@ -148,6 +148,8 @@ export interface ExpenseDraft {
   installments?: number
   every?: string
   endsOn?: string | null
+  /** Months of use a purchase pays for; null or left out: the month bought. */
+  coversMonths?: number | null
   owner: string
   split?: string
   shares?: { projectId: string; percent?: number | null }[]
@@ -183,6 +185,7 @@ export function expenseFromDraft(
     installments: kind === 'installments' ? Math.round(draft.installments ?? 1) : 1,
     every: draft.every === 'year' ? 'year' : 'month',
     endsOn: kind === 'recurring' ? draft.endsOn || null : null,
+    coversMonths: kind === 'recurring' ? null : (draft.coversMonths ?? null),
     owner,
     split: owner === 'products' || owner === 'all' ? split : 'percent',
     shares: owner === 'product' || owner === 'products' ? shares : [],

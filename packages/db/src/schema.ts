@@ -400,6 +400,8 @@ export interface ExpenseTable {
   installments: Generated<number>
   every: Generated<string>
   ends_on: ColumnType<Date | null, string | null | undefined, string | null>
+  /** Months a purchase pays for, from the day bought (migration 0043); null: the month bought. */
+  covers_months: ColumnType<number | null, number | null | undefined, number | null>
   owner: string
   split: Generated<string>
   created_by: string | null

@@ -1,4 +1,5 @@
 import {
+  DEFAULT_BASIS,
   deleteExpense,
   EXPENSE_CATEGORIES,
   type Expense,
@@ -9,6 +10,7 @@ import {
   listExpenses,
   listProjects,
   listTaxRates,
+  parseBasis,
   saveExpense,
   setTaxRate,
 } from '@octadash/db'
@@ -38,6 +40,7 @@ const PROBLEMS: Record<string, string> = {
   dates: 'bought_on and first_payment_on are dates: YYYY-MM-DD.',
   installments: 'installments: 2 to 120, only with kind installments.',
   ends: 'ends_on is on or after first_payment_on.',
+  covers: 'covers_months: 1 to 120, only with kind once or installments.',
   owner: 'owner: product, products, all, general or ignore.',
   split: 'split: percent, equal, traffic or revenue.',
   shares:
@@ -83,6 +86,16 @@ const fields = {
     .nullable()
     .optional()
     .describe('With kind recurring: the last day it charges. Null while it goes on.'),
+  covers_months: z
+    .number()
+    .int()
+    .min(1)
+    .max(120)
+    .nullable()
+    .optional()
+    .describe(
+      'With kind once or installments: the months of use the payment covers, from bought_on (an annual plan paid up front: 12). Result by month of use divides it over them. Null: it counts in the month bought. A yearly recurring expense covers its 12 months without it.',
+    ),
   owner: z
     .enum(['product', 'products', 'all', 'general', 'ignore'])
     .describe(
@@ -141,6 +154,7 @@ async function draftOf(
     installments: pick('installments', base?.installments ?? 1),
     every: pick('every', base?.every ?? 'month'),
     endsOn: pick('ends_on', base?.endsOn ?? null),
+    coversMonths: pick('covers_months', base?.coversMonths ?? null),
     owner: pick('owner', base?.owner ?? 'general'),
     split: pick('split', base?.split ?? 'percent'),
     shares: shares ?? [],
@@ -158,6 +172,8 @@ function expenseOut(e: Expense, all: Project[], month?: string) {
   const major = (minor: number) => minor / 10 ** digitsOf(e.currency)
   const span = month ? monthSpan(month) : null
   const charges = span ? expenseCharges(e, 'paid', span.from, span.to) : []
+  const sum = (list: { amount: number }[]) => list.reduce((n, c) => n + c.amount, 0)
+  const used = span ? sum(expenseCharges(e, 'use', span.from, span.to)) : 0
   const percents = e.shares.reduce((n, s) => n + (s.percent ?? 0), 0)
   return {
     id: e.id,
@@ -172,6 +188,7 @@ function expenseOut(e: Expense, all: Project[], month?: string) {
     first_payment_on: e.firstPaymentOn,
     ...(e.kind === 'installments' ? { installments: e.installments } : {}),
     ...(e.kind === 'recurring' ? { every: e.every, ends_on: e.endsOn } : {}),
+    ...(e.coversMonths ? { covers_months: e.coversMonths } : {}),
     owner: e.owner,
     ...(e.owner === 'products' || e.owner === 'all' ? { split: e.split } : {}),
     shares: e.shares.map((s) => ({
@@ -188,6 +205,8 @@ function expenseOut(e: Expense, all: Project[], month?: string) {
             amount: major(c.amount),
             ...(c.of ? { installment: c.number, of: c.of } : { charge: c.number }),
           })),
+          // By month of use, when it differs from what is paid in the month.
+          ...(used !== sum(charges) ? { usedInMonth: major(used) } : {}),
         }
       : {}),
   }
@@ -229,7 +248,11 @@ export const EXPENSE_TOOLS: Tool[] = [
         if (!expenseTouches(e, ids)) return false
         if (!span) return true
         const bought = e.boughtOn >= span.from && e.boughtOn <= span.to
-        return bought || expenseCharges(e, 'paid', span.from, span.to).length > 0
+        return (
+          bought ||
+          expenseCharges(e, 'paid', span.from, span.to).length > 0 ||
+          expenseCharges(e, 'use', span.from, span.to).length > 0
+        )
       })
       const base = ids?.length === 1 ? `/p/${scope[0]?.slug}` : '/all'
       return {
@@ -303,11 +326,14 @@ export const EXPENSE_TOOLS: Tool[] = [
     ],
     title: 'Result',
     description:
-      'What each product earned and spent: gross revenue (less refunds), gateway fees, tax (typed in for the month, else the rate × revenue estimate), net revenue, every cost, result and margin. For the month, the year so far and since the first data. Without product: every product and general (the organization’s expenses). basis paid (default) counts each installment in its month; bought counts the whole purchase in the month bought.',
+      'What each product earned and spent: gross revenue (less refunds), gateway fees, tax (typed in for the month, else the rate × revenue estimate), net revenue, every cost, result and margin. For the month, the year so far and since the first data. Without product: every product and general (the organization’s expenses). basis use (default) counts each expense in the months it pays for: an annual plan 1/12 a month (covers_months, or a yearly subscription), a purchase without months of use in the month bought. basis paid counts each charge in the month the money goes out (each installment in its month).',
     input: z.object({
       product: z.string().optional().describe('Product slug or name. Leave out for every product.'),
       month: monthInput.optional().describe('YYYY-MM; this month by default.'),
-      basis: z.enum(['paid', 'bought']).default('paid'),
+      basis: z
+        .enum(['use', 'paid', 'bought'])
+        .default(DEFAULT_BASIS)
+        .describe('use (months of use, default) or paid (cash). bought is the old name of use.'),
     }),
     async run(input, { orgId }) {
       const { db } = services()
@@ -319,7 +345,7 @@ export const EXPENSE_TOOLS: Tool[] = [
         orgId,
         input.product ? scope.map((p) => p.id) : null,
         month,
-        input.basis === 'bought' ? 'bought' : 'paid',
+        parseBasis(input.basis),
       )
       const digits = digitsOf(data.currency)
       return {

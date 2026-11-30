@@ -7,8 +7,22 @@
 export type ExpenseKind = 'once' | 'installments' | 'recurring'
 export type ExpenseOwner = 'product' | 'products' | 'all' | 'general' | 'ignore'
 export type ExpenseSplit = 'percent' | 'equal' | 'traffic' | 'revenue'
-/** Which day a charge counts on: the day it is paid, or the day of the purchase. */
-export type ExpenseBasis = 'paid' | 'bought'
+/**
+ * Which month a charge counts in: `paid`, the month the money goes out (like
+ * the card statement); `use`, the months it pays for (an annual plan, 1/12 in
+ * each of its 12 months; a purchase with no months of use, the month bought).
+ */
+export type ExpenseBasis = 'paid' | 'use'
+
+/** The basis Result opens with: which product loses money depends on the months of use. */
+export const DEFAULT_BASIS: ExpenseBasis = 'use'
+
+/** A basis from a link or an AI app; `bought`, its old name, is `use`. */
+export function parseBasis(value: unknown): ExpenseBasis {
+  if (value === 'paid') return 'paid'
+  if (value === 'use' || value === 'bought') return 'use'
+  return DEFAULT_BASIS
+}
 
 export const EXPENSE_KINDS: readonly ExpenseKind[] = ['once', 'installments', 'recurring']
 export const EXPENSE_OWNERS: readonly ExpenseOwner[] = [
@@ -59,6 +73,12 @@ export interface ExpenseInput {
   every: 'month' | 'year'
   /** The last day a `recurring` expense charges; null while it goes on. */
   endsOn: string | null
+  /**
+   * How many months a `once` or `installments` purchase pays for, from the
+   * day bought (an annual plan paid up front: 12); null: the month bought.
+   * A `recurring` expense covers its `every`. Read by the `use` basis.
+   */
+  coversMonths: number | null
   owner: ExpenseOwner
   split: ExpenseSplit
   shares: ExpenseShare[]
@@ -80,7 +100,7 @@ const isDay = (value: string | null | undefined): value is string =>
 /**
  * What is wrong with an expense, or null. The codes name the field:
  * `description`, `amount`, `currency`, `kind`, `category`, `dates`,
- * `installments`, `ends`, `owner`, `split`, `shares`, `percent`.
+ * `installments`, `ends`, `covers`, `owner`, `split`, `shares`, `percent`.
  */
 export function checkExpense(input: ExpenseInput): string | null {
   const description = input.description.trim()
@@ -99,6 +119,14 @@ export function checkExpense(input: ExpenseInput): string | null {
     return 'installments'
   if (input.endsOn !== null && (!isDay(input.endsOn) || input.endsOn < input.firstPaymentOn))
     return 'ends'
+  if (
+    input.coversMonths !== null &&
+    (!Number.isInteger(input.coversMonths) ||
+      input.coversMonths < 1 ||
+      input.coversMonths > 120 ||
+      input.kind === 'recurring')
+  )
+    return 'covers'
   if (!EXPENSE_OWNERS.includes(input.owner)) return 'owner'
   if (!EXPENSE_SPLITS.includes(input.split)) return 'split'
   const ids = new Set(input.shares.map((s) => s.projectId))
@@ -163,18 +191,36 @@ export interface ExpenseCharge {
   of: number | null
 }
 
+/** `amount` from `day` in `months` monthly parts that add up to it. */
+function spread(day: string, amount: number, months: number): ExpenseCharge[] {
+  return splitCents(amount, months).map((part, i) => ({
+    day: addMonths(day, i),
+    amount: part,
+    number: i + 1,
+    of: months,
+  }))
+}
+
 /**
  * The charges of an expense from `from` to `to` (inclusive, "YYYY-MM-DD").
- * Paid basis: each installment on its own month from the first payment, a
- * subscription on each of its days. Bought basis: a purchase counts whole on
- * the day it was bought; a subscription on the same days. A tax counts on
- * the month it is about (`boughtOn`) in both, where it replaces the estimate.
+ *
+ * Paid basis: a purchase on the day it is paid, each installment on its own
+ * month from the first payment, a subscription on each of its days.
+ *
+ * Use basis: the months a charge pays for. A purchase with `coversMonths`
+ * spreads its total over those months from the day bought (an annual plan
+ * of 1200.00 is 100.00 a month, however it was paid); without it, the whole
+ * purchase counts on the day bought. A yearly subscription spreads each
+ * charge over its 12 months; a monthly one counts on its days.
+ *
+ * A tax counts on the month it is about (`boughtOn`) in both, where it
+ * replaces the estimate.
  */
 export function expenseCharges(
   expense: Pick<
     ExpenseInput,
     'kind' | 'amount' | 'boughtOn' | 'firstPaymentOn' | 'installments' | 'every' | 'endsOn'
-  > & { category?: string },
+  > & { category?: string; coversMonths?: number | null },
   basis: ExpenseBasis,
   from: string,
   to: string,
@@ -183,22 +229,18 @@ export function expenseCharges(
   if (expense.category === 'tax' && expense.kind !== 'recurring') {
     return [{ day: expense.boughtOn, amount: expense.amount, number: 1, of: 1 }].filter(inRange)
   }
-  if (expense.kind === 'once') {
-    const day = basis === 'paid' ? expense.firstPaymentOn : expense.boughtOn
-    return [{ day, amount: expense.amount, number: 1, of: 1 }].filter(inRange)
-  }
-  if (expense.kind === 'installments') {
-    const n = Math.max(1, expense.installments)
-    if (basis === 'bought')
+  if (expense.kind !== 'recurring') {
+    const n = expense.kind === 'installments' ? Math.max(1, expense.installments) : 1
+    if (basis === 'use') {
+      const months = Math.max(1, Math.min(120, Math.floor(expense.coversMonths ?? 1)))
+      if (months > 1) return spread(expense.boughtOn, expense.amount, months).filter(inRange)
       return [{ day: expense.boughtOn, amount: expense.amount, number: 1, of: n }].filter(inRange)
-    return splitCents(expense.amount, n)
-      .map((amount, i) => ({
-        day: addMonths(expense.firstPaymentOn, i),
-        amount,
-        number: i + 1,
-        of: n,
-      }))
-      .filter(inRange)
+    }
+    if (expense.kind === 'once')
+      return [{ day: expense.firstPaymentOn, amount: expense.amount, number: 1, of: 1 }].filter(
+        inRange,
+      )
+    return spread(expense.firstPaymentOn, expense.amount, n).filter(inRange)
   }
   const step = expense.every === 'year' ? 12 : 1
   const last = expense.endsOn && expense.endsOn < to ? expense.endsOn : to
@@ -206,7 +248,11 @@ export function expenseCharges(
   for (let i = 0; i < 1200; i++) {
     const day = addMonths(expense.firstPaymentOn, i * step)
     if (day > last) break
-    if (day >= from) out.push({ day, amount: expense.amount, number: i + 1, of: null })
+    if (basis === 'use' && step > 1) {
+      // Each yearly charge pays for the 12 months from its day.
+      for (const part of spread(day, expense.amount, step))
+        if (inRange(part)) out.push({ ...part, number: i + 1, of: null })
+    } else if (day >= from) out.push({ day, amount: expense.amount, number: i + 1, of: null })
   }
   return out
 }

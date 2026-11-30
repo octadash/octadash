@@ -1,4 +1,4 @@
-import { type ExpenseBasis, listProjects } from '@octadash/db'
+import { DEFAULT_BASIS, type ExpenseBasis, listProjects } from '@octadash/db'
 import Link from 'next/link'
 import { getLocale, getTranslations } from 'next-intl/server'
 import { InfoTip } from '@/components/info-tip'
@@ -21,9 +21,7 @@ import { loadResult, type ResultTotals } from '@/server/result'
 import { canManage, requireOrg } from '@/server/session'
 import { MonthNav } from './expenses'
 
-export function parseBasis(value: unknown): ExpenseBasis {
-  return value === 'bought' ? 'bought' : 'paid'
-}
+export { parseBasis } from '@octadash/db'
 
 /**
  * Result: what each product earned and spent. Gross revenue less gateway
@@ -72,7 +70,7 @@ export async function ResultView({
     return text.charAt(0).toUpperCase() + text.slice(1)
   }
   const current = data.today.slice(0, 7)
-  const query: Record<string, string> = basis === 'bought' ? { basis } : {}
+  const query: Record<string, string> = basis === DEFAULT_BASIS ? {} : { basis }
   const withMonth = (extra: Record<string, string>) => {
     const params = new URLSearchParams({
       ...(data.month !== current ? { month: data.month } : {}),
@@ -138,10 +136,10 @@ export async function ResultView({
           <MonthNav path={path} month={data.month} current={current} query={query} />
           <fieldset className="flex items-center rounded-lg border border-border p-0.5">
             <legend className="sr-only">{t('basis.label')}</legend>
-            {(['paid', 'bought'] as const).map((id) => (
+            {(['use', 'paid'] as const).map((id) => (
               <Link
                 key={id}
-                href={withMonth(id === 'bought' ? { basis: id } : {})}
+                href={withMonth(id === DEFAULT_BASIS ? {} : { basis: id })}
                 aria-current={basis === id ? 'true' : undefined}
                 className={cn(
                   'rounded-md px-2.5 py-1 text-sm',

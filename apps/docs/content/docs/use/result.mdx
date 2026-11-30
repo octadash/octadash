@@ -28,6 +28,11 @@ cost** > **Register an expense**). The dialog asks:
     R$ 200.00 in 3 is 66.67, 66.67 and 66.66.
   - **Recurring**: each charge, every month or year, from when, and an
     optional end.
+- **Pays for … months** (once and installments, optional): the months of use
+  the payment covers, from the purchase date. An annual plan paid at once
+  pays for 12: R$ 1,919.88 is R$ 159.99 a month in Result by month of use,
+  however it was paid. Empty: it counts in the month bought. A yearly
+  subscription pays for its 12 months without it.
 - **Who pays it**:
   - **One product**: all of it.
   - **Chosen products**: by percent (what the percents leave goes to
@@ -63,13 +68,18 @@ month with any revenue, cost or expense). The table by product shows each
 one's month, year and total, and **General** for the organization's own
 expenses. A month by month table shows the last 12 months.
 
-### When paid or when bought
+### By month of use or when paid
 
-- **When paid** (default): each installment counts in the month it is paid,
-  like your card statement.
-- **When bought**: the whole purchase counts in the month you bought it.
+- **By month of use** (default): each expense counts in the months it pays
+  for. An annual plan counts 1/12 in each of its 12 months, so the month it
+  was paid does not look like a loss and the other 11 do not look free. A
+  purchase with no months of use counts whole in the month bought, even in
+  installments. This is the view that says whether a product makes money.
+- **When paid**: each expense counts in the month the money goes out (each
+  installment in its own month), like your card statement.
 
-Subscriptions and integrations count the same in both.
+Monthly subscriptions and integrations count the same in both. A link with
+`?basis=bought`, the old name, opens by month of use.
 
 ## Tax
 

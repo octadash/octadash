@@ -4837,7 +4837,8 @@
         "day": "Read daily",
         "month": "Monthly bill",
         "year": "Yearly bill"
-      }
+      },
+      "covers": "covers {months} months"
     },
     "owner": {
       "all": "Every product",
@@ -4884,7 +4885,8 @@
       "split": "Choose how to divide it.",
       "shares": "Choose the product (or products) that pay it.",
       "percent": "Each percent is above 0, and together they are 100% or less.",
-      "product": "One of the products is not in this organization."
+      "product": "One of the products is not in this organization.",
+      "covers": "Months of use go from 1 to 120, and not on a subscription."
     },
     "form": {
       "pickProduct": "Choose product",
@@ -4933,6 +4935,11 @@
       "paidOnHint": "The same day as the purchase, unless the card pays it later.",
       "endsOn": "Ends on (optional)",
       "endsOnHint": "Empty while it goes on.",
+      "covers": "Pays for",
+      "coversUnit": "months",
+      "coversHint": "How many months of use this payment covers: an annual plan paid at once covers 12. In Result by month of use, the amount is divided over those months. Empty: it counts in the month bought.",
+      "coversEach": "By month of use: {amount} a month, from {from} to {to}.",
+      "yearUseHint": "In Result by month of use, each yearly charge is divided over the 12 months it pays for.",
       "preview": "When it is paid",
       "installmentOf": "installment {n} of {of}",
       "previewUntil": "Then the same day each period, until {date}.",
@@ -4991,10 +4998,10 @@
     "infoLabel": "What is this",
     "basis": {
       "label": "When an expense counts",
+      "use": "By month of use",
       "paid": "When paid",
-      "bought": "When bought",
       "infoLabel": "What is this",
-      "info": "When paid: each installment in the month it is paid, like your card statement. When bought: the whole purchase in the month you bought it. Subscriptions and integrations count the same in both."
+      "info": "By month of use: each expense in the months it pays for. An annual plan counts 1/12 in each of its months; a purchase with no months of use counts in the month bought. This is the view that says whether a product makes money. When paid: each expense in the month the money goes out, like your card statement. Integrations count the same in both."
     },
     "tiles": {
       "month": "Month · {month}",

@@ -197,9 +197,9 @@ ferramentas o assistente vê.
 | `list_usage_prices`, `set_usage_price` | Custos: leitura, escrita | Os [preços e franquias](/pt/send-data/costs#prices-and-free-tiers) dos custos que os apps informam; define um pela tabela do fornecedor (preço por unidade, unidades grátis, crédito grátis, o dia em que o período começa, os produtos que dividem a conta). |
 | `delete_usage_price` | Custos: escrita e apagar | Apaga um preço e franquia com o histórico. Os usos continuam. |
 | `list_expenses` | Custos: leitura | Os [gastos](/pt/use/result) registrados (à vista, parcelado, recorrente) e quem paga cada um; com um mês, as cobranças dele. |
-| `add_expense`, `update_expense` | Custos: escrita | Registra ou muda um gasto: valor, como paga, quando cai a primeira cobrança e quem paga (um produto, produtos escolhidos por percentual, partes iguais, tráfego ou receita, todos, geral, ignorar). |
+| `add_expense`, `update_expense` | Custos: escrita | Registra ou muda um gasto: valor, como paga, quando cai a primeira cobrança, os meses de uso que ele paga (`covers_months`) e quem paga (um produto, produtos escolhidos por percentual, partes iguais, tráfego ou receita, todos, geral, ignorar). |
 | `delete_expense` | Custos: escrita e apagar | Exclui um gasto de todos os meses em que contou. |
-| `result` | Dinheiro: leitura, Custos: leitura | [Resultado](/pt/use/result): receita bruta, taxas do gateway, imposto, receita líquida, custos e resultado por produto, no mês, no ano e desde o início; quando paga ou quando comprou. |
+| `result` | Dinheiro: leitura, Custos: leitura | [Resultado](/pt/use/result): receita bruta, taxas do gateway, imposto, receita líquida, custos e resultado por produto, no mês, no ano e desde o início; por mês de uso (padrão) ou quando paga. |
 | `set_tax_rate` | Custos: escrita | O percentual da receita pago em imposto, da organização ou de um produto, para a estimativa até o imposto pago ser registrado. |
 | `update_channel`, `test_channel` | Alertas: escrita | Renomeia um canal, muda o idioma, desliga ou liga; manda uma mensagem de teste. |
 | `delete_channel`   | Alertas: escrita e apagar | Apaga um canal. |
