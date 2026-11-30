@@ -190,26 +190,3 @@ jobs:
             $(printf 'ghcr.io/octadash/octadash@sha256:%s ' *)
       - name: Inspect
         run: docker buildx imagetools inspect ghcr.io/octadash/octadash:${{ steps.meta.outputs.version }}
-
-  # Redeploys a Coolify resource once the new image is published. It runs only
-  # where the repository has both secrets (the maintainer's own instance, or a
-  # fork that builds its own image), so it never runs for anyone else.
-  deploy:
-    name: Redeploy on Coolify
-    needs: manifest
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    runs-on: ubuntu-24.04
-    permissions: {}
-    env:
-      COOLIFY_WEBHOOK: ${{ secrets.COOLIFY_WEBHOOK }}
-      COOLIFY_TOKEN: ${{ secrets.COOLIFY_TOKEN }}
-    steps:
-      - name: Call the deploy webhook
-        run: |
-          if [ -z "$COOLIFY_WEBHOOK" ] || [ -z "$COOLIFY_TOKEN" ]; then
-            echo "COOLIFY_WEBHOOK or COOLIFY_TOKEN is not set: nothing to redeploy."
-            exit 0
-          fi
-          curl --fail-with-body --silent --show-error --max-time 60 \
-            --request POST "$COOLIFY_WEBHOOK" \
-            --header "Authorization: Bearer $COOLIFY_TOKEN"

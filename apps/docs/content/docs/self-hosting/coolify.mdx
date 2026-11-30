@@ -24,13 +24,3 @@ people from **Members**, which generates a link to send them.
 
 When a new version is out, click **Redeploy** on the resource. Coolify pulls
 the new image and restarts the containers; see [Upgrading](/self-hosting/upgrading).
-
-### Redeploy on every new image
-
-If your repository builds its own image (a fork), its CI can redeploy for you
-once the image is published. In Coolify, copy the resource's **Deploy Webhook**
-(the resource's **Webhooks** page) and create an API token with the **deploy**
-permission (**Keys & Tokens**). In GitHub, add both as repository secrets,
-`COOLIFY_WEBHOOK` and `COOLIFY_TOKEN`. The **Redeploy on Coolify** job runs
-after the image on every push to `main`, and does nothing while the secrets are
-missing.
