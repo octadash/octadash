@@ -25,6 +25,14 @@ Thanks for helping. A few rules keep the project easy to work on.
 - New alert channels and data sources are integrations in
   `packages/integrations`, never special cases in the app.
 - Migrations are append-only: never edit a released one.
+- **The docs are part of the product.** A change people see (a screen, a
+  setting, an environment variable, an endpoint, an SDK, a snippet, an install
+  step) updates its page in `apps/docs/content/docs` in the same pull request,
+  in English (`page.mdx`) and Portuguese (`page.pt.mdx`). The code people paste
+  lives in `packages/snippets`, so the panel and the docs never differ. The
+  **Docs** check fails a pull request that changes visible code without a docs
+  page; when nothing people see changed, write `Docs: none (why)` in the pull
+  request text.
 
 ## Workflow
 
