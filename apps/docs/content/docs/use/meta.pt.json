@@ -3,6 +3,7 @@
   "pages": [
     "uptime",
     "containers",
+    "app-store",
     "daily-summary",
     "tv-mode",
     "money",

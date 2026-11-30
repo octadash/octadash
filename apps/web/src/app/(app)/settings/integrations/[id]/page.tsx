@@ -17,8 +17,10 @@ import { costTagLabel } from '@/server/connection-setup'
 import { services } from '@/server/context'
 import { infraConnection } from '@/server/infra'
 import { canManage, requireOrg } from '@/server/session'
+import { storeConnection } from '@/server/stores'
 import { InfraConnectionView } from '@/views/infra-connection'
 import { MoneyAccountSection } from '@/views/money-account'
+import { StoreConnectionView } from '@/views/store-connection'
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations('accounts')
@@ -45,6 +47,9 @@ export default async function AccountPage({
   // A hosting platform (Coolify) has its own page: what it runs and whose each item is.
   const platform = await infraConnection(org.id, id)
   if (platform) return <InfraConnectionView org={org} connection={platform} />
+  // An app store account (App Store Connect): its apps and whose each one is.
+  const store = await storeConnection(org.id, id)
+  if (store) return <StoreConnectionView org={org} connection={store} />
   const [account, t, locale, format] = await Promise.all([
     loadAccountParts(org.id, id),
     getTranslations('accounts'),

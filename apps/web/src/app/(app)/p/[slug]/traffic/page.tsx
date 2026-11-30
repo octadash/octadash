@@ -37,7 +37,7 @@ export default async function ProductTrafficPage({
       period={parseChoice(search, TRAFFIC_DEFAULT)}
       metric={parseMetric(metric)}
       filters={parseFilters(f)}
-      product={{ name: project.name, slug: project.slug }}
+      product={{ id: project.id, name: project.name, slug: project.slug }}
     />
   )
 }

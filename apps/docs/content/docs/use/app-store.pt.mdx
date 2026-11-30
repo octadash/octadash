@@ -1,0 +1,85 @@
+---
+title: App Store (apps iOS)
+description: Conecte o App Store Connect com uma chave de API e veja o funil da loja de cada app iOS (impressões, visitas à página, downloads, conversão), downloads por país e origem, e sessões e falhas por versão.
+---
+
+O Octadash lê os **Analytics Reports** da Apple dos apps iOS do seu time no
+App Store Connect: quantas vezes cada app apareceu na App Store, quantas
+pessoas abriram a página dele, quantas baixaram e como o app é usado depois de
+instalado. Uma conta serve a todos os produtos: cada app escolhe o seu produto.
+
+## Criar a chave
+
+A Apple só deixa o papel **Admin** começar esses relatórios, então a chave
+precisa ser uma **chave de time** (Team Key) com papel **Admin**. O Octadash só
+lê com ela.
+
+1. No [App Store Connect](https://appstoreconnect.apple.com/access/integrations/api),
+   abra **Users and Access** > **Integrations** > **App Store Connect API** >
+   **Team Keys** (os nomes ficam em português se a conta estiver em português).
+2. Clique em **+** (ou **Generate API Key**), dê um nome como "Octadash" e
+   escolha **Admin**.
+3. Baixe o arquivo `.p8`. A Apple deixa baixar só uma vez.
+4. Copie o **Issuer ID** (acima da lista) e o **Key ID** da chave.
+
+## Conectar
+
+**Configurações do Octadash** > **Integrações** > **Lojas de apps** >
+**Conectar App Store Connect**. Cole o Issuer ID e o Key ID e escolha o arquivo
+`.p8`. O Octadash confere os três com a Apple antes de guardar, cifrados; a
+chave nunca volta ao navegador e nunca é pedida em um chat.
+
+<Callout title="Vendas e o vendor number">
+  Este primeiro passo lê só os Analytics Reports. Vendas e receita (Sales and
+  Trends, com o vendor number) vêm em um passo seguinte.
+</Callout>
+
+## Dar a cada app o seu produto
+
+A página da conta lista os apps dela. Escolha o produto de cada um. Aí o
+Octadash pede à Apple os relatórios do app: o passado uma vez (a Apple guarda
+dados desde 2024), depois todo dia. A Apple leva **um ou dois dias** para fazer
+os primeiros; até lá o app diz **Aguardando a Apple**. Se a Apple recusar (a
+chave não é de time com papel Admin), o app diz o motivo, o produto fica salvo
+e o Octadash tenta de novo a cada poucas horas.
+
+Apps sem produto não são lidos. Tirar o produto para as leituras; o que já foi
+lido fica.
+
+## O que cada produto mostra
+
+**Tráfego** ganha uma aba **App Store** ao lado do site:
+
+| Parte | O que diz |
+| ----- | --------- |
+| Funil da loja | Impressões, visitas à página e downloads (primeiros e de novo; atualizações e restaurações ficam de fora), a parte que segue em cada passo e a conversão de impressão em download, contra o período anterior. |
+| Uso | Sessões, aparelhos por dia, sessão média, falhas, instalações e remoções. |
+| Gráfico | Cada um deles por dia, também como tabela. |
+| Por país, por origem | Downloads por país e por onde as pessoas acharam o app: busca da App Store, vitrines, outro app, um site. |
+| Versões | Sessões, aparelhos e falhas a cada 1.000 sessões por versão do app. |
+
+Os períodos são 7 dias, 30 dias, o mês ou qualquer intervalo de dias. A Apple
+faz o arquivo de cada dia um ou dois dias depois, então a página diz o último
+dia que tem.
+
+<Callout title="O que a Apple conta">
+  Sessões, aparelhos e falhas contam só quem compartilha análises com
+  desenvolvedores, e a Apple deixa de fora qualquer grupo com menos de 5. A
+  Apple manda totais, nunca quem são as pessoas.
+</Callout>
+
+## Como é lido
+
+O worker lê cada conta a cada três horas, até 400 arquivos por app em cada
+leitura, então um histórico longo chega em algumas leituras. Toda linha de todo
+arquivo é guardada, com o arquivo de onde veio. Quando a Apple entrega um
+arquivo mais novo de um dia que já tinha mandado, a página conta o mais novo,
+como a Apple orienta. Remover a conta remove o que foi lido dela; os pedidos de
+relatório continuam no App Store Connect.
+
+## Perguntar a um assistente
+
+O [servidor MCP](/use/mcp) tem `app_store` (o funil, países, origens, versões e
+o estado de cada app) e `set_store_app_product` (a mesma escolha de produto da
+página da conta). Conectar fica no painel, porque pede a chave: `panel_page`
+com `app_store_keys` dá o link.

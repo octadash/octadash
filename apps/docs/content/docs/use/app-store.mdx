@@ -1,0 +1,84 @@
+---
+title: App Store (iOS apps)
+description: Connect App Store Connect with an API key and see each iOS app's store funnel (impressions, page views, downloads, conversion), downloads by country and source, and sessions and crashes by version.
+---
+
+Octadash reads Apple's **Analytics Reports** for the iOS apps of your App Store
+Connect team: how many times each app appeared in the App Store, how many
+people opened its product page, how many downloaded it, and how the app is
+used once installed. One account serves every product: each app picks its
+product.
+
+## Create the key
+
+Apple only lets the **Admin** role start these reports, so the key must be a
+**Team key** with the **Admin** role. Octadash only reads with it.
+
+1. In [App Store Connect](https://appstoreconnect.apple.com/access/integrations/api),
+   open **Users and Access** > **Integrations** > **App Store Connect API** >
+   **Team Keys**.
+2. Click **+** (or **Generate API Key**), give it a name such as "Octadash"
+   and pick **Admin**.
+3. Download the `.p8` file. Apple lets you download it only once.
+4. Copy the **Issuer ID** (above the list) and the key's **Key ID**.
+
+## Connect it
+
+**Octadash settings** > **Integrations** > **App stores** > **Connect App
+Store Connect**. Paste the Issuer ID and the Key ID and choose the `.p8` file.
+Octadash checks the three with Apple before keeping them, encrypted; the key
+never comes back to the browser and is never asked for in a chat.
+
+<Callout title="Sales and the vendor number">
+  This first step reads Analytics Reports only. Sales and proceeds (Sales and
+  Trends, with the vendor number) come in a later step.
+</Callout>
+
+## Give each app its product
+
+The account's page lists its apps. Pick the product of each one. Octadash then
+asks Apple for the app's reports: the past once (Apple keeps data from 2024
+on), then every day. Apple takes **one or two days** to make the first ones;
+until then the app says **Waiting for Apple**. If Apple refuses (the key is
+not a Team key with the Admin role), the app says why, the product stays saved
+and Octadash tries again every few hours.
+
+Apps with no product are not read. Taking a product away stops the reads; what
+was read stays.
+
+## What each product shows
+
+**Traffic** gets an **App Store** tab next to the site:
+
+| Part | What it says |
+| ---- | ------------ |
+| Store funnel | Impressions, product page views and downloads (first-time and again; updates and restores are left out), the share that goes on at each step, and the conversion from impression to download, against the period before. |
+| Usage | Sessions, devices a day, average session, crashes, installs and deletions. |
+| Chart | Each of these by day, also as a table. |
+| By country, by source | Downloads by country, and by where people found the app: App Store search, browse, another app, a website. |
+| Versions | Sessions, devices and crashes per 1,000 sessions by app version. |
+
+Periods are 7 days, 30 days, the month, or any range of days. Apple makes each
+day's file one or two days later, so the page says the last day it has.
+
+<Callout title="What Apple counts">
+  Sessions, devices and crashes count only people who share analytics with
+  developers, and Apple leaves out any group smaller than 5. Apple sends totals,
+  never who the people are.
+</Callout>
+
+## How it is read
+
+The worker reads every account every three hours, up to 400 files per app per
+run, so a long history arrives over a few runs. Every row of every file is
+kept, with the file it came from. When Apple delivers a newer file for a day
+it already sent, the page counts the newer one, as Apple says to. Removing the
+account removes what was read from it; the report requests stay in App Store
+Connect.
+
+## Ask an assistant
+
+The [MCP server](/use/mcp) has `app_store` (the funnel, countries, sources,
+versions and the state of each app) and `set_store_app_product` (the same
+product picker as the account page). Connecting stays in the panel, since it
+takes the key: `panel_page` with `app_store_keys` gives the link.

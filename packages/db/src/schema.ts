@@ -30,6 +30,8 @@ export interface Database {
   connection_project: ConnectionProjectTable
   infra_resource: InfraResourceTable
   infra_event: InfraEventTable
+  store_app: StoreAppTable
+  store_import: StoreImportTable
   fx_rate: FxRateTable
   cost_share: CostShareTable
   cost_split_history: CostSplitHistoryTable
@@ -295,6 +297,43 @@ export interface InfraResourceTable {
   seen_at: Generated<Date>
   gone_at: ColumnType<Date | null, Date | null | undefined, Date | null>
   created_at: CreatedAt
+}
+
+/** An app of an app store account (App Store Connect), and the product it belongs to. */
+export interface StoreAppTable {
+  connection_id: string
+  /** The store's id (Apple ID). */
+  id: string
+  org_id: string
+  /** The product it belongs to; null until someone says. */
+  project_id: ColumnType<string | null, string | null | undefined, string | null>
+  name: string
+  bundle_id: Generated<string>
+  sku: Generated<string>
+  /** The store's id for the daily reports Octadash asked for. */
+  ongoing_request: ColumnType<string | null, string | null | undefined, string | null>
+  /** The store's id for the past, asked once. */
+  snapshot_request: ColumnType<string | null, string | null | undefined, string | null>
+  requested_at: ColumnType<Date | null, Date | null | undefined, Date | null>
+  /** Why asking for the reports failed (a key without Admin), null when it did not. */
+  request_error: ColumnType<string | null, string | null | undefined, string | null>
+  /** The last day with rows ("2026-11-29"); null while the store makes the first files. */
+  data_through: ColumnType<string | null, string | null | undefined, string | null>
+  imported_at: ColumnType<Date | null, Date | null | undefined, Date | null>
+  seen_at: Generated<Date>
+  gone_at: ColumnType<Date | null, Date | null | undefined, Date | null>
+  created_at: CreatedAt
+}
+
+/** A file delivery of a store report already read. */
+export interface StoreImportTable {
+  connection_id: string
+  app_id: string
+  instance_id: string
+  report: string
+  processing_date: string
+  rows: number
+  at: Generated<Date>
 }
 
 /** One change read from a hosting platform: state, restart, deploy, added, removed. */

@@ -42,6 +42,7 @@ import * as m0040 from './0040_usage_prices'
 import * as m0041 from './0041_infra'
 import * as m0042 from './0042_expenses'
 import * as m0043 from './0043_expense_covers'
+import * as m0044 from './0044_store_apps'
 
 /**
  * Migrations are imported statically (not read from disk) so they survive
@@ -91,4 +92,5 @@ export const migrations: Record<string, Migration> = {
   '0041_infra': m0041,
   '0042_expenses': m0042,
   '0043_expense_covers': m0043,
+  '0044_store_apps': m0044,
 }
