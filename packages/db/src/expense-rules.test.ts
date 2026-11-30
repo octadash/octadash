@@ -5,6 +5,7 @@ import {
   divideCharge,
   type ExpenseInput,
   expenseCharges,
+  parseBasis,
   splitCents,
   taxRateFor,
 } from './expense-rules'
@@ -26,6 +27,7 @@ const base: ExpenseInput = {
   installments: 3,
   every: 'month',
   endsOn: null,
+  coversMonths: null,
   owner: 'product',
   split: 'percent',
   shares: [{ projectId: A, percent: null }],
@@ -51,10 +53,58 @@ describe('expenseCharges', () => {
       { day: '2027-03-10', amount: 6666, number: 3, of: 3 },
     ])
   })
-  it('counts the whole purchase on the day it was bought on the bought basis', () => {
-    expect(expenseCharges(base, 'bought', '2026-11-01', '2026-11-30')).toEqual([
+  it('counts the whole purchase on the day bought on the use basis, without months of use', () => {
+    expect(expenseCharges(base, 'use', '2026-11-01', '2026-11-30')).toEqual([
       { day: '2026-11-29', amount: 20000, number: 1, of: 3 },
     ])
+  })
+  it('spreads a purchase over the months it pays for, however it was paid', () => {
+    const plan = {
+      ...base,
+      kind: 'once' as const,
+      installments: 1,
+      amount: 191988,
+      coversMonths: 12,
+    }
+    const months = expenseCharges(plan, 'use', '2026-01-01', '2028-12-31')
+    expect(months).toHaveLength(12)
+    expect(months[0]).toEqual({ day: '2026-11-29', amount: 15999, number: 1, of: 12 })
+    expect(months[11]?.day).toBe('2027-10-29')
+    expect(months.reduce((n, c) => n + c.amount, 0)).toBe(191988)
+    // Paid basis: the whole plan the day it is paid.
+    expect(expenseCharges(plan, 'paid', '2026-01-01', '2028-12-31')).toEqual([
+      { day: '2027-01-10', amount: 191988, number: 1, of: 1 },
+    ])
+    // In installments, still the months of use.
+    const card = { ...base, coversMonths: 12 }
+    expect(expenseCharges(card, 'use', '2027-03-01', '2027-03-31')).toEqual([
+      { day: '2027-03-29', amount: 1667, number: 5, of: 12 },
+    ])
+  })
+  it('spreads each yearly charge over its 12 months on the use basis', () => {
+    const yearly = {
+      ...base,
+      kind: 'recurring' as const,
+      installments: 1,
+      amount: 120000,
+      every: 'year' as const,
+      firstPaymentOn: '2026-05-05',
+    }
+    const nov = expenseCharges(yearly, 'use', '2026-11-01', '2026-11-30')
+    expect(nov).toEqual([{ day: '2026-11-05', amount: 10000, number: 1, of: null }])
+    const next = expenseCharges(yearly, 'use', '2027-05-01', '2027-05-31')
+    expect(next).toEqual([{ day: '2027-05-05', amount: 10000, number: 2, of: null }])
+    const ended = expenseCharges(
+      { ...yearly, endsOn: '2026-05-31' },
+      'use',
+      '2027-04-01',
+      '2027-06-30',
+    )
+    expect(ended.map((c) => c.day)).toEqual(['2027-04-05'])
+    const monthly = { ...yearly, every: 'month' as const }
+    expect(expenseCharges(monthly, 'use', '2026-11-01', '2026-11-30')).toEqual(
+      expenseCharges(monthly, 'paid', '2026-11-01', '2026-11-30'),
+    )
   })
   it('charges a subscription until it ends or the period does', () => {
     const sub = { ...base, kind: 'recurring' as const, installments: 1, amount: 10000 }
@@ -77,6 +127,25 @@ describe('expenseCharges', () => {
   it('counts a tax on the month it is about', () => {
     const tax = { ...base, kind: 'once' as const, installments: 1, category: 'tax' as const }
     expect(expenseCharges(tax, 'paid', '2026-11-01', '2026-11-30')).toHaveLength(1)
+  })
+})
+
+describe('parseBasis', () => {
+  it('opens on the months of use and reads the old name', () => {
+    expect(parseBasis(undefined)).toBe('use')
+    expect(parseBasis('paid')).toBe('paid')
+    expect(parseBasis('bought')).toBe('use')
+  })
+})
+
+describe('checkExpense covers', () => {
+  it('takes 1 to 120 months, not on a subscription', () => {
+    expect(checkExpense({ ...base, coversMonths: 12 })).toBeNull()
+    expect(checkExpense({ ...base, coversMonths: 0 })).toBe('covers')
+    expect(checkExpense({ ...base, coversMonths: 121 })).toBe('covers')
+    expect(checkExpense({ ...base, kind: 'recurring', installments: 1, coversMonths: 12 })).toBe(
+      'covers',
+    )
   })
 })
 

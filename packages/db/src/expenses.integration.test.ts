@@ -32,6 +32,7 @@ describe.skipIf(!url)('expenses in Postgres', () => {
     installments: 1,
     every: 'month',
     endsOn: null,
+    coversMonths: null,
     owner: 'products',
     split: 'percent',
     shares: [
@@ -73,6 +74,15 @@ describe.skipIf(!url)('expenses in Postgres', () => {
     const again = await getExpense(db, orgId, id ?? '')
     expect(again?.shares).toEqual([])
     expect(again?.endsOn).toBe('2027-01-31')
+    expect(again?.coversMonths).toBeNull()
+
+    await saveExpense(
+      db,
+      orgId,
+      { ...input, kind: 'once', coversMonths: 12, endsOn: null },
+      { id: id ?? '' },
+    )
+    expect((await getExpense(db, orgId, id ?? ''))?.coversMonths).toBe(12)
 
     expect(await saveExpense(db, other, input, { id: id ?? '' })).toBeNull()
     expect(await listExpenses(db, other)).toEqual([])

@@ -191,7 +191,7 @@ export async function ExpensesView({
         {
           expense: e,
           day: charge?.day ?? e.boughtOn,
-          how,
+          how: e.coversMonths ? `${how} · ${t('how.covers', { months: e.coversMonths })}` : how,
           charge: charge?.amount ?? 0,
           part: partOf.get(e.id) ?? 0,
         },

@@ -56,6 +56,9 @@ export async function saveExpenseAction(_: FormState, formData: FormData): Promi
     installments: Number(text(formData.get('installments')) || 1),
     every: text(formData.get('every')),
     endsOn: text(formData.get('endsOn')) || null,
+    coversMonths: text(formData.get('coversMonths')).trim()
+      ? Number(text(formData.get('coversMonths')))
+      : null,
     owner: text(formData.get('owner')),
     split: text(formData.get('split')),
     shares: sharesOf(text(formData.get('shares'))),

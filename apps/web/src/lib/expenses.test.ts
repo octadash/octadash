@@ -20,6 +20,7 @@ const expense = (extra: Partial<Expense>): Expense => ({
   installments: 1,
   every: 'month',
   endsOn: null,
+  coversMonths: null,
   owner: 'all',
   split: 'equal',
   shares: [],
@@ -60,6 +61,16 @@ describe('expenseLedger', () => {
     expect(rows).toEqual([
       expect.objectContaining({ expenseId: 'usd', projectId: null, amount: 14950 }),
     ])
+  })
+  it('spreads an annual plan over its months of use and divides each month', () => {
+    const plan = expense({ kind: 'once', amount: 120000, coversMonths: 12, boughtOn: '2026-10-20' })
+    const rows = expenseLedger([plan], { ...ctx, basis: 'use' })
+    expect(rows.map((r) => [r.day, r.projectId, r.amount])).toEqual([
+      ['2026-10-20', A, 10000],
+      ['2026-11-20', A, 5000],
+      ['2026-11-20', B, 5000],
+    ])
+    expect(expenseLedger([plan], ctx).map((r) => r.amount)).toEqual([120000])
   })
   it('weighs by revenue of the month', () => {
     const rows = expenseLedger(

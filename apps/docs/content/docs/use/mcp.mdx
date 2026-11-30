@@ -194,9 +194,9 @@ the assistant sees.
 | `list_usage_prices`, `set_usage_price` | Costs: read, write | The [prices and free tiers](/send-data/costs#prices-and-free-tiers) of the costs apps report; sets one from the provider's price list (unit price, free units, free credit, the day a period starts, the products sharing the account). |
 | `delete_usage_price` | Costs: write and delete | Deletes a price and free tier with its history. The uses stay. |
 | `list_expenses` | Costs: read | The [expenses](/use/result) typed in (once, installments, recurring) and who pays each; with a month, its charges. |
-| `add_expense`, `update_expense` | Costs: write | Registers or changes an expense: amount, how it is paid, when the first charge falls, and who pays it (a product, chosen products by percent, equal parts, traffic or revenue, all, general, ignore). |
+| `add_expense`, `update_expense` | Costs: write | Registers or changes an expense: amount, how it is paid, when the first charge falls, the months of use it pays for (`covers_months`), and who pays it (a product, chosen products by percent, equal parts, traffic or revenue, all, general, ignore). |
 | `delete_expense` | Costs: write and delete | Deletes an expense from every month it counted in. |
-| `result` | Money: read, Costs: read | [Result](/use/result): gross revenue, gateway fees, tax, net revenue, costs and result per product, for the month, the year and since the start; when paid or when bought. |
+| `result` | Money: read, Costs: read | [Result](/use/result): gross revenue, gateway fees, tax, net revenue, costs and result per product, for the month, the year and since the start; by month of use (default) or when paid. |
 | `set_tax_rate` | Costs: write | The percent of revenue paid in tax, the organization's or a product's, for the estimate until the tax paid is registered. |
 | `update_channel`, `test_channel` | Alerts: write | Renames a channel, changes its language, turns it off or on; sends a test message. |
 | `delete_channel`   | Alerts: write and delete | Deletes a channel. |

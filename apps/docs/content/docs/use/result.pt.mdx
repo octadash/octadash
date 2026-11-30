@@ -29,6 +29,11 @@ um custo** > **Registrar um gasto**). A janela pede:
     66,67, 66,67 e 66,66.
   - **Recorrente**: cada cobrança, todo mês ou todo ano, a partir de quando, e
     um fim opcional.
+- **Vale por … meses** (à vista e parcelado, opcional): os meses de uso que o
+  pagamento cobre, a partir da data da compra. Um plano anual pago de uma vez
+  vale 12: R$ 1.919,88 vira R$ 159,99 por mês no Resultado por mês de uso, não
+  importa como foi pago. Vazio: conta no mês da compra. Uma assinatura anual
+  vale os 12 meses dela sem esse campo.
 - **Quem paga**:
   - **Um produto**: tudo.
   - **Produtos escolhidos**: por percentual (o que sobra vai para Geral),
@@ -64,13 +69,18 @@ receita, custo ou gasto). A tabela por produto mostra o mês, o ano e o total
 de cada um, e **Geral** para os gastos da própria organização. Uma tabela mês
 a mês mostra os últimos 12 meses.
 
-### Quando paga ou quando comprou
+### Por mês de uso ou quando paga
 
-- **Quando paga** (padrão): cada parcela conta no mês em que é paga, como a
-  fatura do cartão.
-- **Quando comprou**: a compra inteira conta no mês em que você comprou.
+- **Por mês de uso** (padrão): cada gasto conta nos meses que ele paga. Um
+  plano anual conta 1/12 em cada um dos 12 meses, então o mês em que foi pago
+  não parece prejuízo e os outros 11 não parecem de graça. Uma compra sem
+  meses de uso conta inteira no mês da compra, mesmo parcelada. É a visão que
+  diz se um produto dá lucro.
+- **Quando paga**: cada gasto conta no mês em que o dinheiro sai (cada parcela
+  no seu mês), como a fatura do cartão.
 
-Assinaturas e integrações contam igual nas duas.
+Assinaturas mensais e integrações contam igual nas duas. Um link com
+`?basis=bought`, o nome antigo, abre por mês de uso.
 
 ## Imposto
 

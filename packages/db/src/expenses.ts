@@ -19,7 +19,7 @@ import {
 export * from './expense-rules'
 
 /**
- * Spend typed in by a person or their AI app (see migration 0042): a tool
+ * Spend typed in by a person or their AI app (see migrations 0042 and 0043): a tool
  * bought once, a purchase in installments, a subscription no integration
  * reports. Each one says who pays it: one product, chosen products, every
  * product, the organization (general) or nobody (ignored).
@@ -58,6 +58,7 @@ export async function saveExpense(
       installments: input.kind === 'installments' ? input.installments : 1,
       every: recurring ? input.every : 'month',
       ends_on: recurring ? input.endsOn : null,
+      covers_months: recurring || !input.coversMonths ? null : input.coversMonths,
       owner: input.owner,
       split: input.owner === 'products' || input.owner === 'all' ? input.split : 'percent',
       updated_by: options.userId ?? null,
@@ -137,6 +138,7 @@ export async function listExpenses(
       'installments',
       'every',
       sql<string | null>`to_char(ends_on, 'YYYY-MM-DD')`.as('ends_on'),
+      'covers_months',
       'owner',
       'split',
       'created_by',
@@ -177,6 +179,7 @@ export async function listExpenses(
     installments: Number(r.installments),
     every: r.every === 'year' ? 'year' : 'month',
     endsOn: r.ends_on,
+    coversMonths: r.covers_months === null ? null : Number(r.covers_months),
     owner: asOwner(r.owner),
     split: asSplit(r.split),
     shares: byExpense.get(r.id) ?? [],

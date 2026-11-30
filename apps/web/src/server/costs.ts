@@ -867,7 +867,7 @@ export async function loadCosts(
     }
     const taxes = expenseLedger(
       expenses.filter((e) => e.category === 'tax'),
-      { ...ledgerContext, basis: 'bought' },
+      { ...ledgerContext, basis: 'use' },
     )
     for (const row of taxes) {
       if (!inPeriod(row.day)) continue
