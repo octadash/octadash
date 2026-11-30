@@ -24,3 +24,13 @@ e a organização. Depois disso o cadastro fecha: o dono convida pessoas em
 
 Quando sair versão nova, clique em **Redeploy** no recurso. O Coolify baixa a
 imagem nova e reinicia os containers; veja [Como atualizar](/pt/self-hosting/upgrading).
+
+### Redeploy a cada imagem nova
+
+Se o seu repositório gera a própria imagem (um fork), o CI dele pode fazer o
+redeploy por você quando a imagem fica pronta. No Coolify, copie o **Deploy
+Webhook** do recurso (página **Webhooks** do recurso) e crie um token de API
+com a permissão **deploy** (**Keys & Tokens**). No GitHub, adicione os dois
+como secrets do repositório, `COOLIFY_WEBHOOK` e `COOLIFY_TOKEN`. O job
+**Redeploy on Coolify** roda depois da imagem a cada push na `main` e não faz
+nada enquanto os secrets não existirem.
