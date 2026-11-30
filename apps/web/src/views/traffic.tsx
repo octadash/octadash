@@ -17,6 +17,7 @@ import { loadTraffic, TRAFFIC_CARDS } from '@/server/traffic'
 import { AreaProducts, AreaProductsPage } from './area-start'
 import { TrafficStartView } from './area-start-views'
 import { PeriodNav, periodWords } from './period-nav'
+import { TrafficTabs } from './traffic-tabs'
 
 /**
  * The Traffic page, as closed in the Traffic canvas: numbers on top that
@@ -46,7 +47,7 @@ export async function TrafficView({
   metric: TrafficMetric
   filters: TrafficFilter[]
   group?: string
-  product?: { name: string; slug: string }
+  product?: { id?: string; name: string; slug: string }
 }) {
   const [data, t, locale] = await Promise.all([
     loadTraffic(orgId, projectIds, choice, filters),
@@ -83,7 +84,15 @@ export async function TrafficView({
   const setup = await loadAreaSetup(orgId, data.projects, 'traffic')
   if (totals.visitors === 0 && filters.length === 0 && !setup.some((s) => s.state === 'sending')) {
     const [first] = setup
-    if (product && first) return <TrafficStartView orgId={orgId} product={product} setup={first} />
+    if (product && first)
+      return (
+        <div className="flex flex-col gap-6">
+          {product.id && (
+            <TrafficTabs orgId={orgId} projectId={product.id} slug={product.slug} current="site" />
+          )}
+          <TrafficStartView orgId={orgId} product={product} setup={first} />
+        </div>
+      )
     return (
       <AreaProductsPage title={t('title')} intro={group ? t('introGroup', { group }) : t('intro')}>
         <AreaProducts area="traffic" setup={setup} folded={false} />
@@ -162,6 +171,9 @@ export async function TrafficView({
 
   return (
     <div className="flex flex-col gap-6">
+      {product?.id && (
+        <TrafficTabs orgId={orgId} projectId={product.id} slug={product.slug} current="site" />
+      )}
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="flex flex-col gap-1">
           <h1 className="font-display text-3xl font-semibold">{t('title')}</h1>

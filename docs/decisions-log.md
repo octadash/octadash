@@ -1099,3 +1099,36 @@ The maintainer reviewed the night's decisions that change the product or its ris
   that already has webhooks applies to all of them when it is read again.
 - MCP: `money_account_choices` lists the products and apps a rule can take;
   `use_money_connection` takes `apps`.
+
+## App Store Connect: the store funnel of iOS apps (2026-11-30)
+
+- **An account of the organization, apps by product.** Like money and cost
+  accounts: one App Store Connect key serves the team's apps, and each app
+  picks its product on the account page. Apps with no product are not read.
+- **The key is a Team key with the Admin role.** Only Admin can POST
+  `/v1/analyticsReportRequests`; the other roles can only read reports. Issuer
+  ID, Key ID and the `.p8` are encrypted like every other secret, checked with
+  `GET /v1/apps` before saving, and only pasted in the panel (the MCP gives the
+  link: `panel_page app_store_keys`).
+- **Requests: one ONGOING and one ONE_TIME_SNAPSHOT per app**, asked as soon as
+  the app gets a product (so a key without Admin says so right away) and again
+  by the worker if that failed. Existing requests are reused; an ONGOING that
+  Apple stopped for inactivity is replaced.
+- **Only DAILY instances of three categories** (APP_STORE_ENGAGEMENT,
+  APP_STORE_COMMERCE, APP_USAGE). Weekly and monthly add nothing a sum of days
+  does not. Standard and Detailed reports are both kept; the page prefers
+  Standard.
+- **Every row is kept** in ClickHouse `store_rows` with its report, instance
+  and processing date, dimensions in a map and numbers in another, so a column
+  Apple adds is kept without a migration. Reading a file again replaces its
+  rows (key includes instance and row number).
+- **Newer delivery wins by day.** Apple can deliver a day again with a later
+  processing date, which replaces the whole day for that report. Nothing is
+  merged across instances: queries take, per app, report and date, the rows of
+  the newest instance (argMax by processing date).
+- **Every three hours, at most 400 files per app per run**, oldest first, so a
+  long history arrives over a few runs and never holds the queue.
+- **Where it shows:** an App Store tab in the product's Traffic, next to the
+  site. MCP: `app_store` (read) and `set_store_app_product` (write).
+- **Sales are a second step:** Sales and Trends need the vendor number, and
+  proceeds belong in Money; this step reads Analytics Reports only.

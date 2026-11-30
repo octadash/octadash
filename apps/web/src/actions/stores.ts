@@ -1,0 +1,89 @@
+'use server'
+
+import { revalidatePath } from 'next/cache'
+import { redirect } from 'next/navigation'
+import { getTranslations } from 'next-intl/server'
+import type { FormState } from '@/components/action-form'
+import { requireManager } from '@/server/session'
+import {
+  connectStore,
+  removeStore,
+  type StoreError,
+  setAppsProduct,
+  updateStoreKey,
+} from '@/server/stores'
+
+const text = (value: FormDataEntryValue | null) => (typeof value === 'string' ? value.trim() : '')
+
+/** The .p8 file chosen, or the key pasted as text. */
+async function keyOf(formData: FormData): Promise<string> {
+  const file = formData.get('p8')
+  if (file && typeof file !== 'string' && file.size > 0 && file.size < 20_000)
+    return (await file.text()).trim()
+  return text(formData.get('privateKey'))
+}
+
+async function errorText(error: StoreError, message?: string) {
+  const t = await getTranslations('stores.errors')
+  if (message && error === 'key') return t('keyWith', { message })
+  if (message && error === 'request') return t('requestWith', { message })
+  return t(error)
+}
+
+/** "Connect" in the Connect App Store Connect dialog. */
+export async function connectStoreAction(_: FormState, formData: FormData): Promise<FormState> {
+  const { org } = await requireManager()
+  const result = await connectStore(org.id, {
+    platform: text(formData.get('platform')) || 'app-store-connect',
+    issuerId: text(formData.get('issuerId')),
+    keyId: text(formData.get('keyId')),
+    privateKey: await keyOf(formData),
+    name: text(formData.get('name')),
+  })
+  if (!result.ok) return { error: await errorText(result.error, result.message) }
+  revalidatePath('/settings/integrations')
+  redirect(`/settings/integrations/${result.id}`)
+}
+
+/** "Change key" on the account's page. */
+export async function updateStoreKeyAction(_: FormState, formData: FormData): Promise<FormState> {
+  const { org } = await requireManager()
+  const id = text(formData.get('connection'))
+  const result = await updateStoreKey(org.id, id, {
+    issuerId: text(formData.get('issuerId')),
+    keyId: text(formData.get('keyId')),
+    privateKey: await keyOf(formData),
+  })
+  if (!result.ok) return { error: await errorText(result.error, result.message) }
+  revalidatePath(`/settings/integrations/${id}`)
+  return { done: true }
+}
+
+/** The product of an app: saved at once, and Apple asked for its reports. */
+export async function setStoreAppProductAction(
+  _: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  const { org } = await requireManager()
+  const id = text(formData.get('connection'))
+  const apps = formData
+    .getAll('app')
+    .map((v) => (typeof v === 'string' ? v : ''))
+    .filter(Boolean)
+  const product = text(formData.get('product'))
+  const result = await setAppsProduct(org.id, id, apps, product || null)
+  if (!result.ok) return { error: await errorText(result.error) }
+  revalidatePath(`/settings/integrations/${id}`)
+  revalidatePath('/', 'layout')
+  if (result.requestError) return { error: await errorText('request', result.requestError) }
+  return { done: true }
+}
+
+/** "Remove account". */
+export async function removeStoreAction(_: FormState, formData: FormData): Promise<FormState> {
+  const { org } = await requireManager()
+  const result = await removeStore(org.id, text(formData.get('connection')))
+  if (!result.ok) return { error: await errorText(result.error) }
+  revalidatePath('/settings/integrations')
+  redirect('/settings/integrations')
+}
