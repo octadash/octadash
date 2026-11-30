@@ -1,0 +1,81 @@
+---
+title: Privacidade
+description: O que o Octadash, o plugin e a skill dele, os SDKs e os sites coletam, para onde vai e com quem falar.
+---
+
+Última atualização: 29 de novembro de 2026.
+
+O Octadash é um software de código aberto que você roda no seu próprio
+servidor. Esta página cobre o software (o painel, o ingest e o worker), o
+plugin Octadash e a skill `octadash-setup`, os SDKs `@octadash` e os sites
+octadash.com e docs.octadash.com. Dúvidas: hello@octadash.com.
+
+## O seu painel
+
+O que os seus produtos enviam (visualizações, eventos, erros, logs, traces,
+métricas, arquivos) e o que você configura (produtos, monitores, canais de
+alerta, contas conectadas) fica no seu servidor, nos armazenamentos que você
+roda ou escolhe: Postgres, Valkey, ClickHouse, o armazenamento de arquivos
+embutido ou o seu próprio S3. O projeto Octadash não recebe nada disso, e o
+software não envia telemetria de uso.
+
+O painel acessa outros endereços só por estes motivos:
+
+- **Atualizações**: pergunta à API do GitHub qual é a última versão do
+  Octadash, para mostrar a donos e administradores que existe uma mais nova.
+  Nada seu é enviado.
+- **O próprio endereço**: pergunta ao `api.ipify.org` o endereço público do
+  servidor, para avisar quando um monitor checa o servidor onde o Octadash roda.
+- **O que você configura**: os endereços que você monitora, os canais de
+  alerta que você adiciona, as contas de pagamento e de custo que você conecta
+  e o [vigia externo](/pt/self-hosting/outside-watcher) que você configura.
+- **Entrada de um app de IA**: o endereço de metadados do app, lido uma vez
+  quando ele se conecta pelo [MCP](/pt/use/mcp).
+
+Por quanto tempo os dados ficam é escolha sua, por produto (**Configurações do
+produto** > **Quanto tempo guardar**). Apagar um produto ou o servidor apaga os
+dados dele.
+
+## Quem usa os seus produtos
+
+O script da página não usa cookies e nunca guarda o endereço IP do visitante: o
+id do visitante é um hash que muda todo dia. Ids de pessoas e e-mails enviados
+nos eventos ficam só como hash. Detalhes em [Tráfego](/pt/send-data/traffic) e
+[Uso do produto](/pt/send-data/product-usage). Você decide o que os seus
+produtos enviam e responde por isso aos seus usuários.
+
+## O plugin, a skill e o servidor MCP
+
+O plugin Octadash e a skill `octadash-setup` são instruções em texto e uma
+entrada de servidor; não rodam código próprio. A entrada do servidor MCP do
+plugin conecta só ao endereço que você digita ao ligá-lo, que é o seu próprio
+painel. Por ela o assistente lê e muda só o que você aprovou na entrada, e o
+Octadash guarda quem aprovou cada app em **Configurações do Octadash** > **Apps
+de IA**. O que o assistente lê do seu painel vai para o provedor de IA que você
+usa, nos termos desse provedor. Nada vai para o projeto Octadash.
+
+## Os SDKs
+
+`@octadash/node`, `@octadash/react-native` e o script da página enviam dados só
+para o endereço de ingest que você configura, que é o seu próprio servidor.
+
+## octadash.com e docs.octadash.com
+
+Os sites contam as visitas e alguns eventos (como copiar um bloco de código)
+com o próprio Octadash: sem cookies, sem guardar endereço IP, sem anúncios. As
+contagens ficam no servidor do próprio projeto Octadash e não são
+compartilhadas nem vendidas.
+
+## Compartilhamento
+
+O projeto Octadash não vende nada e não compartilha dados com terceiros. Ele
+não guarda nenhum dado do seu painel para compartilhar.
+
+## Mudanças
+
+Mudanças nesta página ficam datadas aqui e listadas no
+[changelog](https://octadash.com/pt/changelog/).
+
+## Contato
+
+hello@octadash.com
