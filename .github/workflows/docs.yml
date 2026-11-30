@@ -1,0 +1,27 @@
+name: Docs
+
+# The public docs change with the product: a pull request that changes what
+# people see also changes its page, in English and Portuguese.
+# See scripts/check-docs.mjs.
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, edited]
+
+permissions:
+  contents: read
+
+jobs:
+  docs:
+    name: Docs in step with the code
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Check
+        env:
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: node scripts/check-docs.mjs "${{ github.event.pull_request.base.sha }}" "${{ github.event.pull_request.head.sha }}"

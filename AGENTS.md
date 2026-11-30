@@ -30,6 +30,11 @@ Read [README.md](README.md), [CONTRIBUTING.md](CONTRIBUTING.md) and
   page in `apps/docs/content/docs` in the same pull request, in English
   (`page.mdx`) and Portuguese (`page.pt.mdx`). The code people paste lives in
   `packages/snippets`, so the panel's Set up and the docs never differ.
+  The docs are alive: a feature is not done until its page says what it does
+  now, and a page that describes old behavior is a bug. The **Docs** check
+  (`scripts/check-docs.mjs`) fails a pull request that changes visible code
+  without a docs page; only when nothing people see changed, put
+  `Docs: none (why)` on its own line in the pull request text.
 - UI strings go in `apps/web/messages/en.json` and `pt-BR.json`.
 - Brand: magenta `#C04482` (dark-theme accent `#E875AF`, light-theme accent
   `#A32C69`), Outfit for display text, Inter for body text.

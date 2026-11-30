@@ -44,6 +44,10 @@ what do I do about it?**
 - **Uptime never wakes a product's database.** The recommended check is a
   `/health` endpoint that answers without a query, and the panel explains why
   (see [Uptime](#uptime)).
+- **The docs are alive.** docs.octadash.com changes with the product, in the
+  same pull request as the code, in English and Portuguese. A feature without
+  its page is not done; a page that describes something the product no longer
+  does is a bug. A check in CI holds every pull request to it.
 - **The list grows step by step.** The [backlog](#backlog) is the full size of what
   can be built. Items leave it when they are needed, not all at once.
 
