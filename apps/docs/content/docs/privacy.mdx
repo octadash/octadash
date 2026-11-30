@@ -1,0 +1,78 @@
+---
+title: Privacy
+description: What Octadash, its plugin and skill, its SDKs and its sites collect, where it goes and who to ask.
+---
+
+Last updated: November 29, 2026.
+
+Octadash is open source software that you run on your own server. This page
+covers the software (the panel, the ingest and the worker), the Octadash plugin
+and the `octadash-setup` skill, the `@octadash` SDKs, and the sites
+octadash.com and docs.octadash.com. Questions: hello@octadash.com.
+
+## Your panel
+
+What your products send (page views, events, errors, logs, traces, metrics,
+files) and what you set up (products, monitors, alert channels, connected
+accounts) is stored on your server, in the stores you run or choose: Postgres,
+Valkey, ClickHouse, the built-in file storage or your own S3. The Octadash
+project does not receive any of it, and the software sends no usage telemetry.
+
+The panel reaches other addresses only for these reasons:
+
+- **Updates**: it asks the GitHub API for the latest Octadash release, to show
+  owners and admins that a newer version exists. Nothing of yours is sent.
+- **Its own address**: it asks `api.ipify.org` for the server's public address,
+  to warn when a monitor checks the server Octadash runs on.
+- **What you set up**: the addresses you monitor, the alert channels you add,
+  the payment and cost accounts you connect, and the
+  [outside watcher](/self-hosting/outside-watcher) you configure.
+- **Signing in an AI app**: an app's metadata address, read once when the app
+  connects through [MCP](/use/mcp).
+
+How long data is kept is your choice per product (**Product settings** >
+**Data kept**). Deleting a product or the server deletes its data.
+
+## People who use your products
+
+The page script uses no cookies and never stores the visitor's IP address: a
+visitor id is a hash that changes every day. Person ids and e-mails sent in
+events are kept only as hashes. Details in [Traffic](/send-data/traffic) and
+[Product usage](/send-data/product-usage). You decide what your products send
+and you answer to your users for it.
+
+## The plugin, the skill and the MCP server
+
+The Octadash plugin and the `octadash-setup` skill are text instructions and a
+server entry; they run no code of their own. The plugin's MCP server entry
+connects only to the address you type when you turn it on, which is your own
+panel. Through it the assistant reads and changes only what you approved when
+you signed it in, and Octadash keeps who approved each app in **Octadash
+settings** > **AI apps**. What the assistant reads from your panel goes to the
+AI provider you use, under that provider's terms. Nothing goes to the Octadash
+project.
+
+## The SDKs
+
+`@octadash/node`, `@octadash/react-native` and the page script send data only
+to the ingest address you configure, which is your own server.
+
+## octadash.com and docs.octadash.com
+
+The sites count their visits and a few events (such as copying a code block)
+with Octadash itself: no cookies, no IP address stored, no advertising. The
+counts stay on the Octadash project's own server and are not shared or sold.
+
+## Sharing
+
+The Octadash project sells nothing and shares no data with third parties. It
+holds none of your panel's data to share.
+
+## Changes
+
+Changes to this page are dated here and listed in the
+[changelog](https://octadash.com/changelog/).
+
+## Contact
+
+hello@octadash.com

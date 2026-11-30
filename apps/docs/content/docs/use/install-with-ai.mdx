@@ -19,19 +19,28 @@ Copilot, Gemini CLI and others):
 npx skills add octadash/skills
 ```
 
-Or, in Claude Code, as a plugin:
+Or, in Claude Code, as the Octadash plugin. The plugin carries the skill and
+the MCP server together, so one install gives both:
 
 ```sh
 /plugin marketplace add octadash/skills
 /plugin install octadash@octadash
 ```
 
+When the plugin is turned on, Claude Code asks for your panel's MCP address
+(`https://octadash.example.com/api/mcp`). Change it later in `/config`. If you
+added the server by hand before, remove that copy (`claude mcp remove
+octadash`) so the tools do not show twice. In the Claude apps (claude.ai,
+Desktop, Cowork) the plugin brings the skill only: add the server there as a
+custom connector, as [AI assistants (MCP)](/use/mcp) shows.
+
 The skill is MIT licensed and lives in
 [github.com/octadash/skills](https://github.com/octadash/skills).
 
 ## 2. Connect the MCP server
 
-Add the server with its address alone:
+With the plugin, the server is already there: skip to Authenticate below.
+Otherwise, add the server with its address alone:
 
 ```sh
 claude mcp add --transport http octadash https://octadash.example.com/api/mcp

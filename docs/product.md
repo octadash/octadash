@@ -385,6 +385,13 @@ The `octadash-setup` skill (repository `octadash/skills`, `npx skills add
 octadash/skills`) uses the setup tools to put Octadash in a codebase, app by
 app, and migrates from PostHog, Sentry and Plausible (docs at
 `/use/install-with-ai`). Each step's write tools join it as the step ships.
+The same repository is the Octadash plugin for Claude: the skill plus an MCP
+server entry whose address the person types when turning it on, so one install
+brings both in Claude Code. It goes to Anthropic's directory as a plugin
+bundle. The MCP server alone goes to the directory as a connector only when
+there is one address for everyone (the cloud version): a self-hosted panel has
+its own address, and a listing with per-customer addresses needs a pattern
+every address matches.
 
 | #   | Step                  | Delivers                                                                                                                                                                                           | State |
 | --- | --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----- |
