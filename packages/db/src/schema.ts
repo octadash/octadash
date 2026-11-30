@@ -39,6 +39,9 @@ export interface Database {
   cost_budget: CostBudgetTable
   usage_price: UsagePriceTable
   usage_price_version: UsagePriceVersionTable
+  expense: ExpenseTable
+  expense_share: ExpenseShareTable
+  tax_rate: TaxRateTable
   source: SourceTable
   source_key: SourceKeyTable
   project_area: ProjectAreaTable
@@ -378,6 +381,45 @@ export interface CostBudgetTable {
   org_id: string
   amount: ColumnType<number, number, number>
   warn: Generated<number>
+  updated_at: ColumnType<Date, Date | undefined, Date>
+}
+
+/** Spend typed in: a purchase, installments or a subscription (migration 0042). */
+export interface ExpenseTable {
+  id: string
+  org_id: string
+  description: string
+  vendor: Generated<string>
+  category: Generated<string>
+  tag: Generated<string>
+  amount: ColumnType<number, number, number>
+  currency: string
+  kind: string
+  bought_on: ColumnType<Date, string, string>
+  first_payment_on: ColumnType<Date, string, string>
+  installments: Generated<number>
+  every: Generated<string>
+  ends_on: ColumnType<Date | null, string | null | undefined, string | null>
+  owner: string
+  split: Generated<string>
+  created_by: string | null
+  updated_by: string | null
+  created_at: Generated<Date>
+  updated_at: ColumnType<Date, Date | undefined, Date>
+}
+
+export interface ExpenseShareTable {
+  expense_id: string
+  project_id: string
+  org_id: string
+  percent: number | null
+}
+
+/** The tax rate a person gave: the organization's (`project_key` empty) or a product's. */
+export interface TaxRateTable {
+  org_id: string
+  project_key: Generated<string>
+  percent: number
   updated_at: ColumnType<Date, Date | undefined, Date>
 }
 

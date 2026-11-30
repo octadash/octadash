@@ -11,6 +11,7 @@ import {
   customerHash,
   customerNames,
   customerRevenueDays,
+  type ExpenseBasis,
   fixedCostDays,
   freeTierState,
   fxRates,
@@ -20,6 +21,7 @@ import {
   listCostDays,
   listCostShares,
   listCostSplitHistory,
+  listExpenses,
   listFixedCosts,
   listProjects,
   listUsagePrices,
@@ -48,6 +50,7 @@ import {
   marginOf,
   unbilledCalls,
 } from '@/lib/costs'
+import { expenseLedger, expenseTouches } from '@/lib/expenses'
 import { startOfDay } from '@/lib/traffic'
 import { services } from './context'
 
@@ -59,6 +62,8 @@ const DAY = 86_400_000
 export const APP_CALLS = 'app-calls'
 /** The provider rows of the costs apps report with `$cost`, one per provider they name. */
 export const APP_USAGE = 'app-usage'
+/** The provider row of the expenses people typed in (once, installments, subscriptions). */
+export const EXPENSES = 'expenses'
 
 export interface ProductCost {
   project: { id: string; name: string; slug: string }
@@ -164,12 +169,39 @@ export interface CustomerCost {
   margin: number | null
 }
 
+/** One product's month (projectId null: the organization's, no product's). */
+export interface MonthLine {
+  month: string
+  projectId: string | null
+  /** Every cost with this product's part: providers, apps' reports, expenses. */
+  cost: number
+  /** Taxes typed in as expenses for the month (category tax). */
+  tax: number
+  /** Charged and paid, refunds and gateway fees, from Money. */
+  gross: number
+  refunded: number
+  fee: number
+}
+
+export interface CostsOptions {
+  /** Only what Result needs: no customers, AI calls table, usage table or previous period. */
+  lite?: boolean
+  /** The day an expense counts on; paid by default. */
+  basis?: ExpenseBasis
+  /** Adds `months`, the period month by month per product. */
+  months?: boolean
+}
+
 export interface CostsData {
   timeZone: string
   currency: string
   projects: Project[]
   /** Products in scope with a part of some cost. */
   connected: number
+  /** Expenses typed in that give the scope a part (or every expense, for every product). */
+  expenses: number
+  /** In the period: the expenses of the organization and no product's. Only for every product. */
+  general: number
   period: { from: string; to: string; previous: { from: string; to: string } }
   totals: { spend: number; revenue: number; margin: number | null }
   previous: { spend: number; margin: number | null }
@@ -203,6 +235,10 @@ export interface CostsData {
   customers: CustomerCost[]
   /** All customers named in the period, beyond the 100 listed. */
   customerCount: number
+  /** With `months`: each product's months, and the organization's (projectId null). */
+  months: MonthLine[]
+  /** Each expense's part in scope in the period (general too, for every product). */
+  expenseParts: { expenseId: string; amount: number }[]
   unconverted: string[]
   complete: boolean
 }
@@ -225,9 +261,11 @@ export async function loadCosts(
   projectIds: string[] | null,
   state: CostsState,
   now = new Date(),
+  options: CostsOptions = {},
 ): Promise<CostsData> {
+  const lite = options.lite === true
   const { db, clickhouse } = services()
-  const [settings, allProjects, connections, shares, history, fixed, budgets, prices] =
+  const [settings, allProjects, connections, shares, history, fixed, budgets, prices, expenses] =
     await Promise.all([
       getOrganizationSettings(db, orgId),
       listProjects(db, orgId),
@@ -237,6 +275,7 @@ export async function loadCosts(
       listFixedCosts(db, orgId),
       listCostBudgets(db, orgId),
       listUsagePrices(db, orgId),
+      listExpenses(db, orgId),
     ])
   const { timeZone, currency } = settings
   const today = dayOf(now, timeZone)
@@ -244,7 +283,9 @@ export async function loadCosts(
   const month = costPeriod({ id: 'month' }, today)
   const weekFrom = new Date(Date.parse(`${today}T00:00:00Z`) - 7 * DAY).toISOString().slice(0, 10)
   const yesterday = new Date(Date.parse(`${today}T00:00:00Z`) - DAY).toISOString().slice(0, 10)
-  const from = [period.previous.from, month.from, weekFrom].sort()[0] as string
+  const from = lite
+    ? period.from
+    : ([period.previous.from, month.from, weekFrom].sort()[0] as string)
   // A free tier is spent from the first day of its period, which can start
   // before the days shown; and by every product sharing the provider account.
   const usageStart = usageFrom(prices, from)
@@ -276,7 +317,12 @@ export async function loadCosts(
     }
   }
   const usesTraffic =
-    costConnections.some((c) => c.split === 'traffic') || history.some((v) => v.split === 'traffic')
+    costConnections.some((c) => c.split === 'traffic') ||
+    history.some((v) => v.split === 'traffic') ||
+    expenses.some((e) => e.split === 'traffic' && (e.owner === 'products' || e.owner === 'all'))
+  const usesRevenue = expenses.some(
+    (e) => e.split === 'revenue' && (e.owner === 'products' || e.owner === 'all'),
+  )
 
   let complete = true
   const safe = <T>(run: () => Promise<T>, fallback: T) =>
@@ -315,6 +361,7 @@ export async function loadCosts(
     customerCosts,
     customerRevenue,
     names,
+    monthRevenue,
   ] = await Promise.all([
     fxRates(db, usageStart, today),
     listCostDays(db, orgId, from, today),
@@ -339,21 +386,29 @@ export async function loadCosts(
       () => paymentDays(clickhouse, periodDates(period.from, period.to), timeZone),
       [] as PaymentDay[],
     ),
-    safe(
-      () =>
-        paymentDays(clickhouse, periodDates(period.previous.from, period.previous.to), timeZone),
-      [] as PaymentDay[],
-    ),
-    safe(
-      () =>
-        aiModelUse(clickhouse, {
-          orgId,
-          projectIds: ids,
-          from: startOfDay(new Date(`${period.from}T12:00:00Z`), timeZone),
-          to: now,
-        }),
-      [] as AiModelUse[],
-    ),
+    lite
+      ? Promise.resolve([] as PaymentDay[])
+      : safe(
+          () =>
+            paymentDays(
+              clickhouse,
+              periodDates(period.previous.from, period.previous.to),
+              timeZone,
+            ),
+          [] as PaymentDay[],
+        ),
+    lite
+      ? Promise.resolve([] as AiModelUse[])
+      : safe(
+          () =>
+            aiModelUse(clickhouse, {
+              orgId,
+              projectIds: ids,
+              from: startOfDay(new Date(`${period.from}T12:00:00Z`), timeZone),
+              to: now,
+            }),
+          [] as AiModelUse[],
+        ),
     safe(
       () =>
         aiDayCosts(
@@ -382,13 +437,37 @@ export async function loadCosts(
         ),
       [] as UsageDayItem[],
     ),
-    safe(() => usageCostItems(clickhouse, periodScope), [] as UsageCostItem[]),
-    safe(() => customerCostDays(clickhouse, periodScope, timeZone), [] as CustomerCostDay[]),
-    safe(
-      () => customerRevenueDays(clickhouse, periodDates(period.from, period.to), timeZone),
-      [] as CustomerRevenueDay[],
-    ),
-    safe(() => customerNames(clickhouse, periodScope), new Map<string, string>()),
+    lite
+      ? Promise.resolve([] as UsageCostItem[])
+      : safe(() => usageCostItems(clickhouse, periodScope), [] as UsageCostItem[]),
+    lite
+      ? Promise.resolve([] as CustomerCostDay[])
+      : safe(() => customerCostDays(clickhouse, periodScope, timeZone), [] as CustomerCostDay[]),
+    lite
+      ? Promise.resolve([] as CustomerRevenueDay[])
+      : safe(
+          () => customerRevenueDays(clickhouse, periodDates(period.from, period.to), timeZone),
+          [] as CustomerRevenueDay[],
+        ),
+    lite
+      ? Promise.resolve(new Map<string, string>())
+      : safe(() => customerNames(clickhouse, periodScope), new Map<string, string>()),
+    usesRevenue
+      ? safe(
+          () =>
+            paymentDays(
+              clickhouse,
+              {
+                orgId,
+                projectIds: allProjects.map((p) => p.id),
+                from: dayStart(`${from.slice(0, 7)}-01`),
+                to: now,
+              },
+              timeZone,
+            ),
+          [] as PaymentDay[],
+        )
+      : Promise.resolve([] as PaymentDay[]),
   ])
 
   const visitors = new Map<string, Map<string, number>>()
@@ -417,6 +496,8 @@ export async function loadCosts(
     day: string
     projectId: string | null
     amount: number
+    /** An expense of the organization, not one no product took. */
+    general?: boolean
   }
   const landed: Landed[] = []
   const land = (connectionId: string, day: string, tag: string, amount: number, from: string) => {
@@ -485,6 +566,42 @@ export async function loadCosts(
       amount: row.cost,
     })
   }
+  // Expenses typed in: each charge on the day it is paid, divided by its
+  // owner. A tax is a deduction from revenue (Result), not a cost.
+  const revenueByMonth = new Map<string, number>()
+  for (const r of monthRevenue as PaymentDay[]) {
+    const key = `${r.projectId}:${r.day.slice(0, 7)}`
+    revenueByMonth.set(
+      key,
+      (revenueByMonth.get(key) ?? 0) + convert(r.paid - r.refunded, r.currency, r.day),
+    )
+  }
+  const ledgerContext = {
+    from,
+    to: today,
+    projects: allProjects.map((p) => ({
+      id: p.id,
+      month: dayOf(p.created_at, timeZone).slice(0, 7),
+    })),
+    convert: (amount: number, of: string, day: string) => convert(amount, of, day),
+    visitors: (day: string) => visitors.get(day),
+    revenue: (projectId: string, month: string) => revenueByMonth.get(`${projectId}:${month}`) ?? 0,
+  }
+  const ledger = expenseLedger(
+    expenses.filter((e) => e.category !== 'tax'),
+    {
+      ...ledgerContext,
+      basis: options.basis ?? 'paid',
+    },
+  )
+  for (const row of ledger)
+    landed.push({
+      connectionId: `${EXPENSES}:${row.expenseId}`,
+      day: row.day,
+      projectId: row.projectId,
+      amount: row.amount,
+      general: row.projectId === null,
+    })
   const within = (day: string, a: string, b: string) => day >= a && day <= b
   const sum = (filter: (l: Landed) => boolean) =>
     landed.reduce((n, l) => (filter(l) ? n + l.amount : n), 0)
@@ -550,7 +667,9 @@ export async function loadCosts(
     ...landed
       .filter(
         (l) =>
-          (l.connectionId === APP_CALLS || l.connectionId.startsWith(`${APP_USAGE}:`)) &&
+          (l.connectionId === APP_CALLS ||
+            l.connectionId.startsWith(`${APP_USAGE}:`) ||
+            l.connectionId.startsWith(`${EXPENSES}:`)) &&
           l.projectId,
       )
       .map((l) => l.projectId as string),
@@ -632,6 +751,25 @@ export async function loadCosts(
         syncedAt: null,
       })
   }
+  const expensesAmount = sum(
+    (l) =>
+      l.connectionId.startsWith(`${EXPENSES}:`) && mine(l) && within(l.day, period.from, period.to),
+  )
+  const scopedExpenses = expenses.filter(
+    (e) => e.owner !== 'ignore' && expenseTouches(e, projectIds),
+  )
+  if (scopedExpenses.length > 0)
+    byProvider.push({
+      id: EXPENSES,
+      name: '',
+      provider: EXPENSES,
+      label: '',
+      split: 'equal',
+      amount: expensesAmount,
+      every: 'month',
+      status: 'ok',
+      syncedAt: null,
+    })
   byProvider.sort((a, b) => b.amount - a.amount)
 
   // Cost and revenue per customer: what the apps reported for each customer,
@@ -700,6 +838,53 @@ export async function loadCosts(
     })
     .sort((a, b) => a.profit - b.profit)
 
+  const months: MonthLine[] = []
+  if (options.months) {
+    const lines = new Map<string, MonthLine>()
+    const line = (day: string, projectId: string | null) => {
+      const key = `${day.slice(0, 7)}:${projectId ?? ''}`
+      let found = lines.get(key)
+      if (!found) {
+        found = {
+          month: day.slice(0, 7),
+          projectId,
+          cost: 0,
+          tax: 0,
+          gross: 0,
+          refunded: 0,
+          fee: 0,
+        }
+        lines.set(key, found)
+      }
+      return found
+    }
+    const inPeriod = (day: string) => within(day, period.from, period.to)
+    for (const l of landed) {
+      if (!inPeriod(l.day)) continue
+      if (l.projectId !== null && inScope.has(l.projectId))
+        line(l.day, l.projectId).cost += l.amount
+      else if (l.general && projectIds === null) line(l.day, null).cost += l.amount
+    }
+    const taxes = expenseLedger(
+      expenses.filter((e) => e.category === 'tax'),
+      { ...ledgerContext, basis: 'bought' },
+    )
+    for (const row of taxes) {
+      if (!inPeriod(row.day)) continue
+      if (row.projectId !== null && inScope.has(row.projectId))
+        line(row.day, row.projectId).tax += row.amount
+      else if (row.projectId === null && projectIds === null) line(row.day, null).tax += row.amount
+    }
+    for (const r of revenueNow as PaymentDay[]) {
+      if (!inScope.has(r.projectId)) continue
+      const target = line(r.day, r.projectId)
+      target.gross += convert(r.paid, r.currency, r.day)
+      target.refunded += convert(r.refunded, r.currency, r.day)
+      target.fee += convert(r.fee, r.currency, r.day)
+    }
+    months.push(...[...lines.values()].sort((a, b) => a.month.localeCompare(b.month)))
+  }
+
   const series = (a: string, b: string) =>
     daysBetween(a, b).map((day) => ({
       day,
@@ -711,6 +896,9 @@ export async function loadCosts(
     currency,
     projects,
     connected: projects.filter((p) => connectedIds.has(p.id)).length,
+    expenses: projectIds === null ? expenses.length : scopedExpenses.length,
+    general:
+      projectIds === null ? sum((l) => !!l.general && within(l.day, period.from, period.to)) : 0,
     period,
     totals: { spend, revenue, margin: marginOf(revenue, spend) },
     previous: { spend: previousSpend, margin: marginOf(previousRevenue, previousSpend) },
@@ -740,6 +928,21 @@ export async function loadCosts(
     usage: usageOf(usageItems, priced, period, today, projects, allProjects, prices, inScope),
     customers: customerRows.slice(0, 100),
     customerCount: customerRows.length,
+    months,
+    expenseParts: [
+      ...landed
+        .filter(
+          (l) =>
+            l.connectionId.startsWith(`${EXPENSES}:`) &&
+            within(l.day, period.from, period.to) &&
+            (mine(l) || (!!l.general && projectIds === null)),
+        )
+        .reduce((m, l) => {
+          const id = l.connectionId.slice(EXPENSES.length + 1)
+          m.set(id, (m.get(id) ?? 0) + l.amount)
+          return m
+        }, new Map<string, number>()),
+    ].map(([expenseId, amount]) => ({ expenseId, amount })),
     unconverted: [...unconverted],
     complete,
   }

@@ -23,7 +23,7 @@ import { COST_PRESETS, dayIn, percentChange } from '@/lib/period'
 import { cn } from '@/lib/utils'
 import { loadConnectionSetup } from '@/server/connection-setup'
 import { services } from '@/server/context'
-import { APP_CALLS, APP_USAGE, loadCosts } from '@/server/costs'
+import { APP_CALLS, APP_USAGE, EXPENSES, loadCosts } from '@/server/costs'
 import { canManage, requireOrg } from '@/server/session'
 import { AreaProductsPage } from './area-start'
 import { AccountProducts, CostsStartView } from './area-start-accounts'
@@ -72,7 +72,12 @@ export async function CostsView({
     ? (await listCostShares(services().db, orgId)).filter((s) => s.projectId === productId)
     : []
 
-  if (data.connected === 0 && data.aiCalls.calls === 0 && data.usage.events === 0) {
+  if (
+    data.connected === 0 &&
+    data.aiCalls.calls === 0 &&
+    data.usage.events === 0 &&
+    data.expenses === 0
+  ) {
     const setup = await loadConnectionSetup(orgId, data.projects, 'costs')
     const [first] = setup
     if (product && first) return <CostsStartView orgId={orgId} product={product} setup={first} />
@@ -183,6 +188,9 @@ export async function CostsView({
           <p className="text-sm text-muted-foreground">{intro}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
+          <Button asChild variant="outline" size="sm">
+            <Link href={`${path}/expenses`}>{t('expensesLink')}</Link>
+          </Button>
           {product && manager && (
             <>
               <Button asChild variant="outline" size="sm">
@@ -407,7 +415,8 @@ export async function CostsView({
             ) : (
               <ul className="flex flex-col divide-y divide-border">
                 {data.byProvider.map((p) => {
-                  const account = p.provider !== APP_CALLS && p.provider !== APP_USAGE
+                  const account =
+                    p.provider !== APP_CALLS && p.provider !== APP_USAGE && p.provider !== EXPENSES
                   const share = myShares.find((s) => s.connectionId === p.id)
                   const part = !share
                     ? null
@@ -451,6 +460,13 @@ export async function CostsView({
                           >
                             {p.label}
                           </Link>
+                        ) : p.provider === EXPENSES ? (
+                          <Link
+                            href={`${path}/expenses`}
+                            className="truncate font-medium hover:underline"
+                          >
+                            {t('providers.expenses')}
+                          </Link>
                         ) : (
                           <span className="truncate font-medium">
                             {p.provider === APP_CALLS ? t('providers.calls') : p.name}
@@ -459,9 +475,11 @@ export async function CostsView({
                         <span className="text-xs text-muted-foreground">
                           {p.provider === APP_CALLS
                             ? t('providers.callsHow')
-                            : p.provider === APP_USAGE
-                              ? t('providers.usageHow')
-                              : `${t(`providers.how.${p.provider === 'fixed' ? 'fixed' : 'api'}`)} · ${t(`providers.every.${p.every}`)}`}
+                            : p.provider === EXPENSES
+                              ? t('providers.expensesHow')
+                              : p.provider === APP_USAGE
+                                ? t('providers.usageHow')
+                                : `${t(`providers.how.${p.provider === 'fixed' ? 'fixed' : 'api'}`)} · ${t(`providers.every.${p.every}`)}`}
                         </span>
                         {part && (
                           <span className="text-xs">
@@ -505,6 +523,14 @@ export async function CostsView({
                   )
                 })}
               </ul>
+            )}
+            {data.general !== 0 && (
+              <p className="text-xs text-muted-foreground">
+                {t('providers.general', { amount: money(data.general) })}{' '}
+                <Link href="/all/result" className="text-brand underline underline-offset-4">
+                  {t('providers.generalLink')}
+                </Link>
+              </p>
             )}
             {product && manager && (
               <Button asChild variant="outline" size="sm" className="self-start">

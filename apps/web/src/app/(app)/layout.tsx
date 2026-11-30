@@ -59,6 +59,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
             groupSettings: t('nav.groupSettings'),
             octadashSettings: t('nav.octadashSettings'),
             areas: areaLabels,
+            result: t('result.title'),
           }}
           version={{
             label: versionLabel(OCTADASH_VERSION, OCTADASH_COMMIT),

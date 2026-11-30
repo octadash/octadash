@@ -1,0 +1,95 @@
+import { randomUUID } from 'node:crypto'
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { createDb } from './client'
+import {
+  deleteExpense,
+  type ExpenseInput,
+  getExpense,
+  listExpenses,
+  listTaxRates,
+  saveExpense,
+  setTaxRate,
+} from './expenses'
+import { migrateToLatest } from './migrate'
+
+const url = process.env.DATABASE_URL
+describe.skipIf(!url)('expenses in Postgres', () => {
+  const { db, pool } = createDb(url ?? '', { max: 2 })
+  const orgId = randomUUID()
+  const other = randomUUID()
+  const a = randomUUID()
+  const b = randomUUID()
+  const input: ExpenseInput = {
+    description: 'Cloud server',
+    vendor: 'Host',
+    category: 'infra',
+    tag: '',
+    amount: 10000,
+    currency: 'brl',
+    kind: 'recurring',
+    boughtOn: '2026-11-01',
+    firstPaymentOn: '2026-11-05',
+    installments: 1,
+    every: 'month',
+    endsOn: null,
+    owner: 'products',
+    split: 'percent',
+    shares: [
+      { projectId: a, percent: 20 },
+      { projectId: b, percent: 10 },
+    ],
+  }
+
+  beforeAll(async () => {
+    await migrateToLatest(db)
+  })
+  afterAll(async () => {
+    await db.deleteFrom('expense').where('org_id', 'in', [orgId, other]).execute()
+    await db.deleteFrom('tax_rate').where('org_id', 'in', [orgId, other]).execute()
+    await pool.end()
+  })
+
+  it('saves an expense with its shares and changes it', async () => {
+    const id = await saveExpense(db, orgId, input, { userId: null })
+    expect(id).toBeTruthy()
+    const saved = await getExpense(db, orgId, id ?? '')
+    expect(saved).toMatchObject({
+      description: 'Cloud server',
+      currency: 'BRL',
+      firstPaymentOn: '2026-11-05',
+      endsOn: null,
+      owner: 'products',
+    })
+    expect(saved?.shares).toHaveLength(2)
+    expect(saved?.shares.find((s) => s.projectId === a)?.percent).toBe(20)
+
+    const changed = await saveExpense(
+      db,
+      orgId,
+      { ...input, owner: 'general', shares: [], endsOn: '2027-01-31' },
+      { id: id ?? '' },
+    )
+    expect(changed).toBe(id)
+    const again = await getExpense(db, orgId, id ?? '')
+    expect(again?.shares).toEqual([])
+    expect(again?.endsOn).toBe('2027-01-31')
+
+    expect(await saveExpense(db, other, input, { id: id ?? '' })).toBeNull()
+    expect(await listExpenses(db, other)).toEqual([])
+    expect(await deleteExpense(db, other, id ?? '')).toBe(false)
+    expect(await deleteExpense(db, orgId, id ?? '')).toBe(true)
+    expect(await listExpenses(db, orgId)).toEqual([])
+  })
+
+  it('keeps the organization rate and product overrides', async () => {
+    await setTaxRate(db, orgId, null, 6)
+    await setTaxRate(db, orgId, a, 0)
+    await setTaxRate(db, orgId, null, 8.5)
+    expect(await listTaxRates(db, orgId)).toEqual([
+      { projectId: null, percent: 8.5 },
+      { projectId: a, percent: 0 },
+    ])
+    await setTaxRate(db, orgId, a, null)
+    expect(await listTaxRates(db, orgId)).toEqual([{ projectId: null, percent: 8.5 }])
+  })
+})

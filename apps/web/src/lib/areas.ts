@@ -5,6 +5,7 @@ import {
   LayoutGridIcon,
   type LucideIcon,
   ReceiptIcon,
+  ScaleIcon,
   TerminalIcon,
   TriangleAlertIcon,
   UsersIcon,
@@ -28,7 +29,13 @@ export const AREA_ITEMS = [
 
 export const OverviewIcon = LayoutGridIcon
 
-const AREA_IDS: readonly string[] = AREA_ITEMS.map((item) => item.id)
+/**
+ * Result: revenue less fees, tax and costs, product by product. Not an area a
+ * product turns on: it reads Money and Costs. In the menu right after Costs.
+ */
+export const RESULT_ITEM = { id: 'result', icon: ScaleIcon, after: 'costs' } as const
+
+const AREA_IDS: readonly string[] = [...AREA_ITEMS.map((item) => item.id), RESULT_ITEM.id]
 
 /**
  * Where the visitor is: one product (`/p/<slug>`), one group of products

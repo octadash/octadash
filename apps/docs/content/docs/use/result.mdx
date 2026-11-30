@@ -1,0 +1,92 @@
+---
+title: Expenses and Result
+description: Register what no integration reads (purchases, installments, subscriptions), say which product pays each one, and see what each product earned and spent by month, year and since the start.
+---
+
+Costs reads providers and the costs your apps report. **Expenses** is for the
+rest: a tool paid once, plates bought in 3 installments, a subscription with no
+API. **Result** puts it all together: revenue from [Money](/use/money), less
+gateway fees and tax, less every cost, product by product.
+
+Octadash is not accounting software: it does not issue invoices, work out tax,
+pay anything or read your bank statement. It answers "which product made me
+money, and which one cost me".
+
+## Register an expense
+
+**Costs** > **Expenses** > **Register expense** (or, on a product, **Add a
+cost** > **Register an expense**). The dialog asks:
+
+- **What it was**, the **amount**, the **currency** and the **purchase date**.
+  The vendor, a category and a tag (to add up one delivery across purchases)
+  are optional.
+- **How it is paid**:
+  - **Once**: paid on the purchase day, or on another day you choose.
+  - **In installments**: the total and the number of installments. **First
+    installment in** this month, next month (a card that already closed) or
+    another date. The months it falls in show as you type, with every cent:
+    R$ 200.00 in 3 is 66.67, 66.67 and 66.66.
+  - **Recurring**: each charge, every month or year, from when, and an
+    optional end.
+- **Who pays it**:
+  - **One product**: all of it.
+  - **Chosen products**: by percent (what the percents leave goes to
+    General), equal parts, traffic (visitors on the day) or revenue (revenue
+    in the month). Products are added in their own dialog.
+  - **Every product**: the products that existed in the month of each charge,
+    so a product created later takes no part of closed months.
+  - **General**: the organization's, no product's (a tool for the whole
+    company). It lowers the organization's result, not a product's.
+  - **Ignore**: not the company's (personal). It stays registered and counts
+    nowhere.
+
+The list shows each month's expenses with their **origin** (Manual, From an
+integration, From the app) and **how it is paid** ("Installment 2 of 3",
+"Monthly, charge 3"). Click the pencil to change or delete one.
+
+## Result
+
+The **Result** item in the menu, right after Costs, for every product, a
+group or one product:
+
+| Line | Where it comes from |
+| --- | --- |
+| Gross revenue | What Money received, less refunds. |
+| Gateway fees | What the gateways kept. |
+| Tax | The tax you registered for the month, else your rate on the revenue (an estimate, marked as such). |
+| Net revenue | Gross less fees and tax. |
+| Costs | Everything in Costs: providers, the apps' reports and your expenses. |
+| Result | Net revenue less costs. |
+
+Three totals: the month, the year so far and **since the start** (the first
+month with any revenue, cost or expense). The table by product shows each
+one's month, year and total, and **General** for the organization's own
+expenses. A month by month table shows the last 12 months.
+
+### When paid or when bought
+
+- **When paid** (default): each installment counts in the month it is paid,
+  like your card statement.
+- **When bought**: the whole purchase counts in the month you bought it.
+
+Subscriptions and integrations count the same in both.
+
+## Tax
+
+Octadash never works out a tax. **Result** > **Tax** takes the percent of
+revenue the organization pays and, where it differs, a product's own (a
+product sold through Paddle or an app store, which pay the tax, is 0). Until
+the real tax of a month is known, Result estimates it with that rate.
+
+When you pay it, register it as an expense of category **Tax** with the
+purchase date in the month it is about, usually for every product split by
+revenue. It replaces that month's estimate. A tax registered as General
+replaces the estimates of every product that month. A fixed monthly tax (MEI)
+is a recurring expense of category Tax.
+
+Tax a customer pays on top of the price (VAT) is not your revenue.
+
+## With an AI app
+
+The [MCP server](/use/mcp) does the same: `add_expense`, `update_expense`,
+`delete_expense`, `list_expenses`, `result` and `set_tax_rate`.

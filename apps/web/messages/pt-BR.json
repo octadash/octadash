@@ -3080,7 +3080,11 @@
       "importing": "Lendo os últimos 90 dias…",
       "calls": "Chamadas de IA que os apps informam",
       "callsHow": "Ao vivo, nos dias que a fatura ainda não cobre. Quando a fatura traz o dia, ela substitui as chamadas.",
-      "usageHow": "Informado pelos seus apps com $cost, a cada uso."
+      "usageHow": "Informado pelos seus apps com $cost, a cada uso.",
+      "expenses": "Gastos registrados",
+      "expensesHow": "Manual: compras, parcelas e assinaturas registradas.",
+      "general": "Mais {amount} em gastos gerais, da organização e de nenhum produto.",
+      "generalLink": "Ver Resultado"
     },
     "aiCalls": {
       "title": "Chamadas de IA dos seus apps",
@@ -3165,7 +3169,8 @@
       },
       "change": "Mudar esta parte",
       "prices": "Preços e franquias"
-    }
+    },
+    "expensesLink": "Gastos"
   },
   "costsSetup": {
     "title": "Conectar um custo",
@@ -4759,7 +4764,9 @@
       "connectBody": "OpenAI, Anthropic, OpenRouter ou uma conta fixa, como um servidor.",
       "app": "Custos que o app informa",
       "appBody": "Cada chamada de IA ou uso, enviado pelo app na hora.",
-      "all": "Todas as contas, em Integrações"
+      "all": "Todas as contas, em Integrações",
+      "expense": "Registrar um gasto",
+      "expenseBody": "Uma compra, um parcelamento ou uma assinatura que nenhuma integração lê."
     },
     "connect": {
       "title": "Conectar uma conta",
@@ -4779,5 +4786,267 @@
       "account": "Todas as partes de {account}",
       "spendNote": "Gasto deste mês ({month})."
     }
+  },
+  "expenses": {
+    "title": "Gastos",
+    "intro": "Tudo que custou algo no mês: o que você registrou, o que as integrações leram e o que os apps informam.",
+    "introOne": "O que custou algo para {product} no mês.",
+    "introGroup": "O que custou algo para os produtos de {group} no mês.",
+    "back": "← Custos",
+    "new": "Registrar gasto",
+    "newTitle": "Registrar gasto",
+    "editTitle": "Editar gasto",
+    "dialogIntro": "Uma compra, um parcelamento ou uma assinatura que nenhuma integração lê. Entra em Custos e no Resultado.",
+    "monthNav": "Mês",
+    "previousMonth": "Mês anterior",
+    "nextMonth": "Próximo mês",
+    "deletedProduct": "Produto excluído",
+    "listTitle": "No mês",
+    "infoLabel": "O que é isto",
+    "listInfo": "Manual: você ou seu app de IA registrou. Da integração: lido da conta do fornecedor. Pelo app: o app informa cada uso. Os valores são a parte deste escopo, na moeda da organização.",
+    "total": "Total",
+    "empty": "Nada custou nada neste mês.",
+    "emptyHint": "Registre um gasto (uma ferramenta, uma compra parcelada, uma assinatura) ou conecte uma conta em Custos.",
+    "col": {
+      "date": "Data",
+      "description": "Descrição",
+      "origin": "Origem",
+      "how": "Como paga",
+      "owner": "Quem paga",
+      "amount": "Valor",
+      "actions": "Ações"
+    },
+    "origin": {
+      "manual": "Manual",
+      "integration": "Da integração",
+      "app": "Pelo app"
+    },
+    "how": {
+      "once": "À vista",
+      "tax": "Imposto do mês",
+      "installment": "Parcela {n} de {of}",
+      "installmentsLater": "{of} parcelas, a primeira em {date}",
+      "recurring": {
+        "month": "Mensal, {n}ª cobrança",
+        "year": "Anual, {n}ª cobrança"
+      },
+      "recurringLater": "Começa em {date}",
+      "reported": "Cada uso",
+      "read": {
+        "hour": "Lido de hora em hora",
+        "day": "Lido todo dia",
+        "month": "Conta mensal",
+        "year": "Conta anual"
+      }
+    },
+    "owner": {
+      "all": "Todos os produtos",
+      "general": "Geral",
+      "ignore": "Ignorado"
+    },
+    "split": {
+      "equal": "Partes iguais",
+      "traffic": "Por tráfego",
+      "percent": "Por percentual"
+    },
+    "category": {
+      "infra": "Infraestrutura",
+      "tools": "Ferramentas e assinaturas",
+      "ai": "IA",
+      "domains": "Domínios",
+      "marketing": "Marketing e materiais",
+      "people": "Pessoas e serviços",
+      "investment": "Equipamento e investimento",
+      "testing": "Testes e protótipos",
+      "tax": "Imposto",
+      "fees": "Taxas e bancos",
+      "other": "Outros"
+    },
+    "ignoredNote": "Não conta em lugar nenhum",
+    "ofCharge": "de {amount}",
+    "taxNote": "No Resultado, não em Custos",
+    "edit": "Editar {name}",
+    "wholeMonth": "Mês",
+    "appCalls": "Chamadas de IA que seus apps informam",
+    "generalNote": "Gastos gerais neste mês (da organização, de nenhum produto): {amount}. Eles baixam o resultado da organização.",
+    "errors": {
+      "amount": "Digite o valor, maior que zero.",
+      "notFound": "Este gasto não existe mais.",
+      "rate": "O percentual vai de 0 a 100.",
+      "description": "Diga o que foi, em até 200 caracteres.",
+      "currency": "A moeda tem três letras, como BRL ou USD.",
+      "kind": "Escolha como é pago.",
+      "category": "Escolha uma categoria.",
+      "dates": "Confira as datas.",
+      "installments": "As parcelas vão de 2 a 120.",
+      "ends": "Não pode terminar antes da primeira cobrança.",
+      "owner": "Escolha quem paga.",
+      "split": "Escolha como dividir.",
+      "shares": "Escolha o produto (ou os produtos) que pagam.",
+      "percent": "Cada percentual é maior que 0, e juntos somam 100% ou menos.",
+      "product": "Um dos produtos não é desta organização."
+    },
+    "form": {
+      "pickProduct": "Escolher produto",
+      "pickProductHint": "O produto que paga tudo.",
+      "addProduct": "Adicionar produto",
+      "addProductHint": "Os produtos que dividem o gasto. A parte de cada um você define em seguida.",
+      "noMoreProducts": "Todos os produtos já estão na lista.",
+      "cancel": "Cancelar",
+      "choose": "Escolher",
+      "add": "Adicionar",
+      "deletedProduct": "Produto excluído",
+      "description": "O que foi",
+      "descriptionHint": "Como você vai procurar depois: “Plaquinhas NFC”, “Servidor na nuvem”.",
+      "descriptionPlaceholder": "Plaquinhas NFC",
+      "amount": "Valor",
+      "amountTotal": "O total, com todas as parcelas.",
+      "amountEach": "Cada cobrança.",
+      "currency": "Moeda",
+      "boughtOn": "Data da compra",
+      "boughtOnHint": "Para imposto, um dia do mês a que se refere.",
+      "vendor": "Fornecedor (opcional)",
+      "vendorHint": "Para quem você pagou.",
+      "categoryLabel": "Categoria",
+      "howPaid": "Como paga",
+      "kind": {
+        "once": "À vista",
+        "installments": "Parcelado",
+        "recurring": "Recorrente"
+      },
+      "installments": "Parcelas",
+      "every": "Cobra a cada",
+      "everyOf": {
+        "month": "Mês",
+        "year": "Ano"
+      },
+      "firstInstallment": "Primeira parcela em",
+      "startsOn": "Começa em",
+      "when": {
+        "this": "Este mês",
+        "next": "Próximo mês",
+        "other": "Outra data"
+      },
+      "firstDate": "Data da primeira cobrança",
+      "whenHint": "Cartão que já fechou paga no mês seguinte: escolha Próximo mês.",
+      "paidOn": "Pago em",
+      "paidOnHint": "O mesmo dia da compra, a não ser que o cartão pague depois.",
+      "endsOn": "Termina em (opcional)",
+      "endsOnHint": "Vazio enquanto continuar.",
+      "preview": "Quando é pago",
+      "installmentOf": "parcela {n} de {of}",
+      "previewUntil": "Depois, no mesmo dia de cada período, até {date}.",
+      "previewOngoing": "Depois, no mesmo dia de cada período, até você definir um fim.",
+      "previewMore": "{count, plural, one {E mais # parcela.} other {E mais # parcelas.}}",
+      "owner": "Quem paga",
+      "ownerOf": {
+        "product": "Um produto",
+        "products": "Produtos escolhidos",
+        "all": "Todos os produtos",
+        "general": "Geral",
+        "ignore": "Ignorar"
+      },
+      "ownerHint": {
+        "product": "Tudo vai para um produto.",
+        "products": "Dividido entre os produtos que você escolher.",
+        "all": "Dividido entre os produtos que existiam no mês de cada cobrança.",
+        "general": "Da organização, de nenhum produto: baixa o resultado da organização, não o de um produto.",
+        "ignore": "Não é da empresa (pessoal, por exemplo): fica guardado, não conta em lugar nenhum."
+      },
+      "percentOf": "Percentual de {product}",
+      "remove": "Tirar {product}",
+      "changeProduct": "Trocar produto",
+      "splitLabel": "Dividir por",
+      "split": {
+        "percent": "Percentual",
+        "equal": "Partes iguais",
+        "traffic": "Tráfego",
+        "revenue": "Receita"
+      },
+      "percentOver": "Os percentuais passam de 100%.",
+      "percentRest": "O que sobra ({rest}%) vai para Geral.",
+      "splitHint": {
+        "equal": "A mesma parte para cada produto.",
+        "traffic": "Pelos visitantes de cada produto no dia de cada cobrança.",
+        "revenue": "Pela receita de cada produto no mês de cada cobrança. Bom para imposto."
+      },
+      "tag": "Etiqueta (opcional)",
+      "tagHint": "Para somar uma entrega em várias compras, como “funcionalidade agenda”.",
+      "save": "Salvar",
+      "create": "Registrar gasto",
+      "delete": "Excluir",
+      "deleteTitle": "Excluir “{name}”?",
+      "deleteBody": "Ele sai de todos os meses em que contou. Não dá para desfazer.",
+      "deleteConfirm": "Excluir gasto"
+    },
+    "noCharge": "Sem cobrança neste mês"
+  },
+  "result": {
+    "title": "Resultado",
+    "intro": "O que cada produto ganhou e gastou: receita, menos taxas do gateway e imposto, menos todos os custos.",
+    "introOne": "O que {product} ganhou e gastou: receita, menos taxas do gateway e imposto, menos os custos dele.",
+    "introGroup": "O que os produtos de {group} ganharam e gastaram.",
+    "expenses": "Gastos",
+    "taxButton": "Imposto",
+    "infoLabel": "O que é isto",
+    "basis": {
+      "label": "Quando um gasto conta",
+      "paid": "Quando paga",
+      "bought": "Quando comprou",
+      "infoLabel": "O que é isto",
+      "info": "Quando paga: cada parcela no mês em que é paga, como a fatura do cartão. Quando comprou: a compra inteira no mês em que você comprou. Assinaturas e integrações contam igual nas duas."
+    },
+    "tiles": {
+      "month": "Mês · {month}",
+      "year": "No ano · {month}",
+      "all": "Desde {month}",
+      "line": "{gross} entrou, {costs} saiu"
+    },
+    "steps": {
+      "title": "Da receita ao resultado, {month}",
+      "infoTitle": "Como é calculado",
+      "info": "A receita bruta é o que o Dinheiro recebeu, menos estornos. Taxas são o que os gateways ficaram. Imposto é o que você registrou como gasto de imposto no mês; sem isso, o seu percentual sobre a receita (estimativa). Custos são tudo de Custos: fornecedores, o que os apps informam e os gastos que você registrou.",
+      "gross": "Receita bruta",
+      "fees": "Taxas do gateway",
+      "tax": "Imposto",
+      "taxEstimated": "Estimado com o seu percentual até você registrar o imposto pago.",
+      "net": "Receita líquida",
+      "costs": "Custos",
+      "result": "Resultado"
+    },
+    "margin": "Margem: {margin} da receita bruta.",
+    "months": {
+      "title": "Mês a mês",
+      "month": "Mês",
+      "gross": "Receita",
+      "costs": "Custos",
+      "result": "Resultado",
+      "note": "O mês atual conta até hoje.",
+      "deductions": "Taxas e imposto"
+    },
+    "products": {
+      "title": "Por produto",
+      "product": "Produto",
+      "gross": "Receita",
+      "deductions": "Taxas e imposto",
+      "costs": "Custos",
+      "month": "Resultado no mês",
+      "year": "No ano",
+      "all": "Desde o início",
+      "general": "Geral",
+      "generalHint": "Gastos da organização, de nenhum produto"
+    },
+    "tax": {
+      "title": "Imposto",
+      "intro": "O Octadash não calcula imposto. Diga o percentual da receita que você paga e registre o imposto pago de cada mês como gasto da categoria Imposto: ele substitui a estimativa daquele mês.",
+      "organization": "Percentual da organização",
+      "organizationHint": "Para todo produto sem um próprio. Vazio: sem estimativa.",
+      "products": "Percentual do produto",
+      "productsHint": "Só onde é diferente. Produto vendido pelo Paddle ou por loja de apps, que pagam o imposto, é 0.",
+      "note": "Imposto que o cliente paga por cima do preço (VAT) não é receita sua.",
+      "save": "Salvar"
+    },
+    "unconverted": "Alguns valores em {currencies} ainda não têm cotação e contam como zero.",
+    "incomplete": "Alguns dados não puderam ser lidos agora; os números podem estar menores do que são."
   }
 }
