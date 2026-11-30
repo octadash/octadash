@@ -2,24 +2,34 @@
 
 import type { TvSlot } from '@octadash/db'
 import {
+  CircleCheckIcon,
   CircleDashedIcon,
   CircleIcon,
   DiamondIcon,
+  MaximizeIcon,
+  MinimizeIcon,
+  RotateCcwIcon,
   TriangleAlertIcon,
   UserIcon,
   Volume2Icon,
 } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { useFormatter, useLocale, useTranslations } from 'next-intl'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Button } from '@/components/ui/button'
 import { duration } from '@/lib/duration'
-import { TV_PAGE_MS, type TvMetric, type TvSettings, tvPages } from '@/lib/tv'
+import { formatMoney } from '@/lib/money'
+import { TV_MONEY, TV_PAGE_MS, type TvMetric, type TvSettings, tvPages } from '@/lib/tv'
 import { cn } from '@/lib/utils'
-import type { TvData, TvTile } from '@/server/tv'
+import type { TvData, TvPayment, TvTile, TvTotals } from '@/server/tv'
 
 /** Numbers that do not raise an event (visitors) are fetched again this often. */
 const REFRESH_MS = 30_000
 const BURST_MS = 500
+/** In full screen, the buttons and the pointer hide after this long without a move. */
+const IDLE_MS = 4000
+/** A payment this recent is marked as new. */
+const FRESH_MS = 10 * 60_000
 
 /** A short two-tone sound for a new emergency, made in the browser: no file to load. */
 function beep(context: AudioContext) {
@@ -33,6 +43,75 @@ function beep(context: AudioContext) {
     osc.start(context.currentTime + i * 0.25)
     osc.stop(context.currentTime + i * 0.25 + 0.25)
   }
+}
+
+/** A rising three-note chime for a payment that came in. */
+function chime(context: AudioContext) {
+  for (const [i, freq] of [660, 880, 1320].entries()) {
+    const osc = context.createOscillator()
+    const gain = context.createGain()
+    osc.type = 'triangle'
+    osc.frequency.value = freq
+    gain.gain.setValueAtTime(0.15, context.currentTime + i * 0.12)
+    gain.gain.exponentialRampToValueAtTime(0.001, context.currentTime + i * 0.12 + 0.4)
+    osc.connect(gain).connect(context.destination)
+    osc.start(context.currentTime + i * 0.12)
+    osc.stop(context.currentTime + i * 0.12 + 0.4)
+  }
+}
+
+/** The browser's full screen for the whole page, and whether it is on. */
+function useFullscreen() {
+  const [on, setOn] = useState(false)
+  const [able, setAble] = useState(false)
+  useEffect(() => {
+    setAble(Boolean(document.fullscreenEnabled))
+    const sync = () => setOn(Boolean(document.fullscreenElement))
+    sync()
+    document.addEventListener('fullscreenchange', sync)
+    return () => document.removeEventListener('fullscreenchange', sync)
+  }, [])
+  const toggle = useCallback(() => {
+    if (document.fullscreenElement) void document.exitFullscreen().catch(() => {})
+    else void document.documentElement.requestFullscreen().catch(() => {})
+  }, [])
+  // "F" toggles it too, as in video players. Not while typing anywhere.
+  useEffect(() => {
+    const key = (event: KeyboardEvent) => {
+      if (event.key.toLowerCase() !== 'f' || event.metaKey || event.ctrlKey || event.altKey) return
+      const target = event.target as HTMLElement | null
+      if (target?.closest('input, textarea, select, [contenteditable="true"]')) return
+      toggle()
+    }
+    window.addEventListener('keydown', key)
+    return () => window.removeEventListener('keydown', key)
+  }, [toggle])
+  return { on, able, toggle }
+}
+
+/** True after a while without the pointer or keyboard: the TV is just being watched. */
+function useIdle(active: boolean) {
+  const [idle, setIdle] = useState(false)
+  useEffect(() => {
+    if (!active) {
+      setIdle(false)
+      return
+    }
+    let timer = setTimeout(() => setIdle(true), IDLE_MS)
+    const wake = () => {
+      setIdle(false)
+      clearTimeout(timer)
+      timer = setTimeout(() => setIdle(true), IDLE_MS)
+    }
+    for (const name of ['pointermove', 'pointerdown', 'keydown'] as const)
+      window.addEventListener(name, wake)
+    return () => {
+      clearTimeout(timer)
+      for (const name of ['pointermove', 'pointerdown', 'keydown'] as const)
+        window.removeEventListener(name, wake)
+    }
+  }, [active])
+  return idle
 }
 
 function useClock(serverNow: number) {
@@ -82,7 +161,7 @@ function Sparkline({ values, alarm }: { values: number[]; alarm: boolean }) {
       aria-hidden
       viewBox="0 0 100 30"
       preserveAspectRatio="none"
-      className="mt-auto h-8 w-full overflow-visible"
+      className="mt-auto h-7 min-h-0 w-full overflow-visible"
     >
       <polyline
         points={points}
@@ -96,9 +175,9 @@ function Sparkline({ values, alarm }: { values: number[]; alarm: boolean }) {
 }
 
 function Checks({ checks, label }: { checks: TvSlot[] | null; label: string }) {
-  if (!checks) return <div className="h-5" />
+  if (!checks) return <div className="h-5 shrink-0" />
   return (
-    <div role="img" aria-label={label} className="flex h-5 gap-[2px]">
+    <div role="img" aria-label={label} className="flex h-5 shrink-0 gap-[2px]">
       {checks.map((c, i) => (
         <span
           // biome-ignore lint/suspicious/noArrayIndexKey: one slot per 5 minutes, fixed order
@@ -130,6 +209,8 @@ export function TvScreen({
   const locale = useLocale()
   useLive(liveUrl)
   const now = useClock(data?.serverNow ?? Date.now())
+  const fullscreen = useFullscreen()
+  const idle = useIdle(fullscreen.on)
   const [page, setPage] = useState(0)
   const pages = useMemo(
     () => (data ? tvPages(data.tiles, settings.perPage) : [[]]),
@@ -154,6 +235,28 @@ export function TvScreen({
     if (!before || !soundOn || !audio.current) return
     if ([...ids].some((id) => !before.has(id))) beep(audio.current)
   }, [data, soundOn])
+
+  // New payments: announced to screen readers, and a chime when sound is on.
+  const paid = useRef<Set<string> | null>(null)
+  const [announce, setAnnounce] = useState('')
+  useEffect(() => {
+    if (!data?.payments) return
+    const keys = new Set(data.payments.map((p) => `${p.key}:${p.status}`))
+    const before = paid.current
+    paid.current = keys
+    if (!before) return
+    const added = data.payments.filter((p) => !before.has(`${p.key}:${p.status}`))
+    if (added.length === 0) return
+    setAnnounce(
+      t('money.new', {
+        count: added.length,
+        list: added
+          .map((p) => `${p.product} ${formatMoney(p.amount, p.currency, locale)}`)
+          .join(', '),
+      }),
+    )
+    if (soundOn && audio.current && added.some((p) => p.status === 'paid')) chime(audio.current)
+  }, [data, soundOn, t, locale])
 
   if (stopped || !data) {
     return (
@@ -182,16 +285,28 @@ export function TvScreen({
       ? '—'
       : metric === 'responseMs'
         ? t('ms', { value: v })
-        : format.number(v)
+        : TV_MONEY.includes(metric)
+          ? formatMoney(v, data.currency, locale)
+          : format.number(v)
   const em = data.emergencies
+  const hidden = fullscreen.on && idle
 
   return (
-    <main className="flex min-h-dvh flex-col bg-background text-lg text-foreground">
+    <main
+      className={cn(
+        // On a wide screen everything fits the screen at once: nothing to scroll on a TV.
+        'flex min-h-dvh flex-col bg-background text-lg text-foreground xl:h-dvh xl:overflow-hidden',
+        hidden && 'cursor-none',
+      )}
+    >
       <div aria-live="assertive" className="sr-only">
         {em.length > 0
           ? t('strip.title', { count: em.length, names: em.map((e) => e.product).join(', ') })
           : ''}
       </div>
+      <p aria-live="polite" className="sr-only">
+        {announce}
+      </p>
       {em.length > 0 && (
         <section
           aria-label={t('strip.label')}
@@ -244,7 +359,7 @@ export function TvScreen({
         </section>
       )}
 
-      <header className="flex flex-wrap items-center gap-x-6 gap-y-2 px-8 pt-6 pb-4">
+      <header className="flex flex-wrap items-center gap-x-6 gap-y-2 px-8 pt-5 pb-4">
         <h1 className="font-display text-3xl font-semibold">{data.title ?? t('all')}</h1>
         <p className="flex flex-wrap items-center gap-4 text-xl font-semibold">
           {down > 0 && (
@@ -268,19 +383,37 @@ export function TvScreen({
             </span>
           )}
         </p>
-        <div className="ml-auto flex items-center gap-6">
-          {settings.sound && !soundOn && (
-            <button
-              type="button"
-              onClick={() => {
-                audio.current = new AudioContext()
-                setSoundOn(true)
-              }}
-              className="flex items-center gap-2 rounded-lg border border-border px-3 py-1.5 text-base text-muted-foreground hover:text-foreground"
-            >
-              <Volume2Icon aria-hidden className="size-5" />
-              {t('allowSound')}
-            </button>
+        <div className="ml-auto flex flex-wrap items-center gap-x-6 gap-y-2">
+          <div
+            className={cn(
+              'flex items-center gap-2 transition-opacity duration-500 focus-within:opacity-100',
+              hidden && 'opacity-0',
+            )}
+          >
+            {settings.sound && !soundOn && (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  audio.current = new AudioContext()
+                  setSoundOn(true)
+                }}
+              >
+                <Volume2Icon aria-hidden />
+                {t('allowSound')}
+              </Button>
+            )}
+            {fullscreen.able && (
+              <Button variant="outline" size="sm" aria-keyshortcuts="f" onClick={fullscreen.toggle}>
+                {fullscreen.on ? <MinimizeIcon aria-hidden /> : <MaximizeIcon aria-hidden />}
+                {fullscreen.on ? t('exitFullscreen') : t('fullscreen')}
+              </Button>
+            )}
+          </div>
+          {pages.length > 1 && (
+            <span className="text-base text-muted-foreground tabular-nums">
+              {t('page', { page: (page % pages.length) + 1, pages: pages.length })}
+            </span>
           )}
           <span className="flex items-center gap-2 text-muted-foreground">
             <CircleIcon aria-hidden className="size-3 fill-current" />
@@ -290,55 +423,250 @@ export function TvScreen({
         </div>
       </header>
 
-      {data.tiles.length === 0 ? (
-        <p className="px-8 text-xl text-muted-foreground">{t('empty')}</p>
-      ) : (
-        <ul
-          className={cn(
-            'grid flex-1 auto-rows-fr gap-4 px-8 pb-4',
-            settings.perPage === 6
-              ? 'grid-cols-1 md:grid-cols-3'
-              : settings.perPage === 12
-                ? 'grid-cols-1 md:grid-cols-4'
+      <Totals totals={data.totals} />
+
+      <div className="flex min-h-0 flex-1 flex-col gap-4 px-8 pb-6 xl:flex-row">
+        {data.tiles.length === 0 ? (
+          <p className="flex-1 text-xl text-muted-foreground">{t('empty')}</p>
+        ) : (
+          <ul
+            className={cn(
+              'grid min-w-0 flex-1 auto-rows-fr gap-4',
+              settings.perPage === 12
+                ? 'grid-cols-1 md:grid-cols-3 2xl:grid-cols-4'
                 : 'grid-cols-1 md:grid-cols-3',
+            )}
+          >
+            {current.map((tile) => (
+              <Tile key={tile.id} tile={tile} metrics={settings.metrics} now={now} value={value} />
+            ))}
+          </ul>
+        )}
+
+        <aside className="flex shrink-0 flex-col gap-4 xl:w-[400px]">
+          {data.payments && (
+            <Payments payments={data.payments} now={now} timeZone={data.timeZone} />
           )}
-        >
-          {current.map((tile) => (
-            <Tile key={tile.id} tile={tile} metrics={settings.metrics} now={now} value={value} />
-          ))}
+          <section
+            aria-labelledby="tv-happened"
+            className="flex min-h-0 flex-1 flex-col gap-2 rounded-2xl border border-border bg-card p-5"
+          >
+            <h2 id="tv-happened" className="font-display text-xl font-semibold">
+              {t('happened')}
+            </h2>
+            {data.happened.length === 0 ? (
+              <p className="text-base text-muted-foreground">{t('nothingHappened')}</p>
+            ) : (
+              <ol className="flex flex-col gap-1.5 overflow-hidden text-base">
+                {data.happened.slice(0, 6).map((h) => (
+                  <li key={`${h.kind}-${h.incident}-${h.at}`} className="flex gap-3">
+                    <span className="shrink-0 text-muted-foreground tabular-nums">
+                      {format.dateTime(h.at, {
+                        hour: '2-digit',
+                        minute: '2-digit',
+                        timeZone: data.timeZone,
+                      })}
+                    </span>
+                    <span className="min-w-0 truncate">
+                      {t(`event.${h.kind}`, {
+                        product: h.product,
+                        person: h.person ?? '',
+                        name: h.name ?? '',
+                      })}
+                    </span>
+                  </li>
+                ))}
+              </ol>
+            )}
+            {!data.complete && <p className="mt-auto text-base text-warn">{t('incomplete')}</p>}
+          </section>
+        </aside>
+      </div>
+    </main>
+  )
+}
+
+/**
+ * The day so far for everything on the screen: money first, then costs,
+ * sign-ups, errors and visitors. Each says what it is compared to. An area no
+ * product on the screen uses is left out.
+ */
+function Totals({ totals }: { totals: TvTotals }) {
+  const t = useTranslations('tv.totals')
+  const format = useFormatter()
+  const locale = useLocale()
+  const money = (minor: number, currency: string) => formatMoney(minor, currency, locale)
+  const items: { key: string; label: string; value: string; lines: string[]; bad?: boolean }[] = []
+  if (totals.money) {
+    const m = totals.money
+    items.push({
+      key: 'revenue',
+      label: t('revenue'),
+      value: money(m.revenue, m.currency),
+      lines: [
+        t('yesterday', { value: money(m.previous, m.currency) }),
+        ...(m.mrr !== null ? [t('mrr', { value: money(m.mrr, m.currency) })] : []),
+      ],
+    })
+  }
+  if (totals.costs) {
+    const c = totals.costs
+    items.push({
+      key: 'cost',
+      label: t('cost'),
+      value: money(c.spend, c.currency),
+      lines: [
+        t('month', { value: money(c.month, c.currency) }),
+        t('forecast', { value: money(c.forecast, c.currency) }),
+      ],
+    })
+  }
+  if (totals.signups) {
+    items.push({
+      key: 'signups',
+      label: t('signups'),
+      value: format.number(totals.signups.count),
+      lines: [t('yesterday', { value: format.number(totals.signups.previous) })],
+    })
+  }
+  if (totals.errors) {
+    items.push({
+      key: 'errors',
+      label: t('errors'),
+      value: format.number(totals.errors.events),
+      lines: [
+        t('newIssues', { count: totals.errors.newIssues }),
+        t('yesterday', { value: format.number(totals.errors.previous) }),
+      ],
+      bad: totals.errors.newIssues > 0,
+    })
+  }
+  if (totals.visitors) {
+    items.push({
+      key: 'visitors',
+      label: t('visitors'),
+      value: format.number(totals.visitors.count),
+      lines: [t('yesterday', { value: format.number(totals.visitors.previous) })],
+    })
+  }
+  if (items.length === 0) return null
+  return (
+    <section aria-label={t('label')} className="px-8 pb-4">
+      <dl className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-5">
+        {items.map((item) => (
+          <div
+            key={item.key}
+            className="flex min-w-0 flex-col rounded-2xl border border-border bg-card px-5 py-4"
+          >
+            <dt className="text-base font-medium text-muted-foreground">{item.label}</dt>
+            <dd className="flex min-w-0 flex-col">
+              <span className="truncate font-display text-[40px] leading-tight font-semibold tabular-nums">
+                {item.value}
+              </span>
+              {item.lines.map((line, i) => (
+                <span
+                  key={line}
+                  className={cn(
+                    'truncate text-base text-muted-foreground',
+                    i === 0 && item.bad && 'font-semibold text-error',
+                  )}
+                >
+                  {line}
+                </span>
+              ))}
+            </dd>
+          </div>
+        ))}
+      </dl>
+    </section>
+  )
+}
+
+/** Shape and word for each status: never the color alone. */
+const PAYMENT: Record<string, { icon: typeof CircleIcon; className: string; sign: string }> = {
+  paid: { icon: CircleCheckIcon, className: 'text-ok', sign: '+' },
+  failed: { icon: TriangleAlertIcon, className: 'text-error', sign: '' },
+  refunded: { icon: RotateCcwIcon, className: 'text-warn', sign: '−' },
+  pending: { icon: CircleDashedIcon, className: 'text-muted-foreground', sign: '' },
+  overdue: { icon: CircleDashedIcon, className: 'text-warn', sign: '' },
+  canceled: { icon: CircleIcon, className: 'text-muted-foreground', sign: '' },
+}
+
+/** Money coming in and going out: the newest payments, new ones marked. */
+function Payments({
+  payments,
+  now,
+  timeZone,
+}: {
+  payments: TvPayment[]
+  now: number
+  timeZone: string
+}) {
+  const t = useTranslations('tv.money')
+  const ts = useTranslations('moneyArea.status')
+  const format = useFormatter()
+  const locale = useLocale()
+  const day = (at: number) =>
+    format.dateTime(at, { year: 'numeric', month: 'numeric', day: 'numeric', timeZone })
+  const today = day(now)
+  return (
+    <section
+      aria-labelledby="tv-money"
+      className="flex flex-col gap-2 rounded-2xl border border-border bg-card p-5"
+    >
+      <div className="flex items-baseline justify-between gap-3">
+        <h2 id="tv-money" className="font-display text-xl font-semibold">
+          {t('title')}
+        </h2>
+        <span className="text-sm text-muted-foreground">{t('body')}</span>
+      </div>
+      {payments.length === 0 ? (
+        <p className="text-base text-muted-foreground">{t('empty')}</p>
+      ) : (
+        <ul className="flex flex-col divide-y divide-border">
+          {payments.slice(0, 6).map((p) => {
+            const look = PAYMENT[p.status] ?? PAYMENT.pending
+            const Icon = look?.icon ?? CircleIcon
+            const fresh = now - p.at < FRESH_MS
+            return (
+              <li
+                key={`${p.key}:${p.status}`}
+                className={cn(
+                  'flex items-center gap-3 py-2 text-base',
+                  fresh && p.status === 'paid' && '-mx-2 rounded-lg bg-ok/10 px-2',
+                )}
+              >
+                <span className="w-14 shrink-0 text-muted-foreground tabular-nums">
+                  {day(p.at) === today
+                    ? format.dateTime(p.at, { hour: '2-digit', minute: '2-digit', timeZone })
+                    : format.dateTime(p.at, { day: '2-digit', month: '2-digit', timeZone })}
+                </span>
+                <span className="flex min-w-0 flex-1 flex-col">
+                  <span className="truncate font-medium">{p.product}</span>
+                  <span className={cn('flex items-center gap-1 text-sm', look?.className)}>
+                    <Icon aria-hidden className="size-3.5" />
+                    <span className="text-muted-foreground">
+                      {ts.has(p.status) ? ts(p.status) : p.status}
+                      {fresh && p.status === 'paid' ? ` · ${t('justNow')}` : ''}
+                    </span>
+                  </span>
+                </span>
+                <span
+                  className={cn(
+                    'font-display text-2xl font-semibold tabular-nums',
+                    p.status === 'paid' ? 'text-ok' : 'text-muted-foreground',
+                    p.status === 'failed' && 'line-through',
+                  )}
+                >
+                  {look?.sign}
+                  {formatMoney(p.amount, p.currency, locale)}
+                </span>
+              </li>
+            )
+          })}
         </ul>
       )}
-
-      <footer className="flex flex-wrap items-center gap-x-6 gap-y-1 border-t border-border px-8 py-3 text-base">
-        <h2 className="font-semibold">{t('happened')}</h2>
-        {data.happened.length === 0 ? (
-          <span className="text-muted-foreground">{t('nothingHappened')}</span>
-        ) : (
-          <ol className="flex min-w-0 flex-1 flex-wrap gap-x-6 gap-y-1 text-muted-foreground">
-            {data.happened.slice(0, 4).map((h) => (
-              <li key={`${h.kind}-${h.incident}-${h.at}`}>
-                <span className="text-foreground tabular-nums">
-                  {format.dateTime(h.at, {
-                    hour: '2-digit',
-                    minute: '2-digit',
-                    timeZone: data.timeZone,
-                  })}
-                </span>{' '}
-                {t(`event.${h.kind}`, {
-                  product: h.product,
-                  person: h.person ?? '',
-                  name: h.name ?? '',
-                })}
-              </li>
-            ))}
-          </ol>
-        )}
-        <span className="ml-auto text-muted-foreground">
-          {t('page', { page: (page % pages.length) + 1, pages: pages.length })}
-          {data.complete ? '' : ` · ${t('incomplete')}`}
-        </span>
-      </footer>
-    </main>
+    </section>
   )
 }
 
@@ -371,7 +699,8 @@ function Tile({
             ? { icon: CircleDashedIcon, word: t('state.waiting'), className: 'text-warn' }
             : { icon: CircleDashedIcon, word: t('state.none'), className: 'text-muted-foreground' }
   const Icon = status.icon
-  const first = metrics[0]
+  const shown = metrics.filter((m) => m in tile.values)
+  const first = shown[0]
   const numbers: { label: string; value: string; alarm?: boolean; text?: boolean }[] = e
     ? [
         { label: t('downFor'), value: duration(locale, now - e.startedAt), alarm: true },
@@ -380,12 +709,12 @@ function Tile({
           ? [{ label: t(`metric.${first}`), value: value(first, tile.values[first]) }]
           : []),
       ]
-    : metrics.map((m) => ({ label: t(`metric.${m}`), value: value(m, tile.values[m]) }))
+    : shown.map((m) => ({ label: t(`metric.${m}`), value: value(m, tile.values[m]) }))
 
   return (
     <li
       className={cn(
-        'flex min-h-0 flex-col gap-3 rounded-2xl border bg-card p-5',
+        'flex min-h-0 flex-col gap-2 overflow-hidden rounded-2xl border bg-card px-5 py-4',
         e
           ? 'border-2 border-error bg-error/10'
           : tile.signal
@@ -393,34 +722,37 @@ function Tile({
             : 'border-border',
       )}
     >
-      <div className="flex items-start gap-3">
+      <div className="flex shrink-0 items-start gap-3">
         <h2 className="min-w-0 flex-1 truncate font-display text-2xl font-semibold">{tile.name}</h2>
-        <span className={cn('flex items-center gap-1.5 text-lg font-semibold', status.className)}>
+        <span
+          className={cn(
+            'flex shrink-0 items-center gap-1.5 text-lg font-semibold',
+            status.className,
+          )}
+        >
           <Icon aria-hidden className={cn('size-4', !e && !tile.signal && 'fill-current')} />
           {status.word}
         </span>
       </div>
       {e && (
-        <p className="-mt-2 text-base text-muted-foreground">
+        <p className="-mt-1.5 text-base text-muted-foreground">
           {e.taker
             ? t('onIt', { name: e.taker.name, time: duration(locale, now - e.taker.at) })
             : t('nobodyOnIt')}
         </p>
       )}
       {!e && tile.signal && (
-        <p className="-mt-2 text-base text-muted-foreground">{tile.signal.detail}</p>
+        <p className="-mt-1.5 text-base text-muted-foreground">{tile.signal.detail}</p>
       )}
       <Checks checks={checks} label={t('checksLabel', { ups, downs })} />
-      <dl className="grid grid-cols-3 gap-3">
+      <dl className="flex shrink-0 flex-col">
         {numbers.map((n) => (
-          <div key={n.label} className="flex min-w-0 flex-col">
-            <dt className="truncate text-sm font-medium tracking-wide text-muted-foreground uppercase">
-              {n.label}
-            </dt>
+          <div key={n.label} className="flex min-w-0 items-baseline justify-between gap-3">
+            <dt className="shrink-0 text-base text-muted-foreground">{n.label}</dt>
             <dd
               className={cn(
-                'font-display leading-tight font-semibold tabular-nums',
-                n.text ? 'line-clamp-2 text-2xl' : 'truncate text-[34px]',
+                'min-w-0 truncate text-right font-display leading-snug font-semibold tabular-nums',
+                n.text ? 'text-xl' : 'text-[28px]',
                 n.alarm && 'text-error',
               )}
             >

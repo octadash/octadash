@@ -112,6 +112,9 @@ export interface Overview {
     spend: number
     previous: number
     margin: number | null
+    /** This calendar month so far and its forecast, whatever the period. */
+    month: number
+    forecast: number
   } | null
   /** Incident starts, to mark on the chart. */
   marks: { at: Date; product: string }[]
@@ -435,6 +438,8 @@ export async function loadOverview(
           spend: costs.totals.spend,
           previous: costs.previous.spend,
           margin: costs.totals.margin,
+          month: costs.month.spent,
+          forecast: costs.month.forecast,
         }
       : null,
     marks: incidents

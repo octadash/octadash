@@ -3,8 +3,20 @@
  * numbers each, pages that turn every 20 seconds with emergencies pinned.
  */
 
-/** The numbers a tile can show. Areas not built yet join as their engines land. */
-export const TV_METRICS = ['visitorsNow', 'pageviewsToday', 'eventsToday', 'responseMs'] as const
+/**
+ * The numbers a tile can show. "Today" is the organization's day so far; a
+ * product that does not use an area leaves that number out of its tile.
+ */
+export const TV_METRICS = [
+  'visitorsNow',
+  'pageviewsToday',
+  'eventsToday',
+  'responseMs',
+  'revenueToday',
+  'signupsToday',
+  'errorsToday',
+  'costToday',
+] as const
 export type TvMetric = (typeof TV_METRICS)[number]
 
 export const TV_PER_PAGE = [6, 9, 12] as const
@@ -21,7 +33,7 @@ export interface TvSettings {
 
 export const TV_DEFAULTS: TvSettings = {
   scope: 'all',
-  metrics: ['visitorsNow', 'pageviewsToday', 'responseMs'],
+  metrics: ['visitorsNow', 'revenueToday', 'errorsToday'],
   perPage: 9,
   sound: false,
 }
@@ -67,6 +79,9 @@ export function tvHref(settings: TvSettings) {
   if (settings.sound) params.set('sound', '1')
   return `/tv?${params}`
 }
+
+/** Numbers in money: minor units of the organization's currency. */
+export const TV_MONEY: readonly TvMetric[] = ['revenueToday', 'costToday']
 
 /**
  * The pages of tiles: products with an emergency or a signal stay on every

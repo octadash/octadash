@@ -13,6 +13,8 @@ import { startOfDay } from '@/lib/traffic'
 import type { TvMetric, TvSettings } from '@/lib/tv'
 import { services } from './context'
 import { loadStrip } from './emergency-strip'
+import { loadLatestPayments } from './money'
+import { loadOverview, type OverviewRow } from './overview'
 
 export interface TvTile {
   id: string
@@ -24,7 +26,38 @@ export interface TvTile {
   /** On every page: something is going on. */
   pinned: boolean
   activity: TvActivity | null
+  /**
+   * The chosen numbers. A number is left out when the product does not use
+   * its area (no gateway, no Errors...); null when it could not be read.
+   */
   values: Partial<Record<TvMetric, number | null>>
+}
+
+/** The organization's day so far against yesterday up to the same hour. */
+export interface TvTotals {
+  /** Minor units of `currency`. */
+  money: { currency: string; revenue: number; previous: number; mrr: number | null } | null
+  /** Minor units of `currency`; the month so far and its forecast. */
+  costs: {
+    currency: string
+    spend: number
+    previous: number
+    month: number
+    forecast: number
+  } | null
+  signups: { count: number; previous: number } | null
+  errors: { events: number; previous: number; newIssues: number } | null
+  visitors: { count: number; previous: number } | null
+}
+
+export interface TvPayment {
+  key: string
+  product: string
+  status: string
+  /** Minor units of `currency`, as the gateway charged it. */
+  amount: number
+  currency: string
+  at: number
 }
 
 export interface TvHappening {
@@ -40,21 +73,36 @@ export interface TvData {
   /** The screen's title: "All products", a group or a product name. */
   title: string | null
   timeZone: string
+  /** The organization's currency: totals and tile money are in it. */
+  currency: string
   serverNow: number
   tiles: TvTile[]
   emergencies: StripItem[]
   happened: TvHappening[]
+  totals: TvTotals
+  /** The newest payments of the products on this screen; null when none has a gateway. */
+  payments: TvPayment[] | null
   online: number
   /** False when ClickHouse did not answer: numbers show "—". */
   complete: boolean
 }
 
-const VALUE: Record<TvMetric, (a: TvActivity) => number | null> = {
-  visitorsNow: (a) => a.visitorsNow,
-  pageviewsToday: (a) => a.pageviewsToday,
-  eventsToday: (a) => a.eventsToday,
-  responseMs: (a) => a.responseMs,
+/** Each number of a tile; undefined when the product does not use the area. */
+const VALUE: Record<
+  TvMetric,
+  (a: TvActivity | null, row: OverviewRow | undefined) => number | null | undefined
+> = {
+  visitorsNow: (a) => a?.visitorsNow ?? null,
+  pageviewsToday: (a) => a?.pageviewsToday ?? null,
+  eventsToday: (a) => a?.eventsToday ?? null,
+  responseMs: (a) => a?.responseMs ?? null,
+  revenueToday: (_, row) => row?.money?.revenue,
+  signupsToday: (_, row) => row?.signups?.count,
+  errorsToday: (_, row) => row?.errors?.events,
+  costToday: (_, row) => row?.costs?.cost,
 }
+
+const TODAY = { id: 'today' } as const
 
 /**
  * Everything one TV screen shows. Emergencies of every product reach the
@@ -86,14 +134,25 @@ export async function loadTv(
   const ids = shown.map((p) => p.id)
 
   let complete = true
-  const [strip, activity, happened] = await Promise.all([
+  const [strip, activity, happened, overview] = await Promise.all([
     loadStrip(orgId, '', false, now, true),
     tvActivity(clickhouse, orgId, ids, startOfDay(now, org.timeZone), now).catch(() => {
       complete = false
       return new Map<string, TvActivity>()
     }),
     listHappenings(db, orgId, new Date(now.getTime() - 86_400_000), 8, now),
+    loadOverview(orgId, shown, TODAY, now),
   ])
+  if (!overview.complete) complete = false
+  const rows = new Map(overview.rows.map((row) => [row.id, row]))
+  const selling = shown.filter((p) => rows.get(p.id)?.money)
+  const payments =
+    selling.length > 0
+      ? await loadLatestPayments(orgId, selling).catch(() => {
+          complete = false
+          return []
+        })
+      : null
   const live = strip.items.filter((item) => item.showAt <= now.getTime())
   const emergencies = live.filter((item) => !item.signal)
   const signals = live.filter((item) => item.signal)
@@ -106,6 +165,12 @@ export async function loadTv(
         .sort((a, b) => a.startedAt - b.startedAt)[0] ?? null
     const signal = signals.find((item) => item.projectId === product.id) ?? null
     const a = activity.get(product.id) ?? null
+    const row = rows.get(product.id)
+    const values: TvTile['values'] = {}
+    for (const m of settings.metrics) {
+      const v = VALUE[m](a, row)
+      if (v !== undefined) values[m] = v
+    }
     return {
       id: product.id,
       name: product.name,
@@ -114,9 +179,7 @@ export async function loadTv(
       signal,
       pinned: Boolean(emergency || signal),
       activity: a,
-      values: Object.fromEntries(
-        settings.metrics.map((m) => [m, a ? VALUE[m](a) : null]),
-      ) as TvTile['values'],
+      values,
     }
   })
   // Down products first, then signals, then the busiest.
@@ -131,6 +194,7 @@ export async function loadTv(
   return {
     title,
     timeZone: org.timeZone,
+    currency: org.currency,
     serverNow: now.getTime(),
     tiles,
     emergencies,
@@ -144,6 +208,47 @@ export async function loadTv(
         name: h.name,
         person: h.person,
       })),
+    totals: {
+      money: overview.money
+        ? {
+            currency: overview.money.currency,
+            revenue: overview.money.revenue,
+            previous: overview.money.previous,
+            mrr: overview.money.mrr,
+          }
+        : null,
+      costs: overview.costs
+        ? {
+            currency: overview.costs.currency,
+            spend: overview.costs.spend,
+            previous: overview.costs.previous,
+            month: overview.costs.month,
+            forecast: overview.costs.forecast,
+          }
+        : null,
+      signups: overview.signups
+        ? { count: overview.signups.count, previous: overview.signups.previous }
+        : null,
+      errors: overview.errors
+        ? {
+            events: overview.errors.events,
+            previous: overview.errors.previous,
+            newIssues: overview.errors.newIssues,
+          }
+        : null,
+      visitors: overview.traffic
+        ? { count: overview.traffic.visitors, previous: overview.traffic.previous }
+        : null,
+    },
+    payments:
+      payments?.slice(0, 8).map((p) => ({
+        key: `${p.gateway}:${p.id}`,
+        product: p.product.name,
+        status: p.status,
+        amount: p.amount,
+        currency: p.currency,
+        at: p.at.getTime(),
+      })) ?? null,
     online: [...activity.values()].reduce((sum, a) => sum + a.visitorsNow, 0),
     complete,
   }

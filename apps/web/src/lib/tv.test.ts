@@ -13,7 +13,7 @@ describe('TV settings', () => {
     })
     expect(
       parseTvSettings({
-        metrics: ['visitorsNow', 'pageviewsToday', 'eventsToday', 'responseMs'],
+        metrics: ['visitorsNow', 'pageviewsToday', 'eventsToday', 'responseMs', 'revenueToday'],
       }).metrics,
     ).toHaveLength(3)
     const href = tvHref({ ...TV_DEFAULTS, scope: 'p:shop', sound: true })
