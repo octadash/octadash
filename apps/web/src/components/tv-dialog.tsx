@@ -88,14 +88,19 @@ export function TvDialog({
   const settings: TvSettings = { scope, metrics, perPage, sound }
   const origin = typeof window === 'undefined' ? '' : window.location.origin
 
-  const toggle = (metric: TvMetric, on: boolean) =>
+  // Every box stays clickable: a box past the limit says why instead of
+  // greying the others out, so one click never changes another box.
+  const [full, setFull] = useState(false)
+  const toggle = (metric: TvMetric, on: boolean) => {
+    if (on && metrics.length >= TV_MAX_METRICS) {
+      setFull(true)
+      return
+    }
+    setFull(false)
     setMetrics((list) =>
-      on
-        ? [...list, metric].slice(0, TV_MAX_METRICS)
-        : list.length > 1
-          ? list.filter((m) => m !== metric)
-          : list,
+      on ? [...list, metric] : list.length > 1 ? list.filter((m) => m !== metric) : list,
     )
+  }
 
   return (
     <Dialog onOpenChange={(open) => !open && setToken(null)}>
@@ -128,12 +133,13 @@ export function TvDialog({
 
           <fieldset className="flex flex-col gap-2 border-t border-border pt-4">
             <legend className="sr-only">{t('numbers')}</legend>
-            <span aria-hidden className="text-sm font-medium">
-              {t('numbers')}
+            <span aria-hidden className="flex items-baseline justify-between gap-2">
+              <span className="text-sm font-medium">{t('numbers')}</span>
+              <span className="text-xs text-muted-foreground tabular-nums">
+                {t('numbersCount', { count: metrics.length, max: TV_MAX_METRICS })}
+              </span>
             </span>
-            <p className="text-xs text-muted-foreground">
-              {t('numbersBody', { count: TV_MAX_METRICS })}
-            </p>
+            <p className="text-xs text-muted-foreground">{t('numbersBody')}</p>
             <div className="grid gap-2 sm:grid-cols-2">
               {TV_METRICS.map((m) => {
                 const checked = metrics.includes(m)
@@ -141,7 +147,6 @@ export function TvDialog({
                   <Label key={m} className="flex items-center gap-2 font-normal">
                     <Checkbox
                       checked={checked}
-                      disabled={!checked && metrics.length >= TV_MAX_METRICS}
                       onCheckedChange={(value) => toggle(m, value === true)}
                     />
                     {tm(m)}
@@ -149,6 +154,9 @@ export function TvDialog({
                 )
               })}
             </div>
+            <p aria-live="polite" className="text-xs text-warn">
+              {full ? t('numbersFull', { count: TV_MAX_METRICS }) : ''}
+            </p>
           </fieldset>
 
           <Row title={t('perPage')} body={t('perPageBody')} htmlFor={`${id}-per`}>

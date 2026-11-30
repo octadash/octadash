@@ -21,7 +21,7 @@ export type TvMetric = (typeof TV_METRICS)[number]
 
 export const TV_PER_PAGE = [6, 9, 12] as const
 export const TV_PAGE_MS = 20_000
-export const TV_MAX_METRICS = 3
+export const TV_MAX_METRICS = 4
 
 export interface TvSettings {
   /** "all", "g:<group slug>" or "p:<product slug>". */
@@ -92,7 +92,10 @@ export function tvPages<T extends { pinned: boolean }>(tiles: T[], perPage: numb
   const rest = tiles.filter((t) => !t.pinned)
   const room = Math.max(perPage - pinned.length, 1)
   if (rest.length === 0) return [pinned]
+  // Even pages: 12 products at 9 a page make 6 and 6, not 9 and 3.
+  const count = Math.ceil(rest.length / room)
+  const size = Math.ceil(rest.length / count)
   const pages: T[][] = []
-  for (let i = 0; i < rest.length; i += room) pages.push([...pinned, ...rest.slice(i, i + room)])
+  for (let i = 0; i < rest.length; i += size) pages.push([...pinned, ...rest.slice(i, i + size)])
   return pages
 }
