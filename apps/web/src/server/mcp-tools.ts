@@ -70,6 +70,7 @@ import { waterfall } from '@/lib/traces'
 import { services } from './context'
 import { APP_CALLS, loadCosts } from './costs'
 import { ACCOUNT_TOOLS } from './mcp-account-tools'
+import { EXPENSE_TOOLS } from './mcp-expense-tools'
 import { INFRA_TOOLS } from './mcp-infra-tools'
 import { OPERATION_TOOLS } from './mcp-operation-tools'
 import { SETUP_TOOLS } from './mcp-setup-tools'
@@ -1391,6 +1392,7 @@ export const MCP_TOOLS: Tool[] = [
   ...SETUP_TOOLS,
   ...OPERATION_TOOLS,
   ...ACCOUNT_TOOLS,
+  ...EXPENSE_TOOLS,
   ...INFRA_TOOLS,
 ]
 

@@ -3,7 +3,7 @@
 import { ArrowUpCircleIcon, SettingsIcon, SlidersVerticalIcon } from 'lucide-react'
 import Link from 'next/link'
 import { usePathname, useSearchParams } from 'next/navigation'
-import { AREA_ITEMS, OverviewIcon, scopeOf } from '@/lib/areas'
+import { AREA_ITEMS, OverviewIcon, RESULT_ITEM, scopeOf } from '@/lib/areas'
 import { cn } from '@/lib/utils'
 import { Logo } from './logo'
 import { Separator } from './ui/separator'
@@ -17,6 +17,7 @@ export interface SidebarLabels {
   /** "Octadash settings": always at the bottom of the menu. */
   octadashSettings: string
   areas: Record<(typeof AREA_ITEMS)[number]['id'], string>
+  result: string
 }
 
 /** A newer Octadash exists: shown to owners and admins above Settings. */
@@ -61,12 +62,22 @@ export function AppSidebar({
         }
   const items = [
     { href: scope.base, label: labels.overview, icon: OverviewIcon, exact: true },
-    ...AREA_ITEMS.map((area) => ({
-      href: `${scope.base}/${area.id}`,
-      label: labels.areas[area.id],
-      icon: area.icon,
-      exact: false,
-    })),
+    ...AREA_ITEMS.flatMap((area) => {
+      const item = {
+        href: `${scope.base}/${area.id}`,
+        label: labels.areas[area.id],
+        icon: area.icon,
+        exact: false,
+      }
+      if (area.id !== RESULT_ITEM.after) return [item]
+      const result = {
+        href: `${scope.base}/${RESULT_ITEM.id}`,
+        label: labels.result,
+        icon: RESULT_ITEM.icon,
+        exact: false,
+      }
+      return [item, result]
+    }),
   ]
 
   return (

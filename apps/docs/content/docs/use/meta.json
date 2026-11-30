@@ -1,4 +1,13 @@
 {
   "title": "Use Octadash",
-  "pages": ["uptime", "containers", "daily-summary", "money", "costs", "mcp", "install-with-ai"]
+  "pages": [
+    "uptime",
+    "containers",
+    "daily-summary",
+    "money",
+    "costs",
+    "result",
+    "mcp",
+    "install-with-ai"
+  ]
 }

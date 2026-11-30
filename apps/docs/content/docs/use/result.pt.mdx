@@ -1,0 +1,93 @@
+---
+title: Gastos e Resultado
+description: Registre o que nenhuma integração lê (compras, parcelas, assinaturas), diga qual produto paga cada uma e veja o que cada produto ganhou e gastou por mês, ano e desde o início.
+---
+
+Custos lê os provedores e os custos que seus apps informam. **Gastos** é para
+o resto: uma ferramenta paga uma vez, plaquinhas compradas em 3 vezes, uma
+assinatura sem API. **Resultado** junta tudo: receita do
+[Dinheiro](/pt/use/money), menos taxas do gateway e imposto, menos todos os
+custos, produto por produto.
+
+O Octadash não é sistema de contabilidade: não emite nota, não calcula
+imposto, não paga nada e não lê extrato. Ele responde "qual produto me deu
+dinheiro e qual me deu prejuízo".
+
+## Registrar um gasto
+
+**Custos** > **Gastos** > **Registrar gasto** (ou, em um produto, **Adicionar
+um custo** > **Registrar um gasto**). A janela pede:
+
+- **O que foi**, o **valor**, a **moeda** e a **data da compra**. Fornecedor,
+  categoria e etiqueta (para somar uma entrega em várias compras) são
+  opcionais.
+- **Como paga**:
+  - **À vista**: pago no dia da compra, ou em outro dia que você escolher.
+  - **Parcelado**: o total e o número de parcelas. **Primeira parcela em**
+    este mês, próximo mês (cartão que já fechou) ou outra data. Os meses
+    aparecem enquanto você digita, com todos os centavos: R$ 200,00 em 3 é
+    66,67, 66,67 e 66,66.
+  - **Recorrente**: cada cobrança, todo mês ou todo ano, a partir de quando, e
+    um fim opcional.
+- **Quem paga**:
+  - **Um produto**: tudo.
+  - **Produtos escolhidos**: por percentual (o que sobra vai para Geral),
+    partes iguais, tráfego (visitantes no dia) ou receita (receita no mês). Os
+    produtos são adicionados em uma janela própria.
+  - **Todos os produtos**: os que existiam no mês de cada cobrança, então um
+    produto criado depois não leva parte de meses fechados.
+  - **Geral**: da organização, de nenhum produto (uma ferramenta da empresa
+    toda). Baixa o resultado da organização, não o de um produto.
+  - **Ignorar**: não é da empresa (pessoal). Fica registrado e não conta em
+    lugar nenhum.
+
+A lista mostra os gastos de cada mês com a **origem** (Manual, Da integração,
+Pelo app) e **como paga** ("Parcela 2 de 3", "Mensal, 3ª cobrança"). O lápis
+abre para mudar ou excluir.
+
+## Resultado
+
+O item **Resultado** do menu, logo depois de Custos, para todos os produtos,
+um grupo ou um produto:
+
+| Linha | De onde vem |
+| --- | --- |
+| Receita bruta | O que o Dinheiro recebeu, menos estornos. |
+| Taxas do gateway | O que os gateways ficaram. |
+| Imposto | O imposto que você registrou no mês; sem ele, o seu percentual sobre a receita (estimativa, marcada assim). |
+| Receita líquida | Bruta menos taxas e imposto. |
+| Custos | Tudo de Custos: provedores, o que os apps informam e os seus gastos. |
+| Resultado | Receita líquida menos custos. |
+
+Três totais: o mês, o ano até agora e **desde o início** (o primeiro mês com
+receita, custo ou gasto). A tabela por produto mostra o mês, o ano e o total
+de cada um, e **Geral** para os gastos da própria organização. Uma tabela mês
+a mês mostra os últimos 12 meses.
+
+### Quando paga ou quando comprou
+
+- **Quando paga** (padrão): cada parcela conta no mês em que é paga, como a
+  fatura do cartão.
+- **Quando comprou**: a compra inteira conta no mês em que você comprou.
+
+Assinaturas e integrações contam igual nas duas.
+
+## Imposto
+
+O Octadash nunca calcula imposto. **Resultado** > **Imposto** recebe o
+percentual da receita que a organização paga e, onde for diferente, o de um
+produto (produto vendido pelo Paddle ou por loja de apps, que pagam o imposto,
+é 0). Até saber o imposto real do mês, o Resultado estima com esse percentual.
+
+Quando pagar, registre como gasto da categoria **Imposto** com a data da
+compra no mês a que se refere, normalmente para todos os produtos divididos
+por receita. Ele substitui a estimativa daquele mês. Um imposto registrado
+como Geral substitui as estimativas de todos os produtos naquele mês. Imposto
+fixo mensal (MEI) é um gasto recorrente da categoria Imposto.
+
+Imposto que o cliente paga por cima do preço (VAT) não é receita sua.
+
+## Com um app de IA
+
+O [servidor MCP](/pt/use/mcp) faz o mesmo: `add_expense`, `update_expense`,
+`delete_expense`, `list_expenses`, `result` e `set_tax_rate`.

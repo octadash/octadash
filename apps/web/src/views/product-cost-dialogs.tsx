@@ -5,7 +5,14 @@ import {
   listCostShares,
 } from '@octadash/db'
 import { costProvider } from '@octadash/integrations'
-import { BotIcon, ChevronRightIcon, PlugIcon, ReceiptIcon, SettingsIcon } from 'lucide-react'
+import {
+  BotIcon,
+  ChevronRightIcon,
+  PencilLineIcon,
+  PlugIcon,
+  ReceiptIcon,
+  SettingsIcon,
+} from 'lucide-react'
 import Link from 'next/link'
 import { getFormatter, getLocale, getTranslations } from 'next-intl/server'
 import type { ReactNode } from 'react'
@@ -145,6 +152,12 @@ export async function ProductCostDialogs({
                 icon={<BotIcon className="size-4" />}
                 title={t('add.app')}
                 body={t('add.appBody')}
+              />
+              <Choice
+                href={`/p/${project.slug}/costs/expenses?dialog=expense`}
+                icon={<PencilLineIcon className="size-4" />}
+                title={t('add.expense')}
+                body={t('add.expenseBody')}
               />
             </ul>
           </section>

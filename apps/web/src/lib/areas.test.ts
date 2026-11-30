@@ -25,6 +25,7 @@ describe('areas', () => {
   it('reads the open area from the path', () => {
     expect(areaOf('/p/orbita/errors')).toBe('errors')
     expect(areaOf('/all/money')).toBe('money')
+    expect(areaOf('/p/orbita/result')).toBe('result')
     expect(areaOf('/g/clientes/money')).toBe('money')
     expect(areaOf('/g/clientes/settings')).toBeNull()
     expect(areaOf('/p/orbita/settings')).toBeNull()

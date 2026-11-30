@@ -802,3 +802,21 @@ export async function customerRevenueDays(
     amount: Number(r.amount),
   }))
 }
+
+/** The organization's first payment day, in its time zone; null with none. */
+export async function firstPaymentDay(
+  client: ClickHouseClient,
+  orgId: string,
+  timeZone: string,
+): Promise<string | null> {
+  const result = await client.query({
+    query: `
+      SELECT toString(toDate(min(at), {tz:String})) AS day, count() AS n
+      FROM payments
+      WHERE org_id = {org:UUID}`,
+    query_params: { org: orgId, tz: timeZone },
+    format: 'JSONEachRow',
+  })
+  const [row] = await result.json<{ day: string; n: string }>()
+  return row && Number(row.n) > 0 ? row.day : null
+}
