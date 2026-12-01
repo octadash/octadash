@@ -1,0 +1,245 @@
+import { uuidv7 } from '@octadash/core'
+import { sql } from 'kysely'
+import type { Db } from './client'
+import type { FindingSeverity, FindingState } from './schema'
+
+export type { FindingSeverity, FindingState } from './schema'
+
+/** What one run of a check saw on one asset. */
+export interface FindingSeen {
+  check: string
+  asset: string
+  severity: FindingSeverity
+  monitorId: string | null
+  detail?: Record<string, unknown>
+}
+
+/**
+ * Keeps a product's findings in step with one run of its checks (the worker,
+ * once a day). `found` is what the run saw; `ran` is every check and asset the
+ * run could judge, found or not: one that ran and found nothing is resolved,
+ * one that could not run (a timeout, a DNS failure) keeps its state. Findings
+ * on assets the product no longer watches (`assets`) are removed. Accepted
+ * findings keep their state. Returns the findings that opened or came back.
+ */
+export async function recordFindings(
+  db: Db,
+  run: {
+    orgId: string
+    projectId: string
+    at: Date
+    assets: string[]
+    ran: { check: string; asset: string }[]
+    found: FindingSeen[]
+  },
+): Promise<{ check: string; asset: string; state: FindingState }[]> {
+  const changed: { check: string; asset: string; state: FindingState }[] = []
+  await db.transaction().execute(async (tx) => {
+    if (run.assets.length === 0) {
+      await tx.deleteFrom('security_finding').where('project_id', '=', run.projectId).execute()
+    } else {
+      await tx
+        .deleteFrom('security_finding')
+        .where('project_id', '=', run.projectId)
+        .where('asset', 'not in', run.assets)
+        .execute()
+    }
+    const before = new Map(
+      (
+        await tx
+          .selectFrom('security_finding')
+          .select(['check', 'asset', 'state'])
+          .where('project_id', '=', run.projectId)
+          .execute()
+      ).map((row) => [`${row.check}\n${row.asset}`, row.state]),
+    )
+    for (const f of run.found) {
+      const was = before.get(`${f.check}\n${f.asset}`)
+      if (was === undefined) changed.push({ check: f.check, asset: f.asset, state: 'open' })
+      else if (was === 'resolved')
+        changed.push({ check: f.check, asset: f.asset, state: 'reopened' })
+      const detail = JSON.stringify(f.detail ?? {})
+      await tx
+        .insertInto('security_finding')
+        .values({
+          id: uuidv7(),
+          org_id: run.orgId,
+          project_id: run.projectId,
+          monitor_id: f.monitorId,
+          check: f.check,
+          asset: f.asset,
+          severity: f.severity,
+          detail,
+          first_seen_at: run.at,
+          last_seen_at: run.at,
+        })
+        .onConflict((oc) =>
+          oc.columns(['project_id', 'check', 'asset']).doUpdateSet({
+            monitor_id: f.monitorId,
+            severity: f.severity,
+            detail,
+            last_seen_at: run.at,
+            state: sql<FindingState>`case when security_finding.state = 'resolved' then 'reopened' else security_finding.state end`,
+            resolved_at: null,
+            updated_at: run.at,
+          }),
+        )
+        .execute()
+    }
+    const seen = new Set(run.found.map((f) => `${f.check}\n${f.asset}`))
+    const gone = run.ran.filter((r) => !seen.has(`${r.check}\n${r.asset}`))
+    for (const r of gone) {
+      await tx
+        .updateTable('security_finding')
+        .set({ state: 'resolved', resolved_at: run.at, updated_at: run.at })
+        .where('project_id', '=', run.projectId)
+        .where('check', '=', r.check)
+        .where('asset', '=', r.asset)
+        .where('state', 'in', ['open', 'reopened'])
+        .execute()
+    }
+  })
+  return changed
+}
+
+export interface Finding {
+  id: string
+  projectId: string
+  monitorId: string | null
+  check: string
+  asset: string
+  severity: FindingSeverity
+  state: FindingState
+  detail: Record<string, unknown>
+  acceptedReason: string | null
+  acceptedBy: string | null
+  firstSeenAt: Date
+  lastSeenAt: Date
+  resolvedAt: Date | null
+}
+
+const SEVERITY_ORDER = sql`case severity when 'critical' then 0 when 'high' then 1 when 'medium' then 2 else 3 end`
+
+/**
+ * The findings of some products (null: every product of the organization),
+ * the most severe first. Without `states`, the ones still to act on: open,
+ * reopened and accepted.
+ */
+export async function listFindings(
+  db: Db,
+  orgId: string,
+  projectIds: string[] | null,
+  states: FindingState[] = ['open', 'reopened', 'accepted'],
+): Promise<Finding[]> {
+  if (projectIds?.length === 0 || states.length === 0) return []
+  let query = db
+    .selectFrom('security_finding')
+    .selectAll()
+    .where('org_id', '=', orgId)
+    .where('state', 'in', states)
+  if (projectIds) query = query.where('project_id', 'in', projectIds)
+  const rows = await query.orderBy(SEVERITY_ORDER).orderBy('check').orderBy('asset').execute()
+  return rows.map((row) => ({
+    id: row.id,
+    projectId: row.project_id,
+    monitorId: row.monitor_id,
+    check: row.check,
+    asset: row.asset,
+    severity: row.severity,
+    state: row.state,
+    detail: row.detail,
+    acceptedReason: row.accepted_reason,
+    acceptedBy: row.accepted_by,
+    firstSeenAt: row.first_seen_at,
+    lastSeenAt: row.last_seen_at,
+    resolvedAt: row.resolved_at,
+  }))
+}
+
+/**
+ * Accepts a finding's risk, with the reason, or takes the acceptance back
+ * (`accepted` false: open again, the next run resolves it if it is gone).
+ * False when the finding is not the organization's.
+ */
+export async function setFindingAccepted(
+  db: Db,
+  orgId: string,
+  findingId: string,
+  change: { accepted: boolean; reason?: string | null; userId?: string | null },
+): Promise<boolean> {
+  if (!/^[0-9a-f-]{36}$/i.test(findingId)) return false
+  const reason = change.reason?.trim() || null
+  if (change.accepted && !reason) throw new Error('Say why the risk is accepted.')
+  if (reason && reason.length > 1000) throw new Error('A reason has at most 1000 characters.')
+  const at = new Date()
+  const result = await db
+    .updateTable('security_finding')
+    .set(
+      change.accepted
+        ? {
+            state: 'accepted',
+            accepted_reason: reason,
+            accepted_by: change.userId ?? null,
+            updated_at: at,
+          }
+        : { state: 'open', accepted_reason: null, accepted_by: null, updated_at: at },
+    )
+    .where('org_id', '=', orgId)
+    .where('id', '=', findingId)
+    .where('state', change.accepted ? '!=' : '=', change.accepted ? 'resolved' : 'accepted')
+    .executeTakeFirst()
+  return result.numUpdatedRows > 0n
+}
+
+/** The checks run once a day: a product is due 23 hours after its last run. */
+const RUN_EVERY_MS = 23 * 60 * 60_000
+
+/**
+ * Products due for their security checks, the never checked first, at most
+ * `limit`: only products with a site or API monitor running.
+ */
+export async function productsDueForSecurity(db: Db, at: Date, limit: number) {
+  return db
+    .selectFrom('project')
+    .leftJoin('security_run', 'security_run.project_id', 'project.id')
+    .select(['project.id', 'project.org_id'])
+    .where((eb) =>
+      eb.exists(
+        eb
+          .selectFrom('monitor')
+          .select('monitor.id')
+          .whereRef('monitor.project_id', '=', 'project.id')
+          .where('monitor.paused', '=', false)
+          .where('monitor.kind', 'in', ['site', 'health']),
+      ),
+    )
+    .where((eb) =>
+      eb.or([
+        eb('security_run.checked_at', 'is', null),
+        eb('security_run.checked_at', '<', new Date(at.getTime() - RUN_EVERY_MS)),
+      ]),
+    )
+    .orderBy(sql`security_run.checked_at nulls first`)
+    .limit(limit)
+    .execute()
+}
+
+/** Notes that a product's checks ran. */
+export async function markSecurityRun(db: Db, projectId: string, at: Date) {
+  await db
+    .insertInto('security_run')
+    .values({ project_id: projectId, checked_at: at })
+    .onConflict((oc) => oc.column('project_id').doUpdateSet({ checked_at: at }))
+    .execute()
+}
+
+/** When each product's checks last ran, for the screen ("checked 3 hours ago"). */
+export async function lastSecurityRuns(db: Db, projectIds: string[]) {
+  if (projectIds.length === 0) return new Map<string, Date>()
+  const rows = await db
+    .selectFrom('security_run')
+    .select(['project_id', 'checked_at'])
+    .where('project_id', 'in', projectIds)
+    .execute()
+  return new Map(rows.map((row) => [row.project_id, row.checked_at]))
+}

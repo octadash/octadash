@@ -1,3 +1,4 @@
+import { promises as dnsPromises } from 'node:dns'
 import { lookup } from 'node:dns/promises'
 import { createServer } from 'node:http'
 import {
@@ -54,6 +55,7 @@ import { registerJobs } from './jobs'
 import { createMoney, registerMoneyJobs } from './money'
 import { createPlay, registerPlayJobs } from './play'
 import { EventRouter } from './routing'
+import { createRdap } from './security-checks'
 import { createReleaseKeeper, createSymbolicator, registerSourceMapJobs } from './source-maps'
 import { createStores, registerStoreJobs } from './stores'
 import { createSummaries, registerSummaryJob } from './summary'
@@ -102,6 +104,11 @@ const alerts = createAlerts({
       { controls: env.OCTADASH_UPTIME_REFERENCE_URLS, ownAddresses },
     )
     return { ...found, at: new Date().toISOString() }
+  },
+  security: {
+    resolver: dnsPromises,
+    rdap: createRdap(),
+    allowPrivate: env.OCTADASH_UPTIME_ALLOW_PRIVATE,
   },
 })
 await registerAlertJobs(boss, alerts, log)

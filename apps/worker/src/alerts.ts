@@ -41,6 +41,7 @@ import {
   listUsagePrices,
   logMatches,
   markNotified,
+  markSecurityRun,
   metricCrosses,
   metricValues,
   NOTICE_KINDS,
@@ -52,8 +53,10 @@ import {
   paymentRates,
   periodOf,
   priceUsage,
+  productsDueForSecurity,
   productsWithEvent,
   recentErrorProducts,
+  recordFindings,
   recordNotification,
   resolveIncident,
   ruleFor,
@@ -74,8 +77,19 @@ import {
   splitCost,
 } from '@octadash/integrations'
 import type { LivePublisher, LiveTopic, ServicesHeardStore } from '@octadash/queue'
+import { fetchHeaders } from '@octadash/uptime'
 import type { PgBoss } from 'pg-boss'
 import { type AlertEvent, alertLocale, alertMessage } from './alert-text'
+import {
+  type CheckRun,
+  emailFindings,
+  expiryFinding,
+  headerFindings,
+  type Rdap,
+  registeredDomain,
+  resolverAnswersTxt,
+  type TxtResolver,
+} from './security-checks'
 import type { Transition } from './uptime'
 
 export const ALERT_QUEUES = {
@@ -103,6 +117,8 @@ export const ALERT_QUEUES = {
   signups: 'alerts-signups',
   /** Page views against the server, every hour: it compares whole days. */
   pageviews: 'alerts-pageviews',
+  /** Security checks, every 10 minutes for the products due (once a day each). */
+  security: 'alerts-security',
 } as const
 
 /** The longest quiet spell a Log alert waits for before it closes, in minutes. */
@@ -234,7 +250,21 @@ export interface AlertsDeps {
   diagnose?: (transition: Transition) => Promise<Record<string, unknown> | null>
   /** When each service last sent; without it the "service went quiet" check does nothing. */
   servicesHeard?: ServicesHeardStore
+  /** DNS and the registries, for the security checks; without it they do not run. */
+  security?: {
+    resolver: TxtResolver
+    rdap: Rdap
+    allowPrivate?: boolean
+    fetchHeaders?: typeof fetchHeaders
+  }
 }
+
+/** Products whose security checks run in one job, so a day spreads them. */
+const SECURITY_BATCH = 10
+
+/** The dedupe key of a domain about to expire: one emergency per product and domain. */
+export const domainKey = (projectId: string, domain: string) =>
+  `security:${projectId}:domain:${domain}`
 
 /** A service not heard for this long is taken as removed: it no longer fires, and is forgotten after a week. */
 export const SERVICE_GONE_MINUTES = 24 * 60
@@ -416,6 +446,112 @@ export function createAlerts(deps: AlertsDeps) {
       data: { name: monitor.name, url: monitor.url, days },
       at,
     })
+  }
+
+  /**
+   * The security checks of the products due (each once a day): the headers
+   * and cookies of each site and API, the email DNS of each domain and when
+   * its registration expires. Findings go to Security; a domain about to
+   * expire is also an emergency (rule `domain_expiring`).
+   */
+  async function checkSecurity() {
+    const security = deps.security
+    if (!security) return
+    const at = now()
+    const due = await productsDueForSecurity(deps.db, at, SECURITY_BATCH)
+    if (due.length === 0) return
+    const ids = new Set(due.map((p) => p.id))
+    const monitors = (await listActiveMonitors(deps.db)).filter(
+      (m) =>
+        ids.has(m.project_id) &&
+        (m.kind === 'site' || m.kind === 'health') &&
+        /^https?:\/\//i.test(m.url ?? ''),
+    )
+    const openDomains = await listOpenIncidentKeys(deps.db, 'domain_expiring')
+    const txtWorks = await resolverAnswersTxt(security.resolver)
+    if (!txtWorks) deps.log.warn('DNS answers no TXT records: SPF and DMARC are not checked')
+    const changed = new Set<string>()
+    for (const product of due) {
+      const mine = monitors.filter((m) => m.project_id === product.id)
+      const runs: CheckRun[] = []
+      const domains = new Map<string, ActiveMonitor>()
+      for (const monitor of mine) {
+        const url = monitor.url as string
+        const domain = registeredDomain(new URL(url).hostname)
+        if (domain && !domains.has(domain)) domains.set(domain, monitor)
+        try {
+          const answer = await (security.fetchHeaders ?? fetchHeaders)(url, {
+            allowPrivate: security.allowPrivate,
+            fetch: fetchFn,
+          })
+          runs.push(
+            headerFindings(
+              monitor.kind as 'site' | 'health',
+              answer.url,
+              answer.headers,
+              url,
+              monitor.id,
+            ),
+          )
+        } catch {
+          // Down or unreachable: the uptime check says so; nothing is judged today.
+        }
+      }
+      const expiries = new Map<string, number>()
+      for (const [domain, monitor] of domains) {
+        if (txtWorks) runs.push(await emailFindings(security.resolver, domain, monitor.id))
+        const expiresAt = await security.rdap.expiry(domain)
+        if (expiresAt) {
+          const run = expiryFinding(domain, expiresAt, at, monitor.id)
+          runs.push(run)
+          expiries.set(domain, Math.floor((expiresAt.getTime() - at.getTime()) / 86_400_000))
+        }
+      }
+      await recordFindings(deps.db, {
+        orgId: product.org_id,
+        projectId: product.id,
+        at,
+        assets: [...new Set([...mine.map((m) => m.url as string), ...domains.keys()])],
+        ran: runs.flatMap((r) => r.ran),
+        found: runs.flatMap((r) => r.found),
+      })
+      await markSecurityRun(deps.db, product.id, at)
+
+      const rule = await ruleFor(deps.db, product.org_id, product.id, 'domain_expiring')
+      const limit = rule.params.days ?? 14
+      const open = new Set(
+        openDomains.filter((row) => row.project_id === product.id).map((row) => row.dedupe_key),
+      )
+      for (const [domain, days] of expiries) {
+        const key = domainKey(product.id, domain)
+        const monitor = domains.get(domain)
+        if (days <= limit && !open.has(key)) {
+          const opened = await openIncident(deps.db, {
+            orgId: product.org_id,
+            projectId: product.id,
+            monitorId: monitor?.id ?? null,
+            kind: 'domain_expiring',
+            dedupeKey: key,
+            data: { name: domain, domain, days },
+            at,
+          })
+          if (opened) changed.add(product.org_id)
+        } else if (days > limit && open.has(key)) {
+          if (await resolveIncident(deps.db, key, at)) changed.add(product.org_id)
+        }
+        open.delete(key)
+      }
+      // A domain the product no longer watches cannot expire on it.
+      for (const key of open) {
+        const domain = key.slice(key.lastIndexOf(':domain:') + ':domain:'.length)
+        if (!domains.has(domain) && (await resolveIncident(deps.db, key, at)))
+          changed.add(product.org_id)
+      }
+    }
+    if (changed.size > 0) {
+      await wake()
+      await tell(changed, 'incidents')
+    }
   }
 
   /**
@@ -1311,6 +1447,7 @@ export function createAlerts(deps: AlertsDeps) {
     notify,
     onNewIssues,
     checkCerts,
+    checkSecurity,
     checkErrorSpikes,
     checkKeyEvents,
     checkServices,
@@ -1332,6 +1469,11 @@ export async function registerAlertJobs(boss: PgBoss, alerts: Alerts, log: Logge
   await boss.schedule(ALERT_QUEUES.notify, '* * * * *')
   await boss.work(ALERT_QUEUES.notify, async () => {
     await alerts.notify()
+  })
+  await boss.createQueue(ALERT_QUEUES.security)
+  await boss.schedule(ALERT_QUEUES.security, '*/10 * * * *')
+  await boss.work(ALERT_QUEUES.security, async () => {
+    await alerts.checkSecurity().catch((err) => log.warn({ err }, 'security checks failed'))
   })
   await boss.createQueue(ALERT_QUEUES.certs)
   await boss.schedule(ALERT_QUEUES.certs, '41 * * * *')

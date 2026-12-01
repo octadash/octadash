@@ -17,6 +17,12 @@ export const RULE_DEFAULTS = {
   /** A certificate expires in `days` or fewer. */
   cert_expiring: { level: 'emergency', params: { days: 7 } },
   /**
+   * The registration of a domain a product's monitors use expires in `days` or
+   * fewer (RDAP, read once a day by the security checks). Ends once it was
+   * renewed. A domain on automatic renewal is renewed well before.
+   */
+  domain_expiring: { level: 'emergency', params: { days: 14 } },
+  /**
    * A product's container (an app, service or database on Coolify) stopped,
    * or kept running with its health check failing, after it had been
    * running. Not while a deploy runs on it. `minutes`: how long before

@@ -115,6 +115,26 @@ async function follow(
   }
 }
 
+/**
+ * The response headers of an address after its redirects, with the same
+ * address check as the monitors: for the security checks, once a day. The
+ * body is not read.
+ */
+export async function fetchHeaders(
+  target: string,
+  options: { allowPrivate?: boolean; fetch?: Fetch; timeoutMs?: number } = {},
+): Promise<{ url: string; status: number; headers: Headers }> {
+  const { response, url } = await follow(
+    options.fetch ?? fetch,
+    new URL(target),
+    options.allowPrivate ?? false,
+    options.timeoutMs ?? 15_000,
+    () => {},
+  )
+  await response.body?.cancel().catch(() => {})
+  return { url: url.href, status: response.status, headers: response.headers }
+}
+
 /** Does plain http on this host send people to https? */
 async function checkHttpsRedirect(
   doFetch: Fetch,
