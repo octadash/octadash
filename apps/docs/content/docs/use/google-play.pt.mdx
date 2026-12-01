@@ -1,0 +1,105 @@
+---
+title: Google Play (apps Android)
+description: Conecte o Google Play com uma conta de serviço só de leitura e veja o funil da página na loja de cada app Android (visitantes, aquisições, conversão) por país e origem, instalações, taxas de falha e ANR por versão, notas e avaliações.
+---
+
+O Octadash lê duas coisas dos apps Android da sua conta no Play Console: os
+relatórios que o Play Console grava todo dia no seu bucket do Cloud Storage
+(visitantes e aquisições da página na loja, instalações e desinstalações,
+falhas e ANRs, notas, avaliações) e o **Android vitals** da Play Developer
+Reporting API (taxas de falha e ANR por versão, os principais problemas). Uma
+conta serve a todos os produtos: cada app escolhe o seu produto.
+
+## Criar a conta de serviço
+
+Use uma conta de serviço feita só para o Octadash. Ela só lê.
+
+1. No [Google Cloud](https://console.cloud.google.com/iam-admin/serviceaccounts),
+   abra **IAM e administrador** > **Contas de serviço** e crie uma chamada
+   `octadash`. Ela não precisa de papel no projeto.
+2. Abra a conta > **Chaves** > **Adicionar chave** > **Criar nova chave** >
+   **JSON**. Guarde o arquivo que ele baixa.
+3. No mesmo projeto, ative a
+   [Google Play Developer Reporting API](https://console.cloud.google.com/apis/library/playdeveloperreporting.googleapis.com)
+   (**APIs e serviços** > **Biblioteca**). Sem ela o bucket continua sendo
+   lido, mas o vitals não, e a página da conta diz como ativar.
+4. No [Play Console](https://play.google.com/console) > **Usuários e
+   permissões** > **Convidar novos usuários**, cole o e-mail da conta de
+   serviço e dê, em **Permissões da conta**, **Ver informações do app e baixar
+   relatórios em massa**. "Ver dados financeiros" é opcional e ainda não é
+   usado.
+5. No Play Console > **Baixar relatórios** > **Estatísticas**, clique em
+   **Copiar URI do Cloud Storage**. Começa com `gs://pubsite_prod_`.
+
+<Callout title="O Google pode levar um dia">
+  Uma permissão dada no Play Console pode levar até um dia para chegar ao
+  bucket. Até lá a conta diz que o bucket recusou, com o que conferir, e o
+  Octadash tenta de novo a cada poucas horas.
+</Callout>
+
+## Conectar
+
+**Configurações do Octadash** > **Integrações** > **Lojas de apps** >
+**Conectar Google Play**. Escolha o arquivo JSON e cole a URI do Cloud Storage.
+Os nomes de pacote (`com.exemplo.app`, um por linha) são opcionais: o Octadash
+acha os apps no Play Console e no bucket, e um nome digitado ajuda quando o app
+ainda não tem dados, como um app só em teste interno. O Octadash confere se a
+conta de serviço entra antes de guardar, cifrada; a chave nunca volta ao
+navegador e nunca é pedida em um chat. **Alterar**, na página da conta, aceita
+uma chave nova, outro bucket ou outros nomes de pacote.
+
+## Dar a cada app o seu produto
+
+A página da conta lista os apps dela. Escolha o produto de cada um; o Octadash
+lê o app na próxima leitura, em até três horas. Cada app mostra o seu estado:
+
+| Estado | O que quer dizer |
+| ------ | ---------------- |
+| Sem produto | Não é lido. |
+| Aguardando dados | O bucket ainda não tem arquivo deste app. O Google grava os primeiros quando o app tem usuários vindos do Play, com 3 a 7 dias de atraso. Normal antes do lançamento. |
+| Lendo | Dados até o dia mostrado. |
+| Não deu para ler | Nada foi lido ainda, e o motivo. |
+
+Tirar o produto para as leituras; o que já foi lido fica.
+
+## O que cada produto mostra
+
+**Tráfego** ganha uma aba **Google Play** ao lado do site:
+
+| Parte | O que diz |
+| ----- | --------- |
+| Funil da página na loja | Visitantes (pessoas sem o app que abriram a página), aquisições e a conversão, contra o período anterior. |
+| Instalações | Instalações, desinstalações e os aparelhos com o app no último dia. |
+| Estabilidade | A parte dos usuários que viu uma falha ou um ANR (Android vitals) e as contagens de falhas e ANRs, contra o período anterior. |
+| Notas | A nota média, as avaliações novas e a média de estrelas delas. |
+| Gráfico | Cada um deles por dia, também como tabela. |
+| Por país, por origem | Visitantes e aquisições por país e por onde as pessoas acharam a página: busca do Play, explorar, um site, um anúncio. |
+| Versões | Instalações, aparelhos, falhas, ANRs e as taxas de falha e ANR por código de versão. |
+| Avaliações, problemas | As avaliações mais novas com o texto, e os principais problemas de falha e ANR. |
+
+Os períodos são 7 dias, 30 dias, o mês ou qualquer intervalo de dias. O Google
+grava cada dia com 3 a 7 dias de atraso, então a página diz o último dia que
+tem.
+
+<Callout title="Limites de mau comportamento">
+  O Google sinaliza um app acima de 1,09% dos usuários com falha percebida ou
+  0,47% com ANR percebido. Aqui as taxas são ponderadas pelos usuários de cada
+  dia.
+</Callout>
+
+## Como é lido
+
+O worker lê cada conta a cada três horas, até 300 arquivos por leitura, do mês
+mais novo para o mais antigo. O Google grava os arquivos de cada mês de novo
+todo dia, então o mês inteiro é lido de novo; em cada dia conta o arquivo mais
+novo, e um dia cujas linhas não mudaram não é guardado duas vezes. O vitals é
+lido uma vez por dia, dos últimos 30 dias. Remover a conta remove o que foi
+lido dela; nada muda no Play Console.
+
+## Perguntar a um assistente
+
+O [servidor MCP](/use/mcp) tem `google_play` (o funil, instalações, vitals,
+notas, avaliações, problemas e o estado de cada app e conta) e
+`set_play_app_product` (a mesma escolha de produto da página da conta).
+Conectar fica no painel, porque pede a chave: `panel_page` com
+`google_play_keys` dá o link.

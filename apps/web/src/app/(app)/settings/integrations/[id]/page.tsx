@@ -16,10 +16,12 @@ import { type Amounts, loadAccountParts } from '@/server/accounts'
 import { costTagLabel } from '@/server/connection-setup'
 import { services } from '@/server/context'
 import { infraConnection } from '@/server/infra'
+import { playConnection } from '@/server/play'
 import { canManage, requireOrg } from '@/server/session'
 import { storeConnection } from '@/server/stores'
 import { InfraConnectionView } from '@/views/infra-connection'
 import { MoneyAccountSection } from '@/views/money-account'
+import { PlayConnectionView } from '@/views/play-connection'
 import { StoreConnectionView } from '@/views/store-connection'
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -50,6 +52,9 @@ export default async function AccountPage({
   // An app store account (App Store Connect): its apps and whose each one is.
   const store = await storeConnection(org.id, id)
   if (store) return <StoreConnectionView org={org} connection={store} />
+  // A Google Play account: its service account, bucket, apps and whose each one is.
+  const play = await playConnection(org.id, id)
+  if (play) return <PlayConnectionView org={org} connection={play} />
   const [account, t, locale, format] = await Promise.all([
     loadAccountParts(org.id, id),
     getTranslations('accounts'),

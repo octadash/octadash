@@ -25,6 +25,7 @@ import {
 } from '@octadash/db'
 import {
   ensureRequests,
+  isStoreIntegration,
   readsAsKey,
   type StoreConfig,
   type StorePlatform,
@@ -191,6 +192,7 @@ async function productOf(orgId: string, product: string | null) {
  * "This app is <product>'s". With a product, Apple is asked right away to
  * start the reports (the past once, then every day), so a key that cannot
  * (not Admin) says so now; the worker keeps trying every few hours anyway.
+ * A Google Play app is read at the next read: its files are already there.
  * Null product: no one's, and Octadash stops reading it (what came is kept).
  */
 export async function setAppsProduct(
@@ -200,9 +202,11 @@ export async function setAppsProduct(
   product: string | null,
 ): Promise<StoreResult<{ changed: number; requested: number; requestError?: string }>> {
   const { db } = services()
-  const connection = await storeConnection(orgId, connectionId)
-  const platform = connection ? storePlatform(connection.integration) : undefined
-  if (!connection || !platform) return { ok: false, error: 'notFound' }
+  const connection = await getConnection(db, orgId, connectionId)
+  if (!connection || !isStoreIntegration(connection.integration))
+    return { ok: false, error: 'notFound' }
+  // Google Play has nothing to ask for: its reports are already in the bucket.
+  const platform = storePlatform(connection.integration)
   const found = await productOf(orgId, product)
   if (found === undefined) return { ok: false, error: 'product' }
   const apps = await listConnectionApps(db, connectionId)
@@ -211,7 +215,7 @@ export async function setAppsProduct(
   const changed = await setStoreAppProduct(db, orgId, connectionId, ids, found?.id ?? null)
   let requested = 0
   let requestError: string | undefined
-  if (found) {
+  if (found && platform) {
     const config = storeConfigOf(connection)
     for (const id of ids) {
       const app = apps.find((a) => a.id === id)
@@ -236,13 +240,16 @@ export async function setAppsProduct(
 }
 
 /**
- * "Remove": the account, its apps and every row read from it. The report
- * requests stay at Apple (an Admin can delete them there); nothing else changes.
+ * "Remove": the account (App Store Connect or Google Play), its apps and
+ * every row read from it. The report requests stay at Apple (an Admin can
+ * delete them there), the service account stays in Play Console; nothing
+ * else changes.
  */
 export async function removeStore(orgId: string, id: string): Promise<StoreResult> {
   const { db, clickhouse } = services()
-  const connection = await storeConnection(orgId, id)
-  if (!connection) return { ok: false, error: 'notFound' }
+  const connection = await getConnection(db, orgId, id)
+  if (!connection || !isStoreIntegration(connection.integration))
+    return { ok: false, error: 'notFound' }
   await deleteConnection(db, orgId, id)
   await deleteStoreRows(clickhouse, orgId, id)
   return { ok: true }
@@ -256,6 +263,11 @@ export async function storeConnections(orgId: string) {
 /** What an app is waiting for, in one word, for the panel and the MCP. */
 export type AppState = 'noProduct' | 'failing' | 'waiting' | 'reading' | 'gone'
 
+/**
+ * App Store: failing when Apple refused the reports. Google Play: failing
+ * when nothing could be read yet and something said why (vitals off, a file
+ * refused); with data, an error is shown beside "reading".
+ */
 export function appState(app: StoreAppRow): AppState {
   if (app.goneAt) return 'gone'
   if (!app.projectId) return 'noProduct'
@@ -350,7 +362,10 @@ export async function loadStore(
   const { db, clickhouse } = services()
   const settings = await getOrganizationSettings(db, orgId)
   const period = resolveChoice(choice, now, settings.timeZone)
-  const apps = (await listProductApps(db, orgId, projectIds)).filter((a) => a.projectId)
+  const apple = new Set((await storeConnections(orgId)).map((c) => c.id))
+  const apps = (await listProductApps(db, orgId, projectIds)).filter(
+    (a) => a.projectId && apple.has(a.connectionId),
+  )
   const appIds = apps.map((a) => a.id)
   const pick = pickReports(await storeReportNames(clickhouse, orgId, appIds))
   const scope = { orgId, appIds, from: period.days.from, to: period.days.to }

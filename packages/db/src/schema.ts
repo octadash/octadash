@@ -32,6 +32,7 @@ export interface Database {
   infra_event: InfraEventTable
   store_app: StoreAppTable
   store_import: StoreImportTable
+  store_day: StoreDayTable
   service_watch: ServiceWatchTable
   fx_rate: FxRateTable
   cost_share: CostShareTable
@@ -263,6 +264,8 @@ export interface ConnectionTable {
   webhook_at: Date | null
   /** Costs: how the part no product claims is divided (equal, traffic, percent). */
   split: Generated<string>
+  /** A warning that does not stop the reads (Google Play: no vitals); null for none. */
+  notice: ColumnType<string | null, string | null | undefined, string | null>
   created_at: CreatedAt
   updated_at: ColumnType<Date, Date | undefined, Date>
 }
@@ -300,10 +303,10 @@ export interface InfraResourceTable {
   created_at: CreatedAt
 }
 
-/** An app of an app store account (App Store Connect), and the product it belongs to. */
+/** An app of an app store account (App Store Connect or Google Play), and the product it belongs to. */
 export interface StoreAppTable {
   connection_id: string
-  /** The store's id (Apple ID). */
+  /** The store's id: the Apple ID, or the package name on Google Play. */
   id: string
   org_id: string
   /** The product it belongs to; null until someone says. */
@@ -316,7 +319,7 @@ export interface StoreAppTable {
   /** The store's id for the past, asked once. */
   snapshot_request: ColumnType<string | null, string | null | undefined, string | null>
   requested_at: ColumnType<Date | null, Date | null | undefined, Date | null>
-  /** Why asking for the reports failed (a key without Admin), null when it did not. */
+  /** Why asking for the reports failed (a key without Admin), or why Google Play vitals could not be read; null when nothing failed. */
   request_error: ColumnType<string | null, string | null | undefined, string | null>
   /** The last day with rows ("2026-11-29"); null while the store makes the first files. */
   data_through: ColumnType<string | null, string | null | undefined, string | null>
@@ -346,6 +349,16 @@ export interface StoreImportTable {
   report: string
   processing_date: string
   rows: number
+  at: Generated<Date>
+}
+
+/** The hash of one day's rows of a store report, as last kept (Google Play rewrites each month daily). */
+export interface StoreDayTable {
+  connection_id: string
+  app_id: string
+  report: string
+  day: string
+  hash: string
   at: Generated<Date>
 }
 

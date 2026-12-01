@@ -65,7 +65,7 @@ export async function storeReportNames(
  * The rows that count: for each app, report and day, only those of the
  * newest delivery (Apple: a newer delivery replaces the day, never add both).
  */
-const LATEST = `
+export const LATEST_STORE_ROWS = `
   FROM store_rows FINAL
   WHERE org_id = {org:UUID} AND app_id IN {apps:Array(String)}
     AND report IN {reports:Array(String)}
@@ -104,7 +104,7 @@ export interface StoreDay {
   deletions: number
 }
 
-const scopeParams = (scope: StoreScope) => ({
+export const storeScopeParams = (scope: StoreScope) => ({
   org: scope.orgId,
   apps: scope.appIds,
   from: scope.from,
@@ -133,11 +133,11 @@ export async function storeDays(
         sumIf(metrics['Crashes'], report = {cr:String}) AS crashes,
         sumIf(metrics['Counts'], report = {ins:String} AND lower(dims['Event']) = 'install') AS installs,
         sumIf(metrics['Counts'], report = {ins:String} AND lower(dims['Event']) = 'delete') AS deletions
-      ${LATEST}
+      ${LATEST_STORE_ROWS}
       GROUP BY day
       ORDER BY day`,
     query_params: {
-      ...scopeParams(scope),
+      ...storeScopeParams(scope),
       reports,
       eng: pick.engagement,
       dl: pick.downloads,
@@ -191,13 +191,13 @@ export async function storeBreakdown(
   const result = await client.query({
     query: `
       SELECT dims[{by:String}] AS value, ${sums}
-      ${LATEST}
+      ${LATEST_STORE_ROWS}
       ${input.only ? 'AND lower(dims[{onlyColumn:String}]) IN {onlyValues:Array(String)}' : ''}
       GROUP BY value
       ORDER BY t0 DESC, value
       LIMIT {limit:UInt32}`,
     query_params: {
-      ...scopeParams(scope),
+      ...storeScopeParams(scope),
       reports: [input.report],
       by: input.by,
       ...Object.fromEntries(input.metrics.map((m, i) => [`m${i}`, m])),

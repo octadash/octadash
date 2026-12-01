@@ -5114,10 +5114,12 @@
   },
   "stores": {
     "sectionTitle": "App stores",
-    "sectionIntro": "Your App Store Connect accounts. Each product picks its app and gets its store funnel, downloads and crashes in Traffic.",
+    "sectionIntro": "Your App Store Connect and Google Play accounts. Each product picks its apps and gets the store funnel, installs and crashes in Traffic.",
     "infoLabel": "About App Store Connect",
+    "sectionInfoLabel": "About app stores",
     "pageInfo": "Octadash reads Apple's Analytics Reports with an API key: impressions, product page views, downloads, sessions, installs and crashes of each app, by day, country, source, device and version. One account serves every product: each app picks its product. Apple makes the first reports one or two days after they are asked for, then a new file every day. Nothing is ever changed in App Store Connect.",
-    "sectionEmpty": "No App Store Connect account yet. Connect one to see the store funnel of your iOS apps.",
+    "sectionInfo": "App Store Connect: Apple's Analytics Reports, read with an API key (impressions, product page views, downloads, sessions and crashes). Google Play: the report files Play Console writes to your Cloud Storage bucket (store listing visitors and acquisitions, installs, crashes, ratings and reviews) and Android vitals, read with a service account. One account serves every product: each app picks its product. Octadash only reads; nothing changes in either store.",
+    "sectionEmpty": "No app store account yet. Connect App Store Connect for your iOS apps or Google Play for your Android apps.",
     "failing": "Reading failed",
     "read": "Read {time}",
     "importing": "First read in a minute",
@@ -5194,7 +5196,8 @@
     "tabs": {
       "label": "Traffic of",
       "site": "Site",
-      "store": "App Store"
+      "store": "App Store",
+      "play": "Google Play"
     },
     "title": "App Store",
     "intro": "How people find {product} in the App Store, download it and use it.",
@@ -5264,5 +5267,171 @@
       "perThousand": "Crashes per 1,000 sessions"
     },
     "privacy": "Apple sends only totals, never who the people are."
+  },
+  "play": {
+    "connect": {
+      "button": "Connect Google Play",
+      "title": "Connect Google Play",
+      "body": "A service account made only for Octadash, and the bucket where Play Console writes your reports. Octadash checks that it signs in before saving, keeps the key encrypted and only reads.",
+      "guideTitle": "How to create the service account",
+      "guideOpen": "Open Service accounts in Google Cloud",
+      "file": "Key file (JSON)",
+      "fileHint": "The JSON key of the service account. It never leaves Octadash.",
+      "keyInfoLabel": "Why a read-only service account",
+      "bucket": "Cloud Storage URI",
+      "bucketHint": "Play Console › Download reports › Statistics › Copy Cloud Storage URI. It starts with gs://pubsite_prod_.",
+      "packages": "Package names",
+      "packagesHint": "Optional, one per line (com.example.app). Octadash also finds the apps in the bucket and in Play Console; type them when an app has no data yet.",
+      "name": "Name",
+      "nameHint": "Optional. Helps when there are several accounts.",
+      "submit": "Check and connect"
+    },
+    "change": "Change",
+    "changeTitle": "Change the account",
+    "changeBody": "A new key file, another bucket or other package names. Octadash checks with Google before saving.",
+    "changeFileHint": "Leave empty to keep the service account you have.",
+    "changeSubmit": "Check and save",
+    "back": "Integrations",
+    "pageTitle": "Google Play",
+    "pageIntro": "The Android apps of this account and the product of each.",
+    "infoLabel": "About Google Play",
+    "pageInfo": "Octadash reads, with a service account, the files Play Console writes every day to your Cloud Storage bucket (store listing visitors and acquisitions by country and source, installs and uninstalls, crashes and ANRs, ratings and reviews) and Android vitals from the Play Developer Reporting API (crash and ANR rates by version, the top issues). One account serves every product: each app picks its product. Google writes each month's files again every day, 3 to 7 days late, and a file shows up only once the app has data. Nothing is ever changed in Play Console.",
+    "remove": "Remove",
+    "removeTitle": "Remove {name}?",
+    "removeBody": "Octadash stops reading this account and forgets its apps, their products and every report it read. Nothing changes in Play Console; remove the service account there if it is not needed anymore.",
+    "removeConfirm": "Remove account",
+    "email": "Service account",
+    "bucket": "Reports bucket",
+    "typed": "Typed apps",
+    "state": "State",
+    "failing": "Reading failed",
+    "read": "Read {time}",
+    "importing": "First read in a few hours",
+    "vitals": "Android vitals",
+    "vitalsOn": "Read once a day",
+    "vitalsOff": "Not read",
+    "emptyTitle": "No app in this account yet",
+    "emptyBody": "Google lists no app for this service account and the bucket has no file yet. Check that the service account was invited in Play Console › Users and permissions, or type the package names with Change.",
+    "productsHint": "Pick the product of each app. Octadash reads it at the next read, and the store funnel shows up in the product's Traffic, Google Play tab.",
+    "appsTitle": "Apps",
+    "columns": {
+      "app": "App",
+      "state": "State",
+      "product": "Product"
+    },
+    "states": {
+      "noProduct": "No product: not read",
+      "failing": "Could not read",
+      "waiting": "Waiting for data",
+      "waitingRead": "The bucket has no file for this app yet. Google writes the first ones once the app has data (users from Play), 3 to 7 days late.",
+      "waitingFirst": "Read in the next read, within three hours.",
+      "reading": "Data through {day}",
+      "partly": "Part of it was not read: {error}",
+      "open": "Open in {product}"
+    },
+    "productLabel": "Product of {name}",
+    "noProduct": "No product",
+    "saved": "Saved",
+    "gone": "Google no longer lists: {names}. The data stays.",
+    "errors": {
+      "file": "The JSON file is missing or is not a service account key (Google Cloud › IAM › Service accounts › Keys › Add key › JSON).",
+      "bucket": "The Cloud Storage URI is missing or is not a Play reports bucket. It starts with gs://pubsite_prod_ (Play Console › Download reports › Statistics).",
+      "key": "Google refused the service account key: make a new JSON key for it and try again.",
+      "keyWith": "Google refused the service account key: {message}",
+      "notFound": "Account or app not found."
+    }
+  },
+  "playArea": {
+    "title": "Google Play",
+    "intro": "How people find {product} on Google Play, install it and how its Android app holds up.",
+    "infoLabel": "About these numbers",
+    "info": "From the report files Play Console writes to your Cloud Storage bucket and from Android vitals, read every few hours. Google writes each day 3 to 7 days late, so the last days fill in late. Store listing visitors and acquisitions count people who did not have the app yet; Google leaves out small groups.",
+    "noApp": {
+      "title": "No Android app in this product",
+      "noAccount": "Connect a Google Play account in Integrations and pick this product for the app.",
+      "pick": "Open the account in Integrations and pick this product for the app.",
+      "connect": "Connect Google Play",
+      "open": "Open {account}"
+    },
+    "waiting": {
+      "title": "Waiting for Google's first files",
+      "body": "Google writes an app's report files only once it has data, 3 to 7 days late. An app only in internal testing has almost none until it launches. This page fills in by itself.",
+      "failing": "could not be read: {error}",
+      "noFiles": "has no file in the bucket yet.",
+      "soon": "is read in the next read, within three hours.",
+      "account": "Open the account"
+    },
+    "through": "Data through {day}. Apps: {apps}.",
+    "compared": "Change against {period}.",
+    "funnel": "Store listing funnel",
+    "funnelInfoLabel": "About the store listing funnel",
+    "funnelInfo": "Visitors: people who opened the app's store listing and did not have it on any device. Acquisitions: those who then installed it. Visitors are counted per day, so a person who comes back on another day counts again.",
+    "steps": {
+      "visitors": "Store listing visitors",
+      "acquisitions": "Acquisitions"
+    },
+    "noCompare": "nothing to compare",
+    "stepRate": "{rate} install",
+    "conversion": "Conversion from visitor to acquisition: {rate} (before: {before}).",
+    "conversionShort": "Conversion",
+    "installs": {
+      "title": "Installs",
+      "infoLabel": "About installs",
+      "info": "Installs and uninstalls on devices, every source together (the store, a link, a backup). Devices with the app: on the last day with data.",
+      "installs": "Installs",
+      "uninstalls": "Uninstalls",
+      "active": "Devices with the app"
+    },
+    "onDay": "on {day}",
+    "reviews": {
+      "rating": "Average rating",
+      "noRating": "no rating yet",
+      "title": "Reviews",
+      "summary": "{count, plural, =0 {No review} one {# review} other {# reviews}} in the period, average {average}.",
+      "empty": "No review in this period.",
+      "stars": "{stars} of 5 stars",
+      "version": "version {version}",
+      "noText": "(no text)",
+      "reply": "Your reply: {text}"
+    },
+    "stability": {
+      "title": "Stability",
+      "infoLabel": "About stability",
+      "info": "Crash and ANR rates come from Android vitals: the share of each day's users who saw at least one crash or one ANR (app not responding), weighted by users. Google flags an app above 1.09% user-perceived crashes or 0.47% user-perceived ANRs. Crashes and ANRs are the counts from the bucket.",
+      "crashRate": "Crash rate",
+      "anrRate": "ANR rate",
+      "crashes": "Crashes",
+      "anrs": "ANRs",
+      "before": "before: {rate}",
+      "noVitals": "No vitals yet: see the account in Integrations."
+    },
+    "asTable": "Show as a table",
+    "day": "Day",
+    "byCountry": "By country",
+    "bySource": "By source",
+    "noRows": "Nothing in this period.",
+    "unknown": "Unknown",
+    "sources": {
+      "search": "Google Play search",
+      "explore": "Google Play explore",
+      "referrals": "Third-party referrals",
+      "other": "Other"
+    },
+    "versions": {
+      "title": "Versions",
+      "empty": "No install or crash by version in this period.",
+      "version": "Version code",
+      "active": "Devices"
+    },
+    "issues": {
+      "title": "Top issues",
+      "empty": "No crash or ANR issue in the last weeks.",
+      "anr": "ANR",
+      "crash": "Crash",
+      "counts": "{reports} reports, {users} users",
+      "versions": "versions {first} to {last}",
+      "open": "Open in Play Console"
+    },
+    "privacy": "Google sends only totals and the reviews people wrote, never who the people are."
   }
 }

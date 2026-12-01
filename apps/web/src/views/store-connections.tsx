@@ -4,6 +4,7 @@ import { SmartphoneIcon } from 'lucide-react'
 import Link from 'next/link'
 import { getFormatter, getLocale, getTranslations } from 'next-intl/server'
 import { InfoTip } from '@/components/info-tip'
+import { PlayConnectDialog } from '@/components/play-connect-dialog'
 import { StoreConnectDialog, type StoreConnectLabels } from '@/components/store-connect-dialog'
 import { Badge } from '@/components/ui/badge'
 import {
@@ -15,7 +16,9 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import { services } from '@/server/context'
+import { playConnections } from '@/server/play'
 import { storeConnections } from '@/server/stores'
+import { playConnectProps } from './play-connection'
 
 /** The labels and guide of Connect App Store Connect and Change key, in the viewer's language. */
 export async function storeConnectProps(change = false) {
@@ -52,19 +55,25 @@ export async function storeConnectProps(change = false) {
 }
 
 /**
- * Settings › Integrations, "App stores": each App Store Connect account, how
- * it reads, its apps and how many have a product, and Connect App Store Connect.
+ * Settings › Integrations, "App stores": each App Store Connect and Google
+ * Play account, how it reads, its apps and how many have a product, and the
+ * buttons to connect either.
  */
 export async function StoreConnections({ orgId, manager }: { orgId: string; manager: boolean }) {
   const { db } = services()
-  const [t, format, connections, apps, connect] = await Promise.all([
+  const [t, format, apple, play, apps, connect, connectPlay] = await Promise.all([
     getTranslations('stores'),
     getFormatter(),
     storeConnections(orgId),
+    playConnections(orgId),
     listOrgApps(db, orgId),
     storeConnectProps(),
+    playConnectProps(),
   ])
   const now = new Date()
+  const connections = [...apple, ...play].sort(
+    (a, b) => a.created_at.getTime() - b.created_at.getTime(),
+  )
   const rows = connections.map((c) => {
     const mine = apps.filter((a) => a.connectionId === c.id && !a.goneAt)
     const owned = mine.filter((a) => a.projectId)
@@ -72,6 +81,7 @@ export async function StoreConnections({ orgId, manager }: { orgId: string; mana
       id: c.id,
       name: c.name,
       keyId: c.key_hint,
+      store: c.integration === 'google-play' ? 'Google Play' : 'App Store Connect',
       failing: c.status === 'failing',
       state:
         c.status === 'failing'
@@ -95,13 +105,16 @@ export async function StoreConnections({ orgId, manager }: { orgId: string; mana
           </h2>
           <p className="inline-flex flex-wrap items-center gap-1 text-sm text-muted-foreground">
             {t('sectionIntro')}
-            <InfoTip label={t('infoLabel')} title={t('sectionTitle')}>
-              {t('pageInfo')}
+            <InfoTip label={t('sectionInfoLabel')} title={t('sectionTitle')}>
+              {t('sectionInfo')}
             </InfoTip>
           </p>
         </div>
         {manager && (
-          <StoreConnectDialog {...connect} variant={rows.length > 0 ? 'outline' : 'default'} />
+          <div className="flex flex-wrap gap-2">
+            <StoreConnectDialog {...connect} variant={rows.length > 0 ? 'outline' : 'default'} />
+            <PlayConnectDialog {...connectPlay} variant={rows.length > 0 ? 'outline' : 'default'} />
+          </div>
         )}
       </div>
       {rows.length === 0 ? (
@@ -129,9 +142,10 @@ export async function StoreConnections({ orgId, manager }: { orgId: string; mana
                     >
                       {r.name}
                     </Link>
-                    <Badge variant="secondary" className="ml-2 font-mono">
+                    <Badge variant="secondary" className="ml-2 font-mono wrap-anywhere">
                       {r.keyId}
                     </Badge>
+                    <span className="block text-xs text-muted-foreground">{r.store}</span>
                   </TableCell>
                   <TableCell className="text-sm">
                     <span className={r.failing ? 'font-medium text-error' : undefined}>
