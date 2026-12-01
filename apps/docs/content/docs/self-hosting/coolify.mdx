@@ -24,3 +24,68 @@ people from **Members**, which generates a link to send them.
 
 When a new version is out, click **Redeploy** on the resource. Coolify pulls
 the new image and restarts the containers; see [Upgrading](/self-hosting/upgrading).
+
+## Updates without downtime
+
+A Docker Compose resource on Coolify stops every container before it starts
+the new ones, Postgres and ClickHouse included. With the single resource above,
+each update leaves the panel and the ingest off for half a minute or more, and
+what your apps send in that window is lost unless their SDK sends it again.
+
+To avoid that, split Octadash in four resources on the same server: the data in
+one Docker Compose resource that is deployed only when its images change, and
+the panel, the ingest and the worker as three Docker Image applications. Coolify
+updates a Docker Image application one container at a time: it starts the new
+one, waits for its health check, moves the traffic and only then stops the old
+one.
+
+1. **Data.** **+ New** > **Public Repository** >
+   `https://github.com/octadash/octadash`, build pack **Docker Compose**,
+   Docker Compose Location `/docker-compose.coolify-data.yml`. In its settings,
+   turn on **Connect to Predefined Network** (the applications reach
+   `octadash-postgres`, `octadash-clickhouse`, `octadash-valkey` and
+   `octadash-garage` by name) and turn off **Auto Deploy**. Deploy. It has no
+   domain.
+2. **Panel, ingest and worker.** For each one, **+ New** > **Docker Image** >
+   `ghcr.io/octadash/octadash:edge`, on the same server and network.
+
+   | Application | `OCTADASH_ROLE` | Port | Domain | Health check command |
+   | ----------- | --------------- | ---- | ------ | -------------------- |
+   | Panel | `web` | 3000 | the panel's | `node -e "fetch('http://127.0.0.1:3000/api/health').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"` |
+   | Ingest | `ingest` | 4000 | the ingest's | `node -e "fetch('http://127.0.0.1:4000/health').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"` |
+   | Worker | `worker` | 4100 | none | `node -e "fetch('http://127.0.0.1:4100/health').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"` |
+
+   Give the three the same environment variables, with the passwords Coolify
+   generated in the data resource (`SERVICE_USER_POSTGRES`,
+   `SERVICE_PASSWORD_POSTGRES`, `SERVICE_PASSWORD_CLICKHOUSE`,
+   `SERVICE_PASSWORD_VALKEY`, `SERVICE_HEX_32_GARAGEKEY`,
+   `SERVICE_HEX_64_GARAGESECRET`) and one secret of your own:
+
+   ```bash
+   OCTADASH_URL=https://octadash.example.com
+   OCTADASH_INGEST_URL=https://ingest.example.com
+   OCTADASH_BEHIND_PROXY=true
+   OCTADASH_SECRET=<64 random characters, the same on all three>
+   DATABASE_URL=postgres://<user>:<password>@octadash-postgres:5432/octadash
+   CLICKHOUSE_URL=http://octadash:<password>@octadash-clickhouse:8123/octadash
+   VALKEY_URL=redis://:<password>@octadash-valkey:6379
+   STORAGE_ENDPOINT=http://octadash-garage:3900
+   STORAGE_BUCKET=octadash
+   STORAGE_REGION=garage
+   STORAGE_ACCESS_KEY_ID=GK<SERVICE_HEX_32_GARAGEKEY>
+   STORAGE_SECRET_ACCESS_KEY=<SERVICE_HEX_64_GARAGESECRET>
+   ```
+
+To update, click **Redeploy** on the panel, the ingest and the worker. Redeploy
+the data resource only when the changelog says the Postgres, ClickHouse,
+Valkey or Garage version changed.
+
+**Coming from the single resource.** First copy its
+`SERVICE_PASSWORD_64_OCTADASH`: it is the `OCTADASH_SECRET` of the three
+applications, and the data resource no longer uses it. Then change the Docker
+Compose Location of the resource you have to `/docker-compose.coolify-data.yml`,
+remove its domains, turn on **Connect to Predefined Network** and deploy: the
+volumes keep their names (they come from the volume, not from the service), so
+no data moves. Create the three applications with the domains the resource had. The panel and the ingest
+are off once, from the deploy of the data resource until the applications
+answer.

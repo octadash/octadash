@@ -16,13 +16,16 @@ function inline(coolify: string, target: string) {
 }
 
 describe('bundled ClickHouse and Garage config', () => {
-  it('is the same in docker/ and in the Coolify compose', () => {
-    const coolify = read('docker-compose.coolify.yml')
-    expect(inline(coolify, '/etc/clickhouse-server/config.d/octadash.xml')).toBe(
-      read('docker/clickhouse/octadash.xml').trimEnd(),
-    )
-    expect(inline(coolify, '/etc/garage.toml')).toBe(read('docker/garage/garage.toml').trimEnd())
-  })
+  it.each(['docker-compose.coolify.yml', 'docker-compose.coolify-data.yml'])(
+    'is the same in docker/ and in %s',
+    (file) => {
+      const coolify = read(file)
+      expect(inline(coolify, '/etc/clickhouse-server/config.d/octadash.xml')).toBe(
+        read('docker/clickhouse/octadash.xml').trimEnd(),
+      )
+      expect(inline(coolify, '/etc/garage.toml')).toBe(read('docker/garage/garage.toml').trimEnd())
+    },
+  )
 
   it('pins the same images in both compose files', () => {
     const images = (text: string) =>
@@ -30,5 +33,8 @@ describe('bundled ClickHouse and Garage config', () => {
         .map((m) => m[1])
         .sort()
     expect(images(read('docker-compose.coolify.yml'))).toEqual(images(read('docker-compose.yml')))
+    expect(images(read('docker-compose.coolify-data.yml'))).toEqual(
+      images(read('docker-compose.yml')),
+    )
   })
 })

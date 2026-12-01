@@ -521,7 +521,11 @@ subdomain.
 
 - Docker Compose (`docker-compose.yml`), the main path.
 - Coolify (`docker-compose.coolify.yml`, uses Coolify's generated passwords and
-  domains). A template for Coolify's catalog follows.
+  domains). A template for Coolify's catalog follows. For updates without
+  downtime, the data runs alone (`docker-compose.coolify-data.yml`) and the
+  panel, the ingest and the worker run as three Docker Image applications with
+  `OCTADASH_ROLE`: Coolify stops every container of a compose resource on each
+  deploy, and updates a Docker Image application one container at a time.
 - Prebuilt image `ghcr.io/octadash/octadash` with your own `DATABASE_URL`.
 - Railway template (after the first release).
 - From source: `pnpm install && pnpm build`.

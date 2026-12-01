@@ -3,7 +3,9 @@
 # (safe to run in parallel); set OCTADASH_MIGRATE_ON_START=false to skip.
 set -e
 
-role="${1:-web}"
+# OCTADASH_ROLE picks the role where the command cannot be set (a Docker Image
+# application on Coolify); otherwise the first argument does.
+role="${OCTADASH_ROLE:-${1:-web}}"
 
 # Postgres and ClickHouse. The ingest passes "postgres": it must start and
 # accept data even while ClickHouse is down (Valkey holds it).
