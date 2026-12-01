@@ -19,7 +19,13 @@ const checks = (run: { found: { check: string }[] }) => run.found.map((f) => f.c
 
 describe('headerFindings', () => {
   it('finds nothing on a page with every header', () => {
-    const run = headerFindings('site', 'https://shop.example.com/', SAFE, 'https://shop.example.com', 'm1')
+    const run = headerFindings(
+      'site',
+      'https://shop.example.com/',
+      SAFE,
+      'https://shop.example.com',
+      'm1',
+    )
     expect(run.found).toEqual([])
     expect(run.ran.map((r) => r.check)).toContain('hsts')
   })

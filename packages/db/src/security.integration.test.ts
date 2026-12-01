@@ -30,7 +30,11 @@ describe.skipIf(!url)('security findings (needs DATABASE_URL)', () => {
     await pool.end()
   })
 
-  const run = (n: number, found: { check: string; asset: string }[], assets = [site, 'example.com']) =>
+  const run = (
+    n: number,
+    found: { check: string; asset: string }[],
+    assets = [site, 'example.com'],
+  ) =>
     recordFindings(db, {
       orgId: org,
       projectId: product,

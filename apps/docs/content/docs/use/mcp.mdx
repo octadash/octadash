@@ -161,6 +161,8 @@ the assistant sees.
 | `list_channels`    | Alerts: read | The alert channels: name, kind and whether each is on. Never their secrets. |
 | `list_alert_rules` | Alerts: read | The rules (level, numbers, channels) of the organization or of one product (with its services and how each is watched), and the daily summary. |
 | `set_alert_rule`   | Alerts: write | Changes one rule's level, numbers and channels, for every product or one; `reset` makes a product follow the organization again. |
+| `security_findings` | Monitors: read | What the daily security checks found on the sites, APIs and domains: headers, cookies, SPF, DMARC and domain expiry, with severity, since when and state (open, reopened, accepted); `state: resolved` lists the fixed ones. |
+| `accept_finding` | Monitors: write | Accepts the risk of one finding, with the reason, or takes it back (`accepted: false`). |
 | `set_service_watch` | Alerts: write | How Service went quiet watches one service of a product: `auto`, `off` (it logs only when it starts or fails) or `fixed` minutes. |
 | `set_daily_summary` | Alerts: write | Turns the daily summary on or off, its hour and its channels. |
 | `take_emergencies` | Alerts: write | "I'm on it" on open emergencies, as you. |

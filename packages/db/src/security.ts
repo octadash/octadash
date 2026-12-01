@@ -243,3 +243,21 @@ export async function lastSecurityRuns(db: Db, projectIds: string[]) {
     .execute()
   return new Map(rows.map((row) => [row.project_id, row.checked_at]))
 }
+
+/** How many site and API monitors of these products (null: every one) the checks read. */
+export async function countSecurityMonitors(
+  db: Db,
+  orgId: string,
+  projectIds: string[] | null,
+): Promise<number> {
+  if (projectIds?.length === 0) return 0
+  let query = db
+    .selectFrom('monitor')
+    .select((eb) => eb.fn.countAll<string>().as('n'))
+    .where('org_id', '=', orgId)
+    .where('paused', '=', false)
+    .where('kind', 'in', ['site', 'health'])
+  if (projectIds) query = query.where('project_id', 'in', projectIds)
+  const row = await query.executeTakeFirst()
+  return Number(row?.n ?? 0)
+}

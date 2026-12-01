@@ -304,6 +304,7 @@ function kindKey(kind: string) {
     'monitor_down',
     'heartbeat_missed',
     'cert_expiring',
+    'domain_expiring',
     'container_down',
     'container_restarting',
     'deploy_failed',

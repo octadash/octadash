@@ -33,6 +33,7 @@ const RULE_AREA: Record<
   monitor_down: 'uptime',
   heartbeat_missed: 'uptime',
   cert_expiring: 'uptime',
+  domain_expiring: 'uptime',
   container_down: 'uptime',
   container_restarting: 'uptime',
   deploy_failed: 'uptime',
@@ -61,7 +62,6 @@ const FUTURE: {
   icon: LucideIcon
   rules: { rule: string; level: Level }[]
 }[] = [
-  { area: 'uptime', icon: ActivityIcon, rules: [{ rule: 'domainExpiring', level: 'emergency' }] },
   { area: 'traffic', icon: GlobeIcon, rules: [{ rule: 'trafficStopped', level: 'emergency' }] },
 ]
 

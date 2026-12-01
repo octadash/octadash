@@ -75,6 +75,7 @@ const KIND_ICON: Record<StripKind, typeof ActivityIcon> = {
   monitor_down: ActivityIcon,
   heartbeat_missed: ClockIcon,
   cert_expiring: ShieldAlertIcon,
+  domain_expiring: GlobeIcon,
   container_down: ServerCrashIcon,
   container_restarting: RefreshCwIcon,
   deploy_failed: RocketIcon,

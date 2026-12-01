@@ -6,6 +6,7 @@ import {
   type LucideIcon,
   ReceiptIcon,
   ScaleIcon,
+  ShieldCheckIcon,
   TerminalIcon,
   TriangleAlertIcon,
   UsersIcon,
@@ -35,7 +36,20 @@ export const OverviewIcon = LayoutGridIcon
  */
 export const RESULT_ITEM = { id: 'result', icon: ScaleIcon, after: 'costs' } as const
 
-const AREA_IDS: readonly string[] = [...AREA_ITEMS.map((item) => item.id), RESULT_ITEM.id]
+/**
+ * Security: what the daily checks find on the sites, APIs and domains Uptime
+ * watches. Not an area a product turns on: it reads the monitors. In the menu
+ * right after Uptime.
+ */
+export const SECURITY_ITEM = { id: 'security', icon: ShieldCheckIcon, after: 'uptime' } as const
+
+/** Menu items that follow an area instead of being one. */
+export const EXTRA_ITEMS = [SECURITY_ITEM, RESULT_ITEM] as const
+
+const AREA_IDS: readonly string[] = [
+  ...AREA_ITEMS.map((item) => item.id),
+  ...EXTRA_ITEMS.map((item) => item.id),
+]
 
 /**
  * Where the visitor is: one product (`/p/<slug>`), one group of products
