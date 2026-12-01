@@ -604,25 +604,25 @@ it comes after them.
 
 ### Revenue and payments (beyond step 6)
 
-| Item                                                         | Seen in                   | Priority |
-| ------------------------------------------------------------ | ------------------------- | -------- |
-| MRR movements (new, expansion, contraction, reactivation)    | Baremetrics, ChartMogul   | high     |
-| Voluntary and involuntary churn                              | Baremetrics               | high     |
-| Trial conversion                                             | Baremetrics               | high     |
-| Pending, overdue and declined payments                       | Asaas, Stripe             | high     |
-| Refunds and chargebacks                                      | Stripe, Asaas             | high     |
-| Reconciliation between gateway and product (paid, no access) | none                      | high     |
-| GRR and NRR                                                  | ChartMogul                | medium   |
-| ARPU, LTV, CAC, payback                                      | Baremetrics, ProfitWell   | medium   |
-| Revenue by plan, country, channel and cohort                 | ChartMogul                | medium   |
-| Revenue concentration                                        | ChartMogul                | medium   |
-| Fees per payment method (card, Pix, boleto)                  | Asaas                     | medium   |
-| Balance, receivables and payout delay                        | Asaas, Stripe             | medium   |
-| Dunning and recovered payments                               | Baremetrics, Churnkey     | medium   |
-| Cancellation reasons                                         | Baremetrics, Churnkey     | medium   |
-| Margin, break-even, burn and runway                          | spreadsheets, Baremetrics | medium   |
-| Credits used and left (credit packs), from a usage event     | none                      | medium   |
-| Revenue goals and forecast                                   | Baremetrics               | low      |
+| Item                                                            | Seen in                   | Priority |
+| --------------------------------------------------------------- | ------------------------- | -------- |
+| MRR movements (done: new, expansion, contraction, reactivation) | Baremetrics, ChartMogul   | high     |
+| Voluntary and involuntary churn (done)                          | Baremetrics               | high     |
+| Trial conversion                                                | Baremetrics               | high     |
+| Pending, overdue and declined payments                          | Asaas, Stripe             | high     |
+| Refunds and chargebacks                                         | Stripe, Asaas             | high     |
+| Reconciliation between gateway and product (paid, no access)    | none                      | high     |
+| GRR and NRR                                                     | ChartMogul                | medium   |
+| ARPU, LTV, CAC, payback                                         | Baremetrics, ProfitWell   | medium   |
+| Revenue by plan, country, channel and cohort                    | ChartMogul                | medium   |
+| Revenue concentration                                           | ChartMogul                | medium   |
+| Fees per payment method (card, Pix, boleto)                     | Asaas                     | medium   |
+| Balance, receivables and payout delay                           | Asaas, Stripe             | medium   |
+| Dunning and recovered payments                                  | Baremetrics, Churnkey     | medium   |
+| Cancellation reasons                                            | Baremetrics, Churnkey     | medium   |
+| Margin, break-even, burn and runway                             | spreadsheets, Baremetrics | medium   |
+| Credits used and left (credit packs), from a usage event        | none                      | medium   |
+| Revenue goals and forecast                                      | Baremetrics               | low      |
 
 ### AI (beyond step 7)
 

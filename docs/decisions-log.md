@@ -1254,3 +1254,25 @@ The maintainer reviewed the night's decisions that change the product or its ris
 - **Accepted stays accepted.** No run reopens it; undo puts it back to open.
 - **Not yet:** notifications for new findings other than domain expiry, the
   Security card on the product page, TLS, subdomains and the active checks.
+
+## MRR movements and voluntary or involuntary churn (2026-12-01)
+
+- **Per customer, not per subscription.** A plan swap that ends one
+  subscription and starts another (how Asaas changes a plan) is an expansion
+  or a contraction, not churn plus new. ChartMogul and Baremetrics count the
+  same way.
+- **A price history, from now on.** `subscriptions` keeps only the latest
+  state, so a plan change used to move the whole MRR history. The new
+  `subscription_versions` table (ClickHouse 0022) keeps each price from when
+  Octadash saw it. Existing subscriptions get one version from their start, at
+  the price they have today: their past changes are not known, and the docs
+  say so. MRR at any moment (the chart, the tiles) now uses the price of that
+  moment.
+- **The gateway's reason first, then the charges.** Stripe's
+  `cancellation_details.reason` and RevenueCat's `expiration_reason` say why a
+  subscription ended. Paddle and Asaas do not, so a subscription that ended
+  within 30 days of a failed charge of its own, with none paid after it, is
+  involuntary; the rest is voluntary. Kept as `end_reason` on the
+  subscription.
+- **One period at a time on screen.** The query takes several periods at once,
+  so a monthly chart of movements needs no new query; it waits for a need.
