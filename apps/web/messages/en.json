@@ -3155,7 +3155,9 @@
       "cost": "Cost (US$)",
       "errors": "{count, plural, one {# failed} other {# failed}}",
       "noPrice": "no price",
-      "unpriced": "{count, plural, one {# call} other {# calls}} of models without a list price: their tokens count, their cost does not."
+      "unpriced": "{count, plural, one {# call} other {# calls}} of models without a list price: their tokens count, their cost does not.",
+      "twoPaths": "{product} receives AI calls from OpenRouter Broadcast ({broadcast}) and from the app ({app}). {count, plural, one {# call carries} other {# calls carry}} no generation id and may count twice: send the id from the app, or keep one of the two.",
+      "twoPathsHelp": "How to send the id"
     },
     "usage": {
       "title": "Usage your apps report",

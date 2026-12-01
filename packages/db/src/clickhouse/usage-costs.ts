@@ -1,5 +1,6 @@
 import type { ClickHouseClient } from '@clickhouse/client'
 import type { UsageDayItem } from '../usage-prices'
+import { aiCallsOnce } from './ai'
 import { toClickHouseTime } from './events'
 
 /** One `$cost` event, as the worker writes it to `usage_costs`. */
@@ -246,7 +247,7 @@ export async function customerCostDays(
         SELECT toString(project_id) AS project, customer,
           toString(toDate(timestamp, {tz:String})) AS day, 'USD' AS currency,
           '' AS provider, '' AS item, toInt64(cost_micros) AS micros, toFloat64(0) AS unpriced
-        FROM ai_calls WHERE ${WHERE} AND customer != ''
+        FROM ${aiCallsOnce(WHERE)} WHERE customer != ''
       )
       GROUP BY project, customer, day, currency, provider, item
       HAVING micros != 0 OR unpriced != 0`,

@@ -49,11 +49,15 @@ espera a checagem de saúde, passa o tráfego e só então para o antigo.
 2. **Painel, ingest e worker.** Para cada um, **+ New** > **Docker Image** >
    `ghcr.io/octadash/octadash:edge`, no mesmo servidor e rede.
 
-   | Aplicação | `OCTADASH_ROLE` | Porta | Domínio | Comando da checagem de saúde |
-   | --------- | --------------- | ----- | ------- | ---------------------------- |
-   | Painel | `web` | 3000 | o do painel | `node -e "fetch('http://127.0.0.1:3000/api/health').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"` |
-   | Ingest | `ingest` | 4000 | o do ingest | `node -e "fetch('http://127.0.0.1:4000/health').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"` |
-   | Worker | `worker` | 4100 | nenhum | `node -e "fetch('http://127.0.0.1:4100/health').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"` |
+   | Aplicação | `OCTADASH_ROLE` | Porta | Domínio |
+   | --------- | --------------- | ----- | ------- |
+   | Painel | `web` | 3000 | o do painel |
+   | Ingest | `ingest` | 4000 | o do ingest |
+   | Worker | `worker` | 4100 | nenhum |
+
+   Em cada uma, em **Healthcheck**, escolha **CMD** com o comando
+   `octadash-health` (ele checa o papel definido em `OCTADASH_ROLE`), para o
+   Coolify só mandar tráfego a um container novo depois que ele responder.
 
    Dê às três as mesmas variáveis de ambiente, com as senhas que o Coolify
    gerou no recurso de dados (`SERVICE_USER_POSTGRES`,

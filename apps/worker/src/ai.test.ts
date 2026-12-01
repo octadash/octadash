@@ -106,6 +106,7 @@ describe('aiCallsFromSpans', () => {
         'gen_ai.usage.input_tokens.cached': '1500',
         'gen_ai.usage.input_tokens.cache_write': '200',
         'gen_ai.usage.total_cost': '0.012345',
+        'gen_ai.response.id': 'gen-1764600000-abc',
         'trace.metadata.openrouter.api_key_name': 'Tribunal',
       },
       { service: 'openrouter', name: 'LLM Generation' },
@@ -127,6 +128,7 @@ describe('aiCallsFromSpans', () => {
       cache_write_tokens: 200,
       cost_micros: 12_345,
       priced: 'sent',
+      generation_id: 'gen-1764600000-abc',
     })
   })
 
@@ -170,17 +172,28 @@ describe('aiCallsFromEvents', () => {
         $ai_total_cost_usd: 0.0123,
         $ai_latency: 0.8,
         $customer: 'acct-7',
+        $ai_response_id: 'gen-1764600000-abc',
       }),
       event('signed_up', {}),
     ])
     expect(call).toMatchObject({
       customer: 'acct-7',
+      generation_id: 'gen-1764600000-abc',
       origin: 'posthog',
       cost_micros: 12_300,
       priced: 'sent',
       duration_ms: 800,
       operation: 'chat',
     })
+  })
+
+  it('takes $ai_generation_id as the generation id when no response id came', () => {
+    const [call] = aiCallsFromEvents([
+      event('$ai_generation', { $ai_model: 'gpt-4o', $ai_generation_id: 'gen-2' }),
+    ])
+    expect(call?.generation_id).toBe('gen-2')
+    const [none] = aiCallsFromEvents([event('$ai_generation', { $ai_model: 'gpt-4o' })])
+    expect(none?.generation_id).toBe('')
   })
 
   it('adds Anthropic cached tokens to the input, as PostHog leaves them out', () => {

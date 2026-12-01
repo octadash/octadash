@@ -1,6 +1,7 @@
 import {
   type AreaId,
   addSourceArea,
+  aiCallPaths,
   aiModelUse,
   allows,
   compileLogQuery,
@@ -1107,7 +1108,7 @@ const READ_AND_ADD_TOOLS: Tool[] = [
     needs: [['costs', 'read']],
     title: 'AI calls',
     description:
-      'Model calls the products reported themselves (OpenTelemetry gen_ai spans, PostHog AI events) over the last days: per product and model, the calls, failures, input, output and cached tokens, and the cost in US dollars at list price unless the app sent its own. Apart from the bills of connected AI accounts, which the costs tool reads.',
+      'Model calls the products reported themselves (OpenTelemetry gen_ai spans, PostHog AI events, OpenRouter Broadcast) over the last days: per product and model, the calls, failures, input, output and cached tokens, and the cost in US dollars at list price unless the app sent its own. A call with the same generation id on two paths counts once; twoPaths names products that receive calls both from OpenRouter Broadcast and from the app. Apart from the bills of connected AI accounts, which the costs tool reads.',
     input: z.object({
       product,
       days: z
@@ -1124,12 +1125,11 @@ const READ_AND_ADD_TOOLS: Tool[] = [
       const days = Number(input.days)
       const to = new Date()
       const from = new Date(to.getTime() - days * 86_400_000)
-      const rows = await aiModelUse(clickhouse, {
-        orgId,
-        projectIds: chosen.map((p) => p.id),
-        from,
-        to,
-      })
+      const scope = { orgId, projectIds: chosen.map((p) => p.id), from, to }
+      const [rows, paths] = await Promise.all([
+        aiModelUse(clickhouse, scope),
+        aiCallPaths(clickhouse, scope),
+      ])
       const usd = (value: number) => Math.round(value * 1e6) / 1e6
       return {
         period: { from, to, days },
@@ -1148,6 +1148,17 @@ const READ_AND_ADD_TOOLS: Tool[] = [
           costUsd: usd(r.cost),
           callsWithoutPrice: r.unpriced,
         })),
+        ...(paths.length > 0
+          ? {
+              twoPaths: paths.map((p) => ({
+                product: slugOf(all, p.projectId),
+                fromOpenRouterBroadcast: p.broadcast,
+                fromTheApp: p.app,
+                withoutGenerationId: p.withoutId,
+                note: 'Calls with the same generation id count once; calls without one may count twice. Send the OpenRouter response id as $ai_response_id (PostHog events) or gen_ai.response.id (spans), or keep only one path.',
+              })),
+            }
+          : {}),
       }
     },
   },

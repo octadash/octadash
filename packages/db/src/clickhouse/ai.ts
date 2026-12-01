@@ -28,6 +28,42 @@ export interface AiCallRow {
   span_id: string
   /** The app's customer (`$customer`, `octadash.customer`); empty when it did not say. */
   customer?: string
+  /**
+   * The generation id (OpenRouter's `gen-...`, or the provider's response id);
+   * empty when the span or event carried none. Queries count each id once.
+   */
+  generation_id?: string
+}
+
+const SCOPE = `org_id = {org:UUID} AND project_id IN {projects:Array(UUID)}
+  AND timestamp >= {from:DateTime64(3, 'UTC')} AND timestamp < {to:DateTime64(3, 'UTC')}`
+
+/**
+ * `ai_calls` with each generation counted once, for a FROM clause. One call
+ * can arrive twice (OpenRouter Broadcast and the app's own report): rows with
+ * the same generation id in a product become one, taking the tokens and cost
+ * of the row that carries a sent cost, OpenRouter's first (what it billed),
+ * and the customer of whichever row named one. Rows without an id count each.
+ */
+export function aiCallsOnce(where: string): string {
+  return `(
+    SELECT project_id, timestamp, origin, provider, model, input_tokens, output_tokens,
+      cache_read_tokens, cost_micros, priced, is_error, customer, generation_id
+    FROM ai_calls WHERE (${where}) AND generation_id = ''
+    UNION ALL
+    SELECT project_id, min(t) AS timestamp, argMax(o, rank) AS origin, argMax(pr, rank) AS provider,
+      argMax(m, rank) AS model, argMax(it, rank) AS input_tokens, argMax(ot, rank) AS output_tokens,
+      argMax(crt, rank) AS cache_read_tokens, argMax(cm, rank) AS cost_micros,
+      argMax(pd, rank) AS priced, max(e) AS is_error, max(c) AS customer, generation_id
+    FROM (
+      SELECT project_id, generation_id, timestamp AS t, origin AS o, provider AS pr, model AS m,
+        input_tokens AS it, output_tokens AS ot, cache_read_tokens AS crt, cost_micros AS cm,
+        priced AS pd, is_error AS e, customer AS c,
+        toUInt8(priced = 'sent') * 2 + toUInt8(origin = 'openrouter') AS rank
+      FROM ai_calls WHERE (${where}) AND generation_id != ''
+    )
+    GROUP BY project_id, generation_id
+  )`
 }
 
 export async function insertAiCalls(client: ClickHouseClient, rows: AiCallRow[], token?: string) {
@@ -72,9 +108,7 @@ export async function aiModelUse(client: ClickHouseClient, scope: AiScope): Prom
         sum(input_tokens) AS input, sum(output_tokens) AS output,
         sum(cache_read_tokens) AS cache_read, sum(cost_micros) AS micros,
         countIf(priced = 'none') AS unpriced
-      FROM ai_calls
-      WHERE org_id = {org:UUID} AND project_id IN {projects:Array(UUID)}
-        AND timestamp >= {from:DateTime64(3, 'UTC')} AND timestamp < {to:DateTime64(3, 'UTC')}
+      FROM ${aiCallsOnce(SCOPE)}
       GROUP BY project_id, provider, model
       ORDER BY micros DESC, calls DESC`,
     query_params: {
@@ -133,9 +167,7 @@ export async function aiDayCosts(
   const result = await client.query({
     query: `SELECT toString(project_id) AS project, toString(toDate(timestamp, {tz:String})) AS day,
         sum(cost_micros) AS micros
-      FROM ai_calls
-      WHERE org_id = {org:UUID} AND project_id IN {projects:Array(UUID)}
-        AND timestamp >= {from:DateTime64(3, 'UTC')} AND timestamp < {to:DateTime64(3, 'UTC')}
+      FROM ${aiCallsOnce(SCOPE)}
       GROUP BY project_id, day
       HAVING micros > 0`,
     query_params: {
@@ -149,4 +181,53 @@ export async function aiDayCosts(
   })
   const rows = await result.json<{ project: string; day: string; micros: string }>()
   return rows.map((r) => ({ projectId: r.project, day: r.day, cost: Number(r.micros) / 1e6 }))
+}
+
+/** A product that received model calls both from OpenRouter Broadcast and from the app. */
+export interface AiCallPaths {
+  projectId: string
+  /** Calls OpenRouter Broadcast sent. */
+  broadcast: number
+  /** Calls the app reported itself (OpenTelemetry spans or PostHog events). */
+  app: number
+  /** Calls of both paths with no generation id: these cannot be matched and may count twice. */
+  withoutId: number
+}
+
+/**
+ * Products that received calls both ways in the period. Each path alone is
+ * fine; both together count a call twice unless both carry its generation id.
+ */
+export async function aiCallPaths(
+  client: ClickHouseClient,
+  scope: AiScope,
+): Promise<AiCallPaths[]> {
+  if (scope.projectIds.length === 0) return []
+  const result = await client.query({
+    query: `SELECT toString(project_id) AS project, countIf(origin = 'openrouter') AS broadcast,
+        countIf(origin != 'openrouter') AS app, countIf(generation_id = '') AS without_id
+      FROM ai_calls
+      WHERE ${SCOPE}
+      GROUP BY project_id
+      HAVING broadcast > 0 AND app > 0`,
+    query_params: {
+      org: scope.orgId,
+      projects: scope.projectIds,
+      from: toClickHouseTime(scope.from),
+      to: toClickHouseTime(scope.to),
+    },
+    format: 'JSONEachRow',
+  })
+  const rows = await result.json<{
+    project: string
+    broadcast: string
+    app: string
+    without_id: string
+  }>()
+  return rows.map((r) => ({
+    projectId: r.project,
+    broadcast: Number(r.broadcast),
+    app: Number(r.app),
+    withoutId: Number(r.without_id),
+  }))
 }
