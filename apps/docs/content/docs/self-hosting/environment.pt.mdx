@@ -16,6 +16,7 @@ description: Cada configuração que o Octadash lê, e qual papel a lê.
 | `PORT` | web, ingest | 3000 para o web, 4000 para o ingest |
 | `WORKER_HEALTH_PORT` | worker | Endpoint interno de saúde, 4100 por padrão |
 | `OCTADASH_MIGRATE_ON_START` | todos | `true` por padrão; as migrações rodam antes de cada papel iniciar |
+| `OCTADASH_ROLE` | todos | `web`, `ingest` ou `worker`: o papel que a imagem sobe quando o comando não pode ser definido (uma aplicação Docker Image no Coolify). Vence o comando |
 | `OCTADASH_UPTIME_REFERENCE_URLS` | worker | Endereços separados por vírgula que provam que o servidor está online (Google e Cloudflare por padrão). Antes de dizer que um monitor caiu, o worker alcança um deles, para uma falha de rede no servidor do Octadash não parecer que todos os produtos caíram |
 | `OCTADASH_RECEIVED_RETENTION_DAYS` | worker | Dias para guardar dados que nenhuma área lê ainda (sessões, check-ins e feedback do Sentry, autocapture e atualizações de perfil do PostHog). 30 por padrão |
 | `OCTADASH_TRACE_RETENTION_DAYS` | worker, web | Dias para guardar spans de traces do OpenTelemetry e transações do Sentry. 14 por padrão; defina nos dois |

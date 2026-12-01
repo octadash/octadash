@@ -1132,3 +1132,30 @@ The maintainer reviewed the night's decisions that change the product or its ris
   site. MCP: `app_store` (read) and `set_store_app_product` (write).
 - **Sales are a second step:** Sales and Trends need the vendor number, and
   proceeds belong in Money; this step reads Analytics Reports only.
+
+## Updates without downtime on Coolify (2026-12-01)
+
+- **The cause is Coolify, not Octadash.** A Docker Compose resource on Coolify
+  (4.7.10) stops and removes every container of the resource before
+  `docker compose up` (`stop_running_container(force: true)` in its deployment
+  job), Postgres and ClickHouse included, and no setting turns that off. On the
+  maintainer's install the ingest was off for about 22 seconds and the panel
+  for about 32, plus the time to boot, on every deploy.
+- **Split, not resend.** Coolify updates a single-container application one
+  container at a time (new one, health check, traffic moved, old one stopped).
+  So the data runs in its own compose resource
+  (`docker-compose.coolify-data.yml`, deployed only when a data image changes)
+  and the panel, the ingest and the worker run as three Docker Image
+  applications. Resending from the Octadash script and SDKs would not cover the
+  Sentry, PostHog and OpenTelemetry SDKs, nor webhooks; it stays in the backlog
+  for other hosts.
+- **Same volumes.** The existing resource only changes its compose file: a
+  volume's name comes from the resource and the volume key, not from the
+  service, so the data stays where it is.
+- **Names on Coolify's network.** The data services are named
+  `octadash-postgres`, `octadash-clickhouse`, `octadash-valkey` and
+  `octadash-garage`, because "Connect to Predefined Network" puts them on the
+  network every other application of the server shares, and a plain `postgres`
+  would answer for another product's database name too.
+- **`OCTADASH_ROLE`.** A Docker Image application cannot set the command, so
+  the image takes its role from this variable when it is set.

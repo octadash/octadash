@@ -753,7 +753,7 @@ Nuclei (heavy, many false positives, legal risk).
 | --------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------- | -------- |
 | Audit log: who changed a rule, a monitor or a channel, who muted or took an incident, exportable                                                                | OpenStatus, Datadog, Grafana                  | medium   |
 | Monitoring as code: public API, CLI and a config file for products, monitors and rules                                                                          | OpenStatus, Checkly, Better Stack (Terraform) | medium   |
-| Upgrade without losing data: the ingest stays up while the panel restarts (its own Coolify app with rolling updates, or the script and SDKs resend what failed) | Coolify Compose has no rolling updates        | high     |
+| Upgrade without losing data: on Coolify, the data in its own compose resource and the panel, the ingest and the worker as Docker Image applications with rolling updates (done 2026-12-01); next, the script and SDKs resend what failed | Coolify Compose has no rolling updates        | done (Coolify); resend later |
 
 Out of scope, after the study of Better Stack, Datadog and Grafana on
 2026-11-28: automatic instrumentation with eBPF (needs kernel access and
