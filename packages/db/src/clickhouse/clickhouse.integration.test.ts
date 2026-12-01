@@ -6,7 +6,7 @@ import { insertLogs } from './logs'
 import { insertMetrics } from './metrics'
 import { migrateClickHouse } from './migrate'
 import { fileUsage, insertReceived } from './received'
-import { serviceNormals } from './services'
+import { productServices, serviceNormals } from './services'
 import { sourceActivity } from './sources'
 import { insertSpans } from './spans'
 import {
@@ -759,10 +759,18 @@ describe.skipIf(!url)('clickhouse (needs CLICKHOUSE_URL)', () => {
       ],
       at,
     )
-    expect(normals.map((n) => [n.service, n.minutesPerHour])).toEqual([
-      ['worker', 2 / 7],
-      ['idle', 0],
+    expect(normals.map((n) => [n.service, n.minutesPerHour, n.daysSeen])).toEqual([
+      ['worker', 2 / 7, 2],
+      ['idle', 0, 0],
     ])
     expect(await serviceNormals(client, [], at)).toEqual([])
+    // The services the product sent from, newest first.
+    const listed = await productServices(
+      client,
+      org,
+      project,
+      new Date(at.getTime() - 8 * 86_400_000),
+    )
+    expect(listed.map((s) => s.service)[0]).toBe('worker')
   })
 })

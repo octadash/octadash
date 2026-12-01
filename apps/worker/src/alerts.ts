@@ -36,6 +36,7 @@ import {
   listMetricAlerts,
   listOpenIncidentKeys,
   listProjects,
+  listServiceWatches,
   listSignupEvents,
   listUsagePrices,
   logMatches,
@@ -127,6 +128,33 @@ export function stoppedAfter(normalPerHour: number, params: Record<string, numbe
   if (normalPerHour <= 0) return null
   const wait = Math.max(params.silence ?? 30, ((params.expected ?? 5) / normalPerHour) * 60)
   return wait > LONGEST_WAIT_MINUTES ? null : Math.ceil(wait)
+}
+
+/**
+ * On how many of the last 7 days a service must have sent in this hour before
+ * its silence means anything. A web app that logs only when it starts or
+ * fails sends on a few of them, and its quiet is good news, not an outage.
+ */
+export const SERVICE_STEADY_DAYS = 6
+
+/**
+ * Minutes of silence after which a service counts as quiet, or null when it
+ * is not watched now: set off, or (automatic) not steady at this hour. Fixed
+ * waits its minutes at any hour; automatic waits the time `missed` minutes
+ * with data normally take, and at least `silence`.
+ */
+export function serviceQuietAfter(
+  normal: { minutesPerHour: number; daysSeen: number },
+  params: Record<string, number>,
+  watch?: { mode: 'off' | 'fixed'; minutes: number | null },
+) {
+  if (watch?.mode === 'off') return null
+  if (watch?.mode === 'fixed') return watch.minutes
+  if (normal.daysSeen < SERVICE_STEADY_DAYS) return null
+  return stoppedAfter(normal.minutesPerHour, {
+    silence: params.silence ?? 10,
+    expected: params.missed ?? 3,
+  })
 }
 
 export const SEND_TIMEOUT_MS = 15_000
@@ -548,29 +576,40 @@ export function createAlerts(deps: AlertsDeps) {
     }
   }
 
-  let serviceNormalCache: { at: number; byKey: Map<string, number> } | null = null
+  let serviceNormalCache: {
+    at: number
+    byKey: Map<string, { minutesPerHour: number; daysSeen: number }>
+  } | null = null
 
   /**
    * Opens "Service went quiet" for each service of a product (its logs, spans
-   * and metrics) not heard for longer than its rule allows at this hour, and
-   * closes it when it sends again. Arrival times come from the worker as it
-   * writes; the normal comes from ClickHouse once an hour. A service not heard
-   * in a day counts as removed and never opens one; one a person closed by
-   * hand waits until it sends again.
+   * and metrics) not heard for longer than it allows, and closes it when it
+   * sends again. Automatic services are judged only at hours they send on
+   * almost every day (SERVICE_STEADY_DAYS), against their normal at that
+   * hour; a service set off never opens one (an open one closes silently),
+   * and a fixed one waits its minutes at any hour. Arrival times come from the
+   * worker as it writes; the normal comes from ClickHouse once an hour. A
+   * service not heard in a day counts as removed and never opens one; one a
+   * person closed by hand waits until it sends again.
    */
   async function checkServices() {
     const store = deps.servicesHeard
     if (!store) return
     const at = now()
-    const [heard, open] = await Promise.all([
+    const [heard, open, watches] = await Promise.all([
       store.list(),
       listOpenIncidentKeys(deps.db, 'service_silent'),
+      listServiceWatches(deps.db, null),
     ])
     const changed = new Set<string>()
+    const watchOf = new Map(watches.map((w) => [serviceKey(w.projectId, w.service), w]))
     const lastOf = new Map(heard.map((h) => [serviceKey(h.projectId, h.service), h]))
     for (const row of open) {
       const h = lastOf.get(row.dedupe_key)
-      if (h && h.at > new Date(row.started_at)) {
+      if (watchOf.get(row.dedupe_key)?.mode === 'off') {
+        await resolveIncident(deps.db, row.dedupe_key, at, { silent: true })
+        changed.add(row.org_id)
+      } else if (h && h.at > new Date(row.started_at)) {
         if (await resolveIncident(deps.db, row.dedupe_key, at)) changed.add(row.org_id)
       }
     }
@@ -578,6 +617,7 @@ export function createAlerts(deps: AlertsDeps) {
     const recent = heard.filter(
       (h) =>
         !openKeys.has(serviceKey(h.projectId, h.service)) &&
+        watchOf.get(serviceKey(h.projectId, h.service))?.mode !== 'off' &&
         at.getTime() - h.at.getTime() < SERVICE_GONE_MINUTES * 60_000,
     )
     const products = await existingProducts(
@@ -585,15 +625,16 @@ export function createAlerts(deps: AlertsDeps) {
       recent.map((h) => h.projectId),
     )
     const candidates = recent.filter((h) => products.has(`${h.orgId}|${h.projectId}`))
+    const automatic = candidates.filter((h) => !watchOf.has(serviceKey(h.projectId, h.service)))
     if (
       !serviceNormalCache ||
       at.getTime() - serviceNormalCache.at > SERVICE_NORMAL_TTL_MS ||
-      candidates.some((h) => !serviceNormalCache?.byKey.has(serviceKey(h.projectId, h.service)))
+      automatic.some((h) => !serviceNormalCache?.byKey.has(serviceKey(h.projectId, h.service)))
     ) {
-      const normals = await serviceNormals(deps.clickhouse, candidates, at)
+      const normals = await serviceNormals(deps.clickhouse, automatic, at)
       serviceNormalCache = {
         at: at.getTime(),
-        byKey: new Map(normals.map((n) => [serviceKey(n.projectId, n.service), n.minutesPerHour])),
+        byKey: new Map(normals.map((n) => [serviceKey(n.projectId, n.service), n])),
       }
     }
     const closed = await lastClosedByHand(
@@ -605,11 +646,11 @@ export function createAlerts(deps: AlertsDeps) {
       const key = serviceKey(h.projectId, h.service)
       const closedAt = closed.get(key)
       if (closedAt && closedAt > h.at) continue
-      const normal = serviceNormalCache.byKey.get(key) ?? 0
+      const normal = serviceNormalCache.byKey.get(key) ?? { minutesPerHour: 0, daysSeen: 0 }
       const rule = await ruleFor(deps.db, h.orgId, h.projectId, 'service_silent')
       if (rule.level === 'off') continue
-      const params = { missed: 3, silence: 10, ...rule.params }
-      const wait = stoppedAfter(normal, { silence: params.silence, expected: params.missed })
+      const watch = watchOf.get(key)
+      const wait = serviceQuietAfter(normal, rule.params, watch)
       const silent = (at.getTime() - h.at.getTime()) / 60_000
       if (wait === null || silent < wait) continue
       const opened = await openIncident(deps.db, {
@@ -620,8 +661,9 @@ export function createAlerts(deps: AlertsDeps) {
         data: {
           service: h.service,
           last: h.at.toISOString(),
-          normal: Math.round(normal * 10) / 10,
+          normal: Math.round(normal.minutesPerHour * 10) / 10,
           minutes: wait,
+          ...(watch?.mode === 'fixed' ? { fixed: true } : {}),
         },
         at,
       })

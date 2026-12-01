@@ -18,9 +18,11 @@ import {
   WalletIcon,
 } from 'lucide-react'
 import { getLocale, getTranslations } from 'next-intl/server'
+import { Fragment } from 'react'
 import { services } from '@/server/context'
 import { LEVEL_ICON, type Level } from './level-icon'
 import { RuleForm, type RuleFormLabels } from './rule-form'
+import { ServiceWatches } from './service-watches'
 import { Card } from './ui/card'
 
 /** Which area each rule belongs to, so the list reads area by area. */
@@ -306,7 +308,18 @@ export async function RulesList({
             title={t('areas.logs')}
             note={t('rulesCount', { count: logs.length })}
           />
-          <div className="divide-y">{logs.map(form)}</div>
+          <div className="divide-y">
+            {logs.map((kind) =>
+              kind === 'service_silent' && project ? (
+                <Fragment key={kind}>
+                  {form(kind)}
+                  <ServiceWatches orgId={orgId} project={project} canEdit={canEdit} />
+                </Fragment>
+              ) : (
+                form(kind)
+              ),
+            )}
+          </div>
         </section>
 
         <section aria-labelledby="rules-money" className="border-t">

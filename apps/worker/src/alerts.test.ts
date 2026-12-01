@@ -2,7 +2,7 @@ import { encryptSecret } from '@octadash/core'
 import type { ChannelRow, PendingIncident } from '@octadash/db'
 import { describe, expect, it } from 'vitest'
 import { alertMessage, duration, failureText } from './alert-text'
-import { channelConfig, isSpike, planDeliveries, stoppedAfter } from './alerts'
+import { channelConfig, isSpike, planDeliveries, serviceQuietAfter, stoppedAfter } from './alerts'
 
 const NOW = new Date('2026-11-28T12:10:00Z')
 const SECRET = 'a'.repeat(40)
@@ -273,6 +273,30 @@ describe('alert text', () => {
     expect(stoppedAfter(1, rule)).toBe(180)
     // Never heard at this hour in the last 7 days: never fires.
     expect(stoppedAfter(0, rule)).toBeNull()
+  })
+
+  it('judges a service only at hours it sends on almost every day', () => {
+    const rule = { missed: 3, silence: 10 }
+    // A web app that logged when it started and when it failed: 3 minutes on
+    // 2 of the 7 days. Its silence is no news, so it never fires.
+    expect(serviceQuietAfter({ minutesPerHour: 3 / 7, daysSeen: 2 }, rule)).toBeNull()
+    // A cron that logs once an hour, every day: 3 hours.
+    expect(serviceQuietAfter({ minutesPerHour: 1, daysSeen: 7 }, rule)).toBe(180)
+    // One day missing (a deploy, a quiet Sunday) still counts as steady.
+    expect(serviceQuietAfter({ minutesPerHour: 50, daysSeen: 6 }, rule)).toBe(10)
+    // Weekdays only: not steady, never judged on its own.
+    expect(serviceQuietAfter({ minutesPerHour: 40, daysSeen: 5 }, rule)).toBeNull()
+  })
+
+  it('follows what was set for one service', () => {
+    const rule = { missed: 3, silence: 10 }
+    const steady = { minutesPerHour: 60, daysSeen: 7 }
+    // Off: never, however steady.
+    expect(serviceQuietAfter(steady, rule, { mode: 'off', minutes: null })).toBeNull()
+    // Fixed: its minutes at any hour, even with no history.
+    const fixed = { mode: 'fixed', minutes: 45 } as const
+    expect(serviceQuietAfter(steady, rule, fixed)).toBe(45)
+    expect(serviceQuietAfter({ minutesPerHour: 0, daysSeen: 0 }, rule, fixed)).toBe(45)
   })
 
   it('formats durations and failures', () => {

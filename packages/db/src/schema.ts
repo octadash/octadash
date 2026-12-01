@@ -32,6 +32,7 @@ export interface Database {
   infra_event: InfraEventTable
   store_app: StoreAppTable
   store_import: StoreImportTable
+  service_watch: ServiceWatchTable
   fx_rate: FxRateTable
   cost_share: CostShareTable
   cost_split_history: CostSplitHistoryTable
@@ -323,6 +324,18 @@ export interface StoreAppTable {
   seen_at: Generated<Date>
   gone_at: ColumnType<Date | null, Date | null | undefined, Date | null>
   created_at: CreatedAt
+}
+
+/** How "Service went quiet" watches one service, when not automatic. */
+export interface ServiceWatchTable {
+  org_id: string
+  project_id: string
+  /** The `service.name` of its logs, traces and metrics. */
+  service: string
+  /** off: never opens; fixed: opens after `minutes` without data. */
+  mode: 'off' | 'fixed'
+  minutes: ColumnType<number | null, number | null | undefined, number | null>
+  updated_at: Generated<Date>
 }
 
 /** A file delivery of a store report already read. */
