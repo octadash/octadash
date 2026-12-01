@@ -250,3 +250,57 @@ export async function recordStoreImport(
     )
     .execute()
 }
+
+/** The hash of each day's rows of a report, as last kept, by day ("2026-11-30"). */
+export async function storeDayHashes(
+  db: Db,
+  connectionId: string,
+  appId: string,
+  report: string,
+): Promise<Map<string, string>> {
+  const rows = await db
+    .selectFrom('store_day')
+    .select([sql<string>`to_char(day, 'YYYY-MM-DD')`.as('day'), 'hash'])
+    .where('connection_id', '=', connectionId)
+    .where('app_id', '=', appId)
+    .where('report', '=', report)
+    .execute()
+  return new Map(rows.map((r) => [r.day, r.hash]))
+}
+
+/** After keeping the rows of these days: their new hashes. */
+export async function saveStoreDayHashes(
+  db: Db,
+  connectionId: string,
+  appId: string,
+  report: string,
+  hashes: Map<string, string>,
+) {
+  if (hashes.size === 0) return
+  await db
+    .insertInto('store_day')
+    .values(
+      [...hashes].map(([day, hash]) => ({
+        connection_id: connectionId,
+        app_id: appId,
+        report: report.slice(0, 200),
+        day,
+        hash,
+      })),
+    )
+    .onConflict((oc) =>
+      oc
+        .columns(['connection_id', 'app_id', 'report', 'day'])
+        .doUpdateSet((eb) => ({ hash: eb.ref('excluded.hash'), at: new Date() })),
+    )
+    .execute()
+}
+
+/** A warning on a store account that does not stop the reads, or null to clear it. */
+export async function setConnectionNotice(db: Db, connectionId: string, notice: string | null) {
+  await db
+    .updateTable('connection')
+    .set({ notice: notice?.slice(0, 500) ?? null })
+    .where('id', '=', connectionId)
+    .execute()
+}

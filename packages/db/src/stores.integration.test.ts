@@ -12,7 +12,9 @@ import {
   markStoreRequests,
   recordStoreImport,
   saveStoreApps,
+  saveStoreDayHashes,
   setStoreAppProduct,
+  storeDayHashes,
 } from './stores'
 
 const url = process.env.DATABASE_URL
@@ -100,5 +102,30 @@ describe.skipIf(!url)('store apps (needs DATABASE_URL)', () => {
       rows: 4,
     })
     expect([...(await importedInstances(db, conn, '1'))]).toEqual(['i1'])
+  })
+  it('remembers the hash of each day kept, per report', async () => {
+    await saveStoreDayHashes(
+      db,
+      conn,
+      'com.example.notes',
+      'installs_overview',
+      new Map([
+        ['2026-11-29', 'a'],
+        ['2026-11-30', 'b'],
+      ]),
+    )
+    await saveStoreDayHashes(
+      db,
+      conn,
+      'com.example.notes',
+      'installs_overview',
+      new Map([['2026-11-30', 'c']]),
+    )
+    const hashes = await storeDayHashes(db, conn, 'com.example.notes', 'installs_overview')
+    expect([...hashes].sort()).toEqual([
+      ['2026-11-29', 'a'],
+      ['2026-11-30', 'c'],
+    ])
+    expect((await storeDayHashes(db, conn, 'com.example.notes', 'crashes_overview')).size).toBe(0)
   })
 })

@@ -123,6 +123,7 @@ ferramentas o assistente vê.
 | `open_emergencies` | Alertas: leitura | O que está aberto agora: emergências e sinais, desde quando e se alguém está cuidando.                |
 | `traffic`          | Tráfego: leitura | Visitantes e páginas vistas nos últimos dias (7 por padrão, até 90) contra os dias anteriores, com as principais páginas, origens, canais e países, e qualquer sinal "Visualizações caíram" aberto. |
 | `app_store`        | Tráfego: leitura | A App Store dos apps iOS de um produto (App Store Connect): o funil da loja por dia com a taxa de cada passo e a conversão, contra o período anterior; downloads por país e origem; sessões, aparelhos e falhas por versão; e cada app com o seu produto e estado (aguardando a Apple, recusado, lendo). |
+| `google_play`      | Tráfego: leitura | O Google Play dos apps Android de um produto (bucket do Play Console e Android vitals): o funil da página na loja por dia contra o período anterior, por país e origem; instalações, desinstalações e aparelhos com o app; taxas e contagens de falhas e ANRs, no total e por código de versão; a nota média, as avaliações novas e os principais problemas; e cada app e conta com o seu estado (sem produto, aguardando dados, com falha, lendo; se a Reporting API está desligada). |
 | `usage`            | Uso do produto: leitura | Pessoas ativas, cadastros e eventos-chave nos últimos dias contra os dias anteriores, os principais eventos com as pessoas por trás deles e qualquer sinal "Cadastros caíram" aberto. |
 | `event_breakdown`  | Uso do produto: leitura | Um evento filtrado pelas propriedades e separado por uma delas, por hora ou por dia: contagem, pessoas, os valores com sua parte e as propriedades que ele traz. |
 | `search_logs`      | Logs: leitura | Linhas de log, das mais novas, com a mesma busca da página Logs (`level:error timeout`), até 7 dias atrás. |
@@ -158,6 +159,7 @@ ferramentas o assistente vê.
 | `update_monitor`   | Monitores: escrita | Muda nome, endereço, mensagem, texto esperado, intervalo, tempo limite, tolerância ou agenda de um monitor, ou pausa. |
 | `set_container_product` | Monitores: escrita | Dá a apps, serviços ou bancos de uma plataforma o seu produto (ou nenhum), como a escolha da página da conexão. |
 | `set_store_app_product` | Tráfego: escrita | Dá a apps do App Store Connect o seu produto (ou nenhum), como a escolha da página da conta, e pede os relatórios à Apple. |
+| `set_play_app_product` | Tráfego: escrita | Dá a apps do Google Play o seu produto (ou nenhum), como a escolha da página da conta; eles são lidos na próxima leitura. |
 | `delete_monitor`   | Monitores: escrita e apagar | Para e apaga um monitor. |
 | `list_channels`    | Alertas: leitura | Os canais de alerta: nome, tipo e se cada um está ligado. Nunca os segredos. |
 | `list_alert_rules` | Alertas: leitura | As regras (nível, números, canais) da organização ou de um produto (com os serviços dele e como cada um é vigiado), e o resumo diário. |
@@ -180,7 +182,7 @@ ferramentas o assistente vê.
 | `delete_log_search` | Logs: escrita e apagar | Apaga uma busca salva e o alerta dela. As linhas continuam. |
 | `data_kept`        | Produtos: leitura | Quantos dias cada produto guarda eventos, erros e logs, com as opções. |
 | `set_data_kept`    | Produtos: escrita | Muda um deles. Uma opção menor apaga os dados mais antigos, então também precisa de Apagar naquele item (eventos: tráfego e uso do produto). |
-| `panel_page`       | Qualquer | A página do painel para o que só uma pessoa faz lá: colar uma chave de Dinheiro ou Custos, adicionar um canal ou trocar o token dele, membros e convites, o vigia externo, links de TV, apps de IA, integrações, a chave do App Store Connect, o token dos source maps. |
+| `panel_page`       | Qualquer | A página do painel para o que só uma pessoa faz lá: colar uma chave de Dinheiro ou Custos, adicionar um canal ou trocar o token dele, membros e convites, o vigia externo, links de TV, apps de IA, integrações, a chave do App Store Connect, a conta de serviço do Google Play, o token dos source maps. |
 | `watcher_status`   | Qualquer | Se o vigia externo está configurado e se o último ping funcionou. |
 | `list_money_connections` | Dinheiro: leitura | As contas de pagamento conectadas, os 4 últimos caracteres da chave, o status e quais produtos recebem de cada uma, por qual regra. |
 | `money_account_choices` | Dinheiro: leitura | O que um produto pode escolher em uma conta de pagamento: os produtos do gateway e, no RevenueCat, os apps do projeto, com os ids que a regra usa. |
