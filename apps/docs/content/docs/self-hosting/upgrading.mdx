@@ -40,7 +40,8 @@ Coolify has no rolling updates for Docker Compose applications
 it stops the old containers before the new ones answer. For a few seconds the
 panel shows "no available server" and the ingest is down too. The Octadash
 script does not resend, so a page view or an error sent in that window is lost.
-Redeploy when traffic is low.
+Redeploy when traffic is low, or split Octadash so updates never stop it
+([Updates without downtime](/self-hosting/coolify#updates-without-downtime)).
 
 ## Docker Compose
 

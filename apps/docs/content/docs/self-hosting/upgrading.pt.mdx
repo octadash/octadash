@@ -39,7 +39,9 @@ O Coolify não faz rolling update em aplicações Docker Compose
 ele para os containers antigos antes de os novos responderem. Por alguns
 segundos o painel mostra "no available server" e o ingest também fica fora. O
 script do Octadash não reenvia, então uma visita ou um erro enviado nessa janela
-se perde. Faça o redeploy em um horário de pouco tráfego.
+se perde. Faça o redeploy em um horário de pouco tráfego, ou separe o Octadash
+para a atualização nunca tirar do ar
+([Atualizar sem tirar do ar](/pt/self-hosting/coolify#atualizar-sem-tirar-do-ar)).
 
 ## Docker Compose
 
