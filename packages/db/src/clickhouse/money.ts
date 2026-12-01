@@ -409,7 +409,9 @@ export async function mrrAt(
     query_params: {
       org: orgId,
       projects: projectIds,
-      times: times.map(toClickHouseTime),
+      // The same moment twice (30 days ago is also where a 30-day period starts)
+      // would count every subscription twice at it.
+      times: [...new Set(times.map((t) => t.getTime()))].map((t) => toClickHouseTime(new Date(t))),
     },
     clickhouse_settings: ISO_TIMES,
     format: 'JSONEachRow',

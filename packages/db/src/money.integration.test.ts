@@ -274,6 +274,9 @@ describe.skipIf(!chUrl)('money queries (needs CLICKHOUSE_URL)', () => {
     )
     expect(points.map((p) => p.mrr)).toEqual([2900 + 1000, 2900 + 5000])
     expect(points[1]?.customers).toBe(2)
+    // The same moment asked twice counts once.
+    const twice = await mrrAt(client, org, [project], [T0, T0])
+    expect(twice.map((p) => p.mrr)).toEqual([2900 + 5000])
   })
 
   it('counts new and ended subscriptions', async () => {
