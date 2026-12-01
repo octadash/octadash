@@ -51,6 +51,8 @@ export interface StripeSubscription {
   start_date: number
   canceled_at: number | null
   ended_at?: number | null
+  /** reason: cancellation_requested, payment_failed or payment_disputed. */
+  cancellation_details?: { reason?: string | null } | null
   metadata?: Record<string, string>
   items: {
     data: {
@@ -113,6 +115,15 @@ const SUBSCRIPTION_STATUS: Record<string, SubscriptionStatus> = {
   incomplete_expired: 'canceled',
 }
 
+/** Why a Stripe subscription ended, from `cancellation_details.reason`. */
+function stripeEndReason(s: StripeSubscription): Pick<MoneySubscription, 'endReason'> {
+  const reason = s.cancellation_details?.reason
+  if (reason === 'cancellation_requested') return { endReason: 'voluntary' }
+  if (reason === 'payment_failed' || reason === 'payment_disputed')
+    return { endReason: 'involuntary' }
+  return {}
+}
+
 export function stripeSubscription(s: StripeSubscription): MoneySubscription | null {
   const status = SUBSCRIPTION_STATUS[s.status]
   // "incomplete": the first payment never went through; not a subscription yet.
@@ -136,6 +147,7 @@ export function stripeSubscription(s: StripeSubscription): MoneySubscription | n
     startedAt: new Date(s.start_date * 1000),
     canceledAt:
       status === 'canceled' ? new Date((s.ended_at ?? s.canceled_at ?? s.start_date) * 1000) : null,
+    ...stripeEndReason(s),
     products: [...new Set(items.map((i) => i.price.product))],
     tag: s.metadata?.product ?? '',
   }

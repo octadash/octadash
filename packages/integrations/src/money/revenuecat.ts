@@ -267,11 +267,23 @@ export function revenueCatEvent(e: RevenueCatEvent): WebhookResult {
           'canceled',
           null,
           new Date(e.expiration_at_ms ?? e.event_timestamp_ms ?? 0),
-        ),
+        ).map((s) => ({ ...s, ...expirationReason(e.expiration_reason) })),
       }
     default:
       return none
   }
+}
+
+/**
+ * Why a subscription expired: the store could not charge it (involuntary),
+ * or the customer turned renewal off, refused a price increase or asked for a
+ * refund (voluntary). Other reasons say nothing.
+ */
+function expirationReason(reason: string | null | undefined): Pick<MoneySubscription, 'endReason'> {
+  if (reason === 'BILLING_ERROR') return { endReason: 'involuntary' }
+  if (reason === 'UNSUBSCRIBE' || reason === 'PRICE_INCREASE' || reason === 'CUSTOMER_SUPPORT')
+    return { endReason: 'voluntary' }
+  return {}
 }
 
 /** Checks the Authorization header RevenueCat sends, with or without "Bearer ". */

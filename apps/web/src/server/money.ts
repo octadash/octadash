@@ -11,7 +11,9 @@ import {
   listConnectionProjects,
   listConnections,
   listProjects,
+  type MrrMovement,
   mrrAt,
+  mrrMovements,
   type PaymentDay,
   paymentDays,
   paymentKinds,
@@ -54,6 +56,20 @@ export interface ShownPayment extends LatestPayment {
   product: { name: string; slug: string }
 }
 
+/** How MRR moved in the period, in the organization's currency: start + in - out = end. */
+export interface MoneyMovements {
+  start: number
+  end: number
+  newMrr: number
+  reactivation: number
+  expansion: number
+  contraction: number
+  churn: number
+  /** The part of churn lost to failed payments. */
+  involuntary: number
+  customers: MrrMovement['customers']
+}
+
 export interface MoneyData {
   period: TrafficPeriod
   timeZone: string
@@ -68,6 +84,8 @@ export interface MoneyData {
   previous: MoneyTotals
   /** The product failing most in the last hour, for "Acme Pay 38% now". */
   failingNow: { name: string; share: number } | null
+  /** null with one-off sales only. */
+  movements: MoneyMovements | null
   series: { at: Date; revenue: number; mrr: number }[]
   previousSeries: { at: Date; revenue: number; mrr: number }[]
   byProduct: ProductMoney[]
@@ -144,6 +162,7 @@ export async function loadMoney(
     kinds,
     buyersNow,
     buyersBefore,
+    moved,
   ] = await Promise.all([
     fxRates(
       db,
@@ -205,6 +224,13 @@ export async function loadMoney(
     safe(
       () => buyerCounts(clickhouse, scope(period.previous.from, period.previous.to)),
       [] as BuyerCounts[],
+    ),
+    safe(
+      () =>
+        mrrMovements(clickhouse, orgId, ids, [
+          { from: period.from, to: new Date(Math.min(period.to.getTime(), now.getTime())) },
+        ]),
+      [] as MrrMovement[],
     ),
   ])
   const model = modelOf(kinds)
@@ -295,6 +321,33 @@ export async function loadMoney(
       returning: buyersNow.find((b) => b.projectId === p.id)?.returning ?? 0,
     }
   })
+  const movements: MoneyMovements = {
+    start: 0,
+    end: 0,
+    newMrr: 0,
+    reactivation: 0,
+    expansion: 0,
+    contraction: 0,
+    churn: 0,
+    involuntary: 0,
+    customers: { new: 0, reactivated: 0, expanded: 0, contracted: 0, churned: 0 },
+  }
+  const AMOUNTS = [
+    'start',
+    'end',
+    'newMrr',
+    'reactivation',
+    'expansion',
+    'contraction',
+    'churn',
+    'involuntary',
+  ] as const
+  for (const m of moved) {
+    for (const key of AMOUNTS) movements[key] += convert(m[key], m.currency, today)
+    for (const key of Object.keys(movements.customers) as (keyof MoneyMovements['customers'])[])
+      movements.customers[key] += m.customers[key]
+  }
+
   const worst = byProduct
     .filter((p) => p.failedNow !== null && p.failedNow > 0)
     .sort((a, b) => (b.failedNow ?? 0) - (a.failedNow ?? 0))[0]
@@ -332,6 +385,7 @@ export async function loadMoney(
       ticket: ticketOf(before),
     },
     failingNow: worst ? { name: worst.project.name, share: worst.failedNow ?? 0 } : null,
+    movements: model === 'oneOff' ? null : movements,
     series: series(starts, current, mrrSeries, period.to),
     previousSeries: series(previousStarts, before, mrrPrevious, period.previous.to),
     byProduct,

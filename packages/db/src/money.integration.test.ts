@@ -14,6 +14,7 @@ import {
   mergeSubscription,
   moneyEvents,
   mrrAt,
+  mrrMovements,
   type PaymentRow,
   paymentDays,
   paymentKinds,
@@ -236,6 +237,9 @@ describe.skipIf(!chUrl)('money queries (needs CLICKHOUSE_URL)', () => {
   afterAll(async () => {
     await client.command({ query: `ALTER TABLE payments DELETE WHERE org_id = '${org}'` })
     await client.command({ query: `ALTER TABLE subscriptions DELETE WHERE org_id = '${org}'` })
+    await client.command({
+      query: `ALTER TABLE subscription_versions DELETE WHERE org_id = '${org}'`,
+    })
     await client.command({ query: `ALTER TABLE money_events DELETE WHERE org_id = '${org}'` })
     await client.close()
   })
@@ -382,6 +386,73 @@ describe.skipIf(!chUrl)('money queries (needs CLICKHOUSE_URL)', () => {
       currency: 'USD',
     })
     expect(new Date(rows[0]?.started_at ?? '').getTime()).toBe(sub.startedAt.getTime())
+  })
+
+  it('splits MRR movements per customer and keeps the price each moment had', async () => {
+    const moved = randomUUID()
+    const hooked = randomUUID()
+    const target = { orgId: org, connectionId: hooked, gateway: 'stripe' }
+    const day = (n: number) => new Date(T0.getTime() + n * 86_400_000)
+    const sub = (id: string, customer: string, started: number, mrr: number) => ({
+      id,
+      status: 'active',
+      mrr: mrr as number | null,
+      currency: 'USD',
+      customer,
+      startedAt: day(started),
+      canceledAt: null as Date | null,
+      products: [],
+      tag: '',
+    })
+    const store = (subs: ReturnType<typeof sub>[], now: Date) =>
+      storeMoney(client, target, () => moved, { payments: [], subscriptions: subs }, now)
+    const ended = (s: ReturnType<typeof sub>, n: number, endReason = '') => ({
+      ...s,
+      status: 'canceled',
+      canceledAt: day(n),
+      endReason: endReason as 'voluntary' | 'involuntary' | '',
+    })
+    const a1 = sub('a1', 'A', -60, 1000)
+    const b1 = sub('b1', 'B', -60, 3000)
+    const c1 = sub('c1', 'C', -60, 500)
+    const e1 = sub('e1', 'E', -90, 800)
+    const f1 = sub('f1', 'F', -60, 4000)
+    await store([a1, b1, c1, e1, f1], day(-90))
+    await store([ended(e1, -40)], day(-40))
+    // A pays more from day -10; F swaps to a cheaper plan on day -8.
+    await store([{ ...a1, mrr: 2000 }, sub('d1', 'D', -10, 700)], day(-10))
+    await store([ended(f1, -8), sub('f2', 'F', -8, 2500)], day(-8))
+    await store([ended(b1, -5, 'voluntary')], day(-5))
+    // C's card failed on day -6 and the subscription ended on day -3, without a reason.
+    await insertPayments(client, [
+      {
+        ...payment('pc1', -6 * 1440, 'failed', 500),
+        project_id: moved,
+        connection_id: hooked,
+        subscription_id: 'c1',
+      },
+    ])
+    await store([ended(c1, -3), sub('e2', 'E', -2, 900)], day(-3))
+
+    const points = await mrrAt(client, org, [moved], [day(-20), T0])
+    expect(points.map((p) => p.mrr)).toEqual([1000 + 3000 + 500 + 4000, 2000 + 700 + 2500 + 900])
+
+    const [m] = await mrrMovements(client, org, [moved], [{ from: day(-30), to: T0 }])
+    expect(m).toMatchObject({
+      start: 8500,
+      end: 6100,
+      newMrr: 700,
+      reactivation: 900,
+      expansion: 1000,
+      contraction: 1500,
+      churn: 3500,
+      involuntary: 500,
+      customers: { new: 1, reactivated: 1, expanded: 1, contracted: 1, churned: 2 },
+    })
+    const m0 = m as NonNullable<typeof m>
+    expect(m0.start + m0.newMrr + m0.reactivation + m0.expansion - m0.contraction - m0.churn).toBe(
+      m0.end,
+    )
   })
 
   it('keeps webhooks once each and reads them back in order, a page at a time', async () => {

@@ -108,14 +108,44 @@ subscription read from it. Nothing changes at the gateway either way.
 
 - **Revenue** paid in the period, with the one-off part apart, and what was
   refunded.
-- **MRR**: what every active subscription adds per month, at its price today.
-  Yearly plans count a twelfth; trials only once they pay.
+- **MRR**: what every active subscription adds per month, at the price it had
+  then. Yearly plans count a twelfth; trials only once they pay.
 - **New subscriptions** and **churn** (subscriptions that ended, out of those
-  active when the period started).
+  active when the period started), with the MRR lost to failed payments.
+- **How MRR moved**: from MRR at the start of the period to MRR at its end,
+  per customer (see below).
 - **Failed payments**, and the emergency **Payments failing**: 20% of charges
   fail in 15 minutes, with at least 10 charges. Changeable in the product's
   alert rules.
 - Customers who paid and who **bought again**, and the average sale.
+
+### How MRR moved
+
+Each customer is compared between the start and the end of the period, so the
+lines always add up: start + new + reactivated + expansion − contraction −
+churn = end.
+
+| Line        | A customer who                                                                 |
+| ----------- | ------------------------------------------------------------------------------ |
+| New         | had no subscription before and pays at the end                                 |
+| Reactivated | had a subscription before, paid nothing at the start and pays at the end       |
+| Expansion   | pays more at the end than at the start                                         |
+| Contraction | pays less at the end, but still pays                                           |
+| Churn       | paid at the start and pays nothing at the end                                  |
+
+A customer who swaps plans (one subscription ends and another starts, as in
+Asaas) is an expansion or a contraction, not churn plus new.
+
+Churn is split into **voluntary** (the customer canceled) and **payment
+failed** (involuntary). The gateway says it when it can: Stripe's cancellation
+reason (`payment_failed` or `payment_disputed`), RevenueCat's expiration reason
+(`BILLING_ERROR`). When it does not say (Paddle, Asaas, or a reason left
+empty), a subscription that ended within 30 days of a failed charge, with no
+charge paid after it, counts as payment failed; the rest is voluntary.
+
+A price change counts from when Octadash saw it: a webhook or the 5-minute
+read. Before that, and for subscriptions read before December 1, 2026, each
+subscription counts at the first price Octadash saw.
 
 Every amount is shown in the organization's currency (**Octadash settings** >
 **General**); other currencies are converted at the day's rate. Margin, against
@@ -125,4 +155,5 @@ what the product costs, is in [Costs](/use/costs).
 
 With a token that reads Money, the [MCP server](/use/mcp) answers `money`: the
 same totals for a period against the one before, per product, with the latest
-payments.
+payments, and `mrrMovements`: how MRR moved, with churn split into
+`churnVoluntary` and `churnInvoluntary`.

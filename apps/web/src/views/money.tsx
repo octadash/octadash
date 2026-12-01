@@ -24,7 +24,7 @@ import {
 import { percentChange } from '@/lib/period'
 import { cn } from '@/lib/utils'
 import { loadConnectionSetup } from '@/server/connection-setup'
-import { loadMoney } from '@/server/money'
+import { loadMoney, type MoneyMovements } from '@/server/money'
 
 const GATEWAYS = { stripe: 'Stripe', asaas: 'Asaas', paddle: 'Paddle', revenuecat: 'RevenueCat' }
 
@@ -170,6 +170,10 @@ export async function MoneyView({
         value: pct(data.totals.churn),
         delta: points(data.totals.churn, data.previous.churn),
         upIsBad: true,
+        note:
+          data.movements && data.movements.involuntary > 0
+            ? t('tiles.churnInvoluntary', { amount: money(data.movements.involuntary) })
+            : undefined,
       },
     )
   }
@@ -323,6 +327,10 @@ export async function MoneyView({
         bucket={data.period.bucket}
         span={data.period.span}
       />
+
+      {data.movements && (data.movements.start > 0 || data.movements.end > 0) && (
+        <MrrMovements movements={data.movements} money={money} locale={locale} />
+      )}
 
       <div className={cn('grid gap-6', several && 'lg:grid-cols-[minmax(0,1fr)_24rem]')}>
         {several && (
@@ -485,5 +493,116 @@ export async function MoneyView({
         <MoneySources orgId={orgId} product={{ id: projectIds[0], ...product }} />
       )}
     </div>
+  )
+}
+
+/**
+ * How MRR went from the start of the period to its end, per customer: what
+ * came in (new, reactivated, expansion) and what went out (contraction,
+ * churn, with the part lost to failed payments).
+ */
+async function MrrMovements({
+  movements: m,
+  money,
+  locale,
+}: {
+  movements: MoneyMovements
+  money: (minor: number) => string
+  locale: string
+}) {
+  const t = await getTranslations('moneyArea.movements')
+  const count = (n: number) =>
+    t('customers', { count: n, n: new Intl.NumberFormat(locale).format(n) })
+  const rows: {
+    id: string
+    label: string
+    amount: number
+    sign: '+' | '−'
+    customers: number
+    note?: string
+  }[] = [
+    { id: 'new', label: t('new'), amount: m.newMrr, sign: '+', customers: m.customers.new },
+    {
+      id: 'reactivation',
+      label: t('reactivation'),
+      amount: m.reactivation,
+      sign: '+',
+      customers: m.customers.reactivated,
+    },
+    {
+      id: 'expansion',
+      label: t('expansion'),
+      amount: m.expansion,
+      sign: '+',
+      customers: m.customers.expanded,
+    },
+    {
+      id: 'contraction',
+      label: t('contraction'),
+      amount: m.contraction,
+      sign: '−',
+      customers: m.customers.contracted,
+    },
+    {
+      id: 'churn',
+      label: t('churn'),
+      amount: m.churn,
+      sign: '−',
+      customers: m.customers.churned,
+      note:
+        m.churn > 0
+          ? t('churnSplit', {
+              voluntary: money(m.churn - m.involuntary),
+              involuntary: money(m.involuntary),
+            })
+          : undefined,
+    },
+  ]
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle className="flex items-center gap-1">
+          <h2 className="text-base font-semibold">{t('title')}</h2>
+          <InfoTip label={t('infoLabel')} title={t('title')}>
+            {t('info')}
+          </InfoTip>
+        </CardTitle>
+      </CardHeader>
+      <CardContent>
+        <dl className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-6 gap-y-2 text-sm sm:grid-cols-[minmax(0,1fr)_auto_auto]">
+          <div className="contents">
+            <dt className="text-muted-foreground">{t('start')}</dt>
+            <dd className="text-right font-medium tabular-nums sm:col-span-2">{money(m.start)}</dd>
+          </div>
+          {rows.map((row) => (
+            <div key={row.id} className="contents">
+              <dt>
+                {row.label}
+                {row.note && (
+                  <span className="block text-xs text-muted-foreground">{row.note}</span>
+                )}
+              </dt>
+              <dd
+                className={cn(
+                  'text-right tabular-nums',
+                  row.amount > 0 && (row.sign === '+' ? 'text-ok' : 'text-error'),
+                )}
+              >
+                {row.amount > 0 ? `${row.sign} ${money(row.amount)}` : money(0)}
+              </dd>
+              <dd className="hidden text-right text-muted-foreground tabular-nums sm:block">
+                {row.customers > 0 ? count(row.customers) : ''}
+              </dd>
+            </div>
+          ))}
+          <div className="contents">
+            <dt className="border-t border-border pt-2 font-medium">{t('end')}</dt>
+            <dd className="border-t border-border pt-2 text-right font-semibold tabular-nums sm:col-span-2">
+              {money(m.end)}
+            </dd>
+          </div>
+        </dl>
+      </CardContent>
+    </Card>
   )
 }

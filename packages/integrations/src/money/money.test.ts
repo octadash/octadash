@@ -181,6 +181,7 @@ describe('stripe', () => {
             status: 'canceled',
             canceled_at: 1_764_000_000,
             ended_at: 1_764_100_000,
+            cancellation_details: { reason: 'payment_failed' },
           },
         ],
         has_more: false,
@@ -195,6 +196,8 @@ describe('stripe', () => {
       canceledAt: null,
     })
     expect(subs[1]?.canceledAt?.getTime()).toBe(1_764_100_000_000)
+    expect(subs[1]?.endReason).toBe('involuntary')
+    expect(subs[0]?.endReason).toBeUndefined()
   })
 
   it('refuses a secret key', async () => {

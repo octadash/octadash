@@ -916,7 +916,7 @@ const READ_AND_ADD_TOOLS: Tool[] = [
     needs: [['money', 'read']],
     title: 'Money',
     description:
-      'Revenue, MRR, new subscriptions, churn and failed charges for a period, against the period before, per product and with the latest payments. Amounts are in the organization currency, converted at each day rate.',
+      'Revenue, MRR, new subscriptions, churn and failed charges for a period, against the period before, per product and with the latest payments. mrrMovements says how MRR moved per customer (start + new + reactivation + expansion - contraction - churn = end), with churn split into voluntary and involuntary (lost to failed payments). Amounts are in the organization currency, converted at each day rate.',
     input: z.object({
       product,
       period: z
@@ -956,6 +956,22 @@ const READ_AND_ADD_TOOLS: Tool[] = [
         },
         ...(data.failingNow
           ? { failingNow: { product: data.failingNow.name, percent: share(data.failingNow.share) } }
+          : {}),
+        ...(data.movements
+          ? {
+              mrrMovements: {
+                start: major(data.movements.start),
+                new: major(data.movements.newMrr),
+                reactivation: major(data.movements.reactivation),
+                expansion: major(data.movements.expansion),
+                contraction: major(data.movements.contraction),
+                churn: major(data.movements.churn),
+                churnVoluntary: major(data.movements.churn - data.movements.involuntary),
+                churnInvoluntary: major(data.movements.involuntary),
+                end: major(data.movements.end),
+                customers: data.movements.customers,
+              },
+            }
           : {}),
         byProduct: data.byProduct.map((p) => ({
           product: p.project.slug,

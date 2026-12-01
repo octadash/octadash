@@ -111,14 +111,45 @@ assinatura lidos dela. Nada muda no gateway em nenhum dos dois casos.
 
 - **Receita** paga no período, com a parte avulsa separada, e o que foi
   estornado.
-- **MRR**: quanto cada assinatura ativa soma por mês, no preço de hoje. Planos
-  anuais contam um doze avos; testes só quando pagam.
+- **MRR**: quanto cada assinatura ativa soma por mês, no preço que tinha na
+  época. Planos anuais contam um doze avos; testes só quando pagam.
 - **Novas assinaturas** e **churn** (assinaturas que acabaram, sobre as ativas
-  no começo do período).
+  no começo do período), com o MRR perdido por pagamento recusado.
+- **Como o MRR mudou**: do MRR no começo do período ao MRR no fim, por cliente
+  (veja abaixo).
 - **Pagamentos falhos**, e a emergência **Pagamentos falhando**: 20% das
   cobranças falham em 15 minutos, com pelo menos 10 cobranças. Dá para mudar nas
   regras de alerta do produto.
 - Clientes que pagaram e que **compraram de novo**, e a venda média.
+
+### Como o MRR mudou
+
+Cada cliente é comparado entre o começo e o fim do período, então as linhas
+sempre fecham: começo + novos + reativados + expansão − contração −
+cancelamentos = fim.
+
+| Linha         | Um cliente que                                                              |
+| ------------- | --------------------------------------------------------------------------- |
+| Novos         | nunca teve assinatura antes e paga no fim                                   |
+| Reativados    | já teve assinatura, não pagava nada no começo e paga no fim                 |
+| Expansão      | paga mais no fim do que no começo                                           |
+| Contração     | paga menos no fim, mas ainda paga                                           |
+| Cancelamentos | pagava no começo e não paga nada no fim                                     |
+
+Um cliente que troca de plano (uma assinatura acaba e outra começa, como no
+Asaas) entra em expansão ou contração, não em cancelamento mais novo.
+
+Os cancelamentos se dividem em **voluntários** (o cliente cancelou) e
+**pagamento recusado** (involuntários). O gateway diz quando pode: o motivo de
+cancelamento do Stripe (`payment_failed` ou `payment_disputed`), o motivo de
+expiração do RevenueCat (`BILLING_ERROR`). Quando não diz (Paddle, Asaas, ou
+motivo vazio), uma assinatura que acabou até 30 dias depois de uma cobrança
+recusada, sem nenhuma cobrança paga depois dela, conta como pagamento recusado;
+o resto é voluntário.
+
+Uma mudança de preço conta a partir de quando o Octadash a viu: um webhook ou a
+leitura de 5 minutos. Antes disso, e para assinaturas lidas antes de 1º de
+dezembro de 2026, cada assinatura conta no primeiro preço que o Octadash viu.
 
 Todo valor aparece na moeda da organização (**Configurações do Octadash** >
 **Geral**); outras moedas são convertidas pela cotação do dia. A margem, contra
@@ -128,4 +159,5 @@ quanto o produto custa, fica em [Custos](/pt/use/costs).
 
 Com um token que lê Dinheiro, o [servidor MCP](/pt/use/mcp) responde `money`:
 os mesmos totais de um período contra o anterior, por produto, com os últimos
-pagamentos.
+pagamentos, e `mrrMovements`: como o MRR mudou, com os cancelamentos divididos em
+`churnVoluntary` e `churnInvoluntary`.
