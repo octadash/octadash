@@ -29,6 +29,7 @@ COPY --from=build --chown=node:node /repo/apps/web/public ./web/apps/web/public
 COPY --from=build --chown=node:node /repo/apps/ingest/dist ./ingest
 COPY --from=build --chown=node:node /repo/apps/worker/dist ./worker
 COPY --chmod=755 docker/entrypoint.sh /usr/local/bin/octadash
+COPY --chmod=755 docker/health.js /usr/local/bin/octadash-health
 
 USER node
 EXPOSE 3000 4000

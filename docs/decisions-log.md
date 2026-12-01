@@ -1159,6 +1159,9 @@ The maintainer reviewed the night's decisions that change the product or its ris
   would answer for another product's database name too.
 - **`OCTADASH_ROLE`.** A Docker Image application cannot set the command, so
   the image takes its role from this variable when it is set.
+- **`octadash-health`.** Coolify 4.7 refuses quotes, parentheses and shell
+  operators in a CMD health check, and the image has neither curl nor wget, so
+  the image ships a small health script that checks the role it runs.
 
 ## A model call counted once on two paths (2026-12-01)
 

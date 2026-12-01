@@ -49,11 +49,15 @@ one.
 2. **Panel, ingest and worker.** For each one, **+ New** > **Docker Image** >
    `ghcr.io/octadash/octadash:edge`, on the same server and network.
 
-   | Application | `OCTADASH_ROLE` | Port | Domain | Health check command |
-   | ----------- | --------------- | ---- | ------ | -------------------- |
-   | Panel | `web` | 3000 | the panel's | `node -e "fetch('http://127.0.0.1:3000/api/health').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"` |
-   | Ingest | `ingest` | 4000 | the ingest's | `node -e "fetch('http://127.0.0.1:4000/health').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"` |
-   | Worker | `worker` | 4100 | none | `node -e "fetch('http://127.0.0.1:4100/health').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"` |
+   | Application | `OCTADASH_ROLE` | Port | Domain |
+   | ----------- | --------------- | ---- | ------ |
+   | Panel | `web` | 3000 | the panel's |
+   | Ingest | `ingest` | 4000 | the ingest's |
+   | Worker | `worker` | 4100 | none |
+
+   On each one, under **Healthcheck**, choose **CMD** with the command
+   `octadash-health` (it checks the role set in `OCTADASH_ROLE`), so Coolify
+   sends traffic to a new container only once it answers.
 
    Give the three the same environment variables, with the passwords Coolify
    generated in the data resource (`SERVICE_USER_POSTGRES`,
