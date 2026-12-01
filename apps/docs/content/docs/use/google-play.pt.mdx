@@ -89,7 +89,7 @@ tem.
 
 ## Como é lido
 
-O worker lê cada conta a cada três horas, até 300 arquivos por leitura, do mês
+O worker lê cada conta a cada três horas, até 300 arquivos por app em cada leitura, do mês
 mais novo para o mais antigo. O Google grava os arquivos de cada mês de novo
 todo dia, então o mês inteiro é lido de novo; em cada dia conta o arquivo mais
 novo, e um dia cujas linhas não mudaram não é guardado duas vezes. O vitals é

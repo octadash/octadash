@@ -1166,7 +1166,7 @@ The maintainer reviewed the night's decisions that change the product or its ris
 - **Rates are weighted by users.** Vitals rates of a period are the
   user-weighted mean of the days, shown as a percent next to Google's bad
   behavior thresholds (1.09% crashes, 0.47% ANRs).
-- **Every three hours, at most 300 files per run**, newest month first.
+- **Every three hours, at most 300 files per app per run**, newest month first.
 - **Where it shows:** a Google Play tab in the product's Traffic, next to the
   site and the App Store. MCP: `google_play` (read) and
   `set_play_app_product` (write).

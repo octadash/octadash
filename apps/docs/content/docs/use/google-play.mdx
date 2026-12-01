@@ -86,7 +86,7 @@ each day 3 to 7 days late, so the page says the last day it has.
 
 ## How it is read
 
-The worker reads every account every three hours, up to 300 files per run,
+The worker reads every account every three hours, up to 300 files per app per run,
 newest month first. Google writes each month's files again every day, so the
 whole month is read again; for each day, the newest file counts, and a day
 whose rows did not change is not kept twice. Vitals are read once a day, for
