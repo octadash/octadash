@@ -22,6 +22,7 @@ import { closeIncident } from './emergency'
 import { migrateToLatest } from './migrate'
 import { createMonitor, setMonitorStatus } from './monitors'
 import { createProject } from './projects'
+import { listServiceWatches, setServiceWatch } from './service-watch'
 
 const url = process.env.DATABASE_URL
 const org = '00000000-0000-4000-8000-0000000000d1'
@@ -205,6 +206,29 @@ describe.skipIf(!url)('alerts (needs DATABASE_URL)', () => {
     const found = await existingProducts(db, [project.id, project.id, gone])
     expect(found).toEqual(new Set([`${org}|${project.id}`]))
     expect(await existingProducts(db, [])).toEqual(new Set())
+  })
+
+  it('keeps how each service is watched, per product', async () => {
+    const project = await createProject(db, org, { name: 'Watched' })
+    expect(await setServiceWatch(db, org, project.id, 'web', { mode: 'off' })).toBe(true)
+    expect(
+      await setServiceWatch(db, org, project.id, 'worker', { mode: 'fixed', minutes: 15 }),
+    ).toBe(true)
+    // Another organization cannot touch this product.
+    expect(await setServiceWatch(db, other, project.id, 'web', { mode: 'auto' })).toBe(false)
+    await expect(
+      setServiceWatch(db, org, project.id, 'worker', { mode: 'fixed', minutes: 0 }),
+    ).rejects.toThrow()
+    expect(await listServiceWatches(db, org, project.id)).toEqual([
+      { orgId: org, projectId: project.id, service: 'web', mode: 'off', minutes: null },
+      { orgId: org, projectId: project.id, service: 'worker', mode: 'fixed', minutes: 15 },
+    ])
+    // Changing it keeps one row; automatic removes it.
+    await setServiceWatch(db, org, project.id, 'worker', { mode: 'off', minutes: 15 })
+    await setServiceWatch(db, org, project.id, 'web', { mode: 'auto' })
+    expect(await listServiceWatches(db, null, project.id)).toEqual([
+      { orgId: org, projectId: project.id, service: 'worker', mode: 'off', minutes: null },
+    ])
   })
 
   it('does not open incidents for a rule that is off', async () => {

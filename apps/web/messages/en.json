@@ -745,7 +745,7 @@
       "service_silent": {
         "title": "Service went quiet",
         "body": "A service of a product (the service.name its logs, traces and metrics carry) stops sending anything at an hour it usually sends.",
-        "info": "Octadash waits for the time the expected number of minutes with data normally takes at this hour (the same hour of the last 7 days), and never less than the minimum silence. A worker that sends every minute fires after the minimum; a cron that logs once an hour waits hours. A service never heard at this hour, or not heard for a day (renamed or removed), never fires. It closes when the service sends again; one you close by hand stays closed until then."
+        "info": "Octadash judges a service only at hours it sent in on at least 6 of the last 7 days, and waits for the time the expected number of minutes with data normally takes at that hour, never less than the minimum silence. A worker that sends every minute fires after the minimum; a cron that logs once an hour waits hours. A web app that logs only when it starts or fails is never judged: its quiet means nothing went wrong. Each service can also be set by hand below, on a product’s rules: off, or after fixed minutes at any hour. It closes when the service sends again; one you close by hand stays closed until then."
       },
       "log_alert": {
         "title": "Log alert",
@@ -868,6 +868,29 @@
       "hour": "At",
       "zone": "({zone} time)",
       "noChannels": "No channel yet: add one in Channels and the summary goes out."
+    },
+    "serviceWatch": {
+      "title": "Services of this product",
+      "infoLabel": "About watching each service",
+      "info": "Automatic: follows the rule above, only at hours the service sends on almost every day. Off: never opens, for a service that logs only when it starts or fails (its quiet is good news). After fixed minutes: opens after that many minutes without a log, trace or metric at any hour, for a worker that must send all the time. Turning a service off closes its open emergency.",
+      "intro": "Each service this product sent logs, traces or metrics from in the last week, and how “Service went quiet” watches it.",
+      "empty": "No service sent anything in the last week. Services appear here once logs, traces or metrics arrive with a service.name.",
+      "group": "How {service} is watched",
+      "modes": {
+        "auto": "Automatic",
+        "off": "Off",
+        "fixed": "After fixed minutes"
+      },
+      "hints": {
+        "auto": "Opens only at hours it sends on almost every day, when it misses its usual pace.",
+        "off": "Never opens. For a service that logs only when it starts or fails.",
+        "fixed": "Opens after this long without data, at any hour."
+      },
+      "minutes": "Minutes without data",
+      "minutesUnit": "min without data",
+      "saved": "Saved.",
+      "last": "Last data {time}",
+      "notLately": "Nothing in the last week"
     }
   },
   "groups": {
@@ -1238,7 +1261,8 @@
       "containerDown": "{platform} shows {name} as {state} ({status}). It closes on its own when it runs healthy again.",
       "containerRestarting": "{name} restarted {count, plural, one {# time} other {# times}} in 15 minutes{reason, select, none {} other { (last: {reason})}}. It closes after 15 minutes without a restart.",
       "containerGaveUp": "{platform} gave up restarting {name}: it crashed too many times. Start it again in {platform} once the cause is fixed.",
-      "deployFailed": "The deploy of {name}{commit, select, none {} other { ({commit})}} failed; the version before keeps running. It closes when a later deploy finishes."
+      "deployFailed": "The deploy of {name}{commit, select, none {} other { ({commit})}} failed; the version before keeps running. It closes when a later deploy finishes.",
+      "serviceSilentFixed": "Nothing from {service} since {time}: no log, trace or metric, and it is set to tell after {minutes} min without data. It closes on its own when it sends again."
     },
     "onIt": "{name} is on it · since {time}",
     "nobody": "Nobody on it yet",
@@ -1345,6 +1369,10 @@
       "title": "Issues behind the spike",
       "events": "{count, plural, one {# event} other {# events}} in {minutes} min",
       "all": "See all errors of {product}"
+    },
+    "watch": {
+      "title": "How {service} is watched",
+      "body": "If this service logs only when it starts or fails, its quiet means nothing went wrong: turn it off and this emergency closes. Changes apply to this product only."
     }
   },
   "strip": {

@@ -105,8 +105,16 @@ nome do serviço.
 - A espera vem do mesmo horário dos últimos 7 dias: quantos minutos daquela hora
   tiveram dados. Um worker que envia a cada minuto dispara depois do mínimo (10
   minutos); um cron que registra uma vez por hora espera cerca de 3 horas.
-- Um serviço que nunca enviou naquele horário não dispara, e um que não envia há
-  um dia conta como renomeado ou removido.
+- Um serviço só é avaliado nos horários em que enviou em pelo menos 6 dos
+  últimos 7 dias. Um app web que só registra quando sobe ou quando falha nunca é
+  avaliado: o silêncio dele quer dizer que nada deu errado, não que caiu. Um que
+  não envia há um dia conta como renomeado ou removido.
+- Cada serviço pode ser ajustado à mão em **Configurações › Regras de alerta** do
+  produto, abaixo de Serviço parou de enviar (ou na própria emergência):
+  **Automático** (a regra acima), **Desligado** (nunca abre; desligar fecha a
+  emergência aberta dele) ou **Depois de minutos fixos** (abre depois de tantos
+  minutos sem dados, em qualquer horário, para um worker que precisa enviar o
+  tempo todo). Pelo MCP: `set_service_watch`.
 - Fecha sozinha quando o serviço volta a enviar. Fechada à mão (um serviço
   removido de propósito), fica fechada até ele voltar a enviar.
 - Só conta o que chega ao Octadash, pela hora em que chega: um exportador que

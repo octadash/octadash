@@ -745,7 +745,7 @@
       "service_silent": {
         "title": "Serviço parou de enviar",
         "body": "Um serviço de um produto (o service.name que vem nos seus logs, traces e métricas) para de enviar qualquer coisa em um horário em que costuma enviar.",
-        "info": "O Octadash espera o tempo que o número esperado de minutos com dados costuma levar neste horário (o mesmo horário dos últimos 7 dias), e nunca menos que o silêncio mínimo. Um worker que envia a cada minuto dispara depois do mínimo; um cron que registra uma vez por hora espera horas. Um serviço que nunca enviou neste horário, ou que não envia há um dia (renomeado ou removido), nunca dispara. Fecha quando o serviço volta a enviar; uma que você fechar à mão fica fechada até lá."
+        "info": "O Octadash só avalia um serviço nos horários em que ele enviou em pelo menos 6 dos últimos 7 dias, e espera o tempo que o número esperado de minutos com dados costuma levar nesse horário, nunca menos que o silêncio mínimo. Um worker que envia a cada minuto dispara depois do mínimo; um cron que registra uma vez por hora espera horas. Um app web que só registra quando sobe ou quando falha nunca é avaliado: o silêncio dele quer dizer que nada deu errado. Cada serviço também pode ser ajustado à mão abaixo, nas regras de um produto: desligado, ou depois de minutos fixos em qualquer horário. Fecha quando o serviço volta a enviar; uma que você fechar à mão fica fechada até lá."
       },
       "log_alert": {
         "title": "Alerta de log",
@@ -868,6 +868,29 @@
       "hour": "Às",
       "zone": "(fuso {zone})",
       "noChannels": "Nenhum canal ainda: crie um em Canais e o resumo passa a sair."
+    },
+    "serviceWatch": {
+      "title": "Serviços deste produto",
+      "infoLabel": "Sobre como cada serviço é vigiado",
+      "info": "Automático: segue a regra acima, só nos horários em que o serviço envia quase todo dia. Desligado: nunca abre, para um serviço que só registra quando sobe ou quando falha (o silêncio dele é boa notícia). Depois de minutos fixos: abre depois de tantos minutos sem log, trace ou métrica, em qualquer horário, para um worker que precisa enviar o tempo todo. Desligar um serviço fecha a emergência aberta dele.",
+      "intro": "Cada serviço do qual este produto enviou logs, traces ou métricas na última semana, e como a regra “Serviço parou de enviar” vigia cada um.",
+      "empty": "Nenhum serviço enviou nada na última semana. Os serviços aparecem aqui quando chegam logs, traces ou métricas com um service.name.",
+      "group": "Como {service} é vigiado",
+      "modes": {
+        "auto": "Automático",
+        "off": "Desligado",
+        "fixed": "Depois de minutos fixos"
+      },
+      "hints": {
+        "auto": "Só abre nos horários em que ele envia quase todo dia, quando sai do ritmo de sempre.",
+        "off": "Nunca abre. Para um serviço que só registra quando sobe ou quando falha.",
+        "fixed": "Abre depois desse tempo sem dados, em qualquer horário."
+      },
+      "minutes": "Minutos sem dados",
+      "minutesUnit": "min sem dados",
+      "saved": "Salvo.",
+      "last": "Últimos dados em {time}",
+      "notLately": "Nada na última semana"
     }
   },
   "groups": {
@@ -1238,7 +1261,8 @@
       "containerDown": "O {platform} mostra {name} como {state} ({status}). Fecha sozinha quando ele volta a rodar saudável.",
       "containerRestarting": "{name} reiniciou {count, plural, one {# vez} other {# vezes}} em 15 minutos{reason, select, none {} other { (último: {reason})}}. Fecha depois de 15 minutos sem reinício.",
       "containerGaveUp": "O {platform} desistiu de reiniciar {name}: caiu vezes demais. Inicie de novo no {platform} quando a causa estiver resolvida.",
-      "deployFailed": "O deploy de {name}{commit, select, none {} other { ({commit})}} falhou; a versão anterior continua rodando. Fecha quando um deploy seguinte terminar."
+      "deployFailed": "O deploy de {name}{commit, select, none {} other { ({commit})}} falhou; a versão anterior continua rodando. Fecha quando um deploy seguinte terminar.",
+      "serviceSilentFixed": "Nada de {service} desde {time}: nenhum log, trace ou métrica, e ele está ajustado para avisar depois de {minutes} min sem dados. Fecha sozinha quando ele voltar a enviar."
     },
     "onIt": "{name} está cuidando · desde {time}",
     "nobody": "Ninguém cuidando ainda",
@@ -1345,6 +1369,10 @@
       "title": "Issues por trás do pico",
       "events": "{count, plural, one {# evento} other {# eventos}} em {minutes} min",
       "all": "Ver todos os erros de {product}"
+    },
+    "watch": {
+      "title": "Como {service} é vigiado",
+      "body": "Se este serviço só registra quando sobe ou quando falha, o silêncio dele quer dizer que nada deu errado: desligue e esta emergência fecha. A mudança vale só para este produto."
     }
   },
   "strip": {

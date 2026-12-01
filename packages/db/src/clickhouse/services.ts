@@ -15,6 +15,12 @@ export interface ServiceNormal extends ServiceKey {
    * every minute is near 60; a cron that logs once an hour, near 1.
    */
   minutesPerHour: number
+  /**
+   * On how many of those 7 days it sent anything in that hour. A service that
+   * logs only when it starts or fails sends in a few of them, so its normal
+   * says nothing about whether it is alive.
+   */
+  daysSeen: number
 }
 
 const DAY_MS = 86_400_000
@@ -48,13 +54,15 @@ export async function serviceNormals(
       FROM ${table} WHERE ${where} GROUP BY org_id, project_id, service, minute`
   const result = await client.query({
     query: `SELECT toString(org_id) AS org, toString(project_id) AS project, service,
-        uniqExact(minute) AS minutes
+        uniqExact(minute) AS minutes,
+        uniqExact(intDiv(toUnixTimestamp({at:DateTime64(3, 'UTC')}) - toUnixTimestamp(minute) + 43200, 86400)) AS days
       FROM (${minutes('logs')} UNION ALL ${minutes('spans')} UNION ALL ${minutes('metrics')})
       GROUP BY org_id, project_id, service`,
     query_params: {
       orgs: [...new Set(services.map((s) => s.orgId))],
       projects: [...new Set(services.map((s) => s.projectId))],
       services: [...new Set(services.map((s) => s.service))],
+      at: toClickHouseTime(at),
       ...Object.fromEntries(
         windows.flatMap(([from, to], i) => [
           [`from${i}`, toClickHouseTime(from)],
@@ -70,10 +78,49 @@ export async function serviceNormals(
     project: string
     service: string
     minutes: string
+    days: string
   }>()
-  const byKey = new Map(rows.map((r) => [`${r.org}|${r.project}|${r.service}`, Number(r.minutes)]))
-  return services.map((s) => ({
-    ...s,
-    minutesPerHour: (byKey.get(`${s.orgId}|${s.projectId}|${s.service}`) ?? 0) / 7,
-  }))
+  const byKey = new Map(rows.map((r) => [`${r.org}|${r.project}|${r.service}`, r]))
+  return services.map((s) => {
+    const row = byKey.get(`${s.orgId}|${s.projectId}|${s.service}`)
+    return {
+      ...s,
+      minutesPerHour: Number(row?.minutes ?? 0) / 7,
+      daysSeen: Number(row?.days ?? 0),
+    }
+  })
+}
+
+export interface ProductService {
+  service: string
+  /** The last time inside its data (not when it arrived). */
+  last: Date
+}
+
+/**
+ * The services of one product that sent logs, spans or metrics since then,
+ * most recent first: what "Service went quiet" watches, for the product's
+ * alert rules and the tools.
+ */
+export async function productServices(
+  client: ClickHouseClient,
+  orgId: string,
+  projectId: string,
+  since: Date,
+): Promise<ProductService[]> {
+  const last = (table: string) =>
+    `SELECT service, max(timestamp) AS last FROM ${table}
+      WHERE org_id = {org:UUID} AND project_id = {project:UUID}
+        AND timestamp >= {since:DateTime64(3, 'UTC')} AND service != ''
+      GROUP BY service`
+  const result = await client.query({
+    query: `SELECT service, max(last) AS last
+      FROM (${last('logs')} UNION ALL ${last('spans')} UNION ALL ${last('metrics')})
+      GROUP BY service ORDER BY last DESC LIMIT 200`,
+    query_params: { org: orgId, project: projectId, since: toClickHouseTime(since) },
+    clickhouse_settings: ISO_TIMES,
+    format: 'JSONEachRow',
+  })
+  const rows = await result.json<{ service: string; last: string }>()
+  return rows.map((r) => ({ service: r.service, last: new Date(r.last) }))
 }

@@ -11,6 +11,7 @@ import {
   resetRule,
   saveRule,
   saveSummarySettings,
+  setServiceWatch,
 } from '@octadash/db'
 import { revalidatePath } from 'next/cache'
 import { getTranslations } from 'next-intl/server'
@@ -71,6 +72,33 @@ export async function saveRuleAction(_: FormState, formData: FormData): Promise<
   })
   if (!saved) return { error: t('notFound') }
   revalidatePath(path)
+  return { done: true }
+}
+
+const WATCH_MODES = ['auto', 'off', 'fixed'] as const
+
+/**
+ * How "Service went quiet" watches one service of a product: automatic, off
+ * (it logs only when it starts or fails) or after fixed minutes.
+ */
+export async function saveServiceWatchAction(_: FormState, formData: FormData): Promise<FormState> {
+  const t = await getTranslations('errors')
+  const { org } = await requireManager()
+  const { db } = services()
+  const project = await getProjectBySlug(db, org.id, String(formData.get('slug') ?? ''))
+  if (!project) return { error: t('notFound') }
+  const service = String(formData.get('service') ?? '').trim()
+  const mode = String(formData.get('mode') ?? '') as (typeof WATCH_MODES)[number]
+  const minutes = Number(formData.get('minutes'))
+  if (!service || service.length > 200 || !WATCH_MODES.includes(mode)) {
+    return { error: t('checkFields') }
+  }
+  if (mode === 'fixed' && (!Number.isInteger(minutes) || minutes < 1 || minutes > 1440)) {
+    return { error: t('checkFields') }
+  }
+  await setServiceWatch(db, org.id, project.id, service, { mode, minutes })
+  revalidatePath(`/p/${project.slug}/settings/rules`)
+  revalidatePath(`/p/${project.slug}/emergencies`, 'layout')
   return { done: true }
 }
 

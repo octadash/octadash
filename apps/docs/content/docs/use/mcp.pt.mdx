@@ -160,8 +160,9 @@ ferramentas o assistente vê.
 | `set_store_app_product` | Tráfego: escrita | Dá a apps do App Store Connect o seu produto (ou nenhum), como a escolha da página da conta, e pede os relatórios à Apple. |
 | `delete_monitor`   | Monitores: escrita e apagar | Para e apaga um monitor. |
 | `list_channels`    | Alertas: leitura | Os canais de alerta: nome, tipo e se cada um está ligado. Nunca os segredos. |
-| `list_alert_rules` | Alertas: leitura | As regras (nível, números, canais) da organização ou de um produto, e o resumo diário. |
+| `list_alert_rules` | Alertas: leitura | As regras (nível, números, canais) da organização ou de um produto (com os serviços dele e como cada um é vigiado), e o resumo diário. |
 | `set_alert_rule`   | Alertas: escrita | Muda nível, números e canais de uma regra, para todos os produtos ou um; `reset` faz um produto voltar a seguir a organização. |
+| `set_service_watch` | Alertas: escrita | Como Serviço parou de enviar vigia um serviço de um produto: `auto`, `off` (só registra quando sobe ou falha) ou `fixed` com minutos. |
 | `set_daily_summary` | Alertas: escrita | Liga ou desliga o resumo diário, muda o horário e os canais. |
 | `take_emergencies` | Alertas: escrita | "Estou nisso" em emergências abertas, como você. |
 | `add_emergency_note` | Alertas: escrita | Uma nota na linha do tempo de uma emergência, como você. |

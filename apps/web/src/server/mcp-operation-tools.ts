@@ -25,9 +25,11 @@ import {
   listLogSearches,
   listMetricAlerts,
   listRules,
+  listServiceWatches,
   listSignupEvents,
   METRIC_AGGS,
   NOTICE_KINDS,
+  productServices,
   RETENTION_AREAS,
   type RetentionArea,
   RULE_DEFAULTS,
@@ -42,6 +44,7 @@ import {
   setAreaRetention,
   setKeyEvent,
   setProjectArea,
+  setServiceWatch,
   setSignupEvent,
   type TokenResource,
   takeIncidents,
@@ -91,6 +94,27 @@ async function channelIds(orgId: string, chosen: unknown): Promise<string[] | nu
       )
     }
     return found.id
+  })
+}
+
+/** The services of a product in the last week (and the ones set by hand), with how each is watched. */
+async function serviceWatchList(orgId: string, projectId: string) {
+  const { db, clickhouse } = services()
+  const since = new Date(Date.now() - 8 * 86_400_000)
+  const [heard, watches] = await Promise.all([
+    productServices(clickhouse, orgId, projectId, since).catch(() => []),
+    listServiceWatches(db, orgId, projectId),
+  ])
+  const names = [...new Set([...heard.map((s) => s.service), ...watches.map((w) => w.service)])]
+  return names.map((service) => {
+    const watch = watches.find((w) => w.service === service)
+    const last = heard.find((s) => s.service === service)?.last
+    return {
+      service,
+      lastData: last ? last.toISOString() : null,
+      watch: watch?.mode ?? 'auto',
+      ...(watch?.mode === 'fixed' ? { minutes: watch.minutes } : {}),
+    }
   })
 }
 
@@ -147,7 +171,7 @@ export const OPERATION_TOOLS: Tool[] = [
     needs: [['alerts', 'read']],
     title: 'Alert rules',
     description:
-      "What opens an emergency or a signal, and where it goes: the organization's rules, or one product's (with overridden: true where the product has its own). Also the daily summary's settings.",
+      "What opens an emergency or a signal, and where it goes: the organization's rules, or one product's (with overridden: true where the product has its own). With a product, also its services (the service.name of its logs, traces and metrics in the last week) and how Service went quiet watches each: auto, off or fixed minutes. Also the daily summary's settings.",
     input: z.object({
       product: z.string().optional().describe('Product slug or name; leave out for the defaults.'),
     }),
@@ -156,8 +180,10 @@ export const OPERATION_TOOLS: Tool[] = [
       const project = input.product ? await oneProduct(orgId, String(input.product)) : null
       const rules = await listRules(db, orgId, project?.id ?? null)
       const summary = await getSummarySettings(db, orgId)
+      const watched = project ? await serviceWatchList(orgId, project.id) : null
       return {
         scope: project?.slug ?? 'organization',
+        ...(watched ? { services: watched } : {}),
         rules: await Promise.all(
           rules.map(async (rule) => ({
             kind: rule.kind,
@@ -238,6 +264,37 @@ export const OPERATION_TOOLS: Tool[] = [
         level,
         params,
         channels: await channelNames(orgId, channels),
+      }
+    },
+  },
+  {
+    name: 'set_service_watch',
+    needs: [['alerts', 'write']],
+    title: 'Change how a service is watched',
+    description:
+      'How "Service went quiet" (service_silent) watches one service of a product, the service.name of its logs, traces and metrics. auto: the rule, only at hours it sends on almost every day. off: never opens (a service that logs only when it starts or fails; turning it off closes its open emergency). fixed: opens after `minutes` (1 to 1440) without data at any hour (a worker that must send all the time). list_alert_rules with the product lists its services.',
+    input: z.object({
+      product: z.string().describe('Product slug or name.'),
+      service: z.string().min(1).max(200),
+      watch: z.enum(['auto', 'off', 'fixed']),
+      minutes: z.number().int().min(1).max(1440).optional(),
+    }),
+    writes: true,
+    async run(input, { orgId }) {
+      const project = await oneProduct(orgId, String(input.product))
+      const watch = input.watch as 'auto' | 'off' | 'fixed'
+      if (watch === 'fixed' && input.minutes === undefined)
+        throw new Error('fixed needs minutes (1 to 1440).')
+      const service = String(input.service).trim()
+      await setServiceWatch(services().db, orgId, project.id, service, {
+        mode: watch,
+        minutes: input.minutes as number | undefined,
+      })
+      return {
+        product: project.slug,
+        service,
+        watch,
+        ...(watch === 'fixed' ? { minutes: input.minutes } : {}),
       }
     },
   },

@@ -103,8 +103,15 @@ rule ([Uptime](/use/uptime#emergencies-and-signals)), naming the service.
 - The wait comes from the same hour of the last 7 days: how many minutes of that
   hour had data. A worker that sends every minute fires after the minimum (10
   minutes); a cron that logs once an hour waits about 3 hours.
-- A service never heard at that hour does not fire, and one not heard for a day
-  counts as renamed or removed.
+- A service is judged only at hours it sent in on at least 6 of the last 7 days.
+  A web app that logs only when it starts or fails is never judged: its quiet
+  means nothing went wrong, not that it is down. One not heard for a day counts
+  as renamed or removed.
+- Each service can be set by hand on the product's **Settings › Alert rules**,
+  under Service went quiet (or on the emergency itself): **Automatic** (the rule
+  above), **Off** (never opens; turning it off closes its open emergency) or
+  **After fixed minutes** (opens after that many minutes without data, at any
+  hour, for a worker that must send all the time). By MCP: `set_service_watch`.
 - It closes on its own when the service sends again. Closed by hand (a service
   removed on purpose), it stays closed until the service sends again.
 - Only data that reaches Octadash counts, by when it arrives: an exporter that

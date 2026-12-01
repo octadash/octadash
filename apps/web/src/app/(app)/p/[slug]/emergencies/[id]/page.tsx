@@ -8,6 +8,8 @@ import type { ReactNode } from 'react'
 import { EmergencyChart } from '@/components/emergency-chart'
 import { CloseDialog, NoteForm, SameTimeForm, TakeButton } from '@/components/emergency-controls'
 import { InfoTip } from '@/components/info-tip'
+import { ServiceWatchForm } from '@/components/service-watch-form'
+import { serviceWatchLabels, serviceWatchOf } from '@/components/service-watches'
 import { Badge } from '@/components/ui/badge'
 import { issueTitle } from '@/lib/errors'
 import { infraWord } from '@/lib/infra'
@@ -16,7 +18,7 @@ import { statusCodeOf } from '@/lib/uptime-board'
 import { cn } from '@/lib/utils'
 import { services } from '@/server/context'
 import { loadEmergency, type TimelineEntry } from '@/server/emergency'
-import { requireOrg } from '@/server/session'
+import { canManage, requireOrg } from '@/server/session'
 import { duration } from '@/views/overview-parts'
 
 const KINDS = [
@@ -113,6 +115,18 @@ export default async function EmergencyPage({
   const lasted = duration(locale, (incident.resolved_at ?? now).getTime() - +incident.started_at)
   const mine = incident.acknowledged_by === user.id
   const kind = KINDS.includes(incident.kind as Kind) ? (incident.kind as Kind) : 'other'
+  // A quiet service: how it is watched, changeable right here (a web app that
+  // logs only when it fails is better off).
+  const quietName =
+    kind === 'service_silent' && typeof data.service === 'string' ? data.service : null
+  const quietService =
+    quietName && incident.project_id
+      ? {
+          name: quietName,
+          ...(await serviceWatchOf(org.id, incident.project_id, quietName)),
+          labels: await serviceWatchLabels(quietName),
+        }
+      : null
   const spike = {
     count: typeof data.count === 'number' ? data.count : 0,
     minutes: typeof data.minutes === 'number' ? data.minutes : 15,
@@ -180,16 +194,28 @@ export default async function EmergencyPage({
                         typeof data.normal === 'number' ? Math.round(data.normal * 10) / 10 : 0,
                     })
                   : kind === 'service_silent'
-                    ? t('summary.serviceSilent', {
-                        service: typeof data.service === 'string' ? data.service : '',
-                        time: time.format(
-                          typeof data.last === 'string' ? new Date(data.last) : incident.started_at,
-                        ),
-                        normal: Math.max(
-                          1,
-                          Math.round(typeof data.normal === 'number' ? data.normal : 0),
-                        ),
-                      })
+                    ? data.fixed === true
+                      ? t('summary.serviceSilentFixed', {
+                          service: typeof data.service === 'string' ? data.service : '',
+                          time: time.format(
+                            typeof data.last === 'string'
+                              ? new Date(data.last)
+                              : incident.started_at,
+                          ),
+                          minutes: typeof data.minutes === 'number' ? data.minutes : 0,
+                        })
+                      : t('summary.serviceSilent', {
+                          service: typeof data.service === 'string' ? data.service : '',
+                          time: time.format(
+                            typeof data.last === 'string'
+                              ? new Date(data.last)
+                              : incident.started_at,
+                          ),
+                          normal: Math.max(
+                            1,
+                            Math.round(typeof data.normal === 'number' ? data.normal : 0),
+                          ),
+                        })
                     : kind === 'log_alert'
                       ? t('summary.logAlert', {
                           search: typeof data.search === 'string' ? data.search : '',
@@ -461,6 +487,27 @@ export default async function EmergencyPage({
         </div>
 
         <aside aria-label={t('side')} className="flex flex-col gap-4">
+          {quietService && (
+            <section
+              aria-labelledby="watch-title"
+              className="flex flex-col gap-3 rounded-xl border border-border bg-card p-4"
+            >
+              <div className="flex flex-col gap-1">
+                <h2 id="watch-title" className="font-semibold">
+                  {t('watch.title', { service: quietService.name })}
+                </h2>
+                <p className="text-sm text-muted-foreground">{t('watch.body')}</p>
+              </div>
+              <ServiceWatchForm
+                slug={slug}
+                service={quietService.name}
+                mode={quietService.mode}
+                minutes={quietService.minutes}
+                canEdit={canManage(org.role)}
+                labels={quietService.labels}
+              />
+            </section>
+          )}
           {checked && (
             <section
               aria-labelledby="checked-title"

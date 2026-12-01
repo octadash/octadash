@@ -111,7 +111,7 @@ whole organization or, under **Product settings**, for one product:
 | Deploy failed        | a signal: a deploy on the [hosting platform](/use/containers) failed           | signal          |
 | Error spike          | errors in 15 minutes reach some times the normal for that hour, with a minimum | 5 times, 20 errors |
 | Key event stopped    | a key event did not arrive in the time it usually takes, with a minimum        | 5 events, 30 minutes |
-| Service went quiet   | a [service](/send-data/logs#a-service-that-stops-sending) sent no log, trace or metric in the time it usually takes, with a minimum | 3 minutes with data, 10 minutes |
+| Service went quiet   | a [service](/send-data/logs#a-service-that-stops-sending) sent no log, trace or metric in the time it usually takes, at an hour it sends on almost every day, with a minimum (each service can be set off or to fixed minutes) | 3 minutes with data, 10 minutes |
 | Page views dropped   | a signal: page views in 24 hours well under a usual day while the server keeps its pace, with a minimum | 30% under, 100 a day |
 | Sign-ups dropped     | a signal: sign-ups in the last 24 hours under what is expected, with a minimum | 30% under, 10 expected |
 | Log alert            | a saved Logs search with Alert on matched a line                                | ends after 15 minutes quiet |
