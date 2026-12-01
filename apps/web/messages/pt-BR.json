@@ -5116,10 +5116,12 @@
   },
   "stores": {
     "sectionTitle": "Lojas de apps",
-    "sectionIntro": "Suas contas do App Store Connect. Cada produto escolhe o seu app e ganha o funil da loja, os downloads e as falhas em Tráfego.",
+    "sectionIntro": "Suas contas do App Store Connect e do Google Play. Cada produto escolhe os seus apps e ganha o funil da loja, as instalações e as falhas em Tráfego.",
     "infoLabel": "Sobre o App Store Connect",
+    "sectionInfoLabel": "Sobre as lojas de apps",
     "pageInfo": "O Octadash lê os Analytics Reports da Apple com uma chave de API: impressões, visitas à página do app, downloads, sessões, instalações e falhas de cada app, por dia, país, origem, aparelho e versão. Uma conta serve a todos os produtos: cada app escolhe o seu produto. A Apple faz os primeiros relatórios um ou dois dias depois do pedido, e depois um arquivo novo por dia. Nada muda no App Store Connect.",
-    "sectionEmpty": "Nenhuma conta do App Store Connect ainda. Conecte uma para ver o funil da loja dos seus apps iOS.",
+    "sectionInfo": "App Store Connect: os Analytics Reports da Apple, lidos com uma chave de API (impressões, visitas à página, downloads, sessões e falhas). Google Play: os arquivos de relatório que o Play Console grava no seu bucket do Cloud Storage (visitantes e aquisições da ficha, instalações, falhas, notas e avaliações) e o Android vitals, lidos com uma conta de serviço. Uma conta serve a todos os produtos: cada app escolhe o seu produto. O Octadash só lê; nada muda em nenhuma das lojas.",
+    "sectionEmpty": "Nenhuma conta de loja de apps ainda. Conecte o App Store Connect para os apps iOS ou o Google Play para os apps Android.",
     "failing": "Leitura falhou",
     "read": "Lido {time}",
     "importing": "Primeira leitura em um minuto",
@@ -5196,7 +5198,8 @@
     "tabs": {
       "label": "Tráfego de",
       "site": "Site",
-      "store": "App Store"
+      "store": "App Store",
+      "play": "Google Play"
     },
     "title": "App Store",
     "intro": "Como as pessoas acham o {product} na App Store, baixam e usam.",
@@ -5266,5 +5269,171 @@
       "perThousand": "Falhas a cada 1.000 sessões"
     },
     "privacy": "A Apple manda só totais, nunca quem são as pessoas."
+  },
+  "play": {
+    "connect": {
+      "button": "Conectar Google Play",
+      "title": "Conectar Google Play",
+      "body": "Uma conta de serviço feita só para o Octadash, e o bucket onde o Play Console grava os seus relatórios. O Octadash confere se ela entra antes de salvar, guarda a chave cifrada e só lê.",
+      "guideTitle": "Como criar a conta de serviço",
+      "guideOpen": "Abrir Contas de serviço no Google Cloud",
+      "file": "Arquivo da chave (JSON)",
+      "fileHint": "A chave JSON da conta de serviço. Ela nunca sai do Octadash.",
+      "keyInfoLabel": "Por que uma conta de serviço só de leitura",
+      "bucket": "URI do Cloud Storage",
+      "bucketHint": "Play Console › Baixar relatórios › Estatísticas › Copiar URI do Cloud Storage. Começa com gs://pubsite_prod_.",
+      "packages": "Nomes dos pacotes",
+      "packagesHint": "Opcional, um por linha (com.exemplo.app). O Octadash também acha os apps no bucket e no Play Console; digite quando um app ainda não tem dados.",
+      "name": "Nome",
+      "nameHint": "Opcional. Ajuda quando há várias contas.",
+      "submit": "Conferir e conectar"
+    },
+    "change": "Alterar",
+    "changeTitle": "Alterar a conta",
+    "changeBody": "Um arquivo de chave novo, outro bucket ou outros nomes de pacote. O Octadash confere com o Google antes de salvar.",
+    "changeFileHint": "Deixe vazio para manter a conta de serviço que já está.",
+    "changeSubmit": "Conferir e salvar",
+    "back": "Integrações",
+    "pageTitle": "Google Play",
+    "pageIntro": "Os apps Android desta conta e o produto de cada um.",
+    "infoLabel": "Sobre o Google Play",
+    "pageInfo": "O Octadash lê, com uma conta de serviço, os arquivos que o Play Console grava todo dia no seu bucket do Cloud Storage (visitantes e aquisições da ficha por país e origem, instalações e desinstalações, falhas e ANRs, notas e avaliações) e o Android vitals da Play Developer Reporting API (taxa de falhas e de ANR por versão, os principais problemas). Uma conta serve a todos os produtos: cada app escolhe o seu produto. O Google grava de novo os arquivos de cada mês todo dia, com 3 a 7 dias de atraso, e um arquivo só aparece quando o app tem dados. Nada muda no Play Console.",
+    "remove": "Remover",
+    "removeTitle": "Remover {name}?",
+    "removeBody": "O Octadash para de ler esta conta e esquece os apps dela, os produtos deles e todos os relatórios que leu. Nada muda no Play Console; remova a conta de serviço lá se ela não for mais usada.",
+    "removeConfirm": "Remover conta",
+    "email": "Conta de serviço",
+    "bucket": "Bucket de relatórios",
+    "typed": "Apps digitados",
+    "state": "Estado",
+    "failing": "Leitura falhou",
+    "read": "Lido {time}",
+    "importing": "Primeira leitura em algumas horas",
+    "vitals": "Android vitals",
+    "vitalsOn": "Lido uma vez por dia",
+    "vitalsOff": "Não é lido",
+    "emptyTitle": "Nenhum app nesta conta ainda",
+    "emptyBody": "O Google não lista app para esta conta de serviço e o bucket ainda não tem arquivo. Confira se a conta de serviço foi convidada em Play Console › Usuários e permissões, ou digite os nomes dos pacotes em Alterar.",
+    "productsHint": "Escolha o produto de cada app. O Octadash lê o app na próxima leitura, e o funil da loja aparece em Tráfego do produto, aba Google Play.",
+    "appsTitle": "Apps",
+    "columns": {
+      "app": "App",
+      "state": "Estado",
+      "product": "Produto"
+    },
+    "states": {
+      "noProduct": "Sem produto: não é lido",
+      "failing": "Não deu para ler",
+      "waiting": "Aguardando dados",
+      "waitingRead": "O bucket ainda não tem arquivo deste app. O Google grava os primeiros quando o app tem dados (usuários vindos do Play), com 3 a 7 dias de atraso.",
+      "waitingFirst": "Lido na próxima leitura, em até três horas.",
+      "reading": "Dados até {day}",
+      "partly": "Uma parte não foi lida: {error}",
+      "open": "Abrir em {product}"
+    },
+    "productLabel": "Produto de {name}",
+    "noProduct": "Sem produto",
+    "saved": "Salvo",
+    "gone": "O Google não lista mais: {names}. Os dados ficam.",
+    "errors": {
+      "file": "O arquivo JSON está faltando ou não é a chave de uma conta de serviço (Google Cloud › IAM › Contas de serviço › Chaves › Adicionar chave › JSON).",
+      "bucket": "A URI do Cloud Storage está vazia ou não é um bucket de relatórios do Play. Ela começa com gs://pubsite_prod_ (Play Console › Baixar relatórios › Estatísticas).",
+      "key": "O Google recusou a chave da conta de serviço: crie uma chave JSON nova para ela e tente de novo.",
+      "keyWith": "O Google recusou a chave da conta de serviço: {message}",
+      "notFound": "Conta ou app não encontrado."
+    }
+  },
+  "playArea": {
+    "title": "Google Play",
+    "intro": "Como as pessoas acham o {product} no Google Play, instalam e como o app Android se comporta.",
+    "infoLabel": "Sobre estes números",
+    "info": "Dos arquivos de relatório que o Play Console grava no seu bucket do Cloud Storage e do Android vitals, lidos a cada poucas horas. O Google grava cada dia com 3 a 7 dias de atraso, então os últimos dias chegam atrasados. Visitantes e aquisições da ficha contam quem ainda não tinha o app; o Google deixa de fora grupos pequenos.",
+    "noApp": {
+      "title": "Nenhum app Android neste produto",
+      "noAccount": "Conecte uma conta do Google Play em Integrações e escolha este produto para o app.",
+      "pick": "Abra a conta em Integrações e escolha este produto para o app.",
+      "connect": "Conectar Google Play",
+      "open": "Abrir {account}"
+    },
+    "waiting": {
+      "title": "Aguardando os primeiros arquivos do Google",
+      "body": "O Google só grava os arquivos de um app quando ele tem dados, com 3 a 7 dias de atraso. Um app só no teste interno quase não tem até o lançamento. Esta página se preenche sozinha.",
+      "failing": "não deu para ler: {error}",
+      "noFiles": "ainda não tem arquivo no bucket.",
+      "soon": "é lido na próxima leitura, em até três horas.",
+      "account": "Abrir a conta"
+    },
+    "through": "Dados até {day}. Apps: {apps}.",
+    "compared": "Variação em relação a {period}.",
+    "funnel": "Funil da ficha",
+    "funnelInfoLabel": "Sobre o funil da ficha",
+    "funnelInfo": "Visitantes: pessoas que abriram a ficha do app na loja e não tinham o app em nenhum aparelho. Aquisições: as que depois instalaram. Visitantes são contados por dia, então quem volta em outro dia conta de novo.",
+    "steps": {
+      "visitors": "Visitantes da ficha",
+      "acquisitions": "Aquisições"
+    },
+    "noCompare": "nada para comparar",
+    "stepRate": "{rate} instalam",
+    "conversion": "Conversão de visitante em aquisição: {rate} (antes: {before}).",
+    "conversionShort": "Conversão",
+    "installs": {
+      "title": "Instalações",
+      "infoLabel": "Sobre as instalações",
+      "info": "Instalações e desinstalações em aparelhos, de todas as origens juntas (a loja, um link, um backup). Aparelhos com o app: no último dia com dados.",
+      "installs": "Instalações",
+      "uninstalls": "Desinstalações",
+      "active": "Aparelhos com o app"
+    },
+    "onDay": "em {day}",
+    "reviews": {
+      "rating": "Nota média",
+      "noRating": "nenhuma nota ainda",
+      "title": "Avaliações",
+      "summary": "{count, plural, =0 {Nenhuma avaliação} one {# avaliação} other {# avaliações}} no período, média {average}.",
+      "empty": "Nenhuma avaliação neste período.",
+      "stars": "{stars} de 5 estrelas",
+      "version": "versão {version}",
+      "noText": "(sem texto)",
+      "reply": "Sua resposta: {text}"
+    },
+    "stability": {
+      "title": "Estabilidade",
+      "infoLabel": "Sobre a estabilidade",
+      "info": "As taxas de falhas e de ANR vêm do Android vitals: a parte dos usuários de cada dia que teve ao menos uma falha ou um ANR (app sem resposta), ponderada pelos usuários. O Google marca um app acima de 1,09% de falhas percebidas ou 0,47% de ANRs percebidos. Falhas e ANRs são as contagens do bucket.",
+      "crashRate": "Taxa de falhas",
+      "anrRate": "Taxa de ANR",
+      "crashes": "Falhas",
+      "anrs": "ANRs",
+      "before": "antes: {rate}",
+      "noVitals": "Sem vitals ainda: veja a conta em Integrações."
+    },
+    "asTable": "Ver como tabela",
+    "day": "Dia",
+    "byCountry": "Por país",
+    "bySource": "Por origem",
+    "noRows": "Nada neste período.",
+    "unknown": "Desconhecido",
+    "sources": {
+      "search": "Busca do Google Play",
+      "explore": "Navegação no Google Play",
+      "referrals": "Indicações de terceiros",
+      "other": "Outra"
+    },
+    "versions": {
+      "title": "Versões",
+      "empty": "Nenhuma instalação ou falha por versão neste período.",
+      "version": "Código da versão",
+      "active": "Aparelhos"
+    },
+    "issues": {
+      "title": "Principais problemas",
+      "empty": "Nenhum problema de falha ou ANR nas últimas semanas.",
+      "anr": "ANR",
+      "crash": "Falha",
+      "counts": "{reports} relatórios, {users} usuários",
+      "versions": "versões {first} a {last}",
+      "open": "Abrir no Play Console"
+    },
+    "privacy": "O Google manda só totais e as avaliações que as pessoas escreveram, nunca quem são as pessoas."
   }
 }

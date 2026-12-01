@@ -52,6 +52,7 @@ import { registerFileJobs } from './files'
 import { createInfra, registerInfraJobs } from './infra'
 import { registerJobs } from './jobs'
 import { createMoney, registerMoneyJobs } from './money'
+import { createPlay, registerPlayJobs } from './play'
 import { EventRouter } from './routing'
 import { createReleaseKeeper, createSymbolicator, registerSourceMapJobs } from './source-maps'
 import { createStores, registerStoreJobs } from './stores'
@@ -123,6 +124,7 @@ await registerMoneyJobs(
 await registerCostJobs(boss, createCosts({ db, secret: env.OCTADASH_SECRET, log }))
 await registerInfraJobs(boss, createInfra({ db, secret: env.OCTADASH_SECRET, log, boss, live }))
 await registerStoreJobs(boss, createStores({ db, clickhouse, secret: env.OCTADASH_SECRET, log }))
+await registerPlayJobs(boss, createPlay({ db, clickhouse, secret: env.OCTADASH_SECRET, log }))
 const storageStatus = new ValkeyStorageStatus(valkey)
 const files = storageFromEnv(env)
 await registerFileJobs(

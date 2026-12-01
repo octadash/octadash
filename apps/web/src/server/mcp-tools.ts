@@ -74,6 +74,7 @@ import { ACCOUNT_TOOLS } from './mcp-account-tools'
 import { EXPENSE_TOOLS } from './mcp-expense-tools'
 import { INFRA_TOOLS } from './mcp-infra-tools'
 import { OPERATION_TOOLS } from './mcp-operation-tools'
+import { PLAY_TOOLS } from './mcp-play-tools'
 import { SETUP_TOOLS } from './mcp-setup-tools'
 import {
   type McpContext,
@@ -1407,6 +1408,7 @@ export const MCP_TOOLS: Tool[] = [
   ...EXPENSE_TOOLS,
   ...INFRA_TOOLS,
   ...STORE_TOOLS,
+  ...PLAY_TOOLS,
 ]
 
 const serviceName = (name: string) =>

@@ -122,6 +122,7 @@ export const STORE_TOOLS: Tool[] = [
         })),
         versions: data.versions,
         apps: orgApps
+          .filter((a) => connections.some((c) => c.id === a.connectionId))
           .filter((a) => !chosen || a.projectId === chosen.id || !a.projectId)
           .map((a) => ({
             account: a.connectionId,

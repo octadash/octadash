@@ -1,0 +1,102 @@
+---
+title: Google Play (Android apps)
+description: Connect Google Play with a read-only service account and see each Android app's store listing funnel (visitors, acquisitions, conversion) by country and source, installs, crash and ANR rates by version, ratings and reviews.
+---
+
+Octadash reads two things of the Android apps of your Play Console account:
+the reports Play Console writes every day to your Cloud Storage bucket (store
+listing visitors and acquisitions, installs and uninstalls, crashes and ANRs,
+ratings, reviews) and **Android vitals** from the Play Developer Reporting API
+(crash and ANR rates by version, the top issues). One account serves every
+product: each app picks its product.
+
+## Create the service account
+
+Use a service account made only for Octadash. It only reads.
+
+1. In [Google Cloud](https://console.cloud.google.com/iam-admin/serviceaccounts),
+   open **IAM and admin** > **Service accounts** and create one named
+   `octadash`. It needs no role in the project.
+2. Open it > **Keys** > **Add key** > **Create new key** > **JSON**. Keep the
+   file it downloads.
+3. In the same project, turn on the
+   [Google Play Developer Reporting API](https://console.cloud.google.com/apis/library/playdeveloperreporting.googleapis.com)
+   (**APIs and services** > **Library**). Without it the bucket is still read,
+   but vitals are not, and the account page says how to turn it on.
+4. In [Play Console](https://play.google.com/console) > **Users and
+   permissions** > **Invite new users**, paste the service account's email
+   and give, under **Account permissions**, **View app information and download
+   bulk reports**. "View financial data" is optional and not used yet.
+5. In Play Console > **Download reports** > **Statistics**, click **Copy Cloud
+   Storage URI**. It starts with `gs://pubsite_prod_`.
+
+<Callout title="Google can take a day">
+  A permission given in Play Console can take up to a day to reach the bucket.
+  Until then the account says the bucket refused, with what to check, and
+  Octadash tries again every few hours.
+</Callout>
+
+## Connect it
+
+**Octadash settings** > **Integrations** > **App stores** > **Connect Google
+Play**. Choose the JSON file and paste the Cloud Storage URI. Package names
+(`com.example.app`, one per line) are optional: Octadash finds the apps in
+Play Console and in the bucket, and a typed name helps when an app has no data
+yet, such as an app only in internal testing. Octadash checks that the service
+account signs in before keeping it, encrypted; the key never comes back to the
+browser and is never asked for in a chat. **Change** on the account page takes
+a new key, another bucket or other package names.
+
+## Give each app its product
+
+The account's page lists its apps. Pick the product of each one; Octadash reads
+it at the next read, within three hours. Each app shows its state:
+
+| State | What it means |
+| ----- | ------------- |
+| No product | Not read. |
+| Waiting for data | The bucket has no file for this app yet. Google writes the first ones once the app has users from Play, 3 to 7 days late. Usual before launch. |
+| Reading | Data up to the day shown. |
+| Could not read | Nothing was read yet, and why. |
+
+Taking a product away stops the reads; what was read stays.
+
+## What each product shows
+
+**Traffic** gets a **Google Play** tab next to the site:
+
+| Part | What it says |
+| ---- | ------------ |
+| Store listing funnel | Visitors (people without the app who opened the listing), acquisitions and the conversion, against the period before. |
+| Installs | Installs, uninstalls and the devices with the app on the last day. |
+| Stability | The share of users who saw a crash or an ANR (Android vitals), and the crash and ANR counts, against the period before. |
+| Ratings | The average rating, new reviews and their average stars. |
+| Chart | Each of these by day, also as a table. |
+| By country, by source | Visitors and acquisitions by country, and by where people found the listing: Play search, explore, a website, an ad. |
+| Versions | Installs, devices, crashes, ANRs and the crash and ANR rates by version code. |
+| Reviews, issues | The newest reviews with their text, and the top crash and ANR issues. |
+
+Periods are 7 days, 30 days, the month, or any range of days. Google writes
+each day 3 to 7 days late, so the page says the last day it has.
+
+<Callout title="Bad behavior thresholds">
+  Google flags an app above 1.09% of users with a user-perceived crash or
+  0.47% with a user-perceived ANR. Rates here are weighted by each day's users.
+</Callout>
+
+## How it is read
+
+The worker reads every account every three hours, up to 300 files per app per run,
+newest month first. Google writes each month's files again every day, so the
+whole month is read again; for each day, the newest file counts, and a day
+whose rows did not change is not kept twice. Vitals are read once a day, for
+the last 30 days. Removing the account removes what was read from it; nothing
+changes in Play Console.
+
+## Ask an assistant
+
+The [MCP server](/use/mcp) has `google_play` (the funnel, installs, vitals,
+ratings, reviews, issues and the state of each app and account) and
+`set_play_app_product` (the same product picker as the account page).
+Connecting stays in the panel, since it takes the key: `panel_page` with
+`google_play_keys` gives the link.

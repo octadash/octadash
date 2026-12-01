@@ -1184,3 +1184,44 @@ The maintainer reviewed the night's decisions that change the product or its ris
 - **Tell when it cannot be matched.** A product that receives calls both ways
   with some missing the id gets a warning in Costs and `twoPaths` in the MCP
   `ai_usage` tool. The setup skill now sends the id.
+
+## Google Play: the store listing funnel and vitals of Android apps (2026-12-01)
+
+- **Same shape as App Store Connect.** One account of the organization serves
+  every product, and each Android app picks its product on the account page
+  (`store_app`, `store_import`, `store_rows`). Apps with no product are not
+  read.
+- **A read-only service account, never a person's sign-in.** The JSON key, the
+  bucket URI and optional package names are encrypted like every other secret
+  and only given in the panel (the MCP gives the link: `panel_page
+  google_play_keys`). The token is an RS256 JWT exchanged at Google's fixed
+  token address; `token_uri` in the file is ignored, so a crafted key cannot
+  send the assertion elsewhere. Play Console permission: "View app information
+  and download bulk reports", at account level.
+- **Saved even when the bucket refuses.** A Play Console permission can take a
+  day to reach the bucket, so the account is kept as failing with what to
+  check; only a key that does not sign in is refused.
+- **Two sources.** The bucket's monthly CSVs (store performance by country and
+  source, installs, crashes, ratings by breakdown, reviews), read as UTF-16 or
+  UTF-8, and the Play Developer Reporting API (crash and ANR rate sets, overall
+  and by version code, and the top error issues), read once a day for the
+  last 30 days. An API that is off is a notice on the account
+  (`connection.notice`), not a failure: the bucket is still read.
+- **Each month is read again, each day kept once.** Google rewrites a month's
+  files every day, 3 to 7 days late. Every file version is a new instance (its
+  Cloud Storage generation), and the newest delivery of each day wins, as
+  with Apple. A hash per app, report and day (`store_day`) keeps only the days
+  whose rows changed, so a day is not stored thirty times.
+- **Every column is kept.** Dimensions and numbers go to maps as the CSV names
+  them; queries match names without case and accept the names Google used
+  over time (Active Device Installs, Installs on active devices).
+- **Rates are weighted by users.** Vitals rates of a period are the
+  user-weighted mean of the days, shown as a percent next to Google's bad
+  behavior thresholds (1.09% crashes, 0.47% ANRs).
+- **Every three hours, at most 300 files per app per run**, newest month first.
+- **Where it shows:** a Google Play tab in the product's Traffic, next to the
+  site and the App Store. MCP: `google_play` (read) and
+  `set_play_app_product` (write).
+- **Next:** one "Stores" view that adds the App Store and Google Play of a
+  product; sales and earnings (the bucket's `earnings/` and `sales/`, with
+  "View financial data") in Money.

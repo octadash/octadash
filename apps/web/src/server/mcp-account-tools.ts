@@ -163,8 +163,10 @@ const PANEL_PAGES = {
   ai_apps: 'AI apps: connected apps and manual tokens.',
   app_store_keys:
     'App Store Connect: Connect App Store Connect with the Issuer ID, the Key ID and the .p8 file of a Team key with the Admin role (Users and Access, Integrations, App Store Connect API). Then app_store lists the apps and set_store_app_product gives each one its product.',
+  google_play_keys:
+    'Google Play: Connect Google Play with the JSON key file of a read-only service account (invited in Play Console › Users and permissions with "View app information and download bulk reports") and the Cloud Storage URI of the reports bucket (Play Console › Download reports › Statistics). Then google_play lists the apps and set_play_app_product gives each one its product.',
   integrations:
-    'Integrations: every cost and money account of the organization, its state and the products that use it, and Connect account; the hosting platforms (Connect Coolify, its token); and the App Store Connect accounts.',
+    'Integrations: every cost and money account of the organization, its state and the products that use it, and Connect account; the hosting platforms (Connect Coolify, its token); and the App Store Connect and Google Play accounts.',
   source_maps:
     'Errors, source maps: the variables for the build and the token it uploads with (shown once).',
 } as const
@@ -215,6 +217,7 @@ export const ACCOUNT_TOOLS: Tool[] = [
           ai_apps: '/settings/api-tokens',
           integrations: '/settings/integrations',
           app_store_keys: '/settings/integrations',
+          google_play_keys: '/settings/integrations',
         }[which]
       }
       return { url: page(path), what: PANEL_PAGES[which] }
