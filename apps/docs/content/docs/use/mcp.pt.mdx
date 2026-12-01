@@ -164,6 +164,8 @@ ferramentas o assistente vê.
 | `list_channels`    | Alertas: leitura | Os canais de alerta: nome, tipo e se cada um está ligado. Nunca os segredos. |
 | `list_alert_rules` | Alertas: leitura | As regras (nível, números, canais) da organização ou de um produto (com os serviços dele e como cada um é vigiado), e o resumo diário. |
 | `set_alert_rule`   | Alertas: escrita | Muda nível, números e canais de uma regra, para todos os produtos ou um; `reset` faz um produto voltar a seguir a organização. |
+| `security_findings` | Monitores: leitura | O que as checagens diárias de segurança acharam nos sites, APIs e domínios: cabeçalhos, cookies, SPF, DMARC e vencimento do domínio, com gravidade, desde quando e estado (aberto, voltou, aceito); `state: resolved` lista os corrigidos. |
+| `accept_finding` | Monitores: escrita | Aceita o risco de um achado, com o motivo, ou desfaz (`accepted: false`). |
 | `set_service_watch` | Alertas: escrita | Como Serviço parou de enviar vigia um serviço de um produto: `auto`, `off` (só registra quando sobe ou falha) ou `fixed` com minutos. |
 | `set_daily_summary` | Alertas: escrita | Liga ou desliga o resumo diário, muda o horário e os canais. |
 | `take_emergencies` | Alertas: escrita | "Estou nisso" em emergências abertas, como você. |

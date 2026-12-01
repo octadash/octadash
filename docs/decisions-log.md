@@ -1225,3 +1225,32 @@ The maintainer reviewed the night's decisions that change the product or its ris
 - **Next:** one "Stores" view that adds the App Store and Google Play of a
   product; sales and earnings (the bucket's `earnings/` and `sales/`, with
   "View financial data") in Money.
+
+## Security, step 1: passive checks and domain expiry (2026-12-01)
+
+- **Its own menu item, after Uptime.** Like Result, it is not an area a product
+  turns on: it reads the site and API monitors, so it shows wherever Uptime
+  does.
+- **One request a day per site and API.** The design wanted the headers of the
+  uptime check itself, but the check keeps a response's headers only when it
+  fails. One GET a day, through the same address check as the monitors, is
+  cheaper than storing headers on every check.
+- **A check that could not run never resolves a finding.** Each check says
+  what it could judge; a site that is down or a DNS timeout leaves the
+  findings as they were. A resolver that answers no TXT record at all (some
+  networks do) skips SPF and DMARC instead of reporting them missing on every
+  domain.
+- **Registered domain by the public suffix list** (`tldts`, pure JavaScript).
+  An address on a platform's shared domain (`x.vercel.app`) has only its
+  headers checked: its DNS and registration are the platform's.
+- **Domain expiry through RDAP**, the registries' public lookup, found from
+  the IANA list once per run. A finding at 30 days (critical at 7); the
+  `domain_expiring` emergency at 14 days, not the 30 the old preview said:
+  automatic renewals often run inside the last 30 days, and an emergency that
+  fires on every healthy domain is noise.
+- **Spread over the day.** Every 10 minutes the worker checks up to 10
+  products whose last run is 23 hours old or that were never checked, so a new
+  product is checked within minutes and a hundred products spread out.
+- **Accepted stays accepted.** No run reopens it; undo puts it back to open.
+- **Not yet:** notifications for new findings other than domain expiry, the
+  Security card on the product page, TLS, subdomains and the active checks.

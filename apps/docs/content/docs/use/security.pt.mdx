@@ -1,0 +1,85 @@
+---
+title: Segurança
+description: O que as checagens diárias acham nos sites, APIs e domínios que os seus monitores vigiam, por que cada problema importa e como corrigir.
+---
+
+**Segurança** fica no menu lateral logo depois de Disponibilidade. Uma vez por
+dia o Octadash olha cada site e API que um monitor vigia e lista os problemas
+que encontra. Um problema (um **achado**) não está no ar nem fora: ele fica na
+lista até ser corrigido ou até alguém aceitar o risco.
+
+As checagens são passivas: só fazem os pedidos que um visitante faria (abrir
+uma página, uma consulta de DNS, uma pergunta ao registro do domínio). Elas
+nunca mandam tráfego para o seu banco, nunca tentam endereços que não são
+monitorados e nunca varrem portas nem procuram arquivos expostos.
+
+## O que é checado
+
+| Checagem | Onde olha | Gravidade |
+| -------- | --------- | --------- |
+| HSTS ausente ou menor que 180 dias | a resposta de cada site e API em https | alta |
+| Sem Content-Security-Policy | cada site | média |
+| Pode ser aberto dentro de outro site (sem `X-Frame-Options` e sem `frame-ancestors`) | cada site | média |
+| `X-Content-Type-Options: nosniff` ausente | cada site | baixa |
+| Sem `Referrer-Policy` | cada site | baixa |
+| Cookie sem `Secure` | cookies que o site ou a API cria, em https | alta |
+| Cookie sem `HttpOnly` ou `SameSite` | cookies que o site ou a API cria | baixa |
+| SPF ausente, mais de um, ou terminando em `+all` | o DNS do domínio | alta |
+| DMARC ausente (alta) ou só relatório com `p=none` (média) | `_dmarc.` do domínio | alta ou média |
+| Registro do domínio vencendo em 30 dias ou menos (crítica em 7) | o registro, via RDAP | alta ou crítica |
+
+Um monitor de saúde (uma API) só é avaliado pelo HSTS e pelos cookies: ele não
+mostra nada que um navegador possa abrir em frame ou rodar. O domínio é o que
+uma pessoa registra (`app.exemplo.com.br` → `exemplo.com.br`); um endereço no
+domínio compartilhado de uma plataforma (`meu-app.vercel.app`) só tem os
+cabeçalhos checados, porque o DNS e o registro são da plataforma.
+
+Cada achado explica o que o problema significa para o negócio e como corrigir,
+passo a passo, em **Como corrigir**.
+
+## Quando as checagens rodam
+
+Cada produto é checado uma vez por dia, espalhado ao longo do dia. Um produto
+tem a primeira checagem em até 10 minutos depois do primeiro monitor de site ou
+API. A página diz quando foi a última. Um site fora do ar ou que não responde
+não é avaliado naquele dia (a Disponibilidade já diz que ele caiu), então um
+achado nunca fecha porque a checagem falhou.
+
+## Achados ao longo do tempo
+
+- **Aberto**: encontrado na última checagem.
+- **Voltou**: foi corrigido e apareceu de novo em uma checagem depois.
+- **Resolvido**: uma checagem depois não o encontrou mais. Ele sai da lista.
+- **Aceito**: alguém decidiu conviver com ele, com um motivo que todos veem
+  (um cookie que os seus scripts precisam ler, um domínio que não manda email).
+  As checagens continuam rodando mas nunca o reabrem. **Desfazer** coloca de
+  volta na lista.
+
+O mesmo problema em vários produtos é um cartão só ("Cookie sem Secure em 3
+produtos"), com uma linha por produto e endereço. Com **Todos os produtos** ou
+um grupo escolhido, todos os produtos da escolha aparecem.
+
+Donos e admins aceitam e desfazem; todo membro vê a lista.
+
+## Domínio vencendo
+
+Um domínio cujo registro acaba derruba o site, a API e o email de uma vez.
+Além do achado, a regra **Domínio vencendo** abre uma emergência quando um
+domínio vence em 14 dias ou menos. Mude os dias, o nível ou os canais em
+**Regras de alerta**, como qualquer [regra](/pt/use/uptime). Um
+domínio com renovação automática é renovado bem antes disso, então uma
+emergência quer dizer que a renovação falhou ou está desligada. Ela fecha na
+checagem seguinte depois que o registro mostrar a data nova.
+
+## Por um app de IA
+
+O [servidor MCP](/pt/use/mcp) tem `security_findings` (o que está aberto,
+aceito ou resolvido, por produto) e `accept_finding` (aceitar com motivo, ou
+desfazer).
+
+## O que vem depois
+
+TLS completo (versões antigas e cifras fracas), subdomínios achados nos logs de
+transparência de certificados, subdomínios órfãos e as checagens ativas
+(`.env` ou `.git` expostos, portas de banco abertas para a internet), estas só
+em domínios provados como seus.

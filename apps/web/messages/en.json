@@ -314,6 +314,7 @@
         "monitor_down": "“{name}” down",
         "heartbeat_missed": "Heartbeat “{name}” missed",
         "cert_expiring": "Certificate of “{name}” about to expire",
+        "domain_expiring": "Domain “{name}” about to expire",
         "other": "Emergency",
         "error_spike": "Error spike",
         "key_event_stopped": "“{name}” stopped",
@@ -732,6 +733,11 @@
         "body": "The HTTPS certificate of a monitor expires soon.",
         "info": "Octadash reads the certificate on every check. Most certificates renew on their own about 30 days before they expire; if one is still old this close, the renewal failed."
       },
+      "domain_expiring": {
+        "title": "Domain expiring",
+        "body": "The registration of a domain your sites and APIs use expires soon.",
+        "info": "Once a day Octadash asks the domain’s registry (RDAP) when its registration expires. A domain on automatic renewal is renewed well before this; if it is still this close, the renewal failed or is off. Domains on a platform’s shared address (like x.vercel.app) are the platform’s and are not checked."
+      },
       "error_spike": {
         "title": "Error spike",
         "body": "A product’s errors in the last 15 minutes reach a multiple of its normal for this time of day, with a minimum so a quiet product does not fire on 3 errors.",
@@ -839,14 +845,6 @@
           "body": "Errors per minute well above this product’s normal for the hour.",
           "wait": "No product sends errors yet.",
           "params": "5× normal, at least 20 errors"
-        }
-      },
-      "uptime": {
-        "domainExpiring": {
-          "title": "Domain expiring",
-          "body": "The domain registration of a monitor expires soon.",
-          "wait": "Needs a registry lookup Octadash does not do yet.",
-          "params": "30 days ahead"
         }
       },
       "traffic": {
@@ -1223,6 +1221,7 @@
       "monitor_down": "{product} · {name} is down",
       "heartbeat_missed": "{product} · {name} did not run",
       "cert_expiring": "{product} · certificate expires in {days} days",
+      "domain_expiring": "{product} · domain {name} expires in {days} days",
       "other": "{product} · {name}",
       "error_spike": "{product} · error spike",
       "key_event_stopped": "{product} · {event} stopped",
@@ -1349,6 +1348,7 @@
       "monitor_down": "{product} · {name} was down",
       "heartbeat_missed": "{product} · {name} did not run",
       "cert_expiring": "{product} · certificate was close to expiring",
+      "domain_expiring": "{product} · domain {name} was close to expiring",
       "other": "{product} · {name}",
       "error_spike": "{product} · error spike",
       "key_event_stopped": "{product} · {event} stopped",
@@ -1381,6 +1381,7 @@
       "monitor_down": "{product} is down",
       "heartbeat_missed": "{product}: “{name}” did not run",
       "cert_expiring": "{product}: certificate expires in {days, plural, one {# day} other {# days}}",
+      "domain_expiring": "{product}: domain {name} expires in {days, plural, one {# day} other {# days}}",
       "other": "{product}: {name}",
       "error_spike": "{product}: error spike",
       "key_event_stopped": "{product}: {event} stopped",
@@ -1401,6 +1402,7 @@
       "monitor_down": "{product} down",
       "heartbeat_missed": "{product} heartbeat missed",
       "cert_expiring": "{product} certificate expiring",
+      "domain_expiring": "{product} domain expiring",
       "other": "{product} {name}",
       "error_spike": "{product} error spike",
       "key_event_stopped": "{product} {event} stopped",
@@ -1421,6 +1423,7 @@
       "monitor_down": "Monitor “{name}”: {reason}",
       "heartbeat_missed": "“{name}”: {reason}",
       "cert_expiring": "Monitor “{name}”: the certificate expires in {days, plural, one {# day} other {# days}}",
+      "domain_expiring": "Domain {name}: the registration expires in {days, plural, one {# day} other {# days}}",
       "other": "{name}: {reason}",
       "error_spike": "{count, plural, one {# error} other {# errors}} in {minutes} min",
       "key_event_stopped": "No {event} in {minutes} min; normal is about {normal} an hour",
@@ -1441,6 +1444,7 @@
       "monitor_down": "Monitor “{name}” is not answering",
       "heartbeat_missed": "“{name}” did not check in on time",
       "cert_expiring": "Monitor “{name}”: the certificate expires in {days, plural, one {# day} other {# days}}",
+      "domain_expiring": "Domain {name}: the registration expires in {days, plural, one {# day} other {# days}}",
       "other": "{name}",
       "error_spike": "{count, plural, one {# error} other {# errors}} in {minutes} min",
       "key_event_stopped": "No {event} in {minutes} min; normal is about {normal} an hour",
@@ -1461,6 +1465,7 @@
       "monitor_down": "Down",
       "heartbeat_missed": "Heartbeat missed",
       "cert_expiring": "Certificate expiring",
+      "domain_expiring": "Domain expiring",
       "other": "Emergency",
       "error_spike": "Error spike",
       "key_event_stopped": "Key event stopped",
@@ -1494,6 +1499,7 @@
     "onSomeSeveral": "{count} of {total} taken",
     "back": "{product} is back",
     "renewed": "{product}: certificate renewed",
+    "domainRenewed": "{product}: domain renewed",
     "closedBy": "{product}: closed by {name}",
     "backDetail": "Lasted {duration}",
     "backDetailTaker": "Lasted {duration} · {name} was on it",
@@ -5435,5 +5441,118 @@
       "open": "Open in Play Console"
     },
     "privacy": "Google sends only totals and the reviews people wrote, never who the people are."
+  },
+  "security": {
+    "title": "Security",
+    "intro": "Once a day Octadash reads the headers and cookies of each site and API your monitors watch, the email records (SPF and DMARC) of their domains, and when each domain expires. It only makes requests a visitor would make, and never touches your database.",
+    "lastRun": "Last checked {when}.",
+    "firstRun": "The first check runs within 10 minutes of a site or API monitor being added.",
+    "countsLabel": "Open problems by severity",
+    "severity": {
+      "critical": "Critical",
+      "high": "High",
+      "medium": "Medium",
+      "low": "Low"
+    },
+    "reopened": "Came back",
+    "onProducts": "on {count, plural, one {# product} other {# products}}",
+    "howToFix": "How to fix",
+    "columns": {
+      "product": "Product",
+      "asset": "Where",
+      "severity": "Severity",
+      "since": "Since",
+      "reason": "Why it was accepted",
+      "actions": "Actions"
+    },
+    "noMonitors": {
+      "title": "Nothing to check yet",
+      "body": "Security reads the sites and APIs that Uptime watches. Add a site or API monitor and the first check runs within 10 minutes.",
+      "action": "Go to Uptime"
+    },
+    "waiting": {
+      "title": "The first check is on its way",
+      "body": "It runs within 10 minutes of a monitor being added. This page fills in by itself."
+    },
+    "clear": {
+      "title": "No problems found",
+      "body": "The last check found nothing to fix on these sites, APIs and domains. Accepted risks are listed below, if any."
+    },
+    "acceptedTitle": "Accepted risks",
+    "acceptedBody": "Problems someone decided to live with, and why. The checks keep looking but never reopen them; undo to put one back in the list.",
+    "accept": {
+      "trigger": "Accept risk",
+      "title": "Accept this risk?",
+      "body": "It leaves the list of problems and stays under Accepted risks with your reason, for everyone to see. You can undo it at any time.",
+      "why": "Why is this risk acceptable?",
+      "cancel": "Cancel",
+      "undo": "Undo",
+      "reasonNeeded": "Say why the risk is acceptable (up to 1000 characters).",
+      "notFound": "This finding no longer exists. Reload the page."
+    },
+    "detail": {
+      "expires": "Expires on {date} ({days, plural, =0 {today} one {in # day} other {in # days}})",
+      "cookies": "Cookies: {names}",
+      "spf_several": "The domain has more than one SPF record: receivers ignore all of them.",
+      "spf_open": "The SPF record ends in +all: it lets every server in the world send as this domain.",
+      "dmarc_none": "DMARC is set to p=none: it only reports, nothing is blocked."
+    },
+    "checks": {
+      "hsts": {
+        "title": "HSTS missing or too short",
+        "meaning": "Without Strict-Transport-Security, a visitor on a hostile Wi-Fi can be served the http version of the site and have their session stolen before the redirect to https.",
+        "fix": "Send the header on every https response: Strict-Transport-Security: max-age=31536000; includeSubDomains\nOn Vercel and Netlify, add it in the headers config; on Nginx, add_header with always; in Next.js, in next.config headers(). Start without includeSubDomains if a subdomain still serves plain http."
+      },
+      "csp": {
+        "title": "No Content-Security-Policy",
+        "meaning": "A Content-Security-Policy tells the browser which scripts may run. Without one, any script injected into the page (a comment field, a compromised package) runs with full access to the visitor’s session.",
+        "fix": "Start with a policy in report-only mode to see what would break: Content-Security-Policy-Report-Only: default-src 'self'; script-src 'self'\nAdd the domains your scripts really load from (analytics, payments), then switch the header name to Content-Security-Policy."
+      },
+      "frame": {
+        "title": "Can be framed by another site",
+        "meaning": "Another site can load your pages inside an invisible frame and trick visitors into clicking buttons there (clickjacking): a payment, a deleted account.",
+        "fix": "Send X-Frame-Options: DENY (or SAMEORIGIN if you frame your own pages), or add frame-ancestors 'none' to your Content-Security-Policy."
+      },
+      "nosniff": {
+        "title": "X-Content-Type-Options missing",
+        "meaning": "Without nosniff, a browser may guess a file’s type and run an uploaded text file as a script.",
+        "fix": "Send X-Content-Type-Options: nosniff on every response. It never breaks a site that sends correct content types."
+      },
+      "referrer": {
+        "title": "No Referrer-Policy",
+        "meaning": "Without it, an older browser can send the full address of the page (with tokens or ids in it) to every site the page links to or loads from.",
+        "fix": "Send Referrer-Policy: strict-origin-when-cross-origin, the default of current browsers, made explicit for every browser."
+      },
+      "cookie_secure": {
+        "title": "Cookie without Secure",
+        "meaning": "A cookie without Secure is also sent over plain http, where anyone on the same network can read it. A session cookie read this way is a logged-in account.",
+        "fix": "Set the Secure flag on every cookie of an https site. Most frameworks have one option for it (cookie: { secure: true })."
+      },
+      "cookie_httponly": {
+        "title": "Cookie readable by scripts",
+        "meaning": "Without HttpOnly, any script on the page can read the cookie. If it is a session cookie, an injected script can send it elsewhere. Cookies your own code must read (a theme, a consent choice) can stay as they are.",
+        "fix": "Set HttpOnly on session and authentication cookies. If the cookie listed is one your scripts read on purpose, accept the risk with that reason."
+      },
+      "cookie_samesite": {
+        "title": "Cookie without SameSite",
+        "meaning": "Without SameSite, the browser sends the cookie on requests other sites start, which opens the door to forged requests (CSRF) in older browsers.",
+        "fix": "Set SameSite=Lax on session cookies (Strict if no link from another site needs the visitor logged in). Use None only with Secure, for cookies another site must receive."
+      },
+      "spf": {
+        "title": "Email: SPF missing or wrong",
+        "meaning": "SPF lists the servers allowed to send email for the domain. Without a valid one, anyone can send mail that appears to come from it, to your customers and to their spam filters.",
+        "fix": "Publish one TXT record on the domain listing the services that send your mail, ending in -all or ~all. For example, for Google Workspace and Resend: v=spf1 include:_spf.google.com include:amazonses.com ~all\nA domain that sends no email at all can publish: v=spf1 -all"
+      },
+      "dmarc": {
+        "title": "Email: DMARC missing or only reporting",
+        "meaning": "DMARC tells receiving servers what to do with mail that fails SPF and DKIM. Without it, or with p=none, mail forged in the domain’s name is still delivered.",
+        "fix": "Publish a TXT record on _dmarc.<domain>: v=DMARC1; p=quarantine; rua=mailto:dmarc@<domain>\nRead the reports for a few weeks, then move to p=reject."
+      },
+      "domain_expiry": {
+        "title": "Domain registration expiring",
+        "meaning": "When the registration ends, the site, the API and the email of the domain stop working, and after a grace period anyone can register it.",
+        "fix": "Renew it at the registrar (Registro.br for .br) and turn on automatic renewal with a valid card. The finding resolves on the next check after the registry shows the new date."
+      }
+    }
   }
 }

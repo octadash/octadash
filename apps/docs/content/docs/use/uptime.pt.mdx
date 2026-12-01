@@ -110,6 +110,7 @@ um produto:
 | Monitor fora do ar    | um monitor de site, health ou porta fica fora por alguns minutos                    | 2 minutos              |
 | Heartbeat perdido     | um job não chamou a tempo, ou chamou `/fail`                                        | sem espera extra       |
 | Certificado vencendo  | o certificado vence em alguns dias ou menos                                         | 7 dias                 |
+| Domínio vencendo      | o registro de um domínio que os monitores usam vence em alguns dias ou menos ([Segurança](/pt/use/security)) | 14 dias |
 | Container parou       | um [container](/pt/use/containers) do produto parou, ou o health check falha, por alguns minutos, fora de um deploy | 2 minutos |
 | Container reiniciando | um [container](/pt/use/containers) reiniciou algumas vezes em 15 minutos, ou a plataforma desistiu | 3 reinícios |
 | Deploy falhou         | um sinal: um deploy na [plataforma de hospedagem](/pt/use/containers) falhou      | sinal                  |

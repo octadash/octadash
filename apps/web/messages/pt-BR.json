@@ -314,6 +314,7 @@
         "monitor_down": "“{name}” fora do ar",
         "heartbeat_missed": "Heartbeat “{name}” não chegou",
         "cert_expiring": "Certificado de “{name}” perto de vencer",
+        "domain_expiring": "Domínio “{name}” perto de vencer",
         "other": "Emergência",
         "error_spike": "Pico de erros",
         "key_event_stopped": "“{name}” parou",
@@ -732,6 +733,11 @@
         "body": "O certificado HTTPS de um monitor vence em breve.",
         "info": "O Octadash lê o certificado em toda checagem. A maioria renova sozinha uns 30 dias antes de vencer; se um continua velho tão perto do fim, a renovação falhou."
       },
+      "domain_expiring": {
+        "title": "Domínio vencendo",
+        "body": "O registro de um domínio que os seus sites e APIs usam vence logo.",
+        "info": "Uma vez por dia o Octadash pergunta ao registro do domínio (RDAP) quando o registro vence. Um domínio com renovação automática é renovado bem antes disso; se ainda está tão perto, a renovação falhou ou está desligada. Domínios em endereço compartilhado de uma plataforma (como x.vercel.app) são da plataforma e não são checados."
+      },
       "error_spike": {
         "title": "Pico de erros",
         "body": "Os erros de um produto nos últimos 15 minutos chegam a um múltiplo do normal para o horário, com um mínimo para um produto quieto não disparar com 3 erros.",
@@ -839,14 +845,6 @@
           "body": "Erros por minuto bem acima do normal deste produto para a hora.",
           "wait": "Nenhum produto envia erros ainda.",
           "params": "5× o normal, no mínimo 20 erros"
-        }
-      },
-      "uptime": {
-        "domainExpiring": {
-          "title": "Domínio vencendo",
-          "body": "O registro do domínio de um monitor vence em breve.",
-          "wait": "Precisa de uma consulta ao registro que o Octadash ainda não faz.",
-          "params": "30 dias antes"
         }
       },
       "traffic": {
@@ -1223,6 +1221,7 @@
       "monitor_down": "{product} · {name} fora do ar",
       "heartbeat_missed": "{product} · {name} não rodou",
       "cert_expiring": "{product} · certificado vence em {days} dias",
+      "domain_expiring": "{product} · domínio {name} vence em {days} dias",
       "other": "{product} · {name}",
       "error_spike": "{product} · pico de erros",
       "key_event_stopped": "{product} · {event} parou",
@@ -1349,6 +1348,7 @@
       "monitor_down": "{product} · {name} ficou fora do ar",
       "heartbeat_missed": "{product} · {name} não rodou",
       "cert_expiring": "{product} · certificado estava perto de vencer",
+      "domain_expiring": "{product} · domínio {name} estava perto de vencer",
       "other": "{product} · {name}",
       "error_spike": "{product} · pico de erros",
       "key_event_stopped": "{product} · {event} parou",
@@ -1381,6 +1381,7 @@
       "monitor_down": "{product} está fora do ar",
       "heartbeat_missed": "{product}: “{name}” não rodou",
       "cert_expiring": "{product}: certificado vence em {days, plural, one {# dia} other {# dias}}",
+      "domain_expiring": "{product}: domínio {name} vence em {days, plural, one {# dia} other {# dias}}",
       "other": "{product}: {name}",
       "error_spike": "{product}: pico de erros",
       "key_event_stopped": "{product}: {event} parou",
@@ -1401,6 +1402,7 @@
       "monitor_down": "{product} fora do ar",
       "heartbeat_missed": "{product} sem heartbeat",
       "cert_expiring": "{product} certificado vencendo",
+      "domain_expiring": "{product} domínio vencendo",
       "other": "{product} {name}",
       "error_spike": "{product} pico de erros",
       "key_event_stopped": "{product} {event} parou",
@@ -1421,6 +1423,7 @@
       "monitor_down": "Monitor “{name}”: {reason}",
       "heartbeat_missed": "“{name}”: {reason}",
       "cert_expiring": "Monitor “{name}”: o certificado vence em {days, plural, one {# dia} other {# dias}}",
+      "domain_expiring": "Domínio {name}: o registro vence em {days, plural, one {# dia} other {# dias}}",
       "other": "{name}: {reason}",
       "error_spike": "{count, plural, one {# erro} other {# erros}} em {minutes} min",
       "key_event_stopped": "Nenhum {event} em {minutes} min; o normal é cerca de {normal} por hora",
@@ -1441,6 +1444,7 @@
       "monitor_down": "Monitor “{name}” não responde",
       "heartbeat_missed": "“{name}” não chamou no horário",
       "cert_expiring": "Monitor “{name}”: o certificado vence em {days, plural, one {# dia} other {# dias}}",
+      "domain_expiring": "Domínio {name}: o registro vence em {days, plural, one {# dia} other {# dias}}",
       "other": "{name}",
       "error_spike": "{count, plural, one {# erro} other {# erros}} em {minutes} min",
       "key_event_stopped": "Nenhum {event} em {minutes} min; o normal é cerca de {normal} por hora",
@@ -1461,6 +1465,7 @@
       "monitor_down": "Fora do ar",
       "heartbeat_missed": "Heartbeat perdido",
       "cert_expiring": "Certificado vencendo",
+      "domain_expiring": "Domínio vencendo",
       "other": "Emergência",
       "error_spike": "Pico de erros",
       "key_event_stopped": "Evento importante parou",
@@ -1494,6 +1499,7 @@
     "onSomeSeveral": "{count} de {total} assumidas",
     "back": "{product} voltou",
     "renewed": "{product}: certificado renovado",
+    "domainRenewed": "{product}: domínio renovado",
     "closedBy": "{product}: encerrada por {name}",
     "backDetail": "Durou {duration}",
     "backDetailTaker": "Durou {duration} · {name} estava cuidando",
@@ -5435,5 +5441,118 @@
       "open": "Abrir no Play Console"
     },
     "privacy": "O Google manda só totais e as avaliações que as pessoas escreveram, nunca quem são as pessoas."
+  },
+  "security": {
+    "title": "Segurança",
+    "intro": "Uma vez por dia o Octadash lê os cabeçalhos e cookies de cada site e API que os seus monitores vigiam, os registros de email (SPF e DMARC) dos domínios deles e quando cada domínio vence. Ele só faz pedidos que um visitante faria, e nunca toca no seu banco.",
+    "lastRun": "Última checagem {when}.",
+    "firstRun": "A primeira checagem roda em até 10 minutos depois que um monitor de site ou API é criado.",
+    "countsLabel": "Problemas abertos por gravidade",
+    "severity": {
+      "critical": "Crítica",
+      "high": "Alta",
+      "medium": "Média",
+      "low": "Baixa"
+    },
+    "reopened": "Voltou",
+    "onProducts": "em {count, plural, one {# produto} other {# produtos}}",
+    "howToFix": "Como corrigir",
+    "columns": {
+      "product": "Produto",
+      "asset": "Onde",
+      "severity": "Gravidade",
+      "since": "Desde",
+      "reason": "Por que foi aceito",
+      "actions": "Ações"
+    },
+    "noMonitors": {
+      "title": "Nada para checar ainda",
+      "body": "Segurança lê os sites e APIs que a Disponibilidade vigia. Crie um monitor de site ou API e a primeira checagem roda em até 10 minutos.",
+      "action": "Ir para Disponibilidade"
+    },
+    "waiting": {
+      "title": "A primeira checagem está a caminho",
+      "body": "Ela roda em até 10 minutos depois que um monitor é criado. Esta página se preenche sozinha."
+    },
+    "clear": {
+      "title": "Nenhum problema encontrado",
+      "body": "A última checagem não achou nada para corrigir nestes sites, APIs e domínios. Riscos aceitos aparecem abaixo, se houver."
+    },
+    "acceptedTitle": "Riscos aceitos",
+    "acceptedBody": "Problemas com que alguém decidiu conviver, e o motivo. As checagens continuam olhando mas nunca os reabrem; desfaça para colocar um de volta na lista.",
+    "accept": {
+      "trigger": "Aceitar risco",
+      "title": "Aceitar este risco?",
+      "body": "Ele sai da lista de problemas e fica em Riscos aceitos com o seu motivo, para todos verem. Dá para desfazer a qualquer momento.",
+      "why": "Por que este risco é aceitável?",
+      "cancel": "Cancelar",
+      "undo": "Desfazer",
+      "reasonNeeded": "Diga por que o risco é aceitável (até 1000 caracteres).",
+      "notFound": "Este achado não existe mais. Recarregue a página."
+    },
+    "detail": {
+      "expires": "Vence em {date} ({days, plural, =0 {hoje} one {em # dia} other {em # dias}})",
+      "cookies": "Cookies: {names}",
+      "spf_several": "O domínio tem mais de um registro SPF: os servidores que recebem ignoram todos.",
+      "spf_open": "O registro SPF termina em +all: ele deixa qualquer servidor do mundo enviar em nome deste domínio.",
+      "dmarc_none": "O DMARC está com p=none: ele só gera relatórios, nada é bloqueado."
+    },
+    "checks": {
+      "hsts": {
+        "title": "HSTS ausente ou curto demais",
+        "meaning": "Sem Strict-Transport-Security, um visitante em um Wi-Fi hostil pode receber a versão http do site e ter a sessão roubada antes do redirecionamento para https.",
+        "fix": "Envie o cabeçalho em toda resposta https: Strict-Transport-Security: max-age=31536000; includeSubDomains\nNa Vercel e na Netlify, adicione na configuração de headers; no Nginx, add_header com always; no Next.js, em headers() do next.config. Comece sem includeSubDomains se algum subdomínio ainda serve http."
+      },
+      "csp": {
+        "title": "Sem Content-Security-Policy",
+        "meaning": "Uma Content-Security-Policy diz ao navegador quais scripts podem rodar. Sem ela, qualquer script injetado na página (um campo de comentário, um pacote comprometido) roda com acesso total à sessão do visitante.",
+        "fix": "Comece com uma política só de relatório para ver o que quebraria: Content-Security-Policy-Report-Only: default-src 'self'; script-src 'self'\nAdicione os domínios de onde os seus scripts realmente carregam (analytics, pagamentos) e depois troque o nome do cabeçalho para Content-Security-Policy."
+      },
+      "frame": {
+        "title": "Pode ser aberto dentro de outro site",
+        "meaning": "Outro site pode carregar as suas páginas em um frame invisível e enganar o visitante para clicar em botões dela (clickjacking): um pagamento, uma conta apagada.",
+        "fix": "Envie X-Frame-Options: DENY (ou SAMEORIGIN se você abre as próprias páginas em frame), ou adicione frame-ancestors 'none' à sua Content-Security-Policy."
+      },
+      "nosniff": {
+        "title": "X-Content-Type-Options ausente",
+        "meaning": "Sem nosniff, o navegador pode adivinhar o tipo de um arquivo e rodar um arquivo de texto enviado como script.",
+        "fix": "Envie X-Content-Type-Options: nosniff em toda resposta. Ele nunca quebra um site que manda os tipos certos."
+      },
+      "referrer": {
+        "title": "Sem Referrer-Policy",
+        "meaning": "Sem ela, um navegador antigo pode mandar o endereço completo da página (com tokens ou ids) para todo site que a página linka ou de onde carrega algo.",
+        "fix": "Envie Referrer-Policy: strict-origin-when-cross-origin, o padrão dos navegadores atuais, deixado explícito para todos."
+      },
+      "cookie_secure": {
+        "title": "Cookie sem Secure",
+        "meaning": "Um cookie sem Secure também vai por http, onde qualquer um na mesma rede consegue ler. Um cookie de sessão lido assim é uma conta logada.",
+        "fix": "Ligue a opção Secure em todo cookie de um site https. A maioria dos frameworks tem uma opção para isso (cookie: { secure: true })."
+      },
+      "cookie_httponly": {
+        "title": "Cookie legível por scripts",
+        "meaning": "Sem HttpOnly, qualquer script da página consegue ler o cookie. Se for de sessão, um script injetado pode mandá-lo para fora. Cookies que o seu próprio código precisa ler (tema, escolha de consentimento) podem ficar como estão.",
+        "fix": "Ligue HttpOnly nos cookies de sessão e de login. Se o cookie listado é lido de propósito pelos seus scripts, aceite o risco com esse motivo."
+      },
+      "cookie_samesite": {
+        "title": "Cookie sem SameSite",
+        "meaning": "Sem SameSite, o navegador manda o cookie em pedidos que outros sites começam, o que abre espaço para pedidos forjados (CSRF) em navegadores antigos.",
+        "fix": "Use SameSite=Lax nos cookies de sessão (Strict se nenhum link de outro site precisa do visitante logado). Use None só junto com Secure, para cookies que outro site precisa receber."
+      },
+      "spf": {
+        "title": "Email: SPF ausente ou errado",
+        "meaning": "O SPF lista os servidores autorizados a mandar email pelo domínio. Sem um válido, qualquer um manda email que parece vir dele, para os seus clientes e para os filtros de spam deles.",
+        "fix": "Publique um registro TXT no domínio com os serviços que mandam o seu email, terminando em -all ou ~all. Por exemplo, para Google Workspace e Resend: v=spf1 include:_spf.google.com include:amazonses.com ~all\nUm domínio que não manda email nenhum pode publicar: v=spf1 -all"
+      },
+      "dmarc": {
+        "title": "Email: DMARC ausente ou só relatório",
+        "meaning": "O DMARC diz aos servidores que recebem o que fazer com email que falha no SPF e no DKIM. Sem ele, ou com p=none, email falso em nome do domínio continua sendo entregue.",
+        "fix": "Publique um registro TXT em _dmarc.<domínio>: v=DMARC1; p=quarantine; rua=mailto:dmarc@<domínio>\nLeia os relatórios por algumas semanas e depois passe para p=reject."
+      },
+      "domain_expiry": {
+        "title": "Registro do domínio vencendo",
+        "meaning": "Quando o registro acaba, o site, a API e o email do domínio param, e depois de um período de carência qualquer um pode registrá-lo.",
+        "fix": "Renove no registrador (Registro.br para .br) e ligue a renovação automática com um cartão válido. O achado se resolve na checagem seguinte depois que o registro mostrar a data nova."
+      }
+    }
   }
 }

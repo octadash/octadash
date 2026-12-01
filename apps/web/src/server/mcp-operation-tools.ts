@@ -17,9 +17,11 @@ import {
   INCIDENT_KINDS,
   type IncidentKind,
   type IssueAction,
+  lastSecurityRuns,
   listArtifactBundles,
   listChannels,
   listEventAlerts,
+  listFindings,
   listFunnels,
   listKeyEvents,
   listLogSearches,
@@ -42,6 +44,7 @@ import {
   saveRule,
   saveSummarySettings,
   setAreaRetention,
+  setFindingAccepted,
   setKeyEvent,
   setProjectArea,
   setServiceWatch,
@@ -60,7 +63,7 @@ import { metricAlertInputOf } from '@/lib/metric-alerts'
 import { parseSteps } from '@/lib/usage'
 import { services } from './context'
 import { tellLive } from './live'
-import { oneProduct, oneProductInput, productsOf, slugOf, type Tool } from './mcp-shared'
+import { oneProduct, oneProductInput, product, productsOf, slugOf, type Tool } from './mcp-shared'
 
 /**
  * The tools for running the products day to day, the same changes the panel
@@ -296,6 +299,77 @@ export const OPERATION_TOOLS: Tool[] = [
         watch,
         ...(watch === 'fixed' ? { minutes: input.minutes } : {}),
       }
+    },
+  },
+  {
+    name: 'security_findings',
+    needs: [['monitors', 'read']],
+    title: 'Security findings',
+    description:
+      'What the daily security checks found on the sites, APIs and domains the monitors watch: missing security headers (hsts, csp, frame, nosniff, referrer), cookies without Secure, HttpOnly or SameSite, email records (spf, dmarc) and domain registrations about to expire (domain_expiry). Each finding has its severity, since when, and its state: open, reopened (it came back after it was fixed) or accepted (with the reason). state "resolved" lists the fixed ones instead. accept_finding accepts a risk.',
+    input: z.object({
+      product,
+      state: z
+        .enum(['active', 'resolved'])
+        .optional()
+        .describe('active (default): open, reopened and accepted.'),
+    }),
+    async run(input, { orgId }) {
+      const { db } = services()
+      const { all, scope } = await productsOf(orgId, input.product as string | undefined)
+      const ids = scope.map((p) => p.id)
+      const [findings, runs] = await Promise.all([
+        listFindings(db, orgId, ids, input.state === 'resolved' ? ['resolved'] : undefined),
+        lastSecurityRuns(db, ids),
+      ])
+      return {
+        lastChecked: scope.map((p) => ({ product: p.slug, at: runs.get(p.id) ?? null })),
+        findings: findings.map((f) => ({
+          id: f.id,
+          product: slugOf(all, f.projectId),
+          check: f.check,
+          asset: f.asset,
+          severity: f.severity,
+          state: f.state,
+          detail: f.detail,
+          firstSeen: f.firstSeenAt,
+          lastSeen: f.lastSeenAt,
+          resolvedAt: f.resolvedAt,
+          acceptedReason: f.acceptedReason,
+        })),
+      }
+    },
+  },
+  {
+    name: 'accept_finding',
+    needs: [['monitors', 'write']],
+    title: 'Accept or reopen a security finding',
+    description:
+      'Accepts the risk of one finding from security_findings, with the reason everyone will see (a cookie your scripts must read, a domain that sends no email), or takes the acceptance back (accepted false), which puts it back in the list until a check finds it fixed. Same as Accept risk and Undo in Security.',
+    input: z.object({
+      finding: z.string().describe('The finding id from security_findings.'),
+      accepted: z.boolean().default(true),
+      reason: z
+        .string()
+        .max(1000)
+        .optional()
+        .describe('Why the risk is acceptable. Needed to accept.'),
+    }),
+    writes: true,
+    async run(input, { orgId, userId }) {
+      const accepted = input.accepted !== false
+      const changed = await setFindingAccepted(services().db, orgId, String(input.finding), {
+        accepted,
+        reason: input.reason as string | undefined,
+        userId,
+      })
+      if (!changed)
+        throw new Error(
+          accepted
+            ? 'No open finding with this id. List them with security_findings.'
+            : 'No accepted finding with this id.',
+        )
+      return { finding: input.finding, state: accepted ? 'accepted' : 'open' }
     },
   },
   {

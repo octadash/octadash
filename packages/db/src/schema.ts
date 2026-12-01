@@ -34,6 +34,8 @@ export interface Database {
   store_import: StoreImportTable
   store_day: StoreDayTable
   service_watch: ServiceWatchTable
+  security_finding: SecurityFindingTable
+  security_run: SecurityRunTable
   fx_rate: FxRateTable
   cost_share: CostShareTable
   cost_split_history: CostSplitHistoryTable
@@ -339,6 +341,37 @@ export interface ServiceWatchTable {
   mode: 'off' | 'fixed'
   minutes: ColumnType<number | null, number | null | undefined, number | null>
   updated_at: Generated<Date>
+}
+
+export type FindingSeverity = 'critical' | 'high' | 'medium' | 'low'
+export type FindingState = 'open' | 'resolved' | 'reopened' | 'accepted'
+
+/** A security problem found on a product (migration 0047). */
+export interface SecurityFindingTable {
+  id: string
+  org_id: string
+  project_id: string
+  monitor_id: string | null
+  /** What found it: "hsts", "spf", "domain_expiry"... */
+  check: string
+  /** The domain or address it is about. */
+  asset: string
+  severity: FindingSeverity
+  state: ColumnType<FindingState, FindingState | undefined, FindingState>
+  /** What the check saw, for the text: a header's value, days left. */
+  detail: Json
+  accepted_reason: string | null
+  accepted_by: string | null
+  first_seen_at: Date
+  last_seen_at: Date
+  resolved_at: Date | null
+  updated_at: Generated<Date>
+}
+
+/** When a product's security checks last ran. */
+export interface SecurityRunTable {
+  project_id: string
+  checked_at: Date
 }
 
 /** A file delivery of a store report already read. */

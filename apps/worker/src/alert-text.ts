@@ -26,6 +26,8 @@ interface Words {
   missed: (monitor: string) => string
   cert: (monitor: string, days: number) => string
   certRenewed: (monitor: string) => string
+  domain: (product: string, domain: string, days: number) => string
+  domainRenewed: (product: string, domain: string) => string
   spike: (product: string, count: number, minutes: number) => string
   spikeNormal: (normal: number) => string
   spikeTop: (issue: string, count: number) => string
@@ -118,6 +120,11 @@ const words: Record<AlertLocale, Words> = {
         ? `The certificate of ${m} has expired`
         : `The certificate of ${m} expires in ${d} days`,
     certRenewed: (m) => `The certificate of ${m} was renewed`,
+    domain: (p, d, days) =>
+      days <= 0
+        ? `The domain ${d} of ${p} has expired`
+        : `The domain ${d} of ${p} expires in ${days} days`,
+    domainRenewed: (p, d) => `The domain ${d} of ${p} was renewed`,
     spike: (p, n, min) => `Error spike on ${p}: ${n} errors in ${min} min`,
     spikeNormal: (n) => `Normal for this time is about ${n}.`,
     spikeTop: (issue, n) => `Most: ${issue} (${n}).`,
@@ -228,6 +235,9 @@ const words: Record<AlertLocale, Words> = {
     cert: (m, d) =>
       d <= 0 ? `O certificado de ${m} venceu` : `O certificado de ${m} vence em ${d} dias`,
     certRenewed: (m) => `O certificado de ${m} foi renovado`,
+    domain: (p, d, days) =>
+      days <= 0 ? `O domínio ${d} de ${p} venceu` : `O domínio ${d} de ${p} vence em ${days} dias`,
+    domainRenewed: (p, d) => `O domínio ${d} de ${p} foi renovado`,
     spike: (p, n, min) => `Pico de erros em ${p}: ${n} erros em ${min} min`,
     spikeNormal: (n) => `O normal para este horário é cerca de ${n}.`,
     spikeTop: (issue, n) => `Mais frequente: ${issue} (${n}).`,
@@ -632,6 +642,11 @@ export function describe(
           title: w.deployFailed(incident.project_name, name),
           detail: w.deployFailedDetail((data.commit ?? '').slice(0, 7)),
         }
+  }
+  if (incident.kind === 'domain_expiring') {
+    return event === 'open'
+      ? { title: w.domain(incident.project_name, name, data.days ?? 0), detail: '' }
+      : { title: w.domainRenewed(incident.project_name, name), detail: '' }
   }
   if (incident.kind === 'cert_expiring') {
     return event === 'open'

@@ -463,7 +463,7 @@ the maintainer does not need it.
 | ------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------- | -------- |
 | Heartbeats for cron jobs, workers, backups                                                                                                       | Healthchecks.io, Better Stack           | high     |
 | Content check (200 but broken page): text the page must or must not contain                                                                      | UptimeRobot                             | done     |
-| Domain expiry                                                                                                                                    | UptimeRobot                             | high     |
+| Domain expiry                                                                                                                                    | UptimeRobot                             | done     |
 | Public status page (see [Status page](#status-page))                                                                                             | Better Stack, Uptime Kuma               | high     |
 | Maintenance windows                                                                                                                              | Better Stack                            | high     |
 | Octadash watching its own health (outside watcher, step 2)                                                                                       | all                                     | high     |
@@ -699,9 +699,9 @@ Uptime, because a finding is not up or down: it stays open until it is fixed.
   products") that opens the list. The product page gets a Security card with the
   count by severity. All products, a group and one product are the same query.
 - **Cadence and cost.** Checks run once a day, spread over the day in the worker
-  queue, never every minute. Headers and cookies come from the response the
-  uptime check already receives, with no extra request, and no check touches a
-  product's database.
+  queue, never every minute, and no check touches a product's database.
+  Headers and cookies take one request a day per site and API (the uptime
+  check keeps a response's headers only when it fails).
 - **Whose domain.** Passive checks (headers, TLS, DNS, certificate
   transparency) run for any monitored domain. Active probes (exposed files,
   ports) run only on domains the owner proved are theirs with a DNS TXT record;
@@ -714,11 +714,17 @@ Uptime, because a finding is not up or down: it stays open until it is fixed.
 Domain expiry and DNS changes stay in the Base table; their findings also show
 here.
 
+Step 1 (built): the findings, the Security page for one product, a group or
+all, accept with a reason and undo, headers and cookies, SPF and DMARC, and
+domain expiry through RDAP with its emergency rule (14 days). Findings other
+than domain expiry do not notify yet: one rule per severity comes with the
+active checks.
+
 | Item                                                                                                                                                       | Source                                       | Priority |
 | ---------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------- | -------- |
-| Security headers (HSTS, CSP, X-Content-Type-Options, X-Frame-Options or frame-ancestors, Referrer-Policy) and cookies without Secure, HttpOnly or SameSite | the response the uptime check already gets   | high     |
+| Security headers (HSTS, CSP, X-Content-Type-Options, X-Frame-Options or frame-ancestors, Referrer-Policy) and cookies without Secure, HttpOnly or SameSite | one request a day per site and API           | done     |
 | Full TLS: TLS 1.0 or 1.1 accepted, weak cipher or key, self-signed, incomplete chain, revoked                                                              | one TLS handshake per version                | high     |
-| Domain email: SPF, DMARC, MX                                                                                                                               | DNS                                          | high     |
+| Domain email: SPF, DMARC                                                                                                                                   | DNS                                          | done     |
 | Subdomain inventory from certificate transparency; a new subdomain is a signal                                                                             | certificate transparency logs (crt.sh)       | high     |
 | Orphan subdomain: a CNAME pointing to a Vercel, Heroku, S3, GitHub Pages or similar resource that no longer exists, which anyone can claim                 | DNS and known provider answers               | high     |
 | Exposed files: `/.env`, `/.git/config`, `.sql` dumps, public source maps, `/server-status`                                                                 | a few GET requests, verified domains only    | high     |

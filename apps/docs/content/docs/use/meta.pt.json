@@ -3,6 +3,7 @@
   "pages": [
     "uptime",
     "containers",
+    "security",
     "app-store",
     "google-play",
     "daily-summary",

@@ -22,7 +22,8 @@
     "@octadash/storage": "workspace:*",
     "@octadash/uptime": "workspace:*",
     "fflate": "^0.8.3",
-    "pg-boss": "^12.40.0"
+    "pg-boss": "^12.40.0",
+    "tldts": "^7.6.4"
   },
   "devDependencies": {
     "@types/pg": "^8.15.0",
