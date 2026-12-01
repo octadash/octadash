@@ -147,17 +147,18 @@ describe.skipIf(!url)('costs in Postgres', () => {
     await recordCostSplit(db, orgId, connectionId, '2026-10-01')
     await setConnectionSplit(db, orgId, connectionId, 'percent')
     await setCostShare(db, orgId, connectionId, other, { tags: [], rest: true, percent: 20 })
-    await recordCostSplit(db, orgId, connectionId, '2026-12-01')
+    await recordCostSplit(db, orgId, connectionId, '2026-11-01')
     await setCostShare(db, orgId, connectionId, other, { tags: [], rest: true, percent: 30 })
-    await recordCostSplit(db, orgId, connectionId, '2026-12-01')
+    await recordCostSplit(db, orgId, connectionId, '2026-11-01')
     const history = await listCostSplitHistory(db, orgId)
     expect(history.map((v) => [v.validFrom, v.split])).toEqual([
       ['2026-10-01', 'equal'],
-      ['2026-12-01', 'percent'],
+      ['2026-11-01', 'percent'],
     ])
     expect(history[0]?.shares.find((s) => s.projectId === other)?.percent).toBeNull()
     expect(history[1]?.shares.find((s) => s.projectId === other)?.percent).toBe(30)
     expect(history[1]?.shares).toHaveLength(2)
+    // Today: always after the dates above, so it is a version of its own.
     await recordCostSplit(db, orgId, connectionId)
     expect((await listCostSplitHistory(db, orgId)).length).toBe(3)
   })
