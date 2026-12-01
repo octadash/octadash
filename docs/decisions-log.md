@@ -1159,3 +1159,25 @@ The maintainer reviewed the night's decisions that change the product or its ris
   would answer for another product's database name too.
 - **`OCTADASH_ROLE`.** A Docker Image application cannot set the command, so
   the image takes its role from this variable when it is set.
+
+## A model call counted once on two paths (2026-12-01)
+
+- **Checked first:** in the maintainer's install every AI call of the last 30
+  days (125) came from the apps' own `$ai_generation` events; none from
+  OpenRouter Broadcast, so nothing was counted twice. The bill of a connected
+  AI account never adds to the calls (it replaces them on the days it covers).
+  The risk was a product turning Broadcast on while its app already reports.
+- **The generation id is the key.** OpenRouter Broadcast sends it as
+  `gen_ai.response.id` (its docs: "the OpenRouter generation ID"), the same
+  `gen-...` the app gets as the response `id`. The app sends it as
+  `$ai_response_id` (or `$ai_generation_id`) on PostHog events, or
+  `gen_ai.response.id` on spans. Stored in `ai_calls.generation_id`
+  (ClickHouse migration 0021).
+- **Merged when read, not when written.** Both rows are kept (nothing received
+  is thrown away). Queries take one row per product and id: tokens and cost of
+  the row with a sent cost, OpenRouter's first (what it billed, fees
+  included), and the customer of whichever row named one. Rows without an id
+  count each, as before.
+- **Tell when it cannot be matched.** A product that receives calls both ways
+  with some missing the id gets a warning in Costs and `twoPaths` in the MCP
+  `ai_usage` tool. The setup skill now sends the id.

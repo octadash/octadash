@@ -38,8 +38,9 @@ The MCP tool `source_setup` returns the same two values, under
 - The cost is OpenRouter's `gen_ai.usage.total_cost`. With your own provider
   key (BYOK) OpenRouter bills only its fee and the provider bills the rest, so
   Octadash prices those calls from the list instead.
-- Use this or the calls the app reports itself, not both: the same call would
-  count twice.
+- Use this or the calls the app reports itself. If the app reports them too,
+  send the generation id from the app, or the same call counts twice; see
+  [One call, two paths](#one-call-two-paths).
 - The traces are kept with the other traces, under the service `openrouter`,
   with the provider attempts OpenRouter made.
 
@@ -90,6 +91,22 @@ clients, one per host, with the same event.
   the list.
 - It is an estimate in US dollars. The bill of an AI account connected in
   Costs stays the total; the calls show which product and model spent it.
+
+## One call, two paths [#one-call-two-paths]
+
+A call can reach Octadash twice: from OpenRouter Broadcast and from the app's
+own report (a PostHog event or a span). Calls with the same generation id in a
+product count once, at the cost OpenRouter billed, with the customer the app
+named. OpenRouter Broadcast always sends the id (`gen_ai.response.id`, the
+`gen-...` OpenRouter answers as `id`); the app sends the same value:
+
+- PostHog AI events: `$ai_response_id` (or `$ai_generation_id` set to that id).
+- Spans: `gen_ai.response.id`. Instrumentations that follow the `gen_ai`
+  conventions already set it.
+
+When a product receives calls both ways and some carry no id, the **AI calls
+from your apps** card in Costs says how many may count twice, and the MCP tool
+`ai_usage` lists the product under `twoPaths`.
 
 ## Per customer
 

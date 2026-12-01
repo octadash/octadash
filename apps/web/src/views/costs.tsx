@@ -565,6 +565,30 @@ export async function CostsView({
             </p>
           </CardHeader>
           <CardContent className="flex flex-col gap-3">
+            {data.aiCalls.twoPaths
+              .filter((row) => row.withoutId > 0)
+              .map((row) => (
+                <p
+                  key={row.product.slug}
+                  className="flex items-start gap-1.5 text-sm font-medium text-error"
+                >
+                  <TriangleAlertIcon aria-hidden className="mt-0.5 size-4 shrink-0" />
+                  <span>
+                    {t('aiCalls.twoPaths', {
+                      product: row.product.name,
+                      broadcast: row.broadcast,
+                      app: row.app,
+                      count: row.withoutId,
+                    })}{' '}
+                    <a
+                      href={`https://docs.octadash.com${locale.startsWith('pt') ? '/pt' : ''}/send-data/ai#one-call-two-paths`}
+                      className="underline"
+                    >
+                      {t('aiCalls.twoPathsHelp')}
+                    </a>
+                  </span>
+                </p>
+              ))}
             <Table scrollLabel={t('aiCalls.title')}>
               <TableHeader>
                 <TableRow>

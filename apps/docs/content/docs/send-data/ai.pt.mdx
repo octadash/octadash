@@ -38,8 +38,9 @@ A ferramenta `source_setup` do MCP devolve os mesmos dois valores, em
 - O custo é o `gen_ai.usage.total_cost` do OpenRouter. Com a sua própria chave
   do provedor (BYOK), o OpenRouter cobra só a taxa dele e o provedor cobra o
   resto, então o Octadash coloca preço nessas chamadas pela lista.
-- Use isto ou as chamadas que o próprio app informa, não os dois: a mesma
-  chamada contaria duas vezes.
+- Use isto ou as chamadas que o próprio app informa. Se o app também
+  informar, mande o id da geração pelo app, ou a mesma chamada conta duas
+  vezes; veja [Uma chamada, dois caminhos](#one-call-two-paths).
 - Os traces ficam guardados com os outros, no serviço `openrouter`, com as
   tentativas de provedor que o OpenRouter fez.
 
@@ -90,6 +91,24 @@ clientes, um por host, com o mesmo evento.
   OpenRouter) vale mais que a lista.
 - É uma estimativa em dólares. A conta de uma conta de IA conectada em Custos
   continua sendo o total; as chamadas mostram qual produto e modelo gastou.
+
+## Uma chamada, dois caminhos [#one-call-two-paths]
+
+Uma chamada pode chegar duas vezes ao Octadash: pelo Broadcast do OpenRouter e
+pelo próprio app (um evento do PostHog ou um span). Chamadas com o mesmo id da
+geração em um produto contam uma vez, com o custo que o OpenRouter cobrou e o
+cliente que o app informou. O Broadcast do OpenRouter sempre manda o id
+(`gen_ai.response.id`, o `gen-...` que o OpenRouter devolve como `id`); o app
+manda o mesmo valor:
+
+- Eventos de IA do PostHog: `$ai_response_id` (ou `$ai_generation_id` com esse
+  id).
+- Spans: `gen_ai.response.id`. As instrumentações que seguem as convenções
+  `gen_ai` já preenchem.
+
+Quando um produto recebe chamadas pelos dois caminhos e algumas não trazem o
+id, o cartão **Chamadas de IA dos seus apps** em Custos diz quantas podem contar
+duas vezes, e a ferramenta MCP `ai_usage` lista o produto em `twoPaths`.
 
 ## Por cliente
 

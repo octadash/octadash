@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { type AiCallRow, aiDayCosts, aiModelUse, insertAiCalls } from './ai'
+import { type AiCallRow, aiCallPaths, aiDayCosts, aiModelUse, insertAiCalls } from './ai'
 import { createClickHouse } from './client'
 import { NO_SOURCE } from './events'
 import { migrateClickHouse } from './migrate'
@@ -7,6 +7,7 @@ import { migrateClickHouse } from './migrate'
 const chUrl = process.env.CLICKHOUSE_URL
 const org = '00000000-0000-4000-8000-0000000004a1'
 const project = '00000000-0000-4000-8000-0000000004a2'
+const twice = '00000000-0000-4000-8000-0000000004a3'
 
 describe.skipIf(!chUrl)('AI calls (needs CLICKHOUSE_URL)', () => {
   const client = chUrl ? createClickHouse(chUrl) : (undefined as never)
@@ -42,6 +43,24 @@ describe.skipIf(!chUrl)('AI calls (needs CLICKHOUSE_URL)', () => {
         call('gpt-4o', { is_error: 1, cost_micros: 1500 }),
         call('house-model', { provider: '', cost_micros: 0, priced: 'none' }),
         call('gpt-4o', { timestamp: '2026-10-01 12:00:00.000' }),
+        // One generation from OpenRouter Broadcast and from the app, plus one
+        // call each way without an id.
+        call('gpt-4o', {
+          project_id: twice,
+          origin: 'openrouter',
+          priced: 'sent',
+          cost_micros: 5000,
+          generation_id: 'gen-1',
+        }),
+        call('gpt-4o', {
+          project_id: twice,
+          origin: 'posthog',
+          customer: 'cus_1',
+          timestamp: '2026-11-20 12:00:01.000',
+          generation_id: 'gen-1',
+        }),
+        call('gpt-4o', { project_id: twice, origin: 'openrouter' }),
+        call('gpt-4o', { project_id: twice, origin: 'posthog' }),
         // A new token each run: the same block again would be dropped as a repeat.
       ],
       crypto.randomUUID(),
@@ -91,5 +110,32 @@ describe.skipIf(!chUrl)('AI calls (needs CLICKHOUSE_URL)', () => {
       { projectId: project, day: '2026-11-20', cost: 0.005 },
     ])
     expect(await aiDayCosts(client, { ...scope, projectIds: [] }, 'UTC')).toEqual([])
+  })
+
+  it('counts a generation that arrived twice once, at the cost OpenRouter billed', async () => {
+    const scope = {
+      orgId: org,
+      projectIds: [twice],
+      from: new Date('2026-11-01T00:00:00Z'),
+      to: new Date('2026-12-01T00:00:00Z'),
+    }
+    expect(await aiModelUse(client, scope)).toEqual([
+      expect.objectContaining({ model: 'gpt-4o', calls: 3, inputTokens: 3000, cost: 0.012 }),
+    ])
+    expect(await aiDayCosts(client, scope, 'UTC')).toEqual([
+      { projectId: twice, day: '2026-11-20', cost: 0.012 },
+    ])
+  })
+
+  it('names products that receive calls both ways', async () => {
+    const scope = {
+      orgId: org,
+      projectIds: [project, twice],
+      from: new Date('2026-11-01T00:00:00Z'),
+      to: new Date('2026-12-01T00:00:00Z'),
+    }
+    expect(await aiCallPaths(client, scope)).toEqual([
+      { projectId: twice, broadcast: 2, app: 2, withoutId: 2 },
+    ])
   })
 })

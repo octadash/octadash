@@ -3155,7 +3155,9 @@
       "cost": "Custo (US$)",
       "errors": "{count, plural, one {# falhou} other {# falharam}}",
       "noPrice": "sem preço",
-      "unpriced": "{count, plural, one {# chamada} other {# chamadas}} de modelos sem preço de tabela: os tokens contam, o custo não."
+      "unpriced": "{count, plural, one {# chamada} other {# chamadas}} de modelos sem preço de tabela: os tokens contam, o custo não.",
+      "twoPaths": "{product} recebe chamadas de IA pelo Broadcast do OpenRouter ({broadcast}) e pelo app ({app}). {count, plural, one {# chamada não traz} other {# chamadas não trazem}} o id da geração e pode contar duas vezes: mande o id pelo app, ou fique com um dos dois.",
+      "twoPathsHelp": "Como mandar o id"
     },
     "usage": {
       "title": "Uso que os seus apps informam",

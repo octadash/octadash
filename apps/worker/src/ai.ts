@@ -56,6 +56,16 @@ function priced(
     : { cost_micros: 0, priced: 'none' as const }
 }
 
+/**
+ * The generation id of a call: OpenRouter's `gen-...` from Broadcast's
+ * `gen_ai.response.id`, or what the app sent (`$ai_response_id`, or
+ * `$ai_generation_id` set to the response id). Calls with the same id in a
+ * product count once.
+ */
+function idOf(value: unknown): string {
+  return typeof value === 'string' || typeof value === 'number' ? String(value).slice(0, 200) : ''
+}
+
 /** UTC with milliseconds: ClickHouse reads `ai_calls.timestamp` at that precision. */
 const millis = (time: string) => time.slice(0, 23)
 
@@ -111,6 +121,8 @@ export function aiCallsFromSpans(spans: QueuedSpan[]): AiCallRow[] {
       trace_id: span.trace_id,
       span_id: span.span_id,
       customer: customerOf(a['octadash.customer']),
+      // OpenRouter Broadcast puts its generation id here; an app may too.
+      generation_id: idOf(a['gen_ai.response.id']),
     })
   }
   return rows
@@ -157,6 +169,7 @@ export function aiCallsFromEvents(events: EventRow[]): AiCallRow[] {
       trace_id: typeof p.$ai_trace_id === 'string' ? p.$ai_trace_id : '',
       span_id: typeof p.$ai_span_id === 'string' ? p.$ai_span_id : '',
       customer: customerOf(p.$customer),
+      generation_id: idOf(p.$ai_response_id ?? p.$ai_generation_id),
     })
   }
   return rows

@@ -1,6 +1,8 @@
 import {
+  type AiCallPaths,
   type AiDayCost,
   type AiModelUse,
+  aiCallPaths,
   aiDayCosts,
   aiModelUse,
   type CustomerCostDay,
@@ -106,6 +108,16 @@ export interface AiCallsData {
   calls: number
   /** Calls of models the price list does not have. */
   unpriced: number
+  /**
+   * Products that received calls from OpenRouter Broadcast and from the app:
+   * a call without its generation id on both paths counts twice.
+   */
+  twoPaths: {
+    product: { name: string; slug: string }
+    broadcast: number
+    app: number
+    withoutId: number
+  }[]
 }
 
 /** One product's use of one provider's item in the period. */
@@ -355,6 +367,7 @@ export async function loadCosts(
     revenueNow,
     revenueBefore,
     aiUse,
+    aiPaths,
     aiDays,
     usageDays,
     usageItems,
@@ -408,6 +421,18 @@ export async function loadCosts(
               to: now,
             }),
           [] as AiModelUse[],
+        ),
+    lite
+      ? Promise.resolve([] as AiCallPaths[])
+      : safe(
+          () =>
+            aiCallPaths(clickhouse, {
+              orgId,
+              projectIds: ids,
+              from: startOfDay(new Date(`${period.from}T12:00:00Z`), timeZone),
+              to: now,
+            }),
+          [] as AiCallPaths[],
         ),
     safe(
       () =>
@@ -924,6 +949,15 @@ export async function loadCosts(
       cost: aiUse.reduce((n, r) => n + r.cost, 0),
       calls: aiUse.reduce((n, r) => n + r.calls, 0),
       unpriced: aiUse.reduce((n, r) => n + r.unpriced, 0),
+      twoPaths: aiPaths.map((row) => {
+        const p = projects.find((x) => x.id === row.projectId)
+        return {
+          product: { name: p?.name ?? '', slug: p?.slug ?? '' },
+          broadcast: row.broadcast,
+          app: row.app,
+          withoutId: row.withoutId,
+        }
+      }),
     },
     usage: usageOf(usageItems, priced, period, today, projects, allProjects, prices, inScope),
     customers: customerRows.slice(0, 100),
