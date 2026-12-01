@@ -35,7 +35,22 @@ export interface SubscriptionRow {
   customer: string
   started_at: string
   canceled_at: string | null
+  /** voluntary, involuntary, or empty when not known. */
+  end_reason?: string
   updated_at: string
+}
+
+/** One price a subscription had, from when Octadash saw it (migration 0022). */
+export interface SubscriptionVersionRow {
+  org_id: string
+  project_id: string
+  connection_id: string
+  gateway: string
+  id: string
+  valid_from: string
+  status: string
+  mrr: number
+  currency: string
 }
 
 export async function insertPayments(client: ClickHouseClient, rows: PaymentRow[]) {
@@ -63,6 +78,8 @@ export interface KnownSubscription {
   /** The last price per month seen above zero, or null when none was. */
   mrr: number | null
   currency: string
+  /** Why it ended, once a read said it. */
+  endReason?: string
 }
 
 export async function knownSubscriptions(
@@ -80,7 +97,8 @@ export async function knownSubscriptions(
         min(canceled_at) AS ended,
         countIf(mrr > 0) AS priced,
         argMaxIf(mrr, updated_at, mrr > 0) AS last_mrr,
-        argMaxIf(currency, updated_at, mrr > 0) AS last_currency
+        argMaxIf(currency, updated_at, mrr > 0) AS last_currency,
+        argMaxIf(end_reason, updated_at, end_reason != '') AS last_reason
       FROM subscriptions
       WHERE org_id = {org:UUID} AND connection_id = {connection:UUID} AND id IN {ids:Array(String)}
       GROUP BY id`,
@@ -95,6 +113,7 @@ export async function knownSubscriptions(
     priced: string
     last_mrr: string
     last_currency: string
+    last_reason: string
   }>()
   return new Map(
     rows.map((r) => [
@@ -104,6 +123,7 @@ export async function knownSubscriptions(
         endedAt: r.ended ? iso(r.ended) : null,
         mrr: Number(r.priced) > 0 ? Number(r.last_mrr) : null,
         currency: r.last_currency,
+        endReason: r.last_reason,
       },
     ]),
   )
@@ -321,9 +341,46 @@ export interface MrrPoint {
 }
 
 /**
+ * Subscriptions in scope without trials, each with the prices it had
+ * (`vs`: (valid_from, mrr) from `subscription_versions`), for MRR at a moment.
+ * Versions are read by connection and id: a subscription moved to another
+ * product keeps its history.
+ */
+const PRICED = `
+  SELECT
+    s.project_id AS project_id,
+    s.connection_id AS connection_id,
+    s.id AS id,
+    s.currency AS currency,
+    if(s.customer = '', s.id, s.customer) AS who,
+    s.started_at AS started_at,
+    s.canceled_at AS canceled_at,
+    s.end_reason AS end_reason,
+    s.mrr AS mrr,
+    v.vs AS vs
+  FROM (SELECT * FROM subscriptions FINAL WHERE ${IN_SCOPE} AND status != 'trialing') AS s
+  LEFT JOIN (
+    SELECT connection_id, id, groupArray((valid_from, mrr)) AS vs
+    FROM subscription_versions FINAL
+    WHERE org_id = {org:UUID}
+    GROUP BY connection_id, id
+  ) AS v ON s.connection_id = v.connection_id AND s.id = v.id`
+
+/**
+ * The price per month a subscription had at `t`: the newest priced version
+ * by then, or its current price when none says (it was first seen later).
+ * Zero when it was not active at `t`.
+ */
+const priceAt = (t: string) => `
+  if(started_at <= ${t} AND (canceled_at IS NULL OR canceled_at > ${t}),
+    if(empty(arrayFilter(x -> x.1 <= ${t} AND x.2 > 0, vs)), mrr,
+      arraySort(x -> x.1, arrayFilter(x -> x.1 <= ${t} AND x.2 > 0, vs))[-1].2),
+    0)`
+
+/**
  * MRR at each of these moments: subscriptions started by then and not yet
- * ended, without trials. It uses each subscription's current price, so a
- * plan change moves the whole history (movements are on the backlog).
+ * ended, without trials, each at the price it had then (from when Octadash
+ * saw it; before that, the first price seen).
  */
 export async function mrrAt(
   client: ClickHouseClient,
@@ -338,11 +395,14 @@ export async function mrrAt(
         t,
         project_id,
         currency,
-        sum(mrr) AS mrr,
+        sum(price) AS mrr,
         count() AS count,
-        uniqExact(customer) AS customers
-      FROM (SELECT * FROM subscriptions FINAL WHERE ${IN_SCOPE} AND status != 'trialing')
-      ARRAY JOIN {times:Array(DateTime64(3, 'UTC'))} AS t
+        uniqExact(who) AS customers
+      FROM (
+        SELECT t, project_id, currency, who, ${priceAt('t')} AS price, started_at, canceled_at
+        FROM (${PRICED})
+        ARRAY JOIN {times:Array(DateTime64(3, 'UTC'))} AS t
+      )
       WHERE started_at <= t AND (canceled_at IS NULL OR canceled_at > t)
       GROUP BY t, project_id, currency
       ORDER BY t`,
@@ -412,6 +472,138 @@ export async function subscriptionChanges(
     atStart: Number(r.at_start),
     started: Number(r.started),
     ended: Number(r.ended),
+  }))
+}
+
+export interface MrrMovement {
+  /** The period: [from, to). */
+  from: Date
+  to: Date
+  projectId: string
+  currency: string
+  /** MRR when the period began and when it ended, minor units per month. */
+  start: number
+  end: number
+  /** Customers with no MRR at the start who never paid a subscription before. */
+  newMrr: number
+  /** Customers with no MRR at the start who had a subscription before. */
+  reactivation: number
+  /** Customers paying more at the end than at the start. */
+  expansion: number
+  /** Customers paying less at the end, but still paying. */
+  contraction: number
+  /** Customers paying at the start and nothing at the end. */
+  churn: number
+  /** The part of churn whose subscription ended because a payment failed. */
+  involuntary: number
+  customers: {
+    new: number
+    reactivated: number
+    expanded: number
+    contracted: number
+    churned: number
+  }
+}
+
+/** Days before a subscription ended in which a failed charge, not paid after, makes the end involuntary. */
+const FAILED_BEFORE_END_DAYS = 30
+
+/**
+ * How MRR moved in each period, per product and currency: start + new +
+ * reactivation + expansion - contraction - churn = end. Per customer, so a
+ * plan swap that ends one subscription and starts another is an expansion or
+ * contraction, not churn plus new. Churn is involuntary when the gateway said
+ * a payment failed, or, when it did not say, when a charge for that
+ * subscription failed in the 30 days before it ended and none was paid after;
+ * the rest is voluntary.
+ */
+export async function mrrMovements(
+  client: ClickHouseClient,
+  orgId: string,
+  projectIds: string[],
+  periods: { from: Date; to: Date }[],
+): Promise<MrrMovement[]> {
+  if (projectIds.length === 0 || periods.length === 0) return []
+  const result = await client.query({
+    query: `
+      SELECT
+        f, t, project_id, currency,
+        sum(a) AS start, sum(b) AS end,
+        sumIf(b, a = 0 AND b > 0 AND first >= f) AS new_mrr,
+        sumIf(b, a = 0 AND b > 0 AND first < f) AS reactivation,
+        sumIf(b - a, a > 0 AND b > a) AS expansion,
+        sumIf(a - b, a > 0 AND b > 0 AND b < a) AS contraction,
+        sumIf(a, a > 0 AND b = 0) AS churn,
+        sumIf(least(lost, a), a > 0 AND b = 0) AS involuntary,
+        countIf(a = 0 AND b > 0 AND first >= f) AS new_count,
+        countIf(a = 0 AND b > 0 AND first < f) AS reactivated_count,
+        countIf(a > 0 AND b > a) AS expanded_count,
+        countIf(a > 0 AND b > 0 AND b < a) AS contracted_count,
+        countIf(a > 0 AND b = 0) AS churned_count
+      FROM (
+        SELECT
+          f, t, project_id, currency, who,
+          sum(at_from) AS a, sum(at_to) AS b, min(started_at) AS first,
+          sumIf(at_from, ifNull(canceled_at >= f AND canceled_at < t, 0) AND involuntary) AS lost
+        FROM (
+          SELECT
+            p.1 AS f, p.2 AS t, project_id, currency, who, started_at, canceled_at,
+            ${priceAt('p.1')} AS at_from,
+            ${priceAt('p.2')} AS at_to,
+            ifNull(end_reason = 'involuntary' OR (end_reason = '' AND canceled_at IS NOT NULL
+              AND failed_at > canceled_at - INTERVAL ${FAILED_BEFORE_END_DAYS} DAY
+              AND failed_at <= canceled_at + INTERVAL 1 DAY
+              AND paid_at < failed_at), 0) AS involuntary
+          FROM (
+            SELECT priced.*, pay.failed_at AS failed_at, pay.paid_at AS paid_at
+            FROM (${PRICED}) AS priced
+            LEFT JOIN (
+              SELECT connection_id, subscription_id,
+                maxIf(at, status = 'failed') AS failed_at,
+                maxIf(at, status IN ('paid', 'refunded')) AS paid_at
+              FROM payments FINAL
+              WHERE ${IN_SCOPE} AND subscription_id != ''
+              GROUP BY connection_id, subscription_id
+            ) AS pay ON priced.connection_id = pay.connection_id AND priced.id = pay.subscription_id
+          )
+          ARRAY JOIN arrayZip({froms:Array(DateTime64(3, 'UTC'))}, {tos:Array(DateTime64(3, 'UTC'))}) AS p
+          WHERE started_at < p.2
+        )
+        GROUP BY f, t, project_id, currency, who
+      )
+      GROUP BY f, t, project_id, currency
+      ORDER BY f, project_id, currency`,
+    query_params: {
+      org: orgId,
+      projects: projectIds,
+      froms: periods.map((p) => toClickHouseTime(p.from)),
+      tos: periods.map((p) => toClickHouseTime(p.to)),
+    },
+    clickhouse_settings: ISO_TIMES,
+    format: 'JSONEachRow',
+  })
+  const rows = await result.json<Record<string, string>>()
+  const n = (r: Record<string, string>, k: string) => Number(r[k] ?? 0)
+  return rows.map((r) => ({
+    from: iso(r.f as string),
+    to: iso(r.t as string),
+    projectId: r.project_id as string,
+    currency: r.currency as string,
+    start: n(r, 'start'),
+    end: n(r, 'end'),
+    newMrr: n(r, 'new_mrr'),
+    reactivation: n(r, 'reactivation'),
+    expansion: n(r, 'expansion'),
+    contraction: n(r, 'contraction'),
+    churn: n(r, 'churn'),
+    involuntary: n(r, 'involuntary'),
+    customers: {
+      new: n(r, 'new_count'),
+      reactivated: n(r, 'reactivated_count'),
+      expanded: n(r, 'expanded_count'),
+      contracted: n(r, 'contracted_count'),
+      churned: n(r, 'churned_count'),
+    },
   }))
 }
 
@@ -564,6 +756,8 @@ export interface StorableSubscription {
   customer: string
   startedAt: Date
   canceledAt: Date | null
+  /** voluntary (the customer canceled) or involuntary (a payment failed), when the gateway says. */
+  endReason?: 'voluntary' | 'involuntary' | ''
   products: string[]
   tag: string
 }
@@ -587,6 +781,7 @@ export function mergeSubscription<T extends StorableSubscription>(
     canceledAt,
     mrr: unpriced ? before.mrr : s.mrr,
     currency: s.currency || (unpriced ? before.currency : ''),
+    endReason: s.endReason || (before.endReason as StorableSubscription['endReason']) || '',
   }
 }
 
@@ -598,11 +793,13 @@ export function keptOf(
   const merged = mergeSubscription(before, s)
   const ends = [before?.endedAt, merged.canceledAt].filter((d): d is Date => !!d)
   const priced = merged.mrr !== null && merged.mrr > 0
+  const endReason = merged.endReason || before?.endReason || ''
   return {
     startedAt: merged.startedAt,
     endedAt: ends.length > 0 ? new Date(Math.min(...ends.map((d) => d.getTime()))) : null,
     mrr: priced ? merged.mrr : (before?.mrr ?? null),
     currency: priced ? merged.currency : (before?.currency ?? merged.currency),
+    ...(endReason ? { endReason } : {}),
   }
 }
 
@@ -732,10 +929,26 @@ export async function storeMoney(
     items.subscriptions.map((s) => s.id),
   )
   const subscriptions: SubscriptionRow[] = []
+  const versions: SubscriptionVersionRow[] = []
   for (const item of items.subscriptions) {
     const project = projectOf(item)
     if (!project) continue
-    const s = mergeSubscription(known.get(item.id), item)
+    const before = known.get(item.id)
+    const s = mergeSubscription(before, item)
+    const mrr = s.mrr ?? 0
+    // A new subscription starts its history at its start; a new price, when seen.
+    if (!before || (mrr > 0 && (mrr !== before.mrr || s.currency !== before.currency)))
+      versions.push({
+        org_id: connection.orgId,
+        project_id: project,
+        connection_id: connection.connectionId,
+        gateway: connection.gateway,
+        id: s.id,
+        valid_from: toClickHouseTime(before ? now : s.startedAt),
+        status: s.status,
+        mrr,
+        currency: s.currency,
+      })
     subscriptions.push({
       ...base,
       project_id: project,
@@ -746,10 +959,13 @@ export async function storeMoney(
       customer: customerHash(connection.connectionId, s.customer),
       started_at: toClickHouseTime(s.startedAt),
       canceled_at: s.canceledAt ? toClickHouseTime(s.canceledAt) : null,
+      end_reason: s.endReason ?? '',
     })
   }
   await insertPayments(client, payments)
   await insertSubscriptions(client, subscriptions)
+  if (versions.length > 0)
+    await client.insert({ table: 'subscription_versions', values: versions, format: 'JSONEachRow' })
   return { payments: payments.length, subscriptions: subscriptions.length }
 }
 

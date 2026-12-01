@@ -144,6 +144,12 @@ describe('revenuecat', () => {
       mrr: null,
       canceledAt: new Date(T + 30 * DAY),
     })
+    expect(ended.subscriptions[0]?.endReason).toBeUndefined()
+    const lapsed = (expiration_reason: string) =>
+      revenueCatEvent(event({ type: 'EXPIRATION', expiration_reason })).subscriptions[0]?.endReason
+    expect(lapsed('BILLING_ERROR')).toBe('involuntary')
+    expect(lapsed('UNSUBSCRIBE')).toBe('voluntary')
+    expect(lapsed('UNKNOWN')).toBeUndefined()
   })
 
   it('leaves sandbox purchases and other events out', () => {

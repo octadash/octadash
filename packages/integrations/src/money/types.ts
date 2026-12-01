@@ -53,6 +53,11 @@ export interface MoneySubscription {
   customer: string
   startedAt: Date
   canceledAt: Date | null
+  /**
+   * Why it ended, when the gateway says: voluntary (the customer canceled) or
+   * involuntary (a payment failed). Money infers it from failed charges when not.
+   */
+  endReason?: 'voluntary' | 'involuntary'
   products: string[]
   tag: string
   /** The gateway's app (RevenueCat's app id), for "By app". */

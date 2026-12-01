@@ -2830,7 +2830,7 @@
       "refunded": "{amount} refunded",
       "failingNow": "{product} {share} now",
       "mrrInfoLabel": "What MRR is",
-      "mrrInfo": "Monthly recurring revenue: what every active subscription adds per month, at its price today. Yearly plans count a twelfth. Trials are left out until they pay.",
+      "mrrInfo": "Monthly recurring revenue: what every active subscription adds per month, at the price it had then. Yearly plans count a twelfth. Trials are left out until they pay.",
       "churnInfoLabel": "How churn is counted",
       "churnInfo": "Subscriptions that ended in the period, out of those active when it started. Up is bad.",
       "buyers": "Customers who paid",
@@ -2839,7 +2839,8 @@
       "returningInfoLabel": "How bought again is counted",
       "returningInfo": "Customers who paid in the period and had already paid before it. A payment with no customer (a guest checkout) counts in revenue only.",
       "ticket": "Average sale",
-      "split": "{recurring} recurring · {oneOff} one-off"
+      "split": "{recurring} recurring · {oneOff} one-off",
+      "churnInvoluntary": "{amount} MRR lost to failed payments"
     },
     "pts": "pts",
     "change": "{change}% compared with the period before",
@@ -2892,6 +2893,20 @@
       "importing": "Reading the history…",
       "change": "Change",
       "add": "Add or connect an account"
+    },
+    "movements": {
+      "title": "How MRR moved",
+      "infoLabel": "How the movements are counted",
+      "info": "Per customer, from the start of the period to its end. New: a customer who never had a subscription. Reactivated: one who had and came back. Expansion and contraction: a customer paying more or less, a plan swap included. Churn: a customer paying nothing at the end; involuntary when the gateway says a payment failed or, when it does not say, when a charge of that subscription failed in the 30 days before it ended and none was paid after. A price change counts from when Octadash saw it.",
+      "start": "MRR at the start",
+      "new": "New",
+      "reactivation": "Reactivated",
+      "expansion": "Expansion",
+      "contraction": "Contraction",
+      "churn": "Churn",
+      "churnSplit": "{voluntary} voluntary · {involuntary} payment failed",
+      "end": "MRR at the end",
+      "customers": "{count, plural, one {# customer} other {{n} customers}}"
     }
   },
   "moneySetup": {
