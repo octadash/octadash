@@ -107,7 +107,7 @@ describe('aiCallsFromSpans', () => {
         'gen_ai.usage.input_tokens.cache_write': '200',
         'gen_ai.usage.total_cost': '0.012345',
         'gen_ai.response.id': 'gen-1764600000-abc',
-        'trace.metadata.openrouter.api_key_name': 'Tribunal',
+        'trace.metadata.openrouter.api_key_name': 'Pagebird',
       },
       { service: 'openrouter', name: 'LLM Generation' },
     )

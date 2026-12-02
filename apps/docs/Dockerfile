@@ -9,7 +9,12 @@ RUN corepack enable
 WORKDIR /repo
 COPY . .
 RUN --mount=type=cache,id=pnpm,target=/pnpm/store pnpm install --frozen-lockfile --filter @octadash/docs...
-RUN pnpm --filter @octadash/docs build
+# Optional: the Octadash that counts the docs' visits (its script address and
+# source key). Left empty, the docs load no analytics script.
+ARG OCTADASH_DOCS_SCRIPT=""
+ARG OCTADASH_DOCS_KEY=""
+RUN NEXT_PUBLIC_OCTADASH_SCRIPT="$OCTADASH_DOCS_SCRIPT" NEXT_PUBLIC_OCTADASH_KEY="$OCTADASH_DOCS_KEY" \
+    pnpm --filter @octadash/docs build
 
 FROM nginx:1.27-alpine
 COPY apps/docs/nginx.conf /etc/nginx/conf.d/default.conf
