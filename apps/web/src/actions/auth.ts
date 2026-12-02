@@ -1,6 +1,6 @@
 'use server'
 
-import { needsSetup } from '@octadash/auth'
+import { needsSetup, type SocialProvider, socialFromEnv, socialProviders } from '@octadash/auth'
 import { slugify } from '@octadash/core'
 import { isCurrency, isTimeZone, saveOrganizationSettings } from '@octadash/db'
 import { headers } from 'next/headers'
@@ -8,6 +8,7 @@ import { redirect } from 'next/navigation'
 import { getTranslations } from 'next-intl/server'
 import { z } from 'zod'
 import type { FormState } from '@/components/action-form'
+import { isAppCode } from '@/lib/two-factor'
 import { services } from '@/server/context'
 import { safeNext } from '@/server/safe-next'
 import { errorMessage } from './errors'
@@ -52,12 +53,67 @@ export async function signInAction(_: FormState, formData: FormData): Promise<Fo
   const t = await getTranslations('errors')
   const parsed = signInSchema.safeParse(Object.fromEntries(formData))
   if (!parsed.success) return { error: t('checkFields') }
+  const next = safeNext(formData.get('next'))
+  let needsCode = false
   try {
-    await services().auth.api.signInEmail({ body: parsed.data, headers: await headers() })
+    const result = await services().auth.api.signInEmail({
+      body: parsed.data,
+      headers: await headers(),
+    })
+    // Two-step sign-in on: no session yet, only a short-lived cookie that the
+    // code from the app (or a backup code) turns into one.
+    needsCode = 'twoFactorRedirect' in result && result.twoFactorRedirect === true
   } catch {
     return { error: t('invalidCredentials') }
   }
+  redirect(needsCode ? `/sign-in/code?next=${encodeURIComponent(next)}` : next)
+}
+
+const codeSchema = z.object({
+  code: z
+    .string()
+    .trim()
+    .transform((value) => value.replace(/\s+/g, ''))
+    .pipe(z.string().min(6).max(32)),
+  trust: z.literal('on').optional(),
+})
+
+/** Second step of sign-in: the code from the app or a backup code. */
+export async function verifySignInCodeAction(_: FormState, formData: FormData): Promise<FormState> {
+  const t = await getTranslations('errors')
+  const parsed = codeSchema.safeParse(Object.fromEntries(formData))
+  if (!parsed.success) return { error: t('invalidCode') }
+  const { code, trust } = parsed.data
+  const body = { code, trustDevice: trust === 'on' }
+  const { auth } = services()
+  try {
+    if (isAppCode(code)) await auth.api.verifyTOTP({ body, headers: await headers() })
+    else await auth.api.verifyBackupCode({ body, headers: await headers() })
+  } catch (error) {
+    // The sign-in step expired (10 minutes) or was used: start again.
+    const message = errorMessage(error, '')
+    if (/cookie|expired/i.test(message)) return { error: t('codeStepExpired') }
+    return { error: t('invalidCode') }
+  }
   redirect(safeNext(formData.get('next')))
+}
+
+/** "Continue with Google" or GitHub: only the providers this install has keys for. */
+export async function socialSignInAction(formData: FormData) {
+  const provider = String(formData.get('provider') ?? '')
+  const { auth, env } = services()
+  const offered = socialProviders(socialFromEnv(env))
+  if (!offered.includes(provider as SocialProvider)) redirect('/sign-in')
+  const next = safeNext(formData.get('next'))
+  const result = await auth.api.signInSocial({
+    body: {
+      provider: provider as SocialProvider,
+      callbackURL: next,
+      errorCallbackURL: `/sign-in?error=social&next=${encodeURIComponent(next)}`,
+    },
+    headers: await headers(),
+  })
+  redirect(result.url ?? '/sign-in')
 }
 
 export async function signOutAction() {

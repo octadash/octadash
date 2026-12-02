@@ -1,5 +1,6 @@
 import { APIError, type BetterAuthOptions, betterAuth } from 'better-auth'
 import { organization } from 'better-auth/plugins/organization'
+import { twoFactor } from 'better-auth/plugins/two-factor'
 import type pg from 'pg'
 import { canSignUp } from './signup-policy'
 
@@ -11,6 +12,39 @@ export interface AuthConfig {
   baseURL: string
   /** OCTADASH_OPEN_SIGNUP: anyone can create an account (cloud). Off for self-hosting. */
   openSignup?: boolean
+  /** OCTADASH_GOOGLE_CLIENT_ID and _SECRET, OCTADASH_GITHUB_CLIENT_ID and _SECRET. */
+  social?: SocialConfig
+}
+
+export interface SocialClient {
+  clientId: string
+  clientSecret: string
+}
+
+export interface SocialConfig {
+  google?: SocialClient
+  github?: SocialClient
+}
+
+export type SocialProvider = keyof SocialConfig
+
+/** The providers this install can sign in with, in the order the sign-in page shows them. */
+export function socialProviders(social: SocialConfig | undefined): SocialProvider[] {
+  return (['google', 'github'] as const).filter((provider) => social?.[provider])
+}
+
+/** Both values of a provider, or none: half a pair is ignored rather than a broken button. */
+export function socialFromEnv(env: {
+  OCTADASH_GOOGLE_CLIENT_ID?: string
+  OCTADASH_GOOGLE_CLIENT_SECRET?: string
+  OCTADASH_GITHUB_CLIENT_ID?: string
+  OCTADASH_GITHUB_CLIENT_SECRET?: string
+}): SocialConfig {
+  const pair = (clientId?: string, clientSecret?: string) =>
+    clientId && clientSecret ? { clientId, clientSecret } : undefined
+  const google = pair(env.OCTADASH_GOOGLE_CLIENT_ID, env.OCTADASH_GOOGLE_CLIENT_SECRET)
+  const github = pair(env.OCTADASH_GITHUB_CLIENT_ID, env.OCTADASH_GITHUB_CLIENT_SECRET)
+  return { ...(google ? { google } : {}), ...(github ? { github } : {}) }
 }
 
 /**
@@ -27,9 +61,19 @@ export function buildAuthOptions(config: AuthConfig) {
     baseURL: config.baseURL,
     user: { modelName: 'auth_user' },
     session: { modelName: 'auth_session' },
-    account: { modelName: 'auth_account' },
     verification: { modelName: 'auth_verification' },
     emailAndPassword: { enabled: true, minPasswordLength: 10, autoSignIn: true },
+    // Google and GitHub confirm the address, so signing in with one of them
+    // reaches the account that already has that email. Who may create an
+    // account is still decided below (owner, invited people, open sign-up).
+    socialProviders: {
+      ...(config.social?.google ? { google: config.social.google } : {}),
+      ...(config.social?.github ? { github: config.social.github } : {}),
+    },
+    account: {
+      modelName: 'auth_account',
+      accountLinking: { enabled: true, trustedProviders: ['google', 'github'] },
+    },
     advanced: { database: { generateId: 'uuid' } },
     telemetry: { enabled: false },
     databaseHooks: {
@@ -46,6 +90,11 @@ export function buildAuthOptions(config: AuthConfig) {
       },
     },
     plugins: [
+      // Two-step sign-in: a code from an authenticator app, or a backup code.
+      twoFactor({
+        issuer: 'Octadash',
+        schema: { twoFactor: { modelName: 'auth_two_factor' } },
+      }),
       organization({
         invitationExpiresIn: 7 * 24 * 60 * 60,
         schema: {

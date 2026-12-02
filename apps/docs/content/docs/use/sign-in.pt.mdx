@@ -1,0 +1,58 @@
+---
+title: Entrar no painel
+description: Login em duas etapas com app autenticador, códigos reserva, e entrar com Google ou GitHub.
+---
+
+O Octadash guarda chaves das suas contas de pagamento e de IA, então só a senha
+é uma tranca fraca. Duas coisas reforçam: um código do celular depois da
+senha, e entrar com uma conta Google ou GitHub que já tem a própria segunda
+etapa.
+
+## Login em duas etapas
+
+Cada pessoa liga para si em **Configurações › Perfil › Login em duas etapas**:
+
+1. Clique em **Ligar** e digite sua senha.
+2. Leia o QR code com um app autenticador (Google Authenticator, 1Password,
+   Authy, Microsoft Authenticator). Apps que não leem QR code aceitam a chave
+   mostrada embaixo.
+3. Guarde os dez **códigos reserva** no seu gerenciador de senhas. Eles
+   aparecem só desta vez, e cada um funciona uma vez, quando você estiver sem o
+   celular.
+4. Digite o código de 6 dígitos que o app mostra. O login em duas etapas fica
+   ligado a partir daí.
+
+Daí em diante, o login pede a senha e depois o código. Marque **Não pedir de
+novo neste navegador por 30 dias** em um computador de confiança. Depois de
+cinco códigos errados a etapa fica travada por um tempo; entre de novo com a
+senha para tentar outra vez.
+
+No mesmo lugar você cria **novos códigos reserva** (os antigos deixam de
+funcionar) ou **desliga**; os dois pedem a sua senha.
+
+Perdeu o celular e os códigos reserva? Um dono também não consegue lê-los.
+Enquanto não houver um jeito no painel, quem administra a instalação apaga a
+linha da pessoa em `auth_two_factor` e põe `twoFactorEnabled` como false em
+`auth_user`.
+
+## Entrar com Google ou GitHub
+
+A página de login e os convites mostram **Continuar com Google** e **Continuar
+com GitHub** quando a instalação tem as chaves deles. Eles não abrem a porta
+para qualquer um: só entra quem já está neste Octadash, ou tem um convite
+pendente para aquele e-mail (ou qualquer pessoa, com
+`OCTADASH_OPEN_SIGNUP=true`). Quem já tem conta com o mesmo e-mail chega
+nessa conta.
+
+O login em duas etapas do Octadash vale para a senha. Entrar com Google ou
+GitHub usa a segunda etapa que você configurou lá.
+
+Para ligar, crie um cliente OAuth e defina os dois valores no ambiente do
+painel (`web`), depois reinicie:
+
+| Provedor | Onde                                                                                                  | Endereço de retorno                           | Variáveis                                                     |
+| -------- | ----------------------------------------------------------------------------------------------------- | --------------------------------------------- | ------------------------------------------------------------- |
+| Google   | Google Cloud console › APIs e serviços › Credenciais › ID do cliente OAuth (Aplicativo da Web)         | `<OCTADASH_URL>/api/auth/callback/google`     | `OCTADASH_GOOGLE_CLIENT_ID`, `OCTADASH_GOOGLE_CLIENT_SECRET`  |
+| GitHub   | GitHub › Settings › Developer settings › OAuth Apps › New OAuth App                                   | `<OCTADASH_URL>/api/auth/callback/github`     | `OCTADASH_GITHUB_CLIENT_ID`, `OCTADASH_GITHUB_CLIENT_SECRET`  |
+
+Um provedor com só um dos dois valores fica desligado.

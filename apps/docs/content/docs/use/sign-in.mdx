@@ -1,0 +1,56 @@
+---
+title: Signing in
+description: Two-step sign-in with an authenticator app, backup codes, and signing in with Google or GitHub.
+---
+
+Octadash keeps keys to your payment and AI accounts, so a password alone is a
+weak lock. Two things make it stronger: a code from your phone after the
+password, and signing in with a Google or GitHub account that already has its
+own second step.
+
+## Two-step sign-in
+
+Each person turns it on for themselves in **Settings › Profile › Two-step
+sign-in**:
+
+1. Press **Turn on** and type your password.
+2. Scan the QR code with an authenticator app (Google Authenticator,
+   1Password, Authy, Microsoft Authenticator). Apps that can't scan take the
+   key shown under it.
+3. Save the ten **backup codes** in your password manager. They are shown only
+   this time, and each one works once, when you don't have your phone.
+4. Type the 6-digit code the app shows. Two-step sign-in is on from then.
+
+From then on, signing in asks for your password and then for the code. Tick
+**Don't ask again on this browser for 30 days** on a computer you trust. After
+five wrong codes the step is locked for a while; sign in again with the
+password to get a new try.
+
+In the same place you can make **new backup codes** (the old ones stop
+working) or **turn it off**; both ask for your password.
+
+Lost the phone and the backup codes? An owner can't read them either. Until
+there is a reset in the panel, the install's administrator removes the row of
+that person in `auth_two_factor` and sets `twoFactorEnabled` to false on
+`auth_user`.
+
+## Sign in with Google or GitHub
+
+The sign-in page and invitations show **Continue with Google** and **Continue
+with GitHub** when the install has keys for them. They don't open the door to
+anyone: only people already in this Octadash, or with a pending invitation for
+that email, get in (or anyone, with `OCTADASH_OPEN_SIGNUP=true`). Someone who
+already has an account with the same email reaches that account.
+
+Two-step sign-in in Octadash applies to the password. Signing in with Google
+or GitHub uses the second step you set up there.
+
+To turn them on, create an OAuth client and set both values in the
+environment of the panel (`web`), then restart it:
+
+| Provider | Where                                                                                                   | Callback address                              | Variables                                                     |
+| -------- | ------------------------------------------------------------------------------------------------------- | --------------------------------------------- | ------------------------------------------------------------- |
+| Google   | Google Cloud console › APIs and services › Credentials › OAuth client ID (Web application)              | `<OCTADASH_URL>/api/auth/callback/google`     | `OCTADASH_GOOGLE_CLIENT_ID`, `OCTADASH_GOOGLE_CLIENT_SECRET`  |
+| GitHub   | GitHub › Settings › Developer settings › OAuth Apps › New OAuth App                                     | `<OCTADASH_URL>/api/auth/callback/github`     | `OCTADASH_GITHUB_CLIENT_ID`, `OCTADASH_GITHUB_CLIENT_SECRET`  |
+
+A provider with only one of its two values set stays off.

@@ -4,18 +4,20 @@ import { getTranslations } from 'next-intl/server'
 import { signInAction } from '@/actions/auth'
 import { ActionForm } from '@/components/action-form'
 import { Field } from '@/components/field'
+import { SocialSignIn } from '@/components/social-sign-in'
 import { SubmitButton } from '@/components/submit-button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { services } from '@/server/context'
 import { getViewer } from '@/server/session'
+import { offeredProviders } from '@/server/social'
 
 export default async function SignInPage({
   searchParams,
 }: {
-  searchParams: Promise<{ next?: string }>
+  searchParams: Promise<{ next?: string; error?: string }>
 }) {
-  const { next } = await searchParams
+  const { next, error } = await searchParams
   if (await needsSetup(services().pool)) redirect('/setup')
   if (await getViewer()) redirect('/all')
   const t = await getTranslations('auth')
@@ -26,7 +28,12 @@ export default async function SignInPage({
           <h1 className="font-display text-xl font-semibold">{t('signInTitle')}</h1>
         </CardTitle>
       </CardHeader>
-      <CardContent>
+      <CardContent className="flex flex-col gap-4">
+        {error === 'social' && (
+          <p role="alert" className="text-sm text-destructive">
+            {t('socialFailed')}
+          </p>
+        )}
         <ActionForm action={signInAction}>
           {next && <input type="hidden" name="next" value={next} />}
           <Field label={t('email')}>
@@ -37,6 +44,7 @@ export default async function SignInPage({
           </Field>
           <SubmitButton>{t('signIn')}</SubmitButton>
         </ActionForm>
+        <SocialSignIn providers={offeredProviders()} next={next} />
       </CardContent>
     </Card>
   )

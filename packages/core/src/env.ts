@@ -64,6 +64,12 @@ function dropPorts<
   }
 }
 
+/** A value a compose file may pass as an empty string: empty reads as not set. */
+const optionalText = z
+  .string()
+  .optional()
+  .transform((value) => (value?.trim() ? value.trim() : undefined))
+
 export const webEnvSchema = baseEnvSchema
   .extend({
     /** Public URL of the panel, e.g. https://octadash.example.com */
@@ -79,6 +85,12 @@ export const webEnvSchema = baseEnvSchema
       .enum(['true', 'false'])
       .default('false')
       .transform((value) => value === 'true'),
+    /** Sign in with Google: an OAuth client of the Google Cloud console. Both or neither. */
+    OCTADASH_GOOGLE_CLIENT_ID: optionalText,
+    OCTADASH_GOOGLE_CLIENT_SECRET: optionalText,
+    /** Sign in with GitHub: an OAuth app of GitHub. Both or neither. */
+    OCTADASH_GITHUB_CLIENT_ID: optionalText,
+    OCTADASH_GITHUB_CLIENT_SECRET: optionalText,
     /** Live updates: the worker publishes changes here and the panel forwards them to open screens. */
     VALKEY_URL: valkeyUrl,
     /**
