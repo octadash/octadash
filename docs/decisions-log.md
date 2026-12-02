@@ -1323,3 +1323,23 @@ The maintainer reviewed the night's decisions that change the product or its ris
 - **Not yet:** an owner requiring two-step sign-in from every member, and a
   reset in the panel for someone who lost the phone and the codes (the docs
   say how to do it in the database). Both come with block B (teams).
+
+## Passkeys (2026-12-02)
+
+- **Better Auth's passkey plugin** (`@better-auth/passkey`, table
+  `auth_passkey`). The browser part uses `@simplewebauthn/browser` directly
+  against `/api/auth/passkey/*`, so the panel needs no Better Auth client.
+- **The device's lock is required** (`userVerification: required`) and the
+  passkey is discoverable (`residentKey: required`). So signing in needs no
+  email first, and a passkey proves the device and the person: it skips the
+  two-step code, as in GitHub and Google.
+- **Tied to the host of `OCTADASH_URL`.** Moving the install to another
+  address leaves old passkeys behind; the password still works. Browsers only
+  allow passkeys on https or localhost, so on plain http the options hide.
+- **Adding one needs a recent sign-in** (Better Auth's fresh session), so a
+  session left open on someone else's computer can't add a key.
+- **Names are free text** with the device as a first guess; the list also
+  shows the password manager when the browser reports it.
+- **Anyone can add one,** with or without a password: someone who signs in
+  with Google or GitHub adds passkeys in Profile too.
+- **Not yet:** signing in from the email field's suggestions (conditional UI).

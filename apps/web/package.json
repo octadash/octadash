@@ -19,6 +19,7 @@
     "@octadash/queue": "workspace:*",
     "@octadash/snippets": "workspace:*",
     "@octadash/uptime": "workspace:*",
+    "@simplewebauthn/browser": "^13.3.0",
     "better-auth": "^1.7.28",
     "class-variance-authority": "^0.7.1",
     "cn": "^0.5.2",

@@ -1,3 +1,4 @@
+import { passkey } from '@better-auth/passkey'
 import { APIError, type BetterAuthOptions, betterAuth } from 'better-auth'
 import { organization } from 'better-auth/plugins/organization'
 import { twoFactor } from 'better-auth/plugins/two-factor'
@@ -94,6 +95,16 @@ export function buildAuthOptions(config: AuthConfig) {
       twoFactor({
         issuer: 'Octadash',
         schema: { twoFactor: { modelName: 'auth_two_factor' } },
+      }),
+      // Passkeys: sign in with the device's lock (fingerprint, face, PIN) or a
+      // security key. Tied to OCTADASH_URL's host, so they only work there.
+      // The lock is required, so a passkey proves two things (the device and
+      // the person) and skips the two-step code. Discoverable, so signing in
+      // needs no email first.
+      passkey({
+        rpName: 'Octadash',
+        authenticatorSelection: { residentKey: 'required', userVerification: 'required' },
+        schema: { passkey: { modelName: 'auth_passkey' } },
       }),
       organization({
         invitationExpiresIn: 7 * 24 * 60 * 60,
