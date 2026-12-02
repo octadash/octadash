@@ -1288,3 +1288,18 @@ The maintainer reviewed the night's decisions that change the product or its ris
   of the lists in `PERIOD_LISTS` (`apps/web/src/lib/period.ts`). The store
   pages had made up their own list without asking; a new list is a decision
   for the owner, written here.
+
+## Ready for bigger operations, and person profiles (2026-12-02, decided by the owner)
+
+- **The order after 1.0** is four blocks: ready for production, teams and
+  incidents, product analytics, then the cloud
+  ([product](product.md#after-10-ready-for-bigger-operations)). A study of
+  PostHog, Sentry, Better Stack and Datadog found that the areas are there;
+  what keeps a team from adopting Octadash is trust in production (no
+  two-factor sign-in, no load test, uptime from one place, no export), working
+  as a team (no access per product, no on-call) and depth in product analytics.
+- **Person profiles per product, off by default.** Without them there is no
+  "what happened to customer X" and no cohort by property, so a product team
+  keeps PostHog. With the switch on, the fields dropped today (e-mail, phone,
+  CPF, CNPJ, password, address) stay dropped, and deleting a person by id
+  comes in block A, before profiles ship.
