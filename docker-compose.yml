@@ -23,6 +23,11 @@ x-octadash: &octadash
     STORAGE_ACCESS_KEY_ID: ${STORAGE_ACCESS_KEY_ID:?set STORAGE_ACCESS_KEY_ID in .env}
     STORAGE_SECRET_ACCESS_KEY: ${STORAGE_SECRET_ACCESS_KEY:?set STORAGE_SECRET_ACCESS_KEY in .env}
     OCTADASH_STORAGE_LIMIT_GB: ${OCTADASH_STORAGE_LIMIT_GB:-20}
+    # Sign in with Google or GitHub (optional; read by the panel).
+    OCTADASH_GOOGLE_CLIENT_ID: ${OCTADASH_GOOGLE_CLIENT_ID:-}
+    OCTADASH_GOOGLE_CLIENT_SECRET: ${OCTADASH_GOOGLE_CLIENT_SECRET:-}
+    OCTADASH_GITHUB_CLIENT_ID: ${OCTADASH_GITHUB_CLIENT_ID:-}
+    OCTADASH_GITHUB_CLIENT_SECRET: ${OCTADASH_GITHUB_CLIENT_SECRET:-}
     LOG_LEVEL: ${LOG_LEVEL:-info}
   # ClickHouse, Valkey and Garage only need to be started: each role waits for them
   # itself and logs a clear error (for example, a CPU without AVX2).

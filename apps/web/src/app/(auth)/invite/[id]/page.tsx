@@ -4,12 +4,14 @@ import { signOutAction } from '@/actions/auth'
 import { acceptInvitationAction, signUpInvitedAction } from '@/actions/invitations'
 import { ActionForm } from '@/components/action-form'
 import { Field } from '@/components/field'
+import { SocialSignIn } from '@/components/social-sign-in'
 import { SubmitButton } from '@/components/submit-button'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { services } from '@/server/context'
 import { getViewer } from '@/server/session'
+import { offeredProviders } from '@/server/social'
 
 async function findInvitation(id: string) {
   return services()
@@ -121,6 +123,7 @@ export default async function InvitePage({ params }: { params: Promise<{ id: str
           </Field>
           <SubmitButton>{t('auth.join')}</SubmitButton>
         </ActionForm>
+        <SocialSignIn providers={offeredProviders()} next={`/invite/${invitation.id}`} />
         <Link
           href={`/sign-in?next=/invite/${invitation.id}`}
           className="text-sm text-muted-foreground hover:text-brand"

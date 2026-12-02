@@ -12,6 +12,8 @@ description: Cada configuração que o Octadash lê, e qual papel a lê.
 | `OCTADASH_UPDATE_CHECK` | web | `true` por padrão: uma vez por dia o painel pergunta ao GitHub se há versão nova e avisa donos e admins. `false`: nunca chama o GitHub |
 | `OCTADASH_SECRET` | web, worker | No mínimo 32 caracteres; assina sessões e cifra segredos |
 | `OCTADASH_OPEN_SIGNUP` | web | `false` por padrão: só o dono e quem for convidado |
+| `OCTADASH_GOOGLE_CLIENT_ID`, `OCTADASH_GOOGLE_CLIENT_SECRET` | web | Entrar com Google. Os dois ou nenhum. Veja [Entrar no painel](/pt/use/sign-in) |
+| `OCTADASH_GITHUB_CLIENT_ID`, `OCTADASH_GITHUB_CLIENT_SECRET` | web | Entrar com GitHub. Os dois ou nenhum. Veja [Entrar no painel](/pt/use/sign-in) |
 | `LOG_LEVEL` | todos | `info` por padrão |
 | `PORT` | web, ingest | 3000 para o web, 4000 para o ingest |
 | `WORKER_HEALTH_PORT` | worker | Endpoint interno de saúde, 4100 por padrão |

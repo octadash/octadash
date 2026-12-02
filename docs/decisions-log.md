@@ -1303,3 +1303,23 @@ The maintainer reviewed the night's decisions that change the product or its ris
   keeps PostHog. With the switch on, the fields dropped today (e-mail, phone,
   CPF, CNPJ, password, address) stay dropped, and deleting a person by id
   comes in block A, before profiles ship.
+
+## Two-step sign-in and sign-in with Google or GitHub (2026-12-02)
+
+- **An authenticator app and backup codes**, through Better Auth's two-factor
+  plugin (table `auth_two_factor`, column `twoFactorEnabled` on `auth_user`).
+  Each person turns it on in Settings › Profile; it is on only after a code
+  from the app confirms it. No codes by email or SMS: they depend on a channel
+  being set up and are weaker. Passkeys come next, as their own step.
+- **Google and GitHub come from the environment**, not from the panel: they
+  belong to the install, the auth instance is built at start, and a client
+  secret in the panel would need a restart anyway. Half a pair is ignored.
+- **They don't change who gets in.** The same rule as email sign-up decides
+  who may create an account (the owner, invited emails, or open sign-up).
+  Google and GitHub confirm the address, so they reach an existing account
+  with the same email.
+- **The second step of Octadash applies to the password.** Signing in with
+  Google or GitHub uses the second step set up there, as in other tools.
+- **Not yet:** an owner requiring two-step sign-in from every member, and a
+  reset in the panel for someone who lost the phone and the codes (the docs
+  say how to do it in the database). Both come with block B (teams).

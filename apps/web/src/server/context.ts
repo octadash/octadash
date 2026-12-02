@@ -1,4 +1,4 @@
-import { buildAuthOptions } from '@octadash/auth'
+import { buildAuthOptions, socialFromEnv } from '@octadash/auth'
 import { parseEnv, webEnvSchema } from '@octadash/core'
 import { createClickHouse, createDb } from '@octadash/db'
 import { betterAuth } from 'better-auth'
@@ -17,6 +17,7 @@ function createServices() {
     secret: env.OCTADASH_SECRET,
     baseURL: env.OCTADASH_URL,
     openSignup: env.OCTADASH_OPEN_SIGNUP,
+    social: socialFromEnv(env),
   })
   // nextCookies lets server actions set the session cookie; it must be the last plugin.
   const auth = betterAuth({ ...options, plugins: [...options.plugins, nextCookies()] })

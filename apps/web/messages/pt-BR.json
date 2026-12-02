@@ -41,7 +41,17 @@
     "currency": "Moeda principal",
     "timeZone": "Fuso horário",
     "regionHint": "Moeda e fuso vêm do seu navegador. Dinheiro em outras moedas guarda o valor original e aparece convertido. “Hoje” e o resumo diário seguem este fuso.",
-    "someone": "Alguém"
+    "someone": "Alguém",
+    "or": "ou",
+    "continueWith": "Continuar com {provider}",
+    "socialFailed": "Essa conta não pode entrar aqui. Só quem já está neste Octadash, ou foi convidado, consegue entrar. Peça um convite a um dono.",
+    "codeTitle": "Login em duas etapas",
+    "codeIntro": "Abra seu app autenticador e digite o código de 6 dígitos do Octadash. Perdeu o celular? Digite um dos seus códigos reserva.",
+    "code": "Código",
+    "codeHint": "6 dígitos do app, ou um código reserva.",
+    "trustDevice": "Não pedir de novo neste navegador por 30 dias",
+    "verify": "Continuar",
+    "backToSignIn": "Entrar de novo"
   },
   "projects": {
     "name": "Nome",
@@ -132,7 +142,9 @@
     "writeNote": "Escreva a nota primeiro.",
     "writeWhy": "Diga por que está encerrando.",
     "noteTooLong": "Use menos de {max} caracteres.",
-    "nameMismatch": "O nome não confere."
+    "nameMismatch": "O nome não confere.",
+    "invalidCode": "Esse código não funcionou. Confira o app e tente de novo, ou use um código reserva.",
+    "codeStepExpired": "Este login demorou demais. Entre de novo com seu e-mail e senha."
   },
   "areas": {
     "overview": {
@@ -450,7 +462,7 @@
     },
     "profilePage": {
       "title": "Perfil",
-      "intro": "Seu nome, seu e-mail e sua senha. Só você vê isto.",
+      "intro": "Seu nome, seu e-mail, sua senha e o login em duas etapas. Só você vê isto.",
       "aboutTitle": "Você",
       "name": "Seu nome",
       "nameHint": "Aparece para os outros membros, nos convites e em quem está cuidando de uma emergência.",
@@ -463,7 +475,38 @@
       "next": "Nova senha",
       "nextHint": "Pelo menos 10 caracteres. Suas outras sessões são encerradas.",
       "change": "Trocar senha",
-      "passwordChanged": "Senha trocada."
+      "passwordChanged": "Senha trocada.",
+      "twoFactorTitle": "Login em duas etapas",
+      "twoFactorInfoLabel": "Sobre o login em duas etapas",
+      "twoFactorInfo": "Depois da senha, o Octadash também pede um código de um app no seu celular (Google Authenticator, 1Password, Authy, Microsoft Authenticator). Quem descobrir sua senha ainda não entra, e este painel guarda chaves das suas contas de pagamento e de IA.",
+      "twoFactorOn": "Ligado",
+      "twoFactorOff": "Desligado",
+      "twoFactorOnText": "O login pede um código do seu app autenticador depois da senha.",
+      "twoFactorOffText": "O login pede só a sua senha. Ligue para pedir também um código do seu celular.",
+      "twoFactorSocialOnly": "Você entra com {providers}, então a segunda etapa é a que você configurou lá. O login em duas etapas aqui precisa de uma senha no Octadash.",
+      "turnOn": "Ligar",
+      "turnOff": "Desligar",
+      "newCodes": "Novos códigos reserva",
+      "passwordCheck": "Sua senha",
+      "passwordCheckHint": "Digite sua senha para continuar.",
+      "nextStep": "Continuar",
+      "cancel": "Cancelar",
+      "done": "Pronto",
+      "scanTitle": "Leia este código com seu app",
+      "scanText": "No seu app autenticador, adicione uma conta e leia o código. Depois digite o código de 6 dígitos que o app mostra para terminar.",
+      "qrAlt": "QR code para adicionar o Octadash a um app autenticador",
+      "secret": "Ou digite esta chave no app",
+      "codesTitle": "Códigos reserva",
+      "codesText": "Cada um funciona uma vez, quando você estiver sem o celular. Guarde agora no seu gerenciador de senhas: eles aparecem só desta vez.",
+      "confirmCode": "Código do app",
+      "confirmCodeHint": "6 dígitos. Mudam a cada 30 segundos.",
+      "confirm": "Ligar o login em duas etapas",
+      "turnOffTitle": "Desligar o login em duas etapas?",
+      "turnOffText": "O login vai pedir só a sua senha. Seus códigos reserva deixam de funcionar.",
+      "newCodesTitle": "Novos códigos reserva",
+      "newCodesText": "Os códigos que você tem agora deixam de funcionar e dez novos são criados.",
+      "copy": "Copiar",
+      "copied": "Copiado"
     },
     "organizationsPage": {
       "title": "Organizações",

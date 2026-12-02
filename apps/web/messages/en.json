@@ -41,7 +41,17 @@
     "currency": "Main currency",
     "timeZone": "Time zone",
     "regionHint": "Currency and time zone come from your browser. Money in other currencies keeps its original value and is shown converted. “Today” and the daily summary follow this time zone.",
-    "someone": "Someone"
+    "someone": "Someone",
+    "or": "or",
+    "continueWith": "Continue with {provider}",
+    "socialFailed": "That account can’t get in here. Only people already in this Octadash, or invited to it, can sign in. Ask an owner for an invitation.",
+    "codeTitle": "Two-step sign-in",
+    "codeIntro": "Open your authenticator app and type the 6-digit code for Octadash. Lost your phone? Type one of your backup codes instead.",
+    "code": "Code",
+    "codeHint": "6 digits from the app, or a backup code.",
+    "trustDevice": "Don’t ask again on this browser for 30 days",
+    "verify": "Continue",
+    "backToSignIn": "Sign in again"
   },
   "projects": {
     "name": "Name",
@@ -132,7 +142,9 @@
     "writeNote": "Write the note first.",
     "writeWhy": "Say why you are closing it.",
     "noteTooLong": "Keep it under {max} characters.",
-    "nameMismatch": "The name does not match."
+    "nameMismatch": "The name does not match.",
+    "invalidCode": "That code didn’t work. Check the app and try again, or use a backup code.",
+    "codeStepExpired": "This sign-in took too long. Sign in again with your email and password."
   },
   "areas": {
     "overview": {
@@ -450,7 +462,7 @@
     },
     "profilePage": {
       "title": "Profile",
-      "intro": "Your name, your email and your password. Only you see this.",
+      "intro": "Your name, your email, your password and two-step sign-in. Only you see this.",
       "aboutTitle": "You",
       "name": "Your name",
       "nameHint": "Shown to the other members, in invitations and on who is on an emergency.",
@@ -463,7 +475,38 @@
       "next": "New password",
       "nextHint": "At least 10 characters. Your other sessions are signed out.",
       "change": "Change password",
-      "passwordChanged": "Password changed."
+      "passwordChanged": "Password changed.",
+      "twoFactorTitle": "Two-step sign-in",
+      "twoFactorInfoLabel": "About two-step sign-in",
+      "twoFactorInfo": "After your password, Octadash also asks for a code from an app on your phone (Google Authenticator, 1Password, Authy, Microsoft Authenticator). Someone who learns your password still can’t get in, and this panel holds keys to your payment and AI accounts.",
+      "twoFactorOn": "On",
+      "twoFactorOff": "Off",
+      "twoFactorOnText": "Signing in asks for a code from your authenticator app after the password.",
+      "twoFactorOffText": "Signing in asks only for your password. Turn this on to also ask for a code from your phone.",
+      "twoFactorSocialOnly": "You sign in with {providers}, so the second step is the one you set up there. Two-step sign-in here needs a password on Octadash.",
+      "turnOn": "Turn on",
+      "turnOff": "Turn off",
+      "newCodes": "New backup codes",
+      "passwordCheck": "Your password",
+      "passwordCheckHint": "Type your password to continue.",
+      "nextStep": "Continue",
+      "cancel": "Cancel",
+      "done": "Done",
+      "scanTitle": "Scan this code with your app",
+      "scanText": "In your authenticator app, add an account and scan the code. Then type the 6-digit code the app shows to finish.",
+      "qrAlt": "QR code to add Octadash to an authenticator app",
+      "secret": "Or type this key in the app",
+      "codesTitle": "Backup codes",
+      "codesText": "Each one works once, when you don’t have your phone. Save them in your password manager now: they are shown only this time.",
+      "confirmCode": "Code from the app",
+      "confirmCodeHint": "6 digits. They change every 30 seconds.",
+      "confirm": "Turn on two-step sign-in",
+      "turnOffTitle": "Turn off two-step sign-in?",
+      "turnOffText": "Signing in will ask only for your password. Your backup codes stop working.",
+      "newCodesTitle": "New backup codes",
+      "newCodesText": "The codes you have now stop working and ten new ones are made.",
+      "copy": "Copy",
+      "copied": "Copied"
     },
     "organizationsPage": {
       "title": "Organizations",
