@@ -3,7 +3,7 @@ import { notFound } from 'next/navigation'
 import { parseChoice } from '@/lib/period'
 import { services } from '@/server/context'
 import { requireOrg } from '@/server/session'
-import { STORE_DEFAULT, STORE_PRESETS, StoreView } from '@/views/store'
+import { STORE_DEFAULT, StoreView } from '@/views/store'
 
 type Search = Promise<{ period?: string; from?: string; to?: string }>
 
@@ -24,7 +24,7 @@ export default async function ProductStorePage({
     <StoreView
       orgId={org.id}
       product={{ id: project.id, name: project.name, slug: project.slug }}
-      choice={parseChoice(search, STORE_DEFAULT, STORE_PRESETS)}
+      choice={parseChoice(search, STORE_DEFAULT, 'stores')}
     />
   )
 }

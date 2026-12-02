@@ -19,7 +19,7 @@ import {
 } from '@/components/ui/table'
 import { type CostsState, costsHref, daysBetween } from '@/lib/costs'
 import { digitsOf, formatMoney, pointsBetween } from '@/lib/money'
-import { COST_PRESETS, dayIn, percentChange } from '@/lib/period'
+import { dayIn, percentChange } from '@/lib/period'
 import { cn } from '@/lib/utils'
 import { loadConnectionSetup } from '@/server/connection-setup'
 import { services } from '@/server/context'
@@ -210,7 +210,7 @@ export async function CostsView({
             choice={state.period}
             href={(period) => costsHref(path, { period })}
             timeZone={data.timeZone}
-            presets={COST_PRESETS}
+            periods="costs"
           />
         </div>
       </div>

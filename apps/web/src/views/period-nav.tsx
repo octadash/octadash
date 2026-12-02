@@ -3,8 +3,9 @@ import { getLocale, getTranslations } from 'next-intl/server'
 import { PeriodPicker } from '@/components/period-picker'
 import {
   dayIn,
+  PERIOD_LISTS,
   type PeriodChoice,
-  PRESETS,
+  type PeriodList,
   type Preset,
   type Range,
   sameChoice,
@@ -73,14 +74,15 @@ export async function PeriodNav({
   choice,
   href,
   timeZone,
-  presets = PRESETS,
+  periods = 'standard',
   kept,
   keptDays: fixedKept,
 }: {
   choice: PeriodChoice
   href: (choice: PeriodChoice) => string
   timeZone: string
-  presets?: readonly Preset[]
+  /** Which of the approved lists the page offers; never a list of its own. */
+  periods?: PeriodList
   /** The data the page reads, so days older than it is kept cannot be picked. */
   kept?: { area: RetentionArea; projectIds: string[] }
   /** Or the days it is kept, when the page knows them. */
@@ -95,7 +97,7 @@ export async function PeriodNav({
   return (
     <PeriodPicker
       label={t('label')}
-      presets={presets.map((id) => ({
+      presets={(PERIOD_LISTS[periods] as readonly Preset[]).map((id) => ({
         id,
         label: t(`presets.${id}`),
         href: href({ id }),

@@ -1276,3 +1276,15 @@ The maintainer reviewed the night's decisions that change the product or its ris
   subscription.
 - **One period at a time on screen.** The query takes several periods at once,
   so a monthly chart of movements needs no new query; it waits for a need.
+
+## The period lists (2026-12-02, decided by the owner)
+
+- **Every page offers Today, 24h, 7d, 30d and Custom**, with two exceptions
+  only: Costs (Today, 7d, 30d, This month), because a budget is monthly and
+  costs come by the day; and the store pages, App Store and Google Play (7d,
+  30d, This month), because Apple sends its days 1 to 2 days late and Google 3
+  to 7, so Today and 24 hours would always be empty.
+- **A page can no longer pass its own list.** The picker takes the name of one
+  of the lists in `PERIOD_LISTS` (`apps/web/src/lib/period.ts`). The store
+  pages had made up their own list without asking; a new list is a decision
+  for the owner, written here.

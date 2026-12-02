@@ -27,8 +27,7 @@ import { appState, rate } from '@/server/stores'
 import { PeriodNav, periodWords } from './period-nav'
 import { TrafficTabs } from './traffic-tabs'
 
-/** Google Play writes its files 3 to 7 days late, so the page reads days. */
-export const PLAY_PRESETS: readonly Preset[] = ['7d', '30d', 'month']
+/** Google Play writes its files 3 to 7 days late: PERIOD_LISTS.stores. */
 export const PLAY_DEFAULT: Preset = '30d'
 
 /** Google's traffic source words, by the key the page translates them with. */
@@ -338,7 +337,7 @@ export async function PlayView({
           choice={choice}
           href={(period) => periodHref(path, period, PLAY_DEFAULT)}
           timeZone={data.timeZone}
-          presets={PLAY_PRESETS}
+          periods="stores"
         />
         <p className="text-sm text-muted-foreground">{t('compared', { period: words.previous })}</p>
       </div>

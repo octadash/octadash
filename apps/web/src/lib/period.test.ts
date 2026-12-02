@@ -1,12 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import {
-  COST_PRESETS,
-  choiceEntries,
-  parseChoice,
-  percentChange,
-  resolveChoice,
-  sameChoice,
-} from './period'
+import { choiceEntries, parseChoice, percentChange, resolveChoice, sameChoice } from './period'
 
 const NOW = new Date('2026-11-28T15:30:00Z')
 const SP = 'America/Sao_Paulo'
@@ -17,7 +10,7 @@ describe('parseChoice', () => {
     expect(parseChoice({ period: '1y' }, '24h')).toEqual({ id: '24h' })
     expect(parseChoice({}, '30d')).toEqual({ id: '30d' })
     expect(parseChoice({ period: 'month' }, '24h')).toEqual({ id: '24h' })
-    expect(parseChoice({ period: '24h' }, 'month', COST_PRESETS)).toEqual({ id: 'month' })
+    expect(parseChoice({ period: '24h' }, 'month', 'costs')).toEqual({ id: 'month' })
   })
 
   it('reads a range of real days, in either order', () => {
