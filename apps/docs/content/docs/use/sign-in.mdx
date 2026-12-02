@@ -1,12 +1,37 @@
 ---
 title: Signing in
-description: Two-step sign-in with an authenticator app, backup codes, and signing in with Google or GitHub.
+description: Passkeys, two-step sign-in with an authenticator app and backup codes, and signing in with Google or GitHub.
 ---
 
 Octadash keeps keys to your payment and AI accounts, so a password alone is a
-weak lock. Two things make it stronger: a code from your phone after the
-password, and signing in with a Google or GitHub account that already has its
-own second step.
+weak lock. Three things make it stronger: a passkey instead of the password, a
+code from your phone after the password, and signing in with a Google or
+GitHub account that already has its own second step.
+
+## Passkeys
+
+A passkey signs you in with your device's lock (fingerprint, face or PIN) or a
+security key, with no password and no code. It is the strongest way in: it
+works only on this Octadash's address, so a fake page can't use it.
+
+1. In **Settings › Profile › Passkeys**, press **Add passkey**.
+2. Give it a name that says where it is (the device or the password manager).
+3. Confirm with the fingerprint, face, PIN or security key your browser asks
+   for.
+
+Then **Sign in with a passkey** on the sign-in page needs no email: the browser
+offers the passkeys it holds for this address. Add one on each device you use;
+a passkey kept in a password manager (iCloud Keychain, Google Password
+Manager, 1Password, Bitwarden) follows you to your other devices.
+
+A passkey already proves two things, the device and you, so it skips the
+two-step code. To stop using one, press **Remove** next to it, and also delete
+it on the device or in the password manager so it isn't offered again.
+
+Passkeys need an `https` address (or `localhost`): they are tied to the host
+in `OCTADASH_URL`. If you move Octadash to another address, the old passkeys
+stop working there; sign in with the password and add new ones. On a plain
+`http` address the passkey options don't show.
 
 ## Two-step sign-in
 

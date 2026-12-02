@@ -1,12 +1,40 @@
 ---
 title: Entrar no painel
-description: Login em duas etapas com app autenticador, códigos reserva, e entrar com Google ou GitHub.
+description: Passkeys, login em duas etapas com app autenticador e códigos reserva, e entrar com Google ou GitHub.
 ---
 
 O Octadash guarda chaves das suas contas de pagamento e de IA, então só a senha
-é uma tranca fraca. Duas coisas reforçam: um código do celular depois da
-senha, e entrar com uma conta Google ou GitHub que já tem a própria segunda
-etapa.
+é uma tranca fraca. Três coisas reforçam: uma passkey no lugar da senha, um
+código do celular depois da senha, e entrar com uma conta Google ou GitHub que
+já tem a própria segunda etapa.
+
+## Passkeys
+
+Uma passkey faz você entrar com o bloqueio do aparelho (digital, rosto ou PIN)
+ou com uma chave de segurança, sem senha e sem código. É o jeito mais forte de
+entrar: ela só funciona no endereço deste Octadash, então uma página falsa não
+consegue usá-la.
+
+1. Em **Configurações › Perfil › Passkeys**, toque em **Criar passkey**.
+2. Dê um nome que diga onde ela fica (o aparelho ou o gerenciador de senhas).
+3. Confirme com a digital, o rosto, o PIN ou a chave de segurança que o
+   navegador pedir.
+
+Depois, **Entrar com passkey** na tela de login não pede e-mail: o navegador
+oferece as passkeys que tem para este endereço. Crie uma em cada aparelho que
+você usa; uma passkey guardada em gerenciador de senhas (Chaves do iCloud,
+Gerenciador de Senhas do Google, 1Password, Bitwarden) vai junto para os seus
+outros aparelhos.
+
+Uma passkey já prova duas coisas, o aparelho e você, então ela pula o código da
+segunda etapa. Para deixar de usar uma, toque em **Remover** ao lado dela, e
+apague também no aparelho ou no gerenciador de senhas para não ser oferecida de
+novo.
+
+Passkeys precisam de endereço `https` (ou `localhost`): ficam presas ao host de
+`OCTADASH_URL`. Se o Octadash mudar de endereço, as passkeys antigas param de
+funcionar lá; entre com a senha e crie novas. Em endereço `http` simples, as
+opções de passkey não aparecem.
 
 ## Login em duas etapas
 

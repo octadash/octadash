@@ -1,8 +1,11 @@
+import { getAuthenticatorName } from '@octadash/auth'
+import { headers } from 'next/headers'
 import { getTranslations } from 'next-intl/server'
 import { changePasswordAction, renameMeAction } from '@/actions/organization'
 import { ActionForm } from '@/components/action-form'
 import { Field } from '@/components/field'
 import { InfoTip } from '@/components/info-tip'
+import { type PasskeyRow, PasskeysCard } from '@/components/passkeys-card'
 import { SettingsCard, SettingsHeader } from '@/components/settings-page'
 import { SubmitButton } from '@/components/submit-button'
 import { TwoFactorCard } from '@/components/two-factor-card'
@@ -26,11 +29,28 @@ async function signInMethods(userId: string) {
   }
 }
 
-/** Settings › Profile: your name, your email, your password and two-step sign-in. */
+/** Your passkeys, newest first. */
+async function myPasskeys(fallbackName: string): Promise<PasskeyRow[]> {
+  const list = await services().auth.api.listPasskeys({ headers: await headers() })
+  return list
+    .map((passkey) => {
+      const keeper = getAuthenticatorName(passkey.aaguid ?? undefined)
+      return {
+        id: passkey.id,
+        name: passkey.name || keeper || fallbackName,
+        keeper: passkey.name ? keeper : undefined,
+        createdAt: new Date(passkey.createdAt ?? Date.now()).toISOString(),
+      }
+    })
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+}
+
+/** Settings › Profile: your name, your email, your password, passkeys and two-step sign-in. */
 export default async function ProfilePage() {
   const { user } = await requireOrg()
   const t = await getTranslations('settings.profilePage')
   const methods = await signInMethods(user.id)
+  const passkeys = await myPasskeys(t('passkeyDefaultName'))
   const twoFactorOn = (user as { twoFactorEnabled?: boolean | null }).twoFactorEnabled === true
   return (
     <div className="flex max-w-3xl flex-col gap-6">
@@ -62,6 +82,16 @@ export default async function ProfilePage() {
           </Field>
           <SubmitButton className="self-start">{t('change')}</SubmitButton>
         </ActionForm>
+      </SettingsCard>
+      <SettingsCard
+        title={t('passkeysTitle')}
+        info={
+          <InfoTip label={t('passkeysInfoLabel')} title={t('passkeysTitle')}>
+            {t('passkeysInfo')}
+          </InfoTip>
+        }
+      >
+        <PasskeysCard passkeys={passkeys} />
       </SettingsCard>
       <SettingsCard
         title={t('twoFactorTitle')}
