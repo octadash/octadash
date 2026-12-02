@@ -20,8 +20,7 @@ import { appState, loadStore, rate, storeConnections } from '@/server/stores'
 import { PeriodNav, periodWords } from './period-nav'
 import { TrafficTabs } from './traffic-tabs'
 
-/** The App Store page reads days: Apple makes its reports a day or two late. */
-export const STORE_PRESETS: readonly Preset[] = ['7d', '30d', 'month']
+/** The store pages read days (the stores send them late): PERIOD_LISTS.stores. */
 export const STORE_DEFAULT: Preset = '30d'
 
 /** Apple's source words, by the key the page translates them with. */
@@ -342,7 +341,7 @@ export async function StoreView({
           choice={choice}
           href={(period) => periodHref(path, period, STORE_DEFAULT)}
           timeZone={data.timeZone}
-          presets={STORE_PRESETS}
+          periods="stores"
         />
         <p className="text-sm text-muted-foreground">{t('compared', { period: words.previous })}</p>
       </div>

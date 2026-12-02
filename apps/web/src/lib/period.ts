@@ -2,9 +2,11 @@ import type { Bucket } from '@octadash/db'
 
 /**
  * The period of every page, chosen the same way everywhere: Today, the last
- * 24 hours, 7 days or 30 days, or any range of days (Custom). Costs adds This
- * month, because a budget is monthly; Costs leaves out 24 hours, because costs
- * come by the day. The choice lives in the address (`?period=7d`, or
+ * 24 hours, 7 days or 30 days, or any range of days (Custom). Only two pages
+ * differ, and only through PERIOD_LISTS, so no page makes up its own list:
+ * Costs adds This month, because a budget is monthly, and leaves out 24 hours,
+ * because costs come by the day; the store pages (App Store, Google Play) also
+ * leave out Today, because the stores send their days 1 to 7 days late. The choice lives in the address (`?period=7d`, or
  * `?from=2026-11-01&to=2026-11-15` for a range), so a link keeps it and the
  * menu carries it from one page to the next.
  */
@@ -18,8 +20,16 @@ export type PeriodChoice = { id: Preset } | { id: 'custom'; from: string; to: st
 /** The Overview and the product page open on the last 24 hours. */
 export const OVERVIEW_DEFAULT: Preset = '24h'
 
-/** The presets a page offers, in order. */
-export const COST_PRESETS: readonly Preset[] = ['today', '7d', '30d', 'month']
+/**
+ * The only lists of presets a page can offer, in order. A new list is a
+ * decision for the owner, written in docs/decisions-log.md.
+ */
+export const PERIOD_LISTS = {
+  standard: PRESETS,
+  costs: ['today', '7d', '30d', 'month'],
+  stores: ['7d', '30d', 'month'],
+} as const satisfies Record<string, readonly Preset[]>
+export type PeriodList = keyof typeof PERIOD_LISTS
 
 const HOUR = 3_600_000
 const DAY = 24 * HOUR
@@ -42,7 +52,7 @@ export function isDay(value: string | undefined): value is string {
 export function parseChoice(
   search: Record<string, string | string[] | undefined>,
   fallback: Preset,
-  presets: readonly Preset[] = PRESETS,
+  list: PeriodList = 'standard',
 ): PeriodChoice {
   const from = one(search.from)
   const to = one(search.to)
@@ -50,7 +60,7 @@ export function parseChoice(
     return from <= to ? { id: 'custom', from, to } : { id: 'custom', from: to, to: from }
   }
   const period = one(search.period)
-  return { id: presets.find((p) => p === period) ?? fallback }
+  return { id: (PERIOD_LISTS[list] as readonly Preset[]).find((p) => p === period) ?? fallback }
 }
 
 /** Puts a choice in an address; the page's default stays out of it. */

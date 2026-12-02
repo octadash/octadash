@@ -3,7 +3,7 @@ import { notFound } from 'next/navigation'
 import { parseChoice } from '@/lib/period'
 import { services } from '@/server/context'
 import { requireOrg } from '@/server/session'
-import { PLAY_DEFAULT, PLAY_PRESETS, PlayView } from '@/views/play'
+import { PLAY_DEFAULT, PlayView } from '@/views/play'
 
 type Search = Promise<{ period?: string; from?: string; to?: string }>
 
@@ -24,7 +24,7 @@ export default async function ProductPlayPage({
     <PlayView
       orgId={org.id}
       product={{ id: project.id, name: project.name, slug: project.slug }}
-      choice={parseChoice(search, PLAY_DEFAULT, PLAY_PRESETS)}
+      choice={parseChoice(search, PLAY_DEFAULT, 'stores')}
     />
   )
 }

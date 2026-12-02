@@ -5,7 +5,7 @@
  * any range of days.
  */
 
-import { COST_PRESETS, type PeriodChoice, type Preset, parseChoice, setChoice } from './period'
+import { type PeriodChoice, type Preset, parseChoice, setChoice } from './period'
 
 export const COST_DEFAULT: Preset = 'month'
 
@@ -14,7 +14,7 @@ export interface CostsState {
 }
 
 export function parseCostsState(search: Record<string, string | string[] | undefined>): CostsState {
-  return { period: parseChoice(search, COST_DEFAULT, COST_PRESETS) }
+  return { period: parseChoice(search, COST_DEFAULT, 'costs') }
 }
 
 export function costsHref(path: string, state: CostsState): string {
