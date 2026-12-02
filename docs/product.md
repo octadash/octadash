@@ -420,6 +420,34 @@ Rules that apply to every step:
   without setup.
 - Signals arrive with each area from step 5 on.
 
+## After 1.0: ready for bigger operations
+
+Decided with the maintainer on 2026-12-02, after a study of PostHog, Sentry,
+Better Stack and Datadog. Octadash already covers the areas; what keeps a team
+or a company from adopting it is trust in production, work as a team and depth
+in product analytics. The blocks ship in this order, each item with its MCP
+tools and docs like every step. Out of scope by the same study: a data
+warehouse or CDP, email and messaging workflows, eBPF collection, a free-form
+dashboard builder, hosting.
+
+| #   | Block                | Items, in order                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        | State |
+| --- | -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----- |
+| A   | Ready for production | two-factor sign-in (TOTP, passkey) and sign-in with Google and GitHub; a load test with published sizing, and the README without "not ready"; backup and restore in one command, tested in CI; a person's data deleted by id, a data processing agreement, consent in the script; uptime checked from 2 or 3 places, alerting only when more than one agrees; a public REST API and export (CSV, events to a webhook, S3 or BigQuery); ingest limits per key, quotas per organization, sampling and counted drop rules | next  |
+| B   | Teams and incidents  | access per product or group and a read-only role; Slack and Discord with "I'm on it" and "Resolved" buttons (Telegram too); deploy marks from GitHub, Vercel and Coolify, and an issue opened in GitHub, Linear or Jira from an error or incident; public status page; escalation, on-call schedule, incidents opened by a person, timeline, MTTA and MTTR; audit log; notifications chosen per person, comments on errors and incidents; SSO with OIDC, then SAML and SCIM                                            | later |
+| C   | Product analytics    | person profiles per product (below); B2B accounts tied to `$customer`; activation, feature adoption, inactive and reactivated users; cohorts and segments used in funnels, retention and alerts; a chart builder limited to Octadash's own events and metrics                                                                                                                                                                                                                                                          | later |
+| D   | Cloud                | open sign-up (decided), billing through Stripe and Asaas, plans by volume, visible quotas, tested isolation between organizations, data in Brazil and Europe, support with a response time                                                                                                                                                                                                                                                                                                                             | later |
+
+Between C and D, "Explain" on an emergency with AI (see [AI investigation](#ai-investigation)).
+
+**Person profiles** (decided 2026-12-02). Product usage keeps no person
+properties today: the ingest drops `$set` and stores `distinct_id` as a hash.
+Each product gets a switch, off by default. When it is on, the product keeps
+the properties its app sends about a person and shows a person's timeline
+(events, errors, payments), searchable by the app's own id. The fields that are
+dropped today (e-mail, phone, CPF, CNPJ, password, address, and values that
+look like an e-mail or a document number) stay dropped with the switch on, and
+a person's data can be deleted by id (block A). Off, nothing changes.
+
 ## Backlog
 
 What other tools deliver and the roadmap does not cover yet. "Seen in" names
@@ -571,7 +599,7 @@ it comes after them.
 | User journeys                                                          | Amplitude                    | medium   |
 | North Star metric                                                      | Amplitude                    | medium   |
 | Click autocapture (per product, off by default)                        | PostHog, Heap                | medium   |
-| Person profiles (per product, off by default)                          | PostHog, Mixpanel            | medium   |
+| Person profiles (per product, off by default; approved, block C)       | PostHog, Mixpanel            | high     |
 | In-app surveys (NPS, CSAT)                                             | Formbricks, PostHog          | medium   |
 | Feedback and bug report widget                                         | Sentry, Userback             | medium   |
 | Session replay (own module after v1: file storage, masking, retention) | PostHog, OpenReplay, Clarity | low      |
