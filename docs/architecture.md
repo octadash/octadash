@@ -512,10 +512,12 @@ image does not build it. It shares one package with the panel,
 show the same code. English pages have no prefix and Portuguese ones live under
 `/pt`; a page without its `.pt.mdx` file shows the English text with a notice.
 Search is a static index in the page, `llms.txt` and a Markdown copy of each
-page serve people who install with an AI agent. Pages are not versioned until
-1.0: a page says since which version something exists, and if an old
-self-hosted version ever needs its own docs, its tag is published on a
-subdomain.
+page serve people who install with an AI agent. The docs count their visits
+with an Octadash only when the image is built with `OCTADASH_DOCS_SCRIPT` and
+`OCTADASH_DOCS_KEY`; no address or key of a real install lives in the code.
+Pages are not versioned until 1.0: a page says since which version something
+exists, and if an old self-hosted version ever needs its own docs, its tag is
+published on a subdomain.
 
 ### Install paths
 
