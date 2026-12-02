@@ -12,6 +12,12 @@ import { source } from '@/lib/source'
 import { translations } from '@/lib/translations'
 import '../global.css'
 
+/** The Octadash that counts the docs' visits, set when the image is built. */
+const analytics =
+  process.env.NEXT_PUBLIC_OCTADASH_SCRIPT && process.env.NEXT_PUBLIC_OCTADASH_KEY
+    ? { src: process.env.NEXT_PUBLIC_OCTADASH_SCRIPT, key: process.env.NEXT_PUBLIC_OCTADASH_KEY }
+    : null
+
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   title: { template: '%s · Octadash Docs', default: 'Octadash Docs' },
@@ -50,12 +56,9 @@ export default async function Layout({ params, children }: LayoutProps<'/[lang]'
           </DocsLayout>
         </Provider>
         <TrackCopies />
-        {/* The docs count their own visits and events with Octadash (no cookie). */}
-        <Script
-          defer
-          src="https://octadash-ingest.89dev.com.br/o/v1/script.js"
-          data-key="a7a771857ed79886d6f4452eae326403"
-        />
+        {/* The docs count their own visits and events with an Octadash (no
+            cookie) only when the build names one; a build without it sends nothing. */}
+        {analytics && <Script defer src={analytics.src} data-key={analytics.key} />}
       </body>
     </html>
   )
