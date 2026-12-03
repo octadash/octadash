@@ -17,6 +17,7 @@ describe('MCP tools', () => {
     const tools = toolsFor(cleanScopes(TOKEN_PRESETS.read))
     expect(tools.some((t) => t.writes || t.deletes)).toBe(false)
     expect(names(tools)).toContain('uptime_status')
+    expect(names(tools)).toContain('overview')
   })
 
   it('let Setup with AI add products, sources and monitors, and delete nothing', () => {

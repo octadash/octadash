@@ -26,16 +26,8 @@ import {
 } from '@/server/product-page'
 import { canManage, requireOrg } from '@/server/session'
 import { formatUptime } from '@/server/uptime-view'
-import { AreaTiles, areaMetrics, chartLabels, previousAt } from '@/views/overview'
-import {
-  deltaOf,
-  formats,
-  HourBar,
-  PageHeader,
-  Tile,
-  Tiles,
-  Timeline,
-} from '@/views/overview-parts'
+import { areaMetrics, chartLabels, hasTiles, OverviewTiles, previousAt } from '@/views/overview'
+import { formats, HourBar, PageHeader, Tile, Tiles, Timeline } from '@/views/overview-parts'
 import { PeriodNav, periodWords } from '@/views/period-nav'
 
 type AreaItem = (typeof AREA_ITEMS)[number]
@@ -175,53 +167,34 @@ export default async function ProductPage({
         </p>
       )}
 
-      {(uptime || traffic || errors || overview.signups || overview.money || overview.costs) && (
+      {hasTiles(overview) && (
         <Tiles label={tOverview('totals')}>
-          {uptime && row && (
-            <Tile
-              href={`${base}/uptime`}
-              label={tOverview('tiles.uptime')}
-              area={t('areas.uptime.name')}
-              value={
-                row.emergency
-                  ? tOverview('table.downFor', {
-                      duration: format.elapsed(row.emergency.since, period.to),
-                    })
-                  : statusText(t, row.status)
-              }
-              sub={tOverview('tiles.uptimeRatio', {
-                ratio: formatUptime(uptime.ratio, locale),
-                period: words.in,
-              })}
-              spark={uptime.spark}
-              alert={row.status === 'down'}
-            />
-          )}
-          {traffic && (
-            <Tile
-              href={`${base}/traffic`}
-              label={tOverview('tiles.visitors')}
-              area={t('areas.traffic.name')}
-              value={format.number.format(traffic.visitors)}
-              delta={deltaOf(tOverview, traffic.visitors, traffic.previous)}
-              sub={tOverview('online', { count: traffic.online })}
-              spark={traffic.series.map((p) => p.visitors)}
-            />
-          )}
-          {errors && (
-            <Tile
-              href={`${base}/errors`}
-              label={tOverview('tiles.errors')}
-              area={t('areas.errors.name')}
-              value={format.number.format(errors.events)}
-              delta={fewerIsBetter(deltaOf(tOverview, errors.events, errors.previous))}
-              sub={tOverview('tiles.newIssues', { count: errors.newIssues })}
-              spark={errors.series.map((p) => p.events)}
-            />
-          )}
-          <AreaTiles
+          <OverviewTiles
             overview={overview}
             base={base}
+            uptime={
+              uptime &&
+              row && (
+                <Tile
+                  href={`${base}/uptime`}
+                  label={tOverview('tiles.uptime')}
+                  area={t('areas.uptime.name')}
+                  value={
+                    row.emergency
+                      ? tOverview('table.downFor', {
+                          duration: format.elapsed(row.emergency.since, period.to),
+                        })
+                      : statusText(t, row.status)
+                  }
+                  sub={tOverview('tiles.uptimeRatio', {
+                    ratio: formatUptime(uptime.ratio, locale),
+                    period: words.in,
+                  })}
+                  spark={uptime.spark}
+                  alert={row.status === 'down'}
+                />
+              )
+            }
             t={tOverview}
             tRoot={t}
             locale={locale}
@@ -584,11 +557,6 @@ function TrafficCard({
       </Link>
     </section>
   )
-}
-
-/** For errors fewer is better: a drop reads as good, a rise does not. */
-function fewerIsBetter<T extends { up: boolean; down: boolean }>(delta: T | null): T | null {
-  return delta ? { ...delta, up: delta.down, down: delta.up } : null
 }
 
 function ErrorsCard({

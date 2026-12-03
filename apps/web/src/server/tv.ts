@@ -141,7 +141,7 @@ export async function loadTv(
       return new Map<string, TvActivity>()
     }),
     listHappenings(db, orgId, new Date(now.getTime() - 86_400_000), 8, now),
-    loadOverview(orgId, shown, TODAY, now),
+    loadOverview(orgId, shown, TODAY, now, { lean: true }),
   ])
   if (!overview.complete) complete = false
   const rows = new Map(overview.rows.map((row) => [row.id, row]))

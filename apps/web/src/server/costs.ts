@@ -232,6 +232,9 @@ export interface CostsData {
     } | null
   }
   ai: {
+    /** AI spend in the period and the one before: bills, or the calls apps report on days no bill covers. */
+    period: number
+    previous: number
     today: number
     average: number
     /** The product furthest above its own AI average today. */
@@ -933,6 +936,8 @@ export async function loadCosts(
       budget,
     },
     ai: {
+      period: aiOf(null, period.from, period.to),
+      previous: aiOf(null, period.previous.from, period.previous.to),
       today: aiToday,
       average: aiAverage,
       top: top ? { name: top.project.name, times: top.aiTimes ?? 0 } : null,
