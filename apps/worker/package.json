@@ -6,7 +6,7 @@
   "license": "AGPL-3.0-only",
   "scripts": {
     "dev": "tsx watch src/index.ts",
-    "build": "node ../../scripts/bundle.mjs src/index.ts src/migrate.ts",
+    "build": "node ../../scripts/bundle.mjs src/index.ts src/migrate.ts src/backup.ts",
     "start": "node dist/index.js",
     "migrate": "tsx src/migrate.ts",
     "typecheck": "tsc -p tsconfig.json",

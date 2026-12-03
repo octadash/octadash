@@ -1,4 +1,8 @@
 import { createHash } from 'node:crypto'
+import { createWriteStream } from 'node:fs'
+import { open, stat } from 'node:fs/promises'
+import { Readable } from 'node:stream'
+import { pipeline } from 'node:stream/promises'
 import { AwsClient } from 'aws4fetch'
 
 /**
@@ -75,6 +79,12 @@ const tag = (xml: string, name: string) => tags(xml, name)[0]
 /** At most this many keys per DeleteObjects call (the S3 limit). */
 const DELETE_BATCH = 1000
 
+/**
+ * Files above this go up in parts. S3 takes up to 10,000 parts, so 64 MB parts
+ * carry a file of up to 640 GB; a single PUT stops at 5 GB.
+ */
+export const PART_BYTES = 64 * 1024 * 1024
+
 /** Any S3-compatible store, path-style addresses, signed with SigV4. */
 export class S3FileStore implements FileStore {
   private readonly client: AwsClient
@@ -89,6 +99,11 @@ export class S3FileStore implements FileStore {
       retries: 2,
     })
     this.base = `${config.endpoint.replace(/\/+$/, '')}/${encodeURIComponent(config.bucket)}`
+  }
+
+  /** The bucket's address: two stores with the same one hold the same files. */
+  get address() {
+    return this.base
   }
 
   private url(key = '', query?: Record<string, string>) {
@@ -129,6 +144,68 @@ export class S3FileStore implements FileStore {
     const res = await this.send(this.url(key), { method: 'GET' }, `get ${key}`)
     if (res.status === 404) return null
     return new Uint8Array(await res.arrayBuffer())
+  }
+
+  /** Uploads a file from disk without holding it in memory: in parts above PART_BYTES. */
+  async putFile(key: string, path: string, contentType = 'application/octet-stream') {
+    const { size } = await stat(path)
+    const file = await open(path, 'r')
+    try {
+      if (size <= PART_BYTES) {
+        const body = new Uint8Array(size)
+        await file.read(body, 0, size, 0)
+        await this.put(key, body, contentType)
+        return size
+      }
+      const started = await this.send(
+        this.url(key, { uploads: '' }),
+        { method: 'POST', headers: { 'content-type': contentType } },
+        `upload ${key}`,
+      )
+      const uploadId = tag(await started.text(), 'UploadId')
+      if (!uploadId) throw new StorageError(`upload ${key}: no upload id`)
+      const etags: string[] = []
+      try {
+        const body = new Uint8Array(PART_BYTES)
+        for (let offset = 0, part = 1; offset < size; offset += PART_BYTES, part++) {
+          const { bytesRead } = await file.read(body, 0, PART_BYTES, offset)
+          const res = await this.send(
+            this.url(key, { partNumber: String(part), uploadId }),
+            { method: 'PUT', body: body.subarray(0, bytesRead) as unknown as ArrayBuffer },
+            `upload ${key} part ${part}`,
+          )
+          etags.push(res.headers.get('etag') ?? '')
+        }
+        const done = `<CompleteMultipartUpload>${etags
+          .map(
+            (etag, i) =>
+              `<Part><PartNumber>${i + 1}</PartNumber><ETag>${xmlEscape(etag)}</ETag></Part>`,
+          )
+          .join('')}</CompleteMultipartUpload>`
+        const res = await this.send(
+          this.url(key, { uploadId }),
+          { method: 'POST', body: done, headers: { 'content-type': 'application/xml' } },
+          `upload ${key}`,
+        )
+        // S3 can answer 200 with an error in the body.
+        const xml = await res.text()
+        if (tag(xml, 'Code')) throw new StorageError(`upload ${key}: ${tag(xml, 'Code')}`)
+      } catch (error) {
+        await this.client.fetch(this.url(key, { uploadId }), { method: 'DELETE' }).catch(() => {})
+        throw error
+      }
+      return size
+    } finally {
+      await file.close()
+    }
+  }
+
+  /** Writes a stored file to disk as it downloads. False when there is no such key. */
+  async getFile(key: string, path: string) {
+    const res = await this.send(this.url(key), { method: 'GET' }, `get ${key}`)
+    if (res.status === 404 || !res.body) return false
+    await pipeline(Readable.fromWeb(res.body as never), createWriteStream(path))
+    return true
   }
 
   async list(prefix: string, after?: string) {

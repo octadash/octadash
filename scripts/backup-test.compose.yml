@@ -1,0 +1,52 @@
+# Used by scripts/test-backup.sh on top of docker-compose.yml: a second S3
+# store standing in for a bucket on another machine (AWS, R2, B2), signing as
+# us-east-1 like most of them. The test deletes the install's volumes and
+# restores from this one.
+services:
+  backup-store:
+    image: dxflrs/garage:v2.5.0
+    command: ["/garage", "server", "--single-node", "--default-bucket"]
+    environment:
+      GARAGE_RPC_SECRET: "1111111111111111111111111111111111111111111111111111111111111111"
+      GARAGE_DEFAULT_ACCESS_KEY: GK111111111111111111111111
+      GARAGE_DEFAULT_SECRET_KEY: octadash-backup-test-secret-key
+      GARAGE_DEFAULT_BUCKET: octadash-backups
+    configs:
+      - source: backup-store
+        target: /etc/garage.toml
+    volumes:
+      - backup-store-meta:/var/lib/garage/meta
+      - backup-store-data:/var/lib/garage/data
+    healthcheck:
+      test: ["CMD", "/garage", "status"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+  worker:
+    environment:
+      OCTADASH_BACKUP_ENDPOINT: http://backup-store:3900
+      OCTADASH_BACKUP_BUCKET: octadash-backups
+      OCTADASH_BACKUP_REGION: us-east-1
+      OCTADASH_BACKUP_ACCESS_KEY_ID: GK111111111111111111111111
+      OCTADASH_BACKUP_SECRET_ACCESS_KEY: octadash-backup-test-secret-key
+    depends_on:
+      backup-store:
+        condition: service_healthy
+
+configs:
+  backup-store:
+    content: |
+      metadata_dir = "/var/lib/garage/meta"
+      data_dir = "/var/lib/garage/data"
+      db_engine = "sqlite"
+      replication_factor = 1
+      rpc_bind_addr = "0.0.0.0:3901"
+      rpc_public_addr = "127.0.0.1:3901"
+      [s3_api]
+      s3_region = "us-east-1"
+      api_bind_addr = "0.0.0.0:3900"
+
+volumes:
+  backup-store-meta:
+  backup-store-data:

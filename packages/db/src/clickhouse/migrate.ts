@@ -98,3 +98,8 @@ export async function migrateClickHouse(
     await client.close()
   }
 }
+
+/** Every ClickHouse migration this version knows, by name. */
+export function clickhouseMigrationNames(): string[] {
+  return clickhouseMigrations.map((migration) => migration.name)
+}

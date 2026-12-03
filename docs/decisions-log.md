@@ -1366,3 +1366,50 @@ The maintainer reviewed the night's decisions that change the product or its ris
   measured and that backup and restore in one command comes next.
 - **Caveat:** synthetic data, one product, one machine running the load too.
   Real payloads are larger; the page says to plan disk several times higher.
+
+## Backup and restore (2026-12-03)
+
+- **Commands in the image, not a script beside the compose.** `octadash
+  backup`, `octadash backups` and `octadash restore latest|<id>` run from any
+  container of the image: `docker compose run --rm worker backup` on Compose,
+  the worker's terminal or Scheduled Tasks on Coolify. They come before
+  `OCTADASH_ROLE` in the entrypoint, so on Coolify they never start a second
+  worker. The image now carries `postgresql-client-18` (from the PostgreSQL
+  apt repository; Debian's is older than the bundled Postgres).
+- **Destination is always an S3 bucket.** `OCTADASH_BACKUP_*`, each falling
+  back to `STORAGE_*`, so by default backups go to the file storage under
+  `backups/`. That covers a bad upgrade, not a lost server; the docs say to
+  point them at another machine. A local folder was left out: ClickHouse
+  writes its part itself and cannot reach a folder in another container.
+- **Postgres:** `pg_dump --format=custom`, uploaded in 64 MB parts above that
+  size. Restore turns it into SQL first (a broken dump stops there), then
+  drops every schema the install made (public and pgboss) and loads it in one
+  psql transaction: a failure leaves Postgres as it was.
+- **ClickHouse:** native `BACKUP DATABASE ... TO S3(...)`, run `ASYNC` and
+  polled, so size does not hit the HTTP timeout. Restore goes to
+  `<db>_restoring` and then replaces the database, so a failed restore keeps
+  the old one. The bundled Garage answers to region `garage` and ClickHouse
+  signs for us-east-1, so `octadash.xml` names the region for the `garage`
+  and `octadash-garage` endpoints. Full backups only for now; ClickHouse's
+  `base_backup` (incremental) is the next step when databases grow large.
+- **Files:** in place when the backup bucket is the file storage; otherwise a
+  mirror in `<prefix>files/`, synced at each backup by walking both sorted
+  listings together (copies only new files, removes what retention removed),
+  so a large storage is never copied in full nor held in memory.
+- **A backup is complete when its manifest is written, last.** The manifest
+  holds the version and both migration lists; restore refuses a backup with
+  migrations this version does not know, and runs the newer ones after.
+  `OCTADASH_BACKUP_KEEP` (7) complete backups are kept; a run that died is
+  deleted once a newer one completes.
+- **Restore refuses while web, ingest or worker are connected** (by their
+  Postgres application names); `--force` for Coolify, where the command runs
+  inside the worker.
+- **Tested in CI end to end** (`scripts/test-backup.sh`, job "Backup and
+  restore", which the manifest waits for): install with `docker-compose.yml`,
+  data in Postgres, ClickHouse and the files, back up to a second S3 store,
+  delete every volume, start empty, check restore refuses while running,
+  restore, compare. Its first run caught that the job queue's `pgboss`
+  schema was left out of the restore.
+- **Not yet:** a schedule inside Octadash (cron or Coolify's Scheduled Tasks
+  for now, with a heartbeat monitor to know it stopped), incremental
+  ClickHouse backups, and a backup status in the panel.

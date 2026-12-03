@@ -1,44 +1,132 @@
 ---
 title: Backups
-description: O que copiar e os comandos de cada banco.
+description: Um comando faz backup do Postgres, do ClickHouse e dos arquivos; um comando restaura.
 ---
 
-Os arquivos compose guardam os dados em cinco volumes:
+`octadash backup` copia tudo que o Octadash guarda para um bucket compatível
+com S3: o banco Postgres (contas, produtos, chaves, regras de alerta), o banco
+ClickHouse (eventos, erros, logs, gráficos) e o armazenamento de arquivos
+(anexos, source maps). `octadash restore` devolve um backup. Os dois rodam da
+imagem do Octadash que você já tem, do mesmo jeito no Docker Compose e no
+Coolify. O CI testa o caminho inteiro a cada mudança: instala o Octadash, põe
+dados, faz backup, apaga todos os volumes, restaura e compara.
 
-| Volume | Guarda | Fazer backup |
-| --- | --- | --- |
-| `postgres-data` | contas, produtos, chaves, regras de alerta | sim: `pg_dump` (abaixo) ou snapshot do volume |
-| `clickhouse-data` | eventos, erros, logs, gráficos | sim: `BACKUP` (abaixo) ou snapshot do volume |
-| `garage-meta` | a lista dos arquivos e onde estão as partes | sim, junto com `garage-data` (abaixo) |
-| `garage-data` | os arquivos (anexos, replays, profiles) | sim, junto com `garage-meta` (abaixo) |
-| `valkey-data` | dados de passagem entre ingest e worker | não: ele se esvazia em segundos |
+O Valkey fica de fora: ele só guarda dados em trânsito entre o ingest e o
+worker, e se esvazia em segundos.
 
-Postgres, na pasta do `docker-compose.yml`:
+## Para onde vão
+
+Por padrão, para o bucket do armazenamento de arquivos, em `backups/`. Isso
+cobre uma atualização que deu errado ou um engano, não a perda do servidor.
+**Aponte os backups para um bucket em outra máquina** (AWS S3, Cloudflare R2,
+Backblaze B2, outro Garage) para sobreviver a isso:
+
+| Variável                            | Padrão                      | Descrição                                              |
+| ----------------------------------- | --------------------------- | ------------------------------------------------------ |
+| `OCTADASH_BACKUP_ENDPOINT`          | `STORAGE_ENDPOINT`          | Endereço S3 do bucket                                  |
+| `OCTADASH_BACKUP_BUCKET`            | `STORAGE_BUCKET`            | Nome do bucket                                         |
+| `OCTADASH_BACKUP_REGION`            | `STORAGE_REGION`            | `auto` no R2, a região do bucket no S3                 |
+| `OCTADASH_BACKUP_ACCESS_KEY_ID`     | `STORAGE_ACCESS_KEY_ID`     | Id da chave                                            |
+| `OCTADASH_BACKUP_SECRET_ACCESS_KEY` | `STORAGE_SECRET_ACCESS_KEY` | Chave secreta                                          |
+| `OCTADASH_BACKUP_PREFIX`            | `backups/`                  | Pasta no bucket                                        |
+| `OCTADASH_BACKUP_KEEP`              | `7`                         | Backups mantidos; os mais antigos saem a cada novo     |
+
+A chave precisa listar, ler, gravar e apagar nesse bucket. O ClickHouse grava
+a parte dele direto no bucket, então o endereço precisa responder também de
+dentro do container do ClickHouse (um endereço S3 público sempre responde).
+
+Arquivos: quando o bucket de backup é o próprio armazenamento de arquivos, eles
+ficam onde estão. Senão, o bucket guarda uma cópia deles em `backups/files/`,
+atualizada a cada backup (só os arquivos novos são copiados), para um
+armazenamento grande não ser copiado inteiro toda noite.
+
+## Fazer backup
+
+Docker Compose, na pasta do `docker-compose.yml`:
 
 ```bash
-docker compose exec -T postgres pg_dump -U octadash -Fc octadash > octadash-postgres.dump
+docker compose run --rm worker backup
 ```
 
-ClickHouse, para `/var/lib/clickhouse/backups` dentro do volume
-`clickhouse-data` (copie o arquivo para fora da máquina depois):
+Coolify: abra o **worker** (ou o recurso do Octadash), **Terminal**, e rode
+`octadash backup`. Qualquer container da imagem serve:
+`docker exec <container do worker> octadash backup` no servidor.
+
+```
+Backup 2026-12-03T03-00-00Z to https://s3.us-east-1.amazonaws.com/meus-backups/backups/2026-12-03T03-00-00Z/
+  Postgres: 4.2 MB
+  ClickHouse: 1.8 GB
+  Files: 1520 (640.3 MB), 38 copied, 0 removed
+Backup 2026-12-03T03-00-00Z done
+```
+
+Um backup está completo quando o `manifest.json` dele é gravado, por último. Um
+que parou no meio nunca é restaurado e é apagado pelo backup seguinte.
+
+### Toda noite
+
+Com o cron do servidor (3 da manhã):
 
 ```bash
-set -a; . ./.env; set +a   # carrega CLICKHOUSE_PASSWORD
-docker compose exec clickhouse clickhouse-client --user octadash --password "$CLICKHOUSE_PASSWORD" \
-  --query "BACKUP DATABASE octadash TO File('octadash-$(date +%F).zip')"
+0 3 * * * cd /opt/octadash && docker compose run --rm -T worker backup >> backup.log 2>&1
 ```
 
-Garage: tire uma cópia limpa dos metadados e depois copie os dois volumes (ele
-também tira uma sozinho a cada 6 horas, guardada em `garage-meta/snapshots`):
+No Coolify: **Scheduled Tasks** do worker, comando `octadash backup`,
+frequência `0 3 * * *`.
+
+Para saber quando o backup parar de rodar, crie um monitor de heartbeat no
+Octadash e acrescente `&& curl -fsS <endereço dele>` na linha do cron: um dia
+sem sinal vira emergência.
+
+## Ver os backups
 
 ```bash
-docker compose exec garage /garage meta snapshot
-docker run --rm -v octadash_garage-meta:/meta -v octadash_garage-data:/data -v "$PWD":/out \
-  alpine tar czf /out/octadash-garage-$(date +%F).tgz /meta /data
+docker compose run --rm worker backups
 ```
 
-Os caminhos de `File()` são relativos àquela pasta, que a configuração que vem
-junto permite (`docker/clickhouse/octadash.xml`). No Coolify, rode os mesmos
-comandos no servidor com `docker exec` em cada container, ou tire snapshots dos
-volumes pelo seu fornecedor. Restaurar é o caminho inverso: `pg_restore` e
-`RESTORE DATABASE octadash FROM File(...)` em uma instalação nova da mesma versão.
+```
+2026-12-03T03-00-00Z  Octadash 1.4.0  Postgres 4.2 MB  files 1520
+2026-12-02T03-00-00Z  Octadash 1.4.0  Postgres 4.1 MB  files 1482
+```
+
+## Restaurar
+
+A restauração **substitui** os dados da instalação pelos do backup. Pare os
+três papéis antes; o comando se recusa a rodar enquanto eles estão conectados.
+
+```bash
+docker compose stop web ingest worker
+docker compose run --rm worker restore latest      # ou um id de `backups`
+docker compose up -d
+```
+
+No Coolify, onde os comandos rodam dentro de um container ligado: pare o painel
+e o ingest, abra o **Terminal** do worker, rode
+`octadash restore latest --force` (`--force` porque o próprio worker continua
+conectado), depois reinicie o worker e ligue os outros dois.
+
+O que ela faz, em ordem:
+
+1. Confere que o backup está completo e foi feito por esta versão do Octadash
+   ou por uma mais antiga. Um backup de uma versão mais nova precisa dessa
+   versão ou de uma posterior.
+2. Postgres: esvazia o banco e carrega o backup em uma transação; se algo
+   falhar, o Postgres fica como estava.
+3. ClickHouse: restaura ao lado do banco atual e depois troca um pelo outro.
+4. Arquivos: copia de volta os que faltam no armazenamento.
+5. Aplica as migrações que esta versão tem e o backup não tinha.
+
+### Em um servidor novo
+
+Instale o Octadash como de costume (o mesmo `docker-compose.yml` e um `.env`
+novo), coloque os mesmos valores `OCTADASH_BACKUP_*`, mantenha o
+`OCTADASH_SECRET` do servidor antigo (ele cifra as chaves e os segredos dos
+canais no Postgres), ligue uma vez, pare os papéis e restaure. Logins,
+produtos, chaves e dados voltam como estavam no backup.
+
+## Sem o comando
+
+Os volumes também podem ser copiados com os snapshots do seu provedor, com os
+containers parados: `postgres-data`, `clickhouse-data`, `garage-meta` e
+`garage-data`, todos do mesmo momento. O comando é mais seguro com o Octadash
+rodando, porque cada banco se copia de forma consistente.

@@ -9,6 +9,10 @@ recreating the containers. Each role applies pending migrations on start, for
 Postgres and ClickHouse, so there is nothing to run by hand. Your data stays in
 the volumes.
 
+Migrations only move forward, so back up first
+([`octadash backup`](/self-hosting/backups)): if an upgrade goes wrong,
+`octadash restore` with the previous image brings the data back.
+
 ## Knowing there is one
 
 The menu shows the running version under the name: `v1.4.0` for a release,

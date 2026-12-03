@@ -53,6 +53,19 @@ services:
               <backups>
                   <allowed_path>backups/</allowed_path>
               </backups>
+              <!-- `octadash backup` has ClickHouse write its part to the backup bucket
+                   itself. The bundled Garage answers to region "garage"; ClickHouse
+                   signs for us-east-1 unless the endpoint says otherwise. -->
+              <s3>
+                  <garage>
+                      <endpoint>http://garage:3900/</endpoint>
+                      <region>garage</region>
+                  </garage>
+                  <octadash_garage>
+                      <endpoint>http://octadash-garage:3900/</endpoint>
+                      <region>garage</region>
+                  </octadash_garage>
+              </s3>
               <!-- Internal introspection tables. Octadash does not read them. -->
               <query_log remove="1"/>
               <query_thread_log remove="1"/>
@@ -236,6 +249,13 @@ services:
       STORAGE_ACCESS_KEY_ID: GK${SERVICE_HEX_32_GARAGEKEY}
       STORAGE_SECRET_ACCESS_KEY: ${SERVICE_HEX_64_GARAGESECRET}
       OCTADASH_STORAGE_LIMIT_GB: ${OCTADASH_STORAGE_LIMIT_GB:-20}
+      # `octadash backup` in this container writes here; unset, to the file storage.
+      OCTADASH_BACKUP_ENDPOINT: ${OCTADASH_BACKUP_ENDPOINT:-}
+      OCTADASH_BACKUP_BUCKET: ${OCTADASH_BACKUP_BUCKET:-}
+      OCTADASH_BACKUP_REGION: ${OCTADASH_BACKUP_REGION:-}
+      OCTADASH_BACKUP_ACCESS_KEY_ID: ${OCTADASH_BACKUP_ACCESS_KEY_ID:-}
+      OCTADASH_BACKUP_SECRET_ACCESS_KEY: ${OCTADASH_BACKUP_SECRET_ACCESS_KEY:-}
+      OCTADASH_BACKUP_KEEP: ${OCTADASH_BACKUP_KEEP:-7}
       LOG_LEVEL: ${LOG_LEVEL:-info}
     depends_on:
       postgres:

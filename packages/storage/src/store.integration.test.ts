@@ -1,6 +1,9 @@
-import { randomUUID } from 'node:crypto'
+import { randomBytes, randomUUID } from 'node:crypto'
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { deletePrefix, fileKey, type S3FileStore, storageFromEnv } from './store'
+import { deletePrefix, fileKey, PART_BYTES, type S3FileStore, storageFromEnv } from './store'
 
 /**
  * Against a real S3-compatible store: the dev compose's Garage in CI
@@ -70,5 +73,21 @@ describe.skipIf(!store)('S3FileStore', () => {
     const second = await files.list(prefix, first.next)
     expect(first.files.length + second.files.length).toBe(1005)
     expect(await deletePrefix(files, prefix)).toEqual({ count: 1005, bytes: 1005 })
+  }, 60_000)
+
+  it('uploads a file larger than one part from disk and downloads it back', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'octadash-storage-'))
+    try {
+      // One part and a bit: the upload goes in two parts.
+      const body = randomBytes(PART_BYTES + 1024)
+      await writeFile(join(dir, 'in'), body)
+      const key = `${run}/large`
+      expect(await files.putFile(key, join(dir, 'in'))).toBe(body.length)
+      expect(await files.getFile(key, join(dir, 'out'))).toBe(true)
+      expect((await readFile(join(dir, 'out'))).equals(body)).toBe(true)
+      expect(await files.getFile(`${run}/missing`, join(dir, 'none'))).toBe(false)
+    } finally {
+      await rm(dir, { recursive: true, force: true })
+    }
   }, 60_000)
 })
