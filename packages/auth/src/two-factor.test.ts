@@ -75,6 +75,8 @@ describe.skipIf(!url)('two-step sign-in (needs DATABASE_URL)', () => {
     await pool.end()
   })
 
+  // Several sign-ins, each hashing a password with scrypt: about 4 s on a CI
+  // runner alone, more while other test files share its CPUs.
   it('asks for the app code after the password once it is on, and a backup code works once', async () => {
     const signUp = await auth.api.signUpEmail({
       body: { name: 'Ana', email, password },
@@ -133,5 +135,5 @@ describe.skipIf(!url)('two-step sign-in (needs DATABASE_URL)', () => {
     await auth.api.disableTwoFactor({ body: { password }, headers: new Headers({ cookie }) })
     const after = await auth.api.signInEmail({ body: { email, password } })
     expect('twoFactorRedirect' in after).toBe(false)
-  })
+  }, 30_000)
 })
