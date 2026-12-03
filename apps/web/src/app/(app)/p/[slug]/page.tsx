@@ -6,6 +6,7 @@ import { getLocale, getTranslations } from 'next-intl/server'
 import { dismissAreaAction, restoreAreaAction } from '@/actions/areas'
 import { GetStarted } from '@/components/get-started'
 import { MetricChart } from '@/components/metric-chart'
+import { OverviewCardsDialog } from '@/components/overview-cards-dialog'
 import { StatusDot } from '@/components/status-dot'
 import { TvButton } from '@/components/tv-button'
 import { Badge } from '@/components/ui/badge'
@@ -19,6 +20,7 @@ import { cn } from '@/lib/utils'
 import { services } from '@/server/context'
 import { loadGetStarted } from '@/server/get-started'
 import type { TimelineItem } from '@/server/overview'
+import { loadOverviewCards } from '@/server/overview-cards'
 import {
   loadProductPage,
   type MonitorLine,
@@ -26,7 +28,14 @@ import {
 } from '@/server/product-page'
 import { canManage, requireOrg } from '@/server/session'
 import { formatUptime } from '@/server/uptime-view'
-import { areaMetrics, chartLabels, hasTiles, OverviewTiles, previousAt } from '@/views/overview'
+import {
+  areaMetrics,
+  availableCards,
+  chartLabels,
+  hasTiles,
+  OverviewTiles,
+  previousAt,
+} from '@/views/overview'
 import { formats, HourBar, PageHeader, Tile, Tiles, Timeline } from '@/views/overview-parts'
 import { PeriodNav, periodWords } from '@/views/period-nav'
 
@@ -51,12 +60,13 @@ export default async function ProductPage({
   const { org } = await requireOrg()
   const project = await getProjectBySlug(services().db, org.id, slug)
   if (!project) notFound()
-  const [data, t, tOverview, locale, getStarted] = await Promise.all([
+  const [data, t, tOverview, locale, getStarted, choice] = await Promise.all([
     loadProductPage(org.id, project, parseChoice(search, OVERVIEW_DEFAULT)),
     getTranslations(),
     getTranslations('overview'),
     getLocale(),
     loadGetStarted(org),
+    loadOverviewCards(),
   ])
   const { overview, states, monitors, response } = data
   const { period, timeZone, traffic, uptime, errors } = overview
@@ -147,6 +157,9 @@ export default async function ProductPage({
         online={traffic ? traffic.online : null}
         actions={
           <>
+            {hasTiles(overview) && (
+              <OverviewCardsDialog choice={choice} available={availableCards(overview)} />
+            )}
             <TvButton scope={`p:${project.slug}`} />
             <Button asChild variant="outline">
               <Link href={`${base}/settings`}>
@@ -172,6 +185,7 @@ export default async function ProductPage({
           <OverviewTiles
             overview={overview}
             base={base}
+            choice={choice}
             uptime={
               uptime &&
               row && (

@@ -66,6 +66,7 @@ export interface Database {
   auth_member: AuthMemberTable
   auth_invitation: AuthInvitationTable
   member_seen: MemberSeenTable
+  overview_cards: OverviewCardsTable
   invitation_email: InvitationEmailTable
 }
 
@@ -863,6 +864,14 @@ export interface AuthInvitationTable {
   expiresAt: Date
   inviterId: string
   createdAt: Date
+}
+
+/** The Overview cards one person chose, in order. */
+export interface OverviewCardsTable {
+  org_id: string
+  user_id: string
+  cards: string[]
+  updated_at: ColumnType<Date, Date | undefined, Date>
 }
 
 export interface MemberSeenTable {

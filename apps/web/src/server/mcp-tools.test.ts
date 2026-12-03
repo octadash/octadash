@@ -18,6 +18,7 @@ describe('MCP tools', () => {
     expect(tools.some((t) => t.writes || t.deletes)).toBe(false)
     expect(names(tools)).toContain('uptime_status')
     expect(names(tools)).toContain('overview')
+    expect(names(tools)).not.toContain('set_overview_cards')
   })
 
   it('let Setup with AI add products, sources and monitors, and delete nothing', () => {
