@@ -2,6 +2,7 @@
   "title": "Self-hosting",
   "pages": [
     "index",
+    "sizing",
     "docker-compose",
     "coolify",
     "own-stores",

@@ -14,9 +14,10 @@ Até a primeira versão, use a tag de imagem `edge` (gerada da `main`).
 
 ## Requisitos
 
-- **Memória:** 4 GB é a meta para uma instalação pequena (os quatro bancos e os
-  três papéis em uma máquina). É uma estimativa; o teste de carga antes da
-  primeira versão troca por números medidos.
+- **Memória e processador:** 2 CPUs e 4 GB rodam tudo em uma máquina e, no
+  nosso teste de carga, receberam 4.000 itens por segundo, todos guardados
+  cerca de um segundo depois. Veja [Tamanho e teste de carga](/pt/self-hosting/sizing) para os
+  números medidos.
 - **Processador:** em servidores x86, a imagem oficial do ClickHouse precisa do
   nível **x86-64-v3** (AVX2, BMI2, FMA: na prática todo Intel e AMD desde
   2015). Servidores arm64 funcionam. Confira antes de instalar:

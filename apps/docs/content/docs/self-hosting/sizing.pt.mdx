@@ -1,0 +1,73 @@
+---
+title: Tamanho e teste de carga
+description: O que um servidor pequeno aguenta, medido, e como medir o seu.
+---
+
+Um servidor com **2 CPUs e 4 GB de memória** roda a instalação inteira (os três
+papéis e os quatro bancos) e, no nosso teste de carga, recebeu **4.000 itens
+por segundo** sem recusar nada, com tudo gravado cerca de um segundo depois do
+fim do teste. É bem mais do que a maioria das instalações recebe: um milhão de
+eventos por dia dá 12 por segundo em média.
+
+## O que foi medido
+
+Todos os papéis e bancos em 2 CPUs, com limites de memória que somam cerca de
+4 GB (ClickHouse 1,5 GB, Postgres, Valkey, o painel e o worker 512 MB cada, o
+ingest 384 MB, Garage 256 MB). O teste enviou, por 60 segundos em cada taxa,
+uma mistura parecida com a de apps reais: 70% eventos de produto (lotes do
+PostHog com 20), 10% erros (um evento do Sentry por requisição) e 20% logs
+(lotes do OpenTelemetry com 20). Um item é um evento, um erro ou uma linha de
+log.
+
+| Itens por segundo | Aceitos por segundo | Recusados (fila cheia) | Tempo de resposta, p95 | Gravados depois do fim |
+| ----------------- | ------------------- | ---------------------- | ---------------------- | ---------------------- |
+| 500               | 500                 | 0                      | 13 ms                  | 1 s                    |
+| 1.000             | 1.000               | 0                      | 17 ms                  | 1 s                    |
+| 2.000             | 2.000               | 0                      | 23 ms                  | 1 s                    |
+| 4.000             | 4.000               | 0                      | 106 ms                 | 1 s                    |
+| 8.000             | cerca de 5.700      | 0                      | 930 ms                 | 1 s                    |
+
+Acima de uns 6.000 itens por segundo as duas CPUs ficam cheias: o ingest
+responde mais devagar, mas continua sem recusar nada, e o worker acompanha. O
+ClickHouse usou até 1,1 GB dos seus 1,5 GB; todo o resto ficou abaixo de
+260 MB.
+
+Antes deste teste, o worker lia todas as filas por uma conexão só, então a
+espera em uma fila vazia segurava as outras: ele gravava só uns 100 itens por
+segundo. Agora cada fila lê na sua própria conexão.
+
+**Disco:** neste teste o ClickHouse guardou cerca de 70 bytes por evento ou
+erro e 8 bytes por linha de log. Os dados do teste se repetem muito e comprimem
+melhor que dados reais, então planeje com algumas vezes isso. Quanto tempo cada
+área guarda é definido por produto.
+
+**Maior:** mais CPUs sobem o teto do ingest e do ClickHouse primeiro. Dá para
+rodar mais de um ingest e worker nos mesmos bancos.
+
+## Medir o seu
+
+`scripts/load-test.mjs`, no repositório, precisa só do Node. Rode contra uma
+instalação feita para o teste, nunca uma em que pessoas confiam: ele enche um
+produto com dados falsos.
+
+1. Nessa instalação, crie um produto e uma origem com as áreas Uso, Erros e
+   Logs, e copie a chave pública e o id do produto.
+2. Rode, de outra máquina ou de outras CPUs:
+
+   ```bash
+   node scripts/load-test.mjs --ingest https://ingest.example.com --key <chave pública> \
+     --rate 1000 --duration 60
+   ```
+
+   Ele mostra o que foi aceito, recusado e quão rápido o ingest respondeu.
+3. Para ver que tudo foi gravado, passe o endereço do ClickHouse e o id do
+   produto. O teste então espera até o worker gravar cada item aceito:
+
+   ```bash
+   node scripts/load-test.mjs --ingest http://localhost:4000 --key <chave pública> \
+     --clickhouse http://octadash:<senha>@localhost:8123/octadash \
+     --project <id do produto> --rate 1000 --duration 60
+   ```
+
+`--mix events=70,errors=10,logs=20` define a parte de cada tipo e `--batch` os
+itens por requisição. `--json` mostra o resultado em JSON.

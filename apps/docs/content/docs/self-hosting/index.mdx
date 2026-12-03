@@ -14,9 +14,9 @@ Until the first release, use the `edge` image tag (built from `main`).
 
 ## Requirements
 
-- **Memory:** 4 GB is the target for a small install (all four stores and the
-  three roles on one machine). This is an estimate; the load test before the
-  first release replaces it with measured numbers.
+- **Memory and CPU:** 2 CPUs and 4 GB run everything on one machine and, in
+  our load test, took 4,000 items per second with every one stored about a
+  second later. See [Sizing and load test](/self-hosting/sizing) for the measured numbers.
 - **CPU:** on x86 servers, ClickHouse's official image needs the **x86-64-v3**
   level (AVX2, BMI2, FMA: practically every Intel and AMD CPU since 2015). arm64
   servers work. Check before installing:

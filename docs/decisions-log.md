@@ -1343,3 +1343,26 @@ The maintainer reviewed the night's decisions that change the product or its ris
 - **Anyone can add one,** with or without a password: someone who signs in
   with Google or GitHub adds passkeys in Profile too.
 - **Not yet:** signing in from the email field's suggestions (conditional UI).
+
+## Load test and sizing (2026-12-03)
+
+- **`scripts/load-test.mjs`, Node only.** It sends product events (PostHog
+  batch), errors (Sentry store) and logs (OpenTelemetry JSON) at a fixed rate
+  (open model: requests leave on schedule whether or not earlier ones
+  answered) and, with ClickHouse and the product id, waits until the worker
+  stored everything. The result is end to end, not only what the ingest took.
+- **The first run found a real bug.** The worker stored about 100 items per
+  second with idle CPU. Every stream's consumer shared one Valkey connection,
+  and Valkey answers a connection's commands in order, so a read waiting on an
+  empty stream (BLOCK 2 s) held all the others. Each consumer now reads on a
+  connection of its own (`redis.duplicate()`), with a test that fails on a
+  shared one.
+- **Measured on 2 CPUs and about 4 GB:** 4,000 items per second accepted with
+  p95 106 ms and everything stored about a second after sending stopped; the
+  ceiling is about 6,000 per second, where the ingest's latency grows (p95
+  near 1 s) but nothing is refused or lost. ClickHouse used up to 1.1 GB, the
+  rest under 260 MB each. Published in the docs as Sizing.
+- **The README no longer says "not ready for production".** It says what is
+  measured and that backup and restore in one command comes next.
+- **Caveat:** synthetic data, one product, one machine running the load too.
+  Real payloads are larger; the page says to plan disk several times higher.
