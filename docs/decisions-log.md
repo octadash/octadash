@@ -1413,3 +1413,34 @@ The maintainer reviewed the night's decisions that change the product or its ris
 - **Not yet:** a schedule inside Octadash (cron or Coolify's Scheduled Tasks
   for now, with a heartbeat monitor to know it stopped), incremental
   ClickHouse backups, and a backup status in the panel.
+
+## Deleting a person's data (2026-12-03)
+
+Fourth item of block A (LGPD art. 18, GDPR art. 17). Octadash keeps no person
+profiles, so a person is found by the id the app sends for them, typed by an
+owner or admin (or given to the `delete_person` MCP tool).
+
+- **Found by the id and its hash.** The ingest stores `distinct_id` and person
+  ids inside kept payloads as `personId(product, id)` (moved to
+  `@octadash/core` so both sides compute it the same); errors keep the id, or
+  `h:` and the hash when it looked like an e-mail. Both are looked for.
+- **Logs, traces and metrics: only attributes that name a person**
+  (`enduser.id`, `user.id`, `user_id`, `customer`, `account.id`, `person`,
+  `distinct_id`), matching the id or the hash exactly. Free text (a log body)
+  is not searched: a short id like `42` would delete other people's lines.
+- **Costs lose the id, not the row.** `usage_costs` and `ai_calls` get
+  `customer = ''`: the money was spent and totals must not change.
+- **Kept on purpose:** payments and subscriptions (the gateway's records,
+  under tax and accounting duties: delete the customer there too), items over
+  1 MB kept as files (not opened; they expire with retention), backups (until
+  replaced).
+- **ClickHouse mutations, not lightweight deletes,** like the retention trims:
+  counted first (the counts go in the record), then `ALTER TABLE ... DELETE`,
+  run in the background. The panel answers at once with what was found.
+- **A record in Postgres (`person_deletion`):** when, who asked (the panel
+  user, or "name (AI app)"), rows found per table, and the person only as the
+  hash, never the typed id. Shown in Product settings as the proof the law
+  asks for; it goes with the product.
+- **Not yet:** the data processing agreement and consent in the script (the
+  rest of this block A line), and a public API endpoint, which comes with the
+  public REST API.

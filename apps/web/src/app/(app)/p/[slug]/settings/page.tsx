@@ -4,6 +4,7 @@ import {
   getProjectBySlug,
   listAreaDetails,
   listMonitors,
+  listPersonDeletions,
   listRuleOverrides,
   listSources,
   RETENTION_AREAS,
@@ -15,6 +16,7 @@ import { getFormatter, getTranslations } from 'next-intl/server'
 import { restoreAreaAction } from '@/actions/areas'
 import { updateProjectAction } from '@/actions/projects'
 import { ActionForm } from '@/components/action-form'
+import { DeletePersonDialog } from '@/components/delete-person-dialog'
 import { DeleteProductDialog } from '@/components/delete-product-dialog'
 import { Field } from '@/components/field'
 import { InfoTip } from '@/components/info-tip'
@@ -50,17 +52,20 @@ export default async function ProductSettingsPage({
   const project = await getProjectBySlug(db, org.id, slug)
   if (!project) notFound()
   const manager = canManage(org.role)
-  const [sources, monitors, areas, overrides, t, ta, tc, tp, format] = await Promise.all([
-    listSources(db, org.id, project.id),
-    listMonitors(db, org.id, project.id),
-    listAreaDetails(db, org.id, project.id),
-    listRuleOverrides(db, org.id),
-    getTranslations('productSettings'),
-    getTranslations('areas'),
-    getTranslations('common'),
-    getTranslations('projects'),
-    getFormatter(),
-  ])
+  const [sources, monitors, areas, overrides, deletions, t, ta, tc, tp, format] = await Promise.all(
+    [
+      listSources(db, org.id, project.id),
+      listMonitors(db, org.id, project.id),
+      listAreaDetails(db, org.id, project.id),
+      listRuleOverrides(db, org.id),
+      listPersonDeletions(db, org.id, project.id, 10),
+      getTranslations('productSettings'),
+      getTranslations('areas'),
+      getTranslations('common'),
+      getTranslations('projects'),
+      getFormatter(),
+    ],
+  )
   const kept = new Map(
     await Promise.all(
       RETENTION_AREAS.map(
@@ -257,6 +262,56 @@ export default async function ProductSettingsPage({
               )
             })}
           </ul>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardContent className="flex flex-col gap-3">
+          <div className="flex flex-wrap items-center gap-3">
+            <div className="flex min-w-48 flex-1 flex-col gap-1">
+              <h2 className="flex items-center gap-1 text-sm font-semibold">
+                {t('privacy.title')}
+                <InfoTip label={t('privacy.infoLabel')} title={t('privacy.title')}>
+                  {t('privacy.info')}
+                </InfoTip>
+              </h2>
+              <p className="text-sm text-muted-foreground">{t('privacy.body')}</p>
+            </div>
+            {manager && (
+              <DeletePersonDialog
+                slug={project.slug}
+                labels={{
+                  trigger: t('privacy.open'),
+                  title: t('privacy.dialogTitle', { name: project.name }),
+                  body: t('privacy.dialogBody'),
+                  id: t('privacy.id'),
+                  idHint: t('privacy.idHint'),
+                  close: tc('close'),
+                  confirm: t('privacy.confirm'),
+                }}
+              />
+            )}
+          </div>
+          {deletions.length > 0 && (
+            <div className="flex flex-col gap-1">
+              <h3 className="text-xs font-medium text-muted-foreground">{t('privacy.done')}</h3>
+              <ul className="flex flex-col divide-y divide-border text-sm">
+                {deletions.map((d) => (
+                  <li key={d.id} className="flex flex-wrap gap-x-3 py-1.5">
+                    <span>
+                      {format.dateTime(d.requestedAt, { dateStyle: 'medium', timeStyle: 'short' })}
+                    </span>
+                    <span className="text-muted-foreground">{d.requestedBy}</span>
+                    <span className="text-muted-foreground">
+                      {t('privacy.found', {
+                        count: Object.values(d.rows).reduce((sum, n) => sum + n, 0),
+                      })}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
         </CardContent>
       </Card>
 

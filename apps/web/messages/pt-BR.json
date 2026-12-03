@@ -1901,6 +1901,22 @@
       "title": "Regras de alerta",
       "intro": "{name} segue as regras da organização. Mude uma aqui e ela vale só para este produto."
     },
+    "privacy": {
+      "title": "Dados de uma pessoa",
+      "infoLabel": "Sobre apagar os dados de uma pessoa",
+      "info": "Quando alguém que usa este produto pedir que os dados dela sejam apagados (LGPD, GDPR), digite o id que o seu app envia para ela. O Octadash acha os eventos, erros, logs, traces e métricas dela neste produto e apaga; os custos mantêm o valor e perdem o id. Fica só o registro do pedido, com a pessoa como hash. Antes, faça o app parar de enviar esse id, ou dados novos chegam. Os backups guardam os dados antigos até serem substituídos.",
+      "body": "Apague tudo que este produto guarda sobre uma pessoa, quando ela pedir.",
+      "open": "Apagar dados de uma pessoa",
+      "dialogTitle": "Apagar os dados de uma pessoa em {name}",
+      "dialogBody": "Os eventos, erros, logs, traces e métricas dela neste produto são apagados em poucos minutos; os custos mantêm o valor sem o id. Não dá para desfazer.",
+      "id": "Id da pessoa",
+      "idHint": "O mesmo valor que o seu app envia: o id do usuário, o distinct_id, ou o e-mail quando ele é usado como id.",
+      "confirm": "Apagar",
+      "idNeeded": "Digite o id que o seu app envia para essa pessoa (até 200 caracteres).",
+      "deleted": "{count, plural, =0 {Nada encontrado com esse id. O pedido foi registrado.} one {# linha encontrada e enviada para apagar.} other {# linhas encontradas e enviadas para apagar.}}",
+      "done": "Apagados a pedido",
+      "found": "{count, plural, =0 {nada encontrado} one {# linha} other {# linhas}}"
+    },
     "danger": {
       "title": "Zona de perigo",
       "body": "Excluir {name} com {sources, plural, =0 {nenhuma origem} one {# origem} other {# origens}}, {monitors, plural, =0 {nenhum monitor} one {# monitor} other {# monitores}} e todos os dados. As chaves param de funcionar na hora. Não dá para desfazer; vamos pedir que você digite o nome.",

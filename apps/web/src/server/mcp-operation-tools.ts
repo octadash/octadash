@@ -1,3 +1,4 @@
+import { personId } from '@octadash/core'
 import {
   AREA_RETENTION,
   addIncidentNote,
@@ -11,6 +12,7 @@ import {
   deleteFunnel,
   deleteLogSearch,
   deleteMetricAlert,
+  erasePerson,
   getIncident,
   getIssue,
   getSummarySettings,
@@ -35,6 +37,7 @@ import {
   RETENTION_AREAS,
   type RetentionArea,
   RULE_DEFAULTS,
+  recordPersonDeletion,
   resetRule,
   SIGNUP_EVENTS,
   saveEventAlert,
@@ -1054,6 +1057,46 @@ export const OPERATION_TOOLS: Tool[] = [
       if (was === null) throw new Error('Product not found.')
       if (days < was) await TRIM[area](clickhouse, orgId, project.id, days).catch(() => {})
       return { product: project.slug, part: area, days, before: was }
+    },
+  },
+  {
+    name: 'delete_person',
+    needs: [
+      ['products', 'write'],
+      ['products', 'delete'],
+    ],
+    title: "Delete a person's data",
+    description:
+      'Deletes everything one product keeps about one person who asked for it (LGPD, GDPR): their events, errors, kept payloads, and logs, traces and metrics whose person attribute (enduser.id, user.id, customer...) holds the id; costs keep the amount and lose the id. id is the value the app sends for the person (user id, distinct_id, or the e-mail when used as id). Rows go within minutes and cannot come back, so the person must confirm first. Returns the rows found per table; the request is recorded with the person only as a hash, as in Product settings. The app must stop sending the id, and backups keep old data until replaced.',
+    input: z.object({
+      product: oneProductInput,
+      id: z.string().describe('The id the app sends for the person.'),
+    }),
+    deletes: true,
+    async run(input, { orgId, userId }) {
+      const { db, clickhouse } = services()
+      const project = await oneProduct(orgId, String(input.product))
+      const id = String(input.id ?? '').trim()
+      if (!id || id.length > 200)
+        throw new Error('Give the id the app sends for the person (up to 200 characters).')
+      const rows = await erasePerson(clickhouse, orgId, project.id, id)
+      const who = await db
+        .selectFrom('auth_user')
+        .select('name')
+        .where('id', '=', userId)
+        .executeTakeFirst()
+      await recordPersonDeletion(db, {
+        orgId,
+        projectId: project.id,
+        personHash: personId(project.id, id),
+        requestedBy: `${who?.name || 'Someone'} (AI app)`,
+        rows,
+      })
+      return {
+        product: project.slug,
+        rows,
+        note: 'Rows are deleted in the background within minutes.',
+      }
     },
   },
 ]

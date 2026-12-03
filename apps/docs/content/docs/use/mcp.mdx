@@ -181,6 +181,7 @@ the assistant sees.
 | `delete_log_search` | Logs: write and delete | Deletes a saved search and its alert. The lines stay. |
 | `data_kept`        | Products: read | Days each product keeps its events, errors and logs, with the choices. |
 | `set_data_kept`    | Products: write | Changes one of them. A shorter choice deletes the older data, so it also needs Delete on that item (events: traffic and product usage). |
+| `delete_person`    | Products: write and delete | Deletes one person's data from a product when they ask, by the id the app sends for them, as **Product settings** > **A person's data** does. Returns the rows found per table. See [Privacy](/privacy#deleting-a-persons-data). |
 | `panel_page`       | Any | The panel page for what only a person does there: paste a Money or Costs key, add a channel or change its token, members and invitations, the outside watcher, TV links, AI apps, integrations, the App Store Connect key, the Google Play service account, the source maps token. |
 | `watcher_status`   | Any | Whether the outside watcher is set and its last ping worked. |
 | `list_money_connections` | Money: read | The payment accounts connected, the key's last 4 characters, status, and which products take payments from each, by which rule. |
