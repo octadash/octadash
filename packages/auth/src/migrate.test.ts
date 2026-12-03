@@ -18,10 +18,11 @@ describe.skipIf(!url)('migrateAll (needs DATABASE_URL)', () => {
     try {
       const results = await Promise.all(roles.map(({ db, pool }) => migrateAll(db, pool)))
       for (const { error } of results) expect(error).toBeUndefined()
-      const { rows } = await roles[0].pool.query<{ n: number }>(
+      const [first] = roles
+      const { rows } = await (first?.pool ?? admin.pool).query<{ n: number }>(
         'select count(*)::int as n from octadash_migration',
       )
-      expect(rows[0].n).toBeGreaterThan(0)
+      expect(rows[0]?.n).toBeGreaterThan(0)
     } finally {
       await Promise.all(roles.map(({ db }) => db.destroy()))
       await admin.pool.query(`drop database if exists ${name}`)
