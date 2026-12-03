@@ -1,6 +1,7 @@
 {
   "title": "Usar o Octadash",
   "pages": [
+    "overview",
     "uptime",
     "containers",
     "security",

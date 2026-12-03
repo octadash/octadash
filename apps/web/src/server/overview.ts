@@ -1,25 +1,34 @@
 import {
   bucketStarts,
+  compileLogQuery,
   countNewIssues,
+  countSecurityMonitors,
+  DEFAULT_BASIS,
   type ErrorPoint,
   errorSeries,
   errorsByProduct,
   fillSeries,
   getOrganizationSettings,
+  type LogBucket,
   listConnectionProjects,
   listCostShares,
+  listFindings,
   listIncidentsBetween,
   listOrgAreas,
   listOrgMonitors,
+  listOrgSources,
   listSignupEvents,
+  logHistogram,
   onlineNow,
   type ProductUptimeHistory,
+  responseSeries,
   signupsByProduct,
   type TrafficPoint,
   trafficBreakdown,
   trafficSeries,
   trafficSeriesByProduct,
   uptimeHistory,
+  uptimeTotals,
   usageSeries,
   usageTotals,
 } from '@octadash/db'
@@ -28,6 +37,7 @@ import { type PeriodChoice, type Range, resolveChoice } from '@/lib/period'
 import { services } from './context'
 import { loadCosts } from './costs'
 import { loadMoney } from './money'
+import { loadResult } from './result'
 
 /**
  * Everything the Overview shows for a scope (every product, a group or one
@@ -74,10 +84,28 @@ export interface Overview {
   timeZone: string
   /** False when ClickHouse did not answer: numbers from it are missing. */
   complete: boolean
-  uptime: { products: number; upNow: number; ratio: number | null; spark: number[] } | null
+  uptime: {
+    products: number
+    upNow: number
+    ratio: number | null
+    spark: number[]
+    /** Median response time of the checks that answered, in the period and the one before. */
+    responseMs: number | null
+    previousResponseMs: number | null
+    responseSpark: number[]
+  } | null
+  /** Emergencies (not signals) that started in the period and the one before, and open now. */
+  emergencies: { started: number; previous: number; open: number }
+  /**
+   * Security findings to act on now (open or reopened; accepted ones left
+   * out), when some product has a site or API watched or a finding.
+   */
+  security: { open: number; serious: number } | null
   traffic: {
     visitors: number
     previous: number
+    pageviews: number
+    previousPageviews: number
     online: number
     series: TrafficPoint[]
     previousSeries: TrafficPoint[]
@@ -95,7 +123,13 @@ export interface Overview {
     previous: number
     series: { at: Date; count: number }[]
     previousSeries: { at: Date; count: number }[]
+    /** People who did anything in the period (distinct), and in the one before. */
+    active: number
+    previousActive: number
+    activeSpark: number[]
   } | null
+  /** Log lines at error or fatal and at warn, when some product sends logs. */
+  logs: { errors: number; previous: number; warnings: number; spark: number[] } | null
   /** Minor units of `currency`. */
   money: {
     currency: string
@@ -105,6 +139,11 @@ export interface Overview {
     mrr: number | null
     series: { at: Date; revenue: number }[]
     previousSeries: { at: Date; revenue: number }[]
+    /** How MRR moved in the period; null with one-off sales only. */
+    movements: { added: number; lost: number; churned: number } | null
+    mrrSpark: number[]
+    /** Subscriptions ended over those active at the start, in percent. */
+    churn: number | null
   } | null
   /** Minor units of `currency`; by whole days, so 24 hours reads as today. */
   costs: {
@@ -115,7 +154,13 @@ export interface Overview {
     /** This calendar month so far and its forecast, whatever the period. */
     month: number
     forecast: number
+    /** Paid less refunded in the same days, so spend and profit compare. */
+    revenue: number
+    /** The AI part of `spend`, in the period and the one before. */
+    ai: { spend: number; previous: number }
   } | null
+  /** This calendar month so far, as the Result page counts it, when money or costs are in use. */
+  result: { month: string; result: number; margin: number | null; currency: string } | null
   /** Incident starts, to mark on the chart. */
   marks: { at: Date; product: string }[]
   rows: OverviewRow[]
@@ -136,7 +181,14 @@ export async function loadOverview(
   products: OverviewProduct[],
   choice: PeriodChoice,
   now = new Date(),
+  /**
+   * `lean`: only what TV mode reads, without the extra tiles' queries.
+   * `everyProduct`: the scope is the whole organization, so the month's result
+   * counts the expenses of no product too, as the Result page does.
+   */
+  options: { lean?: boolean; everyProduct?: boolean } = {},
 ): Promise<Overview> {
+  const lean = options.lean === true
   const { db, clickhouse } = services()
   const settings = await getOrganizationSettings(db, orgId)
   const timeZone = settings.timeZone
@@ -149,12 +201,74 @@ export async function loadOverview(
   const failed = () => {
     complete = false
   }
-  const [monitors, areas, incidents, moneyLinks, costShares] = await Promise.all([
+  const [
+    monitors,
+    areas,
+    incidents,
+    moneyLinks,
+    costShares,
+    sources,
+    previousIncidents,
+    findings,
+    watched,
+  ] = await Promise.all([
     listOrgMonitors(db, orgId),
     listOrgAreas(db, orgId),
     listIncidentsBetween(db, orgId, ids, period.from, period.to),
     listConnectionProjects(db, orgId),
     listCostShares(db, orgId),
+    lean ? [] : listOrgSources(db, orgId),
+    lean ? [] : listIncidentsBetween(db, orgId, ids, period.previous.from, period.previous.to),
+    lean ? [] : listFindings(db, orgId, ids, ['open', 'reopened']),
+    lean ? 0 : countSecurityMonitors(db, orgId, ids),
+  ])
+  const watchedIds = new Set(monitors.filter((m) => !m.paused).map((m) => m.project_id))
+  const monitorIds = ids.filter((id) => watchedIds.has(id))
+  const logIds = ids.filter(
+    (id) =>
+      areas.get(id)?.get('logs') === 'set_up' ||
+      sources.some((s) => s.project_id === id && s.areas.includes('logs')),
+  )
+  const logScope = { orgId, projectIds: logIds, from: period.from, to: period.to }
+  const anyLine = compileLogQuery([])
+  const step = period.chart === 'hour' ? 3600 : 86_400
+  const noLogs: LogBucket[] = []
+  const noTotals = { checks: 0, ups: 0, medianMs: null }
+  const monitorScope = { ...scope, projectIds: monitorIds }
+  const [response, previousResponse, responsePoints, logsNow, logsBefore] = await Promise.all([
+    lean || monitorIds.length === 0
+      ? noTotals
+      : safely(() => uptimeTotals(clickhouse, monitorScope), noTotals, failed),
+    lean || monitorIds.length === 0
+      ? noTotals
+      : safely(
+          () => uptimeTotals(clickhouse, { ...monitorScope, ...period.previous }),
+          noTotals,
+          failed,
+        ),
+    lean || monitorIds.length === 0
+      ? []
+      : safely(() => responseSeries(clickhouse, monitorScope, period.chart), [], failed),
+    lean || logIds.length === 0
+      ? noLogs
+      : safely(
+          () => logHistogram(clickhouse, { ...logScope, hideHealthChecks: true }, anyLine, step),
+          noLogs,
+          failed,
+        ),
+    lean || logIds.length === 0
+      ? noLogs
+      : safely(
+          () =>
+            logHistogram(
+              clickhouse,
+              { ...logScope, ...period.previous, hideHealthChecks: true },
+              anyLine,
+              step,
+            ),
+          noLogs,
+          failed,
+        ),
   ])
   const [
     history,
@@ -248,6 +362,16 @@ export async function loadOverview(
     ])
   if (money && !money.complete) failed()
   if (costs && !costs.complete) failed()
+  // This month's result, the Result page's number: revenue less fees, tax and costs.
+  const result =
+    !lean && (money || costs)
+      ? await safely(
+          () => loadResult(orgId, options.everyProduct ? null : ids, '9999-12', DEFAULT_BASIS, now),
+          null,
+          failed,
+        )
+      : null
+  if (result && !result.complete) failed()
 
   const takers = [...new Set(incidents.map((i) => i.acknowledged_by).filter((id) => id !== null))]
   const names = new Map(
@@ -391,6 +515,24 @@ export async function loadOverview(
             upNow: withUptime.filter((r) => r.status === 'up').length,
             ratio: checks > 0 ? ups / checks : null,
             spark,
+            responseMs: response.medianMs,
+            previousResponseMs: previousResponse.medianMs,
+            responseSpark: responsePoints
+              .map((p) => p.medianMs)
+              .filter((ms): ms is number => ms !== null),
+          }
+        : null,
+    emergencies: {
+      started: startedIn(incidents, period.from),
+      previous: startedIn(previousIncidents, period.previous.from),
+      open: open.filter((i) => i.parent_id === null).length,
+    },
+    security:
+      watched > 0 || findings.length > 0
+        ? {
+            open: findings.length,
+            serious: findings.filter((f) => f.severity === 'critical' || f.severity === 'high')
+              .length,
           }
         : null,
     traffic:
@@ -398,6 +540,8 @@ export async function loadOverview(
         ? {
             visitors: byProduct.reduce((sum, r) => sum + r.visitors, 0),
             previous: previousByProduct.reduce((sum, r) => sum + r.visitors, 0),
+            pageviews: series.reduce((sum, p) => sum + p.pageviews, 0),
+            previousPageviews: previousSeries.reduce((sum, p) => sum + p.pageviews, 0),
             online,
             series,
             previousSeries,
@@ -420,6 +564,18 @@ export async function loadOverview(
             previous: signupPrevious.signups,
             series: signupSeries.map((p) => ({ at: p.at, count: p.signups })),
             previousSeries: signupPreviousSeries.map((p) => ({ at: p.at, count: p.signups })),
+            active: signupTotals.active,
+            previousActive: signupPrevious.active,
+            activeSpark: signupSeries.map((p) => p.active),
+          }
+        : null,
+    logs:
+      logIds.length > 0 && !lean
+        ? {
+            errors: logsNow.reduce((n, b) => n + b.error, 0),
+            previous: logsBefore.reduce((n, b) => n + b.error, 0),
+            warnings: logsNow.reduce((n, b) => n + b.warn, 0),
+            spark: logsNow.map((b) => b.error),
           }
         : null,
     money: money
@@ -430,6 +586,16 @@ export async function loadOverview(
           mrr: money.model === 'oneOff' ? null : money.totals.mrr,
           series: money.series.map((p) => ({ at: p.at, revenue: p.revenue })),
           previousSeries: money.previousSeries.map((p) => ({ at: p.at, revenue: p.revenue })),
+          movements: money.movements
+            ? {
+                added:
+                  money.movements.newMrr + money.movements.reactivation + money.movements.expansion,
+                lost: money.movements.churn + money.movements.contraction,
+                churned: money.movements.churn,
+              }
+            : null,
+          mrrSpark: money.series.map((p) => p.mrr),
+          churn: money.totals.churn,
         }
       : null,
     costs: costs
@@ -440,6 +606,16 @@ export async function loadOverview(
           margin: costs.totals.margin,
           month: costs.month.spent,
           forecast: costs.month.forecast,
+          revenue: costs.totals.revenue,
+          ai: { spend: costs.ai.period, previous: costs.ai.previous },
+        }
+      : null,
+    result: result
+      ? {
+          month: result.month,
+          result: result.totals.month.result,
+          margin: result.totals.month.margin,
+          currency: result.currency,
         }
       : null,
     marks: incidents
@@ -448,6 +624,16 @@ export async function loadOverview(
     rows,
     timeline,
   }
+}
+
+/** Emergencies (not signals, not the repeats under one) that started at or after `from`. */
+function startedIn(
+  incidents: { parent_id: string | null; level: string; started_at: Date }[],
+  from: Date,
+): number {
+  return incidents.filter(
+    (i) => i.parent_id === null && i.level === 'emergency' && i.started_at >= from,
+  ).length
 }
 
 /** What an incident is about: a monitor's name, a key event's, a service's. */

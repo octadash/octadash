@@ -1,0 +1,44 @@
+---
+title: Visão geral
+description: A primeira tela. O que precisa de atenção e o período em números, para todos os produtos, um grupo ou um produto.
+---
+
+A **Visão geral** abre quando você entra. É a mesma página para todos os
+produtos, um grupo salvo ou um produto (a página do produto): os números do
+topo, um gráfico grande, a tabela de produtos por área e **O que aconteceu**.
+
+Escolha o período no canto de cima (**Hoje**, **24h**, **7d**, **30d** ou
+**Personalizado**). Cada número conta esse período e compara com o período logo
+antes, a não ser que o card diga outra coisa ("agora", "este mês").
+
+## Os números do topo
+
+Cada card aparece só quando algum produto à vista usa a área dele, então um
+produto sem Dinheiro não tem card de receita. Um clique abre a área. Borda
+vermelha quer dizer que algo precisa de você agora.
+
+| Card | Área | O que conta |
+| ---- | ---- | ----------- |
+| **Disponibilidade** | Disponibilidade | Produtos no ar agora, e a parte das checagens que responderam no período. Na página do produto, o estado dele agora. |
+| **Emergências** | Disponibilidade | Emergências que começaram no período (sinais ficam de fora), contra o período anterior, e quantas estão abertas agora. Abre **O que aconteceu**. |
+| **Tempo de resposta** | Disponibilidade | Tempo mediano das checagens que responderam, contra o período anterior. Menor é melhor. |
+| **Problemas de segurança** | Segurança | Problemas abertos agora (abertos ou que voltaram; os que você aceitou ficam de fora), e quantos são altos ou críticos. |
+| **Visitantes** | Tráfego | Visitantes distintos, e quem está online agora. |
+| **Visualizações de página** | Tráfego | Visualizações de página e de tela (sem robôs), e quantas por visitante. |
+| **Cadastros** | Uso | O evento de cadastro do produto no período. |
+| **Usuários ativos** | Uso | Pessoas distintas que fizeram algo no produto no período: qualquer evento que o app envia, sem contar visualizações de página. |
+| **Erros** | Erros | Eventos de erro, e issues vistas pela primeira vez no período. |
+| **Erros nos logs** | Logs | Linhas de log de erro ou fatal (sem health checks), e as linhas de aviso. |
+| **Receita** | Dinheiro | O que foi pago no período. |
+| **MRR** | Dinheiro | O MRR agora, e quanto entrou (novas, reativadas, upgrades) e saiu (cancelamentos, downgrades) no período. Só com assinaturas. |
+| **Cancelamentos** | Dinheiro | Assinaturas que terminaram sobre as ativas no início do período, e o MRR que elas levaram. Só com assinaturas. |
+| **Custos** | Custos | Todos os custos dos produtos em dias inteiros ("Custos hoje" em 24 horas), e a margem. |
+| **Custos de IA** | Custos | A parte de IA dos custos: a fatura do provedor nos dias que ela cobre, as chamadas que os apps informam nos outros, nunca as duas. Aparece quando há gasto com IA. |
+| **Resultado de (mês)** | Resultado | Este mês até agora, como a página [Resultado](/use/result) conta: receita menos taxas do gateway, imposto e todos os custos. Na Visão geral de todos os produtos, inclui as despesas sem produto. |
+
+Dinheiro aparece sempre com todos os centavos, na moeda da organização.
+
+## Pergunte a um assistente de IA
+
+A ferramenta `overview` do [servidor MCP](/use/mcp) responde com os mesmos
+números, para todos os produtos ou um, e só das áreas que o token pode ler.

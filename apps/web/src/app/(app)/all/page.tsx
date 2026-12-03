@@ -28,7 +28,13 @@ export default async function AllPage({
     return <FirstProduct orgName={org.name} canCreate={canManage(org.role)} />
   }
 
-  const overview = await loadOverview(org.id, projects, parseChoice(search, OVERVIEW_DEFAULT))
+  const overview = await loadOverview(
+    org.id,
+    projects,
+    parseChoice(search, OVERVIEW_DEFAULT),
+    new Date(),
+    { everyProduct: true },
+  )
   return (
     <OverviewView
       title={t('areas.overview.name')}

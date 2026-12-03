@@ -87,6 +87,7 @@ import {
 } from './mcp-shared'
 import { STORE_TOOLS } from './mcp-store-tools'
 import { loadMoney } from './money'
+import { loadOverview } from './overview'
 
 /**
  * The tools of Octadash's MCP server, one set per area. Each reading tool
@@ -131,6 +132,141 @@ const READ_AND_ADD_TOOLS: Tool[] = [
           name: g.name,
           products: g.project_ids.map((id) => slugOf(projects, id)),
         })),
+      }
+    },
+  },
+  {
+    name: 'overview',
+    needs: [['products', 'read']],
+    title: 'Overview numbers',
+    description:
+      'The numbers at the top of the Overview, for every product or one, over a period against the one before: uptime and products up now, emergencies started and open, median response time, open security findings, visitors, page views, sign-ups, active users, errors, errors in logs, revenue, MRR and how it moved, churn, costs, the AI part of costs and this month result (Result page). Each section is there only when some product in scope uses that area and the token may read it. Amounts are in the organization currency.',
+    input: z.object({
+      product,
+      period: z
+        .enum(['today', '24h', '7d', '30d'])
+        .default('24h')
+        .describe('today, 24h (default), 7d or 30d. from and to choose days instead.'),
+      from: dayInput.optional().describe('First day of a range, YYYY-MM-DD, with to.'),
+      to: dayInput.optional().describe('Last day of a range, YYYY-MM-DD, included.'),
+    }),
+    async run(input, { orgId, scopes }) {
+      const chosen = input.product as string | undefined
+      const { scope } = await productsOf(orgId, chosen)
+      const o = await loadOverview(
+        orgId,
+        scope.map((p) => ({ id: p.id, slug: p.slug, name: p.name })),
+        choiceOf(input),
+        new Date(),
+        { everyProduct: !chosen },
+      )
+      const can = (resource: Parameters<typeof allows>[1]) => allows(scopes, resource, 'read')
+      const major = (minor: number, currency: string) => minor / 10 ** currencyDigits(currency)
+      return {
+        period: { from: o.period.from, to: o.period.to, timeZone: o.timeZone },
+        products: o.rows.length,
+        ...(can('monitors') && o.uptime
+          ? {
+              uptime: {
+                productsUpNow: o.uptime.upNow,
+                productsWatched: o.uptime.products,
+                uptimePercent: pct(o.uptime.ratio),
+                medianResponseMs: o.uptime.responseMs,
+                previousMedianResponseMs: o.uptime.previousResponseMs,
+              },
+            }
+          : {}),
+        ...(can('alerts')
+          ? {
+              emergencies: {
+                started: o.emergencies.started,
+                previous: o.emergencies.previous,
+                openNow: o.emergencies.open,
+              },
+            }
+          : {}),
+        ...(can('monitors') && o.security
+          ? { security: { openNow: o.security.open, highOrCritical: o.security.serious } }
+          : {}),
+        ...(can('traffic') && o.traffic
+          ? {
+              traffic: {
+                visitors: o.traffic.visitors,
+                previousVisitors: o.traffic.previous,
+                pageviews: o.traffic.pageviews,
+                previousPageviews: o.traffic.previousPageviews,
+                onlineNow: o.traffic.online,
+              },
+            }
+          : {}),
+        ...(can('usage') && o.signups
+          ? {
+              usage: {
+                signups: o.signups.count,
+                previousSignups: o.signups.previous,
+                activeUsers: o.signups.active,
+                previousActiveUsers: o.signups.previousActive,
+              },
+            }
+          : {}),
+        ...(can('errors') && o.errors
+          ? {
+              errors: {
+                events: o.errors.events,
+                previous: o.errors.previous,
+                newIssues: o.errors.newIssues,
+              },
+            }
+          : {}),
+        ...(can('logs') && o.logs
+          ? {
+              logs: {
+                errorLines: o.logs.errors,
+                previousErrorLines: o.logs.previous,
+                warningLines: o.logs.warnings,
+              },
+            }
+          : {}),
+        ...(can('money') && o.money
+          ? {
+              money: {
+                currency: o.money.currency,
+                revenue: major(o.money.revenue, o.money.currency),
+                previousRevenue: major(o.money.previous, o.money.currency),
+                mrr: o.money.mrr === null ? null : major(o.money.mrr, o.money.currency),
+                ...(o.money.movements
+                  ? {
+                      mrrAdded: major(o.money.movements.added, o.money.currency),
+                      mrrLost: major(o.money.movements.lost, o.money.currency),
+                    }
+                  : {}),
+                churnPercent: oneDecimal(o.money.churn),
+              },
+            }
+          : {}),
+        ...(can('costs') && o.costs
+          ? {
+              costs: {
+                currency: o.costs.currency,
+                spend: major(o.costs.spend, o.costs.currency),
+                previousSpend: major(o.costs.previous, o.costs.currency),
+                marginPercent: oneDecimal(o.costs.margin),
+                aiSpend: major(o.costs.ai.spend, o.costs.currency),
+                previousAiSpend: major(o.costs.ai.previous, o.costs.currency),
+              },
+            }
+          : {}),
+        ...(can('money') && can('costs') && o.result
+          ? {
+              result: {
+                month: o.result.month,
+                currency: o.result.currency,
+                soFar: major(o.result.result, o.result.currency),
+                marginPercent: oneDecimal(o.result.margin),
+              },
+            }
+          : {}),
+        ...(o.complete ? {} : { partial: true }),
       }
     },
   },

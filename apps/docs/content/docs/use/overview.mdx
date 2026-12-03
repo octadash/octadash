@@ -1,0 +1,44 @@
+---
+title: Overview
+description: The first screen. What needs your attention and the period in numbers, for every product, a group or one product.
+---
+
+The **Overview** opens when you sign in. It is the same page for every product,
+a saved group or one product (the product page): the numbers at the top, a big
+chart, the table of products by area and **What happened**.
+
+Pick the period at the top right (**Today**, **24h**, **7d**, **30d** or
+**Custom**). Every number counts that period and compares it with the period
+just before, unless its card says otherwise ("now", "this month").
+
+## The numbers at the top
+
+Each card shows only when some product in view uses its area, so a product
+without Money has no revenue card. A click opens the area. A red border means
+something needs you now.
+
+| Card | Area | What it counts |
+| ---- | ---- | -------------- |
+| **Uptime** | Uptime | Products up now, and the share of checks that answered in the period. On a product page, its state now. |
+| **Emergencies** | Uptime | Emergencies that started in the period (signals left out), against the period before, and how many are open now. Opens **What happened**. |
+| **Response time** | Uptime | Median time of the checks that answered, against the period before. Lower reads as better. |
+| **Security findings** | Security | Problems open now (open or back again; the ones you accepted are left out), and how many are high or critical. |
+| **Visitors** | Traffic | Distinct visitors, and who is online now. |
+| **Page views** | Traffic | Page and screen views (bots left out), and how many per visitor. |
+| **Sign-ups** | Usage | The product's sign-up event in the period. |
+| **Active users** | Usage | Distinct people who did something in the product in the period: any event your app sends, page views left out. |
+| **Errors** | Errors | Error events, and issues seen for the first time in the period. |
+| **Errors in logs** | Logs | Log lines at error or fatal (health checks left out), and lines at warn. |
+| **Revenue** | Money | What was paid in the period. |
+| **MRR** | Money | MRR now, and how much came in (new, reactivated, upgrades) and went out (cancellations, downgrades) in the period. Only with subscriptions. |
+| **Churn** | Money | Subscriptions that ended over those active at the start of the period, and the MRR they took. Only with subscriptions. |
+| **Costs** | Costs | Every cost of the products in whole days ("Costs today" for 24 hours), and the margin. |
+| **AI costs** | Costs | The AI part of the costs: the provider's bill on the days it covers, the calls your apps report on the others, never both. Shows when there is AI spend. |
+| **Result in (month)** | Result | This month so far, as the [Result](/use/result) page counts it: revenue less gateway fees, tax and every cost. On the Overview of every product it includes the expenses of no product. |
+
+Money is always shown with every cent, in the organization's currency.
+
+## Ask an AI assistant
+
+The `overview` tool of the [MCP server](/use/mcp) answers with the same numbers,
+for every product or one, and only the areas the token may read.

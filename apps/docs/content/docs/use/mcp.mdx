@@ -115,6 +115,7 @@ the assistant sees.
 | Tool               | Needs | Answers                                                                                       |
 | ------------------ | ----- | --------------------------------------------------------------------------------------------- |
 | `list_products`    | Products: read | The products (slug and name) and the saved groups.                                                    |
+| `overview`         | Products: read | The numbers at the top of the Overview for a period against the one before: uptime, emergencies, response time, security findings, visitors, page views, sign-ups, active users, errors, errors in logs, revenue, MRR in and out, churn, costs, AI costs and this month's result. Only the areas the token may read. |
 | `uptime_status`    | Monitors: read | Every monitor: state now, uptime and median response time over 24 hours and 30 days, certificate days left. |
 | `containers`       | Monitors: read | What the products run on the hosting platforms connected (Coolify): state, health check, since when, restarts in 24 hours, whether the platform gave up, last deploy. Without a product, also the items with no product yet. |
 | `open_emergencies` | Alerts: read | What is open now: emergencies and signals, since when, and whether someone is on it.                  |
