@@ -15,3 +15,8 @@ export async function migrateToLatest(db: AnyDb): Promise<MigrationResultSet> {
   })
   return migrator.migrateToLatest()
 }
+
+/** Every migration this version knows, by name. */
+export function postgresMigrationNames(): string[] {
+  return Object.keys(migrations)
+}

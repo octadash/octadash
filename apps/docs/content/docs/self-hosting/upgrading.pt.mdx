@@ -9,6 +9,10 @@ containers. Cada papel aplica as migrações pendentes ao iniciar, no Postgres e
 no ClickHouse, então não há nada para rodar à mão. Os seus dados ficam nos
 volumes.
 
+As migrações só andam para frente, então faça backup antes
+([`octadash backup`](/pt/self-hosting/backups)): se uma atualização der errado,
+`octadash restore` com a imagem anterior traz os dados de volta.
+
 ## Saber que existe uma
 
 O menu mostra a versão em uso embaixo do nome: `v1.4.0` para uma versão

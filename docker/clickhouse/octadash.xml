@@ -15,6 +15,19 @@
     <backups>
         <allowed_path>backups/</allowed_path>
     </backups>
+    <!-- `octadash backup` has ClickHouse write its part to the backup bucket
+         itself. The bundled Garage answers to region "garage"; ClickHouse
+         signs for us-east-1 unless the endpoint says otherwise. -->
+    <s3>
+        <garage>
+            <endpoint>http://garage:3900/</endpoint>
+            <region>garage</region>
+        </garage>
+        <octadash_garage>
+            <endpoint>http://octadash-garage:3900/</endpoint>
+            <region>garage</region>
+        </octadash_garage>
+    </s3>
     <!-- Internal introspection tables. Octadash does not read them. -->
     <query_log remove="1"/>
     <query_thread_log remove="1"/>

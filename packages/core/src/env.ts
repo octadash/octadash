@@ -29,6 +29,33 @@ export const storageEnvSchema = z.object({
   STORAGE_SECRET_ACCESS_KEY: z.string().min(1).optional(),
 })
 
+/**
+ * Where `octadash backup` writes. Each setting left unset falls back to the
+ * file storage's, so by default backups go to the same bucket under
+ * `backups/`. Pointing them at a bucket on another machine (S3, R2, B2) is
+ * what protects against losing the server. ClickHouse writes its part itself,
+ * so the endpoint must answer from the ClickHouse container too.
+ */
+const unsetWhenBlank = <T extends z.ZodType>(schema: T) =>
+  z.preprocess((value) => (typeof value === 'string' && !value.trim() ? undefined : value), schema)
+
+export const backupEnvSchema = storageEnvSchema.extend({
+  OCTADASH_BACKUP_ENDPOINT: unsetWhenBlank(z.url({ protocol: /^https?$/ }).optional()),
+  OCTADASH_BACKUP_BUCKET: unsetWhenBlank(z.string().min(1).optional()),
+  OCTADASH_BACKUP_REGION: unsetWhenBlank(z.string().min(1).optional()),
+  OCTADASH_BACKUP_ACCESS_KEY_ID: unsetWhenBlank(z.string().min(1).optional()),
+  OCTADASH_BACKUP_SECRET_ACCESS_KEY: unsetWhenBlank(z.string().min(1).optional()),
+  /** Folder in the bucket, ending in a slash. */
+  OCTADASH_BACKUP_PREFIX: unsetWhenBlank(z.string().default('backups/'))
+    .transform((value) => `${value.replace(/^\/+|\/+$/g, '')}/`)
+    .refine(
+      (value) => value !== '/' && value !== 'files/',
+      'OCTADASH_BACKUP_PREFIX needs its own folder',
+    ),
+  /** Complete backups kept; older ones are deleted after each new one. */
+  OCTADASH_BACKUP_KEEP: unsetWhenBlank(z.coerce.number().int().min(1).default(7)),
+})
+
 /** Valkey (or Redis) holding the ingest streams: redis://:pass@valkey:6379 */
 const valkeyUrl = z.url({ protocol: /^rediss?$/ })
 
