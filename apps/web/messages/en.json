@@ -1901,6 +1901,22 @@
       "title": "Alert rules",
       "intro": "{name} follows the organization's rules. Change one here and it holds for this product only."
     },
+    "privacy": {
+      "title": "A person's data",
+      "infoLabel": "About deleting a person's data",
+      "info": "When someone who uses this product asks for their data to be deleted (LGPD, GDPR), type the id your app sends for them. Octadash finds their events, errors, logs, traces and metrics in this product and deletes them; costs keep the amount and lose the id. Only the record of the request is kept, with the person as a hash. Stop your app sending that id first, or new data arrives. Backups keep the old data until they are replaced.",
+      "body": "Delete everything this product keeps about one person, when they ask.",
+      "open": "Delete a person's data",
+      "dialogTitle": "Delete a person's data from {name}",
+      "dialogBody": "Their events, errors, logs, traces and metrics in this product are deleted within minutes; costs keep the amount without the id. This cannot be undone.",
+      "id": "The person's id",
+      "idHint": "The same value your app sends: the user id, the distinct_id, or the e-mail when it is used as the id.",
+      "confirm": "Delete",
+      "idNeeded": "Type the id your app sends for this person (up to 200 characters).",
+      "deleted": "{count, plural, =0 {Nothing found with this id. The request was recorded.} one {# row found and sent for deletion.} other {# rows found and sent for deletion.}}",
+      "done": "Deleted on request",
+      "found": "{count, plural, =0 {nothing found} one {# row} other {# rows}}"
+    },
     "danger": {
       "title": "Danger zone",
       "body": "Delete {name} with {sources, plural, =0 {no sources} one {# source} other {# sources}}, {monitors, plural, =0 {no monitors} one {# monitor} other {# monitors}} and all their data. Keys stop working at once. This cannot be undone; you will be asked to type the name.",

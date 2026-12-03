@@ -3,7 +3,7 @@ title: Privacy
 description: What Octadash, its plugin and skill, its SDKs and its sites collect, where it goes and who to ask.
 ---
 
-Last updated: November 29, 2026.
+Last updated: December 3, 2026.
 
 Octadash is open source software that you run on your own server. This page
 covers the software (the panel, the ingest and the worker), the Octadash plugin
@@ -40,6 +40,46 @@ visitor id is a hash that changes every day. Person ids and e-mails sent in
 events are kept only as hashes. Details in [Traffic](/send-data/traffic) and
 [Product usage](/send-data/product-usage). You decide what your products send
 and you answer to your users for it.
+
+## Deleting a person's data
+
+When someone who uses one of your products asks for their data to be deleted
+(LGPD art. 18, GDPR art. 17), an owner or admin opens **Product settings** >
+**A person's data** > **Delete a person's data** and types the id the app sends
+for that person: the user id, PostHog's `distinct_id`, or the e-mail when the
+app uses it as the id. An AI app can do the same with the `delete_person` tool
+of the [MCP server](/use/mcp).
+
+In that product, Octadash then deletes:
+
+- their events (page views and product events), found by the id's hash;
+- their errors, by the id or, when it looked like an e-mail, its hash;
+- what was kept as it arrived where the id's hash appears;
+- logs, traces and metrics with an attribute that names a person
+  (`enduser.id`, `user.id`, `user_id`, `customer`, `account.id`...) holding
+  the id or its hash.
+
+Costs the app reported for that customer keep the amount and lose the id. The
+rows go within minutes, in the background, and cannot come back.
+
+What stays, on purpose:
+
+- **The record of the request**: when, who asked and how many rows were
+  found, with the person only as a hash, never the id typed. It is the proof
+  the law asks you to keep.
+- **Payments and subscriptions**: the payment gateway's records, which tax and
+  accounting rules require you to keep. Delete the customer in the gateway
+  too.
+- **Free text**: an id written inside a log line's text is not searched,
+  since a short id would match other people's lines. Avoid writing people's
+  ids into log messages; put them in an attribute.
+- **Items over 1 MB kept as files** are not opened; they expire with the
+  product's retention.
+- **Backups** keep the old data until they are replaced (the last 7 by
+  default, see [Backups](/self-hosting/backups)).
+
+Stop your app sending that person's id first: anything that arrives after the
+deletion is kept again.
 
 ## The plugin, the skill and the MCP server
 

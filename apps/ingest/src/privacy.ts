@@ -1,21 +1,13 @@
-import { createHash } from 'node:crypto'
+import { personId } from '@octadash/core'
 
 /**
  * What Octadash keeps about a person: never who they are. Ids the app sends
- * are kept as hashes, and properties that look like an e-mail or a document
- * number are dropped at the door, before anything is queued.
+ * are kept as hashes (`personId`, shared with deleting a person's data), and
+ * properties that look like an e-mail or a document number are dropped at the
+ * door, before anything is queued.
  */
 
-/**
- * The person behind an id the app sent (a user id, an e-mail, PostHog's
- * distinct_id), hashed with the product: the same id counts as the same person
- * on phone and laptop, but the stored value says nothing about who it is and
- * differs between products.
- */
-export function personId(projectId: string, id: string): string {
-  if (!id) return ''
-  return createHash('sha256').update(`${projectId}|person|${id}`).digest('hex').slice(0, 32)
-}
+export { personId }
 
 /** Property names that hold who someone is: a word of the name (user_email, userEmail, phone). */
 export const PERSONAL_NAME =

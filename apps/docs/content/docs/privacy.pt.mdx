@@ -3,7 +3,7 @@ title: Privacidade
 description: O que o Octadash, o plugin e a skill dele, os SDKs e os sites coletam, para onde vai e com quem falar.
 ---
 
-Última atualização: 29 de novembro de 2026.
+Última atualização: 3 de dezembro de 2026.
 
 O Octadash é um software de código aberto que você roda no seu próprio
 servidor. Esta página cobre o software (o painel, o ingest e o worker), o
@@ -43,6 +43,46 @@ id do visitante é um hash que muda todo dia. Ids de pessoas e e-mails enviados
 nos eventos ficam só como hash. Detalhes em [Tráfego](/pt/send-data/traffic) e
 [Uso do produto](/pt/send-data/product-usage). Você decide o que os seus
 produtos enviam e responde por isso aos seus usuários.
+
+## Apagar os dados de uma pessoa
+
+Quando alguém que usa um dos seus produtos pede que os dados dela sejam
+apagados (LGPD art. 18, GDPR art. 17), um dono ou admin abre **Configurações do
+produto** > **Dados de uma pessoa** > **Apagar dados de uma pessoa** e digita o
+id que o app envia para essa pessoa: o id do usuário, o `distinct_id` do
+PostHog, ou o e-mail quando o app usa ele como id. Um app de IA faz o mesmo
+com a ferramenta `delete_person` do [servidor MCP](/pt/use/mcp).
+
+Nesse produto, o Octadash então apaga:
+
+- os eventos dela (visualizações de página e eventos do produto), achados pelo
+  hash do id;
+- os erros dela, pelo id ou, quando ele parecia um e-mail, pelo hash;
+- o que foi guardado como chegou onde o hash do id aparece;
+- logs, traces e métricas com um atributo que nomeia uma pessoa (`enduser.id`,
+  `user.id`, `user_id`, `customer`, `account.id`...) contendo o id ou o hash.
+
+Os custos que o app informou para esse cliente mantêm o valor e perdem o id. As
+linhas somem em poucos minutos, por trás, e não voltam.
+
+O que fica, de propósito:
+
+- **O registro do pedido**: quando, quem pediu e quantas linhas foram
+  encontradas, com a pessoa só como hash, nunca o id digitado. É a prova que a
+  lei pede para você guardar.
+- **Pagamentos e assinaturas**: são registros do gateway de pagamento, que as
+  regras fiscais e contábeis mandam guardar. Apague o cliente no gateway
+  também.
+- **Texto livre**: um id escrito dentro do texto de uma linha de log não é
+  procurado, porque um id curto bateria com linhas de outras pessoas. Evite
+  escrever ids de pessoas nas mensagens de log; coloque em um atributo.
+- **Itens acima de 1 MB guardados como arquivo** não são abertos; eles expiram
+  com a retenção do produto.
+- **Backups** guardam os dados antigos até serem substituídos (os 7 últimos
+  por padrão, veja [Backups](/pt/self-hosting/backups)).
+
+Antes, faça o app parar de enviar o id dessa pessoa: o que chegar depois de
+apagar é guardado de novo.
 
 ## O plugin, a skill e o servidor MCP
 

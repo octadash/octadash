@@ -36,6 +36,7 @@ export interface Database {
   service_watch: ServiceWatchTable
   security_finding: SecurityFindingTable
   security_run: SecurityRunTable
+  person_deletion: PersonDeletionTable
   fx_rate: FxRateTable
   cost_share: CostShareTable
   cost_split_history: CostSplitHistoryTable
@@ -372,6 +373,16 @@ export interface SecurityFindingTable {
 export interface SecurityRunTable {
   project_id: string
   checked_at: Date
+}
+
+export interface PersonDeletionTable {
+  id: string
+  org_id: string
+  project_id: string
+  person_hash: string
+  requested_by: string
+  requested_at: Generated<Date>
+  rows: Json
 }
 
 /** A file delivery of a store report already read. */
