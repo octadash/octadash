@@ -1,7 +1,8 @@
 import Link from 'next/link'
 import { getLocale, getTranslations } from 'next-intl/server'
-import type { ReactNode } from 'react'
+import { Fragment, type ReactNode } from 'react'
 import { MetricChart } from '@/components/metric-chart'
+import { OverviewCardsDialog } from '@/components/overview-cards-dialog'
 import { StatusDot } from '@/components/status-dot'
 import { Card } from '@/components/ui/card'
 import {
@@ -13,9 +14,11 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import { digitsOf, formatMoney } from '@/lib/money'
+import { OVERVIEW_CARDS, type OverviewCard, shownCards } from '@/lib/overview-cards'
 import { OVERVIEW_DEFAULT, periodHref } from '@/lib/period'
 import { cn } from '@/lib/utils'
 import type { HourState, Overview, OverviewRow } from '@/server/overview'
+import { loadOverviewCards } from '@/server/overview-cards'
 import { formatUptime } from '@/server/uptime-view'
 import {
   type Delta,
@@ -51,10 +54,11 @@ export async function OverviewView({
   /** Above the numbers: the "Get started" list while it lasts. */
   top?: ReactNode
 }) {
-  const [t, tRoot, locale] = await Promise.all([
+  const [t, tRoot, locale, choice] = await Promise.all([
     getTranslations('overview'),
     getTranslations(),
     getLocale(),
+    loadOverviewCards(),
   ])
   const { period, timeZone, rows, uptime, traffic, errors, signups, money, costs } = overview
   const words = await periodWords(period, timeZone)
@@ -89,7 +93,14 @@ export async function OverviewView({
         }
         previous={words.previous}
         online={traffic ? traffic.online : null}
-        actions={action}
+        actions={
+          <>
+            {hasTiles(overview) && (
+              <OverviewCardsDialog choice={choice} available={availableCards(overview)} />
+            )}
+            {action}
+          </>
+        }
         t={t}
       />
 
@@ -106,6 +117,7 @@ export async function OverviewView({
           <OverviewTiles
             overview={overview}
             base={base}
+            choice={choice}
             uptime={
               uptime && (
                 <Tile
@@ -302,6 +314,31 @@ export async function OverviewView({
 
 type Translator = (key: string, values?: Record<string, string | number>) => string
 
+/** The cards with numbers for this scope: the others have no product using their area. */
+export function availableCards(o: Overview): OverviewCard[] {
+  const shown: Record<OverviewCard, boolean> = {
+    uptime: Boolean(o.uptime),
+    emergencies: Boolean(
+      o.uptime || o.traffic || o.errors || o.signups || o.money || o.costs || o.logs,
+    ),
+    response: Boolean(o.uptime && o.uptime.responseMs !== null),
+    security: Boolean(o.security),
+    visitors: Boolean(o.traffic),
+    pageviews: Boolean(o.traffic),
+    signups: Boolean(o.signups),
+    active: Boolean(o.signups),
+    errors: Boolean(o.errors),
+    logErrors: Boolean(o.logs),
+    revenue: Boolean(o.money),
+    mrr: Boolean(o.money && o.money.mrr !== null),
+    churn: Boolean(o.money && o.money.mrr !== null),
+    costs: Boolean(o.costs),
+    ai: Boolean(o.costs && (o.costs.ai.spend > 0 || o.costs.ai.previous > 0)),
+    result: Boolean(o.result),
+  }
+  return OVERVIEW_CARDS.filter((card) => shown[card])
+}
+
 /** Whether any area in scope has numbers: else the tiles are left out. */
 export function hasTiles(o: Overview): boolean {
   return Boolean(
@@ -324,6 +361,7 @@ export function OverviewTiles({
   overview,
   base,
   uptime,
+  choice,
   t,
   tRoot,
   locale,
@@ -331,6 +369,8 @@ export function OverviewTiles({
 }: {
   overview: Overview
   base: string
+  /** The cards the person chose, in order; null: every card. */
+  choice: OverviewCard[] | null
   /** The Uptime tile: the Overview counts products up, a product page says its state. */
   uptime: ReactNode
   t: Translator
@@ -357,205 +397,210 @@ export function OverviewTiles({
         new Date(`${result.month}-15T12:00:00Z`),
       )
     : ''
+  const cards: Record<OverviewCard, ReactNode> = {
+    uptime,
+    emergencies: (overview.uptime || traffic || errors || signups || money || costs || logs) && (
+      <Tile
+        href="#timeline-title"
+        label={t('tiles.emergencies')}
+        area={tRoot('areas.uptime.name')}
+        value={number.format(emergencies.started)}
+        delta={fewer(emergencies.started, emergencies.previous)}
+        sub={t('tiles.emergenciesSub', { open: emergencies.open, period: periodIn })}
+        spark={[]}
+        alert={emergencies.open > 0}
+      />
+    ),
+    response: response && response.responseMs !== null && (
+      <Tile
+        href={`${base}/uptime`}
+        label={t('tiles.response')}
+        area={tRoot('areas.uptime.name')}
+        value={t('tiles.ms', { ms: number.format(response.responseMs) })}
+        delta={
+          response.previousResponseMs === null
+            ? null
+            : fewer(response.responseMs, response.previousResponseMs)
+        }
+        sub={t('tiles.responseSub', { period: periodIn })}
+        spark={response.responseSpark}
+      />
+    ),
+    security: security && (
+      <Tile
+        href={`${base}/security`}
+        label={t('tiles.security')}
+        area={tRoot('security.title')}
+        value={number.format(security.open)}
+        sub={t('tiles.securitySub', { serious: security.serious })}
+        spark={[]}
+        alert={security.serious > 0}
+      />
+    ),
+    visitors: traffic && (
+      <Tile
+        href={`${base}/traffic`}
+        label={t('tiles.visitors')}
+        area={tRoot('areas.traffic.name')}
+        value={number.format(traffic.visitors)}
+        delta={delta(traffic.visitors, traffic.previous)}
+        sub={t('online', { count: traffic.online })}
+        spark={traffic.series.map((p) => p.visitors)}
+      />
+    ),
+    pageviews: traffic && (
+      <Tile
+        href={`${base}/traffic`}
+        label={t('tiles.pageviews')}
+        area={tRoot('areas.traffic.name')}
+        value={number.format(traffic.pageviews)}
+        delta={delta(traffic.pageviews, traffic.previousPageviews)}
+        sub={
+          traffic.visitors > 0
+            ? t('tiles.pageviewsSub', {
+                each: new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(
+                  traffic.pageviews / traffic.visitors,
+                ),
+              })
+            : t('tiles.periodOnly', { period: periodIn })
+        }
+        spark={traffic.series.map((p) => p.pageviews)}
+      />
+    ),
+    signups: signups && (
+      <Tile
+        href={`${base}/usage`}
+        label={t('tiles.signups')}
+        area={tRoot('areas.usage.name')}
+        value={number.format(signups.count)}
+        delta={delta(signups.count, signups.previous)}
+        sub={t('tiles.signupsSub', { period: periodIn })}
+        spark={signups.series.map((p) => p.count)}
+      />
+    ),
+    active: signups && (
+      <Tile
+        href={`${base}/usage`}
+        label={t('tiles.active')}
+        area={tRoot('areas.usage.name')}
+        value={number.format(signups.active)}
+        delta={delta(signups.active, signups.previousActive)}
+        sub={t('tiles.activeSub', { period: periodIn })}
+        spark={signups.activeSpark}
+      />
+    ),
+    errors: errors && (
+      <Tile
+        href={`${base}/errors`}
+        label={t('tiles.errors')}
+        area={tRoot('areas.errors.name')}
+        value={number.format(errors.events)}
+        delta={fewer(errors.events, errors.previous)}
+        sub={t('tiles.newIssues', { count: errors.newIssues })}
+        spark={errors.series.map((p) => p.events)}
+      />
+    ),
+    logErrors: logs && (
+      <Tile
+        href={`${base}/logs`}
+        label={t('tiles.logErrors')}
+        area={tRoot('areas.logs.name')}
+        value={number.format(logs.errors)}
+        delta={fewer(logs.errors, logs.previous)}
+        sub={t('tiles.logErrorsSub', { warnings: logs.warnings })}
+        spark={logs.spark}
+      />
+    ),
+    revenue: money && (
+      <Tile
+        href={`${base}/money`}
+        label={t('tiles.revenue')}
+        area={tRoot('areas.money.name')}
+        value={moneyOf(money.revenue, money.currency)}
+        delta={delta(money.revenue, money.previous)}
+        sub={t('tiles.revenueSub', { period: periodIn })}
+        spark={money.series.map((p) => p.revenue)}
+      />
+    ),
+    mrr: money && money.mrr !== null && (
+      <Tile
+        href={`${base}/money?metric=mrr`}
+        label={t('tiles.mrrTitle')}
+        area={tRoot('areas.money.name')}
+        value={moneyOf(money.mrr, money.currency)}
+        sub={
+          money.movements
+            ? t('tiles.mrrSub', {
+                added: moneyOf(money.movements.added, money.currency),
+                lost: moneyOf(money.movements.lost, money.currency),
+              })
+            : undefined
+        }
+        spark={money.mrrSpark}
+      />
+    ),
+    churn: money && money.mrr !== null && (
+      <Tile
+        href={`${base}/money?metric=mrr`}
+        label={t('tiles.churn')}
+        area={tRoot('areas.money.name')}
+        value={
+          money.churn === null
+            ? '–'
+            : `${new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(money.churn)}%`
+        }
+        sub={
+          money.churn === null
+            ? t('tiles.churnNone')
+            : t('tiles.churnSub', {
+                lost: moneyOf(money.movements?.churned ?? 0, money.currency),
+                period: periodIn,
+              })
+        }
+        spark={[]}
+      />
+    ),
+    costs: costs && (
+      <Tile
+        href={`${base}/costs`}
+        label={t(today ? 'tiles.costsToday' : 'tiles.costs')}
+        area={tRoot('areas.costs.name')}
+        value={moneyOf(costs.spend, costs.currency)}
+        delta={fewer(costs.spend, costs.previous)}
+        sub={t('tiles.margin', { margin: percent(costs.margin) })}
+        spark={[]}
+      />
+    ),
+    ai: costs && (costs.ai.spend > 0 || costs.ai.previous > 0) && (
+      <Tile
+        href={`${base}/costs`}
+        label={t(today ? 'tiles.aiToday' : 'tiles.ai')}
+        area={tRoot('areas.costs.name')}
+        value={moneyOf(costs.ai.spend, costs.currency)}
+        delta={fewer(costs.ai.spend, costs.ai.previous)}
+        sub={t('tiles.aiSub', {
+          share: percent(costs.spend > 0 ? (costs.ai.spend / costs.spend) * 100 : null),
+        })}
+        spark={[]}
+      />
+    ),
+    result: result && (
+      <Tile
+        href={`${base}/result`}
+        label={t('tiles.result', { month: monthName })}
+        area={tRoot('result.title')}
+        value={moneyOf(result.result, result.currency)}
+        sub={t('tiles.resultSub', { margin: percent(result.margin) })}
+        spark={[]}
+        alert={result.result < 0}
+      />
+    ),
+  }
   return (
     <>
-      {uptime}
-      {(overview.uptime || traffic || errors || signups || money || costs || logs) && (
-        <Tile
-          href="#timeline-title"
-          label={t('tiles.emergencies')}
-          area={tRoot('areas.uptime.name')}
-          value={number.format(emergencies.started)}
-          delta={fewer(emergencies.started, emergencies.previous)}
-          sub={t('tiles.emergenciesSub', { open: emergencies.open, period: periodIn })}
-          spark={[]}
-          alert={emergencies.open > 0}
-        />
-      )}
-      {response && response.responseMs !== null && (
-        <Tile
-          href={`${base}/uptime`}
-          label={t('tiles.response')}
-          area={tRoot('areas.uptime.name')}
-          value={t('tiles.ms', { ms: number.format(response.responseMs) })}
-          delta={
-            response.previousResponseMs === null
-              ? null
-              : fewer(response.responseMs, response.previousResponseMs)
-          }
-          sub={t('tiles.responseSub', { period: periodIn })}
-          spark={response.responseSpark}
-        />
-      )}
-      {security && (
-        <Tile
-          href={`${base}/security`}
-          label={t('tiles.security')}
-          area={tRoot('security.title')}
-          value={number.format(security.open)}
-          sub={t('tiles.securitySub', { serious: security.serious })}
-          spark={[]}
-          alert={security.serious > 0}
-        />
-      )}
-      {traffic && (
-        <Tile
-          href={`${base}/traffic`}
-          label={t('tiles.visitors')}
-          area={tRoot('areas.traffic.name')}
-          value={number.format(traffic.visitors)}
-          delta={delta(traffic.visitors, traffic.previous)}
-          sub={t('online', { count: traffic.online })}
-          spark={traffic.series.map((p) => p.visitors)}
-        />
-      )}
-      {traffic && (
-        <Tile
-          href={`${base}/traffic`}
-          label={t('tiles.pageviews')}
-          area={tRoot('areas.traffic.name')}
-          value={number.format(traffic.pageviews)}
-          delta={delta(traffic.pageviews, traffic.previousPageviews)}
-          sub={
-            traffic.visitors > 0
-              ? t('tiles.pageviewsSub', {
-                  each: new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(
-                    traffic.pageviews / traffic.visitors,
-                  ),
-                })
-              : t('tiles.periodOnly', { period: periodIn })
-          }
-          spark={traffic.series.map((p) => p.pageviews)}
-        />
-      )}
-      {signups && (
-        <Tile
-          href={`${base}/usage`}
-          label={t('tiles.signups')}
-          area={tRoot('areas.usage.name')}
-          value={number.format(signups.count)}
-          delta={delta(signups.count, signups.previous)}
-          sub={t('tiles.signupsSub', { period: periodIn })}
-          spark={signups.series.map((p) => p.count)}
-        />
-      )}
-      {signups && (
-        <Tile
-          href={`${base}/usage`}
-          label={t('tiles.active')}
-          area={tRoot('areas.usage.name')}
-          value={number.format(signups.active)}
-          delta={delta(signups.active, signups.previousActive)}
-          sub={t('tiles.activeSub', { period: periodIn })}
-          spark={signups.activeSpark}
-        />
-      )}
-      {errors && (
-        <Tile
-          href={`${base}/errors`}
-          label={t('tiles.errors')}
-          area={tRoot('areas.errors.name')}
-          value={number.format(errors.events)}
-          delta={fewer(errors.events, errors.previous)}
-          sub={t('tiles.newIssues', { count: errors.newIssues })}
-          spark={errors.series.map((p) => p.events)}
-        />
-      )}
-      {logs && (
-        <Tile
-          href={`${base}/logs`}
-          label={t('tiles.logErrors')}
-          area={tRoot('areas.logs.name')}
-          value={number.format(logs.errors)}
-          delta={fewer(logs.errors, logs.previous)}
-          sub={t('tiles.logErrorsSub', { warnings: logs.warnings })}
-          spark={logs.spark}
-        />
-      )}
-      {money && (
-        <Tile
-          href={`${base}/money`}
-          label={t('tiles.revenue')}
-          area={tRoot('areas.money.name')}
-          value={moneyOf(money.revenue, money.currency)}
-          delta={delta(money.revenue, money.previous)}
-          sub={t('tiles.revenueSub', { period: periodIn })}
-          spark={money.series.map((p) => p.revenue)}
-        />
-      )}
-      {money && money.mrr !== null && (
-        <Tile
-          href={`${base}/money?metric=mrr`}
-          label={t('tiles.mrrTitle')}
-          area={tRoot('areas.money.name')}
-          value={moneyOf(money.mrr, money.currency)}
-          sub={
-            money.movements
-              ? t('tiles.mrrSub', {
-                  added: moneyOf(money.movements.added, money.currency),
-                  lost: moneyOf(money.movements.lost, money.currency),
-                })
-              : undefined
-          }
-          spark={money.mrrSpark}
-        />
-      )}
-      {money && money.mrr !== null && (
-        <Tile
-          href={`${base}/money?metric=mrr`}
-          label={t('tiles.churn')}
-          area={tRoot('areas.money.name')}
-          value={
-            money.churn === null
-              ? '–'
-              : `${new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(money.churn)}%`
-          }
-          sub={
-            money.churn === null
-              ? t('tiles.churnNone')
-              : t('tiles.churnSub', {
-                  lost: moneyOf(money.movements?.churned ?? 0, money.currency),
-                  period: periodIn,
-                })
-          }
-          spark={[]}
-        />
-      )}
-      {costs && (
-        <Tile
-          href={`${base}/costs`}
-          label={t(today ? 'tiles.costsToday' : 'tiles.costs')}
-          area={tRoot('areas.costs.name')}
-          value={moneyOf(costs.spend, costs.currency)}
-          delta={fewer(costs.spend, costs.previous)}
-          sub={t('tiles.margin', { margin: percent(costs.margin) })}
-          spark={[]}
-        />
-      )}
-      {costs && (costs.ai.spend > 0 || costs.ai.previous > 0) && (
-        <Tile
-          href={`${base}/costs`}
-          label={t(today ? 'tiles.aiToday' : 'tiles.ai')}
-          area={tRoot('areas.costs.name')}
-          value={moneyOf(costs.ai.spend, costs.currency)}
-          delta={fewer(costs.ai.spend, costs.ai.previous)}
-          sub={t('tiles.aiSub', {
-            share: percent(costs.spend > 0 ? (costs.ai.spend / costs.spend) * 100 : null),
-          })}
-          spark={[]}
-        />
-      )}
-      {result && (
-        <Tile
-          href={`${base}/result`}
-          label={t('tiles.result', { month: monthName })}
-          area={tRoot('result.title')}
-          value={moneyOf(result.result, result.currency)}
-          sub={t('tiles.resultSub', { margin: percent(result.margin) })}
-          spark={[]}
-          alert={result.result < 0}
-        />
-      )}
+      {shownCards(choice).map((id) => (
+        <Fragment key={id}>{cards[id]}</Fragment>
+      ))}
     </>
   )
 }

@@ -373,6 +373,39 @@
       "more": "{count, plural, one {Mais # na página do produto} other {Mais # na página do produto}}"
     }
   },
+  "overviewCards": {
+    "open": "Personalizar",
+    "title": "Cards do topo",
+    "body": "Escolha quais números aparecem no topo da Visão geral, dos grupos e das páginas dos produtos, e em que ordem. Só a sua visão muda; cada pessoa tem a sua.",
+    "count": "{count} de {total} escolhidos",
+    "notHere": "Nenhum produto daqui usa esta área ainda: aparece onde algum usar.",
+    "notHereAi": "Aparece quando houver gasto com IA no período.",
+    "notHereSubscriptions": "Aparece quando algo daqui é vendido como assinatura.",
+    "up": "Subir {card}",
+    "down": "Descer {card}",
+    "moved": "{card} agora é o {position} de {count}.",
+    "reset": "Mostrar todos os cards",
+    "cancel": "Cancelar",
+    "save": "Salvar",
+    "names": {
+      "uptime": "Disponibilidade",
+      "emergencies": "Emergências",
+      "response": "Tempo de resposta",
+      "security": "Segurança",
+      "visitors": "Visitantes",
+      "pageviews": "Visualizações de página",
+      "signups": "Cadastros",
+      "active": "Usuários ativos",
+      "errors": "Erros",
+      "logErrors": "Erros nos logs",
+      "revenue": "Receita",
+      "mrr": "MRR",
+      "churn": "Cancelamentos",
+      "costs": "Custos",
+      "ai": "Custos de IA",
+      "result": "Resultado do mês"
+    }
+  },
   "uptime": {
     "title": "Disponibilidade",
     "intro": "O Octadash verifica cada endereço de fora, no intervalo escolhido, e avisa quando ele para de responder.",

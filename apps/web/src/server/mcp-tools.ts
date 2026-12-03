@@ -13,6 +13,7 @@ import {
   filtersOf,
   getIssue,
   getOrganizationSettings,
+  getOverviewCards,
   getTrace,
   hasPageScript,
   issueEvent,
@@ -37,6 +38,7 @@ import {
   SOURCE_AREAS,
   searchLogs,
   sentryDsn,
+  setOverviewCards,
   setProjectArea,
   signupsByProduct,
   sourceAreas,
@@ -65,6 +67,7 @@ import {
 } from '@octadash/snippets'
 import { z } from 'zod'
 import type { McpTool } from '@/lib/mcp'
+import { cleanCards, OVERVIEW_CARDS, shownCards } from '@/lib/overview-cards'
 import { isDay, type PeriodChoice, type Preset } from '@/lib/period'
 import { SOURCE_PLATFORMS } from '@/lib/sources'
 import { waterfall } from '@/lib/traces'
@@ -150,9 +153,10 @@ const READ_AND_ADD_TOOLS: Tool[] = [
       from: dayInput.optional().describe('First day of a range, YYYY-MM-DD, with to.'),
       to: dayInput.optional().describe('Last day of a range, YYYY-MM-DD, included.'),
     }),
-    async run(input, { orgId, scopes }) {
+    async run(input, { orgId, userId, scopes }) {
       const chosen = input.product as string | undefined
       const { scope } = await productsOf(orgId, chosen)
+      const cards = shownCards(cleanCards(await getOverviewCards(services().db, orgId, userId)))
       const o = await loadOverview(
         orgId,
         scope.map((p) => ({ id: p.id, slug: p.slug, name: p.name })),
@@ -165,6 +169,8 @@ const READ_AND_ADD_TOOLS: Tool[] = [
       return {
         period: { from: o.period.from, to: o.period.to, timeZone: o.timeZone },
         products: o.rows.length,
+        /** The cards the person who approved this app shows at the top, in order. */
+        cardsShown: cards,
         ...(can('monitors') && o.uptime
           ? {
               uptime: {
@@ -268,6 +274,25 @@ const READ_AND_ADD_TOOLS: Tool[] = [
           : {}),
         ...(o.complete ? {} : { partial: true }),
       }
+    },
+  },
+  {
+    name: 'set_overview_cards',
+    needs: [['settings', 'write']],
+    title: 'Choose the Overview cards',
+    description: `Which number cards show at the top of the Overview, groups and product pages, and in what order, for the person who approved this app only (each person has their own, as Customize in the panel). cards in the order wanted, from: ${OVERVIEW_CARDS.join(', ')}. Leave cards out (or empty) to show every card again. A card whose area no product in view uses stays hidden.`,
+    input: z.object({
+      cards: z
+        .array(z.enum(OVERVIEW_CARDS))
+        .max(OVERVIEW_CARDS.length)
+        .optional()
+        .describe('The cards, in order. Empty or left out: every card, in the default order.'),
+    }),
+    writes: true,
+    async run(input, { orgId, userId }) {
+      const cards = cleanCards(input.cards)
+      await setOverviewCards(services().db, orgId, userId, cards)
+      return { cardsShown: shownCards(cards), everyCard: cards === null }
     },
   },
   {

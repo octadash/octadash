@@ -373,6 +373,39 @@
       "more": "{count, plural, one {# more on the product page} other {# more on the product page}}"
     }
   },
+  "overviewCards": {
+    "open": "Customize",
+    "title": "Cards at the top",
+    "body": "Choose which numbers show at the top of the Overview, groups and product pages, and in what order. Only your view changes; everyone keeps their own.",
+    "count": "{count} of {total} chosen",
+    "notHere": "No product here uses this area yet: it shows where one does.",
+    "notHereAi": "Shows when there is AI spend in the period.",
+    "notHereSubscriptions": "Shows when something here is sold as a subscription.",
+    "up": "Move {card} up",
+    "down": "Move {card} down",
+    "moved": "{card} is now {position} of {count}.",
+    "reset": "Show every card",
+    "cancel": "Cancel",
+    "save": "Save",
+    "names": {
+      "uptime": "Uptime",
+      "emergencies": "Emergencies",
+      "response": "Response time",
+      "security": "Security",
+      "visitors": "Visitors",
+      "pageviews": "Page views",
+      "signups": "Sign-ups",
+      "active": "Active users",
+      "errors": "Errors",
+      "logErrors": "Errors in logs",
+      "revenue": "Revenue",
+      "mrr": "MRR",
+      "churn": "Churn",
+      "costs": "Costs",
+      "ai": "AI costs",
+      "result": "Result of the month"
+    }
+  },
   "uptime": {
     "title": "Uptime",
     "intro": "Octadash checks each address from outside, on its interval, and tells you when it stops answering.",
