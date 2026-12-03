@@ -289,7 +289,7 @@
       "response": "Response time",
       "ms": "{ms} ms",
       "responseSub": "median of the checks {period}",
-      "security": "Security findings",
+      "security": "Security",
       "securitySub": "{serious, plural, =0 {open now · none high or critical} one {open now · # high or critical} other {open now · # high or critical}}",
       "pageviews": "Page views",
       "pageviewsSub": "{each} per visitor",

@@ -289,7 +289,7 @@
       "response": "Tempo de resposta",
       "ms": "{ms} ms",
       "responseSub": "mediana das checagens {period}",
-      "security": "Problemas de segurança",
+      "security": "Segurança",
       "securitySub": "{serious, plural, =0 {abertos agora · nenhum alto ou crítico} one {abertos agora · # alto ou crítico} other {abertos agora · # altos ou críticos}}",
       "pageviews": "Visualizações de página",
       "pageviewsSub": "{each} por visitante",
