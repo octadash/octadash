@@ -54,6 +54,10 @@ const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
  * entry is acknowledged and deleted only after `handle` resolves, so a crash
  * between the two means the entry is written again (at least once). When
  * `handle` throws (ClickHouse down), the same batch is retried with backoff.
+ *
+ * Each stream reads on a connection of its own: Valkey answers a connection's
+ * commands in order, so a read waiting on an empty stream (BLOCK) would hold
+ * every other stream's reads behind it on a shared one.
  */
 export function startConsumer(
   redis: Redis,
@@ -67,12 +71,15 @@ export function startConsumer(
   const claimIdleMs = options.claimIdleMs ?? 60_000
   const consumer = options.consumer ?? `${hostname()}-${process.pid}`
   const log = options.log.child({ stream: key })
+  const reader = redis.duplicate({
+    connectionName: `${redis.options.connectionName ?? 'octadash'}-${kind}`,
+  })
   let stopped = false
   let lastClaim = 0
 
   async function ensureGroup() {
     try {
-      await redis.xgroup('CREATE', key, WRITERS_GROUP, '0', 'MKSTREAM')
+      await reader.xgroup('CREATE', key, WRITERS_GROUP, '0', 'MKSTREAM')
     } catch (err) {
       if (!String(err).includes('BUSYGROUP')) throw err
     }
@@ -81,7 +88,7 @@ export function startConsumer(
   async function read(): Promise<Entry[]> {
     if (Date.now() - lastClaim >= claimIdleMs) {
       lastClaim = Date.now()
-      const claimed = (await redis.xautoclaim(
+      const claimed = (await reader.xautoclaim(
         key,
         WRITERS_GROUP,
         consumer,
@@ -96,7 +103,7 @@ export function startConsumer(
         return entries
       }
     }
-    const result = (await redis.xreadgroup(
+    const result = (await reader.xreadgroup(
       'GROUP',
       WRITERS_GROUP,
       consumer,
@@ -112,7 +119,7 @@ export function startConsumer(
   }
 
   async function finish(ids: string[]) {
-    await redis
+    await reader
       .multi()
       .xack(key, WRITERS_GROUP, ...ids)
       .xdel(key, ...ids)
@@ -162,7 +169,9 @@ export function startConsumer(
   return {
     async stop() {
       stopped = true
+      // The loop ends after the read in progress (at most BLOCK) and the write it holds.
       await done
+      await reader.quit().catch(() => reader.disconnect())
     },
   }
 }

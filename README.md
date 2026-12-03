@@ -9,8 +9,11 @@
   Uptime, analytics, errors, revenue, AI cost and logs, one tab per product and one tab for all of them.
 </p>
 
-> **Status: early development.** The foundation is in place; modules land one by
-> one (see the [roadmap](docs/product.md#roadmap-to-10)). Not ready for production yet.
+> **Status: before 1.0.** Areas land one by one (see the
+> [roadmap](docs/product.md#roadmap-to-10)) and the `edge` image follows `main`.
+> One machine with 2 CPUs and 4 GB took 4,000 items per second in our
+> [load test](https://docs.octadash.com/self-hosting/sizing). Back up your
+> volumes: backup and restore in one command is the next step.
 
 ## Why
 

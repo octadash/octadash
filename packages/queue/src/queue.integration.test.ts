@@ -65,6 +65,37 @@ describe.skipIf(!url)('valkey streams (needs VALKEY_URL)', () => {
     sink.stop()
   })
 
+  it('keeps reading one stream while another waits empty on the same connection', async () => {
+    await redis.del(STREAMS.events, STREAMS.spans)
+    const sink = new ValkeySink(redis, { pollMs: 50, maxPending: 100 })
+    const written: unknown[] = []
+    // A long wait on the empty stream: on a shared connection it would hold the other.
+    const idle = startConsumer(redis, 'spans', async () => {}, {
+      log,
+      blockMs: 3_000,
+      consumer: 'idle',
+    })
+    const busy = startConsumer(
+      redis,
+      'events',
+      async (rows) => {
+        written.push(...rows)
+      },
+      { log, blockMs: 3_000, count: 1, consumer: 'busy' },
+    )
+    await new Promise((r) => setTimeout(r, 200))
+    const started = Date.now()
+    for (let n = 0; n < 5; n++) await sink.write('events', [{ n }])
+    while (written.length < 5 && Date.now() - started < 10_000) {
+      await new Promise((r) => setTimeout(r, 20))
+    }
+    // Five rounds of one entry each, none waiting behind the idle stream's 3 s.
+    expect(written).toHaveLength(5)
+    expect(Date.now() - started).toBeLessThan(2_000)
+    await Promise.all([idle.stop(), busy.stop()])
+    sink.stop()
+  }, 20_000)
+
   it('reports a full queue', async () => {
     await redis.del(STREAMS.events)
     const sink = new ValkeySink(redis, { pollMs: 20, maxPending: 2 })

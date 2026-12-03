@@ -2,6 +2,7 @@
   "title": "Instalação própria",
   "pages": [
     "index",
+    "sizing",
     "docker-compose",
     "coolify",
     "own-stores",
