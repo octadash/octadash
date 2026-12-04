@@ -330,7 +330,7 @@ export async function StoreView({
   return (
     <div className="flex flex-col gap-6">
       {tabs}
-      <div className="flex flex-wrap items-end justify-between gap-4">
+      <div className="flex flex-col gap-2">
         {header}
         <p className="text-sm text-muted-foreground">
           {t('through', { day: day(through), apps: data.apps.map((a) => a.name).join(', ') })}

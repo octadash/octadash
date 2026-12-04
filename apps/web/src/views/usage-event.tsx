@@ -82,7 +82,7 @@ export async function UsageEventView({
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-wrap items-end justify-between gap-4">
+      <div className="flex flex-col items-start gap-4">
         <div className="flex min-w-0 flex-col gap-1">
           <Link
             href={back}
