@@ -185,13 +185,13 @@ export async function loadOverview(
    * `lean`: only what TV mode reads, without the extra tiles' queries.
    * `everyProduct`: the scope is the whole organization, so the month's result
    * counts the expenses of no product too, as the Result page does.
+   * `timeZone`: the organization's, when the caller already read it.
    */
-  options: { lean?: boolean; everyProduct?: boolean } = {},
+  options: { lean?: boolean; everyProduct?: boolean; timeZone?: string } = {},
 ): Promise<Overview> {
   const lean = options.lean === true
   const { db, clickhouse } = services()
-  const settings = await getOrganizationSettings(db, orgId)
-  const timeZone = settings.timeZone
+  const timeZone = options.timeZone ?? (await getOrganizationSettings(db, orgId)).timeZone
   const period = resolveChoice(choice, now, timeZone)
   const ids = products.map((p) => p.id)
   const scope = { orgId, projectIds: ids, from: period.from, to: period.to, timeZone }
@@ -201,17 +201,9 @@ export async function loadOverview(
   const failed = () => {
     complete = false
   }
-  const [
-    monitors,
-    areas,
-    incidents,
-    moneyLinks,
-    costShares,
-    sources,
-    previousIncidents,
-    findings,
-    watched,
-  ] = await Promise.all([
+  // Every query starts as soon as what it needs is known, not after the one
+  // before it: the page waits for the longest chain, not for their sum.
+  const basicsWork = Promise.all([
     listOrgMonitors(db, orgId),
     listOrgAreas(db, orgId),
     listIncidentsBetween(db, orgId, ids, period.from, period.to),
@@ -222,64 +214,60 @@ export async function loadOverview(
     lean ? [] : listFindings(db, orgId, ids, ['open', 'reopened']),
     lean ? 0 : countSecurityMonitors(db, orgId, ids),
   ])
-  const watchedIds = new Set(monitors.filter((m) => !m.paused).map((m) => m.project_id))
-  const monitorIds = ids.filter((id) => watchedIds.has(id))
-  const logIds = ids.filter(
-    (id) =>
-      areas.get(id)?.get('logs') === 'set_up' ||
-      sources.some((s) => s.project_id === id && s.areas.includes('logs')),
-  )
-  const logScope = { orgId, projectIds: logIds, from: period.from, to: period.to }
+
   const anyLine = compileLogQuery([])
   const step = period.chart === 'hour' ? 3600 : 86_400
   const noLogs: LogBucket[] = []
   const noTotals = { checks: 0, ups: 0, medianMs: null }
-  const monitorScope = { ...scope, projectIds: monitorIds }
-  const [response, previousResponse, responsePoints, logsNow, logsBefore] = await Promise.all([
-    lean || monitorIds.length === 0
-      ? noTotals
-      : safely(() => uptimeTotals(clickhouse, monitorScope), noTotals, failed),
-    lean || monitorIds.length === 0
-      ? noTotals
-      : safely(
-          () => uptimeTotals(clickhouse, { ...monitorScope, ...period.previous }),
-          noTotals,
-          failed,
-        ),
-    lean || monitorIds.length === 0
-      ? []
-      : safely(() => responseSeries(clickhouse, monitorScope, period.chart), [], failed),
-    lean || logIds.length === 0
-      ? noLogs
-      : safely(
-          () => logHistogram(clickhouse, { ...logScope, hideHealthChecks: true }, anyLine, step),
-          noLogs,
-          failed,
-        ),
-    lean || logIds.length === 0
-      ? noLogs
-      : safely(
-          () =>
-            logHistogram(
-              clickhouse,
-              { ...logScope, ...period.previous, hideHealthChecks: true },
-              anyLine,
-              step,
-            ),
-          noLogs,
-          failed,
-        ),
-  ])
-  const [
-    history,
-    rowBuckets,
-    byProduct,
-    previousByProduct,
-    series,
-    previousSeries,
-    sparks,
-    online,
-  ] = await Promise.all([
+  const uptimeAndLogsWork = basicsWork.then(([monitors, areas, , , , sources]) => {
+    const watchedIds = new Set(monitors.filter((m) => !m.paused).map((m) => m.project_id))
+    const monitorIds = ids.filter((id) => watchedIds.has(id))
+    const logIds = ids.filter(
+      (id) =>
+        areas.get(id)?.get('logs') === 'set_up' ||
+        sources.some((s) => s.project_id === id && s.areas.includes('logs')),
+    )
+    const logScope = { orgId, projectIds: logIds, from: period.from, to: period.to }
+    const monitorScope = { ...scope, projectIds: monitorIds }
+    return Promise.all([
+      logIds,
+      lean || monitorIds.length === 0
+        ? noTotals
+        : safely(() => uptimeTotals(clickhouse, monitorScope), noTotals, failed),
+      lean || monitorIds.length === 0
+        ? noTotals
+        : safely(
+            () => uptimeTotals(clickhouse, { ...monitorScope, ...period.previous }),
+            noTotals,
+            failed,
+          ),
+      lean || monitorIds.length === 0
+        ? []
+        : safely(() => responseSeries(clickhouse, monitorScope, period.chart), [], failed),
+      lean || logIds.length === 0
+        ? noLogs
+        : safely(
+            () => logHistogram(clickhouse, { ...logScope, hideHealthChecks: true }, anyLine, step),
+            noLogs,
+            failed,
+          ),
+      lean || logIds.length === 0
+        ? noLogs
+        : safely(
+            () =>
+              logHistogram(
+                clickhouse,
+                { ...logScope, ...period.previous, hideHealthChecks: true },
+                anyLine,
+                step,
+              ),
+            noLogs,
+            failed,
+          ),
+    ] as const)
+  })
+
+  const trafficWork = Promise.all([
     safely(
       () => uptimeHistory(clickhouse, scope, period.row),
       new Map<string, ProductUptimeHistory>(),
@@ -297,8 +285,9 @@ export async function loadOverview(
     ),
     safely(() => onlineNow(clickhouse, scope, now), 0, failed),
   ])
+
   const noErrors = new Map<string, { events: number; issues: number }>()
-  const [errorsNow, errorsBefore, errorPoints, previousErrorPoints, newIssues] = await Promise.all([
+  const errorsWork = Promise.all([
     safely(() => errorsByProduct(clickhouse, scope), noErrors, failed),
     safely(() => errorsByProduct(clickhouse, previousScope), noErrors, failed),
     safely(() => errorSeries(clickhouse, scope, period.chart), [] as ErrorPoint[], failed),
@@ -308,47 +297,56 @@ export async function loadOverview(
 
   // Product usage, Money and Costs, only for the products that use them: set
   // up, or with sign-ups, a gateway or a cost.
-  const signupRule = await listSignupEvents(db, orgId, ids)
-  const [signupsNow, signupsBefore] = await Promise.all([
-    safely(() => signupsByProduct(clickhouse, scope, signupRule), new Map(), failed),
-    safely(() => signupsByProduct(clickhouse, previousScope, signupRule), new Map(), failed),
-  ])
-  const setUp = (id: string, area: 'usage' | 'money' | 'costs') =>
-    areas.get(id)?.get(area) === 'set_up'
-  const usageIds = ids.filter(
-    (id) => setUp(id, 'usage') || signupsNow.has(id) || signupsBefore.has(id),
-  )
-  const moneyIds = ids.filter(
-    (id) => setUp(id, 'money') || moneyLinks.some((l) => l.projectId === id),
-  )
-  const costIds = ids.filter(
-    (id) => setUp(id, 'costs') || costShares.some((s) => s.projectId === id),
-  )
-  const usageScope = { ...scope, projectIds: usageIds }
-  const usagePrevious = { ...previousScope, projectIds: usageIds }
+  const signupsWork = listSignupEvents(db, orgId, ids).then(async (signupRule) => {
+    const [signupsNow, signupsBefore] = await Promise.all([
+      safely(() => signupsByProduct(clickhouse, scope, signupRule), new Map(), failed),
+      safely(() => signupsByProduct(clickhouse, previousScope, signupRule), new Map(), failed),
+    ])
+    return { signupRule, signupsNow, signupsBefore }
+  })
   const none = { active: 0, signups: 0, keyEvents: 0 }
-  const [signupTotals, signupPrevious, signupSeries, signupPreviousSeries, money, costs] =
-    await Promise.all([
-      usageIds.length > 0
-        ? safely(() => usageTotals(clickhouse, usageScope, signupRule, []), none, failed)
-        : none,
-      usageIds.length > 0
-        ? safely(() => usageTotals(clickhouse, usagePrevious, signupRule, []), none, failed)
-        : none,
-      usageIds.length > 0
-        ? safely(
-            () => usageSeries(clickhouse, usageScope, period.chart, signupRule, []),
-            [],
-            failed,
-          )
-        : [],
-      usageIds.length > 0
-        ? safely(
-            () => usageSeries(clickhouse, usagePrevious, period.chart, signupRule, []),
-            [],
-            failed,
-          )
-        : [],
+  const usageWork = Promise.all([basicsWork, signupsWork]).then(
+    ([[, areas], { signupRule, signupsNow, signupsBefore }]) => {
+      const usageIds = ids.filter(
+        (id) =>
+          areas.get(id)?.get('usage') === 'set_up' || signupsNow.has(id) || signupsBefore.has(id),
+      )
+      const usageScope = { ...scope, projectIds: usageIds }
+      const usagePrevious = { ...previousScope, projectIds: usageIds }
+      return Promise.all([
+        usageIds,
+        usageIds.length > 0
+          ? safely(() => usageTotals(clickhouse, usageScope, signupRule, []), none, failed)
+          : none,
+        usageIds.length > 0
+          ? safely(() => usageTotals(clickhouse, usagePrevious, signupRule, []), none, failed)
+          : none,
+        usageIds.length > 0
+          ? safely(
+              () => usageSeries(clickhouse, usageScope, period.chart, signupRule, []),
+              [],
+              failed,
+            )
+          : [],
+        usageIds.length > 0
+          ? safely(
+              () => usageSeries(clickhouse, usagePrevious, period.chart, signupRule, []),
+              [],
+              failed,
+            )
+          : [],
+      ] as const)
+    },
+  )
+  const moneyWork = basicsWork.then(([, areas, , moneyLinks, costShares]) => {
+    const setUp = (id: string, area: 'money' | 'costs') => areas.get(id)?.get(area) === 'set_up'
+    const moneyIds = ids.filter(
+      (id) => setUp(id, 'money') || moneyLinks.some((l) => l.projectId === id),
+    )
+    const costIds = ids.filter(
+      (id) => setUp(id, 'costs') || costShares.some((s) => s.projectId === id),
+    )
+    return Promise.all([
       moneyIds.length > 0
         ? safely(
             () => loadMoney(orgId, moneyIds, { period: choice, metric: 'revenue' }, now),
@@ -359,32 +357,52 @@ export async function loadOverview(
       costIds.length > 0
         ? safely(() => loadCosts(orgId, costIds, { period: choice }, now), null, failed)
         : null,
-    ])
+      // This month's result, the Result page's number: revenue less fees, tax
+      // and costs. Asked with the rest; shown only when Money or Costs answered.
+      !lean && (moneyIds.length > 0 || costIds.length > 0)
+        ? safely(
+            () =>
+              loadResult(orgId, options.everyProduct ? null : ids, '9999-12', DEFAULT_BASIS, now),
+            null,
+            failed,
+          )
+        : null,
+    ] as const)
+  })
+  const namesWork = basicsWork.then(async ([, , incidents]) => {
+    const takers = [...new Set(incidents.map((i) => i.acknowledged_by).filter((id) => id !== null))]
+    if (takers.length === 0) return new Map<string, string>()
+    const users = await db
+      .selectFrom('auth_user')
+      .select(['id', 'name'])
+      .where('id', 'in', takers)
+      .execute()
+    return new Map(users.map((u) => [u.id, u.name]))
+  })
+
+  const [
+    [monitors, areas, incidents, , , , previousIncidents, findings, watched],
+    [logIds, response, previousResponse, responsePoints, logsNow, logsBefore],
+    [history, rowBuckets, byProduct, previousByProduct, series, previousSeries, sparks, online],
+    [errorsNow, errorsBefore, errorPoints, previousErrorPoints, newIssues],
+    { signupsNow, signupsBefore },
+    [usageIds, signupTotals, signupPrevious, signupSeries, signupPreviousSeries],
+    [money, costs, monthResult],
+    names,
+  ] = await Promise.all([
+    basicsWork,
+    uptimeAndLogsWork,
+    trafficWork,
+    errorsWork,
+    signupsWork,
+    usageWork,
+    moneyWork,
+    namesWork,
+  ])
   if (money && !money.complete) failed()
   if (costs && !costs.complete) failed()
-  // This month's result, the Result page's number: revenue less fees, tax and costs.
-  const result =
-    !lean && (money || costs)
-      ? await safely(
-          () => loadResult(orgId, options.everyProduct ? null : ids, '9999-12', DEFAULT_BASIS, now),
-          null,
-          failed,
-        )
-      : null
+  const result = money || costs ? monthResult : null
   if (result && !result.complete) failed()
-
-  const takers = [...new Set(incidents.map((i) => i.acknowledged_by).filter((id) => id !== null))]
-  const names = new Map(
-    takers.length > 0
-      ? (
-          await db
-            .selectFrom('auth_user')
-            .select(['id', 'name'])
-            .where('id', 'in', takers)
-            .execute()
-        ).map((u) => [u.id, u.name])
-      : [],
-  )
 
   const visitorsOf = new Map(byProduct.map((r) => [r.value, r.visitors]))
   const previousOf = new Map(previousByProduct.map((r) => [r.value, r.visitors]))

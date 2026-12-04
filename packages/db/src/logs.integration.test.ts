@@ -103,7 +103,10 @@ describe.skipIf(!chUrl)('log queries (needs CLICKHOUSE_URL)', () => {
   const client = createClickHouse(chUrl ?? '')
   const project = '00000000-0000-4000-8000-0000000004a2'
   const source = '00000000-0000-4000-8000-0000000004a3'
-  const T0 = new Date('2026-11-28T12:00:00Z')
+  // Noon yesterday, in UTC: rows older than their 14 days of retention are
+  // dropped on insert, so a fixed date stops working two weeks later.
+  const DAY = new Date(Date.now() - 86_400_000).toISOString().slice(0, 10)
+  const T0 = new Date(`${DAY}T12:00:00Z`)
   const time = (minutes: number, ns = '000000000') => {
     const iso = new Date(T0.getTime() + minutes * 60_000).toISOString()
     return `${iso.slice(0, 10)} ${iso.slice(11, 19)}.${ns}`
@@ -218,7 +221,7 @@ describe.skipIf(!chUrl)('log queries (needs CLICKHOUSE_URL)', () => {
     expect(await search('-level:info product:shop')).toHaveLength(3)
     expect(await search('product:other')).toEqual([])
     const [error] = await search(`trace:${trace}`)
-    expect(error?.timestamp).toBe('2026-11-28T11:50:00.000000000Z')
+    expect(error?.timestamp).toBe(`${DAY}T11:50:00.000000000Z`)
   })
 
   it('pages back and takes only what is new', async () => {
@@ -264,7 +267,7 @@ describe.skipIf(!chUrl)('log queries (needs CLICKHOUSE_URL)', () => {
 
   it('tells the newest line of a source', async () => {
     expect(await lastLogLine(client, org, project, source)).toEqual({
-      at: '2026-11-28T11:55:00.000000000Z',
+      at: `${DAY}T11:55:00.000000000Z`,
       service: 'api',
       body: 'Out of memory',
     })

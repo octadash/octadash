@@ -1,20 +1,25 @@
 'use client'
 
-import { useRouter } from 'next/navigation'
-import type { ReactNode } from 'react'
+import { type ReactNode, useState } from 'react'
+import { useNavigation } from './navigation-progress'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from './ui/dialog'
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from './ui/sheet'
 
 /**
  * Overlays opened by the address (`?add=1`, `?source=<id>`): a link opens
  * them, the back button and a shared link work, and closing goes back to the
- * page under them without a full reload.
+ * page under them without a full reload. It closes at once; the page under
+ * it shows loading until the server answers.
  */
 function useClose(closeHref: string) {
-  const router = useRouter()
-  return (open: boolean) => {
-    if (!open) router.replace(closeHref, { scroll: false })
+  const { navigate } = useNavigation()
+  const [open, setOpen] = useState(true)
+  const onOpenChange = (next: boolean) => {
+    if (next) return
+    setOpen(false)
+    navigate(closeHref, { replace: true, scroll: false })
   }
+  return { open, onOpenChange }
 }
 
 /** A short form over the page: "Add source". */
@@ -29,9 +34,9 @@ export function RouteDialog({
   description?: string
   children: ReactNode
 }) {
-  const onOpenChange = useClose(closeHref)
+  const { open, onOpenChange } = useClose(closeHref)
   return (
-    <Dialog open onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
@@ -57,9 +62,9 @@ export function RouteSheet({
   closeLabel: string
   children: ReactNode
 }) {
-  const onOpenChange = useClose(closeHref)
+  const { open, onOpenChange } = useClose(closeHref)
   return (
-    <Sheet open onOpenChange={onOpenChange}>
+    <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent
         side="right"
         closeLabel={closeLabel}

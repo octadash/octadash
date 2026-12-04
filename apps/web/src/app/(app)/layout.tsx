@@ -7,6 +7,7 @@ import { EmergencyStrip } from '@/components/emergency-strip'
 import { HeaderScope } from '@/components/header-scope'
 import { LiveRefresh } from '@/components/live-refresh'
 import { LocaleSwitcher } from '@/components/locale-switcher'
+import { NavigationMain } from '@/components/navigation-progress'
 import { OrgSwitcher } from '@/components/org-switcher'
 import { ProductPicker } from '@/components/product-picker'
 import { UserMenu } from '@/components/user-menu'
@@ -163,9 +164,12 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
               />
             </div>
           </header>
-          <main className="mx-auto flex w-full max-w-[1600px] flex-1 flex-col gap-6 px-4 py-8 md:px-8">
+          <NavigationMain
+            className="mx-auto flex w-full max-w-[1600px] flex-1 flex-col gap-6 px-4 py-8 md:px-8"
+            loadingLabel={t('nav.loading')}
+          >
             {children}
-          </main>
+          </NavigationMain>
         </div>
       </div>
       <LiveRefresh />

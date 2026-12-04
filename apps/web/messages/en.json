@@ -193,7 +193,8 @@
     "label": "Areas",
     "productSettings": "Product settings",
     "groupSettings": "Group settings",
-    "octadashSettings": "Octadash settings"
+    "octadashSettings": "Octadash settings",
+    "loading": "Loading…"
   },
   "picker": {
     "all": "All products",
