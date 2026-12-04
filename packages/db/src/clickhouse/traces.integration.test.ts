@@ -8,6 +8,10 @@ import { getTrace, listTraces, nanosOf, traceEndpoints, traceHealthChecks } from
 
 const chUrl = process.env.CLICKHOUSE_URL
 const org = '00000000-0000-4000-8000-0000000007a1'
+// Yesterday, in UTC: rows older than their 14 days of retention are dropped
+// on insert, so a fixed date stops working two weeks after it is written.
+const DAY = new Date(Date.now() - 86_400_000).toISOString().slice(0, 10)
+const NEXT = new Date(Date.now()).toISOString().slice(0, 10)
 
 describe('nanosOf', () => {
   it('reads the worker time with nanoseconds', () => {
@@ -27,14 +31,14 @@ describe.skipIf(!chUrl)('traces (needs CLICKHOUSE_URL)', () => {
   const scope = {
     orgId: org,
     projectIds: [project],
-    from: new Date('2026-11-20T00:00:00Z'),
-    to: new Date('2026-11-21T00:00:00Z'),
+    from: new Date(`${DAY}T00:00:00Z`),
+    to: new Date(`${NEXT}T00:00:00Z`),
   }
   const span = (extra: Partial<SpanRow>): SpanRow => ({
     org_id: org,
     project_id: project,
     source_id: NO_SOURCE,
-    timestamp: '2026-11-20 12:00:00.000000000',
+    timestamp: `${DAY} 12:00:00.000000000`,
     duration_ns: 1_000_000,
     trace_id: slow,
     span_id: '0000000000000001',
@@ -68,11 +72,11 @@ describe.skipIf(!chUrl)('traces (needs CLICKHOUSE_URL)', () => {
           parent_span_id: '0000000000000001',
           name: 'SELECT orders',
           kind: 'client',
-          timestamp: '2026-11-20 12:00:00.100000000',
+          timestamp: `${DAY} 12:00:00.100000000`,
           duration_ns: 700_000_000,
           status_code: 'error',
           events: JSON.stringify([
-            { time: '2026-11-20 12:00:00.200000000', name: 'exception', attributes: {} },
+            { time: `${DAY} 12:00:00.200000000`, name: 'exception', attributes: {} },
           ]),
         }),
         span({
@@ -81,12 +85,12 @@ describe.skipIf(!chUrl)('traces (needs CLICKHOUSE_URL)', () => {
           service: 'worker',
           name: 'process order',
           kind: 'consumer',
-          timestamp: '2026-11-20 12:00:00.300000000',
+          timestamp: `${DAY} 12:00:00.300000000`,
           duration_ns: 50_000_000,
         }),
         span({
           trace_id: fast,
-          timestamp: '2026-11-20 13:00:00.000000000',
+          timestamp: `${DAY} 13:00:00.000000000`,
           duration_ns: 20_000_000,
         }),
         span({ trace_id: health, name: 'GET /health', duration_ns: 1_000_000 }),
@@ -97,8 +101,8 @@ describe.skipIf(!chUrl)('traces (needs CLICKHOUSE_URL)', () => {
       org_id: org,
       project_id: project,
       source_id: NO_SOURCE,
-      timestamp: '2026-11-20 12:00:00.150000000',
-      observed_at: '2026-11-20 12:00:00.150000000',
+      timestamp: `${DAY} 12:00:00.150000000`,
+      observed_at: `${DAY} 12:00:00.150000000`,
       severity_number: 17,
       level: 'error',
       service: 'api',
@@ -121,8 +125,8 @@ describe.skipIf(!chUrl)('traces (needs CLICKHOUSE_URL)', () => {
           source_id: NO_SOURCE,
           issue_id: '00000000-0000-4000-8000-0000000007a9',
           event_id: 'e1',
-          timestamp: '2026-11-20 12:00:00.400',
-          received_at: '2026-11-20 12:00:00.400',
+          timestamp: `${DAY} 12:00:00.400`,
+          received_at: `${DAY} 12:00:00.400`,
           type: 'TimeoutError',
           value: 'query timed out',
           level: 'error',
@@ -170,7 +174,7 @@ describe.skipIf(!chUrl)('traces (needs CLICKHOUSE_URL)', () => {
   })
 
   it('reads one trace with its spans, log lines and errors', async () => {
-    const trace = await getTrace(client, org, [project], slow, new Date('2026-11-20T12:00:00Z'))
+    const trace = await getTrace(client, org, [project], slow, new Date(`${DAY}T12:00:00Z`))
     expect(trace).not.toBeNull()
     expect(trace?.spanCount).toBe(3)
     expect(trace?.durationMs).toBe(900)
