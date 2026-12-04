@@ -28,7 +28,7 @@ export default async function GroupPage({
   if (projects.length === 0) {
     return (
       <>
-        <div className="flex flex-wrap items-end justify-between gap-3">
+        <div className="flex flex-col items-start gap-4">
           <h1 className="font-display text-3xl font-semibold">{group.name}</h1>
           {edit}
         </div>

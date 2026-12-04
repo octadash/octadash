@@ -262,7 +262,7 @@ export async function UptimeBoardView({
   })
 
   const heading = (
-    <div className="flex flex-wrap items-end justify-between gap-3">
+    <div className="flex flex-col items-start gap-4">
       <div className="flex max-w-2xl flex-col gap-1">
         <h1 className="flex items-center gap-2 font-display text-3xl font-semibold">
           {title ? `${tu('title')} · ${title}` : tu('title')}
