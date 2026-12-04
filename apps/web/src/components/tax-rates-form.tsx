@@ -7,6 +7,7 @@ import { ActionForm } from './action-form'
 import { Field } from './field'
 import { SubmitButton } from './submit-button'
 import { Input } from './ui/input'
+import { useUrlDialogClose } from './url-dialog'
 
 /**
  * Tax: the percent of revenue the organization pays, and a product's own
@@ -22,10 +23,12 @@ export function TaxRatesForm({
   products: { id: string; name: string; percent: string }[]
 }) {
   const t = useTranslations('result.tax')
+  const closeDialog = useUrlDialogClose()
   const router = useRouter()
   const pathname = usePathname()
   const params = useSearchParams()
   const close = () => {
+    if (closeDialog) return closeDialog({ refresh: true })
     const next = new URLSearchParams(params.toString())
     next.delete('dialog')
     const query = next.toString()

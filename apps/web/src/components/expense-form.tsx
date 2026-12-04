@@ -34,16 +34,19 @@ import {
 import { Input } from './ui/input'
 import { Label } from './ui/label'
 import { NativeSelect, NativeSelectOption } from './ui/native-select'
+import { useUrlDialogClose } from './url-dialog'
 
 type Product = { id: string; name: string }
 type When = 'this' | 'next' | 'other'
 
-/** Closes the `?dialog=` the form lives in. */
+/** Closes the `?dialog=` the form lives in, at once. */
 function useClose() {
+  const closeDialog = useUrlDialogClose()
   const router = useRouter()
   const pathname = usePathname()
   const params = useSearchParams()
   return () => {
+    if (closeDialog) return closeDialog({ refresh: true })
     const next = new URLSearchParams(params.toString())
     next.delete('dialog')
     const query = next.toString()
