@@ -135,6 +135,17 @@ export async function isOrgManager(db: Db, orgId: string, userId: string): Promi
   return row ? isManagerRole(row.role) : false
 }
 
+/** Whether the person owns the organization: the install's own settings are theirs. */
+export async function isOrgOwner(db: Db, orgId: string, userId: string): Promise<boolean> {
+  const row = await db
+    .selectFrom('auth_member')
+    .select('role')
+    .where('organizationId', '=', orgId)
+    .where('userId', '=', userId)
+    .executeTakeFirst()
+  return row ? row.role.split(',').some((r) => r.trim() === 'owner') : false
+}
+
 /** Owner or admin, in a role list such as "member,admin". */
 export function isManagerRole(role: string): boolean {
   return role.split(',').some((r) => ['owner', 'admin'].includes(r.trim()))

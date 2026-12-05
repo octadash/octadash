@@ -334,6 +334,7 @@ export function createAlerts(deps: AlertsDeps) {
           ip: ip ?? null,
           status: transition.status ?? null,
           ...(checked ? { checked } : {}),
+          ...(transition.places ? { places: transition.places } : {}),
         },
         at,
       })

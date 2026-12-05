@@ -100,6 +100,19 @@ export function cachedHeartbeatResolver(
   return { resolve }
 }
 
+/** Probe tokens (`opb_...`) to the place they check from, cached like the rest. */
+export function cachedProbeResolver(
+  lookup: (token: string) => Promise<{ id: string } | undefined>,
+  options: CacheOptions = {},
+): { resolve(token: string): Promise<string | null> } {
+  const resolve = cachedLookup(
+    /^opb_[A-Za-z0-9_-]{32}$/,
+    async (token) => (await lookup(token))?.id ?? null,
+    options,
+  )
+  return { resolve }
+}
+
 /** The organization an API token (`oct_...`) works for, and whether it may upload source maps. */
 export interface UploadToken {
   orgId: string

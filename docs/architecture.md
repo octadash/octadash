@@ -185,6 +185,16 @@ versions and passwords generated at install. Each has one job.
   on time, and writes results to ClickHouse in batches. Only state changes
   (down, recovered) become alert jobs. This keeps uptime from turning into
   thousands of queue rows per minute.
+- Check locations: probes in other places (`apps/probe`, the image's `probe`
+  role) check the same monitors. They need no database: the worker writes the
+  list of monitors to Valkey when it changes, the ingest serves it to a probe
+  with its `opb_` token (`uptime_location`, hashed, cached a minute) and queues
+  what the probe sends on a Valkey stream, and the worker reads that stream
+  every 2 seconds. Each place keeps its own failures in a row; a monitor is down
+  when `placesNeeded(active)` places agree (both of two, two of three, a
+  majority from four), and a place counts while its results keep coming. Probe
+  rows go to `uptime_checks` with their `location`; bars and percentages read
+  this server's rows (`location = ''`).
 - Alert rules are rows in Postgres (`alert_rule`): the organization's defaults
   are seeded on first use, and a product can have its own row for any kind.
   Every threshold is editable. See [product.md](product.md#alerts) for the three

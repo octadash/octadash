@@ -9,6 +9,7 @@
     "environment",
     "file-storage",
     "outside-watcher",
+    "check-locations",
     "backups",
     "upgrading"
   ]

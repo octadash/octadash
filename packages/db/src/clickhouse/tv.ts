@@ -78,7 +78,7 @@ export async function tvActivity(
             sumIf(duration_ms, up = 1 AND timestamp >= {hour:DateTime64(3, 'UTC')}) AS ms,
             countIf(up = 1 AND duration_ms IS NOT NULL AND timestamp >= {hour:DateTime64(3, 'UTC')}) AS timed
           FROM uptime_checks
-          WHERE ${where} AND timestamp >= {from:DateTime64(3, 'UTC')}
+          WHERE ${where} AND location = '' AND timestamp >= {from:DateTime64(3, 'UTC')}
           GROUP BY product, at`,
         query_params: params,
         clickhouse_settings: ISO_TIMES,

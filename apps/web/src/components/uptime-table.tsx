@@ -30,6 +30,8 @@ export interface StateCell {
   name: StateName
   /** "Down 14 min · 502", "Slow · 2.4 s", "Called 40 s ago". */
   text: string
+  /** Checked from several places and some see it down: "Down from Frankfurt". */
+  places?: string
 }
 
 interface Cells {
@@ -339,6 +341,11 @@ function Row({ cells }: { cells: Cells }) {
           {ICON[cells.state.name]}
           {cells.state.text}
         </span>
+        {cells.state.places && (
+          <span className="block pl-4 text-xs whitespace-nowrap text-muted-foreground">
+            {cells.state.places}
+          </span>
+        )}
       </TableCell>
       <TableCell>
         <Bars bars={cells.bars} />

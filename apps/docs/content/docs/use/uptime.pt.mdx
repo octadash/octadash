@@ -22,7 +22,10 @@ As checagens vão de cada 30 segundos até uma vez por dia. Depois de uma falha,
 próxima checagem vem cerca de 20 segundos depois, e um monitor de site ou health
 cai depois de 3 falhas seguidas. Antes de dar algo como fora do ar, o Octadash
 confere se o próprio servidor alcança a internet, para que um problema de rede
-do lado dele não pareça todos os produtos fora.
+do lado dele não pareça todos os produtos fora. Com
+[locais de checagem](/pt/self-hosting/check-locations), outros lugares checam os
+mesmos monitores e um monitor só cai quando mais de um lugar concorda; o alerta
+diz quais lugares o viram fora do ar.
 
 Cerca de uma vez por hora cada monitor também lê o certificado (dias restantes)
 e o redirecionamento de http para https. O monitor mostra o tempo de resposta, o

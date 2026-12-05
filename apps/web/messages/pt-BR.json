@@ -657,7 +657,9 @@
       "unassignedInfo": "O gasto deste mês de projetos ou chaves que nenhum produto pegou, quando ninguém divide o resto. Ele não conta para nenhum produto. Abra a conta para dar um produto a ele."
     },
     "integrations": "Integrações",
-    "integrationsKeywords": "contas, chaves, OpenAI, Anthropic, OpenRouter, Stripe, Asaas, Paddle, RevenueCat, custos, dinheiro"
+    "integrationsKeywords": "contas, chaves, OpenAI, Anthropic, OpenRouter, Stripe, Asaas, Paddle, RevenueCat, custos, dinheiro",
+    "locations": "Locais de checagem",
+    "locationsKeywords": "uptime disponibilidade sonda região locais concordam"
   },
   "channels": {
     "title": "Canais de alerta",
@@ -1318,7 +1320,11 @@
     "show": "Mostrar",
     "without": "{count, plural, one {# produto sem monitor} other {# produtos sem monitor}}",
     "nothing": "Nenhum monitor encontrado.",
-    "uptimeColumn": "Disponibilidade"
+    "uptimeColumn": "Disponibilidade",
+    "places": {
+      "thisServer": "este servidor",
+      "downFrom": "{count, plural, =1 {Fora do ar só de {places}} other {Fora do ar de {places}}} ({count} de {checked} locais)"
+    }
   },
   "emergency": {
     "trail": "Caminho",
@@ -5708,6 +5714,42 @@
         "meaning": "Quando o registro acaba, o site, a API e o email do domínio param, e depois de um período de carência qualquer um pode registrá-lo.",
         "fix": "Renove no registrador (Registro.br para .br) e ligue a renovação automática com um cartão válido. O achado se resolve na checagem seguinte depois que o registro mostrar a data nova."
       }
+    }
+  },
+  "uptimeLocations": {
+    "title": "Locais de checagem",
+    "intro": "O Octadash checa cada monitor a partir deste servidor. Acrescente outros lugares, como um servidor pequeno em outra cidade ou nuvem, e um monitor só fica fora do ar quando mais de um lugar o vê fora: um problema de rede em um lugar não acorda ninguém.",
+    "count": "{count, plural, one {# lugar checa os monitores} other {# lugares checam os monitores}}",
+    "thisServer": "Este servidor",
+    "thisServerNote": "Onde o Octadash roda. As checagens dele formam as barras e os percentuais de disponibilidade.",
+    "sending": "Enviando checagens, a última {when}",
+    "stopped": "Parou de enviar {when}. Não conta até voltar a enviar.",
+    "waiting": "Nenhuma checagem ainda: rode o comando no outro servidor.",
+    "add": "Adicionar local",
+    "addIntro": "Dê um nome ao lugar e rode um comando no outro servidor. Ele só precisa de Docker e acesso à internet; nada de banco nem porta aberta.",
+    "name": "Nome",
+    "nameHint": "Onde ele roda, como os alertas vão dizer: \"Visto de 2 de 3 locais: este servidor, Frankfurt\".",
+    "namePlaceholder": "Frankfurt",
+    "create": "Criar",
+    "once": "Local criado. Copie o comando agora: o token dele só aparece aqui.",
+    "run": "Rode no outro servidor",
+    "ways": {
+      "docker": "Docker",
+      "compose": "Docker Compose",
+      "coolify": "Coolify"
+    },
+    "waysLabel": "Como rodar",
+    "after": "Em até um minuto ele lê os monitores e começa a enviar checagens; esta página mostra quando foi a última.",
+    "done": "Pronto",
+    "delete": "Remover",
+    "deleteTitle": "Remover {name}?",
+    "deleteBody": "Ele deixa de contar na hora, e a sonda dele é recusada em até um minuto. As checagens antigas ficam.",
+    "emptyTitle": "Checado de um lugar só",
+    "emptyBody": "Hoje um monitor fica fora do ar quando este servidor não consegue alcançá-lo 3 vezes seguidas. Se a rede deste servidor falhar até um site, isso ainda conta como fora do ar. Outro lugar tira essa dúvida.",
+    "ruleTitle": "Quando um monitor fica fora do ar",
+    "rule": "{places, plural, =2 {Os dois lugares precisam vê-lo fora do ar.} =3 {Dois dos três lugares precisam vê-lo fora do ar.} other {A maioria dos # lugares precisa vê-lo fora do ar.}} Um lugar conta enquanto continua enviando checagens.",
+    "errors": {
+      "name": "Dê ao lugar um nome de até 60 caracteres."
     }
   }
 }

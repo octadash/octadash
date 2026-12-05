@@ -99,6 +99,9 @@ interface Words {
   pageviewsBack: (product: string) => string
   pageviewsLasted: (duration: string) => string
   downFor: (duration: string) => string
+  /** "Seen from 2 of 3 places: this server, Frankfurt." */
+  downFrom: (count: number, checked: number, places: string) => string
+  thisServer: string
   wasDownFor: (duration: string) => string
   manyDown: (count: number) => string
   manyUp: (count: number) => string
@@ -200,6 +203,8 @@ const words: Record<AlertLocale, Words> = {
     pageviewsBack: (p) => `Page views are back to normal on ${p}`,
     pageviewsLasted: (d) => `They were low for ${d}.`,
     downFor: (d) => `Down for ${d}.`,
+    downFrom: (n, of, places) => `Seen from ${n} of ${of} places: ${places}.`,
+    thisServer: 'this server',
     wasDownFor: (d) => `It was down for ${d}.`,
     manyDown: (n) => `${n} monitors are down`,
     manyUp: (n) => `${n} monitors are back up`,
@@ -314,6 +319,8 @@ const words: Record<AlertLocale, Words> = {
     pageviewsBack: (p) => `As visualizações voltaram ao normal em ${p}`,
     pageviewsLasted: (d) => `Ficaram baixas por ${d}.`,
     downFor: (d) => `Fora do ar há ${d}.`,
+    downFrom: (n, of, places) => `Visto de ${n} de ${of} locais: ${places}.`,
+    thisServer: 'este servidor',
     wasDownFor: (d) => `Ficou fora do ar por ${d}.`,
     manyDown: (n) => `${n} monitores fora do ar`,
     manyUp: (n) => `${n} monitores voltaram`,
@@ -401,6 +408,8 @@ interface IncidentData {
   expected?: number
   /** Page views dropped: which server signal they were compared with. */
   server?: 'spans' | 'logs'
+  /** Monitor down, checked from more than one place: the places that saw it down, and how many checked. */
+  places?: { down: string[]; checked: number }
   /** New issue: the issue and its first event's type, message and place. */
   issueId?: string
   type?: string
@@ -658,7 +667,18 @@ export function describe(
   }
   const title = incident.kind === 'heartbeat_missed' ? w.missed(name) : w.down(name)
   const since = w.downFor(duration(now.getTime() - started, locale))
-  return { title, detail: [reason ? `${reason}.` : '', since].filter(Boolean).join(' ') }
+  const places =
+    data.places && data.places.checked > 1
+      ? w.downFrom(
+          data.places.down.length,
+          data.places.checked,
+          data.places.down.map((name) => name || w.thisServer).join(', '),
+        )
+      : ''
+  return {
+    title,
+    detail: [reason ? `${reason}.` : '', places, since].filter(Boolean).join(' '),
+  }
 }
 
 /** Kinds about a whole product, not a monitor: their title names the product and they link to the emergency. */

@@ -116,7 +116,7 @@ the assistant sees.
 | ------------------ | ----- | --------------------------------------------------------------------------------------------- |
 | `list_products`    | Products: read | The products (slug and name) and the saved groups.                                                    |
 | `overview`         | Products: read | The numbers at the top of the Overview for a period against the one before: uptime, emergencies, response time, security findings, visitors, page views, sign-ups, active users, errors, errors in logs, revenue, MRR in and out, churn, costs, AI costs and this month's result. Only the areas the token may read. |
-| `uptime_status`    | Monitors: read | Every monitor: state now, uptime and median response time over 24 hours and 30 days, certificate days left. |
+| `uptime_status`    | Monitors: read | Every monitor: state now, uptime and median response time over 24 hours and 30 days, certificate days left and, with check locations, what each place saw last. |
 | `containers`       | Monitors: read | What the products run on the hosting platforms connected (Coolify): state, health check, since when, restarts in 24 hours, whether the platform gave up, last deploy. Without a product, also the items with no product yet. |
 | `open_emergencies` | Alerts: read | What is open now: emergencies and signals, since when, and whether someone is on it.                  |
 | `traffic`          | Traffic: read | Visitors and page views over the last days (7 by default, up to 90) against the days before, with the top pages, sources, channels and countries, and any open "Page views dropped" signal. |
@@ -183,8 +183,10 @@ the assistant sees.
 | `data_kept`        | Products: read | Days each product keeps its events, errors and logs, with the choices. |
 | `set_data_kept`    | Products: write | Changes one of them. A shorter choice deletes the older data, so it also needs Delete on that item (events: traffic and product usage). |
 | `delete_person`    | Products: write and delete | Deletes one person's data from a product when they ask, by the id the app sends for them, as **Product settings** > **A person's data** does. Returns the rows found per table. See [Privacy](/privacy#deleting-a-persons-data). |
-| `panel_page`       | Any | The panel page for what only a person does there: paste a Money or Costs key, add a channel or change its token, members and invitations, the outside watcher, TV links, AI apps, integrations, the App Store Connect key, the Google Play service account, the source maps token. |
+| `panel_page`       | Any | The panel page for what only a person does there: paste a Money or Costs key, add a channel or change its token, members and invitations, the outside watcher, check locations, TV links, AI apps, integrations, the App Store Connect key, the Google Play service account, the source maps token. |
 | `watcher_status`   | Any | Whether the outside watcher is set and its last ping worked. |
+| `uptime_locations` | Settings: read | The places that check the monitors (this server and each probe), when each last sent a check, and how many must agree. See [Check locations](/self-hosting/check-locations). |
+| `delete_uptime_location` | Settings: write and delete | Removes a check location (owners only). Its past checks stay. |
 | `list_money_connections` | Money: read | The payment accounts connected, the key's last 4 characters, status, and which products take payments from each, by which rule. |
 | `money_account_choices` | Money: read | What a product can pick on a payment account: the gateway's products and, for RevenueCat, the project's apps, with the ids the rule takes. |
 | `use_money_connection` | Money: write | Makes a product take payments from an account by a rule (all, these gateway products, these RevenueCat apps, metadata, or its customers), or changes its rule. |

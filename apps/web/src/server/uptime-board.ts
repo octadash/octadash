@@ -4,9 +4,12 @@ import {
   listOrgMonitors,
   listOrgSources,
   listProjects,
+  listUptimeLocations,
   type MonitorStats,
   monitorStats,
+  type PlaceCheck,
   type ProductUptimeHistory,
+  placesNow,
   type UptimeTotals,
   uptimeHistory,
   uptimeTotals,
@@ -33,6 +36,11 @@ export interface BoardMonitorData {
   stats: MonitorStats | null
   history: ProductUptimeHistory | null
   sameServer: boolean
+  /**
+   * Checked from more than one place in the last 15 minutes and some see it
+   * down: their names (empty is this server) and how many places checked.
+   */
+  places: { down: string[]; checked: number } | null
 }
 
 export interface BoardProductData {
@@ -72,12 +80,13 @@ export async function loadUptimeBoard(
 ): Promise<UptimeBoard> {
   const { db, clickhouse, env } = services()
   const keep = (id: string) => projectIds === null || projectIds.includes(id)
-  const [settings, allProjects, allMonitors, incidents, allSources] = await Promise.all([
+  const [settings, allProjects, allMonitors, incidents, allSources, locations] = await Promise.all([
     getOrganizationSettings(db, orgId),
     listProjects(db, orgId),
     listOrgMonitors(db, orgId),
     listOpenIncidents(db, orgId),
     listOrgSources(db, orgId),
+    listUptimeLocations(db),
   ])
   const timeZone = settings.timeZone
   const period = uptimePeriod(choice, now, timeZone)
@@ -98,24 +107,41 @@ export async function loadUptimeBoard(
       complete = false
       return fallback
     })
-  const [stats, recent, byProduct, byMonitor, totals, previous, sameServer] = await Promise.all([
-    safe(
-      monitorStats(clickhouse, orgId, ids, { from: period.from, to: period.to }),
-      new Map<string, MonitorStats>(),
-    ),
-    safe(
-      monitorStats(clickhouse, orgId, ids, { from: new Date(now.getTime() - 3_600_000), to: now }),
-      new Map<string, MonitorStats>(),
-    ),
-    safe(uptimeHistory(clickhouse, scope, period.bucket), new Map()),
-    safe(uptimeHistory(clickhouse, scope, period.bucket, 'monitor'), new Map()),
-    safe(uptimeTotals(clickhouse, scope), EMPTY),
-    safe(uptimeTotals(clickhouse, { ...scope, ...period.previous }), EMPTY),
-    sameServerUrls(
-      env.OCTADASH_URL,
-      monitors.flatMap((m) => (m.url ? [m.url] : [])),
-    ).catch(() => new Set<string>()),
-  ])
+  const names = new Map(locations.map((l) => [l.id, l.name]))
+  const [stats, recent, byProduct, byMonitor, totals, previous, sameServer, now15] =
+    await Promise.all([
+      safe(
+        monitorStats(clickhouse, orgId, ids, { from: period.from, to: period.to }),
+        new Map<string, MonitorStats>(),
+      ),
+      safe(
+        monitorStats(clickhouse, orgId, ids, {
+          from: new Date(now.getTime() - 3_600_000),
+          to: now,
+        }),
+        new Map<string, MonitorStats>(),
+      ),
+      safe(uptimeHistory(clickhouse, scope, period.bucket), new Map()),
+      safe(uptimeHistory(clickhouse, scope, period.bucket, 'monitor'), new Map()),
+      safe(uptimeTotals(clickhouse, scope), EMPTY),
+      safe(uptimeTotals(clickhouse, { ...scope, ...period.previous }), EMPTY),
+      sameServerUrls(
+        env.OCTADASH_URL,
+        monitors.flatMap((m) => (m.url ? [m.url] : [])),
+      ).catch(() => new Set<string>()),
+      // Only with other places: one place says nothing a state does not.
+      locations.length > 0
+        ? safe(placesNow(clickhouse, orgId, ids), new Map<string, PlaceCheck[]>())
+        : new Map<string, PlaceCheck[]>(),
+    ])
+  const placesOf = (monitorId: string) => {
+    const checks = (now15.get(monitorId) ?? []).filter(
+      (c) => c.location === '' || names.has(c.location),
+    )
+    const down = checks.filter((c) => !c.up)
+    if (checks.length < 2 || down.length === 0) return null
+    return { down: down.map((c) => names.get(c.location) ?? ''), checked: checks.length }
+  }
 
   const products: BoardProductData[] = []
   const without: Project[] = []
@@ -135,6 +161,7 @@ export async function loadUptimeBoard(
           stats: s,
           history: byMonitor.get(monitor.id) ?? null,
           sameServer: !!monitor.url && sameServer.has(monitor.url),
+          places: placesOf(monitor.id),
           state: monitorState(
             monitor,
             {

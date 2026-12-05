@@ -17,6 +17,7 @@
     "@octadash/db": "workspace:*",
     "@octadash/queue": "workspace:*",
     "@octadash/storage": "workspace:*",
+    "@octadash/uptime": "workspace:*",
     "hono": "^4.13.23",
     "zod": "^4.6.7"
   },

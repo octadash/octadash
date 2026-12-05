@@ -45,6 +45,7 @@ COPY --from=build --chown=node:node /repo/apps/web/public ./web/apps/web/public
 # ingest and worker: single-file bundles, no node_modules needed
 COPY --from=build --chown=node:node /repo/apps/ingest/dist ./ingest
 COPY --from=build --chown=node:node /repo/apps/worker/dist ./worker
+COPY --from=build --chown=node:node /repo/apps/probe/dist ./probe
 COPY --chmod=755 docker/entrypoint.sh /usr/local/bin/octadash
 COPY --chmod=755 docker/health.js /usr/local/bin/octadash-health
 

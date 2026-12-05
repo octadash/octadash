@@ -8,11 +8,13 @@ import {
   createConnection,
   deleteChannel,
   deleteConnectionData,
+  deleteUptimeLocation,
   deleteUsagePrice,
   getChannel,
   getOrganizationSettings,
   getWatcher,
   isCurrency,
+  isOrgOwner,
   isTimeZone,
   listChannels,
   listConnectionProjects,
@@ -22,7 +24,9 @@ import {
   listFixedCosts,
   listMembers,
   listProjects,
+  listUptimeLocations,
   listUsagePrices,
+  locationsLastSeen,
   markConnection,
   recordCostSplit,
   removeConnectionProject,
@@ -46,6 +50,7 @@ import {
   type NotificationIntegration,
   SPLIT_MODES,
 } from '@octadash/integrations'
+import { placesNeeded } from '@octadash/uptime/probe'
 import { z } from 'zod'
 import { parseAmount } from '@/lib/costs'
 import { digitsOf } from '@/lib/money'
@@ -54,7 +59,7 @@ import { usagePriceInputOf } from '@/lib/usage-prices'
 import { applyAccountParts, loadAccountParts, removeAccount } from './accounts'
 import { services } from './context'
 import { tagsByConnection } from './cost-tags'
-import { oneProduct, oneProductInput, panelUrl, slugOf, type Tool } from './mcp-shared'
+import { done, oneProduct, oneProductInput, panelUrl, slugOf, type Tool } from './mcp-shared'
 import { moneyChoices } from './money-choices'
 
 /**
@@ -159,6 +164,8 @@ const PANEL_PAGES = {
   channels: 'Alert channels: add one (e-mail, Telegram, Slack, webhook) or change its token.',
   members: 'Members and invitations: invite someone, change a role, remove someone.',
   watcher: 'The outside watcher: the address that is pinged while Octadash is up.',
+  locations:
+    'Check locations (owners): add another place that checks every monitor; it shows the command to run there, with its token, once.',
   tv: 'TV mode: the TV button on the Overview makes or stops the private link for a screen.',
   ai_apps: 'AI apps: connected apps and manual tokens.',
   app_store_keys:
@@ -213,6 +220,7 @@ export const ACCOUNT_TOOLS: Tool[] = [
           channels: '/settings/channels',
           members: '/settings/members',
           watcher: '/settings/watcher',
+          locations: '/settings/locations',
           tv: '/all',
           ai_apps: '/settings/api-tokens',
           integrations: '/settings/integrations',
@@ -221,6 +229,60 @@ export const ACCOUNT_TOOLS: Tool[] = [
         }[which]
       }
       return { url: page(path), what: PANEL_PAGES[which] }
+    },
+  },
+  {
+    name: 'uptime_locations',
+    needs: [['settings', 'read']],
+    title: 'Check locations',
+    description:
+      'The places that check every monitor of this Octadash: this server and each probe in another place, with when it last sent a check. With more than one place, a monitor is down only when enough of them agree (both of two, two of three, a majority from four). Adding one takes a token that is shown once: panel_page with locations gives the page.',
+    input: z.object({}),
+    async run() {
+      const { db, clickhouse } = services()
+      const [locations, seen] = await Promise.all([
+        listUptimeLocations(db),
+        locationsLastSeen(clickhouse).catch(() => new Map<string, Date>()),
+      ])
+      const now = Date.now()
+      return {
+        places: [
+          { id: null, name: 'This server', sending: true },
+          ...locations.map((l) => {
+            const last = seen.get(l.id) ?? null
+            return {
+              id: l.id,
+              name: l.name,
+              tokenStartsWith: l.prefix,
+              lastCheckAt: last?.toISOString() ?? null,
+              sending: last !== null && now - last.getTime() < 5 * 60_000,
+            }
+          }),
+        ],
+        mustAgree: placesNeeded(locations.length + 1),
+        add: page('/settings/locations'),
+      }
+    },
+  },
+  {
+    name: 'delete_uptime_location',
+    needs: [
+      ['settings', 'write'],
+      ['settings', 'delete'],
+    ],
+    title: 'Remove a check location',
+    description:
+      'Removes a place from uptime_locations (owners only). It stops counting at once and its probe is refused within a minute; its past checks stay. This server cannot be removed.',
+    input: z.object({ id: z.uuid().describe('The place id, from uptime_locations.') }),
+    writes: true,
+    deletes: true,
+    async run(input, { orgId, userId }) {
+      const { db } = services()
+      if (!(await isOrgOwner(db, orgId, userId)))
+        throw new Error('Only an owner removes check locations.')
+      if (!(await deleteUptimeLocation(db, String(input.id))))
+        throw new Error('No such place: see uptime_locations.')
+      return done('Check location removed.')
     },
   },
   {

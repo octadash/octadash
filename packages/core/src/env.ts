@@ -151,6 +151,39 @@ export const ingestEnvSchema = baseEnvSchema
   })
   .extend(storageEnvSchema.shape)
 
+const allowPrivate = z
+  .enum(['true', 'false'])
+  .default('false')
+  .transform((value) => value === 'true')
+
+const referenceUrls = z
+  .string()
+  .default('https://www.google.com/generate_204,https://www.cloudflare.com/cdn-cgi/trace')
+  .transform((value) =>
+    value
+      .split(',')
+      .map((url) => url.trim())
+      .filter(Boolean),
+  )
+
+/**
+ * A probe: the uptime checks run from another place. It needs no database,
+ * only the ingest's address and its token (Settings, Check locations).
+ */
+export const probeEnvSchema = z.object({
+  NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
+  LOG_LEVEL: logLevel,
+  /** The ingest of the install this probe checks for: https://ingest.example.com */
+  OCTADASH_INGEST_URL: z.url({ protocol: /^https?$/ }),
+  OCTADASH_PROBE_TOKEN: z
+    .string()
+    .regex(/^opb_[A-Za-z0-9_-]{32}$/, 'OCTADASH_PROBE_TOKEN is the opb_... token from the panel'),
+  /** Internal port for the probe's health endpoint. */
+  PROBE_HEALTH_PORT: z.coerce.number().int().positive().default(4200),
+  OCTADASH_UPTIME_ALLOW_PRIVATE: allowPrivate,
+  OCTADASH_UPTIME_REFERENCE_URLS: referenceUrls,
+})
+
 export const workerEnvSchema = baseEnvSchema
   .extend({
     /** Internal port for the worker health endpoint. */
@@ -162,24 +195,13 @@ export const workerEnvSchema = baseEnvSchema
     OCTADASH_BEHIND_PROXY: behindProxy,
     VALKEY_URL: valkeyUrl,
     /** Let monitors reach private addresses (localhost, 10.x, 192.168.x). Only for development. */
-    OCTADASH_UPTIME_ALLOW_PRIVATE: z
-      .enum(['true', 'false'])
-      .default('false')
-      .transform((value) => value === 'true'),
+    OCTADASH_UPTIME_ALLOW_PRIVATE: allowPrivate,
     /**
      * Addresses that prove this server is online, comma separated. Before
      * calling a monitor down the worker reaches one of them, so its own network
      * failing does not read as every product down.
      */
-    OCTADASH_UPTIME_REFERENCE_URLS: z
-      .string()
-      .default('https://www.google.com/generate_204,https://www.cloudflare.com/cdn-cgi/trace')
-      .transform((value) =>
-        value
-          .split(',')
-          .map((url) => url.trim())
-          .filter(Boolean),
-      ),
+    OCTADASH_UPTIME_REFERENCE_URLS: referenceUrls,
     /**
      * Days data that no area reads yet is kept (the `received` table: Sentry
      * sessions and check-ins, PostHog autocapture, profile updates...).
@@ -204,6 +226,7 @@ export type BaseEnv = z.infer<typeof baseEnvSchema>
 export type WebEnv = z.infer<typeof webEnvSchema>
 export type IngestEnv = z.infer<typeof ingestEnvSchema>
 export type WorkerEnv = z.infer<typeof workerEnvSchema>
+export type ProbeEnv = z.infer<typeof probeEnvSchema>
 
 export class EnvError extends Error {
   override name = 'EnvError'

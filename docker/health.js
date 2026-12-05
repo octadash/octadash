@@ -8,6 +8,7 @@ const urls = {
   web: `http://127.0.0.1:${env.PORT || 3000}/api/health`,
   ingest: `http://127.0.0.1:${env.PORT || 4000}/health`,
   worker: `http://127.0.0.1:${env.WORKER_HEALTH_PORT || 4100}/health`,
+  probe: `http://127.0.0.1:${env.PROBE_HEALTH_PORT || 4200}/health`,
 }
 const url = urls[role]
 if (!url) {

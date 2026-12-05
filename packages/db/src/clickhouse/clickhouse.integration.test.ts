@@ -23,8 +23,10 @@ import {
 import { TV_SLOTS, tvActivity } from './tv'
 import {
   insertUptimeChecks,
+  locationsLastSeen,
   monitorChecks,
   monitorStats,
+  placesNow,
   responseSeries,
   uptimeHistory,
   uptimeTotals,
@@ -301,6 +303,35 @@ describe.skipIf(!url)('clickhouse (needs CLICKHOUSE_URL)', () => {
       [false, 503, 'HTTP 503'],
     ])
     expect(Math.abs((s?.lastAt?.getTime() ?? 0) - (Date.now() - 60_000))).toBeLessThan(5_000)
+  })
+
+  it("keeps other places' checks apart: the numbers read this server's, places read all", async () => {
+    const project = '00000000-0000-4000-8000-0000000000c2'
+    const monitor = crypto.randomUUID()
+    const place = crypto.randomUUID()
+    const at = (minutesAgo: number) => toClickHouseTime(new Date(Date.now() - minutesAgo * 60_000))
+    const base = {
+      org_id: org,
+      project_id: project,
+      monitor_id: monitor,
+      cert_days: null,
+      duration_ms: 90,
+    }
+    await insertUptimeChecks(client, [
+      { ...base, timestamp: at(2), up: 1, status_code: 200, error: '' },
+      { ...base, timestamp: at(1), up: 1, status_code: 200, error: '' },
+      { ...base, timestamp: at(2), up: 0, status_code: 503, error: 'HTTP 503', location: place },
+      { ...base, timestamp: at(1), up: 0, status_code: 503, error: 'HTTP 503', location: place },
+    ])
+    const stats = await monitorStats(client, org, [monitor])
+    expect(stats.get(monitor)).toMatchObject({ checks: 2, uptime: 1, lastUp: true })
+    const places = await placesNow(client, org, [monitor])
+    const byPlace = Object.fromEntries(
+      (places.get(monitor) ?? []).map((p) => [p.location, [p.up, p.error]]),
+    )
+    expect(byPlace).toEqual({ '': [true, ''], [place]: [false, 'HTTP 503'] })
+    const seen = await locationsLastSeen(client)
+    expect(Math.abs((seen.get(place)?.getTime() ?? 0) - (Date.now() - 60_000))).toBeLessThan(5_000)
   })
 
   it('counts the screens of an app as views and its pages as screens', async () => {

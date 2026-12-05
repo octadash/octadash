@@ -25,6 +25,7 @@ import {
   listActiveMonitors,
   listDismissedAreas,
   listProjects,
+  listUptimeLocations,
   logRetention,
   orgsWithBundles,
   projectIdsBySlug,
@@ -41,6 +42,7 @@ import {
   createValkey,
   ValkeyHeartbeats,
   ValkeyLivePublisher,
+  ValkeyProbes,
   ValkeyServicesHeard,
   ValkeyStorageStatus,
 } from '@octadash/queue'
@@ -254,6 +256,8 @@ const uptime = startUptime(
     now: Date.now,
     log,
     allowPrivate: env.OCTADASH_UPTIME_ALLOW_PRIVATE,
+    probes: new ValkeyProbes(valkey),
+    loadLocations: () => listUptimeLocations(db),
   }),
   log,
 )
