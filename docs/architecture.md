@@ -628,6 +628,12 @@ screen reads it yet: the area that comes later starts with its history.
   storage, whole (see Garage above).
 - `fates.test.ts` fails when a route has no entry in `ROUTES`, or when any
   Sentry item type or PostHog event stops reaching a stream.
+- Limits refuse before taking, never after: a source over its rate (a token
+  bucket in each ingest's memory, `OCTADASH_INGEST_RATE_LIMIT` or the source's
+  `rate_limit`) or an organization over its monthly quota gets `429` with
+  `Retry-After` and nothing is queued, so the SDK sends again later. Taken and
+  refused items are counted per organization, month and source in the Valkey
+  hash `octadash:ingest-usage:<org>:<YYYY-MM>` (`apps/ingest/src/limits.ts`).
 
 ### Getting data in: compatible formats and own SDKs
 

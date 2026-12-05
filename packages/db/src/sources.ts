@@ -23,6 +23,8 @@ export interface Source {
   areas: string[]
   /** How Traffic counts this source's visitors; the install snippet follows it. */
   visitor_mode: VisitorMode
+  /** Items a second, on average; null: the install's default; 0: no limit. */
+  rate_limit: number | null
   /** The key the install snippet uses: the newest one not revoked. */
   public_key: string | null
   created_at: Date
@@ -86,6 +88,7 @@ export function listSources(db: Db, orgId: string, projectId: string): Promise<S
       'source.platform',
       'source.areas',
       'source.visitor_mode',
+      'source.rate_limit',
       'source.created_at',
       (eb) =>
         eb
@@ -121,7 +124,16 @@ export async function createSource(
     const source = await trx
       .insertInto('source')
       .values({ id: uuidv7(), org_id: orgId, project_id: projectId, ...clean(input) })
-      .returning(['id', 'project_id', 'name', 'platform', 'areas', 'visitor_mode', 'created_at'])
+      .returning([
+        'id',
+        'project_id',
+        'name',
+        'platform',
+        'areas',
+        'visitor_mode',
+        'rate_limit',
+        'created_at',
+      ])
       .executeTakeFirstOrThrow()
     const key = await trx
       .insertInto('source_key')
@@ -163,6 +175,31 @@ export async function setSourceVisitorMode(
   const result = await db
     .updateTable('source')
     .set({ visitor_mode: mode, updated_at: new Date() })
+    .where('org_id', '=', orgId)
+    .where('id', '=', sourceId)
+    .executeTakeFirst()
+  return result.numUpdatedRows > 0n
+}
+
+/** The most a source's own rate limit can be: items a second. */
+export const MAX_RATE_LIMIT = 1_000_000
+
+/**
+ * A source's own rate limit, in items a second on average: null goes back to
+ * the install's default, 0 means no limit.
+ */
+export async function setSourceRateLimit(
+  db: Db,
+  orgId: string,
+  sourceId: string,
+  limit: number | null,
+) {
+  if (limit !== null && (!Number.isInteger(limit) || limit < 0 || limit > MAX_RATE_LIMIT)) {
+    throw new Error(`The rate limit is a whole number from 0 to ${MAX_RATE_LIMIT}, or none.`)
+  }
+  const result = await db
+    .updateTable('source')
+    .set({ rate_limit: limit, updated_at: new Date() })
     .where('org_id', '=', orgId)
     .where('id', '=', sourceId)
     .executeTakeFirst()
@@ -255,7 +292,7 @@ export async function rotateSourceKey(
 export function listOrgSources(db: Db, orgId: string) {
   return db
     .selectFrom('source')
-    .select(['id', 'project_id', 'name', 'platform', 'areas'])
+    .select(['id', 'project_id', 'name', 'platform', 'areas', 'rate_limit'])
     .where('org_id', '=', orgId)
     .orderBy('created_at')
     .execute()

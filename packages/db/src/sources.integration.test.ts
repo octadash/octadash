@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { listAreaDetails, setProjectArea } from './areas'
 import { createDb } from './client'
 import { migrateToLatest } from './migrate'
+import { getItemQuota, setItemQuota } from './organization'
 import { createProject, findIngestKey } from './projects'
 import { addSourceAreas, listDismissedAreas, recordDiscarded } from './routing'
 import {
@@ -13,6 +14,7 @@ import {
   listSources,
   renameSource,
   rotateSourceKey,
+  setSourceRateLimit,
   setSourceVisitorMode,
   stopOldKey,
   updateSource,
@@ -58,12 +60,23 @@ describe.skipIf(!url)('sources (needs DATABASE_URL)', () => {
       source_id: site?.id,
       visitor_mode: 'daily',
       platform: 'nextjs',
+      rate_limit: null,
+      monthly_quota: null,
     })
     expect(await setSourceVisitorMode(db, other, site?.id ?? '', 'persistent')).toBe(false)
     expect(await setSourceVisitorMode(db, org, site?.id ?? '', 'persistent')).toBe(true)
+    expect(await setSourceRateLimit(db, other, site?.id ?? '', 50)).toBe(false)
+    expect(await setSourceRateLimit(db, org, site?.id ?? '', 50)).toBe(true)
+    await expect(setSourceRateLimit(db, org, site?.id ?? '', -1)).rejects.toThrow()
+    await setItemQuota(db, org, 1_000_000)
+    expect(await getItemQuota(db, org)).toBe(1_000_000)
     expect(await findIngestKey(db, site?.public_key ?? '')).toMatchObject({
       visitor_mode: 'persistent',
+      rate_limit: 50,
+      monthly_quota: 1_000_000,
     })
+    await setItemQuota(db, org, null)
+    expect(await getItemQuota(db, org)).toBeNull()
     expect((await listSources(db, org, project.id)).map((s) => s.public_key)).toEqual([
       site?.public_key,
     ])

@@ -11,6 +11,7 @@ import {
 import {
   createValkey,
   ValkeyHeartbeats,
+  ValkeyIngestUsage,
   ValkeyProbes,
   ValkeySalts,
   ValkeySink,
@@ -23,6 +24,7 @@ import {
   cachedResolver,
   cachedTokenResolver,
 } from './keys'
+import { createGate } from './limits'
 
 const env = parseEnv(ingestEnvSchema)
 const log = createLogger('ingest', env.LOG_LEVEL)
@@ -34,6 +36,15 @@ valkey.on('error', (err) => log.warn({ err: err.message }, 'valkey connection er
 const sink = new ValkeySink(valkey, { maxPending: env.OCTADASH_INGEST_QUEUE_MAX })
 const files = storageFromEnv(env)
 const probes = new ValkeyProbes(valkey)
+// Items taken and refused per organization and month, written every few seconds.
+const usage = new ValkeyIngestUsage(valkey)
+const flushUsage = setInterval(() => {
+  usage.flush().catch((err) => log.warn({ err: err.message }, 'ingest usage not written yet'))
+}, 5_000)
+flushUsage.unref()
+usage
+  .writeDefaultRate(env.OCTADASH_INGEST_RATE_LIMIT)
+  .catch((err) => log.warn({ err: err.message }, 'default rate not shared with the panel'))
 if (!files) log.warn('no file storage set (STORAGE_*): items over 1 MB are counted, not kept')
 
 const app = createApp({
@@ -54,6 +65,7 @@ const app = createApp({
     targets: () => probes.readTargets(),
     push: (location, results) => probes.push(location, results),
   },
+  gate: createGate({ defaultRate: env.OCTADASH_INGEST_RATE_LIMIT, usage }),
   onError: (err) => log.error({ err }, 'request failed'),
 })
 
@@ -64,6 +76,8 @@ const server = serve({ fetch: app.fetch, port: env.PORT, hostname: '0.0.0.0' }, 
 function shutdown(signal: string) {
   log.info({ signal }, 'shutting down')
   server.close(async () => {
+    clearInterval(flushUsage)
+    await usage.flush().catch(() => {})
     sink.stop()
     valkey.disconnect()
     await pool.end()

@@ -35,6 +35,11 @@ export default async function SettingsLayout({ children }: { children: ReactNode
                 label: t('dataExport'),
                 keywords: t('dataExportKeywords'),
               },
+              {
+                href: '/settings/usage',
+                label: t('usageLimits'),
+                keywords: t('usageLimitsKeywords'),
+              },
             ],
           },
           {

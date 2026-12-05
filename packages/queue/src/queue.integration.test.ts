@@ -2,6 +2,7 @@ import { createLogger } from '@octadash/core'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { decodeEntries, startConsumer } from './consumer'
 import { ValkeyHeartbeats } from './heartbeats'
+import { ValkeyIngestUsage } from './ingest-usage'
 import { type LiveEvent, ValkeyLiveHub, ValkeyLivePublisher } from './live'
 import { ValkeyProbes } from './probes'
 import { ValkeySink } from './sink'
@@ -178,6 +179,37 @@ describe.skipIf(!url)('probe results (needs VALKEY_URL)', () => {
     const after = await probes.read((await probes.readCursor()) ?? '0')
     expect(after.map((b) => b.location)).toEqual(['loc-2'])
     await redis.del('octadash:probe:results', 'octadash:probe:cursor', 'octadash:probe:targets')
+    redis.disconnect()
+  })
+})
+
+describe.skipIf(!url)('ingest usage (needs VALKEY_URL)', () => {
+  it('counts items and refusals per organization, month and source', async () => {
+    const redis = createValkey(url ?? '', { name: 'octadash-test' })
+    const usage = new ValkeyIngestUsage(redis)
+    const org = crypto.randomUUID()
+    const at = new Date('2026-12-05T12:00:00Z')
+    usage.add(org, 'src-a', 'items', 10, at)
+    usage.add(org, 'src-a', 'items', 5, at)
+    usage.add(org, null, 'items', 2, at)
+    usage.add(org, 'src-a', 'rate_limited', 3, at)
+    usage.add(org, 'src-a', 'items', 7, new Date('2026-11-30T23:59:59Z'))
+    expect(await usage.itemsThisMonth(org, at)).toBe(17)
+    await usage.flush()
+    usage.add(org, 'src-b', 'over_quota', 1, at)
+    expect(await usage.itemsThisMonth(org, at)).toBe(17)
+    await usage.flush()
+    expect(await usage.read(org, '2026-12')).toEqual({
+      month: '2026-12',
+      items: 17,
+      refused: { rate_limited: 3, over_quota: 1 },
+      bySource: {
+        'src-a': { items: 15, rate_limited: 3, over_quota: 0 },
+        'src-b': { items: 0, rate_limited: 0, over_quota: 1 },
+      },
+    })
+    expect((await usage.read(org, '2026-11')).items).toBe(7)
+    await redis.del(`octadash:ingest-usage:${org}:2026-12`, `octadash:ingest-usage:${org}:2026-11`)
     redis.disconnect()
   })
 })

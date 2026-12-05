@@ -148,6 +148,11 @@ export const ingestEnvSchema = baseEnvSchema
     VALKEY_URL: valkeyUrl,
     /** Entries waiting in a stream before the ingest answers 429 (the worker is far behind). */
     OCTADASH_INGEST_QUEUE_MAX: z.coerce.number().int().positive().default(100_000),
+    /**
+     * Items a second each source may send, on average over 10 seconds, before
+     * the ingest answers 429. A source can set its own. 0: no limit.
+     */
+    OCTADASH_INGEST_RATE_LIMIT: z.coerce.number().int().min(0).default(1000),
   })
   .extend(storageEnvSchema.shape)
 

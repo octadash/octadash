@@ -14,10 +14,12 @@ import {
   listOrgMonitors,
   listProjects,
   listSourceKeys,
+  MAX_RATE_LIMIT,
   renameSource,
   rotateSourceKey,
   SOURCE_AREAS,
   setProjectArea,
+  setSourceRateLimit,
   setSourceVisitorMode,
   stopOldKey,
   updateGroup,
@@ -360,12 +362,21 @@ export const SETUP_TOOLS: Tool[] = [
     name: 'update_source',
     needs: [['sources', 'write']],
     title: 'Change a source',
-    description: 'Renames a source or changes its platform (where its code runs).',
+    description:
+      "Renames a source, changes its platform (where its code runs) or its rate limit: items a second it may send on average before the ingest answers 429 (null: the install's default, 0: no limit). ingest_usage shows what each source sent and had refused.",
     input: z.object({
       product: oneProductInput,
       source: sourceInput,
       name: z.string().trim().min(1).max(80).optional(),
       platform: z.enum(SOURCE_PLATFORMS).optional(),
+      rateLimit: z
+        .number()
+        .int()
+        .min(0)
+        .max(MAX_RATE_LIMIT)
+        .nullable()
+        .optional()
+        .describe("Items a second; null goes back to the install's default; 0 means no limit."),
     }),
     writes: true,
     async run(input, { orgId }) {
@@ -374,16 +385,21 @@ export const SETUP_TOOLS: Tool[] = [
         String(input.product),
         String(input.source),
       )
-      await renameSource(services().db, orgId, source.id, {
+      const { db } = services()
+      await renameSource(db, orgId, source.id, {
         name: (input.name as string | undefined) ?? source.name,
         platform: (input.platform as string | undefined) ?? source.platform,
       })
+      const rateLimit =
+        input.rateLimit === undefined ? source.rate_limit : (input.rateLimit as number | null)
+      if (input.rateLimit !== undefined) await setSourceRateLimit(db, orgId, source.id, rateLimit)
       return {
         product: project.slug,
         source: {
           id: source.id,
           name: input.name ?? source.name,
           platform: input.platform ?? source.platform,
+          rateLimit,
         },
       }
     },

@@ -48,6 +48,9 @@ ClickHouse em lotes e apaga uma entrada só depois de gravar. Então:
 - Worker muito atrasado (mais de `OCTADASH_INGEST_QUEUE_MAX` entradas
   esperando): o ingest responde `429` com `Retry-After`, e os SDKs tentam de
   novo depois, em vez de encher o disco.
+- Uma origem acima da taxa (`OCTADASH_INGEST_RATE_LIMIT`, 1.000 itens por segundo
+  por padrão) ou uma organização acima da cota mensal: `429` com `Retry-After`
+  só para essa origem ou organização. Veja [Uso e limites](/pt/use/usage-limits).
 - Valkey fora do ar: o ingest responde `503` e os SDKs tentam de novo.
 
 ## Health checks

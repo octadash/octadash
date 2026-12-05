@@ -148,7 +148,8 @@ ferramentas o assistente vê.
 | `delete_group`     | Produtos: escrita e apagar | Apaga um grupo salvo. Os produtos continuam. |
 | `set_browser_address` | Produtos: escrita | O endereço próprio do produto para o script da página, contra bloqueadores de anúncio ([guia](/pt/send-data/ad-blockers)). Carrega o script por ele e só salva quando chega; vazio volta ao endereço do ingest. |
 | `set_area`         | Produtos: escrita | Marca uma área como não usada em um produto (ela sai da página do produto) ou traz de volta. |
-| `update_source`    | Origens: escrita | Renomeia uma origem ou muda a plataforma dela. |
+| `update_source`    | Origens: escrita | Renomeia uma origem, muda a plataforma ou o limite de taxa dela (itens por segundo; null para o padrão da instalação, 0 para nenhum). |
+| `ingest_usage`     | Origens: leitura | Itens que o ingest recebeu em um mês e recusou com 429 (acima da taxa de uma origem, acima da cota), no total e por origem, com cada limite de taxa e o padrão da instalação. |
 | `use_source_for_area` | Origens: escrita | Faz uma origem alimentar mais uma área (erros, tráfego, uso do produto ou logs). |
 | `set_visitor_mode` | Origens: escrita | Como uma origem de navegador conta visitantes: um id novo por dia, ou o mesmo id guardado no navegador. |
 | `delete_source`    | Origens: escrita e apagar | Apaga uma origem e as chaves dela. |
@@ -186,7 +187,8 @@ ferramentas o assistente vê.
 | `data_kept`        | Produtos: leitura | Quantos dias cada produto guarda eventos, erros e logs, com as opções. |
 | `set_data_kept`    | Produtos: escrita | Muda um deles. Uma opção menor apaga os dados mais antigos, então também precisa de Apagar naquele item (eventos: tráfego e uso do produto). |
 | `delete_person`    | Produtos: escrita e apagar | Apaga os dados de uma pessoa em um produto quando ela pede, pelo id que o app envia para ela, como **Configurações do produto** > **Dados de uma pessoa** faz. Devolve as linhas encontradas por tabela. Veja [Privacidade](/pt/privacy#apagar-os-dados-de-uma-pessoa). |
-| `panel_page`       | Qualquer | A página do painel para o que só uma pessoa faz lá: colar uma chave de Dinheiro ou Custos, adicionar um canal ou trocar o token dele, membros e convites, o vigia externo, links de TV, apps de IA, integrações, a chave do App Store Connect, a conta de serviço do Google Play, o token dos source maps, exportar dados. |
+| `panel_page`       | Qualquer | A página do painel para o que só uma pessoa faz lá: colar uma chave de Dinheiro ou Custos, adicionar um canal ou trocar o token dele, membros e convites, o vigia externo, locais de checagem, links de TV, apps de IA, integrações, a chave do App Store Connect, a conta de serviço do Google Play, o token dos source maps, exportar dados. |
+| `set_item_quota`   | Configurações: escrita (donos) | A cota mensal de itens da organização; null remove. |
 | `watcher_status`   | Qualquer | Se o vigia externo está configurado e se o último ping funcionou. |
 | `uptime_locations` | Configurações: leitura | Os lugares que checam os monitores (este servidor e cada sonda), quando cada um enviou a última checagem e quantos precisam concordar. Veja [Locais de checagem](/pt/self-hosting/check-locations). |
 | `delete_uptime_location` | Configurações: escrita e apagar | Remove um local de checagem (só donos). As checagens antigas ficam. |

@@ -26,6 +26,7 @@ description: Cada configuração que o Octadash lê, e qual papel a lê.
 | `OCTADASH_STORAGE_LIMIT_GB` | worker | Espaço máximo que os arquivos podem usar (20 por padrão, 0 para sem limite). Veja [Armazenamento de arquivos](/pt/self-hosting/file-storage) |
 | `STORAGE_*` | ingest, worker | Onde os arquivos ficam. Veja [Armazenamento de arquivos](/pt/self-hosting/file-storage) |
 | `OCTADASH_BACKUP_*` | backup, restore | Para onde o `octadash backup` grava; o armazenamento de arquivos por padrão. Veja [Backups](/pt/self-hosting/backups) |
+| `OCTADASH_INGEST_RATE_LIMIT` | ingest | `1000` por padrão. Itens por segundo que cada origem pode enviar, em média em 10 segundos, antes de o ingest responder `429`. Uma origem pode ter o próprio; `0` desliga o padrão. Veja [Uso e limites](/pt/use/usage-limits) |
 | `OCTADASH_UPTIME_ALLOW_PRIVATE` | worker, probe | `false` por padrão. `true` deixa monitores checarem endereços privados (localhost, 10.x); para desenvolvimento |
 | `OCTADASH_PROBE_TOKEN` | probe | O token `opb_...` de um [local de checagem](/pt/self-hosting/check-locations), mostrado uma vez quando o lugar é adicionado |
 | `PROBE_HEALTH_PORT` | probe | Endpoint interno de saúde de uma sonda, 4200 por padrão |

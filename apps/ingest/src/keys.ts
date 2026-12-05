@@ -10,6 +10,10 @@ export interface IngestScope {
   visitor_mode: VisitorMode
   /** The source's platform (node, nextjs, mobile...), which says `client` when an event does not. */
   platform?: string
+  /** Items a second the source may send; null or absent: the install's default; 0: no limit. */
+  rate_limit?: number | null
+  /** Items a month the organization takes; null or absent: no quota. */
+  monthly_quota?: number | null
 }
 
 export interface KeyResolver {
@@ -80,6 +84,8 @@ export function cachedResolver(
             source_id: found.source_id,
             visitor_mode: found.visitor_mode,
             platform: found.platform ?? '',
+            rate_limit: found.rate_limit ?? null,
+            monthly_quota: found.monthly_quota ?? null,
           }
         : null
     },

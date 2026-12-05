@@ -17,6 +17,7 @@ import {
   toEventRows,
 } from './events'
 import type { HeartbeatResolver, IngestScope, KeyResolver, TokenResolver } from './keys'
+import type { Gate, Refusal } from './limits'
 import { MAX_LOGS_PER_REQUEST, toLogRows } from './logs'
 import { MAX_POINTS_PER_REQUEST, toMetricRows } from './metrics'
 import { decodeLogsJson, decodeLogsProtobuf, exportAnswer, type OtlpLog } from './otlp'
@@ -63,6 +64,8 @@ export interface IngestDeps {
   files?: FileStore
   /** API tokens, for source map uploads and releases from sentry-cli. */
   tokens?: TokenResolver
+  /** Rate limits per source and quotas per organization; none: everything is taken. */
+  gate?: Gate
   /** Probes that check the monitors from other places. */
   probes?: ProbeDeps
   now?: () => number
@@ -187,6 +190,34 @@ export function createApp(deps: IngestDeps) {
     return scope ?? c.json({ error: 'invalid_key' }, 401)
   }
 
+  /**
+   * A 429 when the source is over its rate or the organization over its
+   * quota; null when the items may be queued (and they are counted).
+   */
+  const admit = async (c: Context, scope: IngestScope, items: number): Promise<Response | null> => {
+    if (!deps.gate) return null
+    let refused: Refusal | null
+    try {
+      refused = await deps.gate.admit(scope, items)
+    } catch (err) {
+      // Counting must never stop data: a Valkey hiccup lets the items through.
+      deps.onError?.(err)
+      return null
+    }
+    if (!refused) return null
+    return c.json(
+      {
+        error: refused.error,
+        message:
+          refused.error === 'rate_limited'
+            ? 'This source is over its rate limit. Wait and send again.'
+            : "This organization reached this month's item quota.",
+      },
+      429,
+      { 'retry-after': String(refused.retryAfter) },
+    )
+  }
+
   /** Queues rows on a stream; a Response when the queue cannot take them. */
   const queue = async (
     c: Context,
@@ -257,6 +288,8 @@ export function createApp(deps: IngestDeps) {
       }
       const scope = await scopeOf(c, keyFrom(c) ?? parsed.data.key ?? '')
       if (scope instanceof Response) return scope
+      const refused = await admit(c, scope, parsed.data.events.length)
+      if (refused) return refused
       const accepted = await acceptEvents(c, scope, parsed.data.events)
       return typeof accepted === 'number' ? c.json({ accepted }, 202) : accepted
     },
@@ -292,6 +325,12 @@ export function createApp(deps: IngestDeps) {
     }
     const scope = await scopeOf(c, keyFrom(c) ?? batch.key ?? '')
     if (scope instanceof Response) return scope
+    const refused = await admit(
+      c,
+      scope,
+      batch.events.length + batch.exceptions.length + batch.other.length,
+    )
+    if (refused) return refused
     const received = new Date(now())
     const sender = senderOf(c, scope.project_id, received)
     const errorRows: QueuedError[] = []
@@ -362,6 +401,8 @@ export function createApp(deps: IngestDeps) {
       items.map((item) => text(item.$token) ?? text(item.token) ?? text(item.api_key)).find(Boolean)
     const scope = await scopeOf(c, key ?? '')
     if (scope instanceof Response) return scope
+    const refused = await admit(c, scope, items.length)
+    if (refused) return refused
     const received = new Date(now())
     const rows = items.map((item) =>
       receivedRow(
@@ -449,6 +490,8 @@ export function createApp(deps: IngestDeps) {
       ) ?? keyFrom(c)
     const scope = await scopeOf(c, key ?? '')
     if (scope instanceof Response) return scope
+    const refused = await admit(c, scope, events.length + others.length)
+    if (refused) return refused
 
     const received = new Date(now())
     const sender = senderOf(c, scope.project_id, received)
@@ -580,6 +623,8 @@ export function createApp(deps: IngestDeps) {
       return c.json({ error: 'invalid_body' }, 400)
     }
     if (decoded.length === 0) return answer(0, '')
+    const refused = await admit(c, scope, decoded.length)
+    if (refused) return refused
     const received = new Date(now())
     const rows =
       kind === 'logs'
