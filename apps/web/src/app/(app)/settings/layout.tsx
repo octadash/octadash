@@ -30,6 +30,11 @@ export default async function SettingsLayout({ children }: { children: ReactNode
                 label: t('apiTokens'),
                 keywords: t('apiTokensKeywords'),
               },
+              {
+                href: '/settings/export',
+                label: t('dataExport'),
+                keywords: t('dataExportKeywords'),
+              },
             ],
           },
           {

@@ -601,6 +601,8 @@
     },
     "apiTokens": "AI apps",
     "apiTokensKeywords": "mcp claude chatgpt cursor ai app oauth connect token api",
+    "dataExport": "Data export",
+    "dataExportKeywords": "export download csv ndjson json raw data api rest warehouse backup",
     "integrationsPage": {
       "title": "Integrations",
       "intro": "The accounts the organization connected to read costs and revenue. Open one to say which project, key or sales are each product’s.",
@@ -5751,5 +5753,45 @@
     "errors": {
       "name": "Give the place a name of up to 60 characters."
     }
+  },
+  "dataExport": {
+    "title": "Data export",
+    "intro": "Download the raw data Octadash keeps, as it was received, to open in a spreadsheet, load into a warehouse or keep a copy of your own.",
+    "downloadTitle": "Download",
+    "kind": "What",
+    "product": "Product",
+    "allProducts": "All products",
+    "from": "From",
+    "to": "To (whole day)",
+    "format": "Format",
+    "csv": "CSV (spreadsheets)",
+    "ndjson": "NDJSON (one JSON object per line)",
+    "download": "Download",
+    "badPeriod": "Pick a start day on or before the end day.",
+    "kinds": {
+      "events": "Events and page views",
+      "errors": "Errors",
+      "logs": "Logs",
+      "spans": "Traces (spans)",
+      "metrics": "Metrics",
+      "uptime_checks": "Uptime checks",
+      "ai_calls": "AI calls",
+      "usage_costs": "Usage costs",
+      "payments": "Payments"
+    },
+    "kindHelp": {
+      "events": "Every page view and product event, with its properties.",
+      "errors": "Every error event, with its stack and context.",
+      "logs": "Every log line received over OpenTelemetry or the log endpoints.",
+      "spans": "Every span of every trace.",
+      "metrics": "Every metric point received over OpenTelemetry.",
+      "uptime_checks": "Every check of every monitor, from this server and from each check location.",
+      "ai_calls": "Every AI call your apps reported, with model, tokens and cost.",
+      "usage_costs": "Every use of a paid service your apps reported, with its cost.",
+      "payments": "Every payment, refund and subscription change from the connected accounts."
+    },
+    "apiTitle": "From a script or another tool",
+    "apiText": "The same download is at /api/v1/export/events (or errors, logs and the other kinds), with a token from <tokens>AI apps</tokens> (Manual token) that can read the area. Every tool of the MCP server is in the REST API too.",
+    "apiDocs": "The kinds, the parameters and the API are in the <docs>docs</docs>."
   }
 }
