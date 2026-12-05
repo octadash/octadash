@@ -1,6 +1,6 @@
 ---
 title: Uso e limites
-description: O que o ingest recebeu e recusou em cada mês, um limite de taxa por origem e uma cota mensal opcional por organização.
+description: O que o ingest recebeu e recusou em cada mês, um limite de taxa por origem, amostragem e regras de descarte por origem, e uma cota mensal opcional por organização.
 ---
 
 **Configurações do Octadash** > **Uso e limites** mostra o que o ingest recebeu
@@ -40,8 +40,28 @@ Donos podem definir quantos itens por mês a organização recebe. Passada a cot
 o ingest responde `429` com `error: over_quota` até o mês virar (UTC), então o
 uso de disco fica dentro do que você escolheu. Vazio é sem cota, o padrão.
 
+## O que cada origem guarda
+
+**Regras** na linha de uma origem decide o que os itens dela perdem antes de
+serem guardados. Tudo que fica de fora é contado (a coluna **Deixados de
+fora**, e uma linha `dropped:` com o motivo), nunca some em silêncio.
+
+- **Logs abaixo de warn guardados (%)**: uma parte das linhas trace, debug e
+  info. Warn, error e fatal sempre ficam, e as linhas de um trace ficam ou saem
+  juntas.
+- **Traces guardados (%)**: uma parte dos traces, escolhida pelo id do trace
+  para o trace ficar inteiro. Spans com erro sempre ficam.
+- **Deixar de fora**: regras que descartam itens por um campo. Eventos por
+  nome, caminho da página ou host; logs por nível, serviço ou mensagem; spans
+  por nome ou serviço. Uma regra é, começa com ou contém um valor, sem ligar
+  para maiúsculas. Por exemplo, logs cuja mensagem contém `/health`.
+
+Eventos nunca são amostrados: visitantes, cadastros e dinheiro deixariam de
+bater. Eles só têm regras de descarte. Métricas não têm regras.
+
 ## Por um assistente de IA ou pela API
 
-`ingest_usage` lê os mesmos números, `update_source` com `rateLimit` muda a
-taxa de uma origem e `set_item_quota` a cota (donos). Elas também estão na
+`ingest_usage` lê os mesmos números, `update_source` com `rateLimit`,
+`logSample`, `spanSample` e `dropRules` muda a taxa e as regras de uma origem,
+e `set_item_quota` a cota (donos). Elas também estão na
 [API REST](/pt/use/api).

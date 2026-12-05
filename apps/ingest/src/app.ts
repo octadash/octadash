@@ -34,6 +34,7 @@ import {
 import { NO_PROBES, type ProbeDeps, probeRoutes } from './probe'
 import { bodyOf, droppedRow, keepReceived, receivedRow, timeOf } from './received'
 import { redact } from './redact'
+import { applyRules } from './rules'
 import { BROWSER_SCRIPT, NEUTRAL_PREFIX } from './script'
 import { sentryApi } from './sentry-api'
 import { sentryLogs, standaloneSpan, transactionSpans } from './sentry-traces'
@@ -218,6 +219,30 @@ export function createApp(deps: IngestDeps) {
     )
   }
 
+  /**
+   * The source's sampling and drop rules: the rows that stay, and a
+   * `dropped:` row in `leftOut` per reason with the count, so nothing goes
+   * missing silently.
+   */
+  const filtered = <T extends object>(
+    scope: IngestScope,
+    kind: 'events' | 'logs' | 'spans',
+    rows: T[],
+    received: Date,
+    leftOut: QueuedReceived[],
+  ): T[] => {
+    const out = applyRules(scope.ingest_rules, kind, rows)
+    if (out.dropped > 0) {
+      leftOut.push(droppedRow(scope, kind, 'drop_rule', 0, out.dropped, received))
+      deps.gate?.leftOut(scope, 'dropped', out.dropped)
+    }
+    if (out.sampled > 0) {
+      leftOut.push(droppedRow(scope, kind, 'sampled', 0, out.sampled, received))
+      deps.gate?.leftOut(scope, 'sampled', out.sampled)
+    }
+    return out.kept
+  }
+
   /** Queues rows on a stream; a Response when the queue cannot take them. */
   const queue = async (
     c: Context,
@@ -255,7 +280,9 @@ export function createApp(deps: IngestDeps) {
       deps.onError?.(err)
       return c.json({ error: 'unavailable' }, 503, { 'retry-after': '5' })
     }
-    return (await queue(c, 'events', rows)) ?? rows.length
+    const leftOut: QueuedReceived[] = []
+    const kept = filtered(scope, 'events', rows, received, leftOut)
+    return (await queue(c, 'events', kept)) ?? (await queue(c, 'received', leftOut)) ?? rows.length
   }
 
   const octadashEvents = [
@@ -562,8 +589,8 @@ export function createApp(deps: IngestDeps) {
         ),
       )
     }
-    const spanRows = toSpanRows(scope, spans, received)
-    const logRows = toLogRows(scope, logs, received)
+    const spanRows = filtered(scope, 'spans', toSpanRows(scope, spans, received), received, kept)
+    const logRows = filtered(scope, 'logs', toLogRows(scope, logs, received), received, kept)
     const lost = spans.length - spanRows.length
     if (lost > 0) kept.push(droppedRow(scope, 'sentry.span', 'invalid_span_id', 0, lost, received))
     const failed =
@@ -632,11 +659,16 @@ export function createApp(deps: IngestDeps) {
         : kind === 'spans'
           ? toSpanRows(scope, decoded as OtlpSpan[], received)
           : toMetricRows(scope, decoded as OtlpPoint[], received)
+    // Metrics have no rules: a point is already a summary.
+    const leftOut: QueuedReceived[] = []
+    const stored: unknown[] =
+      kind === 'dataPoints' ? rows : filtered(scope, kind, rows as object[], received, leftOut)
     try {
       // Large batches go in pieces, so one stream entry stays small.
-      for (let i = 0; i < rows.length; i += 1000) {
-        await deps.sink.write(stream, rows.slice(i, i + 1000))
+      for (let i = 0; i < stored.length; i += 1000) {
+        await deps.sink.write(stream, stored.slice(i, i + 1000))
       }
+      if (leftOut.length) await deps.sink.write('received', leftOut)
     } catch (err) {
       deps.onError?.(err)
       return c.json({ error: 'unavailable' }, 503, { 'retry-after': '5' })

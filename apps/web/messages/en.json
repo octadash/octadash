@@ -5843,7 +5843,52 @@
       "ownersOnly": "Only an owner changes the quota.",
       "quota": "Type a whole number of items above zero, or leave it empty for no quota.",
       "source": "That source no longer exists.",
-      "rate": "Type a whole number from 0 to 1,000,000, or leave it empty for the default."
+      "rate": "Type a whole number from 0 to 1,000,000, or leave it empty for the default.",
+      "percent": "Type a percent from 0 to 100, or leave it empty for all.",
+      "rules": "The rules could not be read. Try again."
+    },
+    "leftOut": "Left out by the sources' rules and counted: {dropped} by drop rules, {sampled} by sampling.",
+    "leftOutColumn": "Left out",
+    "rulesInfo": "Rules leave out what you never read (health check logs, a noisy event) and keep a share of logs below warn or of traces; what they leave out is counted, never silent.",
+    "rulesDialog": {
+      "trigger": "Rules",
+      "triggerCount": "Rules ({count})",
+      "triggerLabel": "Sampling and drop rules of {name}",
+      "title": "What {name} keeps",
+      "body": "Items the rules leave out are counted in Left out, never silent. Events are never sampled, so visitors, sign-ups and money still add up; they only have drop rules.",
+      "logSample": "Logs below warn kept (%)",
+      "logSampleHint": "Empty or 100: all. Warn, error and fatal always stay; lines of one trace stay or go together.",
+      "spanSample": "Traces kept (%)",
+      "spanSampleHint": "Empty or 100: all. Chosen by trace id, so a trace stays whole; spans with an error always stay.",
+      "dropTitle": "Leave out",
+      "noRules": "No drop rules: every item stays.",
+      "dropHint": "Case is ignored. A rule applies to this source only.",
+      "kind": "What",
+      "field": "Field",
+      "op": "How it matches",
+      "value": "Value",
+      "remove": "Remove this rule",
+      "add": "Add a rule",
+      "save": "Save",
+      "kinds": {
+        "events": "Events",
+        "logs": "Logs",
+        "spans": "Spans"
+      },
+      "fields": {
+        "event": "Event name",
+        "path": "Page path",
+        "host": "Host",
+        "level": "Level",
+        "service": "Service",
+        "body": "Message",
+        "name": "Span name"
+      },
+      "ops": {
+        "equals": "is",
+        "starts_with": "starts with",
+        "contains": "contains"
+      }
     }
   }
 }

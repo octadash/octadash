@@ -623,7 +623,9 @@ screen reads it yet: the area that comes later starts with its history.
   answer leave a `dropped:<kind>` row in `received` with the count, so nothing
   goes missing silently. Today: personal data (masked), areas marked "I won't
   use this" (counted on the card), error events beyond the limit of one
-  request, and, only when file storage is missing, down or full, files.
+  request, logs and traces a source samples and items it drops by rule (Settings,
+  Usage and limits; events are never sampled), and, only when file storage is
+  missing, down or full, files.
 - Files (replays, attachments, profiles, anything over 1 MB) go to file
   storage, whole (see Garage above).
 - `fates.test.ts` fails when a route has no entry in `ROUTES`, or when any

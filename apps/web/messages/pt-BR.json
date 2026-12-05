@@ -5843,7 +5843,52 @@
       "ownersOnly": "Só um dono muda a cota.",
       "quota": "Digite um número inteiro de itens acima de zero, ou deixe vazio para sem cota.",
       "source": "Essa origem não existe mais.",
-      "rate": "Digite um número inteiro de 0 a 1.000.000, ou deixe vazio para o padrão."
+      "rate": "Digite um número inteiro de 0 a 1.000.000, ou deixe vazio para o padrão.",
+      "percent": "Digite uma porcentagem de 0 a 100, ou deixe vazio para todos.",
+      "rules": "Não deu para ler as regras. Tente de novo."
+    },
+    "leftOut": "Deixados de fora pelas regras das origens e contados: {dropped} por regras de descarte, {sampled} por amostragem.",
+    "leftOutColumn": "Deixados de fora",
+    "rulesInfo": "Regras deixam de fora o que você nunca lê (logs de health check, um evento barulhento) e guardam uma parte dos logs abaixo de warn ou dos traces; o que elas deixam de fora é contado, nunca some em silêncio.",
+    "rulesDialog": {
+      "trigger": "Regras",
+      "triggerCount": "Regras ({count})",
+      "triggerLabel": "Amostragem e regras de descarte de {name}",
+      "title": "O que {name} guarda",
+      "body": "Itens que as regras deixam de fora são contados em Deixados de fora, nunca somem em silêncio. Eventos nunca são amostrados, para visitantes, cadastros e dinheiro continuarem batendo; eles só têm regras de descarte.",
+      "logSample": "Logs abaixo de warn guardados (%)",
+      "logSampleHint": "Vazio ou 100: todos. Warn, error e fatal sempre ficam; linhas de um trace ficam ou saem juntas.",
+      "spanSample": "Traces guardados (%)",
+      "spanSampleHint": "Vazio ou 100: todos. Escolhidos pelo id do trace, então um trace fica inteiro; spans com erro sempre ficam.",
+      "dropTitle": "Deixar de fora",
+      "noRules": "Sem regras de descarte: todo item fica.",
+      "dropHint": "Maiúsculas e minúsculas não importam. Uma regra vale só para esta origem.",
+      "kind": "O quê",
+      "field": "Campo",
+      "op": "Como compara",
+      "value": "Valor",
+      "remove": "Remover esta regra",
+      "add": "Adicionar regra",
+      "save": "Salvar",
+      "kinds": {
+        "events": "Eventos",
+        "logs": "Logs",
+        "spans": "Spans"
+      },
+      "fields": {
+        "event": "Nome do evento",
+        "path": "Caminho da página",
+        "host": "Host",
+        "level": "Nível",
+        "service": "Serviço",
+        "body": "Mensagem",
+        "name": "Nome do span"
+      },
+      "ops": {
+        "equals": "é",
+        "starts_with": "começa com",
+        "contains": "contém"
+      }
     }
   }
 }

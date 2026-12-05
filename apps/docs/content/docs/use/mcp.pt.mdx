@@ -148,7 +148,7 @@ ferramentas o assistente vê.
 | `delete_group`     | Produtos: escrita e apagar | Apaga um grupo salvo. Os produtos continuam. |
 | `set_browser_address` | Produtos: escrita | O endereço próprio do produto para o script da página, contra bloqueadores de anúncio ([guia](/pt/send-data/ad-blockers)). Carrega o script por ele e só salva quando chega; vazio volta ao endereço do ingest. |
 | `set_area`         | Produtos: escrita | Marca uma área como não usada em um produto (ela sai da página do produto) ou traz de volta. |
-| `update_source`    | Origens: escrita | Renomeia uma origem, muda a plataforma ou o limite de taxa dela (itens por segundo; null para o padrão da instalação, 0 para nenhum). |
+| `update_source`    | Origens: escrita | Renomeia uma origem, muda a plataforma, o limite de taxa (itens por segundo; null para o padrão da instalação, 0 para nenhum) ou as regras: `logSample` e `spanSample` (parte guardada, de 0 a 1) e `dropRules` (itens deixados de fora, contados). |
 | `ingest_usage`     | Origens: leitura | Itens que o ingest recebeu em um mês e recusou com 429 (acima da taxa de uma origem, acima da cota), no total e por origem, com cada limite de taxa e o padrão da instalação. |
 | `use_source_for_area` | Origens: escrita | Faz uma origem alimentar mais uma área (erros, tráfego, uso do produto ou logs). |
 | `set_visitor_mode` | Origens: escrita | Como uma origem de navegador conta visitantes: um id novo por dia, ou o mesmo id guardado no navegador. |

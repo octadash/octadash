@@ -122,6 +122,10 @@ export const DISCARDS = {
     'A heartbeat output over 100,000 characters keeps its end, where errors are; the output itself says how much of the start was cut. Over 1 MB it is not read, and the output says so.',
   probe_unknown_monitor:
     'A probe result for a monitor deleted or paused after the probe read the list has no product to belong to. The worker skips it and logs how many.',
+  sampled:
+    'The source keeps only a share of its logs below warn or of its traces (Settings, Usage and limits). Warn, error and fatal lines and spans with an error always stay. The rest is counted.',
+  drop_rule:
+    'The source has a rule that leaves these items out (Settings, Usage and limits), such as health check logs. They are counted.',
   invalid_span_id:
     'A Sentry span without a valid trace and span id cannot be placed in any trace. It is counted, not stored.',
 } as const

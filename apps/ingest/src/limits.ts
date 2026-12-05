@@ -25,13 +25,20 @@ export interface Refusal {
 
 /** Where the counts go: Valkey in production (ValkeyIngestUsage). */
 export interface UsageCounter {
-  add(orgId: string, sourceId: string | null, field: 'items' | RefusalReason, n: number): void
+  add(
+    orgId: string,
+    sourceId: string | null,
+    field: 'items' | RefusalReason | 'dropped' | 'sampled',
+    n: number,
+  ): void
   itemsThisMonth(orgId: string): Promise<number>
 }
 
 export interface Gate {
   /** Null when the items may be taken (and counts them), or why not. */
   admit(scope: IngestScope, items: number): Promise<Refusal | null>
+  /** Counts items taken and then left out by the source's rules. */
+  leftOut(scope: IngestScope, reason: 'dropped' | 'sampled', items: number): void
 }
 
 export interface GateOptions {
@@ -111,8 +118,11 @@ export function createGate(options: GateOptions): Gate {
       if (cached) cached.items += items
       return null
     },
+    leftOut(scope, reason, items) {
+      if (items > 0) options.usage?.add(scope.org_id, scope.source_id, reason, items)
+    },
   }
 }
 
 /** No limits and no counts: tests and installs that pass no gate. */
-export const OPEN_GATE: Gate = { admit: async () => null }
+export const OPEN_GATE: Gate = { admit: async () => null, leftOut: () => {} }

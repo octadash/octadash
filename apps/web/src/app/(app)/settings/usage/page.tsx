@@ -5,6 +5,7 @@ import { setItemQuotaAction } from '@/actions/ingest-limits'
 import { ActionForm } from '@/components/action-form'
 import { Field } from '@/components/field'
 import { InfoTip } from '@/components/info-tip'
+import { IngestRulesDialog } from '@/components/ingest-rules-dialog'
 import { RateLimitDialog } from '@/components/rate-limit-dialog'
 import { SettingsCard, SettingsHeader } from '@/components/settings-page'
 import { SubmitButton } from '@/components/submit-button'
@@ -80,6 +81,14 @@ export default async function UsageLimitsPage() {
                     quota: n(usage.refused.over_quota),
                   })}
             </p>
+            {usage.leftOut.dropped + usage.leftOut.sampled > 0 && (
+              <p className="text-sm text-muted-foreground">
+                {t('leftOut', {
+                  dropped: n(usage.leftOut.dropped),
+                  sampled: n(usage.leftOut.sampled),
+                })}
+              </p>
+            )}
           </div>
         )}
       </SettingsCard>
@@ -110,7 +119,7 @@ export default async function UsageLimitsPage() {
         title={t('sourcesTitle')}
         info={
           <InfoTip label={t('rateInfoLabel')} title={t('sourcesTitle')}>
-            {t('rateInfo')}
+            {t('rateInfo')} {t('rulesInfo')}
           </InfoTip>
         }
       >
@@ -123,6 +132,7 @@ export default async function UsageLimitsPage() {
                 <TableHead>{t('source')}</TableHead>
                 <TableHead className="text-right">{t('itemsColumn')}</TableHead>
                 <TableHead className="text-right">{t('refusedColumn')}</TableHead>
+                <TableHead className="text-right">{t('leftOutColumn')}</TableHead>
                 <TableHead>{t('rateColumn')}</TableHead>
                 {manager && (
                   <TableHead>
@@ -147,9 +157,17 @@ export default async function UsageLimitsPage() {
                       {n(counts?.items ?? 0)}
                     </TableCell>
                     <TableCell className="text-right tabular-nums">{n(refused)}</TableCell>
+                    <TableCell className="text-right tabular-nums">
+                      {n((counts?.dropped ?? 0) + (counts?.sampled ?? 0))}
+                    </TableCell>
                     <TableCell className="text-sm">{rateText(source.rate_limit)}</TableCell>
                     {manager && (
-                      <TableCell className="text-right">
+                      <TableCell className="flex justify-end gap-1">
+                        <IngestRulesDialog
+                          source={source.id}
+                          name={source.name}
+                          rules={source.ingest_rules}
+                        />
                         <RateLimitDialog
                           source={source.id}
                           name={source.name}

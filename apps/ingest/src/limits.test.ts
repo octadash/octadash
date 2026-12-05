@@ -104,4 +104,70 @@ describe('ingest limits', () => {
     expect(await refused.json()).toMatchObject({ error: 'rate_limited' })
     expect(sink.batches.filter((b) => b.kind === 'events').flatMap((b) => b.rows)).toHaveLength(10)
   })
+
+  it("leaves out what the source's rules say, keeps warn lines and counts the rest", async () => {
+    const sink = new MemorySink()
+    const KEY = 'b'.repeat(32)
+    const left: string[] = []
+    const gate = createGate({
+      defaultRate: 0,
+      usage: {
+        add: (_o, _s, field, n) => left.push(`${field}:${n}`),
+        itemsThisMonth: async () => 0,
+      },
+    })
+    const app = createApp({
+      sink,
+      keys: staticResolver({
+        [KEY]: {
+          ...scope,
+          ingest_rules: {
+            logSample: 0,
+            drop: [{ kind: 'logs', field: 'body', op: 'contains', value: '/health' }],
+          },
+        },
+      }),
+      heartbeats: { resolver: { resolve: async () => null }, store: new MemoryHeartbeats() },
+      salts: new MemorySalts(),
+      gate,
+      now: () => 1_795_000_000_000,
+    })
+    const record = (body: string, severityNumber: number) => ({
+      timeUnixNano: '1763463990000000000',
+      severityNumber,
+      body: { stringValue: body },
+    })
+    const res = await app.request('/v1/logs', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', authorization: `Bearer ${KEY}` },
+      body: JSON.stringify({
+        resourceLogs: [
+          {
+            resource: { attributes: [{ key: 'service.name', value: { stringValue: 'api' } }] },
+            scopeLogs: [
+              {
+                logRecords: [
+                  record('GET /health 200', 9),
+                  record('cache miss', 9),
+                  record('slow query', 13),
+                ],
+              },
+            ],
+          },
+        ],
+      }),
+    })
+    expect(res.status).toBe(200)
+    const rows = (kind: string) =>
+      sink.batches.filter((b) => b.kind === kind).flatMap((b) => b.rows) as Record<
+        string,
+        unknown
+      >[]
+    expect(rows('logs').map((r) => r.body)).toEqual(['slow query'])
+    expect(rows('received').map((r) => JSON.parse(String(r.payload)))).toEqual([
+      { reason: 'drop_rule', count: 1 },
+      { reason: 'sampled', count: 1 },
+    ])
+    expect(left).toEqual(['items:3', 'dropped:1', 'sampled:1'])
+  })
 })

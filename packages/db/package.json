@@ -8,6 +8,7 @@
     ".": "./src/index.ts",
     "./event-alert-rules": "./src/event-alert-rules.ts",
     "./expense-rules": "./src/expense-rules.ts",
+    "./ingest-rules": "./src/ingest-rules.ts",
     "./metric-rules": "./src/metric-rules.ts",
     "./token-scopes": "./src/token-scopes.ts"
   },

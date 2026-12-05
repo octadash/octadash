@@ -366,6 +366,7 @@ export const ACCOUNT_TOOLS: Tool[] = [
         items: usage.items,
         monthlyQuota: quota,
         refused: { overRate: usage.refused.rate_limited, overQuota: usage.refused.over_quota },
+        leftOutByRules: usage.leftOut,
         defaultRateLimit: usage.defaultRate,
         sources: sources.map((source) => {
           const counts = usage.bySource[source.id]
@@ -374,7 +375,9 @@ export const ACCOUNT_TOOLS: Tool[] = [
             source: source.name,
             items: counts?.items ?? 0,
             refused: { overRate: counts?.rate_limited ?? 0, overQuota: counts?.over_quota ?? 0 },
+            leftOutByRules: { dropped: counts?.dropped ?? 0, sampled: counts?.sampled ?? 0 },
             rateLimit: source.rate_limit,
+            rules: source.ingest_rules,
           }
         }),
         page: page('/settings/usage'),

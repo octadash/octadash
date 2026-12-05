@@ -10,6 +10,10 @@ const KEEP_SECONDS = 400 * 86_400
 
 /** Why the ingest answered 429 instead of taking items. */
 export type Refusal = 'rate_limited' | 'over_quota'
+/** Items taken but left out by the source's rules, counted. */
+export type LeftOut = 'dropped' | 'sampled'
+const FIELDS = ['items', 'rate_limited', 'over_quota', 'dropped', 'sampled'] as const
+type Field = (typeof FIELDS)[number]
 
 /**
  * One organization's month at the ingest: items taken, and items refused by
@@ -19,7 +23,8 @@ export interface IngestUsage {
   month: string
   items: number
   refused: Record<Refusal, number>
-  bySource: Record<string, { items: number } & Record<Refusal, number>>
+  leftOut: Record<LeftOut, number>
+  bySource: Record<string, { items: number } & Record<Refusal | LeftOut, number>>
 }
 
 /**
@@ -34,13 +39,7 @@ export class ValkeyIngestUsage {
   constructor(private readonly redis: Redis) {}
 
   /** Counts items for a later flush. `sourceId` may be null for a key from before sources. */
-  add(
-    orgId: string,
-    sourceId: string | null,
-    field: 'items' | Refusal,
-    n: number,
-    at = new Date(),
-  ) {
+  add(orgId: string, sourceId: string | null, field: Field, n: number, at = new Date()) {
     if (n <= 0) return
     const hash = key(orgId, usageMonth(at))
     let fields = this.pending.get(hash)
@@ -104,17 +103,27 @@ export class ValkeyIngestUsage {
       month,
       items: 0,
       refused: { rate_limited: 0, over_quota: 0 },
+      leftOut: { dropped: 0, sampled: 0 },
       bySource: {},
     }
     for (const [field, value] of Object.entries(raw)) {
       const n = Number(value) || 0
-      const [name, source] = field.split(':') as [string, string | undefined]
-      if (name !== 'items' && name !== 'rate_limited' && name !== 'over_quota') continue
+      const [name, source] = field.split(':') as [Field, string | undefined]
+      if (!FIELDS.includes(name)) continue
       if (source) {
-        usage.bySource[source] ??= { items: 0, rate_limited: 0, over_quota: 0 }
-        usage.bySource[source][name] += n
+        const counts = usage.bySource[source] ?? {
+          items: 0,
+          rate_limited: 0,
+          over_quota: 0,
+          dropped: 0,
+          sampled: 0,
+        }
+        counts[name] += n
+        usage.bySource[source] = counts
       } else if (name === 'items') {
         usage.items += n
+      } else if (name === 'dropped' || name === 'sampled') {
+        usage.leftOut[name] += n
       } else {
         usage.refused[name] += n
       }

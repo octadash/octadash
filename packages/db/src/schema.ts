@@ -1,4 +1,5 @@
 import type { ColumnType, Generated } from 'kysely'
+import type { IngestRules } from './ingest-rules'
 
 /**
  * Database schema, table by table. Every table that holds customer data carries
@@ -685,6 +686,8 @@ export interface SourceTable {
   visitor_mode: ColumnType<VisitorMode, VisitorMode | undefined, VisitorMode>
   /** Items a second, on average; null: the install's default; 0: no limit. */
   rate_limit: ColumnType<number | null, number | null | undefined, number | null>
+  /** Sampling and drop rules (IngestRules); `{}` keeps everything. */
+  ingest_rules: ColumnType<IngestRules, string | undefined, string>
   created_at: CreatedAt
   updated_at: ColumnType<Date, Date | undefined, Date>
 }

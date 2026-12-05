@@ -1,4 +1,4 @@
-import type { VisitorMode } from '@octadash/db'
+import type { IngestRules, VisitorMode } from '@octadash/db'
 
 /** The product and source a public key sends data for. */
 export interface IngestScope {
@@ -14,6 +14,8 @@ export interface IngestScope {
   rate_limit?: number | null
   /** Items a month the organization takes; null or absent: no quota. */
   monthly_quota?: number | null
+  /** The source's sampling and drop rules; absent keeps everything. */
+  ingest_rules?: IngestRules
 }
 
 export interface KeyResolver {
@@ -86,6 +88,7 @@ export function cachedResolver(
             platform: found.platform ?? '',
             rate_limit: found.rate_limit ?? null,
             monthly_quota: found.monthly_quota ?? null,
+            ingest_rules: found.ingest_rules ?? {},
           }
         : null
     },

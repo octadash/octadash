@@ -1,6 +1,6 @@
 ---
 title: Usage and limits
-description: What the ingest took and refused each month, a rate limit per source and an optional monthly quota per organization.
+description: What the ingest took and refused each month, a rate limit per source, sampling and drop rules per source, and an optional monthly quota per organization.
 ---
 
 **Octadash settings** > **Usage and limits** shows what the ingest took for the
@@ -39,8 +39,27 @@ Owners can set the items a month the organization takes. Past it the ingest
 answers `429` with `error: over_quota` until the month turns (UTC), so disk
 use stays inside what you chose. Empty means no quota, the default.
 
+## What each source keeps
+
+**Rules** on a source's row decides what its items lose before they are
+stored. Everything left out is counted (the **Left out** column, and a
+`dropped:` row with its reason), never silent.
+
+- **Logs below warn kept (%)**: a share of trace, debug and info lines. Warn,
+  error and fatal always stay, and the lines of one trace stay or go together.
+- **Traces kept (%)**: a share of traces, chosen by trace id so a trace stays
+  whole. Spans with an error always stay.
+- **Leave out**: rules that drop items by a field. Events by name, page path or
+  host; logs by level, service or message; spans by name or service. A rule
+  is, starts with or contains a value, ignoring case. For example, logs whose
+  message contains `/health`.
+
+Events are never sampled: visitors, sign-ups and money would stop adding up.
+They only have drop rules. Metrics have no rules.
+
 ## From an AI assistant or the API
 
-`ingest_usage` reads the same numbers, `update_source` with `rateLimit`
-changes a source's rate and `set_item_quota` the quota (owners). They are in
+`ingest_usage` reads the same numbers, `update_source` with `rateLimit`,
+`logSample`, `spanSample` and `dropRules` changes a source's rate and rules,
+and `set_item_quota` the quota (owners). They are in
 the [REST API](/use/api) too.
