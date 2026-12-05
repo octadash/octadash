@@ -1,0 +1,92 @@
+---
+title: Acordo de tratamento de dados
+description: Quem é controlador e quem é operador quando você roda o Octadash, e um modelo de acordo para quando você roda para outra empresa, pela LGPD e pelo GDPR.
+---
+
+Última atualização: 5 de dezembro de 2026.
+
+<Callout type="warn">
+  Este é um modelo, não é orientação jurídica. Revise com quem responde por
+  privacidade na sua empresa antes de assinar.
+</Callout>
+
+## Quem é quem
+
+- **Você roda o Octadash para os seus produtos.** Você é o controlador do que
+  os seus produtos enviam. O projeto Octadash não recebe nada disso
+  ([Privacidade](/pt/privacy)), então não existe operador entre você e os seus
+  dados nem acordo com o projeto para assinar.
+- **Você roda o Octadash para clientes** (agência, estúdio, hospedagem). Cada
+  cliente é o controlador dos dados dos usuários dele e você é o operador (LGPD,
+  art. 39; processor no GDPR, art. 28). O acordo abaixo é para esse caso: você
+  e cada cliente assinam.
+- **Octadash Cloud**, quando existir, vai publicar o próprio acordo aqui.
+
+## O que o Octadash já faz por você
+
+As medidas que o acordo promete já estão prontas, então você pode descrevê-las
+como são:
+
+- Visitantes são contados sem cookies, por um hash que muda todo dia; o
+  endereço IP nunca é guardado ([Tráfego](/pt/send-data/traffic)).
+- Ids de pessoas e e-mails em eventos ficam só como hash; e-mails, CPF, CNPJ,
+  telefones, cartões, senhas e chaves dentro de qualquer texto são mascarados
+  antes de guardar.
+- O script da página pode esperar o consentimento (`data-consent`, veja
+  [Tráfego](/pt/send-data/traffic#consentimento)).
+- Os dados de uma pessoa são apagados pelo id quando ela pede, pelo painel ou
+  pelo servidor MCP ([Privacidade](/pt/privacy#apagar-os-dados-de-uma-pessoa)),
+  com registro da exclusão.
+- A retenção é escolhida por produto (**Configurações do produto** > **Quanto
+  tempo guardar**).
+- O login tem verificação em duas etapas e passkeys; tokens ficam como hash e
+  agem só dentro das permissões escolhidas.
+- Backup e restauração em um comando ([Backups](/pt/self-hosting/backups)); os
+  dados ficam nos servidores que você escolhe.
+
+## Modelo de acordo
+
+**Acordo de tratamento de dados** entre **[Cliente]** (controlador) e **[Sua
+empresa]** (operador), anexo ao contrato de serviço de **[data]**.
+
+1. **Objeto e duração.** O operador roda um serviço de monitoramento
+   (Octadash) para os produtos do controlador enquanto durar o contrato de
+   serviço.
+2. **Natureza e finalidade.** Receber, guardar e mostrar checagens de
+   disponibilidade, visualizações de página, eventos de produto, erros, logs,
+   traces, métricas e registros de pagamento e custo, para o controlador operar,
+   corrigir e melhorar os produtos dele.
+3. **Dados e titulares.** Identificadores pseudonimizados (hash diário do
+   visitante, hash do id da pessoa), páginas visitadas, aparelho, navegador,
+   país, e o que os produtos do controlador escolherem enviar, dos visitantes e
+   usuários desses produtos. O controlador não envia dados sensíveis (LGPD,
+   art. 5, II; GDPR, art. 9).
+4. **Instruções.** O operador trata os dados só conforme as instruções
+   documentadas do controlador, incluindo este acordo e as configurações que o
+   controlador escolhe no painel, e avisa o controlador se uma instrução
+   parecer violar a lei.
+5. **Confidencialidade.** Quem acessa os dados tem dever de sigilo.
+6. **Segurança.** O operador mantém as medidas de "O que o Octadash já faz por
+   você" e mantém os servidores, o sistema operacional e o Octadash
+   atualizados (LGPD, art. 46; GDPR, art. 32).
+7. **Suboperadores.** Hospedagem em **[provedor, região]** e armazenamento de
+   arquivos em **[provedor, região]**. O operador avisa o controlador antes de
+   incluir ou trocar um, e o controlador pode se opor.
+8. **Transferência internacional.** Os dados ficam em **[país]**. Uma
+   transferência para fora segue o art. 33 da LGPD e o capítulo V do GDPR.
+9. **Direitos dos titulares.** O operador ajuda o controlador a atender
+   pedidos (acesso, correção, eliminação), incluindo apagar os dados de uma
+   pessoa em até **[10]** dias do pedido do controlador.
+10. **Incidentes.** O operador avisa o controlador de um incidente de segurança
+    que afete os dados em até **[48]** horas de saber dele, com o que se sabe,
+    para o controlador comunicar a ANPD e os titulares (LGPD, art. 48; GDPR,
+    arts. 33 e 34).
+11. **Auditoria.** O operador disponibiliza o necessário para mostrar que
+    cumpre este acordo e permite auditorias razoáveis com **[30]** dias de
+    aviso.
+12. **Fim.** Quando o serviço acaba, o operador exporta os dados do controlador
+    a pedido (CSV ou NDJSON, [Exportar dados](/pt/use/api#exportação-de-dados))
+    e os apaga, backups incluídos, em até **[30]** dias, salvo quando a lei
+    exigir guardar.
+
+Assinado por **[nomes, cargos, data]**.

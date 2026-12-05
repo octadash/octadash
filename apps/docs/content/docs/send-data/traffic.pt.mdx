@@ -43,6 +43,37 @@ sinal **Visualizações caíram**: as pessoas vieram e não foram contadas.
   volta conta uma vez só. Desligado por padrão; ligar é decisão sua, inclusive
   o consentimento onde a lei pedir. Configure por origem no painel.
 - `data-local`: conta visitas de `localhost`, para testes.
+- `data-consent`: espera o seu banner de consentimento (abaixo).
+
+## Consentimento
+
+Sem `data-visitor="persistent"`, o script não grava cookie nem guarda nada no
+navegador, então a maioria dos sites não precisa de consentimento para ele
+(confirme com quem responde por privacidade na sua empresa). Quando quiser que
+ele espere o seu banner de consentimento, adicione `data-consent` e chame
+`window.octadash.consent()` com a escolha do visitante a cada carregamento:
+
+```html
+<script defer src="https://ingest.example.com/k3x9qa/l.js" data-key="SOURCE_KEY"
+  data-consent="required"></script>
+<script>
+  // No seu banner, quando o visitante escolhe, e a cada carregamento com a escolha salva:
+  window.octadash && window.octadash.consent(true) // ou false
+</script>
+```
+
+- `data-consent="required"`: nada é enviado (visualizações, eventos, erros) até
+  `consent(true)`. O que aconteceu antes espera na memória do navegador (até 50
+  itens) e vai nessa hora; `consent(false)` descarta ali mesmo, então nunca
+  chega ao Octadash.
+- `data-consent="storage"`: visualizações e eventos vão na hora, contados pelo
+  dia sem nada guardado, e o id persistente do visitante só é guardado depois
+  de `consent(true)`. `consent(false)` remove um id guardado. Use com
+  `data-visitor="persistent"` para contar toda visita e os visitantes que
+  voltam só de quem aceitou.
+
+Veja [Privacidade](/pt/privacy) para o que o Octadash guarda e o acordo de
+tratamento de dados.
 
 ## O que é guardado
 

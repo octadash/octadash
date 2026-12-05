@@ -44,6 +44,37 @@ signal: people came and were not counted.
   visitor counts once. Off by default; turning it on is your choice, consent
   included where the law asks for it. Set it per source in the panel.
 - `data-local`: counts visits from `localhost`, for testing.
+- `data-consent`: waits for your consent banner (below).
+
+## Consent
+
+With no `data-visitor="persistent"`, the script sets no cookie and stores
+nothing in the browser, so most sites need no consent for it (check with
+whoever answers for privacy in your company). When you want it to wait for your
+consent banner, add `data-consent` and call `window.octadash.consent()` with
+the visitor's choice on every page load:
+
+```html
+<script defer src="https://ingest.example.com/k3x9qa/l.js" data-key="SOURCE_KEY"
+  data-consent="required"></script>
+<script>
+  // In your banner, once the visitor chooses, and on each load with the saved choice:
+  window.octadash && window.octadash.consent(true) // or false
+</script>
+```
+
+- `data-consent="required"`: nothing is sent (page views, events, errors) until
+  `consent(true)`. What happened before waits in the browser's memory (up to 50
+  items) and goes then; `consent(false)` throws it away there, so it never
+  reaches Octadash.
+- `data-consent="storage"`: page views and events go at once, counted by the
+  day with nothing stored, and the persistent visitor id is kept only after
+  `consent(true)`. `consent(false)` removes a stored id. Use it with
+  `data-visitor="persistent"` to count every visit and returning visitors only
+  for people who agreed.
+
+See [Privacy](/privacy) for what Octadash keeps and the data processing
+agreement.
 
 ## What is stored
 

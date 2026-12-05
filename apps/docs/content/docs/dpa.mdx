@@ -1,0 +1,91 @@
+---
+title: Data processing agreement
+description: Who is controller and who is processor when you run Octadash, and a template agreement for when you run it for someone else, under the LGPD and the GDPR.
+---
+
+Last updated: December 5, 2026.
+
+<Callout type="warn">
+  This is a template, not legal advice. Review it with whoever answers for
+  privacy in your company before you sign it.
+</Callout>
+
+## Who is who
+
+- **You run Octadash for your own products.** You are the controller
+  (_controlador_ in the LGPD) of what your products send. The Octadash project
+  receives none of it ([Privacy](/privacy)), so there is no processor between
+  you and your data and no agreement with the project to sign.
+- **You run Octadash for clients** (an agency, a studio, a host). Each client
+  is the controller of its users' data and you are its processor (_operador_ in
+  the LGPD, art. 39; processor in the GDPR, art. 28). The agreement below is
+  for that case: you and each client sign it.
+- **Octadash Cloud**, when it exists, will publish its own agreement here.
+
+## What Octadash already does for you
+
+The measures the agreement promises are built in, so you can describe them as
+they are:
+
+- Visitors are counted without cookies, by a hash that changes every day; the
+  IP address is never stored ([Traffic](/send-data/traffic)).
+- Person ids and e-mails in events are kept only as hashes; e-mails, CPF, CNPJ,
+  phone numbers, cards, passwords and keys inside any text are masked before
+  storage.
+- The page script can wait for consent (`data-consent`, see
+  [Traffic](/send-data/traffic#consent)).
+- A person's data is deleted by id when they ask, from the panel or the MCP
+  server ([Privacy](/privacy#deleting-a-persons-data)), with a record of the
+  deletion.
+- Retention is chosen per product (**Product settings** > **Data kept**).
+- Sign-in has two-step verification and passkeys; tokens are kept as hashes and
+  act only within the permissions chosen.
+- Backups and restore in one command ([Backups](/self-hosting/backups)); data
+  stays on the servers you choose.
+
+## Template agreement
+
+**Data processing agreement** between **[Client]** (controller) and
+**[Your company]** (processor), annex to the service agreement of
+**[date]**.
+
+1. **Subject and duration.** The processor runs a monitoring service
+   (Octadash) for the controller's products for as long as the service
+   agreement lasts.
+2. **Nature and purpose.** Receiving, storing and showing uptime checks, page
+   views, product events, errors, logs, traces, metrics and payment and cost
+   records, so the controller can operate, fix and improve its products.
+3. **Data and people.** Pseudonymous identifiers (daily visitor hashes, hashed
+   person ids), pages visited, device, browser, country, and whatever the
+   controller's products choose to send, of the visitors and users of those
+   products. The controller does not send sensitive data (LGPD art. 5, II;
+   GDPR art. 9).
+4. **Instructions.** The processor processes the data only on the controller's
+   documented instructions, including this agreement and the settings the
+   controller chooses in the panel, and tells the controller if an instruction
+   seems to break the law.
+5. **Confidentiality.** People who access the data are bound to
+   confidentiality.
+6. **Security.** The processor keeps the measures in "What Octadash already
+   does for you" and keeps the servers, the operating system and Octadash up
+   to date (LGPD art. 46; GDPR art. 32).
+7. **Sub-processors.** Hosting at **[provider, region]** and file storage at
+   **[provider, region]**. The processor tells the controller before adding or
+   changing one, and the controller may object.
+8. **International transfer.** Data stays in **[country]**. A transfer outside
+   it follows LGPD art. 33 and GDPR chapter V.
+9. **Data subject rights.** The processor helps the controller answer
+   requests (access, correction, deletion), including deleting a person's data
+   within **[10]** days of the controller's request.
+10. **Incidents.** The processor tells the controller of a security incident
+    affecting the data within **[48]** hours of learning of it, with what is
+    known, so the controller can notify the ANPD and the people affected (LGPD
+    art. 48; GDPR art. 33 and 34).
+11. **Audits.** The processor makes available what is needed to show it keeps
+    this agreement, and allows reasonable audits with **[30]** days' notice.
+12. **End.** When the service ends, the processor exports the controller's
+    data on request (CSV or NDJSON, [Data export](/use/api#data-export)) and
+    deletes it, backups included, within **[30]** days, unless the law requires
+    keeping it.
+
+Signed by **[names, roles, date]**.
