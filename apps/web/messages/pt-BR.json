@@ -601,6 +601,8 @@
     },
     "apiTokens": "Apps de IA",
     "apiTokensKeywords": "mcp claude chatgpt cursor ia app oauth conectar token api chave",
+    "dataExport": "Exportar dados",
+    "dataExportKeywords": "exportar baixar download csv ndjson json dados brutos api rest warehouse cópia",
     "integrationsPage": {
       "title": "Integrações",
       "intro": "As contas que a organização conectou para ler custos e receita. Abra uma para dizer qual projeto, chave ou venda é de cada produto.",
@@ -5751,5 +5753,45 @@
     "errors": {
       "name": "Dê ao lugar um nome de até 60 caracteres."
     }
+  },
+  "dataExport": {
+    "title": "Exportar dados",
+    "intro": "Baixe os dados brutos que o Octadash guarda, como chegaram, para abrir em uma planilha, carregar em um data warehouse ou ter uma cópia sua.",
+    "downloadTitle": "Baixar",
+    "kind": "O quê",
+    "product": "Produto",
+    "allProducts": "Todos os produtos",
+    "from": "De",
+    "to": "Até (dia inteiro)",
+    "format": "Formato",
+    "csv": "CSV (planilhas)",
+    "ndjson": "NDJSON (um objeto JSON por linha)",
+    "download": "Baixar",
+    "badPeriod": "Escolha um dia de início igual ou anterior ao dia final.",
+    "kinds": {
+      "events": "Eventos e visualizações",
+      "errors": "Erros",
+      "logs": "Logs",
+      "spans": "Traces (spans)",
+      "metrics": "Métricas",
+      "uptime_checks": "Checagens de disponibilidade",
+      "ai_calls": "Chamadas de IA",
+      "usage_costs": "Custos por uso",
+      "payments": "Pagamentos"
+    },
+    "kindHelp": {
+      "events": "Cada visualização de página e evento do produto, com as propriedades.",
+      "errors": "Cada evento de erro, com a pilha e o contexto.",
+      "logs": "Cada linha de log recebida por OpenTelemetry ou pelos endereços de log.",
+      "spans": "Cada span de cada trace.",
+      "metrics": "Cada ponto de métrica recebido por OpenTelemetry.",
+      "uptime_checks": "Cada checagem de cada monitor, deste servidor e de cada local de checagem.",
+      "ai_calls": "Cada chamada de IA que seus apps informaram, com modelo, tokens e custo.",
+      "usage_costs": "Cada uso de serviço pago que seus apps informaram, com o custo.",
+      "payments": "Cada pagamento, reembolso e mudança de assinatura das contas conectadas."
+    },
+    "apiTitle": "De um script ou outra ferramenta",
+    "apiText": "O mesmo download fica em /api/v1/export/events (ou errors, logs e os outros tipos), com um token de <tokens>Apps de IA</tokens> (Token manual) que possa ler a área. Todas as ferramentas do servidor MCP também estão na API REST.",
+    "apiDocs": "Os tipos, os parâmetros e a API estão na <docs>documentação</docs>."
   }
 }

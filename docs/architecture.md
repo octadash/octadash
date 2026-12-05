@@ -480,7 +480,10 @@ Next.js (App Router, standalone output), Tailwind CSS 4, shadcn/ui, next-intl
 (English and Brazilian Portuguese), Zod, Better Auth (email and password,
 OAuth, organizations, 2FA). The MCP server is `POST /api/mcp`: Streamable
 HTTP answered with JSON (no stream, no session), small enough to need no SDK
-(`apps/web/src/lib/mcp.ts`). It authenticates with an organization's API token
+(`apps/web/src/lib/mcp.ts`). The same list of tools is the REST API
+(`/api/v1/<tool>`, OpenAPI at `GET /api/v1`, `apps/web/src/server/api-http.ts`),
+and `/api/v1/export/<kind>` streams raw ClickHouse rows as CSV or NDJSON
+(`packages/db/src/clickhouse/export.ts`), never buffered. It authenticates with an organization's API token
 (`oct_...`, stored as a hash, revocable, only in the Authorization header).
 AI apps get theirs through OAuth 2.1 as the MCP authorization spec asks: a 401
 points to the protected resource metadata, the panel is the authorization

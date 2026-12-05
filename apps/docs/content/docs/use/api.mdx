@@ -1,0 +1,94 @@
+---
+title: API and data export
+description: Every MCP tool over plain HTTP with a token, and the raw data of any area as CSV or NDJSON, from the panel or a script.
+---
+
+Everything an AI assistant does through the [MCP server](/use/mcp) is also a
+plain HTTP API, for scripts, CI, spreadsheets and other tools. The raw data
+Octadash keeps can be downloaded from the panel or the same API, so your data
+is never locked in.
+
+## Token
+
+Make a token in **Octadash settings** > **AI apps** > **Manual token
+(advanced)** > **New token**, choosing what it may read, change and delete. It
+is shown once and goes in the header:
+
+```sh
+Authorization: Bearer oct_...
+```
+
+A token acts for the owner or admin who made it: it stops working when they
+leave the organization or stop managing it. Revoke it in the same list.
+
+## Tools over HTTP
+
+`GET /api/v1` returns the OpenAPI 3.1 description of every tool: names,
+arguments and what each one does. Point Postman, Insomnia or a code generator
+at it.
+
+Each tool is `POST /api/v1/<tool>` with its arguments as a JSON body. The
+tools that only read also answer `GET /api/v1/<tool>`, with the arguments in
+the query (`days=7` is a number, `["a","b"]` a list).
+
+```sh
+curl -H "Authorization: Bearer oct_..." \
+  "https://octadash.example.com/api/v1/traffic?product=pagebird&days=7"
+
+curl -X POST -H "Authorization: Bearer oct_..." \
+  -H "content-type: application/json" \
+  -d '{"product":"pagebird","name":"API","kind":"health","url":"https://api.pagebird.example/health"}' \
+  https://octadash.example.com/api/v1/create_monitor
+```
+
+The names, arguments and answers are the ones in the [MCP tools
+table](/use/mcp#tools), and the token sees the same tools there as here.
+
+| Status | When                                                         |
+| ------ | ------------------------------------------------------------ |
+| 200    | The tool's answer, as JSON.                                  |
+| 400    | Invalid arguments; `details` says which.                     |
+| 401    | No token, or one that no longer works.                       |
+| 403    | The token's items do not include this tool.                  |
+| 404    | No tool with that name.                                      |
+| 405    | A tool that changes or deletes something, called with GET.   |
+| 422    | The tool refused (a product that does not exist, say); `error` says why. |
+
+## Data export
+
+**Octadash settings** > **Data export** downloads the raw rows of one kind for
+one period, for one product or all of them, as CSV (with a header, for
+spreadsheets) or NDJSON (one JSON object per line, for warehouses and
+scripts). Every member can use it. The file is streamed, so a year of events
+never waits in memory.
+
+The same download, with a token:
+
+```sh
+curl -H "Authorization: Bearer oct_..." -o events.csv \
+  "https://octadash.example.com/api/v1/export/events?product=pagebird&from=2026-11-01&to=2026-11-30"
+```
+
+| Parameter | Default         | What                                                                 |
+| --------- | --------------- | -------------------------------------------------------------------- |
+| `product` | every product   | A product slug or name; repeat it, or separate with commas, for several. |
+| `from`    | 7 days before `to` | First day (`2026-11-01`) or an ISO time.                          |
+| `to`      | now             | Last day, counted whole (`2026-11-30`), or an ISO time.              |
+| `format`  | `csv`           | `csv` or `ndjson`.                                                   |
+
+| Kind            | What                                                       | The token needs to read |
+| --------------- | ---------------------------------------------------------- | ----------------------- |
+| `events`        | Page views and product events, with their properties.     | Traffic or Product usage |
+| `errors`        | Error events, with the stack and the context.              | Errors                  |
+| `logs`          | Log lines.                                                 | Logs                    |
+| `spans`         | The spans of every trace.                                  | Logs                    |
+| `metrics`       | Metric points.                                             | Logs                    |
+| `uptime_checks` | Every check of every monitor, with the check location (empty for this server). | Monitors |
+| `ai_calls`      | AI calls the apps reported, with model, tokens and cost.   | Costs                   |
+| `usage_costs`   | Uses of paid services the apps reported, with their cost.  | Costs                   |
+| `payments`      | Payments, refunds and subscription changes.                | Money                   |
+
+The first column is the product's slug; the rest are the fields as stored,
+oldest row first. Times are UTC.
+
+An AI assistant gets the same address from the MCP tool `export_data`.
