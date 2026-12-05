@@ -657,7 +657,9 @@
       "unassignedInfo": "This month's spend of projects or keys that no product takes, when nobody shares the rest. It counts for no product. Open the account to give it one."
     },
     "integrations": "Integrations",
-    "integrationsKeywords": "accounts, keys, OpenAI, Anthropic, OpenRouter, Stripe, Asaas, Paddle, RevenueCat, costs, money"
+    "integrationsKeywords": "accounts, keys, OpenAI, Anthropic, OpenRouter, Stripe, Asaas, Paddle, RevenueCat, costs, money",
+    "locations": "Check locations",
+    "locationsKeywords": "uptime probe region places agree"
   },
   "channels": {
     "title": "Alert channels",
@@ -1318,7 +1320,11 @@
     "show": "Show",
     "without": "{count, plural, one {# product has no monitor} other {# products have no monitor}}",
     "nothing": "No monitor matches.",
-    "uptimeColumn": "Uptime"
+    "uptimeColumn": "Uptime",
+    "places": {
+      "thisServer": "this server",
+      "downFrom": "{count, plural, =1 {Down from {places} only} other {Down from {places}}} ({count} of {checked} places)"
+    }
   },
   "emergency": {
     "trail": "Breadcrumb",
@@ -5708,6 +5714,42 @@
         "meaning": "When the registration ends, the site, the API and the email of the domain stop working, and after a grace period anyone can register it.",
         "fix": "Renew it at the registrar (Registro.br for .br) and turn on automatic renewal with a valid card. The finding resolves on the next check after the registry shows the new date."
       }
+    }
+  },
+  "uptimeLocations": {
+    "title": "Check locations",
+    "intro": "Octadash checks every monitor from this server. Add other places, such as a small server in another city or cloud, and a monitor is down only when more than one place sees it down: a network problem in one place wakes no one.",
+    "count": "{count, plural, one {# place checks the monitors} other {# places check the monitors}}",
+    "thisServer": "This server",
+    "thisServerNote": "Where Octadash runs. Its checks make the bars and the uptime percentages.",
+    "sending": "Sending checks, last {when}",
+    "stopped": "Stopped sending {when}. It does not count until it sends again.",
+    "waiting": "No check yet: run the command on the other server.",
+    "add": "Add location",
+    "addIntro": "Give the place a name, then run one command on the other server. It needs only Docker and internet access; no database and no open port.",
+    "name": "Name",
+    "nameHint": "Where it runs, as alerts will say it: \"Seen from 2 of 3 places: this server, Frankfurt\".",
+    "namePlaceholder": "Frankfurt",
+    "create": "Create",
+    "once": "Location created. Copy the command now: its token is shown only here.",
+    "run": "Run on the other server",
+    "ways": {
+      "docker": "Docker",
+      "compose": "Docker Compose",
+      "coolify": "Coolify"
+    },
+    "waysLabel": "How to run it",
+    "after": "Within a minute it reads the monitors and starts sending checks; this page shows when it last did.",
+    "done": "Done",
+    "delete": "Remove",
+    "deleteTitle": "Remove {name}?",
+    "deleteBody": "It stops counting at once, and its probe is refused within a minute. Its past checks stay.",
+    "emptyTitle": "Checked from one place",
+    "emptyBody": "Today a monitor is down when this server fails to reach it 3 times in a row. If this server's own network fails toward one site, that still reads as down. Another place removes that doubt.",
+    "ruleTitle": "When a monitor is down",
+    "rule": "{places, plural, =2 {Both places must see it down.} =3 {Two of the three places must see it down.} other {Most of the # places must see it down.}} A place counts while it keeps sending checks.",
+    "errors": {
+      "name": "Give the place a name of up to 60 characters."
     }
   }
 }

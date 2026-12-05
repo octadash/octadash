@@ -37,6 +37,7 @@ export interface Database {
   security_finding: SecurityFindingTable
   security_run: SecurityRunTable
   person_deletion: PersonDeletionTable
+  uptime_location: UptimeLocationTable
   fx_rate: FxRateTable
   cost_share: CostShareTable
   cost_split_history: CostSplitHistoryTable
@@ -902,4 +903,15 @@ export interface ProductGroupTable {
 export interface ProductGroupMemberTable {
   group_id: string
   project_id: string
+}
+
+/** Another place that checks every monitor of the install (a probe). */
+export interface UptimeLocationTable {
+  id: string
+  name: string
+  token_hash: string
+  /** The first characters of the token, to tell probes apart: "opb_a1b2". */
+  prefix: string
+  created_by: string | null
+  created_at: CreatedAt
 }

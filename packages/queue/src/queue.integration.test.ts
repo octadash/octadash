@@ -3,6 +3,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { decodeEntries, startConsumer } from './consumer'
 import { ValkeyHeartbeats } from './heartbeats'
 import { type LiveEvent, ValkeyLiveHub, ValkeyLivePublisher } from './live'
+import { ValkeyProbes } from './probes'
 import { ValkeySink } from './sink'
 import { createValkey, type Redis, STREAMS, WRITERS_GROUP } from './streams'
 
@@ -156,5 +157,27 @@ describe.skipIf(!url)('valkey streams (needs VALKEY_URL)', () => {
     await new Promise((r) => setTimeout(r, 100))
     expect(seen).toHaveLength(2)
     subscriber.disconnect()
+  })
+})
+
+describe.skipIf(!url)('probe results (needs VALKEY_URL)', () => {
+  it('keeps the targets and gives results back after a cursor', async () => {
+    const redis = createValkey(url ?? '', { name: 'octadash-test' })
+    await redis.del('octadash:probe:results', 'octadash:probe:cursor', 'octadash:probe:targets')
+    const probes = new ValkeyProbes(redis)
+    await probes.writeTargets('{"version":"a","monitors":[]}')
+    expect(await probes.readTargets()).toBe('{"version":"a","monitors":[]}')
+    await probes.push('loc-1', '[1]')
+    await probes.push('loc-2', '[2]')
+    const all = await probes.read('0')
+    expect(all.map((b) => [b.location, b.results])).toEqual([
+      ['loc-1', '[1]'],
+      ['loc-2', '[2]'],
+    ])
+    await probes.saveCursor(all[0]?.id ?? '')
+    const after = await probes.read((await probes.readCursor()) ?? '0')
+    expect(after.map((b) => b.location)).toEqual(['loc-2'])
+    await redis.del('octadash:probe:results', 'octadash:probe:cursor', 'octadash:probe:targets')
+    redis.disconnect()
   })
 })

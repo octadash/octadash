@@ -1,0 +1,64 @@
+---
+title: Check locations
+description: Check the monitors from more than one place, so a network problem in one place wakes no one.
+---
+
+Octadash checks every monitor from the server it runs on. If that server's own
+network fails toward one site (a bad route, a provider blocking it), the site
+reads as down while people reach it fine. Check locations remove that doubt:
+other places check the same monitors, and a monitor is down only when more than
+one place sees it down.
+
+| Places | When a monitor is down              |
+| ------ | ----------------------------------- |
+| 1      | This server fails 3 times in a row. |
+| 2      | Both places see it down.            |
+| 3      | Two of the three.                   |
+| 4 or more | Most of them.                    |
+
+Each place counts while it keeps sending checks. A place that stops sending
+stops counting after about three intervals, so a probe that went down does not
+hold back an alert. The alert says which places saw the monitor down ("Seen
+from 2 of 3 places: this server, Frankfurt"), and Uptime shows under a monitor
+when only some places fail ("Down from Frankfurt only").
+
+The bars and the uptime percentages keep coming from this server's checks. The
+other places' checks are kept beside them, with the place they ran from.
+
+## Add a place
+
+A place is a small program, the probe, that runs the Octadash image with the
+`probe` role. It needs Docker and internet access, nothing else: no database,
+no domain and no open port. It only calls the install's ingest.
+
+1. In **Octadash settings** (bottom of the side menu) > **Check locations**,
+   click **Add location** and name it after where it runs ("Frankfurt").
+2. Run the command it shows on the other server. The token in it is shown once.
+3. Within a minute the probe reads the monitors and starts sending checks; the
+   page shows when each place last sent one.
+
+<Snippets area="probe" />
+
+Good places: a small server with another provider or in another region, a
+second Coolify server, a machine at the office. The probe uses little: a few
+megabytes of memory and one request per monitor per interval.
+
+The probe checks every monitor of the install except heartbeats, which are
+called, not checked. Like this server, it skips private addresses unless
+`OCTADASH_UPTIME_ALLOW_PRIVATE=true`, and before sending a failure it checks
+that it reaches the internet (`OCTADASH_UPTIME_REFERENCE_URLS`).
+
+Only owners add or remove places. Removing one stops it from counting at once;
+its probe is refused within a minute, and its past checks stay.
+
+## What the probe and the install say
+
+- `GET /o/v1/probe/monitors` with `Authorization: Bearer opb_...`: the
+  monitors to check. The list comes from Valkey, where the worker keeps it, so a
+  probe never queries Postgres or wakes a monitored product's database.
+- `POST /o/v1/probe/results`: what it saw, in batches. The worker reads them
+  every 2 seconds and decides.
+
+An AI app can see the places with the MCP tool `uptime_locations`, and
+`uptime_status` shows what each place saw last. Adding a place takes its token,
+so it is done in the panel (`panel_page` with `locations`).

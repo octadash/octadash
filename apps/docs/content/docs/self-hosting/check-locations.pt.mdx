@@ -1,0 +1,66 @@
+---
+title: Locais de checagem
+description: Checar os monitores de mais de um lugar, para um problema de rede em um lugar não acordar ninguém.
+---
+
+O Octadash checa cada monitor a partir do servidor onde roda. Se a rede desse
+servidor falhar até um site (uma rota ruim, um provedor bloqueando), o site
+aparece fora do ar enquanto as pessoas o acessam normalmente. Os locais de
+checagem tiram essa dúvida: outros lugares checam os mesmos monitores, e um
+monitor só fica fora do ar quando mais de um lugar o vê fora.
+
+| Lugares | Quando um monitor fica fora do ar          |
+| ------- | ------------------------------------------ |
+| 1       | Este servidor falha 3 vezes seguidas.      |
+| 2       | Os dois lugares o veem fora do ar.         |
+| 3       | Dois dos três.                             |
+| 4 ou mais | A maioria deles.                         |
+
+Cada lugar conta enquanto continua enviando checagens. Um lugar que para de
+enviar deixa de contar depois de uns três intervalos, para uma sonda caída não
+segurar um alerta. O alerta diz quais lugares viram o monitor fora do ar ("Visto
+de 2 de 3 locais: este servidor, Frankfurt"), e a Disponibilidade mostra embaixo
+de um monitor quando só alguns lugares falham ("Fora do ar só de Frankfurt").
+
+As barras e os percentuais de disponibilidade continuam vindo das checagens
+deste servidor. As checagens dos outros lugares ficam guardadas ao lado, com o
+lugar de onde vieram.
+
+## Adicionar um lugar
+
+Um lugar é um programa pequeno, a sonda, que roda a imagem do Octadash com o
+papel `probe`. Ele precisa de Docker e acesso à internet, mais nada: nada de
+banco, domínio ou porta aberta. Ele só chama o ingest da instalação.
+
+1. Em **Configurações do Octadash** (no rodapé do menu lateral) > **Locais de
+   checagem**, clique em **Adicionar local** e dê o nome de onde ele roda
+   ("Frankfurt").
+2. Rode no outro servidor o comando que aparece. O token nele só aparece uma vez.
+3. Em até um minuto a sonda lê os monitores e começa a enviar checagens; a
+   página mostra quando cada lugar enviou a última.
+
+<Snippets area="probe" />
+
+Bons lugares: um servidor pequeno em outro provedor ou outra região, um segundo
+servidor do Coolify, uma máquina no escritório. A sonda usa pouco: alguns
+megabytes de memória e uma requisição por monitor a cada intervalo.
+
+A sonda checa todos os monitores da instalação, menos os heartbeats, que são
+chamados, não checados. Como este servidor, ela pula endereços privados, a não
+ser com `OCTADASH_UPTIME_ALLOW_PRIVATE=true`, e antes de enviar uma falha confere
+se alcança a internet (`OCTADASH_UPTIME_REFERENCE_URLS`).
+
+Só donos adicionam ou removem lugares. Remover um faz ele deixar de contar na
+hora; a sonda dele é recusada em até um minuto, e as checagens antigas ficam.
+
+## O que a sonda e a instalação dizem
+
+- `GET /o/v1/probe/monitors` com `Authorization: Bearer opb_...`: os monitores
+  para checar. A lista vem do Valkey, onde o worker a guarda, então a sonda
+  nunca consulta o Postgres nem acorda o banco de um produto monitorado.
+- `POST /o/v1/probe/results`: o que ela viu, em lotes. O worker lê a cada 2
+  segundos e decide.
+
+Um app de IA vê os lugares com a ferramenta MCP `uptime_locations`, e
+`uptime_status` mostra o que cada lugar viu por último. Adicionar um lugar gera
+um token, então é feito no painel (`panel_page` com `locations`).

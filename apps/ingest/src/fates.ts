@@ -25,6 +25,9 @@ export const ROUTES: Record<string, string> = {
   'POST /o/v1/hb/:token': 'heartbeat ping (Valkey), then a row in uptime_checks',
   'GET /o/v1/hb/:token/fail': 'heartbeat failure (Valkey), then a row in uptime_checks',
   'POST /o/v1/hb/:token/fail': 'heartbeat failure (Valkey), then a row in uptime_checks',
+  'GET /o/v1/probe/monitors': 'no data: gives a probe the monitors to check',
+  'POST /o/v1/probe/results':
+    "a probe's checks (Valkey), then rows in uptime_checks with the probe's location",
   'POST /o/v1/events': 'events ($ai_generation also to ai_calls, $cost to usage_costs)',
   'POST /:prefix{[a-z][a-z0-9]{5}}/v': 'events (the browser script at a neutral path)',
   'POST /e':
@@ -117,6 +120,8 @@ export const DISCARDS = {
     'Error events beyond the limit of one request are counted, not stored. SDKs send one per request.',
   heartbeat_output_head:
     'A heartbeat output over 100,000 characters keeps its end, where errors are; the output itself says how much of the start was cut. Over 1 MB it is not read, and the output says so.',
+  probe_unknown_monitor:
+    'A probe result for a monitor deleted or paused after the probe read the list has no product to belong to. The worker skips it and logs how many.',
   invalid_span_id:
     'A Sentry span without a valid trace and span id cannot be placed in any trace. It is counted, not stored.',
 } as const

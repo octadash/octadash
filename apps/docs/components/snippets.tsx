@@ -10,7 +10,9 @@ import {
   LOG_TABS,
   type LogTab,
   logSnippet,
+  PROBE_WAYS,
   PROXY_WAYS,
+  probeSnippet,
   proxySnippet,
   SOURCE_MAP_TOOLS,
   type SourceMapTool,
@@ -202,6 +204,15 @@ function blocks(
           },
         ],
       }))
+    case 'probe':
+      return PROBE_WAYS.map((w) => {
+        const s = probeSnippet(w, INGEST)
+        return {
+          id: w,
+          name: PROBE_NAMES[w],
+          blocks: [{ file: s.file, code: s.code, lang: w === 'compose' ? 'yaml' : 'bash' }],
+        }
+      })
     case 'proxy':
       return PROXY_WAYS.map((w) => {
         const s = proxySnippet(w, INGEST)
@@ -285,6 +296,12 @@ function blocks(
   }
 }
 
+const PROBE_NAMES: Record<(typeof PROBE_WAYS)[number], string> = {
+  docker: 'Docker',
+  compose: 'Docker Compose',
+  coolify: 'Coolify',
+}
+
 const PROXY_NAMES: Record<(typeof PROXY_WAYS)[number], [string, string]> = {
   subdomain: ['Subdomain', 'Subdomínio'],
   nextjs: ['Next.js', 'Next.js'],
@@ -315,6 +332,7 @@ interface Props {
     | 'logs'
     | 'usage'
     | 'proxy'
+    | 'probe'
     | 'costs'
     | 'source-maps'
     | 'source-map-env'

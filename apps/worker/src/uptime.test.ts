@@ -47,7 +47,12 @@ function result(up: boolean, overrides: Partial<CheckResult> = {}): CheckResult 
   }
 }
 
-function setup(monitors: ActiveMonitor[], answers: boolean[] = [], online = { value: true }) {
+function setup(
+  monitors: ActiveMonitor[],
+  answers: boolean[] = [],
+  online = { value: true },
+  locations: { id: string; name: string }[] = [],
+) {
   let now = T0
   const rows: UptimeCheckRow[] = []
   const transitions: Transition[] = []
@@ -56,7 +61,21 @@ function setup(monitors: ActiveMonitor[], answers: boolean[] = [], online = { va
   const failures = new Map<string, number>()
   const checks: { url: string; deep?: boolean; keyword?: unknown }[] = []
   const ports: { target: string; payload?: string | null; keyword?: string | null }[] = []
+  const stream: { id: string; location: string; results: string }[] = []
+  const targets: string[] = []
+  let cursor: string | null = '0'
   const scheduler = new UptimeScheduler({
+    loadLocations: async () => locations,
+    probes: {
+      writeTargets: async (json) => {
+        targets.push(json)
+      },
+      read: async (after) => stream.filter((b) => Number(b.id) > Number(after.split('-')[0])),
+      readCursor: async () => cursor,
+      saveCursor: async (value) => {
+        cursor = value
+      },
+    },
     loadMonitors: async () => monitors,
     checkPort: async (target, options) => {
       ports.push({ target, payload: options.payload, keyword: options.keyword })
@@ -111,6 +130,26 @@ function setup(monitors: ActiveMonitor[], answers: boolean[] = [], online = { va
     ports,
     advance,
     setNow: (t: number) => (now = t),
+    targets,
+    /** A probe in `location` sends one check of m1. */
+    probe: async (location: string, up: boolean) => {
+      stream.push({
+        id: String(stream.length + 1),
+        location,
+        results: JSON.stringify([
+          {
+            monitor_id: 'm1',
+            at: now,
+            up,
+            status: up ? 200 : 503,
+            duration_ms: 80,
+            error: up ? null : 'HTTP 503',
+            ip: '203.0.113.7',
+          },
+        ]),
+      })
+      await scheduler.readProbes()
+    },
   }
 }
 
@@ -317,6 +356,102 @@ describe('UptimeScheduler', () => {
       up: 0,
       status_code: null,
       error: 'no reply',
+    })
+  })
+
+  describe('checked from other places', () => {
+    const places = [
+      { id: 'fra', name: 'Frankfurt' },
+      { id: 'sao', name: 'São Paulo' },
+    ]
+
+    it('gives probes every monitor but heartbeats, and writes the list only when it changes', async () => {
+      const t = setup(
+        [monitor(), monitor({ id: 'm2', kind: 'heartbeat', url: null })],
+        [],
+        { value: true },
+        places,
+      )
+      await t.scheduler.reload()
+      await t.scheduler.reload()
+      expect(t.targets).toHaveLength(1)
+      const list = JSON.parse(t.targets[0] ?? '{}')
+      expect(list.monitors.map((m: { id: string }) => m.id)).toEqual(['m1'])
+      expect(list.version).toMatch(/^[0-9a-f]{16}$/)
+    })
+
+    it('writes no list without probes', async () => {
+      const t = setup([monitor()])
+      await t.scheduler.reload()
+      expect(t.targets).toEqual([])
+    })
+
+    it('does not call it down when only this server fails and another place sees it up', async () => {
+      const t = setup([monitor({ status: 'up' })], [false, false, false, false], { value: true }, [
+        places[0] as { id: string; name: string },
+      ])
+      await t.scheduler.reload()
+      await t.probe('fra', true)
+      await t.advance(52_000)
+      expect(t.rows.filter((r) => r.location === undefined && r.up === 0)).toHaveLength(3)
+      expect(t.transitions).toEqual([])
+      expect(t.rows.find((r) => r.location === 'fra')).toMatchObject({ up: 1, monitor_id: 'm1' })
+    })
+
+    it('calls it down when two places agree, and names them', async () => {
+      const t = setup([monitor({ status: 'up' })], [false, false, false, false], { value: true }, [
+        places[0] as { id: string; name: string },
+      ])
+      await t.scheduler.reload()
+      await t.probe('fra', true)
+      await t.advance(52_000)
+      expect(t.transitions).toEqual([])
+      await t.probe('fra', false)
+      await t.probe('fra', false)
+      expect(t.transitions).toEqual([])
+      await t.probe('fra', false)
+      expect(t.transitions).toHaveLength(1)
+      expect(t.transitions[0]).toMatchObject({
+        to: 'down',
+        reason: 'HTTP 503',
+        places: { down: ['', 'Frankfurt'], checked: 2 },
+      })
+      // Frankfurt sees it back: they no longer agree, so it is up.
+      await t.probe('fra', true)
+      expect(t.transitions.map((x) => x.to)).toEqual(['down', 'up'])
+    })
+
+    it('takes two of three places, whichever they are', async () => {
+      const t = setup([monitor({ status: 'up' })], [], { value: true }, places)
+      await t.scheduler.reload()
+      await t.advance(11_000)
+      for (let i = 0; i < 3; i++) {
+        await t.probe('fra', false)
+        await t.probe('sao', false)
+      }
+      expect(t.transitions[0]).toMatchObject({
+        to: 'down',
+        places: { down: ['Frankfurt', 'São Paulo'], checked: 3 },
+      })
+    })
+
+    it('stops counting a place that stopped sending', async () => {
+      const t = setup([monitor({ status: 'up' })], Array(30).fill(false), { value: true }, [
+        places[0] as { id: string; name: string },
+      ])
+      await t.scheduler.reload()
+      await t.probe('fra', true)
+      await t.advance(300_000)
+      expect(t.transitions.map((x) => x.to)).toEqual(['down'])
+      expect(t.transitions[0]?.places).toBeUndefined()
+    })
+
+    it('skips results from a place deleted since, and for monitors no longer checked', async () => {
+      const t = setup([monitor({ status: 'up' })], [], { value: true }, [])
+      await t.scheduler.reload()
+      await t.probe('fra', false)
+      await t.scheduler.flush()
+      expect(t.rows).toEqual([])
     })
   })
 })

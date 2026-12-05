@@ -116,6 +116,18 @@ export async function UptimeBoardView({
     name: state.state,
     text: stateText(state, kind, withCode),
   })
+  /** "Down from Frankfurt" or "Down from this server and Frankfurt (2 of 3 places)". */
+  const placesText = (places: BoardMonitorData['places']) => {
+    if (!places) return {}
+    const named = places.down.map((name) => name || t('places.thisServer'))
+    return {
+      places: t('places.downFrom', {
+        places: new Intl.ListFormat(locale, { type: 'conjunction' }).format(named),
+        count: places.down.length,
+        checked: places.checked,
+      }),
+    }
+  }
   const bars = (history: ProductUptimeHistory | null) => {
     const buckets = history?.buckets ?? []
     const states = buckets.map(barState)
@@ -172,7 +184,7 @@ export async function UptimeBoardView({
         ),
         paused: m.monitor.paused,
         editHref: manager ? `/p/${p.project.slug}/uptime/${m.monitor.id}/edit` : null,
-        state: cell(m.state, m.monitor.kind, true),
+        state: { ...cell(m.state, m.monitor.kind, true), ...placesText(m.places) },
         ...bars(m.history),
         uptime: formatUptime(m.stats?.uptime ?? null, locale),
         response:

@@ -22,7 +22,9 @@ Checks run every 30 seconds up to once a day. After a failure the next check
 comes about 20 seconds later, and a site or health monitor is down after 3
 failures in a row. Before calling anything down, Octadash checks that its own
 server can reach the internet, so a network problem on its side does not read
-as every product down.
+as every product down. With [check locations](/self-hosting/check-locations),
+other places check the same monitors and a monitor is down only when more than
+one place agrees; the alert says which places saw it down.
 
 About once an hour each monitor also reads the certificate (days left) and the
 http to https redirect. The monitor shows its response time, the last error in

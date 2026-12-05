@@ -11,7 +11,8 @@
     "./traffic": "./src/traffic.ts",
     "./costs": "./src/costs.ts",
     "./usage": "./src/usage.ts",
-    "./react-native": "./src/react-native.ts"
+    "./react-native": "./src/react-native.ts",
+    "./probe": "./src/probe.ts"
   },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json",

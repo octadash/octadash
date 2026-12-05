@@ -47,6 +47,11 @@ export default async function SettingsLayout({ children }: { children: ReactNode
                   items: [
                     { href: '/settings/watcher', label: t('watcher') },
                     {
+                      href: '/settings/locations',
+                      label: t('locations'),
+                      keywords: t('locationsKeywords'),
+                    },
+                    {
                       href: '/settings/storage',
                       label: t('storage'),
                       keywords: t('storageKeywords'),

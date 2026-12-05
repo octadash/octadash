@@ -11,7 +11,8 @@
     "./diagnose": "./src/diagnose.ts",
     "./net": "./src/net.ts",
     "./browser-address": "./src/browser-address.ts",
-    "./target": "./src/target.ts"
+    "./target": "./src/target.ts",
+    "./probe": "./src/probe.ts"
   },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json",

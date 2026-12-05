@@ -42,6 +42,10 @@ case "$role" in
   migrate)
     exec node /app/worker/migrate.js
     ;;
+  probe)
+    # Checks the monitors from another place; no database, so no migrations.
+    exec node /app/probe/index.js
+    ;;
   *)
     exec "$@"
     ;;

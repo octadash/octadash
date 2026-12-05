@@ -1,6 +1,7 @@
 export * from './consumer'
 export * from './heartbeats'
 export * from './live'
+export * from './probes'
 export * from './salts'
 export * from './services-heard'
 export * from './sink'

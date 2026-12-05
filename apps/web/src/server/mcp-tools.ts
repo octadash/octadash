@@ -28,12 +28,15 @@ import {
   listSignupEvents,
   listSources,
   listTraces,
+  listUptimeLocations,
   METRIC_AGGS,
   metricCatalog,
   metricSeries,
   metricStep,
   monitorStats,
+  type PlaceCheck,
   parseLogQuery,
+  placesNow,
   SCRIPT_PLATFORMS,
   SOURCE_AREAS,
   searchLogs,
@@ -300,7 +303,7 @@ const READ_AND_ADD_TOOLS: Tool[] = [
     needs: [['monitors', 'read']],
     title: 'Uptime',
     description:
-      'Every monitor (website, health endpoint, heartbeat) with its state now, uptime and median response time over the last 24 hours and 30 days, and days left on the certificate.',
+      'Every monitor (website, health endpoint, heartbeat) with its state now, uptime and median response time over the last 24 hours and 30 days, and days left on the certificate. With check locations (uptime_locations), what each place saw last: a monitor is down only when enough places agree.',
     input: z.object({ product }),
     async run(input, { orgId }) {
       const { db, clickhouse } = services()
@@ -308,10 +311,24 @@ const READ_AND_ADD_TOOLS: Tool[] = [
       const ids = new Set(scope.map((p) => p.id))
       const monitors = (await listOrgMonitors(db, orgId)).filter((m) => ids.has(m.project_id))
       const monitorIds = monitors.map((m) => m.id)
-      const [day, month] = await Promise.all([
+      const [day, month, locations] = await Promise.all([
         monitorStats(clickhouse, orgId, monitorIds, 1),
         monitorStats(clickhouse, orgId, monitorIds, 30),
+        listUptimeLocations(db),
       ])
+      // Checked from other places too: what each place saw last, in the last 15 minutes.
+      const names = new Map(locations.map((l) => [l.id, l.name]))
+      const places =
+        locations.length > 0 ? await placesNow(clickhouse, orgId, monitorIds) : new Map()
+      const placesOf = (id: string) =>
+        (places.get(id) ?? [])
+          .filter((c: PlaceCheck) => c.location === '' || names.has(c.location))
+          .map((c: PlaceCheck) => ({
+            place: names.get(c.location) ?? 'This server',
+            up: c.up,
+            at: c.at,
+            ...(c.up ? {} : { error: c.error }),
+          }))
       return {
         monitors: monitors.map((m) => ({
           product: slugOf(all, m.project_id),
@@ -326,6 +343,7 @@ const READ_AND_ADD_TOOLS: Tool[] = [
           uptime30dPercent: pct(month.get(m.id)?.uptime ?? null),
           medianMs24h: day.get(m.id)?.medianMs ?? null,
           certificateDaysLeft: month.get(m.id)?.certDays ?? null,
+          ...(locations.length > 0 && m.kind !== 'heartbeat' ? { places: placesOf(m.id) } : {}),
         })),
       }
     },

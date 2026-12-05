@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import type { Logger } from '@octadash/core'
 import type { ActiveMonitor, MonitorStatus, UptimeCheckRow } from '@octadash/db'
 import { toClickHouseTime } from '@octadash/db'
@@ -6,6 +7,9 @@ import {
   type CheckResult,
   judgeHeartbeat,
   type PortCheckOptions,
+  type ProbeResult,
+  type ProbeTarget,
+  placesNeeded,
 } from '@octadash/uptime'
 
 /** Failed checks in a row before a site or health monitor is down. */
@@ -17,6 +21,10 @@ const DEEP_EVERY_MS = 3_600_000
 /** Heartbeat pings are compared this often. */
 const HEARTBEAT_EVERY_MS = 10_000
 const MAX_BUFFERED_ROWS = 100_000
+/** Probe results read from Valkey per call. */
+const PROBE_BATCHES = 200
+/** On a first start, probe results this old are still read. */
+const PROBE_LOOKBACK_MS = 120_000
 
 export interface Transition {
   monitor: ActiveMonitor
@@ -29,6 +37,19 @@ export interface Transition {
   ip?: string | null
   /** The status code of the last check, when the server answered. */
   status?: number | null
+  /**
+   * Checked from more than one place: the places that saw it down (an empty
+   * name is this server) and how many places checked it.
+   */
+  places?: { down: string[]; checked: number }
+}
+
+/** Probe results in Valkey and the list of monitors they check (see @octadash/queue). */
+export interface ProbeStore {
+  writeTargets(targets: string): Promise<void>
+  read(cursor: string, count?: number): Promise<{ id: string; location: string; results: string }[]>
+  readCursor(): Promise<string | null>
+  saveCursor(cursor: string): Promise<void>
 }
 
 export interface UptimeDeps {
@@ -57,6 +78,20 @@ export interface UptimeDeps {
   log: Logger
   allowPrivate?: boolean
   concurrency?: number
+  /** Probes that check the same monitors from other places. */
+  probes?: ProbeStore
+  /** The other places, by id; reloaded with the monitors. */
+  loadLocations?(): Promise<{ id: string; name: string }[]>
+}
+
+/** What one other place last saw of a monitor. */
+interface PlaceState {
+  /** Failed checks in a row. */
+  failures: number
+  at: number
+  error: string | null
+  status: number | null
+  ip: string | null
 }
 
 interface Slot {
@@ -68,6 +103,12 @@ interface Slot {
   lastDeepAt: number
   lastPing: number | null
   lastFail: number | null
+  /** When this server last checked it; 0 before the first check. */
+  checkedAt: number
+  /** This server's last failed check, for the reason of a down. */
+  lastError: { error: string; status: number | null; ip: string | null } | null
+  /** The other places, by location id. */
+  places: Map<string, PlaceState>
 }
 
 /**
@@ -77,6 +118,12 @@ interface Slot {
  *
  * One worker runs the checks. Running several would check twice; splitting
  * monitors between workers comes with the hosted version.
+ *
+ * Probes in other places check the same monitors and send their results
+ * through the ingest. A monitor checked from several places is down only when
+ * enough of them agree (`placesNeeded`): two of two or of three, a majority
+ * from four up, so a network problem in one place wakes no one. A place that
+ * stopped sending stops counting.
  */
 export class UptimeScheduler {
   private readonly slots = new Map<string, Slot>()
@@ -85,12 +132,20 @@ export class UptimeScheduler {
   private lastHeartbeatAt = 0
   private online: { value: boolean; at: number } | null = null
   private readonly inflight = new Set<Promise<void>>()
+  /** The other places' names, by id. */
+  private locations = new Map<string, string>()
+  private targetsVersion: string | null = null
+  private cursor: string | null = null
 
   constructor(private readonly deps: UptimeDeps) {}
 
   /** Syncs the in-memory list with Postgres. New monitors start within their first interval. */
   async reload(): Promise<void> {
-    const monitors = await this.deps.loadMonitors()
+    const [monitors, locations] = await Promise.all([
+      this.deps.loadMonitors(),
+      this.deps.loadLocations?.() ?? [],
+    ])
+    this.locations = new Map(locations.map((l) => [l.id, l.name]))
     const now = this.deps.now()
     const seen = new Set<string>()
     for (const monitor of monitors) {
@@ -108,6 +163,9 @@ export class UptimeScheduler {
           lastDeepAt: 0,
           lastPing: null,
           lastFail: null,
+          checkedAt: 0,
+          lastError: null,
+          places: new Map(),
         })
         continue
       }
@@ -118,10 +176,164 @@ export class UptimeScheduler {
         slot.failures = 0
         slot.lastDeepAt = 0
         slot.status = monitor.status
+        slot.places.clear()
       }
       slot.monitor = monitor
     }
     for (const id of this.slots.keys()) if (!seen.has(id)) this.slots.delete(id)
+    await this.publishTargets(monitors)
+  }
+
+  /**
+   * The monitors a probe checks: every one but heartbeats, which are called,
+   * not checked. Written to Valkey only when there are probes and the list changed.
+   */
+  private async publishTargets(monitors: ActiveMonitor[]) {
+    if (!this.deps.probes || this.locations.size === 0) return
+    const targets: ProbeTarget[] = monitors
+      .filter((m) => m.kind !== 'heartbeat' && m.url)
+      .map((m) => ({
+        id: m.id,
+        kind: m.kind as ProbeTarget['kind'],
+        url: m.url ?? '',
+        interval_seconds: m.interval_seconds,
+        timeout_seconds: m.timeout_seconds,
+        keyword: m.keyword,
+        keyword_absent: m.keyword_absent,
+        payload: m.payload,
+      }))
+      .sort((a, b) => a.id.localeCompare(b.id))
+    const json = JSON.stringify(targets)
+    const version = createHash('sha256').update(json).digest('hex').slice(0, 16)
+    if (version === this.targetsVersion) return
+    await this.deps.probes.writeTargets(`{"version":"${version}","monitors":${json}}`)
+    this.targetsVersion = version
+  }
+
+  /**
+   * Reads what the probes sent since the last call: each result is a row with
+   * its place, and may change the monitor's state when the places now agree.
+   */
+  async readProbes(): Promise<void> {
+    const probes = this.deps.probes
+    if (!probes) return
+    this.cursor ??= (await probes.readCursor()) ?? `${this.deps.now() - PROBE_LOOKBACK_MS}-0`
+    const touched = new Set<Slot>()
+    let skipped = 0
+    for (let round = 0; round < 10; round++) {
+      const batches = await probes.read(this.cursor, PROBE_BATCHES)
+      if (batches.length === 0) break
+      for (const batch of batches) {
+        this.cursor = batch.id
+        // A place deleted since it sent this.
+        if (!this.locations.has(batch.location)) continue
+        let results: ProbeResult[]
+        try {
+          results = JSON.parse(batch.results) as ProbeResult[]
+        } catch {
+          continue
+        }
+        for (const result of results) {
+          const slot = this.slots.get(result.monitor_id)
+          if (!slot || slot.monitor.kind === 'heartbeat') {
+            skipped++
+            continue
+          }
+          this.recordPlace(slot, batch.location, result)
+          touched.add(slot)
+        }
+      }
+      if (batches.length < PROBE_BATCHES) break
+    }
+    await probes.saveCursor(this.cursor)
+    if (skipped > 0)
+      this.deps.log.info({ skipped }, 'probe results for monitors no longer checked skipped')
+    for (const slot of touched) await this.judge(slot, new Date(this.deps.now()))
+  }
+
+  private recordPlace(slot: Slot, location: string, result: ProbeResult) {
+    const { monitor } = slot
+    const previous = slot.places.get(location)
+    slot.places.set(location, {
+      failures: result.up ? 0 : (previous?.failures ?? 0) + 1,
+      at: result.at,
+      error: result.up ? null : (result.error ?? `HTTP ${result.status}`),
+      status: result.status,
+      ip: result.ip,
+    })
+    this.rows.push({
+      org_id: monitor.org_id,
+      project_id: monitor.project_id,
+      monitor_id: monitor.id,
+      timestamp: toClickHouseTime(new Date(result.at)),
+      up: result.up ? 1 : 0,
+      status_code: result.status,
+      duration_ms: result.duration_ms,
+      error: result.error ?? (result.up ? '' : `HTTP ${result.status}`),
+      cert_days: null,
+      ip: result.ip ?? '',
+      detail: result.detail ?? '',
+      location,
+    })
+  }
+
+  /**
+   * Which places checked the monitor lately and which of them see it down.
+   * This server counts unless it cannot reach the internet; another place
+   * counts while its results keep coming.
+   */
+  private verdict(slot: Slot, now: number, withHome: boolean) {
+    const fresh = slot.monitor.interval_seconds * 3000 + 60_000
+    const active: { name: string; down: boolean; error: string | null }[] = []
+    if (withHome && slot.checkedAt > 0)
+      active.push({
+        name: '',
+        down: slot.failures >= FAILURES_TO_DOWN,
+        error: slot.lastError?.error ?? null,
+      })
+    for (const [id, place] of slot.places) {
+      const name = this.locations.get(id)
+      if (name === undefined || now - place.at > fresh) continue
+      active.push({ name, down: place.failures >= FAILURES_TO_DOWN, error: place.error })
+    }
+    const down = active.filter((p) => p.down)
+    return {
+      down: active.length > 0 && down.length >= placesNeeded(active.length),
+      places: active.length > 1 ? { down: down.map((p) => p.name), checked: active.length } : null,
+      reason: down[0]?.error ?? null,
+      homeDown: withHome && slot.failures >= FAILURES_TO_DOWN,
+    }
+  }
+
+  /** Some place's last check answered: this server's, or a probe's still counting. */
+  private seenUp(slot: Slot, now: number) {
+    if (slot.checkedAt > 0 && slot.failures === 0) return true
+    const fresh = slot.monitor.interval_seconds * 3000 + 60_000
+    for (const [id, place] of slot.places)
+      if (this.locations.has(id) && now - place.at <= fresh && place.failures === 0) return true
+    return false
+  }
+
+  /** Moves the monitor to down or up when the places' verdict says so. */
+  private async judge(slot: Slot, at: Date) {
+    const now = this.deps.now()
+    let verdict = this.verdict(slot, now, true)
+    if (verdict.down && slot.status !== 'down') {
+      // A failure seen here counts only while this server reaches the internet.
+      if (verdict.homeDown && !(await this.isOnline())) verdict = this.verdict(slot, now, false)
+      if (!verdict.down) return
+      const home = slot.lastError
+      await this.transition(
+        slot,
+        'down',
+        at,
+        verdict.reason ?? 'down',
+        verdict.homeDown && home ? { ip: home.ip, status: home.status } : undefined,
+        verdict.places ?? undefined,
+      )
+    } else if (!verdict.down && slot.status !== 'up' && this.seenUp(slot, now)) {
+      await this.transition(slot, 'up', at, null)
+    }
   }
 
   /** Starts the checks that are due. Heartbeats are compared with their last ping. */
@@ -220,24 +432,21 @@ export class UptimeScheduler {
         tls_trusted: result.tls ? (result.tls.trusted ? 1 : 0) : null,
         detail: result.answer ? JSON.stringify(result.answer) : '',
       })
+      slot.checkedAt = started
       if (result.up) {
         slot.failures = 0
+        slot.lastError = null
         slot.nextAt = started + monitor.interval_seconds * 1000
-        await this.transition(slot, 'up', at, null)
       } else {
         slot.failures++
-        slot.nextAt = started + Math.min(RETRY_AFTER_FAILURE_MS, monitor.interval_seconds * 1000)
-        if (
-          slot.failures >= FAILURES_TO_DOWN &&
-          slot.status !== 'down' &&
-          (await this.isOnline())
-        ) {
-          await this.transition(slot, 'down', at, result.error ?? `HTTP ${result.status}`, {
-            ip: result.ip,
-            status: result.status,
-          })
+        slot.lastError = {
+          error: result.error ?? `HTTP ${result.status}`,
+          status: result.status,
+          ip: result.ip,
         }
+        slot.nextAt = started + Math.min(RETRY_AFTER_FAILURE_MS, monitor.interval_seconds * 1000)
       }
+      await this.judge(slot, at)
     } catch (err) {
       this.deps.log.error({ err, monitor: monitor.id }, 'uptime check crashed')
       slot.nextAt = started + monitor.interval_seconds * 1000
@@ -364,6 +573,7 @@ export class UptimeScheduler {
     at: Date,
     reason: string | null,
     check: { ip: string | null; status: number | null } = { ip: null, status: null },
+    places?: { down: string[]; checked: number },
   ) {
     const from = slot.status
     if (from === to) return
@@ -380,14 +590,22 @@ export class UptimeScheduler {
     if (!saved) return
     this.deps.log.info({ monitor: slot.monitor.id, from, to, reason }, 'monitor state changed')
     try {
-      await this.deps.onTransition({ monitor: slot.monitor, from, to, at, reason, ...check })
+      await this.deps.onTransition({
+        monitor: slot.monitor,
+        from,
+        to,
+        at,
+        reason,
+        ...check,
+        ...(places ? { places } : {}),
+      })
     } catch (err) {
       this.deps.log.error({ err, monitor: slot.monitor.id }, 'monitor transition not handled')
     }
   }
 }
 
-/** Runs the scheduler: reload every 30 s, tick every second, flush every 5 s. */
+/** Runs the scheduler: reload every 30 s, tick every second, probes every 2 s, flush every 5 s. */
 export function startUptime(scheduler: UptimeScheduler, log: Logger) {
   const safely = (name: string, fn: () => Promise<void>) => () => {
     fn().catch((err) => log.error({ err }, `uptime ${name} failed`))
@@ -404,6 +622,10 @@ export function startUptime(scheduler: UptimeScheduler, log: Logger) {
     setInterval(
       safely('flush', () => scheduler.flush()),
       5_000,
+    ),
+    setInterval(
+      safely('probes', () => scheduler.readProbes()),
+      2_000,
     ),
   ]
   safely('reload', () => scheduler.reload())()

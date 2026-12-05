@@ -26,6 +26,8 @@ export interface UptimeCheckRow {
   tls_trusted?: 0 | 1 | null
   /** A failed check: what the server answered. A heartbeat: what the job sent. */
   detail?: string
+  /** Where the check ran: empty for this server, an `uptime_location` id for a probe. */
+  location?: string
 }
 
 export async function insertUptimeChecks(client: ClickHouseClient, rows: UptimeCheckRow[]) {
@@ -87,6 +89,7 @@ export async function monitorStats(
         argMaxIf(cert_days, timestamp, cert_days IS NOT NULL) AS cert_days
       FROM uptime_checks
       WHERE org_id = {org:UUID}
+        AND location = ''
         AND monitor_id IN {ids:Array(UUID)}
         AND timestamp >= {from:DateTime64(3, 'UTC')}
         AND timestamp < {to:DateTime64(3, 'UTC')}
@@ -137,6 +140,7 @@ export async function uptimeTotals(
         quantileIf(0.5)(duration_ms, up = 1 AND duration_ms IS NOT NULL) AS median_ms
       FROM uptime_checks
       WHERE org_id = {org:UUID}
+        AND location = ''
         ${scope.projectIds ? 'AND project_id IN {projects:Array(UUID)}' : ''}
         AND timestamp >= {from:DateTime64(3, 'UTC')}
         AND timestamp < {to:DateTime64(3, 'UTC')}`,
@@ -169,6 +173,7 @@ export async function latestCertDays(
       SELECT toString(monitor_id) AS id, argMax(cert_days, timestamp) AS days
       FROM uptime_checks
       WHERE monitor_id IN {ids:Array(UUID)}
+        AND location = ''
         AND cert_days IS NOT NULL
         AND timestamp >= now64(3) - toIntervalDay(2)
       GROUP BY monitor_id`,
@@ -218,6 +223,7 @@ export async function uptimeHistory(
         countIf(up = 0) AS downs
       FROM uptime_checks
       WHERE org_id = {org:UUID}
+        AND location = ''
         ${scope.projectIds ? 'AND project_id IN {projects:Array(UUID)}' : ''}
         AND timestamp >= {from:DateTime64(3, 'UTC')}
         AND timestamp < {to:DateTime64(3, 'UTC')}
@@ -276,6 +282,7 @@ export async function responseSeries(
         quantileIf(0.5)(duration_ms, up = 1 AND duration_ms IS NOT NULL) AS median_ms
       FROM uptime_checks
       WHERE org_id = {org:UUID}
+        AND location = ''
         ${scope.projectIds ? 'AND project_id IN {projects:Array(UUID)}' : ''}
         AND timestamp >= {from:DateTime64(3, 'UTC')}
         AND timestamp < {to:DateTime64(3, 'UTC')}
@@ -327,6 +334,7 @@ export async function monitorChecks(
       SELECT timestamp AS at, up, status_code, duration_ms, error
       FROM uptime_checks
       WHERE org_id = {org:UUID}
+        AND location = ''
         AND monitor_id = {monitor:UUID}
         AND timestamp >= {from:DateTime64(3, 'UTC')}
         AND timestamp < {to:DateTime64(3, 'UTC')}
@@ -355,4 +363,71 @@ export async function monitorChecks(
     durationMs: row.duration_ms,
     error: row.error,
   }))
+}
+
+/** The last check of a monitor from one place. `location` is empty for this server. */
+export interface PlaceCheck {
+  location: string
+  at: Date
+  up: boolean
+  error: string
+}
+
+/**
+ * The last check of each monitor from each place in the last 15 minutes, for
+ * "Down from Frankfurt only" on the Uptime board. Monitors checked from this
+ * server alone come back with one place.
+ */
+export async function placesNow(
+  client: ClickHouseClient,
+  orgId: string,
+  monitorIds: string[],
+): Promise<Map<string, PlaceCheck[]>> {
+  const places = new Map<string, PlaceCheck[]>()
+  if (monitorIds.length === 0) return places
+  const result = await client.query({
+    query: `
+      SELECT
+        toString(monitor_id) AS id,
+        location AS place,
+        max(timestamp) AS at,
+        argMax(up, timestamp) AS up,
+        argMax(error, timestamp) AS error
+      FROM uptime_checks
+      WHERE org_id = {org:UUID}
+        AND monitor_id IN {ids:Array(UUID)}
+        AND timestamp >= now64(3) - toIntervalMinute(15)
+      GROUP BY monitor_id, location`,
+    query_params: { org: orgId, ids: monitorIds },
+    clickhouse_settings: ISO_TIMES,
+    format: 'JSONEachRow',
+  })
+  const rows = await result.json<{
+    id: string
+    place: string
+    at: string
+    up: number
+    error: string
+  }>()
+  for (const row of rows) {
+    const list = places.get(row.id) ?? []
+    list.push({ location: row.place, at: new Date(row.at), up: row.up === 1, error: row.error })
+    places.set(row.id, list)
+  }
+  return places
+}
+
+/** When each probe last sent a check, over the last week: "seen 20 s ago" in Settings. */
+export async function locationsLastSeen(client: ClickHouseClient): Promise<Map<string, Date>> {
+  const result = await client.query({
+    query: `
+      SELECT location AS place, max(timestamp) AS at
+      FROM uptime_checks
+      WHERE location != '' AND timestamp >= now64(3) - toIntervalDay(7)
+      GROUP BY location`,
+    clickhouse_settings: ISO_TIMES,
+    format: 'JSONEachRow',
+  })
+  const rows = await result.json<{ place: string; at: string }>()
+  return new Map(rows.map((row) => [row.place, new Date(row.at)]))
 }
