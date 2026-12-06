@@ -1,6 +1,7 @@
 import { randomBytes, randomUUID } from 'node:crypto'
 import { decryptSecret } from '@octadash/core'
 import {
+  allows,
   type ConnectionRow,
   type ConnectionRule,
   type CostSplit,
@@ -10,6 +11,7 @@ import {
   deleteConnectionData,
   deleteUptimeLocation,
   deleteUsagePrice,
+  EXPORT_KINDS,
   getChannel,
   getOrganizationSettings,
   getWatcher,
@@ -167,7 +169,8 @@ const PANEL_PAGES = {
   locations:
     'Check locations (owners): add another place that checks every monitor; it shows the command to run there, with its token, once.',
   tv: 'TV mode: the TV button on the Overview makes or stops the private link for a screen.',
-  ai_apps: 'AI apps: connected apps and manual tokens.',
+  ai_apps: 'AI apps: connected apps and manual tokens (also the token for the REST API).',
+  data_export: 'Data export: download raw events, errors, logs and more as CSV or NDJSON.',
   app_store_keys:
     'App Store Connect: Connect App Store Connect with the Issuer ID, the Key ID and the .p8 file of a Team key with the Admin role (Users and Access, Integrations, App Store Connect API). Then app_store lists the apps and set_store_app_product gives each one its product.',
   google_play_keys:
@@ -223,6 +226,7 @@ export const ACCOUNT_TOOLS: Tool[] = [
           locations: '/settings/locations',
           tv: '/all',
           ai_apps: '/settings/api-tokens',
+          data_export: '/settings/export',
           integrations: '/settings/integrations',
           app_store_keys: '/settings/integrations',
           google_play_keys: '/settings/integrations',
@@ -261,6 +265,50 @@ export const ACCOUNT_TOOLS: Tool[] = [
         ],
         mustAgree: placesNeeded(locations.length + 1),
         add: page('/settings/locations'),
+      }
+    },
+  },
+  {
+    name: 'export_data',
+    needs: [],
+    title: 'Export raw data',
+    description: `The address that downloads the raw rows of one kind for one period, as CSV or one JSON object per line, streamed: ${Object.keys(EXPORT_KINDS).join(', ')}. Fetch it with this same token (Authorization: Bearer); the token needs read access to the kind's area. For the person, panelPage downloads the same in the browser.`,
+    input: z.object({
+      kind: z.enum(Object.keys(EXPORT_KINDS) as [keyof typeof EXPORT_KINDS]),
+      product: z
+        .string()
+        .optional()
+        .describe('Product slug or name, from list_products. Leave out for every product.'),
+      from: z
+        .string()
+        .optional()
+        .describe('First day, YYYY-MM-DD (or an ISO time). Default: 7 days before to.'),
+      to: z
+        .string()
+        .optional()
+        .describe('Last day, YYYY-MM-DD, counted whole (or an ISO time). Default: now.'),
+      format: z
+        .enum(['csv', 'ndjson'])
+        .optional()
+        .describe('csv (default, with a header) or ndjson.'),
+    }),
+    async run(input, { orgId, scopes }) {
+      const kind = input.kind as keyof typeof EXPORT_KINDS
+      const { needs } = EXPORT_KINDS[kind]
+      if (!needs.some((resource) => allows(scopes, resource, 'read'))) {
+        throw new Error(`This token needs read access to ${needs.join(' or ')} to export ${kind}.`)
+      }
+      const query = new URLSearchParams()
+      if (input.product) query.set('product', (await oneProduct(orgId, String(input.product))).slug)
+      for (const key of ['from', 'to', 'format'] as const) {
+        if (input[key]) query.set(key, String(input[key]))
+      }
+      const search = query.size ? `?${query}` : ''
+      return {
+        url: page(`/api/v1/export/${kind}${search}`),
+        headers: { authorization: 'Bearer <this token>' },
+        panelPage: page(`/settings/export${search ? `${search}&kind=${kind}` : `?kind=${kind}`}`),
+        columns: 'The first column is the product slug; the rest are the stored fields.',
       }
     },
   },

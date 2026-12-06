@@ -1,0 +1,94 @@
+---
+title: API e exportação de dados
+description: Todas as ferramentas do MCP por HTTP comum com um token, e os dados brutos de qualquer área em CSV ou NDJSON, pelo painel ou por um script.
+---
+
+Tudo que um assistente de IA faz pelo [servidor MCP](/pt/use/mcp) também é uma
+API HTTP comum, para scripts, CI, planilhas e outras ferramentas. Os dados
+brutos que o Octadash guarda podem ser baixados pelo painel ou pela mesma API,
+então seus dados nunca ficam presos.
+
+## Token
+
+Crie um token em **Configurações do Octadash** > **Apps de IA** > **Token
+manual (avançado)** > **Novo token**, escolhendo o que ele pode ler, mudar e
+apagar. Ele aparece uma vez e vai no cabeçalho:
+
+```sh
+Authorization: Bearer oct_...
+```
+
+Um token age por quem o criou (dono ou admin): para de funcionar quando essa
+pessoa sai da organização ou deixa de administrá-la. Revogue na mesma lista.
+
+## Ferramentas por HTTP
+
+`GET /api/v1` devolve a descrição OpenAPI 3.1 de todas as ferramentas: nomes,
+argumentos e o que cada uma faz. Aponte o Postman, o Insomnia ou um gerador de
+código para ela.
+
+Cada ferramenta é `POST /api/v1/<ferramenta>` com os argumentos em um corpo
+JSON. As ferramentas que só leem também respondem `GET /api/v1/<ferramenta>`,
+com os argumentos na query (`days=7` é número, `["a","b"]` é lista).
+
+```sh
+curl -H "Authorization: Bearer oct_..." \
+  "https://octadash.example.com/api/v1/traffic?product=pagebird&days=7"
+
+curl -X POST -H "Authorization: Bearer oct_..." \
+  -H "content-type: application/json" \
+  -d '{"product":"pagebird","name":"API","kind":"health","url":"https://api.pagebird.example/health"}' \
+  https://octadash.example.com/api/v1/create_monitor
+```
+
+Os nomes, argumentos e respostas são os da [tabela de ferramentas do
+MCP](/pt/use/mcp#ferramentas), e o token vê aqui as mesmas ferramentas que lá.
+
+| Status | Quando                                                       |
+| ------ | ------------------------------------------------------------ |
+| 200    | A resposta da ferramenta, em JSON.                           |
+| 400    | Argumentos inválidos; `details` diz quais.                   |
+| 401    | Sem token, ou um que não funciona mais.                      |
+| 403    | Os itens do token não incluem esta ferramenta.               |
+| 404    | Nenhuma ferramenta com esse nome.                            |
+| 405    | Uma ferramenta que muda ou apaga algo, chamada com GET.      |
+| 422    | A ferramenta recusou (um produto que não existe, por exemplo); `error` diz por quê. |
+
+## Exportação de dados
+
+**Configurações do Octadash** > **Exportar dados** baixa as linhas brutas de um
+tipo em um período, de um produto ou de todos, em CSV (com cabeçalho, para
+planilhas) ou NDJSON (um objeto JSON por linha, para data warehouses e
+scripts). Todo membro pode usar. O arquivo sai em fluxo, então um ano de
+eventos nunca espera na memória.
+
+O mesmo download, com um token:
+
+```sh
+curl -H "Authorization: Bearer oct_..." -o events.csv \
+  "https://octadash.example.com/api/v1/export/events?product=pagebird&from=2026-11-01&to=2026-11-30"
+```
+
+| Parâmetro | Padrão                | O quê                                                                |
+| --------- | --------------------- | -------------------------------------------------------------------- |
+| `product` | todos os produtos     | O slug ou nome de um produto; repita, ou separe com vírgulas, para vários. |
+| `from`    | 7 dias antes de `to`  | Primeiro dia (`2026-11-01`) ou um horário ISO.                       |
+| `to`      | agora                 | Último dia, contado inteiro (`2026-11-30`), ou um horário ISO.       |
+| `format`  | `csv`                 | `csv` ou `ndjson`.                                                   |
+
+| Tipo            | O quê                                                      | O token precisa ler |
+| --------------- | ---------------------------------------------------------- | ------------------- |
+| `events`        | Visualizações de página e eventos do produto, com as propriedades. | Tráfego ou Uso |
+| `errors`        | Eventos de erro, com a pilha e o contexto.                 | Erros               |
+| `logs`          | Linhas de log.                                             | Logs                |
+| `spans`         | Os spans de cada trace.                                    | Logs                |
+| `metrics`       | Pontos de métrica.                                         | Logs                |
+| `uptime_checks` | Cada checagem de cada monitor, com o local de checagem (vazio para este servidor). | Monitores |
+| `ai_calls`      | Chamadas de IA que os apps informaram, com modelo, tokens e custo. | Custos     |
+| `usage_costs`   | Usos de serviços pagos que os apps informaram, com o custo. | Custos             |
+| `payments`      | Pagamentos, reembolsos e mudanças de assinatura.           | Dinheiro            |
+
+A primeira coluna é o slug do produto; o resto são os campos como estão
+guardados, da linha mais antiga para a mais nova. Os horários estão em UTC.
+
+Um assistente de IA recebe o mesmo endereço pela ferramenta `export_data` do MCP.
