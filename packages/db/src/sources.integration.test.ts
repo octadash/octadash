@@ -61,6 +61,7 @@ describe.skipIf(!url)('sources (needs DATABASE_URL)', () => {
       visitor_mode: 'daily',
       platform: 'nextjs',
       rate_limit: null,
+      ingest_rules: {},
       monthly_quota: null,
     })
     expect(await setSourceVisitorMode(db, other, site?.id ?? '', 'persistent')).toBe(false)
