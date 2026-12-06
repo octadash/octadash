@@ -1,0 +1,81 @@
+import { cleanRules } from '@octadash/db'
+import { describe, expect, it } from 'vitest'
+import { applyRules, traceShare } from './rules'
+
+const log = (level: string, severity: number, trace = '', body = 'x') => ({
+  level,
+  severity_number: severity,
+  trace_id: trace,
+  service: 'api',
+  body,
+})
+
+describe('applyRules', () => {
+  it('keeps everything with no rules', () => {
+    const rows = [log('debug', 5)]
+    expect(applyRules(undefined, 'logs', rows)).toEqual({ kept: rows, dropped: 0, sampled: 0 })
+  })
+
+  it('drops by field, ignoring case, and counts them', () => {
+    const rules = cleanRules({
+      drop: [
+        { kind: 'logs', field: 'body', op: 'contains', value: 'HEALTH' },
+        { kind: 'events', field: 'event', op: 'equals', value: 'noise' },
+      ],
+    })
+    const out = applyRules(rules, 'logs', [log('info', 9, '', 'GET /health 200'), log('info', 9)])
+    expect(out.kept).toHaveLength(1)
+    expect(out.dropped).toBe(1)
+    const events = applyRules(rules, 'events', [{ event: 'Noise' }, { event: 'signed_up' }])
+    expect(events.kept).toEqual([{ event: 'signed_up' }])
+  })
+
+  it('samples logs below warn and always keeps warn and above', () => {
+    const rules = cleanRules({ logSample: 0 })
+    const out = applyRules(rules, 'logs', [log('info', 9), log('warn', 13), log('error', 17)])
+    expect(out.kept.map((r) => r.level)).toEqual(['warn', 'error'])
+    expect(out.sampled).toBe(1)
+  })
+
+  it('keeps or leaves a whole trace together, and spans with an error', () => {
+    const rules = cleanRules({ spanSample: 0.5 })
+    const low = `${'0'.repeat(24)}10000000` // share 0.0625
+    const high = `${'0'.repeat(24)}f0000000` // share 0.9375
+    const spans = [
+      { name: 'a', trace_id: low, status_code: 'ok' },
+      { name: 'b', trace_id: low, status_code: 'ok' },
+      { name: 'c', trace_id: high, status_code: 'ok' },
+      { name: 'd', trace_id: high, status_code: 'error' },
+    ]
+    const out = applyRules(rules, 'spans', spans)
+    expect(out.kept.map((s) => s.name)).toEqual(['a', 'b', 'd'])
+    expect(out.sampled).toBe(1)
+  })
+
+  it('reads a share from the end of a trace id', () => {
+    expect(traceShare(`${'a'.repeat(24)}80000000`)).toBe(0.5)
+    expect(traceShare('')).toBeNull()
+    expect(traceShare('0'.repeat(32))).toBeNull()
+  })
+})
+
+describe('cleanRules', () => {
+  it('keeps only valid shares and rules', () => {
+    expect(
+      cleanRules({
+        logSample: 0.25,
+        spanSample: 1,
+        drop: [
+          { kind: 'logs', field: 'level', op: 'equals', value: ' debug ' },
+          { kind: 'logs', field: 'path', op: 'equals', value: 'x' },
+          { kind: 'events', field: 'event', op: 'matches', value: 'x' },
+          { kind: 'spans', field: 'name', op: 'contains', value: '' },
+        ],
+      }),
+    ).toEqual({
+      logSample: 0.25,
+      drop: [{ kind: 'logs', field: 'level', op: 'equals', value: 'debug' }],
+    })
+    expect(cleanRules('nonsense')).toEqual({})
+  })
+})

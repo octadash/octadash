@@ -17,6 +17,7 @@ import {
   toEventRows,
 } from './events'
 import type { HeartbeatResolver, IngestScope, KeyResolver, TokenResolver } from './keys'
+import type { Gate, Refusal } from './limits'
 import { MAX_LOGS_PER_REQUEST, toLogRows } from './logs'
 import { MAX_POINTS_PER_REQUEST, toMetricRows } from './metrics'
 import { decodeLogsJson, decodeLogsProtobuf, exportAnswer, type OtlpLog } from './otlp'
@@ -33,6 +34,7 @@ import {
 import { NO_PROBES, type ProbeDeps, probeRoutes } from './probe'
 import { bodyOf, droppedRow, keepReceived, receivedRow, timeOf } from './received'
 import { redact } from './redact'
+import { applyRules } from './rules'
 import { BROWSER_SCRIPT, NEUTRAL_PREFIX } from './script'
 import { sentryApi } from './sentry-api'
 import { sentryLogs, standaloneSpan, transactionSpans } from './sentry-traces'
@@ -63,6 +65,8 @@ export interface IngestDeps {
   files?: FileStore
   /** API tokens, for source map uploads and releases from sentry-cli. */
   tokens?: TokenResolver
+  /** Rate limits per source and quotas per organization; none: everything is taken. */
+  gate?: Gate
   /** Probes that check the monitors from other places. */
   probes?: ProbeDeps
   now?: () => number
@@ -187,6 +191,58 @@ export function createApp(deps: IngestDeps) {
     return scope ?? c.json({ error: 'invalid_key' }, 401)
   }
 
+  /**
+   * A 429 when the source is over its rate or the organization over its
+   * quota; null when the items may be queued (and they are counted).
+   */
+  const admit = async (c: Context, scope: IngestScope, items: number): Promise<Response | null> => {
+    if (!deps.gate) return null
+    let refused: Refusal | null
+    try {
+      refused = await deps.gate.admit(scope, items)
+    } catch (err) {
+      // Counting must never stop data: a Valkey hiccup lets the items through.
+      deps.onError?.(err)
+      return null
+    }
+    if (!refused) return null
+    return c.json(
+      {
+        error: refused.error,
+        message:
+          refused.error === 'rate_limited'
+            ? 'This source is over its rate limit. Wait and send again.'
+            : "This organization reached this month's item quota.",
+      },
+      429,
+      { 'retry-after': String(refused.retryAfter) },
+    )
+  }
+
+  /**
+   * The source's sampling and drop rules: the rows that stay, and a
+   * `dropped:` row in `leftOut` per reason with the count, so nothing goes
+   * missing silently.
+   */
+  const filtered = <T extends object>(
+    scope: IngestScope,
+    kind: 'events' | 'logs' | 'spans',
+    rows: T[],
+    received: Date,
+    leftOut: QueuedReceived[],
+  ): T[] => {
+    const out = applyRules(scope.ingest_rules, kind, rows)
+    if (out.dropped > 0) {
+      leftOut.push(droppedRow(scope, kind, 'drop_rule', 0, out.dropped, received))
+      deps.gate?.leftOut(scope, 'dropped', out.dropped)
+    }
+    if (out.sampled > 0) {
+      leftOut.push(droppedRow(scope, kind, 'sampled', 0, out.sampled, received))
+      deps.gate?.leftOut(scope, 'sampled', out.sampled)
+    }
+    return out.kept
+  }
+
   /** Queues rows on a stream; a Response when the queue cannot take them. */
   const queue = async (
     c: Context,
@@ -224,7 +280,9 @@ export function createApp(deps: IngestDeps) {
       deps.onError?.(err)
       return c.json({ error: 'unavailable' }, 503, { 'retry-after': '5' })
     }
-    return (await queue(c, 'events', rows)) ?? rows.length
+    const leftOut: QueuedReceived[] = []
+    const kept = filtered(scope, 'events', rows, received, leftOut)
+    return (await queue(c, 'events', kept)) ?? (await queue(c, 'received', leftOut)) ?? rows.length
   }
 
   const octadashEvents = [
@@ -257,6 +315,8 @@ export function createApp(deps: IngestDeps) {
       }
       const scope = await scopeOf(c, keyFrom(c) ?? parsed.data.key ?? '')
       if (scope instanceof Response) return scope
+      const refused = await admit(c, scope, parsed.data.events.length)
+      if (refused) return refused
       const accepted = await acceptEvents(c, scope, parsed.data.events)
       return typeof accepted === 'number' ? c.json({ accepted }, 202) : accepted
     },
@@ -292,6 +352,12 @@ export function createApp(deps: IngestDeps) {
     }
     const scope = await scopeOf(c, keyFrom(c) ?? batch.key ?? '')
     if (scope instanceof Response) return scope
+    const refused = await admit(
+      c,
+      scope,
+      batch.events.length + batch.exceptions.length + batch.other.length,
+    )
+    if (refused) return refused
     const received = new Date(now())
     const sender = senderOf(c, scope.project_id, received)
     const errorRows: QueuedError[] = []
@@ -362,6 +428,8 @@ export function createApp(deps: IngestDeps) {
       items.map((item) => text(item.$token) ?? text(item.token) ?? text(item.api_key)).find(Boolean)
     const scope = await scopeOf(c, key ?? '')
     if (scope instanceof Response) return scope
+    const refused = await admit(c, scope, items.length)
+    if (refused) return refused
     const received = new Date(now())
     const rows = items.map((item) =>
       receivedRow(
@@ -449,6 +517,8 @@ export function createApp(deps: IngestDeps) {
       ) ?? keyFrom(c)
     const scope = await scopeOf(c, key ?? '')
     if (scope instanceof Response) return scope
+    const refused = await admit(c, scope, events.length + others.length)
+    if (refused) return refused
 
     const received = new Date(now())
     const sender = senderOf(c, scope.project_id, received)
@@ -519,8 +589,8 @@ export function createApp(deps: IngestDeps) {
         ),
       )
     }
-    const spanRows = toSpanRows(scope, spans, received)
-    const logRows = toLogRows(scope, logs, received)
+    const spanRows = filtered(scope, 'spans', toSpanRows(scope, spans, received), received, kept)
+    const logRows = filtered(scope, 'logs', toLogRows(scope, logs, received), received, kept)
     const lost = spans.length - spanRows.length
     if (lost > 0) kept.push(droppedRow(scope, 'sentry.span', 'invalid_span_id', 0, lost, received))
     const failed =
@@ -580,6 +650,8 @@ export function createApp(deps: IngestDeps) {
       return c.json({ error: 'invalid_body' }, 400)
     }
     if (decoded.length === 0) return answer(0, '')
+    const refused = await admit(c, scope, decoded.length)
+    if (refused) return refused
     const received = new Date(now())
     const rows =
       kind === 'logs'
@@ -587,11 +659,16 @@ export function createApp(deps: IngestDeps) {
         : kind === 'spans'
           ? toSpanRows(scope, decoded as OtlpSpan[], received)
           : toMetricRows(scope, decoded as OtlpPoint[], received)
+    // Metrics have no rules: a point is already a summary.
+    const leftOut: QueuedReceived[] = []
+    const stored: unknown[] =
+      kind === 'dataPoints' ? rows : filtered(scope, kind, rows as object[], received, leftOut)
     try {
       // Large batches go in pieces, so one stream entry stays small.
-      for (let i = 0; i < rows.length; i += 1000) {
-        await deps.sink.write(stream, rows.slice(i, i + 1000))
+      for (let i = 0; i < stored.length; i += 1000) {
+        await deps.sink.write(stream, stored.slice(i, i + 1000))
       }
+      if (leftOut.length) await deps.sink.write('received', leftOut)
     } catch (err) {
       deps.onError?.(err)
       return c.json({ error: 'unavailable' }, 503, { 'retry-after': '5' })

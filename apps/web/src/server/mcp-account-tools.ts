@@ -13,6 +13,7 @@ import {
   deleteUsagePrice,
   EXPORT_KINDS,
   getChannel,
+  getItemQuota,
   getOrganizationSettings,
   getWatcher,
   isCurrency,
@@ -25,6 +26,7 @@ import {
   listCostShares,
   listFixedCosts,
   listMembers,
+  listOrgSources,
   listProjects,
   listUptimeLocations,
   listUsagePrices,
@@ -40,6 +42,7 @@ import {
   setConnectionSplit,
   setCostBudget,
   setCostShare,
+  setItemQuota,
   setProjectArea,
   type UsagePrice,
   updateChannel,
@@ -52,6 +55,7 @@ import {
   type NotificationIntegration,
   SPLIT_MODES,
 } from '@octadash/integrations'
+import { usageMonth } from '@octadash/queue'
 import { placesNeeded } from '@octadash/uptime/probe'
 import { z } from 'zod'
 import { parseAmount } from '@/lib/costs'
@@ -61,6 +65,7 @@ import { usagePriceInputOf } from '@/lib/usage-prices'
 import { applyAccountParts, loadAccountParts, removeAccount } from './accounts'
 import { services } from './context'
 import { tagsByConnection } from './cost-tags'
+import { readIngestUsage } from './live'
 import { done, oneProduct, oneProductInput, panelUrl, slugOf, type Tool } from './mcp-shared'
 import { moneyChoices } from './money-choices'
 
@@ -331,6 +336,70 @@ export const ACCOUNT_TOOLS: Tool[] = [
       if (!(await deleteUptimeLocation(db, String(input.id))))
         throw new Error('No such place: see uptime_locations.')
       return done('Check location removed.')
+    },
+  },
+  {
+    name: 'ingest_usage',
+    needs: [['sources', 'read']],
+    title: 'Ingest usage and limits',
+    description:
+      "What the ingest took for the organization in a month (UTC) and what it refused with 429: items over a source's rate limit and over the monthly quota, overall and per source, with each source's rate limit and the install's default, as Settings, Usage and limits shows. update_source changes a source's rate; set_item_quota the quota.",
+    input: z.object({
+      month: z
+        .string()
+        .regex(/^\d{4}-\d{2}$/)
+        .optional()
+        .describe('YYYY-MM, UTC. Default: this month.'),
+    }),
+    async run(input, { orgId }) {
+      const { db } = services()
+      const month = (input.month as string | undefined) ?? usageMonth(new Date())
+      const [usage, quota, sources, products] = await Promise.all([
+        readIngestUsage(orgId, month),
+        getItemQuota(db, orgId),
+        listOrgSources(db, orgId),
+        listProjects(db, orgId),
+      ])
+      if (!usage) throw new Error('The counts are not available right now (Valkey did not answer).')
+      return {
+        month,
+        items: usage.items,
+        monthlyQuota: quota,
+        refused: { overRate: usage.refused.rate_limited, overQuota: usage.refused.over_quota },
+        leftOutByRules: usage.leftOut,
+        defaultRateLimit: usage.defaultRate,
+        sources: sources.map((source) => {
+          const counts = usage.bySource[source.id]
+          return {
+            product: slugOf(products, source.project_id),
+            source: source.name,
+            items: counts?.items ?? 0,
+            refused: { overRate: counts?.rate_limited ?? 0, overQuota: counts?.over_quota ?? 0 },
+            leftOutByRules: { dropped: counts?.dropped ?? 0, sampled: counts?.sampled ?? 0 },
+            rateLimit: source.rate_limit,
+            rules: source.ingest_rules,
+          }
+        }),
+        page: page('/settings/usage'),
+      }
+    },
+  },
+  {
+    name: 'set_item_quota',
+    needs: [['settings', 'write']],
+    title: 'Set the monthly item quota',
+    description:
+      'Owners only: the items a month (UTC) the organization takes; past it the ingest answers 429 until the month turns. null removes the quota. An item is an event, error, log line, span or metric point; uptime checks and heartbeats do not count.',
+    input: z.object({
+      quota: z.number().int().positive().max(Number.MAX_SAFE_INTEGER).nullable(),
+    }),
+    writes: true,
+    async run(input, { orgId, userId }) {
+      const { db } = services()
+      if (!(await isOrgOwner(db, orgId, userId)))
+        throw new Error('Only an owner changes the quota.')
+      await setItemQuota(db, orgId, (input.quota as number | null) ?? null)
+      return { monthlyQuota: input.quota ?? null }
     },
   },
   {

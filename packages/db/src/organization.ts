@@ -261,3 +261,27 @@ export async function deleteOrganizationData(db: Db, orgId: string) {
     }
   })
 }
+
+/** Items a month the ingest takes for the organization; null when there is no quota. */
+export async function getItemQuota(db: Db, orgId: string): Promise<number | null> {
+  const row = await db
+    .selectFrom('organization_settings')
+    .select('monthly_item_quota')
+    .where('org_id', '=', orgId)
+    .executeTakeFirst()
+  return row?.monthly_item_quota ? Number(row.monthly_item_quota) : null
+}
+
+/** Sets the monthly item quota; null removes it. */
+export async function setItemQuota(db: Db, orgId: string, quota: number | null) {
+  if (quota !== null && (!Number.isSafeInteger(quota) || quota <= 0)) {
+    throw new Error('The quota is a whole number of items above zero, or none.')
+  }
+  await db
+    .insertInto('organization_settings')
+    .values({ org_id: orgId, monthly_item_quota: quota })
+    .onConflict((oc) =>
+      oc.column('org_id').doUpdateSet({ monthly_item_quota: quota, updated_at: new Date() }),
+    )
+    .execute()
+}

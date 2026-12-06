@@ -1,4 +1,5 @@
 import type { ColumnType, Generated } from 'kysely'
+import type { IngestRules } from './ingest-rules'
 
 /**
  * Database schema, table by table. Every table that holds customer data carries
@@ -667,6 +668,8 @@ export interface OrganizationSettingsTable {
   summary_enabled: ColumnType<boolean, boolean | undefined, boolean>
   summary_hour: ColumnType<number, number | undefined, number>
   summary_channel_ids: ColumnType<string[] | null, string[] | null | undefined, string[] | null>
+  /** Items a month the ingest takes for the organization; null: no quota. */
+  monthly_item_quota: ColumnType<string | null, number | null | undefined, number | null>
   updated_at: ColumnType<Date, Date | undefined, Date>
 }
 
@@ -681,6 +684,10 @@ export interface SourceTable {
   /** The areas this source feeds; shown on each area's setup. */
   areas: ColumnType<string[], string[] | undefined, string[]>
   visitor_mode: ColumnType<VisitorMode, VisitorMode | undefined, VisitorMode>
+  /** Items a second, on average; null: the install's default; 0: no limit. */
+  rate_limit: ColumnType<number | null, number | null | undefined, number | null>
+  /** Sampling and drop rules (IngestRules); `{}` keeps everything. */
+  ingest_rules: ColumnType<IngestRules, string | undefined, string>
   created_at: CreatedAt
   updated_at: ColumnType<Date, Date | undefined, Date>
 }

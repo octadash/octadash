@@ -45,6 +45,9 @@ to ClickHouse in batches and deletes an entry only after the write. So:
 - Worker far behind (more than `OCTADASH_INGEST_QUEUE_MAX` entries waiting): the
   ingest answers `429` with `Retry-After`, and SDKs retry later, instead of
   filling the disk.
+- A source over its rate (`OCTADASH_INGEST_RATE_LIMIT`, 1,000 items a second by
+  default) or an organization over its monthly quota: `429` with `Retry-After`
+  for that source or organization only. See [Usage and limits](/use/usage-limits).
 - Valkey down: the ingest answers `503` and SDKs retry.
 
 ## Health checks

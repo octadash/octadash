@@ -145,7 +145,8 @@ the assistant sees.
 | `delete_group`     | Products: write and delete | Deletes a saved group. The products stay. |
 | `set_browser_address` | Products: write | The product's own address for the page script, against ad blockers ([guide](/send-data/ad-blockers)). Loads the script through it and saves only when it arrives; empty goes back to the ingest's. |
 | `set_area`         | Products: write | Marks an area as not used for a product (it leaves the product's page) or brings it back. |
-| `update_source`    | Sources: write | Renames a source or changes its platform. |
+| `update_source`    | Sources: write | Renames a source, changes its platform, its rate limit (items a second; null for the install's default, 0 for none) or its rules: `logSample` and `spanSample` (share kept, 0 to 1) and `dropRules` (items left out, counted). |
+| `ingest_usage`     | Sources: read | Items the ingest took in a month and refused with 429 (over a source's rate, over the quota), overall and per source, with each rate limit and the install's default. |
 | `use_source_for_area` | Sources: write | Makes a source feed one more area (errors, traffic, product usage or logs). |
 | `set_visitor_mode` | Sources: write | How a browser source counts visitors: a new id each day, or the same id kept in the browser. |
 | `delete_source`    | Sources: write and delete | Deletes a source and its keys. |
@@ -183,7 +184,8 @@ the assistant sees.
 | `data_kept`        | Products: read | Days each product keeps its events, errors and logs, with the choices. |
 | `set_data_kept`    | Products: write | Changes one of them. A shorter choice deletes the older data, so it also needs Delete on that item (events: traffic and product usage). |
 | `delete_person`    | Products: write and delete | Deletes one person's data from a product when they ask, by the id the app sends for them, as **Product settings** > **A person's data** does. Returns the rows found per table. See [Privacy](/privacy#deleting-a-persons-data). |
-| `panel_page`       | Any | The panel page for what only a person does there: paste a Money or Costs key, add a channel or change its token, members and invitations, the outside watcher, TV links, AI apps, integrations, the App Store Connect key, the Google Play service account, the source maps token, data export. |
+| `panel_page`       | Any | The panel page for what only a person does there: paste a Money or Costs key, add a channel or change its token, members and invitations, the outside watcher, check locations, TV links, AI apps, integrations, the App Store Connect key, the Google Play service account, the source maps token, data export. |
+| `set_item_quota`   | Settings: write (owners) | The organization's monthly item quota; null removes it. |
 | `watcher_status`   | Any | Whether the outside watcher is set and its last ping worked. |
 | `uptime_locations` | Settings: read | The places that check the monitors (this server and each probe), when each last sent a check, and how many must agree. See [Check locations](/self-hosting/check-locations). |
 | `delete_uptime_location` | Settings: write and delete | Removes a check location (owners only). Its past checks stay. |

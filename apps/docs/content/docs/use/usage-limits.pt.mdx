@@ -1,0 +1,67 @@
+---
+title: Uso e limites
+description: O que o ingest recebeu e recusou em cada mês, um limite de taxa por origem, amostragem e regras de descarte por origem, e uma cota mensal opcional por organização.
+---
+
+**Configurações do Octadash** > **Uso e limites** mostra o que o ingest recebeu
+para a organização neste mês (UTC) e o que recusou, e guarda os dois limites
+que protegem uma instalação: uma taxa por origem e uma cota mensal.
+
+Um item é um evento, visualização de página, erro, linha de log, span, ponto de
+métrica ou outra coisa que um app envia. Checagens de disponibilidade e
+heartbeats não são itens.
+
+## O que aparece
+
+- **Este mês**: itens recebidos, contra a cota quando existe, e itens recusados
+  com `429`: acima da taxa de uma origem e acima da cota.
+- **Origens**: por origem, os itens que ela enviou no mês, os recusados e o
+  limite de taxa dela.
+
+## Taxa por origem
+
+Cada origem pode enviar uma quantidade de itens por segundo, em média em 10
+segundos: um pico depois de um período quieto passa, um loop que inunda não.
+Acima disso o ingest responde `429` com `Retry-After` só para essa origem, e as
+outras continuam enviando. Os SDKs do PostHog, do Sentry e do OpenTelemetry
+esperam e enviam de novo, então itens recusados costumam chegar depois.
+
+O padrão da instalação é `OCTADASH_INGEST_RATE_LIMIT` (1.000 itens por segundo;
+`0` para sem padrão). **Mudar** na linha de uma origem dá a ela uma taxa
+própria, ou `0` para sem limite; vazio volta ao padrão. Donos e admins mudam.
+
+A taxa fica na memória de cada instância do ingest, então não custa nada por
+requisição; com várias instâncias atrás de um balanceador, cada uma permite a
+taxa.
+
+## Cota mensal
+
+Donos podem definir quantos itens por mês a organização recebe. Passada a cota,
+o ingest responde `429` com `error: over_quota` até o mês virar (UTC), então o
+uso de disco fica dentro do que você escolheu. Vazio é sem cota, o padrão.
+
+## O que cada origem guarda
+
+**Regras** na linha de uma origem decide o que os itens dela perdem antes de
+serem guardados. Tudo que fica de fora é contado (a coluna **Deixados de
+fora**, e uma linha `dropped:` com o motivo), nunca some em silêncio.
+
+- **Logs abaixo de warn guardados (%)**: uma parte das linhas trace, debug e
+  info. Warn, error e fatal sempre ficam, e as linhas de um trace ficam ou saem
+  juntas.
+- **Traces guardados (%)**: uma parte dos traces, escolhida pelo id do trace
+  para o trace ficar inteiro. Spans com erro sempre ficam.
+- **Deixar de fora**: regras que descartam itens por um campo. Eventos por
+  nome, caminho da página ou host; logs por nível, serviço ou mensagem; spans
+  por nome ou serviço. Uma regra é, começa com ou contém um valor, sem ligar
+  para maiúsculas. Por exemplo, logs cuja mensagem contém `/health`.
+
+Eventos nunca são amostrados: visitantes, cadastros e dinheiro deixariam de
+bater. Eles só têm regras de descarte. Métricas não têm regras.
+
+## Por um assistente de IA ou pela API
+
+`ingest_usage` lê os mesmos números, `update_source` com `rateLimit`,
+`logSample`, `spanSample` e `dropRules` muda a taxa e as regras de uma origem,
+e `set_item_quota` a cota (donos). Elas também estão na
+[API REST](/pt/use/api).

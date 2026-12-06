@@ -14,10 +14,16 @@ import {
   listOrgMonitors,
   listProjects,
   listSourceKeys,
+  MAX_DROP_RULES,
+  MAX_RATE_LIMIT,
+  RULE_KINDS,
+  RULE_OPS,
   renameSource,
   rotateSourceKey,
   SOURCE_AREAS,
   setProjectArea,
+  setSourceRateLimit,
+  setSourceRules,
   setSourceVisitorMode,
   stopOldKey,
   updateGroup,
@@ -360,12 +366,57 @@ export const SETUP_TOOLS: Tool[] = [
     name: 'update_source',
     needs: [['sources', 'write']],
     title: 'Change a source',
-    description: 'Renames a source or changes its platform (where its code runs).',
+    description:
+      "Renames a source, changes its platform (where its code runs) or its rate limit: items a second it may send on average before the ingest answers 429 (null: the install's default, 0: no limit). ingest_usage shows what each source sent and had refused.",
     input: z.object({
       product: oneProductInput,
       source: sourceInput,
       name: z.string().trim().min(1).max(80).optional(),
       platform: z.enum(SOURCE_PLATFORMS).optional(),
+      rateLimit: z
+        .number()
+        .int()
+        .min(0)
+        .max(MAX_RATE_LIMIT)
+        .nullable()
+        .optional()
+        .describe("Items a second; null goes back to the install's default; 0 means no limit."),
+      logSample: z
+        .number()
+        .min(0)
+        .max(1)
+        .nullable()
+        .optional()
+        .describe(
+          'Share of logs below warn kept, 0 to 1; null or 1 keeps all. Warn and above always stay.',
+        ),
+      spanSample: z
+        .number()
+        .min(0)
+        .max(1)
+        .nullable()
+        .optional()
+        .describe(
+          'Share of traces kept, by trace id, 0 to 1; null or 1 keeps all. Spans with an error always stay.',
+        ),
+      dropRules: z
+        .array(
+          z.object({
+            kind: z.enum(RULE_KINDS),
+            field: z
+              .string()
+              .describe(
+                'events: event, path, host. logs: level, service, body. spans: name, service.',
+              ),
+            op: z.enum(RULE_OPS),
+            value: z.string().min(1).max(500),
+          }),
+        )
+        .max(MAX_DROP_RULES)
+        .optional()
+        .describe(
+          'Replaces the drop rules: items that match are left out and counted. [] removes them. Events are never sampled, only dropped by rule.',
+        ),
     }),
     writes: true,
     async run(input, { orgId }) {
@@ -374,16 +425,43 @@ export const SETUP_TOOLS: Tool[] = [
         String(input.product),
         String(input.source),
       )
-      await renameSource(services().db, orgId, source.id, {
+      const { db } = services()
+      await renameSource(db, orgId, source.id, {
         name: (input.name as string | undefined) ?? source.name,
         platform: (input.platform as string | undefined) ?? source.platform,
       })
+      const rateLimit =
+        input.rateLimit === undefined ? source.rate_limit : (input.rateLimit as number | null)
+      if (input.rateLimit !== undefined) await setSourceRateLimit(db, orgId, source.id, rateLimit)
+      let rules = source.ingest_rules
+      if (
+        input.logSample !== undefined ||
+        input.spanSample !== undefined ||
+        input.dropRules !== undefined
+      ) {
+        const share = (value: unknown, before: number | undefined) =>
+          value === undefined ? before : value === null || value === 1 ? undefined : value
+        const wanted = {
+          logSample: share(input.logSample, rules.logSample),
+          spanSample: share(input.spanSample, rules.spanSample),
+          drop: input.dropRules === undefined ? rules.drop : input.dropRules,
+        }
+        rules = (await setSourceRules(db, orgId, source.id, wanted)) ?? rules
+        const asked = Array.isArray(input.dropRules) ? input.dropRules.length : 0
+        if (input.dropRules !== undefined && (rules.drop?.length ?? 0) < asked) {
+          throw new Error(
+            'Some drop rules were not valid and were left out: check each field against its kind.',
+          )
+        }
+      }
       return {
         product: project.slug,
         source: {
           id: source.id,
           name: input.name ?? source.name,
           platform: input.platform ?? source.platform,
+          rateLimit,
+          rules,
         },
       }
     },

@@ -16,7 +16,12 @@ describe('cachedResolver', () => {
     const lookup = vi.fn(async () => scope)
     const keys = cachedResolver(lookup, { ttlMs: 1_000, now: () => now })
     await Promise.all([keys.resolve(KEY), keys.resolve(KEY)])
-    expect(await keys.resolve(KEY)).toEqual(scope)
+    expect(await keys.resolve(KEY)).toEqual({
+      ...scope,
+      rate_limit: null,
+      monthly_quota: null,
+      ingest_rules: {},
+    })
     expect(lookup).toHaveBeenCalledTimes(1)
     now = 1_001
     await keys.resolve(KEY)

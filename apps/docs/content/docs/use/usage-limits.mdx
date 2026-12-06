@@ -1,0 +1,65 @@
+---
+title: Usage and limits
+description: What the ingest took and refused each month, a rate limit per source, sampling and drop rules per source, and an optional monthly quota per organization.
+---
+
+**Octadash settings** > **Usage and limits** shows what the ingest took for the
+organization this month (UTC) and what it refused, and holds the two limits
+that protect an install: a rate per source and a monthly quota.
+
+An item is one event, page view, error, log line, span, metric point or other
+thing an app sends. Uptime checks and heartbeats are not items.
+
+## What you see
+
+- **This month**: items taken, against the quota when there is one, and items
+  refused with `429`: over a source's rate and over the quota.
+- **Sources**: per source, the items it sent this month, the items refused and
+  its rate limit.
+
+## Rate per source
+
+Each source may send a number of items a second, on average over 10 seconds:
+a burst after a quiet spell passes, a loop that floods does not. Past it the
+ingest answers `429` with `Retry-After` for that source only, and the others
+keep sending. PostHog, Sentry and OpenTelemetry SDKs wait and send again, so
+refused items usually arrive later.
+
+The install's default is `OCTADASH_INGEST_RATE_LIMIT` (1,000 items a second;
+`0` for no default). **Change** on a source's row gives it its own rate, or `0`
+for no limit; empty goes back to the default. Owners and admins change it.
+
+The rate is kept in memory by each ingest instance, so it costs nothing per
+request; with several instances behind a load balancer, each one allows the
+rate.
+
+## Monthly quota
+
+Owners can set the items a month the organization takes. Past it the ingest
+answers `429` with `error: over_quota` until the month turns (UTC), so disk
+use stays inside what you chose. Empty means no quota, the default.
+
+## What each source keeps
+
+**Rules** on a source's row decides what its items lose before they are
+stored. Everything left out is counted (the **Left out** column, and a
+`dropped:` row with its reason), never silent.
+
+- **Logs below warn kept (%)**: a share of trace, debug and info lines. Warn,
+  error and fatal always stay, and the lines of one trace stay or go together.
+- **Traces kept (%)**: a share of traces, chosen by trace id so a trace stays
+  whole. Spans with an error always stay.
+- **Leave out**: rules that drop items by a field. Events by name, page path or
+  host; logs by level, service or message; spans by name or service. A rule
+  is, starts with or contains a value, ignoring case. For example, logs whose
+  message contains `/health`.
+
+Events are never sampled: visitors, sign-ups and money would stop adding up.
+They only have drop rules. Metrics have no rules.
+
+## From an AI assistant or the API
+
+`ingest_usage` reads the same numbers, `update_source` with `rateLimit`,
+`logSample`, `spanSample` and `dropRules` changes a source's rate and rules,
+and `set_item_quota` the quota (owners). They are in
+the [REST API](/use/api) too.

@@ -1,6 +1,7 @@
 import { slugify, uuidv7 } from '@octadash/core'
 import { sql } from 'kysely'
 import type { Db } from './client'
+import type { IngestRules } from './ingest-rules'
 import type { VisitorMode } from './schema'
 
 /**
@@ -156,6 +157,7 @@ export function findIngestKey(db: Db, publicKey: string) {
     db
       .selectFrom('source_key')
       .leftJoin('source', 'source.id', 'source_key.source_id')
+      .leftJoin('organization_settings', 'organization_settings.org_id', 'source_key.org_id')
       .select([
         'source_key.org_id',
         'source_key.project_id',
@@ -163,6 +165,9 @@ export function findIngestKey(db: Db, publicKey: string) {
         // A product key from before sources counts by the day.
         sql<VisitorMode>`coalesce(source.visitor_mode, 'daily')`.as('visitor_mode'),
         sql<string>`coalesce(source.platform, '')`.as('platform'),
+        'source.rate_limit',
+        sql<IngestRules>`coalesce(source.ingest_rules, '{}'::jsonb)`.as('ingest_rules'),
+        sql<number | null>`organization_settings.monthly_item_quota::float8`.as('monthly_quota'),
       ])
       .where('source_key.public_key', '=', publicKey)
       // A rotated key keeps working until its revocation time.
