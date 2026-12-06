@@ -167,3 +167,96 @@ describe('browser script errors', () => {
     expect(uncaught({}, sentryWith({ publicKey: 'o', host: 'o.ingest.sentry.io' }))).toHaveLength(2)
   })
 })
+
+/** The script on a page with localStorage, returning its API and what it sent and stored. */
+function consentPage(attributes: Record<string, string>) {
+  const bodies: string[] = []
+  const stored = new Map<string, string>()
+  const attrs: Record<string, string> = { 'data-key': 'k', ...attributes }
+  const window: Record<string, unknown> = {}
+  const context = {
+    window,
+    document: {
+      currentScript: {
+        src: 'https://ingest.example.com/o/v1/script.js',
+        getAttribute: (name: string) => attrs[name] ?? null,
+        hasAttribute: (name: string) => name in attrs,
+      },
+      title: 'Home',
+      referrer: '',
+      visibilityState: 'visible',
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    },
+    location: { hostname: 'pagebird.com', href: 'https://pagebird.com/', protocol: 'https:' },
+    screen: { width: 1280 },
+    history: { pushState() {}, replaceState() {} },
+    navigator: {},
+    localStorage: {
+      getItem: (k: string) => stored.get(k) ?? null,
+      setItem: (k: string, v: string) => stored.set(k, v),
+      removeItem: (k: string) => stored.delete(k),
+    },
+    crypto: { getRandomValues: (a: Uint8Array) => a.fill(171) },
+    fetch: (_url: string, init: { body: string }) => {
+      bodies.push(init.body)
+      return Promise.resolve()
+    },
+    URL,
+    addEventListener: () => {},
+  }
+  Object.assign(window, context)
+  runInNewContext(BROWSER_SCRIPT, context)
+  const octadash = window.octadash as {
+    track(name: string): void
+    consent(yes: boolean): void
+  }
+  const events = () =>
+    bodies.flatMap(
+      (b) =>
+        (JSON.parse(b) as { events: { event: string; properties: Record<string, unknown> }[] })
+          .events,
+    )
+  return { octadash, events, stored }
+}
+
+describe('browser script consent', () => {
+  it('sends nothing before consent when required, then what waited', () => {
+    const { octadash, events } = consentPage({ 'data-consent': 'required' })
+    octadash.track('signed_up')
+    expect(events()).toEqual([])
+    octadash.consent(true)
+    expect(events().map((e) => e.event)).toEqual(['$pageview', 'signed_up'])
+    octadash.track('paid')
+    expect(events()).toHaveLength(3)
+  })
+
+  it('throws away what waited when consent is refused', () => {
+    const { octadash, events } = consentPage({ 'data-consent': 'required' })
+    octadash.consent(false)
+    octadash.track('signed_up')
+    expect(events()).toEqual([])
+  })
+
+  it('counts by the day until consent, then keeps the visitor id, and removes it on refusal', () => {
+    const { octadash, events, stored } = consentPage({
+      'data-consent': 'storage',
+      'data-visitor': 'persistent',
+    })
+    expect(events()[0]?.properties.$visitor_id).toBeUndefined()
+    expect(stored.size).toBe(0)
+    octadash.consent(true)
+    octadash.track('signed_up')
+    expect(events()[1]?.properties.$visitor_id).toBe('ab'.repeat(16))
+    octadash.consent(false)
+    expect(stored.size).toBe(0)
+    octadash.track('paid')
+    expect(events()[2]?.properties.$visitor_id).toBeUndefined()
+  })
+
+  it('keeps the visitor id at once without data-consent', () => {
+    const { events, stored } = consentPage({ 'data-visitor': 'persistent' })
+    expect(events()[0]?.properties.$visitor_id).toBe('ab'.repeat(16))
+    expect(stored.get('octadash_vid')).toBe('ab'.repeat(16))
+  })
+})

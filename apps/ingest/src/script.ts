@@ -40,9 +40,18 @@ export const NEUTRAL_PREFIX = '{[a-z][a-z0-9]{5}}'
  * sends to this same Octadash (its DSN has this key or this host), so an
  * error is never counted twice.
  *
+ * Consent: `data-consent="required"` sends nothing (page views, events,
+ * errors) until the site's consent banner calls `window.octadash.consent(true)`;
+ * what happened before waits in memory (up to 50 items) and goes then, and
+ * `consent(false)` throws it away in the browser. `data-consent="storage"`
+ * sends without asking, as with no attribute, but keeps the persistent
+ * visitor id only after `consent(true)`: until then the visit counts by the
+ * day, with nothing stored. `consent(false)` also removes a stored id. The
+ * banner calls it on every page load with the choice it keeps.
+ *
  * Kept as plain ES2017 in a string so the ingest bundle serves it as is, with
- * the indentation and the comment lines taken out: under 5 KB before gzip
- * (about 2 KB gzipped).
+ * the indentation and the comment lines taken out: under 6 KB before gzip
+ * (about 2.2 KB gzipped).
  */
 const SOURCE = `(function () {
   'use strict';
@@ -59,7 +68,12 @@ const SOURCE = `(function () {
   var last = null;
   var uid = '';
   var vid = '';
-  if (tag.getAttribute('data-visitor') === 'persistent') {
+  var mode = tag.getAttribute('data-consent');
+  var granted = mode !== 'required' && mode !== 'storage';
+  var denied = false;
+  var waiting = [];
+  var persistent = tag.getAttribute('data-visitor') === 'persistent';
+  function visitor() {
     try {
       vid = localStorage.getItem('octadash_vid') || '';
       if (!/^[0-9a-f]{32}$/.test(vid)) {
@@ -72,9 +86,14 @@ const SOURCE = `(function () {
       vid = '';
     }
   }
+  if (persistent && granted) visitor();
 
   // fetch first: blockers drop every third-party beacon (type ping).
   function post(url, body) {
+    if (mode === 'required' && !granted) {
+      if (!denied && waiting.length < 50) waiting.push([url, body]);
+      return;
+    }
     try {
       fetch(url, { method: 'POST', body: body, keepalive: true, credentials: 'omit' }).catch(function () {});
     } catch (e) {
@@ -180,6 +199,26 @@ const SOURCE = `(function () {
     },
     reset: function () {
       uid = '';
+    },
+    consent: function (yes) {
+      if (yes) {
+        granted = true;
+        denied = false;
+        if (persistent && !vid) visitor();
+        var pending = waiting;
+        waiting = [];
+        pending.forEach(function (item) {
+          post(item[0], item[1]);
+        });
+      } else {
+        granted = false;
+        denied = true;
+        waiting = [];
+        vid = '';
+        try {
+          localStorage.removeItem('octadash_vid');
+        } catch (e) {}
+      }
     },
   };
 
