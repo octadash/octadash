@@ -60,6 +60,7 @@ import {
   recordNotification,
   resolveIncident,
   ruleFor,
+  SERVICE_WINDOW_MINUTES,
   type SignupNormal,
   serviceNormals,
   signupNormals,
@@ -147,30 +148,36 @@ export function stoppedAfter(normalPerHour: number, params: Record<string, numbe
 }
 
 /**
- * On how many of the last 7 days a service must have sent in this hour before
- * its silence means anything. A web app that logs only when it starts or
- * fails sends on a few of them, and its quiet is good news, not an outage.
+ * On how many of the last 7 days a service must have sent around this time
+ * of day before its silence means anything. A web app that logs only when it
+ * starts or fails sends on a few of them, and its quiet is good news, not an
+ * outage.
  */
 export const SERVICE_STEADY_DAYS = 6
 
+/** The longest an automatic service is waited for: the window its normal is read in. */
+const SERVICE_LONGEST_WAIT = SERVICE_WINDOW_MINUTES * 2
+
 /**
  * Minutes of silence after which a service counts as quiet, or null when it
- * is not watched now: set off, or (automatic) not steady at this hour. Fixed
- * waits its minutes at any hour; automatic waits the time `missed` minutes
- * with data normally take, and at least `silence`.
+ * is not watched now: set off, or (automatic) not steady at this time. Fixed
+ * waits its minutes at any hour. Automatic waits `longest` times the longest
+ * quiet it had around this time on the last 7 days, and at least `silence`:
+ * a worker that sends every minute fires after the minimum, while an API that
+ * logs only the requests it gets has gaps of half an hour on normal days, and
+ * a gap like those is not an outage. One quiet for longer than the window can
+ * show is never judged on its own.
  */
 export function serviceQuietAfter(
-  normal: { minutesPerHour: number; daysSeen: number },
+  normal: { daysSeen: number; longestQuiet: number },
   params: Record<string, number>,
   watch?: { mode: 'off' | 'fixed'; minutes: number | null },
 ) {
   if (watch?.mode === 'off') return null
   if (watch?.mode === 'fixed') return watch.minutes
   if (normal.daysSeen < SERVICE_STEADY_DAYS) return null
-  return stoppedAfter(normal.minutesPerHour, {
-    silence: params.silence ?? 10,
-    expected: params.missed ?? 3,
-  })
+  const wait = Math.max(params.silence ?? 10, (params.longest ?? 2) * normal.longestQuiet)
+  return wait > SERVICE_LONGEST_WAIT ? null : Math.ceil(wait)
 }
 
 export const SEND_TIMEOUT_MS = 15_000
@@ -715,15 +722,15 @@ export function createAlerts(deps: AlertsDeps) {
 
   let serviceNormalCache: {
     at: number
-    byKey: Map<string, { minutesPerHour: number; daysSeen: number }>
+    byKey: Map<string, { daysSeen: number; longestQuiet: number }>
   } | null = null
 
   /**
    * Opens "Service went quiet" for each service of a product (its logs, spans
    * and metrics) not heard for longer than it allows, and closes it when it
-   * sends again. Automatic services are judged only at hours they send on
-   * almost every day (SERVICE_STEADY_DAYS), against their normal at that
-   * hour; a service set off never opens one (an open one closes silently),
+   * sends again. Automatic services are judged only at times they send on
+   * almost every day (SERVICE_STEADY_DAYS), against the longest quiet they had
+   * at that time; a service set off never opens one (an open one closes silently),
    * and a fixed one waits its minutes at any hour. Arrival times come from the
    * worker as it writes; the normal comes from ClickHouse once an hour. A
    * service not heard in a day counts as removed and never opens one; one a
@@ -783,7 +790,7 @@ export function createAlerts(deps: AlertsDeps) {
       const key = serviceKey(h.projectId, h.service)
       const closedAt = closed.get(key)
       if (closedAt && closedAt > h.at) continue
-      const normal = serviceNormalCache.byKey.get(key) ?? { minutesPerHour: 0, daysSeen: 0 }
+      const normal = serviceNormalCache.byKey.get(key) ?? { daysSeen: 0, longestQuiet: 0 }
       const rule = await ruleFor(deps.db, h.orgId, h.projectId, 'service_silent')
       if (rule.level === 'off') continue
       const watch = watchOf.get(key)
@@ -798,7 +805,7 @@ export function createAlerts(deps: AlertsDeps) {
         data: {
           service: h.service,
           last: h.at.toISOString(),
-          normal: Math.round(normal.minutesPerHour * 10) / 10,
+          longest: normal.longestQuiet,
           minutes: wait,
           ...(watch?.mode === 'fixed' ? { fixed: true } : {}),
         },

@@ -690,7 +690,7 @@ describe.skipIf(!url)('clickhouse (needs CLICKHOUSE_URL)', () => {
     expect(await tvActivity(client, org, [], dayStart, now)).toEqual(new Map())
   })
 
-  it('reads how many minutes a service sends in at this hour, across logs, spans and metrics', async () => {
+  it('reads how a service sends around this time of day, across logs, spans and metrics', async () => {
     const project = crypto.randomUUID()
     const source = '00000000-0000-4000-8000-0000000000c3'
     const at = new Date(Date.UTC(2026, 10, 28, 12, 0, 0))
@@ -719,10 +719,14 @@ describe.skipIf(!url)('clickhouse (needs CLICKHOUSE_URL)', () => {
       // Two lines in one minute, a day back: one minute.
       log(back(1, 5), 'worker'),
       log(back(1, 5), 'worker'),
-      // Two hours off the hour it compares: not counted.
+      // Two hours off the time it compares: outside the window, not counted.
       log(back(1, 120), 'worker'),
-      // Today, inside the hour: not history, not counted.
+      // Today, inside the window: not history, not counted.
       log(back(0, -10), 'worker'),
+      // A cron that logs every 5 minutes, every day: never quiet for longer.
+      ...Array.from({ length: 7 }, (_, day) =>
+        Array.from({ length: 36 }, (_, i) => log(back(day + 1, -90 + i * 5), 'cron')),
+      ).flat(),
     ])
     await insertMetrics(client, [
       {
@@ -786,13 +790,18 @@ describe.skipIf(!url)('clickhouse (needs CLICKHOUSE_URL)', () => {
       client,
       [
         { orgId: org, projectId: project, service: 'worker' },
+        { orgId: org, projectId: project, service: 'cron' },
         { orgId: org, projectId: project, service: 'idle' },
       ],
       at,
     )
-    expect(normals.map((n) => [n.service, n.minutesPerHour, n.daysSeen])).toEqual([
-      ['worker', 2 / 7, 2],
-      ['idle', 0, 0],
+    // worker: a day back it sent in minute 95 of the 180 (a log and a metric
+    // point in one minute), 3 days back in minute 70 (a span): its longest
+    // quiet counts from the window's start and to its end.
+    expect(normals.map((n) => [n.service, n.daysSeen, n.longestQuiet])).toEqual([
+      ['worker', 2, 110],
+      ['cron', 7, 5],
+      ['idle', 0, 180],
     ])
     expect(await serviceNormals(client, [], at)).toEqual([])
     // The services the product sent from, newest first.

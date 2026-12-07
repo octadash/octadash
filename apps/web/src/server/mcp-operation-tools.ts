@@ -247,7 +247,7 @@ export const OPERATION_TOOLS: Tool[] = [
       for (const key of Object.keys(RULE_DEFAULTS[kind].params)) {
         const value = key in given ? given[key] : current?.params[key]
         // A multiple or a minimum of 0 would fire on every error.
-        const min = ['times', 'events', 'expected', 'missed', 'silence'].includes(key) ? 1 : 0
+        const min = ['times', 'events', 'expected', 'longest', 'silence'].includes(key) ? 1 : 0
         if (!Number.isInteger(value) || (value as number) < min || (value as number) > 1440)
           throw new Error(`${key} must be a whole number from ${min} to 1440.`)
         params[key] = value as number
@@ -278,7 +278,7 @@ export const OPERATION_TOOLS: Tool[] = [
     needs: [['alerts', 'write']],
     title: 'Change how a service is watched',
     description:
-      'How "Service went quiet" (service_silent) watches one service of a product, the service.name of its logs, traces and metrics. auto: the rule, only at hours it sends on almost every day. off: never opens (a service that logs only when it starts or fails; turning it off closes its open emergency). fixed: opens after `minutes` (1 to 1440) without data at any hour (a worker that must send all the time). list_alert_rules with the product lists its services.',
+      'How "Service went quiet" (service_silent) watches one service of a product, the service.name of its logs, traces and metrics. auto: the rule, only at times it sends on almost every day, after a multiple (longest) of the longest quiet it had at that time on the last 7 days. off: never opens (a service that logs only when it starts or fails; turning it off closes its open emergency). fixed: opens after `minutes` (1 to 1440) without data at any hour (a worker that must send all the time). list_alert_rules with the product lists its services.',
     input: z.object({
       product: z.string().describe('Product slug or name.'),
       service: z.string().min(1).max(200),

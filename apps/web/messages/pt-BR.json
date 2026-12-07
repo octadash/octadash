@@ -824,8 +824,8 @@
       "expectedUnit": "eventos que deveriam ter chegado",
       "silence": "Pelo menos",
       "silenceUnit": "min sem nenhum",
-      "missed": "Faltando",
-      "missedUnit": "minutos que costumam ter dados",
+      "longest": "Esperar",
+      "longestUnit": "× o maior silêncio dele neste horário",
       "percent": "Falharam",
       "percentUnit": "% das cobranças em 15 min",
       "charges": "Pelo menos",
@@ -881,7 +881,7 @@
       "service_silent": {
         "title": "Serviço parou de enviar",
         "body": "Um serviço de um produto (o service.name que vem nos seus logs, traces e métricas) para de enviar qualquer coisa em um horário em que costuma enviar.",
-        "info": "O Octadash só avalia um serviço nos horários em que ele enviou em pelo menos 6 dos últimos 7 dias, e espera o tempo que o número esperado de minutos com dados costuma levar nesse horário, nunca menos que o silêncio mínimo. Um worker que envia a cada minuto dispara depois do mínimo; um cron que registra uma vez por hora espera horas. Um app web que só registra quando sobe ou quando falha nunca é avaliado: o silêncio dele quer dizer que nada deu errado. Cada serviço também pode ser ajustado à mão abaixo, nas regras de um produto: desligado, ou depois de minutos fixos em qualquer horário. Fecha quando o serviço volta a enviar; uma que você fechar à mão fica fechada até lá."
+        "info": "O Octadash lê cada um dos últimos 7 dias de 90 minutos antes a 90 minutos depois deste horário, e só avalia um serviço que enviou em pelo menos 6 deles. Espera um múltiplo do maior silêncio que o serviço teve nessas janelas, nunca menos que o silêncio mínimo e nunca mais que 3 horas. Um worker que envia a cada minuto dispara depois do mínimo; um cron que registra uma vez por hora espera 2 horas; uma API que só registra as requisições que recebe tem intervalos longos em um dia normal, então um intervalo desses não é queda. Um app web que só registra quando sobe ou quando falha nunca é avaliado: o silêncio dele quer dizer que nada deu errado. Cada serviço também pode ser ajustado à mão abaixo, nas regras de um produto: desligado, ou depois de minutos fixos em qualquer horário. Fecha quando o serviço volta a enviar; uma que você fechar à mão fica fechada até lá."
       },
       "log_alert": {
         "title": "Alerta de log",
@@ -1000,7 +1000,7 @@
     "serviceWatch": {
       "title": "Serviços deste produto",
       "infoLabel": "Sobre como cada serviço é vigiado",
-      "info": "Automático: segue a regra acima, só nos horários em que o serviço envia quase todo dia. Desligado: nunca abre, para um serviço que só registra quando sobe ou quando falha (o silêncio dele é boa notícia). Depois de minutos fixos: abre depois de tantos minutos sem log, trace ou métrica, em qualquer horário, para um worker que precisa enviar o tempo todo. Desligar um serviço fecha a emergência aberta dele.",
+      "info": "Automático: segue a regra acima, só nos horários em que o serviço envia quase todo dia, contra o maior silêncio que ele teve nesse horário. Desligado: nunca abre, para um serviço que só registra quando sobe ou quando falha (o silêncio dele é boa notícia). Depois de minutos fixos: abre depois de tantos minutos sem log, trace ou métrica, em qualquer horário, para um worker que precisa enviar o tempo todo. Desligar um serviço fecha a emergência aberta dele.",
       "intro": "Cada serviço do qual este produto enviou logs, traces ou métricas na última semana, e como a regra “Serviço parou de enviar” vigia cada um.",
       "empty": "Nenhum serviço enviou nada na última semana. Os serviços aparecem aqui quando chegam logs, traces ou métricas com um service.name.",
       "group": "Como {service} é vigiado",
@@ -1382,6 +1382,7 @@
       "spikeNone": "{count, plural, one {# erro} other {# erros}} nos últimos {minutes} min, quando este horário normalmente não tem nenhum. Fecha sozinha quando os erros voltarem para baixo da regra.",
       "keyEvent": "Nenhum {event} desde {time}, quando o normal neste horário é cerca de {normal} por hora. Fecha sozinha quando o próximo chegar.",
       "serviceSilent": "Nada de {service} desde {time}: nenhum log, trace ou métrica, quando neste horário ele envia em cerca de {normal} de cada 60 minutos. Fecha sozinha quando ele voltar a enviar.",
+      "serviceSilentLongest": "Nada de {service} desde {time}: nenhum log, trace ou métrica, quando neste horário o maior silêncio dele nos últimos 7 dias foi de {longest} min. Fecha sozinha quando ele voltar a enviar.",
       "logAlert": "A busca salva “{search}” ({query}) encontrou uma linha. Fecha sozinha depois de {minutes} min sem nenhuma.",
       "eventAlert": "“{alert}”: {property, select, other {soma de {property} em {event},} none {{event}}} {value, number} nos últimos {minutes} min, com limite de {comparison, select, fewer_than {menos de} other {pelo menos}} {threshold, number}. Fecha sozinho quando a janela volta ao limite.",
       "metricAlert": "“{alert}”: {metric} {group, select, none {} other {em {group} }}ficou em {value, number} nos últimos {minutes} min, com limite {comparison, select, below {abaixo de} other {acima de}} {threshold, number}. Fecha sozinho quando o valor volta ao limite.",
