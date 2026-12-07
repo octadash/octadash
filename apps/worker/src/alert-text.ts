@@ -42,6 +42,8 @@ interface Words {
   stoppedLasted: (duration: string) => string
   serviceSilent: (product: string, service: string) => string
   serviceSilentFor: (duration: string, normal: number) => string
+  serviceSilentLongest: (duration: string, longest: number) => string
+  serviceSilentFixed: (duration: string, minutes: number) => string
   serviceBack: (product: string, service: string) => string
   serviceLasted: (duration: string) => string
   containerDown: (product: string, name: string) => string
@@ -143,6 +145,10 @@ const words: Record<AlertLocale, Words> = {
     serviceSilent: (p, sv) => `${sv} went quiet on ${p}`,
     serviceSilentFor: (d, n) =>
       `No logs, traces or metrics for ${d}; at this time it normally sends in ${n} of every 60 minutes.`,
+    serviceSilentLongest: (d, n) =>
+      `No logs, traces or metrics for ${d}; at this time of day, its longest quiet in the last 7 days was ${n} min.`,
+    serviceSilentFixed: (d, n) =>
+      `No logs, traces or metrics for ${d}; it is set to tell after ${n} min without data.`,
     serviceBack: (p, sv) => `${sv} is sending again on ${p}`,
     serviceLasted: (d) => `It was quiet for ${d}.`,
     containerDown: (p, n) => `${n} stopped on ${p}`,
@@ -258,6 +264,10 @@ const words: Record<AlertLocale, Words> = {
     serviceSilent: (p, sv) => `${sv} parou de enviar em ${p}`,
     serviceSilentFor: (d, n) =>
       `Nenhum log, trace ou métrica há ${d}; neste horário ele costuma enviar em ${n} de cada 60 minutos.`,
+    serviceSilentLongest: (d, n) =>
+      `Nenhum log, trace ou métrica há ${d}; neste horário, o maior silêncio dele nos últimos 7 dias foi de ${n} min.`,
+    serviceSilentFixed: (d, n) =>
+      `Nenhum log, trace ou métrica há ${d}; ele está ajustado para avisar depois de ${n} min sem dados.`,
     serviceBack: (p, sv) => `${sv} voltou a enviar em ${p}`,
     serviceLasted: (d) => `Ficou sem enviar por ${d}.`,
     containerDown: (p, n) => `${n} parou em ${p}`,
@@ -373,8 +383,15 @@ interface IncidentData {
   /** Key event stopped: the event, when it last came and its normal per hour. */
   event?: string
   last?: string
-  /** Service went quiet: its `service.name` (`last` and `normal` as above, in minutes per hour). */
+  /**
+   * Service went quiet: its `service.name`, `last` as above, and either the
+   * longest quiet it had at this time (`longest`, minutes) or `fixed` with its
+   * `minutes`. Emergencies opened before 7 Dec 2026 carry `normal` (minutes
+   * with data per hour) instead.
+   */
   service?: string
+  longest?: number
+  fixed?: boolean
   /** Containers: what the platform said, why it restarted, the deploy's commit. */
   status?: string
   platform?: string
@@ -488,10 +505,15 @@ export function describe(
     }
     return {
       title: w.serviceSilent(incident.project_name, service),
-      detail: w.serviceSilentFor(
-        duration(now.getTime() - last, locale),
-        Math.max(1, Math.round(data.normal ?? 0)),
-      ),
+      detail:
+        data.fixed === true
+          ? w.serviceSilentFixed(duration(now.getTime() - last, locale), data.minutes ?? 0)
+          : typeof data.longest === 'number'
+            ? w.serviceSilentLongest(duration(now.getTime() - last, locale), data.longest)
+            : w.serviceSilentFor(
+                duration(now.getTime() - last, locale),
+                Math.max(1, Math.round(data.normal ?? 0)),
+              ),
     }
   }
   if (incident.kind === 'log_alert') {

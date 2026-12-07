@@ -202,10 +202,10 @@ describe('alert text', () => {
     expect(back.body).toBe('Ficou sem chegar por 1 h.')
   })
 
-  it('says which service went quiet, for how long and how often it normally sends', () => {
+  it('says which service went quiet, for how long and its longest quiet at this time', () => {
     const quiet = incident({
       kind: 'service_silent',
-      data: { service: 'billing-worker', last: '2026-11-28T11:45:00Z', normal: 57.6, minutes: 10 },
+      data: { service: 'billing-worker', last: '2026-11-28T11:45:00Z', longest: 5, minutes: 10 },
     })
     const open = alertMessage([quiet], 'open', {
       now: NOW,
@@ -214,6 +214,32 @@ describe('alert text', () => {
     })
     expect(open.title).toBe('billing-worker went quiet on Lumen Notes')
     expect(open.body).toBe(
+      'No logs, traces or metrics for 25 min; at this time of day, its longest quiet in the last 7 days was 5 min.',
+    )
+    const pt = alertMessage([quiet], 'open', {
+      now: NOW,
+      locale: 'pt-BR',
+      panelUrl: 'https://x.dev',
+    })
+    expect(pt.body).toBe(
+      'Nenhum log, trace ou métrica há 25 min; neste horário, o maior silêncio dele nos últimos 7 dias foi de 5 min.',
+    )
+    // Set to fixed minutes: says what it was set to.
+    const fixed = incident({
+      kind: 'service_silent',
+      data: { service: 'billing-worker', last: '2026-11-28T11:45:00Z', fixed: true, minutes: 20 },
+    })
+    expect(
+      alertMessage([fixed], 'open', { now: NOW, locale: 'en', panelUrl: 'https://x.dev' }).body,
+    ).toBe('No logs, traces or metrics for 25 min; it is set to tell after 20 min without data.')
+    // Opened before the longest quiet was kept: its minutes per hour.
+    const older = incident({
+      kind: 'service_silent',
+      data: { service: 'billing-worker', last: '2026-11-28T11:45:00Z', normal: 57.6, minutes: 10 },
+    })
+    expect(
+      alertMessage([older], 'open', { now: NOW, locale: 'en', panelUrl: 'https://x.dev' }).body,
+    ).toBe(
       'No logs, traces or metrics for 25 min; at this time it normally sends in 58 of every 60 minutes.',
     )
     expect(open.url).toBe('https://x.dev/p/lumen/emergencies/i1')
@@ -275,28 +301,40 @@ describe('alert text', () => {
     expect(stoppedAfter(0, rule)).toBeNull()
   })
 
-  it('judges a service only at hours it sends on almost every day', () => {
-    const rule = { missed: 3, silence: 10 }
-    // A web app that logged when it started and when it failed: 3 minutes on
-    // 2 of the 7 days. Its silence is no news, so it never fires.
-    expect(serviceQuietAfter({ minutesPerHour: 3 / 7, daysSeen: 2 }, rule)).toBeNull()
-    // A cron that logs once an hour, every day: 3 hours.
-    expect(serviceQuietAfter({ minutesPerHour: 1, daysSeen: 7 }, rule)).toBe(180)
+  it('judges a service only at times it sends on almost every day', () => {
+    const rule = { longest: 2, silence: 10 }
+    // A web app that logged when it started and when it failed, on 2 of the
+    // 7 days. Its silence is no news, so it never fires.
+    expect(serviceQuietAfter({ daysSeen: 2, longestQuiet: 170 }, rule)).toBeNull()
+    // A worker exporting metrics every minute, or a cron every 5: the minimum.
+    expect(serviceQuietAfter({ daysSeen: 7, longestQuiet: 1 }, rule)).toBe(10)
+    expect(serviceQuietAfter({ daysSeen: 7, longestQuiet: 5 }, rule)).toBe(10)
+    // A cron that logs once an hour: twice its hour.
+    expect(serviceQuietAfter({ daysSeen: 7, longestQuiet: 60 }, rule)).toBe(120)
+    // An API that logs only the requests one person makes, every day at this
+    // time but with 25-minute gaps between them: a 22-minute gap is normal.
+    expect(serviceQuietAfter({ daysSeen: 7, longestQuiet: 25 }, rule)).toBe(50)
+    // Quiet for over half the window on a normal day: never judged on its own.
+    expect(serviceQuietAfter({ daysSeen: 7, longestQuiet: 95 }, rule)).toBeNull()
     // One day missing (a deploy, a quiet Sunday) still counts as steady.
-    expect(serviceQuietAfter({ minutesPerHour: 50, daysSeen: 6 }, rule)).toBe(10)
+    expect(serviceQuietAfter({ daysSeen: 6, longestQuiet: 2 }, rule)).toBe(10)
     // Weekdays only: not steady, never judged on its own.
-    expect(serviceQuietAfter({ minutesPerHour: 40, daysSeen: 5 }, rule)).toBeNull()
+    expect(serviceQuietAfter({ daysSeen: 5, longestQuiet: 2 }, rule)).toBeNull()
+    // A bigger multiple waits longer.
+    expect(serviceQuietAfter({ daysSeen: 7, longestQuiet: 20 }, { longest: 3, silence: 10 })).toBe(
+      60,
+    )
   })
 
   it('follows what was set for one service', () => {
-    const rule = { missed: 3, silence: 10 }
-    const steady = { minutesPerHour: 60, daysSeen: 7 }
+    const rule = { longest: 2, silence: 10 }
+    const steady = { daysSeen: 7, longestQuiet: 1 }
     // Off: never, however steady.
     expect(serviceQuietAfter(steady, rule, { mode: 'off', minutes: null })).toBeNull()
     // Fixed: its minutes at any hour, even with no history.
     const fixed = { mode: 'fixed', minutes: 45 } as const
     expect(serviceQuietAfter(steady, rule, fixed)).toBe(45)
-    expect(serviceQuietAfter({ minutesPerHour: 0, daysSeen: 0 }, rule, fixed)).toBe(45)
+    expect(serviceQuietAfter({ daysSeen: 0, longestQuiet: 180 }, rule, fixed)).toBe(45)
   })
 
   it('formats durations and failures', () => {

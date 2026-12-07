@@ -96,14 +96,21 @@ Spans are kept 14 days (`OCTADASH_TRACE_RETENTION_DAYS`). Through MCP:
 ## A service that stops sending
 
 Each `service.name` of a product (its logs, traces and metrics together) is
-watched on its own. When a service sends nothing for longer than it usually
-takes at that hour, Octadash opens an emergency under the Service went quiet
-rule ([Uptime](/use/uptime#emergencies-and-signals)), naming the service.
+watched on its own. When a service stays quiet for much longer than it ever
+did at that time of day, Octadash opens an emergency under the Service went
+quiet rule ([Uptime](/use/uptime#emergencies-and-signals)), naming the service.
 
-- The wait comes from the same hour of the last 7 days: how many minutes of that
-  hour had data. A worker that sends every minute fires after the minimum (10
-  minutes); a cron that logs once an hour waits about 3 hours.
-- A service is judged only at hours it sent in on at least 6 of the last 7 days.
+- The wait comes from the last 7 days, each read from 90 minutes before to 90
+  minutes after this time: the longest stretch the service went without sending
+  anything there, times 2 (the rule's Wait), never less than 10 minutes and
+  never more than 3 hours.
+- A worker that sends every minute, or a cron every 5 minutes, fires after the
+  minimum (10 minutes); a cron that logs once an hour waits 2 hours. An API that
+  logs only the requests it gets has gaps of half an hour on a normal day, so it
+  waits an hour or more, and a gap like those does not open anything. One quiet
+  for over 90 minutes on a normal day at this time is not judged: watch it with
+  a [health check](/use/uptime) instead.
+- A service is judged only at times it sent in on at least 6 of the last 7 days.
   A web app that logs only when it starts or fails is never judged: its quiet
   means nothing went wrong, not that it is down. One not heard for a day counts
   as renamed or removed.

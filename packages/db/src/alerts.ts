@@ -55,13 +55,13 @@ export const RULE_DEFAULTS = {
   key_event_stopped: { level: 'emergency', params: { expected: 5, silence: 30 } },
   /**
    * A service went quiet: one of a product's services (the `service.name` of
-   * its logs, traces and metrics) sent nothing for the time `missed` minutes
-   * with data normally take at this time of day (the same hour of the last 7
-   * days), and never for less than `silence` minutes. A service that sends only
-   * now and then at this hour, or that was not heard in the last day, never
-   * fires. Ends when it sends again; closed by hand, it waits for that.
+   * its logs, traces and metrics) sent nothing for `longest` times the longest
+   * quiet it had around this time of day on the last 7 days, and never for
+   * less than `silence` minutes. A service that sends only now and then at
+   * this time, or that was not heard in the last day, never fires. Ends when
+   * it sends again; closed by hand, it waits for that.
    */
-  service_silent: { level: 'emergency', params: { missed: 3, silence: 10 } },
+  service_silent: { level: 'emergency', params: { longest: 2, silence: 10 } },
   /**
    * A signal, not an emergency: a product's sign-ups in the last 24 hours are
    * `drop` percent or more below what is expected, and at least `signups` were
@@ -181,11 +181,24 @@ export async function listRules(db: Db, orgId: string, projectId: string | null)
     return {
       kind,
       level: row?.level ?? RULE_DEFAULTS[kind].level,
-      params: { ...RULE_DEFAULTS[kind].params, ...((row?.params as Record<string, number>) ?? {}) },
+      params: currentParams(kind, row?.params as Record<string, number> | undefined),
       channelIds: row?.channel_ids ?? null,
       overridden: Boolean(own),
     }
   })
+}
+
+/**
+ * A rule's numbers: its defaults, with what was saved for the numbers it still
+ * has. A number a rule no longer takes (service_silent's old `missed`) is left
+ * out, so the panel and the tools never show it.
+ */
+function currentParams(kind: IncidentKind, saved: Record<string, number> | undefined) {
+  const params: Record<string, number> = { ...RULE_DEFAULTS[kind].params }
+  for (const key of Object.keys(params)) {
+    if (saved && typeof saved[key] === 'number') params[key] = saved[key]
+  }
+  return params
 }
 
 export async function ruleFor(db: Db, orgId: string, projectId: string, kind: IncidentKind) {

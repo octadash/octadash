@@ -97,14 +97,21 @@ inteiro).
 ## Serviço que parou de enviar
 
 Cada `service.name` de um produto (seus logs, traces e métricas juntos) é
-acompanhado sozinho. Quando um serviço não envia nada por mais tempo do que
-costuma levar naquele horário, o Octadash abre uma emergência pela regra Serviço
+acompanhado sozinho. Quando um serviço fica calado por muito mais tempo do que
+jamais ficou naquele horário, o Octadash abre uma emergência pela regra Serviço
 parou de enviar ([Disponibilidade](/use/uptime#emergências-e-sinais)), com o
 nome do serviço.
 
-- A espera vem do mesmo horário dos últimos 7 dias: quantos minutos daquela hora
-  tiveram dados. Um worker que envia a cada minuto dispara depois do mínimo (10
-  minutos); um cron que registra uma vez por hora espera cerca de 3 horas.
+- A espera vem dos últimos 7 dias, cada um lido de 90 minutos antes a 90 minutos
+  depois deste horário: o maior trecho em que o serviço ficou sem enviar nada
+  ali, vezes 2 (o Esperar da regra), nunca menos que 10 minutos e nunca mais que
+  3 horas.
+- Um worker que envia a cada minuto, ou um cron a cada 5 minutos, dispara depois
+  do mínimo (10 minutos); um cron que registra uma vez por hora espera 2 horas.
+  Uma API que só registra as requisições que recebe tem intervalos de meia hora
+  em um dia normal, então espera uma hora ou mais, e um intervalo desses não abre
+  nada. Um que fica calado por mais de 90 minutos em um dia normal neste horário
+  não é avaliado: vigie com uma [checagem de saúde](/use/uptime).
 - Um serviço só é avaliado nos horários em que enviou em pelo menos 6 dos
   últimos 7 dias. Um app web que só registra quando sobe ou quando falha nunca é
   avaliado: o silêncio dele quer dizer que nada deu errado, não que caiu. Um que

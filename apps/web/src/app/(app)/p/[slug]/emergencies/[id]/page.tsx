@@ -206,18 +206,28 @@ export default async function EmergencyPage({
                           ),
                           minutes: typeof data.minutes === 'number' ? data.minutes : 0,
                         })
-                      : t('summary.serviceSilent', {
-                          service: typeof data.service === 'string' ? data.service : '',
-                          time: time.format(
-                            typeof data.last === 'string'
-                              ? new Date(data.last)
-                              : incident.started_at,
-                          ),
-                          normal: Math.max(
-                            1,
-                            Math.round(typeof data.normal === 'number' ? data.normal : 0),
-                          ),
-                        })
+                      : typeof data.longest === 'number'
+                        ? t('summary.serviceSilentLongest', {
+                            service: typeof data.service === 'string' ? data.service : '',
+                            time: time.format(
+                              typeof data.last === 'string'
+                                ? new Date(data.last)
+                                : incident.started_at,
+                            ),
+                            longest: data.longest,
+                          })
+                        : t('summary.serviceSilent', {
+                            service: typeof data.service === 'string' ? data.service : '',
+                            time: time.format(
+                              typeof data.last === 'string'
+                                ? new Date(data.last)
+                                : incident.started_at,
+                            ),
+                            normal: Math.max(
+                              1,
+                              Math.round(typeof data.normal === 'number' ? data.normal : 0),
+                            ),
+                          })
                     : kind === 'log_alert'
                       ? t('summary.logAlert', {
                           search: typeof data.search === 'string' ? data.search : '',

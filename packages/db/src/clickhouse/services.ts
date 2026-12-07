@@ -10,26 +10,30 @@ export interface ServiceKey {
 
 export interface ServiceNormal extends ServiceKey {
   /**
-   * Minutes with data per hour at this time of day: the hour around this
-   * moment on each of the last 7 days, averaged. A worker exporting metrics
-   * every minute is near 60; a cron that logs once an hour, near 1.
-   */
-  minutesPerHour: number
-  /**
-   * On how many of those 7 days it sent anything in that hour. A service that
-   * logs only when it starts or fails sends in a few of them, so its normal
-   * says nothing about whether it is alive.
+   * On how many of the last 7 days it sent anything in the window around this
+   * time of day. A service that logs only when it starts or fails sends in a
+   * few of them, so its normal says nothing about whether it is alive.
    */
   daysSeen: number
+  /**
+   * The longest stretch, in minutes, it went without sending anything in that
+   * window on those days (the window's edges count as data). A worker
+   * exporting metrics every minute is near 1, a cron every 5 minutes near 5;
+   * an API that logs only the requests it gets has gaps of half an hour or
+   * more, however busy its hour.
+   */
+  longestQuiet: number
 }
 
 const DAY_MS = 86_400_000
-const HALF_HOUR_MS = 1_800_000
+/** Each day is read this many minutes on either side of this time of day. */
+export const SERVICE_WINDOW_MINUTES = 90
 
 /**
- * How busy each service normally is at this hour, from its logs, spans and
- * metrics together (a minute with a log line and a metric point counts once).
- * Reads only the 7 hours it compares, so it stays cheap with long history.
+ * How each service normally behaves around this time of day, from its logs,
+ * spans and metrics together (a minute with a log line and a metric point
+ * counts once). Reads only the 7 windows it compares, so it stays cheap with
+ * long history.
  */
 export async function serviceNormals(
   client: ClickHouseClient,
@@ -37,9 +41,10 @@ export async function serviceNormals(
   at: Date,
 ): Promise<ServiceNormal[]> {
   if (services.length === 0) return []
+  const half = SERVICE_WINDOW_MINUTES * 60_000
   const windows = Array.from({ length: 7 }, (_, i) => {
     const center = at.getTime() - (i + 1) * DAY_MS
-    return [new Date(center - HALF_HOUR_MS), new Date(center + HALF_HOUR_MS)] as const
+    return [new Date(center - half), new Date(center + half)] as const
   })
   const inWindows = windows
     .map(
@@ -52,17 +57,30 @@ export async function serviceNormals(
   const minutes = (table: string) =>
     `SELECT org_id, project_id, service, toStartOfMinute(timestamp) AS minute
       FROM ${table} WHERE ${where} GROUP BY org_id, project_id, service, minute`
+  // Per day: which day back it is, and each minute with data as its place in
+  // that day's window (0 to 2 × SERVICE_WINDOW_MINUTES); the longest gap
+  // counts from the window's start and to its end.
   const result = await client.query({
-    query: `SELECT toString(org_id) AS org, toString(project_id) AS project, service,
-        uniqExact(minute) AS minutes,
-        uniqExact(intDiv(toUnixTimestamp({at:DateTime64(3, 'UTC')}) - toUnixTimestamp(minute) + 43200, 86400)) AS days
-      FROM (${minutes('logs')} UNION ALL ${minutes('spans')} UNION ALL ${minutes('metrics')})
-      GROUP BY org_id, project_id, service`,
+    query: `SELECT org, project, service, count() AS days, max(gap) AS longest
+      FROM (
+        SELECT toString(org_id) AS org, toString(project_id) AS project, service, day,
+          arrayMax(arrayDifference(arrayConcat([toInt32(0)], arraySort(groupUniqArray(toInt32(place))), [toInt32({span:UInt32})]))) AS gap
+        FROM (
+          SELECT org_id, project_id, service,
+            intDiv(toUnixTimestamp({at:DateTime64(3, 'UTC')}) - toUnixTimestamp(minute) + 43200, 86400) AS day,
+            intDiv(toUnixTimestamp(minute) - (toUnixTimestamp({at:DateTime64(3, 'UTC')}) - day * 86400 - {half:UInt32}), 60) AS place
+          FROM (${minutes('logs')} UNION ALL ${minutes('spans')} UNION ALL ${minutes('metrics')})
+        )
+        GROUP BY org_id, project_id, service, day
+      )
+      GROUP BY org, project, service`,
     query_params: {
       orgs: [...new Set(services.map((s) => s.orgId))],
       projects: [...new Set(services.map((s) => s.projectId))],
       services: [...new Set(services.map((s) => s.service))],
       at: toClickHouseTime(at),
+      half: SERVICE_WINDOW_MINUTES * 60,
+      span: SERVICE_WINDOW_MINUTES * 2,
       ...Object.fromEntries(
         windows.flatMap(([from, to], i) => [
           [`from${i}`, toClickHouseTime(from)],
@@ -77,16 +95,16 @@ export async function serviceNormals(
     org: string
     project: string
     service: string
-    minutes: string
     days: string
+    longest: string
   }>()
   const byKey = new Map(rows.map((r) => [`${r.org}|${r.project}|${r.service}`, r]))
   return services.map((s) => {
     const row = byKey.get(`${s.orgId}|${s.projectId}|${s.service}`)
     return {
       ...s,
-      minutesPerHour: Number(row?.minutes ?? 0) / 7,
       daysSeen: Number(row?.days ?? 0),
+      longestQuiet: row ? Number(row.longest) : SERVICE_WINDOW_MINUTES * 2,
     }
   })
 }

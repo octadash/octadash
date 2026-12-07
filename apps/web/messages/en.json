@@ -824,8 +824,8 @@
       "expectedUnit": "events that should have arrived",
       "silence": "At least",
       "silenceUnit": "min without any",
-      "missed": "Missing",
-      "missedUnit": "minutes that usually have data",
+      "longest": "Wait",
+      "longestUnit": "× its longest quiet at this time",
       "percent": "Failed",
       "percentUnit": "% of charges in 15 min",
       "charges": "At least",
@@ -881,7 +881,7 @@
       "service_silent": {
         "title": "Service went quiet",
         "body": "A service of a product (the service.name its logs, traces and metrics carry) stops sending anything at an hour it usually sends.",
-        "info": "Octadash judges a service only at hours it sent in on at least 6 of the last 7 days, and waits for the time the expected number of minutes with data normally takes at that hour, never less than the minimum silence. A worker that sends every minute fires after the minimum; a cron that logs once an hour waits hours. A web app that logs only when it starts or fails is never judged: its quiet means nothing went wrong. Each service can also be set by hand below, on a product’s rules: off, or after fixed minutes at any hour. It closes when the service sends again; one you close by hand stays closed until then."
+        "info": "Octadash reads each of the last 7 days from 90 minutes before to 90 minutes after this time, and judges a service only if it sent in on at least 6 of them. It waits a multiple of the longest quiet the service had in those windows, never less than the minimum silence and never more than 3 hours. A worker that sends every minute fires after the minimum; a cron that logs once an hour waits 2 hours; an API that logs only the requests it gets has long gaps on a normal day, so a gap like those is not an outage. A web app that logs only when it starts or fails is never judged: its quiet means nothing went wrong. Each service can also be set by hand below, on a product’s rules: off, or after fixed minutes at any hour. It closes when the service sends again; one you close by hand stays closed until then."
       },
       "log_alert": {
         "title": "Log alert",
@@ -1000,7 +1000,7 @@
     "serviceWatch": {
       "title": "Services of this product",
       "infoLabel": "About watching each service",
-      "info": "Automatic: follows the rule above, only at hours the service sends on almost every day. Off: never opens, for a service that logs only when it starts or fails (its quiet is good news). After fixed minutes: opens after that many minutes without a log, trace or metric at any hour, for a worker that must send all the time. Turning a service off closes its open emergency.",
+      "info": "Automatic: follows the rule above, only at times the service sends on almost every day, against the longest quiet it had at that time. Off: never opens, for a service that logs only when it starts or fails (its quiet is good news). After fixed minutes: opens after that many minutes without a log, trace or metric at any hour, for a worker that must send all the time. Turning a service off closes its open emergency.",
       "intro": "Each service this product sent logs, traces or metrics from in the last week, and how “Service went quiet” watches it.",
       "empty": "No service sent anything in the last week. Services appear here once logs, traces or metrics arrive with a service.name.",
       "group": "How {service} is watched",
@@ -1382,6 +1382,7 @@
       "spikeNone": "{count, plural, one {# error} other {# errors}} in the last {minutes} min, where this time of day usually has none. It closes on its own when errors fall back under the rule.",
       "keyEvent": "No {event} since {time}, where about {normal} an hour is normal at this time. It closes on its own when the next one arrives.",
       "serviceSilent": "Nothing from {service} since {time}: no log, trace or metric, where at this time it sends in about {normal} of every 60 minutes. It closes on its own when it sends again.",
+      "serviceSilentLongest": "Nothing from {service} since {time}: no log, trace or metric, where at this time of day its longest quiet in the last 7 days was {longest} min. It closes on its own when it sends again.",
       "logAlert": "The saved search “{search}” ({query}) matched a line. It closes on its own after {minutes} min without a match.",
       "eventAlert": "“{alert}”: {property, select, other {{property} of {event}, added up,} none {{event}}} {value, number} in the last {minutes} min, where the limit is {comparison, select, fewer_than {fewer than} other {at least}} {threshold, number}. It closes on its own when the window falls back within the limit.",
       "metricAlert": "“{alert}”: {metric} {group, select, none {} other {for {group} }}was {value, number} over the last {minutes} min, where the limit is {comparison, select, below {below} other {above}} {threshold, number}. It closes on its own when the value is back within the limit.",

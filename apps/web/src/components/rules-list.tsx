@@ -112,9 +112,9 @@ export async function RulesList({
       for (const [key, value] of Object.entries(override.params)) {
         if (base && base.params[key] === value) continue
         parts.push(
-          key === 'days' || key === 'minutes' || key === 'silence' || key === 'missed'
+          key === 'days' || key === 'minutes' || key === 'silence'
             ? unit(value, key === 'days' ? 'day' : 'minute')
-            : key === 'times'
+            : key === 'times' || key === 'longest'
               ? `${value}×`
               : key === 'percent' || key === 'drop'
                 ? `${value}%`
@@ -137,7 +137,7 @@ export async function RulesList({
       events: { label: t('params.events'), unit: t('params.eventsUnit') },
       expected: { label: t('params.expected'), unit: t('params.expectedUnit') },
       silence: { label: t('params.silence'), unit: t('params.silenceUnit') },
-      missed: { label: t('params.missed'), unit: t('params.missedUnit') },
+      longest: { label: t('params.longest'), unit: t('params.longestUnit') },
       percent: { label: t('params.percent'), unit: t('params.percentUnit') },
       charges: { label: t('params.charges'), unit: t('params.chargesUnit') },
       dollars: { label: t('params.dollars'), unit: t('params.dollarsUnit') },
