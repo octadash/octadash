@@ -282,23 +282,21 @@ describe('alert text', () => {
 
   it('waits for the time a key event normally takes, never less than the minimum', () => {
     const rule = { expected: 5, silence: 30 }
-    // 60 an hour: 5 take 5 minutes, so the 30-minute minimum applies.
-    expect(stoppedAfter(60, rule)).toBe(30)
+    // 60 an hour every day: 5 take 5 minutes, so the 30-minute minimum applies.
+    expect(stoppedAfter({ normal: 60, daysSeen: 7 }, rule)).toBe(30)
     // 2 an hour: 5 take 150 minutes.
-    expect(stoppedAfter(2, rule)).toBe(150)
+    expect(stoppedAfter({ normal: 2, daysSeen: 6 }, rule)).toBe(150)
     // Under 5 a day at this hour: too rare to tell.
-    expect(stoppedAfter(0.2, rule)).toBeNull()
-    expect(stoppedAfter(0, rule)).toBeNull()
+    expect(stoppedAfter({ normal: 0.2, daysSeen: 7 }, rule)).toBeNull()
+    expect(stoppedAfter({ normal: 0, daysSeen: 0 }, rule)).toBeNull()
   })
 
-  it('waits longer for a service that sends now and then than for one that sends every minute', () => {
-    const rule = { expected: 3, silence: 10 }
-    // A worker with data in every minute: the 10-minute minimum.
-    expect(stoppedAfter(60, rule)).toBe(10)
-    // A cron that logs in one minute an hour: 3 of its minutes take 3 hours.
-    expect(stoppedAfter(1, rule)).toBe(180)
-    // Never heard at this hour in the last 7 days: never fires.
-    expect(stoppedAfter(0, rule)).toBeNull()
+  it('never judges a key event that came at this hour on only a few days', () => {
+    const rule = { expected: 5, silence: 30 }
+    // Two on one evening last week: a normal of 0.3 an hour, but only one day.
+    expect(stoppedAfter({ normal: 2 / 7, daysSeen: 1 }, rule)).toBeNull()
+    // A busy hour on weekdays only: the weekend quiet is not an outage.
+    expect(stoppedAfter({ normal: 20, daysSeen: 5 }, rule)).toBeNull()
   })
 
   it('judges a service only at times it sends on almost every day', () => {

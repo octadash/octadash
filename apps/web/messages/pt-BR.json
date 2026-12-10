@@ -876,7 +876,7 @@
       "key_event_stopped": {
         "title": "Evento importante parou",
         "body": "Um evento que você marcou como importante (um cadastro, um pagamento) para de chegar em uma hora em que costuma vir.",
-        "info": "O Octadash espera o tempo que o número esperado de eventos normalmente leva neste horário (a mesma hora dos últimos 7 dias), e nunca menos que o silêncio mínimo. Horas calmas esperam mais sozinhas, e um evento raro demais neste horário (menos de 5 por dia) nunca dispara. Fecha quando o próximo evento chega. Marque os eventos importantes em Configurar Uso do produto."
+        "info": "O Octadash espera o tempo que o número esperado de eventos normalmente leva neste horário (a mesma hora dos últimos 7 dias), e nunca menos que o silêncio mínimo. Horas calmas esperam mais sozinhas, e um evento raro demais neste horário nunca dispara: o que veio nesta hora em menos de 6 dos últimos 7 dias, ou menos de 5 por dia. Para um evento raro, crie um alerta de evento com o limite que você quiser. Fecha quando o próximo evento chega. Marque os eventos importantes em Configurar Uso do produto."
       },
       "service_silent": {
         "title": "Serviço parou de enviar",
