@@ -409,6 +409,12 @@ export interface KeyEventRate {
   last: Date | null
   /** Per hour at this time of day: the same hour on each of the last 7 days, averaged. */
   normal: number
+  /**
+   * On how many of those 7 days at least one arrived in that hour. A burst on
+   * one day says nothing about the next: a rare event (a few a week, at any
+   * hour) has a normal above zero only where it happened to fall.
+   */
+  daysSeen: number
 }
 
 const DAY_S = 86_400
@@ -426,7 +432,11 @@ export async function keyEventRates(
     query: `SELECT toString(project_id) AS project, event,
         max(timestamp) AS last,
         countIf(timestamp < {until:DateTime64(3, 'UTC')}
-          AND (${offset} <= ${HALF_HOUR_S} OR ${offset} >= ${DAY_S - HALF_HOUR_S})) AS before
+          AND (${offset} <= ${HALF_HOUR_S} OR ${offset} >= ${DAY_S - HALF_HOUR_S})) AS before,
+        uniqExactIf(
+          intDiv(toUnixTimestamp({at:DateTime64(3, 'UTC')}) - toUnixTimestamp(timestamp) + ${DAY_S / 2}, ${DAY_S}),
+          timestamp < {until:DateTime64(3, 'UTC')}
+            AND (${offset} <= ${HALF_HOUR_S} OR ${offset} >= ${DAY_S - HALF_HOUR_S})) AS days
       FROM events
       WHERE org_id IN {orgs:Array(UUID)} AND project_id IN {projects:Array(UUID)}
         AND ${IS_KEY} AND is_bot = 0
@@ -443,7 +453,13 @@ export async function keyEventRates(
     clickhouse_settings: ISO_TIMES,
     format: 'JSONEachRow',
   })
-  const rows = await result.json<{ project: string; event: string; last: string; before: string }>()
+  const rows = await result.json<{
+    project: string
+    event: string
+    last: string
+    before: string
+    days: string
+  }>()
   return keys.map((k) => {
     const row = rows.find((r) => r.project === k.projectId && r.event === k.event)
     return {
@@ -452,6 +468,7 @@ export async function keyEventRates(
       event: k.event,
       last: row ? new Date(row.last) : null,
       normal: Number(row?.before ?? 0) / 7,
+      daysSeen: Number(row?.days ?? 0),
     }
   })
 }

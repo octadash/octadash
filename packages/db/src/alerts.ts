@@ -50,7 +50,8 @@ export const RULE_DEFAULTS = {
    * A key event stopped: none arrived in the time `expected` of them normally
    * take at this time of day (the same hour of the last 7 days), and never in
    * less than `silence` minutes (not `minutes`, which delays the alert). Quiet
-   * hours wait longer on their own. Ends with the next event.
+   * hours wait longer on their own; an hour it came on fewer than 6 of the 7
+   * days is never judged. Ends with the next event.
    */
   key_event_stopped: { level: 'emergency', params: { expected: 5, silence: 30 } },
   /**

@@ -266,12 +266,13 @@ describe.skipIf(!chUrl)('product usage queries (needs CLICKHOUSE_URL)', () => {
     expect(rate?.last?.toISOString()).toBe(at(8, 2).toISOString())
     // Once within half an hour of 12:20 on the 7 days before (Nov 5), none on the others.
     expect(rate?.normal).toBeCloseTo(1 / 7)
+    expect(rate?.daysSeen).toBe(1)
     const [none] = await keyEventRates(
       client,
       [{ orgId: org, projectId: project, event: 'never_sent' }],
       at(8),
     )
-    expect(none).toMatchObject({ last: null, normal: 0 })
+    expect(none).toMatchObject({ last: null, normal: 0, daysSeen: 0 })
     expect(await lastUsageEvent(client, org, project, NO_SOURCE)).toBeNull()
   })
 

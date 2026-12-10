@@ -876,7 +876,7 @@
       "key_event_stopped": {
         "title": "Key event stopped",
         "body": "An event you marked as key (a sign-up, a payment) stops arriving at an hour it usually comes.",
-        "info": "Octadash waits for the time the expected number of events normally takes at this hour (the same hour of the last 7 days), and never less than the minimum silence. Quiet hours wait longer on their own, and an event too rare at this hour (under 5 a day) never fires. It closes when the next event arrives. Mark key events in Set up Product usage."
+        "info": "Octadash waits for the time the expected number of events normally takes at this hour (the same hour of the last 7 days), and never less than the minimum silence. Quiet hours wait longer on their own, and an event too rare at this hour never fires: one that came at this hour on fewer than 6 of the last 7 days, or under 5 a day. For a rare event, create an event alert with the limit you want. It closes when the next event arrives. Mark key events in Set up Product usage."
       },
       "service_silent": {
         "title": "Service went quiet",

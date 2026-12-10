@@ -137,13 +137,27 @@ export function isSpike(count: number, normal: number, params: Record<string, nu
 const LONGEST_WAIT_MINUTES = 24 * 60
 
 /**
+ * On how many of the last 7 days a key event must have arrived at this hour
+ * before its silence means anything. One that comes a few times a week, at
+ * any hour, has a normal only where it happened to fall: two sign-ups on
+ * Monday evening would otherwise make Wednesday evening's quiet an emergency.
+ * An event that steady watches itself; a rarer one needs an event alert with a
+ * limit the person chooses.
+ */
+export const KEY_EVENT_STEADY_DAYS = 6
+
+/**
  * Minutes of silence after which a key event counts as stopped: the time
  * `expected` of them normally take at this hour, and at least `silence`. Null
- * when the event is too rare at this hour to tell.
+ * when the event is too rare at this hour to tell: not seen at this hour on
+ * almost every day, or a wait over a day.
  */
-export function stoppedAfter(normalPerHour: number, params: Record<string, number>) {
-  if (normalPerHour <= 0) return null
-  const wait = Math.max(params.silence ?? 30, ((params.expected ?? 5) / normalPerHour) * 60)
+export function stoppedAfter(
+  rate: { normal: number; daysSeen: number },
+  params: Record<string, number>,
+) {
+  if (rate.normal <= 0 || rate.daysSeen < KEY_EVENT_STEADY_DAYS) return null
+  const wait = Math.max(params.silence ?? 30, ((params.expected ?? 5) / rate.normal) * 60)
   return wait > LONGEST_WAIT_MINUTES ? null : Math.ceil(wait)
 }
 
@@ -696,7 +710,7 @@ export function createAlerts(deps: AlertsDeps) {
       }
       const rule = await ruleFor(deps.db, rate.orgId, rate.projectId, 'key_event_stopped')
       if (rule.level === 'off' || !rate.last) continue
-      const wait = stoppedAfter(rate.normal, rule.params)
+      const wait = stoppedAfter(rate, rule.params)
       const silent = (at.getTime() - rate.last.getTime()) / 60_000
       if (wait === null || silent < wait) continue
       const opened = await openIncident(deps.db, {

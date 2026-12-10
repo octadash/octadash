@@ -348,8 +348,10 @@ package covers JavaScript errors, with debug ids read from
   each key event, when it last came and how many come per hour at this time of
   day (the same hour of the last 7 days). It opens when the silence passes the
   time the rule's `expected` events normally take (5 by default), never less
-  than `silence` minutes (30); an event too rare at this hour (a wait over a
-  day) never fires. It closes with the next event, not when the hour turns
+  than `silence` minutes (30). An event too rare at this hour never fires: one
+  seen at this hour on fewer than 6 of the 7 days (a burst on one evening is
+  not a habit), or one whose wait passes a day. Rare events get an event alert
+  with a limit the person picks. It closes with the next event, not when the hour turns
   quiet; unmarking the key event closes it without a message.
 
 ### Logs
