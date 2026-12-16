@@ -1,8 +1,9 @@
 import { COMMENT_MAX, listIssueComments, listMembers } from '@octadash/db'
-import { InfoIcon } from 'lucide-react'
+import { CreditCardIcon, InfoIcon } from 'lucide-react'
 import Link from 'next/link'
 import { getFormatter, getLocale, getTranslations } from 'next-intl/server'
 import { CopyButton } from '@/components/copy-button'
+import { InfoTip } from '@/components/info-tip'
 import { IgnoreDialog, IssueButton } from '@/components/issue-actions'
 import { DeleteCommentButton, IssueCommentForm } from '@/components/issue-comments'
 import { StackTrace } from '@/components/stack-trace'
@@ -16,12 +17,15 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
-import { issueTitle, personLabel } from '@/lib/errors'
+import { customerHref } from '@/lib/customers'
+import { breadcrumbText, issueTitle, personLabel } from '@/lib/errors'
 import { flagOf } from '@/lib/traffic'
 import { services } from '@/server/context'
 import type { IssueData } from '@/server/errors'
+import { errorIssueDraft } from '@/server/trackers'
 import { ignoreLabels } from './error-labels'
 import { IssueIcon } from './errors'
+import { ExternalIssueLinks, OpenIssueButton } from './external-issues'
 
 /**
  * One issue, as closed in the Errors canvas: who is on it and the actions,
@@ -157,6 +161,28 @@ export async function ErrorIssueView({
         {issue.acknowledged_by === userId && (
           <IssueButton issueId={issue.id} kind="leave" label={t('actions.leave')} variant="ghost" />
         )}
+        <OpenIssueButton
+          orgId={orgId}
+          projectId={product.id}
+          subject="issue"
+          subjectId={issue.id}
+          path={`${base}/${issue.id}`}
+          manager={manager}
+          draft={errorIssueDraft({
+            title,
+            culprit: issue.culprit,
+            product: product.name,
+            handled: issue.handled,
+            platform: issue.platform,
+            events: data.stats.events,
+            people: data.stats.people,
+            firstSeen: issue.first_seen,
+            lastSeen: issue.last_seen,
+            release: issue.last_release,
+            frames: event?.exception.at(-1)?.frames ?? [],
+            link,
+          })}
+        />
         <span className="ml-auto">
           <CopyButton value={link} label={t('actions.copyLink')} copiedLabel={tc('copied')} />
         </span>
@@ -170,6 +196,8 @@ export async function ErrorIssueView({
             : t('issue.ignored')}
         </p>
       )}
+
+      <ExternalIssueLinks orgId={orgId} subject="issue" subjectId={issue.id} />
 
       {!data.complete && (
         <p role="status" className="rounded-lg border border-warn/40 bg-warn/10 p-3 text-sm">
@@ -330,8 +358,11 @@ export async function ErrorIssueView({
                               : '—'}
                           </TableCell>
                           <TableCell className="text-sm">{crumb.category || crumb.type}</TableCell>
-                          <TableCell className="max-w-0 truncate font-mono text-xs">
-                            {crumb.message || (crumb.data ? JSON.stringify(crumb.data) : '')}
+                          <TableCell
+                            className="max-w-0 truncate font-mono text-xs"
+                            title={breadcrumbText(crumb)}
+                          >
+                            {breadcrumbText(crumb)}
                           </TableCell>
                         </TableRow>
                       ))}
@@ -435,6 +466,45 @@ export async function ErrorIssueView({
                   )}
                 </section>
               ))}
+              <section className="flex flex-col gap-1.5">
+                <h3 className="flex items-center gap-1 text-xs text-muted-foreground">
+                  {t('issue.customers')}
+                  <InfoTip label={t('issue.customersInfoLabel')} title={t('issue.customers')}>
+                    {t('issue.customersInfo')}
+                  </InfoTip>
+                </h3>
+                {data.customers.length === 0 ? (
+                  <p className="text-sm text-muted-foreground">{t('issue.noCustomers')}</p>
+                ) : (
+                  <ul className="flex flex-col gap-1">
+                    {data.customers.slice(0, 10).map((c) => (
+                      <li key={c.id} className="flex items-center gap-2 text-sm">
+                        <Link
+                          href={customerHref(product.slug, c.id)}
+                          className="min-w-0 flex-1 truncate hover:underline"
+                          title={c.id}
+                        >
+                          {c.name ?? c.id}
+                        </Link>
+                        {c.paying && (
+                          <Badge variant="warn">
+                            <CreditCardIcon aria-hidden />
+                            {t('issue.paying')}
+                          </Badge>
+                        )}
+                        <span className="tabular-nums text-muted-foreground">
+                          {t('issue.customerEvents', { count: c.events })}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                {data.customers.length > 10 && (
+                  <p className="text-xs text-muted-foreground">
+                    {t('issue.moreCustomers', { count: data.customers.length - 10 })}
+                  </p>
+                )}
+              </section>
             </CardContent>
           </Card>
 

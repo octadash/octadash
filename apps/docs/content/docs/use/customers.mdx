@@ -1,0 +1,54 @@
+---
+title: Customers
+description: Each customer (an account, a company, a workspace) your app names, with its events, its errors, its revenue, cost and margin, and the ones gone quiet.
+---
+
+A product sold to companies has customers, not only people. **Product usage** >
+**Customers** lists each customer your app names, with what it did, what broke
+for it and what it paid and cost in the period. Costs links each customer of
+its **Cost and margin by customer** table here too.
+
+## Name the customer
+
+- **Events.** Add `$customer` (the customer's id) and, if you like,
+  `$customer_name` to the properties of the events your app sends, as described
+  in [Product usage](/send-data/product-usage#customers). Use the payment
+  gateway's customer id (Stripe `cus_…`, Asaas `cus_…`) and Octadash finds what
+  the customer paid in [Money](/use/money).
+- **PostHog groups.** An app that uses PostHog group analytics changes nothing:
+  `$groups` names the customer (the group type `customer`, `account`,
+  `company`, `organization`, `workspace`, `team` or `tenant`, in that order, or
+  the only group sent), and the name set with `group()` (`$groupidentify`) names
+  it on screen.
+- **Errors.** Tag the error with the customer: `customer` (or
+  `octadash.customer`) in the Sentry SDK, or `$customer` and `$groups` on a
+  PostHog exception. See [Errors](/send-data/errors#customers).
+- **Costs.** `$customer` on `$cost` events and AI calls, as before.
+
+A customer id that looks like an e-mail or a document number is dropped at the
+door, like any personal data.
+
+## The list
+
+For each customer in the period: events, people (the ids your app sends, kept
+as a hash), errors, when it was last seen, revenue, cost and margin. Revenue,
+cost and margin are the same numbers as [Costs](/use/costs): the revenue is what
+the gateway received from the customer with the same id, the cost is what the
+apps reported for it. A customer only a payment or a cost names is listed too.
+
+**Inactive** marks a customer seen in the last 90 days and quiet for the last
+14. **Inactive** above the list shows only those, the ones worth a call before
+they cancel.
+
+## One customer
+
+Its events, people, errors, revenue, cost and margin; events and errors day by
+day (with a table instead of the chart); its events by name, each opening the
+event in Product usage filtered to this customer; and the errors that hit it,
+each opening the error.
+
+## With an AI app
+
+The `customers` and `customer` tools read the same (with a token that reads
+Product usage; revenue, cost and margin only with one that also reads Costs).
+See [MCP](/use/mcp).

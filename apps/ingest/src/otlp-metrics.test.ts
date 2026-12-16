@@ -172,6 +172,46 @@ describe('OTLP metrics', () => {
     })
   })
 
+  it('reads the queue gauges @octadash/node sends', () => {
+    const points = decodeMetricsJson({
+      resourceMetrics: [
+        {
+          resource: { attributes: [{ key: 'service.name', value: { stringValue: 'worker' } }] },
+          scopeMetrics: [
+            {
+              scope: { name: 'octadash.node', version: '0.4.0' },
+              metrics: [
+                {
+                  name: 'queue.jobs',
+                  unit: '{job}',
+                  gauge: {
+                    dataPoints: [
+                      {
+                        timeUnixNano: String(T),
+                        asInt: '12',
+                        attributes: [
+                          { key: 'queue', value: { stringValue: 'email' } },
+                          { key: 'state', value: { stringValue: 'waiting' } },
+                        ],
+                      },
+                    ],
+                  },
+                },
+                {
+                  name: 'queue.oldest_waiting_seconds',
+                  unit: 's',
+                  gauge: { dataPoints: [{ timeUnixNano: String(T), asDouble: 90.5 }] },
+                },
+              ],
+            },
+          ],
+        },
+      ],
+    })
+    expect(points[0]).toMatchObject({ name: 'queue.jobs', type: 'gauge', value: 12 })
+    expect(points[1]).toMatchObject({ name: 'queue.oldest_waiting_seconds', value: 90.5 })
+  })
+
   it('keeps points posted to /v1/metrics', async () => {
     const sink = new MemorySink()
     const app = createApp({

@@ -66,6 +66,7 @@ export default async function MaintenancePage() {
   const current = windows.filter((w) => maintenancePhase(w, now) !== 'past')
   const past = windows.filter((w) => maintenancePhase(w, now) === 'past').reverse()
 
+  const untilFormat = new Intl.DateTimeFormat(locale, { timeZone: zone, dateStyle: 'medium' })
   const row = (w: (typeof windows)[number]) => {
     const phase = maintenancePhase(w, now)
     return (
@@ -75,6 +76,16 @@ export default async function MaintenancePage() {
           <Badge variant={phase === 'now' ? 'brand' : phase === 'next' ? 'outline' : 'secondary'}>
             {t(`phase.${phase}`)}
           </Badge>
+          {w.repeat && phase !== 'past' && (
+            <Badge variant="outline">
+              {w.repeatUntil
+                ? t('repeatsUntil', {
+                    every: t(`every.${w.repeat}`),
+                    until: untilFormat.format(w.repeatUntil),
+                  })
+                : t(`every.${w.repeat}`)}
+            </Badge>
+          )}
         </div>
         <p className="text-xs text-muted-foreground">
           {t('when', { from: when.format(w.startsAt), to: when.format(w.endsAt), zone })}
@@ -104,6 +115,10 @@ export default async function MaintenancePage() {
                   body: w.body,
                   startsAt: instantToLocal(w.startsAt, zone),
                   endsAt: instantToLocal(w.endsAt, zone),
+                  repeat: w.repeat,
+                  repeatUntil: w.repeatUntil
+                    ? instantToLocal(w.repeatUntil, zone).slice(0, 10)
+                    : '',
                   whole: w.targets.filter((x) => !x.monitorId).map((x) => x.projectId),
                   monitors: w.targets.flatMap((x) =>
                     x.monitorId ? [`${x.projectId}:${x.monitorId}`] : [],
@@ -111,7 +126,9 @@ export default async function MaintenancePage() {
                 }}
               />
             )}
-            {phase !== 'past' && <EndMaintenance windowId={w.id} phase={phase} />}
+            {phase !== 'past' && (
+              <EndMaintenance windowId={w.id} phase={phase} repeating={Boolean(w.repeat)} />
+            )}
             <DeleteMaintenance windowId={w.id} title={w.title} />
           </div>
         )}
@@ -174,6 +191,7 @@ export default async function MaintenancePage() {
           <li>{t('howMonitor')}</li>
           <li>{t('howEnd')}</li>
           <li>{t('howStatus')}</li>
+          <li>{t('howRepeat')}</li>
         </ul>
       </section>
     </div>

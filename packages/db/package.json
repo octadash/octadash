@@ -11,7 +11,8 @@
     "./expense-rules": "./src/expense-rules.ts",
     "./ingest-rules": "./src/ingest-rules.ts",
     "./metric-rules": "./src/metric-rules.ts",
-    "./token-scopes": "./src/token-scopes.ts"
+    "./token-scopes": "./src/token-scopes.ts",
+    "./chart-rules": "./src/chart-rules.ts"
   },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json",
@@ -20,6 +21,7 @@
   "dependencies": {
     "@clickhouse/client": "^1.26.0",
     "@octadash/core": "workspace:*",
+    "@octadash/uptime": "workspace:*",
     "kysely": "^0.29.9",
     "pg": "^8.23.1"
   },

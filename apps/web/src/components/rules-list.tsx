@@ -33,10 +33,12 @@ const RULE_AREA: Record<
 > = {
   monitor_down: 'uptime',
   heartbeat_missed: 'uptime',
+  provider_down: 'uptime',
   cert_expiring: 'uptime',
   domain_expiring: 'uptime',
   container_down: 'uptime',
   container_restarting: 'uptime',
+  disk_filling: 'uptime',
   deploy_failed: 'uptime',
   deploy_errors: 'errors',
   error_spike: 'errors',
@@ -51,6 +53,7 @@ const RULE_AREA: Record<
   new_issue: 'errors',
   signups_dropped: 'usage',
   pageviews_dropped: 'traffic',
+  people_inactive: 'usage',
   security_critical: 'security',
   security_high: 'security',
   security_medium: 'security',
@@ -122,7 +125,7 @@ export async function RulesList({
             ? unit(value, key === 'days' ? 'day' : 'minute')
             : key === 'times' || key === 'longest' || key === 'before'
               ? `${value}×`
-              : key === 'percent' || key === 'drop'
+              : key === 'percent' || key === 'drop' || key === 'rise'
                 ? `${value}%`
                 : key === 'dollars'
                   ? `US$ ${value}`
@@ -153,6 +156,11 @@ export async function RulesList({
       before: { label: t('params.before'), unit: t('params.beforeUnit') },
       errors: { label: t('params.errors'), unit: t('params.errorsUnit') },
       watch: { label: t('params.watch'), unit: t('params.watchUnit') },
+      rise: { label: t('params.rise'), unit: t('params.riseUnit') },
+      people: { label: t('params.people'), unit: t('params.peopleUnit') },
+      restarts: { label: t('params.restarts'), unit: t('params.restartsUnit') },
+      hours: { label: t('params.hours'), unit: t('params.hoursUnit') },
+      full: { label: t('params.full'), unit: t('params.fullUnit') },
     },
     sendTo: t('sendTo'),
     allChannels: t('allChannels'),

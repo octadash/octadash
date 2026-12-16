@@ -267,6 +267,7 @@ const uptime = startUptime(
     checkPort,
     readPings: (ids) => heartbeats.read(ids),
     readFailures: (ids) => heartbeats.readFailures(ids),
+    readStarts: (ids) => heartbeats.readStarts(ids),
     readOutputs: (ids, failed) => heartbeats.readOutputs(ids, failed),
     writeRows: (rows) => insertUptimeChecks(clickhouse, rows),
     setStatus: (id, from, to, at) => setMonitorStatus(db, id, from, to, at),
