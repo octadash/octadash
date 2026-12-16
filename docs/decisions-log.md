@@ -2802,3 +2802,20 @@ Frente 61, on the deploys every source already sends.
 - **Left for later**: a receipt attached to an expense (the S3 storage is
   there, but upload, size limits and deletion with the expense need their own
   design) and an inbox of costs from connected accounts with no owner yet.
+
+## Costs: spend waiting for a product (2026-12-16)
+
+- **What**: Costs on All products shows "Spend waiting for a product" at the
+  top when a cost account spent this month on projects or keys that no product
+  takes and nobody shares the rest. Each account links to its page, where the
+  person gives it a product. `list_cost_connections` returns the same as
+  `withoutProductThisMonth`.
+- **Why there**: that spend counts in no product's cost or margin, so every
+  product looks cheaper than it is. Settings › Integrations already had the
+  number in a column, but nobody opens Settings to look at costs.
+- **Who sees it**: only people who see the whole organization. A member limited
+  to some products would otherwise learn about accounts they cannot open.
+- **Not a new list**: it is the "inbox of costs to classify" of the backlog.
+  Rows are accounts, not single charges, because the parts are given per
+  project or key on the account's page; a second place to give them would
+  drift from it.
