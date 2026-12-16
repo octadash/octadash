@@ -6,11 +6,11 @@ import { getTranslations } from 'next-intl/server'
 import type { FormState } from '@/components/action-form'
 import { audit } from '@/server/audit-panel'
 import { services } from '@/server/context'
-import { isOwner, requireOrg } from '@/server/session'
+import { isOwner, requireTwoStepDone } from '@/server/session'
 
 /** Probes check every monitor of the install, so only an owner adds or removes one. */
 async function requireOwner() {
-  const context = await requireOrg()
+  const context = await requireTwoStepDone()
   if (!isOwner(context.org.role)) throw new Error('Only an owner manages check locations.')
   return context
 }

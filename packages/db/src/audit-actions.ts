@@ -23,6 +23,7 @@ export const AUDIT_ITEMS = [
   'data',
   'security',
   'status',
+  'deploy',
   'account',
   'oncall',
 ] as const
@@ -142,9 +143,11 @@ export const AUDIT_ACTIONS = {
   invite_member: ['member', 'invite'],
   cancel_invitation: ['member', 'cancel'],
   join_organization: ['member', 'join'],
+  reset_two_factor: ['member', 'disable'],
   // The organization
   rename_organization: ['organization', 'rename'],
   set_region: ['organization', 'change'],
+  require_two_factor: ['organization', 'change'],
   set_item_quota: ['organization', 'change'],
   set_watcher: ['organization', 'change'],
   remove_watcher: ['organization', 'remove'],
@@ -194,6 +197,12 @@ export const AUDIT_ACTIONS = {
   save_maintenance: ['status', 'change'],
   end_maintenance: ['status', 'stop'],
   delete_maintenance: ['status', 'delete'],
+  // Deploys
+  record_deploy: ['deploy', 'create'],
+  connect_deploys: ['deploy', 'connect'],
+  update_deploy_secret: ['deploy', 'change'],
+  set_deploy_target_product: ['deploy', 'change'],
+  remove_deploy_connection: ['deploy', 'remove'],
   // Data
   delete_person: ['data', 'delete'],
   export_data: ['data', 'export'],

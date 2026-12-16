@@ -1526,6 +1526,50 @@ and a fourth role, viewer, only reads.
   it ends when every one it names was fixed or accepted (accepting ends it at
   once, without waiting for the next run). Domain expiry keeps its own rule.
 
+## Deploy marks and "more errors after a deploy" (2026-12-16)
+
+Part of block B (teams and incidents). Every production deploy becomes a mark
+on the Errors, Traffic and Usage charts, on the Overview and product page
+timelines and on the emergency page.
+
+- **One reading for every source.** GitHub, Vercel, the API and sentry-cli go
+  to a new `deploy` table; Coolify's stay in `infra_event` and are read with
+  them (`listDeploys` merges both). A restart that built nothing is not a
+  deploy.
+- **GitHub and Vercel by signed webhook, per organization.** A `connection`
+  like the other integrations, with its own address
+  (`/hooks/deploys/<platform>/<token>`). GitHub: Octadash makes the secret and
+  shows it only on the connection's page, to owners and admins (the MCP
+  answers with that page, never the secret). Vercel shows its own secret
+  once, so the person pastes it; until then its webhooks are refused (401).
+  GitHub reads deployment statuses and published releases, which also covers
+  Vercel Hobby, Netlify and Render through their GitHub integration. Vercel's
+  account webhooks need Pro or Enterprise.
+- **Product per repository or project, never guessed.** Like Coolify
+  resources: each target shows up with its first webhook and a person picks
+  its product. Deploys are kept from the start without a product and move
+  with it when one is picked.
+- **Events that are not deploys are answered 202 and not kept.** The setup
+  asks only for deploy events; a push someone ticked too says nothing about
+  deploys, and keeping every push of every repository would fill the table.
+  Every deploy event keeps the whole body in `data`.
+- **Production only on the charts.** Everything counts as production except
+  preview, staging, dev, test, QA, sandbox, homolog, UAT, demo, beta and alpha,
+  so a custom name ("prod-eu") still shows. Failed deploys show on the
+  emergency page, not on charts.
+- **Recording from a CI lives with Errors** (`record_deploy`, write on
+  Errors), as sentry-cli's releases do; connecting lives with Settings.
+- **"More errors after a deploy" is a signal, on by default.** The errors in
+  the window after a production deploy (30 min) against the same window
+  before: at least 10 and 3 times as many. Judged once per deploy when the
+  window ends; of two deploys inside one window only the last is. The text
+  says the deploy "may have brought" the errors, never "caused" (diagnosis
+  rule). It closes on a later production deploy, when errors fall back, or
+  after a day. Its numbers are called `before`, `errors` and `watch` because
+  `minutes` already means "notify after" for every rule.
+- **Error spike says the deploy too.** An error spike with a production
+  deploy in the hour before names it, with the same "may be related".
+
 ## Security step 2: subdomains (2026-12-16)
 
 - **Inventory per organization and domain, not per product**: two products on
@@ -1813,3 +1857,28 @@ profile), nothing left open.
   a throwaway key and certificate from `openssl`): sign-in, a new person, an
   existing account, an address outside the domains, a forged signer, an
   unsolicited answer and an edit that changes the provider.
+
+## Requiring two-step sign-in and resetting it (2026-12-16)
+
+The rest of block B's access work: an owner can require two-step sign-in for
+the organization and reset a member's.
+
+- **What counts as two steps**: a TOTP app code, a passkey, or an account that
+  signs in only with Google or GitHub (those providers have their own second
+  step, and Octadash can't add one to them). A password-only account does not.
+- **Required means a gate, not a lockout.** `organization_settings.require_two_factor`;
+  `requireOrg()` returns `needsTwoStep` and the panel layout shows only the
+  passkey and app-code cards (the same component as the profile) with a sign-out
+  button. Server actions and route handlers refuse through `requireTwoStepDone()`
+  and `signedInOrg()`; the MCP and the REST API refuse that person's tokens, so a
+  token made before the rule can't skip it.
+- **The owner goes first.** The switch refuses while the owner's own sign-in is
+  password-only, so turning it on can't lock out the only person who can turn
+  it off.
+- **Reset is for a lost phone or passkey**: it deletes the person's
+  `auth_two_factor` row and passkeys and sets `twoFactorEnabled` to false, in one
+  transaction. Only an owner, never on themselves, and only when the requester
+  owns every organization the person is in: a user's sign-in is shared by all
+  their organizations, so the owner of one can't weaken another's.
+- **Not done**: requiring it per role, a grace period before the gate, and an
+  email to the person when their two-step sign-in is reset.

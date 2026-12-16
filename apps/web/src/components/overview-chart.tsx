@@ -15,6 +15,15 @@ export interface ChartPoint {
   previous: number | null
 }
 
+/** A moment marked on the chart: an emergency began, or a deploy went live. */
+export interface ChartMark {
+  /** ISO time. */
+  at: string
+  label: string
+  /** An emergency when left out. */
+  kind?: 'emergency' | 'deploy'
+}
+
 export interface ChartLabels {
   current: string
   previous: string
@@ -24,8 +33,9 @@ export interface ChartLabels {
 
 /**
  * The big chart of the Overview: this period as an area, the previous one as a
- * dashed line, and a mark at each emergency. Decorative for screen readers: the
- * same numbers are in the table next to it.
+ * dashed line, a red dashed mark at each emergency and a solid one at each
+ * production deploy. Decorative for screen readers: the same numbers and
+ * marks are in the table next to it.
  */
 export function OverviewChart({
   points,
@@ -37,7 +47,7 @@ export function OverviewChart({
   span,
 }: {
   points: ChartPoint[]
-  marks: { at: string; label: string }[]
+  marks: ChartMark[]
   labels: ChartLabels
   locale: string
   timeZone: string
@@ -70,26 +80,37 @@ export function OverviewChart({
     return found
   }
 
-  // One mark per bucket, naming each product once.
+  // One mark per bucket and kind, naming each product or deploy once.
   const byBucket = new Map<string, Set<string>>()
   for (const mark of marks) {
     const x = bucketOf(mark.at)
     if (!x) continue
-    byBucket.set(x, (byBucket.get(x) ?? new Set()).add(mark.label))
+    const key = `${mark.kind ?? 'emergency'}|${x}`
+    byBucket.set(key, (byBucket.get(key) ?? new Set()).add(mark.label))
   }
   // Labels need room: a mark close to the last labelled one keeps only its line.
   const index = new Map(points.map((p, i) => [p.at, i]))
   const gap = Math.max(1, Math.round(points.length / 8))
   let lastLabelled = Number.NEGATIVE_INFINITY
+  const xOf = (key: string) => key.slice(key.indexOf('|') + 1)
   const grouped = [...byBucket]
-    .sort((a, b) => (index.get(a[0]) ?? 0) - (index.get(b[0]) ?? 0))
-    .map(([x, names]) => {
+    .sort((a, b) => (index.get(xOf(a[0])) ?? 0) - (index.get(xOf(b[0])) ?? 0))
+    .map(([key, names]) => {
+      const x = xOf(key)
+      const deploy = key.startsWith('deploy|')
       const i = index.get(x) ?? 0
       const labelled = i - lastLabelled >= gap
       if (labelled) lastLabelled = i
-      // Near the right edge the label goes to the left of its line.
-      const side = i > points.length * 0.7 ? 'insideTopRight' : 'insideTopLeft'
-      return [x, labelled ? [...names].join(', ') : '', side] as const
+      // Near the right edge the label goes to the left of its line; deploys label at the bottom.
+      const right = i > points.length * 0.7
+      const side = deploy
+        ? right
+          ? 'insideBottomRight'
+          : 'insideBottomLeft'
+        : right
+          ? 'insideTopRight'
+          : 'insideTopLeft'
+      return { key, x, deploy, label: labelled ? [...names].join(', ') : '', side } as const
     })
 
   return (
@@ -131,16 +152,18 @@ export function OverviewChart({
           strokeWidth={1.5}
           isAnimationActive={false}
         />
-        {grouped.map(([x, label, side]) => (
+        {grouped.map(({ key, x, deploy, label, side }) => (
           <ReferenceLine
-            key={x}
+            key={key}
             x={x}
-            stroke="var(--color-error)"
-            strokeDasharray="3 3"
+            stroke={deploy ? 'var(--foreground)' : 'var(--color-error)'}
+            strokeOpacity={deploy ? 0.55 : 1}
+            strokeDasharray={deploy ? undefined : '3 3'}
+            strokeWidth={deploy ? 1.5 : 1}
             label={{
               value: label,
               position: side,
-              fill: 'var(--color-error)',
+              fill: deploy ? 'var(--foreground)' : 'var(--color-error)',
               fontSize: 12,
             }}
           />

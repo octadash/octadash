@@ -142,7 +142,16 @@
       "none": "No products or groups yet. Create a product first.",
       "everyProduct": "All products",
       "nothing": "No product (the ones chosen were deleted)"
-    }
+    },
+    "twoStepColumn": "Two-step",
+    "twoStepOff": "Off",
+    "twoStepApp": "App code",
+    "twoStepPasskey": "Passkey",
+    "twoStepBoth": "Passkey and app code",
+    "twoStepSocial": "Google or GitHub",
+    "resetTwoStep": "Reset two-step sign-in",
+    "resetTwoStepTitle": "Reset two-step sign-in for {name}?",
+    "resetTwoStepBody": "For a lost phone or passkey. Their authenticator app and passkeys are removed from their account; they sign in with the password and set them up again. If two-step sign-in is required, they see only that until they do."
   },
   "errors": {
     "generic": "Something went wrong. Try again.",
@@ -170,7 +179,9 @@
     "codeStepExpired": "This sign-in took too long. Sign in again with your email and password.",
     "pickProducts": "Tick at least one product or group, or choose every product.",
     "accessEveryProduct": "Owners and admins always see every product.",
-    "viewerOnlyReads": "You can only read here. Ask an admin to make you a member."
+    "viewerOnlyReads": "You can only read here. Ask an admin to make you a member.",
+    "twoStepYouFirst": "Turn on two-step sign-in for yourself first (Settings › Profile), so requiring it doesn’t lock you out.",
+    "twoStepOtherOrgs": "This person is also in an organization you don’t own, so their sign-in can’t be reset from here."
   },
   "areas": {
     "overview": {
@@ -338,6 +349,8 @@
       "visitors": "Visitors",
       "previous": "Previous period",
       "emergency": "Emergency",
+      "deploy": "Deploy",
+      "marks": "Marks",
       "asTable": "Show as a table",
       "time": "Time",
       "response": "Response time",
@@ -393,13 +406,15 @@
         "container_down": "“{name}” stopped",
         "container_restarting": "“{name}” restarting",
         "deploy_failed": "Deploy of “{name}” failed",
+        "deploy_errors": "More errors after the deploy of “{name}”",
         "security_critical": "New critical security problems",
         "security_high": "New high security problems",
         "security_medium": "New medium security problems",
         "security_low": "New low security problems",
         "manual": "Opened by hand: “{name}”"
       },
-      "more": "{count, plural, one {# more on the product page} other {# more on the product page}}"
+      "more": "{count, plural, one {# more on the product page} other {# more on the product page}}",
+      "deploy": "Deploy of {name} went live at {at}"
     }
   },
   "overviewCards": {
@@ -538,7 +553,15 @@
       "delete": "Delete organization",
       "deleteTitle": "Delete {name}?",
       "typeName": "Type {name} to confirm",
-      "ownersOnly": "Only owners see this."
+      "ownersOnly": "Only owners see this.",
+      "twoStepTitle": "Two-step sign-in",
+      "twoStepInfoLabel": "About requiring two-step sign-in",
+      "twoStepInfo": "When it is required, anyone without a passkey, an authenticator app code or a Google or GitHub sign-in sees only how to turn one on until they do, and their AI apps and API tokens stop answering. Owners turn it on after their own sign-in meets it.",
+      "twoStepOn": "Required for everyone in this organization.",
+      "twoStepOff": "Not required: each person chooses.",
+      "twoStepEveryone": "Everyone here already signs in with two steps.",
+      "twoStepWithout": "{count, plural, one {# person signs in with only a password: {names}.} other {# people sign in with only a password: {names}.}}",
+      "twoStepLabel": "Require two-step sign-in"
     },
     "groupsPage": {
       "title": "Groups",
@@ -878,7 +901,13 @@
       "views": "At least",
       "viewsUnit": "page views a day, usually",
       "restarts": "At least",
-      "restartsUnit": "restarts in 15 min"
+      "restartsUnit": "restarts in 15 min",
+      "before": "Times before",
+      "beforeUnit": "× the errors before the deploy",
+      "errors": "At least",
+      "errorsUnit": "errors after the deploy",
+      "watch": "Watch",
+      "watchUnit": "min after each deploy"
     },
     "allChannels": "All channels",
     "noChannels": "No channels yet. Without one, the emergency shows only in the panel.",
@@ -986,6 +1015,11 @@
         "body": "A deploy of a product's app fails on Coolify, so the version before it keeps running.",
         "info": "A signal by default: nothing is down, but the new version is not out. It closes when a later deploy of that app finishes.",
         "note": "Read from the platform every minute; nothing to set."
+      },
+      "deploy_errors": {
+        "title": "More errors after a deploy",
+        "body": "In the minutes after a production deploy of a product goes live, its errors reach a multiple of those in the same minutes before it, with a minimum.",
+        "info": "A signal by default. Each production deploy is judged once, when its watch time is over; of two deploys inside that time only the last one is. Deploys come from GitHub, Vercel, Coolify, sentry-cli and the API (Settings, Integrations). The deploy may have brought the errors; Octadash never says it caused them. It closes when errors fall back, when a later deploy goes live, or after a day."
       },
       "security_critical": {
         "title": "Security: new critical problems",
@@ -1437,6 +1471,7 @@
       "container_down": "{product} · {name} stopped",
       "container_restarting": "{product} · {name} keeps restarting",
       "deploy_failed": "{product} · deploy of {name} failed",
+      "deploy_errors": "{product} · more errors after the deploy of {name}",
       "security_critical": "{product} · {count, plural, one {# new critical security problem} other {# new critical security problems}}",
       "security_high": "{product} · {count, plural, one {# new high security problem} other {# new high security problems}}",
       "security_medium": "{product} · {count, plural, one {# new medium security problem} other {# new medium security problems}}",
@@ -1467,6 +1502,7 @@
       "containerRestarting": "{name} restarted {count, plural, one {# time} other {# times}} in 15 minutes{reason, select, none {} other { (last: {reason})}}. It closes after 15 minutes without a restart.",
       "containerGaveUp": "{platform} gave up restarting {name}: it crashed too many times. Start it again in {platform} once the cause is fixed.",
       "deployFailed": "The deploy of {name}{commit, select, none {} other { ({commit})}} failed; the version before keeps running. It closes when a later deploy finishes.",
+      "deployErrors": "{after, plural, one {# error} other {# errors}} in the {minutes} min after the deploy of {name} went live, {before, number} in the {minutes} min before{fresh, plural, =0 {} one {; # issue seen for the first time} other {; # issues seen for the first time}}. The deploy may have brought them. It closes when errors fall back, when a later deploy goes live, or after a day.",
       "serviceSilentFixed": "Nothing from {service} since {time}: no log, trace or metric, and it is set to tell after {minutes} min without data. It closes on its own when it sends again.",
       "security": "The daily checks found {count, plural, one {this problem} other {these problems}}. It closes on its own when each one is fixed (the next check sees it) or accepted as a risk in Security.",
       "manual": "{by} opened it by hand. It only ends when someone closes it."
@@ -1578,6 +1614,7 @@
       "container_down": "{product} · {name} stopped",
       "container_restarting": "{product} · {name} kept restarting",
       "deploy_failed": "{product} · deploy of {name} failed",
+      "deploy_errors": "{product} · more errors after the deploy of {name}",
       "security_critical": "{product} · new critical security problems handled",
       "security_high": "{product} · new high security problems handled",
       "security_medium": "{product} · new medium security problems handled",
@@ -1588,6 +1625,20 @@
       "title": "Issues behind the spike",
       "events": "{count, plural, one {# event} other {# events}} in {minutes} min",
       "all": "See all errors of {product}"
+    },
+    "deploys": {
+      "title": "Deploys before it",
+      "body": "Production deploys of this product in the 2 hours before it began. One may be related; Octadash does not know whether it caused it.",
+      "when": "{minutes, plural, =0 {at the same minute} one {# min before} other {# min before}} ({time})",
+      "failed": "Failed",
+      "freshTitle": "Issues seen for the first time after the deploy",
+      "source": {
+        "github": "GitHub",
+        "vercel": "Vercel",
+        "coolify": "Coolify",
+        "api": "API",
+        "sentry": "sentry-cli"
+      }
     },
     "watch": {
       "title": "How {service} is watched",
@@ -1620,6 +1671,7 @@
       "container_down": "{product}: {name} stopped",
       "container_restarting": "{product}: {name} keeps restarting",
       "deploy_failed": "{product}: deploy of {name} failed",
+      "deploy_errors": "{product}: more errors after the deploy of {name}",
       "security_critical": "{product}: {count, plural, one {# new critical security problem} other {# new critical security problems}}",
       "security_high": "{product}: {count, plural, one {# new high security problem} other {# new high security problems}}",
       "security_medium": "{product}: {count, plural, one {# new medium security problem} other {# new medium security problems}}",
@@ -1646,6 +1698,7 @@
       "container_down": "{product} {name} stopped",
       "container_restarting": "{product} {name} restarting",
       "deploy_failed": "{product} deploy failed",
+      "deploy_errors": "{product} errors after deploy",
       "security_critical": "{product} security",
       "security_high": "{product} security",
       "security_medium": "{product} security",
@@ -1672,6 +1725,7 @@
       "container_down": "{name} is not running",
       "container_restarting": "{count, plural, one {# restart} other {# restarts}} in 15 min",
       "deploy_failed": "The version before keeps running",
+      "deploy_errors": "The deploy may have brought them",
       "security_critical": "{count, plural, one {# critical problem} other {# critical problems}} found by the security checks",
       "security_high": "{count, plural, one {# high problem} other {# high problems}} found by the security checks",
       "security_medium": "{count, plural, one {# medium problem} other {# medium problems}} found by the security checks",
@@ -1698,6 +1752,7 @@
       "container_down": "{name} is not running",
       "container_restarting": "{count, plural, one {# restart} other {# restarts}} in 15 min",
       "deploy_failed": "The version before keeps running",
+      "deploy_errors": "The deploy may have brought them",
       "security_critical": "{count, plural, one {# critical problem} other {# critical problems}} found by the security checks",
       "security_high": "{count, plural, one {# high problem} other {# high problems}} found by the security checks",
       "security_medium": "{count, plural, one {# medium problem} other {# medium problems}} found by the security checks",
@@ -1724,6 +1779,7 @@
       "container_down": "Container stopped",
       "container_restarting": "Container restarting",
       "deploy_failed": "Deploy failed",
+      "deploy_errors": "Errors after deploy",
       "security_critical": "Security, critical",
       "security_high": "Security, high",
       "security_medium": "Security, medium",
@@ -1799,6 +1855,7 @@
     "freeTierRenewed": "{product}: {name} free tier renewed",
     "containerBack": "{product}: {name} is running again",
     "deployBack": "{product}: {name} deployed",
+    "deployErrorsBack": "{product}: errors back to normal after the deploy of {name}",
     "securityHandled": "{product}: security problems handled"
   },
   "traffic": {
@@ -1931,6 +1988,8 @@
       "current": "This period",
       "previous": "Previous period",
       "emergency": "Emergency",
+      "deploy": "Deploy",
+      "marks": "Marks",
       "asTable": "Show as a table",
       "time": "Time"
     },
@@ -2355,6 +2414,8 @@
       "current": "This period",
       "previous": "Period before",
       "emergency": "Emergency",
+      "deploy": "Deploy",
+      "marks": "Marks",
       "asTable": "Show as a table",
       "time": "Time"
     },
@@ -2679,6 +2740,8 @@
       "current": "This period",
       "previous": "Period before",
       "emergency": "Emergency",
+      "deploy": "Deploy",
+      "marks": "Marks",
       "asTable": "Show as a table",
       "time": "Time"
     },
@@ -4965,6 +5028,85 @@
       "none": "No deploy read yet"
     }
   },
+  "deploys": {
+    "sectionTitle": "Code and deploys",
+    "sectionIntro": "GitHub and Vercel tell Octadash when a deploy goes live, so charts, the timeline and emergencies show it.",
+    "infoLabel": "About deploys",
+    "info": "Each production deploy becomes a mark on the Errors, Traffic and Usage charts and on the product timeline. When errors grow right after one, Octadash says the deploy may be related. Coolify deploys come from its own connection; a CI or sentry-cli can also send them through the API.",
+    "docs": "How deploys work",
+    "sectionEmpty": "No GitHub or Vercel connected. Connect one to see each deploy on the charts.",
+    "platformHints": {
+      "github": "Deployment statuses (GitHub Actions environments, Vercel, Netlify, Render and others report them) and published releases. Works on any GitHub plan.",
+      "vercel": "Every Vercel deployment, by an account webhook. Needs a Pro or Enterprise team; on Hobby, connect GitHub instead."
+    },
+    "connect": {
+      "button": "Connect GitHub or Vercel",
+      "title": "Connect GitHub or Vercel",
+      "body": "Octadash makes a webhook address for you. The next page says where to paste it.",
+      "platform": "Platform",
+      "name": "Name (optional)",
+      "nameHint": "To tell two connections apart, such as two GitHub organizations.",
+      "submit": "Make the webhook"
+    },
+    "columns": {
+      "connection": "Connection",
+      "state": "Last webhook",
+      "targets": "Repositories and projects",
+      "target": "Name",
+      "deploys": "Deploys",
+      "last": "Last deploy",
+      "product": "Product"
+    },
+    "noSecret": "Waiting for the secret",
+    "failing": "Failing",
+    "heard": "Last webhook {time}",
+    "waiting": "No webhook received yet",
+    "targetsCount": "{count, plural, =0 {None yet} one {# seen, {owned} with a product} other {# seen, {owned} with a product}}",
+    "back": "Integrations",
+    "pageIntro": "{platform} sends each deploy here. Give each {word} its product so its deploys show on that product.",
+    "secret": {
+      "paste": "Paste Vercel's secret",
+      "change": "Change secret",
+      "title": "Vercel's webhook secret",
+      "body": "Vercel shows it once, right after the webhook is made. Octadash uses it to check that each webhook came from Vercel.",
+      "label": "Secret",
+      "hint": "Kept encrypted. It never shows again here.",
+      "submit": "Save secret",
+      "infoLabel": "About the secret",
+      "githubInfo": "GitHub signs every webhook with this secret, so Octadash knows it came from GitHub. Paste it in the webhook's Secret field. Only owners and admins see it.",
+      "why": "Until it is saved, Octadash refuses Vercel's webhooks, since it cannot check they came from Vercel."
+    },
+    "remove": "Remove",
+    "removeTitle": "Remove {name}?",
+    "removeBody": "The webhook address stops working and the deploys it brought leave the charts. Delete the webhook on the platform too.",
+    "removeConfirm": "Remove connection",
+    "setupTitle": "How to make the webhook on {platform}",
+    "guideLink": "{platform}'s guide",
+    "hookUrl": "Webhook address",
+    "targetsTitle": "What it deploys",
+    "targetsEmptyTitle": "No {word} yet",
+    "targetsEmptyBody": "Each {word} shows up here with its first webhook. GitHub sends a test (ping) as soon as the webhook is saved.",
+    "productsHint": "Deploys of a {word} without a product are kept but show nowhere. Picking a product also gives it the past deploys.",
+    "productLabel": "Product of {name}",
+    "noProduct": "No product",
+    "recentTitle": "Last deploys",
+    "noEnvironment": "no environment",
+    "statuses": {
+      "queued": "Queued",
+      "running": "Running",
+      "finished": "Live",
+      "failed": "Failed",
+      "cancelled": "Cancelled"
+    },
+    "open": "Open",
+    "errors": {
+      "platform": "Pick GitHub or Vercel.",
+      "notFound": "This connection no longer exists.",
+      "product": "No such product.",
+      "secret": "Paste the whole secret Vercel showed (at least 16 characters, no spaces).",
+      "target": "This repository or project is not on this connection yet."
+    }
+  },
   "accounts": {
     "title": "Integrations",
     "pageTitle": "Account",
@@ -6415,6 +6557,11 @@
     },
     "repeatsUntil": "{every} until {until}"
   },
+  "twoStepGate": {
+    "title": "Turn on two-step sign-in",
+    "intro": "{org} asks everyone to sign in with two steps. Add a passkey or turn on a code from an authenticator app below; the panel opens as soon as one of them is on.",
+    "signOut": "Sign out"
+  },
   "audit": {
     "title": "Audit log",
     "intro": "Who changed what in this organization: rules, monitors, channels, members, keys and tokens, products, emergencies taken or closed, errors resolved and data exported. Changes made by an AI app or the API show its badge. Only owners and admins see this page.",
@@ -6476,7 +6623,8 @@
       "security": "Security",
       "account": "Own account",
       "status": "Status pages",
-      "oncall": "On call"
+      "oncall": "On call",
+      "deploy": "Deploys"
     },
     "verbs": {
       "create": "Created",

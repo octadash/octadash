@@ -135,6 +135,8 @@ ferramentas o assistente vê.
 | `issue_details`    | Erros: leitura | Um problema com o evento mais novo: cadeia de exceções e stack trace, os últimos breadcrumbs, tags, release e navegador. |
 | `list_source_maps` | Erros: leitura | Os envios de source maps dos builds de um produto (release, maps, arquivos, quando foi enviado e usado) e as variáveis que um build precisa para enviar. |
 | `delete_source_map` | Erros: escrita e apagar | Remove um envio: os erros daquele build deixam de mostrar o código-fonte. |
+| `deploys`          | Erros: leitura | Deploys de toda origem (GitHub, Vercel, Coolify, sentry-cli, `record_deploy`), do mais novo para o mais antigo: status, ambiente, se é produção, versão, commit, mensagem, autor e link; e as conexões do GitHub e da Vercel com o produto de cada repositório ou projeto. |
+| `record_deploy`    | Erros: escrita | Registra um deploy vindo de um CI ou script (`POST /api/v1/record_deploy`); o mesmo `id` atualiza o mesmo deploy. |
 | `money`            | Dinheiro: leitura | Receita, MRR, novas assinaturas, churn e cobranças falhas de um período (ou dos dias `from` a `to`) contra o anterior, por produto, com os últimos pagamentos, e como o MRR mudou (`mrrMovements`, cancelamento voluntário e involuntário). |
 | `costs`            | Custos: leitura | Gasto, receita e margem de um período (ou dos dias `from` a `to`) contra o anterior, a previsão do mês contra os orçamentos, IA hoje, por produto e por provedor. |
 | `ai_usage`         | Custos: leitura | Chamadas de modelo que os produtos informaram (OpenTelemetry `gen_ai`, eventos de IA do PostHog): chamadas, tokens e custo por produto e modelo nos últimos dias. |
@@ -162,6 +164,9 @@ ferramentas o assistente vê.
 | `set_container_product` | Monitores: escrita | Dá a apps, serviços ou bancos de uma plataforma o seu produto (ou nenhum), como a escolha da página da conexão. |
 | `set_store_app_product` | Tráfego: escrita | Dá a apps do App Store Connect o seu produto (ou nenhum), como a escolha da página da conta, e pede os relatórios à Apple. |
 | `set_play_app_product` | Tráfego: escrita | Dá a apps do Google Play o seu produto (ou nenhum), como a escolha da página da conta; eles são lidos na próxima leitura. |
+| `connect_deploys`  | Configurações: escrita | Cria o endereço do webhook para onde o GitHub ou a Vercel mandam deploys e responde com a página da conexão, onde o secret aparece ou é colado. |
+| `set_deploy_target_product` | Configurações: escrita | Dá a um repositório do GitHub ou projeto da Vercel o seu produto (ou nenhum), com os deploys antigos, como a escolha da página da conexão. |
+| `remove_deploy_connection` | Configurações: escrita e apagar | Remove uma conexão do GitHub ou da Vercel com os deploys que ela trouxe. |
 | `delete_monitor`   | Monitores: escrita e apagar | Para e apaga um monitor. |
 | `list_status_pages` | Monitores: leitura | As páginas de status públicas: o que cada uma cobre (um produto ou um grupo), endereço, domínio próprio, publicada ou rascunho, os sistemas mostrados (cada um é um monitor com nome público) os incidentes abertos e os avisos por e-mail (canal, contagem de assinantes); com `page`, os incidentes dela dos últimos 90 dias com todas as atualizações. |
 | `save_status_page` | Monitores: escrita | Cria uma página de status de um produto ou grupo (um rascunho com todos os monitores) ou muda uma: título, texto abaixo do título, idioma, endereço, domínio próprio, publicada, os sistemas mostrados com nomes públicos e seções, e `emailChannel` para as inscrições por e-mail. |
@@ -242,7 +247,7 @@ ferramentas o assistente vê.
 | `set_tax_rate` | Custos: escrita | O percentual da receita pago em imposto, da organização ou de um produto, para a estimativa até o imposto pago ser registrado. |
 | `update_channel`, `test_channel` | Alertas: escrita | Renomeia um canal, muda o idioma, desliga ou liga; manda uma mensagem de teste. |
 | `delete_channel`   | Alertas: escrita e apagar | Apaga um canal. |
-| `organization`     | Configurações: leitura | Nome, moeda, fuso horário e os membros com os papéis e os produtos que cada um vê. |
+| `organization`     | Configurações: leitura | Nome, moeda, fuso horário, se o login em duas etapas é exigido, e os membros com os papéis, os produtos que cada um vê e como entram. |
 | `audit_log`        | Configurações: leitura | [Registro de auditoria](/pt/use/team#registro-de-auditoria): quem mudou o quê, do mais novo ao mais antigo, filtrado por item, pessoa, produto ou dias. |
 | `set_overview_cards` | Configurações: escrita | Quais cards aparecem no topo da Visão geral, e em que ordem, para a pessoa que aprovou o app; vazio volta a mostrar todos. |
 | `rename_organization`, `set_region` | Configurações: escrita | Renomeia a organização; define moeda e fuso horário. |

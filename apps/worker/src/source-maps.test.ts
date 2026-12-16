@@ -12,7 +12,7 @@ import {
 import { MemoryFileStore } from '@octadash/storage'
 import { describe, expect, it } from 'vitest'
 import { ARTIFACT_BUNDLE, BUNDLE_DEBUG_ID } from './fixtures/artifact-bundle'
-import { createSymbolicator, readBundle, runUpload, sweepChunks } from './source-maps'
+import { createSymbolicator, readBundle, runUpload, sentryDeploy, sweepChunks } from './source-maps'
 
 const ORG = '00000000-0000-4000-8000-00000000000a'
 const PROJECT = '00000000-0000-4000-8000-0000000000b1'
@@ -229,5 +229,55 @@ describe('sweepChunks', () => {
     await store.put(chunkKey('2026-11-28', ORG, 'b'.repeat(40)), new Uint8Array(1), 'x')
     await sweepChunks(store, Date.parse('2026-11-29T12:00:00Z'), log)
     expect([...store.files.keys()]).toEqual([chunkKey('2026-11-28', ORG, 'b'.repeat(40))])
+  })
+})
+
+describe('sentryDeploy', () => {
+  const job = (body: unknown, kind = 'sentry.deploy') => ({
+    type: 'release' as const,
+    orgId: ORG,
+    kind,
+    projects: ['shop'],
+    body,
+    bytes: 10,
+    masked: 0,
+    at: Date.parse('2026-12-16T10:00:00Z'),
+  })
+
+  it('turns `sentry-cli deploys new` into a finished deploy of the product', () => {
+    const deploy = sentryDeploy(
+      job({
+        version: 'shop@2.3.0',
+        environment: 'production',
+        name: 'Friday release',
+        dateStarted: '2026-12-16T09:58:00Z',
+        dateFinished: '2026-12-16T09:59:30Z',
+        url: 'https://ci.example.com/run/1',
+      }),
+      PROJECT,
+    )
+    expect(deploy).toMatchObject({
+      orgId: ORG,
+      projectId: PROJECT,
+      source: 'sentry',
+      status: 'finished',
+      environment: 'production',
+      version: 'shop@2.3.0',
+      message: 'Friday release',
+      url: 'https://ci.example.com/run/1',
+    })
+    expect(deploy?.finishedAt?.toISOString()).toBe('2026-12-16T09:59:30.000Z')
+    expect(deploy?.startedAt.toISOString()).toBe('2026-12-16T09:58:00.000Z')
+  })
+
+  it('takes production and the arrival time when sentry-cli says neither', () => {
+    const deploy = sentryDeploy(job({ version: '1.0.0', url: 'javascript:alert(1)' }), PROJECT)
+    expect(deploy?.environment).toBe('production')
+    expect(deploy?.finishedAt?.toISOString()).toBe('2026-12-16T10:00:00.000Z')
+    expect(deploy?.url).toBeNull()
+  })
+
+  it('ignores the other release calls', () => {
+    expect(sentryDeploy(job({ version: '1.0.0' }, 'sentry.release'), PROJECT)).toBeNull()
   })
 })
