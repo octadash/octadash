@@ -939,3 +939,144 @@ export async function inactiveWeeks(
     ),
   }))
 }
+
+export interface Stickiness {
+  /** Average people per day over the period. */
+  daily: number
+  /** Average people per 7 days, over the whole weeks of the period. */
+  weekly: number
+  /** People over the whole period. */
+  monthly: number
+}
+
+/**
+ * Stickiness: how often the people of a period come. DAU/MAU is `daily /
+ * monthly`; a product people use every day is near 1, one they open once a
+ * month near 1/30. Days of the period with no one count as 0.
+ */
+export async function stickiness(client: ClickHouseClient, scope: UsageScope): Promise<Stickiness> {
+  if (scope.projectIds.length === 0) return { daily: 0, weekly: 0, monthly: 0 }
+  const days = Math.max(1, Math.round((scope.to.getTime() - scope.from.getTime()) / 86_400_000))
+  const weeks = Math.max(1, Math.floor(days / 7))
+  const result = await client.query({
+    query: `
+      WITH base AS (
+        SELECT ${PERSON} AS p, timestamp FROM events
+        WHERE ${IN_SCOPE} AND ${PRODUCT_EVENT} AND ${PERSON} != ''
+      )
+      SELECT
+        (SELECT sum(n) FROM (SELECT uniqExact(p) AS n FROM base
+          GROUP BY toDate(timestamp, {tz:String}))) / {days:UInt32} AS daily,
+        (SELECT sum(n) FROM (SELECT uniqExact(p) AS n FROM base
+          WHERE timestamp >= {to:DateTime64(3, 'UTC')} - toIntervalDay({weeks:UInt32} * 7)
+          GROUP BY intDiv(dateDiff('day', timestamp, {to:DateTime64(3, 'UTC')}), 7))) / {weeks:UInt32} AS weekly,
+        (SELECT uniqExact(p) FROM base) AS monthly`,
+    query_params: { ...params(scope), days, weeks },
+    format: 'JSONEachRow',
+  })
+  const [row] = await result.json<{ daily: number; weekly: number; monthly: string }>()
+  return {
+    daily: Number(row?.daily ?? 0),
+    weekly: Number(row?.weekly ?? 0),
+    monthly: Number(row?.monthly ?? 0),
+  }
+}
+
+export interface UserPath {
+  /** The events after (or before) the starting one, nearest first; repeats in a row count once. */
+  steps: string[]
+  people: number
+}
+
+/**
+ * User journeys: from each person's first `event` in the period, the next
+ * `depth` different events they did (or, with `before`, the ones that led to
+ * it), and how many people took each path. Page views count, under their path.
+ */
+export async function userPaths(
+  client: ClickHouseClient,
+  scope: UsageScope,
+  event: string,
+  options: { before?: boolean; depth?: number; limit?: number } = {},
+): Promise<{ started: number; paths: UserPath[] }> {
+  if (scope.projectIds.length === 0) return { started: 0, paths: [] }
+  const depth = Math.min(5, Math.max(1, options.depth ?? 3))
+  const step = `if(event IN ('$pageview', '$screen'),
+    concat(event, ' ', coalesce(nullIf(JSONExtractString(properties, '$pathname'), ''),
+      nullIf(JSONExtractString(properties, '$screen_name'), ''), '')), event)`
+  const result = await client.query({
+    query: `
+      WITH per AS (
+        SELECT project_id, ${PERSON} AS p,
+          arrayMap(x -> x.2, arraySort(x -> x.1, groupArray((timestamp, ${step}, event)))) AS names,
+          arrayMap(x -> x.3, arraySort(x -> x.1, groupArray((timestamp, ${step}, event)))) AS raw
+        FROM events
+        WHERE ${IN_SCOPE} AND is_bot = 0 AND event != '$pageleave'
+        GROUP BY project_id, p
+        HAVING p != '' AND has(raw, {event:String})
+      ),
+      cut AS (
+        SELECT p,
+          indexOf(raw, {event:String}) AS at,
+          if({before:Bool},
+            arrayReverse(arraySlice(names, 1, at - 1)),
+            arraySlice(names, at + 1)) AS rest
+        FROM per
+      ),
+      deduped AS (
+        SELECT p, arraySlice(arrayFilter((x, i) -> i = 1 OR x != rest[i - 1], rest,
+          arrayEnumerate(rest)), 1, {depth:UInt8}) AS steps
+        FROM cut
+      )
+      SELECT steps, count() AS people, (SELECT count() FROM deduped) AS started
+      FROM deduped
+      GROUP BY steps
+      ORDER BY people DESC, steps
+      LIMIT {limit:UInt32}`,
+    query_params: {
+      ...params(scope),
+      event,
+      before: Boolean(options.before),
+      depth,
+      limit: options.limit ?? 20,
+    },
+    format: 'JSONEachRow',
+  })
+  const rows = await result.json<{ steps: string[]; people: string; started: string }>()
+  return {
+    started: Number(rows[0]?.started ?? 0),
+    paths: rows.map((r) => ({ steps: r.steps, people: Number(r.people) })),
+  }
+}
+
+/**
+ * A North Star week by week: the people who did the event (or how many times
+ * it happened) in each of the last `weeks` weeks of 7 days up to `scope.to`,
+ * oldest first. Only one product.
+ */
+export async function northStarWeeks(
+  client: ClickHouseClient,
+  scope: Omit<UsageScope, 'from'>,
+  event: string,
+  measure: 'people' | 'count',
+  weeks = 8,
+): Promise<number[]> {
+  if (scope.projectIds.length === 0) return []
+  const from = new Date(scope.to.getTime() - weeks * 7 * 86_400_000)
+  const result = await client.query({
+    query: `SELECT intDiv(dateDiff('second', timestamp, {to:DateTime64(3, 'UTC')}), 604800) AS k,
+        ${measure === 'people' ? `uniqExactIf(${PERSON}, ${PERSON} != '')` : 'count()'} AS n
+      FROM events
+      WHERE ${IN_SCOPE} AND event = {event:String} AND is_bot = 0
+      GROUP BY k`,
+    query_params: { ...params({ ...scope, from }), event },
+    format: 'JSONEachRow',
+  })
+  const rows = await result.json<{ k: string; n: string }>()
+  const out = Array.from({ length: weeks }, () => 0)
+  for (const r of rows) {
+    const k = Number(r.k)
+    if (k >= 0 && k < weeks) out[weeks - 1 - k] = Number(r.n)
+  }
+  return out
+}

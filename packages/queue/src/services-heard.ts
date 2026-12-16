@@ -1,6 +1,8 @@
 import type { Redis } from 'ioredis'
 
 const KEY = 'octadash:services:heard'
+/** The same kind of store for product events, one entry per product (service `events`). */
+export const EVENTS_HEARD_KEY = 'octadash:events:heard'
 
 /** One service of one product: the `service.name` its logs, traces and metrics carry. */
 export interface ServiceRef {
@@ -56,18 +58,21 @@ export function servicesOf(
 }
 
 export class ValkeyServicesHeard implements ServicesHeardStore {
-  constructor(private readonly redis: Redis) {}
+  constructor(
+    private readonly redis: Redis,
+    private readonly key = KEY,
+  ) {}
 
   async mark(services: ServiceRef[], at: Date) {
     if (services.length === 0) return
     await this.redis.hset(
-      KEY,
+      this.key,
       Object.fromEntries(services.map((s) => [field(s), String(at.getTime())])),
     )
   }
 
   async list() {
-    const all = await this.redis.hgetall(KEY)
+    const all = await this.redis.hgetall(this.key)
     return Object.entries(all)
       .map(([key, value]) => parse(key, value))
       .filter((s): s is HeardService => s !== null)
@@ -75,7 +80,7 @@ export class ValkeyServicesHeard implements ServicesHeardStore {
 
   async forget(before: Date) {
     const old = (await this.list()).filter((s) => s.at < before)
-    if (old.length > 0) await this.redis.hdel(KEY, ...old.map(field))
+    if (old.length > 0) await this.redis.hdel(this.key, ...old.map(field))
   }
 }
 

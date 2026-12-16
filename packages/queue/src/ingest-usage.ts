@@ -12,7 +12,7 @@ const KEEP_SECONDS = 400 * 86_400
 export type Refusal = 'rate_limited' | 'over_quota'
 /** Items taken but left out by the source's rules, counted. */
 export type LeftOut = 'dropped' | 'sampled'
-const FIELDS = ['items', 'rate_limited', 'over_quota', 'dropped', 'sampled'] as const
+const FIELDS = ['items', 'rate_limited', 'over_quota', 'dropped', 'sampled', 'invalid'] as const
 type Field = (typeof FIELDS)[number]
 
 /**
@@ -24,7 +24,9 @@ export interface IngestUsage {
   items: number
   refused: Record<Refusal, number>
   leftOut: Record<LeftOut, number>
-  bySource: Record<string, { items: number } & Record<Refusal | LeftOut, number>>
+  /** Requests refused as invalid (400 or 413) whose key was read: not items, requests. */
+  invalid: number
+  bySource: Record<string, { items: number; invalid: number } & Record<Refusal | LeftOut, number>>
 }
 
 /**
@@ -104,6 +106,7 @@ export class ValkeyIngestUsage {
       items: 0,
       refused: { rate_limited: 0, over_quota: 0 },
       leftOut: { dropped: 0, sampled: 0 },
+      invalid: 0,
       bySource: {},
     }
     for (const [field, value] of Object.entries(raw)) {
@@ -117,11 +120,14 @@ export class ValkeyIngestUsage {
           over_quota: 0,
           dropped: 0,
           sampled: 0,
+          invalid: 0,
         }
         counts[name] += n
         usage.bySource[source] = counts
       } else if (name === 'items') {
         usage.items += n
+      } else if (name === 'invalid') {
+        usage.invalid += n
       } else if (name === 'dropped' || name === 'sampled') {
         usage.leftOut[name] += n
       } else {

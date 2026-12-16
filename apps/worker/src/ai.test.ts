@@ -1,6 +1,6 @@
 import type { EventRow, QueuedSpan } from '@octadash/db'
 import { describe, expect, it } from 'vitest'
-import { aiCallsFromEvents, aiCallsFromSpans } from './ai'
+import { aiCallsFromEvents, aiCallsFromSpans, isFallback, modalityOf, rateLimited } from './ai'
 
 const ids = {
   org_id: '00000000-0000-4000-8000-000000000001',
@@ -209,5 +209,92 @@ describe('aiCallsFromEvents', () => {
     expect(call).toMatchObject({ input_tokens: 1000, cache_read_tokens: 900, priced: 'list' })
     // 100 × 3 + 900 × 0.3 + 10 × 15 millionths.
     expect(call?.cost_micros).toBe(300 + 270 + 150)
+  })
+})
+
+describe('what a model call was for and how it went', () => {
+  it('reads person, feature, session, agent, reasoning, first token, rate limit and fallback from a span', () => {
+    const [call] = aiCallsFromSpans([
+      span({
+        'gen_ai.operation.name': 'chat',
+        'gen_ai.request.model': 'gpt-4o',
+        'gen_ai.response.model': 'gpt-4o-mini',
+        'gen_ai.usage.input_tokens': '100',
+        'gen_ai.usage.output_tokens': '50',
+        'gen_ai.usage.reasoning.output_tokens': '20',
+        'gen_ai.conversation.id': 'conv-1',
+        'gen_ai.agent.name': 'Support agent',
+        'ai.telemetry.functionId': 'summarize',
+        'ai.response.msToFirstChunk': '320',
+        'enduser.id': 'person-1',
+        'error.type': 'RateLimitError',
+      }),
+    ])
+    expect(call).toMatchObject({
+      feature: 'summarize',
+      session: 'conv-1',
+      agent: 'Support agent',
+      reasoning_tokens: 20,
+      first_token_ms: 320,
+      modality: 'text',
+      rate_limited: 1,
+      fallback: 1,
+    })
+    expect(call?.person).toMatch(/^[0-9a-f]{32}$/)
+  })
+
+  it('keeps an image call with no tokens when the app sent its cost', () => {
+    const [call] = aiCallsFromSpans([
+      span({
+        'gen_ai.operation.name': 'generate_image',
+        'gen_ai.request.model': 'gpt-image-1',
+        'gen_ai.usage.cost': '0.04',
+      }),
+    ])
+    expect(call).toMatchObject({ modality: 'image', cost_micros: 40_000, priced: 'sent' })
+  })
+
+  it('reads the PostHog properties of a generation', () => {
+    const [call] = aiCallsFromEvents([
+      {
+        ...ids,
+        uuid: '00000000-0000-4000-8000-000000000009',
+        timestamp: '2026-11-28 12:00:00.000',
+        received_at: '2026-11-28 12:00:00.000',
+        event: '$ai_generation',
+        distinct_id: 'hashed-person',
+        session_id: 'web-session',
+        properties: JSON.stringify({
+          $ai_model: 'gpt-4o',
+          $ai_input_tokens: 10,
+          $ai_output_tokens: 5,
+          $ai_span_name: 'reply',
+          $ai_session_id: 'chat-7',
+          $ai_time_to_first_token: 0.25,
+          $ai_reasoning_tokens: 3,
+          $ai_http_status: 429,
+        }),
+      } as EventRow,
+    ])
+    expect(call).toMatchObject({
+      person: 'hashed-person',
+      feature: 'reply',
+      session: 'chat-7',
+      first_token_ms: 250,
+      reasoning_tokens: 3,
+      rate_limited: 1,
+      modality: 'text',
+    })
+  })
+
+  it('tells a fallback from a dated version or an automatic pick', () => {
+    expect(isFallback('gpt-4o', 'gpt-4o-2024-08-06')).toBe(false)
+    expect(isFallback('claude-sonnet-4', 'claude-sonnet-4-20250514')).toBe(false)
+    expect(isFallback('gpt-4o', 'gpt-4o-mini')).toBe(true)
+    expect(isFallback('openrouter/auto', 'anthropic/claude-sonnet-4')).toBe(false)
+    expect(isFallback('openai/gpt-4o', 'anthropic/claude-sonnet-4')).toBe(true)
+    expect(modalityOf('text_to_speech')).toBe('audio')
+    expect(modalityOf('embeddings')).toBe('embedding')
+    expect(rateLimited('200', 'TimeoutError')).toBe(false)
   })
 })

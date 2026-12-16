@@ -1,7 +1,7 @@
 'use client'
 
 import { useId, useState } from 'react'
-import { setFindingAcceptedAction } from '@/actions/security'
+import { setFindingAcceptedAction, setSeoFindingAcceptedAction } from '@/actions/security'
 import { ActionForm } from './action-form'
 import { FormNotice } from './form-notice'
 import { SubmitButton } from './submit-button'
@@ -23,10 +23,13 @@ export function AcceptFindingDialog({
   findingId,
   path,
   labels,
+  area = 'security',
 }: {
   findingId: string
   path: string
   labels: { trigger: string; title: string; body: string; why: string; cancel: string }
+  /** Whose finding: Security's or SEO's. */
+  area?: 'security' | 'seo'
 }) {
   const [open, setOpen] = useState(false)
   const id = useId()
@@ -43,7 +46,7 @@ export function AcceptFindingDialog({
           <AlertDialogDescription>{labels.body}</AlertDialogDescription>
         </AlertDialogHeader>
         <ActionForm
-          action={setFindingAcceptedAction}
+          action={area === 'seo' ? setSeoFindingAcceptedAction : setFindingAcceptedAction}
           onDone={() => setOpen(false)}
           className="flex flex-col gap-3"
         >
@@ -69,13 +72,15 @@ export function UndoAcceptButton({
   findingId,
   path,
   label,
+  area = 'security',
 }: {
   findingId: string
   path: string
   label: string
+  area?: 'security' | 'seo'
 }) {
   return (
-    <ActionForm action={setFindingAcceptedAction}>
+    <ActionForm action={area === 'seo' ? setSeoFindingAcceptedAction : setFindingAcceptedAction}>
       <input type="hidden" name="findingId" value={findingId} />
       <input type="hidden" name="accepted" value="false" />
       <input type="hidden" name="path" value={path} />
