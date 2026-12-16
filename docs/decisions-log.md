@@ -2305,3 +2305,79 @@ Three rows of "Cross-signal diagnoses" in product.md, as signals next to
 - **Left for later**: idle product cost, churn after errors, AI cost against
   revenue. They need the cost split per product and per customer to be read
   together, which is more than a check.
+## Customers (B2B accounts) (2026-12-16)
+
+Block C item 2. A customer is what the glossary already called one: who pays a
+product, named by the app with `$customer`.
+
+- **One key everywhere.** Events, errors, `$cost` and AI calls all name the
+  customer with the same id, ideally the gateway's, so revenue, cost and margin
+  come from Costs unchanged (`loadCosts` takes the customer ids and returns
+  their rows, revenue included even with no reported cost). The panel and the
+  MCP show the same numbers.
+- **PostHog groups are read, not stored apart.** The ingest copies the account
+  from `$groups` into `$customer` when the app sent no `$customer` (group types
+  customer, account, company, organization, workspace, team, tenant, in that
+  order, or the only group); a PostHog exception gets the tag `customer`.
+  `$groupidentify` stays in `received` and gives the display name. No group
+  table: one account per event is what billing needs; several group types per
+  product can come later without changing what is stored.
+- **Errors by tag.** `customer` or `octadash.customer` in the Sentry tags; no
+  new column.
+- **Read at query time.** `JSONExtractString(properties, '$customer')` over the
+  product's events in the period; a materialized column and skip index when a
+  product's volume asks for it, without changing the screens.
+- **Inactive**: seen in the last 90 days, quiet for the last 14. Fixed numbers
+  for now; per-product settings and an alert come with activation (block C
+  item 3).
+- **People of a customer** show as a count (the ids are hashes). With person
+  profiles on, the list of people comes from that work.
+
+## Errors: releases, breadcrumbs and paying customers (2026-12-16)
+
+- **Paying customer** = paid in the last 90 days in Money (the gateway id, same
+  hash as Costs). An issue counts the customers it hit through the error tag
+  `customer` (`octadash.customer`, PostHog `$customer` or `$groups`). The paying
+  badge and sort sit in Errors; MCP shows the paying count only with Money: read,
+  since it reveals who pays.
+- **Releases** are read from the events (ClickHouse), not a table of their own:
+  per release, events, people and issues in the period; "started" from
+  `error_issue.first_release`, "came back" from unresolved issues with
+  `regressed_at` whose `last_release` is that release. Clicking a release
+  filters the list (`?release=`). No release page yet: the table and filter
+  answer "what did this deploy break".
+- **Script breadcrumbs** keep the last 30 in memory: navigation without the
+  query, clicks by tag, id and classes (never text, which can hold personal
+  data), fetch and XHR that failed or answered 400+, track events and
+  `addBreadcrumb`. Console messages are left out for the same reason.
+- **Node** takes breadcrumbs per call (`captureException(err, { breadcrumbs })`)
+  instead of a global list: a server runs requests at once and a shared list
+  would mix them.
+- **Script resend**: failed sends (offline, 429, 5xx) wait in memory, at most
+  30, three tries, on `online`, after the next send that works, or 10 and 60 s
+  later. Nothing goes to localStorage: the script stores nothing without
+  consent. The SDKs already retried; React Native also keeps them offline.
+- The script grows from about 5.4 KB to 8.2 KB (2.2 to 3.2 KB gzipped); the
+  size test now allows 9 KB.
+
+## Saved charts (2026-12-16)
+
+Block C's chart builder, kept to Octadash's own data.
+
+- **Saved from a page that already reads the data**, not built in an empty
+  editor: "Save as chart" on one event (Product usage) and on one metric
+  (Logs > Metrics), keeping that page's split and conditions. There is no
+  free query and no free-form dashboard (decided out of scope earlier).
+- **Measures**: for an event, count, people (distinct, per bucket on the
+  chart and once in the total) or the sum of a number property; for a metric,
+  the readings the Metrics page already has. Displays: line, bars (stacked;
+  a day each past two days) or one number (the period's total).
+- **A chart has its own period** (today, 24 h, 7 d, 30 d, this month), always
+  ending now, so the Overview and the TV can show it whatever their period.
+- **Belongs to a product** (`saved_chart`), up to 30 each, in an order people
+  set with arrows. Shown on the product's Product usage page, and on the
+  Overview and the TV when ticked, for everyone who sees the product.
+  Viewers can't change them. Audit item "Saved charts".
+- **Not done**: charts over several products at once, formulas between two
+  series, comparing with the period before, and charts over errors, traffic
+  or money (those pages already have their own charts).

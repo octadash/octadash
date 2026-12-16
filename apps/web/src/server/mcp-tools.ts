@@ -18,6 +18,7 @@ import {
   getOverviewCards,
   getTrace,
   hasPageScript,
+  issueAccounts,
   issueEvent,
   issueStats,
   isTraceId,
@@ -40,6 +41,9 @@ import {
   type PlaceCheck,
   parseLogQuery,
   placesNow,
+  releaseIssueCounts,
+  releaseIssueIds,
+  releaseStats,
   SCRIPT_PLATFORMS,
   SOURCE_AREAS,
   searchLogs,
@@ -80,8 +84,11 @@ import { waterfall } from '@/lib/traces'
 import { withAudit } from './audit'
 import { services } from './context'
 import { APP_CALLS, loadCosts } from './costs'
+import { payingCustomers } from './customers'
 import { ACCOUNT_TOOLS } from './mcp-account-tools'
 import { AI_TOOLS } from './mcp-ai-tools'
+import { CHART_TOOLS } from './mcp-chart-tools'
+import { CUSTOMER_TOOLS } from './mcp-customer-tools'
 import { DEPLOY_TOOLS } from './mcp-deploy-tools'
 import { EXPENSE_TOOLS } from './mcp-expense-tools'
 import { INFRA_TOOLS } from './mcp-infra-tools'
@@ -1052,25 +1059,61 @@ const READ_AND_ADD_TOOLS: Tool[] = [
         .default(24)
         .describe('The period for event counts (and for "new"), in hours. 24 by default.'),
       limit: z.number().int().min(1).max(100).default(25).describe('Most issues, 25 by default.'),
+      release: z
+        .string()
+        .max(200)
+        .optional()
+        .describe('Only the issues with events in this release, in the period.'),
+      sort: z
+        .enum(['recent', 'paying'])
+        .default('recent')
+        .describe(
+          'recent (last seen first) by default; paying = the issues that hit the most paying customers first (needs Money: read).',
+        ),
     }),
-    async run(input, { orgId }) {
+    async run(input, { orgId, scopes }) {
       const { db, clickhouse, env } = services()
       const { all, scope } = await productsOf(orgId, input.product as string | undefined)
       const to = new Date()
       const from = new Date(to.getTime() - Number(input.hours) * 3_600_000)
       const projectIds = scope.map((p) => p.id)
-      const [issues, stats] = await Promise.all([
+      const money = allows(scopes, 'money', 'read')
+      const release = input.release ? String(input.release) : null
+      const byPaying = input.sort === 'paying' && money
+      const window = { orgId, projectIds, from, to }
+      const [records, stats, hit, paid, inRelease] = await Promise.all([
         listIssues(db, orgId, {
           projectIds,
           tab: input.status as 'unresolved',
           since: from,
           userId: '',
-          limit: Number(input.limit),
+          // Filtered or sorted here, so read them all first.
+          limit: release || byPaying ? 500 : Number(input.limit),
         }),
-        issueStats(clickhouse, { orgId, projectIds, from, to }, 1).catch(
+        issueStats(clickhouse, window, 1).catch(
           () => new Map<string, { events: number; people: number }>(),
         ),
+        issueAccounts(clickhouse, window).catch(() => []),
+        money ? payingCustomers(orgId, projectIds, to).catch(() => () => false) : () => false,
+        release
+          ? releaseIssueIds(clickhouse, window, release).catch(() => new Set<string>())
+          : null,
       ])
+      const customersOf = new Map<string, { customers: number; paying: number }>()
+      for (const h of hit) {
+        const entry = customersOf.get(h.issueId) ?? { customers: 0, paying: 0 }
+        entry.customers += 1
+        if (paid(h.projectId, h.account)) entry.paying += 1
+        customersOf.set(h.issueId, entry)
+      }
+      let issues = inRelease ? records.filter((i) => inRelease.has(i.id)) : records
+      if (byPaying)
+        issues = [...issues].sort(
+          (a, b) =>
+            (customersOf.get(b.id)?.paying ?? 0) - (customersOf.get(a.id)?.paying ?? 0) ||
+            b.last_seen.getTime() - a.last_seen.getTime(),
+        )
+      issues = issues.slice(0, Number(input.limit))
       return {
         period: { from, to },
         issues: issues.map((issue) => {
@@ -1089,9 +1132,56 @@ const READ_AND_ADD_TOOLS: Tool[] = [
             timesSeen: issue.times_seen,
             eventsInPeriod: stats.get(issue.id)?.events ?? 0,
             peopleInPeriod: stats.get(issue.id)?.people ?? 0,
+            customersInPeriod: customersOf.get(issue.id)?.customers ?? 0,
+            ...(money ? { payingCustomersInPeriod: customersOf.get(issue.id)?.paying ?? 0 } : {}),
             ...(issue.regressed_at ? { regressedAt: issue.regressed_at } : {}),
             ...(issue.last_release ? { lastRelease: issue.last_release } : {}),
             url: `${panelUrl(env.OCTADASH_URL)}/p/${slug}/errors/${issue.id}`,
+          }
+        }),
+      }
+    },
+  },
+  {
+    name: 'releases',
+    needs: [['errors', 'read']],
+    title: 'Errors per release',
+    description:
+      'Errors per release in the period, the newest release first: events, people and issues seen in it, issues that started in it and unresolved issues that came back in it. Releases come from the SDK release or data-release on the script. list_issues with release lists the issues of one.',
+    input: z.object({
+      product,
+      hours: z
+        .number()
+        .int()
+        .min(1)
+        .max(2160)
+        .default(168)
+        .describe('The period, in hours. 168 (7 days) by default.'),
+    }),
+    async run(input, { orgId }) {
+      const { db, clickhouse } = services()
+      const { all, scope } = await productsOf(orgId, input.product as string | undefined)
+      const to = new Date()
+      const from = new Date(to.getTime() - Number(input.hours) * 3_600_000)
+      const projectIds = scope.map((p) => p.id)
+      const rows = await releaseStats(clickhouse, { orgId, projectIds, from, to })
+      const counts = await releaseIssueCounts(db, orgId, projectIds, [
+        ...new Set(rows.map((r) => r.release)),
+      ])
+      return {
+        period: { from, to },
+        releases: rows.map((r) => {
+          const c = counts.get(`${r.projectId}:${r.release}`)
+          return {
+            product: slugOf(all, r.projectId),
+            release: r.release,
+            firstError: r.firstSeen,
+            lastError: r.lastSeen,
+            events: r.events,
+            people: r.people,
+            issues: r.issues,
+            started: c?.started ?? 0,
+            cameBack: c?.back ?? 0,
           }
         }),
       }
@@ -1141,12 +1231,26 @@ const READ_AND_ADD_TOOLS: Tool[] = [
     input: z.object({
       issue: z.string().uuid().describe('The issue id, from list_issues.'),
     }),
-    async run(input, { orgId }) {
+    async run(input, { orgId, scopes }) {
       const { db, clickhouse, env } = services()
       const issue = await getIssue(db, orgId, String(input.issue))
       if (!issue) throw new Error('No such issue in this organization.')
       const { all } = await productsOf(orgId, undefined)
-      const event = await issueEvent(clickhouse, orgId, issue.id)
+      const to = new Date()
+      const window = {
+        orgId,
+        projectIds: [issue.project_id],
+        from: new Date(to.getTime() - 30 * 86_400_000),
+        to,
+      }
+      const money = allows(scopes, 'money', 'read')
+      const [event, hit, paid] = await Promise.all([
+        issueEvent(clickhouse, orgId, issue.id),
+        issueAccounts(clickhouse, window, [issue.id], 50).catch(() => []),
+        money
+          ? payingCustomers(orgId, [issue.project_id], to).catch(() => () => false)
+          : () => false,
+      ])
       const slug = slugOf(all, issue.project_id)
       return {
         id: issue.id,
@@ -1163,6 +1267,12 @@ const READ_AND_ADD_TOOLS: Tool[] = [
         firstRelease: issue.first_release,
         lastRelease: issue.last_release,
         url: `${panelUrl(env.OCTADASH_URL)}/p/${slug}/errors/${issue.id}`,
+        // The customers it hit in the last 30 days (the customer tag), the most hit first.
+        customers: hit.map((h) => ({
+          id: h.account,
+          events: h.events,
+          ...(money ? { paying: paid(h.projectId, h.account) } : {}),
+        })),
         latestEvent: event && {
           id: event.event_id,
           at: event.timestamp,
@@ -1724,8 +1834,10 @@ export const MCP_TOOLS: Tool[] = withAudit([
   ...INFRA_TOOLS,
   ...DEPLOY_TOOLS,
   ...TRACKER_TOOLS,
+  ...CHART_TOOLS,
   ...STORE_TOOLS,
   ...PLAY_TOOLS,
+  ...CUSTOMER_TOOLS,
   ...SSO_TOOLS,
   ...TEAM_TOOLS,
   ...STATUS_TOOLS,

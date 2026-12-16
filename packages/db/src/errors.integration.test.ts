@@ -24,6 +24,7 @@ import {
   listIssues,
   recentErrorProducts,
   recordIssueHits,
+  releaseIssueCounts,
   updateIssue,
 } from './errors'
 import { migrateToLatest } from './migrate'
@@ -110,6 +111,20 @@ describe.skipIf(!url)('error issues (needs DATABASE_URL)', () => {
     expect((await record(hit(product, 'fp-c', later(2))))?.outcome).toBe('seen')
     expect((await getIssue(db, org, id))?.status).toBe('resolved')
     expect((await record(hit(product, 'fp-c', later(3), 'v2')))?.outcome).toBe('regressed')
+  })
+
+  it('counts the issues that started and came back in each release', async () => {
+    const shop = (await createProject(db, org, { name: 'Release Shop' })).id
+    await record(hit(shop, 'r-a', T0, 'v1'))
+    const { id } = (await record(hit(shop, 'r-b', T0, 'v1'))) ?? { id: '' }
+    await record(hit(shop, 'r-c', T0, 'v2'))
+    await updateIssue(db, org, id, null as unknown as string, { kind: 'resolveInNextRelease' })
+    await record(hit(shop, 'r-b', later(5), 'v2'))
+    const counts = await releaseIssueCounts(db, org, [shop], ['v1', 'v2', 'v3'])
+    expect(counts.get(`${shop}:v1`)).toEqual({ started: 2, back: 0 })
+    expect(counts.get(`${shop}:v2`)).toEqual({ started: 1, back: 1 })
+    expect(counts.has(`${shop}:v3`)).toBe(false)
+    expect(await releaseIssueCounts(db, org, [shop], [])).toEqual(new Map())
   })
 
   it('an ignored issue comes back when its condition is met', async () => {

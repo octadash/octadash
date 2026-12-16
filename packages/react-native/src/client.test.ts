@@ -97,6 +97,28 @@ describe('OctadashClient', () => {
     expect(VERSION).toBe(pkg.version)
   })
 
+  it('sends the screens, events and breadcrumbs before an error', async () => {
+    const { client, errors } = make({ captureLifecycle: false })
+    client.screen('Cart')
+    client.track('checkout_started')
+    client.addBreadcrumb({ category: 'cart', message: 'coupon applied', data: { code: 'X' } })
+    client.captureException(new Error('payment failed'))
+    client.captureException(new Error('again'))
+    await client.flush()
+    const [first, second] = errors()
+    const crumbs =
+      (first?.breadcrumbs as { values: Record<string, unknown>[] } | undefined)?.values ?? []
+    expect(crumbs.map((c) => [c.category, c.message])).toEqual([
+      ['navigation', 'Cart'],
+      ['event', 'checkout_started'],
+      ['cart', 'coupon applied'],
+    ])
+    expect(crumbs[2]?.data).toEqual({ code: 'X' })
+    const next =
+      (second?.breadcrumbs as { values: Record<string, unknown>[] } | undefined)?.values ?? []
+    expect(next.at(-1)).toMatchObject({ category: 'error', message: 'Error: payment failed' })
+  })
+
   it('sends nothing without a key', async () => {
     const { client, calls } = make({ key: '' })
     client.track('saved')

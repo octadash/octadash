@@ -134,6 +134,9 @@ produto, em um grupo ou em todos.
 O endereço guarda tudo isso, então um link mostra a mesma visão. Pelo MCP:
 `event_breakdown`.
 
+**Salvar como gráfico** guarda a vista na página de Uso do produto, e na
+Visão geral ou na TV se quiser (veja [Gráficos salvos](/pt/use/charts)).
+
 ## Alertas de evento
 
 Um limite fixo em um evento, filtrado pelas propriedades: "pelo menos 1
@@ -253,6 +256,15 @@ atualizado. As pessoas são contadas pelo id que o seu app manda como
 `distinct_id`; visitantes que o seu app nunca identificou não entram em
 segmento. Apagar um segmento faz os alertas que usavam ele voltarem a olhar
 todo mundo.
+
+## Clientes [#customers]
+
+Quando o app vende para empresas, nomeie o cliente nos eventos: `$customer`
+com o id do cliente (o do gateway de pagamento, `cus_…`, para ver o que ele
+pagou) e, se quiser, `$customer_name`. O `$groups` do PostHog também serve. Cada
+cliente ganha a sua página em **Uso do produto** > **Clientes**, com eventos,
+erros, receita, custo e margem, e os que ficaram quietos. Veja
+[Clientes](/pt/use/customers).
 
 ## Quanto tempo os eventos ficam
 

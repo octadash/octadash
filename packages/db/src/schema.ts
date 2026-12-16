@@ -91,6 +91,7 @@ export interface Database {
   auth_invitation: AuthInvitationTable
   member_seen: MemberSeenTable
   overview_cards: OverviewCardsTable
+  saved_chart: SavedChartTable
   invitation_email: InvitationEmailTable
   member_access: MemberAccessTable
   invitation_access: InvitationAccessTable
@@ -1123,6 +1124,27 @@ export interface AuthInvitationTable {
 }
 
 /** The Overview cards one person chose, in order. */
+export interface SavedChartTable {
+  id: string
+  org_id: string
+  project_id: string
+  name: string
+  source: 'event' | 'metric'
+  subject: string
+  measure: string
+  property: string | null
+  filters: ColumnType<unknown, string | undefined, string>
+  by: string | null
+  display: 'line' | 'bar' | 'number'
+  period: string
+  on_overview: ColumnType<boolean, boolean | undefined, boolean>
+  on_tv: ColumnType<boolean, boolean | undefined, boolean>
+  position: ColumnType<number, number | undefined, number>
+  created_by: ColumnType<string, string | undefined, string>
+  created_at: ColumnType<Date, Date | undefined, never>
+  updated_at: ColumnType<Date, Date | undefined, Date>
+}
+
 export interface OverviewCardsTable {
   org_id: string
   user_id: string

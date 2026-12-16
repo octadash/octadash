@@ -1,13 +1,14 @@
 import { listMetricAlerts, listOpenIncidents } from '@octadash/db'
 import Link from 'next/link'
 import { getFormatter, getLocale, getTranslations } from 'next-intl/server'
+import { ChartDialog } from '@/components/chart-forms'
 import { CopyField } from '@/components/copy-field'
 import { InfoTip } from '@/components/info-tip'
 import { MetricAlertDialog } from '@/components/metric-alert-dialog'
 import { MetricSeriesChart } from '@/components/metric-series-chart'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { Card, CardAction, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Label } from '@/components/ui/label'
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
 import { OPS_WITH_VALUE } from '@/lib/event-alerts'
@@ -65,6 +66,7 @@ export async function MetricsView({
     getLocale(),
     getFormatter(),
   ])
+  const c = await getTranslations('charts')
   const path = `/p/${product.slug}/logs/metrics`
   const words = await periodWords(data.period, data.timeZone)
   const now = new Date()
@@ -289,6 +291,29 @@ export async function MetricsView({
                     <Badge variant="secondary">{t(`kinds.${current.kind}`)}</Badge>
                   </h2>
                 </CardTitle>
+                <CardAction>
+                  <ChartDialog
+                    chart={{
+                      slug: product.slug,
+                      name: current.name,
+                      source: 'metric',
+                      subject: current.name,
+                      measure: data.agg,
+                      property: null,
+                      filters: [],
+                      by: data.by,
+                      display: 'line',
+                      period: choice.id === 'custom' ? '24h' : choice.id,
+                      onOverview: false,
+                      onTv: false,
+                    }}
+                    measures={AGGS_BY_KIND[current.kind]}
+                    properties={[]}
+                    summary={[current.name, data.by ? c('by', { by: data.by }) : '']
+                      .filter(Boolean)
+                      .join(' ')}
+                  />
+                </CardAction>
                 <p className="text-sm text-muted-foreground">
                   {/* The app's description may lack the full stop the sentence after it needs. */}
                   {current.description

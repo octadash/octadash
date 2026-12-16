@@ -2,6 +2,7 @@
   "title": "Use Octadash",
   "pages": [
     "overview",
+    "charts",
     "uptime",
     "incidents",
     "ai-explain",
@@ -21,6 +22,7 @@
     "money",
     "costs",
     "result",
+    "customers",
     "usage-limits",
     "team",
     "mcp",
