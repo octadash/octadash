@@ -1,0 +1,83 @@
+---
+title: Explain with AI
+description: Ask your own AI what may have caused an emergency, from what Octadash saw at that moment. Each idea comes with its evidence; it never acts.
+---
+
+On an emergency's page, **Explain with AI** gathers what Octadash recorded
+around it and asks your organization's own AI what may have caused it. The
+answer is up to three hypotheses, the most likely first. Each one says "may
+be", lists the facts that point to it (with times and numbers) and what to
+check to confirm or rule it out. It can be wrong, and it never acts: it does
+not close, restart or change anything.
+
+It is off until an owner or admin connects a provider and turns it on.
+
+## Connect your AI provider
+
+Octadash has no AI account of its own: it uses your key, and your provider
+bills you. In **Settings › AI** (owners and admins), **Connect a provider**:
+
+- **Provider**: Anthropic, OpenAI or OpenRouter.
+- **Model**: blank uses the suggested one (`claude-opus-5-5`, `gpt-6.2-sol`
+  or `anthropic/claude-opus-5.5` on OpenRouter). Write the name as the
+  provider does to use another.
+- **Key**: an API key of your provider account. Paste it here only, never in a
+  chat. Octadash keeps it encrypted with the install's secret
+  (`OCTADASH_SECRET`), sends it only to that provider and never shows it
+  again. A key with a spending limit keeps the cost in check.
+- **Turn on Explain**: off, nothing is sent anywhere. On, anyone who can act
+  on emergencies (not a viewer) can ask for an explanation.
+
+**Test the key** asks the provider one short question and says whether it
+answered. **Change** keeps the saved key when the field is left blank, unless
+you pick another provider (a key belongs to one). **Remove the key** deletes
+it; explanations already written stay on their emergencies.
+
+## What it reads
+
+Only what Octadash recorded about the emergency's product, from 30 minutes
+before it started to 15 minutes after:
+
+- what the rule saved when it opened (the reason, counts, names of the
+  monitor, service or issue), and the monitor's checks with their failures;
+- what Octadash checked to rule out its own network (DNS, certificate, the
+  control addresses);
+- deploys of the product in the six hours before;
+- the product's errors against its normal at that hour, and the issues with
+  the most events;
+- the error and warning log lines that repeat the most;
+- the requests with the most failures and the slowest ones, from traces;
+- other emergencies open at the same time, the last time this happened, and
+  the timeline, with the notes people wrote.
+
+People's names stay out. Log lines and error messages go as they arrived, so
+whatever your apps write there is sent to your provider with each explanation.
+Areas that did not answer are left out and the answer says what was missing.
+
+## Each explanation
+
+**Explain** shows "Reading what Octadash saw…" and the answer arrives on the
+page by itself, usually in under a minute. Below it: the model, when, and what
+it cost. **Explain again** asks once more (with notes added since, for
+example); earlier answers stay under **Earlier explanations**. Two clicks never
+run two at once.
+
+When the provider refuses (wrong key, unknown model, no credit, too slow), the
+explanation says why, and nothing is retried on its own.
+
+## What it costs
+
+Each explanation shows its cost in US dollars: what OpenRouter billed, or the
+model's list price for the tokens on Anthropic and OpenAI. **Settings › AI**
+adds up the month. The calls also show in [Costs](/use/costs), in the AI calls
+of the emergency's product, as Octadash's own calls (operation
+`explain_emergency`); when that provider's bill is connected, the bill counts
+and the call is not counted twice.
+
+## Ask an assistant
+
+With the [MCP server](/use/mcp), `explain_emergency` asks for an explanation
+and waits for it, `emergency_explanations` reads the earlier ones, and
+`ai_settings`, `set_ai_settings` and `test_ai_settings` show, turn on or off
+and test the setup. The key itself is pasted only in the panel
+(`panel_page` with `ai_key`).

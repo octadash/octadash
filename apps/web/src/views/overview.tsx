@@ -17,8 +17,10 @@ import { digitsOf, formatMoney } from '@/lib/money'
 import { OVERVIEW_CARDS, type OverviewCard, shownCards } from '@/lib/overview-cards'
 import { OVERVIEW_DEFAULT, periodHref } from '@/lib/period'
 import { cn } from '@/lib/utils'
+import { loadCharts } from '@/server/charts'
 import type { HourState, Overview, OverviewRow } from '@/server/overview'
 import { loadOverviewCards } from '@/server/overview-cards'
+import { requireOrg } from '@/server/session'
 import { formatUptime } from '@/server/uptime-view'
 import {
   type Delta,
@@ -32,6 +34,7 @@ import {
   Timeline,
 } from './overview-parts'
 import { PeriodNav, periodWords } from './period-nav'
+import { SavedCharts } from './saved-charts'
 
 /**
  * The Overview of several products (every product or a group), as closed in
@@ -54,11 +57,18 @@ export async function OverviewView({
   /** Above the numbers: the "Get started" list while it lasts. */
   top?: ReactNode
 }) {
-  const [t, tRoot, locale, choice] = await Promise.all([
+  const [t, tRoot, locale, choice, charts] = await Promise.all([
     getTranslations('overview'),
     getTranslations(),
     getLocale(),
     loadOverviewCards(),
+    requireOrg().then(({ org }) =>
+      loadCharts(
+        org.id,
+        overview.rows.map((r) => r.id),
+        { overview: true },
+      ),
+    ),
   ])
   const { period, timeZone, rows, uptime, traffic, errors, signups, money, costs } = overview
   const words = await periodWords(period, timeZone)
@@ -193,6 +203,19 @@ export async function OverviewView({
           bucket={period.chart}
           span={period.span}
         />
+      )}
+
+      {charts.length > 0 && (
+        <section aria-labelledby="overview-charts-title" className="flex flex-col gap-3">
+          <h2 id="overview-charts-title" className="text-lg font-semibold">
+            {tRoot('charts.overviewTitle')}
+          </h2>
+          <SavedCharts
+            charts={charts}
+            products={new Map(rows.map((r) => [r.id, r]))}
+            several={rows.length > 1}
+          />
+        </section>
       )}
 
       <section aria-labelledby="products-title" className="flex flex-col gap-3">

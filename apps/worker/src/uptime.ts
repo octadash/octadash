@@ -60,6 +60,8 @@ export interface UptimeDeps {
   readPings(monitorIds: string[]): Promise<Map<string, number>>
   /** When each heartbeat's job last called /fail. */
   readFailures?(monitorIds: string[]): Promise<Map<string, number>>
+  /** When each heartbeat's job last called /start: a ping after it gives the run time. */
+  readStarts?(monitorIds: string[]): Promise<Map<string, number>>
   /** What each job sent with its last ping (`failed` false) or failure (true). */
   readOutputs?(
     monitorIds: string[],
@@ -191,7 +193,8 @@ export class UptimeScheduler {
   private async publishTargets(monitors: ActiveMonitor[]) {
     if (!this.deps.probes || this.locations.size === 0) return
     const targets: ProbeTarget[] = monitors
-      .filter((m) => m.kind !== 'heartbeat' && m.url)
+      // A provider's status page says the same from everywhere: only this server reads it.
+      .filter((m) => m.kind !== 'heartbeat' && m.kind !== 'status' && m.url)
       .map((m) => ({
         id: m.id,
         kind: m.kind as ProbeTarget['kind'],
@@ -404,7 +407,7 @@ export class UptimeScheduler {
             allowPrivate: this.deps.allowPrivate,
           })
         : await this.deps.check(monitor.url ?? '', {
-            kind: monitor.kind === 'health' ? 'health' : 'site',
+            kind: monitor.kind === 'health' || monitor.kind === 'status' ? monitor.kind : 'site',
             deep,
             allowPrivate: this.deps.allowPrivate,
             timeoutMs,
@@ -462,12 +465,14 @@ export class UptimeScheduler {
     let failures: Map<string, number>
     let outputs: Map<string, { at: number; output: string }>
     let failOutputs: Map<string, { at: number; output: string }>
+    let starts: Map<string, number>
     try {
-      ;[pings, failures, outputs, failOutputs] = await Promise.all([
+      ;[pings, failures, outputs, failOutputs, starts] = await Promise.all([
         this.deps.readPings(ids),
         this.deps.readFailures?.(ids) ?? new Map<string, number>(),
         this.deps.readOutputs?.(ids, false) ?? new Map(),
         this.deps.readOutputs?.(ids, true) ?? new Map(),
+        this.deps.readStarts?.(ids) ?? new Map<string, number>(),
       ])
     } catch (err) {
       // Without Valkey nothing can be said about heartbeats; do not call them down.
@@ -479,7 +484,9 @@ export class UptimeScheduler {
       const { monitor } = slot
       const ping = pings.get(monitor.id) ?? null
       const fail = failures.get(monitor.id) ?? null
+      const start = starts.get(monitor.id) ?? null
       if (ping !== null && ping !== slot.lastPing) {
+        const runMs = runTime(start, ping, Math.max(slot.lastPing ?? 0, fail ?? 0))
         slot.lastPing = ping
         const output = outputs.get(monitor.id)
         this.rows.push(
@@ -489,10 +496,12 @@ export class UptimeScheduler {
             true,
             '',
             output?.at === ping ? output.output : '',
+            runMs,
           ),
         )
       }
       if (fail !== null && fail !== slot.lastFail) {
+        const before = slot.lastFail ?? 0
         slot.lastFail = fail
         if (fail > (ping ?? 0)) {
           const output = failOutputs.get(monitor.id)
@@ -503,6 +512,7 @@ export class UptimeScheduler {
               false,
               'job reported failure',
               output?.at === fail ? output.output : '',
+              runTime(start, fail, Math.max(before, ping ?? 0)),
             ),
           )
         }
@@ -552,6 +562,7 @@ export class UptimeScheduler {
     up: boolean,
     error: string,
     detail = '',
+    runMs: number | null = null,
   ): UptimeCheckRow {
     return {
       org_id: monitor.org_id,
@@ -564,6 +575,7 @@ export class UptimeScheduler {
       error,
       cert_days: null,
       detail,
+      ...(runMs === null ? {} : { run_ms: runMs }),
     }
   }
 
@@ -603,6 +615,20 @@ export class UptimeScheduler {
       this.deps.log.error({ err, monitor: slot.monitor.id }, 'monitor transition not handled')
     }
   }
+}
+
+/** A run longer than this is not timed: its `/start` belonged to an older run. */
+const LONGEST_RUN_MS = 2 * 86_400_000
+
+/**
+ * How long the run that ended at `end` took: from its `/start`, when that
+ * start came after the previous ping or failure (`previous`), so a ping never
+ * borrows the start of an earlier run.
+ */
+export function runTime(start: number | null, end: number, previous: number): number | null {
+  if (start === null || start > end || start <= previous) return null
+  const ms = end - start
+  return ms <= LONGEST_RUN_MS ? ms : null
 }
 
 /** Runs the scheduler: reload every 30 s, tick every second, probes every 2 s, flush every 5 s. */

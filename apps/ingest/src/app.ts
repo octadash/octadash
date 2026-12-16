@@ -10,6 +10,7 @@ import { requestContext } from './context'
 import { type EnvelopeItem, parseEnvelope, sentryKey, toErrorRow } from './errors'
 import {
   batchSchema,
+  eventTime,
   type IncomingEvent,
   MAX_EVENTS_PER_REQUEST,
   PropertiesTooLargeError,
@@ -23,6 +24,7 @@ import { MAX_POINTS_PER_REQUEST, toMetricRows } from './metrics'
 import { decodeLogsJson, decodeLogsProtobuf, exportAnswer, type OtlpLog } from './otlp'
 import { decodeMetricsJson, decodeMetricsProtobuf, type OtlpPoint } from './otlp-metrics'
 import { decodeTracesJson, decodeTracesProtobuf, type OtlpSpan } from './otlp-traces'
+import { type PersonSeen, personRows, personSeenIn, RecentPeople } from './people'
 import {
   exceptionAsSentryEvent,
   POSTHOG_ASSETS,
@@ -91,6 +93,7 @@ export function createApp(deps: IngestDeps) {
   const app = new Hono()
   const now = deps.now ?? Date.now
   const files = deps.files && { store: deps.files, onError: deps.onError }
+  const recentPeople = new RecentPeople()
 
   // SDKs call ingest from browsers on other domains.
   app.use(
@@ -129,21 +132,37 @@ export function createApp(deps: IngestDeps) {
   // A POST body is the job's output (`curl --data-binary @backup.log`): kept,
   // masked, with the ping.
   // `/fail` reports that the job ran and failed, so people hear at once
-  // instead of after the grace.
-  const heartbeat = (failed: boolean) => async (c: Context) => {
+  // instead of after the grace. `/<exit code>` takes the shell's `$?`: 0 is a
+  // ping, anything else a failure. `/start` marks when a run began, so the
+  // ping that ends it tells how long the run took.
+  type Signal = 'ok' | 'fail' | 'start' | 'code'
+  const heartbeat = (signal: Signal) => async (c: Context) => {
     const token = c.req.param('token') ?? ''
+    let failed = signal === 'fail'
+    let note = ''
+    if (signal === 'code') {
+      const code = Number(c.req.param('code'))
+      if (!Number.isInteger(code) || code < 0 || code > 255) {
+        return c.json({ error: 'exit_code_out_of_range' }, 400)
+      }
+      failed = code !== 0
+      if (failed) note = `[exit code ${code}]`
+    }
     let monitorId: string | null
     try {
       monitorId = await deps.heartbeats.resolver.resolve(token)
-      if (monitorId) {
+      if (monitorId && signal === 'start') {
+        await deps.heartbeats.store.recordStart(monitorId, now())
+      } else if (monitorId) {
         // A body too big to read still counts as a ping; the output says why it is missing.
         const size = Number(c.req.header('content-length') ?? 0)
-        const output =
+        const body =
           c.req.method !== 'POST'
             ? undefined
             : size > MAX_BODY_BYTES
               ? `[Octadash: output of ${size} bytes not read; at most ${MAX_BODY_BYTES}]`
               : heartbeatOutput(await c.req.text())
+        const output = note ? (body ? `${note}\n${body}` : note) : body
         if (failed) await deps.heartbeats.store.recordFailure(monitorId, now(), output)
         else await deps.heartbeats.store.record(monitorId, now(), output)
       }
@@ -155,10 +174,15 @@ export function createApp(deps: IngestDeps) {
     return c.json({ ok: true })
   }
   for (const prefix of ['/hb', '/o/v1/hb']) {
-    app.get(`${prefix}/:token`, heartbeat(false))
-    app.post(`${prefix}/:token`, heartbeat(false))
-    app.get(`${prefix}/:token/fail`, heartbeat(true))
-    app.post(`${prefix}/:token/fail`, heartbeat(true))
+    for (const [path, signal] of [
+      [`${prefix}/:token`, 'ok'],
+      [`${prefix}/:token/fail`, 'fail'],
+      [`${prefix}/:token/start`, 'start'],
+      [`${prefix}/:token/:code{[0-9]+}`, 'code'],
+    ] as const) {
+      app.get(path, heartbeat(signal))
+      app.post(path, heartbeat(signal))
+    }
   }
 
   probeRoutes(app, deps.probes ?? NO_PROBES, now)
@@ -246,7 +270,7 @@ export function createApp(deps: IngestDeps) {
   /** Queues rows on a stream; a Response when the queue cannot take them. */
   const queue = async (
     c: Context,
-    kind: 'events' | 'errors' | 'received' | 'spans' | 'logs',
+    kind: 'events' | 'errors' | 'received' | 'spans' | 'logs' | 'people',
     rows: readonly unknown[],
   ): Promise<Response | null> => {
     if (rows.length === 0) return null
@@ -267,9 +291,29 @@ export function createApp(deps: IngestDeps) {
     c: Context,
     scope: IngestScope,
     events: IncomingEvent[],
+    people: PersonSeen[] = [],
   ): Promise<Response | number> => {
-    if (events.length === 0) return 0
     const received = new Date(now())
+    const seen = scope.person_profiles
+      ? [
+          ...people,
+          ...events.flatMap((e): PersonSeen[] =>
+            e.distinct_id
+              ? [
+                  {
+                    distinctId: e.distinct_id,
+                    at: eventTime(e.timestamp, received),
+                    set: e.properties?.$set,
+                    setOnce: e.properties?.$set_once,
+                  },
+                ]
+              : [],
+          ),
+        ]
+      : []
+    const failed = await queue(c, 'people', personRows(scope, seen, recentPeople, now()))
+    if (failed) return failed
+    if (events.length === 0) return 0
     let rows: EventRow[]
     try {
       rows = await toEventRows(scope, events, senderOf(c, scope.project_id, received), received)
@@ -387,7 +431,13 @@ export function createApp(deps: IngestDeps) {
     for (const entry of batch.other) await keep(`posthog.${entry.name}`, entry)
     const failed = (await queue(c, 'errors', errorRows)) ?? (await queue(c, 'received', others))
     if (failed) return failed
-    const accepted = await acceptEvents(c, scope, batch.events)
+    // `$set` (posthog.setPersonProperties) is kept as it came and, where the
+    // product keeps profiles, also read into the person's profile.
+    const people = batch.other
+      .filter((entry) => entry.name === '$set')
+      .map((entry) => personSeenIn(entry.item, entry.at ?? received))
+      .filter((p) => p !== null)
+    const accepted = await acceptEvents(c, scope, batch.events, people)
     return typeof accepted === 'number' ? c.json({ status: 1 }) : accepted
   }
   const posthogLimit = bodyLimit({
@@ -443,7 +493,16 @@ export function createApp(deps: IngestDeps) {
         received,
       ),
     )
-    return (await queue(c, 'received', rows)) ?? c.json({ status: 1 })
+    const people = scope.person_profiles
+      ? items
+          .map((item) => personSeenIn(item, timeOf(item.$time ?? item.timestamp) ?? received))
+          .filter((p) => p !== null)
+      : []
+    return (
+      (await queue(c, 'received', rows)) ??
+      (await queue(c, 'people', personRows(scope, people, recentPeople, now()))) ??
+      c.json({ status: 1 })
+    )
   }
   for (const path of ['/engage', '/engage/']) app.post(path, posthogLimit, engage)
   for (const path of ['/flags', '/flags/', '/decide', '/decide/']) {

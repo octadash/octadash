@@ -83,6 +83,69 @@ GET and POST both work. A POST body is kept as the job's output (the last
 100,000 characters, with personal data masked), so
 `curl --data-binary @backup.log` tells you why a backup failed.
 
+Two more addresses help with long jobs and shell scripts:
+
+```sh
+# when the job starts: the ping that ends it gives the run time
+curl -fsS https://ingest.example.com/o/v1/hb/<token>/start
+
+# the exit code: 0 is a ping, 1 to 255 is a failure
+./backup.sh; curl -fsS https://ingest.example.com/o/v1/hb/<token>/$?
+```
+
+`/start` never counts as a ping, so a job that starts and hangs is still
+called down once its time and grace pass. With it, the **Response** column
+shows the median run time of the heartbeat, and the MCP tool `uptime_status`
+gives the last run and the median over 30 days. A start older than two days,
+or one from before the previous ping, is not used.
+
+## Service levels
+
+**Monthly report** on Uptime (for every product, a group or one product) shows
+each calendar month, in the organization's time zone: availability, time down,
+number of outages, the longest one and, with a target, whether it was met and
+how much downtime the target still allows. The current month counts up to
+now. **Download CSV** gives the same numbers, one row per product and per
+monitor.
+
+Availability is measured in time, not in checks: an outage runs from when a
+monitor was called down to when it came back, so a check every minute and a
+check every hour weigh the same. Maintenance windows leave both the outage and
+the month's time out. A product is down while any of its monitors is down,
+counted once when several fail together. Time before a monitor existed does not
+count; a paused monitor is not down; monitors deleted since are not in the
+report.
+
+A target (SLO) is a percent with up to three decimals: 99.9 allows about 43
+minutes down in 30 days, 99.99 about 4 minutes. Set it with **Set target** on
+the report, for the product or for one monitor; a monitor without its own
+answers to its product's. On the first day of each month the
+[daily summary](/use/daily-summary) lists the month that ended, product by product,
+against its target.
+
+## Providers
+
+A product often stops because a provider it depends on stopped: the AI API,
+the host, the payment gateway. **New monitor** > **Provider status** watches
+one of them without any code:
+
+- Pick OpenAI, Anthropic, Vercel, Cloudflare, GitHub, Supabase, Asaas,
+  RevenueCat or Stripe, or **Another status page** and paste its Statuspage
+  address (it ends in `/api/v2/summary.json`; Atlassian Statuspage and
+  incident.io pages serve it).
+- Octadash reads the page every 5 minutes. The monitor is down while the
+  provider reports a partial or major outage; a degraded service or planned
+  work keeps it up, with the provider's words in the check.
+- Stripe serves no status page Octadash can read, so its API answering is what
+  counts.
+- A provider's outage opens a **Provider outage** signal on the product, not an
+  emergency: it is not your product's fault. Turn the rule into an emergency if
+  your product stops without that provider.
+
+Provider monitors count in the product's uptime like any other monitor. To keep
+them apart, put them in a product of their own. They are read from this server
+only, not from [other places](/self-hosting/check-locations).
+
 ## Same server
 
 When a monitor's address points to the server Octadash runs on, Uptime warns:
@@ -107,17 +170,20 @@ whole organization or, under **Product settings**, for one product:
 | -------------------- | ------------------------------------------------------------------------------- | --------------- |
 | Monitor down         | a site, health or port monitor is down for some minutes                         | 2 minutes       |
 | Heartbeat missed     | a job did not call in time, or called `/fail`                                   | no extra wait   |
+| Provider outage      | a signal: a [provider](#providers) reports a partial or major outage            | signal          |
 | Certificate expiring | the certificate expires in some days or fewer                                   | 7 days          |
 | Domain expiring      | the registration of a domain the monitors use expires in some days or fewer ([Security](/use/security)) | 14 days |
 | Container stopped    | a [container](/use/containers) of the product stopped, or its health check fails, for some minutes, outside a deploy | 2 minutes |
 | Container restarting | a [container](/use/containers) restarted some times in 15 minutes, or the platform gave up | 3 restarts |
 | Deploy failed        | a signal: a deploy on the [hosting platform](/use/containers) failed           | signal          |
+| Disk filling up      | a [server](/use/containers#servers) disk is full in some hours at its pace, or holds some percent | 48 hours, 90% |
 | Error spike          | errors in 15 minutes reach some times the normal for that hour, with a minimum | 5 times, 20 errors |
 | More errors after a deploy | a signal: errors in the minutes after a production [deploy](/use/deploys) reach some times those in the same minutes before, with a minimum | 30 minutes, 3 times, 10 errors |
 | Key event stopped    | a key event did not arrive in the time it usually takes, at an hour it came on at least 6 of the last 7 days, with a minimum (a rarer event needs an [event alert](/send-data/product-usage#event-alerts)) | 5 events, 30 minutes |
 | Service went quiet   | a [service](/send-data/logs#a-service-that-stops-sending) sent no log, trace or metric for a multiple of its longest quiet at this time on the last 7 days, at a time it sends on almost every day, with a minimum (each service can be set off or to fixed minutes) | 2 × its longest quiet, 10 minutes |
 | Page views dropped   | a signal: page views in 24 hours well under a usual day while the server keeps its pace, with a minimum | 30% under, 100 a day |
 | Sign-ups dropped     | a signal: sign-ups in the last 24 hours under what is expected, with a minimum | 30% under, 10 expected |
+| People going inactive | a signal: people who went the product's inactive days without any event, in the last 7 days, over the weekly average of the 4 weeks before, with a minimum ([activation and inactive people](/send-data/product-usage#activation-and-inactive-people)) | 50% over, 10 people |
 | Log alert            | a saved Logs search with Alert on matched a line                                | ends after 15 minutes quiet |
 | Event alert          | an [event alert](/send-data/product-usage#event-alerts) crossed its limit (each alert says emergency or signal) | your alerts     |
 | Metric alert         | a [metric alert](/send-data/logs#metric-alerts) crossed its limit (each alert says emergency or signal) | your alerts     |
@@ -136,6 +202,10 @@ For a team, [On call](/use/on-call) adds schedules and escalation policies: who
 is called when an emergency opens, and who next if nobody takes it. [Incidents](/use/incidents) shows how fast each one
 was taken and how long it lasted, and opens one by hand for what no check sees.
 
+On an emergency's page, [Explain with AI](/use/ai-explain) asks your own AI
+what may have caused it, from what Octadash saw at that moment, with the
+evidence for each idea.
+
 ## Channels
 
 Each channel uses your own credentials; Octadash has no account that sends
@@ -152,6 +222,6 @@ A rule sends to the channels it names, or to every channel when it names none.
 
 ## Ask an assistant
 
-The `uptime_status` and `open_emergencies` tools of the
+The `uptime_status`, `service_levels` and `open_emergencies` tools of the
 [MCP server](/use/mcp) answer "is everything up?" and "what is open right now?"
 from Claude or any assistant that speaks MCP.

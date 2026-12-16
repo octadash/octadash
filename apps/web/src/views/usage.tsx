@@ -38,11 +38,13 @@ import {
 import { usageEventHref } from '@/lib/usage-event'
 import { cn } from '@/lib/utils'
 import { loadAreaSetup } from '@/server/area-setup'
+import { loadCharts } from '@/server/charts'
 import { deployMarks } from '@/server/deploys'
 import { type FunnelResult, loadUsage, type UsageEvent } from '@/server/usage'
 import { AreaProducts, AreaProductsPage } from './area-start'
 import { UsageStartView } from './area-start-views'
 import { PeriodNav, periodWords } from './period-nav'
+import { SavedCharts } from './saved-charts'
 
 /** "Normal?": a shape and the words, never the color alone. */
 const NORMAL_ICON: Record<NormalStatus, { icon: typeof CircleIcon; className: string }> = {
@@ -85,9 +87,14 @@ export async function UsageView({
   const percent = new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 0 })
   const now = new Date()
   const several = data.projects.length > 1
-  const [words, deploys] = await Promise.all([
+  const [words, deploys, charts, c] = await Promise.all([
     periodWords(data.period, data.timeZone),
     deployMarks(orgId, data.projects, data.period.from, data.period.to, { withProduct: several }),
+    loadCharts(
+      orgId,
+      data.projects.map((p) => p.id),
+    ),
+    getTranslations('charts'),
   ])
 
   const setup = await loadAreaSetup(orgId, data.projects, 'usage')
@@ -207,8 +214,23 @@ export async function UsageView({
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {product && (
+            <>
+              <Button asChild variant="outline" size="sm">
+                <Link href={`/p/${product.slug}/usage/setup`}>{t('setUp')}</Link>
+              </Button>
+              <Button asChild variant="outline" size="sm">
+                <Link href={`/p/${product.slug}/usage/customers`}>{t('customers')}</Link>
+              </Button>
+            </>
+          )}
+          {product && (
             <Button asChild variant="outline" size="sm">
-              <Link href={`/p/${product.slug}/usage/setup`}>{t('setUp')}</Link>
+              <Link href={`/p/${product.slug}/usage/people`}>{t('people')}</Link>
+            </Button>
+          )}
+          {product && (
+            <Button asChild variant="outline" size="sm">
+              <Link href={`/p/${product.slug}/usage/lifecycle`}>{t('lifecycle')}</Link>
             </Button>
           )}
           <PeriodNav
@@ -365,6 +387,64 @@ export async function UsageView({
           inferred: (count) => t('clients.inferred', { count }),
         }}
       />
+
+      {product && (
+        <section
+          aria-label={t('segments.label')}
+          className="flex flex-col gap-2 rounded-xl border border-border bg-card p-4"
+        >
+          <h2 className="flex items-center gap-1 text-sm font-semibold">
+            {t('segments.title')}
+            <InfoTip label={t('segments.infoLabel')} title={t('segments.title')}>
+              {t('segments.info')}
+            </InfoTip>
+          </h2>
+          {data.segments.length === 0 ? (
+            <p className="text-sm text-muted-foreground">
+              {t('segments.none')}{' '}
+              <Link
+                href={`/p/${product.slug}/usage/segments`}
+                className="text-brand underline underline-offset-2"
+              >
+                {t('segments.create')}
+              </Link>
+            </p>
+          ) : (
+            <ul className="flex flex-wrap items-center gap-2">
+              {[{ id: null, name: t('segments.everyone') }, ...data.segments].map((s) => {
+                const on = (data.segment?.id ?? null) === s.id
+                return (
+                  <li key={s.id ?? '*'}>
+                    <Link
+                      href={usageHref(path, state, { segment: s.id })}
+                      aria-current={on ? 'true' : undefined}
+                      className={cn(
+                        'inline-flex items-center rounded-full border px-3 py-1 text-sm hover:border-brand focus-visible:border-brand',
+                        on ? 'border-brand bg-brand/10 font-medium' : 'border-border',
+                      )}
+                    >
+                      {s.name}
+                    </Link>
+                  </li>
+                )
+              })}
+              <li>
+                <Link
+                  href={`/p/${product.slug}/usage/segments`}
+                  className="text-sm text-brand underline underline-offset-2"
+                >
+                  {t('segments.manage')}
+                </Link>
+              </li>
+            </ul>
+          )}
+          {data.segment && (
+            <p role="status" className="text-sm text-muted-foreground">
+              {t('segments.showing', { name: data.segment.name })}
+            </p>
+          )}
+        </section>
+      )}
 
       <MetricChart
         metrics={[
@@ -525,6 +605,21 @@ export async function UsageView({
           </div>
         )}
       </Card>
+
+      <section aria-labelledby="saved-charts-title" className="flex flex-col gap-3">
+        <h2 id="saved-charts-title" className="text-base font-semibold">
+          {c('title')}
+        </h2>
+        {charts.length === 0 ? (
+          <p className="text-sm text-muted-foreground">{c('none')}</p>
+        ) : (
+          <SavedCharts
+            charts={charts}
+            products={new Map(data.projects.map((p) => [p.id, p]))}
+            several={several}
+          />
+        )}
+      </section>
 
       <div className="grid gap-6 xl:grid-cols-2">
         {data.funnels.length === 0 ? (

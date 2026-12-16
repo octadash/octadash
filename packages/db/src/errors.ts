@@ -305,6 +305,55 @@ export async function countNewIssues(
   return Number(row?.n ?? 0)
 }
 
+export interface ReleaseIssueCounts {
+  /** Issues that started in the release. */
+  started: number
+  /** Unresolved issues that came back in it. */
+  back: number
+}
+
+/**
+ * Per product and release (`<project>:<release>`), the issues that started in
+ * the release and the unresolved ones that came back in it.
+ */
+export async function releaseIssueCounts(
+  db: Db,
+  orgId: string,
+  projectIds: string[],
+  releases: string[],
+): Promise<Map<string, ReleaseIssueCounts>> {
+  const counts = new Map<string, ReleaseIssueCounts>()
+  if (projectIds.length === 0 || releases.length === 0) return counts
+  const entry = (key: string) => {
+    const found = counts.get(key) ?? { started: 0, back: 0 }
+    counts.set(key, found)
+    return found
+  }
+  const [started, back] = await Promise.all([
+    db
+      .selectFrom('error_issue')
+      .select(['project_id', 'first_release as release', (eb) => eb.fn.countAll<string>().as('n')])
+      .where('org_id', '=', orgId)
+      .where('project_id', 'in', projectIds)
+      .where('first_release', 'in', releases)
+      .groupBy(['project_id', 'first_release'])
+      .execute(),
+    db
+      .selectFrom('error_issue')
+      .select(['project_id', 'last_release as release', (eb) => eb.fn.countAll<string>().as('n')])
+      .where('org_id', '=', orgId)
+      .where('project_id', 'in', projectIds)
+      .where('last_release', 'in', releases)
+      .where('status', '=', 'unresolved')
+      .where('regressed_at', 'is not', null)
+      .groupBy(['project_id', 'last_release'])
+      .execute(),
+  ])
+  for (const r of started) entry(`${r.project_id}:${r.release}`).started = Number(r.n)
+  for (const r of back) entry(`${r.project_id}:${r.release}`).back = Number(r.n)
+  return counts
+}
+
 /** Issues of a product first seen in a period, newest first: what a deploy may have brought. */
 export async function issuesFirstSeen(db: Db, projectId: string, from: Date, to: Date, limit = 5) {
   const [rows, total] = await Promise.all([

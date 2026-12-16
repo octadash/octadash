@@ -25,6 +25,7 @@ export interface Database {
   funnel: FunnelTable
   log_search: LogSearchTable
   event_alert: EventAlertTable
+  segment: SegmentTable
   metric_alert: MetricAlertTable
   artifact_bundle: ArtifactBundleTable
   artifact_file: ArtifactFileTable
@@ -34,6 +35,7 @@ export interface Database {
   infra_event: InfraEventTable
   deploy: DeployTable
   deploy_target: DeployTargetTable
+  external_issue: ExternalIssueTable
   store_app: StoreAppTable
   store_import: StoreImportTable
   store_day: StoreDayTable
@@ -65,6 +67,7 @@ export interface Database {
   source_key: SourceKeyTable
   project_area: ProjectAreaTable
   monitor: MonitorTable
+  monitor_outage: MonitorOutageTable
   channel: ChannelTable
   alert_rule: AlertRuleTable
   incident: IncidentTable
@@ -78,6 +81,10 @@ export interface Database {
   oncall_override: OncallOverrideTable
   escalation_policy: EscalationPolicyTable
   calendar_feed: CalendarFeedTable
+  ai_setting: AiSettingTable
+  incident_explanation: IncidentExplanationTable
+  postmortem: PostmortemTable
+  backup_run: BackupRunTable
   product_group_member: ProductGroupMemberTable
   auth_user: AuthUserTable
   auth_organization: AuthOrganizationTable
@@ -85,6 +92,7 @@ export interface Database {
   auth_invitation: AuthInvitationTable
   member_seen: MemberSeenTable
   overview_cards: OverviewCardsTable
+  saved_chart: SavedChartTable
   invitation_email: InvitationEmailTable
   member_access: MemberAccessTable
   invitation_access: InvitationAccessTable
@@ -94,6 +102,9 @@ export interface Database {
   status_incident_monitor: StatusIncidentMonitorTable
   status_incident_update: StatusIncidentUpdateTable
   maintenance_window: MaintenanceWindowTable
+  status_subscriber: StatusSubscriberTable
+  status_notification: StatusNotificationTable
+  status_delivery: StatusDeliveryTable
   maintenance_target: MaintenanceTargetTable
 }
 
@@ -236,6 +247,19 @@ export interface ArtifactFileTable {
   bytes: number
 }
 
+/** A named group of people of one product, kept as its rule (see segments.ts). */
+export interface SegmentTable {
+  id: string
+  org_id: string
+  project_id: string
+  name: string
+  /** JSON: the SegmentRule. */
+  rule: ColumnType<unknown, string, string>
+  created_by: string | null
+  created_at: CreatedAt
+  updated_at: ColumnType<Date, Date | undefined, Date>
+}
+
 export interface EventAlertTable {
   id: string
   org_id: string
@@ -247,6 +271,8 @@ export interface EventAlertTable {
   filters: ColumnType<unknown, string | undefined, string>
   measure: ColumnType<'count' | 'sum', 'count' | 'sum' | undefined, 'count' | 'sum'>
   measure_property: string | null
+  /** Only the people of this segment (null: everyone). */
+  segment_id: ColumnType<string | null, string | null | undefined, string | null>
   comparison: ColumnType<
     'at_least' | 'fewer_than',
     'at_least' | 'fewer_than' | undefined,
@@ -552,6 +578,27 @@ export interface DeployTable {
   updated_at: Generated<Date>
 }
 
+/** An issue opened in GitHub, Linear or Jira from an error issue or an emergency. */
+export interface ExternalIssueTable {
+  id: string
+  org_id: string
+  project_id: string | null
+  connection_id: string | null
+  /** issue (an error issue) or emergency (an incident). */
+  subject: string
+  subject_id: string
+  /** github_issues, linear or jira. */
+  tracker: string
+  external_id: string
+  /** "#42", "ENG-7", "SHOP-3". */
+  key: string
+  url: string
+  title: string
+  /** Who opened it: the person, or "name (AI app)". */
+  created_by: Generated<string>
+  created_at: CreatedAt
+}
+
 /** A repository or project a deploy connection has sent, and its product. */
 export interface DeployTargetTable {
   connection_id: string
@@ -793,6 +840,14 @@ export interface ProjectTable {
   browser_address: ColumnType<string | null, string | null | undefined, string | null>
   /** The event that counts as a sign-up in this product. Null: the known names (SIGNUP_EVENTS). */
   signup_event: ColumnType<string | null, string | null | undefined, string | null>
+  /** Keeps person profiles: what the app sets about each person, and their timeline. Off by default. */
+  person_profiles: ColumnType<boolean, boolean | undefined, boolean>
+  /** The event that means someone got value from the product. Null: none chosen. */
+  activation_event: ColumnType<string | null, string | null | undefined, string | null>
+  /** Days without any event after which a person counts as inactive (1 to 90). */
+  inactive_days: ColumnType<number, number | undefined, number>
+  /** Availability promised for the whole product, in percent (99.9); null: none. */
+  slo_target: ColumnType<number | null, number | null | undefined, number | null>
   created_at: CreatedAt
   updated_at: ColumnType<Date, Date | undefined, Date>
 }
@@ -869,7 +924,8 @@ export interface ProjectAreaTable {
   retention_days: ColumnType<number | null, number | null | undefined, number | null>
 }
 
-export type MonitorKind = 'site' | 'health' | 'heartbeat' | 'tcp' | 'udp'
+/** status: a provider's public status page (Statuspage JSON), down while it reports an outage. */
+export type MonitorKind = 'site' | 'health' | 'heartbeat' | 'tcp' | 'udp' | 'status'
 export type MonitorStatus = 'unknown' | 'up' | 'down'
 
 export interface MonitorTable {
@@ -897,8 +953,20 @@ export interface MonitorTable {
   source_id: ColumnType<string | null, string | null | undefined, string | null>
   /** When someone closed the "same server as Octadash" notice for this monitor. */
   same_server_dismissed_at: ColumnType<Date | null, Date | null | undefined, Date | null>
+  /** Availability promised, in percent (99.9); null: none, the product's counts. */
+  slo_target: ColumnType<number | null, number | null | undefined, number | null>
   created_at: CreatedAt
   updated_at: ColumnType<Date, Date | undefined, Date>
+}
+
+/** A stretch a monitor was down; `ended_at` null while it still is. */
+export interface MonitorOutageTable {
+  id: Generated<string>
+  org_id: string
+  project_id: string
+  monitor_id: string
+  started_at: Date
+  ended_at: ColumnType<Date | null, Date | null | undefined, Date | null>
 }
 
 export type AlertLevel = 'emergency' | 'signal'
@@ -1069,6 +1137,27 @@ export interface AuthInvitationTable {
 }
 
 /** The Overview cards one person chose, in order. */
+export interface SavedChartTable {
+  id: string
+  org_id: string
+  project_id: string
+  name: string
+  source: 'event' | 'metric'
+  subject: string
+  measure: string
+  property: string | null
+  filters: ColumnType<unknown, string | undefined, string>
+  by: string | null
+  display: 'line' | 'bar' | 'number'
+  period: string
+  on_overview: ColumnType<boolean, boolean | undefined, boolean>
+  on_tv: ColumnType<boolean, boolean | undefined, boolean>
+  position: ColumnType<number, number | undefined, number>
+  created_by: ColumnType<string, string | undefined, string>
+  created_at: ColumnType<Date, Date | undefined, never>
+  updated_at: ColumnType<Date, Date | undefined, Date>
+}
+
 export interface OverviewCardsTable {
   org_id: string
   user_id: string
@@ -1140,6 +1229,76 @@ export interface CalendarFeedTable {
   token_hash: string
   created_at: CreatedAt
   last_used_at: Date | null
+}
+
+/** The organization's own AI provider, for explaining emergencies. */
+export interface AiSettingTable {
+  org_id: string
+  provider: 'openai' | 'anthropic' | 'openrouter'
+  model: string
+  /** Encrypted with OCTADASH_SECRET; never shown again. */
+  api_key: string
+  enabled: ColumnType<boolean, boolean | undefined, boolean>
+  updated_by: string | null
+  updated_at: ColumnType<Date, Date | undefined, Date>
+}
+
+/** One "Explain" asked on an emergency. */
+export interface IncidentExplanationTable {
+  id: string
+  org_id: string
+  incident_id: string
+  status: ColumnType<'running' | 'done' | 'failed', 'running' | undefined, 'done' | 'failed'>
+  provider: string
+  model: string
+  answer: Json | null
+  error: string | null
+  input_tokens: ColumnType<number, number | undefined, number>
+  output_tokens: ColumnType<number, number | undefined, number>
+  /** Millionths of a US dollar. Postgres bigint arrives as a string. */
+  cost_micros: ColumnType<string, number | undefined, number>
+  requested_by: string | null
+  created_at: CreatedAt
+  finished_at: Date | null
+  /** `postmortem`: a draft the AI wrote for the incident's post-mortem. */
+  purpose: ColumnType<'explain' | 'postmortem', 'explain' | 'postmortem' | undefined, never>
+}
+
+export type PostmortemStatus = 'draft' | 'review' | 'done'
+
+/** The review people write after an incident; its timeline is the incident's own. */
+export interface PostmortemTable {
+  incident_id: string
+  org_id: string
+  status: ColumnType<PostmortemStatus, PostmortemStatus | undefined, PostmortemStatus>
+  summary: ColumnType<string, string | undefined, string>
+  impact: ColumnType<string, string | undefined, string>
+  cause: ColumnType<string, string | undefined, string>
+  resolution: ColumnType<string, string | undefined, string>
+  /** `[{ text, done }]`: what to do so it does not happen again. */
+  actions: ColumnType<unknown, string | undefined, string>
+  created_by: string | null
+  updated_by: string | null
+  reviewed_by: ColumnType<string | null, string | null | undefined, string | null>
+  reviewed_at: ColumnType<Date | null, Date | null | undefined, Date | null>
+  created_at: CreatedAt
+  updated_at: ColumnType<Date, Date | undefined, Date>
+}
+
+export type BackupRunKind = 'backup' | 'verify'
+
+/** One `octadash backup` or `octadash verify`: ok is null while it runs. */
+export interface BackupRunTable {
+  id: string
+  kind: BackupRunKind
+  backup_id: string | null
+  started_at: Date
+  finished_at: ColumnType<Date | null, Date | null | undefined, Date | null>
+  ok: ColumnType<boolean | null, boolean | null | undefined, boolean | null>
+  /** Sizes and counts of a backup; what a check read back. */
+  detail: ColumnType<unknown, string | undefined, string>
+  error: ColumnType<string | null, string | null | undefined, string | null>
+  version: ColumnType<string, string | undefined, string>
 }
 
 export interface ProductGroupTable {
@@ -1227,8 +1386,43 @@ export interface StatusPageTable {
   /** The owner's own domain (`status.example.com`); null: only the path. */
   domain: ColumnType<string | null, string | null | undefined, string | null>
   published: ColumnType<boolean, boolean | undefined, boolean>
+  /** The email channel that writes to subscribers; null: no subscriptions. */
+  email_channel_id: ColumnType<string | null, string | null | undefined, string | null>
   created_at: CreatedAt
   updated_at: ColumnType<Date, Date | undefined, Date>
+}
+
+/** One address subscribed to a status page. */
+export interface StatusSubscriberTable {
+  id: string
+  page_id: string
+  email: string
+  /** The systems (monitors) it follows; null: every system of the page. */
+  monitor_ids: ColumnType<string[] | null, string[] | null | undefined, string[] | null>
+  /** The address's own link to confirm or leave. */
+  token: string
+  confirmed_at: ColumnType<Date | null, Date | null | undefined, Date | null>
+  created_at: CreatedAt
+}
+
+/** Something subscribers hear about: an incident update or a new maintenance window. */
+export interface StatusNotificationTable {
+  id: string
+  org_id: string
+  incident_update_id: ColumnType<string | null, string | null | undefined, string | null>
+  maintenance_window_id: ColumnType<string | null, string | null | undefined, string | null>
+  created_at: CreatedAt
+  /** When its deliveries were made. */
+  expanded_at: ColumnType<Date | null, Date | null | undefined, Date | null>
+}
+
+export interface StatusDeliveryTable {
+  notification_id: string
+  subscriber_id: string
+  page_id: string
+  sent_at: ColumnType<Date | null, Date | null | undefined, Date | null>
+  attempts: ColumnType<number, number | undefined, number>
+  error: ColumnType<string | null, string | null | undefined, string | null>
 }
 
 export type StatusPageLocale = 'en' | 'pt-BR'
@@ -1290,7 +1484,20 @@ export interface MaintenanceWindowTable {
   updated_at: ColumnType<Date, Date | undefined, Date>
   /** When the worker opened the emergencies of monitors still down at the end. */
   ended_checked_at: ColumnType<Date | null, Date | null | undefined, Date | null>
+  /** Repeats every day or week from this occurrence, in `time_zone`; null: once. */
+  repeat: ColumnType<
+    MaintenanceRepeat | null,
+    MaintenanceRepeat | null | undefined,
+    MaintenanceRepeat | null
+  >
+  /** No occurrence starts after this. */
+  repeat_until: ColumnType<Date | null, Date | null | undefined, Date | null>
+  time_zone: ColumnType<string | null, string | null | undefined, string | null>
+  /** A past occurrence of a repeating window points to it. */
+  series_id: ColumnType<string | null, string | null | undefined, string | null>
 }
+
+export type MaintenanceRepeat = 'daily' | 'weekly'
 
 /** What a window covers: one monitor, or a whole product when `monitor_id` is null. */
 export interface MaintenanceTargetTable {

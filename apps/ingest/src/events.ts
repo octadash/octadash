@@ -3,6 +3,7 @@ import { type EventRow, NO_SOURCE, toClickHouseTime } from '@octadash/db'
 import { z } from 'zod'
 import { withClient } from './client'
 import { type PageFields, pageFields, parseUserAgent } from './context'
+import { withAccount } from './customer'
 import type { IngestScope } from './keys'
 import { personId, withoutPersonalData } from './privacy'
 import { BROWSER_ID, persistentVisitor } from './visitor'
@@ -34,7 +35,8 @@ export const batchSchema = z.object({
 
 export type IncomingEvent = z.infer<typeof eventSchema>
 
-function eventTime(value: IncomingEvent['timestamp'], received: Date): Date {
+/** When an event happened: its own time, unless missing or too far ahead. */
+export function eventTime(value: IncomingEvent['timestamp'], received: Date): Date {
   if (value === undefined) return received
   const date = new Date(value)
   if (Number.isNaN(date.getTime()) || date.getTime() - received.getTime() > MAX_FUTURE_MS) {
@@ -142,7 +144,7 @@ export async function toEventRows(
       client.device ||
       deviceOf(event.properties?.$device_type) ||
       (appOs ? (app?.device ?? '') : '')
-    const kept = withClient(withoutPersonalData(sent).properties, {
+    const kept = withClient(withoutPersonalData(withAccount(sent)).properties, {
       lib: text(event.properties?.$lib, 100),
       os,
       origin: sender.origin ?? '',
