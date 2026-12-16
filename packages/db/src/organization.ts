@@ -1,3 +1,4 @@
+import { sql } from 'kysely'
 import { AREAS } from './areas'
 import type { Db } from './client'
 
@@ -110,9 +111,19 @@ export async function saveSummarySettings(db: Db, orgId: string, summary: Summar
 /**
  * The organizations whose summary is on, with their time zone and hour.
  * Organizations without a settings row use the defaults, so they come too:
- * every organization that has a product.
+ * every organization that has a product. One whose team summary is off still
+ * comes when someone chose to get it themselves (`enabled` false: only them).
  */
 export async function listSummaryOrganizations(db: Db) {
+  const personal = new Set(
+    (
+      await db
+        .selectFrom('person_notification')
+        .select('org_id')
+        .where(sql<boolean>`jsonb_array_length(coalesce(routes -> 'summary', '[]'::jsonb)) > 0`)
+        .execute()
+    ).map((row) => row.org_id),
+  )
   const rows = await db
     .selectFrom('project')
     .leftJoin('organization_settings', 'organization_settings.org_id', 'project.org_id')
@@ -134,7 +145,7 @@ export async function listSummaryOrganizations(db: Db) {
       hour: row.summary_hour ?? DEFAULT_SUMMARY.hour,
       channelIds: row.summary_channel_ids ?? null,
     }))
-    .filter((row) => row.enabled)
+    .filter((row) => row.enabled || personal.has(row.orgId))
 }
 
 /**
@@ -206,7 +217,8 @@ export async function getStartedProgress(
             .selectFrom('channel')
             .select('id')
             .where('org_id', '=', orgId)
-            .where('enabled', '=', true),
+            .where('enabled', '=', true)
+            .where('user_id', 'is', null),
         )
         .as('alerts'),
       eb
@@ -246,6 +258,7 @@ export async function getStartedProgress(
 export async function deleteOrganizationData(db: Db, orgId: string) {
   await db.transaction().execute(async (tx) => {
     for (const table of [
+      'issue_comment',
       'notification',
       'incident',
       'alert_rule',
@@ -257,6 +270,7 @@ export async function deleteOrganizationData(db: Db, orgId: string) {
       'member_seen',
       'invitation_email',
       'audit_event',
+      'person_notification',
     ] as const) {
       await tx.deleteFrom(table).where('org_id', '=', orgId).execute()
     }

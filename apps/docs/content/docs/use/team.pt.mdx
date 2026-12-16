@@ -51,3 +51,60 @@ lê o registro pela ferramenta `audit_log` do MCP.
 
 O registro fica guardado enquanto a organização existir. Quem sai continua com
 o nome nas suas linhas.
+
+## Suas notificações
+
+Os canais (**Configurações do Octadash** > **Canais**) da equipe recebem o que as regras de alerta
+mandam. Além disso, cada pessoa escolhe o que chega até ela, e por onde, em
+**Configurações do Octadash** > **Notificações** (em **Você**). Qualquer
+pessoa define as suas, inclusive admins; ninguém define as de outra pessoa.
+
+Cada assunto pode ir para o **e-mail** da sua conta e para qualquer um dos
+**seus canais**:
+
+| Assunto | O que é | Sem nada escolhido |
+| ------- | ------- | ------------------ |
+| Emergências | Algo quebrou agora: site fora do ar, pico de erros, pagamentos falhando. | Só canais da equipe |
+| Sinais | Vale olhar hoje: certificado perto de vencer, cadastros abaixo do normal. | Só canais da equipe |
+| Erros novos | Um erro nunca visto antes. | Só canais da equipe |
+| Resumo diário | O dia anterior por produto, no horário da organização. Chega para você mesmo com o resumo da equipe desligado. | Só canais da equipe |
+| Menções | Alguém citou você em um comentário de erro ou emergência. | E-mail |
+| Chamados do plantão | A escala de plantão chama você. | E-mail |
+
+**Produtos**: todos, ou só os que você marcar. O resumo diário que você recebe
+lista só esses.
+
+O seu e-mail sai pelo canal de e-mail da organização
+(SMTP ou Resend). Sem ele, a página avisa e o e-mail não é enviado; um dono ou
+admin adiciona em **Canais**.
+
+**Seus canais** são um chat do Telegram ou um webhook seu: adicione com
+**Adicionar canal seu**. Eles recebem só o que você marcar, nunca os alertas
+da equipe, e não aparecem em **Canais** da equipe. Cada um mostra quando
+enviou pela última vez e se deu certo, e tem **Enviar teste**.
+
+Na página de uma emergência, a linha do tempo mostra o nome da pessoa ao lado
+de cada mensagem pessoal (por exemplo `Ana: e-mail`).
+
+Um app de IA lê e muda as suas escolhas com as ferramentas MCP
+`my_notifications` e `set_my_notifications`. Adicionar um canal seu exige um
+segredo (token do bot, segredo de assinatura), então a ferramenta responde com
+o link desta página.
+
+## Comentários e menções
+
+Um erro tem **Comentários** abaixo do último evento, e uma emergência tem
+notas na linha do tempo. Qualquer membro pode escrever.
+
+Para avisar alguém, escreva `@` e o primeiro nome (`@Ana`), o nome inteiro sem
+espaços (`@AnaSouza`) ou o começo do e-mail (`@ana.souza`), ou escolha em
+**Avisar**. Cada pessoa citada fica sabendo do jeito que escolheu em
+[Suas notificações](#suas-notificações), por e-mail se não escolheu nada, com o
+texto e o link da página. Abaixo do comentário, **Avisados** mostra quem foi
+citado. Escrever o próprio nome não avisa ninguém.
+
+Quem escreveu o comentário pode apagar, e um dono ou admin também. Comentários
+e notas ficam no [registro de auditoria](#registro-de-auditoria).
+
+Um app de IA lê e escreve com as ferramentas MCP `list_comments`,
+`add_comment` e `delete_comment`, e `add_emergency_note` aceita `mention`.

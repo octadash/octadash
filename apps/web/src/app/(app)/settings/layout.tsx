@@ -113,6 +113,11 @@ export default async function SettingsLayout({ children }: { children: ReactNode
             title: t('sections.you'),
             items: [
               { href: '/settings/profile', label: t('profile'), keywords: t('profileKeywords') },
+              {
+                href: '/settings/notifications',
+                label: t('notifications'),
+                keywords: t('notificationsKeywords'),
+              },
             ],
           },
         ]}

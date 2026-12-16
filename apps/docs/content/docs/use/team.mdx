@@ -50,3 +50,60 @@ tool `audit_log`.
 
 The log is kept as long as the organization exists. A person who leaves stays
 named on their lines.
+
+## Your notifications
+
+The team's channels (**Octadash settings** > **Channels**) get what the alert rules send them.
+On top of that, each person chooses what reaches them personally, and where,
+in **Octadash settings** > **Notifications** (under **You**). Anyone can set
+their own, admins included; nobody sets them for someone else.
+
+Each topic can go to your account's **e-mail** and to any of **your own
+channels**:
+
+| Topic | What it is | With nothing chosen |
+| ----- | ---------- | ------------------- |
+| Emergencies | Something is broken now: a site down, a spike of errors, payments failing. | Team channels only |
+| Signals | Worth a look today: a certificate close to expiring, sign-ups below normal. | Team channels only |
+| New issues | An error never seen before. | Team channels only |
+| Daily summary | Yesterday per product, at the organization's hour. It goes out to you even when the team's summary is off. | Team channels only |
+| Mentions | Someone mentioned you in a comment on an error or an emergency. | E-mail |
+| On-call calls | The on-call schedule calls you. | E-mail |
+
+**Products**: every product, or only the ones you pick. The daily summary you
+get then lists only those.
+
+Your e-mail is sent through the organization's e-mail
+channel (SMTP or Resend). Without one, the page says so
+and e-mail is not sent; an owner or admin adds it in **Channels**.
+
+**Your channels** are a Telegram chat or a webhook of your own: add one with
+**Add a channel of yours**. They get only what you check, never the team's
+alerts, and they do not show in the team's **Channels**. Each one shows when
+it last sent and whether that worked, and has **Send test**.
+
+On an emergency's page, the timeline names the person next to each personal
+message (for example `Ana: e-mail`).
+
+An AI app reads and changes your choices with the MCP tools `my_notifications`
+and `set_my_notifications`. Adding a channel of your own needs a secret (a bot
+token, a signing secret), so the tool answers with the link to this page
+instead.
+
+## Comments and mentions
+
+An error issue has **Comments** under its last event, and an emergency has
+notes on its timeline. Any member can write them.
+
+To tell someone, write `@` and their first name (`@Ana`), their whole name
+without spaces (`@AnaSouza`) or the start of their e-mail (`@ana.souza`), or
+pick them in **Notify**. Each person mentioned hears about it as they chose in
+[Your notifications](#your-notifications), by e-mail if they chose nothing,
+with the text and a link to the page. Under the comment, **Told** lists who
+was mentioned. Writing your own name tells nobody.
+
+The author of a comment can delete it, and so can an owner or admin. Comments
+and notes are in the [audit log](#audit-log).
+
+An AI app reads and writes them with the MCP tools `list_comments`,
+`add_comment` and `delete_comment`, and `add_emergency_note` takes `mention`.

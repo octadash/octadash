@@ -30,7 +30,7 @@ export type TimelineEntry =
       channels: { name: string; ok: boolean; error: string | null }[]
     }
   | { kind: 'took'; at: Date; name: string; first: boolean }
-  | { kind: 'note'; at: Date; name: string; body: string }
+  | { kind: 'note'; at: Date; name: string; body: string; mentioned: string[] }
   | { kind: 'closed'; at: Date; name: string; body: string }
   | { kind: 'resolved'; at: Date }
 
@@ -54,6 +54,8 @@ export interface Emergency {
   window: { from: Date; to: Date }
   timeline: TimelineEntry[]
   sameTime: SameTime[]
+  /** Everyone in the organization, for mentions. */
+  members: { id: string; name: string }[]
   previous: { id: string; startedAt: Date; minutes: number } | null
   /** ClickHouse did not answer: no chart, the rest is there. */
   complete: boolean
@@ -158,12 +160,15 @@ export async function loadEmergency(
   }
   const told = new Map<string, TimelineEntry & { kind: 'told' }>()
   for (const n of notifications) {
-    // A daily summary names no incident, so it never shows here.
-    if (n.event === 'summary') continue
+    // A daily summary names no incident; mentions and calls show as their own lines.
+    if (n.event !== 'open' && n.event !== 'resolve') continue
     // One line per round of messages: the channels told within the same minute.
     const key = `${n.event}:${Math.floor(n.sent_at.getTime() / 60_000)}`
     const entry = told.get(key) ?? { kind: 'told', at: n.sent_at, event: n.event, channels: [] }
-    entry.channels.push({ name: n.channel_name ?? '?', ok: n.ok, error: n.error })
+    const name = n.user_name
+      ? `${n.user_name}: ${n.channel_name ?? 'e-mail'}`
+      : (n.channel_name ?? '?')
+    entry.channels.push({ name, ok: n.ok, error: n.error })
     told.set(key, entry)
   }
   timeline.push(...told.values())
@@ -174,7 +179,15 @@ export async function loadEmergency(
       timeline.push({ kind: 'took', at: e.at, name, first: firstTake })
       firstTake = false
     } else if (e.kind === 'note') {
-      timeline.push({ kind: 'note', at: e.at, name, body: e.body ?? '' })
+      timeline.push({
+        kind: 'note',
+        at: e.at,
+        name,
+        body: e.body ?? '',
+        mentioned: (e.mentions ?? []).map(
+          (uid) => members.find((m) => m.userId === uid)?.name ?? '?',
+        ),
+      })
     } else {
       timeline.push({ kind: 'closed', at: e.at, name, body: e.body ?? '' })
     }
@@ -196,6 +209,7 @@ export async function loadEmergency(
     window,
     timeline,
     sameTime,
+    members: members.map((m) => ({ id: m.userId, name: m.name || m.email })),
     previous: previous
       ? {
           id: previous.id,

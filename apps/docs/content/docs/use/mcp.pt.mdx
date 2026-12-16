@@ -184,9 +184,12 @@ ferramentas o assistente vê.
 | `set_service_watch` | Alertas: escrita | Como Serviço parou de enviar vigia um serviço de um produto: `auto`, `off` (só registra quando sobe ou falha) ou `fixed` com minutos. |
 | `set_daily_summary` | Alertas: escrita | Liga ou desliga o resumo diário, muda o horário e os canais. |
 | `take_emergencies` | Alertas: escrita | "Estou nisso" em emergências abertas, como você. |
-| `add_emergency_note` | Alertas: escrita | Uma nota na linha do tempo de uma emergência, como você. |
+| `add_emergency_note` | Alertas: escrita | Uma nota na linha do tempo de uma emergência, como você; `mention` avisa membros (veja [Comentários e menções](/pt/use/team#comentários-e-menções)). |
 | `close_emergency`  | Alertas: escrita | "Fechar mesmo assim", com o motivo. |
 | `update_issue`     | Erros: escrita | Resolver, resolver na próxima versão, ignorar (até mais eventos, mais pessoas, um dia ou para sempre), reabrir, assumir ou largar um issue. |
+| `list_comments`    | Erros: leitura | Os comentários de um erro: quem, quando, o texto e quem foi citado. |
+| `add_comment`      | Erros: escrita | Comenta em um erro como você; `mention` avisa membros do jeito que cada um escolheu em Notificações. |
+| `delete_comment`   | Erros: escrita e exclusão | Apaga um comentário seu, ou de qualquer pessoa se você for dono ou admin. |
 | `list_key_events`, `set_key_event` | Eventos-chave: leitura, escrita | Os eventos-chave por produto, e qual evento conta como cadastro; marca ou desmarca um. |
 | `set_signup_event` | Eventos-chave: escrita | Escolhe o evento que conta como cadastro em um produto, ou volta aos nomes de costume (signed_up, signup...). |
 | `list_funnels`, `save_funnel` | Uso do produto: leitura, escrita | Os funis; cria ou muda um (2 a 8 passos, 1 a 90 dias). |
@@ -232,6 +235,8 @@ ferramentas o assistente vê.
 | `delete_channel`   | Alertas: escrita e apagar | Apaga um canal. |
 | `organization`     | Configurações: leitura | Nome, moeda, fuso horário e os membros com os papéis e os produtos que cada um vê. |
 | `audit_log`        | Configurações: leitura | [Registro de auditoria](/pt/use/team#registro-de-auditoria): quem mudou o quê, do mais novo ao mais antigo, filtrado por item, pessoa, produto ou dias. |
+| `my_notifications` | Configurações: leitura | [Suas notificações](/pt/use/team#suas-notificações): o que chega até você (dono do token) por assunto e por onde, seus canais, e se o e-mail pode ser enviado. |
+| `set_my_notifications` | Configurações: escrita | Escolhe, por assunto, o seu e-mail ou seus canais, e quais produtos. Adicionar um canal seu responde com o link do painel (exige segredo). |
 | `set_overview_cards` | Configurações: escrita | Quais cards aparecem no topo da Visão geral, e em que ordem, para a pessoa que aprovou o app; vazio volta a mostrar todos. |
 | `rename_organization`, `set_region` | Configurações: escrita | Renomeia a organização; define moeda e fuso horário. |
 
