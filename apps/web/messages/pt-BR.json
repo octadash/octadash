@@ -584,7 +584,7 @@
     },
     "profilePage": {
       "title": "Perfil",
-      "intro": "Seu nome, seu e-mail, sua senha, passkeys e login em duas etapas. Só você vê isto.",
+      "intro": "Seu nome, seu e-mail, sua senha, passkeys, login em duas etapas e onde você está conectado. Só você vê isto.",
       "aboutTitle": "Você",
       "name": "Seu nome",
       "nameHint": "Aparece para os outros membros, nos convites e em quem está cuidando de uma emergência.",
@@ -657,6 +657,7 @@
       "unlinkLabel": "Desligar {chat} {name}",
       "sessions": {
         "title": "Sessões",
+        "infoLabel": "Sobre sessões",
         "info": "Cada navegador ou aparelho conectado à sua conta. Encerre os que você não usa mais ou não reconhece; trocar a senha também encerra os outros.",
         "browserOn": "{browser} no {os}",
         "unknownDevice": "Aparelho desconhecido",

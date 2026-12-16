@@ -94,7 +94,14 @@ export default async function ProfilePage() {
           </ul>
         )}
       </SettingsCard>
-      <SettingsCard title={t('sessions.title')} info={t('sessions.info')}>
+      <SettingsCard
+        title={t('sessions.title')}
+        info={
+          <InfoTip label={t('sessions.infoLabel')} title={t('sessions.title')}>
+            {t('sessions.info')}
+          </InfoTip>
+        }
+      >
         <SessionsCard sessions={sessions} />
       </SettingsCard>
     </div>
