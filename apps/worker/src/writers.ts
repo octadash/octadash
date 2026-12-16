@@ -7,9 +7,11 @@ import {
   insertAiCalls,
   insertEvents,
   insertMetrics,
+  insertPersonUpdates,
   insertReceived,
   insertSpans,
   insertUsageCosts,
+  type PersonUpdateRow,
   type QueuedError,
   type QueuedLog,
   type QueuedMetric,
@@ -81,6 +83,25 @@ export function startWriters(
         // `$cost` events feed usage cost the same way.
         await insertUsageCosts(clickhouse, usageCostsFromEvents(kept), token)
         log.debug({ rows: kept.length, discarded: rows.length - kept.length }, 'events written')
+      },
+      { log },
+    ),
+    startConsumer(
+      valkey,
+      'people',
+      async (rows, token) => {
+        // Profiles follow the product's usage retention, like its events.
+        const people = rows as PersonUpdateRow[]
+        const days = await eventRetention(people.map((row) => row.project_id))
+        await insertPersonUpdates(
+          clickhouse,
+          people.map((row) => ({
+            ...row,
+            retention_days: days.get(row.project_id) ?? AREA_RETENTION.events.defaultDays,
+          })),
+          token,
+        )
+        log.debug({ rows: people.length }, 'person updates written')
       },
       { log },
     ),

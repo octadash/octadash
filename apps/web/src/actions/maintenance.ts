@@ -5,6 +5,7 @@ import {
   deleteMaintenance,
   endMaintenance,
   getOrganizationSettings,
+  type MaintenanceRepeat,
   type MaintenanceTarget,
   saveMaintenance,
 } from '@octadash/db'
@@ -16,6 +17,7 @@ import { audit } from '@/server/audit-panel'
 import { services } from '@/server/context'
 import { tellLive } from '@/server/live'
 import { requireManager } from '@/server/session'
+import { forgetPublicStatus } from '@/server/status-page'
 
 const text = (formData: FormData, name: string) => String(formData.get(name) ?? '').trim()
 
@@ -39,12 +41,23 @@ export async function saveMaintenanceAction(_: FormState, formData: FormData): P
       return projectId && monitorId ? [{ projectId, monitorId }] : []
     }),
   ]
+  const repeatValue = text(formData, 'repeat')
+  const repeat: MaintenanceRepeat | null =
+    repeatValue === 'daily' || repeatValue === 'weekly' ? repeatValue : null
+  const untilValue = text(formData, 'repeatUntil')
+  const repeatUntil =
+    repeat && /^\d{4}-\d{2}-\d{2}$/.test(untilValue)
+      ? localToInstant(`${untilValue}T23:59`, timeZone)
+      : null
   const input = {
     title: text(formData, 'title'),
     body: text(formData, 'body') || null,
     startsAt,
     endsAt,
     targets,
+    repeat,
+    repeatUntil,
+    timeZone,
   }
   const wrong = checkMaintenance(input)
   if (wrong) return { error: t(wrong) }
@@ -54,9 +67,15 @@ export async function saveMaintenanceAction(_: FormState, formData: FormData): P
   await audit(
     'save_maintenance',
     { id: id ?? null, name: input.title },
-    { startsAt: startsAt.toISOString(), endsAt: endsAt.toISOString(), targets: targets.length },
+    {
+      startsAt: startsAt.toISOString(),
+      endsAt: endsAt.toISOString(),
+      targets: targets.length,
+      repeat,
+    },
   )
   await tellLive(org.id, 'monitors')
+  forgetPublicStatus()
   revalidatePath('/settings/maintenance')
   return { done: true }
 }
@@ -67,6 +86,7 @@ export async function endMaintenanceAction(_: FormState, formData: FormData): Pr
   await endMaintenance(services().db, org.id, text(formData, 'windowId'))
   await audit('end_maintenance', { id: text(formData, 'windowId') })
   await tellLive(org.id, 'monitors')
+  forgetPublicStatus()
   revalidatePath('/settings/maintenance')
   return { done: true }
 }
@@ -79,6 +99,7 @@ export async function deleteMaintenanceAction(
   await deleteMaintenance(services().db, org.id, text(formData, 'windowId'))
   await audit('delete_maintenance', { id: text(formData, 'windowId') })
   await tellLive(org.id, 'monitors')
+  forgetPublicStatus()
   revalidatePath('/settings/maintenance')
   return { done: true }
 }

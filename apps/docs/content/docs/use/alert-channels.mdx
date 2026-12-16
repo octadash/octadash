@@ -1,0 +1,132 @@
+---
+title: Alert channels
+description: Where emergencies go (e-mail, Telegram, Slack, Discord, ntfy, webhook) and the "I'm on it" and "Resolved" buttons in chat messages.
+---
+
+An alert channel is where an emergency message goes. Octadash sends through
+your own accounts, so nothing passes through anyone else. Add them in
+**Settings › Alert channels › Add channel**; each has a **Send test** button.
+Each alert rule picks its channels; a rule with none picked uses every
+channel. The message language is per channel.
+
+| Channel  | What you need                                                   | Buttons |
+| -------- | --------------------------------------------------------------- | ------- |
+| E-mail   | an SMTP server or a Resend API key                              | no      |
+| Telegram | a bot token and the chat ID                                     | yes     |
+| Slack    | an incoming webhook of your own Slack app                       | yes     |
+| Discord  | a channel webhook, or your own bot                              | bot     |
+| ntfy     | a topic on ntfy.sh or on your own server                        | no      |
+| Webhook  | any URL; the body is JSON, optionally signed with HMAC SHA-256  | no      |
+
+## "I'm on it" and "Resolved" in the chat
+
+In Slack, Discord and Telegram, an emergency that opens can carry two buttons
+and a link to the panel:
+
+- **I'm on it** takes the emergency, as the same button in the panel does:
+  repeats stop and everyone sees who has it. The message then shows "✋ Ana
+  is on it" and keeps only **Resolved**.
+- **Resolved** closes the emergency by hand, with the note "Resolved in
+  Slack" on its record. Every channel then gets the "resolved" message.
+
+A message about several emergencies (ten products down at once) acts on all
+of them. The emergency's page shows who pressed, and in which chat.
+
+### Who can press
+
+Only members of the organization. The first time someone presses a button,
+Octadash answers only to them (in Slack and Discord, a message only they see;
+in Telegram, a private chat with the bot) with a link. They open it, sign in
+to Octadash and confirm: their chat account is now linked to their member
+account, and what they pressed is done. From then on, their presses work
+straight away. A viewer (read-only) can link but not press, and a member limited to some products acts only on emergencies of those. Someone who leaves
+the organization stops being able to press, even with an old link.
+
+Each person sees and removes their links in **Settings › Profile › Chat
+accounts**.
+
+The buttons need the panel on a public `https` address (`OCTADASH_URL`), since
+Slack, Discord and Telegram call it.
+
+## Slack
+
+1. Create an app at [api.slack.com/apps](https://api.slack.com/apps) (**From
+   scratch**) in your workspace.
+2. **Incoming Webhooks**: turn it on, press **Add New Webhook to
+   Workspace**, pick the channel and copy the URL.
+3. **Basic Information**: copy the **Signing Secret** (for the buttons).
+4. In Octadash, add a Slack channel with the URL and the signing secret, and
+   save.
+5. The channel's row now shows **Address for the buttons**. In the Slack app,
+   open **Interactivity & Shortcuts**, turn it on and paste it as **Request
+   URL**.
+
+Without the signing secret, messages arrive with only the link to the panel.
+
+## Discord
+
+Two ways:
+
+- **Channel webhook** (quickest, no buttons): channel › **Edit Channel** ›
+  **Integrations** › **Webhooks** › **New Webhook** › **Copy Webhook URL**.
+  Paste it as **Channel webhook URL**.
+- **Your own bot** (with buttons):
+  1. Create an app at
+     [discord.com/developers/applications](https://discord.com/developers/applications).
+  2. **Bot**: press **Reset Token** and copy it.
+  3. **OAuth2 › URL Generator**: scope `bot`, permission **Send Messages**;
+     open the URL and add the bot to your server.
+  4. **General Information**: copy the **Public Key**.
+  5. In Discord, turn on **Developer Mode** (User Settings › Advanced),
+     right-click the channel › **Copy Channel ID**.
+  6. In Octadash, add a Discord channel with the bot token, the channel ID and
+     the public key, and save.
+  7. Copy **Address for the buttons** from the channel's row and paste it in
+     the app's **General Information › Interactions Endpoint URL**. Discord
+     checks it as you save.
+
+## Telegram
+
+1. In Telegram, open **@BotFather**, send `/newbot` and copy the token.
+2. Add the bot to the group that gets the alerts and send one message there.
+3. In Octadash, add a Telegram channel with the token and press **Find it for
+   me** to fill the chat ID (topics too).
+4. Tick **"I'm on it" and "Resolved" buttons** and save. Octadash points the
+   bot's updates at itself, so use a bot made only for Octadash. With the
+   buttons on, **Find it for me** no longer works for that bot (Telegram keeps
+   no messages while updates go elsewhere): type the chat ID, or turn the
+   buttons off, find it and turn them on again.
+
+## ntfy
+
+[ntfy](https://ntfy.sh) sends push notifications to your phone. Install the
+app, subscribe to a topic and add an ntfy channel with the same topic. On
+ntfy.sh anyone who knows a topic can read it, so pick a long random name or a
+protected topic with an access token. Your own ntfy server works too: change
+**Server**. Emergencies arrive with priority 5, which rings through Do Not
+Disturb on most phones; tapping one opens the panel.
+
+## Webhook
+
+Each alert is a `POST` with this JSON body:
+
+```json
+{
+  "type": "alert",
+  "severity": "critical",
+  "title": "Site is down",
+  "body": "Answered HTTP 503. Down for 7 min.",
+  "project": { "id": "…", "name": "Lumen Notes" },
+  "url": "https://octadash.example.com/p/lumen/uptime",
+  "occurred_at": "2026-12-16T04:00:00.000Z"
+}
+```
+
+With a signing secret, the `X-Octadash-Signature` header carries
+`sha256=` and the HMAC SHA-256 of the body.
+
+## With an AI app
+
+`list_channels` lists each channel with whether it has buttons, and the
+address to paste in Slack or Discord. Tokens and secrets are typed only in the
+panel.

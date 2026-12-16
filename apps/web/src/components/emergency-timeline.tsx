@@ -125,6 +125,7 @@ export async function EmergencyTimeline({
               {entry.first
                 ? t('entry.took', { name: entry.name })
                 : t('entry.tookOver', { name: entry.name })}
+              {entry.via && ` · ${t('entry.via', { chat: entry.via })}`}
             </span>
             {entry.first && (
               <span className="text-xs text-muted-foreground">{t('entry.tookHint')}</span>
@@ -213,9 +214,11 @@ export async function timelineLines(timeline: TimelineEntry[], timeZone: string)
           .map((c) => `${c.name} ${mark(c.ok, c.error)}`)
           .join(', ')}`
       case 'took':
-        return entry.first
-          ? t('entry.took', { name: entry.name })
-          : t('entry.tookOver', { name: entry.name })
+        return `${
+          entry.first
+            ? t('entry.took', { name: entry.name })
+            : t('entry.tookOver', { name: entry.name })
+        }${entry.via ? ` · ${t('entry.via', { chat: entry.via })}` : ''}`
       case 'note':
         return `${entry.name}: “${entry.body}”`
       case 'closed':

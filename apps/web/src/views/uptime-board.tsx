@@ -1,6 +1,6 @@
 import type { ProductUptimeHistory } from '@octadash/db'
 import { describeTarget, parsePortTarget } from '@octadash/uptime/target'
-import { PlusIcon, ServerIcon, TriangleAlertIcon, XIcon } from 'lucide-react'
+import { FileChartColumnIcon, PlusIcon, ServerIcon, TriangleAlertIcon, XIcon } from 'lucide-react'
 import Link from 'next/link'
 import { getLocale, getTranslations } from 'next-intl/server'
 import { dismissSameServerAction } from '@/actions/monitors'
@@ -146,6 +146,13 @@ export async function UptimeBoardView({
     }
   }
   const ms = (value: number | null) => (value === null ? '–' : `${number.format(value)} ms`)
+  /** A heartbeat's median run, from its `/start` to its ping: "42 s", "3 min". */
+  const run = (value: number | null) => {
+    if (value === null) return '–'
+    if (value < 1000) return ms(value)
+    if (value < 60_000) return tu('runSeconds', { count: Math.round(value / 1000) })
+    return tu('runMinutes', { count: Math.round(value / 60_000) })
+  }
   const certText = (days: number | null) => (days === null ? '–' : tu('certDays', { count: days }))
   const kindLabel = {
     site: t('kind.site'),
@@ -191,9 +198,11 @@ export async function UptimeBoardView({
         ...bars(m.history),
         uptime: formatUptime(m.stats?.uptime ?? null, locale),
         response:
-          m.monitor.kind === 'heartbeat' || m.state.state === 'down'
-            ? '–'
-            : ms(m.stats?.medianMs ?? null),
+          m.monitor.kind === 'heartbeat'
+            ? run(m.stats?.medianRunMs ?? null)
+            : m.state.state === 'down'
+              ? '–'
+              : ms(m.stats?.medianMs ?? null),
         cert: m.monitor.kind === 'heartbeat' ? '' : certText(m.stats?.certDays ?? null),
         certWarn: (m.stats?.certDays ?? Number.POSITIVE_INFINITY) <= CERT_WARN_DAYS,
       }))
@@ -294,7 +303,17 @@ export async function UptimeBoardView({
         </h1>
         <p className="text-sm text-muted-foreground">{t('intro')}</p>
       </div>
-      {addAction}
+      <div className="flex flex-wrap gap-2">
+        {addAction}
+        {board.products.length > 0 && (
+          <Button variant="outline" asChild>
+            <Link href={`${base}/uptime/sla`}>
+              <FileChartColumnIcon data-icon="inline-start" />
+              {t('slaLink')}
+            </Link>
+          </Button>
+        )}
+      </div>
     </div>
   )
 

@@ -40,7 +40,8 @@ dados dele.
 
 O script da página não usa cookies e nunca guarda o endereço IP do visitante: o
 id do visitante é um hash que muda todo dia. Ids de pessoas e e-mails enviados
-nos eventos ficam só como hash. Detalhes em [Tráfego](/pt/send-data/traffic) e
+nos eventos ficam só como hash, a não ser que você ligue o perfil de pessoa em
+um produto (desligado por padrão; e-mails e documentos continuam de fora). Detalhes em [Tráfego](/pt/send-data/traffic) e
 [Uso do produto](/pt/send-data/product-usage). Você decide o que os seus
 produtos enviam e responde por isso aos seus usuários.
 
@@ -62,6 +63,7 @@ Nesse produto, o Octadash então apaga:
 
 - os eventos dela (visualizações de página e eventos do produto), achados pelo
   hash do id;
+- o perfil dela, quando o produto guarda perfil de pessoa;
 - os erros dela, pelo id ou, quando ele parecia um e-mail, pelo hash;
 - o que foi guardado como chegou onde o hash do id aparece;
 - logs, traces e métricas com um atributo que nomeia uma pessoa (`enduser.id`,

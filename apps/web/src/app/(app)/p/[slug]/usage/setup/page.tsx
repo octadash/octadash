@@ -12,8 +12,10 @@ import { notFound } from 'next/navigation'
 import { getFormatter, getTranslations } from 'next-intl/server'
 import { dismissAreaAction } from '@/actions/areas'
 import { addUsageToSourceAction } from '@/actions/usage'
+import { ActivationForm } from '@/components/activation-form'
 import { InfoTip } from '@/components/info-tip'
 import { KeyEventsForm } from '@/components/key-events-form'
+import { PersonProfilesSwitch } from '@/components/person-profiles-switch'
 import { RouteDialog, RouteSheet } from '@/components/route-overlay'
 import { SignupEventForm } from '@/components/signup-event-form'
 import { SourceTag } from '@/components/source-tag'
@@ -216,6 +218,55 @@ export default async function UsageSetupPage({
               </CardContent>
             </Card>
           )}
+
+          {sending.length > 0 && (
+            <Card id="activation" className="scroll-mt-20">
+              <CardHeader>
+                <CardTitle>
+                  <h2 className="flex items-center gap-1 font-display text-lg font-semibold">
+                    {t('activation.title')}
+                    <InfoTip label={t('activation.infoLabel')} title={t('activation.title')}>
+                      {t('activation.info')}
+                    </InfoTip>
+                  </h2>
+                </CardTitle>
+                <p className="text-sm text-muted-foreground">{t('activation.hint')}</p>
+              </CardHeader>
+              <CardContent className="flex flex-col gap-3">
+                <ActivationForm
+                  slug={project.slug}
+                  events={seen.map((e) => e.event)}
+                  current={project.activation_event}
+                  inactiveDays={project.inactive_days}
+                  canEdit={manager}
+                />
+                <Button asChild size="sm" variant="outline" className="self-start">
+                  <Link href={`/p/${project.slug}/usage/lifecycle`}>{t('activation.open')}</Link>
+                </Button>
+              </CardContent>
+            </Card>
+          )}
+
+          <Card id="people" className="scroll-mt-20">
+            <CardHeader>
+              <CardTitle>
+                <h2 className="font-display text-lg font-semibold">{t('people.title')}</h2>
+              </CardTitle>
+              <p className="text-sm text-muted-foreground">{t('people.hint')}</p>
+            </CardHeader>
+            <CardContent className="flex flex-col gap-3">
+              <PersonProfilesSwitch
+                slug={project.slug}
+                on={project.person_profiles}
+                disabled={!manager}
+              />
+              {project.person_profiles && (
+                <Button asChild size="sm" variant="outline" className="self-start">
+                  <Link href={`/p/${project.slug}/usage/people`}>{t('people.open')}</Link>
+                </Button>
+              )}
+            </CardContent>
+          </Card>
 
           <EventAlertsCard
             orgId={org.id}

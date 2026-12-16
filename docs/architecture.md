@@ -487,8 +487,16 @@ form through `z.toJSONSchema`), the keys that are secret (stored encrypted), and
 module needs. Users enable what they want per organization or per product, as in
 Coolify's notification settings. Nothing is chosen at install time.
 
-Built: email (SMTP and Resend), Telegram and webhook. The full list of planned connectors is in
-[product.md](product.md#connectors).
+Built: email (SMTP and Resend), Telegram, Slack, Discord, ntfy and webhook. The
+full list of planned connectors is in [product.md](product.md#connectors).
+
+Chats whose messages carry buttons ("I'm on it", "Resolved") also implement
+`ChatButtons`: `read()` checks the chat's signature and reads a press, `reply()`
+updates the message or answers only the person. The panel serves one address
+per channel (`/api/chat/<chat>/<channel id>`); a press names the `notification`
+row of its message, never an emergency, so it can only reach what that channel
+was told. The chat person must be linked to a member (`chat_link`) and the
+press runs the panel's own take or close, as that member.
 
 ### Deploys
 
@@ -664,13 +672,21 @@ safe), so upgrades are "pull the new image and restart".
   their updates) and read uptime from ClickHouse (`uptime_checks` of this
   server, one row per day per monitor over 90 days). The public route
   (`/status/<address>`) caches what it read for 30 seconds per process, so
-  visitors during an outage cost one set of queries per 30 seconds.
+  visitors during an outage cost one set of queries per 30 seconds. A change
+  saved in the panel or through a tool clears that cache.
 - An own domain is answered by `apps/web/src/proxy.ts`, which matches only
   `/` and rewrites hosts that are not the panel's to `/status-domain/<host>`.
 - Maintenance windows (`maintenance_window`, `maintenance_target`) are read
   by `openIncident`: an emergency for something a window covers now is not
   opened. The notify job (every minute) checks each window once after it ends
-  and opens the emergency of a covered monitor still down.
+  and opens the emergency of a covered monitor still down. A repeating
+  window's row is its next occurrence: when one ends, the worker copies it
+  into the history and moves the row on in the window's time zone.
+- Status page e-mails go through an outbox: an incident update or a new
+  window adds a `status_notification` row in its own transaction; the notify
+  job expands it into `status_delivery` rows per confirmed subscriber and
+  sends them through the page's email channel, 100 a minute. An hourly sweep
+  deletes unconfirmed subscribers after 7 days and notifications after 30.
 
 ### Explain with AI
 

@@ -6,7 +6,9 @@ import {
   createStatusPage,
   deleteStatusIncident,
   deleteStatusPage,
+  deleteStatusSubscriber,
   getIncident,
+  listChannels,
   STATUS_BODY_MAX,
   STATUS_DOMAIN,
   STATUS_IMPACTS,
@@ -18,8 +20,10 @@ import {
   type StatusPageLocale,
   type StatusState,
   setStatusComponents,
+  setStatusEmailChannel,
   updateStatusPage,
 } from '@octadash/db'
+import { isEmailIntegration } from '@octadash/integrations'
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { getTranslations } from 'next-intl/server'
@@ -27,7 +31,7 @@ import type { FormState } from '@/components/action-form'
 import { audit } from '@/server/audit-panel'
 import { services } from '@/server/context'
 import { requireManager, requireOperator } from '@/server/session'
-import { incidentPagesFor } from '@/server/status-page'
+import { forgetPublicStatus, incidentPagesFor } from '@/server/status-page'
 
 const text = (formData: FormData, name: string) => String(formData.get(name) ?? '').trim()
 const oneOf = <T extends string>(list: readonly T[], value: string): T | null =>
@@ -49,6 +53,7 @@ export async function createStatusPageAction(_: FormState, formData: FormData): 
   })
   if (!pageId) return { error: t('scope') }
   await audit('save_status_page', { id: pageId, name: title }, { locale })
+  forgetPublicStatus()
   revalidatePath('/settings/status-pages')
   redirect(`/settings/status-pages/${pageId}`)
 }
@@ -87,6 +92,7 @@ export async function saveStatusPageAction(_: FormState, formData: FormData): Pr
     { id, name: title },
     { slug, domain: domain || null, published: formData.get('published') === 'on' },
   )
+  forgetPublicStatus()
   revalidatePath('/settings/status-pages', 'layout')
   return { done: true }
 }
@@ -112,6 +118,7 @@ export async function saveStatusComponentsAction(
   if (!(await setStatusComponents(services().db, org.id, id, components)))
     return { error: t('notFound') }
   await audit('save_status_page', { id }, { components: components.length })
+  forgetPublicStatus()
   revalidatePath(`/settings/status-pages/${id}`)
   return { done: true }
 }
@@ -120,6 +127,7 @@ export async function deleteStatusPageAction(_: FormState, formData: FormData): 
   const { org } = await requireManager()
   await deleteStatusPage(services().db, org.id, text(formData, 'pageId'))
   await audit('delete_status_page', { id: text(formData, 'pageId') })
+  forgetPublicStatus()
   revalidatePath('/settings/status-pages', 'layout')
   redirect('/settings/status-pages')
 }
@@ -175,6 +183,7 @@ export async function createStatusIncidentAction(
   )
   if (!id) return { error: t('notFound') }
   await audit('post_status_update', { id, name: title }, { impact, state: parsed.state })
+  forgetPublicStatus()
   revalidatePath(`/settings/status-pages/${pageId}`)
   return { done: true }
 }
@@ -195,6 +204,7 @@ export async function addStatusUpdateAction(_: FormState, formData: FormData): P
   )
   if (!ok) return { error: t('notFound') }
   await audit('post_status_update', { id: text(formData, 'incidentId') }, { state: parsed.state })
+  forgetPublicStatus()
   revalidatePath('/settings/status-pages', 'layout')
   return { done: true }
 }
@@ -206,6 +216,39 @@ export async function deleteStatusIncidentAction(
   const { org } = await requireManager()
   await deleteStatusIncident(services().db, org.id, text(formData, 'incidentId'))
   await audit('delete_status_incident', { id: text(formData, 'incidentId') })
+  forgetPublicStatus()
   revalidatePath('/settings/status-pages', 'layout')
   return { done: true }
+}
+
+/** The email channel that writes to the page's subscribers; empty turns subscriptions off. */
+export async function saveStatusEmailChannelAction(
+  _: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  const t = await getTranslations('statusPages.errors')
+  const { org } = await requireManager()
+  const { db } = services()
+  const pageId = text(formData, 'pageId')
+  const channelId = text(formData, 'channel') || null
+  if (channelId) {
+    const channel = (await listChannels(db, org.id)).find((c) => c.id === channelId)
+    if (!channel || !isEmailIntegration(channel.integration)) return { error: t('channel') }
+  }
+  if (!(await setStatusEmailChannel(db, org.id, pageId, channelId))) return { error: t('notFound') }
+  await audit('save_status_page', { id: pageId }, { emailChannel: channelId })
+  forgetPublicStatus()
+  revalidatePath(`/settings/status-pages/${pageId}`)
+  return { done: true }
+}
+
+export async function deleteStatusSubscriberAction(formData: FormData) {
+  const { org } = await requireManager()
+  const pageId = text(formData, 'pageId')
+  const id = text(formData, 'subscriberId')
+  if (await deleteStatusSubscriber(services().db, org.id, pageId, id)) {
+    await audit('delete_status_subscriber', { id }, { page: pageId })
+  }
+  forgetPublicStatus()
+  revalidatePath(`/settings/status-pages/${pageId}`)
 }

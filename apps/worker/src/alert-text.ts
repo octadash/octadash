@@ -1,6 +1,6 @@
 import { formatMoney } from '@octadash/core/money'
 import type { PendingIncident } from '@octadash/db'
-import { type AlertMessage, coolifyStatus } from '@octadash/integrations'
+import { type AlertMessage, type ChatButtonLabels, coolifyStatus } from '@octadash/integrations'
 import { type FailureKey, failureOf } from '@octadash/uptime/failure'
 
 /**
@@ -116,6 +116,9 @@ interface Words {
   signupsCount: (count: number, expected: number) => string
   signupsBack: (product: string) => string
   signupsLasted: (duration: string) => string
+  inactiveRose: (product: string, percent: number) => string
+  inactiveCount: (count: number, expected: number, days: number) => string
+  inactiveBack: (product: string) => string
   pageviewsDropped: (product: string, percent: number) => string
   pageviewsServer: (count: number, expected: number, server: 'spans' | 'logs') => string
   pageviewsBack: (product: string) => string
@@ -149,6 +152,8 @@ interface Words {
   minutes: (n: number) => string
   hours: (h: number, m: number) => string
   days: (d: number, h: number) => string
+  /** The buttons a chat draws under the message. */
+  buttons: ChatButtonLabels
 }
 
 const words: Record<AlertLocale, Words> = {
@@ -249,6 +254,10 @@ const words: Record<AlertLocale, Words> = {
     signupsCount: (c, e) => `${c} in the last 24 hours; about ${e} were expected.`,
     signupsBack: (p) => `Sign-ups are back to normal on ${p}`,
     signupsLasted: (d) => `They were low for ${d}.`,
+    inactiveRose: (p, x) => `More people going inactive on ${p}: ${x}% over usual`,
+    inactiveCount: (c, e, d) =>
+      `${c} went ${d} days without using it in the last 7 days; about ${e} a week is usual.`,
+    inactiveBack: (p) => `People going inactive are back to usual on ${p}`,
     pageviewsDropped: (p, x) => `Page views dropped on ${p}: ${x}% under a usual day`,
     pageviewsServer: (c, e, s) =>
       `${c} in the last 24 hours, about ${e} expected, while the server ${s === 'spans' ? 'answered as many requests' : 'logged as much'} as usual. An ad blocker or a broken script, most likely.`,
@@ -317,6 +326,7 @@ const words: Record<AlertLocale, Words> = {
     minutes: (n) => `${n} min`,
     hours: (h, m) => (m ? `${h} h ${m} min` : `${h} h`),
     days: (d, h) => (h ? `${d} d ${h} h` : `${d} d`),
+    buttons: { take: "I'm on it", resolve: 'Resolved', open: 'Open in Octadash' },
   },
   'pt-BR': {
     down: (m) => `${m} está fora do ar`,
@@ -412,6 +422,10 @@ const words: Record<AlertLocale, Words> = {
     signupsCount: (c, e) => `${c} nas últimas 24 horas; eram esperados cerca de ${e}.`,
     signupsBack: (p) => `Os cadastros voltaram ao normal em ${p}`,
     signupsLasted: (d) => `Ficaram baixos por ${d}.`,
+    inactiveRose: (p, x) => `Mais pessoas ficando inativas em ${p}: ${x}% acima do normal`,
+    inactiveCount: (c, e, d) =>
+      `${c} ficaram ${d} dias sem usar nos últimos 7 dias; o normal é cerca de ${e} por semana.`,
+    inactiveBack: (p) => `As pessoas ficando inativas voltaram ao normal em ${p}`,
     pageviewsDropped: (p, x) => `Visualizações caíram em ${p}: ${x}% abaixo de um dia normal`,
     pageviewsServer: (c, e, s) =>
       `${c} nas últimas 24 horas, cerca de ${e} esperadas, enquanto o servidor ${s === 'spans' ? 'atendeu as requisições de sempre' : 'registrou os logs de sempre'}. Provavelmente um bloqueador de anúncio ou o script quebrado.`,
@@ -483,6 +497,7 @@ const words: Record<AlertLocale, Words> = {
     minutes: (n) => `${n} min`,
     hours: (h, m) => (m ? `${h} h ${m} min` : `${h} h`),
     days: (d, h) => (h ? `${d} d ${h} h` : `${d} d`),
+    buttons: { take: 'Estou cuidando', resolve: 'Resolvido', open: 'Abrir no Octadash' },
   },
 }
 
@@ -788,6 +803,14 @@ export function describe(
           detail: w.signupsCount(data.count ?? 0, data.expected ?? 0),
         }
   }
+  if (incident.kind === 'people_inactive') {
+    return event === 'resolve'
+      ? { title: w.inactiveBack(incident.project_name), detail: '' }
+      : {
+          title: w.inactiveRose(incident.project_name, data.percent ?? 0),
+          detail: w.inactiveCount(data.count ?? 0, data.expected ?? 0, data.days ?? 14),
+        }
+  }
   if (incident.kind === 'pageviews_dropped') {
     return event === 'resolve'
       ? {
@@ -922,6 +945,7 @@ const PRODUCT_KINDS = new Set<string>([
   'free_tier',
   'signups_dropped',
   'pageviews_dropped',
+  'people_inactive',
   'security_critical',
   'security_high',
   'security_medium',
@@ -965,6 +989,7 @@ export function alertMessage(
             ? `${base}/p/${first.project_slug}/emergencies/${first.id}`
             : `${base}/p/${first.project_slug}/uptime`,
       occurredAt: now,
+      buttons: { ...w.buttons },
     }
   }
 
@@ -994,6 +1019,7 @@ export function alertMessage(
     body: lines.join('\n'),
     url: notices ? `${base}/all/errors` : monitorsOnly ? `${base}/all/uptime` : `${base}/all`,
     occurredAt: now,
+    buttons: { ...w.buttons },
   }
 }
 

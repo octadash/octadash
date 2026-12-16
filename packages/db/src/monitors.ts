@@ -262,11 +262,36 @@ export async function setMonitorStatus(
   to: MonitorStatus,
   at: Date,
 ) {
-  const result = await db
-    .updateTable('monitor')
-    .set({ status: to, status_since: at })
-    .where('id', '=', monitorId)
-    .where('status', '=', from)
-    .executeTakeFirst()
-  return result.numUpdatedRows > 0n
+  return db.transaction().execute(async (trx) => {
+    const row = await trx
+      .updateTable('monitor')
+      .set({ status: to, status_since: at })
+      .where('id', '=', monitorId)
+      .where('status', '=', from)
+      .returning(['org_id', 'project_id'])
+      .executeTakeFirst()
+    if (!row) return false
+    // The outage log behind service levels: one open stretch while down.
+    if (from === 'down' && to !== 'down') {
+      await trx
+        .updateTable('monitor_outage')
+        .set({ ended_at: at })
+        .where('monitor_id', '=', monitorId)
+        .where('ended_at', 'is', null)
+        .execute()
+    } else if (to === 'down' && from !== 'down') {
+      await trx
+        .insertInto('monitor_outage')
+        .values({
+          id: uuidv7(),
+          org_id: row.org_id,
+          project_id: row.project_id,
+          monitor_id: monitorId,
+          started_at: at,
+        })
+        .onConflict((oc) => oc.column('monitor_id').where('ended_at', 'is', null).doNothing())
+        .execute()
+    }
+    return true
+  })
 }

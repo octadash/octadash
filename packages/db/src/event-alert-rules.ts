@@ -1,4 +1,5 @@
 import type { AlertLevel } from './schema'
+import type { SegmentFilter } from './segments'
 
 /**
  * Event alerts: a fixed limit on one event of a product, filtered by its
@@ -38,9 +39,13 @@ export interface EventAlert {
   level: AlertLevel
   enabled: boolean
   enabledSince: Date
+  /** Only the people of this segment of the alert's product (null or left out: everyone). */
+  segmentId?: string | null
+  /** The segment's rule, when the alert has one. */
+  segment?: SegmentFilter | null
 }
 
-export type EventAlertInput = Omit<EventAlert, 'id' | 'orgId' | 'enabledSince'>
+export type EventAlertInput = Omit<EventAlert, 'id' | 'orgId' | 'enabledSince' | 'segment'>
 
 /** The longest window: a day. A longer limit belongs to a report, not an alert. */
 export const MAX_WINDOW_MINUTES = 1440
