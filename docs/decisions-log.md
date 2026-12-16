@@ -1490,3 +1490,18 @@ owner or admin (or given to the `delete_person` MCP tool).
 - **At most 1000 names per domain**, newest certificates first, and 8 checks
   at a time; one verdict per name and run however many products share it.
   crt.sh is tried twice; when it fails the domain is read on the next run.
+
+## Security step 2: proving a domain (2026-12-16)
+
+- **TXT at `_octadash.<domain>` with `octadash-verify=<token>`**, on the
+  registered domain (proving `example.com` covers its subdomains), like Google
+  and GitHub do. One token per organization and domain, the same every time it
+  is asked for, so instructions already followed stay valid.
+- **Looked for every 10 minutes for two weeks while pending, once a day after.**
+  A record taken away undoes a DNS proof; a failed lookup, or a resolver that
+  answers no TXT at all, never does.
+- **The owner may confirm instead only where sign-up is closed**
+  (`OCTADASH_OPEN_SIGNUP` off): there every account is the owner's or invited,
+  so the owner's word is enough, as the product doc says for self-hosted. On
+  the cloud only DNS counts. The MCP confirm checks the token's user is owner.
+- Nothing uses the proof yet: it is ready for the active checks.

@@ -5846,6 +5846,39 @@
       "notAssigned": "Not assigned",
       "ignored": "Set aside",
       "pickBoth": "Tick at least one subdomain and choose what to do with them."
+    },
+    "domains": {
+      "heading": "Domains",
+      "count": "{proved} of {total} proved",
+      "intro": "The domains your monitors use. Every check above is passive and runs on any of them. The next checks (exposed .env or .git files, database ports open to the internet) send more than a visitor would, so they will run only on domains proved to be yours, with a DNS record. Proving one now gets it ready.",
+      "domain": "Domain",
+      "state": "Proof",
+      "states": {
+        "dns": "Proved by DNS",
+        "owner": "Confirmed by the owner",
+        "pending": "Waiting for the record",
+        "none": "Not proved"
+      },
+      "since": "since {date}",
+      "lastLooked": "looked {date}",
+      "prove": "Prove",
+      "details": "Details",
+      "title": "Prove {domain} is yours",
+      "body": "Add this TXT record at your DNS provider (Cloudflare, Registro.br, your registrar). Octadash looks for it every 10 minutes for two weeks, then once a day: taking the record away undoes the proof. It changes nothing on your site or email.",
+      "name": "Name",
+      "value": "Value",
+      "copy": "Copy",
+      "copied": "Copied",
+      "check": "Check now",
+      "confirm": "Confirm it is mine",
+      "confirmBody": "This install has no open sign-up: every account is yours or invited, so as the owner you may confirm instead of adding the record.",
+      "remove": "Forget this proof",
+      "close": "Close",
+      "found": "Found: the domain is proved.",
+      "notFound": "The record is not there yet. DNS changes can take a few minutes; Octadash keeps looking.",
+      "dnsFailed": "DNS did not answer. Try again in a moment.",
+      "ownerOnly": "Only the owner can confirm, and only on an install without open sign-up.",
+      "unknown": "This domain is not one your monitors use."
     }
   },
   "uptimeLocations": {
