@@ -1,0 +1,198 @@
+'use server'
+
+import {
+  addStatusUpdate,
+  createStatusIncident,
+  createStatusPage,
+  deleteStatusIncident,
+  deleteStatusPage,
+  STATUS_BODY_MAX,
+  STATUS_DOMAIN,
+  STATUS_IMPACTS,
+  STATUS_LOCALES,
+  STATUS_SLUG,
+  STATUS_STATES,
+  STATUS_TITLE_MAX,
+  type StatusImpact,
+  type StatusPageLocale,
+  type StatusState,
+  setStatusComponents,
+  updateStatusPage,
+} from '@octadash/db'
+import { revalidatePath } from 'next/cache'
+import { redirect } from 'next/navigation'
+import { getTranslations } from 'next-intl/server'
+import type { FormState } from '@/components/action-form'
+import { audit } from '@/server/audit-panel'
+import { services } from '@/server/context'
+import { requireManager, requireOrg } from '@/server/session'
+
+const text = (formData: FormData, name: string) => String(formData.get(name) ?? '').trim()
+const oneOf = <T extends string>(list: readonly T[], value: string): T | null =>
+  (list as readonly string[]).includes(value) ? (value as T) : null
+
+/** A page for a product (`p:<id>`) or a group (`g:<id>`); opens it to finish. */
+export async function createStatusPageAction(_: FormState, formData: FormData): Promise<FormState> {
+  const t = await getTranslations('statusPages.errors')
+  const { org } = await requireManager()
+  const title = text(formData, 'title')
+  if (!title || title.length > 100) return { error: t('title') }
+  const [kind, id] = text(formData, 'scope').split(':')
+  if (!id || (kind !== 'p' && kind !== 'g')) return { error: t('scope') }
+  const locale = oneOf<StatusPageLocale>(STATUS_LOCALES, text(formData, 'locale')) ?? 'en'
+  const pageId = await createStatusPage(services().db, org.id, {
+    title,
+    scope: kind === 'p' ? { projectId: id } : { groupId: id },
+    locale,
+  })
+  if (!pageId) return { error: t('scope') }
+  await audit('save_status_page', { id: pageId, name: title }, { locale })
+  revalidatePath('/settings/status-pages')
+  redirect(`/settings/status-pages/${pageId}`)
+}
+
+/** Texts, address, domain and whether the page is public. */
+export async function saveStatusPageAction(_: FormState, formData: FormData): Promise<FormState> {
+  const t = await getTranslations('statusPages.errors')
+  const { org } = await requireManager()
+  const id = text(formData, 'pageId')
+  const title = text(formData, 'title')
+  if (!title || title.length > 100) return { error: t('title') }
+  const intro = text(formData, 'intro')
+  if (intro.length > 1000) return { error: t('intro') }
+  const slug = text(formData, 'slug').toLowerCase()
+  if (!STATUS_SLUG.test(slug)) return { error: t('slug') }
+  const domain = text(formData, 'domain')
+    .toLowerCase()
+    .replace(/^https?:\/\//, '')
+    .replace(/\/.*$/, '')
+  if (domain && !STATUS_DOMAIN.test(domain)) return { error: t('domain') }
+  const panelHost = new URL(services().env.OCTADASH_URL).hostname
+  if (domain && domain === panelHost) return { error: t('domainPanel') }
+  const result = await updateStatusPage(services().db, org.id, id, {
+    title,
+    intro: intro || null,
+    locale: oneOf<StatusPageLocale>(STATUS_LOCALES, text(formData, 'locale')) ?? 'en',
+    slug,
+    domain: domain || null,
+    published: formData.get('published') === 'on',
+  })
+  if (result === 'missing') return { error: t('notFound') }
+  if (result === 'slug') return { error: t('slugTaken') }
+  if (result === 'domain') return { error: t('domainTaken') }
+  await audit(
+    'save_status_page',
+    { id, name: title },
+    { slug, domain: domain || null, published: formData.get('published') === 'on' },
+  )
+  revalidatePath('/settings/status-pages', 'layout')
+  return { done: true }
+}
+
+/** The monitors shown, renamed and in sections, in the order of the form. */
+export async function saveStatusComponentsAction(
+  _: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  const t = await getTranslations('statusPages.errors')
+  const { org } = await requireManager()
+  const id = text(formData, 'pageId')
+  const monitorIds = formData.getAll('monitor').map(String)
+  const components = monitorIds
+    .filter((monitorId) => formData.get(`show:${monitorId}`) === 'on')
+    .map((monitorId) => ({
+      monitorId,
+      name: text(formData, `name:${monitorId}`),
+      section: text(formData, `section:${monitorId}`),
+    }))
+  if (components.some((c) => !c.name || c.name.length > 80 || c.section.length > 80))
+    return { error: t('componentName') }
+  if (!(await setStatusComponents(services().db, org.id, id, components)))
+    return { error: t('notFound') }
+  await audit('save_status_page', { id }, { components: components.length })
+  revalidatePath(`/settings/status-pages/${id}`)
+  return { done: true }
+}
+
+export async function deleteStatusPageAction(_: FormState, formData: FormData): Promise<FormState> {
+  const { org } = await requireManager()
+  await deleteStatusPage(services().db, org.id, text(formData, 'pageId'))
+  await audit('delete_status_page', { id: text(formData, 'pageId') })
+  revalidatePath('/settings/status-pages', 'layout')
+  redirect('/settings/status-pages')
+}
+
+function incidentText(formData: FormData, t: (key: string) => string) {
+  const body = text(formData, 'body')
+  if (!body || body.length > STATUS_BODY_MAX) return { error: t('body') } as const
+  const state = oneOf<StatusState>(STATUS_STATES, text(formData, 'state'))
+  if (!state) return { error: t('state') } as const
+  return { body, state } as const
+}
+
+/**
+ * Writes an incident on a page. Any member may: whoever is on an emergency
+ * tells the customers, as they can take it.
+ */
+export async function createStatusIncidentAction(
+  _: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  const t = await getTranslations('statusPages.errors')
+  const { org, user } = await requireOrg()
+  const title = text(formData, 'title')
+  if (!title || title.length > STATUS_TITLE_MAX) return { error: t('incidentTitle') }
+  const impact = oneOf<StatusImpact>(STATUS_IMPACTS, text(formData, 'impact'))
+  if (!impact) return { error: t('impact') }
+  const parsed = incidentText(formData, t)
+  if ('error' in parsed) return { error: parsed.error }
+  const pageId = text(formData, 'pageId')
+  const emergencyId = text(formData, 'emergencyId')
+  const id = await createStatusIncident(
+    services().db,
+    org.id,
+    pageId,
+    {
+      title,
+      impact,
+      state: parsed.state,
+      body: parsed.body,
+      monitorIds: formData.getAll('affects').map(String),
+      emergencyId: /^[0-9a-f-]{36}$/.test(emergencyId) ? emergencyId : null,
+    },
+    user.id,
+  )
+  if (!id) return { error: t('notFound') }
+  await audit('post_status_update', { id, name: title }, { impact, state: parsed.state })
+  revalidatePath(`/settings/status-pages/${pageId}`)
+  return { done: true }
+}
+
+export async function addStatusUpdateAction(_: FormState, formData: FormData): Promise<FormState> {
+  const t = await getTranslations('statusPages.errors')
+  const { org, user } = await requireOrg()
+  const parsed = incidentText(formData, t)
+  if ('error' in parsed) return { error: parsed.error }
+  const ok = await addStatusUpdate(
+    services().db,
+    org.id,
+    text(formData, 'incidentId'),
+    parsed,
+    user.id,
+  )
+  if (!ok) return { error: t('notFound') }
+  await audit('post_status_update', { id: text(formData, 'incidentId') }, { state: parsed.state })
+  revalidatePath('/settings/status-pages', 'layout')
+  return { done: true }
+}
+
+export async function deleteStatusIncidentAction(
+  _: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  const { org } = await requireManager()
+  await deleteStatusIncident(services().db, org.id, text(formData, 'incidentId'))
+  await audit('delete_status_incident', { id: text(formData, 'incidentId') })
+  revalidatePath('/settings/status-pages', 'layout')
+  return { done: true }
+}

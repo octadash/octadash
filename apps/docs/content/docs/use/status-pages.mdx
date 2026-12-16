@@ -1,0 +1,93 @@
+---
+title: Status pages
+description: Public pages that tell your customers whether your products work, with 90 days of history, incidents and planned maintenance.
+---
+
+A status page is a public, read-only page for your customers. It shows whether
+each system works now, the last 90 days, the incidents you wrote and the
+maintenance you planned. It never shows anything internal: no addresses, no
+error messages, no numbers other than uptime.
+
+Make one in **Octadash settings** (bottom of the side menu) > **Status pages**
+> **New status page**. Each page covers one product, or a
+[group](/use/overview) to show several products on one page. Owners and admins
+change pages; every member can write incidents.
+
+## Before you publish
+
+A new page starts as a **draft** with every monitor of what it covers. Only
+members of the organization can open a draft (it says so at the top, and
+search engines are told to skip it). Then:
+
+1. **Systems shown**: monitor names are often internal ("API health"). Give
+   each the name customers understand ("Payments"), uncheck what they should
+   not see, and group them in sections (on a group page, a section per product
+   comes ready).
+2. **Page settings**: the title, a text under the title (where to get help,
+   for example), the language of the page's own texts (English or Portuguese,
+   whatever the visitor uses), and the address.
+3. Turn on **Published** and save. Anyone with the address can open it now.
+
+The page lives at `/status/<address>` on your panel, such as
+`https://octadash.example.com/status/acme`. It refreshes by itself every
+minute while open.
+
+## What it shows
+
+- **On top**: one line for the whole page, with an icon and a word (never the
+  color alone): all systems operational, degraded, partial outage, major outage
+  or under maintenance. It is the worst of the systems' checks and the open
+  incidents.
+- **Maintenance**: windows on now and scheduled, with their note.
+- **Open incidents**: each with its updates, newest first.
+- **Systems**: each with its state now, its uptime over 90 days and a bar per
+  day. A day is red with more than 10% of its checks down and amber with
+  fewer; a day spent only in maintenance is marked as such. Screen readers get
+  the same in words. Checks during a maintenance window do not count against
+  the uptime.
+- **History**: resolved incidents and ended maintenance of the last 90 days.
+
+A paused monitor shows no state now and keeps its history.
+
+## Incidents
+
+An incident is what you tell customers about a problem. Write one on the page
+(**Incidents** > **Write an incident**) or straight from an emergency
+(**Post to the status page**, which fills in the emergency and its monitor):
+
+- **Title**: what customers notice, not the cause ("Payments are failing").
+- **Impact**: minor (slower or partly broken), major (a main feature does not
+  work) or critical (the product is down).
+- **State**: investigating, identified, monitoring or resolved.
+- **Message** and the **systems it affects**.
+
+Add updates as you go (**Post an update**); each keeps its own time. Resolved
+ends the incident and moves it to the history. An incident shows on the page
+it was written on and on every other page that shows a system it affects.
+Deleting one (owners and admins) removes it from every page, history included.
+
+Nothing is published on its own: an emergency never writes to a status page.
+You decide what customers read.
+
+## Your own domain
+
+A page can answer on a domain of yours, such as `status.example.com`. The DNS
+is yours:
+
+1. In your DNS, point a `CNAME` record of the domain to your panel's address.
+2. Add the domain to the panel's web service in your server or proxy, so it
+   gets a certificate. In [Coolify](/self-hosting/coolify), add it to the
+   domains of the web application (`octadash-web`).
+3. Type it in **Own domain** on the page and save.
+
+The root of that domain then shows the page; a domain with no published page
+goes to the panel's address. The panel's own domain cannot be a status page's
+domain.
+
+## Ask an assistant
+
+The [MCP](/use/mcp) and the [API](/use/api) do the same: `list_status_pages`,
+`save_status_page` (create, change, choose systems, publish),
+`delete_status_page`, `post_status_update` (write an incident or an update)
+and `delete_status_incident`. Pages need **Monitors**; incidents need
+**Alerts: write**.

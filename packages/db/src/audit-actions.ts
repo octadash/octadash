@@ -22,6 +22,7 @@ export const AUDIT_ITEMS = [
   'costs',
   'data',
   'security',
+  'status',
   'account',
 ] as const
 export type AuditItem = (typeof AUDIT_ITEMS)[number]
@@ -169,6 +170,14 @@ export const AUDIT_ACTIONS = {
   set_store_app_product: ['costs', 'change'],
   set_play_app_product: ['costs', 'change'],
   remove_store: ['costs', 'remove'],
+  // Status pages and maintenance windows
+  save_status_page: ['status', 'change'],
+  delete_status_page: ['status', 'delete'],
+  post_status_update: ['status', 'note'],
+  delete_status_incident: ['status', 'delete'],
+  save_maintenance: ['status', 'change'],
+  end_maintenance: ['status', 'stop'],
+  delete_maintenance: ['status', 'delete'],
   // Data
   delete_person: ['data', 'delete'],
   export_data: ['data', 'export'],
@@ -176,6 +185,7 @@ export const AUDIT_ACTIONS = {
   // Security
   accept_finding: ['security', 'accept'],
   set_subdomains: ['security', 'change'],
+  prove_domain: ['security', 'change'],
   // The person's own account
   enable_two_factor: ['account', 'enable'],
   disable_two_factor: ['account', 'disable'],
