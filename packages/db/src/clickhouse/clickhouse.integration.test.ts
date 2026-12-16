@@ -1,11 +1,16 @@
 import { afterAll, describe, expect, it } from 'vitest'
 import { bucketStarts } from './buckets'
 import { createClickHouse, parseClickHouseUrl } from './client'
+import { containerUsage, usageOf } from './containers'
+import { crashFreeRate, crashFreeSessions } from './crash-free'
+import { databaseUsage, slowQueries } from './databases'
+import { insertErrors } from './errors'
 import { insertEvents, toClickHouseTime } from './events'
 import { insertLogs } from './logs'
 import { insertMetrics } from './metrics'
 import { migrateClickHouse } from './migrate'
 import { fileUsage, insertReceived } from './received'
+import { diskTrends, hoursUntilFull, serverUsage } from './servers'
 import { productServices, serviceNormals } from './services'
 import { sourceActivity } from './sources'
 import { insertSpans } from './spans'
@@ -60,6 +65,7 @@ describe.skipIf(!url)('clickhouse (needs CLICKHOUSE_URL)', () => {
     await client.command({ query: `DELETE FROM spans WHERE org_id = '${org}'` }).catch(() => {})
     await client.command({ query: `DELETE FROM metrics WHERE org_id = '${org}'` }).catch(() => {})
     await client.command({ query: `DELETE FROM logs WHERE org_id = '${org}'` }).catch(() => {})
+    await client.command({ query: `DELETE FROM errors WHERE org_id = '${org}'` }).catch(() => {})
     await client.close()
   })
 
@@ -293,6 +299,8 @@ describe.skipIf(!url)('clickhouse (needs CLICKHOUSE_URL)', () => {
       lastUp: false,
       lastError: 'HTTP 503',
       certDays: 40,
+      medianRunMs: null,
+      lastRunMs: null,
       medianMs: 200,
     })
     expect(s?.uptime).toBeCloseTo(2 / 3)
@@ -812,5 +820,292 @@ describe.skipIf(!url)('clickhouse (needs CLICKHOUSE_URL)', () => {
       new Date(at.getTime() - 8 * 86_400_000),
     )
     expect(listed.map((s) => s.service)[0]).toBe('worker')
+  })
+  it('reads the latest CPU and memory of each container', async () => {
+    const now = Date.now()
+    const point = (name: string, container: string, minutesAgo: number, value: number) => ({
+      org_id: org,
+      project_id: '00000000-0000-4000-8000-0000000000d1',
+      source_id: '00000000-0000-4000-8000-0000000000d2',
+      timestamp: toClickHouseTime(new Date(now - minutesAgo * 60_000)),
+      start_timestamp: toClickHouseTime(new Date(now - minutesAgo * 60_000)),
+      name,
+      description: '',
+      unit: name.endsWith('utilization') ? '1' : 'By',
+      type: name.endsWith('utilization') ? 'gauge' : 'sum',
+      temporality: name.endsWith('utilization') ? '' : 'cumulative',
+      is_monotonic: 0,
+      service: 'otelcol-contrib',
+      scope: '',
+      attributes: {},
+      resource: { 'container.name': container },
+      value,
+      count: 0,
+      sum: null,
+      min: null,
+      max: null,
+      bucket_counts: [],
+      explicit_bounds: [],
+      extra: '',
+      flags: 0,
+      masked: 0,
+      retention_days: 3650,
+    })
+    await insertMetrics(client, [
+      point('container.cpu.utilization', 'web-qwer1234tyui5678', 3, 10),
+      point('container.cpu.utilization', 'web-qwer1234tyui5678', 1, 42.5),
+      point('container.memory.usage.total', 'web-qwer1234tyui5678', 1, 268_435_456),
+      point('container.memory.usage.limit', 'web-qwer1234tyui5678', 1, 1_073_741_824),
+      // Too old: not running any more as far as Octadash knows.
+      point('container.cpu.utilization', 'old-qwer1234tyui5678', 60, 99),
+    ])
+    const usage = await containerUsage(client, org)
+    expect(usage.has('old-qwer1234tyui5678')).toBe(false)
+    expect(usageOf(usage, 'qwer1234tyui5678')).toMatchObject({
+      cpu: 42.5,
+      memoryBytes: 268_435_456,
+      memoryLimitBytes: 1_073_741_824,
+      containers: 1,
+    })
+  })
+  it('reads each server and draws the line of its disk', async () => {
+    const now = Date.now()
+    const project = '00000000-0000-4000-8000-0000000000f1'
+    const point = (
+      name: string,
+      minutesAgo: number,
+      value: number,
+      attributes: Record<string, string> = {},
+      host = 'it-server-1',
+    ) => ({
+      org_id: org,
+      project_id: project,
+      source_id: '00000000-0000-4000-8000-0000000000f2',
+      timestamp: toClickHouseTime(new Date(now - minutesAgo * 60_000)),
+      start_timestamp: toClickHouseTime(new Date(now - minutesAgo * 60_000)),
+      name,
+      description: '',
+      unit: '1',
+      type: name === 'system.network.io' ? 'sum' : 'gauge',
+      temporality: name === 'system.network.io' ? 'cumulative' : '',
+      is_monotonic: name === 'system.network.io' ? 1 : 0,
+      service: 'otelcol-contrib',
+      scope: '',
+      attributes,
+      resource: { 'host.name': host },
+      value,
+      count: 0,
+      sum: null,
+      min: null,
+      max: null,
+      bucket_counts: [],
+      explicit_bounds: [],
+      extra: '',
+      flags: 0,
+      masked: 0,
+      retention_days: 3650,
+    })
+    const disk = { mountpoint: '/', device: '/dev/vda1' }
+    await insertMetrics(client, [
+      point('system.cpu.utilization', 1, 0.75, { cpu: 'cpu0', state: 'idle' }),
+      point('system.memory.utilization', 1, 0.5, { state: 'used' }),
+      point('system.network.io', 6, 1000, { device: 'eth0', direction: 'receive' }),
+      point('system.network.io', 1, 31_000, { device: 'eth0', direction: 'receive' }),
+      // Twelve hours of a disk going from 60% to 82%, two points an hour.
+      ...Array.from({ length: 24 }, (_, i) =>
+        point('system.filesystem.utilization', (23 - i) * 30 + 1, 0.6 + (0.22 * i) / 23, disk),
+      ),
+    ])
+    const [server] = (await serverUsage(client, org, [project])).filter(
+      (s) => s.host === 'it-server-1',
+    )
+    expect(server).toMatchObject({ projectId: project, memory: 50, networkIn: 100 })
+    expect(server?.cpu).toBeCloseTo(25)
+    expect(server?.disks[0]?.percent).toBeCloseTo(82)
+    expect(await serverUsage(client, org, [])).toEqual([])
+
+    const trend = (await diskTrends(client, new Date(now + 60_000))).find(
+      (t) => t.orgId === org && t.host === 'it-server-1',
+    )
+    expect(trend).toMatchObject({ projectId: project, mountpoint: '/' })
+    expect(trend?.perHour).toBeGreaterThan(0.015)
+    const left = hoursUntilFull(trend as NonNullable<typeof trend>)
+    expect(left).toBeGreaterThan(5)
+    expect(left).toBeLessThan(15)
+    const mine = await diskTrends(client, new Date(now + 60_000), undefined, org)
+    expect(mine.every((t) => t.orgId === org)).toBe(true)
+    expect(mine.some((t) => t.host === 'it-server-1')).toBe(true)
+  })
+  it('reads each Postgres database and its slowest queries', async () => {
+    const now = Date.now()
+    const project = '00000000-0000-4000-8000-0000000000d1'
+    const source = '00000000-0000-4000-8000-0000000000d2'
+    const at = (minutesAgo: number) => toClickHouseTime(new Date(now - minutesAgo * 60_000))
+    const resource = (database?: string) => ({
+      'host.name': 'a1b2c3',
+      'postgresql.server': 'db.internal:5432',
+      ...(database ? { 'postgresql.database.name': database } : {}),
+    })
+    const point = (name: string, minutesAgo: number, value: number, database?: string) => ({
+      org_id: org,
+      project_id: project,
+      source_id: source,
+      timestamp: at(minutesAgo),
+      start_timestamp: at(minutesAgo),
+      name,
+      description: '',
+      unit: '',
+      type: 'sum',
+      temporality: 'cumulative',
+      is_monotonic: 0,
+      service: 'otelcol-contrib',
+      scope: '',
+      attributes: {},
+      resource: resource(database),
+      value,
+      count: 0,
+      sum: null,
+      min: null,
+      max: null,
+      bucket_counts: [],
+      explicit_bounds: [],
+      extra: '',
+      flags: 0,
+      masked: 0,
+      retention_days: 3650,
+    })
+    await insertMetrics(client, [
+      point('postgresql.db_size', 600, 1_000_000, 'shop'),
+      point('postgresql.db_size', 2, 1_500_000, 'shop'),
+      point('postgresql.backends', 2, 12, 'shop'),
+      point('postgresql.connection.max', 2, 100),
+      // A database that went quiet hours ago is not shown.
+      point('postgresql.db_size', 300, 10, 'old'),
+    ])
+    const top = (minutesAgo: number, id: string, text: string, calls: number, ms: number) => ({
+      org_id: org,
+      project_id: project,
+      source_id: source,
+      timestamp: `${at(minutesAgo)}000000`,
+      observed_at: `${at(minutesAgo)}000000`,
+      severity_number: 9,
+      level: 'info',
+      service: 'otelcol-contrib',
+      body: '',
+      trace_id: '',
+      span_id: '',
+      scope: '',
+      attributes: {
+        'event.name': 'db.server.top_query',
+        'db.namespace': 'shop',
+        'db.query.text': text,
+        'postgresql.queryid': id,
+        'postgresql.calls': String(calls),
+        'postgresql.total_exec_time': String(ms),
+      },
+      resource: resource(),
+      masked: 0,
+      retention_days: 3650,
+    })
+    await insertLogs(client, [
+      top(30, '1', 'SELECT * FROM orders WHERE customer_id = $1', 10, 4000),
+      top(20, '1', 'SELECT * FROM orders WHERE customer_id = $1', 10, 6000),
+      top(10, '2', 'UPDATE carts SET total = $1', 100, 500),
+      // Older than the day asked for.
+      top(60 * 30, '3', 'DELETE FROM sessions', 1, 99_999),
+    ])
+    const dbs = await databaseUsage(client, org, [project])
+    expect(dbs).toEqual([
+      expect.objectContaining({
+        server: 'db.internal:5432',
+        database: 'shop',
+        sizeBytes: 1_500_000,
+        growthBytesDay: 500_000,
+        connections: 12,
+        maxConnections: 100,
+      }),
+    ])
+    const slow = await slowQueries(client, org, [project])
+    expect(slow.map((q) => [q.query, q.calls, q.totalMs, q.meanMs])).toEqual([
+      ['SELECT * FROM orders WHERE customer_id = $1', 20, 10_000, 500],
+      ['UPDATE carts SET total = $1', 100, 500, 5],
+    ])
+  })
+  it('counts crash-free sessions of the app by version', async () => {
+    const project = '00000000-0000-4000-8000-0000000000e1'
+    const source = '00000000-0000-4000-8000-0000000000e2'
+    const at = new Date(Date.now() - 30 * 60_000)
+    const time = toClickHouseTime(at)
+    const event = (session: string, version: string, lib = 'octadash-react-native') => ({
+      org_id: org,
+      project_id: project,
+      source_id: source,
+      uuid: crypto.randomUUID(),
+      timestamp: time,
+      received_at: time,
+      event: '$screen',
+      distinct_id: '',
+      session_id: session,
+      properties: JSON.stringify({ $lib: lib, $app_version: version }),
+    })
+    await insertEvents(client, [
+      event('s1', '2.0.0'),
+      event('s1', '2.0.0'),
+      event('s2', '2.0.0'),
+      event('s3', '1.9.0'),
+      // A site's session: not an app session.
+      event('w1', '', 'web'),
+    ])
+    const error = (session: string, level: string, handled: number) => ({
+      org_id: org,
+      project_id: project,
+      source_id: source,
+      issue_id: '00000000-0000-4000-8000-0000000000e3',
+      event_id: crypto.randomUUID().replaceAll('-', ''),
+      fingerprint: 'f',
+      timestamp: time,
+      received_at: time,
+      type: 'TypeError',
+      value: 'boom',
+      level,
+      handled,
+      platform: 'javascript',
+      sdk: 'octadash.react-native',
+      release: 'app@2.0.0',
+      environment: 'production',
+      culprit: '',
+      url: '',
+      path: '',
+      browser: '',
+      os: 'iOS',
+      country: '',
+      person: '',
+      exception: '[]',
+      breadcrumbs: '[]',
+      tags: '{}',
+      trace_id: '',
+      event: JSON.stringify({ extra: { session_id: session } }),
+    })
+    // s1 crashed (twice); s2 had a handled error only.
+    await insertErrors(client, [
+      error('s1', 'fatal', 0),
+      error('s1', 'fatal', 0),
+      error('s2', 'error', 1),
+    ])
+    const result = await crashFreeSessions(client, {
+      orgId: org,
+      projectIds: [project],
+      from: new Date(at.getTime() - 60_000),
+      to: new Date(),
+    })
+    expect(result).toEqual({
+      sessions: 3,
+      crashed: 1,
+      versions: [
+        { version: '2.0.0', sessions: 2, crashed: 1 },
+        { version: '1.9.0', sessions: 1, crashed: 0 },
+      ],
+    })
+    expect(crashFreeRate(result)).toBeCloseTo(2 / 3)
   })
 })

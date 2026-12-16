@@ -1,0 +1,85 @@
+---
+title: Explicar com IA
+description: Pergunte à sua própria IA o que pode ter causado uma emergência, a partir do que o Octadash viu naquele momento. Cada ideia vem com as evidências e ela nunca age.
+---
+
+Na página de uma emergência, **Explicar com IA** junta o que o Octadash
+registrou em volta dela e pergunta à IA da sua própria organização o que pode
+ter causado. A resposta traz até três hipóteses, a mais provável primeiro. Cada
+uma diz "pode ser", lista os fatos que apontam para ela (com horários e
+números) e o que conferir para confirmar ou descartar. Pode errar e nunca age.
+Não fecha, não reinicia e não muda nada.
+
+Fica desligado até um dono ou admin conectar um provedor e ligar.
+
+## Conectar o seu provedor de IA
+
+O Octadash não tem conta de IA própria. Ele usa a sua chave e o seu provedor
+cobra de você. Em **Configurações › IA** (donos e admins), **Conectar um
+provedor**:
+
+- **Provedor**: Anthropic, OpenAI ou OpenRouter.
+- **Modelo**: em branco usa o sugerido (`claude-opus-5-5`, `gpt-6.2-sol` ou
+  `anthropic/claude-opus-5.5` no OpenRouter). Para usar outro, escreva o nome
+  como o provedor escreve.
+- **Chave**: uma chave de API da sua conta no provedor. Cole só aqui, nunca em
+  um chat. O Octadash guarda com criptografia usando o segredo da instalação
+  (`OCTADASH_SECRET`), envia só para esse provedor e nunca mostra de novo. Uma
+  chave com limite de gasto segura o custo.
+- **Ligar o Explicar**: desligado, nada é enviado. Ligado, quem pode agir em
+  emergências (menos quem só lê) pode pedir uma explicação.
+
+**Testar a chave** faz uma pergunta curta ao provedor e diz se ele respondeu.
+**Mudar** mantém a chave salva quando o campo fica em branco, a não ser que
+você escolha outro provedor (uma chave é de um provedor só). **Remover a
+chave** apaga a chave. As explicações já escritas ficam nas emergências.
+
+## O que ele lê
+
+Só o que o Octadash registrou sobre o produto da emergência, de 30 minutos
+antes do início até 15 minutos depois:
+
+- o que a regra salvou quando abriu (o motivo, as contagens, os nomes do
+  monitor, serviço ou erro) e as checagens do monitor com as falhas;
+- o que o Octadash checou para descartar a própria rede (DNS, certificado,
+  endereços de controle);
+- os deploys do produto nas seis horas antes;
+- os erros do produto contra o normal daquele horário e os erros com mais
+  eventos;
+- as linhas de log de erro e de aviso que mais se repetem;
+- as requisições com mais falhas e as mais lentas, dos traces;
+- outras emergências abertas no mesmo momento, a última vez que isso
+  aconteceu e a linha do tempo, com as notas que as pessoas escreveram.
+
+Nomes de pessoas ficam de fora. Linhas de log e mensagens de erro vão como
+chegaram, então o que os seus apps escrevem ali vai para o seu provedor a cada
+explicação. Áreas que não responderam ficam de fora e a resposta diz o que
+faltou.
+
+## Cada explicação
+
+**Explicar** mostra "Lendo o que o Octadash viu…" e a resposta aparece na
+página sozinha, em geral em menos de um minuto. Embaixo vêm o modelo, quando e
+quanto custou. **Explicar de novo** pergunta outra vez (com notas novas, por
+exemplo). As respostas anteriores ficam em **Explicações anteriores**. Dois
+cliques nunca rodam duas ao mesmo tempo.
+
+Quando o provedor recusa (chave errada, modelo desconhecido, sem crédito,
+demora demais), a explicação diz o motivo e nada é repetido sozinho.
+
+## Quanto custa
+
+Cada explicação mostra o custo em dólares, o que o OpenRouter cobrou ou o
+preço de tabela do modelo para os tokens na Anthropic e na OpenAI.
+**Configurações › IA** soma o mês. As chamadas também aparecem em
+[Custos](/pt/use/costs), nas chamadas de IA do produto da emergência, como
+chamadas do próprio Octadash (operação `explain_emergency`). Quando a fatura
+desse provedor está conectada, vale a fatura e a chamada não conta duas vezes.
+
+## Pedir a um assistente
+
+Com o [servidor MCP](/pt/use/mcp), `explain_emergency` pede uma explicação e
+espera a resposta, `emergency_explanations` lê as anteriores, e `ai_settings`,
+`set_ai_settings` e `test_ai_settings` mostram, ligam ou desligam e testam a
+configuração. A chave em si é colada só no painel (`panel_page` com
+`ai_key`).

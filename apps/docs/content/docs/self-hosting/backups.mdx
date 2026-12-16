@@ -1,6 +1,6 @@
 ---
 title: Backups
-description: One command backs up Postgres, ClickHouse and the files; one command restores them.
+description: One command backs up Postgres, ClickHouse and the files; one checks a backup reads back; one restores them.
 ---
 
 `octadash backup` copies everything Octadash keeps to an S3-compatible bucket:
@@ -68,17 +68,48 @@ stopped halfway is never restored and is deleted by the next backup.
 With cron on the server (3 AM):
 
 ```bash
-0 3 * * * cd /opt/octadash && docker compose run --rm -T worker backup >> backup.log 2>&1
+0 3 * * * cd /opt/octadash && docker compose run --rm -T worker backup --verify >> backup.log 2>&1
 ```
 
-On Coolify: the worker's **Scheduled Tasks**, command `octadash backup`,
+On Coolify: the worker's **Scheduled Tasks**, command `octadash backup --verify`,
 frequency `0 3 * * *`.
+
+`--verify` checks the new backup right after (see [Check a backup](#check-a-backup)
+below).
 
 To find out when a backup stops running, create a heartbeat monitor in
 Octadash and add `&& curl -fsS <its address>` to the cron line: silence for a
 day becomes an emergency.
 
+## Check a backup
+
+```bash
+docker compose run --rm worker verify      # the latest, or an id from `backups`
+```
+
+```
+Checking 2026-12-03T03-00-00Z (Octadash 1.4.0, 2026-12-03T03:02:10.000Z)
+  Postgres: 84 tables read back
+  ClickHouse: 31 tables restored (structure), 1.8 GB of data
+  Files: 1520 there
+Backup 2026-12-03T03-00-00Z reads back
+```
+
+It never touches the install's data: the Postgres dump is read through to the
+end, every table's rows, as a restore would; ClickHouse restores the backup's
+tables into a scratch database that is dropped right after; the files the
+backup counted are checked in the bucket. It does not load ClickHouse's rows,
+which would take a second copy of the data on the server's disk: CI restores a
+whole backup, rows included, on every change to Octadash.
+
 ## See the backups
+
+**Octadash settings** > **File storage** > **Backups** (owners) shows each
+backup and check this install ran: when, the result, the sizes of a backup,
+what a check read back, and the error of one that failed. The status turns red
+when the last good backup is more than two days old, or the last check failed.
+
+From the command line:
 
 ```bash
 docker compose run --rm worker backups

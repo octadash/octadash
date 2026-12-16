@@ -10,10 +10,11 @@
  *   octadash.track('signed_up', { distinctId: user.id, properties: { plan: 'pro' } })
  *   octadash.captureException(err, { distinctId: user.id })
  *   octadash.cost({ provider: 'Google Maps', item: 'Dynamic Maps', amount: 0.007, customer: 'cus_123' })
+ *   octadash.watchQueues([emailQueue, billingQueue])
  */
 
 /** This package's version, sent with each error; a test keeps it equal to package.json. */
-export const VERSION = '0.3.0'
+export const VERSION = '0.4.0'
 
 export interface OctadashOptions {
   /** The source's key, from Set up in the panel. Empty turns the client off. */
@@ -83,6 +84,29 @@ export interface CaptureOptions {
   /** false for an error you caught and handled. true by default (it reached you). */
   handled?: boolean
   level?: 'fatal' | 'error' | 'warning' | 'info'
+  /** What happened before the error (the steps of the request, say), oldest first. The last 30 go. */
+  breadcrumbs?: Breadcrumb[]
+}
+
+export interface Breadcrumb {
+  category?: string
+  message?: string
+  data?: Record<string, unknown>
+  level?: 'fatal' | 'error' | 'warning' | 'info' | 'debug'
+  /** When it happened; now if left out. */
+  timestamp?: Date
+}
+
+function crumbsOf(list: Breadcrumb[] | undefined) {
+  if (!list?.length) return undefined
+  const values = list.slice(-30).map((c) => ({
+    timestamp: (c.timestamp ?? new Date()).getTime() / 1000,
+    category: (c.category ?? 'custom').slice(0, 100),
+    message: (c.message ?? '').slice(0, 500),
+    data: c.data,
+    level: c.level ?? 'info',
+  }))
+  return { values }
 }
 
 interface Frame {
@@ -148,6 +172,36 @@ function exceptions(error: Error, handled: boolean) {
     stacktrace: { frames: parseStack(e.stack) },
   }))
 }
+
+/**
+ * A job queue that counts its jobs, as a BullMQ `Queue` does. Nothing from
+ * BullMQ is imported: any object with these methods works.
+ */
+export interface CountedQueue {
+  name: string
+  getJobCounts(...states: string[]): Promise<Record<string, number>>
+  /** BullMQ's: with `asc` true, the oldest first. Used for how long the oldest job waits. */
+  getJobs?(states: string[], start?: number, end?: number, asc?: boolean): Promise<unknown[]>
+}
+
+export interface WatchQueuesOptions {
+  /** How often the counts are read, in milliseconds. 30000 by default, 5000 at least. */
+  every?: number
+  /** The service the counts belong to: OTEL_SERVICE_NAME, else "queues". */
+  service?: string
+}
+
+/** The states read, as BullMQ names them, and as the metric calls them. */
+const QUEUE_STATES = {
+  wait: 'waiting',
+  active: 'active',
+  delayed: 'delayed',
+  prioritized: 'prioritized',
+  failed: 'failed',
+  paused: 'paused',
+} as const
+
+const attr = (key: string, value: string) => ({ key, value: { stringValue: value } })
 
 export class Octadash {
   private readonly key: string
@@ -233,8 +287,85 @@ export class Octadash {
       tags: options.tags,
       extra: options.extra,
       exception: { values: exceptions(err, options.handled ?? true) },
+      breadcrumbs: crumbsOf(options.breadcrumbs),
     })
     return id
+  }
+
+  /**
+   * Job queues for Logs › Metrics and metric alerts: every `every`
+   * milliseconds, `queue.jobs` (a gauge per `queue` and `state`: waiting,
+   * active, delayed, prioritized, failed, paused) and
+   * `queue.oldest_waiting_seconds` (how long the oldest waiting job has
+   * waited), sent as OpenTelemetry metrics. Returns a function that stops it.
+   */
+  watchQueues(queues: CountedQueue[], options: WatchQueuesOptions = {}): () => void {
+    if (!this.enabled || queues.length === 0) return () => {}
+    const service = options.service ?? process.env.OTEL_SERVICE_NAME ?? 'queues'
+    const every = Math.max(5_000, options.every ?? 30_000)
+    let running = false
+    const read = async () => {
+      if (running) return
+      running = true
+      try {
+        await this.sendQueues(queues, service)
+      } finally {
+        running = false
+      }
+    }
+    const timer = setInterval(() => void read(), every)
+    timer.unref?.()
+    void read()
+    return () => clearInterval(timer)
+  }
+
+  /** Reads each queue (one that fails is skipped) and posts one OTLP batch. */
+  private async sendQueues(queues: CountedQueue[], service: string) {
+    const now = Date.now()
+    const time = `${now}000000`
+    const jobs: unknown[] = []
+    const oldest: unknown[] = []
+    await Promise.all(
+      queues.map(async (queue) => {
+        try {
+          const counts = await queue.getJobCounts(...Object.keys(QUEUE_STATES))
+          for (const [state, name] of Object.entries(QUEUE_STATES)) {
+            jobs.push({
+              timeUnixNano: time,
+              asInt: String(Math.max(0, Math.trunc(counts[state] ?? 0))),
+              attributes: [attr('queue', queue.name), attr('state', name)],
+            })
+          }
+          if (queue.getJobs) {
+            const [first] = (await queue.getJobs(['wait'], 0, 0, true)) as { timestamp?: unknown }[]
+            const since = typeof first?.timestamp === 'number' ? first.timestamp : null
+            oldest.push({
+              timeUnixNano: time,
+              asDouble: since === null ? 0 : Math.max(0, (now - since) / 1000),
+              attributes: [attr('queue', queue.name)],
+            })
+          }
+        } catch {
+          // A queue that can't be read now is read on the next turn.
+        }
+      }),
+    )
+    if (jobs.length === 0) return
+    const metrics: unknown[] = [{ name: 'queue.jobs', unit: '{job}', gauge: { dataPoints: jobs } }]
+    if (oldest.length > 0)
+      metrics.push({
+        name: 'queue.oldest_waiting_seconds',
+        unit: 's',
+        gauge: { dataPoints: oldest },
+      })
+    await this.post('/otlp/v1/metrics', {
+      resourceMetrics: [
+        {
+          resource: { attributes: [attr('service.name', service)] },
+          scopeMetrics: [{ scope: { name: 'octadash.node', version: VERSION }, metrics }],
+        },
+      ],
+    })
   }
 
   /** Sends what is queued. Await it before a short script ends. */

@@ -1,0 +1,66 @@
+---
+title: Pós-incidente
+description: Depois de um incidente, escreva o que aconteceu, o impacto, a causa, o que resolveu e o que muda, ao lado da linha do tempo do próprio incidente. Revise, copie como Markdown ou deixe a sua IA escrever as partes vazias.
+---
+
+Toda emergência e todo sinal podem ter um **pós-incidente**: o que a equipe
+aprendeu com ele. Na página da emergência, o cartão **Pós-incidente** ao lado
+abre a página (**Escrever o pós-incidente** na primeira vez). A lista de
+[Incidentes](/pt/use/incidents) mostra o estado de cada um e leva até ele.
+
+## O que ele guarda
+
+- **Resumo**: o que aconteceu do começo ao fim, em poucas frases que alguém
+  que não estava lá entende.
+- **Impacto**: quem e o que foi afetado, e por quanto tempo.
+- **Causa**: por que aconteceu. Se ninguém confirmou ainda, diga isso.
+- **O que resolveu**: voltar a versão, reiniciar, uma correção do fornecedor,
+  ou que acabou sozinho.
+- **Ações**: coisas pequenas para não acontecer de novo ou ser percebido
+  antes, cada uma marcada quando estiver feita. Para acompanhar uma no GitHub,
+  Linear ou Jira, abra uma issue pela página da emergência.
+- **Em números**: quando começou, quanto tempo até alguém assumir, quem
+  assumiu e quanto durou, tirados do próprio incidente.
+- **Linha do tempo**: o registro do incidente (o que disparou, quem foi
+  avisado, quem assumiu, as notas e como acabou). É lido do incidente, então
+  ninguém muda aqui.
+
+Dá para começar com o incidente ainda aberto; a linha do tempo continua
+crescendo até ele acabar.
+
+## Revisão
+
+O pós-incidente é **Rascunho** enquanto as pessoas escrevem, fica **Em
+revisão** quando está pronto para alguém ler e corrigir (**Mandar para
+revisão**) e **Revisado** quando alguém concorda (**Marcar como revisado**,
+que guarda quem e quando). **Voltar para rascunho** reabre. Quem pode agir nas
+emergências escreve e muda o estado; quem só visualiza lê. Uma equipe de uma
+pessoa revisa o próprio.
+
+Se duas pessoas escrevem ao mesmo tempo, o segundo salvamento é recusado em vez
+de apagar o primeiro. Copie o que você escreveu e recarregue para ver a outra
+versão.
+
+## Rascunho com IA
+
+Com a [IA ligada](/pt/use/ai-explain), **Escrever as partes vazias com IA**
+salva o que você escreveu e pede à IA da sua organização que escreva as partes
+ainda vazias a partir do que o Octadash registrou em volta do incidente (os
+mesmos fatos que o Explicar lê), das notas e da última explicação. Ela nunca
+troca o que alguém escreveu e só adiciona ações quando não há nenhuma. Use como
+ponto de partida e leia e corrija antes de mandar para revisão. Cada rascunho é
+uma chamada ao seu provedor e aparece em [Custos](/pt/use/costs) como gasto do
+próprio Octadash.
+
+## Copiar como Markdown
+
+**Copiar como Markdown** põe o pós-incidente inteiro, com os números, as ações
+como lista de tarefas e a linha do tempo, na área de transferência, pronto para
+uma wiki, uma issue ou um chat.
+
+## Pergunte a um assistente
+
+Com o [servidor MCP](/pt/use/mcp), um assistente lê com `postmortem`, escreve
+com `save_postmortem` (só as partes enviadas mudam) e pede o rascunho da IA com
+`draft_postmortem`. Todo salvamento vai para o
+[registro de auditoria](/pt/use/team).

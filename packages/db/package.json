@@ -21,6 +21,7 @@
   "dependencies": {
     "@clickhouse/client": "^1.26.0",
     "@octadash/core": "workspace:*",
+    "@octadash/uptime": "workspace:*",
     "kysely": "^0.29.9",
     "pg": "^8.23.1"
   },
