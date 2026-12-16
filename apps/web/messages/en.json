@@ -411,7 +411,8 @@
         "security_high": "New high security problems",
         "security_medium": "New medium security problems",
         "security_low": "New low security problems",
-        "manual": "Opened by hand: “{name}”"
+        "manual": "Opened by hand: “{name}”",
+        "people_inactive": "People going inactive"
       },
       "more": "{count, plural, one {# more on the product page} other {# more on the product page}}",
       "deploy": "Deploy of {name} went live at {at}"
@@ -504,7 +505,9 @@
     "statusUnknown": "Waiting for the first check",
     "statusPaused": "Paused",
     "ofSource": "source {source}",
-    "sameServerDismiss": "Close this notice. A small icon next to the title keeps it."
+    "sameServerDismiss": "Close this notice. A small icon next to the title keeps it.",
+    "runSeconds": "{count} s run",
+    "runMinutes": "{count} min run"
   },
   "settings": {
     "members": "Members",
@@ -976,7 +979,11 @@
       "errors": "At least",
       "errorsUnit": "errors after the deploy",
       "watch": "Watch",
-      "watchUnit": "min after each deploy"
+      "watchUnit": "min after each deploy",
+      "rise": "Above usual",
+      "riseUnit": "% over the weekly average of the 4 weeks before",
+      "people": "At least",
+      "peopleUnit": "people going inactive in 7 days"
     },
     "allChannels": "All channels",
     "noChannels": "No channels yet. Without one, the emergency shows only in the panel.",
@@ -1113,6 +1120,11 @@
         "body": "The daily security checks found a low problem on a product, or one came back after it was fixed. Off by default.",
         "info": "One rule per severity. Low problems are things like no nosniff, a cookie without SameSite. Only new problems, and ones that came back, open it; problems found before stay in Security without a message. While it is open, more problems of this severity join it. It ends when all of them were fixed or accepted as a risk. Domain expiry has its own rule, under Uptime.",
         "note": "Nothing to set: the checks run once a day, and each finding's severity is fixed by the check."
+      },
+      "people_inactive": {
+        "title": "People going inactive",
+        "body": "A signal, no message: more people of a product went inactive in the last 7 days than in a usual week.",
+        "info": "A person goes inactive after the product's inactive days (14 by default, in Product usage setup) without any event. Compares the last 7 days with the weekly average of the 4 weeks before, and only people your app identifies with distinct_id count. Checked once a day; it closes when the week falls back within. Turn it into an emergency to get a message."
       }
     },
     "legend": "Levels",
@@ -1495,7 +1507,8 @@
     "places": {
       "thisServer": "this server",
       "downFrom": "{count, plural, =1 {Down from {places} only} other {Down from {places}}} ({count} of {checked} places)"
-    }
+    },
+    "slaLink": "Monthly report"
   },
   "emergency": {
     "trail": "Breadcrumb",
@@ -1545,7 +1558,8 @@
       "security_high": "{product} · {count, plural, one {# new high security problem} other {# new high security problems}}",
       "security_medium": "{product} · {count, plural, one {# new medium security problem} other {# new medium security problems}}",
       "security_low": "{product} · {count, plural, one {# new low security problem} other {# new low security problems}}",
-      "manual": "{product} · {name}"
+      "manual": "{product} · {name}",
+      "people_inactive": "{product} · people going inactive"
     },
     "httpStatus": "HTTP {code}",
     "summary": {
@@ -1574,7 +1588,8 @@
       "deployErrors": "{after, plural, one {# error} other {# errors}} in the {minutes} min after the deploy of {name} went live, {before, number} in the {minutes} min before{fresh, plural, =0 {} one {; # issue seen for the first time} other {; # issues seen for the first time}}. The deploy may have brought them. It closes when errors fall back, when a later deploy goes live, or after a day.",
       "serviceSilentFixed": "Nothing from {service} since {time}: no log, trace or metric, and it is set to tell after {minutes} min without data. It closes on its own when it sends again.",
       "security": "The daily checks found {count, plural, one {this problem} other {these problems}}. It closes on its own when each one is fixed (the next check sees it) or accepted as a risk in Security.",
-      "manual": "{by} opened it by hand. It only ends when someone closes it."
+      "manual": "{by} opened it by hand. It only ends when someone closes it.",
+      "peopleInactive": "{count} people went {days} days without using the product in the last 7 days; about {expected} a week is usual."
     },
     "onIt": "{name} is on it · since {time}",
     "nobody": "Nobody on it yet",
@@ -1690,7 +1705,8 @@
       "security_high": "{product} · new high security problems handled",
       "security_medium": "{product} · new medium security problems handled",
       "security_low": "{product} · new low security problems handled",
-      "manual": "{product} · {name}"
+      "manual": "{product} · {name}",
+      "people_inactive": "{product} · people going inactive"
     },
     "spike": {
       "title": "Issues behind the spike",
@@ -1747,7 +1763,8 @@
       "security_high": "{product}: {count, plural, one {# new high security problem} other {# new high security problems}}",
       "security_medium": "{product}: {count, plural, one {# new medium security problem} other {# new medium security problems}}",
       "security_low": "{product}: {count, plural, one {# new low security problem} other {# new low security problems}}",
-      "manual": "{product}: {name}"
+      "manual": "{product}: {name}",
+      "people_inactive": "{product}: people going inactive"
     },
     "short": {
       "monitor_down": "{product} down",
@@ -1774,7 +1791,8 @@
       "security_high": "{product} security",
       "security_medium": "{product} security",
       "security_low": "{product} security",
-      "manual": "{product} {name}"
+      "manual": "{product} {name}",
+      "people_inactive": "{product} people going inactive"
     },
     "detail": {
       "monitor_down": "Monitor “{name}”: {reason}",
@@ -1801,7 +1819,8 @@
       "security_high": "{count, plural, one {# high problem} other {# high problems}} found by the security checks",
       "security_medium": "{count, plural, one {# medium problem} other {# medium problems}} found by the security checks",
       "security_low": "{count, plural, one {# low problem} other {# low problems}} found by the security checks",
-      "manual": "Opened by {by}"
+      "manual": "Opened by {by}",
+      "people_inactive": "{count} in 7 days, about {expected} usual"
     },
     "detailNoReason": {
       "monitor_down": "Monitor “{name}” is not answering",
@@ -1828,7 +1847,8 @@
       "security_high": "{count, plural, one {# high problem} other {# high problems}} found by the security checks",
       "security_medium": "{count, plural, one {# medium problem} other {# medium problems}} found by the security checks",
       "security_low": "{count, plural, one {# low problem} other {# low problems}} found by the security checks",
-      "manual": "Opened by {by}"
+      "manual": "Opened by {by}",
+      "people_inactive": "{count} in 7 days, about {expected} usual"
     },
     "kind": {
       "monitor_down": "Down",
@@ -1855,7 +1875,8 @@
       "security_high": "Security, high",
       "security_medium": "Security, medium",
       "security_low": "Security, low",
-      "manual": "Opened by hand"
+      "manual": "Opened by hand",
+      "people_inactive": "People going inactive"
     },
     "count": "{count, plural, one {# emergency} other {# emergencies}}",
     "countProducts": "{count} emergencies on {products} products",
@@ -1927,7 +1948,8 @@
     "containerBack": "{product}: {name} is running again",
     "deployBack": "{product}: {name} deployed",
     "deployErrorsBack": "{product}: errors back to normal after the deploy of {name}",
-    "securityHandled": "{product}: security problems handled"
+    "securityHandled": "{product}: security problems handled",
+    "inactiveBack": "People going inactive are back to usual on {product}"
   },
   "traffic": {
     "title": "Traffic",
@@ -2921,6 +2943,19 @@
       "none": "No action says where it came from yet. Send client (web, ios, android, api...) with each event to split Product usage by it.",
       "docs": "How to send client",
       "inferred": "{count} worked out"
+    },
+    "people": "People",
+    "lifecycle": "Activation and inactive",
+    "segments": {
+      "label": "Segment",
+      "title": "Segments",
+      "info": "A segment is a group of people of this product, by what they did (did an event some times in the last days, or did not) or by a property of their profile. Choosing one shows the numbers, events, funnels and who comes back for its people only.",
+      "infoLabel": "About segments",
+      "none": "Look only at a group of people, like those who exported a report this month or are on the pro plan.",
+      "create": "Create a segment",
+      "everyone": "Everyone",
+      "manage": "Manage segments",
+      "showing": "Showing only the people of {name}: numbers, events, funnels and who comes back."
     }
   },
   "usageEvent": {
@@ -3055,6 +3090,36 @@
       "saved": "Saved.",
       "currentKnown": "Sign-ups are the usual names (signed_up, signup...).",
       "currentOwn": "Sign-ups are the event {event}."
+    },
+    "people": {
+      "title": "People",
+      "hint": "Keep what your app says about each person and see their timeline: events, errors and payments.",
+      "open": "See people",
+      "switch": "Keep person profiles",
+      "switchBody": "Off by default. On, Octadash keeps the properties your app sends with $set and $set_once and lists each person by the id your app uses. E-mail, phone, CPF, CNPJ, password and address are still left out.",
+      "infoLabel": "What person profiles keep",
+      "info": "Off, Octadash keeps only a hash of each person's id, so it counts people without knowing who they are. On, it also keeps the id your app sends (unless it looks like an e-mail or a document) and the properties set with $set (newest wins) and $set_once (first wins), such as plan or company. Deleting a person's data by id removes the profile too.",
+      "offTitle": "Stop keeping person profiles?",
+      "offBody": "The profiles kept for this product are deleted, and from now on only a hash of each person's id is kept. Events, errors and payments stay.",
+      "keep": "Keep them",
+      "turnOff": "Turn off and delete"
+    },
+    "activation": {
+      "title": "Activation and inactive people",
+      "hint": "The event that means a new person got value, and how many days without any event make someone inactive.",
+      "info": "Activation counts the people who signed up and did this event within 7 days, and how long it took. Inactive counts people who stopped sending any event for the number of days below. The \"People going inactive\" signal reads the same number.",
+      "infoLabel": "About activation",
+      "open": "See activation and inactive people",
+      "label": "Activation event",
+      "noEvent": "None yet",
+      "new": "Or type an event not seen yet",
+      "newHint": "Exactly as the app sends it, for example project_created.",
+      "days": "Days without any event to count as inactive",
+      "daysHint": "Between 1 and 90. Pick about twice the time a regular person takes between visits.",
+      "save": "Save",
+      "saved": "Saved.",
+      "current": "Activation event: {event}. Inactive after {days} days without any event.",
+      "none": "No activation event chosen. Inactive after {days} days without any event."
     }
   },
   "logsArea": {
@@ -4652,7 +4717,10 @@
       "enabledBody": "Off keeps the alert without counting. Turning it on or saving a change starts it again from now.",
       "delete": "Delete",
       "cancel": "Cancel",
-      "save": "Save"
+      "save": "Save",
+      "segment": "People",
+      "segmentInfo": "Count only the events of the people of one segment of this product. An alert for every product watches everyone.",
+      "segmentEveryone": "Everyone"
     },
     "errors": {
       "notFound": "This product or alert no longer exists.",
@@ -4662,7 +4730,8 @@
       "window": "Pick a window of up to a day.",
       "measure": "Write the property to add up.",
       "filter": "“more than” and “less than” need a number."
-    }
+    },
+    "onlySegment": "Only {name}"
   },
   "metricsArea": {
     "title": "Metrics",
@@ -6480,7 +6549,46 @@
     },
     "since": "Since {when}",
     "lasted": "{from} to {to}",
-    "poweredBy": "Status page by Octadash"
+    "poweredBy": "Status page by Octadash",
+    "repeat": {
+      "daily": "Repeats every day",
+      "weekly": "Repeats every week"
+    },
+    "subscribe": {
+      "title": "Get updates by e-mail",
+      "intro": "An e-mail when an incident is updated or maintenance is planned. You can leave with one click from any of them.",
+      "email": "Your e-mail",
+      "placeholder": "you@example.com",
+      "every": "Every system",
+      "some": "Only some systems",
+      "systems": "Which systems",
+      "submit": "Subscribe",
+      "sent": "Check your inbox: we sent a link to confirm. Nothing else arrives before you confirm.",
+      "errors": {
+        "email": "Write a valid e-mail address.",
+        "systems": "Choose at least one system, or every system.",
+        "tooMany": "Too many tries. Wait a while and try again.",
+        "send": "The confirmation e-mail could not be sent. Try again later."
+      }
+    },
+    "mail": {
+      "subject": "Confirm your subscription to {title}",
+      "body": "Someone (we hope you) asked to get the updates of {title} by e-mail.\n\nTo confirm, open this link and press Confirm:\n{link}\n\nIf it was not you, ignore this e-mail: nothing will arrive."
+    },
+    "subscription": {
+      "pendingTitle": "Confirm your subscription",
+      "pending": "{email} will get the updates of {title} by e-mail after you confirm.",
+      "activeTitle": "Your subscription",
+      "confirmedTitle": "Subscription confirmed",
+      "active": "{email} gets the updates of {title} by e-mail.",
+      "leftTitle": "You left",
+      "left": "This address gets no more e-mails from this status page.",
+      "missingTitle": "Link not found",
+      "missing": "This subscription no longer exists. It was removed, or never confirmed within 7 days.",
+      "confirm": "Confirm",
+      "leave": "Unsubscribe",
+      "back": "Back to the status page"
+    }
   },
   "statusPages": {
     "title": "Status pages",
@@ -6591,7 +6699,28 @@
       "incidentTitle": "Write a title of up to 200 characters.",
       "impact": "Choose the impact.",
       "state": "Choose the state.",
-      "body": "Write a message of up to 5,000 characters."
+      "body": "Write a message of up to 5,000 characters.",
+      "channel": "Choose an email channel (SMTP or Resend) of this organization."
+    },
+    "subscribers": {
+      "title": "E-mail subscribers",
+      "intro": "Visitors can subscribe on the page to get an e-mail when an incident is updated or maintenance is planned. They confirm by e-mail first and leave with one click.",
+      "noChannel": "Subscriptions need an email channel (SMTP or Resend), which sends from your own account.",
+      "addChannel": "Add one in Channels.",
+      "channel": "Send with",
+      "channelHint": "Your email channel: its account and sender write to subscribers.",
+      "channelInfoLabel": "About sending to subscribers",
+      "channelInfo": "The e-mails go from the channel’s sender, in the page’s language, with an unsubscribe link and the one-click header mail apps use. Off: the page has no subscribe form and sends nothing.",
+      "off": "Off: no subscriptions",
+      "save": "Save",
+      "saved": "Saved.",
+      "count": "{confirmed, plural, =0 {No confirmed subscribers} one {# confirmed subscriber} other {# confirmed subscribers}}{pending, plural, =0 {} other {, # waiting for confirmation}}",
+      "empty": "Nobody subscribed yet. The form is at the end of the published page.",
+      "emptyOff": "Choose an email channel to show the subscribe form on the page.",
+      "confirmed": "Confirmed",
+      "pending": "Waiting",
+      "allSystems": "Every system",
+      "remove": "Remove {email}"
     }
   },
   "maintenance": {
@@ -6640,6 +6769,7 @@
     "howMonitor": "A single monitor: only its down emergency waits.",
     "howEnd": "When the window ends, a monitor still down opens its emergency, and the other checks open theirs on their next run if the problem is still there.",
     "howStatus": "Status pages show the window ahead and while it is on, and leave it out of the uptime percentage.",
+    "howRepeat": "A repeating window comes back at the same time in its time zone. Each one that ends stays in the history, and Skip this one moves to the next. Status page subscribers get an e-mail when a window is scheduled.",
     "errors": {
       "times": "Choose when it starts and ends.",
       "title": "Write a title of up to 200 characters.",
@@ -6647,8 +6777,26 @@
       "order": "It must end after it starts.",
       "length": "A window lasts at most 31 days. To stop watching something for longer, pause its monitor.",
       "targets": "Choose at least one product or monitor.",
-      "notFound": "This maintenance no longer exists."
-    }
+      "notFound": "This maintenance no longer exists.",
+      "repeat": "Choose once, every day or every week.",
+      "repeatLength": "A repeating window must be shorter than the time between two of them.",
+      "repeatUntil": "The last day must be after the first start."
+    },
+    "repeat": "Repeats",
+    "repeatHint": "The same time and length, in the organization’s time zone.",
+    "repeatInfoLabel": "About repeating windows",
+    "repeatInfo": "For a nightly backup or a weekly deploy. Each time it ends, the next one is scheduled; past ones stay listed and on the status pages’ history. A repeating window must be shorter than a day (daily) or a week (weekly).",
+    "repeatNone": "Once",
+    "repeatDaily": "Every day",
+    "repeatWeekly": "Every week",
+    "repeatUntil": "Until",
+    "repeatUntilHint": "Optional. The last day one may start.",
+    "skip": "Skip this one",
+    "every": {
+      "daily": "Every day",
+      "weekly": "Every week"
+    },
+    "repeatsUntil": "{every} until {until}"
   },
   "twoStepGate": {
     "title": "Turn on two-step sign-in",
@@ -7073,12 +7221,12 @@
   },
   "sso": {
     "title": "Single sign-on",
-    "intro": "People at {org}'s email domains sign in with the company's identity provider (OpenID Connect): Okta, Microsoft Entra ID, Google Workspace, Keycloak, Authentik and others.",
+    "intro": "People with an email at {org}'s domains sign in with the company's identity provider (OpenID Connect or SAML): Okta, Microsoft Entra ID, Google Workspace, Keycloak, Authentik and others.",
     "emptyTitle": "No single sign-on yet",
     "emptyBody": "With single sign-on, the company's identity provider decides who gets in: people at your email domains sign in with their work account, new ones join this organization by themselves, and someone who leaves the company loses access when the provider closes their account.",
     "steps": {
-      "app": "In the identity provider, create an OpenID Connect app (web, authorization code) with the callback address shown in the next step.",
-      "form": "Paste here its issuer address, client ID and client secret, and the email domains it speaks for.",
+      "app": "In the identity provider, create an OpenID Connect app (web, authorization code) or a SAML app with the addresses shown in the next step.",
+      "form": "Fill in what the provider shows: issuer, client ID and secret for OpenID Connect, or its metadata for SAML, and the email domains it covers.",
       "dns": "Prove each domain with a TXT record in its DNS. Single sign-on starts once the record is found."
     },
     "setUp": "Set up single sign-on",
@@ -7137,7 +7285,9 @@
       "private_issuer": "{detail} is on a private network. To use an identity provider inside your network, add it to OCTADASH_SSO_TRUSTED_ORIGINS.",
       "discovery_failed": "Couldn't read the OpenID configuration of {detail}. Check the issuer address.",
       "secret_required": "Give the client secret.",
-      "not_found": "This organization has no single sign-on yet."
+      "not_found": "This organization has no single sign-on yet.",
+      "invalid_metadata": "The SAML metadata can't be used. Check that it is the identity provider's metadata, with its sign-in address (HTTP-Redirect) and signing certificate.",
+      "metadata_failed": "Couldn't read the metadata at {detail}. Check the address, or upload the file instead."
     },
     "signIn": {
       "title": "Sign in with SSO",
@@ -7154,7 +7304,32 @@
         "sso_account_unconfirmed": "An account with this email exists but was never confirmed, so single sign-on can't reach it. Sign in with its password.",
         "signup_disabled": "This identity provider can't create new accounts."
       }
-    }
+    },
+    "protocol": "Protocol",
+    "protocolInfoLabel": "About the protocol",
+    "protocolInfo": "OpenID Connect is the simpler one and what most providers suggest for new apps. Choose SAML when your company asks for it or your provider only offers SAML (older Active Directory setups, some government and university providers).",
+    "protocols": {
+      "oidc": "OpenID Connect",
+      "saml": "SAML 2.0"
+    },
+    "samlIntro": "First create a SAML app in the identity provider with the addresses below, then give the provider's metadata here.",
+    "acs": "ACS address",
+    "acsHint": "Give it to the provider as ACS URL, Reply URL or Single sign-on URL.",
+    "entityId": "Octadash entity ID",
+    "entityIdHint": "Give it to the provider as Entity ID, Identifier or Audience.",
+    "spMetadata": "Octadash metadata",
+    "spMetadataHint": "Providers that read metadata take this address and fill both fields above.",
+    "metadataUrl": "Provider metadata address",
+    "metadataUrlHint": "Octadash reads it now and again each time you save. Leave empty when you upload the file.",
+    "metadataXml": "Or the provider metadata",
+    "metadataXmlHint": "Paste the XML or choose the file the provider downloads. It wins over the address. Leave both empty on an edit to keep what was read.",
+    "metadataFile": "Metadata file",
+    "idpEntityId": "Provider entity ID",
+    "ssoUrl": "Sign-in address",
+    "certificate": "Signing certificate",
+    "certificateUntil": "Valid until {date}",
+    "certificateUnknown": "Validity not shown in the metadata",
+    "certificateSoon": "Ends soon. When the provider has a new certificate, save again with the new metadata, or nobody signs in after that date."
   },
   "chatButtons": {
     "take": "I’m on it",
@@ -7190,5 +7365,219 @@
     "linkedTook": "Linked, and you took {count, plural, one {the emergency} other {the # emergencies}}. You can close this page.",
     "linkedClosed": "Linked, and {count, plural, one {the emergency is closed} other {the # emergencies are closed}}. You can close this page.",
     "linkedNotYours": "Linked. That emergency is of a product you don’t see, so nothing was pressed. You can close this page."
+  },
+  "people": {
+    "title": "People",
+    "person": "Person",
+    "back": "Product usage",
+    "intro": "Who uses {product}, by the id your app sends, last seen first.",
+    "infoLabel": "Where people come from",
+    "info": "A person shows up when your app sends an event with their id (distinct_id), or sets properties about them with $set or $set_once (posthog.identify and posthog.setPersonProperties do). Searching finds an exact id even when only its hash was kept.",
+    "search": "Search",
+    "searchHint": "Id, name or a property value",
+    "caption": "People of {product}",
+    "columns": {
+      "person": "Person",
+      "id": "Id in your app",
+      "first": "First seen",
+      "last": "Last seen",
+      "property": "Property",
+      "value": "Value"
+    },
+    "anonymous": "Person {id}…",
+    "hidden": "not kept (looks like an e-mail or a document)",
+    "off": {
+      "title": "Person profiles are off",
+      "body": "This product keeps only a hash of each person's id. Turn profiles on to list people by your app's id, keep what your app sets about them and see each one's timeline.",
+      "turnOn": "Turn on in setup",
+      "askAdmin": "An owner or admin can turn them on in Product usage setup."
+    },
+    "none": {
+      "title": "Nobody yet",
+      "body": "People appear as your app sends events with their id, or sets properties with $set. Profiles start when they were turned on: earlier events are not read again.",
+      "searchTitle": "Nobody matches \"{q}\"",
+      "searchBody": "Search by the exact id your app uses, part of it, or part of a property value."
+    },
+    "seen": "First seen {first} · last seen {last}",
+    "properties": "Properties",
+    "noProperties": "Your app has not set properties about this person yet. Send them with $set or $set_once.",
+    "timeline": "Timeline",
+    "timelineHint": "The latest 100 events, errors and payments, newest first. Payments are matched by the $customer your events name, or by this person's id.",
+    "noTimeline": "Nothing kept for this person in the product's retention.",
+    "kinds": {
+      "event": "Event",
+      "error": "Error",
+      "payment": "Payment"
+    }
+  },
+  "lifecycle": {
+    "title": "Activation and inactive people",
+    "back": "Product usage",
+    "info": "Built from the events the app sends, counted by the id the app gives each person. Without person profiles Octadash only keeps a hash of that id, so it counts people but cannot say who they are.",
+    "infoLabel": "About this page",
+    "intro": "How new people in {product} get to value, which events people use, and who stopped coming or came back, in the last {days} days.",
+    "period": "Period",
+    "lastDays": "Last {days} days",
+    "minutes": "{n, plural, one {# minute} other {# minutes}}",
+    "hours": "{n, plural, one {# hour} other {# hours}}",
+    "daysCount": "{n, plural, one {# day} other {# days}}",
+    "activation": {
+      "title": "Activation",
+      "info": "Of the people who signed up in the period (up to 7 days ago, so each had 7 days), the share who did the activation event within 7 days after signing up.",
+      "infoLabel": "About activation",
+      "none": "Choose the event that means a new person got value (created a project, sent the first message) to see how many get there.",
+      "choose": "Choose the activation event",
+      "noSignups": "No sign-ups in this period had 7 days to do {event} yet. Check that the sign-up event is set.",
+      "summary": "{activated} of {signedUp} people who signed up did {event} within 7 days.",
+      "median": "Half of them got there in {took} or less.",
+      "noMedian": "Nobody got there yet."
+    },
+    "moves": {
+      "title": "Inactive and back",
+      "info": "Inactive: a person who went {days} days without any event during the period and has not come back. Back: a person who returned after at least {days} days away.",
+      "infoLabel": "About inactive people",
+      "inactive": "went {days} days without any event and did not come back",
+      "reactivated": "came back after a long time away",
+      "change": "Change the number of days"
+    },
+    "adoption": {
+      "title": "Key event adoption",
+      "info": "Of the people active in the period, the share who did each key event at least once.",
+      "infoLabel": "About adoption",
+      "active": "{people, plural, one {# active person} other {# active people}} in the period.",
+      "none": "Mark the events that matter as key events to see how many people use each one.",
+      "choose": "Choose key events",
+      "caption": "Key events of {product} and the share of active people who did each",
+      "event": "Event",
+      "people": "People",
+      "share": "Share of active people",
+      "shareOf": "Share of active people who did {event}"
+    },
+    "people": {
+      "inactive": "Went inactive",
+      "reactivated": "Came back",
+      "noneInactive": "Nobody went inactive in this period.",
+      "noneReactivated": "Nobody came back in this period.",
+      "anonymous": "Person {id}",
+      "off": "Turn on person profiles to see who went inactive and who came back.",
+      "turnOn": "Turn on person profiles"
+    }
+  },
+  "segments": {
+    "title": "Segments",
+    "back": "Product usage",
+    "info": "People are counted by the id your app sends for each person, so visitors it never identified are in no segment. A segment keeps its rule, not a list, so it is always up to date.",
+    "infoLabel": "About segments",
+    "intro": "Groups of people of {product}, to look only at them in Product usage, funnels, who comes back and event alerts.",
+    "caption": "Segments of {product}",
+    "columns": {
+      "name": "Name",
+      "rule": "Who is in it",
+      "people": "People now",
+      "actions": "Actions"
+    },
+    "unknown": "–",
+    "empty": {
+      "title": "No segments yet",
+      "body": "Create one by what people did (exported a report at least 3 times in the last 30 days, did not pay in the last 60) or by a property of their profile (plan is pro)."
+    },
+    "rules": {
+      "did": "{times, plural, one {Did {event} in the last {days} days} other {Did {event} at least # times in the last {days} days}}",
+      "did_not": "Did not do {event} in the last {days} days",
+      "is": "{property} is {value}",
+      "contains": "{property} contains {value}",
+      "set": "{property} is set"
+    },
+    "new": "New segment",
+    "newTitle": "New segment",
+    "editTitle": "Edit segment",
+    "edit": "Edit {name}",
+    "dialogIntro": "A name and who is in it. It counts the people your app identifies.",
+    "name": "Name",
+    "namePlaceholder": "Exported reports this month",
+    "kind": "Who is in it",
+    "kinds": {
+      "did": "People who did an event",
+      "did_not": "People who did not do an event",
+      "property": "People with a profile property",
+      "propertyOff": "People with a profile property (turn on person profiles)"
+    },
+    "event": "Event",
+    "eventHint": "Exactly as the app sends it.",
+    "times": "At least",
+    "timesHint": "Times",
+    "days": "In the last",
+    "daysHint": "Days, 1 to 180",
+    "property": "Property",
+    "propertyHint": "As the app sets it with $set or $set_once.",
+    "op": "Condition",
+    "ops": {
+      "is": "is",
+      "contains": "contains",
+      "set": "is set (any value)"
+    },
+    "value": "Value",
+    "delete": "Delete",
+    "cancel": "Cancel",
+    "save": "Save",
+    "create": "Create segment",
+    "notFound": "That product or segment is gone. Reload the page.",
+    "checkFields": "Check the name and the rule.",
+    "profilesOff": "Segments by a profile property need person profiles on.",
+    "profilesTurnOn": "Turn on person profiles"
+  },
+  "sla": {
+    "title": "Service levels",
+    "intro": "Availability per calendar month, measured in time down and not in checks, leaving out maintenance windows. A product is down while any of its monitors is. Set a target to see whether it was met.",
+    "months": "Month",
+    "previous": "Previous month",
+    "next": "Next month",
+    "soFar": "{month}, so far",
+    "csv": "Download CSV",
+    "back": "Back to Uptime",
+    "met": "Met",
+    "missed": "Missed",
+    "paused": "Paused",
+    "left": "{time} left",
+    "over": "{time} over",
+    "fromProduct": "The product's target",
+    "targetInfoLabel": "About targets",
+    "targetInfo": "The availability promised for the month (SLO). 99.9% allows about 43 minutes down in 30 days. A monitor without its own target answers to its product's, shown in grey.",
+    "footnote": "Months start at midnight in {zone}. Monitors deleted since are not counted.",
+    "duration": {
+      "seconds": "{count} s",
+      "minutes": "{count} min",
+      "hours": "{hours} h {minutes} min"
+    },
+    "columns": {
+      "name": "Product and monitor",
+      "availability": "Availability",
+      "target": "Target",
+      "downtime": "Down",
+      "outages": "Outages",
+      "longest": "Longest",
+      "budget": "Allowed downtime",
+      "actions": "Target"
+    },
+    "empty": {
+      "title": "No monitors yet",
+      "body": "Service levels come from the monitors in Uptime. Add one there, and its month shows up here."
+    },
+    "dialog": {
+      "open": "Target for {name}",
+      "set": "Set target",
+      "change": "Change",
+      "title": "Target for {name}",
+      "bodyProduct": "The availability this product promises each month. Its monitors without their own target answer to it.",
+      "bodyMonitor": "The availability this monitor promises each month, instead of the product's.",
+      "label": "Availability, in percent",
+      "hint": "Between 0 and 100, up to 3 decimals: 99.9 or 99.95.",
+      "inherited": "Empty, it answers to the product's {target}%.",
+      "infoLabel": "About the target",
+      "info": "99% allows 7 h 12 min down in 30 days, 99.9% about 43 minutes, 99.99% about 4 minutes. Maintenance windows do not count against it.",
+      "invalid": "Give a percent between 0 and 100 with at most 3 decimals, such as 99.9.",
+      "remove": "Remove target",
+      "save": "Save"
+    }
   }
 }

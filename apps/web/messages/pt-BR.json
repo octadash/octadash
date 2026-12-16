@@ -411,7 +411,8 @@
         "security_high": "Problemas novos de segurança altos",
         "security_medium": "Problemas novos de segurança médios",
         "security_low": "Problemas novos de segurança baixos",
-        "manual": "Aberto à mão: “{name}”"
+        "manual": "Aberto à mão: “{name}”",
+        "people_inactive": "Pessoas ficando inativas"
       },
       "more": "{count, plural, one {Mais # na página do produto} other {Mais # na página do produto}}",
       "deploy": "Deploy de {name} entrou no ar às {at}"
@@ -504,7 +505,9 @@
     "statusUnknown": "Esperando a primeira verificação",
     "statusPaused": "Pausado",
     "ofSource": "origem {source}",
-    "sameServerDismiss": "Fechar este aviso. Um ícone pequeno ao lado do título guarda o aviso."
+    "sameServerDismiss": "Fechar este aviso. Um ícone pequeno ao lado do título guarda o aviso.",
+    "runSeconds": "{count} s de execução",
+    "runMinutes": "{count} min de execução"
   },
   "settings": {
     "members": "Membros",
@@ -976,7 +979,11 @@
       "errors": "Pelo menos",
       "errorsUnit": "erros depois do deploy",
       "watch": "Observar",
-      "watchUnit": "min depois de cada deploy"
+      "watchUnit": "min depois de cada deploy",
+      "rise": "Acima do normal",
+      "riseUnit": "% acima da média semanal das 4 semanas anteriores",
+      "people": "Pelo menos",
+      "peopleUnit": "pessoas ficando inativas em 7 dias"
     },
     "allChannels": "Todos os canais",
     "noChannels": "Nenhum canal ainda. Sem canal, a emergência aparece só no painel.",
@@ -1113,6 +1120,11 @@
         "body": "As checagens diárias de segurança acharam um problema baixo em um produto, ou um voltou depois de corrigido. Desligada por padrão.",
         "info": "Uma regra por gravidade. Problemas de gravidade baixo são coisas como sem nosniff, um cookie sem SameSite. Só problemas novos, e os que voltaram, abrem a regra; os achados antes continuam em Segurança sem mensagem. Enquanto está aberta, outros problemas dessa gravidade entram nela. Ela termina quando todos foram corrigidos ou aceitos como risco. O vencimento de domínio tem regra própria, em Disponibilidade.",
         "note": "Nada para ajustar: as checagens rodam uma vez por dia e a gravidade de cada achado é definida pela checagem."
+      },
+      "people_inactive": {
+        "title": "Pessoas ficando inativas",
+        "body": "Um sinal, sem mensagem: mais pessoas de um produto ficaram inativas nos últimos 7 dias do que em uma semana normal.",
+        "info": "Uma pessoa fica inativa depois dos dias de inatividade do produto (14 por padrão, na configuração do Uso do produto) sem nenhum evento. Compara os últimos 7 dias com a média semanal das 4 semanas anteriores, e só contam pessoas que o seu app identifica com distinct_id. Checado uma vez por dia; fecha quando a semana volta ao normal. Transforme em emergência para receber mensagem."
       }
     },
     "legend": "Níveis",
@@ -1495,7 +1507,8 @@
     "places": {
       "thisServer": "este servidor",
       "downFrom": "{count, plural, =1 {Fora do ar só de {places}} other {Fora do ar de {places}}} ({count} de {checked} locais)"
-    }
+    },
+    "slaLink": "Relatório mensal"
   },
   "emergency": {
     "trail": "Caminho",
@@ -1545,7 +1558,8 @@
       "security_high": "{product} · {count, plural, one {# problema novo de segurança alto} other {# problemas novos de segurança altos}}",
       "security_medium": "{product} · {count, plural, one {# problema novo de segurança médio} other {# problemas novos de segurança médios}}",
       "security_low": "{product} · {count, plural, one {# problema novo de segurança baixo} other {# problemas novos de segurança baixos}}",
-      "manual": "{product} · {name}"
+      "manual": "{product} · {name}",
+      "people_inactive": "{product} · pessoas ficando inativas"
     },
     "httpStatus": "HTTP {code}",
     "summary": {
@@ -1574,7 +1588,8 @@
       "deployErrors": "{after, plural, one {# erro} other {# erros}} nos {minutes} min depois que o deploy de {name} entrou no ar, {before, number} nos {minutes} min antes{fresh, plural, =0 {} one {; # erro visto pela primeira vez} other {; # erros vistos pela primeira vez}}. O deploy pode ter trazido. Fecha quando os erros voltam, quando outro deploy entra no ar, ou depois de um dia.",
       "serviceSilentFixed": "Nada de {service} desde {time}: nenhum log, trace ou métrica, e ele está ajustado para avisar depois de {minutes} min sem dados. Fecha sozinha quando ele voltar a enviar.",
       "security": "As checagens diárias acharam {count, plural, one {este problema} other {estes problemas}}. Fecha sozinho quando cada um for corrigido (a próxima checagem vê) ou aceito como risco em Segurança.",
-      "manual": "{by} abriu à mão. Só acaba quando alguém encerrar."
+      "manual": "{by} abriu à mão. Só acaba quando alguém encerrar.",
+      "peopleInactive": "{count} pessoas ficaram {days} dias sem usar o produto nos últimos 7 dias; o normal é cerca de {expected} por semana."
     },
     "onIt": "{name} está cuidando · desde {time}",
     "nobody": "Ninguém cuidando ainda",
@@ -1690,7 +1705,8 @@
       "security_high": "{product} · problemas novos de segurança altos resolvidos",
       "security_medium": "{product} · problemas novos de segurança médios resolvidos",
       "security_low": "{product} · problemas novos de segurança baixos resolvidos",
-      "manual": "{product} · {name}"
+      "manual": "{product} · {name}",
+      "people_inactive": "{product} · pessoas ficando inativas"
     },
     "spike": {
       "title": "Issues por trás do pico",
@@ -1747,7 +1763,8 @@
       "security_high": "{product}: {count, plural, one {# problema novo de segurança alto} other {# problemas novos de segurança altos}}",
       "security_medium": "{product}: {count, plural, one {# problema novo de segurança médio} other {# problemas novos de segurança médios}}",
       "security_low": "{product}: {count, plural, one {# problema novo de segurança baixo} other {# problemas novos de segurança baixos}}",
-      "manual": "{product}: {name}"
+      "manual": "{product}: {name}",
+      "people_inactive": "{product}: pessoas ficando inativas"
     },
     "short": {
       "monitor_down": "{product} fora do ar",
@@ -1774,7 +1791,8 @@
       "security_high": "{product} segurança",
       "security_medium": "{product} segurança",
       "security_low": "{product} segurança",
-      "manual": "{product} {name}"
+      "manual": "{product} {name}",
+      "people_inactive": "{product} pessoas ficando inativas"
     },
     "detail": {
       "monitor_down": "Monitor “{name}”: {reason}",
@@ -1801,7 +1819,8 @@
       "security_high": "{count, plural, one {# problema alto} other {# problemas altos}} achados pelas checagens de segurança",
       "security_medium": "{count, plural, one {# problema médio} other {# problemas médios}} achados pelas checagens de segurança",
       "security_low": "{count, plural, one {# problema baixo} other {# problemas baixos}} achados pelas checagens de segurança",
-      "manual": "Aberto por {by}"
+      "manual": "Aberto por {by}",
+      "people_inactive": "{count} em 7 dias, o normal é cerca de {expected}"
     },
     "detailNoReason": {
       "monitor_down": "Monitor “{name}” não responde",
@@ -1828,7 +1847,8 @@
       "security_high": "{count, plural, one {# problema alto} other {# problemas altos}} achados pelas checagens de segurança",
       "security_medium": "{count, plural, one {# problema médio} other {# problemas médios}} achados pelas checagens de segurança",
       "security_low": "{count, plural, one {# problema baixo} other {# problemas baixos}} achados pelas checagens de segurança",
-      "manual": "Aberto por {by}"
+      "manual": "Aberto por {by}",
+      "people_inactive": "{count} em 7 dias, o normal é cerca de {expected}"
     },
     "kind": {
       "monitor_down": "Fora do ar",
@@ -1855,7 +1875,8 @@
       "security_high": "Segurança, alto",
       "security_medium": "Segurança, médio",
       "security_low": "Segurança, baixo",
-      "manual": "Aberto à mão"
+      "manual": "Aberto à mão",
+      "people_inactive": "Pessoas ficando inativas"
     },
     "count": "{count, plural, one {# emergência} other {# emergências}}",
     "countProducts": "{count} emergências em {products} produtos",
@@ -1927,7 +1948,8 @@
     "containerBack": "{product}: {name} voltou a rodar",
     "deployBack": "{product}: {name} publicado",
     "deployErrorsBack": "{product}: erros voltaram ao normal depois do deploy de {name}",
-    "securityHandled": "{product}: problemas de segurança resolvidos"
+    "securityHandled": "{product}: problemas de segurança resolvidos",
+    "inactiveBack": "As pessoas ficando inativas voltaram ao normal em {product}"
   },
   "traffic": {
     "title": "Tráfego",
@@ -2921,6 +2943,19 @@
       "none": "Nenhuma ação diz de onde veio ainda. Envie client (web, ios, android, api...) em cada evento para separar o Uso por ele.",
       "docs": "Como enviar client",
       "inferred": "{count} descobertos"
+    },
+    "people": "Pessoas",
+    "lifecycle": "Ativação e inativos",
+    "segments": {
+      "label": "Segmento",
+      "title": "Segmentos",
+      "info": "Um segmento é um grupo de pessoas deste produto, pelo que fizeram (fizeram um evento algumas vezes nos últimos dias, ou não fizeram) ou por uma propriedade do perfil. Escolher um mostra os números, eventos, funis e quem volta só dessas pessoas.",
+      "infoLabel": "Sobre segmentos",
+      "none": "Veja só um grupo de pessoas, como quem exportou um relatório este mês ou está no plano pro.",
+      "create": "Criar um segmento",
+      "everyone": "Todos",
+      "manage": "Gerenciar segmentos",
+      "showing": "Mostrando só as pessoas de {name}: números, eventos, funis e quem volta."
     }
   },
   "usageEvent": {
@@ -3055,6 +3090,36 @@
       "saved": "Salvo.",
       "currentKnown": "Cadastros são os nomes de costume (signed_up, signup...).",
       "currentOwn": "Cadastros são o evento {event}."
+    },
+    "people": {
+      "title": "Pessoas",
+      "hint": "Guarde o que o seu app diz sobre cada pessoa e veja a linha do tempo dela: eventos, erros e pagamentos.",
+      "open": "Ver pessoas",
+      "switch": "Guardar perfil de pessoa",
+      "switchBody": "Desligado por padrão. Ligado, o Octadash guarda as propriedades que o seu app manda com $set e $set_once e lista cada pessoa pelo id que o seu app usa. E-mail, telefone, CPF, CNPJ, senha e endereço continuam de fora.",
+      "infoLabel": "O que o perfil de pessoa guarda",
+      "info": "Desligado, o Octadash guarda só um hash do id de cada pessoa, então conta pessoas sem saber quem são. Ligado, também guarda o id que o seu app manda (a não ser que pareça e-mail ou documento) e as propriedades de $set (a mais nova vale) e $set_once (a primeira vale), como plano ou empresa. Apagar os dados de uma pessoa pelo id apaga o perfil também.",
+      "offTitle": "Parar de guardar perfil de pessoa?",
+      "offBody": "Os perfis guardados deste produto são apagados, e daqui em diante só fica um hash do id de cada pessoa. Eventos, erros e pagamentos continuam.",
+      "keep": "Manter",
+      "turnOff": "Desligar e apagar"
+    },
+    "activation": {
+      "title": "Ativação e pessoas inativas",
+      "hint": "O evento que mostra que uma pessoa nova viu valor, e quantos dias sem nenhum evento tornam alguém inativo.",
+      "info": "Ativação conta quem se cadastrou e fez este evento em até 7 dias, e quanto tempo levou. Inativo conta quem ficou sem mandar nenhum evento pelo número de dias abaixo. O sinal \"Pessoas ficando inativas\" usa o mesmo número.",
+      "infoLabel": "Sobre ativação",
+      "open": "Ver ativação e pessoas inativas",
+      "label": "Evento de ativação",
+      "noEvent": "Nenhum ainda",
+      "new": "Ou digite um evento que ainda não chegou",
+      "newHint": "Igual ao que o app envia, por exemplo project_created.",
+      "days": "Dias sem nenhum evento para contar como inativo",
+      "daysHint": "Entre 1 e 90. Escolha cerca do dobro do tempo que uma pessoa comum leva entre uma visita e outra.",
+      "save": "Salvar",
+      "saved": "Salvo.",
+      "current": "Evento de ativação: {event}. Inativo depois de {days} dias sem nenhum evento.",
+      "none": "Nenhum evento de ativação escolhido. Inativo depois de {days} dias sem nenhum evento."
     }
   },
   "logsArea": {
@@ -4652,7 +4717,10 @@
       "enabledBody": "Desligado guarda o alerta sem contar. Ligar ou salvar uma mudança recomeça a contagem a partir de agora.",
       "delete": "Excluir",
       "cancel": "Cancelar",
-      "save": "Salvar"
+      "save": "Salvar",
+      "segment": "Pessoas",
+      "segmentInfo": "Conta só os eventos das pessoas de um segmento deste produto. Um alerta para todos os produtos olha todo mundo.",
+      "segmentEveryone": "Todos"
     },
     "errors": {
       "notFound": "Este produto ou alerta não existe mais.",
@@ -4662,7 +4730,8 @@
       "window": "Escolha uma janela de até um dia.",
       "measure": "Escreva a propriedade a somar.",
       "filter": "“maior que” e “menor que” pedem um número."
-    }
+    },
+    "onlySegment": "Só {name}"
   },
   "metricsArea": {
     "title": "Métricas",
@@ -6480,7 +6549,46 @@
     },
     "since": "Desde {when}",
     "lasted": "De {from} até {to}",
-    "poweredBy": "Página de status feita com Octadash"
+    "poweredBy": "Página de status feita com Octadash",
+    "repeat": {
+      "daily": "Repete todo dia",
+      "weekly": "Repete toda semana"
+    },
+    "subscribe": {
+      "title": "Receber atualizações por e-mail",
+      "intro": "Um e-mail quando um incidente é atualizado ou uma manutenção é programada. Dá para sair com um clique em qualquer um deles.",
+      "email": "Seu e-mail",
+      "placeholder": "voce@exemplo.com.br",
+      "every": "Todos os sistemas",
+      "some": "Só alguns sistemas",
+      "systems": "Quais sistemas",
+      "submit": "Assinar",
+      "sent": "Confira sua caixa de entrada, enviamos um link para confirmar. Nada mais chega antes de você confirmar.",
+      "errors": {
+        "email": "Escreva um endereço de e-mail válido.",
+        "systems": "Escolha pelo menos um sistema, ou todos.",
+        "tooMany": "Muitas tentativas. Espere um pouco e tente de novo.",
+        "send": "Não deu para enviar o e-mail de confirmação. Tente mais tarde."
+      }
+    },
+    "mail": {
+      "subject": "Confirme sua inscrição em {title}",
+      "body": "Alguém (esperamos que você) pediu para receber as atualizações de {title} por e-mail.\n\nPara confirmar, abra este link e aperte Confirmar:\n{link}\n\nSe não foi você, ignore este e-mail, nada vai chegar."
+    },
+    "subscription": {
+      "pendingTitle": "Confirme sua inscrição",
+      "pending": "{email} vai receber as atualizações de {title} por e-mail depois que você confirmar.",
+      "activeTitle": "Sua inscrição",
+      "confirmedTitle": "Inscrição confirmada",
+      "active": "{email} recebe as atualizações de {title} por e-mail.",
+      "leftTitle": "Você saiu",
+      "left": "Este endereço não recebe mais e-mails desta página de status.",
+      "missingTitle": "Link não encontrado",
+      "missing": "Esta inscrição não existe mais. Ela foi removida, ou não foi confirmada em 7 dias.",
+      "confirm": "Confirmar",
+      "leave": "Cancelar inscrição",
+      "back": "Voltar para a página de status"
+    }
   },
   "statusPages": {
     "title": "Páginas de status",
@@ -6591,7 +6699,28 @@
       "incidentTitle": "Escreva um título de até 200 caracteres.",
       "impact": "Escolha o impacto.",
       "state": "Escolha o estado.",
-      "body": "Escreva uma mensagem de até 5.000 caracteres."
+      "body": "Escreva uma mensagem de até 5.000 caracteres.",
+      "channel": "Escolha um canal de e-mail (SMTP ou Resend) desta organização."
+    },
+    "subscribers": {
+      "title": "Assinantes por e-mail",
+      "intro": "Os visitantes podem assinar na página para receber um e-mail quando um incidente é atualizado ou uma manutenção é programada. Eles confirmam por e-mail antes e saem com um clique.",
+      "noChannel": "As inscrições precisam de um canal de e-mail (SMTP ou Resend), que envia pela sua própria conta.",
+      "addChannel": "Adicione um em Canais.",
+      "channel": "Enviar com",
+      "channelHint": "Seu canal de e-mail. A conta e o remetente dele escrevem aos assinantes.",
+      "channelInfoLabel": "Sobre o envio aos assinantes",
+      "channelInfo": "Os e-mails saem do remetente do canal, no idioma da página, com link para cancelar e o cabeçalho de um clique que os apps de e-mail usam. Desligado, a página não mostra o formulário e não envia nada.",
+      "off": "Desligado, sem inscrições",
+      "save": "Salvar",
+      "saved": "Salvo.",
+      "count": "{confirmed, plural, =0 {Nenhum assinante confirmado} one {# assinante confirmado} other {# assinantes confirmados}}{pending, plural, =0 {} other {, # esperando confirmação}}",
+      "empty": "Ninguém assinou ainda. O formulário fica no fim da página publicada.",
+      "emptyOff": "Escolha um canal de e-mail para mostrar o formulário na página.",
+      "confirmed": "Confirmado",
+      "pending": "Esperando",
+      "allSystems": "Todos os sistemas",
+      "remove": "Remover {email}"
     }
   },
   "maintenance": {
@@ -6640,6 +6769,7 @@
     "howMonitor": "Um monitor sozinho. Só a emergência de fora do ar dele espera.",
     "howEnd": "Quando a janela acaba, um monitor ainda fora do ar abre a emergência dele, e as outras checagens abrem as delas na próxima rodada se o problema continuar.",
     "howStatus": "As páginas de status mostram a janela antes e durante, e deixam esse período fora do percentual de disponibilidade.",
+    "howRepeat": "Uma janela que repete volta no mesmo horário do fuso dela. Cada uma que acaba fica no histórico, e Pular esta passa para a próxima. Os assinantes das páginas de status recebem um e-mail quando uma janela é programada.",
     "errors": {
       "times": "Escolha quando começa e quando termina.",
       "title": "Escreva um título de até 200 caracteres.",
@@ -6647,8 +6777,26 @@
       "order": "Precisa terminar depois de começar.",
       "length": "Uma janela dura no máximo 31 dias. Para parar de vigiar algo por mais tempo, pause o monitor.",
       "targets": "Escolha pelo menos um produto ou monitor.",
-      "notFound": "Esta manutenção não existe mais."
-    }
+      "notFound": "Esta manutenção não existe mais.",
+      "repeat": "Escolha uma vez, todo dia ou toda semana.",
+      "repeatLength": "Uma janela que se repete precisa ser mais curta que o intervalo entre duas delas.",
+      "repeatUntil": "O último dia precisa ser depois do primeiro começo."
+    },
+    "repeat": "Repete",
+    "repeatHint": "Mesmo horário e duração, no fuso da organização.",
+    "repeatInfoLabel": "Sobre janelas que se repetem",
+    "repeatInfo": "Para um backup toda noite ou um deploy toda semana. Cada vez que uma acaba, a próxima fica programada; as passadas continuam na lista e no histórico das páginas de status. Uma janela que se repete precisa ser mais curta que um dia (todo dia) ou uma semana (toda semana).",
+    "repeatNone": "Uma vez",
+    "repeatDaily": "Todo dia",
+    "repeatWeekly": "Toda semana",
+    "repeatUntil": "Até",
+    "repeatUntilHint": "Opcional. O último dia em que uma pode começar.",
+    "skip": "Pular esta",
+    "every": {
+      "daily": "Todo dia",
+      "weekly": "Toda semana"
+    },
+    "repeatsUntil": "{every} até {until}"
   },
   "twoStepGate": {
     "title": "Ative o login em duas etapas",
@@ -7073,12 +7221,12 @@
   },
   "sso": {
     "title": "Login único (SSO)",
-    "intro": "Quem tem e-mail nos domínios de {org} entra com o provedor de identidade da empresa (OpenID Connect): Okta, Microsoft Entra ID, Google Workspace, Keycloak, Authentik e outros.",
+    "intro": "Quem tem e-mail nos domínios de {org} entra com o provedor de identidade da empresa (OpenID Connect ou SAML): Okta, Microsoft Entra ID, Google Workspace, Keycloak, Authentik e outros.",
     "emptyTitle": "Sem login único ainda",
     "emptyBody": "Com o login único, o provedor de identidade da empresa decide quem entra. Quem tem e-mail nos seus domínios entra com a conta de trabalho, quem é novo entra na organização sozinho e quem sai da empresa perde o acesso quando o provedor fecha a conta.",
     "steps": {
-      "app": "No provedor de identidade, crie um app OpenID Connect (web, authorization code) com o endereço de retorno mostrado no próximo passo.",
-      "form": "Cole aqui o endereço do emissor, o client ID, o client secret e os domínios de e-mail que ele cobre.",
+      "app": "No provedor de identidade, crie um app OpenID Connect (web, authorization code) ou um app SAML com os endereços mostrados no próximo passo.",
+      "form": "Preencha o que o provedor mostrar: emissor, client ID e client secret no OpenID Connect, ou os metadados no SAML, e os domínios de e-mail que ele cobre.",
       "dns": "Prove cada domínio com um registro TXT no DNS. O login único começa assim que o registro é encontrado."
     },
     "setUp": "Configurar login único",
@@ -7137,7 +7285,9 @@
       "private_issuer": "{detail} está em uma rede privada. Para usar um provedor de identidade dentro da sua rede, inclua o endereço em OCTADASH_SSO_TRUSTED_ORIGINS.",
       "discovery_failed": "Não deu para ler a configuração OpenID de {detail}. Confira o endereço do emissor.",
       "secret_required": "Informe o client secret.",
-      "not_found": "Esta organização ainda não tem login único."
+      "not_found": "Esta organização ainda não tem login único.",
+      "invalid_metadata": "Os metadados SAML não servem. Confira se são os metadados do provedor de identidade, com o endereço de login (HTTP-Redirect) e o certificado de assinatura.",
+      "metadata_failed": "Não deu para ler os metadados em {detail}. Confira o endereço ou envie o arquivo."
     },
     "signIn": {
       "title": "Entrar com SSO",
@@ -7154,7 +7304,32 @@
         "sso_account_unconfirmed": "Existe uma conta com este e-mail que nunca foi confirmada, então o login único não pode chegar nela. Entre com a senha dela.",
         "signup_disabled": "Este provedor de identidade não pode criar contas novas."
       }
-    }
+    },
+    "protocol": "Protocolo",
+    "protocolInfoLabel": "Sobre o protocolo",
+    "protocolInfo": "OpenID Connect é o mais simples e o que a maioria dos provedores sugere para apps novos. Escolha SAML quando a empresa pedir ou o provedor só oferecer SAML (Active Directory mais antigo, alguns provedores de governo e de universidade).",
+    "protocols": {
+      "oidc": "OpenID Connect",
+      "saml": "SAML 2.0"
+    },
+    "samlIntro": "Crie antes um app SAML no provedor de identidade com os endereços abaixo e depois informe aqui os metadados do provedor.",
+    "acs": "Endereço ACS",
+    "acsHint": "Informe ao provedor como ACS URL, Reply URL ou Single sign-on URL.",
+    "entityId": "Entity ID do Octadash",
+    "entityIdHint": "Informe ao provedor como Entity ID, Identifier ou Audience.",
+    "spMetadata": "Metadados do Octadash",
+    "spMetadataHint": "Provedores que leem metadados usam este endereço e preenchem os dois campos acima.",
+    "metadataUrl": "Endereço dos metadados do provedor",
+    "metadataUrlHint": "O Octadash lê agora e de novo cada vez que você salvar. Deixe vazio quando enviar o arquivo.",
+    "metadataXml": "Ou os metadados do provedor",
+    "metadataXmlHint": "Cole o XML ou escolha o arquivo que o provedor baixa. Ele vale mais que o endereço. Ao alterar, deixe os dois vazios para manter o que foi lido.",
+    "metadataFile": "Arquivo de metadados",
+    "idpEntityId": "Entity ID do provedor",
+    "ssoUrl": "Endereço de login",
+    "certificate": "Certificado de assinatura",
+    "certificateUntil": "Vale até {date}",
+    "certificateUnknown": "Os metadados não dizem até quando vale",
+    "certificateSoon": "Vence logo. Quando o provedor tiver um certificado novo, salve de novo com os metadados novos, senão ninguém entra depois dessa data."
   },
   "chatButtons": {
     "take": "Estou cuidando",
@@ -7190,5 +7365,219 @@
     "linkedTook": "Ligado, e você assumiu {count, plural, one {a emergência} other {as # emergências}}. Pode fechar esta página.",
     "linkedClosed": "Ligado, e {count, plural, one {a emergência foi encerrada} other {as # emergências foram encerradas}}. Pode fechar esta página.",
     "linkedNotYours": "Ligado. A emergência é de um produto que você não vê, então nada foi feito. Pode fechar esta página."
+  },
+  "people": {
+    "title": "Pessoas",
+    "person": "Pessoa",
+    "back": "Uso do produto",
+    "intro": "Quem usa {product}, pelo id que o seu app manda, visto por último primeiro.",
+    "infoLabel": "De onde vêm as pessoas",
+    "info": "Uma pessoa aparece quando o seu app manda um evento com o id dela (distinct_id), ou define propriedades sobre ela com $set ou $set_once (posthog.identify e posthog.setPersonProperties fazem isso). A busca acha um id exato mesmo quando só o hash dele foi guardado.",
+    "search": "Buscar",
+    "searchHint": "Id, nome ou valor de uma propriedade",
+    "caption": "Pessoas de {product}",
+    "columns": {
+      "person": "Pessoa",
+      "id": "Id no seu app",
+      "first": "Vista pela primeira vez",
+      "last": "Vista por último",
+      "property": "Propriedade",
+      "value": "Valor"
+    },
+    "anonymous": "Pessoa {id}…",
+    "hidden": "não guardado (parece e-mail ou documento)",
+    "off": {
+      "title": "Perfil de pessoa está desligado",
+      "body": "Este produto guarda só um hash do id de cada pessoa. Ligue o perfil para listar pessoas pelo id do seu app, guardar o que o app define sobre elas e ver a linha do tempo de cada uma.",
+      "turnOn": "Ligar na configuração",
+      "askAdmin": "Um dono ou administrador pode ligar na configuração do Uso do produto."
+    },
+    "none": {
+      "title": "Ninguém ainda",
+      "body": "As pessoas aparecem quando o seu app manda eventos com o id delas, ou define propriedades com $set. O perfil começa quando foi ligado, e eventos antigos não são lidos de novo.",
+      "searchTitle": "Ninguém com \"{q}\"",
+      "searchBody": "Busque pelo id exato que o seu app usa, por parte dele ou por parte do valor de uma propriedade."
+    },
+    "seen": "Vista pela primeira vez {first} · por último {last}",
+    "properties": "Propriedades",
+    "noProperties": "O seu app ainda não definiu propriedades sobre esta pessoa. Mande com $set ou $set_once.",
+    "timeline": "Linha do tempo",
+    "timelineHint": "Os últimos 100 eventos, erros e pagamentos, do mais novo para o mais antigo. Pagamentos são ligados pelo $customer que os seus eventos citam, ou pelo id desta pessoa.",
+    "noTimeline": "Nada guardado desta pessoa dentro da retenção do produto.",
+    "kinds": {
+      "event": "Evento",
+      "error": "Erro",
+      "payment": "Pagamento"
+    }
+  },
+  "lifecycle": {
+    "title": "Ativação e pessoas inativas",
+    "back": "Uso do produto",
+    "info": "Feito com os eventos que o app envia, contando pelo id que o app dá a cada pessoa. Sem perfil de pessoa, o Octadash guarda só um hash desse id, então conta as pessoas mas não diz quem são.",
+    "infoLabel": "Sobre esta página",
+    "intro": "Como as pessoas novas do {product} chegam ao valor, quais eventos as pessoas usam e quem parou de vir ou voltou, nos últimos {days} dias.",
+    "period": "Período",
+    "lastDays": "Últimos {days} dias",
+    "minutes": "{n, plural, one {# minuto} other {# minutos}}",
+    "hours": "{n, plural, one {# hora} other {# horas}}",
+    "daysCount": "{n, plural, one {# dia} other {# dias}}",
+    "activation": {
+      "title": "Ativação",
+      "info": "De quem se cadastrou no período (até 7 dias atrás, para cada um ter tido 7 dias), a parte que fez o evento de ativação em até 7 dias depois do cadastro.",
+      "infoLabel": "Sobre ativação",
+      "none": "Escolha o evento que mostra que uma pessoa nova viu valor (criou um projeto, mandou a primeira mensagem) para ver quantas chegam lá.",
+      "choose": "Escolher o evento de ativação",
+      "noSignups": "Nenhum cadastro deste período teve 7 dias para fazer {event} ainda. Confira se o evento de cadastro está escolhido.",
+      "summary": "{activated} de {signedUp} pessoas que se cadastraram fizeram {event} em até 7 dias.",
+      "median": "Metade delas chegou lá em {took} ou menos.",
+      "noMedian": "Ninguém chegou lá ainda."
+    },
+    "moves": {
+      "title": "Inativos e quem voltou",
+      "info": "Inativo: quem ficou {days} dias sem nenhum evento durante o período e não voltou. Voltou: quem retornou depois de pelo menos {days} dias fora.",
+      "infoLabel": "Sobre pessoas inativas",
+      "inactive": "ficaram {days} dias sem nenhum evento e não voltaram",
+      "reactivated": "voltaram depois de muito tempo fora",
+      "change": "Mudar o número de dias"
+    },
+    "adoption": {
+      "title": "Uso dos eventos importantes",
+      "info": "Das pessoas ativas no período, a parte que fez cada evento importante pelo menos uma vez.",
+      "infoLabel": "Sobre uso dos eventos",
+      "active": "{people, plural, one {# pessoa ativa} other {# pessoas ativas}} no período.",
+      "none": "Marque os eventos que importam como eventos importantes para ver quantas pessoas usam cada um.",
+      "choose": "Escolher eventos importantes",
+      "caption": "Eventos importantes do {product} e a parte das pessoas ativas que fez cada um",
+      "event": "Evento",
+      "people": "Pessoas",
+      "share": "Parte das pessoas ativas",
+      "shareOf": "Parte das pessoas ativas que fez {event}"
+    },
+    "people": {
+      "inactive": "Ficaram inativas",
+      "reactivated": "Voltaram",
+      "noneInactive": "Ninguém ficou inativo neste período.",
+      "noneReactivated": "Ninguém voltou neste período.",
+      "anonymous": "Pessoa {id}",
+      "off": "Ligue o perfil de pessoa para ver quem ficou inativo e quem voltou.",
+      "turnOn": "Ligar perfil de pessoa"
+    }
+  },
+  "segments": {
+    "title": "Segmentos",
+    "back": "Uso do produto",
+    "info": "As pessoas são contadas pelo id que o seu app manda para cada uma, então visitantes que ele nunca identificou não entram em segmento. Um segmento guarda a regra, não uma lista, então está sempre atualizado.",
+    "infoLabel": "Sobre segmentos",
+    "intro": "Grupos de pessoas do {product}, para ver só elas no Uso do produto, nos funis, em quem volta e nos alertas de evento.",
+    "caption": "Segmentos do {product}",
+    "columns": {
+      "name": "Nome",
+      "rule": "Quem entra",
+      "people": "Pessoas agora",
+      "actions": "Ações"
+    },
+    "unknown": "–",
+    "empty": {
+      "title": "Nenhum segmento ainda",
+      "body": "Crie um pelo que as pessoas fizeram (exportaram um relatório pelo menos 3 vezes nos últimos 30 dias, não pagaram nos últimos 60) ou por uma propriedade do perfil (plano é pro)."
+    },
+    "rules": {
+      "did": "{times, plural, one {Fez {event} nos últimos {days} dias} other {Fez {event} pelo menos # vezes nos últimos {days} dias}}",
+      "did_not": "Não fez {event} nos últimos {days} dias",
+      "is": "{property} é {value}",
+      "contains": "{property} contém {value}",
+      "set": "{property} está preenchida"
+    },
+    "new": "Novo segmento",
+    "newTitle": "Novo segmento",
+    "editTitle": "Editar segmento",
+    "edit": "Editar {name}",
+    "dialogIntro": "Um nome e quem entra. Conta as pessoas que o seu app identifica.",
+    "name": "Nome",
+    "namePlaceholder": "Exportaram relatório este mês",
+    "kind": "Quem entra",
+    "kinds": {
+      "did": "Pessoas que fizeram um evento",
+      "did_not": "Pessoas que não fizeram um evento",
+      "property": "Pessoas com uma propriedade no perfil",
+      "propertyOff": "Pessoas com uma propriedade no perfil (ligue o perfil de pessoa)"
+    },
+    "event": "Evento",
+    "eventHint": "Igual ao que o app envia.",
+    "times": "Pelo menos",
+    "timesHint": "Vezes",
+    "days": "Nos últimos",
+    "daysHint": "Dias, de 1 a 180",
+    "property": "Propriedade",
+    "propertyHint": "Como o app define em $set ou $set_once.",
+    "op": "Condição",
+    "ops": {
+      "is": "é",
+      "contains": "contém",
+      "set": "está preenchida (qualquer valor)"
+    },
+    "value": "Valor",
+    "delete": "Apagar",
+    "cancel": "Cancelar",
+    "save": "Salvar",
+    "create": "Criar segmento",
+    "notFound": "Esse produto ou segmento não existe mais. Recarregue a página.",
+    "checkFields": "Confira o nome e a regra.",
+    "profilesOff": "Segmentos por propriedade do perfil precisam do perfil de pessoa ligado.",
+    "profilesTurnOn": "Ligar perfil de pessoa"
+  },
+  "sla": {
+    "title": "Níveis de serviço",
+    "intro": "Disponibilidade por mês do calendário, medida em tempo fora do ar e não em checagens, sem as janelas de manutenção. Um produto está fora do ar enquanto qualquer monitor dele estiver. Defina uma meta para ver se ela foi cumprida.",
+    "months": "Mês",
+    "previous": "Mês anterior",
+    "next": "Próximo mês",
+    "soFar": "{month}, até agora",
+    "csv": "Baixar CSV",
+    "back": "Voltar para Disponibilidade",
+    "met": "Cumprida",
+    "missed": "Não cumprida",
+    "paused": "Pausado",
+    "left": "restam {time}",
+    "over": "passou {time}",
+    "fromProduct": "A meta do produto",
+    "targetInfoLabel": "Sobre as metas",
+    "targetInfo": "A disponibilidade prometida no mês (SLO). 99,9% permite cerca de 43 minutos fora do ar em 30 dias. Um monitor sem meta própria segue a do produto, mostrada em cinza.",
+    "footnote": "Os meses começam à meia-noite em {zone}. Monitores apagados não entram na conta.",
+    "duration": {
+      "seconds": "{count} s",
+      "minutes": "{count} min",
+      "hours": "{hours} h {minutes} min"
+    },
+    "columns": {
+      "name": "Produto e monitor",
+      "availability": "Disponibilidade",
+      "target": "Meta",
+      "downtime": "Fora do ar",
+      "outages": "Quedas",
+      "longest": "Maior queda",
+      "budget": "Tempo permitido",
+      "actions": "Meta"
+    },
+    "empty": {
+      "title": "Nenhum monitor ainda",
+      "body": "Os níveis de serviço vêm dos monitores de Disponibilidade. Crie um lá e o mês dele aparece aqui."
+    },
+    "dialog": {
+      "open": "Meta de {name}",
+      "set": "Definir meta",
+      "change": "Alterar",
+      "title": "Meta de {name}",
+      "bodyProduct": "A disponibilidade que este produto promete a cada mês. Os monitores dele sem meta própria seguem esta.",
+      "bodyMonitor": "A disponibilidade que este monitor promete a cada mês, no lugar da meta do produto.",
+      "label": "Disponibilidade, em porcentagem",
+      "hint": "Entre 0 e 100, com até 3 casas decimais: 99,9 ou 99,95.",
+      "inherited": "Vazio, segue os {target}% do produto.",
+      "infoLabel": "Sobre a meta",
+      "info": "99% permite 7 h 12 min fora do ar em 30 dias, 99,9% cerca de 43 minutos, 99,99% cerca de 4 minutos. As janelas de manutenção não contam.",
+      "invalid": "Informe uma porcentagem entre 0 e 100 com até 3 casas decimais, como 99,9.",
+      "remove": "Remover meta",
+      "save": "Salvar"
+    }
   }
 }

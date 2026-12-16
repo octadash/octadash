@@ -2,6 +2,7 @@ import type { ClickHouseClient } from '@clickhouse/client'
 import type { EventAlert, EventFilter } from '../event-alerts'
 import { ISO_TIMES } from './buckets'
 import { toClickHouseTime } from './events'
+import { IN_SEGMENT, segmentParams } from './segments'
 
 /** A property read as a number, whether the app sent 5 or "5". */
 const number = (key: string) =>
@@ -65,7 +66,10 @@ export interface EventAlertValue {
 /** What each product sent of the alert's event, filtered, in [from, to). People only, no bots. */
 export async function eventAlertValues(
   client: ClickHouseClient,
-  alert: Pick<EventAlert, 'orgId' | 'event' | 'filters' | 'measure' | 'measureProperty'>,
+  alert: Pick<
+    EventAlert,
+    'orgId' | 'event' | 'filters' | 'measure' | 'measureProperty' | 'segment'
+  >,
   projectIds: string[],
   from: Date,
   to: Date,
@@ -81,6 +85,7 @@ export async function eventAlertValues(
         AND event = {event:String} AND is_bot = 0
         AND timestamp >= {from:DateTime64(3, 'UTC')} AND timestamp < {to:DateTime64(3, 'UTC')}
         ${filters.sql}
+        AND ${IN_SEGMENT}
       GROUP BY project_id`,
     query_params: {
       org: alert.orgId,
@@ -90,6 +95,7 @@ export async function eventAlertValues(
       to: toClickHouseTime(to),
       ...(sum ? { measure: alert.measureProperty } : {}),
       ...filters.params,
+      ...segmentParams(alert.segment, to),
     },
     clickhouse_settings: ISO_TIMES,
     format: 'JSONEachRow',
