@@ -4560,7 +4560,7 @@
         "since": "desde {day}",
         "errorShare": "{share} falharam",
         "bad": "{share} ruins",
-        "rated": "{good} boas, {bad} ruins",
+        "rated": "{good, plural, one {# boa} other {# boas}}, {bad, plural, one {# ruim} other {# ruins}}",
         "empty": "Nenhum app diz ainda qual prompt e versão fez cada chamada. Mande octadash.prompt e octadash.prompt_version (ou $ai_prompt_name e $ai_prompt_version nos eventos de IA do PostHog) para comparar custo, velocidade, falhas e notas de uma versão contra a outra."
       },
       "loops": {
