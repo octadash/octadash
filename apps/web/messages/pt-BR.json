@@ -5696,7 +5696,7 @@
   },
   "security": {
     "title": "Segurança",
-    "intro": "Uma vez por dia o Octadash lê os cabeçalhos e cookies de cada site e API que os seus monitores vigiam, como os servidores deles configuram o TLS, os registros de email (SPF e DMARC) dos domínios deles e quando cada domínio vence. Ele só faz pedidos que um visitante faria, e nunca toca no seu banco.",
+    "intro": "Uma vez por dia o Octadash lê os cabeçalhos e cookies de cada site e API que os seus monitores vigiam, como os servidores deles configuram o TLS, os registros de email (SPF e DMARC) dos domínios deles, quando cada domínio vence e os subdomínios que os logs de certificados mostram para eles. Ele só faz pedidos que um visitante faria, e nunca toca no seu banco.",
     "lastRun": "Última checagem {when}.",
     "firstRun": "A primeira checagem roda em até 10 minutos depois que um monitor de site ou API é criado.",
     "countsLabel": "Problemas abertos por gravidade",
@@ -5751,7 +5751,9 @@
       "tls_versions": "Aceita {versions}.",
       "tls_anonymous": "Aceita cifras anônimas.",
       "tls_no_forward_secrecy": "Não oferece cifra com sigilo futuro (respondeu com {cipher}).",
-      "tls_key": "Chave de {bits} bits."
+      "tls_key": "Chave de {bits} bits.",
+      "orphan": "Aponta para {target} ({provider}), que não existe mais lá.",
+      "orphanDomain": "Aponta para dentro de {target}, um domínio sem dono: qualquer um pode registrar."
     },
     "checks": {
       "hsts": {
@@ -5833,7 +5835,39 @@
         "title": "TLS: cadeia do certificado incompleta",
         "meaning": "O servidor manda o certificado dele sem os intermediários que o ligam a uma autoridade confiável. Navegadores de computador costumam completar sozinhos, mas apps Android, curl, webhooks e outros servidores falham ao conectar.",
         "fix": "Sirva a cadeia completa: no Nginx, ssl_certificate tem que apontar para fullchain.pem, não cert.pem. Em outros servidores, junte os certificados intermediários que a sua autoridade entregou depois do seu, na ordem."
+      },
+      "orphan_subdomain": {
+        "title": "Subdomínio órfão",
+        "meaning": "Um subdomínio ainda aponta (CNAME) para um serviço onde o site que ele servia não existe mais: um site do GitHub Pages, um app do Heroku, um bucket S3 ou um app do Azure apagados. Quem criar esse nome no serviço serve as próprias páginas no seu domínio: golpe com o seu endereço e acesso a cookies dos seus outros sites.",
+        "fix": "Apague o registro DNS desse subdomínio no seu provedor de DNS, ou crie o recurso de novo no serviço para que ele seja seu. Remover o registro basta quando nada mais usa o subdomínio."
+      },
+      "subdomain_new": {
+        "title": "Subdomínio novo, sem produto",
+        "meaning": "Foi emitido um certificado para um subdomínio que o Octadash ainda não tinha visto neste domínio. Pode ser um produto novo, um teste esquecido ou um nome que você não conhece.",
+        "fix": "Em Subdomínios, mais abaixo, atribua a um produto, ou deixe de lado se não for um produto (um servidor de email, um nome de um fornecedor). O achado fecha na checagem seguinte."
       }
+    },
+    "subdomains": {
+      "title": "Subdomínios",
+      "body": "Todo certificado é público, então os logs de transparência de certificados (lidos pelo crt.sh, uma vez por dia por domínio) listam os subdomínios que qualquer um acha nos seus domínios, inclusive os antigos. O Octadash não adivinha de quem é cada um: ele fica sem produto até você dizer, menos os que um monitor vigia. Cada um é checado para ver se tem um CNAME para um serviço onde ele não existe mais.",
+      "openCount": "{count, plural, one {# sem produto} other {# sem produto}}",
+      "empty": "Nenhum ainda. Os subdomínios aparecem depois da primeira leitura dos logs de certificados do domínio, em até um dia depois de criar um monitor de site ou API.",
+      "allAssigned": "Todo subdomínio achado tem um produto ou foi deixado de lado.",
+      "assignedTitle": "Com produto e deixados de lado ({count})",
+      "host": "Subdomínio",
+      "owner": "Produto",
+      "firstSeen": "Achado em",
+      "new": "Novo",
+      "pick": "Escolher",
+      "target": "Fazer isto com os escolhidos",
+      "choose": "Escolha um produto ou uma ação",
+      "ignore": "Deixar de lado: não é produto",
+      "none": "Voltar para sem produto",
+      "apply": "Aplicar",
+      "done": "Salvo.",
+      "notAssigned": "Sem produto",
+      "ignored": "Deixado de lado",
+      "pickBoth": "Marque pelo menos um subdomínio e escolha o que fazer com eles."
     }
   },
   "uptimeLocations": {
