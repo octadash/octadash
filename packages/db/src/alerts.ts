@@ -15,6 +15,13 @@ export const RULE_DEFAULTS = {
   monitor_down: { level: 'emergency', params: { minutes: 2 } },
   /** A heartbeat stopped: a cron job, backup or worker did not run. */
   heartbeat_missed: { level: 'emergency', params: {} },
+  /**
+   * A signal: a provider the product depends on (OpenAI, Vercel, GitHub...)
+   * reports a partial or full outage on its status page, read by a "provider
+   * status" monitor. Not the product's fault, so not an emergency by default.
+   * Ends when the provider says it is back.
+   */
+  provider_down: { level: 'signal', params: {} },
   /** A certificate expires in `days` or fewer. */
   cert_expiring: { level: 'emergency', params: { days: 7 } },
   /**
@@ -701,7 +708,7 @@ export async function closeStaleMonitorIncidents(db: Db, at: Date) {
     .set({ resolved_at: at, notified_resolve_at: at })
     .from('monitor')
     .whereRef('monitor.id', '=', 'incident.monitor_id')
-    .where('incident.kind', 'in', ['monitor_down', 'heartbeat_missed'])
+    .where('incident.kind', 'in', ['monitor_down', 'heartbeat_missed', 'provider_down'])
     .where('incident.resolved_at', 'is', null)
     .where((eb) => eb.or([eb('monitor.paused', '=', true), eb('monitor.status', '<>', 'down')]))
     .returning('incident.org_id')

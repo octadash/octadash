@@ -33,6 +33,7 @@ const RULE_AREA: Record<
 > = {
   monitor_down: 'uptime',
   heartbeat_missed: 'uptime',
+  provider_down: 'uptime',
   cert_expiring: 'uptime',
   domain_expiring: 'uptime',
   container_down: 'uptime',

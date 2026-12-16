@@ -857,7 +857,8 @@ export interface ProjectAreaTable {
   retention_days: ColumnType<number | null, number | null | undefined, number | null>
 }
 
-export type MonitorKind = 'site' | 'health' | 'heartbeat' | 'tcp' | 'udp'
+/** status: a provider's public status page (Statuspage JSON), down while it reports an outage. */
+export type MonitorKind = 'site' | 'health' | 'heartbeat' | 'tcp' | 'udp' | 'status'
 export type MonitorStatus = 'unknown' | 'up' | 'down'
 
 export interface MonitorTable {

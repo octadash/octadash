@@ -11,6 +11,7 @@ import { readStorageStatus } from './live'
 const KINDS: StripKind[] = [
   'monitor_down',
   'heartbeat_missed',
+  'provider_down',
   'cert_expiring',
   'domain_expiring',
   'container_down',

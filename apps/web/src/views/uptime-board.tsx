@@ -151,6 +151,7 @@ export async function UptimeBoardView({
     heartbeat: t('kind.heartbeat'),
     tcp: t('kind.tcp'),
     udp: t('kind.udp'),
+    status: t('kind.status'),
   }
 
   const sortByState = (a: { state: MonitorState }, b: { state: MonitorState }) =>

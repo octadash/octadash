@@ -389,6 +389,7 @@
       "kinds": {
         "monitor_down": "“{name}” down",
         "heartbeat_missed": "Heartbeat “{name}” missed",
+        "provider_down": "“{name}” reported an outage",
         "cert_expiring": "Certificate of “{name}” about to expire",
         "domain_expiring": "Domain “{name}” about to expire",
         "other": "Emergency",
@@ -497,6 +498,9 @@
       "noReply": "No reply to the message sent",
       "closed": "Closed the connection without answering",
       "unreachable": "The server cannot be reached",
+      "providerMajor": "Its status page reports a partial outage",
+      "providerCritical": "Its status page reports a major outage",
+      "notStatusPage": "Its status page could not be read",
       "other": "{code}"
     },
     "statusUp": "Up",
@@ -930,6 +934,12 @@
         "info": "Each heartbeat has its own interval and grace. When both pass without a check-in, the job is late and this rule decides what happens.",
         "note": "Grace is set on each heartbeat."
       },
+      "provider_down": {
+        "title": "Provider outage",
+        "body": "A provider your product depends on (OpenAI, Vercel, GitHub…) reports a partial or full outage on its status page.",
+        "info": "Read by the provider status monitors in Uptime. It is not your product's fault, so it is a signal by default: turn it into an emergency if your product stops without that provider.",
+        "note": "Add a provider in Uptime › New monitor › Provider status."
+      },
       "cert_expiring": {
         "title": "Certificate expiring",
         "body": "The HTTPS certificate of a monitor expires soon.",
@@ -1255,14 +1265,22 @@
       "port": {
         "label": "TCP or UDP port",
         "hint": "Connects to a port, or sends a message and waits for the answer."
+      },
+      "status": {
+        "label": "Provider status",
+        "hint": "Reads a provider's status page (OpenAI, Vercel, GitHub…). Down while it reports an outage."
       }
     },
     "name": "Name",
     "nameHint": "Shown in alerts: “{product} · {name} is down”.",
     "url": "Address",
+    "provider": "Provider",
+    "providerHint": "Its outages open a signal on this product and count in its uptime. To keep them apart, add providers to a product of their own.",
+    "providerOther": "Another status page",
     "urlHint": {
       "site": "The page to open. Redirects are followed, up to 5.",
-      "health": "The endpoint to call. Redirects are followed, up to 5."
+      "health": "The endpoint to call. Redirects are followed, up to 5.",
+      "status": "A Statuspage address, ending in /api/v2/summary.json."
     },
     "homeTitle": "Home page: if it reads the database, every check wakes it.",
     "homeBody": "On Neon and other serverless databases that keeps billing on all day. Check a /health that answers without the database, or check the home page every 5 minutes.",
@@ -1275,6 +1293,7 @@
     "timeoutValue": "{count} seconds",
     "checkNow": "Check now",
     "checkOk": "{status} in {ms} ms",
+    "checkStatusOk": "The status page reads fine ({ms} ms)",
     "checkFailed": "Failed: {reason}",
     "certValid": "certificate valid for {days, plural, one {# day} other {# days}}",
     "certUntrusted": "certificate not trusted",
@@ -1382,7 +1401,8 @@
       "health": "API",
       "heartbeat": "Heartbeat",
       "tcp": "TCP",
-      "udp": "UDP"
+      "udp": "UDP",
+      "status": "Provider"
     },
     "tiles": {
       "upNow": "Up now",
@@ -1458,6 +1478,7 @@
     "titles": {
       "monitor_down": "{product} · {name} is down",
       "heartbeat_missed": "{product} · {name} did not run",
+      "provider_down": "{product} · {name} reports an outage",
       "cert_expiring": "{product} · certificate expires in {days} days",
       "domain_expiring": "{product} · domain {name} expires in {days} days",
       "other": "{product} · {name}",
@@ -1486,6 +1507,7 @@
     "summary": {
       "down": "{reason} on the last {count, plural, one {check} other {# checks}}. It closes on its own when a check passes again.",
       "heartbeat": "{reason}. It closes on its own when the job calls again.",
+      "provider": "{reason}. Octadash only reads what the provider says. It closes on its own when the provider reports it is back.",
       "other": "It closes on its own when the check passes again.",
       "closed": "Over at {time}, after {duration}.",
       "spike": "{count, plural, one {# error} other {# errors}} in the last {minutes} min, where about {normal} is normal at this time. It closes on its own when errors fall back under the rule.",
@@ -1602,6 +1624,7 @@
     "titlesOver": {
       "monitor_down": "{product} · {name} was down",
       "heartbeat_missed": "{product} · {name} did not run",
+      "provider_down": "{product} · {name} reported an outage",
       "cert_expiring": "{product} · certificate was close to expiring",
       "domain_expiring": "{product} · domain {name} was close to expiring",
       "other": "{product} · {name}",
@@ -1659,6 +1682,7 @@
     "title": {
       "monitor_down": "{product} is down",
       "heartbeat_missed": "{product}: “{name}” did not run",
+      "provider_down": "{product}: “{name}” reports an outage",
       "cert_expiring": "{product}: certificate expires in {days, plural, one {# day} other {# days}}",
       "domain_expiring": "{product}: domain {name} expires in {days, plural, one {# day} other {# days}}",
       "other": "{product}: {name}",
@@ -1686,6 +1710,7 @@
     "short": {
       "monitor_down": "{product} down",
       "heartbeat_missed": "{product} heartbeat missed",
+      "provider_down": "{product}: provider outage",
       "cert_expiring": "{product} certificate expiring",
       "domain_expiring": "{product} domain expiring",
       "other": "{product} {name}",
@@ -1713,6 +1738,7 @@
     "detail": {
       "monitor_down": "Monitor “{name}”: {reason}",
       "heartbeat_missed": "“{name}”: {reason}",
+      "provider_down": "“{name}”: {reason}",
       "cert_expiring": "Monitor “{name}”: the certificate expires in {days, plural, one {# day} other {# days}}",
       "domain_expiring": "Domain {name}: the registration expires in {days, plural, one {# day} other {# days}}",
       "other": "{name}: {reason}",
@@ -1740,6 +1766,7 @@
     "detailNoReason": {
       "monitor_down": "Monitor “{name}” is not answering",
       "heartbeat_missed": "“{name}” did not check in on time",
+      "provider_down": "“{name}” reports an outage on its status page",
       "cert_expiring": "Monitor “{name}”: the certificate expires in {days, plural, one {# day} other {# days}}",
       "domain_expiring": "Domain {name}: the registration expires in {days, plural, one {# day} other {# days}}",
       "other": "{name}",
@@ -1767,6 +1794,7 @@
     "kind": {
       "monitor_down": "Down",
       "heartbeat_missed": "Heartbeat missed",
+      "provider_down": "Provider outage",
       "cert_expiring": "Certificate expiring",
       "domain_expiring": "Domain expiring",
       "other": "Emergency",

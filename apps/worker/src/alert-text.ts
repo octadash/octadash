@@ -35,6 +35,8 @@ interface Words {
   down: (monitor: string) => string
   up: (monitor: string) => string
   missed: (monitor: string) => string
+  /** A provider's status page reports an outage. */
+  provider: (monitor: string) => string
   cert: (monitor: string, days: number) => string
   certRenewed: (monitor: string) => string
   domain: (product: string, domain: string, days: number) => string
@@ -151,6 +153,7 @@ const words: Record<AlertLocale, Words> = {
     down: (m) => `${m} is down`,
     up: (m) => `${m} is back up`,
     missed: (m) => `${m} did not check in`,
+    provider: (m) => `${m} reports an outage`,
     cert: (m, d) =>
       d <= 0
         ? `The certificate of ${m} has expired`
@@ -299,6 +302,9 @@ const words: Record<AlertLocale, Words> = {
       noReply: () => 'No reply to the message sent',
       closed: () => 'Closed the connection without answering',
       unreachable: () => 'The server cannot be reached',
+      providerMajor: () => 'Its status page reports a partial outage',
+      providerCritical: () => 'Its status page reports a major outage',
+      notStatusPage: () => 'Its status page could not be read',
       other: (v) => v.code ?? '',
     },
     minutes: (n) => `${n} min`,
@@ -309,6 +315,7 @@ const words: Record<AlertLocale, Words> = {
     down: (m) => `${m} está fora do ar`,
     up: (m) => `${m} voltou`,
     missed: (m) => `${m} não deu sinal`,
+    provider: (m) => `${m} informa que está com falha`,
     cert: (m, d) =>
       d <= 0 ? `O certificado de ${m} venceu` : `O certificado de ${m} vence em ${d} dias`,
     certRenewed: (m) => `O certificado de ${m} foi renovado`,
@@ -457,6 +464,9 @@ const words: Record<AlertLocale, Words> = {
       noReply: () => 'Não respondeu à mensagem enviada',
       closed: () => 'Fechou a conexão sem responder',
       unreachable: () => 'O servidor não pode ser alcançado',
+      providerMajor: () => 'A página de status informa falha parcial',
+      providerCritical: () => 'A página de status informa falha geral',
+      notStatusPage: () => 'Não deu para ler a página de status',
       other: (v) => v.code ?? '',
     },
     minutes: (n) => `${n} min`,
@@ -850,7 +860,12 @@ export function describe(
   if (event === 'resolve') {
     return { title: w.up(name), detail: w.wasDownFor(duration(ended - started, locale)) }
   }
-  const title = incident.kind === 'heartbeat_missed' ? w.missed(name) : w.down(name)
+  const title =
+    incident.kind === 'heartbeat_missed'
+      ? w.missed(name)
+      : incident.kind === 'provider_down'
+        ? w.provider(name)
+        : w.down(name)
   const since = w.downFor(duration(now.getTime() - started, locale))
   const places =
     data.places && data.places.checked > 1
@@ -931,7 +946,7 @@ export function alertMessage(
   }
 
   const monitorsOnly = incidents.every(
-    (i) => i.kind === 'monitor_down' || i.kind === 'heartbeat_missed',
+    (i) => i.kind === 'monitor_down' || i.kind === 'heartbeat_missed' || i.kind === 'provider_down',
   )
   const title = notices
     ? w.newIssues(incidents.length)

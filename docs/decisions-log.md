@@ -1918,3 +1918,27 @@ the organization and reset a member's.
   their organizations, so the owner of one can't weaken another's.
 - **Not done**: requiring it per role, a grace period before the gate, and an
   email to the person when their two-step sign-in is reset.
+
+## Provider status as a monitor (2026-12-16)
+
+From the "Asked by the maintainer's products" table: know when OpenAI, Vercel,
+Stripe or another provider is down, apart from the product's own downtime.
+
+- **A monitor kind, `status`**, not a new area: it reuses the Uptime board,
+  maintenance windows, status pages, the MCP `create_monitor` and the alert
+  routing. The check reads the Statuspage JSON (`/api/v2/summary.json`, served
+  by Atlassian Statuspage and incident.io) and is down on `major` or
+  `critical`; `minor` and `maintenance` stay up, with the provider's words kept
+  in the check's answer.
+- **Known providers checked on 2026-12-16**: OpenAI, Anthropic, Vercel,
+  Cloudflare, GitHub, Supabase, Asaas and RevenueCat serve the JSON. Stripe's
+  page is not readable (its JSON is stale since 2024), so Stripe counts its API
+  `/healthcheck` answering 2xx. OpenRouter (Datadog page), Paddle and Resend
+  serve no JSON; they can be watched as a site monitor.
+- **A signal, not an emergency**: a down provider opens `provider_down`, a
+  signal by default, because the product's owner can't fix it. The rule can be
+  raised to an emergency like any other.
+- **Counts in the product's uptime.** Leaving provider monitors out of every
+  product aggregate (dot, uptime %, response, history bars, daily summary) needs
+  a filter in each ClickHouse query; a product of its own keeps them apart
+  today. Read from this server only: probes in other places skip them.

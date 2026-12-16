@@ -361,6 +361,15 @@ const dayIn = (date: Date, timeZone: string) =>
     day: '2-digit',
   }).format(date)
 
+/** The incident a monitor opens when it goes down: a provider's outage is its own kind (a signal by default). */
+export function incidentKindOf(kind: string) {
+  return kind === 'heartbeat'
+    ? 'heartbeat_missed'
+    : kind === 'status'
+      ? 'provider_down'
+      : 'monitor_down'
+}
+
 export function createAlerts(deps: AlertsDeps) {
   const now = deps.now ?? (() => new Date())
   const fetchFn = deps.fetch ?? fetch
@@ -388,7 +397,7 @@ export function createAlerts(deps: AlertsDeps) {
     const dedupeKey = `monitor:${monitor.id}:down`
     if (to === 'down') {
       const checked =
-        monitor.kind === 'heartbeat' || !deps.diagnose
+        monitor.kind === 'heartbeat' || monitor.kind === 'status' || !deps.diagnose
           ? null
           : await deps.diagnose(transition).catch((err: unknown) => {
               deps.log.warn({ err, monitor: monitor.id }, 'diagnosis failed')
@@ -398,7 +407,7 @@ export function createAlerts(deps: AlertsDeps) {
         orgId: monitor.org_id,
         projectId: monitor.project_id,
         monitorId: monitor.id,
-        kind: monitor.kind === 'heartbeat' ? 'heartbeat_missed' : 'monitor_down',
+        kind: incidentKindOf(monitor.kind),
         dedupeKey,
         data: {
           name: monitor.name,
@@ -436,7 +445,7 @@ export function createAlerts(deps: AlertsDeps) {
         orgId: monitor.org_id,
         projectId: monitor.project_id,
         monitorId: monitor.id,
-        kind: monitor.kind === 'heartbeat' ? 'heartbeat_missed' : 'monitor_down',
+        kind: incidentKindOf(monitor.kind),
         dedupeKey: `monitor:${monitor.id}:down`,
         data: {
           name: monitor.name,
