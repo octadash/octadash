@@ -91,7 +91,6 @@ const KIND_ICON: Record<StripKind, typeof ActivityIcon> = {
   deploy_signups: RocketIcon,
   deploy_security: RocketIcon,
   traffic_no_signups: UserIcon,
-  activation_dropped: UserIcon,
   traffic_no_charges: WalletIcon,
   churn_after_errors: BugIcon,
   ai_outgrows_revenue: ReceiptIcon,

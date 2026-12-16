@@ -45,7 +45,6 @@ const RULE_AREA: Record<
   deploy_signups: 'usage',
   deploy_security: 'security',
   traffic_no_signups: 'usage',
-  activation_dropped: 'usage',
   traffic_no_charges: 'money',
   churn_after_errors: 'money',
   ai_outgrows_revenue: 'costs',
@@ -149,7 +148,6 @@ export async function RulesList({
                     key === 'fall' ||
                     key === 'traffic' ||
                     key === 'hit' ||
-                    key === 'under' ||
                     key === 'organic'
                   ? `${value}%`
                   : key === 'dollars' || key === 'weekly'
@@ -198,8 +196,6 @@ export async function RulesList({
       cancels: { label: t('params.cancels'), unit: t('params.cancelsUnit') },
       hit: { label: t('params.hit'), unit: t('params.hitUnit') },
       weekly: { label: t('params.weekly'), unit: t('params.weeklyUnit') },
-      under: { label: t('params.under'), unit: t('params.underUnit') },
-      cohort: { label: t('params.cohort'), unit: t('params.cohortUnit') },
       steady: { label: t('params.steady'), unit: t('params.steadyUnit') },
       organic: { label: t('params.organic'), unit: t('params.organicUnit') },
       visits: { label: t('params.visits'), unit: t('params.visitsUnit') },

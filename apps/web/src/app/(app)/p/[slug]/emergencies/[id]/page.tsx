@@ -47,7 +47,6 @@ const AREA_OF: Record<Kind | 'other', string> = {
   deploy_signups: 'usage',
   deploy_security: 'security',
   traffic_no_signups: 'usage',
-  activation_dropped: 'usage',
   traffic_no_charges: 'money',
   churn_after_errors: 'money',
   ai_outgrows_revenue: 'costs',
@@ -249,79 +248,82 @@ export default async function EmergencyPage({
                       usual: typeof data.usualViews === 'number' ? data.usualViews : 0,
                       expected: typeof data.expected === 'number' ? data.expected : 0,
                     })
-                  : kind === 'activation_dropped'
-                    ? t('summary.activationDropped', {
-                        event: typeof data.event === 'string' ? data.event : '',
-                        count: typeof data.count === 'number' ? data.count : 0,
-                        rate: typeof data.rate === 'number' ? data.rate : 0,
-                        usual: typeof data.usualRate === 'number' ? data.usualRate : 0,
+                  : kind === 'traffic_no_charges'
+                    ? t('summary.trafficNoCharges', {
+                        hours: typeof data.hours === 'number' ? data.hours : 12,
+                        views: typeof data.views === 'number' ? data.views : 0,
+                        usual: typeof data.usualViews === 'number' ? data.usualViews : 0,
+                        expected: typeof data.expected === 'number' ? data.expected : 0,
                       })
-                    : kind === 'traffic_no_charges'
-                      ? t('summary.trafficNoCharges', {
-                          hours: typeof data.hours === 'number' ? data.hours : 12,
-                          views: typeof data.views === 'number' ? data.views : 0,
-                          usual: typeof data.usualViews === 'number' ? data.usualViews : 0,
-                          expected: typeof data.expected === 'number' ? data.expected : 0,
+                    : kind === 'churn_after_errors'
+                      ? t('summary.churnErrors', {
+                          count: typeof data.count === 'number' ? data.count : 0,
+                          hit: typeof data.hit === 'number' ? data.hit : 0,
+                          percent: typeof data.percent === 'number' ? data.percent : 0,
+                          usual: typeof data.usualPercent === 'number' ? data.usualPercent : 0,
                         })
-                      : kind === 'churn_after_errors'
-                        ? t('summary.churnErrors', {
-                            count: typeof data.count === 'number' ? data.count : 0,
-                            hit: typeof data.hit === 'number' ? data.hit : 0,
-                            percent: typeof data.percent === 'number' ? data.percent : 0,
-                            usual: typeof data.usualPercent === 'number' ? data.usualPercent : 0,
+                      : kind === 'ai_outgrows_revenue'
+                        ? t('summary.aiRevenue', {
+                            ai: usd((typeof data.aiWeek === 'number' ? data.aiWeek : 0) * 100),
+                            usual: usd((typeof data.aiUsual === 'number' ? data.aiUsual : 0) * 100),
+                            rise: typeof data.percent === 'number' ? data.percent : 0,
+                            revenueRise:
+                              typeof data.revenueRise === 'number' ? data.revenueRise : 0,
+                            share: typeof data.share === 'number' ? String(data.share) : 'none',
                           })
-                        : kind === 'ai_outgrows_revenue'
-                          ? t('summary.aiRevenue', {
-                              ai: usd((typeof data.aiWeek === 'number' ? data.aiWeek : 0) * 100),
-                              usual: usd(
-                                (typeof data.aiUsual === 'number' ? data.aiUsual : 0) * 100,
-                              ),
-                              rise: typeof data.percent === 'number' ? data.percent : 0,
-                              revenueRise:
-                                typeof data.revenueRise === 'number' ? data.revenueRise : 0,
-                              share: typeof data.share === 'number' ? String(data.share) : 'none',
+                        : kind === 'deploy_failed'
+                          ? t('summary.deployFailed', {
+                              name,
+                              commit:
+                                typeof data.commit === 'string' && data.commit
+                                  ? data.commit.slice(0, 7)
+                                  : 'none',
                             })
-                          : kind === 'deploy_failed'
-                            ? t('summary.deployFailed', {
-                                name,
-                                commit:
-                                  typeof data.commit === 'string' && data.commit
-                                    ? data.commit.slice(0, 7)
-                                    : 'none',
+                          : kind === 'monitor_down' && reason
+                            ? t('summary.down', {
+                                reason: readable(reason),
+                                count: emergency.failures ?? 3,
                               })
-                            : kind === 'monitor_down' && reason
-                              ? t('summary.down', {
-                                  reason: readable(reason),
-                                  count: emergency.failures ?? 3,
-                                })
-                              : kind === 'heartbeat_missed'
-                                ? t('summary.heartbeat', { reason: reason ? readable(reason) : '' })
-                                : kind === 'provider_down'
-                                  ? t('summary.provider', {
-                                      reason: reason ? readable(reason) : '',
+                            : kind === 'heartbeat_missed'
+                              ? t('summary.heartbeat', { reason: reason ? readable(reason) : '' })
+                              : kind === 'provider_down'
+                                ? t('summary.provider', {
+                                    reason: reason ? readable(reason) : '',
+                                  })
+                                : kind === 'error_spike'
+                                  ? t(spike.normal > 0 ? 'summary.spike' : 'summary.spikeNone', {
+                                      count: spike.count,
+                                      minutes: spike.minutes,
+                                      normal: spike.normal,
                                     })
-                                  : kind === 'error_spike'
-                                    ? t(spike.normal > 0 ? 'summary.spike' : 'summary.spikeNone', {
-                                        count: spike.count,
-                                        minutes: spike.minutes,
-                                        normal: spike.normal,
+                                  : kind === 'key_event_stopped'
+                                    ? t('summary.keyEvent', {
+                                        event: typeof data.event === 'string' ? data.event : '',
+                                        time: time.format(
+                                          typeof data.last === 'string'
+                                            ? new Date(data.last)
+                                            : incident.started_at,
+                                        ),
+                                        normal:
+                                          typeof data.normal === 'number'
+                                            ? Math.round(data.normal * 10) / 10
+                                            : 0,
                                       })
-                                    : kind === 'key_event_stopped'
-                                      ? t('summary.keyEvent', {
-                                          event: typeof data.event === 'string' ? data.event : '',
-                                          time: time.format(
-                                            typeof data.last === 'string'
-                                              ? new Date(data.last)
-                                              : incident.started_at,
-                                          ),
-                                          normal:
-                                            typeof data.normal === 'number'
-                                              ? Math.round(data.normal * 10) / 10
-                                              : 0,
-                                        })
-                                      : kind === 'service_silent'
-                                        ? data.fixed === true
-                                          ? t('summary.serviceSilentFixed', {
+                                    : kind === 'service_silent'
+                                      ? data.fixed === true
+                                        ? t('summary.serviceSilentFixed', {
+                                            service:
+                                              typeof data.service === 'string' ? data.service : '',
+                                            time: time.format(
+                                              typeof data.last === 'string'
+                                                ? new Date(data.last)
+                                                : incident.started_at,
+                                            ),
+                                            minutes:
+                                              typeof data.minutes === 'number' ? data.minutes : 0,
+                                          })
+                                        : typeof data.longest === 'number'
+                                          ? t('summary.serviceSilentLongest', {
                                               service:
                                                 typeof data.service === 'string'
                                                   ? data.service
@@ -331,60 +333,62 @@ export default async function EmergencyPage({
                                                   ? new Date(data.last)
                                                   : incident.started_at,
                                               ),
-                                              minutes:
-                                                typeof data.minutes === 'number' ? data.minutes : 0,
+                                              longest: data.longest,
                                             })
-                                          : typeof data.longest === 'number'
-                                            ? t('summary.serviceSilentLongest', {
-                                                service:
-                                                  typeof data.service === 'string'
-                                                    ? data.service
-                                                    : '',
-                                                time: time.format(
-                                                  typeof data.last === 'string'
-                                                    ? new Date(data.last)
-                                                    : incident.started_at,
+                                          : t('summary.serviceSilent', {
+                                              service:
+                                                typeof data.service === 'string'
+                                                  ? data.service
+                                                  : '',
+                                              time: time.format(
+                                                typeof data.last === 'string'
+                                                  ? new Date(data.last)
+                                                  : incident.started_at,
+                                              ),
+                                              normal: Math.max(
+                                                1,
+                                                Math.round(
+                                                  typeof data.normal === 'number' ? data.normal : 0,
                                                 ),
-                                                longest: data.longest,
-                                              })
-                                            : t('summary.serviceSilent', {
-                                                service:
-                                                  typeof data.service === 'string'
-                                                    ? data.service
-                                                    : '',
-                                                time: time.format(
-                                                  typeof data.last === 'string'
-                                                    ? new Date(data.last)
-                                                    : incident.started_at,
-                                                ),
-                                                normal: Math.max(
-                                                  1,
-                                                  Math.round(
-                                                    typeof data.normal === 'number'
-                                                      ? data.normal
-                                                      : 0,
-                                                  ),
-                                                ),
-                                              })
-                                        : kind === 'log_alert'
-                                          ? t('summary.logAlert', {
-                                              search:
-                                                typeof data.search === 'string' ? data.search : '',
-                                              query:
-                                                typeof data.query === 'string' ? data.query : '',
+                                              ),
+                                            })
+                                      : kind === 'log_alert'
+                                        ? t('summary.logAlert', {
+                                            search:
+                                              typeof data.search === 'string' ? data.search : '',
+                                            query: typeof data.query === 'string' ? data.query : '',
+                                            minutes:
+                                              typeof data.minutes === 'number' ? data.minutes : 15,
+                                          })
+                                        : kind === 'metric_alert'
+                                          ? t('summary.metricAlert', {
+                                              alert:
+                                                typeof data.alert === 'string' ? data.alert : '',
+                                              metric:
+                                                typeof data.metric === 'string' ? data.metric : '',
+                                              value:
+                                                typeof data.value === 'number' ? data.value : 0,
+                                              threshold:
+                                                typeof data.threshold === 'number'
+                                                  ? data.threshold
+                                                  : 0,
+                                              comparison:
+                                                data.comparison === 'below' ? 'below' : 'above',
                                               minutes:
                                                 typeof data.minutes === 'number'
                                                   ? data.minutes
-                                                  : 15,
+                                                  : 10,
+                                              group:
+                                                typeof data.group === 'string' && data.group
+                                                  ? data.group
+                                                  : 'none',
                                             })
-                                          : kind === 'metric_alert'
-                                            ? t('summary.metricAlert', {
+                                          : kind === 'event_alert'
+                                            ? t('summary.eventAlert', {
                                                 alert:
                                                   typeof data.alert === 'string' ? data.alert : '',
-                                                metric:
-                                                  typeof data.metric === 'string'
-                                                    ? data.metric
-                                                    : '',
+                                                event:
+                                                  typeof data.event === 'string' ? data.event : '',
                                                 value:
                                                   typeof data.value === 'number' ? data.value : 0,
                                                 threshold:
@@ -392,106 +396,100 @@ export default async function EmergencyPage({
                                                     ? data.threshold
                                                     : 0,
                                                 comparison:
-                                                  data.comparison === 'below' ? 'below' : 'above',
+                                                  data.comparison === 'fewer_than'
+                                                    ? 'fewer_than'
+                                                    : 'at_least',
+                                                // "none" picks the count wording; a sum names its property.
+                                                property:
+                                                  typeof data.measureProperty === 'string' &&
+                                                  data.measureProperty
+                                                    ? data.measureProperty
+                                                    : 'none',
                                                 minutes:
                                                   typeof data.minutes === 'number'
                                                     ? data.minutes
-                                                    : 10,
-                                                group:
-                                                  typeof data.group === 'string' && data.group
-                                                    ? data.group
-                                                    : 'none',
+                                                    : 60,
                                               })
-                                            : kind === 'event_alert'
-                                              ? t('summary.eventAlert', {
-                                                  alert:
-                                                    typeof data.alert === 'string'
-                                                      ? data.alert
-                                                      : '',
-                                                  event:
-                                                    typeof data.event === 'string'
-                                                      ? data.event
-                                                      : '',
-                                                  value:
-                                                    typeof data.value === 'number' ? data.value : 0,
-                                                  threshold:
-                                                    typeof data.threshold === 'number'
-                                                      ? data.threshold
+                                            : kind === 'payments_failing'
+                                              ? t('summary.paymentsFailing', {
+                                                  failed:
+                                                    typeof data.failed === 'number'
+                                                      ? data.failed
                                                       : 0,
-                                                  comparison:
-                                                    data.comparison === 'fewer_than'
-                                                      ? 'fewer_than'
-                                                      : 'at_least',
-                                                  // "none" picks the count wording; a sum names its property.
-                                                  property:
-                                                    typeof data.measureProperty === 'string' &&
-                                                    data.measureProperty
-                                                      ? data.measureProperty
-                                                      : 'none',
+                                                  total:
+                                                    typeof data.total === 'number' ? data.total : 0,
                                                   minutes:
                                                     typeof data.minutes === 'number'
                                                       ? data.minutes
-                                                      : 60,
+                                                      : 15,
                                                 })
-                                              : kind === 'payments_failing'
-                                                ? t('summary.paymentsFailing', {
-                                                    failed:
-                                                      typeof data.failed === 'number'
-                                                        ? data.failed
+                                              : kind === 'cost_runaway'
+                                                ? t('summary.costRunaway', {
+                                                    spent: usd(
+                                                      typeof data.spent === 'number'
+                                                        ? data.spent
                                                         : 0,
-                                                    total:
-                                                      typeof data.total === 'number'
-                                                        ? data.total
+                                                    ),
+                                                    normal: usd(
+                                                      typeof data.normal === 'number'
+                                                        ? data.normal
                                                         : 0,
-                                                    minutes:
-                                                      typeof data.minutes === 'number'
-                                                        ? data.minutes
-                                                        : 15,
+                                                    ),
+                                                    times:
+                                                      typeof data.times === 'number'
+                                                        ? data.times
+                                                        : 0,
                                                   })
-                                                : kind === 'cost_runaway'
-                                                  ? t('summary.costRunaway', {
-                                                      spent: usd(
-                                                        typeof data.spent === 'number'
-                                                          ? data.spent
+                                                : kind === 'free_tier'
+                                                  ? t('summary.freeTier', {
+                                                      name:
+                                                        typeof data.name === 'string'
+                                                          ? data.name
+                                                          : '',
+                                                      stage:
+                                                        data.stage === 'over' ? 'over' : 'near',
+                                                      percent:
+                                                        typeof data.percent === 'number'
+                                                          ? data.percent
                                                           : 0,
-                                                      ),
-                                                      normal: usd(
-                                                        typeof data.normal === 'number'
-                                                          ? data.normal
+                                                      used:
+                                                        typeof data.used === 'number'
+                                                          ? data.used
                                                           : 0,
-                                                      ),
-                                                      times:
-                                                        typeof data.times === 'number'
-                                                          ? data.times
+                                                      free:
+                                                        typeof data.free === 'number'
+                                                          ? data.free
                                                           : 0,
+                                                      renews:
+                                                        typeof data.renews === 'string'
+                                                          ? new Date(`${data.renews}T12:00:00Z`)
+                                                          : incident.started_at,
                                                     })
-                                                  : kind === 'free_tier'
-                                                    ? t('summary.freeTier', {
-                                                        name:
-                                                          typeof data.name === 'string'
-                                                            ? data.name
-                                                            : '',
-                                                        stage:
-                                                          data.stage === 'over' ? 'over' : 'near',
+                                                  : kind === 'signups_dropped'
+                                                    ? t('summary.signupsDropped', {
+                                                        count:
+                                                          typeof data.count === 'number'
+                                                            ? data.count
+                                                            : 0,
+                                                        expected:
+                                                          typeof data.expected === 'number'
+                                                            ? data.expected
+                                                            : 0,
                                                         percent:
                                                           typeof data.percent === 'number'
-                                                            ? data.percent
+                                                            ? Math.abs(data.percent)
                                                             : 0,
-                                                        used:
-                                                          typeof data.used === 'number'
-                                                            ? data.used
+                                                        lastWeek:
+                                                          typeof data.lastWeek === 'number'
+                                                            ? data.lastWeek
                                                             : 0,
-                                                        free:
-                                                          typeof data.free === 'number'
-                                                            ? data.free
+                                                        sameHours:
+                                                          typeof data.sameHours === 'number'
+                                                            ? data.sameHours
                                                             : 0,
-                                                        renews:
-                                                          typeof data.renews === 'string'
-                                                            ? new Date(`${data.renews}T12:00:00Z`)
-                                                            : incident.started_at,
                                                       })
-                                                    : kind === 'signups_dropped'
-                                                      ? t('summary.signupsDropped', {
+                                                    : kind === 'login_failures'
+                                                      ? t('summary.loginFailures', {
                                                           count:
                                                             typeof data.count === 'number'
                                                               ? data.count
@@ -500,152 +498,127 @@ export default async function EmergencyPage({
                                                             typeof data.expected === 'number'
                                                               ? data.expected
                                                               : 0,
-                                                          percent:
-                                                            typeof data.percent === 'number'
-                                                              ? Math.abs(data.percent)
-                                                              : 0,
-                                                          lastWeek:
-                                                            typeof data.lastWeek === 'number'
-                                                              ? data.lastWeek
-                                                              : 0,
-                                                          sameHours:
-                                                            typeof data.sameHours === 'number'
-                                                              ? data.sameHours
-                                                              : 0,
+                                                          event:
+                                                            typeof data.event === 'string'
+                                                              ? data.event
+                                                              : '',
                                                         })
-                                                      : kind === 'login_failures'
-                                                        ? t('summary.loginFailures', {
-                                                            count:
-                                                              typeof data.count === 'number'
-                                                                ? data.count
-                                                                : 0,
-                                                            expected:
-                                                              typeof data.expected === 'number'
-                                                                ? data.expected
-                                                                : 0,
-                                                            event:
-                                                              typeof data.event === 'string'
-                                                                ? data.event
-                                                                : '',
-                                                          })
-                                                        : kind === 'products_quiet'
+                                                      : kind === 'products_quiet'
+                                                        ? t(
+                                                            data.all === true
+                                                              ? 'summary.productsQuietAll'
+                                                              : 'summary.productsQuiet',
+                                                            {
+                                                              products: (Array.isArray(
+                                                                data.products,
+                                                              )
+                                                                ? (data.products as {
+                                                                    name?: unknown
+                                                                  }[])
+                                                                : []
+                                                              )
+                                                                .map((p) =>
+                                                                  typeof p.name === 'string'
+                                                                    ? p.name
+                                                                    : '',
+                                                                )
+                                                                .filter(Boolean)
+                                                                .join(', '),
+                                                            },
+                                                          )
+                                                        : kind === 'pageviews_dropped'
                                                           ? t(
-                                                              data.all === true
-                                                                ? 'summary.productsQuietAll'
-                                                                : 'summary.productsQuiet',
+                                                              data.server === 'logs'
+                                                                ? 'summary.pageviewsDroppedLogs'
+                                                                : 'summary.pageviewsDropped',
                                                               {
-                                                                products: (Array.isArray(
-                                                                  data.products,
-                                                                )
-                                                                  ? (data.products as {
-                                                                      name?: unknown
-                                                                    }[])
-                                                                  : []
-                                                                )
-                                                                  .map((p) =>
-                                                                    typeof p.name === 'string'
-                                                                      ? p.name
-                                                                      : '',
-                                                                  )
-                                                                  .filter(Boolean)
-                                                                  .join(', '),
+                                                                count:
+                                                                  typeof data.count === 'number'
+                                                                    ? data.count
+                                                                    : 0,
+                                                                expected:
+                                                                  typeof data.expected === 'number'
+                                                                    ? data.expected
+                                                                    : 0,
+                                                                percent:
+                                                                  typeof data.percent === 'number'
+                                                                    ? Math.abs(data.percent)
+                                                                    : 0,
+                                                                server:
+                                                                  typeof data.serverPercent ===
+                                                                  'number'
+                                                                    ? data.serverPercent
+                                                                    : 0,
                                                               },
                                                             )
-                                                          : kind === 'pageviews_dropped'
-                                                            ? t(
-                                                                data.server === 'logs'
-                                                                  ? 'summary.pageviewsDroppedLogs'
-                                                                  : 'summary.pageviewsDropped',
-                                                                {
-                                                                  count:
-                                                                    typeof data.count === 'number'
-                                                                      ? data.count
-                                                                      : 0,
-                                                                  expected:
-                                                                    typeof data.expected ===
-                                                                    'number'
-                                                                      ? data.expected
-                                                                      : 0,
-                                                                  percent:
-                                                                    typeof data.percent === 'number'
-                                                                      ? Math.abs(data.percent)
-                                                                      : 0,
-                                                                  server:
-                                                                    typeof data.serverPercent ===
-                                                                    'number'
-                                                                      ? data.serverPercent
-                                                                      : 0,
-                                                                },
-                                                              )
-                                                            : kind === 'people_inactive'
-                                                              ? t('summary.peopleInactive', {
-                                                                  count:
-                                                                    typeof data.count === 'number'
-                                                                      ? data.count
-                                                                      : 0,
-                                                                  expected:
-                                                                    typeof data.expected ===
-                                                                    'number'
-                                                                      ? data.expected
-                                                                      : 0,
-                                                                  days:
-                                                                    typeof data.days === 'number'
-                                                                      ? data.days
-                                                                      : 14,
+                                                          : kind === 'people_inactive'
+                                                            ? t('summary.peopleInactive', {
+                                                                count:
+                                                                  typeof data.count === 'number'
+                                                                    ? data.count
+                                                                    : 0,
+                                                                expected:
+                                                                  typeof data.expected === 'number'
+                                                                    ? data.expected
+                                                                    : 0,
+                                                                days:
+                                                                  typeof data.days === 'number'
+                                                                    ? data.days
+                                                                    : 14,
+                                                              })
+                                                            : kind.startsWith('security_')
+                                                              ? t('summary.security', {
+                                                                  count: securityFindings.length,
                                                                 })
-                                                              : kind.startsWith('security_')
-                                                                ? t('summary.security', {
-                                                                    count: securityFindings.length,
+                                                              : kind === 'seo_blocked'
+                                                                ? t('summary.seoBlocked', {
+                                                                    count: seoNamed(data).length,
+                                                                    checks: seoNamed(data)
+                                                                      .map((f) => f.asset)
+                                                                      .join(', '),
                                                                   })
-                                                                : kind === 'seo_blocked'
-                                                                  ? t('summary.seoBlocked', {
-                                                                      count: seoNamed(data).length,
-                                                                      checks: seoNamed(data)
-                                                                        .map((f) => f.asset)
-                                                                        .join(', '),
-                                                                    })
-                                                                  : kind === 'organic_dropped'
-                                                                    ? t(
-                                                                        seoNamed(data).length > 0
-                                                                          ? 'summary.organicDroppedMaybe'
-                                                                          : 'summary.organicDropped',
-                                                                        {
-                                                                          count:
-                                                                            typeof data.count ===
-                                                                            'number'
-                                                                              ? data.count
-                                                                              : 0,
-                                                                          expected:
-                                                                            typeof data.expected ===
-                                                                            'number'
-                                                                              ? data.expected
-                                                                              : 0,
-                                                                          percent:
-                                                                            typeof data.percent ===
-                                                                            'number'
-                                                                              ? data.percent
-                                                                              : 0,
-                                                                          found:
-                                                                            seoNamed(data).length,
-                                                                        },
-                                                                      )
-                                                                    : kind === 'manual'
-                                                                      ? [
-                                                                          typeof data.description ===
-                                                                          'string'
-                                                                            ? data.description
-                                                                            : '',
-                                                                          t('summary.manual', {
-                                                                            by:
-                                                                              typeof data.by ===
-                                                                              'string'
-                                                                                ? data.by
-                                                                                : '?',
-                                                                          }),
-                                                                        ]
-                                                                          .filter(Boolean)
-                                                                          .join(' ')
-                                                                      : t('summary.other')
+                                                                : kind === 'organic_dropped'
+                                                                  ? t(
+                                                                      seoNamed(data).length > 0
+                                                                        ? 'summary.organicDroppedMaybe'
+                                                                        : 'summary.organicDropped',
+                                                                      {
+                                                                        count:
+                                                                          typeof data.count ===
+                                                                          'number'
+                                                                            ? data.count
+                                                                            : 0,
+                                                                        expected:
+                                                                          typeof data.expected ===
+                                                                          'number'
+                                                                            ? data.expected
+                                                                            : 0,
+                                                                        percent:
+                                                                          typeof data.percent ===
+                                                                          'number'
+                                                                            ? data.percent
+                                                                            : 0,
+                                                                        found:
+                                                                          seoNamed(data).length,
+                                                                      },
+                                                                    )
+                                                                  : kind === 'manual'
+                                                                    ? [
+                                                                        typeof data.description ===
+                                                                        'string'
+                                                                          ? data.description
+                                                                          : '',
+                                                                        t('summary.manual', {
+                                                                          by:
+                                                                            typeof data.by ===
+                                                                            'string'
+                                                                              ? data.by
+                                                                              : '?',
+                                                                        }),
+                                                                      ]
+                                                                        .filter(Boolean)
+                                                                        .join(' ')
+                                                                    : t('summary.other')
 
   return (
     <div className="flex flex-col gap-6">

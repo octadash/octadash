@@ -75,8 +75,6 @@ export async function saveRuleAction(_: FormState, formData: FormData): Promise<
       'cancels',
       'hit',
       'weekly',
-      'cohort',
-      'under',
     ].includes(key)
       ? 1
       : 0

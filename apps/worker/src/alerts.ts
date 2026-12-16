@@ -2,7 +2,6 @@ import { lookup } from 'node:dns/promises'
 import { decryptSecret, type Logger, uuidv7 } from '@octadash/core'
 import {
   type ActiveMonitor,
-  activationRates,
   aiDayCosts,
   assignMonitoredSubdomains,
   type ChannelRow,
@@ -139,7 +138,6 @@ import {
   probeTls,
 } from '@octadash/uptime'
 import type { PgBoss } from 'pg-boss'
-import { activationFell } from './activation-signal'
 import {
   DATABASE_PORTS,
   type ExactFetch,
@@ -1796,87 +1794,6 @@ export function createAlerts(deps: AlertsDeps) {
     }
   }
 
-  /**
-   * "Fewer people activate": each product with an activation event, the week
-   * of sign-ups whose 7 days just ended against the 4 weeks before it. See
-   * `activationFell`. Daily.
-   */
-  async function checkActivation() {
-    const at = now()
-    const day = 86_400_000
-    const [projects, open] = await Promise.all([
-      deps.db
-        .selectFrom('project')
-        .select(['id', 'org_id', 'activation_event'])
-        .where('activation_event', 'is not', null)
-        .execute(),
-      listOpenIncidentKeys(deps.db, 'activation_dropped'),
-    ])
-    const keyOf = (projectId: string) => `usage:${projectId}:activation`
-    const openKeys = new Set(open.map((row) => row.dedupe_key))
-    const changed = new Set<string>()
-    const seen = new Set<string>()
-    const byOrg = new Map<string, typeof projects>()
-    for (const p of projects) byOrg.set(p.org_id, [...(byOrg.get(p.org_id) ?? []), p])
-    for (const [orgId, list] of byOrg) {
-      const projectIds = list.map((p) => p.id)
-      const refs = list.map((p) => ({ projectId: p.id, event: p.activation_event as string }))
-      const signups = await listSignupEvents(deps.db, orgId, projectIds)
-      const rates = (from: number, to: number) =>
-        activationRates(
-          deps.clickhouse,
-          {
-            orgId,
-            projectIds,
-            from: new Date(at.getTime() - from * day),
-            to: new Date(at.getTime() - to * day),
-          },
-          signups,
-          refs,
-        )
-      const [week, before] = await Promise.all([rates(14, 7), rates(42, 14)])
-      for (const projectId of projectIds) {
-        const key = keyOf(projectId)
-        seen.add(key)
-        const rule = await ruleFor(deps.db, orgId, projectId, 'activation_dropped')
-        const none = { signedUp: 0, activated: 0 }
-        const judged = activationFell(
-          week.find((r) => r.projectId === projectId) ?? none,
-          before.find((r) => r.projectId === projectId) ?? none,
-          rule.params,
-        )
-        const fell = rule.level !== 'off' && judged.fell
-        if (fell && !openKeys.has(key)) {
-          const opened = await openIncident(deps.db, {
-            orgId,
-            projectId,
-            kind: 'activation_dropped',
-            dedupeKey: key,
-            data: {
-              event: list.find((p) => p.id === projectId)?.activation_event ?? '',
-              count: week.find((r) => r.projectId === projectId)?.signedUp ?? 0,
-              rate: judged.rate,
-              usualRate: judged.usualRate,
-              percent: judged.percent,
-            },
-            at,
-          })
-          if (opened) changed.add(orgId)
-        } else if (!fell && openKeys.has(key)) {
-          if (await resolveIncident(deps.db, key, at)) changed.add(orgId)
-        }
-      }
-    }
-    for (const row of open) {
-      if (!seen.has(row.dedupe_key) && (await resolveIncident(deps.db, row.dedupe_key, at)))
-        changed.add(row.org_id)
-    }
-    if (changed.size > 0) {
-      await wake()
-      await tell(changed, 'incidents')
-    }
-  }
-
   /** Every product, by organization, for the daily diagnoses. */
   async function productsByOrg() {
     const rows = await deps.db.selectFrom('project').select(['id', 'org_id']).execute()
@@ -3216,7 +3133,6 @@ export function createAlerts(deps: AlertsDeps) {
     checkDeploySecurity,
     checkSignupTraffic,
     checkChargeTraffic,
-    checkActivation,
     checkChurnAfterErrors,
     checkAiRevenue,
     checkKeyEvents,
@@ -3333,7 +3249,6 @@ export async function registerAlertJobs(boss: PgBoss, alerts: Alerts, log: Logge
   await boss.schedule(ALERT_QUEUES.inactive, '23 6 * * *')
   await boss.work(ALERT_QUEUES.inactive, async () => {
     await alerts.checkInactive().catch((err) => log.warn({ err }, 'inactive people check failed'))
-    await alerts.checkActivation().catch((err) => log.warn({ err }, 'activation check failed'))
     await alerts
       .checkChurnAfterErrors()
       .catch((err) => log.warn({ err }, 'cancellations after errors check failed'))

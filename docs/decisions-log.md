@@ -2420,7 +2420,7 @@ Three rows of "Cross-signal diagnoses" in product.md, as signals next to
   revenue. They need the cost split per product and per customer to be read
   together, which is more than a check.
 
-## Cross-signal diagnoses: charges, activation, cancellations and AI cost against revenue (2026-12-16)
+## Cross-signal diagnoses: charges, cancellations and AI cost against revenue (2026-12-16)
 
 Four more rows of "Cross-signal diagnoses", as signals like the first ones.
 
@@ -2446,11 +2446,9 @@ Four more rows of "Cross-signal diagnoses", as signals like the first ones.
   half as much. Growth rates do not depend on the currency, so the two are
   compared without converting; the share of revenue it shows is converted.
   Bills and fixed costs stay out: they do not move with use week to week.
-- **Fewer people activate** ("Stable sign-ups + falling activation") judges
-  the week of sign-ups whose 7 days to activate just ended (14 to 7 days ago)
-  against the 4 weeks before, with the activation of Product usage: 30% under
-  the usual share, at least 20 sign-ups and sign-ups at 70% of a usual week.
-  It lags a week by design: a share that activated needs the days to happen.
+- **Fewer people activate** was built here too, but the same rule
+  (`activation_dropped`) came first in #205, so this pull request leaves it
+  to that one.
 - **Not built**: "Certificate expiring + high traffic" adds nothing a person
   would do differently, since an expiring certificate is already an emergency
   7 days ahead on every site; "Disk growing + logs spiking" needs the disk and

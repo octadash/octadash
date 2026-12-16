@@ -153,7 +153,6 @@ export const RULE_DEFAULTS = {
    * more. Only products with an activation event. Onboarding may be broken.
    * Checked daily; ends when it no longer holds.
    */
-  activation_dropped: { level: 'signal', params: { under: 30, cohort: 20 } },
   /**
    * A signal, not an emergency: a product's page views in the last 24 hours
    * fell `drop` percent or more under its daily average of the 7 days before,
