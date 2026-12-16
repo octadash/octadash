@@ -2,6 +2,7 @@ import { getWatcher, listMembers, listOpenIncidents, listResolvedSince } from '@
 import { getTranslations } from 'next-intl/server'
 import type { StripData, StripItem, StripKind } from '@/lib/emergency-strip'
 import { RESOLVED_SHOW_MS } from '@/lib/emergency-strip'
+import { diskLeft } from '@/lib/incident-title'
 import { describeFailure } from '@/lib/monitors'
 import { storageState } from '@/lib/storage'
 import { statusCodeOf } from '@/lib/uptime-board'
@@ -11,10 +12,12 @@ import { readStorageStatus } from './live'
 const KINDS: StripKind[] = [
   'monitor_down',
   'heartbeat_missed',
+  'provider_down',
   'cert_expiring',
   'domain_expiring',
   'container_down',
   'container_restarting',
+  'disk_filling',
   'deploy_failed',
   'deploy_errors',
   'deploy_signups',
@@ -103,6 +106,7 @@ export async function loadStrip(
         metric: typeof data.metric === 'string' ? data.metric : '',
         group: typeof data.group === 'string' && data.group ? data.group : 'none',
         percent: typeof data.percent === 'number' ? data.percent : 0,
+        ...diskLeft(data.hoursLeft),
         failed: typeof data.failed === 'number' ? data.failed : 0,
         total: typeof data.total === 'number' ? data.total : 0,
         times: typeof data.times === 'number' ? data.times : 0,
@@ -157,42 +161,44 @@ export async function loadStrip(
                   ? 'domainRenewed'
                   : incident.kind === 'container_down' || incident.kind === 'container_restarting'
                     ? 'containerBack'
-                    : incident.kind === 'deploy_failed'
-                      ? 'deployBack'
-                      : incident.kind === 'deploy_errors'
-                        ? 'deployErrorsBack'
-                        : incident.kind === 'deploy_signups'
-                          ? 'deploySignupsBack'
-                          : incident.kind === 'deploy_security'
-                            ? 'deploySecurityBack'
-                            : incident.kind === 'traffic_no_signups'
-                              ? 'signupsBack'
-                              : incident.kind === 'error_spike'
-                                ? 'spikeOver'
-                                : incident.kind === 'key_event_stopped'
-                                  ? 'keyBack'
-                                  : incident.kind === 'service_silent'
-                                    ? 'serviceBack'
-                                    : incident.kind === 'log_alert'
-                                      ? 'logQuiet'
-                                      : incident.kind === 'event_alert' ||
-                                          incident.kind === 'metric_alert'
-                                        ? 'eventAlertBack'
-                                        : incident.kind === 'payments_failing'
-                                          ? 'paymentsBack'
-                                          : incident.kind === 'cost_runaway'
-                                            ? 'runawayOver'
-                                            : incident.kind === 'free_tier'
-                                              ? 'freeTierRenewed'
-                                              : incident.kind === 'signups_dropped'
-                                                ? 'signupsBack'
-                                                : incident.kind === 'pageviews_dropped'
-                                                  ? 'pageviewsBack'
-                                                  : incident.kind === 'people_inactive'
-                                                    ? 'inactiveBack'
-                                                    : incident.kind.startsWith('security_')
-                                                      ? 'securityHandled'
-                                                      : 'back',
+                    : incident.kind === 'disk_filling'
+                      ? 'diskBack'
+                      : incident.kind === 'deploy_failed'
+                        ? 'deployBack'
+                        : incident.kind === 'deploy_errors'
+                          ? 'deployErrorsBack'
+                          : incident.kind === 'deploy_signups'
+                            ? 'deploySignupsBack'
+                            : incident.kind === 'deploy_security'
+                              ? 'deploySecurityBack'
+                              : incident.kind === 'traffic_no_signups'
+                                ? 'signupsBack'
+                                : incident.kind === 'error_spike'
+                                  ? 'spikeOver'
+                                  : incident.kind === 'key_event_stopped'
+                                    ? 'keyBack'
+                                    : incident.kind === 'service_silent'
+                                      ? 'serviceBack'
+                                      : incident.kind === 'log_alert'
+                                        ? 'logQuiet'
+                                        : incident.kind === 'event_alert' ||
+                                            incident.kind === 'metric_alert'
+                                          ? 'eventAlertBack'
+                                          : incident.kind === 'payments_failing'
+                                            ? 'paymentsBack'
+                                            : incident.kind === 'cost_runaway'
+                                              ? 'runawayOver'
+                                              : incident.kind === 'free_tier'
+                                                ? 'freeTierRenewed'
+                                                : incident.kind === 'signups_dropped'
+                                                  ? 'signupsBack'
+                                                  : incident.kind === 'pageviews_dropped'
+                                                    ? 'pageviewsBack'
+                                                    : incident.kind === 'people_inactive'
+                                                      ? 'inactiveBack'
+                                                      : incident.kind.startsWith('security_')
+                                                        ? 'securityHandled'
+                                                        : 'back',
               {
                 product: incident.project_name,
                 name: typeof data.name === 'string' ? data.name : '',

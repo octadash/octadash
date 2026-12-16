@@ -389,6 +389,7 @@
       "kinds": {
         "monitor_down": "“{name}” fora do ar",
         "heartbeat_missed": "Heartbeat “{name}” não chegou",
+        "provider_down": "“{name}” informou falha",
         "cert_expiring": "Certificado de “{name}” perto de vencer",
         "domain_expiring": "Domínio “{name}” perto de vencer",
         "other": "Emergência",
@@ -405,6 +406,7 @@
         "free_tier": "Franquia grátis",
         "container_down": "“{name}” parou",
         "container_restarting": "“{name}” reiniciando",
+        "disk_filling": "disco “{name}” enchendo",
         "deploy_failed": "Deploy de “{name}” falhou",
         "deploy_errors": "Mais erros depois do deploy de “{name}”",
         "deploy_signups": "Menos cadastros depois do deploy de “{name}”",
@@ -501,6 +503,9 @@
       "noReply": "Não respondeu à mensagem enviada",
       "closed": "Fechou a conexão sem responder",
       "unreachable": "O servidor não pode ser alcançado",
+      "providerMajor": "A página de status informa falha parcial",
+      "providerCritical": "A página de status informa falha geral",
+      "notStatusPage": "Não deu para ler a página de status",
       "other": "{code}"
     },
     "statusUp": "No ar",
@@ -739,7 +744,9 @@
     "notifications": "Notificações",
     "notificationsKeywords": "avisos alertas e-mail telegram pessoal menção plantão",
     "sso": "Login único (SSO)",
-    "ssoKeywords": "sso saml oidc okta entra azure google workspace keycloak login provedor identidade"
+    "ssoKeywords": "sso saml oidc okta entra azure google workspace keycloak login provedor identidade",
+    "ai": "IA",
+    "aiKeywords": "ia inteligência artificial openai anthropic openrouter chave explicar"
   },
   "channels": {
     "title": "Canais de alerta",
@@ -983,6 +990,10 @@
       "errorsUnit": "erros depois do deploy",
       "watch": "Observar",
       "watchUnit": "min depois de cada deploy",
+      "hours": "Avisar",
+      "hoursUnit": "horas antes de encher",
+      "full": "Ou com",
+      "fullUnit": "% usado",
       "rise": "Acima do normal",
       "riseUnit": "% acima da média semanal das 4 semanas anteriores",
       "people": "Pelo menos",
@@ -991,8 +1002,8 @@
       "fallUnit": "% abaixo das mesmas horas dos dias anteriores",
       "expect": "Pelo menos",
       "expectUnit": "cadastros normalmente nessas horas",
-      "hours": "Observar",
-      "hoursUnit": "horas depois de cada deploy",
+      "after": "Observar",
+      "afterUnit": "horas depois de cada deploy",
       "span": "Horas",
       "spanUnit": "horas sem cadastro",
       "traffic": "Tráfego pelo menos",
@@ -1014,6 +1025,12 @@
         "body": "Um cron, backup ou worker não deu sinal no intervalo combinado mais a tolerância.",
         "info": "Cada heartbeat tem seu intervalo e sua tolerância. Quando os dois passam sem sinal, a tarefa atrasou e esta regra decide o que acontece.",
         "note": "A tolerância é definida em cada heartbeat."
+      },
+      "provider_down": {
+        "title": "Falha de fornecedor",
+        "body": "Um fornecedor de que o produto depende (OpenAI, Vercel, GitHub…) informa falha parcial ou geral na página de status dele.",
+        "info": "Vem dos monitores de status de fornecedor em Disponibilidade. Não é culpa do seu produto, então é um sinal por padrão. Transforme em emergência se o produto para sem esse fornecedor.",
+        "note": "Adicione um fornecedor em Disponibilidade › Novo monitor › Status de fornecedor."
       },
       "cert_expiring": {
         "title": "Certificado vencendo",
@@ -1103,6 +1120,11 @@
         "title": "Container reiniciando",
         "body": "Um app, serviço ou banco de um produto reinicia sem parar: pelo menos o número definido em 15 minutos, ou o Coolify desiste de reiniciar.",
         "info": "Os reinícios são os que o Coolify conta (uma queda, um container morto por usar memória demais). Fecha depois de 15 minutos sem reinício, com ele rodando."
+      },
+      "disk_filling": {
+        "title": "Disco enchendo",
+        "body": "Um disco de servidor está enchendo: no ritmo dos últimos três dias fica cheio dentro das horas definidas, ou já passou do percentual definido.",
+        "info": "Lido das métricas do servidor que um coletor instalado nele envia (Containers e servidores, na documentação). Abre no produto cuja chave o coletor usa e fecha quando o disco tiver espaço de novo."
       },
       "deploy_failed": {
         "title": "Deploy falhou",
@@ -1300,7 +1322,7 @@
     "howIntro": "Isso fica no arquivo .env da instalação; depois os serviços reiniciam.",
     "howLimit": "<code>OCTADASH_STORAGE_LIMIT_GB</code> define o espaço máximo dos arquivos (20 GB por padrão, 0 para sem limite).",
     "howExternal": "Para usar S3, R2 ou outro bucket compatível com S3, defina <code>STORAGE_ENDPOINT</code>, <code>STORAGE_BUCKET</code>, <code>STORAGE_REGION</code>, <code>STORAGE_ACCESS_KEY_ID</code> e <code>STORAGE_SECRET_ACCESS_KEY</code>.",
-    "howBackup": "Faça backup dos volumes garage-data e garage-meta junto com os outros volumes.",
+    "howBackup": "O octadash backup copia estes arquivos junto com o Postgres e o ClickHouse (Backups, acima); com o armazenamento embutido, guarde os backups em um bucket em outra máquina.",
     "warning": {
       "offTitle": "Arquivos acima de 1 MB não estão sendo guardados.",
       "offBody": "Nenhum armazenamento de arquivos configurado, então anexos, replays e itens grandes só são contados.",
@@ -1309,6 +1331,36 @@
       "fullTitle": "O armazenamento de arquivos está quase cheio.",
       "fullBody": "No limite, os arquivos do dia mais antigo saem primeiro.",
       "action": "Ver armazenamento de arquivos"
+    },
+    "backups": {
+      "title": "Backups",
+      "none": "Nenhum backup registrado ainda. Rode <code>octadash backup --verify</code> no worker toda noite (cron, ou uma tarefa agendada no Coolify): faz o backup e confere que ele volta.",
+      "how": "Como configurar",
+      "noneGood": "Nenhum backup terminou ainda.",
+      "last": "Último backup {when}",
+      "lastOld": "Último backup {when}: mais de dois dias atrás",
+      "sizes": "Postgres {postgres}, ClickHouse {clickhouse}, {files, plural, one {# arquivo} other {# arquivos}}",
+      "noCheck": "Nenhum backup conferido ainda: <code>octadash verify</code> lê o último de volta sem mexer nos dados.",
+      "checkOk": "Backup {id} conferido {when}: ele volta",
+      "checkFailed": "A última conferência, {when}, falhou: {error}",
+      "checked": "Lido de volta: {postgres} tabelas do Postgres, {clickhouse} tabelas do ClickHouse",
+      "stopped": "parou sem terminar",
+      "columns": {
+        "when": "Início",
+        "kind": "O quê",
+        "result": "Resultado",
+        "detail": "Detalhe"
+      },
+      "kinds": {
+        "backup": "Backup",
+        "verify": "Conferência"
+      },
+      "results": {
+        "ok": "Feito",
+        "failed": "Falhou",
+        "running": "Rodando",
+        "stopped": "Não terminou"
+      }
     }
   },
   "getStarted": {
@@ -1361,14 +1413,22 @@
       "port": {
         "label": "Porta TCP ou UDP",
         "hint": "Conecta em uma porta, ou envia uma mensagem e espera a resposta."
+      },
+      "status": {
+        "label": "Status de fornecedor",
+        "hint": "Lê a página de status de um fornecedor (OpenAI, Vercel, GitHub…). Fica fora enquanto ele informa falha."
       }
     },
     "name": "Nome",
     "nameHint": "Aparece nos alertas: “{product} · {name} fora do ar”.",
     "url": "Endereço",
+    "provider": "Fornecedor",
+    "providerHint": "As falhas dele abrem um sinal neste produto e contam na disponibilidade dele. Para separar, ponha os fornecedores em um produto só deles.",
+    "providerOther": "Outra página de status",
     "urlHint": {
       "site": "A página a abrir. Redirecionamentos são seguidos, até 5.",
-      "health": "O endpoint a chamar. Redirecionamentos são seguidos, até 5."
+      "health": "O endpoint a chamar. Redirecionamentos são seguidos, até 5.",
+      "status": "Um endereço Statuspage, terminado em /api/v2/summary.json."
     },
     "homeTitle": "Página inicial: se ela lê o banco, cada checagem acorda o banco.",
     "homeBody": "No Neon e em outros bancos serverless, isso mantém a cobrança ligada o dia todo. Cheque um /health que responde sem o banco, ou cheque a página inicial a cada 5 minutos.",
@@ -1381,6 +1441,7 @@
     "timeoutValue": "{count} segundos",
     "checkNow": "Checar agora",
     "checkOk": "{status} em {ms} ms",
+    "checkStatusOk": "A página de status foi lida ({ms} ms)",
     "checkFailed": "Falhou: {reason}",
     "certValid": "certificado válido por {days, plural, one {# dia} other {# dias}}",
     "certUntrusted": "certificado não confiável",
@@ -1488,7 +1549,8 @@
       "health": "API",
       "heartbeat": "Heartbeat",
       "tcp": "TCP",
-      "udp": "UDP"
+      "udp": "UDP",
+      "status": "Fornecedor"
     },
     "tiles": {
       "upNow": "No ar agora",
@@ -1565,6 +1627,7 @@
     "titles": {
       "monitor_down": "{product} · {name} fora do ar",
       "heartbeat_missed": "{product} · {name} não rodou",
+      "provider_down": "{product} · {name} informa falha",
       "cert_expiring": "{product} · certificado vence em {days} dias",
       "domain_expiring": "{product} · domínio {name} vence em {days} dias",
       "other": "{product} · {name}",
@@ -1581,6 +1644,7 @@
       "free_tier": "{product} · {name}: {stage, select, over {passou da franquia grátis} other {franquia grátis perto do fim}}",
       "container_down": "{product} · {name} parou",
       "container_restarting": "{product} · {name} não para de reiniciar",
+      "disk_filling": "{product} · disco {name} enchendo",
       "deploy_failed": "{product} · deploy de {name} falhou",
       "deploy_errors": "{product} · mais erros depois do deploy de {name}",
       "deploy_signups": "{product} · menos cadastros depois do deploy de {name}",
@@ -1597,6 +1661,7 @@
     "summary": {
       "down": "{reason} {count, plural, one {na última checagem} other {nas últimas # checagens}}. Fecha sozinha quando uma checagem passar de novo.",
       "heartbeat": "{reason}. Fecha sozinha quando o job chamar de novo.",
+      "provider": "{reason}. O Octadash só lê o que o fornecedor diz. Fecha sozinha quando ele informar que voltou.",
       "other": "Fecha sozinha quando a checagem passar de novo.",
       "closed": "Encerrada às {time}, depois de {duration}.",
       "spike": "{count, plural, one {# erro} other {# erros}} nos últimos {minutes} min, quando o normal neste horário é cerca de {normal}. Fecha sozinha quando os erros voltarem para baixo da regra.",
@@ -1615,6 +1680,7 @@
       "freeTier": "{stage, select, over {{name} esgotou a franquia grátis: {used, number} usados neste período, {free, number} eram grátis. O fornecedor cobra daqui em diante.} other {{name} usou {percent}% da franquia grátis: {used, number} de {free, number} neste período.}} Renova em {renews, date, ::d MMM}.",
       "containerDown": "O {platform} mostra {name} como {state} ({status}). Fecha sozinha quando ele volta a rodar saudável.",
       "containerRestarting": "{name} reiniciou {count, plural, one {# vez} other {# vezes}} em 15 minutos{reason, select, none {} other { (último: {reason})}}. Fecha depois de 15 minutos sem reinício.",
+      "diskFilling": "O disco {name} está {percent}% usado{left, select, hours {, cheio em cerca de {leftHours} h} days {, cheio em cerca de {leftDays} dias} other {}} no ritmo dos últimos três dias. Fecha quando o disco tiver espaço de novo.",
       "containerGaveUp": "O {platform} desistiu de reiniciar {name}: caiu vezes demais. Inicie de novo no {platform} quando a causa estiver resolvida.",
       "deployFailed": "O deploy de {name}{commit, select, none {} other { ({commit})}} falhou; a versão anterior continua rodando. Fecha quando um deploy seguinte terminar.",
       "deployErrors": "{after, plural, one {# erro} other {# erros}} nos {minutes} min depois que o deploy de {name} entrou no ar, {before, number} nos {minutes} min antes{fresh, plural, =0 {} one {; # erro visto pela primeira vez} other {; # erros vistos pela primeira vez}}. O deploy pode ter trazido. Fecha quando os erros voltam, quando outro deploy entra no ar, ou depois de um dia.",
@@ -1718,6 +1784,7 @@
     "titlesOver": {
       "monitor_down": "{product} · {name} ficou fora do ar",
       "heartbeat_missed": "{product} · {name} não rodou",
+      "provider_down": "{product} · {name} informou falha",
       "cert_expiring": "{product} · certificado estava perto de vencer",
       "domain_expiring": "{product} · domínio {name} estava perto de vencer",
       "other": "{product} · {name}",
@@ -1734,6 +1801,7 @@
       "free_tier": "{product} · {name}: {stage, select, over {passou da franquia grátis} other {franquia grátis perto do fim}}",
       "container_down": "{product} · {name} parou",
       "container_restarting": "{product} · {name} reiniciou sem parar",
+      "disk_filling": "{product} · disco {name} estava enchendo",
       "deploy_failed": "{product} · deploy de {name} falhou",
       "deploy_errors": "{product} · mais erros depois do deploy de {name}",
       "deploy_signups": "{product} · menos cadastros depois do deploy de {name}",
@@ -1779,6 +1847,7 @@
     "title": {
       "monitor_down": "{product} está fora do ar",
       "heartbeat_missed": "{product}: “{name}” não rodou",
+      "provider_down": "{product}: “{name}” informa falha",
       "cert_expiring": "{product}: certificado vence em {days, plural, one {# dia} other {# dias}}",
       "domain_expiring": "{product}: domínio {name} vence em {days, plural, one {# dia} other {# dias}}",
       "other": "{product}: {name}",
@@ -1795,6 +1864,7 @@
       "free_tier": "{product}: {name} {stage, select, over {passou da franquia grátis} other {em {percent}% da franquia grátis}}",
       "container_down": "{product}: {name} parou",
       "container_restarting": "{product}: {name} não para de reiniciar",
+      "disk_filling": "{product}: disco {name} enchendo",
       "deploy_failed": "{product}: deploy de {name} falhou",
       "deploy_errors": "{product}: mais erros depois do deploy de {name}",
       "deploy_signups": "{product}: menos cadastros depois do deploy de {name}",
@@ -1810,6 +1880,7 @@
     "short": {
       "monitor_down": "{product} fora do ar",
       "heartbeat_missed": "{product} sem heartbeat",
+      "provider_down": "{product}: falha de fornecedor",
       "cert_expiring": "{product} certificado vencendo",
       "domain_expiring": "{product} domínio vencendo",
       "other": "{product} {name}",
@@ -1826,6 +1897,7 @@
       "free_tier": "{product} {name} franquia",
       "container_down": "{product} {name} parado",
       "container_restarting": "{product} {name} reiniciando",
+      "disk_filling": "{product} disco {name}",
       "deploy_failed": "{product} deploy falhou",
       "deploy_errors": "{product} erros depois do deploy",
       "deploy_signups": "{product} cadastros depois do deploy",
@@ -1841,6 +1913,7 @@
     "detail": {
       "monitor_down": "Monitor “{name}”: {reason}",
       "heartbeat_missed": "“{name}”: {reason}",
+      "provider_down": "“{name}”: {reason}",
       "cert_expiring": "Monitor “{name}”: o certificado vence em {days, plural, one {# dia} other {# dias}}",
       "domain_expiring": "Domínio {name}: o registro vence em {days, plural, one {# dia} other {# dias}}",
       "other": "{name}: {reason}",
@@ -1857,6 +1930,7 @@
       "free_tier": "{stage, select, over {Passou da franquia grátis} other {{percent}% da franquia grátis usada}}",
       "container_down": "{name} não está rodando",
       "container_restarting": "{count, plural, one {# reinício} other {# reinícios}} em 15 min",
+      "disk_filling": "{percent}% usado{left, select, hours {, cheio em cerca de {leftHours} h} days {, cheio em cerca de {leftDays} dias} other {}}",
       "deploy_failed": "A versão anterior continua rodando",
       "deploy_errors": "O deploy pode ter trazido",
       "deploy_signups": "O deploy pode ter quebrado o cadastro",
@@ -1872,6 +1946,7 @@
     "detailNoReason": {
       "monitor_down": "Monitor “{name}” não responde",
       "heartbeat_missed": "“{name}” não chamou no horário",
+      "provider_down": "“{name}” informa falha na página de status",
       "cert_expiring": "Monitor “{name}”: o certificado vence em {days, plural, one {# dia} other {# dias}}",
       "domain_expiring": "Domínio {name}: o registro vence em {days, plural, one {# dia} other {# dias}}",
       "other": "{name}",
@@ -1888,6 +1963,7 @@
       "free_tier": "{stage, select, over {Passou da franquia grátis} other {{percent}% da franquia grátis usada}}",
       "container_down": "{name} não está rodando",
       "container_restarting": "{count, plural, one {# reinício} other {# reinícios}} em 15 min",
+      "disk_filling": "{percent}% usado{left, select, hours {, cheio em cerca de {leftHours} h} days {, cheio em cerca de {leftDays} dias} other {}}",
       "deploy_failed": "A versão anterior continua rodando",
       "deploy_errors": "O deploy pode ter trazido",
       "deploy_signups": "O deploy pode ter quebrado o cadastro",
@@ -1903,6 +1979,7 @@
     "kind": {
       "monitor_down": "Fora do ar",
       "heartbeat_missed": "Heartbeat perdido",
+      "provider_down": "Falha de fornecedor",
       "cert_expiring": "Certificado vencendo",
       "domain_expiring": "Domínio vencendo",
       "other": "Emergência",
@@ -1919,6 +1996,7 @@
       "free_tier": "Franquia grátis",
       "container_down": "Container parou",
       "container_restarting": "Container reiniciando",
+      "disk_filling": "Disco enchendo",
       "deploy_failed": "Deploy falhou",
       "deploy_errors": "Erros depois do deploy",
       "deploy_signups": "Cadastros depois do deploy",
@@ -1999,6 +2077,7 @@
     "pageviewsBack": "As visualizações voltaram ao normal em {product}",
     "freeTierRenewed": "{product}: franquia grátis de {name} renovou",
     "containerBack": "{product}: {name} voltou a rodar",
+    "diskBack": "{product}: disco {name} com espaço de novo",
     "deployBack": "{product}: {name} publicado",
     "deployErrorsBack": "{product}: erros voltaram ao normal depois do deploy de {name}",
     "deploySignupsBack": "{product}: cadastros voltaram ao normal depois do deploy de {name}",
@@ -2729,7 +2808,18 @@
     },
     "addSourceTo": "Adicionar origem em",
     "source": "Origem",
-    "allSources": "Todas as origens"
+    "allSources": "Todas as origens",
+    "crashFree": {
+      "title": "Sessões sem crash",
+      "infoLabel": "O que são sessões sem crash",
+      "info": "Das sessões do app neste período (o SDK de React Native abre uma quando o app abre, e outra depois de 30 minutos em segundo plano), a parte que não terminou em crash, um erro fatal que o app não tratou. Por versão, a que a pessoa tinha, para uma versão que trava mais aparecer. Abaixo de 99% fica laranja.",
+      "summary": "{crashed} de {sessions} sessões tiveram crash",
+      "version": "Versão",
+      "sessions": "Sessões",
+      "crashed": "Com crash",
+      "rate": "Sem crash",
+      "noVersion": "Sem versão"
+    }
   },
   "errorsSetup": {
     "title": "Configurar Erros",
@@ -5164,6 +5254,8 @@
       "resources": "O que roda",
       "productName": "Produto",
       "restartsDay": "Reinícios (24 h)",
+      "cpu": "CPU",
+      "memory": "Memória",
       "deploy": "Último deploy"
     },
     "kinds": {
@@ -5210,7 +5302,7 @@
       "product": "Esse produto não existe."
     },
     "boardTitle": "Containers",
-    "boardInfo": "Os apps, serviços e bancos destes produtos nas plataformas de hospedagem que você conectou, lidos a cada minuto. Reinícios são os contados nas últimas 24 horas. Um container que para, não para de reiniciar ou tem um deploy que falha abre uma emergência ou um sinal (Configurações, Regras de alerta).",
+    "boardInfo": "Os apps, serviços e bancos destes produtos nas plataformas de hospedagem que você conectou, lidos a cada minuto. Reinícios são os contados nas últimas 24 horas. Um container que para, não para de reiniciar ou tem um deploy que falha abre uma emergência ou um sinal (Configurações, Regras de alerta). CPU (percentual de um núcleo) e memória vêm do Docker stats enviado nos últimos 10 minutos.",
     "boardNone": "Containers do Coolify podem aparecer aqui, com reinícios e deploys.",
     "boardNoProduct": "Há uma plataforma conectada, mas nenhum app dela tem este produto ainda.",
     "boardLink": "Escolher os produtos",
@@ -5221,6 +5313,59 @@
       "failed": "Falhou",
       "cancelled": "Cancelado",
       "none": "Nenhum deploy lido ainda"
+    },
+    "usage": {
+      "anchor": "cpu-e-memória",
+      "containers": "{count, plural, one {# container} other {# containers}}",
+      "ofLimit": "{percent}% de {limit}",
+      "none": "CPU e memória por container vêm do OpenTelemetry Collector lendo o Docker de cada servidor.",
+      "how": "Como enviar"
+    },
+    "servers": {
+      "title": "Servidores",
+      "infoLabel": "Sobre servidores",
+      "info": "Cada servidor cujo coletor envia as métricas da máquina: CPU ocupada somando todos os núcleos e a carga do último minuto, memória, cada disco com quando enche no ritmo dos últimos três dias, e a rede entrando e saindo. Um servidor pertence ao produto cuja chave o coletor usa. A regra “Disco enchendo” abre uma emergência antes de o disco encher.",
+      "none": "CPU, memória, disco e rede de cada servidor vêm do OpenTelemetry Collector rodando nele.",
+      "how": "Como enviar",
+      "anchor": "servidores",
+      "columns": {
+        "product": "Produto",
+        "server": "Servidor",
+        "cpu": "CPU",
+        "memory": "Memória",
+        "disks": "Discos",
+        "network": "Rede"
+      },
+      "load": "carga {value}",
+      "ofTotal": "{used} de {total}",
+      "ofSize": "de {size}",
+      "fullInHours": "cheio em cerca de {hours} h neste ritmo",
+      "fullInDays": "cheio em cerca de {days, plural, one {# dia} other {# dias}} neste ritmo",
+      "perSecond": "{value}/s",
+      "in": "entrada {value}",
+      "out": "saída {value}"
+    },
+    "databases": {
+      "title": "Bancos de dados",
+      "infoLabel": "Sobre bancos de dados",
+      "info": "Cada banco Postgres que um coletor lê: o tamanho e quanto cresceu em um dia, e as conexões abertas contra o limite do servidor (em laranja a partir de 80%). Abaixo, as consultas que mais tomaram tempo nas últimas 24 horas, do pg_stat_statements.",
+      "columns": {
+        "server": "Servidor",
+        "database": "Banco",
+        "size": "Tamanho",
+        "connections": "Conexões",
+        "query": "Consulta",
+        "total": "Tempo em 24 h",
+        "calls": "Execuções",
+        "mean": "Por execução"
+      },
+      "grew": "+{value} em 24 h",
+      "shrank": "−{value} em 24 h",
+      "ofMax": "de {max}",
+      "slowTitle": "Consultas mais lentas em 24 horas",
+      "noSlow": "Nenhuma consulta lenta chegou em 24 horas. Elas precisam da extensão pg_stat_statements no banco.",
+      "ms": "{value} ms",
+      "seconds": "{value} s"
     }
   },
   "deploys": {
@@ -6926,7 +7071,7 @@
     "everyone": "Todos",
     "item": "O quê",
     "itemInfoLabel": "Sobre o que foi mudado",
-    "itemInfo": "O tipo de coisa mudada. Regras de alerta incluem alertas de evento e de métrica, buscas de log salvas, eventos-chave e funis; chaves incluem tokens de API, apps de IA, links de TV e locais de checagem. Plantão inclui escalas, substituições e políticas de escalonamento.",
+    "itemInfo": "O tipo de coisa mudada. Regras de alerta incluem alertas de evento e de métrica, buscas de log salvas, eventos-chave e funis; chaves incluem tokens de API, apps de IA, a chave do provedor de IA, links de TV e locais de checagem. Plantão inclui escalas, substituições e políticas de escalonamento.",
     "everything": "Tudo",
     "product": "Produto",
     "allProducts": "Todos os produtos",
@@ -7006,7 +7151,9 @@
       "enable": "Ligou",
       "disable": "Desligou",
       "revoke": "Revogou",
-      "approve": "Aprovou"
+      "approve": "Aprovou",
+      "explain": "Pediu explicação à IA",
+      "draft": "Pediu rascunho à IA"
     }
   },
   "onCall": {
@@ -7287,7 +7434,8 @@
       "started": "Começou",
       "what": "O quê",
       "tookIt": "Quem assumiu",
-      "lasted": "Durou"
+      "lasted": "Durou",
+      "postmortem": "Pós-incidente"
     },
     "levels": {
       "emergency": "Emergência",
@@ -7333,6 +7481,95 @@
         "titleTooLong": "Use até {max} caracteres no título.",
         "descriptionTooLong": "Use até {max} caracteres nos detalhes."
       }
+    }
+  },
+  "postmortem": {
+    "title": "Pós-incidente",
+    "trail": "Onde você está",
+    "intro": "O que aconteceu, por quê, e o que muda para não acontecer de novo. A equipe escreve depois do incidente; a linha do tempo abaixo é o registro do próprio incidente e não muda.",
+    "stillOpen": "Este incidente ainda está aberto. Dá para começar a escrever; a linha do tempo continua crescendo até ele acabar.",
+    "status": {
+      "draft": "Rascunho",
+      "review": "Em revisão",
+      "done": "Revisado"
+    },
+    "statusLabel": "Estado do pós-incidente",
+    "statusInfo": "Rascunho enquanto as pessoas escrevem. Em revisão quando está pronto para alguém ler e corrigir. Revisado quando alguém concordou; guarda quem e quando. Quem pode agir nas emergências pode mudar o estado.",
+    "infoLabel": "Sobre {part}",
+    "facts": {
+      "title": "Em números",
+      "started": "Começou",
+      "told": "Assumido depois de",
+      "lasted": "Durou",
+      "tookBy": "Quem assumiu",
+      "nobody": "Ninguém assumiu",
+      "ongoing": "Ainda aberto"
+    },
+    "fields": {
+      "summary": "Resumo",
+      "summaryInfo": "O que aconteceu do começo ao fim, em poucas frases que alguém que não estava lá entende.",
+      "summaryPlaceholder": "Ex.: o checkout deu erro por 20 minutos depois de um deploy…",
+      "impact": "Impacto",
+      "impactInfo": "Quem e o que foi afetado, e por quanto tempo: clientes que não conseguiram pagar, pedidos que falharam, dados que atrasaram.",
+      "impactPlaceholder": "Ex.: clientes não conseguiram finalizar compras entre 10h02 e 10h22…",
+      "cause": "Causa",
+      "causeInfo": "Por que aconteceu. Se ninguém confirmou ainda, diga isso: uma causa provável escrita como certa leva a equipe para o lado errado.",
+      "causePlaceholder": "Ex.: a versão nova abriu mais conexões com o banco do que o pool permite…",
+      "resolution": "O que resolveu",
+      "resolutionInfo": "O que acabou com o problema: voltar a versão, reiniciar, uma mudança no fornecedor, ou que acabou sozinho.",
+      "resolutionPlaceholder": "Ex.: o deploy foi desfeito às 10h20 e os erros pararam dois minutos depois…"
+    },
+    "actions": {
+      "title": "Ações",
+      "info": "Coisas pequenas e concretas para não acontecer de novo ou ser percebido antes. Marque cada uma quando estiver feita. Para acompanhar uma no GitHub, Linear ou Jira, abra uma issue pela emergência.",
+      "add": "Adicionar",
+      "new": "Nova ação",
+      "placeholder": "Ex.: avisar quando o pool passar de 80%",
+      "remove": "Remover “{text}”",
+      "done": "Feita: {text}",
+      "none": "Nenhuma ação ainda."
+    },
+    "save": "Salvar",
+    "saved": "Salvo.",
+    "toReview": "Mandar para revisão",
+    "markDone": "Marcar como revisado",
+    "backToDraft": "Voltar para rascunho",
+    "reviewedBy": "Revisado por {name}, {time}",
+    "updatedBy": "Salvo por último por {name}, {time}",
+    "someone": "alguém",
+    "unsaved": "Ainda não salvo.",
+    "changedElsewhere": "Outra pessoa salvou este pós-incidente enquanto você escrevia. Copie o que você escreveu e recarregue a página para ver a versão dela.",
+    "readOnly": "Só quem pode agir nas emergências escreve o pós-incidente.",
+    "copy": "Copiar como Markdown",
+    "copied": "Copiado como Markdown.",
+    "timeline": "Linha do tempo",
+    "timelineInfo": "O registro do incidente, como aconteceu: o que disparou, quem foi avisado, quem assumiu, as notas e como acabou. É a mesma da emergência.",
+    "back": "Voltar para a emergência",
+    "ai": {
+      "title": "Rascunho com IA",
+      "info": "A IA da sua organização lê o que o Octadash registrou em volta do incidente, as notas e a última explicação, e escreve só as partes ainda vazias. Nunca troca o que alguém escreveu. O que ela escreve é um ponto de partida: leia e corrija antes de mandar para revisão.",
+      "button": "Escrever as partes vazias com IA",
+      "running": "A IA está escrevendo as partes vazias. A página atualiza quando terminar.",
+      "filled": "A IA escreveu: {parts}. Leia e corrija antes de mandar para revisão.",
+      "filledNone": "Todas as partes já estavam escritas, então a IA não mudou nada.",
+      "failed": "A IA não conseguiu escrever o rascunho. {reason}",
+      "footer": "{model}, {time}, {cost}",
+      "offManager": "Ligue a IA nas Configurações para escrever as partes vazias a partir do registro do incidente.",
+      "off": "Um dono ou admin pode ligar a IA para escrever as partes vazias.",
+      "turnOn": "Ligar a IA"
+    },
+    "card": {
+      "title": "Pós-incidente",
+      "info": "Depois de um incidente, a equipe escreve o que aconteceu, por quê, e o que muda. Começa pela linha do tempo desta emergência.",
+      "none": "Ainda sem pós-incidente. Escreva enquanto os detalhes estão frescos.",
+      "noneOpen": "Quando acabar, escreva o que aconteceu e o que muda.",
+      "write": "Escrever o pós-incidente",
+      "open": "Abrir o pós-incidente",
+      "actions": "{done} de {count} ações feitas"
+    },
+    "errors": {
+      "notFound": "Este incidente não existe, ou você não vê o produto dele.",
+      "changed": "Outra pessoa salvou enquanto isso. Recarregue a página para ver a versão dela."
     }
   },
   "sso": {
@@ -7446,6 +7683,102 @@
     "certificateUntil": "Vale até {date}",
     "certificateUnknown": "Os metadados não dizem até quando vale",
     "certificateSoon": "Vence logo. Quando o provedor tiver um certificado novo, salve de novo com os metadados novos, senão ninguém entra depois dessa data."
+  },
+  "ai": {
+    "title": "IA",
+    "intro": "O seu próprio provedor de IA, usado para explicar uma emergência. Ele lê o que o Octadash viu naquele momento e sugere o que pode ter causado. O Octadash não tem conta de IA própria, então usa a sua chave e o seu provedor cobra de você.",
+    "emptyTitle": "Nenhum provedor de IA ainda",
+    "emptyBody": "Conecte OpenAI, Anthropic ou OpenRouter com uma chave sua. Aí toda emergência ganha o botão Explicar.",
+    "setUp": "Conectar um provedor",
+    "setUpTitle": "Conectar um provedor de IA",
+    "editTitle": "Mudar o provedor de IA",
+    "edit": "Mudar",
+    "dialogIntro": "Cole a chave aqui, nunca em um chat. Ela fica guardada com criptografia e não aparece de novo.",
+    "provider": "Provedor",
+    "providers": {
+      "anthropic": "Anthropic",
+      "openai": "OpenAI",
+      "openrouter": "OpenRouter"
+    },
+    "model": "Modelo",
+    "modelHint": "Deixe em branco para usar o modelo sugerido.",
+    "modelInfoLabel": "Sobre o modelo",
+    "modelInfo": "O nome do modelo como o provedor escreve, por exemplo claude-opus-5-5, gpt-6.2-sol ou anthropic/claude-opus-5.5 no OpenRouter. Um modelo mais forte lê melhor as evidências e custa mais por explicação. Cada uma mostra quanto custou.",
+    "key": "Chave",
+    "keyHint": {
+      "anthropic": "Crie uma no Claude Console, em API keys.",
+      "openai": "Crie uma no painel da OpenAI, em API keys.",
+      "openrouter": "Crie uma em openrouter.ai, em Keys."
+    },
+    "keyKeep": "Deixe em branco para manter a chave salva.",
+    "keyInfoLabel": "Sobre a chave",
+    "keyInfo": "Uma chave de API da sua conta no provedor. O Octadash guarda com criptografia usando o segredo desta instalação, envia só para esse provedor e nunca mostra de novo. Uma chave com limite de gasto segura o custo.",
+    "enabled": "Ligar o Explicar",
+    "enabledHint": "Desligado, nada vai para o provedor. Ligado, quem pode agir em emergências pode pedir uma explicação.",
+    "save": "Salvar",
+    "providerTitle": "Provedor",
+    "state": "Estado",
+    "statusOn": "Ligado",
+    "statusOff": "Desligado",
+    "keySaved": "Salva, com criptografia",
+    "month": "Este mês",
+    "monthValue": "{count, plural, =0 {Nenhuma explicação} one {# explicação} other {# explicações}}, {cost}",
+    "onBody": "Toda emergência tem o botão Explicar. Cada explicação mostra o modelo e o custo, e as chamadas também aparecem em Custos, no produto da emergência.",
+    "offBody": "O Explicar está desligado e nada vai para o provedor. Use Mudar para ligar.",
+    "test": "Testar a chave",
+    "testOk": "{model} respondeu.",
+    "rulesTitle": "O que ele faz e o que não faz",
+    "rules": {
+      "evidence": "Lê só o que o Octadash registrou em volta da emergência: checagens, deploys, erros, linhas de log, requisições, outras emergências e as notas que as pessoas escreveram.",
+      "sent": "Essas evidências vão para o seu provedor a cada explicação. Nomes de pessoas ficam de fora.",
+      "never": "Sugere o que pode ser a causa, com os fatos por trás de cada ideia. Nunca age, não fecha nem muda nada.",
+      "cost": "O seu provedor cobra cada explicação. O Octadash mostra quanto cada uma custou."
+    },
+    "remove": "Remover a chave",
+    "removeTitle": "Remover a chave de IA?",
+    "removeBody": "A chave é apagada e o Explicar some das emergências. As explicações já escritas ficam nas emergências delas.",
+    "errors": {
+      "provider": "Escolha OpenAI, Anthropic ou OpenRouter.",
+      "model": "Escreva o nome do modelo como o provedor escreve, sem espaços.",
+      "key": "Isso não parece uma chave de API. Cole de novo, sem espaços.",
+      "needKey": "Cole uma chave para conectar o provedor.",
+      "newProviderKey": "Uma chave é de um provedor só. Cole uma chave do provedor novo."
+    },
+    "failed": {
+      "key": "O provedor não aceitou a chave. Confira ou cole uma nova.",
+      "model": "O provedor não conhece este modelo. Confira o nome.",
+      "limit": "O provedor recusou por agora, sem crédito ou com pedidos demais. Tente mais tarde.",
+      "refused": "O modelo se recusou a responder.",
+      "timeout": "O provedor demorou demais para responder. Tente de novo.",
+      "provider": "Não deu para falar com o provedor ou ele respondeu com erro. Tente de novo.",
+      "answer": "O modelo respondeu em um formato que o Octadash não conseguiu ler. Tente de novo ou escolha outro modelo.",
+      "lost": "Esta explicação não voltou porque o servidor reiniciou enquanto ela rodava. Peça de novo."
+    },
+    "explain": {
+      "title": "Explicar com IA",
+      "infoLabel": "Sobre o Explicar com IA",
+      "info": "Envia o que o Octadash viu em volta desta emergência (checagens, deploys, erros, linhas de log, requisições e notas, sem nomes de pessoas) para a IA da sua própria organização, que sugere o que pode ter causado. Cada ideia vem com as evidências. Pode errar e nunca age.",
+      "intro": "Pergunte à sua IA o que pode ter causado isto, a partir do que o Octadash viu naquele momento.",
+      "explain": "Explicar",
+      "again": "Explicar de novo",
+      "running": "Lendo o que o Octadash viu naquele momento…",
+      "off": "O Explicar com IA está desligado. Um dono ou admin pode ligar em Configurações, IA.",
+      "offManager": "Conecte o seu provedor de IA para ter uma primeira ideia da causa.",
+      "turnOn": "Ligar",
+      "evidence": "Evidências",
+      "check": "Confira:",
+      "likelihood": {
+        "high": "Mais provável",
+        "medium": "Possível",
+        "low": "Menos provável"
+      },
+      "noHypotheses": "As evidências eram poucas demais para uma hipótese.",
+      "missing": "Teria ajudado: {list}",
+      "footer": "{model} · {time} · {cost} · pode estar errado, confira antes de agir",
+      "earlier": "{count, plural, one {# explicação anterior} other {# explicações anteriores}}",
+      "notFound": "Esta emergência não foi encontrada.",
+      "alreadyRunning": "Já tem uma explicação desta emergência rodando."
+    }
   },
   "chatButtons": {
     "take": "Estou cuidando",

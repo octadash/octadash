@@ -77,7 +77,7 @@ describe('chat buttons', () => {
 
 describe('cross signals', () => {
   it('judges sign-ups after a deploy against the same hours before', () => {
-    const params = { fall: 60, expect: 5, hours: 2 }
+    const params = { fall: 60, expect: 5, after: 2 }
     expect(signupsFell({ now: 1, before: [6, 6, 6, 6, 6, 6, 6] }, params)).toEqual({
       fell: true,
       expected: 6,

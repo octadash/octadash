@@ -33,10 +33,12 @@ const RULE_AREA: Record<
 > = {
   monitor_down: 'uptime',
   heartbeat_missed: 'uptime',
+  provider_down: 'uptime',
   cert_expiring: 'uptime',
   domain_expiring: 'uptime',
   container_down: 'uptime',
   container_restarting: 'uptime',
+  disk_filling: 'uptime',
   deploy_failed: 'uptime',
   deploy_errors: 'errors',
   deploy_signups: 'usage',
@@ -124,7 +126,7 @@ export async function RulesList({
         parts.push(
           key === 'days' || key === 'minutes' || key === 'silence' || key === 'watch'
             ? unit(value, key === 'days' ? 'day' : 'minute')
-            : key === 'hours' || key === 'span'
+            : key === 'hours' || key === 'after' || key === 'span'
               ? new Intl.NumberFormat(locale, {
                   style: 'unit',
                   unit: 'hour',
@@ -169,9 +171,12 @@ export async function RulesList({
       watch: { label: t('params.watch'), unit: t('params.watchUnit') },
       rise: { label: t('params.rise'), unit: t('params.riseUnit') },
       people: { label: t('params.people'), unit: t('params.peopleUnit') },
+      restarts: { label: t('params.restarts'), unit: t('params.restartsUnit') },
+      hours: { label: t('params.hours'), unit: t('params.hoursUnit') },
+      full: { label: t('params.full'), unit: t('params.fullUnit') },
       fall: { label: t('params.fall'), unit: t('params.fallUnit') },
       expect: { label: t('params.expect'), unit: t('params.expectUnit') },
-      hours: { label: t('params.hours'), unit: t('params.hoursUnit') },
+      after: { label: t('params.after'), unit: t('params.afterUnit') },
       span: { label: t('params.span'), unit: t('params.spanUnit') },
       traffic: { label: t('params.traffic'), unit: t('params.trafficUnit') },
     },

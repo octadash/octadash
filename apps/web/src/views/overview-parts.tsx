@@ -330,10 +330,12 @@ function kindKey(kind: string) {
   return [
     'monitor_down',
     'heartbeat_missed',
+    'provider_down',
     'cert_expiring',
     'domain_expiring',
     'container_down',
     'container_restarting',
+    'disk_filling',
     'deploy_failed',
     'deploy_errors',
     'deploy_signups',

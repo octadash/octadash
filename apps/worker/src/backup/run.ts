@@ -9,9 +9,12 @@ import {
   clickhouseMigrationNames,
   createClickHouse,
   createDb,
+  type Db,
+  finishBackupRun,
   migrateClickHouse,
   parseClickHouseUrl,
   postgresMigrationNames,
+  startBackupRun,
   withAdvisoryLock,
 } from '@octadash/db'
 import { deletePrefix, FILES_PREFIX, type S3Config, S3FileStore } from '@octadash/storage'
@@ -81,6 +84,25 @@ function run(command: string, args: string[]) {
     )
     child.on('close', (code) =>
       code === 0 ? resolve() : reject(new BackupError(`${command} failed: ${stderr.trim()}`)),
+    )
+  })
+}
+
+/** Runs a program to the end and returns what it printed. */
+function output(command: string, args: string[]) {
+  return new Promise<string>((resolve, reject) => {
+    const child = spawn(command, args, { stdio: ['ignore', 'pipe', 'pipe'] })
+    let stdout = ''
+    let stderr = ''
+    child.stdout.on('data', (chunk) => {
+      stdout += String(chunk)
+    })
+    child.stderr.on('data', (chunk) => {
+      stderr = (stderr + String(chunk)).slice(-4000)
+    })
+    child.on('error', (error) => reject(new BackupError(`${command}: ${error.message}`)))
+    child.on('close', (code) =>
+      code === 0 ? resolve(stdout) : reject(new BackupError(`${command} failed: ${stderr.trim()}`)),
     )
   })
 }
@@ -216,6 +238,37 @@ async function folderBytes(store: S3FileStore, prefix: string) {
 }
 
 /** Postgres, ClickHouse and the files, into `<prefix><id>/`; then old backups beyond `keep` go. */
+/**
+ * Keeps a record of a backup or a check in `backup_run` for the panel. A
+ * record that cannot be written (an install not migrated yet) never stops
+ * the backup itself.
+ */
+async function recorded<T>(
+  db: Db,
+  run: { kind: 'backup' | 'verify'; backupId: string | null },
+  say: (line: string) => void,
+  work: (detail: Record<string, unknown>) => Promise<T>,
+): Promise<T> {
+  const id = await startBackupRun(db, { ...run, version: OCTADASH_VERSION }).catch(() => {
+    say('  (could not record this run for the panel)')
+    return null
+  })
+  const detail: Record<string, unknown> = {}
+  try {
+    const result = await work(detail)
+    if (id) await finishBackupRun(db, id, { ok: true, detail }).catch(() => {})
+    return result
+  } catch (error) {
+    if (id)
+      await finishBackupRun(db, id, {
+        ok: false,
+        detail,
+        error: error instanceof Error ? error.message.slice(0, 2000) : String(error),
+      }).catch(() => {})
+    throw error
+  }
+}
+
 export async function createBackup(settings: BackupSettings): Promise<BackupManifest> {
   const { say, prefix } = settings
   const target = new S3FileStore(settings.target)
@@ -225,7 +278,7 @@ export async function createBackup(settings: BackupSettings): Promise<BackupMani
   const folder = `${prefix}${id}/`
   const temp = await mkdtemp(join(tmpdir(), 'octadash-backup-'))
   const { db, pool } = createDb(settings.databaseUrl, {
-    max: 1,
+    max: 2,
     applicationName: 'octadash-backup',
   })
   const { database } = parseClickHouseUrl(settings.clickhouseUrl)
@@ -234,83 +287,91 @@ export async function createBackup(settings: BackupSettings): Promise<BackupMani
     applicationName: 'octadash-backup',
   })
   try {
-    say(`Backup ${id} to ${target.address}/${folder}`)
+    return await recorded(db, { kind: 'backup', backupId: id }, say, async (detail) => {
+      say(`Backup ${id} to ${target.address}/${folder}`)
 
-    const pgMigrations = (
-      await pool.query<{ name: string }>('SELECT name FROM octadash_migration ORDER BY name')
-    ).rows.map((row) => row.name)
-    const dump = join(temp, POSTGRES_FILE)
-    await run('pg_dump', [
-      '--format=custom',
-      '--no-owner',
-      '--no-privileges',
-      `--file=${dump}`,
-      `--dbname=${settings.databaseUrl}`,
-    ])
-    const pgBytes = await target.putFile(`${folder}${POSTGRES_FILE}`, dump)
-    await rm(dump, { force: true })
-    say(`  Postgres: ${formatBytes(pgBytes)}`)
+      const pgMigrations = (
+        await pool.query<{ name: string }>('SELECT name FROM octadash_migration ORDER BY name')
+      ).rows.map((row) => row.name)
+      const dump = join(temp, POSTGRES_FILE)
+      await run('pg_dump', [
+        '--format=custom',
+        '--no-owner',
+        '--no-privileges',
+        // The record of this very backup, still running, stays out of it.
+        '--exclude-table-data=backup_run',
+        `--file=${dump}`,
+        `--dbname=${settings.databaseUrl}`,
+      ])
+      const pgBytes = await target.putFile(`${folder}${POSTGRES_FILE}`, dump)
+      await rm(dump, { force: true })
+      say(`  Postgres: ${formatBytes(pgBytes)}`)
+      detail.postgresBytes = pgBytes
 
-    const chMigrations = (
-      await (
-        await clickhouse.query({
-          query: `SELECT name FROM ${database}.octadash_migration FINAL ORDER BY name`,
-          format: 'JSONEachRow',
-        })
-      ).json<{ name: string }>()
-    ).map((row) => row.name)
-    await clickhouseJob(
-      clickhouse,
-      `BACKUP DATABASE ${database} TO ${clickhouseLocation(settings.target, `${folder}${CLICKHOUSE_FOLDER}`)}`,
-      'BACKUP_CREATED',
-    )
-    say(`  ClickHouse: ${formatBytes(await folderBytes(target, `${folder}${CLICKHOUSE_FOLDER}/`))}`)
+      const chMigrations = (
+        await (
+          await clickhouse.query({
+            query: `SELECT name FROM ${database}.octadash_migration FINAL ORDER BY name`,
+            format: 'JSONEachRow',
+          })
+        ).json<{ name: string }>()
+      ).map((row) => row.name)
+      await clickhouseJob(
+        clickhouse,
+        `BACKUP DATABASE ${database} TO ${clickhouseLocation(settings.target, `${folder}${CLICKHOUSE_FOLDER}`)}`,
+        'BACKUP_CREATED',
+      )
+      const chBytes = await folderBytes(target, `${folder}${CLICKHOUSE_FOLDER}/`)
+      detail.clickhouseBytes = chBytes
+      say(`  ClickHouse: ${formatBytes(chBytes)}`)
 
-    let files: BackupManifest['files'] = { mode: 'in-place', count: 0, bytes: 0 }
-    if (settings.files) {
-      const source = new S3FileStore(settings.files)
-      if (sameBucket(source, target)) {
-        for await (const file of keys(source, FILES_PREFIX)) {
-          files.count++
-          files.bytes += file.size
+      let files: BackupManifest['files'] = { mode: 'in-place', count: 0, bytes: 0 }
+      if (settings.files) {
+        const source = new S3FileStore(settings.files)
+        if (sameBucket(source, target)) {
+          for await (const file of keys(source, FILES_PREFIX)) {
+            files.count++
+            files.bytes += file.size
+          }
+          say(`  Files: ${files.count} (${formatBytes(files.bytes)}), kept where they are`)
+        } else {
+          const synced = await syncFiles(
+            { store: source, prefix: FILES_PREFIX },
+            { store: target, prefix: `${prefix}${FILES_PREFIX}` },
+            { prune: true, temp },
+          )
+          files = { mode: 'mirror', count: synced.count, bytes: synced.bytes }
+          say(
+            `  Files: ${synced.count} (${formatBytes(synced.bytes)}), ${synced.copied} copied, ${synced.removed} removed`,
+          )
         }
-        say(`  Files: ${files.count} (${formatBytes(files.bytes)}), kept where they are`)
-      } else {
-        const synced = await syncFiles(
-          { store: source, prefix: FILES_PREFIX },
-          { store: target, prefix: `${prefix}${FILES_PREFIX}` },
-          { prune: true, temp },
-        )
-        files = { mode: 'mirror', count: synced.count, bytes: synced.bytes }
-        say(
-          `  Files: ${synced.count} (${formatBytes(synced.bytes)}), ${synced.copied} copied, ${synced.removed} removed`,
-        )
       }
-    }
 
-    const manifest: BackupManifest = {
-      format: 1,
-      id,
-      startedAt: startedAt.toISOString(),
-      finishedAt: new Date().toISOString(),
-      version: OCTADASH_VERSION,
-      commit: OCTADASH_COMMIT,
-      postgres: { file: POSTGRES_FILE, bytes: pgBytes, migrations: pgMigrations },
-      clickhouse: { folder: CLICKHOUSE_FOLDER, database, migrations: chMigrations },
-      files,
-    }
-    await target.put(
-      `${folder}${MANIFEST}`,
-      new TextEncoder().encode(`${JSON.stringify(manifest, null, 2)}\n`),
-      'application/json',
-    )
+      const manifest: BackupManifest = {
+        format: 1,
+        id,
+        startedAt: startedAt.toISOString(),
+        finishedAt: new Date().toISOString(),
+        version: OCTADASH_VERSION,
+        commit: OCTADASH_COMMIT,
+        postgres: { file: POSTGRES_FILE, bytes: pgBytes, migrations: pgMigrations },
+        clickhouse: { folder: CLICKHOUSE_FOLDER, database, migrations: chMigrations },
+        files,
+      }
+      await target.put(
+        `${folder}${MANIFEST}`,
+        new TextEncoder().encode(`${JSON.stringify(manifest, null, 2)}\n`),
+        'application/json',
+      )
 
-    for (const old of backupsToDelete(await listEntries(target, prefix), settings.keep)) {
-      await deletePrefix(target, `${prefix}${old}/`)
-      say(`  Deleted the old backup ${old}`)
-    }
-    say(`Backup ${id} done`)
-    return manifest
+      detail.files = files
+      for (const old of backupsToDelete(await listEntries(target, prefix), settings.keep)) {
+        await deletePrefix(target, `${prefix}${old}/`)
+        say(`  Deleted the old backup ${old}`)
+      }
+      say(`Backup ${id} done`)
+      return manifest
+    })
   } finally {
     await rm(temp, { recursive: true, force: true })
     await clickhouse.close()
@@ -338,14 +399,8 @@ export async function listBackups(settings: BackupSettings) {
  * place, so a failed restore leaves the data as it was. Migrations this
  * version adds run at the end.
  */
-export async function restoreBackup(
-  settings: BackupSettings,
-  which: string,
-  options: { force?: boolean } = {},
-) {
-  const { say, prefix } = settings
-  const target = new S3FileStore(settings.target)
-  await target.check()
+/** The backup `which` names (`latest` or an id), with its manifest. */
+async function pickBackup(target: S3FileStore, prefix: string, which: string) {
   const entries = await listEntries(target, prefix)
   const id =
     which === 'latest'
@@ -364,6 +419,104 @@ export async function restoreBackup(
         : `No backup ${id} in ${target.address}/${prefix}`,
     )
   }
+  return { id, manifest }
+}
+
+/**
+ * Checks that a backup reads back, without touching this install's data:
+ * the Postgres dump is read through to the end (every table's rows, as a
+ * restore would), ClickHouse restores the backup's structure into a scratch
+ * database that is dropped right after, and the files the backup counted are
+ * there. It does not load ClickHouse's rows, which would take a second copy
+ * of the data on this server's disk; CI restores everything on each change.
+ */
+export async function verifyBackup(settings: BackupSettings, which: string) {
+  const { say, prefix } = settings
+  const target = new S3FileStore(settings.target)
+  await target.check()
+  const { id, manifest } = await pickBackup(target, prefix, which)
+  const folder = `${prefix}${id}/`
+  const temp = await mkdtemp(join(tmpdir(), 'octadash-verify-'))
+  const { db } = createDb(settings.databaseUrl, { max: 1, applicationName: 'octadash-verify' })
+  const clickhouse = createClickHouse(settings.clickhouseUrl, {
+    database: 'default',
+    applicationName: 'octadash-verify',
+  })
+  const scratch = `${manifest.clickhouse.database}_verify`
+  try {
+    return await recorded(db, { kind: 'verify', backupId: id }, say, async (detail) => {
+      say(`Checking ${id} (Octadash ${manifest.version}, ${manifest.finishedAt})`)
+      const dump = join(temp, POSTGRES_FILE)
+      if (!(await target.getFile(`${folder}${manifest.postgres.file}`, dump))) {
+        throw new BackupError(`Backup ${id} has no ${manifest.postgres.file}`)
+      }
+      const list = await output('pg_restore', ['--list', dump])
+      const tables = list.split('\n').filter((line) => line.includes(' TABLE DATA ')).length
+      if (tables === 0) throw new BackupError(`Backup ${id}: the Postgres dump holds no tables`)
+      // Reads every block, as a restore would; a broken dump fails here.
+      await run('pg_restore', ['--no-owner', '--no-privileges', '--file=/dev/null', dump])
+      detail.postgresTables = tables
+      detail.postgresBytes = (await stat(dump)).size
+      await rm(dump, { force: true })
+      say(`  Postgres: ${tables} tables read back`)
+
+      const chBytes = await folderBytes(target, `${folder}${manifest.clickhouse.folder}/`)
+      if (chBytes === 0) throw new BackupError(`Backup ${id} has no ClickHouse data`)
+      await clickhouse.command({ query: `DROP DATABASE IF EXISTS ${scratch} SYNC` })
+      await clickhouseJob(
+        clickhouse,
+        `RESTORE DATABASE ${manifest.clickhouse.database} AS ${scratch} FROM ${clickhouseLocation(settings.target, `${folder}${manifest.clickhouse.folder}`)} SETTINGS structure_only = 1`,
+        'RESTORED',
+      )
+      const chTables = Number(
+        (
+          await (
+            await clickhouse.query({
+              query: 'SELECT count() AS n FROM system.tables WHERE database = {db:String}',
+              query_params: { db: scratch },
+              format: 'JSONEachRow',
+            })
+          ).json<{ n: string | number }>()
+        )[0]?.n ?? 0,
+      )
+      if (chTables === 0) throw new BackupError(`Backup ${id}: ClickHouse restored no tables`)
+      detail.clickhouseTables = chTables
+      detail.clickhouseBytes = chBytes
+      say(`  ClickHouse: ${chTables} tables restored (structure), ${formatBytes(chBytes)} of data`)
+
+      if (manifest.files.mode === 'mirror') {
+        let count = 0
+        for await (const _ of keys(target, `${prefix}${FILES_PREFIX}`)) count++
+        if (count < manifest.files.count)
+          throw new BackupError(
+            `Backup ${id}: ${manifest.files.count} files expected, ${count} in the bucket`,
+          )
+        detail.files = count
+        say(`  Files: ${count} there`)
+      } else {
+        detail.files = manifest.files.count
+        say('  Files: kept in the file storage')
+      }
+      say(`Backup ${id} reads back`)
+      return { id, manifest }
+    })
+  } finally {
+    await clickhouse.command({ query: `DROP DATABASE IF EXISTS ${scratch} SYNC` }).catch(() => {})
+    await rm(temp, { recursive: true, force: true })
+    await clickhouse.close()
+    await db.destroy()
+  }
+}
+
+export async function restoreBackup(
+  settings: BackupSettings,
+  which: string,
+  options: { force?: boolean } = {},
+) {
+  const { say, prefix } = settings
+  const target = new S3FileStore(settings.target)
+  await target.check()
+  const { id, manifest } = await pickBackup(target, prefix, which)
   const unknown = unknownMigrations(manifest, {
     postgres: postgresMigrationNames(),
     clickhouse: clickhouseMigrationNames(),
