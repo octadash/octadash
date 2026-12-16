@@ -225,6 +225,7 @@ whole organization or, under **Product settings**, for one product:
 | Sign-ups dropped     | a signal: sign-ups in the last 24 hours under what is expected, with a minimum | 30% under, 10 expected |
 | People going inactive | a signal: people who went the product's inactive days without any event, in the last 7 days, over the weekly average of the 4 weeks before, with a minimum ([activation and inactive people](/send-data/product-usage#activation-and-inactive-people)) | 50% over, 10 people |
 | Log alert            | a saved Logs search with Alert on matched a line                                | ends after 15 minutes quiet |
+| Logs out of normal   | a signal: [log lines](/send-data/logs#logs-out-of-normal) in 15 minutes reach some times the normal for that hour, or error lines take a share several times the usual, with minimums | 5 times; 1,000 lines; errors 10% and 50 lines |
 | Event alert          | an [event alert](/send-data/product-usage#event-alerts) crossed its limit (each alert says emergency or signal) | your alerts     |
 | Metric alert         | a [metric alert](/send-data/logs#metric-alerts) crossed its limit (each alert says emergency or signal) | your alerts     |
 | Payments failing     | a share of the charges in 15 minutes failed, with a minimum                    | 20%, 10 charges |

@@ -416,7 +416,8 @@
         "security_low": "Problemas novos de segurança baixos",
         "manual": "Aberto à mão: “{name}”",
         "people_inactive": "Pessoas ficando inativas",
-        "monitor_slow": "“{name}” lento"
+        "monitor_slow": "“{name}” lento",
+        "log_volume": "Logs fora do normal"
       },
       "more": "{count, plural, one {Mais # na página do produto} other {Mais # na página do produto}}",
       "deploy": "Deploy de {name} entrou no ar às {at}"
@@ -1002,7 +1003,13 @@
       "people": "Pelo menos",
       "peopleUnit": "pessoas ficando inativas em 7 dias",
       "checks": "Lento",
-      "checksUnit": "checagens seguidas acima do limite"
+      "checksUnit": "checagens seguidas acima do limite",
+      "lines": "Pelo menos",
+      "linesUnit": "linhas em 15 min",
+      "errorShare": "Erros a partir de",
+      "errorShareUnit": "% das linhas em 15 min",
+      "errorLines": "Pelo menos",
+      "errorLinesUnit": "linhas de erro em 15 min"
     },
     "allChannels": "Todos os canais",
     "noChannels": "Nenhum canal ainda. Sem canal, a emergência aparece só no painel.",
@@ -1156,6 +1163,11 @@
         "body": "Uma mensagem quando os registros de um monitor de DNS mudam: outro endereço, servidor de e-mail ou registro TXT.",
         "info": "Só manda mensagem: nunca abre emergência nem deixa a faixa vermelha. A mudança conta quando os registros novos voltam duas vezes seguidas, então uma resposta velha de cache não diz nada. A mensagem traz os registros antigos e os novos. Ligado por padrão: uma mudança que ninguém fez é como um domínio sequestrado ou uma edição errada aparece primeiro.",
         "note": "Só para monitores de DNS."
+      },
+      "log_volume": {
+        "title": "Logs fora do normal",
+        "body": "As linhas de log de um produto nos últimos 15 minutos chegam a um múltiplo do normal para o horário, ou as linhas de erro ficam com uma fatia bem maior que a de sempre.",
+        "info": "É um sinal por padrão. O normal é a mesma hora em cada um dos últimos 7 dias, e o produto precisa ter linhas nesse horário em 3 deles antes. Volume pede o múltiplo e um mínimo de linhas; erros pedem a fatia, o múltiplo da fatia de sempre e um mínimo de linhas de erro. O sinal mostra os padrões por trás e fecha quando os dois voltam. Produto que parou de mandar logs cai em Serviço parou de enviar."
       }
     },
     "legend": "Níveis",
@@ -1637,7 +1649,8 @@
       "security_low": "{product} · {count, plural, one {# problema novo de segurança baixo} other {# problemas novos de segurança baixos}}",
       "manual": "{product} · {name}",
       "people_inactive": "{product} · pessoas ficando inativas",
-      "monitor_slow": "{product} · {name} está lento"
+      "monitor_slow": "{product} · {name} está lento",
+      "log_volume": "{product} · logs fora do normal"
     },
     "httpStatus": "HTTP {code}",
     "summary": {
@@ -1668,7 +1681,9 @@
       "security": "As checagens diárias acharam {count, plural, one {este problema} other {estes problemas}}. Fecha sozinho quando cada um for corrigido (a próxima checagem vê) ou aceito como risco em Segurança.",
       "manual": "{by} abriu à mão. Só acaba quando alguém encerrar.",
       "peopleInactive": "{count} pessoas ficaram {days} dias sem usar o produto nos últimos 7 dias; o normal é cerca de {expected} por semana.",
-      "slow": "Respondeu em {ms, number} ms, acima do limite de {threshold, number} ms, {checks} checagens seguidas. Acaba sozinho na primeira resposta abaixo do limite."
+      "slow": "Respondeu em {ms, number} ms, acima do limite de {threshold, number} ms, {checks} checagens seguidas. Acaba sozinho na primeira resposta abaixo do limite.",
+      "logVolume": "{count} linhas de log nos últimos {minutes} min; o normal neste horário é cerca de {normal}.",
+      "logErrors": "{errors} linhas de erro, {share}% dos últimos {minutes} min; o normal neste horário é cerca de {normalShare}%."
     },
     "onIt": "{name} está cuidando · desde {time}",
     "nobody": "Ninguém cuidando ainda",
@@ -1788,7 +1803,8 @@
       "security_low": "{product} · problemas novos de segurança baixos resolvidos",
       "manual": "{product} · {name}",
       "people_inactive": "{product} · pessoas ficando inativas",
-      "monitor_slow": "{product} · {name} estava lento"
+      "monitor_slow": "{product} · {name} estava lento",
+      "log_volume": "{product} · logs fora do normal"
     },
     "spike": {
       "title": "Issues por trás do pico",
@@ -1846,6 +1862,11 @@
       "verdictReached": "O caminho até o servidor está aberto, mas ele não respondeu ping: pode bloquear ping ou estar fora do ar.",
       "verdictStopped": "O caminho para depois de {ip}: a rede ou um firewall entre aqui e o servidor.",
       "verdictUnknown": "Nada no caminho respondeu: a rede pode bloquear traceroute, então isso diz pouco."
+    },
+    "logPatterns": {
+      "title": "Padrões por trás",
+      "lines": "{count, plural, one {# linha} other {# linhas}} na janela",
+      "all": "Ver os logs de {product}"
     }
   },
   "strip": {
@@ -1877,7 +1898,8 @@
       "security_low": "{product}: {count, plural, one {# problema novo de segurança baixo} other {# problemas novos de segurança baixos}}",
       "manual": "{product}: {name}",
       "people_inactive": "{product}: pessoas ficando inativas",
-      "monitor_slow": "{product} está lento"
+      "monitor_slow": "{product} está lento",
+      "log_volume": "{product}: logs fora do normal"
     },
     "short": {
       "monitor_down": "{product} fora do ar",
@@ -1906,7 +1928,8 @@
       "security_low": "{product} segurança",
       "manual": "{product} {name}",
       "people_inactive": "{product} pessoas ficando inativas",
-      "monitor_slow": "{product} lento"
+      "monitor_slow": "{product} lento",
+      "log_volume": "{product} logs fora do normal"
     },
     "detail": {
       "monitor_down": "Monitor “{name}”: {reason}",
@@ -1935,7 +1958,8 @@
       "security_low": "{count, plural, one {# problema baixo} other {# problemas baixos}} achados pelas checagens de segurança",
       "manual": "Aberto por {by}",
       "people_inactive": "{count} em 7 dias, o normal é cerca de {expected}",
-      "monitor_slow": "Monitor “{name}”: {ms, number} ms, acima do limite de {threshold, number} ms"
+      "monitor_slow": "Monitor “{name}”: {ms, number} ms, acima do limite de {threshold, number} ms",
+      "log_volume": "{count} linhas em {minutes} min"
     },
     "detailNoReason": {
       "monitor_down": "Monitor “{name}” não responde",
@@ -1964,7 +1988,8 @@
       "security_low": "{count, plural, one {# problema baixo} other {# problemas baixos}} achados pelas checagens de segurança",
       "manual": "Aberto por {by}",
       "people_inactive": "{count} em 7 dias, o normal é cerca de {expected}",
-      "monitor_slow": "Monitor “{name}”: {ms, number} ms, acima do limite de {threshold, number} ms"
+      "monitor_slow": "Monitor “{name}”: {ms, number} ms, acima do limite de {threshold, number} ms",
+      "log_volume": "{count} linhas em {minutes} min"
     },
     "kind": {
       "monitor_down": "Fora do ar",
@@ -1993,7 +2018,8 @@
       "security_low": "Segurança, baixo",
       "manual": "Aberto à mão",
       "people_inactive": "Pessoas ficando inativas",
-      "monitor_slow": "Lento"
+      "monitor_slow": "Lento",
+      "log_volume": "Logs fora do normal"
     },
     "count": "{count, plural, one {# emergência} other {# emergências}}",
     "countProducts": "{count} emergências em {products} produtos",
@@ -2067,7 +2093,8 @@
     "deployErrorsBack": "{product}: erros voltaram ao normal depois do deploy de {name}",
     "securityHandled": "{product}: problemas de segurança resolvidos",
     "inactiveBack": "As pessoas ficando inativas voltaram ao normal em {product}",
-    "fastAgain": "{product} voltou a responder rápido"
+    "fastAgain": "{product} voltou a responder rápido",
+    "logVolumeBack": "Os logs voltaram ao normal em {product}"
   },
   "traffic": {
     "title": "Tráfego",
@@ -3321,7 +3348,9 @@
       "level": "Nível",
       "service": "Serviço",
       "product": "Produto",
-      "message": "Mensagem"
+      "message": "Mensagem",
+      "request": "Requisição",
+      "requestLines": "Todas as linhas desta requisição"
     },
     "addSourceTo": "Adicionar origem em",
     "source": "Origem",
@@ -3335,6 +3364,25 @@
       "repeating": "Erros e avisos que mais se repetem",
       "times": "{count, plural, one {1 vez} other {{formatted} vezes}}",
       "last": "última {ago}"
+    },
+    "patterns": {
+      "show": "Agrupar por padrão",
+      "hide": "Esconder padrões",
+      "title": "Padrões",
+      "hint": "Linhas que só mudam em números e ids (\"GET /orders 200 in 12ms\" e \"in 48ms\") são um padrão só. Mostre só um, esconda da busca ou pare de guardar quando for ruído.",
+      "none": "Nenhuma linha bate com a busca neste período.",
+      "share": "{percent}% das linhas",
+      "errors": "{count, plural, one {# erro} other {# erros}}",
+      "warnings": "{count, plural, one {# aviso} other {# avisos}}",
+      "only": "Só estas",
+      "hideOne": "Esconder",
+      "drop": "Parar de guardar",
+      "dropLabel": "Parar de guardar linhas como “{example}”",
+      "dropTitle": "Parar de guardar estas linhas?",
+      "dropBody": "Linhas novas deste padrão ficam de fora já na entrada e são contadas em Configurações › Uso e limites, onde a regra se desfaz. As linhas já guardadas continuam.",
+      "dropSources": "De:",
+      "dropConfirm": "Parar de guardar",
+      "cancel": "Cancelar"
     }
   },
   "logsSetup": {
@@ -5036,7 +5084,10 @@
       "p95": "Lento",
       "p95Long": "Percentil 95: 1 requisição em 20 foi mais lenta que isso",
       "slowest": "Mais lenta",
-      "total": "Tempo no total"
+      "total": "Tempo no total",
+      "perMinute": "Por minuto",
+      "p99": "1% mais lento",
+      "p99Long": "Percentil 99: 1 requisição em 100 foi mais lenta que isso"
     },
     "requests": {
       "slowest": "Requisições mais lentas",
@@ -5120,6 +5171,22 @@
         "title": "Este trace não está aqui",
         "body": "Nenhum span, linha de log ou erro com este id de trace. Os spans ficam guardados por {days} dias; um trace que acabou de acontecer pode ainda estar a caminho.",
         "back": "Voltar para Traces"
+      }
+    },
+    "calls": {
+      "title": "Chamadas para fora",
+      "infoLabel": "Sobre chamadas para fora",
+      "info": "Toda consulta ao banco, chamada de API e mensagem que seus serviços mandam, vindas dos spans de cliente e produtor dos seus traces, agrupadas pelo lugar chamado. Uma chamada lenta costuma ser o motivo de um endpoint lento. Marcada como lenta quando 1 chamada em 20 leva um segundo ou mais.",
+      "hint": "Chamadas {period}, o lugar que gastou mais tempo no total primeiro.",
+      "target": "Onde",
+      "count": "Chamadas",
+      "slow": "Lenta",
+      "openSlowest": "Abrir a chamada mais lenta para {target}",
+      "types": {
+        "database": "Banco",
+        "http": "HTTP",
+        "queue": "Fila",
+        "other": "Outra"
       }
     }
   },
@@ -6557,7 +6624,8 @@
       "source": "Essa origem não existe mais.",
       "rate": "Digite um número inteiro de 0 a 1.000.000, ou deixe vazio para o padrão.",
       "percent": "Digite uma porcentagem de 0 a 100, ou deixe vazio para todos.",
-      "rules": "Não deu para ler as regras. Tente de novo."
+      "rules": "Não deu para ler as regras. Tente de novo.",
+      "tooManyRules": "{name} já tem o máximo de regras de descarte de uma fonte. Remova uma em Configurações › Uso e limites antes."
     },
     "leftOut": "Deixados de fora pelas regras das origens e contados: {dropped} por regras de descarte, {sampled} por amostragem.",
     "leftOutColumn": "Deixados de fora",
@@ -6565,7 +6633,7 @@
     "rulesDialog": {
       "trigger": "Regras",
       "triggerCount": "Regras ({count})",
-      "triggerLabel": "Amostragem e regras de descarte de {name}",
+      "triggerLabel": "Regras de amostragem, descarte e máscara de {name}",
       "title": "O que {name} guarda",
       "body": "Itens que as regras deixam de fora são contados em Deixados de fora, nunca somem em silêncio. Eventos nunca são amostrados, para visitantes, cadastros e dinheiro continuarem batendo; eles só têm regras de descarte.",
       "logSample": "Logs abaixo de warn guardados (%)",
@@ -6594,13 +6662,30 @@
         "level": "Nível",
         "service": "Serviço",
         "body": "Mensagem",
-        "name": "Nome do span"
+        "name": "Nome do span",
+        "pattern": "Padrão (dos Logs)"
       },
       "ops": {
         "equals": "é",
         "starts_with": "começa com",
         "contains": "contém"
-      }
+      },
+      "maskTitle": "Mascarar também",
+      "maskBody": "Chaves, tokens, cartões, e-mails e números de CPF, CNPJ e SSN são sempre mascarados em logs e traces. Acrescente o que é próprio deste produto: um atributo com dado pessoal ou o começo das suas próprias chaves.",
+      "maskKind": "O que mascarar",
+      "maskKinds": {
+        "attribute": "Atributo chamado",
+        "prefix": "Palavras que começam com"
+      },
+      "maskValue": {
+        "attribute": "Nome do atributo",
+        "prefix": "Começo"
+      },
+      "maskPlaceholder": {
+        "attribute": "telefone_cliente",
+        "prefix": "pagebird_live_"
+      },
+      "maskAdd": "Acrescentar algo para mascarar"
     }
   },
   "statusPage": {

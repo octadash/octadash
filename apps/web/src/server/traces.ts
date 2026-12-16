@@ -4,6 +4,8 @@ import {
   getTrace,
   listProjects,
   listTraces,
+  type OutboundCall,
+  outboundCalls,
   type Trace,
   type TraceEndpoint,
   type TraceSummary,
@@ -21,6 +23,8 @@ export interface TracesData {
   period: TrafficPeriod
   timeZone: string
   endpoints: TraceEndpoint[]
+  /** Where the product's services call out to (databases, APIs, queues), the most total time first. */
+  calls: OutboundCall[]
   traces: TraceSummary[]
   /** Health check requests hidden from both lists. */
   healthChecks: number
@@ -46,8 +50,9 @@ export async function loadTraces(
     to: period.to,
     hideHealthChecks: !state.health,
   }
-  const [endpoints, traces, healthChecks, found] = await Promise.all([
+  const [endpoints, calls, traces, healthChecks, found] = await Promise.all([
     traceEndpoints(clickhouse, scope).catch(() => []),
+    outboundCalls(clickhouse, scope, 30).catch(() => []),
     listTraces(clickhouse, scope, {
       service: state.service,
       name: state.name,
@@ -60,7 +65,15 @@ export async function loadTraces(
       () => false,
     ),
   ])
-  return { period, timeZone: settings.timeZone, endpoints, traces, healthChecks, anySpan: found }
+  return {
+    period,
+    timeZone: settings.timeZone,
+    endpoints,
+    calls,
+    traces,
+    healthChecks,
+    anySpan: found,
+  }
 }
 
 export interface TraceData {

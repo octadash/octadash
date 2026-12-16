@@ -416,7 +416,8 @@
         "security_low": "New low security problems",
         "manual": "Opened by hand: “{name}”",
         "people_inactive": "People going inactive",
-        "monitor_slow": "“{name}” slow"
+        "monitor_slow": "“{name}” slow",
+        "log_volume": "Logs out of normal"
       },
       "more": "{count, plural, one {# more on the product page} other {# more on the product page}}",
       "deploy": "Deploy of {name} went live at {at}"
@@ -1002,7 +1003,13 @@
       "people": "At least",
       "peopleUnit": "people going inactive in 7 days",
       "checks": "Slow",
-      "checksUnit": "checks in a row over the line"
+      "checksUnit": "checks in a row over the line",
+      "lines": "At least",
+      "linesUnit": "lines in 15 min",
+      "errorShare": "Errors at least",
+      "errorShareUnit": "% of the lines in 15 min",
+      "errorLines": "At least",
+      "errorLinesUnit": "error lines in 15 min"
     },
     "allChannels": "All channels",
     "noChannels": "No channels yet. Without one, the emergency shows only in the panel.",
@@ -1156,6 +1163,11 @@
         "body": "A message when a DNS monitor's records change: another address, mail server or TXT record.",
         "info": "It sends only a message: it never opens an emergency or turns the strip red. A change counts once the new records came back twice in a row, so one stale answer says nothing. The message has the old and the new records. On by default: a change nobody made is how a hijacked domain or a wrong edit shows first.",
         "note": "Only for DNS monitors."
+      },
+      "log_volume": {
+        "title": "Logs out of normal",
+        "body": "A product’s log lines in the last 15 minutes reach a multiple of its normal for this time of day, or error lines take a much larger share of them than usual.",
+        "info": "A signal by default. Normal is the same hour on each of the last 7 days, and a product needs lines at that hour on 3 of them first. Volume needs the multiple and a minimum of lines; errors need the share, the multiple of the usual share and a minimum of error lines. The signal names the patterns behind it and closes when both fall back. A product that stops logging is Service stopped sending instead."
       }
     },
     "legend": "Levels",
@@ -1637,7 +1649,8 @@
       "security_low": "{product} · {count, plural, one {# new low security problem} other {# new low security problems}}",
       "manual": "{product} · {name}",
       "people_inactive": "{product} · people going inactive",
-      "monitor_slow": "{product} · {name} is slow"
+      "monitor_slow": "{product} · {name} is slow",
+      "log_volume": "{product} · logs out of normal"
     },
     "httpStatus": "HTTP {code}",
     "summary": {
@@ -1668,7 +1681,9 @@
       "security": "The daily checks found {count, plural, one {this problem} other {these problems}}. It closes on its own when each one is fixed (the next check sees it) or accepted as a risk in Security.",
       "manual": "{by} opened it by hand. It only ends when someone closes it.",
       "peopleInactive": "{count} people went {days} days without using the product in the last 7 days; about {expected} a week is usual.",
-      "slow": "Answered in {ms, number} ms, over its line of {threshold, number} ms, {checks} checks in a row. It ends on its own at the first answer under the line."
+      "slow": "Answered in {ms, number} ms, over its line of {threshold, number} ms, {checks} checks in a row. It ends on its own at the first answer under the line.",
+      "logVolume": "{count} log lines in the last {minutes} min; about {normal} is normal at this time.",
+      "logErrors": "{errors} error lines, {share}% of the last {minutes} min; about {normalShare}% is usual at this time."
     },
     "onIt": "{name} is on it · since {time}",
     "nobody": "Nobody on it yet",
@@ -1788,7 +1803,8 @@
       "security_low": "{product} · new low security problems handled",
       "manual": "{product} · {name}",
       "people_inactive": "{product} · people going inactive",
-      "monitor_slow": "{product} · {name} was slow"
+      "monitor_slow": "{product} · {name} was slow",
+      "log_volume": "{product} · logs out of normal"
     },
     "spike": {
       "title": "Issues behind the spike",
@@ -1846,6 +1862,11 @@
       "verdictReached": "The way to the server is open but it did not answer ping: it may block ping, or be down.",
       "verdictStopped": "The way stops after {ip}: the network or a firewall between here and the server.",
       "verdictUnknown": "Nothing on the way answered: the network may block traceroute, so this says little."
+    },
+    "logPatterns": {
+      "title": "Patterns behind it",
+      "lines": "{count, plural, one {# line} other {# lines}} in the window",
+      "all": "See the logs of {product}"
     }
   },
   "strip": {
@@ -1877,7 +1898,8 @@
       "security_low": "{product}: {count, plural, one {# new low security problem} other {# new low security problems}}",
       "manual": "{product}: {name}",
       "people_inactive": "{product}: people going inactive",
-      "monitor_slow": "{product} is slow"
+      "monitor_slow": "{product} is slow",
+      "log_volume": "{product}: logs out of normal"
     },
     "short": {
       "monitor_down": "{product} down",
@@ -1906,7 +1928,8 @@
       "security_low": "{product} security",
       "manual": "{product} {name}",
       "people_inactive": "{product} people going inactive",
-      "monitor_slow": "{product} slow"
+      "monitor_slow": "{product} slow",
+      "log_volume": "{product} logs out of normal"
     },
     "detail": {
       "monitor_down": "Monitor “{name}”: {reason}",
@@ -1935,7 +1958,8 @@
       "security_low": "{count, plural, one {# low problem} other {# low problems}} found by the security checks",
       "manual": "Opened by {by}",
       "people_inactive": "{count} in 7 days, about {expected} usual",
-      "monitor_slow": "Monitor “{name}”: {ms, number} ms, over its line of {threshold, number} ms"
+      "monitor_slow": "Monitor “{name}”: {ms, number} ms, over its line of {threshold, number} ms",
+      "log_volume": "{count} lines in {minutes} min"
     },
     "detailNoReason": {
       "monitor_down": "Monitor “{name}” is not answering",
@@ -1964,7 +1988,8 @@
       "security_low": "{count, plural, one {# low problem} other {# low problems}} found by the security checks",
       "manual": "Opened by {by}",
       "people_inactive": "{count} in 7 days, about {expected} usual",
-      "monitor_slow": "Monitor “{name}”: {ms, number} ms, over its line of {threshold, number} ms"
+      "monitor_slow": "Monitor “{name}”: {ms, number} ms, over its line of {threshold, number} ms",
+      "log_volume": "{count} lines in {minutes} min"
     },
     "kind": {
       "monitor_down": "Down",
@@ -1993,7 +2018,8 @@
       "security_low": "Security, low",
       "manual": "Opened by hand",
       "people_inactive": "People going inactive",
-      "monitor_slow": "Slow"
+      "monitor_slow": "Slow",
+      "log_volume": "Logs out of normal"
     },
     "count": "{count, plural, one {# emergency} other {# emergencies}}",
     "countProducts": "{count} emergencies on {products} products",
@@ -2067,7 +2093,8 @@
     "deployErrorsBack": "{product}: errors back to normal after the deploy of {name}",
     "securityHandled": "{product}: security problems handled",
     "inactiveBack": "People going inactive are back to usual on {product}",
-    "fastAgain": "{product} is fast again"
+    "fastAgain": "{product} is fast again",
+    "logVolumeBack": "Logs are back to normal on {product}"
   },
   "traffic": {
     "title": "Traffic",
@@ -3321,7 +3348,9 @@
       "level": "Level",
       "service": "Service",
       "product": "Product",
-      "message": "Message"
+      "message": "Message",
+      "request": "Request",
+      "requestLines": "Every line of this request"
     },
     "addSourceTo": "Add a source to",
     "source": "Source",
@@ -3335,6 +3364,25 @@
       "repeating": "Errors and warnings that repeat the most",
       "times": "{count, plural, one {once} other {{formatted} times}}",
       "last": "last {ago}"
+    },
+    "patterns": {
+      "show": "Group by pattern",
+      "hide": "Hide patterns",
+      "title": "Patterns",
+      "hint": "Lines that differ only in numbers and ids (\"GET /orders 200 in 12ms\" and \"in 48ms\") are one pattern. Show only one, hide it from the search, or stop storing it when it is noise.",
+      "none": "No line matches the search in this period.",
+      "share": "{percent}% of the lines",
+      "errors": "{count, plural, one {# error} other {# errors}}",
+      "warnings": "{count, plural, one {# warning} other {# warnings}}",
+      "only": "Only these",
+      "hideOne": "Hide",
+      "drop": "Stop storing",
+      "dropLabel": "Stop storing lines like “{example}”",
+      "dropTitle": "Stop storing these lines?",
+      "dropBody": "New lines of this pattern are left out at the door and counted in Settings › Usage and limits, where the rule is undone. Lines already stored stay.",
+      "dropSources": "From:",
+      "dropConfirm": "Stop storing",
+      "cancel": "Cancel"
     }
   },
   "logsSetup": {
@@ -5036,7 +5084,10 @@
       "p95": "Slow",
       "p95Long": "95th percentile: 1 request in 20 was slower than this",
       "slowest": "Slowest",
-      "total": "Time in all"
+      "total": "Time in all",
+      "perMinute": "Per minute",
+      "p99": "Slowest 1%",
+      "p99Long": "99th percentile: 1 request in 100 was slower than this"
     },
     "requests": {
       "slowest": "Slowest requests",
@@ -5120,6 +5171,22 @@
         "title": "This trace is not here",
         "body": "No span, log line or error with this trace id. Spans are kept {days} days; a trace that just happened may still be on its way.",
         "back": "Back to Traces"
+      }
+    },
+    "calls": {
+      "title": "Calls to other places",
+      "infoLabel": "About calls to other places",
+      "info": "Every database query, API call and message your services send, from the client and producer spans of your traces, grouped by where they went. A slow call is the usual reason an endpoint is slow. Marked slow when 1 call in 20 takes a second or more.",
+      "hint": "Calls {period}, the place taking the most time in all first.",
+      "target": "Where",
+      "count": "Calls",
+      "slow": "Slow",
+      "openSlowest": "Open the slowest call to {target}",
+      "types": {
+        "database": "Database",
+        "http": "HTTP",
+        "queue": "Queue",
+        "other": "Other"
       }
     }
   },
@@ -6557,7 +6624,8 @@
       "source": "That source no longer exists.",
       "rate": "Type a whole number from 0 to 1,000,000, or leave it empty for the default.",
       "percent": "Type a percent from 0 to 100, or leave it empty for all.",
-      "rules": "The rules could not be read. Try again."
+      "rules": "The rules could not be read. Try again.",
+      "tooManyRules": "{name} already has the most drop rules a source takes. Remove one in Settings › Usage and limits first."
     },
     "leftOut": "Left out by the sources' rules and counted: {dropped} by drop rules, {sampled} by sampling.",
     "leftOutColumn": "Left out",
@@ -6565,7 +6633,7 @@
     "rulesDialog": {
       "trigger": "Rules",
       "triggerCount": "Rules ({count})",
-      "triggerLabel": "Sampling and drop rules of {name}",
+      "triggerLabel": "Sampling, drop and mask rules of {name}",
       "title": "What {name} keeps",
       "body": "Items the rules leave out are counted in Left out, never silent. Events are never sampled, so visitors, sign-ups and money still add up; they only have drop rules.",
       "logSample": "Logs below warn kept (%)",
@@ -6594,13 +6662,30 @@
         "level": "Level",
         "service": "Service",
         "body": "Message",
-        "name": "Span name"
+        "name": "Span name",
+        "pattern": "Pattern (from Logs)"
       },
       "ops": {
         "equals": "is",
         "starts_with": "starts with",
         "contains": "contains"
-      }
+      },
+      "maskTitle": "Also mask",
+      "maskBody": "Keys, tokens, cards, e-mails and CPF, CNPJ and SSN numbers are always masked in logs and traces. Add what is particular to this product: an attribute that holds personal data, or the start of your own keys.",
+      "maskKind": "What to mask",
+      "maskKinds": {
+        "attribute": "Attribute named",
+        "prefix": "Words starting with"
+      },
+      "maskValue": {
+        "attribute": "Attribute name",
+        "prefix": "Prefix"
+      },
+      "maskPlaceholder": {
+        "attribute": "customer_phone",
+        "prefix": "pagebird_live_"
+      },
+      "maskAdd": "Add something to mask"
     }
   },
   "statusPage": {

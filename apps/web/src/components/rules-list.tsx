@@ -54,6 +54,7 @@ const RULE_AREA: Record<
   signups_dropped: 'usage',
   pageviews_dropped: 'traffic',
   people_inactive: 'usage',
+  log_volume: 'logs',
   security_critical: 'security',
   security_high: 'security',
   security_medium: 'security',
@@ -125,7 +126,7 @@ export async function RulesList({
             ? unit(value, key === 'days' ? 'day' : 'minute')
             : key === 'times' || key === 'longest' || key === 'before'
               ? `${value}×`
-              : key === 'percent' || key === 'drop' || key === 'rise'
+              : key === 'percent' || key === 'drop' || key === 'rise' || key === 'errorShare'
                 ? `${value}%`
                 : key === 'dollars'
                   ? `US$ ${value}`
@@ -159,6 +160,9 @@ export async function RulesList({
       checks: { label: t('params.checks'), unit: t('params.checksUnit') },
       rise: { label: t('params.rise'), unit: t('params.riseUnit') },
       people: { label: t('params.people'), unit: t('params.peopleUnit') },
+      lines: { label: t('params.lines'), unit: t('params.linesUnit') },
+      errorShare: { label: t('params.errorShare'), unit: t('params.errorShareUnit') },
+      errorLines: { label: t('params.errorLines'), unit: t('params.errorLinesUnit') },
     },
     sendTo: t('sendTo'),
     allChannels: t('allChannels'),

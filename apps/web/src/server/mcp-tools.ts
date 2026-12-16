@@ -25,20 +25,24 @@ import {
   listKeyEvents,
   listOpenIncidents,
   listOrgMonitors,
+  listOrgSources,
   listProjects,
   listSegments,
   listSignupEvents,
   listSources,
   listTraces,
   listUptimeLocations,
+  logPatterns,
   METRIC_AGGS,
   metricCatalog,
   metricSeries,
   metricStep,
   monitorStats,
+  outboundCalls,
   type PlaceCheck,
   parseLogQuery,
   placesNow,
+  requestIdOf,
   SCRIPT_PLATFORMS,
   SOURCE_AREAS,
   searchLogs,
@@ -740,10 +744,14 @@ const READ_AND_ADD_TOOLS: Tool[] = [
     needs: [['logs', 'read']],
     title: 'Search logs',
     description:
-      'Log lines, newest first, with the same search the Logs page takes: words, "exact phrases", level:error, service:api, any attribute as key:value, and - to exclude. Personal data was already masked when the line arrived.',
+      'Log lines, newest first, with the same search the Logs page takes: words, "exact phrases", level:error, service:api, any attribute as key:value, request:<id> (every line of one request, by trace id or request id attribute), pattern:<id> (one pattern from groupBy pattern), and - to exclude (-pattern:<id> hides a noisy one). groupBy pattern returns the patterns instead: lines that differ only in numbers and ids, the most lines first, with their sources (to stop storing one, update_source with a logs drop rule on field pattern). Personal data was already masked when the line arrived.',
     input: z.object({
       product,
       query: z.string().max(500).default('').describe('The search, such as: level:error timeout'),
+      groupBy: z
+        .enum(['line', 'pattern'])
+        .default('line')
+        .describe('line: the lines. pattern: the patterns of the lines the search matches.'),
       minutes: z
         .number()
         .int()
@@ -762,23 +770,47 @@ const READ_AND_ADD_TOOLS: Tool[] = [
         parseLogQuery(String(input.query)),
         new Map(all.map((p) => [p.slug, p.id])),
       )
-      const lines = await searchLogs(
-        clickhouse,
-        { orgId, projectIds: scope.map((p) => p.id), from, to },
-        query,
-        { limit: Number(input.limit) },
-      )
+      const logScope = { orgId, projectIds: scope.map((p) => p.id), from, to }
+      if (input.groupBy === 'pattern') {
+        const [patterns, sources] = await Promise.all([
+          logPatterns(clickhouse, logScope, query, Number(input.limit)),
+          listOrgSources(services().db, orgId),
+        ])
+        return {
+          period: { from, to },
+          patterns: patterns.map((p) => ({
+            pattern: p.id,
+            example: p.example,
+            lines: p.count,
+            errors: p.errors,
+            warnings: p.warnings,
+            first: p.first,
+            last: p.last,
+            products: p.projectIds.map((id) => slugOf(all, id)),
+            sources: p.sourceIds.flatMap((id) => {
+              const found = sources.find((s) => s.id === id)
+              return found ? [{ id: found.id, name: found.name }] : []
+            }),
+            services: p.services,
+          })),
+        }
+      }
+      const lines = await searchLogs(clickhouse, logScope, query, { limit: Number(input.limit) })
       return {
         period: { from, to },
-        lines: lines.map((l) => ({
-          product: slugOf(all, l.projectId),
-          at: l.timestamp,
-          level: l.level,
-          service: l.service,
-          body: l.body,
-          ...(l.traceId ? { traceId: l.traceId } : {}),
-          attributes: l.attributes,
-        })),
+        lines: lines.map((l) => {
+          const request = requestIdOf(l.attributes, l.resource)
+          return {
+            product: slugOf(all, l.projectId),
+            at: l.timestamp,
+            level: l.level,
+            service: l.service,
+            body: l.body,
+            ...(l.traceId ? { traceId: l.traceId } : {}),
+            ...(request ? { requestId: request } : {}),
+            attributes: l.attributes,
+          }
+        }),
       }
     },
   },
@@ -867,7 +899,7 @@ const READ_AND_ADD_TOOLS: Tool[] = [
     needs: [['logs', 'read']],
     title: 'Traces',
     description:
-      'Requests from OpenTelemetry traces and Sentry transactions. endpoints: where requests entered each service (a route, a queue job), with count, failed (error status or 5xx), p50, p95 and slowest in ms, and total ms (the one costing the most time first). traces: the slowest requests (or newest), one per trace, filtered by endpoint (service and name), min_ms or errors_only. Health checks are left out. Open one with trace.',
+      'Requests from OpenTelemetry traces and Sentry transactions. endpoints: where requests entered each service (a route, a queue job), with count, perMinute, failed (error status or 5xx), p50, p95, p99 and slowest in ms, and total ms (the one costing the most time first). calls: where the services call out to (a database, an API host, a queue), from client and producer spans, with the same numbers and the traceId of the slowest call: a slow call is the usual reason an endpoint is slow. traces: the slowest requests (or newest), one per trace, filtered by endpoint (service and name), min_ms or errors_only. Health checks are left out. Open one with trace.',
     input: z.object({
       product,
       hours: z
@@ -895,8 +927,9 @@ const READ_AND_ADD_TOOLS: Tool[] = [
         to,
         hideHealthChecks: true,
       }
-      const [endpoints, traces] = await Promise.all([
+      const [endpoints, calls, traces] = await Promise.all([
         traceEndpoints(clickhouse, traceScope, 50),
+        outboundCalls(clickhouse, traceScope, 30),
         listTraces(
           clickhouse,
           traceScope,
@@ -918,11 +951,28 @@ const READ_AND_ADD_TOOLS: Tool[] = [
           service: e.service,
           name: e.name,
           count: e.count,
+          perMinute: round(e.count / (Number(input.hours) * 60)),
           failed: e.errors,
           p50Ms: round(e.p50Ms),
           p95Ms: round(e.p95Ms),
+          p99Ms: round(e.p99Ms),
           slowestMs: round(e.maxMs),
           totalMs: round(e.totalMs),
+        })),
+        calls: calls.map((c) => ({
+          product: slugOf(all, c.projectId),
+          service: c.service,
+          target: c.target,
+          type: c.type,
+          example: c.example,
+          count: c.count,
+          failed: c.errors,
+          p50Ms: round(c.p50Ms),
+          p95Ms: round(c.p95Ms),
+          p99Ms: round(c.p99Ms),
+          slowestMs: round(c.maxMs),
+          totalMs: round(c.totalMs),
+          slowestTraceId: c.slowestTraceId,
         })),
         traces: traces.map((t) => {
           const slug = slugOf(all, t.projectId)

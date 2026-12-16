@@ -711,17 +711,17 @@ it comes after them.
 | Item                                                                                                                | Seen in                            | Priority |
 | ------------------------------------------------------------------------------------------------------------------- | ---------------------------------- | -------- |
 | Traces shown: the waterfall of one request, linked to its logs and errors by trace id, and slow traces per endpoint | Better Stack, Sentry, Seq, Datadog | done     |
-| Saved queries and alerts on a pattern                                                                               | Seq                                | high     |
-| Request and correlation IDs across logs, errors, traces                                                             | Seq, Sentry                        | high     |
-| Secret and personal data redaction                                                                                  | Seq                                | high     |
-| Live tail                                                                                                           | Seq, Better Stack                  | medium   |
-| p50, p95, p99 latency and throughput                                                                                | Sentry, SigNoz                     | medium   |
-| Slow outbound calls                                                                                                 | SigNoz, Sentry                     | medium   |
+| Saved queries and alerts on a pattern                                                                               | Seq                                | done     |
+| Request and correlation IDs across logs, errors, traces                                                             | Seq, Sentry                        | done     |
+| Secret and personal data redaction                                                                                  | Seq                                | done     |
+| Live tail                                                                                                           | Seq, Better Stack                  | done     |
+| p50, p95, p99 latency and throughput                                                                                | Sentry, SigNoz                     | done     |
+| Slow outbound calls                                                                                                 | SigNoz, Sentry                     | done     |
 | Service map                                                                                                         | SigNoz                             | low      |
 | Profiling                                                                                                           | Sentry, Pyroscope                  | low      |
-| Patterns: similar lines grouped in one, filtered or hidden with one click                                           | Better Stack, Datadog              | medium   |
-| Drop rules: noisy lines the owner marks are not stored, with a counter of what was dropped                          | Better Stack, Datadog              | medium   |
-| Alert when the log volume or the error level share leaves normal                                                    | Better Stack, Datadog              | medium   |
+| Patterns: similar lines grouped in one, filtered or hidden with one click                                           | Better Stack, Datadog              | done     |
+| Drop rules: noisy lines the owner marks are not stored, with a counter of what was dropped                          | Better Stack, Datadog              | done     |
+| Alert when the log volume or the error level share leaves normal                                                    | Better Stack, Datadog              | done     |
 
 ### Security (new area)
 

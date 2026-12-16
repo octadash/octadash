@@ -26,6 +26,7 @@ export type StripKind =
   | 'signups_dropped'
   | 'pageviews_dropped'
   | 'people_inactive'
+  | 'log_volume'
   | 'security_critical'
   | 'security_high'
   | 'security_medium'

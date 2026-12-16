@@ -50,9 +50,16 @@ stored. Everything left out is counted (the **Left out** column, and a
 - **Traces kept (%)**: a share of traces, chosen by trace id so a trace stays
   whole. Spans with an error always stay.
 - **Leave out**: rules that drop items by a field. Events by name, page path or
-  host; logs by level, service or message; spans by name or service. A rule
-  is, starts with or contains a value, ignoring case. For example, logs whose
-  message contains `/health`.
+  host; logs by level, service, message or pattern; spans by name or service. A
+  rule is, starts with or contains a value, ignoring case. For example, logs
+  whose message contains `/health`. A pattern rule comes from **Stop storing**
+  in [Logs › Patterns](/send-data/logs#patterns).
+- **Also mask**: more than the defaults (keys, tokens, cards, e-mails, CPF,
+  CNPJ and SSN numbers, always masked) in this source's log lines and spans. An
+  **attribute named** `customer_phone` has its value replaced with `[secret]`
+  wherever it appears; **words starting with** `pagebird_live_` (3 characters
+  or more, no spaces) become `[key]` in the message and every attribute. Masked
+  values count in the line's "masked" note. Only new items are masked.
 
 Events are never sampled: visitors, sign-ups and money would stop adding up.
 They only have drop rules. Metrics have no rules.
@@ -60,6 +67,7 @@ They only have drop rules. Metrics have no rules.
 ## From an AI assistant or the API
 
 `ingest_usage` reads the same numbers, `update_source` with `rateLimit`,
-`logSample`, `spanSample` and `dropRules` changes a source's rate and rules,
+`logSample`, `spanSample`, `dropRules` and `maskRules` changes a source's rate
+and rules,
 and `set_item_quota` the quota (owners). They are in
 the [REST API](/use/api) too.

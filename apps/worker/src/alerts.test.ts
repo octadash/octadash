@@ -7,6 +7,7 @@ import {
   broughtErrors,
   channelConfig,
   isSpike,
+  logsOffNormal,
   planDeliveries,
   serviceQuietAfter,
   stoppedAfter,
@@ -343,6 +344,54 @@ describe('alert text', () => {
     expect(isSpike(20, 0, rule)).toBe(true)
     expect(isSpike(40, 10, rule)).toBe(false)
     expect(isSpike(50, 10, rule)).toBe(true)
+  })
+
+  it('tells logs out of normal by volume or by the share of errors, once there is a normal', () => {
+    const rule = { times: 5, lines: 1000, errorShare: 10, errorLines: 50 }
+    const base = { count: 0, errors: 0, normal: 200, normalErrorShare: 0.01, days: 7 }
+    expect(logsOffNormal({ ...base, count: 999 }, rule)).toBeNull()
+    expect(logsOffNormal({ ...base, count: 1000 }, rule)).toBe('volume')
+    expect(logsOffNormal({ ...base, count: 1000, normal: 300 }, rule)).toBeNull()
+    expect(logsOffNormal({ ...base, count: 2000, days: 2 }, rule)).toBeNull()
+    // 60 errors in 500 lines: 12%, over 10% and over 5 × the usual 1%.
+    expect(logsOffNormal({ ...base, count: 500, errors: 60 }, rule)).toBe('errors')
+    expect(logsOffNormal({ ...base, count: 500, errors: 49 }, rule)).toBeNull()
+    expect(
+      logsOffNormal({ ...base, count: 500, errors: 60, normalErrorShare: 0.1 }, rule),
+    ).toBeNull()
+  })
+
+  it('says logs left their normal, with the pattern behind it', () => {
+    const logs = incident({
+      kind: 'log_volume',
+      data: {
+        reason: 'errors',
+        count: 500,
+        normal: 210.4,
+        errors: 60,
+        share: 12,
+        normalShare: 1,
+        minutes: 15,
+        patterns: [{ id: 'abcdef012345', count: 55, example: 'payment 4411 failed' }],
+      },
+    })
+    const open = alertMessage([logs], 'open', { now: NOW, locale: 'en', panelUrl: 'https://x.dev' })
+    expect(open.title).toBe('More error lines than usual on Lumen Notes: 12% of the last 15 min')
+    expect(open.body).toBe(
+      '60 error lines; about 1% is usual at this time. Most of it: "payment 4411 failed" (55×).',
+    )
+    const volume = alertMessage([{ ...logs, data: { ...logs.data, reason: 'volume' } }], 'open', {
+      now: NOW,
+      locale: 'pt-BR',
+      panelUrl: 'https://x.dev',
+    })
+    expect(volume.title).toBe('Volume de logs fora do normal em Lumen Notes: 500 linhas em 15 min')
+    const back = alertMessage([{ ...logs, resolved_at: NOW }], 'resolve', {
+      now: NOW,
+      locale: 'en',
+      panelUrl: 'https://x.dev',
+    })
+    expect(back.title).toBe('Logs are back to normal on Lumen Notes')
   })
 
   it('says a key event stopped, since when and its normal', () => {

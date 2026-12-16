@@ -2,7 +2,7 @@ import type { ClickHouseClient } from '@clickhouse/client'
 import { ISO_TIMES } from './buckets'
 import { toClickHouseTime } from './events'
 import { stamped } from './inserted'
-import type { CompiledLogQuery } from './log-query'
+import { type CompiledLogQuery, PATTERN_ID_SQL, PATTERN_SHAPE_SQL } from './log-query'
 
 /** One row of `logs`, as the worker writes it. */
 export interface LogRow {
@@ -477,7 +477,7 @@ export async function logProblems(
         toString(project_id) AS project,
         if(level IN ('error', 'fatal'), 'error', 'warn') AS kind,
         service,
-        left(replaceRegexpAll(body, '[0-9a-fA-F]{8,}|[0-9]+', '#'), 200) AS shape,
+        ${PATTERN_SHAPE_SQL} AS shape,
         argMax(body, timestamp) AS message,
         count() AS n,
         max(timestamp) AS last
@@ -506,4 +506,160 @@ export async function logProblems(
     count: Number(r.n),
     last: new Date(r.last),
   }))
+}
+
+/** Lines that share a shape (see PATTERN_SHAPE_SQL), for Logs › Patterns. */
+export interface LogPattern {
+  /** What `pattern:` takes in the search box. */
+  id: string
+  /** The latest line of the pattern, as it arrived. */
+  example: string
+  count: number
+  errors: number
+  warnings: number
+  first: Date
+  last: Date
+  projectIds: string[]
+  sourceIds: string[]
+  services: string[]
+}
+
+/**
+ * The patterns of the period that the search matches, the most lines first:
+ * every level, so noise (a health check, a chatty debug line) shows up next
+ * to problems, and can be hidden from the search or left out at the door.
+ */
+export async function logPatterns(
+  client: ClickHouseClient,
+  scope: LogScope,
+  query: CompiledLogQuery,
+  limit = 20,
+): Promise<LogPattern[]> {
+  if (scope.projectIds.length === 0) return []
+  const result = await client.query({
+    query: `
+      SELECT
+        ${PATTERN_ID_SQL} AS id,
+        argMax(body, timestamp) AS example,
+        count() AS n,
+        countIf(level IN ('error', 'fatal')) AS errors,
+        countIf(level = 'warn') AS warnings,
+        min(timestamp) AS first,
+        max(timestamp) AS last,
+        groupUniqArray(20)(toString(project_id)) AS projects,
+        groupUniqArray(20)(toString(source_id)) AS sources,
+        groupUniqArray(5)(service) AS services
+      FROM logs
+      WHERE ${inScope(scope)} AND (${query.where})
+      GROUP BY id
+      ORDER BY n DESC, last DESC
+      LIMIT {limit:UInt32}`,
+    query_params: { ...scopeParams(scope), ...query.params, limit },
+    clickhouse_settings: ISO_TIMES,
+    format: 'JSONEachRow',
+  })
+  const rows = await result.json<{
+    id: string
+    example: string
+    n: string
+    errors: string
+    warnings: string
+    first: string
+    last: string
+    projects: string[]
+    sources: string[]
+    services: string[]
+  }>()
+  return rows.map((r) => ({
+    id: r.id,
+    example: r.example,
+    count: Number(r.n),
+    errors: Number(r.errors),
+    warnings: Number(r.warnings),
+    first: new Date(r.first.endsWith('Z') ? r.first : `${r.first}Z`),
+    last: new Date(r.last.endsWith('Z') ? r.last : `${r.last}Z`),
+    projectIds: r.projects,
+    sourceIds: r.sources,
+    services: r.services.filter(Boolean),
+  }))
+}
+
+/** One product's lines in a window and at the same time of day on the 7 days before. */
+export interface LogRate {
+  orgId: string
+  projectId: string
+  /** Lines in the window. */
+  count: number
+  /** Error and fatal lines in the window. */
+  errors: number
+  /** Lines in a window this long, on average, at this time of day over the last 7 days. */
+  normal: number
+  /** Share of error lines at this time of day over the last 7 days, 0 to 1. */
+  normalErrorShare: number
+  /** Days of the last 7 with lines at this time of day: under 3, there is no normal yet. */
+  days: number
+}
+
+/**
+ * Lines of every product that logged in the window, against the same time of
+ * day (an hour around it) on each of the 7 days before. Each day is its own
+ * range, so ClickHouse reads only those hours.
+ */
+export async function logRates(
+  client: ClickHouseClient,
+  at: Date,
+  windowMinutes: number,
+): Promise<LogRate[]> {
+  const day = 86_400_000
+  const half = 30 * 60_000
+  const ranges: string[] = []
+  const params: Record<string, unknown> = {
+    from: toClickHouseTime(new Date(at.getTime() - windowMinutes * 60_000)),
+    at: toClickHouseTime(at),
+  }
+  for (let d = 1; d <= 7; d++) {
+    params[`s${d}`] = toClickHouseTime(new Date(at.getTime() - d * day - half))
+    params[`e${d}`] = toClickHouseTime(new Date(at.getTime() - d * day + half))
+    ranges.push(
+      `(timestamp >= {s${d}:DateTime64(3, 'UTC')} AND timestamp < {e${d}:DateTime64(3, 'UTC')})`,
+    )
+  }
+  const now = `timestamp >= {from:DateTime64(3, 'UTC')} AND timestamp <= {at:DateTime64(3, 'UTC')}`
+  const before = ranges.join(' OR ')
+  const result = await client.query({
+    query: `
+      SELECT toString(org_id) AS org, toString(project_id) AS project,
+        countIf(${now}) AS n,
+        countIf(${now} AND level IN ('error', 'fatal')) AS errors,
+        countIf(NOT (${now})) AS before,
+        countIf(NOT (${now}) AND level IN ('error', 'fatal')) AS before_errors,
+        uniqExactIf(intDiv(toUnixTimestamp({at:DateTime64(3, 'UTC')}) - toUnixTimestamp(timestamp) + 1800, 86400), NOT (${now})) AS days
+      FROM logs
+      WHERE (${now}) OR ${before}
+      GROUP BY org_id, project_id
+      HAVING n > 0`,
+    query_params: params,
+    format: 'JSONEachRow',
+  })
+  const rows = await result.json<{
+    org: string
+    project: string
+    n: string
+    errors: string
+    before: string
+    before_errors: string
+    days: string
+  }>()
+  return rows.map((r) => {
+    const before = Number(r.before)
+    return {
+      orgId: r.org,
+      projectId: r.project,
+      count: Number(r.n),
+      errors: Number(r.errors),
+      normal: (before * windowMinutes) / (7 * 60),
+      normalErrorShare: before > 0 ? Number(r.before_errors) / before : 0,
+      days: Number(r.days),
+    }
+  })
 }

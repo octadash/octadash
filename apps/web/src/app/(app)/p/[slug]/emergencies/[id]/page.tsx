@@ -59,6 +59,7 @@ const AREA_OF: Record<Kind | 'other', string> = {
   signups_dropped: 'usage',
   pageviews_dropped: 'traffic',
   people_inactive: 'usage',
+  log_volume: 'logs',
   security_critical: 'security',
   security_high: 'security',
   security_medium: 'security',
@@ -377,22 +378,51 @@ export default async function EmergencyPage({
                                                   : 0,
                                               days: typeof data.days === 'number' ? data.days : 14,
                                             })
-                                          : kind.startsWith('security_')
-                                            ? t('summary.security', {
-                                                count: securityFindings.length,
-                                              })
-                                            : kind === 'manual'
-                                              ? [
-                                                  typeof data.description === 'string'
-                                                    ? data.description
-                                                    : '',
-                                                  t('summary.manual', {
-                                                    by: typeof data.by === 'string' ? data.by : '?',
-                                                  }),
-                                                ]
-                                                  .filter(Boolean)
-                                                  .join(' ')
-                                              : t('summary.other')
+                                          : kind === 'log_volume'
+                                            ? t(
+                                                data.reason === 'errors'
+                                                  ? 'summary.logErrors'
+                                                  : 'summary.logVolume',
+                                                {
+                                                  count:
+                                                    typeof data.count === 'number' ? data.count : 0,
+                                                  normal:
+                                                    typeof data.normal === 'number'
+                                                      ? Math.round(data.normal)
+                                                      : 0,
+                                                  errors:
+                                                    typeof data.errors === 'number'
+                                                      ? data.errors
+                                                      : 0,
+                                                  share:
+                                                    typeof data.share === 'number' ? data.share : 0,
+                                                  normalShare:
+                                                    typeof data.normalShare === 'number'
+                                                      ? data.normalShare
+                                                      : 0,
+                                                  minutes:
+                                                    typeof data.minutes === 'number'
+                                                      ? data.minutes
+                                                      : 15,
+                                                },
+                                              )
+                                            : kind.startsWith('security_')
+                                              ? t('summary.security', {
+                                                  count: securityFindings.length,
+                                                })
+                                              : kind === 'manual'
+                                                ? [
+                                                    typeof data.description === 'string'
+                                                      ? data.description
+                                                      : '',
+                                                    t('summary.manual', {
+                                                      by:
+                                                        typeof data.by === 'string' ? data.by : '?',
+                                                    }),
+                                                  ]
+                                                    .filter(Boolean)
+                                                    .join(' ')
+                                                : t('summary.other')
 
   return (
     <div className="flex flex-col gap-6">
@@ -581,6 +611,38 @@ export default async function EmergencyPage({
                 className="text-sm text-brand underline underline-offset-4"
               >
                 {t('spike.all', { product: incident.project_name })}
+              </Link>
+            </section>
+          )}
+
+          {kind === 'log_volume' && logPatternsOf(data).length > 0 && (
+            <section
+              aria-labelledby="log-patterns-title"
+              className="flex flex-col gap-3 rounded-xl border border-border bg-card p-4"
+            >
+              <h2 id="log-patterns-title" className="font-semibold">
+                {t('logPatterns.title')}
+              </h2>
+              <ul className="flex flex-col gap-2">
+                {logPatternsOf(data).map((p) => (
+                  <li key={p.id} className="flex flex-col gap-0.5 text-sm">
+                    <Link
+                      href={`/p/${slug}/logs?q=${encodeURIComponent(`pattern:${p.id}`)}`}
+                      className="font-mono text-xs break-all text-brand underline underline-offset-4"
+                    >
+                      {p.example}
+                    </Link>
+                    <span className="text-muted-foreground">
+                      {t('logPatterns.lines', { count: p.count })}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+              <Link
+                href={`/p/${slug}/logs`}
+                className="text-sm text-brand underline underline-offset-4"
+              >
+                {t('logPatterns.all', { product: incident.project_name })}
               </Link>
             </section>
           )}
@@ -1159,4 +1221,23 @@ function Check({
       <span className="text-right text-muted-foreground">{value}</span>
     </li>
   )
+}
+
+/** The patterns a Log volume signal saved: the ones behind it, the most lines first. */
+function logPatternsOf(
+  data: Record<string, unknown>,
+): { id: string; count: number; example: string }[] {
+  if (!Array.isArray(data.patterns)) return []
+  return data.patterns.flatMap((p) => {
+    const row = (typeof p === 'object' && p !== null ? p : {}) as Record<string, unknown>
+    return typeof row.id === 'string' && /^[0-9a-f]{12}$/.test(row.id)
+      ? [
+          {
+            id: row.id,
+            count: typeof row.count === 'number' ? row.count : 0,
+            example: typeof row.example === 'string' ? row.example : '',
+          },
+        ]
+      : []
+  })
 }

@@ -32,6 +32,7 @@ import {
   issueHeads,
   issuesFirstSeen,
   keyEventRates,
+  type LogRate,
   lastClosedByHand,
   latestCertDays,
   listActiveMonitors,
@@ -52,6 +53,8 @@ import {
   listSubdomains,
   listUsagePrices,
   logMatches,
+  logPatterns,
+  logRates,
   markNotified,
   markSecurityRun,
   mergeIncidentData,
@@ -182,6 +185,33 @@ export function broughtErrors(before: number, after: number, params: Record<stri
   const times = params.before ?? 3
   const least = params.errors ?? 10
   return after >= least && after >= times * Math.max(before, 1)
+}
+
+/** The Log volume rule looks at this many minutes. */
+export const LOG_WINDOW_MINUTES = 15
+/** Days of the last 7 with lines at this time before a product's logs have a normal. */
+export const LOG_NORMAL_DAYS = 3
+
+/**
+ * Why a product's logs left their normal (see `log_volume` in RULE_DEFAULTS):
+ * too many lines, too large a share of errors, or null when within.
+ */
+export function logsOffNormal(
+  rate: Pick<LogRate, 'count' | 'errors' | 'normal' | 'normalErrorShare' | 'days'>,
+  params: Record<string, number>,
+): 'volume' | 'errors' | null {
+  if (rate.days < LOG_NORMAL_DAYS || rate.count === 0) return null
+  const times = params.times ?? 5
+  if (rate.count >= (params.lines ?? 1000) && rate.count >= times * rate.normal) return 'volume'
+  const share = rate.errors / rate.count
+  if (
+    rate.errors >= (params.errorLines ?? 50) &&
+    share * 100 >= (params.errorShare ?? 10) &&
+    share >= times * rate.normalErrorShare
+  ) {
+    return 'errors'
+  }
+  return null
 }
 
 /** A spike: at least `events` errors and `times` the normal. */
@@ -1915,6 +1945,72 @@ export function createAlerts(deps: AlertsDeps) {
   }
 
   /**
+   * Log volume, a signal: each product that logged in the last 15 minutes
+   * against the same time on the 7 days before (see `logsOffNormal`). Opens
+   * with the patterns behind it; closes when both are back within, or when the
+   * product stopped logging (Service stopped sending covers that).
+   */
+  async function checkLogVolume() {
+    const at = now()
+    const [rates, open] = await Promise.all([
+      logRates(deps.clickhouse, at, LOG_WINDOW_MINUTES),
+      listOpenIncidentKeys(deps.db, 'log_volume'),
+    ])
+    const keyOf = (projectId: string) => `logs:${projectId}:volume`
+    const openKeys = new Set(open.map((row) => row.dedupe_key))
+    const seen = new Set<string>()
+    const changed = new Set<string>()
+    const from = new Date(at.getTime() - LOG_WINDOW_MINUTES * 60_000)
+    for (const rate of rates) {
+      const key = keyOf(rate.projectId)
+      seen.add(key)
+      const rule = await ruleFor(deps.db, rate.orgId, rate.projectId, 'log_volume')
+      const reason = rule.level === 'off' ? null : logsOffNormal(rate, rule.params)
+      if (reason && !openKeys.has(key)) {
+        const patterns = await logPatterns(
+          deps.clickhouse,
+          { orgId: rate.orgId, projectIds: [rate.projectId], from, to: at },
+          compileLogQuery(parseLogQuery(reason === 'errors' ? 'level>=error' : '')),
+          3,
+        ).catch(() => [])
+        const opened = await openIncident(deps.db, {
+          orgId: rate.orgId,
+          projectId: rate.projectId,
+          kind: 'log_volume',
+          dedupeKey: key,
+          data: {
+            reason,
+            count: rate.count,
+            normal: Math.round(rate.normal * 10) / 10,
+            errors: rate.errors,
+            share: Math.round((rate.errors / rate.count) * 1000) / 10,
+            normalShare: Math.round(rate.normalErrorShare * 1000) / 10,
+            minutes: LOG_WINDOW_MINUTES,
+            patterns: patterns.map((p) => ({
+              id: p.id,
+              count: p.count,
+              example: p.example.slice(0, 300),
+            })),
+          },
+          at,
+        })
+        if (opened) changed.add(rate.orgId)
+      } else if (!reason && openKeys.has(key)) {
+        if (await resolveIncident(deps.db, key, at)) changed.add(rate.orgId)
+      }
+    }
+    // No line in the window: the burst is over.
+    for (const row of open) {
+      if (!seen.has(row.dedupe_key) && (await resolveIncident(deps.db, row.dedupe_key, at)))
+        changed.add(row.org_id)
+    }
+    if (changed.size > 0) {
+      await wake()
+      await tell(changed, 'incidents')
+    }
+  }
+
+  /**
    * People going inactive, a signal: each product's people who went inactive
    * in the last 7 days against the 4 weeks before (see `inactiveRose`).
    */
@@ -2027,6 +2123,7 @@ export function createAlerts(deps: AlertsDeps) {
     checkKeyEvents,
     checkServices,
     checkLogAlerts,
+    checkLogVolume,
     checkEventAlerts,
     checkMetricAlerts,
     checkPaymentsFailing,
@@ -2076,6 +2173,10 @@ export async function registerAlertJobs(boss: PgBoss, alerts: Alerts, log: Logge
   await boss.schedule(ALERT_QUEUES.logs, '* * * * *')
   await boss.work(ALERT_QUEUES.logs, async () => {
     await alerts.checkLogAlerts().catch((err) => log.warn({ err }, 'log alert check failed'))
+    // Every 5 minutes: it reads an hour of each of the 7 days before.
+    if (new Date().getUTCMinutes() % 5 === 0) {
+      await alerts.checkLogVolume().catch((err) => log.warn({ err }, 'log volume check failed'))
+    }
   })
   await boss.createQueue(ALERT_QUEUES.events)
   await boss.schedule(ALERT_QUEUES.events, '* * * * *')

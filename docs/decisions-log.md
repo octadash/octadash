@@ -2212,3 +2212,55 @@ What to do when an emergency opens, written once and shown where it is needed.
   worker image (hundreds of MB, a sandbox to keep up to date, a page that may
   run anyone's scripts). It stays in the backlog until the probes can take it
   in a separate, optional image.
+- **Create only, by token, one place per connection.** A GitHub fine-grained
+  token with Issues on one repository, a Linear personal key with Read and
+  Create issues, a Jira Cloud API token with its e-mail. Each connection
+  holds one place (repository, team key, project key); several places are
+  several connections. OAuth apps would need a registered app per install, a
+  poor fit for self-hosting; tokens are what Coolify and Sentry self-hosted
+  ask too.
+- **Jira Cloud only** (`*.atlassian.net`): a fixed host keeps a typed address
+  from reaching inside the network. Data Center can come later with the same
+  private-address rule as monitors.
+- **The draft is editable and always links back.** The panel shows the title
+  and text Octadash wrote (error with stack top, or emergency with deploys
+  before it); the link to Octadash is added if the person removed it.
+- **Any member can open; owners and admins connect**, as with taking or
+  resolving issues. The MCP tool needs write on errors, and on alerts too for
+  an emergency; connecting answers with the panel page (a token never goes
+  through the chat).
+- **Links are kept in `external_issue`** and stay when the tracker is
+  removed. No sync back (closing on the tracker does not resolve the error):
+  that needs reading the tracker, left for later.
+
+## Logs: patterns, request ids, own masking, outbound calls, volume signal (2026-12-16)
+
+Front 32 of the December push, the Logs rows of the backlog. Live tail, saved
+searches with alerts, trace links and the default masking were already there.
+
+- **A pattern is the line with numbers and hex ids blanked, first 200
+  characters, and its id the first 12 hex of its MD5.** The same rule runs in
+  ClickHouse (search, Patterns) and in the ingest (drop rules), so "Stop
+  storing" leaves out exactly what `pattern:<id>` finds. No column or
+  migration: the shape is computed at query time over the period searched.
+- **Hiding is a search term (`-pattern:<id>`), stopping is a drop rule.**
+  Hiding changes nothing stored and can be saved as a search; stopping adds a
+  counted drop rule to each source that sent the pattern, undone in Usage and
+  limits. Lines already stored stay (nothing received is deleted).
+- **`request:<id>` reads the trace id or the usual request id attributes**
+  (`request_id`, `x-request-id`, `correlation_id` and variants, including
+  OpenTelemetry's header form `["id"]`). No new column: frameworks name it in
+  many ways, and an attribute map lookup on 14 keys is cheap on one product.
+- **Masking per source adds, never removes.** Attribute names (value becomes
+  `[secret]`) and key prefixes of 3+ characters (word becomes `[key]`). No
+  regular expressions from users: one bad pattern could stall the ingest. The
+  defaults cannot be turned off.
+- **Outbound calls are client and producer spans grouped by where they went**
+  (db.system and host, server.address, peer.service, URL host, else the span
+  name). Marked slow at p95 of a second or more.
+- **Logs out of normal is one signal with two reasons.** Volume (5× the same
+  hour on the last 7 days, 1,000 lines) or errors (10% of the lines, 5× the
+  usual share, 50 lines). Needs lines at that hour on 3 of the 7 days, so a new
+  product stays quiet. A drop in volume is not judged here: Service went quiet
+  already covers a service that stops. Checked every 5 minutes, each day read
+  as its own one-hour range.

@@ -1,7 +1,8 @@
-import { BellRingIcon } from 'lucide-react'
+import { BellRingIcon, EyeOffIcon, FilterIcon, LayersIcon } from 'lucide-react'
 import Link from 'next/link'
 import { getFormatter, getLocale, getTranslations } from 'next-intl/server'
 import { AddSourceAction } from '@/components/add-source-action'
+import { DropPatternDialog } from '@/components/drop-pattern-dialog'
 import { InfoTip } from '@/components/info-tip'
 import { LogExplorer } from '@/components/log-explorer'
 import { LogHistogram } from '@/components/log-histogram'
@@ -10,7 +11,14 @@ import { SourceFilter } from '@/components/source-filter'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { LOG_DEFAULT, type LogsState, logsHref, plainLogText, searchablePhrase } from '@/lib/logs'
+import {
+  LOG_DEFAULT,
+  type LogsState,
+  logsHref,
+  plainLogText,
+  searchablePhrase,
+  withTerm,
+} from '@/lib/logs'
 import { choiceEntries } from '@/lib/period'
 import { cn } from '@/lib/utils'
 import { loadAreaSetup } from '@/server/area-setup'
@@ -213,25 +221,138 @@ export async function LogsView({
         <h2 id="logs-summary" className="sr-only">
           {t('summary.title')}
         </h2>
-        <nav aria-label={t('summary.levels')} className="flex flex-wrap gap-2">
-          {levels.map((l) => (
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <nav aria-label={t('summary.levels')} className="flex flex-wrap gap-2">
+            {levels.map((l) => (
+              <Link
+                key={l.id}
+                href={levelHref(levelNow === l.id ? null : l.term)}
+                aria-current={levelNow === l.id ? 'true' : undefined}
+                className={cn(
+                  'flex items-center gap-2 rounded-lg border border-border bg-card px-3 py-2 text-sm hover:bg-secondary',
+                  levelNow === l.id && 'border-foreground/40 bg-secondary',
+                )}
+              >
+                <span aria-hidden className={cn('size-2.5 rounded-sm', l.dot)} />
+                <span className="font-semibold tabular-nums">{number.format(l.count)}</span>
+                <span className="text-muted-foreground">
+                  {t(`summary.${l.id}`, { count: l.count })}
+                </span>
+              </Link>
+            ))}
+          </nav>
+          <Button asChild variant="outline" size="sm">
             <Link
-              key={l.id}
-              href={levelHref(levelNow === l.id ? null : l.term)}
-              aria-current={levelNow === l.id ? 'true' : undefined}
-              className={cn(
-                'flex items-center gap-2 rounded-lg border border-border bg-card px-3 py-2 text-sm hover:bg-secondary',
-                levelNow === l.id && 'border-foreground/40 bg-secondary',
-              )}
+              href={logsHref(path, state, { patterns: !state.patterns })}
+              aria-pressed={state.patterns}
             >
-              <span aria-hidden className={cn('size-2.5 rounded-sm', l.dot)} />
-              <span className="font-semibold tabular-nums">{number.format(l.count)}</span>
-              <span className="text-muted-foreground">
-                {t(`summary.${l.id}`, { count: l.count })}
-              </span>
+              <LayersIcon aria-hidden />
+              {state.patterns ? t('patterns.hide') : t('patterns.show')}
             </Link>
-          ))}
-        </nav>
+          </Button>
+        </div>
+        {data.patterns && (
+          <Card>
+            <CardHeader>
+              <CardTitle>
+                <h3 className="flex items-center gap-1 text-base font-semibold">
+                  {t('patterns.title')}
+                  <InfoTip label={t('patterns.title')} title={t('patterns.title')}>
+                    {t('patterns.hint')}
+                  </InfoTip>
+                </h3>
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              {data.patterns.length === 0 ? (
+                <p className="text-sm text-muted-foreground">{t('patterns.none')}</p>
+              ) : (
+                <ul className="flex flex-col divide-y divide-border">
+                  {data.patterns.map((p) => {
+                    const share = data.total > 0 ? p.count / data.total : 0
+                    return (
+                      <li key={p.id} className="flex flex-col gap-1.5 py-2.5 first:pt-0 last:pb-0">
+                        <span className="flex items-start gap-2">
+                          <span className="w-16 shrink-0 text-right font-semibold tabular-nums">
+                            {number.format(p.count)}
+                          </span>
+                          <span className="line-clamp-2 min-w-0 font-mono text-sm break-all">
+                            {plainLogText(p.example)}
+                          </span>
+                        </span>
+                        <span className="flex flex-wrap items-center gap-x-3 gap-y-1 pl-18 text-xs text-muted-foreground">
+                          <span>
+                            {t('patterns.share', {
+                              percent: share < 0.01 && share > 0 ? '<1' : Math.round(share * 100),
+                            })}
+                          </span>
+                          {p.errors > 0 && (
+                            <span className="text-error">
+                              {t('patterns.errors', { count: p.errors })}
+                            </span>
+                          )}
+                          {p.warnings > 0 && (
+                            <span className="text-warn">
+                              {t('patterns.warnings', { count: p.warnings })}
+                            </span>
+                          )}
+                          <span>
+                            {t('summary.last', { ago: format.relativeTime(p.last, now) })}
+                          </span>
+                          {several && p.products.length > 0 && (
+                            <span>{p.products.map((x) => x.name).join(', ')}</span>
+                          )}
+                          {p.services.length > 0 && <span>{p.services.join(', ')}</span>}
+                        </span>
+                        <span className="flex flex-wrap items-center gap-1 pl-16 sm:pl-18">
+                          <Button asChild variant="ghost" size="sm">
+                            <Link
+                              href={logsHref(path, state, {
+                                q: withTerm(state.q, `pattern:${p.id}`),
+                                patterns: false,
+                              })}
+                            >
+                              <FilterIcon aria-hidden />
+                              {t('patterns.only')}
+                            </Link>
+                          </Button>
+                          <Button asChild variant="ghost" size="sm">
+                            <Link
+                              href={logsHref(path, state, {
+                                q: withTerm(state.q, `-pattern:${p.id}`),
+                              })}
+                            >
+                              <EyeOffIcon aria-hidden />
+                              {t('patterns.hideOne')}
+                            </Link>
+                          </Button>
+                          {canManage && p.sources.length > 0 && (
+                            <DropPatternDialog
+                              pattern={p.id}
+                              example={plainLogText(p.example)}
+                              sources={p.sources}
+                              labels={{
+                                trigger: t('patterns.drop'),
+                                triggerLabel: t('patterns.dropLabel', {
+                                  example: plainLogText(p.example).slice(0, 60),
+                                }),
+                                title: t('patterns.dropTitle'),
+                                body: t('patterns.dropBody'),
+                                sources: t('patterns.dropSources'),
+                                confirm: t('patterns.dropConfirm'),
+                                cancel: t('patterns.cancel'),
+                              }}
+                            />
+                          )}
+                        </span>
+                      </li>
+                    )
+                  })}
+                </ul>
+              )}
+            </CardContent>
+          </Card>
+        )}
         {data.problems.length > 0 && (
           <Card>
             <CardHeader>
@@ -374,6 +495,8 @@ export async function LogsView({
               openTrace: t('list.openTrace'),
               errorsInTrace: t('list.errorsInTrace'),
               span: t('list.span'),
+              request: t('list.request'),
+              requestLines: t('list.requestLines'),
               scope: t('list.scope'),
               masked: t('list.masked'),
               addToSearch: t('list.addToSearch'),

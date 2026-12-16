@@ -235,6 +235,7 @@ um produto:
 | Cadastros caíram      | um sinal: cadastros das últimas 24 horas abaixo do esperado, com um mínimo         | 30% abaixo, 10 esperados |
 | Pessoas ficando inativas | um sinal: pessoas que ficaram os dias de inatividade do produto sem nenhum evento, nos últimos 7 dias, acima da média semanal das 4 semanas anteriores, com um mínimo ([ativação e pessoas inativas](/pt/send-data/product-usage#ativação-e-pessoas-inativas)) | 50% acima, 10 pessoas |
 | Alerta de log         | uma busca salva em Logs com Alerta ligado encontrou uma linha                       | acaba após 15 minutos sem nada |
+| Logs fora do normal | um sinal: [linhas de log](/pt/send-data/logs#logs-fora-do-normal) em 15 minutos chegam a algumas vezes o normal para aquela hora, ou as linhas de erro ficam com uma fatia várias vezes a de sempre, com mínimos | 5 vezes; 1.000 linhas; erros 10% e 50 linhas |
 | Alerta de evento      | um [alerta de evento](/send-data/product-usage#alertas-de-evento) passou do limite (cada alerta diz se é emergência ou sinal) | os seus alertas |
 | Alerta de métrica     | um [alerta de métrica](/send-data/logs#alertas-de-métrica) passou do limite (cada alerta diz se é emergência ou sinal) | os seus alertas |
 | Pagamentos falhando   | uma parte das cobranças em 15 minutos falhou, com um mínimo                        | 20%, 10 cobranças      |

@@ -39,6 +39,8 @@ export interface LogExplorerLabels {
   openTrace: string
   errorsInTrace: string
   span: string
+  request: string
+  requestLines: string
   scope: string
   masked: string
   addToSearch: string
@@ -197,11 +199,12 @@ export function LogExplorer({
     hourCycle: 'h23',
     timeZone,
   })
-  const searchFor = (extra: string) => {
+  const searchFor = (extra: string, alone = false) => {
     const params = new URLSearchParams()
     for (const [key, value] of period) params.set(key, value)
-    params.set('q', [q, extra].filter(Boolean).join(' '))
-    if (source) params.set('source', source)
+    params.set('q', alone ? extra : [q, extra].filter(Boolean).join(' '))
+    // A trace or a request can cross sources: alone, it is read from all of them.
+    if (source && !alone) params.set('source', source)
     return `${path}?${params}`
   }
   const toggle = (key: string) =>
@@ -309,7 +312,7 @@ export function LogExplorer({
                             <dt className="text-muted-foreground">{labels.trace}</dt>
                             <dd className="flex flex-wrap items-center gap-x-2 break-all">
                               <Link
-                                href={searchFor(`trace:${line.traceId}`)}
+                                href={searchFor(`trace:${line.traceId}`, true)}
                                 className="text-brand underline-offset-2 hover:underline"
                               >
                                 {line.traceId.slice(0, 8)}…
@@ -333,6 +336,22 @@ export function LogExplorer({
                                   · {labels.errorsInTrace.replace('#', String(line.error.count))}
                                 </Link>
                               )}
+                            </dd>
+                          </>
+                        )}
+                        {line.requestId && (
+                          <>
+                            <dt className="text-muted-foreground">{labels.request}</dt>
+                            <dd className="flex flex-wrap items-center gap-x-2 break-all">
+                              <Link
+                                href={searchFor(`request:${queryValue(line.requestId)}`, true)}
+                                className="text-brand underline-offset-2 hover:underline"
+                              >
+                                {line.requestId}
+                              </Link>
+                              <span className="font-sans text-muted-foreground">
+                                {labels.requestLines}
+                              </span>
                             </dd>
                           </>
                         )}

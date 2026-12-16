@@ -17,7 +17,9 @@ import {
   listOrgMonitors,
   listProjects,
   listSourceKeys,
+  MASK_KINDS,
   MAX_DROP_RULES,
+  MAX_MASK_RULES,
   MAX_RATE_LIMIT,
   RULE_KINDS,
   RULE_OPS,
@@ -473,7 +475,7 @@ export const SETUP_TOOLS: Tool[] = [
             field: z
               .string()
               .describe(
-                'events: event, path, host. logs: level, service, body. spans: name, service.',
+                'events: event, path, host. logs: level, service, body, pattern (an id from search_logs groupBy pattern, with equals). spans: name, service.',
               ),
             op: z.enum(RULE_OPS),
             value: z.string().min(1).max(500),
@@ -483,6 +485,18 @@ export const SETUP_TOOLS: Tool[] = [
         .optional()
         .describe(
           'Replaces the drop rules: items that match are left out and counted. [] removes them. Events are never sampled, only dropped by rule.',
+        ),
+      maskRules: z
+        .array(
+          z.object({
+            kind: z.enum(MASK_KINDS),
+            value: z.string().min(1).max(100),
+          }),
+        )
+        .max(MAX_MASK_RULES)
+        .optional()
+        .describe(
+          'Replaces what this source masks on top of the defaults, in log lines and spans. attribute: the value of any attribute with this name becomes [secret]. prefix (3+ characters): any word starting with it becomes [key]. [] removes them.',
         ),
     }),
     writes: true,
@@ -504,7 +518,8 @@ export const SETUP_TOOLS: Tool[] = [
       if (
         input.logSample !== undefined ||
         input.spanSample !== undefined ||
-        input.dropRules !== undefined
+        input.dropRules !== undefined ||
+        input.maskRules !== undefined
       ) {
         const share = (value: unknown, before: number | undefined) =>
           value === undefined ? before : value === null || value === 1 ? undefined : value
@@ -512,12 +527,19 @@ export const SETUP_TOOLS: Tool[] = [
           logSample: share(input.logSample, rules.logSample),
           spanSample: share(input.spanSample, rules.spanSample),
           drop: input.dropRules === undefined ? rules.drop : input.dropRules,
+          mask: input.maskRules === undefined ? rules.mask : input.maskRules,
         }
         rules = (await setSourceRules(db, orgId, source.id, wanted)) ?? rules
         const asked = Array.isArray(input.dropRules) ? input.dropRules.length : 0
         if (input.dropRules !== undefined && (rules.drop?.length ?? 0) < asked) {
           throw new Error(
             'Some drop rules were not valid and were left out: check each field against its kind.',
+          )
+        }
+        const masks = Array.isArray(input.maskRules) ? input.maskRules.length : 0
+        if (input.maskRules !== undefined && (rules.mask?.length ?? 0) < masks) {
+          throw new Error(
+            'Some mask rules were not valid or repeated and were left out: a prefix needs 3 characters and no spaces.',
           )
         }
       }

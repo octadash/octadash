@@ -20,6 +20,51 @@ repeat the most, grouped by message (numbers and ids blanked out, so
 when the last one came, the product and the service. Each opens the list on
 that message.
 
+### Search
+
+The box takes words and `"exact phrases"` (the message), `level:error` or
+`level>=warn`, `service:api`, `product:<slug>`, any attribute as `key:value`
+(`http.route:/orders`, `duration_ms>2000`, `user_id:*` for "has it"), and `-`
+in front of a term to leave it out. Two more:
+
+- `request:<id>` takes every line of one request: by its trace id, or by any
+  of the usual request id attributes (`request_id`, `requestId`, `req_id`,
+  `x-request-id`, `correlation_id` and their variants). A line that carries one
+  shows **Request** with that link, next to the trace.
+- `pattern:<id>` takes the lines of one pattern, and `-pattern:<id>` hides it.
+
+### Patterns
+
+**Group by pattern** shows the lines the search matches as patterns: lines
+that differ only in numbers and ids are one ("GET /orders 200 in 12ms" and
+"in 48ms"), the most lines first, with their share, errors and warnings, when
+the last one came, the products and services. Each has:
+
+- **Only these**: the list with that pattern alone.
+- **Hide**: the search with `-pattern:<id>`, to read what is left under a noisy
+  line. Save the search to keep it.
+- **Stop storing** (owners and admins): new lines of the pattern are left out
+  at the door, for every source that sent them. Each source gets a drop rule on
+  the pattern, counted and undone in
+  [Usage and limits](/use/usage-limits#what-each-source-keeps). Lines already
+  stored stay.
+
+### Logs out of normal
+
+A signal under **Logs out of normal** (product **Settings › Alert rules**)
+opens when a product's lines of the last 15 minutes leave their normal for this
+time of day: the same hour on each of the 7 days before, once the product had
+lines then on 3 of them.
+
+- **Volume**: 5 times the normal and at least 1,000 lines.
+- **Errors**: error and fatal lines are 10% of the lines or more, 5 times
+  their usual share, and at least 50.
+
+The signal names the patterns behind it, each opening Logs on that pattern, and
+closes when both are back within. All four numbers are set per product, and it
+can be an emergency. Checked every 5 minutes. A service that stops sending is
+[another rule](#a-service-that-stops-sending).
+
 ## Metrics
 
 Metrics (`/v1/metrics`) go to the same address with the same key: point your
@@ -74,10 +119,15 @@ as logs (`/otlp/v1/traces`). A Sentry SDK with `tracesSampleRate` set sends
 its transactions there too.
 
 - **Endpoints**: where requests entered each service (a route of the API, a
-  job a worker took from a queue), with requests, failed (error status or a 5xx
-  answer), typical (median), slow (95th percentile), slowest and the time in
-  all. The one taking the most time in all comes first: how slow it is times how
+  job a worker took from a queue), with requests, requests per minute, failed
+  (error status or a 5xx answer), typical (median), slow (95th percentile),
+  slowest 1% (99th percentile), slowest and the time in all. The one taking the most time in all comes first: how slow it is times how
   often it is called, so it is the first to speed up.
+- **Calls to other places**: every database query, API call and message the
+  services sent (client and producer spans), grouped by where they went (the
+  database and its host, the API's host, the queue), with the same numbers.
+  One where 1 call in 20 takes a second or more is marked **Slow**; the slowest
+  opens its trace. A slow call is the usual reason an endpoint is slow.
 - **Slowest requests**: one line per request, slowest or newest first, of one
   endpoint or all of them, with at least some milliseconds or only the failed
   ones.
@@ -91,7 +141,8 @@ its transactions there too.
 - Health checks are hidden, as in the lines; **Show** brings them back.
 
 Spans are kept 14 days (`OCTADASH_TRACE_RETENTION_DAYS`). Through MCP:
-`traces` (endpoints and slowest requests) and `trace` (one trace whole).
+`traces` (endpoints, calls to other places and slowest requests) and `trace`
+(one trace whole).
 
 ## A service that stops sending
 
@@ -125,6 +176,11 @@ quiet rule ([Uptime](/use/uptime#emergencies-and-signals)), naming the service.
   sends late is still alive.
 
 ## Notes
+
+- Keys, tokens, passwords, cards, e-mails and CPF, CNPJ and SSN numbers are
+  masked in every line and span before they are stored; a line says how many.
+  A source can mask more (an attribute with personal data, the start of your own
+  keys) in [Usage and limits](/use/usage-limits#what-each-source-keeps).
 
 - `service.name` says which part of the product a line came from: `api`,
   `worker`, `payments`.

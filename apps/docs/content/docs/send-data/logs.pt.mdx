@@ -19,6 +19,51 @@ agrupados pela mensagem (números e ids apagados, então "timeout after 31 ms" e
 "timeout after 45 ms" são um só), com quantas vezes, quando veio o último, o
 produto e o serviço. Cada um abre a lista naquela mensagem.
 
+### Busca
+
+A caixa aceita palavras e `"frases exatas"` (a mensagem), `level:error` ou
+`level>=warn`, `service:api`, `product:<slug>`, qualquer atributo como
+`chave:valor` (`http.route:/orders`, `duration_ms>2000`, `user_id:*` para
+"tem o atributo"), e `-` na frente de um termo para deixá-lo de fora. Mais dois:
+
+- `request:<id>` traz todas as linhas de uma requisição: pelo id do trace ou por
+  qualquer um dos atributos de id de requisição de costume (`request_id`,
+  `requestId`, `req_id`, `x-request-id`, `correlation_id` e variações). Uma
+  linha que tem um mostra **Requisição** com esse link, ao lado do trace.
+- `pattern:<id>` traz as linhas de um padrão, e `-pattern:<id>` esconde.
+
+### Padrões
+
+**Agrupar por padrão** mostra as linhas que a busca encontra como padrões:
+linhas que só mudam em números e ids são uma só ("GET /orders 200 in 12ms" e
+"in 48ms"), das com mais linhas primeiro, com a fatia, erros e avisos, quando
+veio a última, os produtos e serviços. Cada um tem:
+
+- **Só estas**: a lista só com aquele padrão.
+- **Esconder**: a busca com `-pattern:<id>`, para ler o que sobra embaixo de uma
+  linha barulhenta. Salve a busca para manter.
+- **Parar de guardar** (donos e admins): linhas novas do padrão ficam de fora
+  já na entrada, para cada origem que as enviou. Cada origem ganha uma regra de
+  descarte no padrão, contada e desfeita em
+  [Uso e limites](/pt/use/usage-limits#o-que-cada-origem-guarda). As linhas já
+  guardadas continuam.
+
+### Logs fora do normal
+
+Um sinal em **Logs fora do normal** (**Configurações › Regras de alerta** do
+produto) abre quando as linhas dos últimos 15 minutos de um produto saem do
+normal para o horário: a mesma hora em cada um dos 7 dias anteriores, depois
+que o produto teve linhas nesse horário em 3 deles.
+
+- **Volume**: 5 vezes o normal e pelo menos 1.000 linhas.
+- **Erros**: linhas de erro e fatal são 10% das linhas ou mais, 5 vezes a fatia
+  de sempre, e pelo menos 50.
+
+O sinal mostra os padrões por trás, cada um abrindo os Logs naquele padrão, e
+fecha quando os dois voltam ao normal. Os quatro números são ajustados por
+produto, e ele pode virar emergência. Checado a cada 5 minutos. Um serviço que
+para de enviar é [outra regra](#serviço-que-parou-de-enviar).
+
 ## Métricas
 
 Métricas (`/v1/metrics`) vão para o mesmo endereço com a mesma chave: aponte o
@@ -73,10 +118,16 @@ dos logs (`/otlp/v1/traces`). Um SDK do Sentry com `tracesSampleRate` definido
 também envia as transações dele para lá.
 
 - **Endpoints**: onde as requisições entraram em cada serviço (uma rota da API,
-  um job que um worker pegou de uma fila), com requisições, falhas (status de
-  erro ou resposta 5xx), típico (mediana), lento (percentil 95), mais lenta e o
-  tempo no total. O que gastou mais tempo no total vem primeiro: o quanto é lento
+  um job que um worker pegou de uma fila), com requisições, requisições por
+  minuto, falhas (status de erro ou resposta 5xx), típico (mediana), lento
+  (percentil 95), 1% mais lento (percentil 99), mais lenta e o tempo no total. O que gastou mais tempo no total vem primeiro: o quanto é lento
   vezes o quanto é chamado, então é o primeiro a acelerar.
+- **Chamadas para fora**: toda consulta ao banco, chamada de API e mensagem
+  que os serviços mandaram (spans de cliente e produtor), agrupadas pelo lugar
+  chamado (o banco e o host dele, o host da API, a fila), com os mesmos números.
+  Uma em que 1 chamada em 20 leva um segundo ou mais aparece como **Lenta**; a
+  mais lenta abre o trace dela. Uma chamada lenta costuma ser o motivo de um
+  endpoint lento.
 - **Requisições mais lentas**: uma linha por requisição, das mais lentas ou das
   mais novas, de um endpoint ou de todos, com pelo menos alguns milissegundos ou
   só as que falharam.
@@ -91,8 +142,8 @@ também envia as transações dele para lá.
   volta.
 
 Os spans ficam guardados por 14 dias (`OCTADASH_TRACE_RETENTION_DAYS`). Pelo
-MCP: `traces` (endpoints e requisições mais lentas) e `trace` (um trace
-inteiro).
+MCP: `traces` (endpoints, chamadas para fora e requisições mais lentas) e
+`trace` (um trace inteiro).
 
 ## Serviço que parou de enviar
 
@@ -128,6 +179,12 @@ nome do serviço.
   envia atrasado continua vivo.
 
 ## Observações
+
+- Chaves, tokens, senhas, cartões, e-mails e números de CPF, CNPJ e SSN são
+  mascarados em toda linha e span antes de serem guardados; a linha diz
+  quantos. Uma origem pode mascarar mais (um atributo com dado pessoal, o começo
+  das suas próprias chaves) em
+  [Uso e limites](/pt/use/usage-limits#o-que-cada-origem-guarda).
 
 - `service.name` diz de qual parte do produto a linha veio: `api`, `worker`,
   `payments`.

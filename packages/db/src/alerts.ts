@@ -116,6 +116,17 @@ export const RULE_DEFAULTS = {
    */
   people_inactive: { level: 'signal', params: { rise: 50, people: 10 } },
   /**
+   * A signal: a product's log lines left their normal in the last 15 minutes,
+   * against the same time of day on the 7 days before (lines on 3 of them at
+   * least). Volume: `times` the normal and at least `lines`. Errors: error and
+   * fatal lines are `errorShare` percent of the lines or more, `times` their
+   * usual share, and at least `errorLines`. Ends when both are back within.
+   */
+  log_volume: {
+    level: 'signal',
+    params: { times: 5, lines: 1000, errorShare: 10, errorLines: 50 },
+  },
+  /**
    * A saved Logs search with Alert on matched a line in a product. Ends after
    * `silence` minutes without a match. Each product gets its own emergency.
    */

@@ -24,6 +24,7 @@ export const TITLE_KINDS = [
   'signups_dropped',
   'pageviews_dropped',
   'people_inactive',
+  'log_volume',
   'security_critical',
   'security_high',
   'security_medium',

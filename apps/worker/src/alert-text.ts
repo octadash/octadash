@@ -119,6 +119,12 @@ interface Words {
   inactiveRose: (product: string, percent: number) => string
   inactiveCount: (count: number, expected: number, days: number) => string
   inactiveBack: (product: string) => string
+  logVolume: (product: string, count: number, minutes: number) => string
+  logVolumeNormal: (normal: number) => string
+  logErrors: (product: string, share: number, minutes: number) => string
+  logErrorsNormal: (errors: number, normalShare: number) => string
+  logPattern: (example: string, count: number) => string
+  logVolumeBack: (product: string) => string
   pageviewsDropped: (product: string, percent: number) => string
   pageviewsServer: (count: number, expected: number, server: 'spans' | 'logs') => string
   pageviewsBack: (product: string) => string
@@ -261,6 +267,12 @@ const words: Record<AlertLocale, Words> = {
     inactiveCount: (c, e, d) =>
       `${c} went ${d} days without using it in the last 7 days; about ${e} a week is usual.`,
     inactiveBack: (p) => `People going inactive are back to usual on ${p}`,
+    logVolume: (p, n, min) => `Unusual log volume on ${p}: ${n} lines in ${min} min`,
+    logVolumeNormal: (n) => `Normal for this time is about ${n}.`,
+    logErrors: (p, x, min) => `More error lines than usual on ${p}: ${x}% of the last ${min} min`,
+    logErrorsNormal: (n, x) => `${n} error lines; about ${x}% is usual at this time.`,
+    logPattern: (e, n) => `Most of it: "${e}" (${n}×).`,
+    logVolumeBack: (p) => `Logs are back to normal on ${p}`,
     pageviewsDropped: (p, x) => `Page views dropped on ${p}: ${x}% under a usual day`,
     pageviewsServer: (c, e, s) =>
       `${c} in the last 24 hours, about ${e} expected, while the server ${s === 'spans' ? 'answered as many requests' : 'logged as much'} as usual. An ad blocker or a broken script, most likely.`,
@@ -434,6 +446,13 @@ const words: Record<AlertLocale, Words> = {
     inactiveCount: (c, e, d) =>
       `${c} ficaram ${d} dias sem usar nos últimos 7 dias; o normal é cerca de ${e} por semana.`,
     inactiveBack: (p) => `As pessoas ficando inativas voltaram ao normal em ${p}`,
+    logVolume: (p, n, min) => `Volume de logs fora do normal em ${p}: ${n} linhas em ${min} min`,
+    logVolumeNormal: (n) => `O normal para este horário é cerca de ${n}.`,
+    logErrors: (p, x, min) =>
+      `Mais linhas de erro que o normal em ${p}: ${x}% dos últimos ${min} min`,
+    logErrorsNormal: (n, x) => `${n} linhas de erro; o normal neste horário é cerca de ${x}%.`,
+    logPattern: (e, n) => `A maior parte: "${e}" (${n}×).`,
+    logVolumeBack: (p) => `Os logs voltaram ao normal em ${p}`,
     pageviewsDropped: (p, x) => `Visualizações caíram em ${p}: ${x}% abaixo de um dia normal`,
     pageviewsServer: (c, e, s) =>
       `${c} nas últimas 24 horas, cerca de ${e} esperadas, enquanto o servidor ${s === 'spans' ? 'atendeu as requisições de sempre' : 'registrou os logs de sempre'}. Provavelmente um bloqueador de anúncio ou o script quebrado.`,
@@ -536,6 +555,14 @@ interface IncidentData {
   url?: string | null
   reason?: string | null
   days?: number
+  /**
+   * Log volume: why (`volume` or `errors`), the error lines, their share and
+   * the usual share (percent), and the patterns behind it.
+   */
+  errors?: number
+  share?: number
+  normalShare?: number
+  patterns?: { id: string; count: number; example: string }[]
   /** Error spike: events in the window, the normal and the top issues. */
   count?: number
   normal?: number
@@ -831,6 +858,29 @@ export function describe(
           detail: w.inactiveCount(data.count ?? 0, data.expected ?? 0, data.days ?? 14),
         }
   }
+  if (incident.kind === 'log_volume') {
+    if (event === 'resolve') {
+      return {
+        title: w.logVolumeBack(incident.project_name),
+        detail: w.spikeLasted(duration(ended - started, locale)),
+      }
+    }
+    const top = data.patterns?.[0]
+    const pattern = top ? w.logPattern(top.example.slice(0, 120), top.count) : ''
+    return data.reason === 'errors'
+      ? {
+          title: w.logErrors(incident.project_name, data.share ?? 0, data.minutes ?? 15),
+          detail: [w.logErrorsNormal(data.errors ?? 0, data.normalShare ?? 0), pattern]
+            .filter(Boolean)
+            .join(' '),
+        }
+      : {
+          title: w.logVolume(incident.project_name, data.count ?? 0, data.minutes ?? 15),
+          detail: [w.logVolumeNormal(Math.round(data.normal ?? 0)), pattern]
+            .filter(Boolean)
+            .join(' '),
+        }
+  }
   if (incident.kind === 'pageviews_dropped') {
     return event === 'resolve'
       ? {
@@ -972,6 +1022,7 @@ const PRODUCT_KINDS = new Set<string>([
   'signups_dropped',
   'pageviews_dropped',
   'people_inactive',
+  'log_volume',
   'security_critical',
   'security_high',
   'security_medium',

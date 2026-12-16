@@ -1,4 +1,4 @@
-import { cleanRules } from '@octadash/db'
+import { cleanRules, patternId } from '@octadash/db'
 import { describe, expect, it } from 'vitest'
 import { applyRules, traceShare } from './rules'
 
@@ -77,5 +77,46 @@ describe('cleanRules', () => {
       drop: [{ kind: 'logs', field: 'level', op: 'equals', value: 'debug' }],
     })
     expect(cleanRules('nonsense')).toEqual({})
+  })
+})
+
+describe('drop rules on a pattern', () => {
+  it('leaves out every line of the pattern, whatever its numbers', () => {
+    const rows = [
+      { body: 'GET /health 200 in 3ms', severity_number: 9 },
+      { body: 'GET /health 200 in 41ms', severity_number: 9 },
+      { body: 'payment 1234 failed', severity_number: 17 },
+    ]
+    const id = patternId('GET /health 200 in 3ms')
+    expect(id).toMatch(/^[0-9a-f]{12}$/)
+    const out = applyRules(
+      { drop: [{ kind: 'logs', field: 'pattern', op: 'equals', value: id }] },
+      'logs',
+      rows,
+    )
+    expect(out.kept).toEqual([rows[2]])
+    expect(out.dropped).toBe(2)
+  })
+})
+
+describe('cleanRules mask', () => {
+  it('keeps valid mask rules once', () => {
+    expect(
+      cleanRules({
+        mask: [
+          { kind: 'attribute', value: ' cpf_cliente ' },
+          { kind: 'attribute', value: 'cpf_cliente' },
+          { kind: 'prefix', value: 'ab' },
+          { kind: 'prefix', value: 'acme_live_' },
+          { kind: 'prefix', value: 'has space' },
+          { kind: 'regex', value: '.*' },
+        ],
+      }),
+    ).toEqual({
+      mask: [
+        { kind: 'attribute', value: 'cpf_cliente' },
+        { kind: 'prefix', value: 'acme_live_' },
+      ],
+    })
   })
 })

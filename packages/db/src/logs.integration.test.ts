@@ -290,7 +290,7 @@ describe.skipIf(!chUrl)('log queries (needs CLICKHOUSE_URL)', () => {
           project_id: other,
           attributes: { 'user_agent.original': 'OctadashUptime/1.0' },
         }),
-        line(-6, 'info', 'GET /health-insurance/plans 200', { project_id: other }),
+        line(-5, 'info', 'GET /health-insurance/plans 200', { project_id: other }),
         line(-6, 'info', 'GET /pinguim 200', { project_id: other }),
       ],
       crypto.randomUUID(),
