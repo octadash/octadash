@@ -92,6 +92,22 @@ export const RULE_DEFAULTS = {
    */
   deploy_errors: { level: 'signal', params: { before: 3, errors: 10, watch: 30 } },
   /**
+   * A signal: in the `after` hours following a production deploy of a product went
+   * live, its sign-ups fell `fall` percent or more under the same hours of the
+   * 7 days before (their average), with at least `expect` sign-ups expected.
+   * The deploy may have broken sign-up; it is never said to have. Judged once
+   * per deploy. Ends when the sign-ups of the last `after` hours come back, when a
+   * later deploy goes live, or after a day.
+   */
+  deploy_signups: { level: 'signal', params: { fall: 60, expect: 5, after: 2 } },
+  /**
+   * A signal: a new critical or high security finding appeared on a product
+   * within a day after a production deploy went live, on a product whose
+   * checks already ran before it. The deploy may have exposed it. Ends when
+   * those findings are fixed or accepted.
+   */
+  deploy_security: { level: 'signal', params: {} },
+  /**
    * A product's errors in the last 15 minutes reach `times` its normal for
    * this time of day and at least `events`. Ends when they fall back under.
    */
@@ -121,6 +137,14 @@ export const RULE_DEFAULTS = {
    * weeks before). Needs 4 weeks of sign-ups. Ends when they come back within.
    */
   signups_dropped: { level: 'signal', params: { drop: 30, signups: 10 } },
+  /**
+   * A signal: no sign-up on a product in the last `span` hours while its page
+   * views kept at least `traffic` percent of the same hours on the 7 days
+   * before, and at least `expect` sign-ups were expected in them. People come
+   * and none signs up: the form or the sign-up event may be broken. Checked
+   * every hour; ends with the next sign-up, or when page views fall too.
+   */
+  traffic_no_signups: { level: 'signal', params: { span: 6, expect: 3, traffic: 70 } },
   /**
    * A signal, not an emergency: a product's page views in the last 24 hours
    * fell `drop` percent or more under its daily average of the 7 days before,
@@ -218,6 +242,32 @@ export const RULE_DEFAULTS = {
    * with at least `charges` charges. Ends when the rate falls back under.
    */
   payments_failing: { level: 'emergency', params: { percent: 20, charges: 10 } },
+  /**
+   * A signal: no charge at all (paid, refunded or failed) on a product in the
+   * last `quiet` hours while its page views kept at least `traffic` percent of
+   * the same hours on the 7 days before, and at least `usual` charges were
+   * expected in them. People come and nobody reaches the gateway: checkout or
+   * the payment connection may be broken. Checked every hour; ends with the
+   * next charge, or when page views fall too.
+   */
+  traffic_no_charges: { level: 'signal', params: { quiet: 12, usual: 5, traffic: 70 } },
+  /**
+   * A signal: at least `cancels` paid subscriptions of a product ended in the
+   * last 7 days (the customer's choice or not known), at least `hit` percent
+   * of them belonged to customers its errors hit in the 3 weeks before, and
+   * that is at least twice the share of its paying customers the errors hit.
+   * The errors may have made them leave. Checked daily; ends when it no
+   * longer holds.
+   */
+  churn_after_errors: { level: 'signal', params: { cancels: 3, hit: 50 } },
+  /**
+   * A signal: a product's AI calls of the last 7 whole days cost `rise`
+   * percent or more over the weekly average of the 4 weeks before, at least
+   * `weekly` US dollars, while its revenue grew less than half as much (or
+   * fell). Only products with revenue in those weeks. Checked daily; ends
+   * when it no longer holds.
+   */
+  ai_outgrows_revenue: { level: 'signal', params: { rise: 50, weekly: 10 } },
   /**
    * A product spent in one hour `times` its normal hour (the last 7 days'
    * average) and at least `dollars` US dollars. Ends when an hour falls back under.

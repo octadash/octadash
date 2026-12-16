@@ -20,6 +20,7 @@ export const SECURITY_CHECKS = new Set([
   'tls_key',
   'tls_self_signed',
   'tls_chain',
+  'tls_revoked',
   'orphan_subdomain',
   'subdomain_new',
   'exposed_env',

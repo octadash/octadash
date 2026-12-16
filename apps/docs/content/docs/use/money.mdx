@@ -202,6 +202,27 @@ Every amount is shown in the organization's currency (**Octadash settings** >
 **General**); other currencies are converted at the day's rate. Margin, against
 what the product costs, is in [Costs](/use/costs).
 
+## Signals across areas
+
+Two signals read Money together with another area. Both are signals (they
+show on the strip and the timeline, and reach a channel only if you set it in
+**Alert rules**), and both say what may be happening, never what is.
+
+- **Visits but no charges**: no charge at all on a product in the last 12
+  hours, not even a failed one, while its page views kept at least 70% of the
+  same hours on the 7 days before, and at least 5 charges were expected in
+  them. People come and nobody reaches the gateway: checkout, its button or
+  the gateway's connection may be broken. Failed charges have their own
+  emergency, **Payments failing**. Renewals count as charges too. Read every
+  hour; it ends with the next charge.
+- **Cancellations after errors**: at least 3 paid subscriptions of a product
+  ended in the last 7 days by the customer's choice, at least half of them
+  belonged to customers the product's errors hit in the 4 weeks before, and
+  that is at least twice the share of paying customers the errors hit. It
+  names the issues that hit the most of those who left. It needs the errors
+  to name the customer with the `customer` tag, the same id the gateway uses
+  (see [Customers](/use/customers)). Read once a day.
+
 ## Ask your AI
 
 With a token that reads Money, the [MCP server](/use/mcp) answers `money`: the

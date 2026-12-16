@@ -21,6 +21,12 @@ const KINDS: StripKind[] = [
   'disk_filling',
   'deploy_failed',
   'deploy_errors',
+  'deploy_signups',
+  'deploy_security',
+  'traffic_no_signups',
+  'traffic_no_charges',
+  'churn_after_errors',
+  'ai_outgrows_revenue',
   'error_spike',
   'key_event_stopped',
   'service_silent',
@@ -137,6 +143,8 @@ export async function loadStrip(
           typeof data.currency === 'string' && data.currency ? data.currency : 'USD',
           locale,
         ),
+        hours: typeof data.hours === 'number' ? data.hours : 0,
+        hit: typeof data.hit === 'number' ? data.hit : 0,
       }
       const checked = data.checked as { controls?: { target: string; ms: number | null }[] }
       return {
@@ -176,75 +184,14 @@ export async function loadStrip(
         href: `/p/${incident.project_slug}/emergencies/${incident.id}`,
         title: closer
           ? t('closedBy', { product: incident.project_name, name: closer })
-          : t(
-              incident.kind === 'cert_expiring'
-                ? 'renewed'
-                : incident.kind === 'domain_expiring'
-                  ? 'domainRenewed'
-                  : incident.kind === 'container_down' || incident.kind === 'container_restarting'
-                    ? 'containerBack'
-                    : incident.kind === 'disk_filling'
-                      ? 'diskBack'
-                      : incident.kind === 'deploy_failed'
-                        ? 'deployBack'
-                        : incident.kind === 'deploy_errors'
-                          ? 'deployErrorsBack'
-                          : incident.kind === 'error_spike'
-                            ? 'spikeOver'
-                            : incident.kind === 'key_event_stopped'
-                              ? 'keyBack'
-                              : incident.kind === 'service_silent'
-                                ? 'serviceBack'
-                                : incident.kind === 'log_alert'
-                                  ? 'logQuiet'
-                                  : incident.kind === 'event_alert' ||
-                                      incident.kind === 'metric_alert'
-                                    ? 'eventAlertBack'
-                                    : incident.kind === 'payments_failing'
-                                      ? 'paymentsBack'
-                                      : incident.kind === 'cost_runaway'
-                                        ? 'runawayOver'
-                                        : incident.kind === 'free_tier'
-                                          ? 'freeTierRenewed'
-                                          : incident.kind === 'signups_dropped'
-                                            ? 'signupsBack'
-                                            : incident.kind === 'pageviews_dropped'
-                                              ? 'pageviewsBack'
-                                              : incident.kind === 'people_inactive'
-                                                ? 'inactiveBack'
-                                                : incident.kind === 'email_problems'
-                                                  ? 'emailBack'
-                                                  : incident.kind === 'email_dkim'
-                                                    ? 'dkimBack'
-                                                    : incident.kind === 'email_onboarding'
-                                                      ? 'accessBack'
-                                                      : incident.kind === 'activation_dropped'
-                                                        ? 'activationBack'
-                                                        : incident.kind === 'churn_involuntary'
-                                                          ? 'churnBack'
-                                                          : incident.kind === 'login_failures'
-                                                            ? 'loginsBack'
-                                                            : incident.kind === 'products_quiet'
-                                                              ? 'quietBack'
-                                                              : incident.kind.startsWith(
-                                                                    'security_',
-                                                                  )
-                                                                ? 'securityHandled'
-                                                                : incident.kind === 'seo_blocked'
-                                                                  ? 'seoBack'
-                                                                  : incident.kind ===
-                                                                      'organic_dropped'
-                                                                    ? 'organicBack'
-                                                                    : 'back',
-              {
-                product: incident.project_name,
-                name: typeof data.name === 'string' ? data.name : '',
-                event: typeof data.event === 'string' ? data.event : '',
-                service: typeof data.service === 'string' ? data.service : '',
-                search: typeof data.search === 'string' ? data.search : '',
-                alert: typeof data.alert === 'string' ? data.alert : '',
-              },
-            ),
+          : t(backKey(incident.kind), {
+              product: incident.project_name,
+              name: typeof data.name === 'string' ? data.name : '',
+              event: typeof data.event === 'string' ? data.event : '',
+              service: typeof data.service === 'string' ? data.service : '',
+              search: typeof data.search === 'string' ? data.search : '',
+              alert: typeof data.alert === 'string' ? data.alert : '',
+            }),
         lastedMs: resolvedAt - incident.started_at.getTime(),
         taker: nameOf(incident.acknowledged_by),
         resolvedAt,
@@ -266,4 +213,46 @@ function roundNormal(normal: number, kind: StripKind) {
   return kind === 'key_event_stopped' && normal < 10
     ? Math.round(normal * 10) / 10
     : Math.round(normal)
+}
+
+/** The words of an incident that ended, by kind. */
+const BACK_KEYS: Record<string, string> = {
+  cert_expiring: 'renewed',
+  domain_expiring: 'domainRenewed',
+  container_down: 'containerBack',
+  container_restarting: 'containerBack',
+  disk_filling: 'diskBack',
+  deploy_failed: 'deployBack',
+  deploy_errors: 'deployErrorsBack',
+  deploy_signups: 'deploySignupsBack',
+  deploy_security: 'deploySecurityBack',
+  traffic_no_signups: 'signupsBack',
+  traffic_no_charges: 'chargesBack',
+  churn_after_errors: 'churnErrorsBack',
+  ai_outgrows_revenue: 'aiRevenueBack',
+  error_spike: 'spikeOver',
+  key_event_stopped: 'keyBack',
+  service_silent: 'serviceBack',
+  log_alert: 'logQuiet',
+  event_alert: 'eventAlertBack',
+  metric_alert: 'eventAlertBack',
+  payments_failing: 'paymentsBack',
+  cost_runaway: 'runawayOver',
+  free_tier: 'freeTierRenewed',
+  signups_dropped: 'signupsBack',
+  pageviews_dropped: 'pageviewsBack',
+  people_inactive: 'inactiveBack',
+  email_problems: 'emailBack',
+  email_dkim: 'dkimBack',
+  email_onboarding: 'accessBack',
+  activation_dropped: 'activationBack',
+  churn_involuntary: 'churnBack',
+  login_failures: 'loginsBack',
+  products_quiet: 'quietBack',
+  seo_blocked: 'seoBack',
+  organic_dropped: 'organicBack',
+}
+
+function backKey(kind: string) {
+  return BACK_KEYS[kind] ?? (kind.startsWith('security_') ? 'securityHandled' : 'back')
 }

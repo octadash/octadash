@@ -207,6 +207,28 @@ Todo valor aparece na moeda da organização (**Configurações do Octadash** >
 **Geral**); outras moedas são convertidas pela cotação do dia. A margem, contra
 quanto o produto custa, fica em [Custos](/pt/use/costs).
 
+## Sinais entre áreas
+
+Dois sinais leem Dinheiro junto com outra área. Os dois são sinais (aparecem
+na faixa e na linha do tempo, e só chegam a um canal se você mandar em
+**Regras de alerta**), e os dois dizem o que pode estar acontecendo, nunca o
+que está.
+
+- **Visitas sem cobrança**: nenhuma cobrança em um produto nas últimas 12
+  horas, nem uma que falhou, enquanto as visualizações mantiveram pelo menos
+  70% das mesmas horas dos 7 dias anteriores, e eram esperadas pelo menos 5
+  cobranças nelas. Pessoas chegam e ninguém alcança o gateway: o checkout, o
+  botão dele ou a conexão do gateway pode estar quebrado. Cobranças que falham
+  têm a própria emergência, **Pagamentos falhando**. Renovações também contam
+  como cobrança. Lido a cada hora; termina com a próxima cobrança.
+- **Cancelamentos depois de erros**: pelo menos 3 assinaturas pagas de um
+  produto terminaram nos últimos 7 dias por escolha do cliente, pelo menos
+  metade delas era de clientes atingidos pelos erros do produto nas 4 semanas
+  anteriores, e isso é pelo menos o dobro da parte dos clientes pagantes
+  atingidos. Mostra os erros que mais atingiram quem saiu. Precisa que os
+  erros digam o cliente com a tag `customer`, o mesmo id que o gateway usa (veja
+  [Clientes](/pt/use/customers)). Lido uma vez por dia.
+
 ## Pergunte à sua IA
 
 Com um token que lê Dinheiro, o [servidor MCP](/pt/use/mcp) responde `money`:

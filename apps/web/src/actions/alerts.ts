@@ -65,6 +65,16 @@ export async function saveRuleAction(_: FormState, formData: FormData): Promise<
       'before',
       'errors',
       'watch',
+      'fall',
+      'expect',
+      'after',
+      'span',
+      'traffic',
+      'quiet',
+      'usual',
+      'cancels',
+      'hit',
+      'weekly',
     ].includes(key)
       ? 1
       : 0

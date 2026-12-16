@@ -276,6 +276,12 @@ export interface MonthLine {
 export interface CostsOptions {
   /** Only what Result needs: no customers, AI calls table, usage table or previous period. */
   lite?: boolean
+  /**
+   * Only the totals the Overview shows (spend, previous period, margin, this
+   * month, AI): like `lite` but with the previous period, so no customers, AI
+   * calls tables or usage table.
+   */
+  summary?: boolean
   /** The day an expense counts on; paid by default. */
   basis?: ExpenseBasis
   /** Adds `months`, the period month by month per product. */
@@ -362,6 +368,8 @@ export async function loadCosts(
   options: CostsOptions = {},
 ): Promise<CostsData> {
   const lite = options.lite === true
+  // Tables nobody shows when only the totals are asked for.
+  const tables = !lite && options.summary !== true
   const { db, clickhouse } = services()
   const [settings, allProjects, connections, shares, history, fixed, budgets, prices, expenses] =
     await Promise.all([
@@ -497,7 +505,7 @@ export async function loadCosts(
             ),
           [] as PaymentDay[],
         ),
-    lite
+    !tables
       ? Promise.resolve([] as AiModelUse[])
       : safe(
           () =>
@@ -509,7 +517,7 @@ export async function loadCosts(
             }),
           [] as AiModelUse[],
         ),
-    lite
+    !tables
       ? Promise.resolve([] as AiCallPaths[])
       : safe(
           () =>
@@ -549,19 +557,19 @@ export async function loadCosts(
         ),
       [] as UsageDayItem[],
     ),
-    lite
+    !tables
       ? Promise.resolve([] as UsageCostItem[])
       : safe(() => usageCostItems(clickhouse, periodScope), [] as UsageCostItem[]),
-    lite
+    !tables
       ? Promise.resolve([] as CustomerCostDay[])
       : safe(() => customerCostDays(clickhouse, periodScope, timeZone), [] as CustomerCostDay[]),
-    lite
+    !tables
       ? Promise.resolve([] as CustomerRevenueDay[])
       : safe(
           () => customerRevenueDays(clickhouse, periodDates(period.from, period.to), timeZone),
           [] as CustomerRevenueDay[],
         ),
-    lite
+    !tables
       ? Promise.resolve(new Map<string, string>())
       : safe(() => customerNames(clickhouse, periodScope), new Map<string, string>()),
     usesRevenue
@@ -580,7 +588,7 @@ export async function loadCosts(
           [] as PaymentDay[],
         )
       : Promise.resolve([] as PaymentDay[]),
-    lite ? Promise.resolve(null) : loadAiDetail(clickhouse, periodScope, safe),
+    tables ? loadAiDetail(clickhouse, periodScope, safe) : Promise.resolve(null),
   ])
 
   const visitors = new Map<string, Map<string, number>>()
