@@ -554,8 +554,9 @@ describe.skipIf(!url)('clickhouse (needs CLICKHOUSE_URL)', () => {
     })
     const sources = await trafficBreakdown(client, { ...scope, projectIds: [a] }, 'source')
     expect(sources).toEqual([
-      { value: 'google.com', pageviews: 2, visitors: 1 },
-      { value: 'instagram', pageviews: 1, visitors: 1 },
+      // The Google visit saw two pages; the Instagram one bounced.
+      { value: 'google.com', pageviews: 2, visitors: 1, bounce: 0 },
+      { value: 'instagram', pageviews: 1, visitors: 1, bounce: 1 },
     ])
     const series = await trafficSeries(client, { ...scope, projectIds: null }, 'hour')
     expect(series).toHaveLength(24)
