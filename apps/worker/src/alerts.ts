@@ -1006,120 +1006,125 @@ export function createAlerts(deps: AlertsDeps) {
     /** One orphan check per name and run, however many products share its domain. */
     const verdicts = new Map<string, Promise<OrphanVerdict>>()
     for (const product of due) {
-      const mine = monitors.filter((m) => m.project_id === product.id)
-      const runs: CheckRun[] = []
-      const domains = new Map<string, ActiveMonitor>()
-      for (const monitor of mine) {
-        const url = monitor.url as string
-        const domain = registeredDomain(new URL(url).hostname)
-        if (domain && !domains.has(domain)) domains.set(domain, monitor)
-        try {
-          const answer = await (security.fetchHeaders ?? fetchHeaders)(url, {
-            allowPrivate: security.allowPrivate,
-            fetch: fetchFn,
-          })
-          runs.push(
-            headerFindings(
-              monitor.kind as 'site' | 'health',
-              answer.url,
-              answer.headers,
-              url,
-              monitor.id,
-            ),
+      // One product failing (deleted during the run, a lookup that throws) leaves the others checked.
+      try {
+        const mine = monitors.filter((m) => m.project_id === product.id)
+        const runs: CheckRun[] = []
+        const domains = new Map<string, ActiveMonitor>()
+        for (const monitor of mine) {
+          const url = monitor.url as string
+          const domain = registeredDomain(new URL(url).hostname)
+          if (domain && !domains.has(domain)) domains.set(domain, monitor)
+          try {
+            const answer = await (security.fetchHeaders ?? fetchHeaders)(url, {
+              allowPrivate: security.allowPrivate,
+              fetch: fetchFn,
+            })
+            runs.push(
+              headerFindings(
+                monitor.kind as 'site' | 'health',
+                answer.url,
+                answer.headers,
+                url,
+                monitor.id,
+              ),
+            )
+          } catch {
+            // Down or unreachable: the uptime check says so; nothing is judged today.
+          }
+        }
+        const servers = new Map<string, { url: URL; monitor: ActiveMonitor }>()
+        for (const monitor of mine) {
+          const url = new URL(monitor.url as string)
+          if (url.protocol !== 'https:') continue
+          const asset = tlsAsset(url)
+          if (!servers.has(asset)) servers.set(asset, { url, monitor })
+        }
+        for (const [asset, { url, monitor }] of servers) {
+          const report = await (security.probeTls ?? probeTls)(
+            url.hostname,
+            Number(url.port || 443),
+            { allowPrivate: security.allowPrivate },
           )
-        } catch {
-          // Down or unreachable: the uptime check says so; nothing is judged today.
+          // Not reached over TLS today: the uptime check says why; nothing is judged.
+          if (report) runs.push(tlsFindings(report, asset, monitor.id))
         }
-      }
-      const servers = new Map<string, { url: URL; monitor: ActiveMonitor }>()
-      for (const monitor of mine) {
-        const url = new URL(monitor.url as string)
-        if (url.protocol !== 'https:') continue
-        const asset = tlsAsset(url)
-        if (!servers.has(asset)) servers.set(asset, { url, monitor })
-      }
-      for (const [asset, { url, monitor }] of servers) {
-        const report = await (security.probeTls ?? probeTls)(
-          url.hostname,
-          Number(url.port || 443),
-          { allowPrivate: security.allowPrivate },
-        )
-        // Not reached over TLS today: the uptime check says why; nothing is judged.
-        if (report) runs.push(tlsFindings(report, asset, monitor.id))
-      }
-      const hosts = await subdomainRuns(product, mine, [...domains.keys()], verdicts)
-      runs.push(...hosts.runs)
-      const active = await activeRuns(product, mine, hosts.names)
-      runs.push(...active.runs)
-      const dependencies = await dependencyRuns(product, osv)
-      runs.push(...dependencies.runs)
-      const expiries = new Map<string, number>()
-      for (const [domain, monitor] of domains) {
-        if (txtWorks) runs.push(await emailFindings(security.resolver, domain, monitor.id))
-        const expiresAt = await security.rdap.expiry(domain)
-        if (expiresAt) {
-          const run = expiryFinding(domain, expiresAt, at, monitor.id)
-          runs.push(run)
-          expiries.set(domain, Math.floor((expiresAt.getTime() - at.getTime()) / 86_400_000))
+        const hosts = await subdomainRuns(product, mine, [...domains.keys()], verdicts)
+        runs.push(...hosts.runs)
+        const active = await activeRuns(product, mine, hosts.names)
+        runs.push(...active.runs)
+        const dependencies = await dependencyRuns(product, osv)
+        runs.push(...dependencies.runs)
+        const expiries = new Map<string, number>()
+        for (const [domain, monitor] of domains) {
+          if (txtWorks) runs.push(await emailFindings(security.resolver, domain, monitor.id))
+          const expiresAt = await security.rdap.expiry(domain)
+          if (expiresAt) {
+            const run = expiryFinding(domain, expiresAt, at, monitor.id)
+            runs.push(run)
+            expiries.set(domain, Math.floor((expiresAt.getTime() - at.getTime()) / 86_400_000))
+          }
         }
-      }
-      const fresh = await recordFindings(deps.db, {
-        orgId: product.org_id,
-        projectId: product.id,
-        at,
-        assets: [
-          ...new Set([
-            ...mine.map((m) => m.url as string),
-            ...domains.keys(),
-            ...servers.keys(),
-            ...hosts.assets,
-            ...active.assets,
-            ...dependencies.assets,
-          ]),
-        ],
-        ran: runs.flatMap((r) => r.ran),
-        found: runs.flatMap((r) => r.found),
-      })
-      await markSecurityRun(deps.db, product.id, at)
-      if (
-        await syncSecurityIncidents(deps.db, {
+        const fresh = await recordFindings(deps.db, {
           orgId: product.org_id,
           projectId: product.id,
           at,
-          fresh,
+          assets: [
+            ...new Set([
+              ...mine.map((m) => m.url as string),
+              ...domains.keys(),
+              ...servers.keys(),
+              ...hosts.assets,
+              ...active.assets,
+              ...dependencies.assets,
+            ]),
+          ],
+          ran: runs.flatMap((r) => r.ran),
+          found: runs.flatMap((r) => r.found),
         })
-      )
-        changed.add(product.org_id)
-
-      const rule = await ruleFor(deps.db, product.org_id, product.id, 'domain_expiring')
-      const limit = rule.params.days ?? 14
-      const open = new Set(
-        openDomains.filter((row) => row.project_id === product.id).map((row) => row.dedupe_key),
-      )
-      for (const [domain, days] of expiries) {
-        const key = domainKey(product.id, domain)
-        const monitor = domains.get(domain)
-        if (days <= limit && !open.has(key)) {
-          const opened = await openIncident(deps.db, {
+        await markSecurityRun(deps.db, product.id, at)
+        if (
+          await syncSecurityIncidents(deps.db, {
             orgId: product.org_id,
             projectId: product.id,
-            monitorId: monitor?.id ?? null,
-            kind: 'domain_expiring',
-            dedupeKey: key,
-            data: { name: domain, domain, days },
             at,
+            fresh,
           })
-          if (opened) changed.add(product.org_id)
-        } else if (days > limit && open.has(key)) {
-          if (await resolveIncident(deps.db, key, at)) changed.add(product.org_id)
-        }
-        open.delete(key)
-      }
-      // A domain the product no longer watches cannot expire on it.
-      for (const key of open) {
-        const domain = key.slice(key.lastIndexOf(':domain:') + ':domain:'.length)
-        if (!domains.has(domain) && (await resolveIncident(deps.db, key, at)))
+        )
           changed.add(product.org_id)
+
+        const rule = await ruleFor(deps.db, product.org_id, product.id, 'domain_expiring')
+        const limit = rule.params.days ?? 14
+        const open = new Set(
+          openDomains.filter((row) => row.project_id === product.id).map((row) => row.dedupe_key),
+        )
+        for (const [domain, days] of expiries) {
+          const key = domainKey(product.id, domain)
+          const monitor = domains.get(domain)
+          if (days <= limit && !open.has(key)) {
+            const opened = await openIncident(deps.db, {
+              orgId: product.org_id,
+              projectId: product.id,
+              monitorId: monitor?.id ?? null,
+              kind: 'domain_expiring',
+              dedupeKey: key,
+              data: { name: domain, domain, days },
+              at,
+            })
+            if (opened) changed.add(product.org_id)
+          } else if (days > limit && open.has(key)) {
+            if (await resolveIncident(deps.db, key, at)) changed.add(product.org_id)
+          }
+          open.delete(key)
+        }
+        // A domain the product no longer watches cannot expire on it.
+        for (const key of open) {
+          const domain = key.slice(key.lastIndexOf(':domain:') + ':domain:'.length)
+          if (!domains.has(domain) && (await resolveIncident(deps.db, key, at)))
+            changed.add(product.org_id)
+        }
+      } catch (err) {
+        deps.log.warn({ err, projectId: product.id }, 'security check of a product failed')
       }
     }
     if (changed.size > 0) {
