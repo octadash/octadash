@@ -183,14 +183,14 @@
   },
   "ci": {
     "overview all": {
-      "p95Ms": 1400,
-      "rows": 7171000,
-      "queries": 39
+      "p95Ms": 1100,
+      "rows": 7201000,
+      "queries": 47
     },
     "overview product": {
-      "p95Ms": 800,
-      "rows": 3568000,
-      "queries": 55
+      "p95Ms": 900,
+      "rows": 3645000,
+      "queries": 63
     },
     "traffic all": {
       "p95Ms": 2500,
@@ -288,14 +288,14 @@
       "queries": 1
     },
     "costs all": {
-      "p95Ms": 900,
-      "rows": 594000,
-      "queries": 10
+      "p95Ms": 700,
+      "rows": 1038000,
+      "queries": 18
     },
     "costs product": {
       "p95Ms": 500,
-      "rows": 268000,
-      "queries": 10
+      "rows": 714000,
+      "queries": 18
     },
     "audit log": {
       "p95Ms": 500,
@@ -303,9 +303,9 @@
       "queries": 0
     },
     "mcp overview": {
-      "p95Ms": 800,
-      "rows": 7201000,
-      "queries": 39
+      "p95Ms": 700,
+      "rows": 7101000,
+      "queries": 47
     },
     "mcp traffic": {
       "p95Ms": 2000,
@@ -358,9 +358,9 @@
       "queries": 2
     },
     "mcp costs": {
-      "p95Ms": 600,
-      "rows": 594000,
-      "queries": 10
+      "p95Ms": 500,
+      "rows": 1040000,
+      "queries": 18
     }
   }
 }
