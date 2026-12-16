@@ -31,6 +31,7 @@ const KINDS: StripKind[] = [
   'security_high',
   'security_medium',
   'security_low',
+  'manual',
 ]
 
 /**
@@ -103,6 +104,7 @@ export async function loadStrip(
         expected: typeof data.expected === 'number' ? data.expected : 0,
         spent: `US$ ${((typeof data.spent === 'number' ? data.spent : 0) / 100).toFixed(2)}`,
         stage: data.stage === 'over' ? 'over' : 'near',
+        by: typeof data.by === 'string' ? data.by : '',
       }
       const checked = data.checked as { controls?: { target: string; ms: number | null }[] }
       return {

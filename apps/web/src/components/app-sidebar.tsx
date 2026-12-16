@@ -19,6 +19,7 @@ export interface SidebarLabels {
   areas: Record<(typeof AREA_ITEMS)[number]['id'], string>
   result: string
   security: string
+  incidents: string
 }
 
 /** A newer Octadash exists: shown to owners and admins above Settings. */

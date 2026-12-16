@@ -3,6 +3,7 @@
   "pages": [
     "overview",
     "uptime",
+    "incidents",
     "maintenance",
     "status-pages",
     "containers",
