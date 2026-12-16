@@ -1957,3 +1957,16 @@ Stripe or another provider is down, apart from the product's own downtime.
 - **CPU is percent of one core** (Docker's own reading), memory in bytes with the
   share of the limit. No new alert rule: a metric alert on
   `container.memory.percent` per `resource.container.name` does it.
+
+## BullMQ queues as metrics (2026-12-16)
+
+- **In the Node SDK, not in Octadash**: Octadash can't reach a product's Redis,
+  and must not ask for it. `octadash.watchQueues(queues)` (0.4.0) reads
+  `getJobCounts` and the oldest waiting job every 30 seconds and posts
+  OpenTelemetry gauges (`queue.jobs` by `queue` and `state`,
+  `queue.oldest_waiting_seconds` by `queue`) to the ingest's OTLP route.
+- **No BullMQ import**: any object with `getJobCounts` works, so the SDK keeps
+  no dependencies, and other queue libraries can be wrapped.
+- **No new screen or rule**: Logs › Metrics charts them and a metric alert per
+  `queue` watches them; the docs give the two alerts that matter (jobs stopped
+  moving, jobs keep failing).

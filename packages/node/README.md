@@ -36,6 +36,9 @@ octadash.cost({
   currency: 'USD',
   customer: account.stripeCustomerId, // the gateway's id, to see revenue next to cost
 })
+
+// Queues: BullMQ job counts and the oldest wait, every 30 seconds, as metrics
+octadash.watchQueues([emailQueue, billingQueue])
 ```
 
 - `client` in the options changes the default (`'api'`); a `client` in an
