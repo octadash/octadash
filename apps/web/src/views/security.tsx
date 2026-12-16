@@ -3,13 +3,16 @@ import {
   type Finding,
   type FindingSeverity,
   lastSecurityRuns,
+  listDomainProofs,
   listFindings,
+  listProjectDomains,
   listSubdomains,
   type Subdomain,
 } from '@octadash/db'
 import { ShieldCheckIcon } from 'lucide-react'
 import Link from 'next/link'
 import { getFormatter, getTranslations } from 'next-intl/server'
+import { DomainProofs, type DomainRow } from '@/components/domain-proofs'
 import { AcceptFindingDialog, UndoAcceptButton } from '@/components/finding-controls'
 import { SubdomainList, type SubdomainRow } from '@/components/subdomain-list'
 import { Badge } from '@/components/ui/badge'
@@ -33,7 +36,7 @@ import {
 } from '@/components/ui/table'
 import { SECURITY_CHECKS } from '@/lib/security-checks'
 import { services } from '@/server/context'
-import { canManage, requireOrg } from '@/server/session'
+import { canManage, isOwner, requireOrg } from '@/server/session'
 import { listProjects } from '@/server/visible'
 
 const SEVERITIES: FindingSeverity[] = ['critical', 'high', 'medium', 'low']
@@ -290,6 +293,14 @@ export async function SecurityView({
         )
       })}
 
+      <DomainsSection
+        orgId={orgId}
+        projectIds={projectIds}
+        path={path}
+        canEdit={manager}
+        canConfirm={isOwner(org.role) && !services().env.OCTADASH_OPEN_SIGNUP}
+      />
+
       <SubdomainsSection
         subdomains={subdomains}
         products={projects.map((p) => ({ id: p.id, name: p.name }))}
@@ -396,6 +407,97 @@ async function SubdomainsSection({
             </div>
           </details>
         )}
+      </CardContent>
+    </Card>
+  )
+}
+
+/**
+ * The domains the monitors use, and whether each is proved to be the
+ * organization's: what the active checks (exposed files, open ports) will
+ * need. The passive checks never do.
+ */
+async function DomainsSection({
+  orgId,
+  projectIds,
+  path,
+  canEdit,
+  canConfirm,
+}: {
+  orgId: string
+  projectIds: string[] | null
+  path: string
+  canEdit: boolean
+  canConfirm: boolean
+}) {
+  const { db } = services()
+  const [t, format, domains] = await Promise.all([
+    getTranslations('security'),
+    getFormatter(),
+    listProjectDomains(db, orgId, projectIds),
+  ])
+  if (domains.length === 0) return null
+  const proofs = await listDomainProofs(db, orgId, domains)
+  const day = (d: Date) => format.dateTime(d, { dateStyle: 'medium' })
+  const rows: DomainRow[] = domains.map((domain) => {
+    const proof = proofs.get(domain)
+    const state: DomainRow['state'] = proof?.verifiedAt
+      ? (proof.method ?? 'dns')
+      : proof
+        ? 'pending'
+        : 'none'
+    return {
+      domain,
+      state,
+      record: proof?.record ?? null,
+      title: t('domains.title', { domain }),
+      when: proof?.verifiedAt
+        ? t('domains.since', { date: day(proof.verifiedAt) })
+        : proof?.checkedAt
+          ? t('domains.lastLooked', { date: format.relativeTime(proof.checkedAt) })
+          : '',
+    }
+  })
+  const proved = rows.filter((r) => r.state === 'dns' || r.state === 'owner').length
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle className="flex flex-wrap items-center gap-2">
+          {t('domains.heading')}
+          <Badge variant="secondary">{t('domains.count', { proved, total: rows.length })}</Badge>
+        </CardTitle>
+        <CardDescription>{t('domains.intro')}</CardDescription>
+      </CardHeader>
+      <CardContent>
+        <DomainProofs
+          rows={rows}
+          path={path}
+          canEdit={canEdit}
+          canConfirm={canConfirm}
+          labels={{
+            domain: t('domains.domain'),
+            state: t('domains.state'),
+            actions: t('columns.actions'),
+            states: {
+              dns: t('domains.states.dns'),
+              owner: t('domains.states.owner'),
+              pending: t('domains.states.pending'),
+              none: t('domains.states.none'),
+            },
+            prove: t('domains.prove'),
+            details: t('domains.details'),
+            body: t('domains.body'),
+            name: t('domains.name'),
+            value: t('domains.value'),
+            copy: t('domains.copy'),
+            copied: t('domains.copied'),
+            check: t('domains.check'),
+            confirm: t('domains.confirm'),
+            confirmBody: t('domains.confirmBody'),
+            remove: t('domains.remove'),
+            close: t('domains.close'),
+          }}
+        />
       </CardContent>
     </Card>
   )
