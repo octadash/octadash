@@ -8,6 +8,7 @@ import { useEffect, useId, useMemo, useState } from 'react'
 import { setChoice } from '@/lib/period'
 import {
   flagOf,
+  pageTime,
   shareOf,
   TRAFFIC_DEFAULT,
   type TrafficState,
@@ -78,7 +79,8 @@ function useLabel(context: TrafficContext) {
       case 'campaign':
         return v || t('values.none')
       case 'page':
-      case 'entry': {
+      case 'entry':
+      case 'exit': {
         const page = v || t('values.unknown')
         return row.product && context.several
           ? `${context.products[row.product] ?? ''} · ${page}`
@@ -94,6 +96,26 @@ function useLabel(context: TrafficContext) {
         return v || t('values.unknown')
     }
   }
+}
+
+/** The extra column of a list: bounce rate for visits, time on page for pages. */
+function useExtra(rows: TrafficRow[]) {
+  const t = useTranslations('traffic')
+  const locale = useLocale()
+  const percent = new Intl.NumberFormat(locale, { style: 'percent' })
+  if (rows.some((r) => r.seconds !== undefined)) {
+    return {
+      title: t('timeColumn'),
+      value: (r: TrafficRow) => (r.seconds === undefined ? '—' : pageTime(locale, r.seconds)),
+    }
+  }
+  if (rows.some((r) => r.bounce !== undefined)) {
+    return {
+      title: t('bounceColumn'),
+      value: (r: TrafficRow) => (r.bounce === undefined ? '—' : percent.format(r.bounce)),
+    }
+  }
+  return null
 }
 
 /** The page's address with this row as a filter; a page row also keeps its product. */
@@ -136,11 +158,14 @@ function Rows({
   const label = useLabel(context)
   const number = new Intl.NumberFormat(useLocale())
   const name = t(`dimensions.${dimension}`)
+  const extra = useExtra(rows)
   return (
     <div className="flex flex-col">
-      <div className="flex justify-between px-1 pb-1.5 text-xs text-muted-foreground">
-        <span>{name}</span>
+      <div className="flex gap-2 px-2 pb-1.5 text-xs text-muted-foreground">
+        <span className="flex-1">{name}</span>
+        {extra && <span className="w-16 text-right">{extra.title}</span>}
         <span>{t('visitors')}</span>
+        <span aria-hidden className="w-10" />
       </div>
       <ul className="flex flex-col gap-1">
         {rows.map((row) => {
@@ -162,6 +187,11 @@ function Rows({
                   <Leading dimension={dimension} row={row} />
                   <span className="truncate group-hover:underline">{text}</span>
                 </span>
+                {extra && (
+                  <span className="relative w-16 text-right text-xs text-muted-foreground tabular-nums">
+                    {extra.value(row)}
+                  </span>
+                )}
                 <span className="relative tabular-nums">{number.format(row.visitors)}</span>
                 <span className="relative w-10 text-right text-xs text-muted-foreground tabular-nums">
                   {t('share', { share })}
@@ -250,9 +280,10 @@ function Details({ dimension, context }: { dimension: TrafficDimension; context:
   const [more, setMore] = useState(false)
   const [state, setState] = useState<'idle' | 'loading' | 'failed'>('idle')
   const name = t(`dimensions.${dimension}`)
+  const extra = useExtra(rows)
 
-  const params = (extra: Record<string, string>) => {
-    const p = new URLSearchParams({ scope: context.scope, dimension, ...extra })
+  const params = (more: Record<string, string>) => {
+    const p = new URLSearchParams({ scope: context.scope, dimension, ...more })
     setChoice(p, context.state.period, TRAFFIC_DEFAULT)
     for (const f of context.state.filters) p.append('f', `${f.dimension}:${f.value}`)
     return p.toString()
@@ -321,6 +352,7 @@ function Details({ dimension, context }: { dimension: TrafficDimension; context:
                 <TableHead>{name}</TableHead>
                 <TableHead className="text-right">{t('visitors')}</TableHead>
                 <TableHead className="text-right">{t('pageviews')}</TableHead>
+                {extra && <TableHead className="text-right">{extra.title}</TableHead>}
                 <TableHead className="w-12 text-right">%</TableHead>
               </TableRow>
             </TableHeader>
@@ -342,6 +374,11 @@ function Details({ dimension, context }: { dimension: TrafficDimension; context:
                   <TableCell className="text-right tabular-nums">
                     {number.format(row.pageviews)}
                   </TableCell>
+                  {extra && (
+                    <TableCell className="text-right text-muted-foreground tabular-nums">
+                      {extra.value(row)}
+                    </TableCell>
+                  )}
                   <TableCell className="text-right text-muted-foreground tabular-nums">
                     {shareOf(row.visitors, context.totalVisitors)}
                   </TableCell>

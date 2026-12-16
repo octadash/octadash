@@ -1,4 +1,4 @@
-import type { TrafficDimension, TrafficFilter } from '@octadash/db'
+import { opensArea, type TrafficDimension, type TrafficFilter } from '@octadash/db'
 import { ArrowRightIcon, DiamondIcon, FilterIcon, XIcon } from 'lucide-react'
 import Link from 'next/link'
 import { getLocale, getTranslations } from 'next-intl/server'
@@ -9,11 +9,13 @@ import { SourceFilter } from '@/components/source-filter'
 import { TrafficCard, type TrafficContext } from '@/components/traffic-lists'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
+import { formatMoney } from '@/lib/money'
 import { type PeriodChoice, percentChange } from '@/lib/period'
-import { flagOf, type TrafficMetric, trafficHref, withFilters } from '@/lib/traffic'
+import { flagOf, pageTime, type TrafficMetric, trafficHref, withFilters } from '@/lib/traffic'
 import { cn } from '@/lib/utils'
 import { loadAreaSetup } from '@/server/area-setup'
 import { deployMarks } from '@/server/deploys'
+import { requireOrg } from '@/server/session'
 import { loadTraffic, TRAFFIC_CARDS } from '@/server/traffic'
 import { AreaProducts, AreaProductsPage } from './area-start'
 import { TrafficStartView } from './area-start-views'
@@ -24,8 +26,9 @@ import { TrafficTabs } from './traffic-tabs'
  * The Traffic page, as closed in the Traffic canvas: numbers on top that
  * switch the chart, the chart against the previous period, then lists with
  * bars. Any row filters the whole page (a chip on top). All products and
- * groups get a Products list first and show whose each page is. Only numbers
- * the engine has: no bounce rate or visit time yet.
+ * groups get a Products list first and show whose each page is. Bounce rate,
+ * time on page and revenue per visitor sit beside the totals; they do not
+ * switch the chart.
  */
 export async function TrafficView({
   orgId,
@@ -50,8 +53,9 @@ export async function TrafficView({
   group?: string
   product?: { id?: string; name: string; slug: string }
 }) {
+  const { areas } = await requireOrg()
   const [data, t, locale] = await Promise.all([
-    loadTraffic(orgId, projectIds, choice, filters),
+    loadTraffic(orgId, projectIds, choice, filters, new Date(), opensArea(areas, 'money')),
     getTranslations('traffic'),
     getLocale(),
   ])
@@ -351,6 +355,46 @@ export async function TrafficView({
               : t('returningNone')}
           </span>
         </div>
+        <StatTile
+          label={t('tiles.bounce')}
+          info={{ label: t('bounceInfoLabel'), text: t('bounceInfo') }}
+          value={totals.bounce === null ? '—' : percent.format(totals.bounce)}
+          delta={
+            totals.bounce !== null && previous.bounce !== null
+              ? change(totals.bounce, previous.bounce)
+              : null
+          }
+          better="down"
+          changeLabel={(c) => t('change', { change: c })}
+        />
+        <StatTile
+          label={t('tiles.timeOnPage')}
+          info={{ label: t('timeInfoLabel'), text: t('timeInfo') }}
+          value={totals.timeOnPage === null ? '—' : pageTime(locale, totals.timeOnPage)}
+          note={totals.timeOnPage === null ? t('timeNone') : undefined}
+          delta={
+            totals.timeOnPage !== null && previous.timeOnPage !== null
+              ? change(totals.timeOnPage, previous.timeOnPage)
+              : null
+          }
+          better="up"
+          changeLabel={(c) => t('change', { change: c })}
+        />
+        {data.revenuePerVisitor !== null && (
+          <StatTile
+            label={t('tiles.revenuePerVisitor')}
+            info={{ label: t('revenueInfoLabel'), text: t('revenueInfo') }}
+            value={
+              data.revenuePerVisitor === 'filtered'
+                ? '—'
+                : formatMoney(data.revenuePerVisitor.value, data.revenuePerVisitor.currency, locale)
+            }
+            note={data.revenuePerVisitor === 'filtered' ? t('revenueFiltered') : undefined}
+            delta={null}
+            better="up"
+            changeLabel={(c) => t('change', { change: c })}
+          />
+        )}
       </section>
 
       <MetricChart
@@ -443,6 +487,47 @@ export async function TrafficView({
         </CardContent>
       </Card>
       {several && <AreaProducts area="traffic" setup={setup} folded />}
+    </div>
+  )
+}
+
+/** A total beside the ones that switch the chart: its own "i", a change that knows which way is good. */
+function StatTile({
+  label,
+  info,
+  value,
+  note,
+  delta,
+  better,
+  changeLabel,
+}: {
+  label: string
+  info: { label: string; text: string }
+  value: string
+  note?: string
+  delta: { text: string; up: boolean; down: boolean; c: number } | null
+  better: 'up' | 'down'
+  changeLabel: (change: number) => string
+}) {
+  const good = delta && (better === 'up' ? delta.up : delta.down)
+  return (
+    <div className="flex flex-col gap-1 rounded-xl border border-border bg-card p-4">
+      <span className="flex items-center gap-1 text-sm text-muted-foreground">
+        {label}
+        <InfoTip label={info.label} title={label}>
+          {info.text}
+        </InfoTip>
+      </span>
+      <span className="flex items-baseline gap-2">
+        <span className="font-display text-2xl font-semibold tabular-nums">{value}</span>
+        {delta && (
+          <span className={cn('text-sm tabular-nums', good ? 'text-ok' : 'text-muted-foreground')}>
+            {delta.text}
+            <span className="sr-only"> {changeLabel(delta.c)}</span>
+          </span>
+        )}
+      </span>
+      {note && <span className="text-xs text-muted-foreground">{note}</span>}
     </div>
   )
 }

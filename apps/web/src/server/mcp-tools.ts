@@ -54,8 +54,11 @@ import {
   sourceAreas,
   sourcesLastData,
   type TokenScopes,
+  type TrafficEngagement,
+  type TrafficRow,
   traceEndpoints,
   trafficBreakdown,
+  trafficEngagement,
   trafficSummary,
   usageClients,
   usageEvents,
@@ -445,7 +448,7 @@ const READ_AND_ADD_TOOLS: Tool[] = [
     needs: [['traffic', 'read']],
     title: 'Traffic',
     description:
-      'Visitors and page views over the last days, against the days before, with the top pages, sources, channels and countries, and any open "Page views dropped" signal (page views well under a usual day while the server kept its pace: an ad blocker or a broken script). Bots are counted apart.',
+      'Visitors and page views over the last days, against the days before, with the bounce rate (share of visits, a visitor\'s day, that saw one page), the average time on page in seconds (time the tab was visible, from page leaves), the top pages (with their time), entry and exit pages and channels (with their bounce rate), sources and countries, and any open "Page views dropped" signal (page views well under a usual day while the server kept its pace: an ad blocker or a broken script). Bots are counted apart.',
     input: z.object({
       product,
       days: z
@@ -467,30 +470,60 @@ const READ_AND_ADD_TOOLS: Tool[] = [
       const from = new Date(to.getTime() - days * 86_400_000)
       const before = new Date(from.getTime() - days * 86_400_000)
       const scope = { orgId, projectIds: chosen.map((p) => p.id), from, to }
-      const [now, previous, pages, sources, channels, countries, products, incidents] =
-        await Promise.all([
-          trafficSummary(clickhouse, scope),
-          trafficSummary(clickhouse, { ...scope, from: before, to: from }),
-          trafficBreakdown(clickhouse, scope, 'page', top),
-          trafficBreakdown(clickhouse, scope, 'source', top),
-          trafficBreakdown(clickhouse, scope, 'channel', top),
-          trafficBreakdown(clickhouse, scope, 'country', top),
-          chosen.length > 1 ? trafficBreakdown(clickhouse, scope, 'product', top) : [],
-          listOpenIncidents(db, orgId),
-        ])
-      const rows = (list: { value: string; visitors: number; pageviews: number }[]) =>
+      const [
+        now,
+        previous,
+        engaged,
+        engagedBefore,
+        pages,
+        entries,
+        exits,
+        sources,
+        channels,
+        countries,
+        products,
+        incidents,
+      ] = await Promise.all([
+        trafficSummary(clickhouse, scope),
+        trafficSummary(clickhouse, { ...scope, from: before, to: from }),
+        trafficEngagement(clickhouse, scope),
+        trafficEngagement(clickhouse, { ...scope, from: before, to: from }),
+        trafficBreakdown(clickhouse, scope, 'page', top),
+        trafficBreakdown(clickhouse, scope, 'entry', top),
+        trafficBreakdown(clickhouse, scope, 'exit', top),
+        trafficBreakdown(clickhouse, scope, 'source', top),
+        trafficBreakdown(clickhouse, scope, 'channel', top),
+        trafficBreakdown(clickhouse, scope, 'country', top),
+        chosen.length > 1 ? trafficBreakdown(clickhouse, scope, 'product', top) : [],
+        listOpenIncidents(db, orgId),
+      ])
+      const round = (n: number) => Math.round(n * 1000) / 1000
+      const rows = (list: TrafficRow[]) =>
         list.map((r) => ({
           value: r.value || '(none)',
           visitors: r.visitors,
           pageviews: r.pageviews,
+          ...(r.bounce !== undefined ? { bounceRate: round(r.bounce) } : {}),
+          ...(r.seconds !== undefined ? { secondsOnPage: round(r.seconds) } : {}),
         }))
+      const engagement = (e: TrafficEngagement) => ({
+        bounceRate: e.visits > 0 ? round(e.bounces / e.visits) : null,
+        secondsOnPage: e.timedViews > 0 ? round(e.viewMs / e.timedViews / 1000) : null,
+      })
       return {
         period: { from, to, days },
         visitors: now.visitors,
         pageviews: now.pageviews,
         bots: now.bots,
-        previousPeriod: { visitors: previous.visitors, pageviews: previous.pageviews },
+        ...engagement(engaged),
+        previousPeriod: {
+          visitors: previous.visitors,
+          pageviews: previous.pageviews,
+          ...engagement(engagedBefore),
+        },
         topPages: rows(pages),
+        entryPages: rows(entries),
+        exitPages: rows(exits),
         topSources: rows(sources),
         channels: rows(channels),
         countries: rows(countries),
@@ -1322,7 +1355,7 @@ const READ_AND_ADD_TOOLS: Tool[] = [
     needs: [['money', 'read']],
     title: 'Money',
     description:
-      'Revenue, MRR, new subscriptions, churn and failed charges for a period, against the period before, per product and with the latest payments. mrrMovements says how MRR moved per customer (start + new + reactivation + expansion - contraction - churn = end), with churn split into voluntary and involuntary (lost to failed payments). Amounts are in the organization currency, converted at each day rate.',
+      'Revenue, MRR, new subscriptions, churn and failed charges for a period, against the period before, per product and with the latest payments. mrrMovements says how MRR moved per customer (start + new + reactivation + expansion - contraction - churn = end), with churn split into voluntary and involuntary (lost to failed payments). problems: charges overdue and pending now (up to a year old) and refused in the period by the gateway reason. refunds and chargebacks (open, won, lost) of the charges made in the period, with rates; open and lost chargebacks are already out of revenue. trials: started, ended, converted (a paid charge from a day before the trial ended) and in a trial now; absent when no subscription had a trial. paidNotSeen: first charges of customers the product has not named with $customer since paying (a customer who paid and may not get in), for products that send $customer with the gateway customer id; productsChecked 0 means none does. Amounts are in the organization currency, converted at each day rate.',
     input: z.object({
       product,
       period: z
@@ -1379,6 +1412,69 @@ const READ_AND_ADD_TOOLS: Tool[] = [
               },
             }
           : {}),
+        problems: {
+          overdue: {
+            count: data.health.overdue.count,
+            amount: major(data.health.overdue.amount),
+            oldest: data.health.overdue.oldest,
+          },
+          pending: {
+            count: data.health.pending.count,
+            amount: major(data.health.pending.amount),
+            oldest: data.health.pending.oldest,
+          },
+          refused: {
+            count: data.health.declined.count,
+            amount: major(data.health.declined.amount),
+            byReason: data.health.declined.reasons.map((r) => ({
+              reason: r.reason || null,
+              count: r.count,
+              amount: major(r.amount),
+            })),
+          },
+        },
+        refunds: {
+          count: data.health.refunds.count,
+          amount: major(data.health.refunds.amount),
+          percentOfPaid: share(data.health.refunds.rate),
+        },
+        chargebacks: {
+          open: {
+            ...data.health.chargebacks.open,
+            amount: major(data.health.chargebacks.open.amount),
+          },
+          won: {
+            ...data.health.chargebacks.won,
+            amount: major(data.health.chargebacks.won.amount),
+          },
+          lost: {
+            ...data.health.chargebacks.lost,
+            amount: major(data.health.chargebacks.lost.amount),
+          },
+          percentOfCharges: share(data.health.chargebacks.rate),
+        },
+        ...(data.health.trials
+          ? {
+              trials: {
+                started: data.health.trials.started,
+                ended: data.health.trials.ended,
+                converted: data.health.trials.converted,
+                conversionPercent: share(data.health.trials.rate),
+                inTrial: data.health.trials.inTrial,
+              },
+            }
+          : {}),
+        paidNotSeen: {
+          productsChecked: data.unseen.watching,
+          charges: data.unseen.items.map((p) => ({
+            product: p.product.slug,
+            gateway: p.gateway,
+            charge: p.id,
+            paidAt: p.at,
+            amount: p.amount / 10 ** currencyDigits(p.currency),
+            currency: p.currency,
+          })),
+        },
         byProduct: data.byProduct.map((p) => ({
           product: p.project.slug,
           gateway: p.connected,
