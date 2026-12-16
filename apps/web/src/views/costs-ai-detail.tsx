@@ -1,4 +1,4 @@
-import { AI_GROUPS, type AiGroup } from '@octadash/db'
+import { AI_GROUPS, type AiGroup, LOOP_MODEL_CALLS, LOOP_TOOL_RUN } from '@octadash/db'
 import Link from 'next/link'
 import { getFormatter, getLocale, getTranslations } from 'next-intl/server'
 import type { ReactNode } from 'react'
@@ -232,6 +232,122 @@ export async function AiDetailCard({
       empty(t('tools.empty'))
     )
 
+  const date = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short' })
+  const share = (part: number, whole: number) =>
+    whole > 0 ? format.number(part / whole, { style: 'percent', maximumFractionDigits: 1 }) : '–'
+  const promptsTab = detail.prompts.some((row) => row.version || row.prompt) ? (
+    <Table scrollLabel={t('prompts.tab')}>
+      <TableHeader>
+        <TableRow>
+          {productHead}
+          <TableHead>{t('prompts.version')}</TableHead>
+          <TableHead>{t('speed.model')}</TableHead>
+          <TableHead className="text-right">{t('calls')}</TableHead>
+          <TableHead className="text-right">{t('prompts.perCall')}</TableHead>
+          <TableHead className="text-right">{t('speed.latency')}</TableHead>
+          <TableHead className="text-right">{t('prompts.ratings')}</TableHead>
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        {detail.prompts.map((row) => {
+          const rated = row.good + row.bad
+          return (
+            <TableRow
+              key={`${row.projectId}:${row.feature}:${row.prompt}:${row.version}:${row.model}`}
+            >
+              {productCell(row.product)}
+              <TableCell>
+                <span className="flex flex-col">
+                  <span className="font-medium">
+                    {row.prompt || row.feature || (
+                      <span className="text-muted-foreground">{t('notSaid')}</span>
+                    )}
+                    {row.version ? ` · ${row.version}` : ''}
+                  </span>
+                  <span className="text-xs text-muted-foreground">
+                    {row.prompt && row.feature ? `${row.feature} · ` : ''}
+                    {t('prompts.since', { day: date.format(row.firstAt) })}
+                  </span>
+                </span>
+              </TableCell>
+              <TableCell>{row.model}</TableCell>
+              <TableCell className="text-right tabular-nums">
+                {format.number(row.calls)}
+                {row.errors > 0 && (
+                  <span className="block text-xs text-error">
+                    {t('prompts.errorShare', { share: share(row.errors, row.calls) })}
+                  </span>
+                )}
+              </TableCell>
+              <TableCell className="text-right tabular-nums">
+                {row.calls > 0 ? usd(row.cost / row.calls) : '–'}
+              </TableCell>
+              <TableCell className="text-right tabular-nums">{ms(row.latencyP50)}</TableCell>
+              <TableCell className="text-right tabular-nums">
+                {rated > 0 ? (
+                  <span className="flex flex-col items-end">
+                    <span className={row.bad > row.good ? 'text-error' : undefined}>
+                      {t('prompts.bad', { share: share(row.bad, rated) })}
+                    </span>
+                    <span className="text-xs text-muted-foreground">
+                      {t('prompts.rated', { good: row.good, bad: row.bad })}
+                    </span>
+                  </span>
+                ) : (
+                  <span className="text-muted-foreground">–</span>
+                )}
+              </TableCell>
+            </TableRow>
+          )
+        })}
+      </TableBody>
+    </Table>
+  ) : (
+    empty(t('prompts.empty'))
+  )
+
+  const loopsTab =
+    detail.loops.length > 0 ? (
+      <Table scrollLabel={t('loops.tab')}>
+        <TableHeader>
+          <TableRow>
+            {productHead}
+            <TableHead>{t('loops.what')}</TableHead>
+            <TableHead className="text-right">{t('loops.when')}</TableHead>
+            <TableHead className="text-right">{t('cost')}</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {detail.loops.map((row) => (
+            <TableRow key={`${row.projectId}:${row.traceId}`}>
+              {productCell(row.product)}
+              <TableCell>
+                <span className="flex flex-col">
+                  <span className="font-medium">
+                    {t(`loops.${row.kind}`, { name: row.name, times: row.times })}
+                  </span>
+                  <Link
+                    href={`/p/${row.product.slug}/logs/traces/${row.traceId}?at=${encodeURIComponent(row.startedAt.toISOString())}`}
+                    className="text-xs text-muted-foreground underline"
+                  >
+                    {t('loops.trace')}
+                  </Link>
+                </span>
+              </TableCell>
+              <TableCell className="text-right tabular-nums">
+                {date.format(row.startedAt)}
+              </TableCell>
+              <TableCell className="text-right tabular-nums">{usd(row.cost)}</TableCell>
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
+    ) : (
+      <p className="py-4 text-sm text-muted-foreground">
+        {t('loops.empty', { run: LOOP_TOOL_RUN, calls: LOOP_MODEL_CALLS })}
+      </p>
+    )
+
   return (
     <Card className="min-w-0">
       <CardHeader>
@@ -254,6 +370,11 @@ export async function AiDetailCard({
             ))}
             <TabsTrigger value="speed">{t('speed.tab')}</TabsTrigger>
             <TabsTrigger value="tools">{t('tools.tab')}</TabsTrigger>
+            <TabsTrigger value="prompts">{t('prompts.tab')}</TabsTrigger>
+            <TabsTrigger value="loops">
+              {t('loops.tab')}
+              {detail.loops.length > 0 ? ` (${detail.loops.length})` : ''}
+            </TabsTrigger>
           </TabsList>
           {AI_GROUPS.map((group) => (
             <TabsContent key={group} value={group} className="min-w-0">
@@ -265,6 +386,12 @@ export async function AiDetailCard({
           </TabsContent>
           <TabsContent value="tools" className="min-w-0">
             {toolsTab}
+          </TabsContent>
+          <TabsContent value="prompts" className="min-w-0">
+            {promptsTab}
+          </TabsContent>
+          <TabsContent value="loops" className="min-w-0">
+            {loopsTab}
           </TabsContent>
         </Tabs>
       </CardContent>
