@@ -1,4 +1,4 @@
-import { listConnectionApps, listProjects } from '@octadash/db'
+import { listConnectionApps } from '@octadash/db'
 import {
   ArrowLeftIcon,
   CircleCheckIcon,
@@ -25,6 +25,7 @@ import {
 import { services } from '@/server/context'
 import { canManage } from '@/server/session'
 import { appState, type storeConnection, storeIssuer } from '@/server/stores'
+import { listProjects } from '@/server/visible'
 import { storeConnectProps } from './store-connections'
 
 /**

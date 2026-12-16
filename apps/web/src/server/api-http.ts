@@ -16,7 +16,7 @@ import { openApiFor, queryArguments, readsOnly } from '@/lib/rest'
 import { services } from '@/server/context'
 import { MCP_TOOLS, toolsFor } from '@/server/mcp-tools'
 import { CORS, issuer } from '@/server/oauth'
-import { listMemberships } from '@/server/session'
+import { accessOf, listMemberships, sees } from '@/server/session'
 
 const json = (body: unknown, status = 200, headers: Record<string, string> = {}) =>
   Response.json(body, { status, headers: { ...CORS, ...headers } })
@@ -43,7 +43,13 @@ async function caller(request: Request, { session }: { session: boolean }) {
   if (token) {
     const found = await findApiToken(db, token)
     if (!found?.createdBy || !(await isOrgManager(db, found.orgId, found.createdBy))) return null
-    return { orgId: found.orgId, userId: found.createdBy, scopes: found.scopes, token: true }
+    return {
+      orgId: found.orgId,
+      userId: found.createdBy,
+      scopes: found.scopes,
+      token: true,
+      access: null,
+    }
   }
   if (!session) return null
   const viewer = await auth.api.getSession({ headers: request.headers })
@@ -51,8 +57,15 @@ async function caller(request: Request, { session }: { session: boolean }) {
   const orgs = await listMemberships(viewer.user.id)
   const org = orgs.find((o) => o.id === viewer.session.activeOrganizationId) ?? orgs[0]
   if (!org) return null
-  // Members see every area in the panel already: they can export all of it.
-  return { orgId: org.id, userId: viewer.user.id, scopes: null, token: false }
+  // Members see every area in the panel already: they can export all of it,
+  // within the products they see.
+  return {
+    orgId: org.id,
+    userId: viewer.user.id,
+    scopes: null,
+    token: false,
+    access: await accessOf(org.id, viewer.user.id, org.role),
+  }
 }
 
 /** `GET /api/v1`: the OpenAPI description of every tool. */
@@ -147,7 +160,7 @@ export async function serveExport(request: Request, kind: string) {
   if (from >= to) return json({ error: 'from must come before to.' }, 400)
 
   const { db, clickhouse } = services()
-  const products = await listProjects(db, who.orgId)
+  const products = (await listProjects(db, who.orgId)).filter((p) => sees(who.access, p.id))
   const chosen = params
     .getAll('product')
     .flatMap((p) => p.split(','))
@@ -167,7 +180,11 @@ export async function serveExport(request: Request, kind: string) {
     orgId: who.orgId,
     kind,
     products: products.map((p) => ({ id: p.id, slug: p.slug })),
-    projectIds: chosen.length ? scoped.map((p) => p?.id ?? '') : null,
+    projectIds: chosen.length
+      ? scoped.map((p) => p?.id ?? '')
+      : who.access === null
+        ? null
+        : products.map((p) => p.id),
     from,
     to,
     format,

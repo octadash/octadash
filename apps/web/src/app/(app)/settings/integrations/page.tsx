@@ -17,7 +17,7 @@ import {
 } from '@/components/ui/table'
 import { formatMoney } from '@/lib/money'
 import { type AccountGroup, type AccountSummary, loadAccounts } from '@/server/accounts'
-import { canManage, requireOrg } from '@/server/session'
+import { canManage, requireWholeOrg } from '@/server/session'
 import { DeployConnections } from '@/views/deploy-connections'
 import { InfraConnections } from '@/views/infra-connections'
 import { StoreConnections } from '@/views/store-connections'
@@ -37,7 +37,7 @@ const GROUPS: AccountGroup[] = ['costs', 'fixed', 'money']
  * lost in silence.
  */
 export default async function IntegrationsPage() {
-  const { org } = await requireOrg()
+  const { org } = await requireWholeOrg()
   const [t, format, locale, accounts] = await Promise.all([
     getTranslations('settings.integrationsPage'),
     getFormatter(),

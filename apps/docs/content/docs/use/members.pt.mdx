@@ -1,0 +1,62 @@
+---
+title: Membros e papéis
+description: Convide pessoas, dê um papel a cada uma e escolha quais produtos um membro ou um leitor vê.
+---
+
+Todo mundo que abre uma organização é membro dela com um papel. Donos e
+admins veem todos os produtos. Membro e leitor também veem todos, a não ser
+que um dono ou admin escolha só alguns produtos ou grupos para eles.
+
+## Papéis
+
+| Papel  | O que faz                                                                                                         |
+| ------ | ----------------------------------------------------------------------------------------------------------------- |
+| Dono   | Tudo, inclusive apagar a organização e as configurações da instalação. Pelo menos um por organização.            |
+| Admin  | Configura produtos, áreas, canais e regras, convida pessoas e escolhe o que cada membro vê.                       |
+| Membro | Vê os produtos dele, aperta **Estou cuidando**, escreve notas, fecha emergências e resolve erros. Sem configurações. |
+| Leitor | Vê os produtos dele e não muda nada: sem **Estou cuidando**, sem resolver erros, sem buscas salvas, sem regras.   |
+
+O leitor serve para quem acompanha os números (um sócio, um cliente, alguém do
+financeiro) sem agir nas emergências. Só donos e admins podem ter apps de IA e
+tokens da API, então membro e leitor entram no Octadash só pelo painel.
+
+## Convidar alguém
+
+1. Em **Configurações › Membros**, aperte **Convidar**.
+2. Digite o e-mail e escolha o papel.
+3. Para membro ou leitor, escolha **Todos os produtos, inclusive os novos** ou
+   **Só estes**, e marque os produtos e grupos que a pessoa vê.
+4. Aperte **Enviar convite**. Com um canal de e-mail, o link sai por e-mail;
+   sem ele, copie em **Convites pendentes** e envie você mesmo.
+
+A página do convite diz à pessoa quais produtos ela vai ver. O limite vale
+antes de ela entrar, então não existe um momento em que ela vê mais.
+
+## Escolher o que alguém vê
+
+Em **Configurações › Membros**, a coluna **Produtos** diz o que cada pessoa vê.
+Para mudar, abra o menu da linha, aperte **Escolher produtos** e escolha
+**Todos os produtos, inclusive os novos** ou **Só estes** com os produtos e
+grupos.
+
+- **Um grupo conta com os produtos que ele tiver no momento.** Ponha um produto
+  no grupo e todo mundo limitado àquele grupo passa a ver na hora.
+- **Um produto apagado só some da lista.** Quem estava limitado a ele nunca
+  passa a ver todos os produtos.
+- **O limite vale em tudo**: no seletor de produto e no menu, em todas as áreas
+  e na Visão geral, na faixa de emergências no topo de toda tela, no modo TV em
+  tela com login, nas atualizações ao vivo e na exportação de dados. Um produto
+  fora dele responde "não encontrado".
+- **As configurações da organização** (canais, regras de alerta, integrações,
+  grupos, uso e limites) não aparecem para quem tem limite: elas valem para
+  todos os produtos. A pessoa continua vendo Membros, Exportar dados (dos
+  produtos dela) e o próprio perfil.
+- **Donos e admins sempre veem todos os produtos.** Virar admin tira o limite;
+  voltar a membro traz o limite de volta.
+
+## Pelos apps de IA e pela API
+
+A ferramenta `organization` lista cada membro com o papel e o que ele vê:
+`every product`, ou os slugs dos grupos e produtos a que está limitado.
+Convidar, mudar o papel e escolher produtos se faz no painel (`panel_page` com
+`members` dá o link).

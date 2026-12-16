@@ -1,4 +1,3 @@
-import { listProjects } from '@octadash/db'
 import { getTranslations } from 'next-intl/server'
 import { createProjectAction } from '@/actions/projects'
 import { ActionForm } from '@/components/action-form'
@@ -8,6 +7,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Input } from '@/components/ui/input'
 import { services } from '@/server/context'
 import { requireManager } from '@/server/session'
+import { listProjects } from '@/server/visible'
 
 /**
  * A new product, by name only. With no product yet it is step 2 of the first

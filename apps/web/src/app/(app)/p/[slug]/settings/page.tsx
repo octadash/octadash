@@ -1,7 +1,6 @@
 import {
   AREA_RETENTION,
   areaRetention,
-  getProjectBySlug,
   listAreaDetails,
   listMonitors,
   listPersonDeletions,
@@ -28,6 +27,7 @@ import { Input } from '@/components/ui/input'
 import { AREA_ITEMS } from '@/lib/areas'
 import { services } from '@/server/context'
 import { canManage, requireOrg } from '@/server/session'
+import { getProjectBySlug } from '@/server/visible'
 
 /** Where "Set up" and "Manage" go for each area. */
 function areaHref(slug: string, area: string, on: boolean) {

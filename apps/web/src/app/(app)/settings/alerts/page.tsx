@@ -1,9 +1,4 @@
-import {
-  getOrganizationSettings,
-  getSummarySettings,
-  listChannels,
-  listProjects,
-} from '@octadash/db'
+import { getOrganizationSettings, getSummarySettings, listChannels } from '@octadash/db'
 import { ChevronDownIcon } from 'lucide-react'
 import Link from 'next/link'
 import { getLocale, getTranslations } from 'next-intl/server'
@@ -20,7 +15,8 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { services } from '@/server/context'
-import { canManage, requireOrg } from '@/server/session'
+import { canManage, requireWholeOrg } from '@/server/session'
+import { listProjects } from '@/server/visible'
 
 /**
  * Settings › Alert rules: the daily summary, then the organization's rules,
@@ -28,7 +24,7 @@ import { canManage, requireOrg } from '@/server/session'
  * product's settings.
  */
 export default async function AlertsPage() {
-  const { org } = await requireOrg()
+  const { org } = await requireWholeOrg()
   const { db } = services()
   const [t, products, summary, settings, channels, locale] = await Promise.all([
     getTranslations('alerts'),

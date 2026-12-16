@@ -1,9 +1,9 @@
-import { getProjectBySlug } from '@octadash/db'
 import { notFound } from 'next/navigation'
 import { getTranslations } from 'next-intl/server'
 import { parseMoneyState } from '@/lib/money'
 import { services } from '@/server/context'
 import { requireOrg } from '@/server/session'
+import { getProjectBySlug } from '@/server/visible'
 import { MoneyView } from '@/views/money'
 
 type Search = Promise<Record<string, string | string[] | undefined>>

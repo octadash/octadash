@@ -1,5 +1,4 @@
 import {
-  getProjectBySlug,
   lastUsageEvent,
   listKeyEvents,
   listSources,
@@ -26,6 +25,7 @@ import { UsageSourceForm } from '@/components/usage-source-form'
 import { tabOf } from '@/lib/usage-setup'
 import { services } from '@/server/context'
 import { canManage, requireOrg } from '@/server/session'
+import { getProjectBySlug } from '@/server/visible'
 import { EventAlertsCard } from '@/views/event-alerts'
 
 export async function generateMetadata(): Promise<Metadata> {

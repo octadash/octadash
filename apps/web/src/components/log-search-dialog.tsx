@@ -4,6 +4,7 @@ import { BookmarkPlusIcon, PencilIcon } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { useId, useState, useTransition } from 'react'
 import { deleteLogSearchAction, saveLogSearchAction } from '@/actions/logs'
+import { useCanAct } from '@/components/can-act'
 import { ActionForm } from './action-form'
 import { Field } from './field'
 import { InfoTip } from './info-tip'
@@ -34,7 +35,7 @@ export interface SavedSearchValue {
  * which makes it the "Log alert" emergency. Only owners and admins can turn
  * Alert on, since it tells everyone.
  */
-export function LogSearchDialog({
+function LogSearchDialogForm({
   query,
   search,
   canAlert,
@@ -140,4 +141,10 @@ export function LogSearchDialog({
       </DialogContent>
     </Dialog>
   )
+}
+
+/** LogSearchDialog, only for people who may act: a viewer sees nothing here. */
+export function LogSearchDialog(props: Parameters<typeof LogSearchDialogForm>[0]) {
+  const canAct = useCanAct()
+  return canAct ? <LogSearchDialogForm {...props} /> : null
 }

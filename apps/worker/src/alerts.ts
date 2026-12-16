@@ -14,6 +14,7 @@ import {
   currencyDigits,
   type Db,
   deployAt,
+  domainProofsDue,
   errorRates,
   errorTotals,
   eventAlertValues,
@@ -57,6 +58,7 @@ import {
   openIncident,
   type PageviewNormal,
   type PendingIncident,
+  PROOF_PREFIX,
   pageviewNormals,
   parseLogQuery,
   paymentRates,
@@ -65,6 +67,7 @@ import {
   productsDueForSecurity,
   productsWithEvent,
   recentErrorProducts,
+  recordDomainProofCheck,
   recordFindings,
   recordNotification,
   recordSubdomainScan,
@@ -92,7 +95,7 @@ import {
   splitCost,
 } from '@octadash/integrations'
 import type { LivePublisher, LiveTopic, ServicesHeardStore } from '@octadash/queue'
-import { fetchHeaders, probeTls } from '@octadash/uptime'
+import { fetchHeaders, lookForProof, probeTls } from '@octadash/uptime'
 import type { PgBoss } from 'pg-boss'
 import { type AlertEvent, alertLocale, alertMessage } from './alert-text'
 import {
@@ -601,6 +604,24 @@ export function createAlerts(deps: AlertsDeps) {
     const security = deps.security
     if (!security) return
     const at = now()
+    // Domains being proved: their TXT record, every 10 minutes while pending.
+    // A resolver that answers no TXT at all never undoes a proof.
+    const proofs = await domainProofsDue(deps.db, at, 50)
+    const txtAnswers = proofs.length > 0 ? await resolverAnswersTxt(security.resolver) : true
+    for (const proof of proofs) {
+      const found = await lookForProof(
+        security.resolver,
+        proof.domain,
+        `${PROOF_PREFIX}${proof.token}`,
+      )
+      await recordDomainProofCheck(
+        deps.db,
+        proof.org_id,
+        proof.domain,
+        found === false && !txtAnswers ? null : found,
+        at,
+      )
+    }
     const due = await productsDueForSecurity(deps.db, at, SECURITY_BATCH)
     if (due.length === 0) return
     const ids = new Set(due.map((p) => p.id))
@@ -1539,8 +1560,9 @@ export function createAlerts(deps: AlertsDeps) {
           kind: 'cost_runaway',
           dedupeKey: key,
           data: {
-            spent: Math.round(hour.amount),
-            normal: Math.round(usual),
+            // Cents as they are: a normal hour of 0.3 cents is not 0.
+            spent: hour.amount,
+            normal: usual,
             times: usual > 0 ? Math.round((hour.amount / usual) * 10) / 10 : 0,
             hour: new Date(hour.hour).toISOString(),
           },

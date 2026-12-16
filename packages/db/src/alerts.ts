@@ -404,6 +404,7 @@ export function listResolvedSince(db: Db, orgId: string, since: Date) {
       'incident.resolved_at',
       'incident.notify_after',
       'incident.acknowledged_by',
+      'project.id as project_id',
       'project.name as project_name',
       'project.slug as project_slug',
       eb

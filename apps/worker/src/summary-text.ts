@@ -1,3 +1,4 @@
+import { formatMoney } from '@octadash/core/money'
 import type { AlertMessage } from '@octadash/integrations'
 import { type AlertLocale, describe } from './alert-text'
 import type { SummaryCompare, SummaryData, SummaryProduct } from './summary'
@@ -78,9 +79,9 @@ function change({ now, before }: SummaryCompare, w: Words, number: (n: number) =
 function productLines(product: SummaryProduct, locale: AlertLocale, currency: string): string[] {
   const w = words[locale]
   const number = (n: number) => new Intl.NumberFormat(locale).format(n)
-  const money = new Intl.NumberFormat(locale, { style: 'currency', currency })
-  const digits = money.resolvedOptions().maximumFractionDigits ?? 2
-  const usd = new Intl.NumberFormat(locale, { style: 'currency', currency: 'USD' })
+  // Never rounded: a product that spent US$ 0.0042 on AI does not read US$ 0.00.
+  const money = (minor: number) => formatMoney(minor, currency, locale)
+  const usd = (dollars: number) => formatMoney(dollars * 100, 'USD', locale)
   const percent = new Intl.NumberFormat(locale, {
     style: 'percent',
     maximumFractionDigits: 2,
@@ -103,13 +104,8 @@ function productLines(product: SummaryProduct, locale: AlertLocale, currency: st
   }
   const spend: string[] = []
   if (product.paid)
-    spend.push(
-      `${w.paid} ${money.format(product.paid.now / 10 ** digits)} ${change(product.paid, w, (n) => money.format(n))}`,
-    )
-  if (product.ai)
-    spend.push(
-      `${w.ai} ${usd.format(product.ai.now)} ${change(product.ai, w, (n) => usd.format(n))}`,
-    )
+    spend.push(`${w.paid} ${money(product.paid.now)} ${change(product.paid, w, money)}`)
+  if (product.ai) spend.push(`${w.ai} ${usd(product.ai.now)} ${change(product.ai, w, usd)}`)
   return [health, people, errors, spend].filter((l) => l.length > 0).map((l) => l.join(' · '))
 }
 

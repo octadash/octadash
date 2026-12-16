@@ -73,10 +73,13 @@ export async function loadEmergency(
   orgId: string,
   id: string,
   now = new Date(),
+  /** Products the person may see; null = every product. */
+  access: string[] | null = null,
 ): Promise<Emergency | null> {
   const { db, clickhouse } = services()
   const incident = await getIncident(db, orgId, id)
   if (!incident) return null
+  if (access && !access.includes(incident.project_id)) return null
   const data = (incident.data ?? {}) as Record<string, unknown>
   const end = incident.resolved_at ?? now
   const window = {
@@ -130,6 +133,7 @@ export async function loadEmergency(
       (other) =>
         other.id !== id &&
         other.level === 'emergency' &&
+        (!access || access.includes(other.project_id)) &&
         Math.abs(other.started_at.getTime() - incident.started_at.getTime()) <= SAME_TIME_MS,
     )
     .map((other) => {

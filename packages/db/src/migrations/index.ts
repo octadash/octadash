@@ -52,6 +52,8 @@ import * as m0050 from './0050_uptime_locations'
 import * as m0051 from './0051_ingest_limits'
 import * as m0052 from './0052_subdomains'
 import * as m0053 from './0053_status_pages'
+import * as m0054 from './0054_domain_proofs'
+import * as m0055 from './0055_member_access'
 import * as m0056 from './0056_deploys'
 
 /**
@@ -112,5 +114,7 @@ export const migrations: Record<string, Migration> = {
   '0051_ingest_limits': m0051,
   '0052_subdomains': m0052,
   '0053_status_pages': m0053,
+  '0054_domain_proofs': m0054,
+  '0055_member_access': m0055,
   '0056_deploys': m0056,
 }

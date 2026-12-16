@@ -1,4 +1,3 @@
-import { getProjectBySlug } from '@octadash/db'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { getTranslations } from 'next-intl/server'
@@ -6,6 +5,7 @@ import type { ReactNode } from 'react'
 import { SettingsNav } from '@/components/settings-nav'
 import { services } from '@/server/context'
 import { requireOrg } from '@/server/session'
+import { getProjectBySlug } from '@/server/visible'
 
 /** Settings of one product: General, Sources and Alert rules on the left, the page on the right. */
 export default async function ProductSettingsLayout({
