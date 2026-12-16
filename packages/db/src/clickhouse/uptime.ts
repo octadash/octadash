@@ -34,6 +34,8 @@ export interface UptimeCheckRow {
   connect_ms?: number | null
   tls_ms?: number | null
   first_byte_ms?: number | null
+  /** A heartbeat's run time, from its `/start` call to this ping or failure. */
+  run_ms?: number | null
 }
 
 /** Median time of each stage over the checks that were up, in milliseconds. */
@@ -62,6 +64,10 @@ export interface MonitorStats {
   /** Days until the certificate expires, from the latest deep check. */
   certDays: number | null
   stages: StageMedians
+  /** A heartbeat's median run time (from `/start` to its ping), in milliseconds. */
+  medianRunMs: number | null
+  /** How long the last timed run took, in milliseconds. */
+  lastRunMs: number | null
 }
 
 interface StatsRow {
@@ -78,6 +84,8 @@ interface StatsRow {
   connect_ms: number | null
   tls_ms: number | null
   first_byte_ms: number | null
+  median_run_ms: number | null
+  last_run_ms: number | null
 }
 
 const median = (value: number | null) =>
@@ -112,7 +120,9 @@ export async function monitorStats(
         quantileIf(0.5)(dns_ms, up = 1 AND dns_ms IS NOT NULL) AS dns_ms,
         quantileIf(0.5)(connect_ms, up = 1 AND connect_ms IS NOT NULL) AS connect_ms,
         quantileIf(0.5)(tls_ms, up = 1 AND tls_ms IS NOT NULL) AS tls_ms,
-        quantileIf(0.5)(first_byte_ms, up = 1 AND first_byte_ms IS NOT NULL) AS first_byte_ms
+        quantileIf(0.5)(first_byte_ms, up = 1 AND first_byte_ms IS NOT NULL) AS first_byte_ms,
+        quantileIf(0.5)(run_ms, run_ms IS NOT NULL) AS median_run_ms,
+        argMaxIf(run_ms, timestamp, run_ms IS NOT NULL) AS last_run_ms
       FROM uptime_checks
       WHERE org_id = {org:UUID}
         AND location = ''
@@ -146,6 +156,11 @@ export async function monitorStats(
         tlsMs: median(row.tls_ms),
         firstByteMs: median(row.first_byte_ms),
       },
+      medianRunMs:
+        row.median_run_ms === null || Number.isNaN(row.median_run_ms)
+          ? null
+          : Math.round(row.median_run_ms),
+      lastRunMs: row.last_run_ms,
     })
   }
   return stats

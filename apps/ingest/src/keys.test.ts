@@ -21,6 +21,7 @@ describe('cachedResolver', () => {
       rate_limit: null,
       monthly_quota: null,
       ingest_rules: {},
+      person_profiles: false,
     })
     expect(lookup).toHaveBeenCalledTimes(1)
     now = 1_001

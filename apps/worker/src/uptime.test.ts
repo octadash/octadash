@@ -2,7 +2,7 @@ import { createLogger } from '@octadash/core'
 import type { ActiveMonitor, MonitorStatus, UptimeCheckRow } from '@octadash/db'
 import type { CheckResult } from '@octadash/uptime'
 import { describe, expect, it } from 'vitest'
-import { type DnsEvent, type SlowEvent, type Transition, UptimeScheduler } from './uptime'
+import { type DnsEvent, runTime, type SlowEvent, type Transition, UptimeScheduler } from './uptime'
 
 const T0 = Date.parse('2026-11-28T12:00:00Z')
 
@@ -62,6 +62,7 @@ function setup(
   const statuses = new Map<string, MonitorStatus>(monitors.map((m) => [m.id, m.status]))
   const pings = new Map<string, number>()
   const failures = new Map<string, number>()
+  const starts = new Map<string, number>()
   const checks: { url: string; deep?: boolean; keyword?: unknown }[] = []
   const ports: { target: string; payload?: string | null; keyword?: string | null }[] = []
   const stream: { id: string; location: string; results: string }[] = []
@@ -103,6 +104,10 @@ function setup(
     readFailures: async (ids) =>
       new Map(
         ids.flatMap((id) => (failures.has(id) ? [[id, failures.get(id) as number] as const] : [])),
+      ),
+    readStarts: async (ids) =>
+      new Map(
+        ids.flatMap((id) => (starts.has(id) ? [[id, starts.get(id) as number] as const] : [])),
       ),
     writeRows: async (batch) => {
       rows.push(...batch)
@@ -155,6 +160,7 @@ function setup(
     statuses,
     pings,
     failures,
+    starts,
     checks,
     ports,
     advance,
@@ -368,6 +374,39 @@ describe('UptimeScheduler', () => {
     t.pings.set('hb', T0 + 60_000)
     await t.advance(20_000)
     expect(t.transitions.map((x) => `${x.from}>${x.to}`)).toEqual(['up>down', 'down>up'])
+  })
+
+  it('times a run from its /start to the ping that ends it', async () => {
+    const beat = monitor({
+      id: 'hb',
+      kind: 'heartbeat',
+      url: null,
+      heartbeat_token: 'x',
+      interval_seconds: 3600,
+      status: 'up',
+    })
+    const t = setup([beat])
+    t.pings.set('hb', T0 - 600_000)
+    await t.scheduler.reload()
+    await t.advance(5_000)
+    expect(t.rows.at(-1)?.run_ms).toBeUndefined()
+    t.starts.set('hb', T0 + 10_000)
+    t.pings.set('hb', T0 + 52_000)
+    await t.advance(60_000)
+    expect(t.rows.at(-1)?.run_ms).toBe(42_000)
+    // A ping with no new /start is not timed.
+    t.pings.set('hb', T0 + 66_000)
+    await t.advance(30_000)
+    expect(t.rows).toHaveLength(3)
+    expect(t.rows.at(-1)?.run_ms).toBeUndefined()
+  })
+
+  it('reads run times only from a start that belongs to the run', () => {
+    expect(runTime(null, 100, 0)).toBeNull()
+    expect(runTime(50, 100, 0)).toBe(50)
+    expect(runTime(50, 100, 60)).toBeNull()
+    expect(runTime(150, 100, 0)).toBeNull()
+    expect(runTime(0, 3 * 86_400_000, -1)).toBeNull()
   })
 
   it('reads a heartbeat cron schedule in the organization time zone', async () => {

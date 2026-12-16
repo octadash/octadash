@@ -11,6 +11,7 @@ import {
   deleteSource,
   getMonitor,
   getOrganizationSettings,
+  isSloTarget,
   isSlowMs,
   listGroups,
   listOrgMonitors,
@@ -23,6 +24,8 @@ import {
   renameSource,
   rotateSourceKey,
   SOURCE_AREAS,
+  setMonitorSlo,
+  setProductSlo,
   setProjectArea,
   setSourceRateLimit,
   setSourceRules,
@@ -893,6 +896,41 @@ export const SETUP_TOOLS: Tool[] = [
       })
       if (!updated) throw new Error('The monitor is gone.')
       return { monitor: monitorView(updated) }
+    },
+  },
+  {
+    name: 'set_slo',
+    needs: [['monitors', 'write']],
+    title: 'Set a service level target',
+    description:
+      'Sets the availability a product or one of its monitors promises over a month (SLO), in percent: 99.9 allows 43 minutes down in 30 days. With monitor, that monitor only; without, the product (its monitors without their own target answer to it). target null removes it. service_levels reports against it.',
+    input: z.object({
+      product: oneProductInput,
+      monitor: z.string().optional().describe('Monitor name or id; leave out for the product.'),
+      target: z
+        .number()
+        .gt(0)
+        .lt(100)
+        .nullable()
+        .describe('Percent, up to 3 decimals: 99.9, 99.95. null removes the target.'),
+    }),
+    writes: true,
+    async run(input, { orgId }) {
+      const project = await oneProduct(orgId, String(input.product))
+      const target = input.target as number | null
+      if (target !== null && !isSloTarget(target)) {
+        throw new Error('The target is a percent between 0 and 100 with at most 3 decimals.')
+      }
+      const { db } = services()
+      if (input.monitor) {
+        const monitor = await oneMonitor(orgId, String(input.monitor), project.slug)
+        if (monitor.project_id !== project.id)
+          throw new Error('That monitor is in another product.')
+        await setMonitorSlo(db, orgId, monitor.id, target)
+        return { product: project.slug, monitor: monitor.name, target }
+      }
+      await setProductSlo(db, orgId, project.id, target)
+      return { product: project.slug, target }
     },
   },
   {

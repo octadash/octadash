@@ -13,6 +13,7 @@ export function SubmitButton({
   disabled,
   name,
   value,
+  'aria-label': ariaLabel,
 }: {
   children: ReactNode
   variant?: ComponentProps<typeof Button>['variant']
@@ -22,6 +23,8 @@ export function SubmitButton({
   /** Tells the action which button sent the form. */
   name?: string
   value?: string
+  /** For a short label ("Unlink") whose row says what it acts on. */
+  'aria-label'?: string
 }) {
   const inActionForm = use(PendingContext)
   const { pending } = useFormStatus()
@@ -30,6 +33,7 @@ export function SubmitButton({
       type="submit"
       name={name}
       value={value}
+      aria-label={ariaLabel}
       variant={variant}
       size={size}
       className={className}

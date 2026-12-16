@@ -61,9 +61,15 @@ import * as m0059 from './0059_require_two_factor'
 import * as m0060 from './0060_person_notifications'
 import * as m0061 from './0061_comments'
 import * as m0062 from './0062_export_destinations'
-import * as m0064 from './0064_runbooks'
-import * as m0065 from './0065_monitor_slow'
-import * as m0066 from './0066_monitor_dns_ping'
+import * as m0063 from './0063_chat_links'
+import * as m0064 from './0064_person_profiles'
+import * as m0065 from './0065_activation'
+import * as m0066 from './0066_segments'
+import * as m0067 from './0067_status_subscribers'
+import * as m0068 from './0068_monitor_outages'
+import * as m0069 from './0069_runbooks'
+import * as m0070 from './0070_monitor_slow'
+import * as m0071 from './0071_monitor_dns_ping'
 
 /**
  * Migrations are imported statically (not read from disk) so they survive
@@ -132,7 +138,13 @@ export const migrations: Record<string, Migration> = {
   '0060_person_notifications': m0060,
   '0061_comments': m0061,
   '0062_export_destinations': m0062,
-  '0064_runbooks': m0064,
-  '0065_monitor_slow': m0065,
-  '0066_monitor_dns_ping': m0066,
+  '0063_chat_links': m0063,
+  '0064_person_profiles': m0064,
+  '0065_activation': m0065,
+  '0066_segments': m0066,
+  '0067_status_subscribers': m0067,
+  '0068_monitor_outages': m0068,
+  '0069_runbooks': m0069,
+  '0070_monitor_slow': m0070,
+  '0071_monitor_dns_ping': m0071,
 }

@@ -3,6 +3,7 @@ import {
   providerIdFor,
   SsoError,
   type SsoRole,
+  samlServiceProvider,
   saveSsoProvider,
   ssoCallbackUrl,
   ssoProviderOf,
@@ -23,28 +24,48 @@ export async function loadSso(org: { id: string; slug: string }) {
   const { pool, env } = services()
   const provider = await ssoProviderOf(pool, org.id)
   const providerId = provider?.providerId ?? providerIdFor(org.slug)
-  return { provider, callbackUrl: ssoCallbackUrl(env.OCTADASH_URL, providerId) }
+  return {
+    provider,
+    callbackUrl: ssoCallbackUrl(env.OCTADASH_URL, providerId),
+    saml: samlServiceProvider(env.OCTADASH_URL, providerId),
+  }
 }
 
-export function saveSso(input: {
+export type SaveSso = {
   org: { id: string; slug: string }
   userId: string
-  issuer: string
-  clientId: string
-  clientSecret?: string
   domains: string
   defaultRole: SsoRole
-}) {
-  return saveSsoProvider(services().pool, {
+} & (
+  | { protocol: 'oidc'; issuer: string; clientId: string; clientSecret?: string }
+  | { protocol: 'saml'; metadataUrl?: string; metadataXml?: string }
+)
+
+export function saveSso(input: SaveSso) {
+  const { pool, env } = services()
+  const common = {
     orgId: input.org.id,
     orgSlug: input.org.slug,
     userId: input.userId,
-    issuer: input.issuer,
-    clientId: input.clientId,
-    ...(input.clientSecret ? { clientSecret: input.clientSecret } : {}),
     domains: input.domains,
     defaultRole: input.defaultRole,
     trusted: trusted(),
+    baseURL: env.OCTADASH_URL,
+  }
+  if (input.protocol === 'saml') {
+    return saveSsoProvider(pool, {
+      ...common,
+      protocol: 'saml',
+      ...(input.metadataUrl ? { metadataUrl: input.metadataUrl } : {}),
+      ...(input.metadataXml ? { metadataXml: input.metadataXml } : {}),
+    })
+  }
+  return saveSsoProvider(pool, {
+    ...common,
+    protocol: 'oidc',
+    issuer: input.issuer,
+    clientId: input.clientId,
+    ...(input.clientSecret ? { clientSecret: input.clientSecret } : {}),
   })
 }
 

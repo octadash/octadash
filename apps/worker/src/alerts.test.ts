@@ -3,6 +3,7 @@ import type { ChannelRow, PendingIncident, PersonTarget } from '@octadash/db'
 import { describe, expect, it } from 'vitest'
 import { alertMessage, duration, failureText } from './alert-text'
 import {
+  actionable,
   broughtErrors,
   channelConfig,
   isSpike,
@@ -50,6 +51,27 @@ function channel(overrides: Partial<ChannelRow> = {}): ChannelRow {
     ...overrides,
   }
 }
+
+describe('chat buttons', () => {
+  it('only an emergency that opened can be taken or resolved from the message', () => {
+    expect(actionable('open', [incident()])).toBe(true)
+    expect(actionable('resolve', [incident()])).toBe(false)
+    expect(actionable('open', [incident({ kind: 'new_issue' })])).toBe(false)
+  })
+
+  it('names the buttons in the channel language', () => {
+    const message = alertMessage([incident()], 'open', {
+      now: NOW,
+      locale: 'pt-BR',
+      panelUrl: 'https://octa.example.com',
+    })
+    expect(message.buttons).toEqual({
+      take: 'Estou cuidando',
+      resolve: 'Resolvido',
+      open: 'Abrir no Octadash',
+    })
+  })
+})
 
 describe('alert text', () => {
   it('says one outage with its reason and how long', () => {

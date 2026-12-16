@@ -70,6 +70,8 @@ export const AUDIT_ACTIONS = {
   set_browser_address: ['product', 'change'],
   set_visitor_mode: ['product', 'change'],
   set_signup_event: ['product', 'change'],
+  set_person_profiles: ['product', 'change'],
+  set_activation: ['product', 'change'],
   set_data_kept: ['product', 'change'],
   set_overview_cards: ['account', 'change'],
   // Groups
@@ -101,6 +103,7 @@ export const AUDIT_ACTIONS = {
   pause_monitor: ['monitor', 'pause'],
   resume_monitor: ['monitor', 'resume'],
   delete_monitor: ['monitor', 'delete'],
+  set_slo: ['monitor', 'change'],
   // Channels
   create_channel: ['channel', 'create'],
   update_channel: ['channel', 'change'],
@@ -119,6 +122,8 @@ export const AUDIT_ACTIONS = {
   set_key_event: ['rule', 'change'],
   save_funnel: ['rule', 'change'],
   delete_funnel: ['rule', 'delete'],
+  save_segment: ['rule', 'change'],
+  delete_segment: ['rule', 'delete'],
   // Emergencies and errors
   take_emergencies: ['emergency', 'take'],
   add_emergency_note: ['emergency', 'note'],
@@ -193,6 +198,7 @@ export const AUDIT_ACTIONS = {
   delete_status_page: ['status', 'delete'],
   post_status_update: ['status', 'note'],
   delete_status_incident: ['status', 'delete'],
+  delete_status_subscriber: ['status', 'delete'],
   save_maintenance: ['status', 'change'],
   end_maintenance: ['status', 'stop'],
   delete_maintenance: ['status', 'delete'],
@@ -220,6 +226,8 @@ export const AUDIT_ACTIONS = {
   new_backup_codes: ['account', 'create'],
   delete_passkey: ['account', 'delete'],
   change_password: ['account', 'change'],
+  link_chat: ['account', 'connect'],
+  unlink_chat: ['account', 'remove'],
   set_my_notifications: ['account', 'change'],
 } as const satisfies Record<string, readonly [AuditItem, AuditVerb]>
 

@@ -58,6 +58,7 @@ const AREA_OF: Record<Kind | 'other', string> = {
   free_tier: 'costs',
   signups_dropped: 'usage',
   pageviews_dropped: 'traffic',
+  people_inactive: 'usage',
   security_critical: 'security',
   security_high: 'security',
   security_medium: 'security',
@@ -366,22 +367,32 @@ export default async function EmergencyPage({
                                                   : 0,
                                             },
                                           )
-                                        : kind.startsWith('security_')
-                                          ? t('summary.security', {
-                                              count: securityFindings.length,
+                                        : kind === 'people_inactive'
+                                          ? t('summary.peopleInactive', {
+                                              count:
+                                                typeof data.count === 'number' ? data.count : 0,
+                                              expected:
+                                                typeof data.expected === 'number'
+                                                  ? data.expected
+                                                  : 0,
+                                              days: typeof data.days === 'number' ? data.days : 14,
                                             })
-                                          : kind === 'manual'
-                                            ? [
-                                                typeof data.description === 'string'
-                                                  ? data.description
-                                                  : '',
-                                                t('summary.manual', {
-                                                  by: typeof data.by === 'string' ? data.by : '?',
-                                                }),
-                                              ]
-                                                .filter(Boolean)
-                                                .join(' ')
-                                            : t('summary.other')
+                                          : kind.startsWith('security_')
+                                            ? t('summary.security', {
+                                                count: securityFindings.length,
+                                              })
+                                            : kind === 'manual'
+                                              ? [
+                                                  typeof data.description === 'string'
+                                                    ? data.description
+                                                    : '',
+                                                  t('summary.manual', {
+                                                    by: typeof data.by === 'string' ? data.by : '?',
+                                                  }),
+                                                ]
+                                                  .filter(Boolean)
+                                                  .join(' ')
+                                              : t('summary.other')
 
   return (
     <div className="flex flex-col gap-6">
@@ -966,6 +977,7 @@ export default async function EmergencyPage({
               {entry.first
                 ? t('entry.took', { name: entry.name })
                 : t('entry.tookOver', { name: entry.name })}
+              {entry.via && ` · ${t('entry.via', { chat: entry.via })}`}
             </span>
             {entry.first && (
               <span className="text-xs text-muted-foreground">{t('entry.tookHint')}</span>

@@ -4,11 +4,18 @@ import {
   addSourceArea,
   createSource,
   deleteFunnel,
+  deleteSegment,
+  erasePersonProfiles,
+  getSegment,
   listFunnels,
   listKeyEvents,
   listSources,
   saveFunnel,
+  saveSegment,
+  segmentRuleOf,
+  setActivation,
   setKeyEvent,
+  setPersonProfiles,
   setProjectArea,
   setSignupEvent,
 } from '@octadash/db'
@@ -186,4 +193,89 @@ export async function deleteFunnelAction(formData: FormData) {
   if (funnel) await audit('delete_funnel', { id, name: funnel.name, projectId: found.project.id })
   revalidatePath(`/p/${found.project.slug}/usage`)
   revalidatePath('/all/usage')
+}
+
+/**
+ * Person profiles on or off in one product. Off deletes the profiles kept, as
+ * the confirmation says: off means Octadash keeps nothing about a person but
+ * the hash of their id.
+ */
+export async function setPersonProfilesAction(formData: FormData): Promise<void> {
+  const found = await productOf(String(formData.get('slug') ?? ''))
+  if (!found) return
+  const on = formData.get('on') === 'true'
+  const { db, clickhouse } = services()
+  await setPersonProfiles(db, found.org.id, found.project.id, on)
+  if (!on) await erasePersonProfiles(clickhouse, found.org.id, found.project.id)
+  await audit(
+    'set_person_profiles',
+    { id: found.project.id, name: found.project.name, projectId: found.project.id },
+    { on },
+  )
+  revalidatePath(`/p/${found.project.slug}`, 'layout')
+}
+
+/** "What counts as activation" and the days that make someone inactive, in one product. */
+export async function saveActivationAction(_: FormState, formData: FormData): Promise<FormState> {
+  const t = await getTranslations('errors')
+  const found = await productOf(String(formData.get('slug') ?? ''))
+  if (!found) return { error: t('notFound') }
+  const typed = String(formData.get('new') ?? '').trim()
+  const event = typed || String(formData.get('event') ?? '').trim()
+  const days = Number(formData.get('days'))
+  if (event && !EVENT_NAME.test(event)) return { error: t('checkFields') }
+  if (!Number.isInteger(days) || days < 1 || days > 90) return { error: t('checkFields') }
+  const { db } = services()
+  await setActivation(db, found.org.id, found.project.id, {
+    event: event || null,
+    inactiveDays: days,
+  })
+  await audit(
+    'set_activation',
+    { id: found.project.id, name: found.project.name, projectId: found.project.id },
+    { event: event || null, inactiveDays: days },
+  )
+  revalidatePath(`/p/${found.project.slug}`, 'layout')
+  return { done: true }
+}
+
+/** "New segment" and "Edit": a name and one rule, by what people did or by a property. */
+export async function saveSegmentAction(_: FormState, formData: FormData): Promise<FormState> {
+  const t = await getTranslations('segments')
+  const found = await productOf(String(formData.get('slug') ?? ''), false)
+  if (!found) return { error: t('notFound') }
+  const kind = String(formData.get('kind') ?? '')
+  const rule = segmentRuleOf({
+    kind,
+    event: formData.get('event'),
+    days: formData.get('days'),
+    times: formData.get('times') ?? undefined,
+    property: formData.get('property'),
+    op: formData.get('op'),
+    value: formData.get('value') ?? '',
+  })
+  const name = String(formData.get('name') ?? '').trim()
+  if (!name || !rule) return { error: t('checkFields') }
+  const { db } = services()
+  const id = String(formData.get('id') ?? '') || undefined
+  if (id) {
+    const own = await getSegment(db, found.org.id, id)
+    if (!own || own.projectId !== found.project.id) return { error: t('notFound') }
+  }
+  await saveSegment(db, found.org.id, found.project.id, { name, rule }, found.user.id, id)
+  await audit('save_segment', { id: id ?? null, name, projectId: found.project.id }, { rule })
+  revalidatePath(`/p/${found.project.slug}/usage`, 'layout')
+  return { done: true }
+}
+
+export async function deleteSegmentAction(formData: FormData) {
+  const found = await productOf(String(formData.get('slug') ?? ''), false)
+  if (!found) return
+  const { db } = services()
+  const id = String(formData.get('id') ?? '')
+  const segment = await getSegment(db, found.org.id, id)
+  if (!segment || segment.projectId !== found.project.id) return
+  await deleteSegment(db, found.org.id, id)
+  await audit('delete_segment', { id, name: segment.name, projectId: found.project.id })
+  revalidatePath(`/p/${found.project.slug}/usage`, 'layout')
 }

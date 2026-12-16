@@ -117,6 +117,7 @@ the assistant sees.
 | `list_products`    | Products: read | The products (slug and name) and the saved groups.                                                    |
 | `overview`         | Products: read | The numbers at the top of the Overview for a period against the one before: uptime, emergencies, response time, security findings, visitors, page views, sign-ups, active users, errors, errors in logs, revenue, MRR in and out, churn, costs, AI costs and this month's result. Only the areas the token may read. |
 | `uptime_status`    | Monitors: read | Every monitor: state now, uptime and median response time over 24 hours and 30 days, the time per stage (DNS, connection, TLS, first byte), certificate days left, the records a DNS monitor answers now and, with check locations, what each place saw last. |
+| `service_levels`   | Monitors: read | Availability per product and monitor over a calendar month, in time down and without maintenance windows, against the targets: met or not and the downtime still allowed. |
 | `containers`       | Monitors: read | What the products run on the hosting platforms connected (Coolify): state, health check, since when, restarts in 24 hours, whether the platform gave up, last deploy. Without a product, also the items with no product yet. |
 | `open_emergencies` | Alerts: read | What is open now: emergencies and signals, since when, whether someone is on it, its runbook, and for a monitor that went down the ping and route from this server.    |
 | `traffic`          | Traffic: read | Visitors and page views over the last days (7 by default, up to 90) against the days before, with the top pages, sources, channels and countries, and any open "Page views dropped" signal. |
@@ -158,6 +159,7 @@ the assistant sees.
 | `check_url`        | Monitors: write | One real check, the same as **Check now** in the panel: status, time, certificate and http to https for an address; whether a TCP or UDP port answers, and what it said; the records a DNS name answers; whether a host answers ping. |
 | `create_monitor`   | Monitors: write | Watches a site, a `/health` endpoint, a heartbeat (every interval, every day at a time, or a cron) a TCP or UDP port (with a payload, `sip_options` for SIP, and a keyword the answer must contain) a DNS record (`host` and `record_type`, with a value a record must contain) or a ping (`host`). Takes a `runbook` (what to do when it goes down) and `slow_ms` (its slow line). Returns the heartbeat address. Same product and address returns the existing one. |
 | `update_monitor`   | Monitors: write | Changes a monitor's name, address, payload, keyword, interval, timeout, grace, schedule, runbook or slow line, or pauses it. |
+| `set_slo`          | Monitors: write | Sets or removes the monthly availability target (SLO) of a product or one of its monitors. |
 | `set_container_product` | Monitors: write | Gives apps, services or databases of a platform their product (or none), as the picker on the connection page. |
 | `set_store_app_product` | Traffic: write | Gives App Store Connect apps their product (or none), as the picker on the account page, and asks Apple for their reports. |
 | `set_play_app_product` | Traffic: write | Gives Google Play apps their product (or none), as the picker on the account page; they are read at the next read. |
@@ -165,14 +167,16 @@ the assistant sees.
 | `set_deploy_target_product` | Settings: write | Gives a GitHub repository or a Vercel project its product (or none), with its past deploys, as the picker on the connection page. |
 | `remove_deploy_connection` | Settings: write and delete | Removes a GitHub or Vercel connection with the deploys it brought. |
 | `delete_monitor`   | Monitors: write and delete | Stops and deletes a monitor. |
-| `list_status_pages` | Monitors: read | The public status pages: what each covers (a product or a group), address, own domain, published or draft, the systems shown (each a monitor under a public name) and open incidents; with `page`, its incidents of the last 90 days with every update. |
-| `save_status_page` | Monitors: write | Creates a status page for a product or a group (a draft with every monitor) or changes one: title, text under the title, language, address, own domain, published, and the systems shown with their public names and sections. |
+| `list_status_pages` | Monitors: read | The public status pages: what each covers (a product or a group), address, own domain, published or draft, the systems shown (each a monitor under a public name) and open incidents, and e-mail updates (channel, subscriber counts); with `page`, its incidents of the last 90 days with every update. |
+| `save_status_page` | Monitors: write | Creates a status page for a product or a group (a draft with every monitor) or changes one: title, text under the title, language, address, own domain, published, the systems shown with their public names and sections, and `emailChannel` for e-mail subscriptions. |
 | `delete_status_page` | Monitors: write and delete | Deletes a status page and its incidents; the address stops working. |
+| `list_status_subscribers` | Monitors: read | Who subscribed to a status page by e-mail: confirmed or waiting, and the systems each follows. |
+| `delete_status_subscriber` | Monitors: write and delete | Removes an e-mail subscriber from a status page. |
 | `post_status_update` | Alerts: write | Writes an incident on a status page (title, impact, state, message, systems affected, the emergency it comes from) or an update to one; resolved ends it. |
 | `delete_status_incident` | Alerts: write and delete | Removes an incident from every status page, history included. |
-| `list_maintenance` | Monitors: read | Maintenance windows on now, scheduled and ended in the last 30 days, with what each covers and its note. |
-| `save_maintenance` | Monitors: write | Schedules a maintenance window or changes one: title, start and end, note, and whole products or single monitors it covers. |
-| `end_maintenance` | Monitors: write | Ends a window that is on, or calls off one that has not started. |
+| `list_maintenance` | Monitors: read | Maintenance windows on now, scheduled and ended in the last 30 days, with what each covers, its note and whether it repeats. |
+| `save_maintenance` | Monitors: write | Schedules a maintenance window or changes one: title, start and end, note, whole products or single monitors it covers, and `repeat` (daily or weekly, until a date). |
+| `end_maintenance` | Monitors: write | Ends a window that is on, or calls off one that has not started (for a repeating one, skips the next and keeps the rest). |
 | `delete_maintenance` | Monitors: write and delete | Removes a window from the list and the status pages. |
 | `list_channels`    | Alerts: read | The alert channels: name, kind and whether each is on. Never their secrets. |
 | `list_alert_rules` | Alerts: read | The rules (level, numbers, channels) of the organization or of one product (with its services and how each is watched), and the daily summary. |
@@ -212,9 +216,17 @@ the assistant sees.
 | `delete_log_search` | Logs: write and delete | Deletes a saved search and its alert. The lines stay. |
 | `data_kept`        | Products: read | Days each product keeps its events, errors and logs, with the choices. |
 | `set_data_kept`    | Products: write | Changes one of them. A shorter choice deletes the older data, so it also needs Delete on that item (events: traffic and product usage). |
+| `set_person_profiles` | Product usage: write | Turns person profiles on or off in a product; off deletes the profiles kept. See [Person profiles](/send-data/product-usage#person-profiles). |
+| `search_people` | Product usage: read | People of a product with profiles on, last seen first; finds an exact id, part of an id or part of a property value. |
+| `person` | Product usage: read | One person: the properties the app set, first and last seen, and their latest events, errors and payments. |
+| `set_activation` | Product usage: write | Chooses a product's activation event and the days without any event that make a person inactive. See [Activation and inactive people](/send-data/product-usage#activation-and-inactive-people). |
+| `lifecycle` | Product usage: read | Activation rate and median time, key event adoption, and how many people went inactive or came back; names them when person profiles are on. |
+| `list_segments` | Product usage: read | The segments of a product, each with its rule and how many people it holds now. |
+| `save_segment` | Product usage: write | Creates or changes a segment: people who did an event some times in the last days, who did not, or with a profile property. See [Segments](/send-data/product-usage#segments). |
+| `delete_segment` | Product usage: write and delete | Deletes a segment; alerts that used it watch everyone again. |
 | `delete_person`    | Products: write and delete | Deletes one person's data from a product when they ask, by the id the app sends for them, as **Product settings** > **A person's data** does. Returns the rows found per table. See [Privacy](/privacy#deleting-a-persons-data). |
 | `panel_page`       | Any | The panel page for what only a person does there: paste a Money or Costs key, add a channel or change its token, members and invitations, the outside watcher, check locations, TV links, AI apps, integrations, the App Store Connect key, the Google Play service account, the source maps token, data export, on call (where each person makes their calendar link), single sign-on. |
-| `sso`              | Settings: read (owners and admins) | The organization's single sign-on: whether it is on, the issuer and client ID (never the secret), the email domains, the role for new people, the callback address and the DNS record that proves the domains. See [Single sign-on](/use/sso). |
+| `sso`              | Settings: read (owners and admins) | The organization's single sign-on (OpenID Connect or SAML): whether it is on, the protocol, the issuer and client ID (never the secret) or the SAML provider's entity ID, sign-in address and certificate end, the email domains, the role for new people, what to give the provider and the DNS record that proves the domains. See [Single sign-on](/use/sso). |
 | `verify_sso_domains` | Settings: write (owners and admins) | Looks for the DNS record on each domain; found on all, single sign-on is on. |
 | `set_item_quota`   | Settings: write (owners) | The organization's monthly item quota; null removes it. |
 | `watcher_status`   | Any | Whether the outside watcher is set and its last ping worked. |

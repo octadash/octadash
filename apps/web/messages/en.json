@@ -415,6 +415,7 @@
         "security_medium": "New medium security problems",
         "security_low": "New low security problems",
         "manual": "Opened by hand: “{name}”",
+        "people_inactive": "People going inactive",
         "monitor_slow": "“{name}” slow"
       },
       "more": "{count, plural, one {# more on the product page} other {# more on the product page}}",
@@ -514,6 +515,8 @@
     "statusPaused": "Paused",
     "ofSource": "source {source}",
     "sameServerDismiss": "Close this notice. A small icon next to the title keeps it.",
+    "runSeconds": "{count} s run",
+    "runMinutes": "{count} min run",
     "stages": {
       "title": "Median {time}, by stage",
       "dns": "DNS lookup",
@@ -656,7 +659,13 @@
       "newCodesTitle": "New backup codes",
       "newCodesText": "The codes you have now stop working and ten new ones are made.",
       "copy": "Copy",
-      "copied": "Copied"
+      "copied": "Copied",
+      "chatsTitle": "Chat accounts",
+      "chatsInfoLabel": "About chat accounts",
+      "chatsInfo": "The Slack, Discord and Telegram people linked to you. When one of them presses “I’m on it” or “Resolved” under an emergency, Octadash does it as you. A link is made the first time you press a button there. Unlink one you no longer use.",
+      "chatsEmpty": "None yet. Press “I’m on it” under an emergency in Slack, Discord or Telegram to link one.",
+      "unlink": "Unlink",
+      "unlinkLabel": "Unlink {chat} {name}"
     },
     "organizationsPage": {
       "title": "Organizations",
@@ -816,7 +825,9 @@
         "threadId": "Topic ID",
         "threadIdHint": "Only for groups with topics. Leave blank otherwise.",
         "botTokenInfoTitle": "Where the token comes from",
-        "botTokenInfo": "In Telegram, open @BotFather, send /newbot, pick a name and copy the token it answers. Then add the bot to the group that should get the alerts and send one message there."
+        "botTokenInfo": "In Telegram, open @BotFather, send /newbot, pick a name and copy the token it answers. Then add the bot to the group that should get the alerts and send one message there.",
+        "buttons": "“I’m on it” and “Resolved” buttons",
+        "buttonsHint": "Octadash then receives this bot’s messages, so use a bot made only for Octadash. Each person links their Telegram to their account the first time they press one."
       },
       "webhook": {
         "url": "URL",
@@ -825,13 +836,54 @@
         "secretHint": "Optional, at least 16 characters. Signs the body with HMAC SHA-256 in the X-Octadash-Signature header.",
         "secretInfoTitle": "Why sign?",
         "secretInfo": "With a secret, each message carries an HMAC SHA-256 of its body in the X-Octadash-Signature header. Your service computes it again with the same secret and drops anything that doesn’t match, so nobody else can post fake alerts to your URL."
+      },
+      "slack": {
+        "webhookUrl": "Incoming webhook URL",
+        "webhookUrlPlaceholder": "https://hooks.slack.com/services/…",
+        "webhookUrlHint": "From your Slack app › Incoming Webhooks › Add New Webhook.",
+        "webhookUrlInfoTitle": "Your own Slack app",
+        "webhookUrlInfo": "Create an app at api.slack.com/apps (From scratch), turn on Incoming Webhooks, press “Add New Webhook to Workspace” and pick the channel. The URL it gives posts only to that channel. It is stored encrypted.",
+        "signingSecret": "Signing secret",
+        "signingSecretHint": "Optional. With it, messages carry “I’m on it” and “Resolved”.",
+        "signingSecretInfoTitle": "Buttons in Slack",
+        "signingSecretInfo": "Copy it from your Slack app › Basic Information › Signing Secret. After saving, turn on Interactivity & Shortcuts in the app and paste the address this page shows. Octadash checks every press with this secret, so nobody else can press for you."
+      },
+      "discord": {
+        "webhookUrl": "Channel webhook URL",
+        "webhookUrlPlaceholder": "https://discord.com/api/webhooks/…",
+        "webhookUrlHint": "The quickest way: channel › Edit Channel › Integrations › Webhooks. No buttons.",
+        "botToken": "Bot token",
+        "botTokenHint": "Or your own bot, which adds the buttons. From your app › Bot › Reset Token.",
+        "botTokenInfoTitle": "Your own Discord bot",
+        "botTokenInfo": "Create an app at discord.com/developers/applications, open Bot and copy its token. Invite it to your server with the “Send Messages” permission (OAuth2 › URL Generator, scope bot). It is stored encrypted.",
+        "channelId": "Channel ID",
+        "channelIdPlaceholder": "123456789012345678",
+        "channelIdHint": "With the bot: turn on Developer Mode, right-click the channel › Copy Channel ID.",
+        "publicKey": "Public key",
+        "publicKeyHint": "With the bot, for the buttons. From your app › General Information.",
+        "publicKeyInfoTitle": "Buttons in Discord",
+        "publicKeyInfo": "After saving, paste the address this page shows in your app › General Information › Interactions Endpoint URL. Discord checks it right away. Octadash checks every press with this key, so nobody else can press for you."
+      },
+      "ntfy": {
+        "server": "Server",
+        "serverHint": "ntfy.sh, or your own ntfy server.",
+        "topic": "Topic",
+        "topicPlaceholder": "octadash-alerts-7f3k2",
+        "topicHint": "Subscribe to it in the ntfy app on your phone.",
+        "topicInfoTitle": "Pick a topic nobody guesses",
+        "topicInfo": "On ntfy.sh anyone who knows a topic can read it. Use a long, random name, or a protected topic with an access token. Emergencies arrive with the highest priority, which rings through Do Not Disturb on most phones.",
+        "token": "Access token",
+        "tokenHint": "Optional. For a protected topic or your own server."
       }
     },
     "kinds": {
       "email": "Email",
       "telegram": "Telegram",
       "webhook": "Webhook",
-      "whatsapp": "WhatsApp"
+      "whatsapp": "WhatsApp",
+      "slack": "Slack",
+      "discord": "Discord",
+      "ntfy": "ntfy"
     },
     "later": "Later",
     "sendThrough": "Send through",
@@ -847,7 +899,11 @@
       "smtp": "{to} · sent through SMTP ({host})",
       "resend": "{to} · sent through Resend",
       "telegram": "Chat {chat}",
-      "telegramTopic": "Chat {chat}, topic {topic}"
+      "telegramTopic": "Chat {chat}, topic {topic}",
+      "slack": "Slack channel of the incoming webhook",
+      "discord": "Discord channel {channel}",
+      "discordWebhook": "Discord channel webhook",
+      "ntfy": "Topic {topic} on {server}"
     },
     "signed": "signed",
     "neverSent": "Nothing sent yet. Send a test to check it.",
@@ -866,14 +922,28 @@
       "noToken": "Fill in the bot token first.",
       "badToken": "That doesn’t look like a bot token.",
       "none": "No chat wrote to this bot in the last 24 hours. Send it a message (in a group, mention it) and try again.",
-      "failed": "Telegram didn’t answer: {reason}"
+      "failed": "Telegram didn’t answer: {reason}",
+      "webhookOn": "The buttons are on, so Telegram keeps no messages for “Find it for me”. Paste the chat ID, or turn the buttons off, save, find it, and turn them on again."
     },
     "namePlaceholders": {
       "email": "Team email",
       "telegram": "On-call Telegram",
-      "webhook": "Automation"
+      "webhook": "Automation",
+      "slack": "Team Slack",
+      "discord": "Discord #alerts",
+      "ntfy": "My phone"
     },
-    "sendsInvites": "Also sends invites"
+    "sendsInvites": "Also sends invites",
+    "buttons": {
+      "on": "Buttons on",
+      "address": "Address for the buttons",
+      "slackHint": "Paste it in your Slack app › Interactivity & Shortcuts › Request URL.",
+      "discordHint": "Paste it in your Discord app › General Information › Interactions Endpoint URL.",
+      "copy": "Copy",
+      "copied": "Copied",
+      "telegramFailed": "Telegram did not take the address for the buttons: {reason}",
+      "httpsOnly": "The buttons need the panel on a public https address; this one is {url}."
+    }
   },
   "alerts": {
     "title": "Alert rules",
@@ -927,6 +997,10 @@
       "errorsUnit": "errors after the deploy",
       "watch": "Watch",
       "watchUnit": "min after each deploy",
+      "rise": "Above usual",
+      "riseUnit": "% over the weekly average of the 4 weeks before",
+      "people": "At least",
+      "peopleUnit": "people going inactive in 7 days",
       "checks": "Slow",
       "checksUnit": "checks in a row over the line"
     },
@@ -1065,6 +1139,11 @@
         "body": "The daily security checks found a low problem on a product, or one came back after it was fixed. Off by default.",
         "info": "One rule per severity. Low problems are things like no nosniff, a cookie without SameSite. Only new problems, and ones that came back, open it; problems found before stay in Security without a message. While it is open, more problems of this severity join it. It ends when all of them were fixed or accepted as a risk. Domain expiry has its own rule, under Uptime.",
         "note": "Nothing to set: the checks run once a day, and each finding's severity is fixed by the check."
+      },
+      "people_inactive": {
+        "title": "People going inactive",
+        "body": "A signal, no message: more people of a product went inactive in the last 7 days than in a usual week.",
+        "info": "A person goes inactive after the product's inactive days (14 by default, in Product usage setup) without any event. Compares the last 7 days with the weekly average of the 4 weeks before, and only people your app identifies with distinct_id count. Checked once a day; it closes when the week falls back within. Turn it into an emergency to get a message."
       },
       "monitor_slow": {
         "title": "Monitor slow",
@@ -1505,7 +1584,8 @@
     "places": {
       "thisServer": "this server",
       "downFrom": "{count, plural, =1 {Down from {places} only} other {Down from {places}}} ({count} of {checked} places)"
-    }
+    },
+    "slaLink": "Monthly report"
   },
   "emergency": {
     "trail": "Breadcrumb",
@@ -1556,6 +1636,7 @@
       "security_medium": "{product} · {count, plural, one {# new medium security problem} other {# new medium security problems}}",
       "security_low": "{product} · {count, plural, one {# new low security problem} other {# new low security problems}}",
       "manual": "{product} · {name}",
+      "people_inactive": "{product} · people going inactive",
       "monitor_slow": "{product} · {name} is slow"
     },
     "httpStatus": "HTTP {code}",
@@ -1586,6 +1667,7 @@
       "serviceSilentFixed": "Nothing from {service} since {time}: no log, trace or metric, and it is set to tell after {minutes} min without data. It closes on its own when it sends again.",
       "security": "The daily checks found {count, plural, one {this problem} other {these problems}}. It closes on its own when each one is fixed (the next check sees it) or accepted as a risk in Security.",
       "manual": "{by} opened it by hand. It only ends when someone closes it.",
+      "peopleInactive": "{count} people went {days} days without using the product in the last 7 days; about {expected} a week is usual.",
       "slow": "Answered in {ms, number} ms, over its line of {threshold, number} ms, {checks} checks in a row. It ends on its own at the first answer under the line."
     },
     "onIt": "{name} is on it · since {time}",
@@ -1636,6 +1718,7 @@
       "noEmailChannel": "no email channel to reach people",
       "escalated": "Nobody took it after {rounds, plural, one {one round} other {# rounds}} of {policy}. The calls stopped; it stays open.",
       "mentioned": "Told: {names}",
+      "via": "in {chat}",
       "signalOpened": "Signal opened",
       "signalResolved": "Signal ended"
     },
@@ -1704,6 +1787,7 @@
       "security_medium": "{product} · new medium security problems handled",
       "security_low": "{product} · new low security problems handled",
       "manual": "{product} · {name}",
+      "people_inactive": "{product} · people going inactive",
       "monitor_slow": "{product} · {name} was slow"
     },
     "spike": {
@@ -1792,6 +1876,7 @@
       "security_medium": "{product}: {count, plural, one {# new medium security problem} other {# new medium security problems}}",
       "security_low": "{product}: {count, plural, one {# new low security problem} other {# new low security problems}}",
       "manual": "{product}: {name}",
+      "people_inactive": "{product}: people going inactive",
       "monitor_slow": "{product} is slow"
     },
     "short": {
@@ -1820,6 +1905,7 @@
       "security_medium": "{product} security",
       "security_low": "{product} security",
       "manual": "{product} {name}",
+      "people_inactive": "{product} people going inactive",
       "monitor_slow": "{product} slow"
     },
     "detail": {
@@ -1848,6 +1934,7 @@
       "security_medium": "{count, plural, one {# medium problem} other {# medium problems}} found by the security checks",
       "security_low": "{count, plural, one {# low problem} other {# low problems}} found by the security checks",
       "manual": "Opened by {by}",
+      "people_inactive": "{count} in 7 days, about {expected} usual",
       "monitor_slow": "Monitor “{name}”: {ms, number} ms, over its line of {threshold, number} ms"
     },
     "detailNoReason": {
@@ -1876,6 +1963,7 @@
       "security_medium": "{count, plural, one {# medium problem} other {# medium problems}} found by the security checks",
       "security_low": "{count, plural, one {# low problem} other {# low problems}} found by the security checks",
       "manual": "Opened by {by}",
+      "people_inactive": "{count} in 7 days, about {expected} usual",
       "monitor_slow": "Monitor “{name}”: {ms, number} ms, over its line of {threshold, number} ms"
     },
     "kind": {
@@ -1904,6 +1992,7 @@
       "security_medium": "Security, medium",
       "security_low": "Security, low",
       "manual": "Opened by hand",
+      "people_inactive": "People going inactive",
       "monitor_slow": "Slow"
     },
     "count": "{count, plural, one {# emergency} other {# emergencies}}",
@@ -1977,6 +2066,7 @@
     "deployBack": "{product}: {name} deployed",
     "deployErrorsBack": "{product}: errors back to normal after the deploy of {name}",
     "securityHandled": "{product}: security problems handled",
+    "inactiveBack": "People going inactive are back to usual on {product}",
     "fastAgain": "{product} is fast again"
   },
   "traffic": {
@@ -2187,12 +2277,12 @@
     "exampleVisitors": "Visitors",
     "examplePageviews": "Pageviews",
     "private": "Private by default",
-    "privateItems": {
-      "0": "No cookies and nothing stored in the browser.",
-      "1": "The IP is used to find the country and then thrown away.",
-      "2": "A visitor is a hash that changes every day.",
-      "3": "Bots are recognized and counted apart."
-    },
+    "privateItems": [
+      "No cookies and nothing stored in the browser.",
+      "The IP is used to find the country and then thrown away.",
+      "A visitor is a hash that changes every day.",
+      "Bots are recognized and counted apart."
+    ],
     "noSource": "No source for Traffic yet. Add one to get its code.",
     "cancel": "Cancel",
     "empty": "This product has no source yet. Add one: it gets its own code and key.",
@@ -2760,28 +2850,28 @@
     "wontUse": "I won’t use Errors in this product",
     "example": "What it will look like",
     "exampleBadge": "Made-up numbers",
-    "exampleIssues": {
-      "0": {
+    "exampleIssues": [
+      {
         "title": "TypeError: Cannot read properties of undefined (reading ‘price’)",
         "meta": "CartTotal in app/checkout/page.tsx · 412 people · since v2.14"
       },
-      "1": {
+      {
         "title": "ChunkLoadError: Loading chunk 512 failed",
         "meta": "webpack runtime · 201 people · 12 days"
       },
-      "2": {
+      {
         "title": "TimeoutError: database did not answer in 5 s",
         "meta": "OrdersController.Create · 61 people · came back in v3.2"
       }
-    },
+    ],
     "exampleNote": "Each error shows the line of code, the browser, the release and how many people it hit.",
     "private": "What is kept",
-    "privateItems": {
-      "0": "The person is the user your app sends; without one, the daily visitor hash.",
-      "1": "The IP address is never stored.",
-      "2": "An e-mail sent as the user is kept only as a hash; a user id as sent.",
-      "3": "Errors are kept 90 days."
-    },
+    "privateItems": [
+      "The person is the user your app sends; without one, the daily visitor hash.",
+      "The IP address is never stored.",
+      "An e-mail sent as the user is kept only as a hash; a user id as sent.",
+      "Errors are kept 90 days."
+    ],
     "noSource": "No source sends errors yet. An owner or admin adds one here.",
     "cancel": "Cancel",
     "empty": "This product has no source yet. Add one: it gets its own DSN.",
@@ -2971,6 +3061,19 @@
       "none": "No action says where it came from yet. Send client (web, ios, android, api...) with each event to split Product usage by it.",
       "docs": "How to send client",
       "inferred": "{count} worked out"
+    },
+    "people": "People",
+    "lifecycle": "Activation and inactive",
+    "segments": {
+      "label": "Segment",
+      "title": "Segments",
+      "info": "A segment is a group of people of this product, by what they did (did an event some times in the last days, or did not) or by a property of their profile. Choosing one shows the numbers, events, funnels and who comes back for its people only.",
+      "infoLabel": "About segments",
+      "none": "Look only at a group of people, like those who exported a report this month or are on the pro plan.",
+      "create": "Create a segment",
+      "everyone": "Everyone",
+      "manage": "Manage segments",
+      "showing": "Showing only the people of {name}: numbers, events, funnels and who comes back."
     }
   },
   "usageEvent": {
@@ -3079,12 +3182,12 @@
     "wontUse": "I won’t use Product usage in this product",
     "noSource": "No source sends events yet. An owner or admin adds one here.",
     "private": "Private by default",
-    "privateItems": {
-      "0": "No cookies unless you turn on returning visitors.",
-      "1": "Person ids are kept as hashes.",
-      "2": "Properties that look like e-mails or documents are dropped at the door.",
-      "3": "The IP address is never stored."
-    },
+    "privateItems": [
+      "No cookies unless you turn on returning visitors.",
+      "Person ids are kept as hashes.",
+      "Properties that look like e-mails or documents are dropped at the door.",
+      "The IP address is never stored."
+    ],
     "funnelsTitle": "Funnels and retention",
     "funnelsBody": "Once events arrive, build a funnel from any events in order (visited → cart → paid), and see who comes back by the week they signed up. Both work per product or for a group.",
     "cancel": "Cancel",
@@ -3105,6 +3208,36 @@
       "saved": "Saved.",
       "currentKnown": "Sign-ups are the usual names (signed_up, signup...).",
       "currentOwn": "Sign-ups are the event {event}."
+    },
+    "people": {
+      "title": "People",
+      "hint": "Keep what your app says about each person and see their timeline: events, errors and payments.",
+      "open": "See people",
+      "switch": "Keep person profiles",
+      "switchBody": "Off by default. On, Octadash keeps the properties your app sends with $set and $set_once and lists each person by the id your app uses. E-mail, phone, CPF, CNPJ, password and address are still left out.",
+      "infoLabel": "What person profiles keep",
+      "info": "Off, Octadash keeps only a hash of each person's id, so it counts people without knowing who they are. On, it also keeps the id your app sends (unless it looks like an e-mail or a document) and the properties set with $set (newest wins) and $set_once (first wins), such as plan or company. Deleting a person's data by id removes the profile too.",
+      "offTitle": "Stop keeping person profiles?",
+      "offBody": "The profiles kept for this product are deleted, and from now on only a hash of each person's id is kept. Events, errors and payments stay.",
+      "keep": "Keep them",
+      "turnOff": "Turn off and delete"
+    },
+    "activation": {
+      "title": "Activation and inactive people",
+      "hint": "The event that means a new person got value, and how many days without any event make someone inactive.",
+      "info": "Activation counts the people who signed up and did this event within 7 days, and how long it took. Inactive counts people who stopped sending any event for the number of days below. The \"People going inactive\" signal reads the same number.",
+      "infoLabel": "About activation",
+      "open": "See activation and inactive people",
+      "label": "Activation event",
+      "noEvent": "None yet",
+      "new": "Or type an event not seen yet",
+      "newHint": "Exactly as the app sends it, for example project_created.",
+      "days": "Days without any event to count as inactive",
+      "daysHint": "Between 1 and 90. Pick about twice the time a regular person takes between visits.",
+      "save": "Save",
+      "saved": "Saved.",
+      "current": "Activation event: {event}. Inactive after {days} days without any event.",
+      "none": "No activation event chosen. Inactive after {days} days without any event."
     }
   },
   "logsArea": {
@@ -3891,60 +4024,60 @@
         "title": "Know about an error before a customer complains",
         "body": "Browser and server errors become issues: the same error in the same place counts once, with how many people it hit and the release it started in. It takes about 2 minutes.",
         "where": "Where does the code run?",
-        "exampleTiles": {
-          "0": {
+        "exampleTiles": [
+          {
             "label": "Errors · 24h",
             "value": "214",
             "note": "↑ 38% vs yesterday"
           },
-          "1": {
+          {
             "label": "Issues",
             "value": "12",
             "note": "2 new"
           },
-          "2": {
+          {
             "label": "People",
             "value": "48",
             "note": "of 3,120 today"
           }
-        },
-        "exampleIssues": {
-          "0": {
+        ],
+        "exampleIssues": [
+          {
             "badge": "New",
             "title": "TypeError: Cannot read properties of undefined (reading ‘price’)",
             "meta": "CartTotal in app/checkout/page.tsx · 412 people · since v2.14"
           },
-          "1": {
+          {
             "badge": "Regressed",
             "title": "TimeoutError: database did not answer in 5 s",
             "meta": "OrdersController.Create · 61 people · came back in v3.2"
           },
-          "2": {
+          {
             "badge": "",
             "title": "ChunkLoadError: Loading chunk 512 failed",
             "meta": "webpack runtime · 201 people · 12 days ago"
           }
-        },
+        ],
         "exampleFile": "app/checkout/page.tsx:42",
-        "exampleCode": {
-          "0": "41 │ const items = cart.items",
-          "1": "42 │ const total = items.price * qty",
-          "2": "43 │ return <Total value={total} />"
-        },
-        "features": {
-          "0": {
+        "exampleCode": [
+          "41 │ const items = cart.items",
+          "42 │ const total = items.price * qty",
+          "43 │ return <Total value={total} />"
+        ],
+        "features": [
+          {
             "title": "Grouped, not repeated",
             "body": "The same error a thousand times is one issue, ordered by how many people it hits."
           },
-          "1": {
+          {
             "title": "Alert in your channel",
             "body": "An error spike becomes an emergency. A new issue can send a message too, if you turn it on."
           },
-          "2": {
+          {
             "title": "Private by default",
             "body": "The IP address is never stored. An e-mail becomes a hash. Errors are kept 90 days."
           }
-        },
+        ],
         "name": "Errors",
         "what": "errors",
         "notes": {
@@ -3974,57 +4107,57 @@
         "canUse": "{source} already sends {areas}. Its key sends page views too: add the script with it.",
         "canUseScript": "",
         "example": {
-          "tiles": {
-            "0": {
+          "tiles": [
+            {
               "label": "Visitors · 7d",
               "value": "3,120",
               "note": "↑ 12% vs last week"
             },
-            "1": {
+            {
               "label": "Page views",
               "value": "9,480",
               "note": "3.0 per visitor"
             },
-            "2": {
+            {
               "label": "Online now",
               "value": "14",
               "note": "in the last 5 minutes"
             }
-          },
+          ],
           "rowsTitle": "Where they came from",
-          "rows": {
-            "0": {
+          "rows": [
+            {
               "label": "google",
               "value": "1,204"
             },
-            "1": {
+            {
               "label": "direct",
               "value": "860"
             },
-            "2": {
+            {
               "label": "instagram",
               "value": "312"
             },
-            "3": {
+            {
               "label": "newsletter (utm)",
               "value": "145"
             }
-          }
+          ]
         },
-        "features": {
-          "0": {
+        "features": [
+          {
             "title": "Private by default",
             "body": "No cookie and nothing stored in the browser. The IP gives the country and is thrown away."
           },
-          "1": {
+          {
             "title": "Where each visit came from",
             "body": "Search, social, campaigns with UTM and the page that brought them, per product or all together."
           },
-          "2": {
+          {
             "title": "Bots apart",
             "body": "Bots are recognized and counted apart, so the numbers are people."
           }
-        },
+        ],
         "waitingStatus": "Set up · waiting for the first page view",
         "waitingAction": "Open the code",
         "productsTitle": "No product sends page views yet",
@@ -4046,53 +4179,53 @@
         "canUse": "{source} already sends {areas}. Its key sends events too, with one call where it happens.",
         "canUseScript": "{source} already has the Octadash script on the page. Add one call where something happens, with no new key.",
         "example": {
-          "tiles": {
-            "0": {
+          "tiles": [
+            {
               "label": "Sign-ups · 7d",
               "value": "214",
               "note": "normal for the week"
             },
-            "1": {
+            {
               "label": "Paid",
               "value": "38",
               "note": "18% of sign-ups"
             },
-            "2": {
+            {
               "label": "Back in week 2",
               "value": "41%",
               "note": "of last month’s sign-ups"
             }
-          },
+          ],
           "rowsTitle": "Funnel",
-          "rows": {
-            "0": {
+          "rows": [
+            {
               "label": "Visited",
               "value": "3,120"
             },
-            "1": {
+            {
               "label": "Signed up",
               "value": "214"
             },
-            "2": {
+            {
               "label": "Paid",
               "value": "38"
             }
-          }
+          ]
         },
-        "features": {
-          "0": {
+        "features": [
+          {
             "title": "What is normal, per hour",
             "body": "Each key event learns its normal; if it stops, that is an emergency."
           },
-          "1": {
+          {
             "title": "Funnels and retention",
             "body": "Any events in order, and who comes back by the week they signed up."
           },
-          "2": {
+          {
             "title": "No personal data",
             "body": "Person ids are kept as hashes. Properties that look like e-mails are dropped at the door."
           }
-        },
+        ],
         "waitingStatus": "Set up · waiting for the first event",
         "waitingAction": "Open the code",
         "productsTitle": "No product sends events yet",
@@ -4113,53 +4246,53 @@
         "canUse": "{source} already sends {areas}. Its key sends log lines too.",
         "canUseScript": "",
         "example": {
-          "tiles": {
-            "0": {
+          "tiles": [
+            {
               "label": "Lines · 24h",
               "value": "48,210",
               "note": "about 120 MB a day"
             },
-            "1": {
+            {
               "label": "Errors",
               "value": "37",
               "note": "12 linked to an issue"
             },
-            "2": {
+            {
               "label": "Services",
               "value": "3",
               "note": "api, worker, site"
             }
-          },
+          ],
           "rowsTitle": "Latest lines",
-          "rows": {
-            "0": {
+          "rows": [
+            {
               "label": "ERROR api",
               "value": "payment declined"
             },
-            "1": {
+            {
               "label": "WARN worker",
               "value": "retry 2 of 5"
             },
-            "2": {
+            {
               "label": "INFO api",
               "value": "POST /orders 201"
             }
-          }
+          ]
         },
-        "features": {
-          "0": {
+        "features": [
+          {
             "title": "Search like Seq",
             "body": "Filter by service, level and any field, and save the searches you repeat."
           },
-          "1": {
+          {
             "title": "Tied to errors",
             "body": "A line with a trace id opens the error and the request it belongs to."
           },
-          "2": {
+          {
             "title": "Masked before storing",
             "body": "Values that look like card numbers, e-mails and keys are masked. You choose how many days to keep."
           }
-        },
+        ],
         "waitingStatus": "Set up · waiting for the first line",
         "waitingAction": "Open the code",
         "productsTitle": "No product sends logs yet",
@@ -4182,57 +4315,57 @@
         "noneAction": "Connect",
         "options": "See accounts and rules",
         "example": {
-          "tiles": {
-            "0": {
+          "tiles": [
+            {
               "label": "Revenue · 30d",
               "value": "$18.2k",
               "note": "↑ 9% vs last month"
             },
-            "1": {
+            {
               "label": "MRR",
               "value": "$9,870",
               "note": "142 subscriptions"
             },
-            "2": {
+            {
               "label": "Failed",
               "value": "3",
               "note": "$297 to recover"
             }
-          },
+          ],
           "rowsTitle": "Latest payments",
-          "rows": {
-            "0": {
+          "rows": [
+            {
               "label": "Pro plan · monthly",
               "value": "$19"
             },
-            "1": {
+            {
               "label": "500 credits pack",
               "value": "$49"
             },
-            "2": {
+            {
               "label": "Team plan · yearly",
               "value": "$490"
             },
-            "3": {
+            {
               "label": "Pro plan · card declined",
               "value": "$19"
             }
-          }
+          ]
         },
-        "features": {
-          "0": {
+        "features": [
+          {
             "title": "Subscriptions and one-off sales",
             "body": "MRR and churn for subscriptions; revenue and credit packs for one-off sales. Octadash tells which on its own."
           },
-          "1": {
+          {
             "title": "One account, several products",
             "body": "One Stripe account can serve several products. You say which payments belong to each."
           },
-          "2": {
+          {
             "title": "Read only",
             "body": "Uses a restricted read key where the gateway has one. Nothing is charged or refunded from here."
           }
-        },
+        ],
         "productsTitle": "No product has a gateway connected yet",
         "productsBody": "Once connected, this page adds up the revenue of all of them in the organization's currency, and you compare the products side by side.",
         "more": "{count, plural, one {# more product can connect a gateway} other {# more products can connect a gateway}}"
@@ -4263,57 +4396,57 @@
         "noneAction": "Connect",
         "options": "See accounts, splits and budget",
         "example": {
-          "tiles": {
-            "0": {
+          "tiles": [
+            {
               "label": "This month",
               "value": "$396",
               "note": "forecast $432"
             },
-            "1": {
+            {
               "label": "AI today",
               "value": "$13",
               "note": "1.1× the average"
             },
-            "2": {
+            {
               "label": "Margin",
               "value": "78%",
               "note": "against Money"
             }
-          },
+          ],
           "rowsTitle": "Where the money goes",
-          "rows": {
-            "0": {
+          "rows": [
+            {
               "label": "OpenAI",
               "value": "$224"
             },
-            "1": {
+            {
               "label": "Anthropic",
               "value": "$108"
             },
-            "2": {
+            {
               "label": "Server (fixed bill)",
               "value": "$50"
             },
-            "3": {
+            {
               "label": "Domain (yearly, per month)",
               "value": "$14"
             }
-          }
+          ]
         },
-        "features": {
-          "0": {
+        "features": [
+          {
             "title": "Per product",
             "body": "An AI account or a server split between products by project, in equal parts or by percentage."
           },
-          "1": {
+          {
             "title": "Monthly budget",
             "body": "The month's forecast against each product's budget, so you see it before it goes over."
           },
-          "2": {
+          {
             "title": "Margin",
             "body": "Cost against revenue from Money: what is left of each product."
           }
-        },
+        ],
         "productsTitle": "No product has a cost connected yet",
         "productsBody": "Once connected, this page adds up the cost of all of them and shows each product's margin against Money.",
         "more": "{count, plural, one {# more product can connect costs} other {# more products can connect costs}}",
@@ -4334,53 +4467,53 @@
         "noneRow": "No monitor",
         "noneAction": "Start",
         "example": {
-          "tiles": {
-            "0": {
+          "tiles": [
+            {
               "label": "Last 30 days",
               "value": "99.98%",
               "note": "9 min down"
             },
-            "1": {
+            {
               "label": "Response",
               "value": "182 ms",
               "note": "median"
             },
-            "2": {
+            {
               "label": "Certificate",
               "value": "64 days",
               "note": "warned before it expires"
             }
-          },
+          ],
           "rowsTitle": "Monitors",
-          "rows": {
-            "0": {
+          "rows": [
+            {
               "label": "Site · pagebird.com",
               "value": "Up"
             },
-            "1": {
+            {
               "label": "API · /health",
               "value": "Up"
             },
-            "2": {
+            {
               "label": "Nightly backup (heartbeat)",
               "value": "Called at 3:00 AM"
             }
-          }
+          ]
         },
-        "features": {
-          "0": {
+        "features": [
+          {
             "title": "From outside, no database cost",
             "body": "The check never wakes your product's database. Use a /health that answers without a query."
           },
-          "1": {
+          {
             "title": "Alerts that arrive",
             "body": "Telegram, email or a webhook. An emergency opens only after a few minutes down, never for a single failed check."
           },
-          "2": {
+          {
             "title": "Scheduled jobs",
             "body": "A heartbeat tells you when a backup or a routine did not run on time."
           }
-        },
+        ],
         "productsTitle": "No product has a monitor yet",
         "productsBody": "Start with each product's site address: it takes a minute. Then add /health and heartbeats.",
         "more": "{count, plural, one {# more product without a monitor} other {# more products without a monitor}}"
@@ -4702,7 +4835,10 @@
       "enabledBody": "Off keeps the alert without counting. Turning it on or saving a change starts it again from now.",
       "delete": "Delete",
       "cancel": "Cancel",
-      "save": "Save"
+      "save": "Save",
+      "segment": "People",
+      "segmentInfo": "Count only the events of the people of one segment of this product. An alert for every product watches everyone.",
+      "segmentEveryone": "Everyone"
     },
     "errors": {
       "notFound": "This product or alert no longer exists.",
@@ -4712,7 +4848,8 @@
       "window": "Pick a window of up to a day.",
       "measure": "Write the property to add up.",
       "filter": "“more than” and “less than” need a number."
-    }
+    },
+    "onlySegment": "Only {name}"
   },
   "metricsArea": {
     "title": "Metrics",
@@ -6530,7 +6667,46 @@
     },
     "since": "Since {when}",
     "lasted": "{from} to {to}",
-    "poweredBy": "Status page by Octadash"
+    "poweredBy": "Status page by Octadash",
+    "repeat": {
+      "daily": "Repeats every day",
+      "weekly": "Repeats every week"
+    },
+    "subscribe": {
+      "title": "Get updates by e-mail",
+      "intro": "An e-mail when an incident is updated or maintenance is planned. You can leave with one click from any of them.",
+      "email": "Your e-mail",
+      "placeholder": "you@example.com",
+      "every": "Every system",
+      "some": "Only some systems",
+      "systems": "Which systems",
+      "submit": "Subscribe",
+      "sent": "Check your inbox: we sent a link to confirm. Nothing else arrives before you confirm.",
+      "errors": {
+        "email": "Write a valid e-mail address.",
+        "systems": "Choose at least one system, or every system.",
+        "tooMany": "Too many tries. Wait a while and try again.",
+        "send": "The confirmation e-mail could not be sent. Try again later."
+      }
+    },
+    "mail": {
+      "subject": "Confirm your subscription to {title}",
+      "body": "Someone (we hope you) asked to get the updates of {title} by e-mail.\n\nTo confirm, open this link and press Confirm:\n{link}\n\nIf it was not you, ignore this e-mail: nothing will arrive."
+    },
+    "subscription": {
+      "pendingTitle": "Confirm your subscription",
+      "pending": "{email} will get the updates of {title} by e-mail after you confirm.",
+      "activeTitle": "Your subscription",
+      "confirmedTitle": "Subscription confirmed",
+      "active": "{email} gets the updates of {title} by e-mail.",
+      "leftTitle": "You left",
+      "left": "This address gets no more e-mails from this status page.",
+      "missingTitle": "Link not found",
+      "missing": "This subscription no longer exists. It was removed, or never confirmed within 7 days.",
+      "confirm": "Confirm",
+      "leave": "Unsubscribe",
+      "back": "Back to the status page"
+    }
   },
   "statusPages": {
     "title": "Status pages",
@@ -6641,7 +6817,28 @@
       "incidentTitle": "Write a title of up to 200 characters.",
       "impact": "Choose the impact.",
       "state": "Choose the state.",
-      "body": "Write a message of up to 5,000 characters."
+      "body": "Write a message of up to 5,000 characters.",
+      "channel": "Choose an email channel (SMTP or Resend) of this organization."
+    },
+    "subscribers": {
+      "title": "E-mail subscribers",
+      "intro": "Visitors can subscribe on the page to get an e-mail when an incident is updated or maintenance is planned. They confirm by e-mail first and leave with one click.",
+      "noChannel": "Subscriptions need an email channel (SMTP or Resend), which sends from your own account.",
+      "addChannel": "Add one in Channels.",
+      "channel": "Send with",
+      "channelHint": "Your email channel: its account and sender write to subscribers.",
+      "channelInfoLabel": "About sending to subscribers",
+      "channelInfo": "The e-mails go from the channel’s sender, in the page’s language, with an unsubscribe link and the one-click header mail apps use. Off: the page has no subscribe form and sends nothing.",
+      "off": "Off: no subscriptions",
+      "save": "Save",
+      "saved": "Saved.",
+      "count": "{confirmed, plural, =0 {No confirmed subscribers} one {# confirmed subscriber} other {# confirmed subscribers}}{pending, plural, =0 {} other {, # waiting for confirmation}}",
+      "empty": "Nobody subscribed yet. The form is at the end of the published page.",
+      "emptyOff": "Choose an email channel to show the subscribe form on the page.",
+      "confirmed": "Confirmed",
+      "pending": "Waiting",
+      "allSystems": "Every system",
+      "remove": "Remove {email}"
     }
   },
   "maintenance": {
@@ -6690,6 +6887,7 @@
     "howMonitor": "A single monitor: only its down emergency waits.",
     "howEnd": "When the window ends, a monitor still down opens its emergency, and the other checks open theirs on their next run if the problem is still there.",
     "howStatus": "Status pages show the window ahead and while it is on, and leave it out of the uptime percentage.",
+    "howRepeat": "A repeating window comes back at the same time in its time zone. Each one that ends stays in the history, and Skip this one moves to the next. Status page subscribers get an e-mail when a window is scheduled.",
     "errors": {
       "times": "Choose when it starts and ends.",
       "title": "Write a title of up to 200 characters.",
@@ -6697,8 +6895,26 @@
       "order": "It must end after it starts.",
       "length": "A window lasts at most 31 days. To stop watching something for longer, pause its monitor.",
       "targets": "Choose at least one product or monitor.",
-      "notFound": "This maintenance no longer exists."
-    }
+      "notFound": "This maintenance no longer exists.",
+      "repeat": "Choose once, every day or every week.",
+      "repeatLength": "A repeating window must be shorter than the time between two of them.",
+      "repeatUntil": "The last day must be after the first start."
+    },
+    "repeat": "Repeats",
+    "repeatHint": "The same time and length, in the organization’s time zone.",
+    "repeatInfoLabel": "About repeating windows",
+    "repeatInfo": "For a nightly backup or a weekly deploy. Each time it ends, the next one is scheduled; past ones stay listed and on the status pages’ history. A repeating window must be shorter than a day (daily) or a week (weekly).",
+    "repeatNone": "Once",
+    "repeatDaily": "Every day",
+    "repeatWeekly": "Every week",
+    "repeatUntil": "Until",
+    "repeatUntilHint": "Optional. The last day one may start.",
+    "skip": "Skip this one",
+    "every": {
+      "daily": "Every day",
+      "weekly": "Every week"
+    },
+    "repeatsUntil": "{every} until {until}"
   },
   "twoStepGate": {
     "title": "Turn on two-step sign-in",
@@ -7123,12 +7339,12 @@
   },
   "sso": {
     "title": "Single sign-on",
-    "intro": "People at {org}'s email domains sign in with the company's identity provider (OpenID Connect): Okta, Microsoft Entra ID, Google Workspace, Keycloak, Authentik and others.",
+    "intro": "People with an email at {org}'s domains sign in with the company's identity provider (OpenID Connect or SAML): Okta, Microsoft Entra ID, Google Workspace, Keycloak, Authentik and others.",
     "emptyTitle": "No single sign-on yet",
     "emptyBody": "With single sign-on, the company's identity provider decides who gets in: people at your email domains sign in with their work account, new ones join this organization by themselves, and someone who leaves the company loses access when the provider closes their account.",
     "steps": {
-      "app": "In the identity provider, create an OpenID Connect app (web, authorization code) with the callback address shown in the next step.",
-      "form": "Paste here its issuer address, client ID and client secret, and the email domains it speaks for.",
+      "app": "In the identity provider, create an OpenID Connect app (web, authorization code) or a SAML app with the addresses shown in the next step.",
+      "form": "Fill in what the provider shows: issuer, client ID and secret for OpenID Connect, or its metadata for SAML, and the email domains it covers.",
       "dns": "Prove each domain with a TXT record in its DNS. Single sign-on starts once the record is found."
     },
     "setUp": "Set up single sign-on",
@@ -7187,7 +7403,9 @@
       "private_issuer": "{detail} is on a private network. To use an identity provider inside your network, add it to OCTADASH_SSO_TRUSTED_ORIGINS.",
       "discovery_failed": "Couldn't read the OpenID configuration of {detail}. Check the issuer address.",
       "secret_required": "Give the client secret.",
-      "not_found": "This organization has no single sign-on yet."
+      "not_found": "This organization has no single sign-on yet.",
+      "invalid_metadata": "The SAML metadata can't be used. Check that it is the identity provider's metadata, with its sign-in address (HTTP-Redirect) and signing certificate.",
+      "metadata_failed": "Couldn't read the metadata at {detail}. Check the address, or upload the file instead."
     },
     "signIn": {
       "title": "Sign in with SSO",
@@ -7204,6 +7422,280 @@
         "sso_account_unconfirmed": "An account with this email exists but was never confirmed, so single sign-on can't reach it. Sign in with its password.",
         "signup_disabled": "This identity provider can't create new accounts."
       }
+    },
+    "protocol": "Protocol",
+    "protocolInfoLabel": "About the protocol",
+    "protocolInfo": "OpenID Connect is the simpler one and what most providers suggest for new apps. Choose SAML when your company asks for it or your provider only offers SAML (older Active Directory setups, some government and university providers).",
+    "protocols": {
+      "oidc": "OpenID Connect",
+      "saml": "SAML 2.0"
+    },
+    "samlIntro": "First create a SAML app in the identity provider with the addresses below, then give the provider's metadata here.",
+    "acs": "ACS address",
+    "acsHint": "Give it to the provider as ACS URL, Reply URL or Single sign-on URL.",
+    "entityId": "Octadash entity ID",
+    "entityIdHint": "Give it to the provider as Entity ID, Identifier or Audience.",
+    "spMetadata": "Octadash metadata",
+    "spMetadataHint": "Providers that read metadata take this address and fill both fields above.",
+    "metadataUrl": "Provider metadata address",
+    "metadataUrlHint": "Octadash reads it now and again each time you save. Leave empty when you upload the file.",
+    "metadataXml": "Or the provider metadata",
+    "metadataXmlHint": "Paste the XML or choose the file the provider downloads. It wins over the address. Leave both empty on an edit to keep what was read.",
+    "metadataFile": "Metadata file",
+    "idpEntityId": "Provider entity ID",
+    "ssoUrl": "Sign-in address",
+    "certificate": "Signing certificate",
+    "certificateUntil": "Valid until {date}",
+    "certificateUnknown": "Validity not shown in the metadata",
+    "certificateSoon": "Ends soon. When the provider has a new certificate, save again with the new metadata, or nobody signs in after that date."
+  },
+  "chatButtons": {
+    "take": "I’m on it",
+    "resolve": "Resolved",
+    "open": "Open in Octadash",
+    "took": "✋ {name} is on it",
+    "resolved": "✅ {name} marked it resolved",
+    "closeNote": "Resolved in {chat}",
+    "alreadyOver": "This emergency is already over.",
+    "unknown": "Octadash no longer knows this message.",
+    "linkFirst": "Link your {chat} to your Octadash account once, then the buttons work for you. Only you see this.",
+    "linkPrivate": "Open the link to connect this Telegram to your Octadash account. Then press the button in the group again.",
+    "linkLabel": "Link my account",
+    "notAllowed": "Your role in Octadash is read-only. Ask an admin.",
+    "notYours": "Those emergencies are of products you don’t see in Octadash."
+  },
+  "chatLink": {
+    "pageTitle": "Link your chat account",
+    "problemTitle": "This link no longer works",
+    "expired": "Links from a chat work for 30 minutes. Press the button in the chat again to get a new one.",
+    "notMember": "You are not a member of the organization this chat belongs to. Sign in with the account that is.",
+    "signIn": "Sign in first.",
+    "title": "Link your {chat} account",
+    "intro": "The {chat} person “{name}” becomes you in {org}: their “I’m on it” and “Resolved” are yours, as if pressed in the panel.",
+    "signedInAs": "Signed in as {email}.",
+    "thenTake": "Then Octadash does what you pressed: you take the emergency.",
+    "thenResolve": "Then Octadash does what you pressed: the emergency closes as resolved.",
+    "onlyIfYou": "Only confirm if “{name}” in {chat} is you.",
+    "confirm": "Link my account",
+    "linked": "Linked. Go back to {chat}: the buttons now work for you. You can close this page.",
+    "linkedReadOnly": "Linked. Your role is read-only, so nothing was pressed. You can close this page.",
+    "linkedOver": "Linked. The emergency was already over. You can close this page.",
+    "linkedTook": "Linked, and you took {count, plural, one {the emergency} other {the # emergencies}}. You can close this page.",
+    "linkedClosed": "Linked, and {count, plural, one {the emergency is closed} other {the # emergencies are closed}}. You can close this page.",
+    "linkedNotYours": "Linked. That emergency is of a product you don’t see, so nothing was pressed. You can close this page."
+  },
+  "people": {
+    "title": "People",
+    "person": "Person",
+    "back": "Product usage",
+    "intro": "Who uses {product}, by the id your app sends, last seen first.",
+    "infoLabel": "Where people come from",
+    "info": "A person shows up when your app sends an event with their id (distinct_id), or sets properties about them with $set or $set_once (posthog.identify and posthog.setPersonProperties do). Searching finds an exact id even when only its hash was kept.",
+    "search": "Search",
+    "searchHint": "Id, name or a property value",
+    "caption": "People of {product}",
+    "columns": {
+      "person": "Person",
+      "id": "Id in your app",
+      "first": "First seen",
+      "last": "Last seen",
+      "property": "Property",
+      "value": "Value"
+    },
+    "anonymous": "Person {id}…",
+    "hidden": "not kept (looks like an e-mail or a document)",
+    "off": {
+      "title": "Person profiles are off",
+      "body": "This product keeps only a hash of each person's id. Turn profiles on to list people by your app's id, keep what your app sets about them and see each one's timeline.",
+      "turnOn": "Turn on in setup",
+      "askAdmin": "An owner or admin can turn them on in Product usage setup."
+    },
+    "none": {
+      "title": "Nobody yet",
+      "body": "People appear as your app sends events with their id, or sets properties with $set. Profiles start when they were turned on: earlier events are not read again.",
+      "searchTitle": "Nobody matches \"{q}\"",
+      "searchBody": "Search by the exact id your app uses, part of it, or part of a property value."
+    },
+    "seen": "First seen {first} · last seen {last}",
+    "properties": "Properties",
+    "noProperties": "Your app has not set properties about this person yet. Send them with $set or $set_once.",
+    "timeline": "Timeline",
+    "timelineHint": "The latest 100 events, errors and payments, newest first. Payments are matched by the $customer your events name, or by this person's id.",
+    "noTimeline": "Nothing kept for this person in the product's retention.",
+    "kinds": {
+      "event": "Event",
+      "error": "Error",
+      "payment": "Payment"
+    }
+  },
+  "lifecycle": {
+    "title": "Activation and inactive people",
+    "back": "Product usage",
+    "info": "Built from the events the app sends, counted by the id the app gives each person. Without person profiles Octadash only keeps a hash of that id, so it counts people but cannot say who they are.",
+    "infoLabel": "About this page",
+    "intro": "How new people in {product} get to value, which events people use, and who stopped coming or came back, in the last {days} days.",
+    "period": "Period",
+    "lastDays": "Last {days} days",
+    "minutes": "{n, plural, one {# minute} other {# minutes}}",
+    "hours": "{n, plural, one {# hour} other {# hours}}",
+    "daysCount": "{n, plural, one {# day} other {# days}}",
+    "activation": {
+      "title": "Activation",
+      "info": "Of the people who signed up in the period (up to 7 days ago, so each had 7 days), the share who did the activation event within 7 days after signing up.",
+      "infoLabel": "About activation",
+      "none": "Choose the event that means a new person got value (created a project, sent the first message) to see how many get there.",
+      "choose": "Choose the activation event",
+      "noSignups": "No sign-ups in this period had 7 days to do {event} yet. Check that the sign-up event is set.",
+      "summary": "{activated} of {signedUp} people who signed up did {event} within 7 days.",
+      "median": "Half of them got there in {took} or less.",
+      "noMedian": "Nobody got there yet."
+    },
+    "moves": {
+      "title": "Inactive and back",
+      "info": "Inactive: a person who went {days} days without any event during the period and has not come back. Back: a person who returned after at least {days} days away.",
+      "infoLabel": "About inactive people",
+      "inactive": "went {days} days without any event and did not come back",
+      "reactivated": "came back after a long time away",
+      "change": "Change the number of days"
+    },
+    "adoption": {
+      "title": "Key event adoption",
+      "info": "Of the people active in the period, the share who did each key event at least once.",
+      "infoLabel": "About adoption",
+      "active": "{people, plural, one {# active person} other {# active people}} in the period.",
+      "none": "Mark the events that matter as key events to see how many people use each one.",
+      "choose": "Choose key events",
+      "caption": "Key events of {product} and the share of active people who did each",
+      "event": "Event",
+      "people": "People",
+      "share": "Share of active people",
+      "shareOf": "Share of active people who did {event}"
+    },
+    "people": {
+      "inactive": "Went inactive",
+      "reactivated": "Came back",
+      "noneInactive": "Nobody went inactive in this period.",
+      "noneReactivated": "Nobody came back in this period.",
+      "anonymous": "Person {id}",
+      "off": "Turn on person profiles to see who went inactive and who came back.",
+      "turnOn": "Turn on person profiles"
+    }
+  },
+  "segments": {
+    "title": "Segments",
+    "back": "Product usage",
+    "info": "People are counted by the id your app sends for each person, so visitors it never identified are in no segment. A segment keeps its rule, not a list, so it is always up to date.",
+    "infoLabel": "About segments",
+    "intro": "Groups of people of {product}, to look only at them in Product usage, funnels, who comes back and event alerts.",
+    "caption": "Segments of {product}",
+    "columns": {
+      "name": "Name",
+      "rule": "Who is in it",
+      "people": "People now",
+      "actions": "Actions"
+    },
+    "unknown": "–",
+    "empty": {
+      "title": "No segments yet",
+      "body": "Create one by what people did (exported a report at least 3 times in the last 30 days, did not pay in the last 60) or by a property of their profile (plan is pro)."
+    },
+    "rules": {
+      "did": "{times, plural, one {Did {event} in the last {days} days} other {Did {event} at least # times in the last {days} days}}",
+      "did_not": "Did not do {event} in the last {days} days",
+      "is": "{property} is {value}",
+      "contains": "{property} contains {value}",
+      "set": "{property} is set"
+    },
+    "new": "New segment",
+    "newTitle": "New segment",
+    "editTitle": "Edit segment",
+    "edit": "Edit {name}",
+    "dialogIntro": "A name and who is in it. It counts the people your app identifies.",
+    "name": "Name",
+    "namePlaceholder": "Exported reports this month",
+    "kind": "Who is in it",
+    "kinds": {
+      "did": "People who did an event",
+      "did_not": "People who did not do an event",
+      "property": "People with a profile property",
+      "propertyOff": "People with a profile property (turn on person profiles)"
+    },
+    "event": "Event",
+    "eventHint": "Exactly as the app sends it.",
+    "times": "At least",
+    "timesHint": "Times",
+    "days": "In the last",
+    "daysHint": "Days, 1 to 180",
+    "property": "Property",
+    "propertyHint": "As the app sets it with $set or $set_once.",
+    "op": "Condition",
+    "ops": {
+      "is": "is",
+      "contains": "contains",
+      "set": "is set (any value)"
+    },
+    "value": "Value",
+    "delete": "Delete",
+    "cancel": "Cancel",
+    "save": "Save",
+    "create": "Create segment",
+    "notFound": "That product or segment is gone. Reload the page.",
+    "checkFields": "Check the name and the rule.",
+    "profilesOff": "Segments by a profile property need person profiles on.",
+    "profilesTurnOn": "Turn on person profiles"
+  },
+  "sla": {
+    "title": "Service levels",
+    "intro": "Availability per calendar month, measured in time down and not in checks, leaving out maintenance windows. A product is down while any of its monitors is. Set a target to see whether it was met.",
+    "months": "Month",
+    "previous": "Previous month",
+    "next": "Next month",
+    "soFar": "{month}, so far",
+    "csv": "Download CSV",
+    "back": "Back to Uptime",
+    "met": "Met",
+    "missed": "Missed",
+    "paused": "Paused",
+    "left": "{time} left",
+    "over": "{time} over",
+    "fromProduct": "The product's target",
+    "targetInfoLabel": "About targets",
+    "targetInfo": "The availability promised for the month (SLO). 99.9% allows about 43 minutes down in 30 days. A monitor without its own target answers to its product's, shown in grey.",
+    "footnote": "Months start at midnight in {zone}. Monitors deleted since are not counted.",
+    "duration": {
+      "seconds": "{count} s",
+      "minutes": "{count} min",
+      "hours": "{hours} h {minutes} min"
+    },
+    "columns": {
+      "name": "Product and monitor",
+      "availability": "Availability",
+      "target": "Target",
+      "downtime": "Down",
+      "outages": "Outages",
+      "longest": "Longest",
+      "budget": "Allowed downtime",
+      "actions": "Target"
+    },
+    "empty": {
+      "title": "No monitors yet",
+      "body": "Service levels come from the monitors in Uptime. Add one there, and its month shows up here."
+    },
+    "dialog": {
+      "open": "Target for {name}",
+      "set": "Set target",
+      "change": "Change",
+      "title": "Target for {name}",
+      "bodyProduct": "The availability this product promises each month. Its monitors without their own target answer to it.",
+      "bodyMonitor": "The availability this monitor promises each month, instead of the product's.",
+      "label": "Availability, in percent",
+      "hint": "Between 0 and 100, up to 3 decimals: 99.9 or 99.95.",
+      "inherited": "Empty, it answers to the product's {target}%.",
+      "infoLabel": "About the target",
+      "info": "99% allows 7 h 12 min down in 30 days, 99.9% about 43 minutes, 99.99% about 4 minutes. Maintenance windows do not count against it.",
+      "invalid": "Give a percent between 0 and 100 with at most 3 decimals, such as 99.9.",
+      "remove": "Remove target",
+      "save": "Save"
     }
   }
 }
