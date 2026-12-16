@@ -194,6 +194,8 @@ the assistant sees.
 | `delete_schedule`, `delete_override` | Alerts: write and delete | Deletes a schedule (with its overrides) or one override. |
 | `save_escalation_policy` | Alerts: write | Creates or changes an escalation policy: products and groups it covers, steps (on call, people, channels, minutes to wait) and how many times it runs again. |
 | `delete_escalation_policy` | Alerts: write and delete | Deletes a policy; the emergencies it was escalating stop escalating. |
+| `incidents` | Alerts: read | Every emergency and signal of a period with MTTA and MTTR, overall and by product, group, person who took it first and severity, and the latest ones. |
+| `open_incident` | Alerts: write | Opens an incident by hand on a product (emergency or signal), told and escalated like any emergency unless you take it. |
 | `update_issue`     | Errors: write | Resolve, resolve in next release, ignore (until more events, more people, a day or never), reopen, take or leave an issue. |
 | `list_key_events`, `set_key_event` | Key events: read, write | The key events per product, and which event counts as a sign-up; marks or unmarks one. |
 | `set_signup_event` | Key events: write | Chooses the event that counts as a sign-up in a product, or goes back to the usual names (signed_up, signup...). |

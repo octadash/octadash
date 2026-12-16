@@ -477,7 +477,6 @@ export function duration(ms: number, locale: AlertLocale): string {
 interface IncidentData {
   name?: string
   /** Opened by hand: what the person wrote and their name. */
-  title?: string
   description?: string
   by?: string
   /** Security: the severity of its rule and the findings it names. */
@@ -569,7 +568,7 @@ export function describe(
   const reason = data.reason ? failureText(data.reason, locale) : null
 
   if (incident.kind === 'manual') {
-    const title = data.title ?? ''
+    const title = data.name ?? ''
     return {
       title:
         event === 'open'

@@ -197,6 +197,8 @@ ferramentas o assistente vê.
 | `delete_schedule`, `delete_override` | Alertas: escrita e apagar | Apaga uma escala (com as substituições) ou uma substituição. |
 | `save_escalation_policy` | Alertas: escrita | Cria ou muda uma política de escalonamento: produtos e grupos que ela cobre, passos (plantão, pessoas, canais, minutos de espera) e quantas vezes roda de novo. |
 | `delete_escalation_policy` | Alertas: escrita e apagar | Apaga uma política; as emergências que ela escalava param de escalar. |
+| `incidents` | Alertas: leitura | Toda emergência e todo sinal de um período com MTTA e MTTR, no total e por produto, grupo, pessoa que assumiu primeiro e gravidade, e os mais recentes. |
+| `open_incident` | Alertas: escrita | Abre um incidente à mão em um produto (emergência ou sinal), avisado e escalado como qualquer emergência, a não ser que você assuma. |
 | `update_issue`     | Erros: escrita | Resolver, resolver na próxima versão, ignorar (até mais eventos, mais pessoas, um dia ou para sempre), reabrir, assumir ou largar um issue. |
 | `list_key_events`, `set_key_event` | Eventos-chave: leitura, escrita | Os eventos-chave por produto, e qual evento conta como cadastro; marca ou desmarca um. |
 | `set_signup_event` | Eventos-chave: escrita | Escolhe o evento que conta como cadastro em um produto, ou volta aos nomes de costume (signed_up, signup...). |
