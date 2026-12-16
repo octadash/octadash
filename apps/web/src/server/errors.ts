@@ -11,6 +11,7 @@ import {
   type IssueFacet,
   type IssueRecord,
   type IssueTab,
+  issueAccounts,
   issueEvent,
   issueFacets,
   issueStats,
@@ -28,6 +29,7 @@ import { type ErrorsSetup, errorsSetup } from '@/lib/errors-setup'
 import { type ScopeSource, scopeSources } from '@/lib/source-scope'
 import { type TrafficPeriod, trafficPeriod } from '@/lib/traffic'
 import { services } from './context'
+import { payingCustomers } from './customers'
 
 type Project = Awaited<ReturnType<typeof listProjects>>[number]
 
@@ -40,6 +42,9 @@ export interface IssueRow extends IssueRecord {
   spark: number[]
   /** Behind an open Error spike. */
   spike: boolean
+  /** Customers it hit in the period (the `customer` tag), and how many of them paid. */
+  customers: number
+  paying: number
 }
 
 export interface ProductSetup extends ErrorsSetup {
@@ -140,10 +145,22 @@ export async function loadErrors(
       listIssues(db, orgId, { projectIds: ids, tab: state.tab, since: period.from, userId }),
       lastIssues(db, orgId, ids),
     ])
-  const [stats, sparks] = await Promise.all([
+  const [stats, sparks, hit, paid] = await Promise.all([
     safe(() => issueStats(clickhouse, scope, 24), new Map()),
     safe(() => issueStats(clickhouse, day, 24), new Map()),
+    safe(() => issueAccounts(clickhouse, scope), []),
+    safe(
+      () => payingCustomers(orgId, ids, now),
+      () => false,
+    ),
   ])
+  const customersOf = new Map<string, { customers: number; paying: number }>()
+  for (const h of hit) {
+    const entry = customersOf.get(h.issueId) ?? { customers: 0, paying: 0 }
+    entry.customers += 1
+    if (paid(h.projectId, h.account)) entry.paying += 1
+    customersOf.set(h.issueId, entry)
+  }
 
   const sourceName = new Map(sources.map((s) => [s.id, s.name]))
   const rows: IssueRow[] = records.map((issue) => {
@@ -157,6 +174,8 @@ export async function loadErrors(
       people: s?.people ?? 0,
       spark: sparks.get(issue.id)?.spark ?? Array(24).fill(0),
       spike: spiking.has(issue.id),
+      customers: customersOf.get(issue.id)?.customers ?? 0,
+      paying: customersOf.get(issue.id)?.paying ?? 0,
     }
   })
   // One source: the issues it sent in the period (issues belong to the product).

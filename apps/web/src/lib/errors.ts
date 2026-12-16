@@ -9,7 +9,7 @@ import { sourceParam } from './source-scope'
 
 export const ERROR_DEFAULT: Preset = '24h'
 
-export const ERROR_SORTS = ['people', 'events', 'newest', 'recent'] as const
+export const ERROR_SORTS = ['people', 'events', 'paying', 'newest', 'recent'] as const
 export type ErrorSort = (typeof ERROR_SORTS)[number]
 
 export const ERROR_METRICS = ['events', 'issues', 'people'] as const
@@ -64,6 +64,8 @@ export function errorsHref(path: string, state: ErrorsState, change: Partial<Err
 export interface SortableIssue {
   events: number
   people: number
+  /** Paying customers it hit; left out, none. */
+  paying?: number
   first_seen: Date
   last_seen: Date
 }
@@ -72,6 +74,7 @@ export function sortIssues<T extends SortableIssue>(issues: T[], sort: ErrorSort
   const by: Record<ErrorSort, (a: T, b: T) => number> = {
     people: (a, b) => b.people - a.people || b.events - a.events,
     events: (a, b) => b.events - a.events || b.people - a.people,
+    paying: (a, b) => (b.paying ?? 0) - (a.paying ?? 0) || b.people - a.people,
     newest: (a, b) => b.first_seen.getTime() - a.first_seen.getTime(),
     recent: (a, b) => b.last_seen.getTime() - a.last_seen.getTime(),
   }

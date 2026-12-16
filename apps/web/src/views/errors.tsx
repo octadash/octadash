@@ -1,5 +1,5 @@
 import { ISSUE_TABS } from '@octadash/db'
-import { DiamondIcon, SquareIcon, TriangleAlertIcon } from 'lucide-react'
+import { CreditCardIcon, DiamondIcon, SquareIcon, TriangleAlertIcon } from 'lucide-react'
 import Link from 'next/link'
 import { getFormatter, getLocale, getTranslations } from 'next-intl/server'
 import { AddSourceAction } from '@/components/add-source-action'
@@ -453,6 +453,12 @@ export async function ErrorsView({
                           {isNew && <Badge variant="brand">{t('badges.new')}</Badge>}
                           {regressed && <Badge variant="warn">{t('badges.regressed')}</Badge>}
                           {issue.spike && <Badge variant="destructive">{t('spike')}</Badge>}
+                          {issue.paying > 0 && (
+                            <Badge variant="warn">
+                              <CreditCardIcon aria-hidden />
+                              {t('badges.paying', { count: issue.paying })}
+                            </Badge>
+                          )}
                           {issue.source && (
                             <Badge variant="outline" title={t('source')}>
                               {issue.source}
@@ -461,7 +467,13 @@ export async function ErrorsView({
                         </div>
                         <p className="truncate text-xs text-muted-foreground">
                           {issue.culprit && <span className="font-mono">{issue.culprit}</span>}
-                          {[several || !product ? issue.product.name : null, when(issue)]
+                          {[
+                            several || !product ? issue.product.name : null,
+                            when(issue),
+                            issue.customers > 0
+                              ? t('customersHit', { count: issue.customers })
+                              : null,
+                          ]
                             .filter(Boolean)
                             .map((part) => ` · ${part}`)
                             .join('')}

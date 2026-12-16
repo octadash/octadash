@@ -2437,7 +2437,8 @@
       "people": "Most people hit",
       "events": "Most events",
       "newest": "Newest",
-      "recent": "Last seen"
+      "recent": "Last seen",
+      "paying": "Paying customers"
     },
     "empty": {
       "unresolved": "No unresolved issues. New errors show up here as they arrive.",
@@ -2458,7 +2459,8 @@
     },
     "badges": {
       "new": "New",
-      "regressed": "Regressed"
+      "regressed": "Regressed",
+      "paying": "{count, plural, one {# paying customer} other {# paying customers}}"
     },
     "when": {
       "backIn": "came back in {release}, {ago}",
@@ -2584,7 +2586,8 @@
     },
     "addSourceTo": "Add a source to",
     "source": "Source",
-    "allSources": "All sources"
+    "allSources": "All sources",
+    "customersHit": "{count, plural, one {# customer} other {# customers}}"
   },
   "errorsSetup": {
     "title": "Set up Errors",

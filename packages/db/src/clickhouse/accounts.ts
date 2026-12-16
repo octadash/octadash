@@ -275,3 +275,48 @@ export async function accountDetail(
     })),
   }
 }
+
+/** One customer an issue hit in a period. */
+export interface IssueAccount {
+  issueId: string
+  projectId: string
+  account: string
+  events: number
+}
+
+/**
+ * The customers each issue hit in the period (the `customer` tag), the most
+ * hit first, at most `perIssue` per issue. With `issueIds`, only those issues.
+ */
+export async function issueAccounts(
+  client: ClickHouseClient,
+  scope: Omit<AccountScope, 'timeZone'>,
+  issueIds: string[] | null = null,
+  perIssue = 100,
+): Promise<IssueAccount[]> {
+  if (scope.projectIds.length === 0 || issueIds?.length === 0) return []
+  const result = await client.query({
+    query: `SELECT toString(issue_id) AS issue, toString(project_id) AS project,
+        ${ERROR_ACCOUNT} AS account, count() AS events
+      FROM errors
+      WHERE ${IN_SCOPE} AND account != ''
+        AND (empty({issues:Array(String)}) OR toString(issue_id) IN {issues:Array(String)})
+      GROUP BY issue, project, account
+      ORDER BY events DESC, account
+      LIMIT {perIssue:UInt32} BY issue`,
+    query_params: { ...params(scope), issues: issueIds ?? [], perIssue },
+    format: 'JSONEachRow',
+  })
+  const rows = await result.json<{
+    issue: string
+    project: string
+    account: string
+    events: string
+  }>()
+  return rows.map((r) => ({
+    issueId: r.issue,
+    projectId: r.project,
+    account: r.account,
+    events: Number(r.events),
+  }))
+}

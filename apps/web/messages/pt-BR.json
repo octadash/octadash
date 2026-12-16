@@ -2437,7 +2437,8 @@
       "people": "Mais pessoas atingidas",
       "events": "Mais eventos",
       "newest": "Mais novas",
-      "recent": "Vistas por último"
+      "recent": "Vistas por último",
+      "paying": "Clientes pagantes"
     },
     "empty": {
       "unresolved": "Nenhuma issue aberta. Erros novos aparecem aqui assim que chegam.",
@@ -2458,7 +2459,8 @@
     },
     "badges": {
       "new": "Nova",
-      "regressed": "Voltou"
+      "regressed": "Voltou",
+      "paying": "{count, plural, one {# cliente pagante} other {# clientes pagantes}}"
     },
     "when": {
       "backIn": "voltou em {release}, {ago}",
@@ -2584,7 +2586,8 @@
     },
     "addSourceTo": "Adicionar origem em",
     "source": "Origem",
-    "allSources": "Todas as origens"
+    "allSources": "Todas as origens",
+    "customersHit": "{count, plural, one {# cliente} other {# clientes}}"
   },
   "errorsSetup": {
     "title": "Configurar Erros",

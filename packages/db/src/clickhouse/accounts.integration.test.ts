@@ -1,5 +1,11 @@
 import { afterAll, describe, expect, it } from 'vitest'
-import { accountActivity, accountDetail, accountLastSeen, groupNames } from './accounts'
+import {
+  accountActivity,
+  accountDetail,
+  accountLastSeen,
+  groupNames,
+  issueAccounts,
+} from './accounts'
 import { createClickHouse } from './client'
 import { type ErrorRow, insertErrors } from './errors'
 import { type EventRow, insertEvents, NO_SOURCE, toClickHouseTime } from './events'
@@ -140,5 +146,12 @@ describe.skipIf(!url)('accounts (needs CLICKHOUSE_URL)', () => {
     const globex = await accountDetail(client, scope, 'globex')
     expect(globex.issues.map((i) => [i.issueId, i.count])).toEqual([[issue, 2]])
     expect(globex.days.find((d) => d.day === '2026-12-01')?.errors).toBe(2)
+
+    const hit = await issueAccounts(client, scope)
+    expect(hit.map((h) => [h.account, h.events])).toEqual([
+      ['globex', 2],
+      ['initech', 1],
+    ])
+    expect(await issueAccounts(client, scope, [crypto.randomUUID()])).toEqual([])
   })
 })

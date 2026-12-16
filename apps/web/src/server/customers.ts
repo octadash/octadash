@@ -4,7 +4,9 @@ import {
   accountActivity,
   accountDetail,
   accountLastSeen,
+  customerHash,
   customerNames,
+  customerRevenueDays,
   getOrganizationSettings,
   groupNames,
   issueHeads,
@@ -247,5 +249,40 @@ export async function loadCustomer(
       last: i.last,
     })),
     complete: complete && (costs?.complete ?? false),
+  }
+}
+
+/** How far back a payment makes a customer a paying one. */
+export const PAYING_DAYS = 90
+
+/**
+ * Which customers paid their product in the last 90 days: a payment in Money
+ * from the gateway customer with the same id. Payments keep that id hashed
+ * with its connection, so each id is hashed with each connection that paid
+ * the product.
+ */
+export async function payingCustomers(
+  orgId: string,
+  projectIds: string[],
+  now = new Date(),
+): Promise<(projectId: string, id: string) => boolean> {
+  const rows = await customerRevenueDays(
+    services().clickhouse,
+    { orgId, projectIds, from: new Date(now.getTime() - PAYING_DAYS * DAY), to: now },
+    'UTC',
+  )
+  const paid = new Set<string>()
+  const connections = new Map<string, Set<string>>()
+  for (const r of rows) {
+    if (r.amount <= 0) continue
+    paid.add(`${r.projectId}:${r.customer}`)
+    const set = connections.get(r.projectId) ?? new Set<string>()
+    set.add(r.connectionId)
+    connections.set(r.projectId, set)
+  }
+  return (projectId, id) => {
+    for (const connectionId of connections.get(projectId) ?? [])
+      if (paid.has(`${projectId}:${customerHash(connectionId, id)}`)) return true
+    return false
   }
 }
