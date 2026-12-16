@@ -57,6 +57,7 @@ export function listIncidentEvents(db: Db, orgId: string, incidentId: string) {
       'incident_event.body',
       'incident_event.at',
       'incident_event.user_id',
+      'incident_event.mentions',
       'auth_user.name as user_name',
     ])
     .where('incident_event.org_id', '=', orgId)
@@ -100,6 +101,8 @@ export async function addIncidentNote(
   userId: string,
   body: string,
   at: Date,
+  /** Members the note mentions; they hear about it as they chose. */
+  mentions: string[] = [],
 ) {
   const found = await db
     .selectFrom('incident')
@@ -108,7 +111,19 @@ export async function addIncidentNote(
     .where('id', '=', incidentId)
     .executeTakeFirst()
   if (!found) return false
-  await addIncidentEvents(db, orgId, [incidentId], userId, 'note', body, at)
+  await db
+    .insertInto('incident_event')
+    .values({
+      id: uuidv7(at.getTime()),
+      org_id: orgId,
+      incident_id: incidentId,
+      user_id: userId,
+      kind: 'note',
+      body,
+      mentions: mentions.length > 0 ? mentions : null,
+      at,
+    })
+    .execute()
   return true
 }
 
@@ -123,6 +138,8 @@ export async function takeIncidents(
   ids: string[],
   userId: string,
   at: Date,
+  /** The chat the button was pressed in ("Slack"), when it was not the panel. */
+  via?: string,
 ) {
   if (ids.length === 0) return []
   const taken = await db
@@ -135,7 +152,7 @@ export async function takeIncidents(
     .returning('id')
     .execute()
     .then((rows) => rows.map((row) => row.id))
-  await addIncidentEvents(db, orgId, taken, userId, 'took', null, at)
+  await addIncidentEvents(db, orgId, taken, userId, 'took', via ?? null, at)
   return taken
 }
 
@@ -170,11 +187,16 @@ export async function closeIncident(
   return true
 }
 
-/** Each message sent about an emergency: which channel, and whether it went out. */
+/**
+ * Each message sent about an emergency: which channel, and whether it went
+ * out. A personal one also names the person (`user_name`); with no channel, it
+ * went to their e-mail.
+ */
 export function listIncidentNotifications(db: Db, orgId: string, incidentId: string) {
   return db
     .selectFrom('notification')
     .leftJoin('channel', 'channel.id', 'notification.channel_id')
+    .leftJoin('auth_user', 'auth_user.id', 'notification.user_id')
     .select([
       'notification.id',
       'notification.event',
@@ -182,6 +204,7 @@ export function listIncidentNotifications(db: Db, orgId: string, incidentId: str
       'notification.error',
       'notification.sent_at',
       'channel.name as channel_name',
+      'auth_user.name as user_name',
     ])
     .where('notification.org_id', '=', orgId)
     .where(sql<boolean>`${incidentId}::uuid = any(notification.incident_ids)`)

@@ -49,9 +49,11 @@ import {
 } from '@octadash/queue'
 import { storageFromEnv } from '@octadash/storage'
 import { checkPort, checkUrl, diagnose } from '@octadash/uptime'
+import { assertPublicUrl } from '@octadash/uptime/net'
 import { PgBoss } from 'pg-boss'
 import { createAlerts, registerAlertJobs } from './alerts'
 import { createCosts, registerCostJobs } from './costs'
+import { clickhouseReader, createExports, registerExportJobs } from './exports'
 import { registerFileJobs } from './files'
 import { createInfra, registerInfraJobs } from './infra'
 import { registerJobs } from './jobs'
@@ -135,6 +137,21 @@ await registerCostJobs(boss, createCosts({ db, secret: env.OCTADASH_SECRET, log 
 await registerInfraJobs(boss, createInfra({ db, secret: env.OCTADASH_SECRET, log, boss, live }))
 await registerStoreJobs(boss, createStores({ db, clickhouse, secret: env.OCTADASH_SECRET, log }))
 await registerPlayJobs(boss, createPlay({ db, clickhouse, secret: env.OCTADASH_SECRET, log }))
+await registerExportJobs(
+  boss,
+  createExports({
+    db,
+    read: clickhouseReader(clickhouse),
+    secret: env.OCTADASH_SECRET,
+    log,
+    context: {
+      fetch,
+      guard: async (url) => {
+        await assertPublicUrl(url, env.OCTADASH_UPTIME_ALLOW_PRIVATE)
+      },
+    },
+  }),
+)
 const storageStatus = new ValkeyStorageStatus(valkey)
 const files = storageFromEnv(env)
 await registerFileJobs(

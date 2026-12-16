@@ -84,7 +84,7 @@ export default async function EmergencyPage({
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound()
   const { org, user, access } = await requireOrg()
   const now = new Date()
-  const [emergency, settings, t, tu, common, ti, ts, tsp, locale] = await Promise.all([
+  const [emergency, settings, t, tu, common, ti, ts, tsp, locale, tm] = await Promise.all([
     loadEmergency(org.id, id, now, access),
     getOrganizationSettings(services().db, org.id),
     getTranslations('emergency'),
@@ -94,6 +94,7 @@ export default async function EmergencyPage({
     getTranslations('security'),
     getTranslations('statusPages'),
     getLocale(),
+    getTranslations('comments.mention'),
   ])
   if (!emergency || emergency.incident.project_slug !== slug) notFound()
   // Customers learn about it only when a person writes it on a status page.
@@ -583,7 +584,17 @@ export default async function EmergencyPage({
             </ol>
             <NoteForm
               incidentId={incident.id}
-              labels={{ placeholder: t('notePlaceholder'), add: t('addNote') }}
+              members={emergency.members.filter((m) => m.id !== user.id)}
+              labels={{
+                placeholder: t('notePlaceholder'),
+                add: t('addNote'),
+                mention: {
+                  trigger: tm('trigger'),
+                  picked: tm('picked'),
+                  heading: tm('heading'),
+                  hint: tm('hint'),
+                },
+              }}
             />
           </section>
         </div>
@@ -878,6 +889,7 @@ export default async function EmergencyPage({
               {entry.first
                 ? t('entry.took', { name: entry.name })
                 : t('entry.tookOver', { name: entry.name })}
+              {entry.via && ` · ${t('entry.via', { chat: entry.via })}`}
             </span>
             {entry.first && (
               <span className="text-xs text-muted-foreground">{t('entry.tookHint')}</span>
@@ -886,9 +898,16 @@ export default async function EmergencyPage({
         )
       case 'note':
         return (
-          <span>
-            <strong className="font-medium">{entry.name}</strong>: “{entry.body}”
-          </span>
+          <>
+            <span>
+              <strong className="font-medium">{entry.name}</strong>: “{entry.body}”
+            </span>
+            {entry.mentioned.length > 0 && (
+              <span className="text-xs text-muted-foreground">
+                {t('entry.mentioned', { names: entry.mentioned.join(', ') })}
+              </span>
+            )}
+          </>
         )
       case 'closed':
         return (

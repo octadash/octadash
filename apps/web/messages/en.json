@@ -639,7 +639,13 @@
       "newCodesTitle": "New backup codes",
       "newCodesText": "The codes you have now stop working and ten new ones are made.",
       "copy": "Copy",
-      "copied": "Copied"
+      "copied": "Copied",
+      "chatsTitle": "Chat accounts",
+      "chatsInfoLabel": "About chat accounts",
+      "chatsInfo": "The Slack, Discord and Telegram people linked to you. When one of them presses “I’m on it” or “Resolved” under an emergency, Octadash does it as you. A link is made the first time you press a button there. Unlink one you no longer use.",
+      "chatsEmpty": "None yet. Press “I’m on it” under an emergency in Slack, Discord or Telegram to link one.",
+      "unlink": "Unlink",
+      "unlinkLabel": "Unlink {chat} {name}"
     },
     "organizationsPage": {
       "title": "Organizations",
@@ -724,6 +730,8 @@
     "auditLogKeywords": "audit history who changed log activity security compliance export",
     "onCall": "On call",
     "onCallKeywords": "schedule rotation escalation pager duty override calendar",
+    "notifications": "Notifications",
+    "notificationsKeywords": "notify me alerts e-mail telegram personal mention on-call",
     "sso": "Single sign-on",
     "ssoKeywords": "sso saml oidc okta entra azure google workspace keycloak login identity provider"
   },
@@ -797,7 +805,9 @@
         "threadId": "Topic ID",
         "threadIdHint": "Only for groups with topics. Leave blank otherwise.",
         "botTokenInfoTitle": "Where the token comes from",
-        "botTokenInfo": "In Telegram, open @BotFather, send /newbot, pick a name and copy the token it answers. Then add the bot to the group that should get the alerts and send one message there."
+        "botTokenInfo": "In Telegram, open @BotFather, send /newbot, pick a name and copy the token it answers. Then add the bot to the group that should get the alerts and send one message there.",
+        "buttons": "“I’m on it” and “Resolved” buttons",
+        "buttonsHint": "Octadash then receives this bot’s messages, so use a bot made only for Octadash. Each person links their Telegram to their account the first time they press one."
       },
       "webhook": {
         "url": "URL",
@@ -806,13 +816,54 @@
         "secretHint": "Optional, at least 16 characters. Signs the body with HMAC SHA-256 in the X-Octadash-Signature header.",
         "secretInfoTitle": "Why sign?",
         "secretInfo": "With a secret, each message carries an HMAC SHA-256 of its body in the X-Octadash-Signature header. Your service computes it again with the same secret and drops anything that doesn’t match, so nobody else can post fake alerts to your URL."
+      },
+      "slack": {
+        "webhookUrl": "Incoming webhook URL",
+        "webhookUrlPlaceholder": "https://hooks.slack.com/services/…",
+        "webhookUrlHint": "From your Slack app › Incoming Webhooks › Add New Webhook.",
+        "webhookUrlInfoTitle": "Your own Slack app",
+        "webhookUrlInfo": "Create an app at api.slack.com/apps (From scratch), turn on Incoming Webhooks, press “Add New Webhook to Workspace” and pick the channel. The URL it gives posts only to that channel. It is stored encrypted.",
+        "signingSecret": "Signing secret",
+        "signingSecretHint": "Optional. With it, messages carry “I’m on it” and “Resolved”.",
+        "signingSecretInfoTitle": "Buttons in Slack",
+        "signingSecretInfo": "Copy it from your Slack app › Basic Information › Signing Secret. After saving, turn on Interactivity & Shortcuts in the app and paste the address this page shows. Octadash checks every press with this secret, so nobody else can press for you."
+      },
+      "discord": {
+        "webhookUrl": "Channel webhook URL",
+        "webhookUrlPlaceholder": "https://discord.com/api/webhooks/…",
+        "webhookUrlHint": "The quickest way: channel › Edit Channel › Integrations › Webhooks. No buttons.",
+        "botToken": "Bot token",
+        "botTokenHint": "Or your own bot, which adds the buttons. From your app › Bot › Reset Token.",
+        "botTokenInfoTitle": "Your own Discord bot",
+        "botTokenInfo": "Create an app at discord.com/developers/applications, open Bot and copy its token. Invite it to your server with the “Send Messages” permission (OAuth2 › URL Generator, scope bot). It is stored encrypted.",
+        "channelId": "Channel ID",
+        "channelIdPlaceholder": "123456789012345678",
+        "channelIdHint": "With the bot: turn on Developer Mode, right-click the channel › Copy Channel ID.",
+        "publicKey": "Public key",
+        "publicKeyHint": "With the bot, for the buttons. From your app › General Information.",
+        "publicKeyInfoTitle": "Buttons in Discord",
+        "publicKeyInfo": "After saving, paste the address this page shows in your app › General Information › Interactions Endpoint URL. Discord checks it right away. Octadash checks every press with this key, so nobody else can press for you."
+      },
+      "ntfy": {
+        "server": "Server",
+        "serverHint": "ntfy.sh, or your own ntfy server.",
+        "topic": "Topic",
+        "topicPlaceholder": "octadash-alerts-7f3k2",
+        "topicHint": "Subscribe to it in the ntfy app on your phone.",
+        "topicInfoTitle": "Pick a topic nobody guesses",
+        "topicInfo": "On ntfy.sh anyone who knows a topic can read it. Use a long, random name, or a protected topic with an access token. Emergencies arrive with the highest priority, which rings through Do Not Disturb on most phones.",
+        "token": "Access token",
+        "tokenHint": "Optional. For a protected topic or your own server."
       }
     },
     "kinds": {
       "email": "Email",
       "telegram": "Telegram",
       "webhook": "Webhook",
-      "whatsapp": "WhatsApp"
+      "whatsapp": "WhatsApp",
+      "slack": "Slack",
+      "discord": "Discord",
+      "ntfy": "ntfy"
     },
     "later": "Later",
     "sendThrough": "Send through",
@@ -828,7 +879,11 @@
       "smtp": "{to} · sent through SMTP ({host})",
       "resend": "{to} · sent through Resend",
       "telegram": "Chat {chat}",
-      "telegramTopic": "Chat {chat}, topic {topic}"
+      "telegramTopic": "Chat {chat}, topic {topic}",
+      "slack": "Slack channel of the incoming webhook",
+      "discord": "Discord channel {channel}",
+      "discordWebhook": "Discord channel webhook",
+      "ntfy": "Topic {topic} on {server}"
     },
     "signed": "signed",
     "neverSent": "Nothing sent yet. Send a test to check it.",
@@ -847,14 +902,28 @@
       "noToken": "Fill in the bot token first.",
       "badToken": "That doesn’t look like a bot token.",
       "none": "No chat wrote to this bot in the last 24 hours. Send it a message (in a group, mention it) and try again.",
-      "failed": "Telegram didn’t answer: {reason}"
+      "failed": "Telegram didn’t answer: {reason}",
+      "webhookOn": "The buttons are on, so Telegram keeps no messages for “Find it for me”. Paste the chat ID, or turn the buttons off, save, find it, and turn them on again."
     },
     "namePlaceholders": {
       "email": "Team email",
       "telegram": "On-call Telegram",
-      "webhook": "Automation"
+      "webhook": "Automation",
+      "slack": "Team Slack",
+      "discord": "Discord #alerts",
+      "ntfy": "My phone"
     },
-    "sendsInvites": "Also sends invites"
+    "sendsInvites": "Also sends invites",
+    "buttons": {
+      "on": "Buttons on",
+      "address": "Address for the buttons",
+      "slackHint": "Paste it in your Slack app › Interactivity & Shortcuts › Request URL.",
+      "discordHint": "Paste it in your Discord app › General Information › Interactions Endpoint URL.",
+      "copy": "Copy",
+      "copied": "Copied",
+      "telegramFailed": "Telegram did not take the address for the buttons: {reason}",
+      "httpsOnly": "The buttons need the panel on a public https address; this one is {url}."
+    }
   },
   "alerts": {
     "title": "Alert rules",
@@ -1553,7 +1622,9 @@
       "pagedNobody": "Step {step} found nobody to call: nobody on call and no one else in it",
       "onCallIn": "{name} (on call in {schedule})",
       "noEmailChannel": "no email channel to reach people",
-      "escalated": "Nobody took it after {rounds, plural, one {one round} other {# rounds}} of {policy}. The calls stopped; it stays open."
+      "escalated": "Nobody took it after {rounds, plural, one {one round} other {# rounds}} of {policy}. The calls stopped; it stays open.",
+      "mentioned": "Told: {names}",
+      "via": "in {chat}"
     },
     "notePlaceholder": "Add a note for the team…",
     "addNote": "Add note",
@@ -6149,6 +6220,107 @@
     "apiText": "The same download is at /api/v1/export/events (or errors, logs and the other kinds), with a token from <tokens>AI apps</tokens> (Manual token) that can read the area. Every tool of the MCP server is in the REST API too.",
     "apiDocs": "The kinds, the parameters and the API are in the <docs>docs</docs>."
   },
+  "exportDestinations": {
+    "title": "Continuous export",
+    "about": "About {label}",
+    "info": "Octadash sends the rows it writes, every few minutes, to a webhook or a bucket of yours, so a warehouse, a data lake or a backup gets each event, error, log line or payment without anyone downloading it. Each destination starts with the data written after it is made; download the past above. Data deleted later in Octadash (a person's data, a shorter retention) stays where it was sent.",
+    "intro": "Send the raw data on its own, as it arrives, to a webhook or an S3-compatible bucket (AWS S3, Cloudflare R2, Backblaze B2, MinIO).",
+    "new": "New destination",
+    "newTitle": "New export destination",
+    "editTitle": "Edit export destination",
+    "dialogIntro": "Rows written from now on go out every few minutes. A delivery that fails is sent again on the next run, so nothing is skipped.",
+    "type": "Send to",
+    "types": {
+      "webhook": "Webhook",
+      "s3": "S3 bucket"
+    },
+    "typeHelp": {
+      "webhook": "A POST for each batch of up to 5,000 rows, with the kind in X-Octadash-Kind and a batch id in X-Octadash-Batch that repeats when a batch is sent again.",
+      "s3": "One gzipped file for each batch of up to 100,000 rows, under folder/kind/day/ (logs/2026-12-16/, for example). Works with any S3-compatible storage."
+    },
+    "name": "Name",
+    "namePlaceholder": {
+      "webhook": "Warehouse ingest",
+      "s3": "Data lake"
+    },
+    "optional": "{label} (optional)",
+    "secretSaved": "Saved. Leave blank to keep it.",
+    "fields": {
+      "url": "Webhook URL",
+      "secret": "Signing secret",
+      "endpoint": "Endpoint",
+      "bucket": "Bucket",
+      "region": "Region",
+      "prefix": "Folder",
+      "accessKeyId": "Access key ID",
+      "secretAccessKey": "Secret access key"
+    },
+    "placeholders": {
+      "url": "https://example.com/octadash",
+      "secret": "At least 16 characters",
+      "endpoint": "https://s3.us-east-1.amazonaws.com",
+      "bucket": "my-octadash-export",
+      "region": "us-east-1",
+      "prefix": "octadash",
+      "accessKeyId": "AKIA...",
+      "secretAccessKey": "Secret key"
+    },
+    "fieldInfo": {
+      "url": "Where each batch is posted. It must answer 2xx within 30 seconds; any other answer, a redirect included, counts as a failure and the batch is sent again on the next run.",
+      "secret": "With a secret, each body is signed with HMAC SHA-256 in the X-Octadash-Signature header (sha256=...), as alert webhooks are, so your endpoint can check the rows came from this Octadash.",
+      "endpoint": "The S3 address of your storage: https://s3.REGION.amazonaws.com for AWS, https://ACCOUNT.r2.cloudflarestorage.com for R2, your MinIO address for MinIO.",
+      "bucket": "The bucket the files go to. Make it first in your storage; Octadash does not create it.",
+      "region": "The bucket's region. us-east-1 when left blank; R2 takes auto.",
+      "prefix": "A folder inside the bucket for the files, such as octadash. Leave blank for the bucket's root.",
+      "accessKeyId": "A key that can write to the bucket. A key that can only write (no read, no delete) is enough.",
+      "secretAccessKey": "The secret of that key. Kept encrypted; it never comes back to the browser."
+    },
+    "kinds": "What to send",
+    "kindsNote": "A kind added later starts from the moment it is added.",
+    "products": "Products",
+    "allProducts": "All products, new ones too",
+    "chosenProducts": "Only some",
+    "every": "Send every",
+    "intervals": {
+      "5": "5 minutes",
+      "60": "hour",
+      "1440": "day"
+    },
+    "everyShort": "every {interval}",
+    "format": "Format",
+    "formats": {
+      "ndjson": "NDJSON",
+      "csv": "CSV"
+    },
+    "test": "Send test",
+    "testWebhookOk": "The webhook answered 2xx to a test POST.",
+    "testS3Ok": "Wrote octadash-test.txt in the bucket. You can delete it.",
+    "cancel": "Cancel",
+    "create": "Create",
+    "save": "Save",
+    "edit": "Edit",
+    "pause": "Pause",
+    "resume": "Resume",
+    "delete": "Delete",
+    "deleteTitle": "Delete {name}?",
+    "deleteBody": "Nothing more goes to it. What was already sent stays where it is.",
+    "emptyTitle": "No destination yet",
+    "emptyBody": "Add a webhook or a bucket and every row Octadash writes from then on goes there on its own: the events, errors and logs you choose, for a warehouse, a data lake or a copy of your own.",
+    "waiting": "Waiting for its first run (every 5 minutes at most).",
+    "paused": "Paused. Rows written meanwhile go out when it resumes.",
+    "sending": "Sending. {rows, plural, =0 {No rows yet} one {# row sent} other {# rows sent}}, last {when}.",
+    "never": "never",
+    "failing": "Failing since {since}: {error} It tries again on each run, from where it stopped.",
+    "errors": {
+      "notFound": "This destination no longer exists.",
+      "name": "Give it a name of up to 80 characters.",
+      "kinds": "Choose at least one kind of data.",
+      "interval": "Choose how often to send.",
+      "type": "Choose where to send.",
+      "products": "Choose at least one product, or all of them.",
+      "fields": "Check these fields: {fields}."
+    }
+  },
   "ingestLimits": {
     "title": "Usage and limits",
     "intro": "What the ingest took for this organization this month, what it refused, and the limits that protect the install: a rate per source, so one runaway app cannot drown the others, and an optional monthly quota.",
@@ -6817,6 +6989,82 @@
       "how": "In your calendar app, add a calendar \"From URL\" (Google), \"New subscription\" (Apple) or \"Subscribe from web\" (Outlook) and paste it. Anyone with the link sees your turns, so keep it private."
     }
   },
+  "notifications": {
+    "title": "Notifications",
+    "intro": "What reaches you, and where. The team's channels keep getting what the alert rules send them; this is on top of that, for you only.",
+    "whatTitle": "What reaches you",
+    "caption": "Topics by destination: check where each topic reaches you.",
+    "topic": "Topic",
+    "by": "{topic} by {destination}",
+    "yourEmail": "E-mail ({email})",
+    "about": "About {name}",
+    "topics": {
+      "emergency": {
+        "label": "Emergencies",
+        "hint": "A site down, a spike of errors, payments failing.",
+        "info": "The red alerts: something is broken now and needs someone. Check it to hear about them yourself, even when the team's channel is muted on your phone."
+      },
+      "signal": {
+        "label": "Signals",
+        "hint": "Worth a look today, not urgent.",
+        "info": "Yellow alerts, such as a certificate close to expiring or sign-ups below normal. Most people leave these to the team's channel."
+      },
+      "notice": {
+        "label": "New issues",
+        "hint": "An error never seen before.",
+        "info": "Sent once per new error group. Useful when you look after the code of some products."
+      },
+      "summary": {
+        "label": "Daily summary",
+        "hint": "Yesterday per product, at the organization's hour.",
+        "info": "The same summary the team gets, with only the products you chose below. It goes out at the hour set in Alert rules, even if the team's summary is off."
+      },
+      "mention": {
+        "label": "Mentions",
+        "hint": "Someone mentioned you in a comment.",
+        "info": "When a teammate writes @your name on an error or an emergency, so you know they need you. On by e-mail unless you turn it off."
+      },
+      "page": {
+        "label": "On-call calls",
+        "hint": "The on-call schedule calls you.",
+        "info": "When you are on call and an emergency comes, or one is escalated to you. On by e-mail unless you change it; add a Telegram chat to be woken up faster. With everything unchecked, it still goes to your e-mail."
+      }
+    },
+    "scope": "Products",
+    "every": "Every product",
+    "some": "Only some",
+    "pickProducts": "Products you hear about",
+    "save": "Save",
+    "saved": "Saved.",
+    "noMailer": "E-mail is not sent yet: the organization has no e-mail channel. An owner or admin can add one in <link>Channels</link>.",
+    "channelsTitle": "Your channels",
+    "channelIntro": "A channel of your own: it gets only what you check above, never the team's alerts.",
+    "addChannel": "Add a channel of yours",
+    "emptyTitle": "No channels of your own",
+    "emptyBody": "Your e-mail already works. Add your own Telegram chat or a webhook to get alerts there, separate from the team's channels.",
+    "deleteBody": "Nothing more goes to it. The topics that used it keep your other choices."
+  },
+  "comments": {
+    "title": "{count, plural, =0 {Comments} one {# comment} other {# comments}}",
+    "empty": "No comments yet. Write what you found or who should look, and mention them so they hear about it.",
+    "placeholder": "Write a comment. @Name mentions someone.",
+    "add": "Comment",
+    "delete": "Delete",
+    "mentioned": "Told: {names}",
+    "write": "Write the comment.",
+    "tooLong": "Keep it under {max} characters.",
+    "gone": "This comment or issue is no longer there.",
+    "mention": {
+      "trigger": "Notify",
+      "picked": "Notify (#)",
+      "heading": "Who hears about it",
+      "hint": "As each person chose in Notifications; by e-mail by default."
+    },
+    "mail": {
+      "title": "{author} mentioned you on {where}",
+      "body": "{author} wrote:\n\n{body}"
+    }
+  },
   "incidents": {
     "title": "Incidents",
     "intro": "Every emergency and signal of every product that started in the period: how fast someone took it and how long it lasted. Open one by hand for what no check sees.",
@@ -7013,5 +7261,40 @@
     "certificateUntil": "Valid until {date}",
     "certificateUnknown": "Validity not shown in the metadata",
     "certificateSoon": "Ends soon. When the provider has a new certificate, save again with the new metadata, or nobody signs in after that date."
+  },
+  "chatButtons": {
+    "take": "I’m on it",
+    "resolve": "Resolved",
+    "open": "Open in Octadash",
+    "took": "✋ {name} is on it",
+    "resolved": "✅ {name} marked it resolved",
+    "closeNote": "Resolved in {chat}",
+    "alreadyOver": "This emergency is already over.",
+    "unknown": "Octadash no longer knows this message.",
+    "linkFirst": "Link your {chat} to your Octadash account once, then the buttons work for you. Only you see this.",
+    "linkPrivate": "Open the link to connect this Telegram to your Octadash account. Then press the button in the group again.",
+    "linkLabel": "Link my account",
+    "notAllowed": "Your role in Octadash is read-only. Ask an admin.",
+    "notYours": "Those emergencies are of products you don’t see in Octadash."
+  },
+  "chatLink": {
+    "pageTitle": "Link your chat account",
+    "problemTitle": "This link no longer works",
+    "expired": "Links from a chat work for 30 minutes. Press the button in the chat again to get a new one.",
+    "notMember": "You are not a member of the organization this chat belongs to. Sign in with the account that is.",
+    "signIn": "Sign in first.",
+    "title": "Link your {chat} account",
+    "intro": "The {chat} person “{name}” becomes you in {org}: their “I’m on it” and “Resolved” are yours, as if pressed in the panel.",
+    "signedInAs": "Signed in as {email}.",
+    "thenTake": "Then Octadash does what you pressed: you take the emergency.",
+    "thenResolve": "Then Octadash does what you pressed: the emergency closes as resolved.",
+    "onlyIfYou": "Only confirm if “{name}” in {chat} is you.",
+    "confirm": "Link my account",
+    "linked": "Linked. Go back to {chat}: the buttons now work for you. You can close this page.",
+    "linkedReadOnly": "Linked. Your role is read-only, so nothing was pressed. You can close this page.",
+    "linkedOver": "Linked. The emergency was already over. You can close this page.",
+    "linkedTook": "Linked, and you took {count, plural, one {the emergency} other {the # emergencies}}. You can close this page.",
+    "linkedClosed": "Linked, and {count, plural, one {the emergency is closed} other {the # emergencies are closed}}. You can close this page.",
+    "linkedNotYours": "Linked. That emergency is of a product you don’t see, so nothing was pressed. You can close this page."
   }
 }

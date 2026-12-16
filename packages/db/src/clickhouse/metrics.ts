@@ -1,4 +1,5 @@
 import type { ClickHouseClient } from '@clickhouse/client'
+import { stamped } from './inserted'
 
 /** One row of `metrics`, as the worker writes it. */
 export interface MetricRow {
@@ -44,7 +45,7 @@ export async function insertMetrics(client: ClickHouseClient, rows: MetricRow[],
   if (rows.length === 0) return
   await client.insert({
     table: 'metrics',
-    values: rows,
+    values: stamped(rows),
     format: 'JSONEachRow',
     clickhouse_settings: token ? { insert_deduplication_token: token } : {},
   })

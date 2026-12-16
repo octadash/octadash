@@ -191,7 +191,7 @@ ferramentas o assistente vê.
 | `set_service_watch` | Alertas: escrita | Como Serviço parou de enviar vigia um serviço de um produto: `auto`, `off` (só registra quando sobe ou falha) ou `fixed` com minutos. |
 | `set_daily_summary` | Alertas: escrita | Liga ou desliga o resumo diário, muda o horário e os canais. |
 | `take_emergencies` | Alertas: escrita | "Estou nisso" em emergências abertas, como você. |
-| `add_emergency_note` | Alertas: escrita | Uma nota na linha do tempo de uma emergência, como você. |
+| `add_emergency_note` | Alertas: escrita | Uma nota na linha do tempo de uma emergência, como você; `mention` avisa membros (veja [Comentários e menções](/pt/use/team#comentários-e-menções)). |
 | `close_emergency`  | Alertas: escrita | "Fechar mesmo assim", com o motivo. |
 | `on_call` | Alertas: leitura | Cada escala de plantão (rodízio, quem está de plantão agora e até quando, próximos turnos, substituições) e cada política de escalonamento (para que vale, quem cada passo chama, as esperas). Veja [Plantão](/pt/use/on-call). |
 | `save_schedule` | Alertas: escrita | Cria ou muda uma escala: pessoas na ordem do rodízio, duração do turno, horário da troca e fuso, primeiro dia. |
@@ -202,6 +202,9 @@ ferramentas o assistente vê.
 | `incidents` | Alertas: leitura | Toda emergência e todo sinal de um período com MTTA e MTTR, no total e por produto, grupo, pessoa que assumiu primeiro e gravidade, e os mais recentes. |
 | `open_incident` | Alertas: escrita | Abre um incidente à mão em um produto (emergência ou sinal), avisado e escalado como qualquer emergência, a não ser que você assuma. |
 | `update_issue`     | Erros: escrita | Resolver, resolver na próxima versão, ignorar (até mais eventos, mais pessoas, um dia ou para sempre), reabrir, assumir ou largar um issue. |
+| `list_comments`    | Erros: leitura | Os comentários de um erro: quem, quando, o texto e quem foi citado. |
+| `add_comment`      | Erros: escrita | Comenta em um erro como você; `mention` avisa membros do jeito que cada um escolheu em Notificações. |
+| `delete_comment`   | Erros: escrita e exclusão | Apaga um comentário seu, ou de qualquer pessoa se você for dono ou admin. |
 | `list_key_events`, `set_key_event` | Eventos-chave: leitura, escrita | Os eventos-chave por produto, e qual evento conta como cadastro; marca ou desmarca um. |
 | `set_signup_event` | Eventos-chave: escrita | Escolhe o evento que conta como cadastro em um produto, ou volta aos nomes de costume (signed_up, signup...). |
 | `list_funnels`, `save_funnel` | Uso do produto: leitura, escrita | Os funis; cria ou muda um (2 a 8 passos, 1 a 90 dias). |
@@ -223,6 +226,10 @@ ferramentas o assistente vê.
 | `uptime_locations` | Configurações: leitura | Os lugares que checam os monitores (este servidor e cada sonda), quando cada um enviou a última checagem e quantos precisam concordar. Veja [Locais de checagem](/pt/self-hosting/check-locations). |
 | `delete_uptime_location` | Configurações: escrita e apagar | Remove um local de checagem (só donos). As checagens antigas ficam. |
 | `export_data`      | Leitura da área do tipo | O endereço que baixa as linhas brutas de um tipo (eventos, erros, logs, spans, métricas, checagens de disponibilidade, chamadas de IA, custos por uso, pagamentos) de um período em CSV ou NDJSON, com o mesmo token, e a página do painel que baixa no navegador. Veja [API e exportação de dados](/pt/use/api). |
+| `list_exports`     | Configurações: leitura | Os destinos da exportação contínua (webhooks e buckets S3): o que cada um envia, de quanto em quanto tempo, o estado e o erro, linhas enviadas. Veja [Exportação contínua](/pt/use/continuous-export). |
+| `update_export`    | Configurações: escrita (donos e admins) | Muda o que um destino envia (tipos, produtos), de quanto em quanto tempo, o formato ou o nome, ou pausa e retoma. O endereço e as chaves só mudam pelo painel. |
+| `test_export`      | Configurações: escrita (donos e admins) | Envia um teste para um destino salvo e diz se chegou. |
+| `delete_export`    | Configurações: escrita e apagar (donos e admins) | Remove um destino. O que ele recebeu continua lá. |
 | `list_money_connections` | Dinheiro: leitura | As contas de pagamento conectadas, os 4 últimos caracteres da chave, o status e quais produtos recebem de cada uma, por qual regra. |
 | `money_account_choices` | Dinheiro: leitura | O que um produto pode escolher em uma conta de pagamento: os produtos do gateway e, no RevenueCat, os apps do projeto, com os ids que a regra usa. |
 | `use_money_connection` | Dinheiro: escrita | Faz um produto receber pagamentos de uma conta por uma regra (tudo, estes produtos do gateway, estes apps do RevenueCat, metadados ou os clientes dele), ou muda a regra. |
@@ -249,6 +256,8 @@ ferramentas o assistente vê.
 | `delete_channel`   | Alertas: escrita e apagar | Apaga um canal. |
 | `organization`     | Configurações: leitura | Nome, moeda, fuso horário, se o login em duas etapas é exigido, e os membros com os papéis, os produtos que cada um vê e como entram. |
 | `audit_log`        | Configurações: leitura | [Registro de auditoria](/pt/use/team#registro-de-auditoria): quem mudou o quê, do mais novo ao mais antigo, filtrado por item, pessoa, produto ou dias. |
+| `my_notifications` | Configurações: leitura | [Suas notificações](/pt/use/team#suas-notificações): o que chega até você (dono do token) por assunto e por onde, seus canais, e se o e-mail pode ser enviado. |
+| `set_my_notifications` | Configurações: escrita | Escolhe, por assunto, o seu e-mail ou seus canais, e quais produtos. Adicionar um canal seu responde com o link do painel (exige segredo). |
 | `set_overview_cards` | Configurações: escrita | Quais cards aparecem no topo da Visão geral, e em que ordem, para a pessoa que aprovou o app; vazio volta a mostrar todos. |
 | `rename_organization`, `set_region` | Configurações: escrita | Renomeia a organização; define moeda e fuso horário. |
 

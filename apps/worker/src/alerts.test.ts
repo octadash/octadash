@@ -1,8 +1,9 @@
 import { encryptSecret } from '@octadash/core'
-import type { ChannelRow, PendingIncident } from '@octadash/db'
+import type { ChannelRow, PendingIncident, PersonTarget } from '@octadash/db'
 import { describe, expect, it } from 'vitest'
 import { alertMessage, duration, failureText } from './alert-text'
 import {
+  actionable,
   broughtErrors,
   channelConfig,
   isSpike,
@@ -10,6 +11,7 @@ import {
   serviceQuietAfter,
   stoppedAfter,
 } from './alerts'
+import { personTopicOf, planPersonal } from './person-alerts'
 
 const NOW = new Date('2026-11-28T12:10:00Z')
 const SECRET = 'a'.repeat(40)
@@ -43,11 +45,33 @@ function channel(overrides: Partial<ChannelRow> = {}): ChannelRow {
     config: { chatId: '42' },
     secrets: {},
     enabled: true,
+    user_id: null,
     created_at: NOW,
     updated_at: NOW,
     ...overrides,
   }
 }
+
+describe('chat buttons', () => {
+  it('only an emergency that opened can be taken or resolved from the message', () => {
+    expect(actionable('open', [incident()])).toBe(true)
+    expect(actionable('resolve', [incident()])).toBe(false)
+    expect(actionable('open', [incident({ kind: 'new_issue' })])).toBe(false)
+  })
+
+  it('names the buttons in the channel language', () => {
+    const message = alertMessage([incident()], 'open', {
+      now: NOW,
+      locale: 'pt-BR',
+      panelUrl: 'https://octa.example.com',
+    })
+    expect(message.buttons).toEqual({
+      take: 'Estou cuidando',
+      resolve: 'Resolvido',
+      open: 'Abrir no Octadash',
+    })
+  })
+})
 
 describe('alert text', () => {
   it('says one outage with its reason and how long', () => {
@@ -446,6 +470,43 @@ describe('deliveries', () => {
       SECRET,
     )
     expect(config).toEqual({ chatId: '42', botToken: '123:abc' })
+  })
+})
+
+describe('personal alerts', () => {
+  const person = (overrides: Partial<PersonTarget> = {}): PersonTarget => ({
+    orgId: 'o1',
+    userId: 'u1',
+    name: 'Ana',
+    email: 'ana@example.com',
+    channels: [],
+    projectIds: null,
+    ...overrides,
+  })
+
+  it('files each incident under its topic', () => {
+    expect(personTopicOf(incident())).toBe('emergency')
+    expect(personTopicOf(incident({ level: 'signal' }))).toBe('signal')
+    expect(personTopicOf(incident({ kind: 'new_issue', level: 'signal' }))).toBe('notice')
+  })
+
+  it('sends a person one message per event, only for their products and organization', () => {
+    const plan = planPersonal(
+      [
+        incident({ id: 'a' }),
+        incident({ id: 'b', project_id: 'p2' }),
+        incident({ id: 'c', resolved_at: NOW }),
+        incident({ id: 'd', org_id: 'o2' }),
+        incident({ id: 'e', level: 'signal' }),
+      ],
+      { emergency: [person(), person({ userId: 'u2', projectIds: ['p2'] })] },
+    )
+    const summary = plan.map((d) => [d.target.userId, d.event, d.incidents.map((i) => i.id)])
+    expect(summary).toEqual([
+      ['u1', 'open', ['a', 'b']],
+      ['u2', 'open', ['b']],
+      ['u1', 'resolve', ['c']],
+    ])
   })
 })
 

@@ -2,7 +2,6 @@ import { promises as dnsPromises } from 'node:dns'
 import { personId } from '@octadash/core'
 import {
   AREA_RETENTION,
-  addIncidentNote,
   allows,
   areaRetention,
   checkEventAlert,
@@ -75,6 +74,8 @@ import { z } from 'zod'
 import { ALERT_WINDOWS, eventAlertInputOf } from '@/lib/event-alerts'
 import { metricAlertInputOf } from '@/lib/metric-alerts'
 import { parseSteps } from '@/lib/usage'
+import { buttonsAddress, hasButtons } from './chat-actions'
+import { authorOf, mentionIdsOf, noteOnEmergency } from './comments'
 import { services } from './context'
 import { tellLive } from './live'
 import { oneProduct, oneProductInput, product, productsOf, slugOf, type Tool } from './mcp-shared'
@@ -170,17 +171,30 @@ export const OPERATION_TOOLS: Tool[] = [
     needs: [['alerts', 'read']],
     title: 'Alert channels',
     description:
-      'The channels alerts and the daily summary can go to (e-mail, Telegram, Slack, webhook...): name, kind and whether it is on. Never their secrets.',
+      'The channels alerts and the daily summary can go to (e-mail, Telegram, Slack, Discord, ntfy, webhook): name, kind, whether it is on, and whether its messages carry the "I\'m on it" and "Resolved" buttons. For Slack and Discord with buttons, buttons_address is what to paste in the chat app (Slack: Interactivity Request URL; Discord: Interactions Endpoint URL). Never their secrets.',
     input: z.object({}),
     async run(_input, { orgId }) {
-      const all = await listChannels(services().db, orgId)
+      const { db, env } = services()
+      const all = await listChannels(db, orgId)
       return {
-        channels: all.map((c) => ({
-          id: c.id,
-          name: c.name,
-          kind: c.integration,
-          enabled: c.enabled,
-        })),
+        channels: all.map((c) => {
+          const config = (c.config as Record<string, unknown>) ?? {}
+          const buttons = hasButtons(
+            c.integration,
+            config,
+            Object.keys((c.secrets as object) ?? {}),
+          )
+          return {
+            id: c.id,
+            name: c.name,
+            kind: c.integration,
+            enabled: c.enabled,
+            buttons,
+            ...(buttons && c.integration !== 'telegram'
+              ? { buttons_address: buttonsAddress(env.OCTADASH_URL, c.integration, c.id) }
+              : {}),
+          }
+        }),
       }
     },
   },
@@ -604,19 +618,27 @@ export const OPERATION_TOOLS: Tool[] = [
     name: 'add_emergency_note',
     needs: [['alerts', 'write']],
     title: 'Add a note to an emergency',
-    description: "A team note on the emergency's timeline, as the person who approved this app.",
+    description:
+      'A team note on the emergency\'s timeline, as the person who approved this app. `mention` names members (name or e-mail, from `organization`) who should hear about it; "@Ana" in the note works too. They get it as they chose in Notifications, by e-mail by default.',
     input: z.object({
       emergency: z.string().describe('The emergency id, from open_emergencies.'),
       note: z.string().max(NOTE_MAX),
+      mention: z.array(z.string()).optional().describe('Members to tell: names or e-mails.'),
     }),
     writes: true,
     async run(input, { orgId, userId }) {
       const id = uuidOf(input.emergency, 'emergency')
       const note = noteOf(input.note, 'the note')
-      const added = await addIncidentNote(services().db, orgId, id, userId, note, new Date())
+      const added = await noteOnEmergency({
+        orgId,
+        author: await authorOf(userId),
+        incidentId: id,
+        body: note,
+        mentionIds: await mentionIdsOf(orgId, input.mention as string[] | undefined),
+      })
       if (!added) throw new Error('No such emergency.')
       await tellLive(orgId, 'incidents')
-      return { emergency: id, noted: true }
+      return { emergency: id, noted: true, mentioned: added.mentioned.map((m) => m.name) }
     },
   },
   {

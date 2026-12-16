@@ -1503,6 +1503,46 @@ and a fourth role, viewer, only reads.
 - **Not yet:** a limit per area (a viewer who sees only Money), per-person
   notifications (block B, later item) and SSO groups mapped to products.
 
+## Continuous export (2026-12-16)
+
+The "next" of block A's API and export item. Owners and admins send the raw
+rows, as Octadash writes them, to a webhook or an S3-compatible bucket.
+
+- **Follows when Octadash wrote the row, not its timestamp.** Every exported
+  table gets `inserted_at`, stamped by the insert functions. A position on
+  `timestamp` would skip a row that arrives late with an old time (an offline
+  phone, a backfill), and `received_at` is set by the ingest before the queue,
+  so a busy queue could still hide rows. Rows wait two minutes before they go,
+  so an insert that is still landing is never passed over.
+- **Default 1970, set by the insert, never `now64()`.** ClickHouse computes the
+  default of an old part on every read, so `DEFAULT now64()` would make every
+  old row look new on each run. Old rows read as 1970: a destination starts
+  when it is made and the one-off export covers the past. A minmax index on
+  the column keeps each run from reading old parts.
+- **A batch never splits an insert.** One insert shares one `inserted_at`, so
+  a position is always an insert's time; a big insert goes as several bodies.
+  The position moves only after delivery: at least once, never zero. Each
+  body has a batch id (and each file a name) that repeats when resent, so the
+  receiver can drop duplicates.
+- **Webhook: 5,000 rows a POST, signed like alert webhooks, no gzip** (most
+  receivers handle plain bodies). **S3: up to 100,000 rows a gzipped file**
+  under folder/kind/day. Every 5 minutes, hour or day per destination; one
+  job every 5 minutes, four destinations at once, four minutes per
+  destination per run.
+- **Payments are versions.** `payments` is a ReplacingMergeTree that a sync
+  rewrites, so a payment goes again each time it is written; the receiver
+  keeps the latest `updated_at` per `connection_id` and `id`.
+- **Addresses and keys only in the panel.** The MCP tools list, change what is
+  sent, test, pause and delete, but cannot add a destination or change its
+  address or keys: a leaked token must not be able to send the data to a new
+  place. Same rule as alert channels. Owners and admins only.
+- **Private addresses refused** unless `OCTADASH_UPTIME_ALLOW_PRIVATE=true`, the
+  install's existing switch for reaching its own network.
+- **Not yet:** BigQuery, Snowflake and ClickHouse Cloud as native destinations
+  (an S3 bucket loads into all of them), a failing export as an emergency
+  (today the list shows "Failing since" with the error), and backfilling a
+  destination from a past date.
+
 ## Security step 2: TLS and one rule per severity (2026-12-16)
 
 - **TLS is read with handshakes a browser could make**, never a scanner's: the
@@ -1714,6 +1754,43 @@ already approved (Better Stack, PagerDuty, Grafana IRM), nothing left open.
 - **Not yet:** layers inside a schedule (weekday hours only, follow the sun),
   phone and SMS calls, acknowledging from the email itself.
 
+## Notifications per person (2026-12-16)
+
+Block B item "notification per person". Each person chooses what reaches
+them and where, on top of the team's channels.
+
+- Topics: emergency, signal, notice (new issue), daily summary, mention, page
+  (on-call). Destinations: the account's e-mail, or the person's own channels.
+- Defaults keep today's behavior: emergencies, signals, notices and the
+  summary go to the team's channels only; mentions and on-call calls go by
+  e-mail, because they name one person and nobody else would see them.
+- Own channels are rows of `channel` with `user_id` set. Every team list
+  (alert rules, summary, invitations, the Channels page, the MCP) leaves them
+  out, so the team never sends to a person's private chat by accident.
+- Personal e-mail goes through the organization's first e-mail channel (SMTP
+  or Resend), to the account's address. No second mailer setting.
+- The summary goes to people who chose it even when the team summary is off,
+  at the organization's hour, with only their products.
+- Each personal attempt is a `notification` row with `user_id`, so the
+  emergency timeline and each channel's "last sent" work as for the team.
+- The MCP reads and sets one's own choices; adding an own channel needs a
+  secret, so the tool answers with the panel link.
+
+## Comments and mentions (2026-12-16)
+
+Block B item "comments with mentions".
+
+- Error issues get `issue_comment`; emergencies keep their notes
+  (`incident_event` kind `note`), which now carry `mentions`. One timeline per
+  emergency, no second thread beside it.
+- A mention is a member id, from the **Notify** picker or from "@word" in the
+  text (first name, whole name without spaces, or the e-mail before the "@",
+  accents ignored). The author never mentions themselves.
+- Mentions go through the person's Notifications choices (topic `mention`, by
+  e-mail by default), sent after the answer (`after()`), each attempt a
+  `notification` row with `user_id` and event `mention`.
+- A comment is deleted by its author or an owner or admin, kept hidden in the
+  database so the audit log line still points somewhere.
 ## Incidents by hand, MTTA and MTTR (2026-12-16)
 
 Last items of the incident tools in block B, same push.
@@ -1882,3 +1959,41 @@ the organization and reset a member's.
   their organizations, so the owner of one can't weaken another's.
 - **Not done**: requiring it per role, a grace period before the gate, and an
   email to the person when their two-step sign-in is reset.
+
+## Chat buttons and new channels (2026-12-16)
+
+Block B item: Slack, Discord and ntfy channels, and "I'm on it" and "Resolved"
+in Slack, Discord and Telegram messages.
+
+- **A press is the panel's action, by a member.** Anyone in a Slack channel or
+  Telegram group could press, so a chat person must be linked to a member
+  first (`chat_link`, per organization). The first press answers only to that
+  person with a signed link (30 minutes); they sign in, confirm, and the press
+  is done. Read-only members can link but not press; someone who left stops
+  counting at once. Seen in PagerDuty and incident.io; Better Stack does the
+  same with an account connection.
+- **Buttons name the message, not the emergency.** One message can be about
+  ten emergencies, and Telegram allows 64 bytes per button. Each `notification`
+  row now gets its id before sending, and the buttons carry it; a press acts
+  on the open emergencies of that message, and only through the channel that
+  sent it.
+- **One address per channel** (`/api/chat/<chat>/<channel id>`): the channel's
+  own signing secret (Slack), public key (Discord) or a secret derived from
+  `OCTADASH_SECRET` (Telegram's `secret_token`) proves each call. Nothing new
+  is stored.
+- **Slack through an incoming webhook**, not a bot token: it is the simplest
+  app to make, and Slack sends presses on those messages to the app's Request
+  URL; the message is updated through the press's `response_url`.
+- **Discord through a bot for buttons**: a plain channel webhook cannot carry
+  buttons that call back, so it stays as the no-buttons option.
+- **Telegram buttons are a switch, off for existing channels**: Octadash must
+  take the bot's updates (a webhook), which stops "Find it for me" and any
+  other use of that bot. The form says to use a bot made only for Octadash.
+- **"Resolved" closes by hand** with the note "Resolved in Slack", the same
+  as "Close anyway" in the panel; every channel then gets the resolved
+  message.
+- **ntfy** has no buttons that call back with a person, so it gets a link to
+  the panel and priority 5 for emergencies.
+- **Not now:** updating chat messages when someone takes an emergency in the
+  panel, and Microsoft Teams. Linking chat accounts has no MCP tool: like
+  passkeys, it is the person's own sign-in.

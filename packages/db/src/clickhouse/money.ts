@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto'
 import type { ClickHouseClient } from '@clickhouse/client'
 import { ISO_TIMES } from './buckets'
 import { toClickHouseTime } from './events'
+import { stamped } from './inserted'
 
 /** One row of `payments`. Times as "2026-11-28 01:12:04.218", UTC. */
 export interface PaymentRow {
@@ -55,7 +56,7 @@ export interface SubscriptionVersionRow {
 
 export async function insertPayments(client: ClickHouseClient, rows: PaymentRow[]) {
   if (rows.length === 0) return
-  await client.insert({ table: 'payments', values: rows, format: 'JSONEachRow' })
+  await client.insert({ table: 'payments', values: stamped(rows), format: 'JSONEachRow' })
 }
 
 export async function insertSubscriptions(client: ClickHouseClient, rows: SubscriptionRow[]) {

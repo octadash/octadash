@@ -1,4 +1,4 @@
-import { decryptSecret, type Logger } from '@octadash/core'
+import { decryptSecret, type Logger, uuidv7 } from '@octadash/core'
 import {
   type ActiveMonitor,
   assignMonitoredSubdomains,
@@ -63,6 +63,7 @@ import {
   parseLogQuery,
   paymentRates,
   periodOf,
+  personTargets,
   priceUsage,
   productsDueForSecurity,
   productsWithEvent,
@@ -100,6 +101,7 @@ import { fetchHeaders, lookForProof, probeTls } from '@octadash/uptime'
 import type { PgBoss } from 'pg-boss'
 import { type AlertEvent, alertLocale, alertMessage } from './alert-text'
 import { escalate } from './oncall'
+import { personTopicOf, planPersonal, sendToPerson } from './person-alerts'
 import {
   type CheckRun,
   emailFindings,
@@ -279,6 +281,14 @@ export function planDeliveries(incidents: PendingIncident[], channels: ChannelRo
     }
   }
   return [...byKey.values()]
+}
+
+/** Whether a message can carry "I'm on it" and "Resolved": emergencies that opened, not notices. */
+export function actionable(event: AlertEvent, incidents: PendingIncident[]) {
+  return (
+    event === 'open' &&
+    incidents.some((incident) => !NOTICE_KINDS.includes(incident.kind as IncidentKind))
+  )
 }
 
 /** The channel's settings with its secrets decrypted, ready for the integration. */
@@ -464,6 +474,7 @@ export function createAlerts(deps: AlertsDeps) {
       const channels = await listEnabledChannels(trx, orgIds)
       const deliveries = planDeliveries(pending, channels)
       await Promise.all(deliveries.map((delivery) => send(trx, delivery, at)))
+      await sendPersonal(trx, pending, orgIds, at)
       // Marked even when a channel failed: retrying would repeat the message on
       // the channels that worked. The failure shows on the channel's settings.
       const opened = pending.filter((i) => !i.resolved_at).map((i) => i.id)
@@ -505,8 +516,33 @@ export function createAlerts(deps: AlertsDeps) {
     }).catch((err: unknown) => deps.log.error({ err }, 'status page e-mails failed'))
   }
 
+  /** What each person chose to hear about, on their e-mail and their own channels. */
+  async function sendPersonal(db: Db, pending: PendingIncident[], orgIds: string[], at: Date) {
+    const topics = [...new Set(pending.map(personTopicOf))]
+    const targets = Object.fromEntries(
+      await Promise.all(
+        topics.map(async (topic) => [topic, await personTargets(db, orgIds, topic)] as const),
+      ),
+    )
+    const mailers = new Map()
+    await Promise.all(
+      planPersonal(pending, targets).map(({ target, event, incidents }) =>
+        sendToPerson(
+          { db, secret: deps.secret, log: deps.log, fetch: fetchFn },
+          target,
+          (locale) => alertMessage(incidents, event, { now: at, locale, panelUrl: deps.panelUrl }),
+          { event, incidentIds: incidents.map((incident) => incident.id) },
+          mailers,
+        ).catch((err: unknown) => {
+          deps.log.warn({ err, user: target.userId }, 'personal alert failed')
+        }),
+      ),
+    )
+  }
+
   async function send(db: Db, { channel, event, incidents }: Delivery, at: Date) {
     const integration = notifiers.get(channel.integration)
+    const id = uuidv7(at.getTime())
     let error: string | null = null
     try {
       if (!integration) throw new Error(`unknown integration ${channel.integration}`)
@@ -516,6 +552,9 @@ export function createAlerts(deps: AlertsDeps) {
         locale: alertLocale(channel.locale),
         panelUrl: deps.panelUrl,
       })
+      // An emergency that opened can be taken or closed from the message:
+      // its buttons name this message, which records the emergencies it is about.
+      if (message.buttons && actionable(event, incidents)) message.buttons.ref = id
       await integration.send(message, config, {
         fetch: fetchFn,
         signal: AbortSignal.timeout(SEND_TIMEOUT_MS),
@@ -525,6 +564,7 @@ export function createAlerts(deps: AlertsDeps) {
       deps.log.warn({ channel: channel.id, error }, 'alert not delivered')
     }
     await recordNotification(db, {
+      id,
       orgId: channel.org_id,
       channelId: channel.id,
       incidentIds: incidents.map((incident) => incident.id),

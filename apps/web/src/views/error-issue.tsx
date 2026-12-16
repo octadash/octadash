@@ -1,8 +1,10 @@
+import { COMMENT_MAX, listIssueComments, listMembers } from '@octadash/db'
 import { InfoIcon } from 'lucide-react'
 import Link from 'next/link'
 import { getFormatter, getLocale, getTranslations } from 'next-intl/server'
 import { CopyButton } from '@/components/copy-button'
 import { IgnoreDialog, IssueButton } from '@/components/issue-actions'
+import { DeleteCommentButton, IssueCommentForm } from '@/components/issue-comments'
 import { StackTrace } from '@/components/stack-trace'
 import { Badge } from '@/components/ui/badge'
 import { Card, CardContent } from '@/components/ui/card'
@@ -16,6 +18,7 @@ import {
 } from '@/components/ui/table'
 import { issueTitle, personLabel } from '@/lib/errors'
 import { flagOf } from '@/lib/traffic'
+import { services } from '@/server/context'
 import type { IssueData } from '@/server/errors'
 import { ignoreLabels } from './error-labels'
 import { IssueIcon } from './errors'
@@ -28,18 +31,30 @@ import { IssueIcon } from './errors'
 export async function ErrorIssueView({
   data,
   userId,
+  orgId,
+  manager,
+  operator,
   origin,
 }: {
   data: IssueData
   userId: string
+  orgId: string
+  /** Owners and admins delete anyone's comment; others only their own. */
+  manager: boolean
+  /** A viewer reads the comments but does not write. */
+  operator: boolean
   /** The panel's address, for "Copy link". */
   origin: string
 }) {
-  const [t, tc, format, locale] = await Promise.all([
+  const { db } = services()
+  const [t, tc, format, locale, tm, comments, members] = await Promise.all([
     getTranslations('errorsArea'),
     getTranslations('common'),
     getFormatter(),
     getLocale(),
+    getTranslations('comments'),
+    listIssueComments(db, orgId, data.issue.id),
+    listMembers(db, orgId),
   ])
   const { issue, product, event } = data
   const now = new Date()
@@ -326,6 +341,66 @@ export async function ErrorIssueView({
               </CardContent>
             </Card>
           )}
+
+          <Card>
+            <CardContent className="flex flex-col gap-3">
+              <h2 id="comments-title" className="text-base font-semibold">
+                {tm('title', { count: comments.length })}
+              </h2>
+              {comments.length === 0 ? (
+                <p className="text-sm text-muted-foreground">{tm('empty')}</p>
+              ) : (
+                <ol aria-labelledby="comments-title" className="flex flex-col gap-3">
+                  {comments.map((c) => (
+                    <li
+                      key={c.id}
+                      className="flex flex-col gap-1 border-b border-border pb-3 text-sm"
+                    >
+                      <p className="flex flex-wrap items-center gap-2">
+                        <strong className="font-medium">{c.authorName}</strong>
+                        <time
+                          dateTime={c.at.toISOString()}
+                          className="text-xs text-muted-foreground"
+                        >
+                          {ago(c.at)}
+                        </time>
+                        {operator && (c.authorId === userId || manager) && (
+                          <span className="ms-auto">
+                            <DeleteCommentButton commentId={c.id} label={tm('delete')} />
+                          </span>
+                        )}
+                      </p>
+                      <p className="whitespace-pre-wrap break-words">{c.body}</p>
+                      {c.mentions.length > 0 && (
+                        <p className="text-xs text-muted-foreground">
+                          {tm('mentioned', { names: c.mentions.map((m) => m.name).join(', ') })}
+                        </p>
+                      )}
+                    </li>
+                  ))}
+                </ol>
+              )}
+              {operator && (
+                <IssueCommentForm
+                  issueId={issue.id}
+                  members={members
+                    .filter((m) => m.userId !== userId)
+                    .map((m) => ({ id: m.userId, name: m.name || m.email }))}
+                  labels={{
+                    placeholder: tm('placeholder'),
+                    add: tm('add'),
+                    max: COMMENT_MAX,
+                    mention: {
+                      trigger: tm('mention.trigger'),
+                      picked: tm('mention.picked'),
+                      heading: tm('mention.heading'),
+                      hint: tm('mention.hint'),
+                    },
+                  }}
+                />
+              )}
+            </CardContent>
+          </Card>
         </div>
 
         <div className="flex flex-col gap-6">
