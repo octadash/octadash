@@ -1,6 +1,7 @@
 import { decryptSecret, type Logger } from '@octadash/core'
 import {
   type ActiveMonitor,
+  assignMonitoredSubdomains,
   type ChannelRow,
   claimPendingIncidents,
   closeNotices,
@@ -38,6 +39,7 @@ import {
   listProjects,
   listServiceWatches,
   listSignupEvents,
+  listSubdomains,
   listUsagePrices,
   logMatches,
   markNotified,
@@ -58,12 +60,15 @@ import {
   recentErrorProducts,
   recordFindings,
   recordNotification,
+  recordSubdomainScan,
   resolveIncident,
   ruleFor,
   SERVICE_WINDOW_MINUTES,
   type SignupNormal,
   serviceNormals,
+  setProjectDomains,
   signupNormals,
+  subdomainScanDue,
   syncSecurityIncidents,
   termsOn,
   type UsagePrice,
@@ -94,6 +99,15 @@ import {
   tlsAsset,
   tlsFindings,
 } from './security-checks'
+import {
+  type CnameResolver,
+  createPageReader,
+  crtShHosts,
+  type OrphanVerdict,
+  orphanVerdict,
+  type PageReader,
+  subdomainFindings,
+} from './subdomains'
 import type { Transition } from './uptime'
 
 export const ALERT_QUEUES = {
@@ -276,7 +290,10 @@ export interface AlertsDeps {
   servicesHeard?: ServicesHeardStore
   /** DNS and the registries, for the security checks; without it they do not run. */
   security?: {
-    resolver: TxtResolver
+    resolver: TxtResolver & CnameResolver
+    /** The names under a domain in certificate transparency logs; crt.sh by default. */
+    subdomainHosts?: (domain: string) => Promise<string[] | null>
+    readPage?: PageReader
     rdap: Rdap
     allowPrivate?: boolean
     fetchHeaders?: typeof fetchHeaders
@@ -475,6 +492,53 @@ export function createAlerts(deps: AlertsDeps) {
   }
 
   /**
+   * The subdomains of a product's domains: read from certificate transparency
+   * once a day per domain, given to the product a monitor watches them for,
+   * then each checked for a CNAME to a resource that no longer exists. A name
+   * that showed up after its domain's first read and nobody assigned is a
+   * "new subdomain" finding until someone assigns it or sets it aside.
+   */
+  async function subdomainRuns(
+    product: { id: string; org_id: string },
+    mine: ActiveMonitor[],
+    domains: string[],
+    verdicts: Map<string, Promise<OrphanVerdict>>,
+  ): Promise<{ runs: CheckRun[]; assets: string[] }> {
+    const security = deps.security
+    if (!security) return { runs: [], assets: [] }
+    const at = now()
+    await setProjectDomains(deps.db, product.org_id, product.id, domains)
+    for (const domain of domains) {
+      if (!(await subdomainScanDue(deps.db, product.org_id, domain, at))) continue
+      const hosts = await (security.subdomainHosts ?? crtShHosts)(domain)
+      if (hosts) await recordSubdomainScan(deps.db, { orgId: product.org_id, domain, hosts, at })
+    }
+    await assignMonitoredSubdomains(
+      deps.db,
+      product.org_id,
+      mine.map((m) => ({ host: new URL(m.url as string).hostname, projectId: product.id })),
+    )
+    const names = await listSubdomains(deps.db, product.org_id, [product.id])
+    const readPage =
+      security.readPage ?? createPageReader({ allowPrivate: security.allowPrivate, fetch: fetchFn })
+    const results = await inBatches(names, 8, async (name) => {
+      let verdict = verdicts.get(name.host)
+      if (!verdict) {
+        verdict = orphanVerdict(name.host, security.resolver, readPage).catch(() => ({
+          ran: false,
+          orphan: null,
+        }))
+        verdicts.set(name.host, verdict)
+      }
+      return subdomainFindings(name.host, {
+        verdict: await verdict,
+        unassignedNew: name.projectId === null && !name.ignored && name.isNew,
+      })
+    })
+    return { runs: results, assets: names.map((n) => n.host) }
+  }
+
+  /**
    * The security checks of the products due (each once a day): the headers
    * and cookies of each site and API, the email DNS of each domain and when
    * its registration expires. Findings go to Security; a domain about to
@@ -497,6 +561,8 @@ export function createAlerts(deps: AlertsDeps) {
     const txtWorks = await resolverAnswersTxt(security.resolver)
     if (!txtWorks) deps.log.warn('DNS answers no TXT records: SPF and DMARC are not checked')
     const changed = new Set<string>()
+    /** One orphan check per name and run, however many products share its domain. */
+    const verdicts = new Map<string, Promise<OrphanVerdict>>()
     for (const product of due) {
       const mine = monitors.filter((m) => m.project_id === product.id)
       const runs: CheckRun[] = []
@@ -539,6 +605,8 @@ export function createAlerts(deps: AlertsDeps) {
         // Not reached over TLS today: the uptime check says why; nothing is judged.
         if (report) runs.push(tlsFindings(report, asset, monitor.id))
       }
+      const hosts = await subdomainRuns(product, mine, [...domains.keys()], verdicts)
+      runs.push(...hosts.runs)
       const expiries = new Map<string, number>()
       for (const [domain, monitor] of domains) {
         if (txtWorks) runs.push(await emailFindings(security.resolver, domain, monitor.id))
@@ -554,7 +622,12 @@ export function createAlerts(deps: AlertsDeps) {
         projectId: product.id,
         at,
         assets: [
-          ...new Set([...mine.map((m) => m.url as string), ...domains.keys(), ...servers.keys()]),
+          ...new Set([
+            ...mine.map((m) => m.url as string),
+            ...domains.keys(),
+            ...servers.keys(),
+            ...hosts.assets,
+          ]),
         ],
         ran: runs.flatMap((r) => r.ran),
         found: runs.flatMap((r) => r.found),
@@ -1688,4 +1761,17 @@ export function pageviewsDropped(
     percent <= -drop &&
     serverPercent > -drop / 2
   return { expected, percent, server: server?.kind ?? null, serverPercent, dropped }
+}
+
+/** Runs `work` on every item, at most `size` at a time, keeping the order. */
+export async function inBatches<T, R>(
+  items: T[],
+  size: number,
+  work: (item: T) => Promise<R>,
+): Promise<R[]> {
+  const results: R[] = []
+  for (let i = 0; i < items.length; i += size) {
+    results.push(...(await Promise.all(items.slice(i, i + size).map(work))))
+  }
+  return results
 }

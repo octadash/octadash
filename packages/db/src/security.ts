@@ -89,13 +89,16 @@ export async function recordFindings(
     }
     const seen = new Set(run.found.map((f) => `${f.check}\n${f.asset}`))
     const gone = run.ran.filter((r) => !seen.has(`${r.check}\n${r.asset}`))
-    for (const r of gone) {
+    // One update per check: a product can have a thousand subdomains judged.
+    const goneByCheck = new Map<string, string[]>()
+    for (const r of gone) goneByCheck.set(r.check, [...(goneByCheck.get(r.check) ?? []), r.asset])
+    for (const [check, assets] of goneByCheck) {
       await tx
         .updateTable('security_finding')
         .set({ state: 'resolved', resolved_at: run.at, updated_at: run.at })
         .where('project_id', '=', run.projectId)
-        .where('check', '=', r.check)
-        .where('asset', '=', r.asset)
+        .where('check', '=', check)
+        .where('asset', 'in', assets)
         .where('state', 'in', ['open', 'reopened'])
         .execute()
     }
