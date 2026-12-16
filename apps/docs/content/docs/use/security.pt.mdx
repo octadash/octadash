@@ -10,7 +10,7 @@ lista até ser corrigido ou até alguém aceitar o risco.
 
 As checagens são passivas: só fazem os pedidos que um visitante faria (abrir
 uma página, alguns handshakes TLS, uma consulta de DNS, uma pergunta ao
-registro do domínio). Elas
+registro do domínio, uma leitura dos logs públicos de certificados). Elas
 nunca mandam tráfego para o seu banco, nunca tentam endereços que não são
 monitorados e nunca varrem portas nem procuram arquivos expostos.
 
@@ -33,6 +33,8 @@ monitorados e nunca varrem portas nem procuram arquivos expostos.
 | Chave do certificado menor que 2048 bits (RSA) ou 224 bits (curva elíptica) | cada servidor em https | alta |
 | Certificado assinado pelo próprio servidor, não por uma autoridade | cada servidor em https | alta |
 | Certificado enviado sem os intermediários (cadeia incompleta) | cada servidor em https | alta |
+| Subdomínio órfão: um CNAME para um serviço onde ele não existe mais (crítica onde qualquer um pode tomar o nome, alta onde o serviço às vezes pede prova) | cada subdomínio achado | crítica ou alta |
+| Subdomínio novo que ninguém atribuiu a um produto | logs de transparência de certificados | média |
 
 Um monitor de saúde (uma API) só é avaliado pelo HSTS e pelos cookies: ele não
 mostra nada que um navegador possa abrir em frame ou rodar. O domínio é o que
@@ -49,6 +51,31 @@ nele. Certificado revogado ainda não é checado.
 
 Cada achado explica o que o problema significa para o negócio e como corrigir,
 passo a passo, em **Como corrigir**.
+
+## Subdomínios
+
+Todo certificado é público: os logs de transparência de certificados listam
+cada nome para o qual um certificado já foi emitido. Uma vez por dia por
+domínio, o Octadash lê esses logs pelo [crt.sh](https://crt.sh) e lista os
+subdomínios que qualquer um acha nos seus domínios, inclusive os antigos (até
+1000 por domínio, os certificados mais recentes primeiro).
+
+O Octadash não adivinha de quem é cada um. Um subdomínio que um monitor vigia
+vai para o produto desse monitor; os outros ficam **sem produto** até alguém
+marcar em **Subdomínios**, na página Segurança, e atribuir a um produto ou
+deixar de lado (não é produto: um servidor de email, um nome de um
+fornecedor). Os nomes achados na primeira leitura de um domínio são o ponto de
+partida; um que aparece depois é **novo** e vira achado (média) até ser
+atribuído ou deixado de lado.
+
+Depois, cada subdomínio é checado para ver se tem um CNAME para um serviço onde
+ele não existe mais: um site do GitHub Pages, app do Heroku, projeto da Vercel
+ou da Netlify, bucket S3, app do Azure apagados e uns vinte outros, cada um
+reconhecido pelo que o serviço responde para um nome que ninguém reivindica (a
+lista segue o [can-i-take-over-xyz](https://github.com/EdOverflow/can-i-take-over-xyz)).
+Um CNAME para dentro de um domínio que nem existe também é: quem registrar esse
+domínio toma o subdomínio. Quem toma um subdomínio órfão serve as próprias
+páginas no seu domínio.
 
 ## Quando as checagens rodam
 
@@ -107,12 +134,12 @@ desligue, para a organização inteira ou para um produto.
 ## Por um app de IA
 
 O [servidor MCP](/pt/use/mcp) tem `security_findings` (o que está aberto,
-aceito ou resolvido, por produto) e `accept_finding` (aceitar com motivo, ou
-desfazer).
+aceito ou resolvido, por produto), `accept_finding` (aceitar com motivo, ou
+desfazer), `subdomains` (o que os logs de certificados mostram, com produto ou
+não) e `set_subdomains` (atribuir, deixar de lado ou voltar).
 
 ## O que vem depois
 
-Subdomínios achados nos logs de transparência de certificados, subdomínios
-órfãos, certificados revogados e as checagens ativas (`.env` ou `.git`
+Certificados revogados e as checagens ativas (`.env` ou `.git`
 expostos, portas de banco abertas para a internet), estas só em domínios
 provados como seus.
