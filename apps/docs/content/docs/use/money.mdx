@@ -252,12 +252,26 @@ Every amount is shown in the organization's currency (**Octadash settings** >
 **General**); other currencies are converted at the day's rate. Margin, against
 what the product costs, is in [Costs](/use/costs).
 
-### Signals that cross areas
+## Signals across areas
 
-Three [signals](/use/uptime#emergencies-and-signals) read Money with another area. They say
-what may be going on, never the cause, and each can be turned into an emergency
-or off in **Alert rules**:
+Five signals read Money together with another area. All are signals (they
+show on the strip and the timeline, and reach a channel only if you set it in
+**Alert rules**), and all say what may be happening, never what is.
 
+- **Visits but no charges**: no charge at all on a product in the last 12
+  hours, not even a failed one, while its page views kept at least 70% of the
+  same hours on the 7 days before, and at least 5 charges were expected in
+  them. People come and nobody reaches the gateway: checkout, its button or
+  the gateway's connection may be broken. Failed charges have their own
+  emergency, **Payments failing**. Renewals count as charges too. Read every
+  hour; it ends with the next charge.
+- **Cancellations after errors**: at least 3 paid subscriptions of a product
+  ended in the last 7 days by the customer's choice, at least half of them
+  belonged to customers the product's errors hit in the 4 weeks before, and
+  that is at least twice the share of paying customers the errors hit. It
+  names the issues that hit the most of those who left. It needs the errors
+  to name the customer with the `customer` tag, the same id the gateway uses
+  (see [Customers](/use/customers)). Read once a day.
 - **Paid and not seen**: new customers of the last 7 days who paid and that the
   product did not name after (the same reading as "Paid, not seen in the
   product"), at least 2 and half of the new customers, in a product where the 4
@@ -273,6 +287,7 @@ or off in **Alert rules**:
   [Costs](/send-data/costs) counts them) reached what they pay a month (their
   subscriptions now, else what they paid in 30 days), with at least 5 in your
   currency. People who use it for free are left out. Checked once a day.
+
 
 ## Ask your AI
 

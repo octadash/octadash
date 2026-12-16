@@ -1,181 +1,141 @@
-import { randomUUID } from 'node:crypto'
-import { beforeAll, describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { createClickHouse } from './client'
-import { type ErrorRow, insertErrors } from './errors'
-import { insertEvents, toClickHouseTime } from './events'
 import { migrateClickHouse } from './migrate'
-import { type StorablePayment, type StorableSubscription, storeMoney } from './money'
-import {
-  BUYING_PATH,
-  checkoutErrors,
-  customerMrrNow,
-  newCustomerSightings,
-  salesPace,
-} from './money-signals'
+import { chargeTraffic, endedSubscriptions } from './money-signals'
 
 const chUrl = process.env.CLICKHOUSE_URL
-const org = '00000000-0000-4000-8000-0000000054a1'
-const project = '00000000-0000-4000-8000-0000000054a2'
-const connection = {
-  orgId: org,
-  connectionId: '00000000-0000-4000-8000-0000000054a3',
-  gateway: 'stripe',
-}
-const now = new Date('2026-12-15T12:00:00Z')
-const ago = (days: number, hours = 0) =>
-  new Date(now.getTime() - days * 86_400_000 - hours * 3_600_000)
-
-const payment = (id: string, customer: string, at: Date, status = 'paid'): StorablePayment => ({
-  id,
-  status: status as StorablePayment['status'],
-  amount: 1000,
-  refunded: 0,
-  fee: null,
-  currency: 'BRL',
-  method: 'card',
-  customer,
-  subscriptionId: '',
-  at,
-  failure: '',
-  products: [],
-  tag: '',
-})
-
-const subscription = (
-  extra: Partial<StorableSubscription> & { id: string },
-): StorableSubscription => ({
-  status: 'active',
-  mrr: 2990,
-  currency: 'BRL',
-  customer: 'cus_a',
-  startedAt: ago(60),
-  canceledAt: null,
-  products: [],
-  tag: '',
-  ...extra,
-})
-
-const named = (customer: string, at: Date) => ({
-  org_id: org,
-  project_id: project,
-  source_id: '00000000-0000-0000-0000-000000000000',
-  uuid: randomUUID(),
-  timestamp: toClickHouseTime(at),
-  received_at: toClickHouseTime(at),
-  event: 'opened',
-  distinct_id: customer,
-  session_id: '',
-  properties: JSON.stringify({ $customer: customer }),
-})
-
-const error = (path: string, person: string, at: Date): ErrorRow => ({
-  org_id: org,
-  project_id: project,
-  source_id: '00000000-0000-0000-0000-000000000000',
-  issue_id: randomUUID(),
-  event_id: randomUUID(),
-  fingerprint: 'f',
-  timestamp: toClickHouseTime(at),
-  received_at: toClickHouseTime(at),
-  type: 'TypeError',
-  value: 'x',
-  level: 'error',
-  handled: 0,
-  platform: 'javascript',
-  sdk: '',
-  release: '',
-  environment: '',
-  culprit: '',
-  url: `https://shop.example.com${path}`,
-  path,
-  browser: '',
-  os: '',
-  country: '',
-  person,
-  exception: '[]',
-  breadcrumbs: '[]',
-  tags: '{}',
-  trace_id: '',
-})
+const org = '00000000-0000-4000-8000-0000000039d1'
+const quiet = '00000000-0000-4000-8000-0000000039d2'
+const busy = '00000000-0000-4000-8000-0000000039d3'
+const connection = '00000000-0000-4000-8000-0000000039d4'
+const HOUR = 3_600_000
+const DAY = 24 * HOUR
+const at = new Date(Math.floor(Date.now() / HOUR) * HOUR)
+const time = (d: Date) => d.toISOString().replace('T', ' ').replace('Z', '')
+// A new block every run: the table drops a block it has seen before.
+const run = crypto.randomUUID()
 
 describe.skipIf(!chUrl)('money signals (needs CLICKHOUSE_URL)', () => {
   const client = chUrl ? createClickHouse(chUrl) : (undefined as never)
+  const view = (project: string, msAgo: number, n: number) =>
+    Array.from({ length: n }, (_, i) => ({
+      org_id: org,
+      project_id: project,
+      timestamp: time(new Date(at.getTime() - msAgo - i * 1000)),
+      event: '$pageview',
+      distinct_id: `${run}-${project}-${msAgo}-${i}`,
+      retention_days: 395,
+    }))
+  const charge = (project: string, msAgo: number, n: number, status = 'paid') =>
+    Array.from({ length: n }, (_, i) => {
+      const when = time(new Date(at.getTime() - msAgo - i * 1000))
+      return {
+        org_id: org,
+        project_id: project,
+        connection_id: connection,
+        gateway: 'stripe',
+        id: `${run}-${project}-${msAgo}-${i}-${status}`,
+        status,
+        amount: 1000,
+        refunded: 0,
+        fee: null,
+        currency: 'USD',
+        method: 'card',
+        customer: '',
+        subscription_id: '',
+        at: when,
+        failure: '',
+        updated_at: when,
+      }
+    })
+  const clean = async () => {
+    for (const table of ['events', 'payments', 'subscriptions'])
+      await client.command({
+        query: `ALTER TABLE ${table} DELETE WHERE org_id = '${org}'`,
+        clickhouse_settings: { mutations_sync: '1' },
+      })
+  }
 
   beforeAll(async () => {
     await migrateClickHouse(chUrl ?? '')
-    for (const table of ['payments', 'subscriptions', 'subscription_versions', 'events', 'errors'])
-      await client.command({ query: `DELETE FROM ${table} WHERE org_id = '${org}'` })
-    const payments: StorablePayment[] = []
-    // The 4 weeks before: 4 new customers, all seen after paying.
-    for (let i = 0; i < 4; i++)
-      payments.push(payment(`old_${i}`, `cus_old_${i}`, ago(10 + i * 5, 12)))
-    // The last week: 3 new customers, one seen; one paid today (grace day).
-    payments.push(payment('new_0', 'cus_new_0', ago(3, 12)))
-    payments.push(payment('new_1', 'cus_new_1', ago(4, 12)))
-    payments.push(payment('new_2', 'cus_new_2', ago(5, 12)))
-    payments.push(payment('today', 'cus_today', ago(0, 8)))
-    // A renewal of an old customer is not a new customer.
-    payments.push(payment('renew', 'cus_old_0', ago(2, 12)))
-    // Sales at 10:00 to 12:00 each of the 28 days before, none today.
-    for (let d = 1; d <= 28; d++) payments.push(payment(`sale_${d}`, '', ago(d, 1)))
-    await storeMoney(client, connection, () => project, {
-      payments,
-      subscriptions: [
-        subscription({ id: 'sub_a' }),
-        subscription({ id: 'sub_b', customer: 'cus_b', mrr: 1000 }),
-        subscription({ id: 'sub_trial', customer: 'cus_t', status: 'trialing' }),
-        subscription({ id: 'sub_gone', customer: 'cus_g', canceledAt: ago(5), status: 'canceled' }),
+    await clean()
+    const views = []
+    const payments = []
+    for (let day = 1; day <= 7; day++) {
+      // The same 2 hours on each of the days before: 3 charges, 40 views.
+      views.push(...view(quiet, day * DAY + HOUR, 40), ...view(busy, day * DAY + HOUR, 10))
+      payments.push(...charge(quiet, day * DAY + HOUR, 3), ...charge(busy, day * DAY + HOUR, 1))
+    }
+    // Now: the quiet product keeps its views and no charge; the busy one charged, and failed.
+    views.push(...view(quiet, HOUR, 38), ...view(busy, HOUR, 10))
+    payments.push(...charge(busy, HOUR, 2, 'failed'))
+    // Outside the span: not counted.
+    payments.push(...charge(quiet, 5 * HOUR, 4))
+    await client.insert({ table: 'events', format: 'JSONEachRow', values: views })
+    await client.insert({ table: 'payments', format: 'JSONEachRow', values: payments })
+    const subscription = (id: string, canceledDaysAgo: number | null, extra = {}) => ({
+      org_id: org,
+      project_id: quiet,
+      connection_id: connection,
+      gateway: 'stripe',
+      id: `${run}-${id}`,
+      status: canceledDaysAgo === null ? 'active' : 'canceled',
+      mrr: 2900,
+      currency: 'USD',
+      customer: `customer-${id}`,
+      started_at: time(new Date(at.getTime() - 60 * DAY)),
+      canceled_at:
+        canceledDaysAgo === null ? null : time(new Date(at.getTime() - canceledDaysAgo * DAY)),
+      end_reason: 'voluntary',
+      updated_at: time(at),
+      ...extra,
+    })
+    await client.insert({
+      table: 'subscriptions',
+      format: 'JSONEachRow',
+      values: [
+        subscription('left', 2),
+        subscription('active', null),
+        subscription('long-ago', 20),
+        subscription('card-failed', 3, { end_reason: 'involuntary' }),
       ],
     })
-    await insertEvents(client, [
-      ...[0, 1, 2, 3].map((i) => named(`cus_old_${i}`, ago(9 + i * 5))),
-      named('cus_new_0', ago(2)),
-      // Named before paying only: not seen after.
-      named('cus_new_1', ago(6)),
-    ])
-    await insertErrors(client, [
-      error('/checkout', 'p1', ago(0, 1)),
-      error('/checkout', 'p2', ago(0, 2)),
-      error('/billing/plan', 'p3', ago(0, 3)),
-      error('/dashboard', 'p4', ago(0, 1)),
-      error('/checkout', 'p5', ago(1)),
-    ])
+  })
+  afterAll(async () => {
+    await clean()
+    await client.close()
   })
 
-  it('counts new customers the product did not name after paying', async () => {
-    const [row] = await newCustomerSightings(client, org, [project], now)
-    expect(row).toEqual({
-      projectId: project,
-      recent: 3,
-      recentUnseen: 2,
-      before: 4,
-      beforeUnseen: 0,
+  it('reads charges of any outcome and page views of a span against the same hours before', async () => {
+    const rows = (await chargeTraffic(client, at, 2)).filter((r) => r.orgId === org)
+    const of = (id: string) => rows.find((r) => r.projectId === id)
+    expect(of(quiet)).toEqual({
+      orgId: org,
+      projectId: quiet,
+      charges: 0,
+      views: 38,
+      chargesBefore: 21,
+      viewsBefore: 280,
     })
+    expect(of(busy)).toMatchObject({ charges: 2, views: 10, chargesBefore: 7, viewsBefore: 70 })
   })
 
-  it('reads errors on the buying path only', async () => {
-    const rows = (await checkoutErrors(client, ago(0, 6), now)).filter((r) => r.orgId === org)
-    expect(rows).toHaveLength(1)
-    expect(rows[0]).toMatchObject({ projectId: project, people: 3, events: 3 })
-    expect(rows[0]?.pages[0]).toBe('/checkout')
-  })
-
-  it('compares sales with the same hours of the days before', async () => {
-    const [row] = await salesPace(client, [project], now, 6)
-    expect(row?.recent).toBe(0)
-    expect(row?.usual).toBe(1)
-  })
-
-  it('sums what each customer pays a month now', async () => {
-    const rows = await customerMrrNow(client, org, [project], now)
-    expect(rows.map((r) => r.mrr).sort()).toEqual([1000, 2990])
-  })
-
-  it('matches buying pages by word', () => {
-    const re = new RegExp(BUYING_PATH.replace('(?i)', ''), 'i')
-    for (const path of ['/checkout', '/billing/plan', '/assinar-agora', '/pt/planos', '/Cart'])
-      expect(re.test(path), path).toBe(true)
-    for (const path of ['/dashboard', '/payroll', '/blog/orders-of-magnitude', '/display'])
-      expect(re.test(path), path).toBe(false)
+  it('lists the paid subscriptions the customer ended in the period', async () => {
+    const ended = await endedSubscriptions(client, {
+      orgId: org,
+      projectIds: [quiet, busy],
+      from: new Date(at.getTime() - 7 * DAY),
+      to: at,
+    })
+    expect(ended).toEqual([
+      {
+        projectId: quiet,
+        connectionId: connection,
+        customer: 'customer-left',
+        canceledAt: new Date(at.getTime() - 2 * DAY),
+        mrr: 2900,
+        currency: 'USD',
+      },
+    ])
   })
 })

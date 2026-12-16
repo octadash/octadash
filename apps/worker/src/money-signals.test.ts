@@ -1,87 +1,121 @@
 import { describe, expect, it } from 'vitest'
-import { checkoutBroken, paidNotSeen, unprofitable } from './money-signals'
+import {
+  addDays,
+  aiOutgrowsRevenue,
+  chargeSpan,
+  churnAfterErrors,
+  quietCharges,
+  weekOf,
+} from './money-signals'
 
-const params = { unseenCustomers: 2, unseenShare: 50 }
-const row = (recent: number, recentUnseen: number, before: number, beforeUnseen: number) => ({
-  projectId: 'p',
-  recent,
-  recentUnseen,
-  before,
-  beforeUnseen,
-})
+const charges = { quiet: 12, usual: 5, traffic: 70 }
 
-describe('paidNotSeen', () => {
-  it('flags new customers not seen in a product that usually sees them', () => {
-    expect(paidNotSeen(row(4, 3, 12, 1), params)).toEqual({ unseen: true, share: 75, usual: 8 })
-  })
-
-  it('says nothing for a product that never names its customers', () => {
-    expect(paidNotSeen(row(4, 4, 12, 12), params).unseen).toBe(false)
-  })
-
-  it('needs a usual to compare with and the minimum', () => {
-    expect(paidNotSeen(row(4, 3, 2, 0), params).unseen).toBe(false)
-    expect(paidNotSeen(row(1, 1, 12, 0), params).unseen).toBe(false)
-    expect(paidNotSeen(row(5, 2, 12, 0), params).unseen).toBe(false)
-  })
-
-  it('stays open until the share falls under three quarters of the mark', () => {
-    expect(paidNotSeen(row(5, 2, 12, 0), params, true).unseen).toBe(true)
-    expect(paidNotSeen(row(6, 2, 12, 0), params, true).unseen).toBe(false)
-    expect(paidNotSeen(row(3, 0, 12, 0), params, true).unseen).toBe(false)
-  })
-})
-
-describe('checkoutBroken', () => {
-  const rule = { checkoutPeople: 3, salesDrop: 50, usualSales: 3 }
-
-  it('flags errors on the buying path while sales fell', () => {
-    expect(checkoutBroken(4, { recent: 1, usual: 6 }, rule)).toEqual({ broken: true, drop: 83 })
-  })
-
-  it('needs both: people hit and sales down', () => {
-    expect(checkoutBroken(2, { recent: 0, usual: 6 }, rule).broken).toBe(false)
-    expect(checkoutBroken(10, { recent: 5, usual: 6 }, rule).broken).toBe(false)
-  })
-
-  it('leaves out products that sell too little to compare', () => {
-    expect(checkoutBroken(10, { recent: 0, usual: 2 }, rule).broken).toBe(false)
-  })
-
-  it('stays open while errors go on and sales stay well under', () => {
-    expect(checkoutBroken(1, { recent: 3, usual: 6 }, rule, true).broken).toBe(true)
-    expect(checkoutBroken(1, { recent: 4, usual: 6 }, rule, true).broken).toBe(false)
-    expect(checkoutBroken(0, { recent: 0, usual: 6 }, rule, true).broken).toBe(false)
-  })
-})
-
-describe('unprofitable', () => {
-  const month = (customer: string, cost: number, revenue: number) => ({
-    projectId: 'p',
-    customer,
-    cost,
-    revenue,
-  })
-
-  it('lists paying customers who cost more than they pay, the worst first', () => {
-    const over = unprofitable(
-      [
-        month('a', 5000, 2990),
-        month('b', 1000, 2990),
-        month('c', 9000, 1000),
-        // Free users are not this signal.
-        month('free', 9000, 0),
-        // Under the minimum cost.
-        month('tiny', 400, 100),
-      ],
-      { costShare: 100, minCost: 5 },
-      2,
+describe('visits but no charges', () => {
+  it('raises when nobody reaches the gateway while visits keep their pace', () => {
+    const judged = quietCharges(
+      { charges: 0, views: 900, chargesBefore: 70, viewsBefore: 7000 },
+      charges,
     )
-    expect(over.map((m) => m.customer)).toEqual(['c', 'a'])
+    expect(judged).toEqual({ quiet: true, expected: 10, usualViews: 1000 })
   })
 
-  it('can warn before costs pass revenue', () => {
-    const over = unprofitable([month('b', 2500, 2990)], { costShare: 80, minCost: 5 }, 2)
-    expect(over).toHaveLength(1)
+  it('stays quiet with one charge, even a failed one', () => {
+    expect(
+      quietCharges({ charges: 1, views: 900, chargesBefore: 70, viewsBefore: 7000 }, charges).quiet,
+    ).toBe(false)
+  })
+
+  it('leaves out products with few charges in those hours', () => {
+    expect(
+      quietCharges({ charges: 0, views: 900, chargesBefore: 21, viewsBefore: 7000 }, charges).quiet,
+    ).toBe(false)
+  })
+
+  it('leaves out quiet hours: fewer visits explain fewer charges', () => {
+    expect(
+      quietCharges({ charges: 0, views: 500, chargesBefore: 70, viewsBefore: 7000 }, charges).quiet,
+    ).toBe(false)
+  })
+
+  it('reads 1 to 48 hours', () => {
+    expect(chargeSpan({})).toBe(12)
+    expect(chargeSpan({ quiet: 0 })).toBe(1)
+    expect(chargeSpan({ quiet: 100 })).toBe(48)
+  })
+})
+
+describe('cancellations after errors', () => {
+  const rule = { cancels: 3, hit: 50 }
+
+  it('raises when most who left were hit, far more than the paying ones', () => {
+    expect(churnAfterErrors({ ended: 4, endedHit: 3, paying: 100, payingHit: 10 }, rule)).toEqual({
+      churned: true,
+      percent: 75,
+      usualPercent: 10,
+    })
+  })
+
+  it('says nothing when errors hit almost everyone anyway', () => {
+    expect(
+      churnAfterErrors({ ended: 4, endedHit: 3, paying: 100, payingHit: 60 }, rule).churned,
+    ).toBe(false)
+  })
+
+  it('needs enough cancellations', () => {
+    expect(
+      churnAfterErrors({ ended: 2, endedHit: 2, paying: 100, payingHit: 5 }, rule).churned,
+    ).toBe(false)
+  })
+
+  it('needs enough of them hit', () => {
+    expect(
+      churnAfterErrors({ ended: 10, endedHit: 4, paying: 100, payingHit: 5 }, rule).churned,
+    ).toBe(false)
+  })
+})
+
+describe('AI cost growing faster than revenue', () => {
+  const rule = { rise: 50, weekly: 10 }
+
+  it('raises when AI doubles and revenue stays flat', () => {
+    const judged = aiOutgrowsRevenue(
+      { ai: 40, aiBefore: 80, revenue: 1000, revenueBefore: 4000 },
+      rule,
+    )
+    expect(judged.outgrows).toBe(true)
+    expect(judged.aiRise).toBe(100)
+    expect(judged.revenueRise).toBe(0)
+  })
+
+  it('stays quiet when revenue grows along', () => {
+    expect(
+      aiOutgrowsRevenue({ ai: 40, aiBefore: 80, revenue: 1600, revenueBefore: 4000 }, rule)
+        .outgrows,
+    ).toBe(false)
+  })
+
+  it('leaves out small AI bills', () => {
+    expect(
+      aiOutgrowsRevenue({ ai: 8, aiBefore: 16, revenue: 1000, revenueBefore: 4000 }, rule).outgrows,
+    ).toBe(false)
+  })
+
+  it('leaves out products with no revenue or no AI before', () => {
+    expect(
+      aiOutgrowsRevenue({ ai: 40, aiBefore: 80, revenue: 0, revenueBefore: 0 }, rule).outgrows,
+    ).toBe(false)
+    expect(
+      aiOutgrowsRevenue({ ai: 40, aiBefore: 0, revenue: 1000, revenueBefore: 4000 }, rule).outgrows,
+    ).toBe(false)
+  })
+
+  it('places days in the week or the 4 weeks before', () => {
+    expect(addDays('2026-12-16', -7)).toBe('2026-12-09')
+    expect(weekOf('2026-12-15', '2026-12-16')).toBe('week')
+    expect(weekOf('2026-12-09', '2026-12-16')).toBe('week')
+    expect(weekOf('2026-12-08', '2026-12-16')).toBe('before')
+    expect(weekOf('2026-11-11', '2026-12-16')).toBe('before')
+    expect(weekOf('2026-11-10', '2026-12-16')).toBe(null)
+    expect(weekOf('2026-12-16', '2026-12-16')).toBe(null)
   })
 })

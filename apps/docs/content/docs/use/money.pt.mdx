@@ -256,12 +256,27 @@ Todo valor aparece na moeda da organização (**Configurações do Octadash** >
 **Geral**); outras moedas são convertidas pela cotação do dia. A margem, contra
 quanto o produto custa, fica em [Custos](/pt/use/costs).
 
-### Sinais que cruzam áreas
+## Sinais entre áreas
 
-Três [sinais](/pt/use/uptime#emergências-e-sinais) leem Dinheiro junto com outra
-área. Eles dizem o que pode estar acontecendo, nunca a causa, e cada um pode
-virar emergência ou ser desligado em **Regras de alerta**:
+Cinco sinais leem Dinheiro junto com outra área. Todos são sinais (aparecem
+na faixa e na linha do tempo, e só chegam a um canal se você mandar em
+**Regras de alerta**), e todos dizem o que pode estar acontecendo, nunca o
+que está.
 
+- **Visitas sem cobrança**: nenhuma cobrança em um produto nas últimas 12
+  horas, nem uma que falhou, enquanto as visualizações mantiveram pelo menos
+  70% das mesmas horas dos 7 dias anteriores, e eram esperadas pelo menos 5
+  cobranças nelas. Pessoas chegam e ninguém alcança o gateway: o checkout, o
+  botão dele ou a conexão do gateway pode estar quebrado. Cobranças que falham
+  têm a própria emergência, **Pagamentos falhando**. Renovações também contam
+  como cobrança. Lido a cada hora; termina com a próxima cobrança.
+- **Cancelamentos depois de erros**: pelo menos 3 assinaturas pagas de um
+  produto terminaram nos últimos 7 dias por escolha do cliente, pelo menos
+  metade delas era de clientes atingidos pelos erros do produto nas 4 semanas
+  anteriores, e isso é pelo menos o dobro da parte dos clientes pagantes
+  atingidos. Mostra os erros que mais atingiram quem saiu. Precisa que os
+  erros digam o cliente com a tag `customer`, o mesmo id que o gateway usa (veja
+  [Clientes](/pt/use/customers)). Lido uma vez por dia.
 - **Pagou e não apareceu**: clientes novos dos últimos 7 dias que pagaram e que
   o produto não citou depois (a mesma leitura de "Pagaram e não apareceram no
   produto"), pelo menos 2 e metade dos clientes novos, em um produto em que as 4
@@ -278,6 +293,7 @@ virar emergência ou ser desligado em **Regras de alerta**:
   como [Custos](/pt/send-data/costs) conta) chegaram ao que eles pagam por mês
   (as assinaturas deles agora, senão o que pagaram em 30 dias), com pelo menos
   5 na sua moeda. Quem usa de graça fica de fora. Checado uma vez por dia.
+
 
 ## Pergunte à sua IA
 

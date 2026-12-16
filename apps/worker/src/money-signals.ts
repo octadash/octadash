@@ -1,98 +1,100 @@
 /**
- * Diagnoses that cross Money with another area: customers who paid and were
- * not seen in the product, errors on the buying path while sales fell, and
- * paying customers who cost more than they pay. Pure decisions here; the
- * queries and the incidents live in alerts.ts. They say what may be going on,
- * never what is.
+ * The judgments of the cross diagnoses about money: "Visits but no charges",
+ * "Cancellations after errors" and "AI cost growing faster than revenue".
+ * Pure, so they are tested without databases; `alerts.ts` reads the numbers.
+ * Every one of them says what may be happening, never what is.
  */
 
-import type { NewCustomerSightings } from '@octadash/db'
+/** The hours "Visits but no charges" reads: 1 to 48. */
+export function chargeSpan(params: Record<string, number>) {
+  return Math.min(48, Math.max(1, Math.round(params.quiet ?? CHARGE_SPAN_DEFAULT)))
+}
 
-export interface UnseenCheck {
-  unseen: boolean
-  /** Percent of the last week's new customers not named after paying. */
-  share: number
-  /** The same percent over the 4 weeks before. */
-  usual: number
+export const CHARGE_SPAN_DEFAULT = 12
+
+/**
+ * True when a product had no charge at all in its span while page views kept
+ * at least `traffic` percent of the same hours on the 7 days before, and at
+ * least `usual` charges were expected in them.
+ */
+export function quietCharges(
+  row: { charges: number; views: number; chargesBefore: number; viewsBefore: number },
+  params: Record<string, number>,
+): { quiet: boolean; expected: number; usualViews: number } {
+  const expected = row.chargesBefore / 7
+  const usualViews = row.viewsBefore / 7
+  const quiet =
+    row.charges === 0 &&
+    expected >= (params.usual ?? 5) &&
+    usualViews > 0 &&
+    row.views >= usualViews * ((params.traffic ?? 70) / 100)
+  return { quiet, expected, usualViews }
 }
 
 /**
- * New customers paid and were not seen: at least `unseenCustomers` of the
- * last week's, `unseenShare` percent or more of them, in a product that
- * usually names its new customers (in the 4 weeks before, at least 3 of them
- * and under half the mark unseen). A product that never names its customers
- * says nothing new. While open, it stays while one is still unseen and the
- * share is over three quarters of the mark.
+ * True when at least `cancels` paid subscriptions ended, at least `hit`
+ * percent of them belonged to customers the product's errors hit, and that
+ * share is at least twice the share of paying customers the errors hit: errors
+ * that hit everyone say nothing about who left.
  */
-export function paidNotSeen(
-  row: NewCustomerSightings,
+export function churnAfterErrors(
+  counts: { ended: number; endedHit: number; paying: number; payingHit: number },
   params: Record<string, number>,
-  open = false,
-): UnseenCheck {
-  const share = row.recent > 0 ? Math.round((row.recentUnseen / row.recent) * 100) : 0
-  const usual = row.before > 0 ? Math.round((row.beforeUnseen / row.before) * 100) : 0
-  const mark = params.unseenShare ?? 50
-  if (open) return { unseen: row.recentUnseen >= 1 && share >= mark * 0.75, share, usual }
-  const watched = row.before >= 3 && usual < mark / 2
+): { churned: boolean; percent: number; usualPercent: number } {
+  const percent = counts.ended > 0 ? (counts.endedHit / counts.ended) * 100 : 0
+  const usualPercent = counts.paying > 0 ? (counts.payingHit / counts.paying) * 100 : 0
+  const churned =
+    counts.ended >= (params.cancels ?? 3) &&
+    counts.endedHit > 0 &&
+    percent >= (params.hit ?? 50) &&
+    percent >= usualPercent * 2
+  return { churned, percent: Math.round(percent), usualPercent: Math.round(usualPercent) }
+}
+
+/**
+ * True when the AI cost of the last 7 whole days is `rise` percent or more
+ * over the weekly average of the 4 weeks before, and at least `weekly` US
+ * dollars, while revenue grew less than half as much (or fell). A product
+ * with no AI cost or no revenue in those 4 weeks is not judged.
+ */
+export function aiOutgrowsRevenue(
+  week: { ai: number; aiBefore: number; revenue: number; revenueBefore: number },
+  params: Record<string, number>,
+): {
+  outgrows: boolean
+  aiRise: number
+  revenueRise: number
+  aiUsual: number
+  revenueUsual: number
+} {
+  const aiUsual = week.aiBefore / 4
+  const revenueUsual = week.revenueBefore / 4
+  if (aiUsual <= 0 || revenueUsual <= 0)
+    return { outgrows: false, aiRise: 0, revenueRise: 0, aiUsual, revenueUsual }
+  const aiRise = (week.ai / aiUsual - 1) * 100
+  const revenueRise = (week.revenue / revenueUsual - 1) * 100
+  const outgrows =
+    week.ai >= (params.weekly ?? 10) && aiRise >= (params.rise ?? 50) && revenueRise < aiRise / 2
   return {
-    unseen: watched && row.recentUnseen >= (params.unseenCustomers ?? 2) && share >= mark,
-    share,
-    usual,
+    outgrows,
+    aiRise: Math.round(aiRise),
+    revenueRise: Math.round(revenueRise),
+    aiUsual,
+    revenueUsual,
   }
 }
 
-/** The hours the buying-path check reads. */
-export const CHECKOUT_HOURS = 6
-
-export interface CheckoutCheck {
-  broken: boolean
-  /** Percent the sales of the window are under the usual (0 when not under). */
-  drop: number
+/** "2026-12-16" moved by `days`. */
+export function addDays(day: string, days: number) {
+  return new Date(Date.parse(`${day}T00:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10)
 }
 
 /**
- * Errors on the buying path while sales fell: at least `checkoutPeople`
- * people hit errors on its pages in the last 6 hours, and the paid charges of
- * those hours are `salesDrop` percent or more under the same hours of the 4
- * weeks before, which held at least `usualSales`. While open, it stays while
- * the errors go on (one person is enough) and sales are under three quarters
- * of the drop.
+ * Where a day falls for "AI cost growing faster than revenue": the last 7
+ * whole days before `today`, the 28 before them, or neither.
  */
-export function checkoutBroken(
-  people: number,
-  sales: { recent: number; usual: number },
-  params: Record<string, number>,
-  open = false,
-): CheckoutCheck {
-  const drop = sales.usual > 0 ? Math.max(0, Math.round((1 - sales.recent / sales.usual) * 100)) : 0
-  const mark = (params.salesDrop ?? 50) * (open ? 0.75 : 1)
-  if (sales.usual < (params.usualSales ?? 3) && !open) return { broken: false, drop }
-  const hit = open ? people >= 1 : people >= (params.checkoutPeople ?? 3)
-  return { broken: hit && sales.usual > 0 && drop >= mark, drop }
-}
-
-/** One customer's month: costs and what they pay, in the organization's currency (minor units). */
-export interface CustomerMonth {
-  projectId: string
-  /** The app's customer id, as `$customer` said it. */
-  customer: string
-  cost: number
-  revenue: number
-}
-
-/**
- * The paying customers whose costs reached `costShare` percent of what they
- * pay a month and at least `minCost` (major units of a currency with
- * `digits` decimals), the costliest first.
- */
-export function unprofitable(
-  months: CustomerMonth[],
-  params: Record<string, number>,
-  digits: number,
-): CustomerMonth[] {
-  const share = (params.costShare ?? 100) / 100
-  const floor = (params.minCost ?? 5) * 10 ** digits
-  return months
-    .filter((m) => m.revenue > 0 && m.cost >= m.revenue * share && m.cost >= floor)
-    .sort((a, b) => b.cost - b.revenue - (a.cost - a.revenue))
+export function weekOf(day: string, today: string): 'week' | 'before' | null {
+  if (day >= addDays(today, -7) && day < today) return 'week'
+  if (day >= addDays(today, -35) && day < addDays(today, -7)) return 'before'
+  return null
 }

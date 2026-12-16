@@ -3,270 +3,139 @@ import { ISO_TIMES } from './buckets'
 import { toClickHouseTime } from './events'
 
 /**
- * What the diagnoses that cross Money with another area read: new customers
- * the product never named after paying, errors on the buying path while the
- * sales fell, and what each paying customer pays a month. The decisions live
- * in the worker.
+ * What the cross diagnoses about money read: charges against page views, and
+ * the subscriptions that ended. Money's own pages read `money.ts`.
  */
 
-const IN_SCOPE = `org_id = {org:UUID} AND project_id IN {projects:Array(UUID)}`
+const DAY_S = 86_400
 
-/** New customers of one product: in the last week, and in the 4 weeks before. */
-export interface NewCustomerSightings {
-  projectId: string
-  /** Customers whose first charge was paid in the last 7 days (after the grace day). */
-  recent: number
-  /** Of them, the ones the product did not name after paying. */
-  recentUnseen: number
-  /** The same for the 4 weeks before. */
-  before: number
-  beforeUnseen: number
-}
-
-/** The window "recent" covers, before the grace day. */
-export const SIGHTING_RECENT_DAYS = 7
-/** The usual: the 4 weeks before the recent window. */
-export const SIGHTING_BEFORE_DAYS = 28
-
-/**
- * For each product that names its customers (`$customer` on events, AI calls
- * or costs, with the gateway's customer id), how many customers paid for the
- * first time and how many of them it has not named since, for the last 7 days
- * and the 4 weeks before. A charge counts once a day went by (`graceMs`), as
- * in "Paid and not seen" on Money. Products that name nobody are left out.
- */
-export async function newCustomerSightings(
-  client: ClickHouseClient,
-  orgId: string,
-  projectIds: string[],
-  now: Date,
-  graceMs = 24 * 3_600_000,
-): Promise<NewCustomerSightings[]> {
-  if (projectIds.length === 0) return []
-  const until = now.getTime() - graceMs
-  const split = until - SIGHTING_RECENT_DAYS * 86_400_000
-  const from = split - SIGHTING_BEFORE_DAYS * 86_400_000
-  const named = `
-    SELECT project_id, customer, max(timestamp) AS last_seen FROM (
-      SELECT project_id, JSONExtractString(properties, '$customer') AS customer, timestamp
-      FROM events
-      WHERE ${IN_SCOPE} AND timestamp >= {from:DateTime64(3, 'UTC')} AND JSONHas(properties, '$customer')
-      UNION ALL
-      SELECT project_id, customer, timestamp FROM ai_calls
-      WHERE ${IN_SCOPE} AND timestamp >= {from:DateTime64(3, 'UTC')} AND customer != ''
-      UNION ALL
-      SELECT project_id, customer, timestamp FROM usage_costs
-      WHERE ${IN_SCOPE} AND timestamp >= {from:DateTime64(3, 'UTC')} AND customer != ''
-    )
-    WHERE customer != ''
-    GROUP BY project_id, customer`
-  const result = await client.query({
-    query: `
-      WITH
-        named AS (${named}),
-        seen AS (
-          SELECT c.project_id AS project_id, c.connection_id AS connection_id,
-            substring(lower(hex(SHA256(concat(toString(c.connection_id), ':', n.customer)))), 1, 32) AS customer,
-            n.last_seen AS last_seen
-          FROM (SELECT DISTINCT project_id, connection_id FROM payments WHERE ${IN_SCOPE}) AS c
-          INNER JOIN named AS n ON n.project_id = c.project_id
-        ),
-        firsts AS (
-          SELECT connection_id, customer, argMin(project_id, at) AS pid,
-            argMin(status, at) AS first_status, min(at) AS first_at
-          FROM payments FINAL
-          WHERE ${IN_SCOPE} AND customer != '' AND status IN ('paid', 'refunded')
-          GROUP BY connection_id, customer
-          HAVING first_at >= {from:DateTime64(3, 'UTC')} AND first_at < {until:DateTime64(3, 'UTC')}
-            AND first_status = 'paid'
-        )
-      SELECT toString(f.pid) AS project,
-        countIf(f.first_at >= {split:DateTime64(3, 'UTC')}) AS recent,
-        countIf(f.first_at >= {split:DateTime64(3, 'UTC')} AND (s.last_seen IS NULL OR s.last_seen <= f.first_at)) AS recent_unseen,
-        countIf(f.first_at < {split:DateTime64(3, 'UTC')}) AS before,
-        countIf(f.first_at < {split:DateTime64(3, 'UTC')} AND (s.last_seen IS NULL OR s.last_seen <= f.first_at)) AS before_unseen
-      FROM firsts AS f
-      LEFT JOIN seen AS s
-        ON s.project_id = f.pid AND s.connection_id = f.connection_id AND s.customer = f.customer
-      WHERE f.pid IN (SELECT DISTINCT project_id FROM named)
-      GROUP BY f.pid`,
-    query_params: {
-      org: orgId,
-      projects: projectIds,
-      from: toClickHouseTime(new Date(from)),
-      split: toClickHouseTime(new Date(split)),
-      until: toClickHouseTime(new Date(until)),
-    },
-    clickhouse_settings: { ...ISO_TIMES, join_use_nulls: 1 },
-    format: 'JSONEachRow',
-  })
-  const rows = await result.json<{
-    project: string
-    recent: string
-    recent_unseen: string
-    before: string
-    before_unseen: string
-  }>()
-  return rows.map((r) => ({
-    projectId: r.project,
-    recent: Number(r.recent),
-    recentUnseen: Number(r.recent_unseen),
-    before: Number(r.before),
-    beforeUnseen: Number(r.before_unseen),
-  }))
-}
-
-/**
- * Pages of the buying path, by a word in the address: English and Portuguese,
- * as a whole path segment or the start of one (`/checkout`, `/billing/plan`,
- * `/assinar-agora`).
- */
-export const BUYING_PATH =
-  '(?i)(^|/)(checkout|pay|payment|payments|billing|subscribe|subscription|upgrade|pricing|plans?|cart|purchase|buy|order|pagamento|pagar|assinar|assinatura|planos?|carrinho|comprar|compra|pedido)([/_.?#-]|$)'
-
-/** Errors on the buying path of one product in a window. */
-export interface CheckoutErrors {
+export interface ChargeTraffic {
   orgId: string
   projectId: string
-  /** People the errors hit (the app's user, else the day's visitor). */
-  people: number
-  events: number
-  /** The pages with the most of them. */
-  pages: string[]
+  /** Charges tried in the last span (paid, refunded or failed). */
+  charges: number
+  views: number
+  /** The same hours of each of the 7 days before, added up. */
+  chargesBefore: number
+  viewsBefore: number
 }
 
-/** Errors on pages of the buying path since `since`, per product, across every organization. */
-export async function checkoutErrors(
+/**
+ * For every product that had charges in the same hours of the 7 days before:
+ * its charges (any outcome: a failed one still reached the gateway) and page
+ * views of the last `spanHours`, and of those hours, for "Visits but no
+ * charges".
+ */
+export async function chargeTraffic(
   client: ClickHouseClient,
-  since: Date,
-  now: Date,
-): Promise<CheckoutErrors[]> {
-  const result = await client.query({
+  at: Date,
+  spanHours: number,
+): Promise<ChargeTraffic[]> {
+  const span = Math.round(spanHours * 3600)
+  const query_params = {
+    at: toClickHouseTime(at),
+    from: toClickHouseTime(new Date(at.getTime() - (7 * DAY_S + span) * 1000)),
+  }
+  const windows = (column: string) => `
+    toUnixTimestamp({at:DateTime64(3, 'UTC')}) - toUnixTimestamp(${column}) AS ago,
+    ago < ${span} AS is_now,
+    ago >= ${DAY_S} AND ago % ${DAY_S} < ${span} AS is_usual`
+  const charged = await client.query({
     query: `
+      WITH ${windows('at')}
       SELECT toString(org_id) AS org, toString(project_id) AS project,
-        uniqExactIf(person, person != '') AS people, count() AS events, topK(3)(page) AS pages
-      FROM (
-        SELECT org_id, project_id, person, if(path != '', path, path(url)) AS page
-        FROM errors
-        WHERE timestamp >= {since:DateTime64(3, 'UTC')} AND timestamp <= {now:DateTime64(3, 'UTC')}
-      )
-      WHERE match(page, {pattern:String})
-      GROUP BY org_id, project_id`,
-    query_params: {
-      since: toClickHouseTime(since),
-      now: toClickHouseTime(now),
-      pattern: BUYING_PATH,
-    },
+        countIf(is_now) AS now, countIf(is_usual) AS before
+      FROM payments FINAL
+      WHERE at >= {from:DateTime64(3, 'UTC')} AND at <= {at:DateTime64(3, 'UTC')}
+        AND status IN ('paid', 'refunded', 'failed')
+      GROUP BY org_id, project_id
+      HAVING before > 0`,
+    query_params,
     format: 'JSONEachRow',
   })
-  const rows = await result.json<{
-    org: string
-    project: string
-    people: string
-    events: string
-    pages: string[]
-  }>()
+  const rows = await charged.json<{ org: string; project: string; now: string; before: string }>()
+  if (rows.length === 0) return []
+  const viewed = await client.query({
+    query: `
+      WITH ${windows('timestamp')}
+      SELECT toString(project_id) AS project, countIf(is_now) AS now, countIf(is_usual) AS before
+      FROM events
+      WHERE is_bot = 0 AND event IN ('$pageview', '$screen')
+        AND project_id IN {projects:Array(UUID)}
+        AND timestamp >= {from:DateTime64(3, 'UTC')} AND timestamp <= {at:DateTime64(3, 'UTC')}
+      GROUP BY project_id`,
+    query_params: { ...query_params, projects: rows.map((r) => r.project) },
+    format: 'JSONEachRow',
+  })
+  const views = new Map(
+    (await viewed.json<{ project: string; now: string; before: string }>()).map((r) => [
+      r.project,
+      r,
+    ]),
+  )
   return rows.map((r) => ({
     orgId: r.org,
     projectId: r.project,
-    people: Number(r.people),
-    events: Number(r.events),
-    pages: r.pages,
+    charges: Number(r.now),
+    chargesBefore: Number(r.before),
+    views: Number(views.get(r.project)?.now ?? 0),
+    viewsBefore: Number(views.get(r.project)?.before ?? 0),
   }))
 }
 
-/** Paid charges of one product in a window and on the same hours of the days before. */
-export interface SalesPace {
+export interface EndedSubscription {
   projectId: string
-  recent: number
-  /** Average of the same hours over the days before. */
-  usual: number
+  connectionId: string
+  /** The gateway's customer, hashed with its connection (see `customerHash`). */
+  customer: string
+  canceledAt: Date
+  /** Monthly, in minor units of `currency`. */
+  mrr: number
+  currency: string
 }
 
 /**
- * Paid charges of these products in the last `hours`, and their average in
- * the same hours of each of the `days` days before.
+ * Paid subscriptions that ended in the period, the customer's choice or not
+ * known (a failed payment ending one is left out: errors did not make anyone
+ * leave there). Trials never paid, so they are left out too.
  */
-export async function salesPace(
+export async function endedSubscriptions(
   client: ClickHouseClient,
-  projectIds: string[],
-  now: Date,
-  hours: number,
-  days = 28,
-): Promise<SalesPace[]> {
-  if (projectIds.length === 0) return []
-  const windowMs = hours * 3_600_000
-  const result = await client.query({
-    query: `
-      SELECT toString(project_id) AS project,
-        countIf(at >= {since:DateTime64(3, 'UTC')}) AS recent,
-        countIf(at < {since:DateTime64(3, 'UTC')}
-          AND ({nowMs:Int64} - toUnixTimestamp64Milli(at)) % 86400000 < {windowMs:Int64}) AS before
-      FROM payments FINAL
-      WHERE project_id IN {projects:Array(UUID)} AND status IN ('paid', 'refunded')
-        AND at >= {from:DateTime64(3, 'UTC')} AND at <= {now:DateTime64(3, 'UTC')}
-      GROUP BY project_id`,
-    query_params: {
-      projects: projectIds,
-      since: toClickHouseTime(new Date(now.getTime() - windowMs)),
-      from: toClickHouseTime(new Date(now.getTime() - days * 86_400_000 - windowMs)),
-      now: toClickHouseTime(now),
-      nowMs: now.getTime(),
-      windowMs,
-    },
-    format: 'JSONEachRow',
-  })
-  const rows = await result.json<{ project: string; recent: string; before: string }>()
-  return rows.map((r) => ({
-    projectId: r.project,
-    recent: Number(r.recent),
-    usual: Number(r.before) / days,
-  }))
-}
-
-/** What one customer pays a month in subscriptions now, in one currency. */
-export interface CustomerMrr {
-  projectId: string
-  connectionId: string
-  /** The gateway's customer id, hashed with the connection. */
-  customer: string
-  currency: string
-  /** Minor units a month. */
-  mrr: number
-}
-
-/** Each customer's active subscriptions at `now`, trials left out. */
-export async function customerMrrNow(
-  client: ClickHouseClient,
-  orgId: string,
-  projectIds: string[],
-  now: Date,
-): Promise<CustomerMrr[]> {
-  if (projectIds.length === 0) return []
+  scope: { orgId: string; projectIds: string[]; from: Date; to: Date },
+): Promise<EndedSubscription[]> {
+  if (scope.projectIds.length === 0) return []
   const result = await client.query({
     query: `
       SELECT toString(project_id) AS project, toString(connection_id) AS connection, customer,
-        currency, sum(mrr) AS monthly
+        canceled_at, mrr, currency
       FROM subscriptions FINAL
-      WHERE ${IN_SCOPE} AND customer != '' AND status != 'trialing' AND mrr > 0
-        AND started_at <= {now:DateTime64(3, 'UTC')}
-        AND (canceled_at IS NULL OR canceled_at > {now:DateTime64(3, 'UTC')})
-      GROUP BY project_id, connection_id, customer, currency`,
-    query_params: { org: orgId, projects: projectIds, now: toClickHouseTime(now) },
+      WHERE org_id = {org:UUID} AND project_id IN {projects:Array(UUID)}
+        AND canceled_at >= {from:DateTime64(3, 'UTC')} AND canceled_at < {to:DateTime64(3, 'UTC')}
+        AND started_at < canceled_at AND status != 'trialing'
+        AND end_reason != 'involuntary' AND customer != ''`,
+    query_params: {
+      org: scope.orgId,
+      projects: scope.projectIds,
+      from: toClickHouseTime(scope.from),
+      to: toClickHouseTime(scope.to),
+    },
+    clickhouse_settings: ISO_TIMES,
     format: 'JSONEachRow',
   })
   const rows = await result.json<{
     project: string
     connection: string
     customer: string
+    canceled_at: string
+    mrr: string
     currency: string
-    monthly: string
   }>()
   return rows.map((r) => ({
     projectId: r.project,
     connectionId: r.connection,
     customer: r.customer,
+    canceledAt: new Date(r.canceled_at),
+    mrr: Number(r.mrr),
     currency: r.currency,
-    mrr: Number(r.monthly),
   }))
 }
