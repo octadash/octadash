@@ -80,6 +80,7 @@ const RULE_AREA: Record<
   churn_involuntary: 'money',
   login_failures: 'security',
   products_quiet: 'usage',
+  export_failing: 'uptime',
   security_critical: 'security',
   security_high: 'security',
   security_medium: 'security',

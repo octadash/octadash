@@ -1564,9 +1564,36 @@ rows, as Octadash writes them, to a webhook or an S3-compatible bucket.
 - **Private addresses refused** unless `OCTADASH_UPTIME_ALLOW_PRIVATE=true`, the
   install's existing switch for reaching its own network.
 - **Not yet:** BigQuery, Snowflake and ClickHouse Cloud as native destinations
-  (an S3 bucket loads into all of them), a failing export as an emergency
-  (today the list shows "Failing since" with the error), and backfilling a
-  destination from a past date.
+  (an S3 bucket loads into all of them). A failing export and backfilling from
+  a past date came next (below).
+
+### Failing export and backfill (2026-12-16)
+
+- **A failing destination is a signal, `export_failing`**, one per
+  destination (key `export:<id>:failing`), opened after the run that failed
+  and told after 30 minutes (`minutes`), so one bad run of a 5-minute
+  destination says nothing. Incidents belong to a product, so it shows on the
+  destination's first chosen product, or the organization's first when it
+  sends every product (as "Products stopped together" does). Ends at the next
+  delivery; pausing or deleting the destination closes it without a message.
+  A signal by default: nothing in the products is down, and no row is lost.
+- **Backfill follows the rows' own time, capped by when the destination began
+  sending each kind.** The rows a destination never sent are exactly those
+  written (`inserted_at`) up to when it began sending that kind; so a backfill
+  sends `inserted_at <= start` and `time >= from`, and nothing goes twice. The
+  start of each kind is kept in `kind_starts` (migration 0090); destinations
+  made before read their kinds as started when they were made. Ordering by
+  `inserted_at` would not work: every row older than migration 0024 reads 1970.
+- **In steps, at every 5-minute run, after the regular sending**, within the
+  same four-minute budget per destination; the next run goes on from the last
+  time sent. Each step reads the next row's time, then groups one day from
+  there, so a long history is never grouped at once. A step never splits rows
+  of the same time. It waits while the regular sending fails (same address).
+- **Kept apart at the receiver**: files under `backfill/` in a bucket, the
+  header `X-Octadash-Backfill: true` on a webhook, and batch ids that never
+  match the regular export's.
+- **The day is UTC**, from its start, in the panel and `update_export`
+  (`backfillFrom`); asking again replaces the backfill, `stopBackfill` ends it.
 
 ## Security step 2: TLS and one rule per severity (2026-12-16)
 

@@ -431,7 +431,8 @@
         "seo_blocked": "Site escondido da busca",
         "organic_dropped": "Visitas da busca caíram",
         "login_failures": "Logins falhos",
-        "products_quiet": "Produtos pararam juntos"
+        "products_quiet": "Produtos pararam juntos",
+        "export_failing": "Exportação falhando"
       },
       "more": "{count, plural, one {Mais # na página do produto} other {Mais # na página do produto}}",
       "deploy": "Deploy de {name} entrou no ar às {at}"
@@ -1306,6 +1307,12 @@
         "title": "Produtos pararam juntos",
         "body": "Um sinal, sem mensagem: vários produtos que mandam eventos o dia inteiro pararam ao mesmo tempo.",
         "info": "Um produto parado sozinho tem as próprias regras (Evento-chave parou, Serviço ficou em silêncio). Vários juntos apontam para o que eles têm em comum: o ingest do Octadash, a rede até ele, uma chave trocada em todos, uma atualização de SDK. Só contam produtos que mandaram eventos na maioria das horas do dia anterior, então um produto quieto de madrugada fica de fora. Cada um espera os minutos definidos aqui, ou três dos intervalos normais entre eventos dele quando isso for mais. Um sinal para a organização, mostrado no produto que parou primeiro e com o nome de todos; fecha quando menos produtos do que o número definido aqui continuam parados. Transforme em emergência para receber mensagem."
+      },
+      "export_failing": {
+        "title": "Exportação falhando",
+        "body": "Um destino da exportação contínua (Configurações, Exportar dados) não conseguiu entregar, ou o envio dos dados antigos falhou.",
+        "info": "Cada rodada tenta de novo de onde parou, então nenhuma linha se perde enquanto falha; quem recebe descarta o que chegar duas vezes pelo id do lote. Um sinal por destino, mostrado no primeiro produto escolhido nele, ou no primeiro produto da organização quando ele manda todos. Espera os minutos definidos aqui, fecha na próxima entrega e fecha sem mensagem quando o destino é pausado ou apagado. Transforme em emergência para receber mensagem.",
+        "note": "Os destinos ficam em Configurações, Exportar dados."
       }
     },
     "legend": "Níveis",
@@ -1849,7 +1856,8 @@
       "seo_blocked": "{product} · escondido da busca",
       "organic_dropped": "{product} · visitas da busca caíram",
       "login_failures": "{product} · logins falhos",
-      "products_quiet": "{product} e outros · pararam de mandar eventos"
+      "products_quiet": "{product} e outros · pararam de mandar eventos",
+      "export_failing": "{name} · exportação falhando"
     },
     "httpStatus": "HTTP {code}",
     "summary": {
@@ -1901,7 +1909,8 @@
       "organicDroppedMaybe": "{count} visitas da busca nos últimos 7 dias, {percent}% abaixo das {expected} de uma semana normal. {found, plural, one {# problema de SEO está aberto e pode ter relação} other {# problemas de SEO estão abertos e podem ter relação}}; veja em SEO.",
       "loginFailures": "{count} logins falhos na última hora (evento {event}); o normal é cerca de {expected} por hora. Pode ser alguém tentando senhas, ou o login quebrado.",
       "productsQuiet": "Estes produtos pararam de mandar eventos ao mesmo tempo: {products}. Vários juntos apontam para o que eles têm em comum: a rede até o ingest, uma chave trocada, uma atualização de SDK, um deploy de todos. Fecha sozinha quando eles voltarem a mandar.",
-      "productsQuietAll": "Todos os produtos que mandam eventos o dia inteiro pararam ao mesmo tempo: {products}. Confira primeiro o ingest do Octadash e a rede até ele. Fecha sozinha quando eles voltarem a mandar."
+      "productsQuietAll": "Todos os produtos que mandam eventos o dia inteiro pararam ao mesmo tempo: {products}. Confira primeiro o ingest do Octadash e a rede até ele. Fecha sozinha quando eles voltarem a mandar.",
+      "exportFailing": "{backfill, select, yes {O envio dos dados antigos para {name} falhou} other {A exportação contínua para {name} não conseguiu entregar}}: {error} Cada rodada tenta de novo de onde parou, então nada se perde. Confira o endereço e as chaves em Configurações, Exportar dados; fecha sozinha na próxima entrega."
     },
     "onIt": "{name} está cuidando · desde {time}",
     "nobody": "Ninguém cuidando ainda",
@@ -2039,7 +2048,8 @@
       "seo_blocked": "{product} · os buscadores podem ler de novo",
       "organic_dropped": "{product} · visitas da busca de volta ao normal",
       "login_failures": "{product} · logins falhos",
-      "products_quiet": "{product} e outros · pararam de mandar eventos"
+      "products_quiet": "{product} e outros · pararam de mandar eventos",
+      "export_failing": "{name} · exportação falhando"
     },
     "spike": {
       "title": "Issues por trás do pico",
@@ -2135,7 +2145,8 @@
       "seo_blocked": "{product}: escondido da busca",
       "organic_dropped": "{product}: visitas da busca caíram",
       "login_failures": "{product}: pico de login falho",
-      "products_quiet": "{count} produtos pararam de mandar eventos"
+      "products_quiet": "{count} produtos pararam de mandar eventos",
+      "export_failing": "{product}: exportação para {name} falhando"
     },
     "short": {
       "monitor_down": "{product} fora do ar",
@@ -2182,7 +2193,8 @@
       "seo_blocked": "{product} escondido da busca",
       "organic_dropped": "{product} visitas da busca caíram",
       "login_failures": "{product} logins falhos",
-      "products_quiet": "{count} produtos sem eventos"
+      "products_quiet": "{count} produtos sem eventos",
+      "export_failing": "Exportação {name} falhando"
     },
     "detail": {
       "monitor_down": "Monitor “{name}”: {reason}",
@@ -2229,7 +2241,8 @@
       "seo_blocked": "robots.txt ou noindex diz aos buscadores para não entrar",
       "organic_dropped": "{count} em 7 dias, {percent}% abaixo das {expected} de uma semana normal",
       "login_failures": "{count} na última hora, cerca de {expected} no normal",
-      "products_quiet": "Começou por {product}, ao mesmo tempo"
+      "products_quiet": "Começou por {product}, ao mesmo tempo",
+      "export_failing": "{error}"
     },
     "detailNoReason": {
       "monitor_down": "Monitor “{name}” não responde",
@@ -2276,7 +2289,8 @@
       "seo_blocked": "robots.txt ou noindex diz aos buscadores para não entrar",
       "organic_dropped": "{count} em 7 dias, {percent}% abaixo das {expected} de uma semana normal",
       "login_failures": "{count} na última hora, cerca de {expected} no normal",
-      "products_quiet": "Começou por {product}, ao mesmo tempo"
+      "products_quiet": "Começou por {product}, ao mesmo tempo",
+      "export_failing": "{error}"
     },
     "kind": {
       "monitor_down": "Fora do ar",
@@ -2323,7 +2337,8 @@
       "seo_blocked": "Escondido da busca",
       "organic_dropped": "Visitas da busca caíram",
       "login_failures": "Logins falhos",
-      "products_quiet": "Produtos pararam juntos"
+      "products_quiet": "Produtos pararam juntos",
+      "export_failing": "Exportação falhando"
     },
     "count": "{count, plural, one {# emergência} other {# emergências}}",
     "countProducts": "{count} emergências em {products} produtos",
@@ -2413,7 +2428,8 @@
     "seoBack": "Os buscadores podem ler {product} de novo",
     "organicBack": "As visitas da busca voltaram ao normal em {product}",
     "loginsBack": "Os logins falhos voltaram ao normal em {product}",
-    "quietBack": "Os produtos voltaram a mandar eventos"
+    "quietBack": "Os produtos voltaram a mandar eventos",
+    "exportBack": "{name}: exportação voltou a entregar"
   },
   "traffic": {
     "title": "Tráfego",
@@ -7765,7 +7781,7 @@
   "exportDestinations": {
     "title": "Exportação contínua",
     "about": "Sobre {label}",
-    "info": "O Octadash envia as linhas que grava, a cada poucos minutos, para um webhook ou um bucket seu, e assim um data warehouse, um data lake ou um backup recebe cada evento, erro, linha de log ou pagamento sem ninguém baixar nada. Cada destino começa com os dados gravados depois que ele é criado; o passado você baixa acima. O que for apagado depois no Octadash (dados de uma pessoa, retenção menor) continua onde já foi entregue.",
+    "info": "O Octadash envia as linhas que grava, a cada poucos minutos, para um webhook ou um bucket seu, e assim um data warehouse, um data lake ou um backup recebe cada evento, erro, linha de log ou pagamento sem ninguém baixar nada. Cada destino começa com os dados gravados depois que ele é criado; para mandar o passado também, use Enviar dados antigos nele, ou baixe acima. O que for apagado depois no Octadash (dados de uma pessoa, retenção menor) continua onde já foi entregue.",
     "intro": "Envie os dados brutos sozinhos, conforme chegam, para um webhook ou um bucket compatível com S3 (AWS S3, Cloudflare R2, Backblaze B2, MinIO).",
     "new": "Novo destino",
     "newTitle": "Novo destino de exportação",
@@ -7861,6 +7877,20 @@
       "type": "Escolha para onde enviar.",
       "products": "Escolha pelo menos um produto, ou todos.",
       "fields": "Confira estes campos: {fields}."
+    },
+    "backfill": {
+      "button": "Enviar dados antigos",
+      "title": "Enviar dados antigos para {name}",
+      "intro": "Um destino manda o que foi gravado depois que ele foi criado. Isto manda também o que o Octadash já guardou, a partir do dia que você escolher, do mais antigo para o mais novo, um pouco a cada rodada até alcançar. Nada vai duas vezes: o que foi gravado depois que o destino começou já foi enviado. Arquivos no bucket vão para backfill/; o webhook recebe o cabeçalho x-octadash-backfill.",
+      "from": "A partir de",
+      "fromHint": "Desde o começo deste dia (UTC). Só vai o que o Octadash ainda guarda.",
+      "start": "Começar a enviar",
+      "cancel": "Cancelar",
+      "stop": "Parar de enviar dados antigos",
+      "badDate": "Escolha um dia antes de hoje.",
+      "sending": "Enviando dados antigos desde {from}: {rows, plural, one {# linha} other {# linhas}} até agora",
+      "failing": "O envio dos dados antigos desde {from} falhou e tenta de novo na próxima rodada: {error}",
+      "done": "Dados antigos desde {from} enviados: {rows, plural, one {# linha} other {# linhas}}"
     }
   },
   "ingestLimits": {

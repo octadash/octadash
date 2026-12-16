@@ -5,6 +5,7 @@ import {
   type ConnectionRow,
   type ConnectionRule,
   type CostSplit,
+  cancelExportBackfill,
   checkUsagePrice,
   createConnection,
   deleteChannel,
@@ -43,6 +44,7 @@ import {
   recordCostSplit,
   removeConnectionProject,
   removeCostShare,
+  requestExportBackfill,
   saveExportDestination,
   saveFixedCost,
   saveOrganizationSettings,
@@ -78,6 +80,8 @@ import { services } from './context'
 import { tagsByConnection } from './cost-tags'
 import {
   ALL_EXPORT_KINDS,
+  backfillStart,
+  backfillState,
   destinationState,
   destinationTarget,
   readDraft,
@@ -267,6 +271,7 @@ const EXPORT_TOOLS: Tool[] = [
           lastRunAt: d.lastRunAt?.toISOString() ?? null,
           error: d.lastError,
           failingSince: d.failingSince?.toISOString() ?? null,
+          backfill: backfillState(d),
         })),
         kinds: ALL_EXPORT_KINDS,
         add: page('/settings/export'),
@@ -278,7 +283,7 @@ const EXPORT_TOOLS: Tool[] = [
     needs: [['settings', 'write']],
     title: 'Change a continuous export destination',
     description:
-      'Changes what a destination sends (kinds, products), how often (5, 60 or 1440 minutes), the format, its name, or pauses and resumes it. A kind added starts from now; rows written while paused go out when it resumes. Its address and keys stay; to change those, panel_page data_export.',
+      'Changes what a destination sends (kinds, products), how often (5, 60 or 1440 minutes), the format, its name, or pauses and resumes it. A kind added starts from now; rows written while paused go out when it resumes. backfillFrom (YYYY-MM-DD, before today) also sends the past from the start of that day (UTC): rows written before the destination began, oldest first, a little at each run until it catches up, under backfill/ in a bucket or with the x-octadash-backfill header on a webhook; it replaces a backfill that was going, and list_exports shows how far it got. stopBackfill stops one. Its address and keys stay; to change those, panel_page data_export.',
     input: z.object({
       destination: z.string().describe('Destination name or id, from list_exports.'),
       name: z.string().trim().min(1).max(80).optional(),
@@ -293,12 +298,21 @@ const EXPORT_TOOLS: Tool[] = [
       everyMinutes: z.union([z.literal(5), z.literal(60), z.literal(1440)]).optional(),
       format: z.enum(['ndjson', 'csv']).optional(),
       enabled: z.boolean().optional(),
+      backfillFrom: z
+        .string()
+        .regex(/^\d{4}-\d{2}-\d{2}$/)
+        .optional()
+        .describe('Also send the past from this day (YYYY-MM-DD, UTC, before today).'),
+      stopBackfill: z.boolean().optional().describe('Stop the backfill that is going.'),
     }),
     writes: true,
     async run(input, { orgId, userId }) {
       await requireManagerOf(orgId, userId)
       const { db } = services()
       const current = await oneDestination(orgId, input.destination)
+      const backfillFrom = input.backfillFrom as string | undefined
+      const from = backfillFrom === undefined ? undefined : backfillStart(backfillFrom)
+      if (from === null) throw new Error('backfillFrom must be a day before today, as YYYY-MM-DD.')
       const products = await listProjects(db, orgId)
       const chosen = input.products as 'all' | string[] | undefined
       const read = await readDraft(
@@ -334,7 +348,13 @@ const EXPORT_TOOLS: Tool[] = [
         { ...read.input, config: current.config, secrets: {} },
         { id: current.id },
       )
-      return done('Export destination changed.', { destination: read.input.name })
+      if (input.stopBackfill) await cancelExportBackfill(db, orgId, current.id)
+      if (from) await requestExportBackfill(db, orgId, current.id, from)
+      return done('Export destination changed.', {
+        destination: read.input.name,
+        ...(from ? { backfillFrom: backfillFrom } : {}),
+        ...(input.stopBackfill ? { backfill: 'stopped' } : {}),
+      })
     },
   },
   {

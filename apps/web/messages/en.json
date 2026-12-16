@@ -431,7 +431,8 @@
         "seo_blocked": "Site hidden from search",
         "organic_dropped": "Visits from search fell",
         "login_failures": "Failed logins",
-        "products_quiet": "Products stopped together"
+        "products_quiet": "Products stopped together",
+        "export_failing": "Export failing"
       },
       "more": "{count, plural, one {# more on the product page} other {# more on the product page}}",
       "deploy": "Deploy of {name} went live at {at}"
@@ -1306,6 +1307,12 @@
         "title": "Products stopped together",
         "body": "A signal, with no message: several products that send events all day stopped at the same time.",
         "info": "One product going quiet has its own rules (Key event stopped, Service went quiet). Several at once points to what they share: the Octadash ingest, the network to it, a key rotated everywhere, an SDK update. Only products that sent events in most hours of the day before count, so a product quiet at night is left out. Each one waits the minutes set here, or three of its usual gaps between events when that is longer. One signal for the organization, shown on the product that stopped first and naming all of them; it closes when fewer than the number of products set here are still quiet. Make it an emergency to get a message."
+      },
+      "export_failing": {
+        "title": "Export failing",
+        "body": "A continuous export destination (Settings, Export data) could not deliver, or sending its past data failed.",
+        "info": "Each run tries again from where it stopped, so no row is lost while it fails; the receiver drops what arrives twice by the batch id. One signal per destination, shown on its first chosen product, or on the organization’s first product when it sends all of them. It waits the minutes set here, closes at the next delivery, and closes without a message when the destination is paused or deleted. Make it an emergency to get a message.",
+        "note": "Destinations are set in Settings, Export data."
       }
     },
     "legend": "Levels",
@@ -1849,7 +1856,8 @@
       "seo_blocked": "{product} · hidden from search",
       "organic_dropped": "{product} · visits from search fell",
       "login_failures": "{product} · failed logins",
-      "products_quiet": "{product} and others · stopped sending events"
+      "products_quiet": "{product} and others · stopped sending events",
+      "export_failing": "{name} · export failing"
     },
     "httpStatus": "HTTP {code}",
     "summary": {
@@ -1901,7 +1909,8 @@
       "organicDroppedMaybe": "{count} visits from search in the last 7 days, {percent}% under the {expected} of a usual week. {found, plural, one {# SEO problem is} other {# SEO problems are}} open and may be related: see SEO.",
       "loginFailures": "{count} failed logins in the last hour (event {event}); about {expected} an hour is usual. Someone may be trying passwords, or the login may be broken.",
       "productsQuiet": "These products stopped sending events at the same time: {products}. Several at once points to what they share: the network to the ingest, a key rotated, an SDK update, a deploy of all of them. Closes by itself when they send again.",
-      "productsQuietAll": "Every product that sends steadily stopped at the same time: {products}. Check the Octadash ingest and the network to it first. Closes by itself when they send again."
+      "productsQuietAll": "Every product that sends steadily stopped at the same time: {products}. Check the Octadash ingest and the network to it first. Closes by itself when they send again.",
+      "exportFailing": "{backfill, select, yes {Sending past data to {name} failed} other {The continuous export to {name} could not deliver}}: {error} Each run tries again from where it stopped, so nothing is lost. Check the address and keys in Settings, Export data; it closes by itself at the next delivery."
     },
     "onIt": "{name} is on it · since {time}",
     "nobody": "Nobody on it yet",
@@ -2039,7 +2048,8 @@
       "seo_blocked": "{product} · search engines can read it again",
       "organic_dropped": "{product} · visits from search back to usual",
       "login_failures": "{product} · failed logins",
-      "products_quiet": "{product} and others · stopped sending events"
+      "products_quiet": "{product} and others · stopped sending events",
+      "export_failing": "{name} · export failing"
     },
     "spike": {
       "title": "Issues behind the spike",
@@ -2135,7 +2145,8 @@
       "seo_blocked": "{product}: hidden from search",
       "organic_dropped": "{product}: visits from search fell",
       "login_failures": "{product}: spike of failed logins",
-      "products_quiet": "{count} products stopped sending events"
+      "products_quiet": "{count} products stopped sending events",
+      "export_failing": "{product}: export to {name} failing"
     },
     "short": {
       "monitor_down": "{product} down",
@@ -2182,7 +2193,8 @@
       "seo_blocked": "{product} hidden from search",
       "organic_dropped": "{product} search visits fell",
       "login_failures": "{product} failed logins",
-      "products_quiet": "{count} products quiet"
+      "products_quiet": "{count} products quiet",
+      "export_failing": "{name} export failing"
     },
     "detail": {
       "monitor_down": "Monitor “{name}”: {reason}",
@@ -2229,7 +2241,8 @@
       "seo_blocked": "robots.txt or noindex tells search engines to stay out",
       "organic_dropped": "{count} in 7 days, {percent}% under the {expected} of a usual week",
       "login_failures": "{count} in the last hour, about {expected} usual",
-      "products_quiet": "Starting with {product}, at the same time"
+      "products_quiet": "Starting with {product}, at the same time",
+      "export_failing": "{error}"
     },
     "detailNoReason": {
       "monitor_down": "Monitor “{name}” is not answering",
@@ -2276,7 +2289,8 @@
       "seo_blocked": "robots.txt or noindex tells search engines to stay out",
       "organic_dropped": "{count} in 7 days, {percent}% under the {expected} of a usual week",
       "login_failures": "{count} in the last hour, about {expected} usual",
-      "products_quiet": "Starting with {product}, at the same time"
+      "products_quiet": "Starting with {product}, at the same time",
+      "export_failing": "{error}"
     },
     "kind": {
       "monitor_down": "Down",
@@ -2323,7 +2337,8 @@
       "seo_blocked": "Hidden from search",
       "organic_dropped": "Visits from search fell",
       "login_failures": "Failed logins",
-      "products_quiet": "Products stopped together"
+      "products_quiet": "Products stopped together",
+      "export_failing": "Export failing"
     },
     "count": "{count, plural, one {# emergency} other {# emergencies}}",
     "countProducts": "{count} emergencies on {products} products",
@@ -2413,7 +2428,8 @@
     "seoBack": "Search engines can read {product} again",
     "organicBack": "Visits from search are back to usual on {product}",
     "loginsBack": "Failed logins are back to usual on {product}",
-    "quietBack": "Products are sending events again"
+    "quietBack": "Products are sending events again",
+    "exportBack": "{name}: export delivering again"
   },
   "traffic": {
     "title": "Traffic",
@@ -7765,7 +7781,7 @@
   "exportDestinations": {
     "title": "Continuous export",
     "about": "About {label}",
-    "info": "Octadash sends the rows it writes, every few minutes, to a webhook or a bucket of yours, so a warehouse, a data lake or a backup gets each event, error, log line or payment without anyone downloading it. Each destination starts with the data written after it is made; download the past above. Data deleted later in Octadash (a person's data, a shorter retention) stays where it was sent.",
+    "info": "Octadash sends the rows it writes, every few minutes, to a webhook or a bucket of yours, so a warehouse, a data lake or a backup gets each event, error, log line or payment without anyone downloading it. Each destination starts with the data written after it is made; to send the past too, use Send past data on it, or download it above. Data deleted later in Octadash (a person's data, a shorter retention) stays where it was sent.",
     "intro": "Send the raw data on its own, as it arrives, to a webhook or an S3-compatible bucket (AWS S3, Cloudflare R2, Backblaze B2, MinIO).",
     "new": "New destination",
     "newTitle": "New export destination",
@@ -7861,6 +7877,20 @@
       "type": "Choose where to send.",
       "products": "Choose at least one product, or all of them.",
       "fields": "Check these fields: {fields}."
+    },
+    "backfill": {
+      "button": "Send past data",
+      "title": "Send past data to {name}",
+      "intro": "A destination sends what is written after it was made. This also sends what Octadash already kept, from the day you choose, oldest first, a little at each run until it catches up. Nothing goes twice: rows written after the destination began were already sent. Files in a bucket go under backfill/; a webhook gets the header x-octadash-backfill.",
+      "from": "From",
+      "fromHint": "From the start of this day (UTC). Only what Octadash still keeps can go.",
+      "start": "Start sending",
+      "cancel": "Cancel",
+      "stop": "Stop sending past data",
+      "badDate": "Choose a day before today.",
+      "sending": "Sending past data from {from}: {rows, plural, one {# row} other {# rows}} so far",
+      "failing": "Sending past data from {from} failed, trying again at the next run: {error}",
+      "done": "Past data from {from} sent: {rows, plural, one {# row} other {# rows}}"
     }
   },
   "ingestLimits": {
