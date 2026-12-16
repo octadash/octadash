@@ -146,6 +146,9 @@ importers:
       '@octadash/snippets':
         specifier: workspace:*
         version: link:../../packages/snippets
+      '@octadash/storage':
+        specifier: workspace:*
+        version: link:../../packages/storage
       '@octadash/uptime':
         specifier: workspace:*
         version: link:../../packages/uptime

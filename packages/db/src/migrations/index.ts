@@ -86,6 +86,8 @@ import * as m0084 from './0084_email'
 import * as m0085 from './0085_code_host_kinds'
 import * as m0086 from './0086_click_capture'
 import * as m0087 from './0087_surveys'
+import * as m0088 from './0088_expense_receipts'
+import * as m0089 from './0089_payment_cards'
 
 /**
  * Migrations are imported statically (not read from disk) so they survive
@@ -179,4 +181,6 @@ export const migrations: Record<string, Migration> = {
   '0085_code_host_kinds': m0085,
   '0086_click_capture': m0086,
   '0087_surveys': m0087,
+  '0088_expense_receipts': m0088,
+  '0089_payment_cards': m0089,
 }

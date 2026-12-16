@@ -69,6 +69,7 @@ export interface Database {
   usage_price: UsagePriceTable
   usage_price_version: UsagePriceVersionTable
   expense: ExpenseTable
+  payment_card: PaymentCardTable
   expense_share: ExpenseShareTable
   tax_rate: TaxRateTable
   source: SourceTable
@@ -818,6 +819,21 @@ export interface ExpenseTable {
   updated_by: string | null
   created_at: Generated<Date>
   updated_at: ColumnType<Date, Date | undefined, Date>
+  /** The attached receipt in the file storage (migration 0091); null: none. */
+  receipt_key: ColumnType<string | null, string | null | undefined, string | null>
+  receipt_name: ColumnType<string | null, string | null | undefined, string | null>
+  receipt_type: ColumnType<string | null, string | null | undefined, string | null>
+  receipt_bytes: ColumnType<number | null, number | null | undefined, number | null>
+}
+
+/** A credit card: when its bill closes and when it is due (migration 0092). */
+export interface PaymentCardTable {
+  id: string
+  org_id: string
+  name: string
+  closing_day: number
+  due_day: number
+  created_at: Generated<Date>
 }
 
 export interface ExpenseShareTable {

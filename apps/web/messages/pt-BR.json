@@ -6443,6 +6443,44 @@
     "back": "← Custos",
     "new": "Registrar gasto",
     "exportCsv": "Exportar CSV",
+    "cards": {
+      "button": "Cartões",
+      "title": "Cartões",
+      "intro": "Os cartões de crédito com que você paga: o dia em que cada fatura fecha e o dia em que vence. Escolher um cartão em um gasto põe o pagamento no vencimento da fatura em que a compra entra.",
+      "empty": "Nenhum cartão ainda. Adicione os que pagam os seus gastos.",
+      "name": "Nome",
+      "namePlaceholder": "Visa da empresa",
+      "closingDay": "Fatura fecha no dia",
+      "closingHint": "Compras neste dia ou depois vão para a fatura seguinte.",
+      "dueDay": "Vence no dia",
+      "add": "Adicionar cartão",
+      "remove": "Remover {name}",
+      "days": "Fecha dia {closing}, vence dia {due}",
+      "errors": {
+        "name": "Dê ao cartão um nome de até 60 caracteres.",
+        "days": "Os dias vão de 1 a 31.",
+        "notFound": "Este cartão não existe mais."
+      }
+    },
+    "receipt": {
+      "title": "Comprovante",
+      "info": "A nota ou a foto da compra, guardada com o gasto: um PDF ou uma foto (PNG, JPEG, WebP, HEIC) de até 10 MB. Apagar o gasto apaga o comprovante junto.",
+      "download": "Baixar comprovante",
+      "remove": "Tirar comprovante",
+      "attach": "Anexar comprovante",
+      "replace": "Trocar comprovante",
+      "file": "Arquivo",
+      "noStorage": "Este Octadash não tem armazenamento de arquivos ligado no painel, então não guarda comprovantes. Peça a quem cuida dele para pôr as variáveis STORAGE_* também no painel.",
+      "listLabel": "Comprovante de {name}",
+      "errors": {
+        "notFound": "Este gasto não existe mais.",
+        "type": "Só um PDF ou uma foto (PNG, JPEG, WebP, HEIC) serve de comprovante.",
+        "size": "O arquivo passa de 10 MB.",
+        "empty": "Escolha um arquivo antes.",
+        "noStorage": "Este Octadash não tem armazenamento de arquivos ligado no painel.",
+        "failed": "O comprovante não foi salvo. Tente de novo daqui a pouco."
+      }
+    },
     "newTitle": "Registrar gasto",
     "editTitle": "Editar gasto",
     "dialogIntro": "Uma compra, um parcelamento ou uma assinatura que nenhuma integração lê. Entra em Custos e no Resultado.",
@@ -6572,6 +6610,11 @@
         "month": "Mês",
         "year": "Ano"
       },
+      "card": "Cartão (opcional)",
+      "cardHint": "Pagou no cartão de crédito? Escolha o cartão e o pagamento cai no vencimento da fatura em que a compra entra. Os cartões ficam em Cartões, na página de Gastos.",
+      "noCard": "Sem cartão",
+      "cardPaid": "Pago em {date}, no vencimento da fatura do {card} em que a compra entra.",
+      "cardFirst": "Primeiro pagamento em {date}, no vencimento da fatura do {card} em que a compra entra.",
       "firstInstallment": "Primeira parcela em",
       "startsOn": "Começa em",
       "when": {

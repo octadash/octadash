@@ -20,6 +20,7 @@
     "@octadash/integrations": "workspace:*",
     "@octadash/queue": "workspace:*",
     "@octadash/snippets": "workspace:*",
+    "@octadash/storage": "workspace:*",
     "@octadash/uptime": "workspace:*",
     "@simplewebauthn/browser": "^14.2.0",
     "better-auth": "^1.7.30",

@@ -3039,3 +3039,44 @@ Frente 63 of the mutirão. Per product, off by default, like person profiles.
   api.bitbucket.org, so a `next` link can never send the token elsewhere.
 - **Bitbucket lists files five folders deep** (it has no recursive tree); a
   lockfile deeper than that is not read.
+
+## Expenses: a receipt attached (2026-12-16)
+
+- **What**: the Edit expense dialog attaches one receipt per expense (PDF,
+  PNG, JPEG, WebP, HEIC, up to 10 MB). A clip next to the description downloads
+  it. MCP: `attach_receipt` (base64) and `remove_receipt`; `list_expenses`
+  shows name, type and size. Migration `expense_receipts` adds four columns.
+- **Where the file lives**: the same S3 storage as received files, under
+  `receipts/<org>/<expense>/<id>`, outside `files/`, so the retention and the
+  space limit never delete a receipt. Replacing, removing or deleting the
+  expense deletes the old file; a failed delete leaves a stray file, never a
+  broken expense.
+- **Upload through a route, not the form's action**: Next limits a server
+  action's body to 1 MB and raising it would raise it for every action. The
+  route `/api/expenses/<id>/receipt` takes the file; the dialog sends it
+  after the expense exists, which is why a new expense gets its receipt from
+  the pencil.
+- **Safety**: the kind is read from the first bytes, not from the name or the
+  type the browser sends; anything else is refused (415). The download is
+  always an attachment with `nosniff`, so a file never runs as a page of the
+  panel. Only owners and admins attach or remove; whoever sees the expense
+  downloads (a limited member only for their products' expenses).
+- **The panel now needs `STORAGE_*`** like the ingest and the worker. Without
+  them the dialog says receipts are off; nothing else changes.
+- **Left for later**: several receipts per expense, reading the amount from
+  the receipt, receipts in the CSV.
+
+## Expenses: cards with closing and due days (2026-12-16)
+
+- **What**: Cards on the Expenses page keeps the organization's credit cards
+  (name, closing day, due day; table `payment_card`). The expense form gets a
+  Card field: picking one puts the payment, or the first installment, on the
+  due day of the bill the purchase falls in. MCP `list_cards`, `save_card`,
+  `delete_card`, and `card` on `add_expense` and `update_expense`.
+- **The rule** (`cardDueDate`): a purchase on or after the closing day goes to
+  the next bill, as Brazilian cards count it; the bill is due in the month it
+  closes when the due day comes after the closing day, else in the month after;
+  days past a month's end fall on its last day.
+- **A suggestion, not a link**: the expense keeps only the date. Tying each
+  expense to a card belongs with reading the card's bill (Open Finance, left
+  out), and a card removed would otherwise change old months.

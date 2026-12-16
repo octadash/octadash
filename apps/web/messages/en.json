@@ -6443,6 +6443,44 @@
     "back": "← Costs",
     "new": "Register expense",
     "exportCsv": "Export CSV",
+    "cards": {
+      "button": "Cards",
+      "title": "Cards",
+      "intro": "The credit cards you pay with: the day each bill closes and the day it is due. Picking a card on an expense puts the payment on the due day of the bill the purchase falls in.",
+      "empty": "No card yet. Add the ones you pay expenses with.",
+      "name": "Name",
+      "namePlaceholder": "Company Visa",
+      "closingDay": "Bill closes on day",
+      "closingHint": "Purchases on this day or later go to the next bill.",
+      "dueDay": "Due on day",
+      "add": "Add card",
+      "remove": "Remove {name}",
+      "days": "Closes on the {closing}, due on the {due}",
+      "errors": {
+        "name": "Give the card a name of up to 60 characters.",
+        "days": "Days go from 1 to 31.",
+        "notFound": "This card no longer exists."
+      }
+    },
+    "receipt": {
+      "title": "Receipt",
+      "info": "The invoice or the photo of the purchase, kept with the expense: a PDF or a photo (PNG, JPEG, WebP, HEIC) up to 10 MB. Deleting the expense deletes it too.",
+      "download": "Download receipt",
+      "remove": "Remove receipt",
+      "attach": "Attach receipt",
+      "replace": "Replace receipt",
+      "file": "File",
+      "noStorage": "This Octadash has no file storage set for the panel, so it cannot keep receipts. Ask whoever runs it to set STORAGE_* on the panel too.",
+      "listLabel": "Receipt of {name}",
+      "errors": {
+        "notFound": "This expense no longer exists.",
+        "type": "Only a PDF or a photo (PNG, JPEG, WebP, HEIC) can be a receipt.",
+        "size": "The file is over 10 MB.",
+        "empty": "Choose a file first.",
+        "noStorage": "This Octadash has no file storage set for the panel.",
+        "failed": "The receipt was not saved. Try again in a moment."
+      }
+    },
     "newTitle": "Register expense",
     "editTitle": "Edit expense",
     "dialogIntro": "A purchase, installments or a subscription no integration reads. It enters Costs and Result.",
@@ -6572,6 +6610,11 @@
         "month": "Month",
         "year": "Year"
       },
+      "card": "Card (optional)",
+      "cardHint": "Paid with a credit card? Pick it and the payment falls on the due day of the bill the purchase goes to. Cards are added in Cards, on the Expenses page.",
+      "noCard": "No card",
+      "cardPaid": "Paid on {date}, when the {card} bill it falls in is due.",
+      "cardFirst": "First payment on {date}, when the {card} bill it falls in is due.",
       "firstInstallment": "First installment in",
       "startsOn": "Starts in",
       "when": {
