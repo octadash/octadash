@@ -6118,7 +6118,46 @@
       "save": "Save"
     },
     "unconverted": "Some amounts in {currencies} have no exchange rate yet and count as zero.",
-    "incomplete": "Some data could not be read now; the numbers may be lower than they are."
+    "incomplete": "Some data could not be read now; the numbers may be lower than they are.",
+    "pace": {
+      "title": "Break-even, burn and runway",
+      "infoLabel": "How these are worked out",
+      "info": "From the average of the last closed months, up to 3, before the month shown (the current month is still open, so it is left out). Break-even: the revenue a month where the result is zero, at today’s costs and the same share of gateway fees and tax. Burn: what goes out each month beyond what comes in, the average result when it is negative. Runway: the cash typed in divided by the burn, counted from the day it was typed. Octadash reads no bank: type the cash in yourself and update it when it changes.",
+      "noMonth": "Needs a closed month. Come back when this one ends.",
+      "span": "{from} to {to}",
+      "perMonth": "{amount}/month",
+      "breakEven": "Break-even",
+      "gap": "{gap} a month more than the {gross} it makes now ({share} more).",
+      "past": "Already past it: it makes {gross} a month.",
+      "noBreakEven": "Fees and tax take all the revenue: no revenue reaches it.",
+      "burn": "Burn",
+      "burning": "Average result of {span}.",
+      "notBurning": "Not burning: average result of {span}.",
+      "runway": "Runway",
+      "months": "{n} months",
+      "lasts": "Lasts",
+      "until": "{cash} on {day}: runs out around {month}.",
+      "cashOn": "{cash} on {day}, and it is not going down at this pace.",
+      "noRate": "Typed in {currency}, with no exchange rate yet.",
+      "noCash": "Type in the cash you have to see how long it lasts.",
+      "typeCash": "Type in cash",
+      "changeCash": "Update cash",
+      "surplus": "Left over"
+    },
+    "cash": {
+      "title": "Cash",
+      "intro": "What the organization has today, in the bank and at the gateways. Octadash reads no bank: type it in and update it when it changes. Every one is kept; the newest counts.",
+      "amount": "Cash ({currency})",
+      "amountHint": "In the organization’s currency.",
+      "onDay": "On",
+      "onDayHint": "The day the balance is from; runway counts from it.",
+      "save": "Save",
+      "errors": {
+        "wholeOrg": "Only someone who sees every product can type in the cash.",
+        "amount": "Type an amount, 0 or more.",
+        "day": "Pick a day up to today."
+      }
+    }
   },
   "stores": {
     "sectionTitle": "App stores",

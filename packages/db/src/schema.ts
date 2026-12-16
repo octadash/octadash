@@ -62,6 +62,7 @@ export interface Database {
   expense: ExpenseTable
   expense_share: ExpenseShareTable
   tax_rate: TaxRateTable
+  cash_balance: CashBalanceTable
   source: SourceTable
   source_key: SourceKeyTable
   project_area: ProjectAreaTable
@@ -710,6 +711,19 @@ export interface TaxRateTable {
   project_key: Generated<string>
   percent: number
   updated_at: ColumnType<Date, Date | undefined, Date>
+}
+
+/** Cash the organization had on a day, as typed in, for runway (migration 0075). */
+export interface CashBalanceTable {
+  id: string
+  org_id: string
+  /** Minor units of `currency`; bigint comes back as a string. */
+  amount: ColumnType<string, number, number>
+  currency: string
+  /** "2026-12-16"; the date type comes back as a Date unless parsed. */
+  on_day: ColumnType<Date, string, string>
+  created_by: ColumnType<string, string | undefined, string>
+  created_at: CreatedAt
 }
 
 /** One provider account's terms for one item of the costs apps report. */

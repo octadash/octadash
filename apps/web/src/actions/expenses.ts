@@ -1,12 +1,19 @@
 'use server'
 
-import { deleteExpense, saveExpense, setTaxRate } from '@octadash/db'
+import {
+  addCashBalance,
+  deleteExpense,
+  getOrganizationSettings,
+  saveExpense,
+  setTaxRate,
+} from '@octadash/db'
 import { revalidatePath } from 'next/cache'
 import { getTranslations } from 'next-intl/server'
 import type { FormState } from '@/components/action-form'
 import { parseAmount } from '@/lib/costs'
 import { type ExpenseDraft, expenseFromDraft } from '@/lib/expenses'
 import { digitsOf } from '@/lib/money'
+import { dayIn } from '@/lib/period'
 import { audit } from '@/server/audit-panel'
 import { services } from '@/server/context'
 import { requireManager } from '@/server/session'
@@ -120,6 +127,27 @@ export async function saveTaxRatesAction(_: FormState, formData: FormData): Prom
   }
   for (const c of changes) await setTaxRate(db, org.id, c.projectId, c.percent)
   if (changes.length > 0) await audit('set_tax_rate', {}, { rates: changes })
+  revalidatePath('/', 'layout')
+  return { done: true }
+}
+
+/**
+ * "Save" on Cash: what the organization has today (or on a day), in its
+ * currency, for runway. Each one typed is kept; the newest counts.
+ */
+export async function saveCashBalanceAction(_: FormState, formData: FormData): Promise<FormState> {
+  const t = await getTranslations('result.cash.errors')
+  const { org, user, access } = await requireManager()
+  if (access !== null) return { error: t('wholeOrg') }
+  const { db } = services()
+  const { currency, timeZone } = await getOrganizationSettings(db, org.id)
+  const amount = parseAmount(text(formData.get('amount')), digitsOf(currency))
+  if (amount === null) return { error: t('amount') }
+  const today = dayIn(new Date(), timeZone)
+  const onDay = text(formData.get('onDay')) || today
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(onDay) || onDay > today) return { error: t('day') }
+  await addCashBalance(db, { orgId: org.id, amount, currency, onDay, createdBy: user.id })
+  await audit('set_cash_balance', {}, { amount, currency, onDay })
   revalidatePath('/', 'layout')
   return { done: true }
 }

@@ -6118,7 +6118,46 @@
       "save": "Salvar"
     },
     "unconverted": "Alguns valores em {currencies} ainda não têm cotação e contam como zero.",
-    "incomplete": "Alguns dados não puderam ser lidos agora; os números podem estar menores do que são."
+    "incomplete": "Alguns dados não puderam ser lidos agora; os números podem estar menores do que são.",
+    "pace": {
+      "title": "Ponto de equilíbrio, queima e runway",
+      "infoLabel": "Como são calculados",
+      "info": "Pela média dos últimos meses fechados, até 3, antes do mês mostrado (o mês atual ainda está aberto e fica fora). Ponto de equilíbrio: a receita por mês em que o resultado fica zero, com os custos de hoje e a mesma parte de taxas do gateway e imposto. Queima: o que sai por mês além do que entra, o resultado médio quando é negativo. Runway: o caixa informado dividido pela queima, contado a partir do dia informado. O Octadash não lê banco: informe o caixa você mesmo e atualize quando mudar.",
+      "noMonth": "Precisa de um mês fechado. Volte quando este acabar.",
+      "span": "{from} a {to}",
+      "perMonth": "{amount}/mês",
+      "breakEven": "Ponto de equilíbrio",
+      "gap": "Faltam {gap} por mês além dos {gross} de hoje ({share} a mais).",
+      "past": "Já passou: entra {gross} por mês.",
+      "noBreakEven": "Taxas e imposto levam toda a receita: nenhuma receita chega lá.",
+      "burn": "Queima",
+      "burning": "Resultado médio de {span}.",
+      "notBurning": "Não está queimando: resultado médio de {span}.",
+      "runway": "Runway",
+      "months": "{n} meses",
+      "lasts": "Não acaba",
+      "until": "{cash} em {day}: acaba por volta de {month}.",
+      "cashOn": "{cash} em {day}, e não diminui neste ritmo.",
+      "noRate": "Informado em {currency}, ainda sem câmbio.",
+      "noCash": "Informe quanto tem em caixa para ver quanto tempo dura.",
+      "typeCash": "Informar caixa",
+      "changeCash": "Atualizar caixa",
+      "surplus": "Sobra"
+    },
+    "cash": {
+      "title": "Caixa",
+      "intro": "Quanto a organização tem hoje, no banco e nos gateways. O Octadash não lê banco: informe e atualize quando mudar. Todos ficam guardados; vale o mais novo.",
+      "amount": "Caixa ({currency})",
+      "amountHint": "Na moeda da organização.",
+      "onDay": "Em",
+      "onDayHint": "O dia do saldo; o runway conta a partir dele.",
+      "save": "Salvar",
+      "errors": {
+        "wholeOrg": "Só quem vê todos os produtos pode informar o caixa.",
+        "amount": "Digite um valor, 0 ou mais.",
+        "day": "Escolha um dia até hoje."
+      }
+    }
   },
   "stores": {
     "sectionTitle": "Lojas de apps",

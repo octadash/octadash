@@ -281,6 +281,7 @@ the assistant sees.
 | `delete_expense` | Costs: write and delete | Deletes an expense from every month it counted in. |
 | `result` | Money: read, Costs: read | [Result](/use/result): gross revenue, gateway fees, tax, net revenue, costs and result per product, for the month, the year and since the start; by month of use (default) or when paid. |
 | `set_tax_rate` | Costs: write | The percent of revenue paid in tax, the organization's or a product's, for the estimate until the tax paid is registered. |
+| `set_cash_balance` | Costs: write | The cash the organization has on a day, typed in, for runway in `result` (`pace`: break-even and burn; `cash`: runway). |
 | `update_channel`, `test_channel` | Alerts: write | Renames a channel, changes its language, turns it off or on; sends a test message. |
 | `delete_channel`   | Alerts: write and delete | Deletes a channel. |
 | `organization`     | Settings: read | Name, currency, time zone, whether two-step sign-in is required, and the members with their roles, the products each one sees and how they sign in. |

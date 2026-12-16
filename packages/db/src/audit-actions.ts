@@ -195,6 +195,7 @@ export const AUDIT_ACTIONS = {
   update_expense: ['costs', 'change'],
   delete_expense: ['costs', 'delete'],
   set_tax_rate: ['costs', 'change'],
+  set_cash_balance: ['costs', 'change'],
   set_usage_price: ['costs', 'change'],
   delete_usage_price: ['costs', 'delete'],
   connect_infra: ['costs', 'connect'],
