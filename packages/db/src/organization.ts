@@ -251,7 +251,7 @@ export async function getStartedProgress(
 /**
  * Deletes everything the organization has in Postgres: products (with their
  * sources, keys, monitors, areas and rules), channels, incidents and their
- * notifications, groups and settings. Members and invitations go with the
+ * notifications, on-call schedules and escalation policies, groups and settings. Members and invitations go with the
  * organization itself, in auth. Events in ClickHouse stay until their TTL;
  * without keys or products nothing reaches them.
  */
@@ -261,6 +261,9 @@ export async function deleteOrganizationData(db: Db, orgId: string) {
       'issue_comment',
       'notification',
       'incident',
+      'escalation_policy',
+      'oncall_schedule',
+      'calendar_feed',
       'alert_rule',
       'channel',
       'product_group',

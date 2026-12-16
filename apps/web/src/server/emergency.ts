@@ -21,7 +21,7 @@ const SAME_TIME_MS = 60 * 60_000
 
 export type TimelineEntry =
   | { kind: 'firstFailure'; at: Date; reason: string; ms: number | null }
-  | { kind: 'opened'; at: Date; failures: number | null }
+  | { kind: 'opened'; at: Date; failures: number | null; by: string | null }
   | { kind: 'sameIp'; at: Date; product: string; name: string }
   | {
       kind: 'told'
@@ -33,6 +33,22 @@ export type TimelineEntry =
   | { kind: 'note'; at: Date; name: string; body: string; mentioned: string[] }
   | { kind: 'closed'; at: Date; name: string; body: string }
   | { kind: 'resolved'; at: Date }
+  | {
+      kind: 'paged'
+      at: Date
+      /** 1 is the first step. */
+      step: number
+      /** 0 the first time through the policy. */
+      round: number
+      to: {
+        kind: 'person' | 'channel'
+        name: string
+        schedule: string | null
+        ok: boolean
+        error: string | null
+      }[]
+    }
+  | { kind: 'escalated'; at: Date; rounds: number; policy: string }
 
 export interface SameTime {
   id: string
@@ -59,6 +75,16 @@ export interface Emergency {
   previous: { id: string; startedAt: Date; minutes: number } | null
   /** ClickHouse did not answer: no chart, the rest is there. */
   complete: boolean
+}
+
+/** The JSON an escalation event keeps in its body; an empty object when unreadable. */
+function jsonBody(body: string | null): Record<string, unknown> {
+  try {
+    const value = JSON.parse(body ?? '{}')
+    return value && typeof value === 'object' ? value : {}
+  } catch {
+    return {}
+  }
 }
 
 export async function loadEmergency(
@@ -143,10 +169,12 @@ export async function loadEmergency(
       ms: firstFailure.durationMs,
     })
   }
+  const openedBy = events.find((e) => e.kind === 'opened')
   timeline.push({
     kind: 'opened',
     at: incident.started_at,
     failures: incident.kind === 'monitor_down' ? 3 : null,
+    by: openedBy ? (openedBy.user_name ?? '?') : null,
   })
   for (const other of sameTime) {
     if (other.sameIp && Math.abs(+other.startedAt - +incident.started_at) <= SAME_IP_WINDOW_MS) {
@@ -188,8 +216,41 @@ export async function loadEmergency(
           (uid) => members.find((m) => m.userId === uid)?.name ?? '?',
         ),
       })
-    } else {
+    } else if (e.kind === 'closed') {
       timeline.push({ kind: 'closed', at: e.at, name, body: e.body ?? '' })
+    } else if (e.kind === 'paged') {
+      const body = jsonBody(e.body) as {
+        step?: number
+        round?: number
+        to?: {
+          kind?: string
+          name?: string
+          schedule?: string | null
+          ok?: boolean
+          error?: string | null
+        }[]
+      }
+      timeline.push({
+        kind: 'paged',
+        at: e.at,
+        step: (body.step ?? 0) + 1,
+        round: body.round ?? 0,
+        to: (body.to ?? []).map((to) => ({
+          kind: to.kind === 'channel' ? 'channel' : 'person',
+          name: to.name ?? '?',
+          schedule: to.schedule ?? null,
+          ok: to.ok === true,
+          error: to.error ?? null,
+        })),
+      })
+    } else if (e.kind === 'escalated') {
+      const body = jsonBody(e.body) as { rounds?: number; policy?: string }
+      timeline.push({
+        kind: 'escalated',
+        at: e.at,
+        rounds: body.rounds ?? 1,
+        policy: body.policy ?? '',
+      })
     }
   }
   if (incident.resolved_at && !events.some((e) => e.kind === 'closed')) {

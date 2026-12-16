@@ -180,6 +180,8 @@ const PANEL_PAGES = {
   tv: 'TV mode: the TV button on the Overview makes or stops the private link for a screen.',
   ai_apps: 'AI apps: connected apps and manual tokens (also the token for the REST API).',
   data_export: 'Data export: download raw events, errors, logs and more as CSV or NDJSON.',
+  on_call:
+    "On call: schedules, overrides and escalation policies (also through on_call and the save_ tools), and each person's private calendar link of their turns, which only they make (shown once).",
   app_store_keys:
     'App Store Connect: Connect App Store Connect with the Issuer ID, the Key ID and the .p8 file of a Team key with the Admin role (Users and Access, Integrations, App Store Connect API). Then app_store lists the apps and set_store_app_product gives each one its product.',
   google_play_keys:
@@ -236,6 +238,7 @@ export const ACCOUNT_TOOLS: Tool[] = [
           tv: '/all',
           ai_apps: '/settings/api-tokens',
           data_export: '/settings/export',
+          on_call: '/settings/on-call',
           integrations: '/settings/integrations',
           app_store_keys: '/settings/integrations',
           google_play_keys: '/settings/integrations',

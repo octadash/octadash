@@ -740,9 +740,42 @@ export default async function EmergencyPage({
       case 'opened':
         return (
           <span>
-            {entry.failures ? t('entry.openedAfter', { count: entry.failures }) : t('entry.opened')}
+            {entry.by
+              ? t('entry.openedBy', { name: entry.by })
+              : entry.failures
+                ? t('entry.openedAfter', { count: entry.failures })
+                : t('entry.opened')}
           </span>
         )
+      case 'paged':
+        return (
+          <>
+            <span>
+              {entry.to.length === 0
+                ? t('entry.pagedNobody', { step: entry.step })
+                : t('entry.paged', { step: entry.step, round: entry.round + 1 })}
+            </span>
+            {entry.to.length > 0 && (
+              <span className="text-xs text-muted-foreground">
+                {entry.to.map((to, i) => (
+                  // biome-ignore lint/suspicious/noArrayIndexKey: two people may share a name
+                  <span key={`${to.name}-${i}`}>
+                    {i > 0 && ' · '}
+                    {to.schedule
+                      ? t('entry.onCallIn', { name: to.name, schedule: to.schedule })
+                      : to.name}{' '}
+                    {to.ok
+                      ? '✓'
+                      : `✕ ${to.error === 'no-email-channel' ? t('entry.noEmailChannel') : (to.error ?? '')}`}
+                    <span className="sr-only">{to.ok ? t('entry.sent') : t('entry.failed')}</span>
+                  </span>
+                ))}
+              </span>
+            )}
+          </>
+        )
+      case 'escalated':
+        return <span>{t('entry.escalated', { rounds: entry.rounds, policy: entry.policy })}</span>
       case 'sameIp':
         return (
           <span>
@@ -816,6 +849,8 @@ const ENTRY_ICON: Record<TimelineEntry['kind'], ReactNode> = {
   note: <CircleIcon className="size-2.5 fill-current text-muted-foreground" aria-hidden />,
   closed: <CheckIcon className="size-3 text-ok" aria-hidden />,
   resolved: <CheckIcon className="size-3 text-ok" aria-hidden />,
+  paged: <CircleIcon className="size-2.5 fill-current text-warn" aria-hidden />,
+  escalated: <TriangleIcon className="size-3 text-warn" aria-hidden />,
 }
 
 function Check({

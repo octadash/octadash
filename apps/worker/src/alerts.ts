@@ -72,6 +72,7 @@ import {
   serviceNormals,
   setProjectDomains,
   signupNormals,
+  startEscalation,
   subdomainScanDue,
   syncSecurityIncidents,
   takeEndedMaintenance,
@@ -92,6 +93,7 @@ import type { LivePublisher, LiveTopic, ServicesHeardStore } from '@octadash/que
 import { fetchHeaders, lookForProof, probeTls } from '@octadash/uptime'
 import type { PgBoss } from 'pg-boss'
 import { type AlertEvent, alertLocale, alertMessage } from './alert-text'
+import { escalate } from './oncall'
 import { personTopicOf, planPersonal, sendToPerson } from './person-alerts'
 import {
   type CheckRun,
@@ -448,7 +450,29 @@ export function createAlerts(deps: AlertsDeps) {
       await markNotified(trx, opened, 'open', at)
       await markNotified(trx, resolved, 'resolve', at)
       await closeNotices(trx, opened, at)
+      // Their escalation policy starts now: its first step runs right below.
+      await startEscalation(
+        trx,
+        pending.filter((i) => !i.resolved_at),
+        NOTICE_KINDS,
+        at,
+      )
     })
+    for (const orgId of await escalate({
+      db: deps.db,
+      log: deps.log,
+      panelUrl: deps.panelUrl,
+      fetch: fetchFn,
+      now,
+      notifiers,
+      configOf: (channel) => channelConfig(channel, deps.secret),
+      sendTimeoutMs: SEND_TIMEOUT_MS,
+    }).catch((err: unknown) => {
+      deps.log.error({ err }, 'escalation failed')
+      return new Set<string>()
+    })) {
+      changed.add(orgId)
+    }
     // After the commit, so a screen that reloads sees what changed.
     await tell(changed, 'incidents')
   }
