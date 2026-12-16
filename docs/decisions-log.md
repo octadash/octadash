@@ -1829,3 +1829,28 @@ Better Auth's SSO plugin (`@better-auth/sso`) signs people in.
   has Postgres.
 - **Next:** SAML (the plugin has it) and SCIM provisioning; an option to make
   SSO the only way in for the organization's domains.
+
+## Requiring two-step sign-in and resetting it (2026-12-16)
+
+The rest of block B's access work: an owner can require two-step sign-in for
+the organization and reset a member's.
+
+- **What counts as two steps**: a TOTP app code, a passkey, or an account that
+  signs in only with Google or GitHub (those providers have their own second
+  step, and Octadash can't add one to them). A password-only account does not.
+- **Required means a gate, not a lockout.** `organization_settings.require_two_factor`;
+  `requireOrg()` returns `needsTwoStep` and the panel layout shows only the
+  passkey and app-code cards (the same component as the profile) with a sign-out
+  button. Server actions and route handlers refuse through `requireTwoStepDone()`
+  and `signedInOrg()`; the MCP and the REST API refuse that person's tokens, so a
+  token made before the rule can't skip it.
+- **The owner goes first.** The switch refuses while the owner's own sign-in is
+  password-only, so turning it on can't lock out the only person who can turn
+  it off.
+- **Reset is for a lost phone or passkey**: it deletes the person's
+  `auth_two_factor` row and passkeys and sets `twoFactorEnabled` to false, in one
+  transaction. Only an owner, never on themselves, and only when the requester
+  owns every organization the person is in: a user's sign-in is shared by all
+  their organizations, so the owner of one can't weaken another's.
+- **Not done**: requiring it per role, a grace period before the gate, and an
+  email to the person when their two-step sign-in is reset.

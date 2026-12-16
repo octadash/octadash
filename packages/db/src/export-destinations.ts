@@ -4,7 +4,7 @@ import { type ExportKind, isExportKind } from './clickhouse/export'
 import type { Db } from './client'
 
 /**
- * Continuous export (migration 0059): an organization's raw rows go on their
+ * Continuous export (migration 0060): an organization's raw rows go on their
  * own, as they are written, to a webhook or an S3-compatible bucket. A
  * destination starts with the rows written after it was made; the one-off
  * export covers the past.

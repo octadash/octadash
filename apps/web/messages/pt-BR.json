@@ -142,7 +142,16 @@
       "none": "Ainda não há produtos nem grupos. Crie um produto primeiro.",
       "everyProduct": "Todos os produtos",
       "nothing": "Nenhum produto (os escolhidos foram apagados)"
-    }
+    },
+    "twoStepColumn": "Duas etapas",
+    "twoStepOff": "Desligado",
+    "twoStepApp": "Código do app",
+    "twoStepPasskey": "Passkey",
+    "twoStepBoth": "Passkey e código do app",
+    "twoStepSocial": "Google ou GitHub",
+    "resetTwoStep": "Zerar login em duas etapas",
+    "resetTwoStepTitle": "Zerar o login em duas etapas de {name}?",
+    "resetTwoStepBody": "Para celular ou passkey perdidos. O app autenticador e as passkeys saem da conta; a pessoa entra com a senha e configura de novo. Se o login em duas etapas for exigido, ela vê só isso até configurar."
   },
   "errors": {
     "generic": "Algo deu errado. Tente de novo.",
@@ -170,7 +179,9 @@
     "codeStepExpired": "Este login demorou demais. Entre de novo com seu e-mail e senha.",
     "pickProducts": "Marque pelo menos um produto ou grupo, ou escolha todos os produtos.",
     "accessEveryProduct": "Donos e admins sempre veem todos os produtos.",
-    "viewerOnlyReads": "Aqui você só lê. Peça a um admin para virar membro."
+    "viewerOnlyReads": "Aqui você só lê. Peça a um admin para virar membro.",
+    "twoStepYouFirst": "Ative o login em duas etapas para você primeiro (Configurações › Perfil), para não ficar trancado do lado de fora.",
+    "twoStepOtherOrgs": "Esta pessoa também está em uma organização que não é sua, então o login dela não pode ser zerado daqui."
   },
   "areas": {
     "overview": {
@@ -542,7 +553,15 @@
       "delete": "Excluir organização",
       "deleteTitle": "Excluir {name}?",
       "typeName": "Digite {name} para confirmar",
-      "ownersOnly": "Só donos veem isto."
+      "ownersOnly": "Só donos veem isto.",
+      "twoStepTitle": "Login em duas etapas",
+      "twoStepInfoLabel": "Sobre exigir login em duas etapas",
+      "twoStepInfo": "Quando é exigido, quem não tem passkey, código de app autenticador ou login com Google ou GitHub vê só como ativar um deles até ativar, e os apps de IA e tokens da API dessa pessoa param de responder. O dono ativa depois que o próprio login já cumpre a regra.",
+      "twoStepOn": "Exigido para todo mundo desta organização.",
+      "twoStepOff": "Não exigido: cada pessoa escolhe.",
+      "twoStepEveryone": "Todo mundo aqui já entra com duas etapas.",
+      "twoStepWithout": "{count, plural, one {# pessoa entra só com senha: {names}.} other {# pessoas entram só com senha: {names}.}}",
+      "twoStepLabel": "Exigir login em duas etapas"
     },
     "groupsPage": {
       "title": "Grupos",
@@ -6559,6 +6578,11 @@
       "targets": "Escolha pelo menos um produto ou monitor.",
       "notFound": "Esta manutenção não existe mais."
     }
+  },
+  "twoStepGate": {
+    "title": "Ative o login em duas etapas",
+    "intro": "{org} pede que todo mundo entre com duas etapas. Adicione uma passkey ou ative o código de um app autenticador aqui embaixo; o painel abre assim que um deles estiver ativo.",
+    "signOut": "Sair"
   },
   "audit": {
     "title": "Registro de auditoria",
