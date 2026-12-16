@@ -74,6 +74,13 @@ export interface Database {
   member_seen: MemberSeenTable
   overview_cards: OverviewCardsTable
   invitation_email: InvitationEmailTable
+  status_page: StatusPageTable
+  status_page_component: StatusPageComponentTable
+  status_incident: StatusIncidentTable
+  status_incident_monitor: StatusIncidentMonitorTable
+  status_incident_update: StatusIncidentUpdateTable
+  maintenance_window: MaintenanceWindowTable
+  maintenance_target: MaintenanceTargetTable
 }
 
 type CreatedAt = ColumnType<Date, Date | undefined, never>
@@ -967,4 +974,90 @@ export interface UptimeLocationTable {
   prefix: string
   created_by: string | null
   created_at: CreatedAt
+}
+
+/** A public status page of one product or one group (see migration 0052). */
+export interface StatusPageTable {
+  id: string
+  org_id: string
+  project_id: string | null
+  group_id: string | null
+  /** The public path: `/status/<slug>`. Unique in the install. */
+  slug: string
+  title: string
+  intro: ColumnType<string | null, string | null | undefined, string | null>
+  locale: ColumnType<StatusPageLocale, StatusPageLocale | undefined, StatusPageLocale>
+  /** The owner's own domain (`status.example.com`); null: only the path. */
+  domain: ColumnType<string | null, string | null | undefined, string | null>
+  published: ColumnType<boolean, boolean | undefined, boolean>
+  created_at: CreatedAt
+  updated_at: ColumnType<Date, Date | undefined, Date>
+}
+
+export type StatusPageLocale = 'en' | 'pt-BR'
+
+/** A monitor a status page shows, under the name and section the owner chose. */
+export interface StatusPageComponentTable {
+  page_id: string
+  monitor_id: string
+  name: string
+  section: ColumnType<string, string | undefined, string>
+  position: ColumnType<number, number | undefined, number>
+}
+
+export type StatusImpact = 'minor' | 'major' | 'critical'
+export type StatusState = 'investigating' | 'identified' | 'monitoring' | 'resolved'
+
+/** A problem a person wrote about on a status page. */
+export interface StatusIncidentTable {
+  id: string
+  org_id: string
+  page_id: string
+  title: string
+  impact: StatusImpact
+  /** The state of the latest update. */
+  state: StatusState
+  /** The emergency it was written from, if any. */
+  emergency_id: string | null
+  created_by: string | null
+  started_at: Date
+  resolved_at: Date | null
+  updated_at: ColumnType<Date, Date | undefined, Date>
+}
+
+export interface StatusIncidentMonitorTable {
+  status_incident_id: string
+  monitor_id: string
+}
+
+export interface StatusIncidentUpdateTable {
+  id: string
+  status_incident_id: string
+  state: StatusState
+  body: string
+  user_id: string | null
+  at: ColumnType<Date, Date | undefined, never>
+}
+
+/** A planned time when no emergency opens for what it covers. */
+export interface MaintenanceWindowTable {
+  id: string
+  org_id: string
+  title: string
+  /** Shown on the status pages that show a covered monitor. */
+  body: ColumnType<string | null, string | null | undefined, string | null>
+  starts_at: Date
+  ends_at: Date
+  created_by: string | null
+  created_at: CreatedAt
+  updated_at: ColumnType<Date, Date | undefined, Date>
+  /** When the worker opened the emergencies of monitors still down at the end. */
+  ended_checked_at: ColumnType<Date | null, Date | null | undefined, Date | null>
+}
+
+/** What a window covers: one monitor, or a whole product when `monitor_id` is null. */
+export interface MaintenanceTargetTable {
+  window_id: string
+  project_id: string
+  monitor_id: string | null
 }

@@ -3,6 +3,8 @@
   "pages": [
     "overview",
     "uptime",
+    "maintenance",
+    "status-pages",
     "containers",
     "security",
     "app-store",
