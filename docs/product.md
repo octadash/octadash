@@ -550,7 +550,7 @@ in Better Stack, Grafana IRM, PagerDuty and incident.io):
 | On-call schedule: who receives emergencies this week, rotations, overrides, time zones, calendar feed (built 2026-12-16)                                    | Better Stack, Grafana IRM, PagerDuty | high     |
 | Incident opened by a person (a problem no check sees: "customers can't pay by Pix") (built 2026-12-16)                                                      | Better Stack, incident.io            | high     |
 | Incident timeline: what fired, who was told, who took it, notes, status updates, when it ended (built 2026-12-16; status updates come with the status page) | Better Stack, Grafana IRM            | high     |
-| Post-mortem per incident, from the timeline, with its review state                                                                                          | Better Stack, Grafana IRM            | medium   |
+| Post-mortem per incident, from the timeline, with its review state (built 2026-12-16)                                                                       | Better Stack, Grafana IRM            | medium   |
 | MTTA and MTTR per product, group, person and severity (built 2026-12-16)                                                                                    | Better Stack, Grafana IRM            | medium   |
 | Phone call and SMS channels; mobile push that breaks through "do not disturb"                                                                               | Better Stack, Grafana IRM            | medium   |
 | Open a Linear or Jira ticket from an incident or an error                                                                                                   | Better Stack, Sentry                 | medium   |
@@ -570,7 +570,7 @@ Datadog Bits AI).
 | Item                                                                                                                                                                               | Seen in                               | Priority |
 | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------- | -------- |
 | "Explain" on an emergency: gathers the deploys, errors, logs, traces, metrics and uptime diagnosis of that moment and writes hypotheses, each with its evidence (built 2026-12-16) | Better Stack, Grafana, Datadog        | medium   |
-| Draft post-mortem from the incident timeline                                                                                                                                       | Better Stack, Grafana IRM, OpenStatus | medium   |
+| Draft post-mortem from the incident timeline (built 2026-12-16)                                                                                                                    | Better Stack, Grafana IRM, OpenStatus | medium   |
 | Suggested fix as a pull request for a new error                                                                                                                                    | Sentry Seer, PostHog                  | low      |
 
 It runs with the owner's own AI key (OpenAI, Anthropic, OpenRouter), set up
@@ -584,8 +584,9 @@ which reads 30 minutes before to 15 after (the monitor's checks and diagnosis,
 deploys, errors against normal, repeated log lines, failing and slow requests,
 other emergencies, notes without names) and answers up to three "may be"
 hypotheses with evidence and a check each. Metric series are not read yet
-(a metric alert's own numbers are); the post-mortem draft and the fix pull
-request come next.
+(a metric alert's own numbers are). The post-mortem draft followed the same
+day: it writes only the parts of a post-mortem nobody wrote. The fix pull
+request comes next.
 
 ### Web analytics (beyond step 3)
 

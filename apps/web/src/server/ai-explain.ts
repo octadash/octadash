@@ -22,6 +22,7 @@ import {
   AI_PROVIDERS,
   AiError,
   type AiProvider,
+  type AskResult,
   askAi,
   DEFAULT_MODELS,
   EXPLANATION_SCHEMA,
@@ -81,7 +82,7 @@ export async function aiReady(orgId: string): Promise<AiSetting | null> {
   return setting?.enabled ? setting : null
 }
 
-const timelineText = (entry: TimelineEntry): string => {
+export const timelineText = (entry: TimelineEntry): string => {
   switch (entry.kind) {
     case 'firstFailure':
       return `First failed check: ${entry.reason}${entry.ms !== null ? ` after ${entry.ms} ms` : ''}`
@@ -277,6 +278,39 @@ export async function beginExplanation(
   }
 }
 
+/** Octadash's own AI spend shows in Costs, with the calls apps report. Never throws. */
+export async function recordOwnCall(
+  orgId: string,
+  projectId: string,
+  setting: AiSetting,
+  result: AskResult,
+  operation: string,
+): Promise<void> {
+  await insertAiCalls(services().clickhouse, [
+    {
+      org_id: orgId,
+      project_id: projectId,
+      source_id: OWN_SOURCE,
+      timestamp: toClickHouseTime(new Date()),
+      origin: 'octadash',
+      provider: setting.provider,
+      model: setting.model,
+      operation,
+      input_tokens: result.tokens.input,
+      output_tokens: result.tokens.output,
+      cache_read_tokens: result.tokens.cacheRead,
+      cache_write_tokens: result.tokens.cacheWrite,
+      cost_micros: result.costMicros,
+      priced: setting.provider === 'openrouter' ? 'sent' : result.costMicros > 0 ? 'list' : 'none',
+      duration_ms: 0,
+      is_error: 0,
+      trace_id: '',
+      span_id: '',
+      generation_id: result.id,
+    },
+  ]).catch(() => {})
+}
+
 /** Asks the model, keeps the answer and reports the call to Costs. Never throws. */
 async function runExplanation(
   orgId: string,
@@ -285,7 +319,7 @@ async function runExplanation(
   emergency: Emergency,
   locale: string,
 ): Promise<void> {
-  const { db, clickhouse, env } = services()
+  const { db, env } = services()
   try {
     const evidence = await gatherEvidence(orgId, emergency)
     const result = await askAi({
@@ -302,31 +336,7 @@ async function runExplanation(
       outputTokens: result.tokens.output,
       costMicros: result.costMicros,
     }
-    // Octadash's own spend shows in Costs, with the calls apps report.
-    await insertAiCalls(clickhouse, [
-      {
-        org_id: orgId,
-        project_id: emergency.incident.project_id,
-        source_id: OWN_SOURCE,
-        timestamp: toClickHouseTime(new Date()),
-        origin: 'octadash',
-        provider: setting.provider,
-        model: setting.model,
-        operation: 'explain_emergency',
-        input_tokens: result.tokens.input,
-        output_tokens: result.tokens.output,
-        cache_read_tokens: result.tokens.cacheRead,
-        cache_write_tokens: result.tokens.cacheWrite,
-        cost_micros: result.costMicros,
-        priced:
-          setting.provider === 'openrouter' ? 'sent' : result.costMicros > 0 ? 'list' : 'none',
-        duration_ms: 0,
-        is_error: 0,
-        trace_id: '',
-        span_id: '',
-        generation_id: result.id,
-      },
-    ]).catch(() => {})
+    await recordOwnCall(orgId, emergency.incident.project_id, setting, result, 'explain_emergency')
     let answer: Explanation
     try {
       answer = parseExplanation(result.text)

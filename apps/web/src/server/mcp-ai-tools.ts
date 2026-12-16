@@ -51,7 +51,7 @@ const FAILURES = {
   lost: 'The server restarted while it ran.',
 } as const
 
-const failure = (reason: string | null) =>
+export const failure = (reason: string | null) =>
   FAILURES[(reason ?? 'provider') as keyof typeof FAILURES] ?? FAILURES.provider
 
 export const AI_TOOLS: Tool[] = [

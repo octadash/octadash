@@ -199,6 +199,9 @@ the assistant sees.
 | `open_incident` | Alerts: write | Opens an incident by hand on a product (emergency or signal), told and escalated like any emergency unless you take it. |
 | `explain_emergency` | Alerts: write | Asks the organization's own AI what may have caused an emergency, from what Octadash recorded around it, and waits for the answer: up to three hypotheses, each with its evidence and what to check. Needs Explain turned on. See [Explain with AI](/use/ai-explain). |
 | `emergency_explanations` | Alerts: read | The latest AI explanations of an emergency, with their model and cost. |
+| `postmortem` | Alerts: read | The post-mortem of an incident: its state, summary, impact, cause, what fixed it, the actions and the incident's timeline. See [Post-mortems](/use/postmortems). |
+| `save_postmortem` | Alerts: write | Writes an incident's post-mortem (only the parts given change) and moves it between draft, review and done. |
+| `draft_postmortem` | Alerts: write | Asks the organization's own AI to write the empty parts of a post-mortem and waits for it. It never replaces what someone wrote. |
 | `update_issue`     | Errors: write | Resolve, resolve in next release, ignore (until more events, more people, a day or never), reopen, take or leave an issue. |
 | `list_comments`    | Errors: read | The comments on an error issue: who, when, the text and whom it mentioned. |
 | `add_comment`      | Errors: write | Comments on an error issue as you; `mention` tells members as they chose in Notifications. |

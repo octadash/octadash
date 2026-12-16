@@ -78,6 +78,7 @@ export interface Database {
   calendar_feed: CalendarFeedTable
   ai_setting: AiSettingTable
   incident_explanation: IncidentExplanationTable
+  postmortem: PostmortemTable
   product_group_member: ProductGroupMemberTable
   auth_user: AuthUserTable
   auth_organization: AuthOrganizationTable
@@ -1149,6 +1150,29 @@ export interface IncidentExplanationTable {
   requested_by: string | null
   created_at: CreatedAt
   finished_at: Date | null
+  /** `postmortem`: a draft the AI wrote for the incident's post-mortem. */
+  purpose: ColumnType<'explain' | 'postmortem', 'explain' | 'postmortem' | undefined, never>
+}
+
+export type PostmortemStatus = 'draft' | 'review' | 'done'
+
+/** The review people write after an incident; its timeline is the incident's own. */
+export interface PostmortemTable {
+  incident_id: string
+  org_id: string
+  status: ColumnType<PostmortemStatus, PostmortemStatus | undefined, PostmortemStatus>
+  summary: ColumnType<string, string | undefined, string>
+  impact: ColumnType<string, string | undefined, string>
+  cause: ColumnType<string, string | undefined, string>
+  resolution: ColumnType<string, string | undefined, string>
+  /** `[{ text, done }]`: what to do so it does not happen again. */
+  actions: ColumnType<unknown, string | undefined, string>
+  created_by: string | null
+  updated_by: string | null
+  reviewed_by: ColumnType<string | null, string | null | undefined, string | null>
+  reviewed_at: ColumnType<Date | null, Date | null | undefined, Date | null>
+  created_at: CreatedAt
+  updated_at: ColumnType<Date, Date | undefined, Date>
 }
 
 export interface ProductGroupTable {

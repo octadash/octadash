@@ -1,15 +1,15 @@
 import { formatMoney } from '@octadash/core/money'
-import { getOrganizationSettings } from '@octadash/db'
+import { getOrganizationSettings, getPostmortem } from '@octadash/db'
 import { coolifyStatus } from '@octadash/integrations'
-import { CheckIcon, CircleIcon, DiamondIcon, TriangleIcon, XIcon } from 'lucide-react'
+import { CheckIcon, DiamondIcon, TriangleIcon, XIcon } from 'lucide-react'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { getLocale, getTranslations } from 'next-intl/server'
-import type { ReactNode } from 'react'
 import { ActOnly } from '@/components/can-act'
 import { EmergencyChart } from '@/components/emergency-chart'
 import { CloseDialog, NoteForm, SameTimeForm, TakeButton } from '@/components/emergency-controls'
 import { EmergencyExplain } from '@/components/emergency-explain'
+import { EmergencyTimeline } from '@/components/emergency-timeline'
 import { InfoTip } from '@/components/info-tip'
 import { ServiceWatchForm } from '@/components/service-watch-form'
 import { serviceWatchLabels, serviceWatchOf } from '@/components/service-watches'
@@ -24,8 +24,8 @@ import { statusCodeOf } from '@/lib/uptime-board'
 import { cn } from '@/lib/utils'
 import { aiReady, loadExplanations } from '@/server/ai-explain'
 import { services } from '@/server/context'
-import { loadEmergency, type TimelineEntry } from '@/server/emergency'
-import { canManage, requireOrg } from '@/server/session'
+import { loadEmergency } from '@/server/emergency'
+import { canManage, canOperate, requireOrg } from '@/server/session'
 import { incidentPagesFor } from '@/server/status-page'
 import { duration } from '@/views/overview-parts'
 
@@ -101,10 +101,12 @@ export default async function EmergencyPage({
   ])
   if (!emergency || emergency.incident.project_slug !== slug) notFound()
   // Customers learn about it only when a person writes it on a status page.
-  const [statusPages, ai, explanations] = await Promise.all([
+  const [statusPages, ai, explanations, postmortem, tp] = await Promise.all([
     incidentPagesFor(org.id, emergency.incident.project_id),
     aiReady(org.id),
     loadExplanations(org.id, emergency.incident.id),
+    getPostmortem(services().db, org.id, emergency.incident.id),
+    getTranslations('postmortem'),
   ])
   const { incident, data, checked } = emergency
   const timeZone = settings.timeZone
@@ -597,21 +599,7 @@ export default async function EmergencyPage({
             <h2 id="happened-title" className="font-semibold">
               {t('happened')}
             </h2>
-            <ol className="flex flex-col gap-3">
-              {emergency.timeline.map((entry, i) => (
-                // biome-ignore lint/suspicious/noArrayIndexKey: the record only grows at the end
-                <li key={i} className="grid grid-cols-[4.5rem_1rem_minmax(0,1fr)] gap-2 text-sm">
-                  <time
-                    dateTime={entry.at.toISOString()}
-                    className="text-muted-foreground tabular-nums"
-                  >
-                    {time.format(entry.at)}
-                  </time>
-                  <span className="pt-1">{ENTRY_ICON[entry.kind]}</span>
-                  <div className="flex flex-col gap-0.5">{describe(entry)}</div>
-                </li>
-              ))}
-            </ol>
+            <EmergencyTimeline timeline={emergency.timeline} timeZone={timeZone} />
             <NoteForm
               incidentId={incident.id}
               members={emergency.members.filter((m) => m.id !== user.id)}
@@ -630,6 +618,46 @@ export default async function EmergencyPage({
         </div>
 
         <aside aria-label={t('side')} className="flex flex-col gap-4">
+          <section
+            aria-labelledby="postmortem-title"
+            className="flex flex-col gap-2 rounded-xl border border-border bg-card p-4"
+          >
+            <div className="flex flex-wrap items-center gap-2">
+              <h2 id="postmortem-title" className="font-semibold">
+                {tp('card.title')}
+              </h2>
+              <InfoTip label={tp('infoLabel', { part: tp('card.title') })} title={tp('card.title')}>
+                {tp('card.info')}
+              </InfoTip>
+              {postmortem && (
+                <Badge variant={postmortem.status === 'done' ? 'secondary' : 'outline'}>
+                  {tp(`status.${postmortem.status}`)}
+                </Badge>
+              )}
+            </div>
+            {postmortem ? (
+              postmortem.actions.length > 0 && (
+                <p className="text-sm text-muted-foreground">
+                  {tp('card.actions', {
+                    done: postmortem.actions.filter((a) => a.done).length,
+                    count: postmortem.actions.length,
+                  })}
+                </p>
+              )
+            ) : (
+              <p className="text-sm text-muted-foreground">
+                {open ? tp('card.noneOpen') : tp('card.none')}
+              </p>
+            )}
+            {(postmortem || canOperate(org.role)) && (
+              <Link
+                href={`/p/${slug}/emergencies/${incident.id}/postmortem`}
+                className="self-start text-sm text-brand underline underline-offset-4"
+              >
+                {postmortem ? tp('card.open') : tp('card.write')}
+              </Link>
+            )}
+          </section>
           {quietService && (
             <section
               aria-labelledby="watch-title"
@@ -836,131 +864,6 @@ export default async function EmergencyPage({
       </div>
     </div>
   )
-
-  function describe(entry: TimelineEntry): ReactNode {
-    switch (entry.kind) {
-      case 'firstFailure':
-        return (
-          <span>
-            {entry.ms === null
-              ? t('entry.firstFailure', { reason: readable(entry.reason) })
-              : t('entry.firstFailureIn', { reason: readable(entry.reason), ms: entry.ms })}
-          </span>
-        )
-      case 'opened':
-        return (
-          <span>
-            {entry.by
-              ? t('entry.openedBy', { name: entry.by })
-              : entry.failures
-                ? t('entry.openedAfter', { count: entry.failures })
-                : t('entry.opened')}
-          </span>
-        )
-      case 'paged':
-        return (
-          <>
-            <span>
-              {entry.to.length === 0
-                ? t('entry.pagedNobody', { step: entry.step })
-                : t('entry.paged', { step: entry.step, round: entry.round + 1 })}
-            </span>
-            {entry.to.length > 0 && (
-              <span className="text-xs text-muted-foreground">
-                {entry.to.map((to, i) => (
-                  // biome-ignore lint/suspicious/noArrayIndexKey: two people may share a name
-                  <span key={`${to.name}-${i}`}>
-                    {i > 0 && ' · '}
-                    {to.schedule
-                      ? t('entry.onCallIn', { name: to.name, schedule: to.schedule })
-                      : to.name}{' '}
-                    {to.ok
-                      ? '✓'
-                      : `✕ ${to.error === 'no-email-channel' ? t('entry.noEmailChannel') : (to.error ?? '')}`}
-                    <span className="sr-only">{to.ok ? t('entry.sent') : t('entry.failed')}</span>
-                  </span>
-                ))}
-              </span>
-            )}
-          </>
-        )
-      case 'escalated':
-        return <span>{t('entry.escalated', { rounds: entry.rounds, policy: entry.policy })}</span>
-      case 'sameIp':
-        return (
-          <span>
-            {t('entry.sameIp', {
-              product: entry.product,
-              name: entry.name,
-              time: time.format(entry.at),
-            })}
-          </span>
-        )
-      case 'told':
-        return (
-          <>
-            <span>{entry.event === 'open' ? t('entry.told') : t('entry.toldOver')}</span>
-            <span className="text-xs text-muted-foreground">
-              {entry.channels.map((c, i) => (
-                // biome-ignore lint/suspicious/noArrayIndexKey: two channels may share a name
-                <span key={`${c.name}-${i}`}>
-                  {i > 0 && ' · '}
-                  {c.name} {c.ok ? '✓' : `✕ ${c.error ?? ''}`}
-                  <span className="sr-only">{c.ok ? t('entry.sent') : t('entry.failed')}</span>
-                </span>
-              ))}
-            </span>
-          </>
-        )
-      case 'took':
-        return (
-          <>
-            <span>
-              {entry.first
-                ? t('entry.took', { name: entry.name })
-                : t('entry.tookOver', { name: entry.name })}
-            </span>
-            {entry.first && (
-              <span className="text-xs text-muted-foreground">{t('entry.tookHint')}</span>
-            )}
-          </>
-        )
-      case 'note':
-        return (
-          <>
-            <span>
-              <strong className="font-medium">{entry.name}</strong>: “{entry.body}”
-            </span>
-            {entry.mentioned.length > 0 && (
-              <span className="text-xs text-muted-foreground">
-                {t('entry.mentioned', { names: entry.mentioned.join(', ') })}
-              </span>
-            )}
-          </>
-        )
-      case 'closed':
-        return (
-          <span>
-            {t('entry.closed', { name: entry.name })} “{entry.body}”
-          </span>
-        )
-      case 'resolved':
-        return <span>{t('entry.resolved')}</span>
-    }
-  }
-}
-
-const ENTRY_ICON: Record<TimelineEntry['kind'], ReactNode> = {
-  firstFailure: <TriangleIcon className="size-3 fill-current text-error" aria-hidden />,
-  opened: <TriangleIcon className="size-3 fill-current text-error" aria-hidden />,
-  sameIp: <TriangleIcon className="size-3 text-error" aria-hidden />,
-  told: <CircleIcon className="size-2.5 fill-current text-muted-foreground" aria-hidden />,
-  took: <CircleIcon className="size-2.5 fill-current text-ok" aria-hidden />,
-  note: <CircleIcon className="size-2.5 fill-current text-muted-foreground" aria-hidden />,
-  closed: <CheckIcon className="size-3 text-ok" aria-hidden />,
-  resolved: <CheckIcon className="size-3 text-ok" aria-hidden />,
-  paged: <CircleIcon className="size-2.5 fill-current text-warn" aria-hidden />,
-  escalated: <TriangleIcon className="size-3 text-warn" aria-hidden />,
 }
 
 function Check({

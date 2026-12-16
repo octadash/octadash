@@ -148,3 +148,34 @@ describe('parseExplanation', () => {
     expect(explainSystem('fr')).toContain('English')
   })
 })
+
+describe('parsePostmortemDraft', () => {
+  it('keeps the parts, cuts long ones and at most five actions', async () => {
+    const { parsePostmortemDraft, postmortemSystem } = await import('./postmortem')
+    const draft = parsePostmortemDraft(
+      '```json\n' +
+        JSON.stringify({
+          summary: ' The checkout failed. ',
+          impact: 'x'.repeat(2500),
+          cause: 'Not confirmed: a deploy at 10:02.',
+          resolution: 'Rolled back.',
+          actions: ['a', ' ', 'b', 'c', 'd', 'e', 'f'],
+        }) +
+        '\n```',
+    )
+    expect(draft.summary).toBe('The checkout failed.')
+    expect(draft.impact).toHaveLength(2000)
+    expect(draft.actions).toEqual(['a', 'b', 'c', 'd', 'e'])
+    expect(postmortemSystem('pt-BR')).toContain('Brazilian Portuguese')
+  })
+
+  it('refuses an answer that is not the JSON asked for, or is empty', async () => {
+    const { parsePostmortemDraft } = await import('./postmortem')
+    expect(() => parsePostmortemDraft('Sure! Here it is')).toThrow(AiError)
+    expect(() =>
+      parsePostmortemDraft(
+        JSON.stringify({ summary: '', impact: 'x', cause: '', resolution: '', actions: [] }),
+      ),
+    ).toThrow(AiError)
+  })
+})

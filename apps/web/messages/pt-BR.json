@@ -6725,7 +6725,8 @@
       "disable": "Desligou",
       "revoke": "Revogou",
       "approve": "Aprovou",
-      "explain": "Pediu explicação à IA"
+      "explain": "Pediu explicação à IA",
+      "draft": "Pediu rascunho à IA"
     }
   },
   "onCall": {
@@ -7006,7 +7007,8 @@
       "started": "Começou",
       "what": "O quê",
       "tookIt": "Quem assumiu",
-      "lasted": "Durou"
+      "lasted": "Durou",
+      "postmortem": "Pós-incidente"
     },
     "levels": {
       "emergency": "Emergência",
@@ -7052,6 +7054,95 @@
         "titleTooLong": "Use até {max} caracteres no título.",
         "descriptionTooLong": "Use até {max} caracteres nos detalhes."
       }
+    }
+  },
+  "postmortem": {
+    "title": "Pós-incidente",
+    "trail": "Onde você está",
+    "intro": "O que aconteceu, por quê, e o que muda para não acontecer de novo. A equipe escreve depois do incidente; a linha do tempo abaixo é o registro do próprio incidente e não muda.",
+    "stillOpen": "Este incidente ainda está aberto. Dá para começar a escrever; a linha do tempo continua crescendo até ele acabar.",
+    "status": {
+      "draft": "Rascunho",
+      "review": "Em revisão",
+      "done": "Revisado"
+    },
+    "statusLabel": "Estado do pós-incidente",
+    "statusInfo": "Rascunho enquanto as pessoas escrevem. Em revisão quando está pronto para alguém ler e corrigir. Revisado quando alguém concordou; guarda quem e quando. Quem pode agir nas emergências pode mudar o estado.",
+    "infoLabel": "Sobre {part}",
+    "facts": {
+      "title": "Em números",
+      "started": "Começou",
+      "told": "Assumido depois de",
+      "lasted": "Durou",
+      "tookBy": "Quem assumiu",
+      "nobody": "Ninguém assumiu",
+      "ongoing": "Ainda aberto"
+    },
+    "fields": {
+      "summary": "Resumo",
+      "summaryInfo": "O que aconteceu do começo ao fim, em poucas frases que alguém que não estava lá entende.",
+      "summaryPlaceholder": "Ex.: o checkout deu erro por 20 minutos depois de um deploy…",
+      "impact": "Impacto",
+      "impactInfo": "Quem e o que foi afetado, e por quanto tempo: clientes que não conseguiram pagar, pedidos que falharam, dados que atrasaram.",
+      "impactPlaceholder": "Ex.: clientes não conseguiram finalizar compras entre 10h02 e 10h22…",
+      "cause": "Causa",
+      "causeInfo": "Por que aconteceu. Se ninguém confirmou ainda, diga isso: uma causa provável escrita como certa leva a equipe para o lado errado.",
+      "causePlaceholder": "Ex.: a versão nova abriu mais conexões com o banco do que o pool permite…",
+      "resolution": "O que resolveu",
+      "resolutionInfo": "O que acabou com o problema: voltar a versão, reiniciar, uma mudança no fornecedor, ou que acabou sozinho.",
+      "resolutionPlaceholder": "Ex.: o deploy foi desfeito às 10h20 e os erros pararam dois minutos depois…"
+    },
+    "actions": {
+      "title": "Ações",
+      "info": "Coisas pequenas e concretas para não acontecer de novo ou ser percebido antes. Marque cada uma quando estiver feita. Para acompanhar uma no GitHub, Linear ou Jira, abra uma issue pela emergência.",
+      "add": "Adicionar",
+      "new": "Nova ação",
+      "placeholder": "Ex.: avisar quando o pool passar de 80%",
+      "remove": "Remover “{text}”",
+      "done": "Feita: {text}",
+      "none": "Nenhuma ação ainda."
+    },
+    "save": "Salvar",
+    "saved": "Salvo.",
+    "toReview": "Mandar para revisão",
+    "markDone": "Marcar como revisado",
+    "backToDraft": "Voltar para rascunho",
+    "reviewedBy": "Revisado por {name}, {time}",
+    "updatedBy": "Salvo por último por {name}, {time}",
+    "someone": "alguém",
+    "unsaved": "Ainda não salvo.",
+    "changedElsewhere": "Outra pessoa salvou este pós-incidente enquanto você escrevia. Copie o que você escreveu e recarregue a página para ver a versão dela.",
+    "readOnly": "Só quem pode agir nas emergências escreve o pós-incidente.",
+    "copy": "Copiar como Markdown",
+    "copied": "Copiado como Markdown.",
+    "timeline": "Linha do tempo",
+    "timelineInfo": "O registro do incidente, como aconteceu: o que disparou, quem foi avisado, quem assumiu, as notas e como acabou. É a mesma da emergência.",
+    "back": "Voltar para a emergência",
+    "ai": {
+      "title": "Rascunho com IA",
+      "info": "A IA da sua organização lê o que o Octadash registrou em volta do incidente, as notas e a última explicação, e escreve só as partes ainda vazias. Nunca troca o que alguém escreveu. O que ela escreve é um ponto de partida: leia e corrija antes de mandar para revisão.",
+      "button": "Escrever as partes vazias com IA",
+      "running": "A IA está escrevendo as partes vazias. A página atualiza quando terminar.",
+      "filled": "A IA escreveu: {parts}. Leia e corrija antes de mandar para revisão.",
+      "filledNone": "Todas as partes já estavam escritas, então a IA não mudou nada.",
+      "failed": "A IA não conseguiu escrever o rascunho. {reason}",
+      "footer": "{model}, {time}, {cost}",
+      "offManager": "Ligue a IA nas Configurações para escrever as partes vazias a partir do registro do incidente.",
+      "off": "Um dono ou admin pode ligar a IA para escrever as partes vazias.",
+      "turnOn": "Ligar a IA"
+    },
+    "card": {
+      "title": "Pós-incidente",
+      "info": "Depois de um incidente, a equipe escreve o que aconteceu, por quê, e o que muda. Começa pela linha do tempo desta emergência.",
+      "none": "Ainda sem pós-incidente. Escreva enquanto os detalhes estão frescos.",
+      "noneOpen": "Quando acabar, escreva o que aconteceu e o que muda.",
+      "write": "Escrever o pós-incidente",
+      "open": "Abrir o pós-incidente",
+      "actions": "{done} de {count} ações feitas"
+    },
+    "errors": {
+      "notFound": "Este incidente não existe, ou você não vê o produto dele.",
+      "changed": "Outra pessoa salvou enquanto isso. Recarregue a página para ver a versão dela."
     }
   },
   "sso": {

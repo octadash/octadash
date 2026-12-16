@@ -66,6 +66,9 @@ export async function deleteAiSetting(db: Db, orgId: string): Promise<void> {
   await db.deleteFrom('ai_setting').where('org_id', '=', orgId).execute()
 }
 
+/** What an AI call on an incident was for. */
+export type AiPurpose = 'explain' | 'postmortem'
+
 export interface ExplanationRow {
   id: string
   incidentId: string
@@ -117,19 +120,38 @@ const toRow = (r: Row, now: Date): ExplanationRow => {
   }
 }
 
-/** The latest explanations of one emergency, newest first. One still running for too long reads as failed. */
+/**
+ * The latest explanations of one emergency (or the post-mortem drafts the AI
+ * wrote for it), newest first. One still running for too long reads as failed.
+ */
 export async function listExplanations(
   db: Db,
   orgId: string,
   incidentId: string,
   now = new Date(),
   limit = EXPLANATIONS_SHOWN,
+  purpose: AiPurpose = 'explain',
 ): Promise<ExplanationRow[]> {
   const rows = await db
     .selectFrom('incident_explanation')
-    .selectAll()
+    .select([
+      'id',
+      'incident_id',
+      'status',
+      'provider',
+      'model',
+      'answer',
+      'error',
+      'input_tokens',
+      'output_tokens',
+      'cost_micros',
+      'requested_by',
+      'created_at',
+      'finished_at',
+    ])
     .where('org_id', '=', orgId)
     .where('incident_id', '=', incidentId)
+    .where('purpose', '=', purpose)
     .orderBy('created_at', 'desc')
     .limit(limit)
     .execute()
@@ -137,21 +159,32 @@ export async function listExplanations(
 }
 
 /**
- * Starts an explanation, unless one of the same emergency is still running
- * (then null: two clicks never pay twice).
+ * Starts an explanation (or a post-mortem draft), unless one of the same
+ * emergency and purpose is still running (then null: two clicks never pay twice).
  */
 export async function startExplanation(
   db: Db,
-  input: { orgId: string; incidentId: string; provider: string; model: string; by: string | null },
+  input: {
+    orgId: string
+    incidentId: string
+    provider: string
+    model: string
+    by: string | null
+    purpose?: AiPurpose
+  },
   now = new Date(),
 ): Promise<string | null> {
+  const purpose = input.purpose ?? 'explain'
   return db.transaction().execute(async (trx) => {
     // One at a time per emergency, also across two servers.
-    await sql`select pg_advisory_xact_lock(hashtext(${`explain:${input.incidentId}`}))`.execute(trx)
+    await sql`select pg_advisory_xact_lock(hashtext(${`${purpose}:${input.incidentId}`}))`.execute(
+      trx,
+    )
     const running = await trx
       .selectFrom('incident_explanation')
       .select('id')
       .where('incident_id', '=', input.incidentId)
+      .where('purpose', '=', purpose)
       .where('status', '=', 'running')
       .where('created_at', '>', new Date(now.getTime() - EXPLAIN_STALE_MS))
       .executeTakeFirst()
@@ -167,6 +200,7 @@ export async function startExplanation(
         model: input.model,
         requested_by: input.by,
         created_at: now,
+        purpose,
       })
       .execute()
     return id

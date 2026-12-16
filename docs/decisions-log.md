@@ -1982,3 +1982,25 @@ Stripe or another provider is down, apart from the product's own downtime.
 - **Not counted**: native crashes the Sentry SDK reports (they have no session
   of ours). Sentry's own session envelopes are kept in `received`; reading
   them would cover apps on the Sentry SDK, later.
+
+## Post-mortems (2026-12-16)
+
+- **One per incident, its own table** (`postmortem`): summary, impact, cause,
+  what fixed it and actions (`[{ text, done }]`). The timeline is not copied:
+  it is read from the incident's record, which nobody edits, so the post-mortem
+  always shows what really happened.
+- **Three states**: draft, review, done. Done keeps who and when; going back
+  clears it. Anyone who can act on emergencies moves it, so a team of one is
+  not stuck waiting for a second reviewer.
+- **Two people at once**: a save carries when the editor last read it; a newer
+  save in between refuses it (the person copies and reloads) instead of erasing
+  the other version.
+- **AI draft fills only the empty parts**, actions only when there are none,
+  so it never replaces what someone wrote. It saves the form first and the
+  editor is read-only while it runs. It reads the same evidence as Explain,
+  plus the last explanation's hypotheses, and its call is kept in
+  `incident_explanation` with `purpose = 'postmortem'`, so cost and "one at a
+  time" work as for Explain.
+- **Copy as Markdown** instead of a public page or PDF: it goes to a wiki, an
+  issue or a chat as is. Tickets to Linear or Jira come from the emergency's
+  "Open issue" (issue trackers), not from here.

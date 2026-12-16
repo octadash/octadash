@@ -6725,7 +6725,8 @@
       "disable": "Turned off",
       "revoke": "Revoked",
       "approve": "Approved",
-      "explain": "Asked AI to explain"
+      "explain": "Asked AI to explain",
+      "draft": "Asked AI to draft"
     }
   },
   "onCall": {
@@ -7006,7 +7007,8 @@
       "started": "Started",
       "what": "What",
       "tookIt": "Who took it",
-      "lasted": "Lasted"
+      "lasted": "Lasted",
+      "postmortem": "Post-mortem"
     },
     "levels": {
       "emergency": "Emergency",
@@ -7052,6 +7054,95 @@
         "titleTooLong": "Keep the title under {max} characters.",
         "descriptionTooLong": "Keep the details under {max} characters."
       }
+    }
+  },
+  "postmortem": {
+    "title": "Post-mortem",
+    "trail": "Where you are",
+    "intro": "What happened, why, and what changes so it does not happen again. The team writes it after the incident; the timeline below is the incident's own record and cannot be changed.",
+    "stillOpen": "This incident is still open. You can start writing now; the timeline keeps growing until it ends.",
+    "status": {
+      "draft": "Draft",
+      "review": "In review",
+      "done": "Reviewed"
+    },
+    "statusLabel": "State of the post-mortem",
+    "statusInfo": "Draft while people write. In review when it is ready for someone to read and correct. Reviewed once someone agreed with it; it keeps who and when. Anyone who can act on emergencies can move it.",
+    "infoLabel": "About {part}",
+    "facts": {
+      "title": "In numbers",
+      "started": "Started",
+      "told": "Took it after",
+      "lasted": "Lasted",
+      "tookBy": "Taken by",
+      "nobody": "Nobody took it",
+      "ongoing": "Still open"
+    },
+    "fields": {
+      "summary": "Summary",
+      "summaryInfo": "What happened from start to end, in a few sentences a person who was not there understands.",
+      "summaryPlaceholder": "E.g. the checkout returned errors for 20 minutes after a deploy…",
+      "impact": "Impact",
+      "impactInfo": "Who and what was affected, and for how long: customers who could not pay, requests that failed, data that was late.",
+      "impactPlaceholder": "E.g. customers could not finish a purchase between 10:02 and 10:22…",
+      "cause": "Cause",
+      "causeInfo": "Why it happened. When nobody confirmed it yet, say so: a likely cause written as certain leads the team the wrong way.",
+      "causePlaceholder": "E.g. the new version opened more database connections than the pool allows…",
+      "resolution": "What fixed it",
+      "resolutionInfo": "What ended it: a rollback, a restart, a change in a provider, or that it ended on its own.",
+      "resolutionPlaceholder": "E.g. the deploy was rolled back at 10:20 and errors stopped two minutes later…"
+    },
+    "actions": {
+      "title": "Actions",
+      "info": "Small, concrete things to do so it does not happen again or is found sooner. Mark each one done when it is. To track one in GitHub, Linear or Jira, open an issue from the emergency.",
+      "add": "Add",
+      "new": "New action",
+      "placeholder": "E.g. alert when the pool is 80% full",
+      "remove": "Remove “{text}”",
+      "done": "Done: {text}",
+      "none": "No actions yet."
+    },
+    "save": "Save",
+    "saved": "Saved.",
+    "toReview": "Send for review",
+    "markDone": "Mark as reviewed",
+    "backToDraft": "Back to draft",
+    "reviewedBy": "Reviewed by {name}, {time}",
+    "updatedBy": "Last saved by {name}, {time}",
+    "someone": "someone",
+    "unsaved": "Not saved yet.",
+    "changedElsewhere": "Someone else saved this post-mortem while you were writing. Copy what you wrote and reload the page to see their version.",
+    "readOnly": "Only people who can act on emergencies write the post-mortem.",
+    "copy": "Copy as Markdown",
+    "copied": "Copied as Markdown.",
+    "timeline": "Timeline",
+    "timelineInfo": "The incident's record, as it happened: what fired, who was told, who took it, the notes and how it ended. It is the same as on the emergency.",
+    "back": "Back to the emergency",
+    "ai": {
+      "title": "Draft with AI",
+      "info": "Your organization's AI reads what Octadash recorded around the incident, the notes and the last explanation, and writes only the parts still empty. It never replaces what a person wrote. What it writes is a starting point: read and correct it before sending for review.",
+      "button": "Draft the empty parts with AI",
+      "running": "The AI is writing the empty parts. The page updates when it is done.",
+      "filled": "The AI wrote: {parts}. Read and correct before sending for review.",
+      "filledNone": "Every part was already written, so the AI changed nothing.",
+      "failed": "The AI could not write the draft. {reason}",
+      "footer": "{model}, {time}, {cost}",
+      "offManager": "Turn on AI in Settings to draft the empty parts from the incident's record.",
+      "off": "An owner or admin can turn on AI to draft the empty parts.",
+      "turnOn": "Turn on AI"
+    },
+    "card": {
+      "title": "Post-mortem",
+      "info": "After an incident, the team writes what happened, why, and what changes. It starts from this emergency's timeline.",
+      "none": "No post-mortem yet. Write it while the details are fresh.",
+      "noneOpen": "When it is over, write what happened and what changes.",
+      "write": "Write the post-mortem",
+      "open": "Open the post-mortem",
+      "actions": "{done} of {count} actions done"
+    },
+    "errors": {
+      "notFound": "This incident does not exist, or you cannot see its product.",
+      "changed": "Someone else saved it meanwhile. Reload the page to see their version."
     }
   },
   "sso": {

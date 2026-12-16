@@ -200,8 +200,11 @@ ferramentas o assistente vê.
 | `delete_escalation_policy` | Alertas: escrita e apagar | Apaga uma política; as emergências que ela escalava param de escalar. |
 | `incidents` | Alertas: leitura | Toda emergência e todo sinal de um período com MTTA e MTTR, no total e por produto, grupo, pessoa que assumiu primeiro e gravidade, e os mais recentes. |
 | `open_incident` | Alertas: escrita | Abre um incidente à mão em um produto (emergência ou sinal), avisado e escalado como qualquer emergência, a não ser que você assuma. |
-| `explain_emergency` | Alertas: escrita | Pergunta à IA da própria organização o que pode ter causado uma emergência, a partir do que o Octadash registrou em volta dela, e espera a resposta: até três hipóteses, cada uma com as evidências e o que conferir. Precisa do Explicar ligado. Veja [Explicar com IA](/use/ai-explain). |
+| `explain_emergency` | Alertas: escrita | Pergunta à IA da própria organização o que pode ter causado uma emergência, a partir do que o Octadash registrou em volta dela, e espera a resposta: até três hipóteses, cada uma com as evidências e o que conferir. Precisa do Explicar ligado. Veja [Explicar com IA](/pt/use/ai-explain). |
 | `emergency_explanations` | Alertas: leitura | As últimas explicações de IA de uma emergência, com o modelo e o custo. |
+| `postmortem` | Alertas: leitura | O pós-incidente de um incidente: estado, resumo, impacto, causa, o que resolveu, as ações e a linha do tempo do incidente. Veja [Pós-incidente](/pt/use/postmortems). |
+| `save_postmortem` | Alertas: escrita | Escreve o pós-incidente de um incidente (só as partes enviadas mudam) e muda o estado entre rascunho, revisão e revisado. |
+| `draft_postmortem` | Alertas: escrita | Pede à IA da própria organização que escreva as partes vazias de um pós-incidente e espera. Nunca troca o que alguém escreveu. |
 | `update_issue`     | Erros: escrita | Resolver, resolver na próxima versão, ignorar (até mais eventos, mais pessoas, um dia ou para sempre), reabrir, assumir ou largar um issue. |
 | `list_comments`    | Erros: leitura | Os comentários de um erro: quem, quando, o texto e quem foi citado. |
 | `add_comment`      | Erros: escrita | Comenta em um erro como você; `mention` avisa membros do jeito que cada um escolheu em Notificações. |

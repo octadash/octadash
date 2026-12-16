@@ -87,6 +87,7 @@ import { INFRA_TOOLS } from './mcp-infra-tools'
 import { ONCALL_TOOLS } from './mcp-oncall-tools'
 import { OPERATION_TOOLS } from './mcp-operation-tools'
 import { PLAY_TOOLS } from './mcp-play-tools'
+import { POSTMORTEM_TOOLS } from './mcp-postmortem-tools'
 import { SETUP_TOOLS } from './mcp-setup-tools'
 import {
   type McpContext,
@@ -1645,6 +1646,7 @@ export const MCP_TOOLS: Tool[] = withAudit([
   ...OPERATION_TOOLS,
   ...ONCALL_TOOLS,
   ...AI_TOOLS,
+  ...POSTMORTEM_TOOLS,
   ...ACCOUNT_TOOLS,
   ...EXPENSE_TOOLS,
   ...INFRA_TOOLS,
