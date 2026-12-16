@@ -130,7 +130,7 @@ export async function RulesList({
             ? unit(value, key === 'days' ? 'day' : 'minute')
             : key === 'times' || key === 'longest' || key === 'before'
               ? `${value}×`
-              : key === 'percent' || key === 'drop' || key === 'rise' || key === 'fall'
+              : key === 'percent' || key === 'drop' || key === 'rise' || key === 'organic'
                 ? `${value}%`
                 : key === 'dollars'
                   ? `US$ ${value}`
@@ -169,7 +169,7 @@ export async function RulesList({
       hours: { label: t('params.hours'), unit: t('params.hoursUnit') },
       full: { label: t('params.full'), unit: t('params.fullUnit') },
       steady: { label: t('params.steady'), unit: t('params.steadyUnit') },
-      fall: { label: t('params.fall'), unit: t('params.fallUnit') },
+      organic: { label: t('params.organic'), unit: t('params.organicUnit') },
       visits: { label: t('params.visits'), unit: t('params.visitsUnit') },
     },
     sendTo: t('sendTo'),

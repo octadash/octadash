@@ -51,11 +51,11 @@ export const RULE_DEFAULTS = {
   seo_blocked: { level: 'signal', params: {} },
   /**
    * A signal: a product's visits from search engines in the last 7 days fell
-   * `fall` percent or more under the weekly average of the 4 weeks before,
+   * `organic` percent or more under the weekly average of the 4 weeks before,
    * with at least `visits` a week before. Names the SEO findings still open,
    * which may be related. Checked once a day; ends when the week is back within.
    */
-  organic_dropped: { level: 'signal', params: { fall: 40, visits: 50 } },
+  organic_dropped: { level: 'signal', params: { organic: 40, visits: 50 } },
   /**
    * A product's container (an app, service or database on Coolify) stopped,
    * or kept running with its health check failing, after it had been

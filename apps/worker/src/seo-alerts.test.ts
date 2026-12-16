@@ -22,7 +22,7 @@ const options = { now: new Date('2026-12-16T10:05:00Z'), panelUrl: 'https://octa
 
 describe('visits from search', () => {
   it('falls only past the percent, with enough visits to judge', () => {
-    const rule = { fall: 40, visits: 50 }
+    const rule = { organic: 40, visits: 50 }
     expect(organicDropped(50, 100, rule)).toBe(true)
     expect(organicDropped(61, 100, rule)).toBe(false)
     expect(organicDropped(0, 40, rule)).toBe(false)

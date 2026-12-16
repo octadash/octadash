@@ -440,10 +440,10 @@ const SEO_BATCH = 5
 /** The dedupe key of a product's fall in visits from search engines. */
 export const organicKey = (projectId: string) => `seo:${projectId}:organic`
 
-/** True when a week of visits from search is `fall` percent under the usual one, with enough to judge. */
+/** True when a week of visits from search is `organic` percent under the usual one, with enough to judge. */
 export function organicDropped(week: number, usualWeek: number, params: Record<string, number>) {
   const least = params.visits ?? 50
-  const fall = params.fall ?? 40
+  const fall = params.organic ?? 40
   return usualWeek >= least && week <= usualWeek * (1 - fall / 100)
 }
 
