@@ -131,6 +131,15 @@ export const RULE_DEFAULTS = {
    */
   traffic_no_signups: { level: 'signal', params: { span: 6, expect: 3, traffic: 70 } },
   /**
+   * A signal: of the people who signed up 14 to 7 days ago (their 7 days to
+   * activate are over), the share that did the product's activation event is
+   * `under` percent or more under the share of the 4 weeks before, with at
+   * least `cohort` sign-ups that week and sign-ups at 70% of a usual week or
+   * more. Only products with an activation event. Onboarding may be broken.
+   * Checked daily; ends when it no longer holds.
+   */
+  activation_dropped: { level: 'signal', params: { under: 30, cohort: 20 } },
+  /**
    * A signal, not an emergency: a product's page views in the last 24 hours
    * fell `drop` percent or more under its daily average of the 7 days before,
    * while its server (server spans, or log lines) kept its pace: people still

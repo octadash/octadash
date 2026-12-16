@@ -23,6 +23,7 @@ const KINDS: StripKind[] = [
   'deploy_signups',
   'deploy_security',
   'traffic_no_signups',
+  'activation_dropped',
   'traffic_no_charges',
   'churn_after_errors',
   'ai_outgrows_revenue',
@@ -177,38 +178,42 @@ export async function loadStrip(
                               ? 'deploySecurityBack'
                               : incident.kind === 'traffic_no_signups'
                                 ? 'signupsBack'
-                                : incident.kind === 'traffic_no_charges'
-                                  ? 'chargesBack'
-                                  : incident.kind === 'churn_after_errors'
-                                    ? 'churnErrorsBack'
-                                    : incident.kind === 'ai_outgrows_revenue'
-                                      ? 'aiRevenueBack'
-                                      : incident.kind === 'error_spike'
-                                        ? 'spikeOver'
-                                        : incident.kind === 'key_event_stopped'
-                                          ? 'keyBack'
-                                          : incident.kind === 'service_silent'
-                                            ? 'serviceBack'
-                                            : incident.kind === 'log_alert'
-                                              ? 'logQuiet'
-                                              : incident.kind === 'event_alert' ||
-                                                  incident.kind === 'metric_alert'
-                                                ? 'eventAlertBack'
-                                                : incident.kind === 'payments_failing'
-                                                  ? 'paymentsBack'
-                                                  : incident.kind === 'cost_runaway'
-                                                    ? 'runawayOver'
-                                                    : incident.kind === 'free_tier'
-                                                      ? 'freeTierRenewed'
-                                                      : incident.kind === 'signups_dropped'
-                                                        ? 'signupsBack'
-                                                        : incident.kind === 'pageviews_dropped'
-                                                          ? 'pageviewsBack'
-                                                          : incident.kind === 'people_inactive'
-                                                            ? 'inactiveBack'
-                                                            : incident.kind.startsWith('security_')
-                                                              ? 'securityHandled'
-                                                              : 'back',
+                                : incident.kind === 'activation_dropped'
+                                  ? 'activationBack'
+                                  : incident.kind === 'traffic_no_charges'
+                                    ? 'chargesBack'
+                                    : incident.kind === 'churn_after_errors'
+                                      ? 'churnErrorsBack'
+                                      : incident.kind === 'ai_outgrows_revenue'
+                                        ? 'aiRevenueBack'
+                                        : incident.kind === 'error_spike'
+                                          ? 'spikeOver'
+                                          : incident.kind === 'key_event_stopped'
+                                            ? 'keyBack'
+                                            : incident.kind === 'service_silent'
+                                              ? 'serviceBack'
+                                              : incident.kind === 'log_alert'
+                                                ? 'logQuiet'
+                                                : incident.kind === 'event_alert' ||
+                                                    incident.kind === 'metric_alert'
+                                                  ? 'eventAlertBack'
+                                                  : incident.kind === 'payments_failing'
+                                                    ? 'paymentsBack'
+                                                    : incident.kind === 'cost_runaway'
+                                                      ? 'runawayOver'
+                                                      : incident.kind === 'free_tier'
+                                                        ? 'freeTierRenewed'
+                                                        : incident.kind === 'signups_dropped'
+                                                          ? 'signupsBack'
+                                                          : incident.kind === 'pageviews_dropped'
+                                                            ? 'pageviewsBack'
+                                                            : incident.kind === 'people_inactive'
+                                                              ? 'inactiveBack'
+                                                              : incident.kind.startsWith(
+                                                                    'security_',
+                                                                  )
+                                                                ? 'securityHandled'
+                                                                : 'back',
               {
                 product: incident.project_name,
                 name: typeof data.name === 'string' ? data.name : '',

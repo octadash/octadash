@@ -44,6 +44,7 @@ const RULE_AREA: Record<
   deploy_signups: 'usage',
   deploy_security: 'security',
   traffic_no_signups: 'usage',
+  activation_dropped: 'usage',
   traffic_no_charges: 'money',
   churn_after_errors: 'money',
   ai_outgrows_revenue: 'costs',
@@ -142,7 +143,8 @@ export async function RulesList({
                     key === 'rise' ||
                     key === 'fall' ||
                     key === 'traffic' ||
-                    key === 'hit'
+                    key === 'hit' ||
+                    key === 'under'
                   ? `${value}%`
                   : key === 'dollars' || key === 'weekly'
                     ? `US$ ${value}`
@@ -188,6 +190,8 @@ export async function RulesList({
       cancels: { label: t('params.cancels'), unit: t('params.cancelsUnit') },
       hit: { label: t('params.hit'), unit: t('params.hitUnit') },
       weekly: { label: t('params.weekly'), unit: t('params.weeklyUnit') },
+      under: { label: t('params.under'), unit: t('params.underUnit') },
+      cohort: { label: t('params.cohort'), unit: t('params.cohortUnit') },
     },
     sendTo: t('sendTo'),
     allChannels: t('allChannels'),

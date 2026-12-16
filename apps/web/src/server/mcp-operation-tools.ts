@@ -305,6 +305,8 @@ export const OPERATION_TOOLS: Tool[] = [
           'cancels',
           'hit',
           'weekly',
+          'cohort',
+          'under',
         ].includes(key)
           ? 1
           : 0

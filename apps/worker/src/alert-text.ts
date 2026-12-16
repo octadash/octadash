@@ -85,6 +85,9 @@ interface Words {
   trafficNoSignups: (product: string, hours: number) => string
   trafficNoSignupsDetail: (views: number, usual: number, expected: number) => string
   trafficNoSignupsOver: (product: string) => string
+  activationDropped: (product: string, percent: number) => string
+  activationDroppedDetail: (rate: number, usual: number, count: number, event: string) => string
+  activationDroppedOver: (product: string) => string
   trafficNoCharges: (product: string, hours: number) => string
   trafficNoChargesDetail: (views: number, usual: number, expected: number) => string
   trafficNoChargesOver: (product: string) => string
@@ -254,6 +257,10 @@ const words: Record<AlertLocale, Words> = {
     trafficNoSignupsDetail: (v, u, e) =>
       `${v} page views, about ${u} usual; about ${e} sign-ups were expected. Sign-up may be broken.`,
     trafficNoSignupsOver: (p) => `Sign-ups are coming in again on ${p}`,
+    activationDropped: (p, pc) => `Fewer people activate on ${p}: ${pc}% under usual`,
+    activationDroppedDetail: (r, u, c, e) =>
+      `${r}% of the ${c} who signed up a week ago did ${e} within 7 days, against ${u}% in the 4 weeks before. Onboarding may be broken.`,
+    activationDroppedOver: (p) => `Activation is back to normal on ${p}`,
     trafficNoCharges: (p, h) =>
       `Visits but no charge on ${p} in ${h} ${h === 1 ? 'hour' : 'hours'}`,
     trafficNoChargesDetail: (v, u, e) =>
@@ -448,6 +455,10 @@ const words: Record<AlertLocale, Words> = {
     trafficNoSignupsDetail: (v, u, e) =>
       `${v} visualizações, o normal é cerca de ${u}; eram esperados cerca de ${e} cadastros. O cadastro pode estar quebrado.`,
     trafficNoSignupsOver: (p) => `Os cadastros voltaram a chegar em ${p}`,
+    activationDropped: (p, pc) => `Menos pessoas ativam em ${p}: ${pc}% abaixo do normal`,
+    activationDroppedDetail: (r, u, c, e) =>
+      `${r}% dos ${c} que se cadastraram há uma semana fizeram ${e} em 7 dias, contra ${u}% nas 4 semanas anteriores. O onboarding pode estar quebrado.`,
+    activationDroppedOver: (p) => `A ativação voltou ao normal em ${p}`,
     trafficNoCharges: (p, h) =>
       `Visitas sem nenhuma cobrança em ${p} ${h === 1 ? 'na última hora' : `nas últimas ${h} horas`}`,
     trafficNoChargesDetail: (v, u, e) =>
@@ -668,6 +679,9 @@ interface IncidentData {
    */
   hit?: number
   usualPercent?: number
+  /** Fewer people activate: the share of the week's sign-ups that activated, and the usual share. */
+  rate?: number
+  usualRate?: number
   /**
    * AI cost growing faster than revenue: the week's AI cost and its usual, in
    * US dollars; revenue in minor units of `currency`; AI's share of it.
@@ -1027,6 +1041,19 @@ export function describe(
           ),
         }
   }
+  if (incident.kind === 'activation_dropped') {
+    return event === 'resolve'
+      ? { title: w.activationDroppedOver(incident.project_name), detail: '' }
+      : {
+          title: w.activationDropped(incident.project_name, data.percent ?? 0),
+          detail: w.activationDroppedDetail(
+            data.rate ?? 0,
+            data.usualRate ?? 0,
+            data.count ?? 0,
+            data.event ?? '',
+          ),
+        }
+  }
   if (incident.kind === 'traffic_no_charges') {
     return event === 'resolve'
       ? {
@@ -1108,6 +1135,7 @@ const PRODUCT_KINDS = new Set<string>([
   'deploy_signups',
   'deploy_security',
   'traffic_no_signups',
+  'activation_dropped',
   'traffic_no_charges',
   'churn_after_errors',
   'ai_outgrows_revenue',

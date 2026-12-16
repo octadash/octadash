@@ -16,6 +16,7 @@ export const TITLE_KINDS = [
   'deploy_signups',
   'deploy_security',
   'traffic_no_signups',
+  'activation_dropped',
   'traffic_no_charges',
   'churn_after_errors',
   'ai_outgrows_revenue',
