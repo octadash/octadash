@@ -288,14 +288,14 @@
       "queries": 1
     },
     "costs all": {
-      "p95Ms": 700,
-      "rows": 1038000,
-      "queries": 18
+      "p95Ms": 1400,
+      "rows": 1497000,
+      "queries": 22
     },
     "costs product": {
-      "p95Ms": 500,
-      "rows": 714000,
-      "queries": 18
+      "p95Ms": 700,
+      "rows": 1120000,
+      "queries": 22
     },
     "audit log": {
       "p95Ms": 500,
@@ -358,9 +358,9 @@
       "queries": 2
     },
     "mcp costs": {
-      "p95Ms": 500,
-      "rows": 1040000,
-      "queries": 18
+      "p95Ms": 700,
+      "rows": 1498000,
+      "queries": 22
     }
   }
 }

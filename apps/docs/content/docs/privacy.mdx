@@ -69,9 +69,11 @@ In that product, Octadash then deletes:
 - what was kept as it arrived where the id's hash appears;
 - logs, traces and metrics with an attribute that names a person
   (`enduser.id`, `user.id`, `user_id`, `customer`, `account.id`...) holding
-  the id or its hash.
+  the id or its hash;
+- their ratings of AI answers.
 
-Costs the app reported for that customer keep the amount and lose the id. The
+Costs the app reported for that customer, and AI calls made for that person,
+keep the amount and lose the id. The
 rows go within minutes, in the background, and cannot come back.
 
 What stays, on purpose:

@@ -1,5 +1,5 @@
 import { personId } from '@octadash/core'
-import type { AiCallRow, EventRow, QueuedSpan } from '@octadash/db'
+import type { AiCallRow, AiRatingRow, EventRow, QueuedLog, QueuedSpan } from '@octadash/db'
 import { aiCostMicros, aiPrice } from '@octadash/integrations'
 import { customerOf } from './usage-costs'
 
@@ -104,6 +104,21 @@ export function rateLimited(status: unknown, errorType: unknown): boolean {
   return typeof errorType === 'string' && /429|rate.?limit|too.?many/i.test(errorType)
 }
 
+/** Where an app names the prompt it used, and its version (Langfuse's names too). */
+const PROMPT_KEYS = [
+  'octadash.prompt',
+  'gen_ai.prompt.name',
+  'langfuse.prompt.name',
+  'ai.telemetry.metadata.prompt',
+  'ai.telemetry.metadata.promptName',
+]
+const PROMPT_VERSION_KEYS = [
+  'octadash.prompt_version',
+  'gen_ai.prompt.version',
+  'langfuse.prompt.version',
+  'ai.telemetry.metadata.promptVersion',
+]
+
 /** UTC with milliseconds: ClickHouse reads `ai_calls.timestamp` at that precision. */
 const millis = (time: string) => time.slice(0, 23)
 
@@ -192,6 +207,8 @@ export function aiCallsFromSpans(spans: QueuedSpan[]): AiCallRow[] {
       modality: modalityOf(operation, a['gen_ai.output.type']),
       rate_limited: rateLimited(a['http.response.status_code'], a['error.type']) ? 1 : 0,
       fallback: isFallback(a['gen_ai.request.model'], a['gen_ai.response.model']) ? 1 : 0,
+      prompt: text(first(a, PROMPT_KEYS)),
+      prompt_version: text(first(a, PROMPT_VERSION_KEYS)),
     })
   }
   return rows
@@ -249,7 +266,217 @@ export function aiCallsFromEvents(events: EventRow[]): AiCallRow[] {
       modality: event.event === '$ai_embedding' ? 'embedding' : 'text',
       rate_limited: rateLimited(p.$ai_http_status, p.$ai_error) ? 1 : 0,
       fallback: 0,
+      prompt: text(p.$ai_prompt_name ?? p.prompt_name),
+      prompt_version: text(p.$ai_prompt_version ?? p.prompt_version),
     })
+  }
+  return rows
+}
+
+// Ratings
+
+const GOOD = new Set([
+  'good',
+  'great',
+  'positive',
+  'thumbs_up',
+  'thumbsup',
+  'thumbs-up',
+  'up',
+  'like',
+  'liked',
+  'helpful',
+  'correct',
+  'pass',
+  'passed',
+  'relevant',
+  'yes',
+  'true',
+  '👍',
+])
+const BAD = new Set([
+  'bad',
+  'poor',
+  'negative',
+  'thumbs_down',
+  'thumbsdown',
+  'thumbs-down',
+  'down',
+  'dislike',
+  'disliked',
+  'unhelpful',
+  'not_helpful',
+  'incorrect',
+  'wrong',
+  'fail',
+  'failed',
+  'not_relevant',
+  'irrelevant',
+  'no',
+  'false',
+  '👎',
+])
+
+/**
+ * Good (1), bad (0) or no verdict (-1), from the label or the score. A label
+ * the lists know wins. Scores: 0 to 1 (thumbs as 0 and 1) half or more is
+ * good; up to 5 (stars) 4 or more is good and 2 or less bad; up to 10 (NPS
+ * style) 9 or more good and 6 or less bad; -1 is a thumbs down. The middle
+ * says nothing.
+ */
+export function ratingVerdict(value: number | null, label: string): 1 | 0 | -1 {
+  const word = label.trim().toLowerCase().replace(/\s+/g, '_')
+  if (GOOD.has(word)) return 1
+  if (BAD.has(word)) return 0
+  if (value === null || !Number.isFinite(value)) return -1
+  if (value === -1) return 0
+  if (value >= 0 && value <= 1) return value >= 0.5 ? 1 : 0
+  if (value > 1 && value <= 5) return value >= 4 ? 1 : value <= 2 ? 0 : -1
+  if (value > 5 && value <= 10) return value >= 9 ? 1 : value <= 6 ? 0 : -1
+  return -1
+}
+
+const score = (value: unknown): number | null => {
+  const n = typeof value === 'number' ? value : typeof value === 'string' ? Number(value) : NaN
+  return typeof value === 'boolean'
+    ? value
+      ? 1
+      : 0
+    : Number.isFinite(n) && value !== ''
+      ? n
+      : null
+}
+
+/** A label from a value that is a word ("good"), or a boolean. */
+const labelOf = (value: unknown): string =>
+  typeof value === 'boolean'
+    ? String(value)
+    : typeof value === 'string' && score(value) === null
+      ? text(value, 50)
+      : ''
+
+const RATING_EVENTS = new Set(['$ai_metric', '$ai_feedback', '$ai_rating'])
+
+/**
+ * Verdicts on AI answers sent as product events: PostHog's `$ai_metric`
+ * (`$ai_metric_name`, `$ai_metric_value`) and `$ai_feedback` (a comment:
+ * no verdict, its text stays in the event), and Octadash's `$ai_rating`
+ * (`rating` or `score`, `label`, `name`). Each names the answer by
+ * `$ai_generation_id` or `$ai_trace_id`; one that names neither is left out.
+ */
+export function aiRatingsFromEvents(events: EventRow[]): AiRatingRow[] {
+  const rows: AiRatingRow[] = []
+  for (const event of events) {
+    if (!RATING_EVENTS.has(event.event)) continue
+    let p: Record<string, unknown>
+    try {
+      p = JSON.parse(event.properties) as Record<string, unknown>
+    } catch {
+      continue
+    }
+    const trace = idOf(p.$ai_trace_id ?? p.trace_id)
+    const generation = idOf(p.$ai_generation_id ?? p.$ai_response_id ?? p.generation_id)
+    if (!trace && !generation) continue
+    const raw =
+      event.event === '$ai_metric'
+        ? p.$ai_metric_value
+        : event.event === '$ai_rating'
+          ? (p.rating ?? p.score ?? p.value)
+          : undefined
+    const value = score(raw)
+    const label = text(p.label ?? labelOf(raw), 50)
+    rows.push({
+      org_id: event.org_id,
+      project_id: event.project_id,
+      source_id: event.source_id,
+      timestamp: event.timestamp,
+      origin: event.event === '$ai_rating' ? 'octadash' : 'posthog',
+      trace_id: trace,
+      generation_id: generation,
+      name:
+        event.event === '$ai_feedback'
+          ? 'feedback'
+          : text(event.event === '$ai_metric' ? p.$ai_metric_name : (p.name ?? 'rating'), 50),
+      value,
+      label,
+      verdict: event.event === '$ai_feedback' ? -1 : ratingVerdict(value, label),
+      person: event.distinct_id,
+    })
+  }
+  return rows
+}
+
+const EVALUATION = 'gen_ai.evaluation.result'
+
+function evaluationRow(
+  base: Pick<AiRatingRow, 'org_id' | 'project_id' | 'source_id' | 'timestamp' | 'trace_id'>,
+  a: Record<string, unknown>,
+  generation: string,
+): AiRatingRow | null {
+  if (!base.trace_id && !generation) return null
+  const value = score(a['gen_ai.evaluation.score.value'])
+  const label = text(a['gen_ai.evaluation.score.label'], 50)
+  return {
+    ...base,
+    origin: 'otel',
+    generation_id: generation,
+    name: text(a['gen_ai.evaluation.name'], 50),
+    value,
+    label,
+    verdict: ratingVerdict(value, label),
+    person: '',
+  }
+}
+
+/** OpenTelemetry `gen_ai.evaluation.result` events sent as log records. */
+export function aiRatingsFromLogs(logs: QueuedLog[]): AiRatingRow[] {
+  const rows: AiRatingRow[] = []
+  for (const log of logs) {
+    const a = log.attributes
+    if (a['event.name'] !== EVALUATION) continue
+    const row = evaluationRow(
+      {
+        org_id: log.org_id,
+        project_id: log.project_id,
+        source_id: log.source_id,
+        timestamp: millis(log.timestamp),
+        trace_id: log.trace_id,
+      },
+      a,
+      idOf(a['gen_ai.response.id']),
+    )
+    if (row) rows.push(row)
+  }
+  return rows
+}
+
+/** OpenTelemetry `gen_ai.evaluation.result` events on the span of the answer they rate. */
+export function aiRatingsFromSpans(spans: QueuedSpan[]): AiRatingRow[] {
+  const rows: AiRatingRow[] = []
+  for (const span of spans) {
+    if (!span.events.includes(EVALUATION)) continue
+    let events: { time?: string; name?: string; attributes?: Record<string, unknown> }[]
+    try {
+      events = JSON.parse(span.events)
+    } catch {
+      continue
+    }
+    for (const event of events) {
+      if (event.name !== EVALUATION) continue
+      const a = event.attributes ?? {}
+      const row = evaluationRow(
+        {
+          org_id: span.org_id,
+          project_id: span.project_id,
+          source_id: span.source_id,
+          timestamp: millis(event.time || span.timestamp),
+          trace_id: span.trace_id,
+        },
+        a,
+        idOf(a['gen_ai.response.id'] ?? span.attributes['gen_ai.response.id']),
+      )
+      if (row) rows.push(row)
+    }
   }
   return rows
 }
