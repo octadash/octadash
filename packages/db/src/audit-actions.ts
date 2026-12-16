@@ -175,6 +175,7 @@ export const AUDIT_ACTIONS = {
   export_audit: ['data', 'export'],
   // Security
   accept_finding: ['security', 'accept'],
+  set_subdomains: ['security', 'change'],
   // The person's own account
   enable_two_factor: ['account', 'enable'],
   disable_two_factor: ['account', 'disable'],

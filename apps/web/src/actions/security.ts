@@ -59,6 +59,7 @@ export async function setSubdomainsAction(_: FormState, formData: FormData): Pro
   } catch {
     return { error: t('subdomains.pickBoth') }
   }
+  await audit('set_subdomains', {}, { subdomains: ids.length, target })
   const path = String(formData.get('path') ?? '')
   if (/^\/(all|p\/[^/]+|g\/[^/]+)\/security$/.test(path)) revalidatePath(path)
   return { done: true }
