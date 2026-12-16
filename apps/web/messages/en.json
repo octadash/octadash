@@ -4051,6 +4051,7 @@
       "churn": "Churn",
       "failed": "Failed payments",
       "refunded": "{amount} refunded",
+      "tax": "{amount} of tax customers paid, not revenue",
       "failingNow": "{product} {share} now",
       "mrrInfoLabel": "What MRR is",
       "mrrInfo": "Monthly recurring revenue: what every active subscription adds per month, at the price it had then. Yearly plans count a twelfth. Trials are left out until they pay.",
@@ -4094,6 +4095,7 @@
       "title": "Latest payments",
       "live": "live",
       "empty": "No payment yet. Payments show here seconds after they happen when the webhook is set, or within 5 minutes without it.",
+      "tax": "{amount} of tax",
       "newPayments": "New payments: #"
     },
     "status": {

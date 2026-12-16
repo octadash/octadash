@@ -5,6 +5,7 @@ import { toClickHouseTime } from './clickhouse/events'
 import { migrateClickHouse } from './clickhouse/migrate'
 import {
   buyerCounts,
+  customerRevenueDays,
   insertMoneyEvent,
   insertPayments,
   insertSubscriptions,
@@ -336,6 +337,25 @@ describe.skipIf(!chUrl)('money queries (needs CLICKHOUSE_URL)', () => {
     const buyers = await buyerCounts(client, { ...scope, projectIds: [credits] })
     // buyer_a bought before the period too; the guest checkout is not a buyer.
     expect(buyers).toEqual([{ projectId: credits, buyers: 2, returning: 1 }])
+  })
+
+  it('keeps the tax customers paid out of revenue, refunds and revenue per customer', async () => {
+    const taxed = randomUUID()
+    const row = (id: string, tax: number | null, refunded = 0): PaymentRow => ({
+      ...payment(id, -15, refunded > 0 ? 'refunded' : 'paid', 1210, 'EUR'),
+      project_id: taxed,
+      tax,
+      refunded,
+    })
+    // 1210 with 210 of tax; the same, half refunded; one without tax said.
+    await insertPayments(client, [row('tx_1', 210), row('tx_2', 210, 605), row('tx_3', null)])
+    const days = await paymentDays(client, { ...scope, projectIds: [taxed] }, 'UTC')
+    expect(days).toHaveLength(1)
+    expect(days[0]).toMatchObject({ paid: 1000 + 1000 + 1210, refunded: 500, tax: 210 + 105 })
+    const perCustomer = await customerRevenueDays(client, { ...scope, projectIds: [taxed] }, 'UTC')
+    expect(perCustomer.reduce((n, r) => n + r.amount, 0)).toBe(3210 - 500)
+    const latest = await latestPayments(client, org, [taxed], 3)
+    expect(latest.map((p) => p.tax).sort()).toEqual([210, 210, null].sort())
   })
 
   it('remembers when a subscription was first seen ended', async () => {

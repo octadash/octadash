@@ -60,7 +60,8 @@ changing a product's rule, or a product leaving the account, applies to every
 purchase received so far.
 
 - **Purchases and renewals** count as paid, with the store commission as the
-  fee. Store taxes are not taken out: RevenueCat only estimates them.
+  fee. Store prices include the tax: the share RevenueCat says went to it
+  (`tax_percentage`) is [kept out of revenue](#tax-customers-pay) and of MRR.
 - **Refunds** (a cancellation by customer support), **failed charges**
   (billing issue) and **subscriptions that ended** (expiration) update the
   same numbers. A subscription turned off counts until its period ends.
@@ -120,6 +121,27 @@ subscription read from it. Nothing changes at the gateway either way.
 - Customers who paid and who **bought again**, and the average sale.
 - **Payment problems**, **Refunds and chargebacks**, **Trial conversion** and
   **Paid, not seen in the product** (below).
+
+### Tax customers pay
+
+The tax a customer pays with a payment (VAT, sales tax) goes to the
+government, so it is not revenue. Money keeps it apart wherever the gateway
+says it:
+
+- **Paddle**: the transaction's tax (`totals.tax`). Paddle sells as merchant
+  of record and pays it.
+- **Stripe**: the taxes on the charge's invoice (Stripe Tax or tax rates). A
+  Checkout payment with no invoice counts whole.
+- **RevenueCat**: the store's share of the price (`tax_percentage`), out of
+  the payment and of MRR.
+- **Asaas** says no tax: its payments count whole.
+
+Revenue, revenue per customer, margins and the [Result](/use/result) count each
+payment without its tax. A refund gives the tax back in the same share. The
+Revenue tile says how much tax customers paid in the period, and the latest
+payments show the tax in each one. MRR comes from the price the gateway lists:
+a Stripe or Paddle price set with the tax included counts in MRR with it. The
+`money` tool returns it as `taxPaidByCustomers`.
 
 ### Payment problems
 
