@@ -9,6 +9,7 @@ import {
   listKeyEvents,
   listSources,
   saveFunnel,
+  setActivation,
   setKeyEvent,
   setPersonProfiles,
   setProjectArea,
@@ -208,4 +209,28 @@ export async function setPersonProfilesAction(formData: FormData): Promise<void>
     { on },
   )
   revalidatePath(`/p/${found.project.slug}`, 'layout')
+}
+
+/** "What counts as activation" and the days that make someone inactive, in one product. */
+export async function saveActivationAction(_: FormState, formData: FormData): Promise<FormState> {
+  const t = await getTranslations('errors')
+  const found = await productOf(String(formData.get('slug') ?? ''))
+  if (!found) return { error: t('notFound') }
+  const typed = String(formData.get('new') ?? '').trim()
+  const event = typed || String(formData.get('event') ?? '').trim()
+  const days = Number(formData.get('days'))
+  if (event && !EVENT_NAME.test(event)) return { error: t('checkFields') }
+  if (!Number.isInteger(days) || days < 1 || days > 90) return { error: t('checkFields') }
+  const { db } = services()
+  await setActivation(db, found.org.id, found.project.id, {
+    event: event || null,
+    inactiveDays: days,
+  })
+  await audit(
+    'set_activation',
+    { id: found.project.id, name: found.project.name, projectId: found.project.id },
+    { event: event || null, inactiveDays: days },
+  )
+  revalidatePath(`/p/${found.project.slug}`, 'layout')
+  return { done: true }
 }

@@ -205,6 +205,8 @@ the assistant sees.
 | `set_person_profiles` | Product usage: write | Turns person profiles on or off in a product; off deletes the profiles kept. See [Person profiles](/send-data/product-usage#person-profiles). |
 | `search_people` | Product usage: read | People of a product with profiles on, last seen first; finds an exact id, part of an id or part of a property value. |
 | `person` | Product usage: read | One person: the properties the app set, first and last seen, and their latest events, errors and payments. |
+| `set_activation` | Product usage: write | Chooses a product's activation event and the days without any event that make a person inactive. See [Activation and inactive people](/send-data/product-usage#activation-and-inactive-people). |
+| `lifecycle` | Product usage: read | Activation rate and median time, key event adoption, and how many people went inactive or came back; names them when person profiles are on. |
 | `delete_person`    | Products: write and delete | Deletes one person's data from a product when they ask, by the id the app sends for them, as **Product settings** > **A person's data** does. Returns the rows found per table. See [Privacy](/privacy#deleting-a-persons-data). |
 | `panel_page`       | Any | The panel page for what only a person does there: paste a Money or Costs key, add a channel or change its token, members and invitations, the outside watcher, check locations, TV links, AI apps, integrations, the App Store Connect key, the Google Play service account, the source maps token, data export, on call (where each person makes their calendar link). |
 | `set_item_quota`   | Settings: write (owners) | The organization's monthly item quota; null removes it. |

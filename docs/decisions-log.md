@@ -1670,6 +1670,28 @@ already approved (Better Stack, PagerDuty, Grafana IRM), nothing left open.
 - **Not yet:** layers inside a schedule (weekday hours only, follow the sun),
   phone and SMS calls, acknowledging from the email itself.
 
+## Activation and inactive people (2026-12-16)
+
+Block C, item 3, built during the backlog sprint the maintainer asked for.
+
+- **Counted by the hashed `distinct_id`**, so activation, adoption and
+  inactive people work without person profiles; with profiles on, the page
+  only adds names (up to 20 each) by looking the hashes up.
+- **One activation event per product**, chosen like the sign-up event, with a
+  fixed 7-day window. Sign-ups of the last 7 days are left out so every person
+  counted had the full window. A per-product window can come later without a
+  new table.
+- **Inactive days are per product** (14 by default, 1 to 90): a daily app and
+  a monthly one cannot share a number. "Went inactive" means the last event
+  fell in the period shifted back by those days and no event came after;
+  "came back" means a gap of at least those days before the first event in the
+  period, looking 180 days back.
+- **"People going inactive" is a signal** (`people_inactive`): once a day, the
+  people who crossed the line in the last 7 days against the weekly average of
+  the 4 weeks before, raised at 50% over with at least 10 people. Same shape
+  as "Sign-ups dropped", so a product with many people going quiet at once is
+  one incident per product, not one per person.
+
 ## Person profiles (2026-12-16)
 
 Block C, item 1, built during the backlog sprint the maintainer asked for.

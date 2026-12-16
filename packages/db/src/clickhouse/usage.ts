@@ -610,3 +610,263 @@ export async function usageClients(
     inferred: Number(r.inferred),
   }))
 }
+
+/** People who signed up in a period, and how many did the activation event within the window. */
+export interface Activation {
+  projectId: string
+  signedUp: number
+  activated: number
+  /** Median seconds from sign-up to activation, among those who activated; null when none did. */
+  medianSeconds: number | null
+}
+
+/**
+ * Activation: of the people who signed up in the period (first sign-up, by the
+ * app's id), how many did their product's activation event within
+ * `windowDays` after it, and how long that took. Only products that chose an
+ * activation event.
+ */
+export async function activationRates(
+  client: ClickHouseClient,
+  scope: UsageScope,
+  signups: SignupEvents,
+  activations: KeyEventRef[],
+  windowDays = 7,
+): Promise<Activation[]> {
+  const projects = scope.projectIds.filter((id) => activations.some((a) => a.projectId === id))
+  if (projects.length === 0) return []
+  const result = await client.query({
+    query: `
+      WITH signed AS (
+        SELECT project_id, distinct_id AS p, min(timestamp) AS t
+        FROM events
+        WHERE ${IN_SCOPE} AND ${IS_SIGNUP} AND distinct_id != '' AND is_bot = 0
+        GROUP BY project_id, p
+      )
+      SELECT toString(project_id) AS project, count() AS signed,
+        countIf(took >= 0) AS activated,
+        quantileExactIf(0.5)(took, took >= 0) AS median
+      FROM (
+        SELECT s.project_id AS project_id, s.p,
+          minIf(dateDiff('second', s.t, a.timestamp),
+            a.timestamp >= s.t AND a.timestamp < s.t + toIntervalDay({window:UInt16})) AS m,
+          countIf(a.timestamp >= s.t AND a.timestamp < s.t + toIntervalDay({window:UInt16})) AS n,
+          if(n > 0, m, -1) AS took
+        FROM signed AS s
+        LEFT JOIN (
+          SELECT project_id, distinct_id AS p, timestamp FROM events
+          WHERE org_id = {org:UUID} AND project_id IN {projects:Array(UUID)} AND ${IN_SOURCES}
+            AND timestamp >= {from:DateTime64(3, 'UTC')}
+            AND timestamp < {to:DateTime64(3, 'UTC')} + toIntervalDay({window:UInt16})
+            AND has({activations:Array(String)}, concat(toString(project_id), ':', event))
+            AND distinct_id != '' AND is_bot = 0
+        ) AS a ON a.project_id = s.project_id AND a.p = s.p
+        GROUP BY s.project_id, s.p
+      )
+      GROUP BY project`,
+    query_params: {
+      ...params({ ...scope, projectIds: projects }),
+      ...signupParams(signups),
+      activations: keyRefs(activations),
+      window: windowDays,
+    },
+    clickhouse_settings: { join_use_nulls: 0 },
+    format: 'JSONEachRow',
+  })
+  const rows = await result.json<{
+    project: string
+    signed: string
+    activated: string
+    median: number | string | null
+  }>()
+  return projects.map((projectId) => {
+    const row = rows.find((r) => r.project === projectId)
+    const activated = Number(row?.activated ?? 0)
+    return {
+      projectId,
+      signedUp: Number(row?.signed ?? 0),
+      activated,
+      medianSeconds: activated > 0 ? Math.round(Number(row?.median ?? 0)) : null,
+    }
+  })
+}
+
+/** Of the people active in a period (by the app's id), how many did each key event. */
+export interface Adoption {
+  /** Active people per product. */
+  active: Map<string, number>
+  events: { projectId: string; event: string; people: number }[]
+}
+
+/** Feature adoption: the share of active people who did each key event in the period. */
+export async function keyEventAdoption(
+  client: ClickHouseClient,
+  scope: UsageScope,
+  keys: KeyEventRef[],
+): Promise<Adoption> {
+  if (scope.projectIds.length === 0) return { active: new Map(), events: [] }
+  const result = await client.query({
+    query: `SELECT toString(project_id) AS project, event, uniqExact(distinct_id) AS people,
+        0 AS total
+      FROM events WHERE ${IN_SCOPE} AND ${PRODUCT_EVENT} AND distinct_id != '' AND ${IS_KEY}
+      GROUP BY project, event
+      UNION ALL
+      SELECT toString(project_id) AS project, '' AS event, 0 AS people,
+        uniqExact(distinct_id) AS total
+      FROM events WHERE ${IN_SCOPE} AND ${PRODUCT_EVENT} AND distinct_id != ''
+      GROUP BY project`,
+    query_params: { ...params(scope), keys: keyRefs(keys) },
+    format: 'JSONEachRow',
+  })
+  const rows = await result.json<{
+    project: string
+    event: string
+    people: string
+    total: string
+  }>()
+  return {
+    active: new Map(rows.filter((r) => r.event === '').map((r) => [r.project, Number(r.total)])),
+    events: rows
+      .filter((r) => r.event !== '')
+      .map((r) => ({ projectId: r.project, event: r.event, people: Number(r.people) }))
+      .sort((a, b) => b.people - a.people),
+  }
+}
+
+/** People who went inactive and who came back in a period, in one product. */
+export interface Lifecycle {
+  /**
+   * People (by the app's id) who went `inactiveDays` without a product event
+   * during the period and have not come back.
+   */
+  wentInactive: number
+  /** People active in the period whose previous event was at least `inactiveDays` earlier. */
+  reactivated: number
+  /** Up to 20 of each, as the hash events keep, the most recent first. */
+  inactivePeople: string[]
+  reactivatedPeople: string[]
+}
+
+/** How far back a person's earlier activity is looked for. */
+const LOOKBACK_DAYS = 180
+
+/**
+ * Inactive and reactivated people of one product in a period: a person goes
+ * inactive when `inactiveDays` pass with no product event, and is reactivated
+ * when they come back after such a gap (looked for up to 180 days back).
+ * Only people the app identifies (`distinct_id`): a visitor hash changes daily.
+ */
+export async function lifecycle(
+  client: ClickHouseClient,
+  scope: Omit<UsageScope, 'projectIds'> & { projectId: string },
+  inactiveDays: number,
+): Promise<Lifecycle> {
+  const DAY = 86_400_000
+  const lookFrom = new Date(scope.from.getTime() - (inactiveDays + LOOKBACK_DAYS) * DAY)
+  const result = await client.query({
+    query: `
+      SELECT
+        countIf(last >= {gone_from:DateTime64(3, 'UTC')} AND last < {gone_to:DateTime64(3, 'UTC')}) AS went,
+        countIf(back) AS reactivated,
+        arraySlice(arrayReverseSort(x -> x.2, groupArrayIf((p, last),
+          last >= {gone_from:DateTime64(3, 'UTC')} AND last < {gone_to:DateTime64(3, 'UTC')})), 1, 20) AS went_people,
+        arraySlice(arrayReverseSort(x -> x.2, groupArrayIf((p, first_in), back)), 1, 20) AS back_people
+      FROM (
+        SELECT distinct_id AS p, max(timestamp) AS last,
+          minIf(timestamp, timestamp >= {from:DateTime64(3, 'UTC')}) AS first_in,
+          maxIf(timestamp, timestamp < {from:DateTime64(3, 'UTC')}) AS last_before,
+          countIf(timestamp >= {from:DateTime64(3, 'UTC')}) > 0
+            AND countIf(timestamp < {from:DateTime64(3, 'UTC')}) > 0
+            AND dateDiff('second', last_before, first_in) >= {gap:UInt32} AS back
+        FROM events
+        WHERE org_id = {org:UUID} AND project_id = {project:UUID} AND ${IN_SOURCES}
+          AND timestamp >= {look:DateTime64(3, 'UTC')} AND timestamp < {to:DateTime64(3, 'UTC')}
+          AND ${PRODUCT_EVENT} AND distinct_id != ''
+        GROUP BY p
+      )`,
+    query_params: {
+      ...params({ ...scope, projectIds: [scope.projectId] }),
+      project: scope.projectId,
+      look: toClickHouseTime(lookFrom),
+      gone_from: toClickHouseTime(new Date(scope.from.getTime() - inactiveDays * DAY)),
+      gone_to: toClickHouseTime(new Date(scope.to.getTime() - inactiveDays * DAY)),
+      gap: inactiveDays * 86_400,
+    },
+    format: 'JSONEachRow',
+  })
+  const [row] = await result.json<{
+    went: string
+    reactivated: string
+    went_people: [string, string][]
+    back_people: [string, string][]
+  }>()
+  return {
+    wentInactive: Number(row?.went ?? 0),
+    reactivated: Number(row?.reactivated ?? 0),
+    inactivePeople: (row?.went_people ?? []).map(([p]) => p),
+    reactivatedPeople: (row?.back_people ?? []).map(([p]) => p),
+  }
+}
+
+/** One product's people who went inactive, this week and in each of the 4 weeks before. */
+export interface InactiveWeeks {
+  orgId: string
+  projectId: string
+  inactiveDays: number
+  /** [this week, 1 week ago, ... 4 weeks ago]. */
+  weeks: number[]
+}
+
+/**
+ * For the "People going inactive" signal: per product, how many times a
+ * person went `inactiveDays` without a product event, by the week it
+ * happened, over the last five weeks (week 0 ends at `at`).
+ */
+export async function inactiveWeeks(
+  client: ClickHouseClient,
+  products: { orgId: string; projectId: string; inactiveDays: number }[],
+  at: Date,
+): Promise<InactiveWeeks[]> {
+  if (products.length === 0) return []
+  const DAY = 86_400_000
+  const longest = Math.max(...products.map((p) => p.inactiveDays))
+  // Per person, the days with a product event; each day followed by a gap
+  // longer than the product's inactive days (or by nothing) made them
+  // inactive that many days later, even if they came back since.
+  const result = await client.query({
+    query: `
+      SELECT project, intDiv(dateDiff('day', became, toDate({at:DateTime64(3, 'UTC')})), 7) AS week,
+        count() AS n
+      FROM (
+        SELECT toString(project_id) AS project, distinct_id AS p,
+          {days:Array(UInt16)}[indexOf({projects:Array(String)}, toString(project_id))] AS gap,
+          arraySort(groupUniqArray(toDate(timestamp))) AS d,
+          arrayFilter((x, i) -> i = length(d) OR dateDiff('day', x, d[i + 1]) > gap,
+            d, arrayEnumerate(d)) AS lasts
+        FROM events
+        WHERE org_id IN {orgs:Array(UUID)} AND has({projects:Array(String)}, toString(project_id))
+          AND timestamp >= {since:DateTime64(3, 'UTC')} AND timestamp < {at:DateTime64(3, 'UTC')}
+          AND ${PRODUCT_EVENT} AND distinct_id != ''
+        GROUP BY project, p
+      )
+      ARRAY JOIN arrayMap(x -> x + gap, lasts) AS became
+      WHERE became <= toDate({at:DateTime64(3, 'UTC')})
+        AND became > toDate({at:DateTime64(3, 'UTC')}) - 35
+      GROUP BY project, week`,
+    query_params: {
+      orgs: [...new Set(products.map((p) => p.orgId))],
+      projects: products.map((p) => p.projectId),
+      days: products.map((p) => p.inactiveDays),
+      at: toClickHouseTime(at),
+      since: toClickHouseTime(new Date(at.getTime() - (35 + longest) * DAY)),
+    },
+    format: 'JSONEachRow',
+  })
+  const rows = await result.json<{ project: string; week: string; n: string }>()
+  return products.map((p) => ({
+    ...p,
+    weeks: [0, 1, 2, 3, 4].map((w) =>
+      Number(rows.find((r) => r.project === p.projectId && Number(r.week) === w)?.n ?? 0),
+    ),
+  }))
+}

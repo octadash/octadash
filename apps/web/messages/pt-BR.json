@@ -395,7 +395,8 @@
         "security_critical": "Problemas novos de segurança críticos",
         "security_high": "Problemas novos de segurança altos",
         "security_medium": "Problemas novos de segurança médios",
-        "security_low": "Problemas novos de segurança baixos"
+        "security_low": "Problemas novos de segurança baixos",
+        "people_inactive": "Pessoas ficando inativas"
       },
       "more": "{count, plural, one {Mais # na página do produto} other {Mais # na página do produto}}"
     }
@@ -874,7 +875,11 @@
       "views": "No mínimo",
       "viewsUnit": "visualizações por dia, normalmente",
       "restarts": "Pelo menos",
-      "restartsUnit": "reinícios em 15 min"
+      "restartsUnit": "reinícios em 15 min",
+      "rise": "Acima do normal",
+      "riseUnit": "% acima da média semanal das 4 semanas anteriores",
+      "people": "Pelo menos",
+      "peopleUnit": "pessoas ficando inativas em 7 dias"
     },
     "allChannels": "Todos os canais",
     "noChannels": "Nenhum canal ainda. Sem canal, a emergência aparece só no painel.",
@@ -1006,6 +1011,11 @@
         "body": "As checagens diárias de segurança acharam um problema baixo em um produto, ou um voltou depois de corrigido. Desligada por padrão.",
         "info": "Uma regra por gravidade. Problemas de gravidade baixo são coisas como sem nosniff, um cookie sem SameSite. Só problemas novos, e os que voltaram, abrem a regra; os achados antes continuam em Segurança sem mensagem. Enquanto está aberta, outros problemas dessa gravidade entram nela. Ela termina quando todos foram corrigidos ou aceitos como risco. O vencimento de domínio tem regra própria, em Disponibilidade.",
         "note": "Nada para ajustar: as checagens rodam uma vez por dia e a gravidade de cada achado é definida pela checagem."
+      },
+      "people_inactive": {
+        "title": "Pessoas ficando inativas",
+        "body": "Um sinal, sem mensagem: mais pessoas de um produto ficaram inativas nos últimos 7 dias do que em uma semana normal.",
+        "info": "Uma pessoa fica inativa depois dos dias de inatividade do produto (14 por padrão, na configuração do Uso do produto) sem nenhum evento. Compara os últimos 7 dias com a média semanal das 4 semanas anteriores, e só contam pessoas que o seu app identifica com distinct_id. Checado uma vez por dia; fecha quando a semana volta ao normal. Transforme em emergência para receber mensagem."
       }
     },
     "legend": "Níveis",
@@ -1435,7 +1445,8 @@
       "security_critical": "{product} · {count, plural, one {# problema novo de segurança crítico} other {# problemas novos de segurança críticos}}",
       "security_high": "{product} · {count, plural, one {# problema novo de segurança alto} other {# problemas novos de segurança altos}}",
       "security_medium": "{product} · {count, plural, one {# problema novo de segurança médio} other {# problemas novos de segurança médios}}",
-      "security_low": "{product} · {count, plural, one {# problema novo de segurança baixo} other {# problemas novos de segurança baixos}}"
+      "security_low": "{product} · {count, plural, one {# problema novo de segurança baixo} other {# problemas novos de segurança baixos}}",
+      "people_inactive": "{product} · pessoas ficando inativas"
     },
     "httpStatus": "HTTP {code}",
     "summary": {
@@ -1462,7 +1473,8 @@
       "containerGaveUp": "O {platform} desistiu de reiniciar {name}: caiu vezes demais. Inicie de novo no {platform} quando a causa estiver resolvida.",
       "deployFailed": "O deploy de {name}{commit, select, none {} other { ({commit})}} falhou; a versão anterior continua rodando. Fecha quando um deploy seguinte terminar.",
       "serviceSilentFixed": "Nada de {service} desde {time}: nenhum log, trace ou métrica, e ele está ajustado para avisar depois de {minutes} min sem dados. Fecha sozinha quando ele voltar a enviar.",
-      "security": "As checagens diárias acharam {count, plural, one {este problema} other {estes problemas}}. Fecha sozinho quando cada um for corrigido (a próxima checagem vê) ou aceito como risco em Segurança."
+      "security": "As checagens diárias acharam {count, plural, one {este problema} other {estes problemas}}. Fecha sozinho quando cada um for corrigido (a próxima checagem vê) ou aceito como risco em Segurança.",
+      "peopleInactive": "{count} pessoas ficaram {days} dias sem usar o produto nos últimos 7 dias; o normal é cerca de {expected} por semana."
     },
     "onIt": "{name} está cuidando · desde {time}",
     "nobody": "Ninguém cuidando ainda",
@@ -1574,7 +1586,8 @@
       "security_critical": "{product} · problemas novos de segurança críticos resolvidos",
       "security_high": "{product} · problemas novos de segurança altos resolvidos",
       "security_medium": "{product} · problemas novos de segurança médios resolvidos",
-      "security_low": "{product} · problemas novos de segurança baixos resolvidos"
+      "security_low": "{product} · problemas novos de segurança baixos resolvidos",
+      "people_inactive": "{product} · pessoas ficando inativas"
     },
     "spike": {
       "title": "Issues por trás do pico",
@@ -1615,7 +1628,8 @@
       "security_critical": "{product}: {count, plural, one {# problema novo de segurança crítico} other {# problemas novos de segurança críticos}}",
       "security_high": "{product}: {count, plural, one {# problema novo de segurança alto} other {# problemas novos de segurança altos}}",
       "security_medium": "{product}: {count, plural, one {# problema novo de segurança médio} other {# problemas novos de segurança médios}}",
-      "security_low": "{product}: {count, plural, one {# problema novo de segurança baixo} other {# problemas novos de segurança baixos}}"
+      "security_low": "{product}: {count, plural, one {# problema novo de segurança baixo} other {# problemas novos de segurança baixos}}",
+      "people_inactive": "{product}: pessoas ficando inativas"
     },
     "short": {
       "monitor_down": "{product} fora do ar",
@@ -1640,7 +1654,8 @@
       "security_critical": "{product} segurança",
       "security_high": "{product} segurança",
       "security_medium": "{product} segurança",
-      "security_low": "{product} segurança"
+      "security_low": "{product} segurança",
+      "people_inactive": "{product} pessoas ficando inativas"
     },
     "detail": {
       "monitor_down": "Monitor “{name}”: {reason}",
@@ -1665,7 +1680,8 @@
       "security_critical": "{count, plural, one {# problema crítico} other {# problemas críticos}} achados pelas checagens de segurança",
       "security_high": "{count, plural, one {# problema alto} other {# problemas altos}} achados pelas checagens de segurança",
       "security_medium": "{count, plural, one {# problema médio} other {# problemas médios}} achados pelas checagens de segurança",
-      "security_low": "{count, plural, one {# problema baixo} other {# problemas baixos}} achados pelas checagens de segurança"
+      "security_low": "{count, plural, one {# problema baixo} other {# problemas baixos}} achados pelas checagens de segurança",
+      "people_inactive": "{count} em 7 dias, o normal é cerca de {expected}"
     },
     "detailNoReason": {
       "monitor_down": "Monitor “{name}” não responde",
@@ -1690,7 +1706,8 @@
       "security_critical": "{count, plural, one {# problema crítico} other {# problemas críticos}} achados pelas checagens de segurança",
       "security_high": "{count, plural, one {# problema alto} other {# problemas altos}} achados pelas checagens de segurança",
       "security_medium": "{count, plural, one {# problema médio} other {# problemas médios}} achados pelas checagens de segurança",
-      "security_low": "{count, plural, one {# problema baixo} other {# problemas baixos}} achados pelas checagens de segurança"
+      "security_low": "{count, plural, one {# problema baixo} other {# problemas baixos}} achados pelas checagens de segurança",
+      "people_inactive": "{count} em 7 dias, o normal é cerca de {expected}"
     },
     "kind": {
       "monitor_down": "Fora do ar",
@@ -1715,7 +1732,8 @@
       "security_critical": "Segurança, crítico",
       "security_high": "Segurança, alto",
       "security_medium": "Segurança, médio",
-      "security_low": "Segurança, baixo"
+      "security_low": "Segurança, baixo",
+      "people_inactive": "Pessoas ficando inativas"
     },
     "count": "{count, plural, one {# emergência} other {# emergências}}",
     "countProducts": "{count} emergências em {products} produtos",
@@ -1786,7 +1804,8 @@
     "freeTierRenewed": "{product}: franquia grátis de {name} renovou",
     "containerBack": "{product}: {name} voltou a rodar",
     "deployBack": "{product}: {name} publicado",
-    "securityHandled": "{product}: problemas de segurança resolvidos"
+    "securityHandled": "{product}: problemas de segurança resolvidos",
+    "inactiveBack": "As pessoas ficando inativas voltaram ao normal em {product}"
   },
   "traffic": {
     "title": "Tráfego",
@@ -2775,7 +2794,8 @@
       "docs": "Como enviar client",
       "inferred": "{count} descobertos"
     },
-    "people": "Pessoas"
+    "people": "Pessoas",
+    "lifecycle": "Ativação e inativos"
   },
   "usageEvent": {
     "back": "Uso do produto",
@@ -2922,6 +2942,23 @@
       "offBody": "Os perfis guardados deste produto são apagados, e daqui em diante só fica um hash do id de cada pessoa. Eventos, erros e pagamentos continuam.",
       "keep": "Manter",
       "turnOff": "Desligar e apagar"
+    },
+    "activation": {
+      "title": "Ativação e pessoas inativas",
+      "hint": "O evento que mostra que uma pessoa nova viu valor, e quantos dias sem nenhum evento tornam alguém inativo.",
+      "info": "Ativação conta quem se cadastrou e fez este evento em até 7 dias, e quanto tempo levou. Inativo conta quem ficou sem mandar nenhum evento pelo número de dias abaixo. O sinal \"Pessoas ficando inativas\" usa o mesmo número.",
+      "infoLabel": "Sobre ativação",
+      "open": "Ver ativação e pessoas inativas",
+      "label": "Evento de ativação",
+      "noEvent": "Nenhum ainda",
+      "new": "Ou digite um evento que ainda não chegou",
+      "newHint": "Igual ao que o app envia, por exemplo project_created.",
+      "days": "Dias sem nenhum evento para contar como inativo",
+      "daysHint": "Entre 1 e 90. Escolha cerca do dobro do tempo que uma pessoa comum leva entre uma visita e outra.",
+      "save": "Salvar",
+      "saved": "Salvo.",
+      "current": "Evento de ativação: {event}. Inativo depois de {days} dias sem nenhum evento.",
+      "none": "Nenhum evento de ativação escolhido. Inativo depois de {days} dias sem nenhum evento."
     }
   },
   "logsArea": {
@@ -6633,6 +6670,59 @@
       "event": "Evento",
       "error": "Erro",
       "payment": "Pagamento"
+    }
+  },
+  "lifecycle": {
+    "title": "Ativação e pessoas inativas",
+    "back": "Uso do produto",
+    "info": "Feito com os eventos que o app envia, contando pelo id que o app dá a cada pessoa. Sem perfil de pessoa, o Octadash guarda só um hash desse id, então conta as pessoas mas não diz quem são.",
+    "infoLabel": "Sobre esta página",
+    "intro": "Como as pessoas novas do {product} chegam ao valor, quais eventos as pessoas usam e quem parou de vir ou voltou, nos últimos {days} dias.",
+    "period": "Período",
+    "lastDays": "Últimos {days} dias",
+    "minutes": "{n, plural, one {# minuto} other {# minutos}}",
+    "hours": "{n, plural, one {# hora} other {# horas}}",
+    "daysCount": "{n, plural, one {# dia} other {# dias}}",
+    "activation": {
+      "title": "Ativação",
+      "info": "De quem se cadastrou no período (até 7 dias atrás, para cada um ter tido 7 dias), a parte que fez o evento de ativação em até 7 dias depois do cadastro.",
+      "infoLabel": "Sobre ativação",
+      "none": "Escolha o evento que mostra que uma pessoa nova viu valor (criou um projeto, mandou a primeira mensagem) para ver quantas chegam lá.",
+      "choose": "Escolher o evento de ativação",
+      "noSignups": "Nenhum cadastro deste período teve 7 dias para fazer {event} ainda. Confira se o evento de cadastro está escolhido.",
+      "summary": "{activated} de {signedUp} pessoas que se cadastraram fizeram {event} em até 7 dias.",
+      "median": "Metade delas chegou lá em {took} ou menos.",
+      "noMedian": "Ninguém chegou lá ainda."
+    },
+    "moves": {
+      "title": "Inativos e quem voltou",
+      "info": "Inativo: quem ficou {days} dias sem nenhum evento durante o período e não voltou. Voltou: quem retornou depois de pelo menos {days} dias fora.",
+      "infoLabel": "Sobre pessoas inativas",
+      "inactive": "ficaram {days} dias sem nenhum evento e não voltaram",
+      "reactivated": "voltaram depois de muito tempo fora",
+      "change": "Mudar o número de dias"
+    },
+    "adoption": {
+      "title": "Uso dos eventos importantes",
+      "info": "Das pessoas ativas no período, a parte que fez cada evento importante pelo menos uma vez.",
+      "infoLabel": "Sobre uso dos eventos",
+      "active": "{people, plural, one {# pessoa ativa} other {# pessoas ativas}} no período.",
+      "none": "Marque os eventos que importam como eventos importantes para ver quantas pessoas usam cada um.",
+      "choose": "Escolher eventos importantes",
+      "caption": "Eventos importantes do {product} e a parte das pessoas ativas que fez cada um",
+      "event": "Evento",
+      "people": "Pessoas",
+      "share": "Parte das pessoas ativas",
+      "shareOf": "Parte das pessoas ativas que fez {event}"
+    },
+    "people": {
+      "inactive": "Ficaram inativas",
+      "reactivated": "Voltaram",
+      "noneInactive": "Ninguém ficou inativo neste período.",
+      "noneReactivated": "Ninguém voltou neste período.",
+      "anonymous": "Pessoa {id}",
+      "off": "Ligue o perfil de pessoa para ver quem ficou inativo e quem voltou.",
+      "turnOn": "Ligar perfil de pessoa"
     }
   }
 }

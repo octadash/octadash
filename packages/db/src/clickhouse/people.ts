@@ -323,3 +323,25 @@ export async function personTimeline(
   ]
   return items.sort((a, b) => b.at.localeCompare(a.at)).slice(0, limit)
 }
+
+/** The profiles of some people, by the hash events keep: for lists of inactive or returning people. */
+export async function peopleByHash(
+  client: ClickHouseClient,
+  orgId: string,
+  projectId: string,
+  hashes: string[],
+): Promise<PersonSummary[]> {
+  if (hashes.length === 0) return []
+  const result = await client.query({
+    query: `SELECT ${SUMMARY} FROM person_updates
+      WHERE ${SCOPE} AND person IN {people:Array(String)}
+      GROUP BY person`,
+    query_params: { org: orgId, project: projectId, people: hashes },
+    format: 'JSONEachRow',
+  })
+  const found = new Map((await result.json<SummaryRow>()).map((r) => [r.person, toSummary(r)]))
+  return hashes.flatMap((h) => {
+    const p = found.get(h)
+    return p ? [p] : []
+  })
+}

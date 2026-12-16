@@ -395,7 +395,8 @@
         "security_critical": "New critical security problems",
         "security_high": "New high security problems",
         "security_medium": "New medium security problems",
-        "security_low": "New low security problems"
+        "security_low": "New low security problems",
+        "people_inactive": "People going inactive"
       },
       "more": "{count, plural, one {# more on the product page} other {# more on the product page}}"
     }
@@ -874,7 +875,11 @@
       "views": "At least",
       "viewsUnit": "page views a day, usually",
       "restarts": "At least",
-      "restartsUnit": "restarts in 15 min"
+      "restartsUnit": "restarts in 15 min",
+      "rise": "Above usual",
+      "riseUnit": "% over the weekly average of the 4 weeks before",
+      "people": "At least",
+      "peopleUnit": "people going inactive in 7 days"
     },
     "allChannels": "All channels",
     "noChannels": "No channels yet. Without one, the emergency shows only in the panel.",
@@ -1006,6 +1011,11 @@
         "body": "The daily security checks found a low problem on a product, or one came back after it was fixed. Off by default.",
         "info": "One rule per severity. Low problems are things like no nosniff, a cookie without SameSite. Only new problems, and ones that came back, open it; problems found before stay in Security without a message. While it is open, more problems of this severity join it. It ends when all of them were fixed or accepted as a risk. Domain expiry has its own rule, under Uptime.",
         "note": "Nothing to set: the checks run once a day, and each finding's severity is fixed by the check."
+      },
+      "people_inactive": {
+        "title": "People going inactive",
+        "body": "A signal, no message: more people of a product went inactive in the last 7 days than in a usual week.",
+        "info": "A person goes inactive after the product's inactive days (14 by default, in Product usage setup) without any event. Compares the last 7 days with the weekly average of the 4 weeks before, and only people your app identifies with distinct_id count. Checked once a day; it closes when the week falls back within. Turn it into an emergency to get a message."
       }
     },
     "legend": "Levels",
@@ -1435,7 +1445,8 @@
       "security_critical": "{product} · {count, plural, one {# new critical security problem} other {# new critical security problems}}",
       "security_high": "{product} · {count, plural, one {# new high security problem} other {# new high security problems}}",
       "security_medium": "{product} · {count, plural, one {# new medium security problem} other {# new medium security problems}}",
-      "security_low": "{product} · {count, plural, one {# new low security problem} other {# new low security problems}}"
+      "security_low": "{product} · {count, plural, one {# new low security problem} other {# new low security problems}}",
+      "people_inactive": "{product} · people going inactive"
     },
     "httpStatus": "HTTP {code}",
     "summary": {
@@ -1462,7 +1473,8 @@
       "containerGaveUp": "{platform} gave up restarting {name}: it crashed too many times. Start it again in {platform} once the cause is fixed.",
       "deployFailed": "The deploy of {name}{commit, select, none {} other { ({commit})}} failed; the version before keeps running. It closes when a later deploy finishes.",
       "serviceSilentFixed": "Nothing from {service} since {time}: no log, trace or metric, and it is set to tell after {minutes} min without data. It closes on its own when it sends again.",
-      "security": "The daily checks found {count, plural, one {this problem} other {these problems}}. It closes on its own when each one is fixed (the next check sees it) or accepted as a risk in Security."
+      "security": "The daily checks found {count, plural, one {this problem} other {these problems}}. It closes on its own when each one is fixed (the next check sees it) or accepted as a risk in Security.",
+      "peopleInactive": "{count} people went {days} days without using the product in the last 7 days; about {expected} a week is usual."
     },
     "onIt": "{name} is on it · since {time}",
     "nobody": "Nobody on it yet",
@@ -1574,7 +1586,8 @@
       "security_critical": "{product} · new critical security problems handled",
       "security_high": "{product} · new high security problems handled",
       "security_medium": "{product} · new medium security problems handled",
-      "security_low": "{product} · new low security problems handled"
+      "security_low": "{product} · new low security problems handled",
+      "people_inactive": "{product} · people going inactive"
     },
     "spike": {
       "title": "Issues behind the spike",
@@ -1615,7 +1628,8 @@
       "security_critical": "{product}: {count, plural, one {# new critical security problem} other {# new critical security problems}}",
       "security_high": "{product}: {count, plural, one {# new high security problem} other {# new high security problems}}",
       "security_medium": "{product}: {count, plural, one {# new medium security problem} other {# new medium security problems}}",
-      "security_low": "{product}: {count, plural, one {# new low security problem} other {# new low security problems}}"
+      "security_low": "{product}: {count, plural, one {# new low security problem} other {# new low security problems}}",
+      "people_inactive": "{product}: people going inactive"
     },
     "short": {
       "monitor_down": "{product} down",
@@ -1640,7 +1654,8 @@
       "security_critical": "{product} security",
       "security_high": "{product} security",
       "security_medium": "{product} security",
-      "security_low": "{product} security"
+      "security_low": "{product} security",
+      "people_inactive": "{product} people going inactive"
     },
     "detail": {
       "monitor_down": "Monitor “{name}”: {reason}",
@@ -1665,7 +1680,8 @@
       "security_critical": "{count, plural, one {# critical problem} other {# critical problems}} found by the security checks",
       "security_high": "{count, plural, one {# high problem} other {# high problems}} found by the security checks",
       "security_medium": "{count, plural, one {# medium problem} other {# medium problems}} found by the security checks",
-      "security_low": "{count, plural, one {# low problem} other {# low problems}} found by the security checks"
+      "security_low": "{count, plural, one {# low problem} other {# low problems}} found by the security checks",
+      "people_inactive": "{count} in 7 days, about {expected} usual"
     },
     "detailNoReason": {
       "monitor_down": "Monitor “{name}” is not answering",
@@ -1690,7 +1706,8 @@
       "security_critical": "{count, plural, one {# critical problem} other {# critical problems}} found by the security checks",
       "security_high": "{count, plural, one {# high problem} other {# high problems}} found by the security checks",
       "security_medium": "{count, plural, one {# medium problem} other {# medium problems}} found by the security checks",
-      "security_low": "{count, plural, one {# low problem} other {# low problems}} found by the security checks"
+      "security_low": "{count, plural, one {# low problem} other {# low problems}} found by the security checks",
+      "people_inactive": "{count} in 7 days, about {expected} usual"
     },
     "kind": {
       "monitor_down": "Down",
@@ -1715,7 +1732,8 @@
       "security_critical": "Security, critical",
       "security_high": "Security, high",
       "security_medium": "Security, medium",
-      "security_low": "Security, low"
+      "security_low": "Security, low",
+      "people_inactive": "People going inactive"
     },
     "count": "{count, plural, one {# emergency} other {# emergencies}}",
     "countProducts": "{count} emergencies on {products} products",
@@ -1786,7 +1804,8 @@
     "freeTierRenewed": "{product}: {name} free tier renewed",
     "containerBack": "{product}: {name} is running again",
     "deployBack": "{product}: {name} deployed",
-    "securityHandled": "{product}: security problems handled"
+    "securityHandled": "{product}: security problems handled",
+    "inactiveBack": "People going inactive are back to usual on {product}"
   },
   "traffic": {
     "title": "Traffic",
@@ -2775,7 +2794,8 @@
       "docs": "How to send client",
       "inferred": "{count} worked out"
     },
-    "people": "People"
+    "people": "People",
+    "lifecycle": "Activation and inactive"
   },
   "usageEvent": {
     "back": "Product usage",
@@ -2922,6 +2942,23 @@
       "offBody": "The profiles kept for this product are deleted, and from now on only a hash of each person's id is kept. Events, errors and payments stay.",
       "keep": "Keep them",
       "turnOff": "Turn off and delete"
+    },
+    "activation": {
+      "title": "Activation and inactive people",
+      "hint": "The event that means a new person got value, and how many days without any event make someone inactive.",
+      "info": "Activation counts the people who signed up and did this event within 7 days, and how long it took. Inactive counts people who stopped sending any event for the number of days below. The \"People going inactive\" signal reads the same number.",
+      "infoLabel": "About activation",
+      "open": "See activation and inactive people",
+      "label": "Activation event",
+      "noEvent": "None yet",
+      "new": "Or type an event not seen yet",
+      "newHint": "Exactly as the app sends it, for example project_created.",
+      "days": "Days without any event to count as inactive",
+      "daysHint": "Between 1 and 90. Pick about twice the time a regular person takes between visits.",
+      "save": "Save",
+      "saved": "Saved.",
+      "current": "Activation event: {event}. Inactive after {days} days without any event.",
+      "none": "No activation event chosen. Inactive after {days} days without any event."
     }
   },
   "logsArea": {
@@ -6633,6 +6670,59 @@
       "event": "Event",
       "error": "Error",
       "payment": "Payment"
+    }
+  },
+  "lifecycle": {
+    "title": "Activation and inactive people",
+    "back": "Product usage",
+    "info": "Built from the events the app sends, counted by the id the app gives each person. Without person profiles Octadash only keeps a hash of that id, so it counts people but cannot say who they are.",
+    "infoLabel": "About this page",
+    "intro": "How new people in {product} get to value, which events people use, and who stopped coming or came back, in the last {days} days.",
+    "period": "Period",
+    "lastDays": "Last {days} days",
+    "minutes": "{n, plural, one {# minute} other {# minutes}}",
+    "hours": "{n, plural, one {# hour} other {# hours}}",
+    "daysCount": "{n, plural, one {# day} other {# days}}",
+    "activation": {
+      "title": "Activation",
+      "info": "Of the people who signed up in the period (up to 7 days ago, so each had 7 days), the share who did the activation event within 7 days after signing up.",
+      "infoLabel": "About activation",
+      "none": "Choose the event that means a new person got value (created a project, sent the first message) to see how many get there.",
+      "choose": "Choose the activation event",
+      "noSignups": "No sign-ups in this period had 7 days to do {event} yet. Check that the sign-up event is set.",
+      "summary": "{activated} of {signedUp} people who signed up did {event} within 7 days.",
+      "median": "Half of them got there in {took} or less.",
+      "noMedian": "Nobody got there yet."
+    },
+    "moves": {
+      "title": "Inactive and back",
+      "info": "Inactive: a person who went {days} days without any event during the period and has not come back. Back: a person who returned after at least {days} days away.",
+      "infoLabel": "About inactive people",
+      "inactive": "went {days} days without any event and did not come back",
+      "reactivated": "came back after a long time away",
+      "change": "Change the number of days"
+    },
+    "adoption": {
+      "title": "Key event adoption",
+      "info": "Of the people active in the period, the share who did each key event at least once.",
+      "infoLabel": "About adoption",
+      "active": "{people, plural, one {# active person} other {# active people}} in the period.",
+      "none": "Mark the events that matter as key events to see how many people use each one.",
+      "choose": "Choose key events",
+      "caption": "Key events of {product} and the share of active people who did each",
+      "event": "Event",
+      "people": "People",
+      "share": "Share of active people",
+      "shareOf": "Share of active people who did {event}"
+    },
+    "people": {
+      "inactive": "Went inactive",
+      "reactivated": "Came back",
+      "noneInactive": "Nobody went inactive in this period.",
+      "noneReactivated": "Nobody came back in this period.",
+      "anonymous": "Person {id}",
+      "off": "Turn on person profiles to see who went inactive and who came back.",
+      "turnOn": "Turn on person profiles"
     }
   }
 }

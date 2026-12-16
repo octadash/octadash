@@ -58,6 +58,7 @@ import {
   saveRule,
   saveSummarySettings,
   searchPeople,
+  setActivation,
   setAreaRetention,
   setFindingAccepted,
   setKeyEvent,
@@ -81,6 +82,7 @@ import { ALERT_WINDOWS, eventAlertInputOf } from '@/lib/event-alerts'
 import { metricAlertInputOf } from '@/lib/metric-alerts'
 import { parseSteps } from '@/lib/usage'
 import { services } from './context'
+import { loadLifecycle } from './lifecycle'
 import { tellLive } from './live'
 import { oneProduct, oneProductInput, product, productsOf, slugOf, type Tool } from './mcp-shared'
 import { isOwner } from './session'
@@ -1341,6 +1343,72 @@ export const OPERATION_TOOLS: Tool[] = [
         appId: profile.appId,
       })
       return { product: project.slug, ...profile, timeline }
+    },
+  },
+  {
+    name: 'set_activation',
+    needs: [['usage', 'write']],
+    title: 'Choose the activation event and inactive days',
+    description:
+      'Chooses, in one product, the event that means a new person got value (activation: share of sign-ups who do it within 7 days, and how long it takes) and how many days without any event make a person inactive (1 to 90, 14 by default). Leave event empty to clear it; leave inactiveDays out to keep it. The lifecycle tool and the "People going inactive" signal read them.',
+    input: z.object({
+      product: oneProductInput,
+      event: z
+        .string()
+        .max(200)
+        .optional()
+        .describe(
+          'The event name exactly as the app sends it, or empty for none. Leave out to keep it.',
+        ),
+      inactiveDays: z.number().int().min(1).max(90).optional(),
+    }),
+    writes: true,
+    async run(input, { orgId }) {
+      const { db } = services()
+      const project = await oneProduct(orgId, String(input.product))
+      const event = input.event === undefined ? undefined : String(input.event).trim()
+      if (event && !EVENT_NAME.test(event))
+        throw new Error('An event name, without a leading space.')
+      const days = input.inactiveDays === undefined ? undefined : Number(input.inactiveDays)
+      await setActivation(db, orgId, project.id, {
+        ...(event === undefined ? {} : { event: event || null }),
+        ...(days === undefined ? {} : { inactiveDays: days }),
+      })
+      return {
+        product: project.slug,
+        activationEvent: event === undefined ? project.activation_event : event || null,
+        inactiveDays: days ?? project.inactive_days,
+      }
+    },
+  },
+  {
+    name: 'lifecycle',
+    needs: [['usage', 'read']],
+    title: 'Activation, adoption and inactive people',
+    description:
+      "One product's activation (of the people who signed up in the period, up to 7 days ago, how many did the activation event within 7 days and the median time), key event adoption (share of active people who did each key event), and how many people went inactive (no event for inactiveDays, not back) or came back after that long. With person profiles on, it also names up to 20 of each.",
+    input: z.object({
+      product: oneProductInput,
+      days: z
+        .number()
+        .int()
+        .min(1)
+        .max(180)
+        .optional()
+        .describe('The period in days, 30 by default.'),
+    }),
+    async run(input, { orgId }) {
+      const project = await oneProduct(orgId, String(input.product))
+      const data = await loadLifecycle(orgId, project, Number(input.days ?? 30))
+      const { inactivePeople, reactivatedPeople, ...counts } = data.lifecycle
+      return {
+        product: project.slug,
+        ...data,
+        lifecycle: counts,
+        inactivePeople: project.person_profiles ? data.inactivePeople : undefined,
+        reactivatedPeople: project.person_profiles ? data.reactivatedPeople : undefined,
+        personProfiles: project.person_profiles,
+      }
     },
   },
 ]

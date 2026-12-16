@@ -319,6 +319,7 @@ function kindKey(kind: string) {
     'free_tier',
     'signups_dropped',
     'pageviews_dropped',
+    'people_inactive',
     'security_critical',
     'security_high',
     'security_medium',

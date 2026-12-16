@@ -735,6 +735,10 @@ export interface ProjectTable {
   signup_event: ColumnType<string | null, string | null | undefined, string | null>
   /** Keeps person profiles: what the app sets about each person, and their timeline. Off by default. */
   person_profiles: ColumnType<boolean, boolean | undefined, boolean>
+  /** The event that means someone got value from the product. Null: none chosen. */
+  activation_event: ColumnType<string | null, string | null | undefined, string | null>
+  /** Days without any event after which a person counts as inactive (1 to 90). */
+  inactive_days: ColumnType<number, number | undefined, number>
   created_at: CreatedAt
   updated_at: ColumnType<Date, Date | undefined, Date>
 }

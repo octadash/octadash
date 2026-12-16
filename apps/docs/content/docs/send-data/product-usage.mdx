@@ -179,6 +179,38 @@ retention, and deleting a person's data by id removes their profile too. An
 AI app uses `set_person_profiles`, `search_people` and `person` of the
 [MCP server](/use/mcp).
 
+## Activation and inactive people
+
+Choose, in **Product usage** > **Set up** > **Activation and inactive people**
+(or with `set_activation` on the [MCP server](/use/mcp)):
+
+- the **activation event**: the one that means a new person got value
+  (`project_created`, `first_message_sent`);
+- how many **days without any event** make a person inactive (1 to 90, 14 by
+  default). Pick about twice the time a regular person takes between visits.
+
+**Product usage** > **Activation and inactive** then shows, for the last 7, 30
+or 90 days:
+
+- **Activation**: of the people who signed up in the period (up to 7 days ago,
+  so each had 7 days), how many did the activation event within 7 days, and the
+  median time it took. It needs your [sign-up event](#your-sign-up-event).
+- **Key event adoption**: of the people active in the period, the share who did
+  each key event at least once.
+- **Inactive and back**: people who went that many days without any event and
+  did not come back, and people who returned after at least that long away.
+
+Everything counts people by the id your app sends as `distinct_id`, kept only
+as a hash, so it works without person profiles. With
+[person profiles](#person-profiles) on, the page also names up to 20 people
+who went inactive and 20 who came back, linked to their timeline.
+
+The **People going inactive** signal compares, once a day, the people who went
+inactive in the last 7 days with the weekly average of the 4 weeks before. It
+is raised at 50% over, with at least 10 people; both numbers, and turning it
+into an emergency, are in **Alert rules**. The `lifecycle` tool returns the
+same numbers.
+
 ## How long events are kept
 
 13 months by default; 3, 6 or 25 months in **Product settings** > **Data kept**
