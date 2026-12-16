@@ -1,12 +1,12 @@
 'use client'
 
+import { type Chevron, type DayButton, DayPicker, getDefaultClassNames } from '@daypicker/react'
 import { cn } from 'cn'
 import { ChevronLeftIcon, ChevronRightIcon } from 'lucide-react'
 import type * as React from 'react'
-import { type Chevron, type DayButton, DayPicker, getDefaultClassNames } from 'react-day-picker'
 import { buttonVariants } from '@/components/ui/button'
 
-/** shadcn/ui Calendar (react-day-picker 9). */
+/** shadcn/ui Calendar (DayPicker 10, @daypicker/react). */
 function Calendar({
   className,
   classNames,
@@ -41,7 +41,7 @@ function Calendar({
           defaults.month_caption,
         ),
         caption_label: cn('text-sm font-medium select-none', defaults.caption_label),
-        table: 'w-full border-collapse',
+        month_grid: 'w-full border-collapse',
         weekdays: cn('flex', defaults.weekdays),
         weekday: cn(
           'flex-1 rounded-md text-[0.8rem] font-normal text-muted-foreground select-none',

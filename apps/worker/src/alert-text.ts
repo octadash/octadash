@@ -127,6 +127,15 @@ interface Words {
   manyUp: (count: number) => string
   many: (count: number) => string
   manyResolved: (count: number) => string
+  /** An emergency someone opened by hand. */
+  manual: (product: string, title: string) => string
+  manualOver: (product: string, title: string) => string
+  manualBy: (name: string) => string
+  manualLasted: (duration: string) => string
+  /** First line of a page: the person is told because of their turn or a policy. */
+  paged: string
+  /** A later step: nobody took it in that long. */
+  pagedAgain: (waited: string) => string
   failure: Record<FailureKey, (values: Record<string, string>) => string>
   minutes: (n: number) => string
   hours: (h: number, m: number) => string
@@ -256,6 +265,13 @@ const words: Record<AlertLocale, Words> = {
     manyUp: (n) => `${n} monitors are back up`,
     many: (n) => `${n} alerts`,
     manyResolved: (n) => `${n} alerts resolved`,
+    manual: (p, t) => `${p}: ${t}`,
+    manualOver: (p, t) => `${p}: ${t} (over)`,
+    manualBy: (name) => `Opened by ${name}.`,
+    manualLasted: (d) => `It lasted ${d}.`,
+    paged: 'You are being called for this: take it in the panel ("I\'m on it") to stop the calls.',
+    pagedAgain: (w) =>
+      `Nobody took it in ${w}, so you are being called now. Take it in the panel ("I'm on it") to stop the calls.`,
     failure: {
       timeout: () => 'Did not answer in time',
       refused: () => 'Connection refused',
@@ -401,6 +417,14 @@ const words: Record<AlertLocale, Words> = {
     manyUp: (n) => `${n} monitores voltaram`,
     many: (n) => `${n} alertas`,
     manyResolved: (n) => `${n} alertas resolvidos`,
+    manual: (p, t) => `${p}: ${t}`,
+    manualOver: (p, t) => `${p}: ${t} (encerrado)`,
+    manualBy: (name) => `Aberto por ${name}.`,
+    manualLasted: (d) => `Durou ${d}.`,
+    paged:
+      'Você está sendo chamado para isto: assuma no painel ("Estou cuidando") para parar as chamadas.',
+    pagedAgain: (w) =>
+      `Ninguém assumiu em ${w}, então você está sendo chamado agora. Assuma no painel ("Estou cuidando") para parar as chamadas.`,
     failure: {
       timeout: () => 'Não respondeu a tempo',
       refused: () => 'Conexão recusada',
@@ -438,6 +462,9 @@ export function duration(ms: number, locale: AlertLocale): string {
 
 interface IncidentData {
   name?: string
+  /** Opened by hand: what the person wrote and their name. */
+  description?: string
+  by?: string
   /** Security: the severity of its rule and the findings it names. */
   severity?: Severity
   findings?: { check: string; asset: string }[]
@@ -519,6 +546,19 @@ export function describe(
   const ended = incident.resolved_at ? new Date(incident.resolved_at).getTime() : now.getTime()
   const reason = data.reason ? failureText(data.reason, locale) : null
 
+  if (incident.kind === 'manual') {
+    const title = data.name ?? ''
+    return {
+      title:
+        event === 'open'
+          ? w.manual(incident.project_name, title)
+          : w.manualOver(incident.project_name, title),
+      detail:
+        event === 'open'
+          ? [data.description ?? '', data.by ? w.manualBy(data.by) : ''].filter(Boolean).join(' ')
+          : w.manualLasted(duration(ended - started, locale)),
+    }
+  }
   if (incident.kind === 'new_issue') {
     const text = [data.type, data.value].filter(Boolean).join(': ').slice(0, 160)
     return {
@@ -785,6 +825,7 @@ export function describe(
 
 /** Kinds about a whole product, not a monitor: their title names the product and they link to the emergency. */
 const PRODUCT_KINDS = new Set<string>([
+  'manual',
   'container_down',
   'container_restarting',
   'deploy_failed',
@@ -872,4 +913,19 @@ export function alertMessage(
     url: notices ? `${base}/all/errors` : monitorsOnly ? `${base}/all/uptime` : `${base}/all`,
     occurredAt: now,
   }
+}
+
+/**
+ * The message for someone called by an escalation step (on call, a chosen
+ * person or a channel): the same as the alert, opened by why they get it.
+ * `waited` is how long nobody took it, from the second step on.
+ */
+export function pageMessage(
+  incidents: PendingIncident[],
+  options: { now: Date; locale: AlertLocale; panelUrl: string; waitedMs: number | null },
+): AlertMessage {
+  const message = alertMessage(incidents, 'open', options)
+  const w = words[options.locale]
+  const why = options.waitedMs ? w.pagedAgain(duration(options.waitedMs, options.locale)) : w.paged
+  return { ...message, body: [why, message.body].filter(Boolean).join('\n\n') }
 }

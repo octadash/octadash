@@ -1445,6 +1445,26 @@ owner or admin (or given to the `delete_person` MCP tool).
   rest of this block A line), and a public API endpoint, which comes with the
   public REST API.
 
+## Dependency upgrade (2026-12-16)
+
+- Everything moves to its latest stable release, changelogs read first: Next
+  16.5, Better Auth 1.7.30, ClickHouse client 1.26, Biome 2.6.11, pg-boss 12.42,
+  croner 11 (heartbeat schedules; its DST change follows Vixie cron),
+  SimpleWebAuthn browser 14 (only drops old Node), Fumadocs 17 with MDX 16
+  (Base UI is now `fumadocs-ui` itself; page content is loaded with
+  `page.data.load()`; the language switch shows on its own), Hono 5 in the
+  ingest (no wildcard or optional routes, so the router change does not touch
+  it; tests pass) and DayPicker 10 as `@daypicker/react` (`table` class key is
+  `month_grid`).
+- **TypeScript stays on 6.x**: 7 is out, and the architecture rule holds it
+  until Next.js and the editor tooling fully support it.
+- **@types/node stays on 24**: it matches the runtime in the image.
+- **Biome `useMathMinMax` is off**: it flags `a < b ? a : b` on ISO date
+  strings (`'2026-12-01' < today`), where `Math.min` returns NaN. Turning it
+  on would have broken period and money code silently.
+- `noUndeclaredEnvVars` is off for `scripts/` and `docker/`: they run outside
+  Turborepo tasks, so there is no task to declare their variables in.
+
 ## Access per product and the viewer role (2026-12-16)
 
 First item of block B. A member can be limited to some products and groups,
@@ -1617,6 +1637,65 @@ panel, the MCP server and the REST API.
   that change nothing for others (language, Overview cards in the panel), and
   what the worker does on its own (emergencies that open and close by
   themselves are in each emergency's history).
+
+## On call and escalation (2026-12-16)
+
+Fifth item of block B, built during the 16 Dec push. Decided by the pattern
+already approved (Better Stack, PagerDuty, Grafana IRM), nothing left open.
+
+- **Schedules and policies apart** (the PagerDuty shape): a schedule says who
+  is on call; a policy says who is called for which products. One schedule
+  can serve many policies, and a policy can call several schedules.
+- **Policy per product, group or every product**, most specific wins. No
+  policy keeps today's behavior, so a solo owner never sees any of it.
+- **Starts when the first message goes out**, after the rule's wait, so a blip
+  closed before anyone was told never calls anyone. Signals, notices and
+  incidents grouped under a bigger one never escalate.
+- **Taking it stops it.** Steps wait for "I'm on it" (or a button in a chat
+  message, when those land), not for a reply to the email.
+- **Ten at once, one message**: the step's calls are grouped per person and
+  per channel in each pass, like alert deliveries.
+- **People by email today**, at their account address through the
+  organization's first email channel (the invitation path). The per-person
+  routes of the "notifications chosen per person" item replace the inside of
+  `reachPerson` without touching escalation. With no email channel, the page
+  warns and the timeline shows the call as not sent.
+- **Repeat up to 9 times, then stop** and say so on the timeline; the
+  emergency stays open. No infinite paging.
+- **Overrides up to 92 days**, newest wins; a member may put themselves in
+  (a swap) but not others. Someone who left is skipped, and their overrides
+  stop counting.
+- **Calendar feed per person**, their own turns only, a week back to three
+  months ahead, token shown once and stored as a hash.
+- **Not yet:** layers inside a schedule (weekday hours only, follow the sun),
+  phone and SMS calls, acknowledging from the email itself.
+
+## Incidents by hand, MTTA and MTTR (2026-12-16)
+
+Last items of the incident tools in block B, same push.
+
+- **A page of its own, "Incidents"**, right after Uptime in the menu, for
+  every product, a group or one product, like Security. Not in Uptime: an
+  incident can come from any area (payments, costs, errors).
+- **Opening by hand needs one product**: every incident belongs to a product,
+  so filters, groups and policies keep working. A problem across products is
+  opened on the main one and the others named in the details.
+- **Emergency or signal, chosen by the person.** An emergency is told at once
+  (no wait) on every channel of the organization and escalates like any
+  other; a signal only counts.
+- **"I'm on it" ticked by default**: whoever opens it usually is the one
+  handling it, so nobody is paged at 3 a.m. for something already in hand.
+  Untick to call whoever is on call.
+- **Only closing ends it**: no check can tell it is over.
+- **MTTA starts when people were told**, after the rule's wait, not at the
+  first failed check: the wait is a rule choice, not the team's reaction.
+  Taking it before the message counts as zero. Measured to the first "I'm on
+  it" from anyone, even if someone else took over later.
+- **Means, not medians, with the counts beside them** (taken of all, ended
+  and open), as Better Stack and Grafana show them. Grouped incidents and
+  notices stay out, so one server down with ten products counts once.
+- **Opened by hand is a kind like any other** (`manual`): the strip, the
+  timeline of the Overview, the messages and the emergency page read it.
 
 ## Requiring two-step sign-in and resetting it (2026-12-16)
 

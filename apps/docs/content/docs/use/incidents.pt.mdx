@@ -1,0 +1,61 @@
+---
+title: Incidentes
+description: Toda emergência e todo sinal de um período, quanto tempo levou até alguém assumir (MTTA) e quanto durou (MTTR), e incidentes abertos à mão.
+---
+
+**Incidentes**, no menu logo depois de Disponibilidade, lista toda emergência e
+todo sinal que começou no período, de todos os produtos, de um grupo ou de um
+produto (o seletor no topo decide). Abre nos últimos 30 dias; os botões de
+período abaixo do título mudam isso.
+
+Incidentes agrupados sob um maior (um produto fora do ar porque o servidor dele
+caiu) e os avisos de erro novo ficam de fora, para cada problema contar uma vez.
+
+## Os números
+
+- **Incidentes**: quantos começaram, emergências e sinais separados.
+- **Tempo até assumir (MTTA)**: a média do momento em que o time foi avisado
+  (depois da espera da regra) até o primeiro "Estou cuidando", pelo painel, por
+  um botão na mensagem do chat ou pelo [servidor MCP](/pt/use/mcp). Só entram
+  os incidentes que alguém assumiu. Assumir antes de a mensagem sair conta
+  como zero.
+- **Tempo até acabar (MTTR)**: a média do início até o fim, quando a checagem
+  voltou a passar ou alguém encerrou. Só entram os que acabaram; os abertos
+  aparecem ao lado.
+- **Ninguém assumiu**: incidentes que acabaram, ou seguem abertos, sem um
+  "Estou cuidando". À noite, as [políticas de escalonamento](/pt/use/on-call)
+  ajudam a manter isso baixo.
+
+Cada número também aparece **por produto**, **por grupo** (com todos os
+produtos), **por quem assumiu primeiro** e **por gravidade**, e os 50
+incidentes mais recentes aparecem com quem assumiu cada um, depois de quanto
+tempo, e quanto durou. Cada um leva à página da emergência.
+
+## Abrir um incidente à mão
+
+Alguns problemas nenhuma checagem vê, como um cliente avisando que o checkout
+cobra duas vezes, a API de um parceiro fora do ar ou um dado que foi para onde
+não devia. **Abrir incidente** (nesta página, também quando está vazia)
+registra o problema em um produto:
+
+- **O que está acontecendo**: um título curto, como uma manchete.
+- **Detalhes** (opcional): o que você sabe até agora. Vai junto na mensagem.
+- **Gravidade**: uma **emergência** aparece na faixa para todos, é avisada em
+  todos os canais na hora e escala pela política de plantão até alguém
+  assumir; um **sinal** só fica registrado e conta aqui.
+- **Estou cuidando** (marcado por padrão): você assume na hora e ninguém é
+  chamado. Desmarque para chamar quem está de plantão.
+
+Qualquer pessoa, menos quem só visualiza, pode abrir um. Quem tem acesso só a
+alguns produtos vê e abre incidentes só neles.
+
+O incidente abre na página dele, onde o time escreve notas como em qualquer
+emergência. Nenhuma checagem encerra esse incidente. Ele acaba quando alguém
+usa **Encerrar mesmo assim** e diz por quê. A linha do tempo mostra quem abriu.
+
+## Pergunte a um assistente
+
+Com o [servidor MCP](/pt/use/mcp), um assistente responde "quanto tempo a gente
+levou para reagir às emergências este mês?" com a ferramenta `incidents` e abre
+um com `open_incident` ("abre uma emergência na loja: clientes não conseguem
+pagar com cartão").

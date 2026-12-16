@@ -67,6 +67,10 @@ export interface Database {
   notification: NotificationTable
   daily_summary: DailySummaryTable
   product_group: ProductGroupTable
+  oncall_schedule: OncallScheduleTable
+  oncall_override: OncallOverrideTable
+  escalation_policy: EscalationPolicyTable
+  calendar_feed: CalendarFeedTable
   product_group_member: ProductGroupMemberTable
   auth_user: AuthUserTable
   auth_organization: AuthOrganizationTable
@@ -890,9 +894,22 @@ export interface IncidentTable {
   acknowledged_by: string | null
   notified_open_at: Date | null
   notified_resolve_at: Date | null
+  /** The escalation policy running on it, set when its opening is told. */
+  escalation_policy_id: ColumnType<string | null, string | null | undefined, string | null>
+  /** The step due next (0 is the first). */
+  escalation_step: ColumnType<number | null, number | null | undefined, number | null>
+  /** How many times the whole policy ran again. */
+  escalation_round: ColumnType<number, number | undefined, number>
+  /** When the next step runs; null once someone took it or the policy ran out. */
+  escalate_at: ColumnType<Date | null, Date | null | undefined, Date | null>
 }
 
-export type IncidentEventKind = 'took' | 'note' | 'closed'
+/**
+ * `opened`: a person opened it by hand. `paged`: an escalation step told
+ * people and channels (body: JSON of who). `escalated`: the policy ran out
+ * with nobody on it.
+ */
+export type IncidentEventKind = 'took' | 'note' | 'closed' | 'opened' | 'paged' | 'escalated'
 
 export interface IncidentEventTable {
   id: string
@@ -975,6 +992,56 @@ export interface InvitationEmailTable {
   sent_at: Date | null
   /** Why it did not go out, as the provider said. */
   error: string | null
+}
+
+export interface OncallScheduleTable {
+  id: string
+  org_id: string
+  name: string
+  time_zone: string
+  /** User ids, in the order they take turns. */
+  members: ColumnType<string[], string[] | undefined, string[]>
+  shift_days: ColumnType<number, number | undefined, number>
+  /** The first turn's local day ("2026-12-16"). */
+  starts_on: ColumnType<string, string, string>
+  /** Local time of each handover ("09:00"). */
+  handoff_time: ColumnType<string, string | undefined, string>
+  created_at: CreatedAt
+  updated_at: ColumnType<Date, Date | undefined, Date>
+}
+
+export interface OncallOverrideTable {
+  id: string
+  org_id: string
+  schedule_id: string
+  user_id: string
+  starts_at: Date
+  ends_at: Date
+  note: string | null
+  created_by: string | null
+  created_at: CreatedAt
+}
+
+export interface EscalationPolicyTable {
+  id: string
+  org_id: string
+  name: string
+  project_ids: ColumnType<string[], string[] | undefined, string[]>
+  group_ids: ColumnType<string[], string[] | undefined, string[]>
+  steps: Json
+  repeat: ColumnType<number, number | undefined, number>
+  enabled: ColumnType<boolean, boolean | undefined, boolean>
+  created_at: CreatedAt
+  updated_at: ColumnType<Date, Date | undefined, Date>
+}
+
+export interface CalendarFeedTable {
+  id: string
+  org_id: string
+  user_id: string
+  token_hash: string
+  created_at: CreatedAt
+  last_used_at: Date | null
 }
 
 export interface ProductGroupTable {

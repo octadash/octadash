@@ -17,7 +17,6 @@ import { existsSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 
 const [base, head] = process.argv.slice(2)
-// biome-ignore lint/suspicious/noUndeclaredEnvVars: run by the Docs workflow directly, not a turbo task
 const body = process.env.PR_BODY ?? ''
 const CONTENT = 'apps/docs/content/docs'
 

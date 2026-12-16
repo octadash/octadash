@@ -6,7 +6,6 @@ import { gitConfig } from './shared'
 export function baseOptions(lang: Lang): BaseLayoutProps {
   const site = lang === 'pt' ? 'https://octadash.com/pt' : 'https://octadash.com'
   return {
-    i18n: true,
     nav: {
       title: <Logo />,
       url: lang === 'pt' ? '/pt' : '/',

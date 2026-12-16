@@ -15,6 +15,7 @@ import { serviceWatchLabels, serviceWatchOf } from '@/components/service-watches
 import { StatusIncidentDialog } from '@/components/status-page-forms'
 import { Badge } from '@/components/ui/badge'
 import { issueTitle } from '@/lib/errors'
+import { TITLE_KINDS, titleValues } from '@/lib/incident-title'
 import { infraWord } from '@/lib/infra'
 import { describeFailure } from '@/lib/monitors'
 import { SECURITY_CHECKS } from '@/lib/security-checks'
@@ -26,30 +27,7 @@ import { canManage, requireOrg } from '@/server/session'
 import { incidentPagesFor } from '@/server/status-page'
 import { duration } from '@/views/overview-parts'
 
-const KINDS = [
-  'monitor_down',
-  'heartbeat_missed',
-  'cert_expiring',
-  'domain_expiring',
-  'container_down',
-  'container_restarting',
-  'deploy_failed',
-  'error_spike',
-  'key_event_stopped',
-  'service_silent',
-  'log_alert',
-  'event_alert',
-  'metric_alert',
-  'payments_failing',
-  'cost_runaway',
-  'free_tier',
-  'signups_dropped',
-  'pageviews_dropped',
-  'security_critical',
-  'security_high',
-  'security_medium',
-  'security_low',
-] as const
+const KINDS = TITLE_KINDS
 
 const AREA_OF: Record<Kind | 'other', string> = {
   monitor_down: 'uptime',
@@ -74,6 +52,7 @@ const AREA_OF: Record<Kind | 'other', string> = {
   security_high: 'security',
   security_medium: 'security',
   security_low: 'security',
+  manual: 'manual',
   other: 'other',
 }
 type Kind = (typeof KINDS)[number]
@@ -156,15 +135,7 @@ export default async function EmergencyPage({
     ? (data.findings as { check: string; asset: string }[])
     : []
   const title = t(open ? `titles.${kind}` : `titlesOver.${kind}`, {
-    product: incident.project_name,
-    name,
-    days: typeof data.days === 'number' ? data.days : 0,
-    event: typeof data.event === 'string' ? data.event : '',
-    service: typeof data.service === 'string' ? data.service : '',
-    search: typeof data.search === 'string' ? data.search : '',
-    alert: typeof data.alert === 'string' ? data.alert : '',
-    group: typeof data.group === 'string' && data.group ? data.group : 'none',
-    stage: data.stage === 'over' ? 'over' : 'near',
+    ...titleValues(incident.project_name, data, name),
     count: securityFindings.length,
   })
   const words = { ok: t('checked.ok'), fail: t('checked.fail') }
@@ -340,7 +311,18 @@ export default async function EmergencyPage({
                                       )
                                     : kind.startsWith('security_')
                                       ? t('summary.security', { count: securityFindings.length })
-                                      : t('summary.other')
+                                      : kind === 'manual'
+                                        ? [
+                                            typeof data.description === 'string'
+                                              ? data.description
+                                              : '',
+                                            t('summary.manual', {
+                                              by: typeof data.by === 'string' ? data.by : '?',
+                                            }),
+                                          ]
+                                            .filter(Boolean)
+                                            .join(' ')
+                                        : t('summary.other')
 
   return (
     <div className="flex flex-col gap-6">
@@ -729,9 +711,42 @@ export default async function EmergencyPage({
       case 'opened':
         return (
           <span>
-            {entry.failures ? t('entry.openedAfter', { count: entry.failures }) : t('entry.opened')}
+            {entry.by
+              ? t('entry.openedBy', { name: entry.by })
+              : entry.failures
+                ? t('entry.openedAfter', { count: entry.failures })
+                : t('entry.opened')}
           </span>
         )
+      case 'paged':
+        return (
+          <>
+            <span>
+              {entry.to.length === 0
+                ? t('entry.pagedNobody', { step: entry.step })
+                : t('entry.paged', { step: entry.step, round: entry.round + 1 })}
+            </span>
+            {entry.to.length > 0 && (
+              <span className="text-xs text-muted-foreground">
+                {entry.to.map((to, i) => (
+                  // biome-ignore lint/suspicious/noArrayIndexKey: two people may share a name
+                  <span key={`${to.name}-${i}`}>
+                    {i > 0 && ' · '}
+                    {to.schedule
+                      ? t('entry.onCallIn', { name: to.name, schedule: to.schedule })
+                      : to.name}{' '}
+                    {to.ok
+                      ? '✓'
+                      : `✕ ${to.error === 'no-email-channel' ? t('entry.noEmailChannel') : (to.error ?? '')}`}
+                    <span className="sr-only">{to.ok ? t('entry.sent') : t('entry.failed')}</span>
+                  </span>
+                ))}
+              </span>
+            )}
+          </>
+        )
+      case 'escalated':
+        return <span>{t('entry.escalated', { rounds: entry.rounds, policy: entry.policy })}</span>
       case 'sameIp':
         return (
           <span>
@@ -798,6 +813,8 @@ const ENTRY_ICON: Record<TimelineEntry['kind'], ReactNode> = {
   note: <CircleIcon className="size-2.5 fill-current text-muted-foreground" aria-hidden />,
   closed: <CheckIcon className="size-3 text-ok" aria-hidden />,
   resolved: <CheckIcon className="size-3 text-ok" aria-hidden />,
+  paged: <CircleIcon className="size-2.5 fill-current text-warn" aria-hidden />,
+  escalated: <TriangleIcon className="size-3 text-warn" aria-hidden />,
 }
 
 function Check({

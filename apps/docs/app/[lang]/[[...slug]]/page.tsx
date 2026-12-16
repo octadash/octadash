@@ -26,14 +26,14 @@ export default async function Page(props: PageProps<'/[lang]/[[...slug]]'>) {
   const found = find(lang, slug)
   if (!found) notFound()
   const { page } = found
-  const MDX = page.data.body
+  const { body: MDX, toc } = await page.data.load()
   // A Portuguese URL whose page has no .pt file shows the English one.
   const translated = found.lang === i18n.defaultLanguage || /\.[a-z]+\.mdx$/.test(page.path)
   const markdownUrl = `/llms.mdx${page.url === '/' ? '/index' : page.url}.md`
 
   return (
     <DocsPage
-      toc={page.data.toc}
+      toc={toc}
       full={page.data.full}
       // The table of contents is a landmark, named by its own heading.
       tableOfContent={{ container: { role: 'navigation', 'aria-labelledby': 'toc-title' } }}
