@@ -118,6 +118,11 @@ export const webEnvSchema = baseEnvSchema
     /** Sign in with GitHub: an OAuth app of GitHub. Both or neither. */
     OCTADASH_GITHUB_CLIENT_ID: optionalText,
     OCTADASH_GITHUB_CLIENT_SECRET: optionalText,
+    /**
+     * Single sign-on: identity providers on a private network (origins,
+     * comma-separated) that the panel may reach. Public providers need nothing.
+     */
+    OCTADASH_SSO_TRUSTED_ORIGINS: optionalText,
     /** Live updates: the worker publishes changes here and the panel forwards them to open screens. */
     VALKEY_URL: valkeyUrl,
     /**
