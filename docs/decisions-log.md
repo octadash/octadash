@@ -1445,6 +1445,26 @@ owner or admin (or given to the `delete_person` MCP tool).
   rest of this block A line), and a public API endpoint, which comes with the
   public REST API.
 
+## Money problems, chargebacks and trials (2026-12-16)
+
+- **A chargeback open or lost counts as money given back.** Stripe takes the
+  disputed amount from the balance when the dispute opens, and Asaas already
+  mapped chargebacks to refunded; before this, a Stripe charge under dispute
+  still counted as revenue. A dispute won gives it back. A Stripe key without
+  Read on Disputes counts every disputed charge as open: the safe side for
+  revenue, and the page says how to tell them apart.
+- **`payments.dispute` is a column, not a status.** A new status would break
+  every `status IN ('paid', 'refunded')` sum; the status stays what the money
+  did and `dispute` says why.
+- **Open charges ignore the period**, up to a year old: an overdue boleto is
+  money to chase today, whatever range is shown. Older ones are abandoned.
+- **Refunds and chargebacks by the charge's date**, since not every gateway
+  says when the money went back.
+- **A trial converts with a paid charge on its subscription from a day before
+  the trial ended**: the status alone lies (a past_due subscription is not
+  canceled yet), and app stores charge up to a day early. `trial_end` is kept
+  like the start date: a read that does not say it leaves the one seen.
+
 ## Dependency upgrade (2026-12-16)
 
 - Everything moves to its latest stable release, changelogs read first: Next

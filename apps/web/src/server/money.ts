@@ -15,12 +15,19 @@ import {
   mrrAt,
   mrrMovements,
   type PaymentDay,
+  type PaymentProblem,
   paymentDays,
   paymentKinds,
+  paymentProblems,
   paymentRates,
+  type RefundsAndDisputes,
+  refundsAndDisputes,
   subscriptionChanges,
+  type TrialStats,
+  trialStats,
 } from '@octadash/db'
 import { type MoneyMetric, type MoneyModel, type MoneyState, modelOf } from '@/lib/money'
+import { type MoneyHealth, moneyHealth } from '@/lib/money-health'
 import { type TrafficPeriod, trafficPeriod } from '@/lib/traffic'
 import { services } from './context'
 
@@ -90,6 +97,8 @@ export interface MoneyData {
   previousSeries: { at: Date; revenue: number; mrr: number }[]
   byProduct: ProductMoney[]
   latest: ShownPayment[]
+  /** Charges open, late or refused, refunds, chargebacks and trials. */
+  health: MoneyHealth
   /** Currencies with payments but no exchange rate yet: left out of totals. */
   unconverted: string[]
   complete: boolean
@@ -163,6 +172,9 @@ export async function loadMoney(
     buyersNow,
     buyersBefore,
     moved,
+    problems,
+    refundRows,
+    trialRows,
   ] = await Promise.all([
     fxRates(
       db,
@@ -232,6 +244,15 @@ export async function loadMoney(
         ]),
       [] as MrrMovement[],
     ),
+    safe(
+      () => paymentProblems(clickhouse, scope(period.from, period.to), now),
+      [] as PaymentProblem[],
+    ),
+    safe(
+      () => refundsAndDisputes(clickhouse, scope(period.from, period.to)),
+      [] as RefundsAndDisputes[],
+    ),
+    safe(() => trialStats(clickhouse, scope(period.from, period.to), now), [] as TrialStats[]),
   ])
   const model = modelOf(kinds)
   const metric: MoneyMetric = model === 'oneOff' ? 'revenue' : state.metric
@@ -393,6 +414,9 @@ export async function loadMoney(
       const product = byId.get(p.projectId)
       return { ...p, product: { name: product?.name ?? '', slug: product?.slug ?? '' } }
     }),
+    health: moneyHealth(problems, refundRows, trialRows, (amount, from) =>
+      convert(amount, from, today),
+    ),
     unconverted: [...unconverted],
     complete,
   }

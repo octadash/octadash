@@ -21,6 +21,8 @@ export interface PaymentRow {
   subscription_id: string
   at: string
   failure: string
+  /** A chargeback: open, won, lost, or '' (migration 0025). */
+  dispute?: string
   updated_at: string
 }
 
@@ -38,6 +40,8 @@ export interface SubscriptionRow {
   canceled_at: string | null
   /** voluntary, involuntary, or empty when not known. */
   end_reason?: string
+  /** When the free trial ends or ended; null without one (migration 0025). */
+  trial_end?: string | null
   updated_at: string
 }
 
@@ -81,6 +85,8 @@ export interface KnownSubscription {
   currency: string
   /** Why it ended, once a read said it. */
   endReason?: string
+  /** When its trial ends or ended, once a read said it. */
+  trialEnd?: Date | null
 }
 
 export async function knownSubscriptions(
@@ -99,7 +105,8 @@ export async function knownSubscriptions(
         countIf(mrr > 0) AS priced,
         argMaxIf(mrr, updated_at, mrr > 0) AS last_mrr,
         argMaxIf(currency, updated_at, mrr > 0) AS last_currency,
-        argMaxIf(end_reason, updated_at, end_reason != '') AS last_reason
+        argMaxIf(end_reason, updated_at, end_reason != '') AS last_reason,
+        max(trial_end) AS trial_end
       FROM subscriptions
       WHERE org_id = {org:UUID} AND connection_id = {connection:UUID} AND id IN {ids:Array(String)}
       GROUP BY id`,
@@ -115,6 +122,7 @@ export async function knownSubscriptions(
     last_mrr: string
     last_currency: string
     last_reason: string
+    trial_end: string | null
   }>()
   return new Map(
     rows.map((r) => [
@@ -125,6 +133,7 @@ export async function knownSubscriptions(
         mrr: Number(r.priced) > 0 ? Number(r.last_mrr) : null,
         currency: r.last_currency,
         endReason: r.last_reason,
+        trialEnd: r.trial_end ? iso(r.trial_end) : null,
       },
     ]),
   )
@@ -748,6 +757,7 @@ export interface StorablePayment {
   failure: string
   products: string[]
   tag: string
+  dispute?: string
 }
 
 export interface StorableSubscription {
@@ -761,6 +771,8 @@ export interface StorableSubscription {
   canceledAt: Date | null
   /** voluntary (the customer canceled) or involuntary (a payment failed), when the gateway says. */
   endReason?: 'voluntary' | 'involuntary' | ''
+  /** When its trial ends or ended; null: none; absent: not said this time. */
+  trialEnd?: Date | null
   products: string[]
   tag: string
 }
@@ -785,6 +797,7 @@ export function mergeSubscription<T extends StorableSubscription>(
     mrr: unpriced ? before.mrr : s.mrr,
     currency: s.currency || (unpriced ? before.currency : ''),
     endReason: s.endReason || (before.endReason as StorableSubscription['endReason']) || '',
+    trialEnd: s.trialEnd === undefined ? (before.trialEnd ?? null) : s.trialEnd,
   }
 }
 
@@ -803,6 +816,7 @@ export function keptOf(
     mrr: priced ? merged.mrr : (before?.mrr ?? null),
     currency: priced ? merged.currency : (before?.currency ?? merged.currency),
     ...(endReason ? { endReason } : {}),
+    ...(merged.trialEnd ? { trialEnd: merged.trialEnd } : {}),
   }
 }
 
@@ -923,6 +937,7 @@ export async function storeMoney(
       subscription_id: p.subscriptionId,
       at: toClickHouseTime(p.at),
       failure: p.failure,
+      dispute: p.dispute ?? '',
     })
   }
   const known = await knownSubscriptions(
@@ -963,6 +978,7 @@ export async function storeMoney(
       started_at: toClickHouseTime(s.startedAt),
       canceled_at: s.canceledAt ? toClickHouseTime(s.canceledAt) : null,
       end_reason: s.endReason ?? '',
+      trial_end: s.trialEnd ? toClickHouseTime(s.trialEnd) : null,
     })
   }
   await insertPayments(client, payments)

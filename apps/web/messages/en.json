@@ -3238,6 +3238,62 @@
       "churnSplit": "{voluntary} voluntary · {involuntary} payment failed",
       "end": "MRR at the end",
       "customers": "{count, plural, one {# customer} other {{n} customers}}"
+    },
+    "health": {
+      "label": "What went wrong with the money",
+      "charges": "{count, plural, one {# charge} other {{n} charges}} · {amount}",
+      "problems": {
+        "title": "Payment problems",
+        "infoLabel": "What counts as a payment problem",
+        "info": "Overdue: bills past their due date and not paid yet (a boleto, a Pix, an invoice). Pending: charges waiting for the customer or the bank. Both count whatever the period, up to a year old. Refused: charges the bank or the gateway declined in the period, with the reason the gateway gave. A charge paid on a later try counts as a new paid charge; the refused one stays here.",
+        "empty": "No charge is overdue or pending, and none was refused in this period.",
+        "overdue": "Overdue",
+        "oldest": "oldest from {date}",
+        "pending": "Pending",
+        "declined": "Refused in the period"
+      },
+      "reasons": {
+        "card_declined": "Card declined",
+        "generic_decline": "Declined by the bank",
+        "insufficient_funds": "Insufficient funds",
+        "expired_card": "Expired card",
+        "incorrect_cvc": "Wrong security code",
+        "incorrect_number": "Wrong card number",
+        "processing_error": "Processing error",
+        "do_not_honor": "Bank refused (do not honor)",
+        "fraudulent": "Blocked as fraud",
+        "lost_card": "Card reported lost",
+        "stolen_card": "Card reported stolen",
+        "authentication_required": "Needed 3D Secure",
+        "billing_issue": "Store could not charge",
+        "declined": "Declined",
+        "past_due": "Not paid by its date",
+        "PAYMENT_CREDIT_CARD_CAPTURE_REFUSED": "Card capture refused",
+        "other": "Other reasons",
+        "none": "No reason given"
+      },
+      "refunds": {
+        "title": "Refunds and chargebacks",
+        "infoLabel": "How refunds and chargebacks are counted",
+        "info": "By when the charge was made. Refunds: money you gave back, in full or in part. Chargebacks: a customer disputed the charge with their bank. Open: the bank is deciding and the money is held. Lost: it went back to the customer. Won: it came back to you. Open and lost ones are already taken out of revenue; for Stripe, give the key Read on Disputes to tell them apart, or every disputed charge counts as open.",
+        "empty": "No refund or chargeback on the charges of this period.",
+        "refunds": "Refunds",
+        "rate": "{rate} of the money paid",
+        "chargebacks": "Chargebacks",
+        "chargebackRate": "{rate} of the charges paid",
+        "open": "Open",
+        "lost": "Lost",
+        "won": "Won"
+      },
+      "trials": {
+        "title": "Trial conversion",
+        "infoLabel": "How trial conversion is counted",
+        "info": "Trials that ended in the period and became paying: the subscription had a paid charge from a day before the trial ended onwards. One canceled during the trial, or whose first charge never went through, did not convert. From Stripe, Paddle and RevenueCat; Asaas has no trials.",
+        "converted": "{converted} of {ended} trials that ended became paying",
+        "noneEnded": "No trial ended in this period.",
+        "started": "Trials started in the period",
+        "inTrial": "In a trial now"
+      }
     }
   },
   "moneySetup": {

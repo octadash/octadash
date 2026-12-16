@@ -1101,7 +1101,7 @@ const READ_AND_ADD_TOOLS: Tool[] = [
     needs: [['money', 'read']],
     title: 'Money',
     description:
-      'Revenue, MRR, new subscriptions, churn and failed charges for a period, against the period before, per product and with the latest payments. mrrMovements says how MRR moved per customer (start + new + reactivation + expansion - contraction - churn = end), with churn split into voluntary and involuntary (lost to failed payments). Amounts are in the organization currency, converted at each day rate.',
+      'Revenue, MRR, new subscriptions, churn and failed charges for a period, against the period before, per product and with the latest payments. mrrMovements says how MRR moved per customer (start + new + reactivation + expansion - contraction - churn = end), with churn split into voluntary and involuntary (lost to failed payments). problems: charges overdue and pending now (up to a year old) and refused in the period by the gateway reason. refunds and chargebacks (open, won, lost) of the charges made in the period, with rates; open and lost chargebacks are already out of revenue. trials: started, ended, converted (a paid charge from a day before the trial ended) and in a trial now; absent when no subscription had a trial. Amounts are in the organization currency, converted at each day rate.',
     input: z.object({
       product,
       period: z
@@ -1155,6 +1155,58 @@ const READ_AND_ADD_TOOLS: Tool[] = [
                 churnInvoluntary: major(data.movements.involuntary),
                 end: major(data.movements.end),
                 customers: data.movements.customers,
+              },
+            }
+          : {}),
+        problems: {
+          overdue: {
+            count: data.health.overdue.count,
+            amount: major(data.health.overdue.amount),
+            oldest: data.health.overdue.oldest,
+          },
+          pending: {
+            count: data.health.pending.count,
+            amount: major(data.health.pending.amount),
+            oldest: data.health.pending.oldest,
+          },
+          refused: {
+            count: data.health.declined.count,
+            amount: major(data.health.declined.amount),
+            byReason: data.health.declined.reasons.map((r) => ({
+              reason: r.reason || null,
+              count: r.count,
+              amount: major(r.amount),
+            })),
+          },
+        },
+        refunds: {
+          count: data.health.refunds.count,
+          amount: major(data.health.refunds.amount),
+          percentOfPaid: share(data.health.refunds.rate),
+        },
+        chargebacks: {
+          open: {
+            ...data.health.chargebacks.open,
+            amount: major(data.health.chargebacks.open.amount),
+          },
+          won: {
+            ...data.health.chargebacks.won,
+            amount: major(data.health.chargebacks.won.amount),
+          },
+          lost: {
+            ...data.health.chargebacks.lost,
+            amount: major(data.health.chargebacks.lost.amount),
+          },
+          percentOfCharges: share(data.health.chargebacks.rate),
+        },
+        ...(data.health.trials
+          ? {
+              trials: {
+                started: data.health.trials.started,
+                ended: data.health.trials.ended,
+                converted: data.health.trials.converted,
+                conversionPercent: share(data.health.trials.rate),
+                inTrial: data.health.trials.inTrial,
               },
             }
           : {}),

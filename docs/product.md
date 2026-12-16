@@ -644,9 +644,9 @@ it comes after them.
 | --------------------------------------------------------------- | ------------------------- | -------- |
 | MRR movements (done: new, expansion, contraction, reactivation) | Baremetrics, ChartMogul   | high     |
 | Voluntary and involuntary churn (done)                          | Baremetrics               | high     |
-| Trial conversion                                                | Baremetrics               | high     |
-| Pending, overdue and declined payments                          | Asaas, Stripe             | high     |
-| Refunds and chargebacks                                         | Stripe, Asaas             | high     |
+| Trial conversion (done)                                         | Baremetrics               | high     |
+| Pending, overdue and declined payments (done)                   | Asaas, Stripe             | high     |
+| Refunds and chargebacks (done)                                  | Stripe, Asaas             | high     |
 | Reconciliation between gateway and product (paid, no access)    | none                      | high     |
 | GRR and NRR                                                     | ChartMogul                | medium   |
 | ARPU, LTV, CAC, payback                                         | Baremetrics, ProfitWell   | medium   |

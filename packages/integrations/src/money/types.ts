@@ -36,7 +36,14 @@ export interface MoneyPayment {
   tag: string
   /** The gateway's app the payment came from (RevenueCat's app id), for "By app". */
   app?: string
+  /**
+   * A chargeback on it: open while the bank decides, won when the money came
+   * back, lost when it did not. Absent when there was none.
+   */
+  dispute?: PaymentDispute
 }
+
+export type PaymentDispute = 'open' | 'won' | 'lost'
 
 export type SubscriptionStatus = 'active' | 'trialing' | 'past_due' | 'paused' | 'canceled'
 
@@ -53,6 +60,11 @@ export interface MoneySubscription {
   customer: string
   startedAt: Date
   canceledAt: Date | null
+  /**
+   * When its free trial ends or ended; null when it had none, absent when this
+   * read does not say (the last one seen stays).
+   */
+  trialEnd?: Date | null
   /**
    * Why it ended, when the gateway says: voluntary (the customer canceled) or
    * involuntary (a payment failed). Money infers it from failed charges when not.
