@@ -15,6 +15,7 @@ import {
   currencyDigits,
   type Db,
   deployAt,
+  diskTrends,
   domainProofsDue,
   errorRates,
   errorTotals,
@@ -24,6 +25,7 @@ import {
   freeTierState,
   fxRates,
   getOrganizationSettings,
+  hoursUntilFull,
   type IncidentKind,
   ignoredIssueIds,
   inactiveWeeks,
@@ -86,6 +88,7 @@ import {
   startEscalation,
   stopChatMessage,
   subdomainScanDue,
+  syncOutages,
   syncSecurityIncidents,
   takeEndedMaintenance,
   termsOn,
@@ -121,6 +124,7 @@ import {
   tlsAsset,
   tlsFindings,
 } from './security-checks'
+import { sendStatusMail } from './status-mail'
 import {
   type CnameResolver,
   createPageReader,
@@ -161,6 +165,8 @@ export const ALERT_QUEUES = {
   inactive: 'alerts-inactive',
   /** Security checks, every 10 minutes for the products due (once a day each). */
   security: 'alerts-security',
+  /** Disks filling up, every 30 minutes: the line is drawn through hours. */
+  disks: 'alerts-disks',
 } as const
 
 /** The longest quiet spell a Log alert waits for before it closes, in minutes. */
@@ -381,6 +387,15 @@ const dayIn = (date: Date, timeZone: string) =>
     day: '2-digit',
   }).format(date)
 
+/** The incident a monitor opens when it goes down: a provider's outage is its own kind (a signal by default). */
+export function incidentKindOf(kind: string) {
+  return kind === 'heartbeat'
+    ? 'heartbeat_missed'
+    : kind === 'status'
+      ? 'provider_down'
+      : 'monitor_down'
+}
+
 export function createAlerts(deps: AlertsDeps) {
   const now = deps.now ?? (() => new Date())
   const fetchFn = deps.fetch ?? fetch
@@ -408,7 +423,7 @@ export function createAlerts(deps: AlertsDeps) {
     const dedupeKey = `monitor:${monitor.id}:down`
     if (to === 'down') {
       const checked =
-        monitor.kind === 'heartbeat' || !deps.diagnose
+        monitor.kind === 'heartbeat' || monitor.kind === 'status' || !deps.diagnose
           ? null
           : await deps.diagnose(transition).catch((err: unknown) => {
               deps.log.warn({ err, monitor: monitor.id }, 'diagnosis failed')
@@ -418,7 +433,7 @@ export function createAlerts(deps: AlertsDeps) {
         orgId: monitor.org_id,
         projectId: monitor.project_id,
         monitorId: monitor.id,
-        kind: monitor.kind === 'heartbeat' ? 'heartbeat_missed' : 'monitor_down',
+        kind: incidentKindOf(monitor.kind),
         dedupeKey,
         data: {
           name: monitor.name,
@@ -456,7 +471,7 @@ export function createAlerts(deps: AlertsDeps) {
         orgId: monitor.org_id,
         projectId: monitor.project_id,
         monitorId: monitor.id,
-        kind: monitor.kind === 'heartbeat' ? 'heartbeat_missed' : 'monitor_down',
+        kind: incidentKindOf(monitor.kind),
         dedupeKey: `monitor:${monitor.id}:down`,
         data: {
           name: monitor.name,
@@ -476,6 +491,9 @@ export function createAlerts(deps: AlertsDeps) {
   async function notify() {
     const at = now()
     const changed = new Set(await closeStaleMonitorIncidents(deps.db, at))
+    await syncOutages(deps.db, at).catch((err: unknown) => {
+      deps.log.warn({ err }, 'outage log not synced')
+    })
     for (const orgId of await afterMaintenance(at)) changed.add(orgId)
     await deps.db.transaction().execute(async (trx) => {
       const pending = await claimPendingIncidents(trx, at)
@@ -518,6 +536,13 @@ export function createAlerts(deps: AlertsDeps) {
     }
     // After the commit, so a screen that reloads sees what changed.
     await tell(changed, 'incidents')
+    await sendStatusMail({
+      db: deps.db,
+      secret: deps.secret,
+      panelUrl: deps.panelUrl,
+      log: deps.log,
+      fetch: fetchFn,
+    }).catch((err: unknown) => deps.log.error({ err }, 'status page e-mails failed'))
     await followChats(at).catch((err: unknown) => {
       deps.log.error({ err }, 'following chat messages failed')
     })
@@ -1960,6 +1985,63 @@ export function createAlerts(deps: AlertsDeps) {
     }
   }
 
+  /**
+   * Disks filling up: each server disk's line over three days (see
+   * `diskFilling`), on the product whose key its collector uses. A disk that
+   * stopped sending for a day, or is clear again, closes.
+   */
+  async function checkDisks() {
+    const at = now()
+    const [trends, open, closedByHand] = await Promise.all([
+      diskTrends(deps.clickhouse, at),
+      listOpenIncidentKeys(deps.db, 'disk_filling'),
+      // Closed by hand: someone knows (or cleaned up); wait a day before telling again.
+      lastClosedByHand(deps.db, 'disk_filling', new Date(at.getTime() - 86_400_000)),
+    ])
+    const openKeys = new Set(open.map((row) => row.dedupe_key))
+    const seen = new Set<string>()
+    const changed = new Set<string>()
+    const keyOf = (projectId: string, host: string, mountpoint: string) =>
+      `infra:${projectId}:disk:${host}:${mountpoint}`
+    for (const trend of trends) {
+      const key = keyOf(trend.projectId, trend.host, trend.mountpoint)
+      seen.add(key)
+      const rule = await ruleFor(deps.db, trend.orgId, trend.projectId, 'disk_filling')
+      const isOpen = openKeys.has(key)
+      const { filling, hoursLeft } = diskFilling(trend, rule.params, isOpen)
+      const tell = rule.level !== 'off' && filling
+      if (tell && !isOpen && !closedByHand.has(key)) {
+        const opened = await openIncident(deps.db, {
+          orgId: trend.orgId,
+          projectId: trend.projectId,
+          kind: 'disk_filling',
+          dedupeKey: key,
+          data: {
+            name: `${trend.host} ${trend.mountpoint}`,
+            host: trend.host,
+            mountpoint: trend.mountpoint,
+            percent: Math.round(trend.current * 1000) / 10,
+            hoursLeft: hoursLeft === null ? null : Math.round(hoursLeft),
+            perDay: Math.round(trend.perHour * 24 * 1000) / 10,
+          },
+          at,
+        })
+        if (opened) changed.add(trend.orgId)
+      } else if (!tell && isOpen) {
+        if (await resolveIncident(deps.db, key, at)) changed.add(trend.orgId)
+      }
+    }
+    // A disk that sent nothing for three days is gone (or its collector is).
+    for (const row of open) {
+      if (!seen.has(row.dedupe_key) && (await resolveIncident(deps.db, row.dedupe_key, at)))
+        changed.add(row.org_id)
+    }
+    if (changed.size > 0) {
+      await wake()
+      await tell(changed, 'incidents')
+    }
+  }
+
   return {
     onTransition,
     notify,
@@ -1979,6 +2061,7 @@ export function createAlerts(deps: AlertsDeps) {
     checkSignups,
     checkPageviews,
     checkInactive,
+    checkDisks,
   }
 }
 
@@ -2059,6 +2142,30 @@ export async function registerAlertJobs(boss: PgBoss, alerts: Alerts, log: Logge
   await boss.work(ALERT_QUEUES.pageviews, async () => {
     await alerts.checkPageviews().catch((err) => log.warn({ err }, 'page views check failed'))
   })
+  await boss.createQueue(ALERT_QUEUES.disks)
+  await boss.schedule(ALERT_QUEUES.disks, '17,47 * * * *')
+  await boss.work(ALERT_QUEUES.disks, async () => {
+    await alerts.checkDisks().catch((err) => log.warn({ err }, 'disk check failed'))
+  })
+}
+
+/**
+ * Whether a disk should be told (it fills in `hours` or fewer, or holds
+ * `full` percent) and, once told, whether it is clear again: a little under
+ * both, so a disk at the edge does not open and close all day.
+ */
+export function diskFilling(
+  trend: { current: number; perHour: number; points: number },
+  params: Record<string, number>,
+  open: boolean,
+): { filling: boolean; hoursLeft: number | null } {
+  const hours = params.hours ?? 48
+  const full = (params.full ?? 90) / 100
+  const hoursLeft = hoursUntilFull(trend)
+  const margin = open ? { hours: 1.5, full: 0.02 } : { hours: 1, full: 0 }
+  const filling =
+    trend.current >= full - margin.full || (hoursLeft !== null && hoursLeft <= hours * margin.hours)
+  return { filling, hoursLeft }
 }
 
 /**

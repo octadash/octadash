@@ -35,6 +35,8 @@ interface Words {
   down: (monitor: string) => string
   up: (monitor: string) => string
   missed: (monitor: string) => string
+  /** A provider's status page reports an outage. */
+  provider: (monitor: string) => string
   cert: (monitor: string, days: number) => string
   certRenewed: (monitor: string) => string
   domain: (product: string, domain: string, days: number) => string
@@ -64,6 +66,9 @@ interface Words {
   restarting: (product: string, name: string) => string
   restartingCount: (count: number, reason: string) => string
   restartingGaveUp: (platform: string) => string
+  diskFilling: (product: string, name: string) => string
+  diskFillingDetail: (percent: number, hoursLeft: number | null, perDay: number) => string
+  diskBack: (product: string, name: string) => string
   deployFailed: (product: string, name: string) => string
   deployFailedDetail: (commit: string) => string
   deployBack: (product: string, name: string) => string
@@ -160,6 +165,7 @@ const words: Record<AlertLocale, Words> = {
     down: (m) => `${m} is down`,
     up: (m) => `${m} is back up`,
     missed: (m) => `${m} did not check in`,
+    provider: (m) => `${m} reports an outage`,
     cert: (m, d) =>
       d <= 0
         ? `The certificate of ${m} has expired`
@@ -208,6 +214,10 @@ const words: Record<AlertLocale, Words> = {
     restartingCount: (n, r) =>
       `${n} ${n === 1 ? 'restart' : 'restarts'} in 15 min${r ? ` (last: ${r})` : ''}.`,
     restartingGaveUp: (pl) => `${pl} gave up restarting it: it crashed too many times.`,
+    diskFilling: (p, n) => `Disk ${n} is filling up on ${p}`,
+    diskFillingDetail: (pc, h, d) =>
+      `${pc}% used${h === null ? '' : `, full in about ${h < 48 ? `${h} h` : `${Math.round(h / 24)} days`} at this pace`}${d > 0 ? ` (+${d} points a day)` : ''}.`,
+    diskBack: (p, n) => `Disk ${n} has room again on ${p}`,
     deployFailed: (p, n) => `Deploy of ${n} failed on ${p}`,
     deployFailedDetail: (c) => `${c ? `Commit ${c}. ` : ''}The version before keeps running.`,
     deployBack: (p, n) => `${n} deployed on ${p}`,
@@ -312,6 +322,9 @@ const words: Record<AlertLocale, Words> = {
       noReply: () => 'No reply to the message sent',
       closed: () => 'Closed the connection without answering',
       unreachable: () => 'The server cannot be reached',
+      providerMajor: () => 'Its status page reports a partial outage',
+      providerCritical: () => 'Its status page reports a major outage',
+      notStatusPage: () => 'Its status page could not be read',
       other: (v) => v.code ?? '',
     },
     minutes: (n) => `${n} min`,
@@ -327,6 +340,7 @@ const words: Record<AlertLocale, Words> = {
     down: (m) => `${m} está fora do ar`,
     up: (m) => `${m} voltou`,
     missed: (m) => `${m} não deu sinal`,
+    provider: (m) => `${m} informa que está com falha`,
     cert: (m, d) =>
       d <= 0 ? `O certificado de ${m} venceu` : `O certificado de ${m} vence em ${d} dias`,
     certRenewed: (m) => `O certificado de ${m} foi renovado`,
@@ -371,6 +385,10 @@ const words: Record<AlertLocale, Words> = {
     restartingCount: (n, r) =>
       `${n} ${n === 1 ? 'reinício' : 'reinícios'} em 15 min${r ? ` (último: ${r})` : ''}.`,
     restartingGaveUp: (pl) => `O ${pl} desistiu de reiniciar: caiu vezes demais.`,
+    diskFilling: (p, n) => `Disco ${n} enchendo em ${p}`,
+    diskFillingDetail: (pc, h, d) =>
+      `${String(pc).replace('.', ',')}% usado${h === null ? '' : `, cheio em cerca de ${h < 48 ? `${h} h` : `${Math.round(h / 24)} dias`} neste ritmo`}${d > 0 ? ` (+${String(d).replace('.', ',')} pontos por dia)` : ''}.`,
+    diskBack: (p, n) => `Disco ${n} com espaço de novo em ${p}`,
     deployFailed: (p, n) => `Deploy de ${n} falhou em ${p}`,
     deployFailedDetail: (c) => `${c ? `Commit ${c}. ` : ''}A versão anterior continua rodando.`,
     deployBack: (p, n) => `${n} publicado em ${p}`,
@@ -479,6 +497,9 @@ const words: Record<AlertLocale, Words> = {
       noReply: () => 'Não respondeu à mensagem enviada',
       closed: () => 'Fechou a conexão sem responder',
       unreachable: () => 'O servidor não pode ser alcançado',
+      providerMajor: () => 'A página de status informa falha parcial',
+      providerCritical: () => 'A página de status informa falha geral',
+      notStatusPage: () => 'Não deu para ler a página de status',
       other: (v) => v.code ?? '',
     },
     minutes: (n) => `${n} min`,
@@ -533,6 +554,9 @@ interface IncidentData {
   status?: string
   platform?: string
   gaveUp?: boolean
+  /** Disk filling: hours left at its pace (null: not growing) and points a day. */
+  hoursLeft?: number | null
+  perDay?: number
   why?: string | null
   commit?: string
   /** Deploy brought errors: the deploy's version, errors before and after it, issues first seen after. */
@@ -838,6 +862,14 @@ export function describe(
         : w.restartingCount(data.count ?? 0, data.why ?? ''),
     }
   }
+  if (incident.kind === 'disk_filling') {
+    return event === 'resolve'
+      ? { title: w.diskBack(incident.project_name, name), detail: '' }
+      : {
+          title: w.diskFilling(incident.project_name, name),
+          detail: w.diskFillingDetail(data.percent ?? 0, data.hoursLeft ?? null, data.perDay ?? 0),
+        }
+  }
   if (incident.kind === 'deploy_failed') {
     return event === 'resolve'
       ? { title: w.deployBack(incident.project_name, name), detail: '' }
@@ -885,7 +917,12 @@ export function describe(
   if (event === 'resolve') {
     return { title: w.up(name), detail: w.wasDownFor(duration(ended - started, locale)) }
   }
-  const title = incident.kind === 'heartbeat_missed' ? w.missed(name) : w.down(name)
+  const title =
+    incident.kind === 'heartbeat_missed'
+      ? w.missed(name)
+      : incident.kind === 'provider_down'
+        ? w.provider(name)
+        : w.down(name)
   const since = w.downFor(duration(now.getTime() - started, locale))
   const places =
     data.places && data.places.checked > 1
@@ -906,6 +943,7 @@ const PRODUCT_KINDS = new Set<string>([
   'manual',
   'container_down',
   'container_restarting',
+  'disk_filling',
   'deploy_failed',
   'deploy_errors',
   'error_spike',
@@ -975,7 +1013,7 @@ export function alertMessage(
   }
 
   const monitorsOnly = incidents.every(
-    (i) => i.kind === 'monitor_down' || i.kind === 'heartbeat_missed',
+    (i) => i.kind === 'monitor_down' || i.kind === 'heartbeat_missed' || i.kind === 'provider_down',
   )
   const title = notices
     ? w.newIssues(incidents.length)

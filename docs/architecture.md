@@ -343,6 +343,15 @@ come from the Sentry SDK of each platform, React Native included; the Octadash
 package covers JavaScript errors, with debug ids read from
 `globalThis._sentryDebugIds` so the Expo and Sentry Metro plugins' uploads match.
 
+### Traffic visits
+
+- The browser script keeps no session, so a visit is a visitor's day in the
+  organization's time zone. Entry, exit, channel, source and campaign are read
+  from the first (exit: last) page view of each visit (`VISITS` in
+  `clickhouse/traffic.ts`), with the visit's page view count for the bounce
+  rate. Time on page reads `$pageleave` events: the longest `$duration_ms` per
+  `$view_id`, capped at 30 minutes.
+
 ### Product usage
 
 - Events arrive in the Octadash format (`/o/v1/events`, the script's
@@ -523,6 +532,14 @@ Production deploys that went live are marked on the charts and timelines; the
 worker's `checkDeployErrors` (errors queue) compares errors before and after
 each one for the "More errors after a deploy" signal.
 
+### Issue trackers
+
+"Open issue" on an error or an emergency creates an issue in GitHub Issues,
+Linear or Jira Cloud (`packages/integrations/src/trackers`, create only) with
+an organization connection's token and place, and keeps the key and link in
+`external_issue`. The panel and the MCP write the same draft
+(`apps/web/src/server/trackers.ts`).
+
 ### Areas can be switched off
 
 Each area (traffic, errors, money and so on) declares a manifest: its id, the
@@ -666,6 +683,20 @@ safe), so upgrades are "pull the new image and restart".
   read as sum over count. Metric alerts (`metric_alert` table) run the same
   query over their window every minute, one value per product and group.
 
+### Saved charts
+
+- `saved_chart` (Postgres) keeps one chart of one product: what it reads
+  (`source` event or metric, `subject`), the `measure`, the number `property`
+  a sum adds up, `filters` and `by` in the same shapes as the event page and
+  the Metrics page, `display`, its own `period` and whether it shows on the
+  Overview and the TV. Rules shared by the panel and the MCP live in
+  `packages/db/src/chart-rules.ts`.
+- Event charts read with `eventChart` (`clickhouse/event-breakdown.ts`), the
+  same scope, filters and split as the event page (8 lines, then "other");
+  metric charts reuse `metricSeries` and `metricValues`. The panel reads
+  them on each page load (`apps/web/src/server/charts.ts`), one query per
+  chart, each failing on its own.
+
 ### Uptime facts and heartbeat output
 
 - Each check row keeps what the check learned besides up or down: the address
@@ -683,13 +714,43 @@ safe), so upgrades are "pull the new image and restart".
   their updates) and read uptime from ClickHouse (`uptime_checks` of this
   server, one row per day per monitor over 90 days). The public route
   (`/status/<address>`) caches what it read for 30 seconds per process, so
-  visitors during an outage cost one set of queries per 30 seconds.
+  visitors during an outage cost one set of queries per 30 seconds. A change
+  saved in the panel or through a tool clears that cache.
 - An own domain is answered by `apps/web/src/proxy.ts`, which matches only
   `/` and rewrites hosts that are not the panel's to `/status-domain/<host>`.
 - Maintenance windows (`maintenance_window`, `maintenance_target`) are read
   by `openIncident`: an emergency for something a window covers now is not
   opened. The notify job (every minute) checks each window once after it ends
-  and opens the emergency of a covered monitor still down.
+  and opens the emergency of a covered monitor still down. A repeating
+  window's row is its next occurrence: when one ends, the worker copies it
+  into the history and moves the row on in the window's time zone.
+- Status page e-mails go through an outbox: an incident update or a new
+  window adds a `status_notification` row in its own transaction; the notify
+  job expands it into `status_delivery` rows per confirmed subscriber and
+  sends them through the page's email channel, 100 a minute. An hourly sweep
+  deletes unconfirmed subscribers after 7 days and notifications after 30.
+
+### Explain with AI
+
+- The organization brings its own AI provider (`ai_setting`: OpenAI,
+  Anthropic or OpenRouter, model, key encrypted with `OCTADASH_SECRET`, off by
+  default). Octadash has no AI account and no SDK: `packages/integrations/src/ai`
+  makes one plain HTTP call per explanation with a JSON schema for the answer
+  (Responses API, Messages API with structured output, OpenRouter chat with
+  `response_format`).
+- Explain runs in the web process: the action records an
+  `incident_explanation` row (`running`), returns, and the call finishes in
+  `after()`; the page updates through the `incidents` live topic. A row still
+  running after 5 minutes reads as failed (the server restarted). An advisory
+  lock keeps one running per emergency, so two clicks never pay twice. The MCP
+  tool waits for the answer.
+- The evidence is gathered by `apps/web/src/server/ai-explain.ts` from what is
+  already stored (Postgres and ClickHouse), with each area that fails named
+  as missing. People's names stay out.
+- Its cost is written to `ai_calls` with `origin = 'octadash'` and operation
+  `explain_emergency` under the emergency's product, so Costs counts it like
+  any reported call, and a connected bill of that provider takes over its day
+  without counting it twice.
 
 ### Nothing received is thrown away
 

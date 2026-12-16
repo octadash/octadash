@@ -8,12 +8,14 @@
     ".": "./src/index.ts",
     "./failure": "./src/failure.ts",
     "./heartbeat": "./src/heartbeat.ts",
+    "./sla": "./src/sla.ts",
     "./diagnose": "./src/diagnose.ts",
     "./net": "./src/net.ts",
     "./browser-address": "./src/browser-address.ts",
     "./target": "./src/target.ts",
     "./probe": "./src/probe.ts",
     "./tls": "./src/tls.ts",
+    "./status-page": "./src/status-page.ts",
     "./domain-proof": "./src/domain-proof.ts"
   },
   "scripts": {

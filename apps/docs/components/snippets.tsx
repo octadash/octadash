@@ -10,12 +10,17 @@ import {
   LOG_TABS,
   type LogTab,
   logSnippet,
+  POSTGRES_READER_SQL,
+  POSTGRES_STATS_WAYS,
   PROBE_WAYS,
   PROXY_WAYS,
+  postgresStatsSnippet,
   probeSnippet,
   proxySnippet,
+  SERVER_STATS_WAYS,
   SOURCE_MAP_TOOLS,
   type SourceMapTool,
+  serverStatsSnippet,
   sourceMapEnv,
   sourceMapSnippet,
   TRAFFIC_PLATFORMS,
@@ -204,6 +209,41 @@ function blocks(
           },
         ],
       }))
+    case 'server-stats':
+      return SERVER_STATS_WAYS.map((w) => {
+        const s = serverStatsSnippet(w, { ingestUrl: INGEST, publicKey: KEY })
+        return {
+          id: w,
+          name:
+            w === 'compose'
+              ? lang === 'pt'
+                ? 'Collector próprio (Docker Compose)'
+                : 'Its own collector (Docker Compose)'
+              : lang === 'pt'
+                ? 'Collector que já roda'
+                : 'A collector already running',
+          blocks: [{ file: s.file, code: s.code, lang: 'yaml' }],
+        }
+      })
+    case 'postgres-stats':
+      return POSTGRES_STATS_WAYS.map((w) => {
+        const s = postgresStatsSnippet(w, { ingestUrl: INGEST, publicKey: KEY })
+        return {
+          id: w,
+          name:
+            w === 'compose'
+              ? lang === 'pt'
+                ? 'Collector próprio (Docker Compose)'
+                : 'Its own collector (Docker Compose)'
+              : lang === 'pt'
+                ? 'Collector que já roda'
+                : 'A collector already running',
+          blocks: [
+            { file: 'reader.sql', code: POSTGRES_READER_SQL, lang: 'sql' },
+            { file: s.file, code: s.code, lang: 'yaml' },
+          ],
+        }
+      })
     case 'probe':
       return PROBE_WAYS.map((w) => {
         const s = probeSnippet(w, INGEST)
@@ -333,6 +373,8 @@ interface Props {
     | 'usage'
     | 'proxy'
     | 'probe'
+    | 'server-stats'
+    | 'postgres-stats'
     | 'costs'
     | 'source-maps'
     | 'source-map-env'

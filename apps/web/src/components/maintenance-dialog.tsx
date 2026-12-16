@@ -32,6 +32,7 @@ import {
   DialogTrigger,
 } from './ui/dialog'
 import { Input } from './ui/input'
+import { NativeSelect, NativeSelectOption } from './ui/native-select'
 import { Textarea } from './ui/textarea'
 
 export interface MaintenanceProduct {
@@ -49,6 +50,9 @@ export interface MaintenanceDraft {
   endsAt: string
   whole: string[]
   monitors: string[]
+  repeat: 'daily' | 'weekly' | null
+  /** `2027-03-31`, or empty. */
+  repeatUntil: string
 }
 
 /**
@@ -74,6 +78,7 @@ export function MaintenanceDialog({
   const [whole, setWhole] = useState(() => new Set(draft?.whole ?? []))
   const [monitors, setMonitors] = useState(() => new Set(draft?.monitors ?? []))
   const [query, setQuery] = useState('')
+  const [repeat, setRepeat] = useState(draft?.repeat ?? '')
   const needle = query.trim().toLocaleLowerCase()
   const shown = needle
     ? products.filter(
@@ -147,6 +152,29 @@ export function MaintenanceDialog({
                 defaultValue={draft?.endsAt ?? defaults.endsAt}
               />
             </Field>
+          </div>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field
+              label={t('repeat')}
+              hint={t('repeatHint')}
+              info={{ label: t('repeatInfoLabel'), body: t('repeatInfo') }}
+            >
+              <NativeSelect
+                name="repeat"
+                value={repeat}
+                onChange={(event) => setRepeat(event.target.value as typeof repeat)}
+                className="w-full"
+              >
+                <NativeSelectOption value="">{t('repeatNone')}</NativeSelectOption>
+                <NativeSelectOption value="daily">{t('repeatDaily')}</NativeSelectOption>
+                <NativeSelectOption value="weekly">{t('repeatWeekly')}</NativeSelectOption>
+              </NativeSelect>
+            </Field>
+            {repeat && (
+              <Field label={t('repeatUntil')} hint={t('repeatUntilHint')}>
+                <Input type="date" name="repeatUntil" defaultValue={draft?.repeatUntil ?? ''} />
+              </Field>
+            )}
           </div>
           <Field
             label={t('body')}
@@ -283,14 +311,25 @@ function MonitorTarget({
   )
 }
 
-/** "End now" for a window that is on, "Call off" for one ahead. */
-export function EndMaintenance({ windowId, phase }: { windowId: string; phase: 'now' | 'next' }) {
+/**
+ * "End now" for a window that is on, "Call off" for one ahead; on a repeating
+ * window, "Skip this one" (the next occurrence stays).
+ */
+export function EndMaintenance({
+  windowId,
+  phase,
+  repeating,
+}: {
+  windowId: string
+  phase: 'now' | 'next'
+  repeating?: boolean
+}) {
   const t = useTranslations('maintenance')
   return (
     <ActionForm action={endMaintenanceAction} className="contents">
       <input type="hidden" name="windowId" value={windowId} />
       <SubmitButton variant="outline" size="sm">
-        {phase === 'now' ? t('endNow') : t('callOff')}
+        {phase === 'now' ? t('endNow') : repeating ? t('skip') : t('callOff')}
       </SubmitButton>
     </ActionForm>
   )

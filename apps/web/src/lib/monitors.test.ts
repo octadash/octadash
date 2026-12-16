@@ -32,6 +32,8 @@ describe('monitors', () => {
       lastUp: true,
       lastError: null,
       certDays,
+      medianRunMs: null,
+      lastRunMs: null,
     })
     const summary = productUptime(
       [

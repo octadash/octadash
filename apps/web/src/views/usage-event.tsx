@@ -1,6 +1,7 @@
 import { ArrowLeftIcon, CheckIcon } from 'lucide-react'
 import Link from 'next/link'
 import { getLocale, getTranslations } from 'next-intl/server'
+import { ChartDialog } from '@/components/chart-forms'
 import { InfoTip } from '@/components/info-tip'
 import { MetricSeriesChart } from '@/components/metric-series-chart'
 import { SourceFilter } from '@/components/source-filter'
@@ -22,6 +23,7 @@ import { USAGE_DEFAULT, usageHref } from '@/lib/usage'
 import { type UsageEventState, usageEventHref } from '@/lib/usage-event'
 import { loadUsageEvent } from '@/server/usage-event'
 import { PeriodNav, periodWords } from './period-nav'
+import { chartSummary } from './saved-charts'
 
 /**
  * One event of Product usage: how many and who in the period, per hour (per
@@ -44,10 +46,11 @@ export async function UsageEventView({
   group?: string
   product?: { name: string; slug: string }
 }) {
-  const [data, t, a, locale] = await Promise.all([
+  const [data, t, a, c, locale] = await Promise.all([
     loadUsageEvent(orgId, projectIds, state),
     getTranslations('usageEvent'),
     getTranslations('eventAlerts'),
+    getTranslations('charts'),
     getLocale(),
   ])
   const path = `${usagePath}/event`
@@ -127,6 +130,33 @@ export async function UsageEventView({
             current={data.source?.id ?? null}
             options={data.sources.map((s) => ({ ...s, href: href({ source: s.id }) }))}
           />
+          {data.projects.length === 1 && data.projects[0] && (
+            <ChartDialog
+              chart={{
+                slug: data.projects[0].slug,
+                name: state.by
+                  ? c('defaultNameBy', { event: state.name, by: state.by })
+                  : state.name,
+                source: 'event',
+                subject: state.name,
+                measure: 'count',
+                property: null,
+                filters: state.filters,
+                by: state.by,
+                display: 'line',
+                period: state.period.id === 'custom' ? USAGE_DEFAULT : state.period.id,
+                onOverview: false,
+                onTv: false,
+              }}
+              measures={['count', 'people', 'sum']}
+              properties={data.properties.map((p) => p.key)}
+              summary={chartSummary(
+                { subject: state.name, filters: state.filters, by: state.by },
+                c,
+                a,
+              )}
+            />
+          )}
         </div>
       </div>
 

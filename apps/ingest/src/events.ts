@@ -3,6 +3,7 @@ import { type EventRow, NO_SOURCE, toClickHouseTime } from '@octadash/db'
 import { z } from 'zod'
 import { withClient } from './client'
 import { type PageFields, pageFields, parseUserAgent } from './context'
+import { withAccount } from './customer'
 import type { IngestScope } from './keys'
 import { personId, withoutPersonalData } from './privacy'
 import { BROWSER_ID, persistentVisitor } from './visitor'
@@ -143,7 +144,7 @@ export async function toEventRows(
       client.device ||
       deviceOf(event.properties?.$device_type) ||
       (appOs ? (app?.device ?? '') : '')
-    const kept = withClient(withoutPersonalData(sent).properties, {
+    const kept = withClient(withoutPersonalData(withAccount(sent)).properties, {
       lib: text(event.properties?.$lib, 100),
       os,
       origin: sender.origin ?? '',

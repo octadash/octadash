@@ -1,0 +1,63 @@
+---
+title: Post-mortems
+description: After an incident, write what happened, the impact, the cause, what fixed it and what changes, next to the incident's own timeline. Review it, copy it as Markdown, or let your AI draft the empty parts.
+---
+
+Every emergency and signal can have a **post-mortem**: what the team learned
+from it. On the emergency page, the **Post-mortem** card on the side opens it
+(**Write the post-mortem** the first time). The [Incidents](/use/incidents)
+list shows the state of each one and links to it.
+
+## What it holds
+
+- **Summary**: what happened from start to end, in a few sentences someone who
+  was not there understands.
+- **Impact**: who and what was affected, and for how long.
+- **Cause**: why it happened. When nobody confirmed it yet, say so.
+- **What fixed it**: a rollback, a restart, a provider's fix, or that it ended
+  on its own.
+- **Actions**: small things to do so it does not happen again or is found
+  sooner, each one ticked when done. To track one in GitHub, Linear or Jira,
+  open an issue from the emergency page.
+- **In numbers**: when it started, how long until someone took it, who took
+  it and how long it lasted, from the incident itself.
+- **Timeline**: the incident's own record (what fired, who was told, who took
+  it, the notes and how it ended). It is read from the incident, so nobody can
+  change it here.
+
+You can start while the incident is still open; the timeline keeps growing
+until it ends.
+
+## Review
+
+A post-mortem is a **Draft** while people write, **In review** once it is ready
+for someone to read and correct (**Send for review**), and **Reviewed** when
+someone agrees with it (**Mark as reviewed**, which keeps who and when).
+**Back to draft** reopens it. Anyone who can act on emergencies writes and
+moves it; viewers read it. A team of one reviews its own.
+
+If two people write at once, the second save is refused instead of erasing the
+first: copy what you wrote and reload to see the other version.
+
+## Draft with AI
+
+With [AI turned on](/use/ai-explain), **Draft the empty parts with AI** saves
+what you wrote, then asks your organization's own AI to write the parts still
+empty from what Octadash recorded around the incident (the same facts Explain
+reads), the notes and the last explanation. It never replaces what a person
+wrote, and it adds actions only when there are none. Treat it as a starting
+point: read and correct it before sending it for review. Each draft costs one
+call to your provider and shows in [Costs](/use/costs) as Octadash's own spend.
+
+## Copy as Markdown
+
+**Copy as Markdown** puts the whole post-mortem, with its numbers, actions as
+a checklist and the timeline, on the clipboard, ready for a wiki, an issue or
+a chat.
+
+## Ask an assistant
+
+With the [MCP server](/use/mcp), an assistant reads one with `postmortem`,
+writes it with `save_postmortem` (only the parts it gives change) and asks the
+AI for a draft with `draft_postmortem`. Every save goes to the
+[audit log](/use/team).
