@@ -11,7 +11,14 @@ import {
   setProjectArea,
   updateMonitor,
 } from '@octadash/db'
-import { checkPort, checkUrl, isValidSchedule, portTarget } from '@octadash/uptime'
+import {
+  checkPort,
+  checkUrl,
+  isValidSchedule,
+  partLabel,
+  portTarget,
+  readStatusParts,
+} from '@octadash/uptime'
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { getTranslations } from 'next-intl/server'
@@ -92,6 +99,8 @@ async function parse(formData: FormData, timeZone: string) {
       keywordAbsent: !port && !!keyword && parsed.data.keywordMode === 'absent',
       heartbeatToken: parsed.data.token,
       sourceId: parsed.data.source || null,
+      // Status pages: the parts chosen, one `statusPart` field each; none for the whole page.
+      statusParts: kind === 'status' ? formData.getAll('statusPart').map(String) : [],
     },
   } as const
 }
@@ -203,6 +212,7 @@ export async function checkNowAction(_: CheckNowState, formData: FormData): Prom
       kind: 'status',
       timeoutMs: timeout * 1000,
       allowPrivate: env.OCTADASH_UPTIME_ALLOW_PRIVATE,
+      statusParts: formData.getAll('statusPart').map(String),
     })
     const said = providerSaid(result.answer?.body)
     const reason = describeFailure(result.error ?? 'unknown', (key, values) =>
@@ -316,4 +326,21 @@ export async function deleteMonitorAction(_: FormState, formData: FormData): Pro
   const back = String(formData.get('back') ?? '')
   if (back.startsWith('/') && !back.startsWith('//')) redirect(back)
   return { done: true }
+}
+
+export type StatusPartsState =
+  | { parts: { label: string; name: string; group: string | null; status: string }[] }
+  | { error: string }
+
+/** Every part a status page lists, for "Only some parts". */
+export async function statusPartsAction(address: string): Promise<StatusPartsState> {
+  await requireManager()
+  const { env } = services()
+  const url = normalizeUrl(address)
+  if (!url || !/^https?:\/\//.test(url)) {
+    return { error: (await getTranslations('errors'))('invalidUrl') }
+  }
+  const read = await readStatusParts(url, { allowPrivate: env.OCTADASH_UPTIME_ALLOW_PRIVATE })
+  if (!read) return { error: (await getTranslations('monitorForm'))('parts.failed') }
+  return { parts: read.parts.map((part) => ({ label: partLabel(part), ...part })) }
 }

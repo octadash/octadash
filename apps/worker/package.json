@@ -16,6 +16,7 @@
     "@jridgewell/trace-mapping": "^0.3.31",
     "@octadash/auth": "workspace:*",
     "@octadash/core": "workspace:*",
+    "@octadash/costs": "workspace:*",
     "@octadash/db": "workspace:*",
     "@octadash/integrations": "workspace:*",
     "@octadash/queue": "workspace:*",
