@@ -6,6 +6,7 @@ import { revalidatePath } from 'next/cache'
 import { getTranslations } from 'next-intl/server'
 import { z } from 'zod'
 import type { FormState } from '@/components/action-form'
+import { audit } from '@/server/audit-panel'
 import { services } from '@/server/context'
 import { requireManager } from '@/server/session'
 
@@ -33,6 +34,7 @@ export async function saveWatcherAction(_: FormState, formData: FormData): Promi
   }
   await setWatcherUrl(db, encryptSecret(parsed.data, env.OCTADASH_SECRET))
   await recordWatcherPing(db, 'ok', null, new Date())
+  await audit('set_watcher', { name: new URL(parsed.data).host })
   revalidatePath('/settings', 'layout')
   return { done: true }
 }
@@ -40,6 +42,7 @@ export async function saveWatcherAction(_: FormState, formData: FormData): Promi
 export async function removeWatcherAction(_: FormState, _formData: FormData): Promise<FormState> {
   await requireManager()
   await setWatcherUrl(services().db, null)
+  await audit('remove_watcher')
   revalidatePath('/settings', 'layout')
   return { done: true }
 }

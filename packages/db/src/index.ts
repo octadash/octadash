@@ -1,6 +1,7 @@
 export * from './alerts'
 export * from './api-tokens'
 export * from './areas'
+export * from './audit'
 export * from './channels'
 export * from './clickhouse'
 export * from './client'

@@ -1444,3 +1444,36 @@ owner or admin (or given to the `delete_person` MCP tool).
 - **Not yet:** the data processing agreement and consent in the script (the
   rest of this block A line), and a public API endpoint, which comes with the
   public REST API.
+
+## Audit log (2026-12-16)
+
+Block B item "audit log". Owners and admins see who changed what, from the
+panel, the MCP server and the REST API.
+
+- **Postgres, not ClickHouse (`audit_event`).** A change is a person's act:
+  a few hundred a day in a busy organization, read by filters and pages. It
+  needs no rollup and must be there right after the change.
+- **One vocabulary for panel and AI.** The action is the MCP tool's name
+  (`create_monitor`, `set_alert_rule`); the panel's own changes get names in
+  the same style (`change_role`, `invite_member`). Each action belongs to one
+  item (monitor, channel, rule, member, key...) and has one verb, listed in
+  `packages/db/src/audit-actions.ts`. The panel shows item and verb in two
+  columns, so no sentence has to agree in gender in Portuguese. A test fails
+  when an MCP tool that writes has no line there.
+- **Every tool that writes is logged by the dispatcher** (`withAudit`), so a
+  new tool cannot forget it; the panel calls `audit()` in each server action.
+  A line that fails to write never undoes the change: it goes to the server
+  log.
+- **Secrets never stored.** `detail` keeps what was sent without keys named
+  like secrets, tokens, passwords or keys, cut to 300 characters per value.
+- **The person's name is copied** on each line, so the log still reads after
+  they leave. AI and API lines name the person behind the token and keep the
+  token's id.
+- **Kept while the organization exists**, deleted with it. No retention
+  setting yet: the volume is small. Exports (`/api/v1/export/audit`, CSV or
+  NDJSON, the same filters) are themselves logged, as are the raw data
+  exports.
+- **Not logged:** sign-ins (Better Auth's sessions), personal view choices
+  that change nothing for others (language, Overview cards in the panel), and
+  what the worker does on its own (emergencies that open and close by
+  themselves are in each emergency's history).

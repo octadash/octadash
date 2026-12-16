@@ -92,3 +92,13 @@ A primeira coluna é o slug do produto; o resto são os campos como estão
 guardados, da linha mais antiga para a mais nova. Os horários estão em UTC.
 
 Um assistente de IA recebe o mesmo endereço pela ferramenta `export_data` do MCP.
+
+### Registro de auditoria
+
+`GET /api/v1/export/audit` baixa o [registro de
+auditoria](/pt/use/team#registro-de-auditoria), da linha mais antiga para a
+mais nova, com `from`, `to` e `format` como acima e mais três filtros: `item`
+(`monitor`, `channel`, `rule`, `member`, `key` e assim por diante), `who` (o id
+de uma pessoa) e `product`. Precisa de um token que lê configurações, ou de um
+dono ou admin com sessão no painel. Cada download também vira uma linha do
+registro.

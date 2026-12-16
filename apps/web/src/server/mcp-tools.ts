@@ -74,6 +74,7 @@ import { cleanCards, OVERVIEW_CARDS, shownCards } from '@/lib/overview-cards'
 import { isDay, type PeriodChoice, type Preset } from '@/lib/period'
 import { SOURCE_PLATFORMS } from '@/lib/sources'
 import { waterfall } from '@/lib/traces'
+import { withAudit } from './audit'
 import { services } from './context'
 import { APP_CALLS, loadCosts } from './costs'
 import { ACCOUNT_TOOLS } from './mcp-account-tools'
@@ -92,6 +93,7 @@ import {
   type Tool,
 } from './mcp-shared'
 import { STORE_TOOLS } from './mcp-store-tools'
+import { TEAM_TOOLS } from './mcp-team-tools'
 import { loadMoney } from './money'
 import { loadOverview } from './overview'
 
@@ -1595,7 +1597,7 @@ function defaultAreas(platform: string): string[] {
     : ['errors']
 }
 
-export const MCP_TOOLS: Tool[] = [
+export const MCP_TOOLS: Tool[] = withAudit([
   ...READ_AND_ADD_TOOLS,
   ...SETUP_TOOLS,
   ...OPERATION_TOOLS,
@@ -1604,7 +1606,8 @@ export const MCP_TOOLS: Tool[] = [
   ...INFRA_TOOLS,
   ...STORE_TOOLS,
   ...PLAY_TOOLS,
-]
+  ...TEAM_TOOLS,
+])
 
 const serviceName = (name: string) =>
   name

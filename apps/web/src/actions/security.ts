@@ -4,6 +4,7 @@ import { setFindingAccepted } from '@octadash/db'
 import { revalidatePath } from 'next/cache'
 import { getTranslations } from 'next-intl/server'
 import type { FormState } from '@/components/action-form'
+import { audit } from '@/server/audit-panel'
 import { services } from '@/server/context'
 import { requireManager } from '@/server/session'
 
@@ -27,6 +28,7 @@ export async function setFindingAcceptedAction(
     userId: user.id,
   })
   if (!changed) return { error: t('accept.notFound') }
+  await audit('accept_finding', { id }, { accepted, reason })
   const path = String(formData.get('path') ?? '')
   if (/^\/(all|p\/[^/]+|g\/[^/]+)\/security$/.test(path)) revalidatePath(path)
   revalidatePath('/', 'layout')

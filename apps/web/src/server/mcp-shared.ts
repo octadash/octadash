@@ -17,6 +17,10 @@ export interface McpContext {
   orgId: string
   userId: string
   scopes: TokenScopes
+  /** The token or AI app making the call, for the audit log. */
+  tokenId?: string
+  /** Where the call came in: the MCP server or the REST API. */
+  via?: 'mcp' | 'api'
 }
 
 /** A tool with the scopes it needs: a token sees it only when it has them all. */

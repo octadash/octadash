@@ -14,6 +14,7 @@ import { getTranslations } from 'next-intl/server'
 import { z } from 'zod'
 import type { FormState } from '@/components/action-form'
 import { TRAFFIC_PLATFORMS } from '@/lib/traffic-setup'
+import { audit } from '@/server/audit-panel'
 import { services } from '@/server/context'
 import { requireManager } from '@/server/session'
 
@@ -48,6 +49,11 @@ export async function addTrafficSourceAction(_: FormState, formData: FormData): 
   })
   if (!source) return { error: t('notFound') }
   await setProjectArea(db, found.org.id, found.project.id, 'traffic', 'set_up')
+  await audit(
+    'create_source',
+    { id: source.id, name: parsed.data.name, projectId: found.project.id },
+    { platform: parsed.data.platform, area: 'traffic' },
+  )
   revalidatePath(`/p/${found.project.slug}`, 'layout')
   redirect(`/p/${found.project.slug}/traffic/setup?source=${source.id}`)
 }
@@ -62,6 +68,7 @@ export async function addTrafficToSourceAction(formData: FormData) {
   if (!sources.some((s) => s.id === id)) return
   await addSourceArea(db, found.org.id, id, 'traffic')
   await setProjectArea(db, found.org.id, found.project.id, 'traffic', 'set_up')
+  await audit('use_source_for_area', { id, projectId: found.project.id }, { area: 'traffic' })
   revalidatePath(`/p/${found.project.slug}`, 'layout')
   redirect(`/p/${found.project.slug}/traffic/setup?source=${id}`)
 }
@@ -76,5 +83,10 @@ export async function setVisitorModeAction(formData: FormData) {
   const sources = await listSources(db, found.org.id, found.project.id)
   if (!sources.some((s) => s.id === id)) return
   await setSourceVisitorMode(db, found.org.id, id, mode)
+  await audit(
+    'set_visitor_mode',
+    { id, name: sources.find((s) => s.id === id)?.name, projectId: found.project.id },
+    { mode },
+  )
   revalidatePath(`/p/${found.project.slug}`, 'layout')
 }

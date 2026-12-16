@@ -4,6 +4,7 @@ import { type IgnoreUntil, type IssueAction, updateIssue } from '@octadash/db'
 import { revalidatePath } from 'next/cache'
 import { getTranslations } from 'next-intl/server'
 import type { FormState } from '@/components/action-form'
+import { audit } from '@/server/audit-panel'
 import { services } from '@/server/context'
 import { tellLive } from '@/server/live'
 import { requireOrg } from '@/server/session'
@@ -56,8 +57,22 @@ export async function issueAction(_: FormState, formData: FormData): Promise<For
     default:
       return { error: t('generic') }
   }
-  await updateIssue(services().db, org.id, id, user.id, action, now)
+  const { db } = services()
+  const changed = await updateIssue(db, org.id, id, user.id, action, now)
   await tellLive(org.id, 'errors').catch(() => {})
+  if (changed) {
+    const issue = await db
+      .selectFrom('error_issue')
+      .select(['type', 'value', 'project_id'])
+      .where('org_id', '=', org.id)
+      .where('id', '=', id)
+      .executeTakeFirst()
+    await audit(
+      'update_issue',
+      { id, name: issue ? `${issue.type}: ${issue.value}` : null, projectId: issue?.project_id },
+      { status: kind, ...(action.kind === 'ignore' ? { until: action.until } : {}) },
+    )
+  }
   revalidatePath('/', 'layout')
   return { done: true }
 }

@@ -3,12 +3,13 @@ import type { ReactNode } from 'react'
 import { SettingsNav } from '@/components/settings-nav'
 import { StorageBanner } from '@/components/storage-banner'
 import { WatcherBanner } from '@/components/watcher-banner'
-import { isOwner, requireOrg } from '@/server/session'
+import { canManage, isOwner, requireOrg } from '@/server/session'
 
 /** Settings: a grouped menu on the left, the page on the right. */
 export default async function SettingsLayout({ children }: { children: ReactNode }) {
   const [{ org }, t] = await Promise.all([requireOrg(), getTranslations('settings')])
   const owner = isOwner(org.role)
+  const manager = canManage(org.role)
   return (
     <div className="flex flex-col gap-8 md:flex-row">
       <SettingsNav
@@ -40,6 +41,15 @@ export default async function SettingsLayout({ children }: { children: ReactNode
                 label: t('usageLimits'),
                 keywords: t('usageLimitsKeywords'),
               },
+              ...(manager
+                ? [
+                    {
+                      href: '/settings/audit',
+                      label: t('auditLog'),
+                      keywords: t('auditLogKeywords'),
+                    },
+                  ]
+                : []),
             ],
           },
           {

@@ -1,11 +1,13 @@
 'use server'
 
+import { recordAudit } from '@octadash/db'
 import { revalidatePath } from 'next/cache'
 import { headers } from 'next/headers'
 import { redirect } from 'next/navigation'
 import { getTranslations } from 'next-intl/server'
 import { z } from 'zod'
 import type { FormState } from '@/components/action-form'
+import { audit } from '@/server/audit-panel'
 import { services } from '@/server/context'
 import { emailInvitation } from '@/server/invitations'
 import { requireManager } from '@/server/session'
@@ -37,6 +39,11 @@ export async function inviteAction(_: FormState, formData: FormData): Promise<Fo
   } catch (error) {
     return { error: errorMessage(error, t('generic')) }
   }
+  await audit(
+    'invite_member',
+    { id: invitation.id, name: parsed.data.email },
+    { role: parsed.data.role },
+  )
   const emailed = await emailInvitation({
     orgId: org.id,
     orgName: org.name,
@@ -60,11 +67,19 @@ export async function inviteAction(_: FormState, formData: FormData): Promise<Fo
 }
 
 export async function cancelInvitationAction(formData: FormData) {
-  await requireManager()
+  const { org } = await requireManager()
+  const invitationId = String(formData.get('invitationId') ?? '')
+  const invitation = await services()
+    .db.selectFrom('auth_invitation')
+    .select(['email'])
+    .where('id', '=', invitationId)
+    .where('organizationId', '=', org.id)
+    .executeTakeFirst()
   await services().auth.api.cancelInvitation({
-    body: { invitationId: String(formData.get('invitationId') ?? '') },
+    body: { invitationId },
     headers: await headers(),
   })
+  if (invitation) await audit('cancel_invitation', { id: invitationId, name: invitation.email })
   revalidatePath('/settings/members')
 }
 
@@ -116,6 +131,16 @@ export async function signUpInvitedAction(_: FormState, formData: FormData): Pro
       .set({ status: 'accepted' })
       .where('id', '=', parsed.data.invitationId)
       .execute()
+    await recordAudit(db, {
+      orgId: invitation.organizationId,
+      actorId: userId,
+      actorName: parsed.data.name,
+      via: 'panel',
+      action: 'join_organization',
+      targetId: userId,
+      targetName: invitation.email,
+      detail: { role: invitation.role === 'admin' ? 'admin' : 'member' },
+    }).catch(() => {})
   } catch {
     redirect(`/invite/${parsed.data.invitationId}`)
   }
@@ -131,6 +156,22 @@ export async function acceptInvitationAction(_: FormState, formData: FormData): 
       headers: await headers(),
     })
     if (result?.member) {
+      const member = result.member
+      const user = await services()
+        .db.selectFrom('auth_user')
+        .select(['name', 'email'])
+        .where('id', '=', member.userId)
+        .executeTakeFirst()
+      await recordAudit(services().db, {
+        orgId: member.organizationId,
+        actorId: member.userId,
+        actorName: user?.name || user?.email,
+        via: 'panel',
+        action: 'join_organization',
+        targetId: member.userId,
+        targetName: user?.email ?? null,
+        detail: { role: member.role },
+      }).catch(() => {})
       await services().auth.api.setActiveOrganization({
         body: { organizationId: result.member.organizationId },
         headers: await headers(),

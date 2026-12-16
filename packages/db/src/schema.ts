@@ -38,6 +38,7 @@ export interface Database {
   security_finding: SecurityFindingTable
   security_run: SecurityRunTable
   person_deletion: PersonDeletionTable
+  audit_event: AuditEventTable
   uptime_location: UptimeLocationTable
   fx_rate: FxRateTable
   cost_share: CostShareTable
@@ -386,6 +387,23 @@ export interface PersonDeletionTable {
   requested_by: string
   requested_at: Generated<Date>
   rows: Json
+}
+
+/** One change someone made; see migration 0052. */
+export interface AuditEventTable {
+  id: string
+  org_id: string
+  at: ColumnType<Date, Date | undefined, never>
+  actor_id: string | null
+  actor_name: string
+  via: string
+  token_id: string | null
+  item: string
+  action: string
+  target_id: string | null
+  target_name: string | null
+  project_id: string | null
+  detail: Json
 }
 
 /** A file delivery of a store report already read. */

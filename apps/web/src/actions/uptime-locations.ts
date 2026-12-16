@@ -1,9 +1,10 @@
 'use server'
 
-import { createUptimeLocation, deleteUptimeLocation } from '@octadash/db'
+import { createUptimeLocation, deleteUptimeLocation, listUptimeLocations } from '@octadash/db'
 import { revalidatePath } from 'next/cache'
 import { getTranslations } from 'next-intl/server'
 import type { FormState } from '@/components/action-form'
+import { audit } from '@/server/audit-panel'
 import { services } from '@/server/context'
 import { isOwner, requireOrg } from '@/server/session'
 
@@ -23,6 +24,7 @@ export async function createUptimeLocationAction(
   const clean = name.trim()
   if (clean.length < 1 || clean.length > 60) return { error: t('name') }
   const { token } = await createUptimeLocation(services().db, clean, user.id)
+  await audit('create_uptime_location', { name: clean })
   revalidatePath('/settings/locations')
   return { token }
 }
@@ -33,7 +35,10 @@ export async function deleteUptimeLocationAction(
   formData: FormData,
 ): Promise<FormState> {
   await requireOwner()
-  await deleteUptimeLocation(services().db, String(formData.get('id') ?? ''))
+  const id = String(formData.get('id') ?? '')
+  const place = (await listUptimeLocations(services().db)).find((l) => l.id === id)
+  await deleteUptimeLocation(services().db, id)
+  if (place) await audit('delete_uptime_location', { id, name: place.name })
   revalidatePath('/settings/locations')
   return { done: true }
 }

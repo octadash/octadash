@@ -4,6 +4,7 @@ import { addIncidentNote, closeIncident, takeIncidents } from '@octadash/db'
 import { revalidatePath } from 'next/cache'
 import { getTranslations } from 'next-intl/server'
 import type { FormState } from '@/components/action-form'
+import { auditIncidents } from '@/server/audit-panel'
 import { services } from '@/server/context'
 import { tellLive } from '@/server/live'
 import { requireOrg } from '@/server/session'
@@ -25,6 +26,7 @@ export async function takeEmergenciesAction(_: FormState, formData: FormData): P
   if (ids.length === 0) return { error: t('pickOne') }
   const taken = await takeIncidents(services().db, org.id, ids, user.id, new Date())
   if (taken.length > 0) await tellLive(org.id, 'incidents')
+  await auditIncidents('take_emergencies', taken)
   revalidatePath('/', 'layout')
   return { done: true }
 }
@@ -39,6 +41,7 @@ export async function addNoteAction(_: FormState, formData: FormData): Promise<F
   if (body.length > NOTE_MAX) return { error: t('noteTooLong', { max: NOTE_MAX }) }
   const added = await addIncidentNote(services().db, org.id, id, user.id, body, new Date())
   if (!added) return { error: t('checkFields') }
+  await auditIncidents('add_emergency_note', [id], { note: body })
   await tellLive(org.id, 'incidents')
   revalidatePath('/', 'layout')
   return { done: true }
@@ -52,7 +55,8 @@ export async function closeEmergencyAction(_: FormState, formData: FormData): Pr
   const note = String(formData.get('note') ?? '').trim()
   if (!UUID.test(id) || !note) return { error: t('writeWhy') }
   if (note.length > NOTE_MAX) return { error: t('noteTooLong', { max: NOTE_MAX }) }
-  await closeIncident(services().db, org.id, id, user.id, note, new Date())
+  const closed = await closeIncident(services().db, org.id, id, user.id, note, new Date())
+  if (closed) await auditIncidents('close_emergency', [id], { note })
   await tellLive(org.id, 'incidents')
   revalidatePath('/', 'layout')
   return { done: true }
