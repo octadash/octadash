@@ -1669,3 +1669,30 @@ already approved (Better Stack, PagerDuty, Grafana IRM), nothing left open.
   months ahead, token shown once and stored as a hash.
 - **Not yet:** layers inside a schedule (weekday hours only, follow the sun),
   phone and SMS calls, acknowledging from the email itself.
+
+## Incidents by hand, MTTA and MTTR (2026-12-16)
+
+Last items of the incident tools in block B, same push.
+
+- **A page of its own, "Incidents"**, right after Uptime in the menu, for
+  every product, a group or one product, like Security. Not in Uptime: an
+  incident can come from any area (payments, costs, errors).
+- **Opening by hand needs one product**: every incident belongs to a product,
+  so filters, groups and policies keep working. A problem across products is
+  opened on the main one and the others named in the details.
+- **Emergency or signal, chosen by the person.** An emergency is told at once
+  (no wait) on every channel of the organization and escalates like any
+  other; a signal only counts.
+- **"I'm on it" ticked by default**: whoever opens it usually is the one
+  handling it, so nobody is paged at 3 a.m. for something already in hand.
+  Untick to call whoever is on call.
+- **Only closing ends it**: no check can tell it is over.
+- **MTTA starts when people were told**, after the rule's wait, not at the
+  first failed check: the wait is a rule choice, not the team's reaction.
+  Taking it before the message counts as zero. Measured to the first "I'm on
+  it" from anyone, even if someone else took over later.
+- **Means, not medians, with the counts beside them** (taken of all, ended
+  and open), as Better Stack and Grafana show them. Grouped incidents and
+  notices stay out, so one server down with ten products counts once.
+- **Opened by hand is a kind like any other** (`manual`): the strip, the
+  timeline of the Overview, the messages and the emergency page read it.
