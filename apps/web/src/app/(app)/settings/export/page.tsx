@@ -212,10 +212,7 @@ export default async function DataExportPage({
         <p className="text-sm text-muted-foreground">
           {t.rich('apiText', {
             tokens: (chunks) => (
-              <Link
-                href="/settings/api-tokens"
-                className="text-brand underline-offset-4 hover:underline"
-              >
+              <Link href="/settings/api-tokens" className="text-brand underline underline-offset-4">
                 {chunks}
               </Link>
             ),
@@ -230,7 +227,7 @@ export default async function DataExportPage({
             docs: (chunks) => (
               <a
                 href="https://docs.octadash.com/use/api"
-                className="text-brand underline-offset-4 hover:underline"
+                className="text-brand underline underline-offset-4"
               >
                 {chunks}
               </a>

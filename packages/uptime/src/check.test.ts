@@ -1,6 +1,14 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { checkUrl, isUp } from './check'
 import { isPrivateAddress } from './net'
+
+// The hosts here (example.com, loop.example) are answered by the fake fetch.
+// A real lookup for each one, at every redirect, made the tests wait on the
+// runner's DNS (10 lookups past 5 s on CI); with allowPrivate a host that does
+// not resolve is fine, so it fails at once.
+vi.mock('node:dns/promises', () => ({
+  lookup: () => Promise.reject(Object.assign(new Error('not found'), { code: 'ENOTFOUND' })),
+}))
 
 describe('isPrivateAddress', () => {
   it.each([

@@ -513,6 +513,7 @@
       "unreachable": "The server cannot be reached",
       "providerMajor": "Its status page reports a partial outage",
       "providerCritical": "Its status page reports a major outage",
+      "providerPart": "Its status page reports an outage of {part}",
       "notStatusPage": "Its status page could not be read",
       "other": "{code}"
     },
@@ -1496,10 +1497,31 @@
     "provider": "Provider",
     "providerHint": "Its outages open a signal on this product and count in its uptime. To keep them apart, add providers to a product of their own.",
     "providerOther": "Another status page",
+    "parts": {
+      "legend": "What the product uses",
+      "whole": "The whole page",
+      "wholeHint": "An outage anywhere on the page counts.",
+      "some": "Only some parts",
+      "someHint": "Only an outage of the parts you tick counts, so a region or service you do not use stays quiet.",
+      "search": "Search the parts",
+      "loading": "Reading the parts of the page…",
+      "chosenNone": "No part ticked yet",
+      "chosenOne": "1 part ticked",
+      "chosenMany": "{count} parts ticked",
+      "noMatch": "No part has these words.",
+      "gone": "no longer on the page",
+      "failed": "The status page could not be read, so its parts are not known. Check the address.",
+      "states": {
+        "degraded_performance": "degraded",
+        "partial_outage": "partial outage",
+        "major_outage": "major outage",
+        "under_maintenance": "maintenance"
+      }
+    },
     "urlHint": {
       "site": "The page to open. Redirects are followed, up to 5.",
       "health": "The endpoint to call. Redirects are followed, up to 5.",
-      "status": "A Statuspage address, ending in /api/v2/summary.json."
+      "status": "The JSON of a status page: Statuspage or incident.io (ends in /api/v2/summary.json) or Datadog (ends in /config.json)."
     },
     "homeTitle": "Home page: if it reads the database, every check wakes it.",
     "homeBody": "On Neon and other serverless databases that keeps billing on all day. Check a /health that answers without the database, or check the home page every 5 minutes.",

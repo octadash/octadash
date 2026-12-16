@@ -6,6 +6,8 @@ description: Cada configuração que o Octadash lê, e qual papel a lê.
 | Variável | Usada por | Descrição |
 | --- | --- | --- |
 | `DATABASE_URL` | todos | Endereço de conexão do Postgres |
+| `CLICKHOUSE_URL` | web, worker | ClickHouse por HTTP com o banco no caminho: `http://usuario:senha@clickhouse:8123/octadash` |
+| `VALKEY_URL` | web, ingest, worker | Valkey (ou Redis): `redis://:senha@valkey:6379`. O ingest põe aqui na fila o que recebe; o painel recebe dele as atualizações ao vivo |
 | `OCTADASH_URL` | web, worker | Endereço público do painel |
 | `OCTADASH_INGEST_URL` | web, probe | Endereço público do ingest |
 | `OCTADASH_BEHIND_PROXY` | web, worker | `true` quando um proxy atende nas portas 80 e 443 (o compose do Coolify já liga): a porta nos dois endereços públicos é a do contêiner e sai |
@@ -28,6 +30,7 @@ description: Cada configuração que o Octadash lê, e qual papel a lê.
 | `STORAGE_*` | ingest, worker | Onde os arquivos ficam. Veja [Armazenamento de arquivos](/pt/self-hosting/file-storage) |
 | `OCTADASH_BACKUP_*` | backup, restore | Para onde o `octadash backup` grava; o armazenamento de arquivos por padrão. Veja [Backups](/pt/self-hosting/backups) |
 | `OCTADASH_INGEST_RATE_LIMIT` | ingest | `1000` por padrão. Itens por segundo que cada origem pode enviar, em média em 10 segundos, antes de o ingest responder `429`. Uma origem pode ter o próprio; `0` desliga o padrão. Veja [Uso e limites](/pt/use/usage-limits) |
+| `OCTADASH_INGEST_QUEUE_MAX` | ingest | `100000` por padrão. Entradas esperando o worker antes de o ingest responder `429` com `Retry-After`, para os SDKs tentarem depois em vez de encher o disco. Veja [Antes de instalar](/pt/self-hosting) |
 | `OCTADASH_UPTIME_ALLOW_PRIVATE` | worker, web, probe | `false` por padrão. `true` deixa monitores checarem endereços privados (localhost, 10.x), e a exportação contínua enviar para eles (um MinIO na sua rede); para desenvolvimento ou rede privada |
 | `OCTADASH_PROBE_TOKEN` | probe | O token `opb_...` de um [local de checagem](/pt/self-hosting/check-locations), mostrado uma vez quando o lugar é adicionado |
 | `PROBE_HEALTH_PORT` | probe | Endpoint interno de saúde de uma sonda, 4200 por padrão |
