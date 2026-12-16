@@ -2,7 +2,7 @@ import { notFound } from 'next/navigation'
 import { issueTitle } from '@/lib/errors'
 import { services } from '@/server/context'
 import { loadIssue } from '@/server/errors'
-import { canManage, requireOrg } from '@/server/session'
+import { canManage, canOperate, requireOrg } from '@/server/session'
 import { getProjectBySlug } from '@/server/visible'
 import { ErrorIssueView } from '@/views/error-issue'
 
@@ -43,6 +43,7 @@ export default async function IssuePage({
       userId={user.id}
       orgId={org.id}
       manager={canManage(org.role)}
+      operator={canOperate(org.role)}
       origin={services().env.OCTADASH_URL.replace(/\/$/, '')}
     />
   )

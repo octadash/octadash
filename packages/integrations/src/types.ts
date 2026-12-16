@@ -66,6 +66,19 @@ export interface AlertMessage {
   /** Link back to the panel. */
   url?: string
   occurredAt: Date
+  /**
+   * Buttons a chat may draw under the message, with their words already in
+   * the channel's language. `ref` is set only when the message can be acted
+   * on (an emergency that opened): "I'm on it" and "Resolved" then send it
+   * back, and Octadash finds the emergencies the message was about.
+   */
+  buttons?: ChatButtonLabels & { ref?: string }
+}
+
+export interface ChatButtonLabels {
+  take: string
+  resolve: string
+  open: string
 }
 
 export interface NotificationIntegration<TConfig extends z.ZodType = z.ZodType>
@@ -83,3 +96,53 @@ export interface SourceIntegration<TConfig extends z.ZodType = z.ZodType>
 }
 
 export type Integration = NotificationIntegration | SourceIntegration
+
+/** What a person did with a button in a chat. */
+export type ChatAction = 'take' | 'resolve'
+
+/** The chat person who pressed a button, as the chat knows them. */
+export interface ChatPerson {
+  /** Stable id in that chat (a Slack id carries its workspace: "T1:U1"). */
+  id: string
+  name: string
+}
+
+/** A request a chat sent to Octadash, once its signature was checked. */
+export type ChatRequest =
+  /** Not from the chat: the signature or the secret did not match. */
+  | { type: 'invalid' }
+  /** Nothing to do (a ping, another kind of update): answer with this. */
+  | { type: 'answer'; response: Response }
+  /** A button: act on the message `ref` names, then answer with `reply`. */
+  | { type: 'click'; action: ChatAction; ref: string; person: ChatPerson; raw: unknown }
+  /** Telegram: the person opened the bot in private to link their account. */
+  | { type: 'start'; person: ChatPerson; raw: unknown }
+
+/** What Octadash answers to a click or a start. */
+export type ChatOutcome =
+  /** Done: `line` is added to the message, and only the buttons in `left` stay. */
+  | { type: 'done'; line: string; left: ChatAction[]; labels: ChatButtonLabels }
+  /** Seen only by the person who pressed: a short text and maybe a link. */
+  | { type: 'private'; text: string; link?: { url: string; label: string } }
+
+/**
+ * A notification integration whose messages carry buttons. The panel serves
+ * one address per channel; the chat calls it when someone presses a button.
+ */
+export interface ChatButtons<TConfig = Record<string, unknown>> {
+  /** Whether this channel's settings turn the buttons on. */
+  enabled(config: TConfig): boolean
+  /** Checks the request came from the chat and reads it. */
+  read(
+    request: { headers: Headers; body: string; secret: string },
+    config: TConfig,
+    now: Date,
+  ): ChatRequest
+  /** Answers the chat: updates the message, or tells only the person. */
+  reply(
+    request: Extract<ChatRequest, { type: 'click' | 'start' }>,
+    outcome: ChatOutcome,
+    config: TConfig,
+    ctx: IntegrationContext,
+  ): Promise<Response>
+}

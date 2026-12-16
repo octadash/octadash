@@ -3,6 +3,7 @@ import {
   aiModelUse,
   claimSummaryDay,
   convertMinor,
+  coversProduct,
   type createClickHouse,
   type Db,
   errorsByProduct,
@@ -18,7 +19,9 @@ import {
   type PaymentDay,
   type PendingIncident,
   paymentDays,
+  personTargets,
   recordNotification,
+  serviceLevels,
   signupsByProduct,
   trafficBreakdown,
   uptimeHistory,
@@ -26,6 +29,7 @@ import {
 import type { PgBoss } from 'pg-boss'
 import { alertLocale } from './alert-text'
 import { channelConfig, notifiers, SEND_TIMEOUT_MS } from './alerts'
+import { sendToPerson } from './person-alerts'
 import { summaryMessage } from './summary-text'
 
 export const SUMMARY_QUEUE = 'daily-summary'
@@ -128,6 +132,19 @@ export interface SummaryData {
   open: PendingIncident[]
   /** False when ClickHouse did not answer: some numbers are missing. */
   complete: boolean
+  /** On the last day of a month: its service levels, per product with monitors. */
+  month?: SummaryMonth | null
+}
+
+export interface SummaryMonth {
+  /** `2026-11`. */
+  month: string
+  products: {
+    name: string
+    availability: number | null
+    target: number | null
+    met: boolean | null
+  }[]
 }
 
 const compare = (now: number | undefined, before: number | undefined): SummaryCompare | null =>
@@ -229,7 +246,29 @@ export async function collectSummary(
       ai: compare(spent(aiNow, p.id), spent(aiBefore, p.id)),
     }
   })
-  return { day, currency, products, open, complete }
+  // The summary of a month's last day closes the month: its service levels.
+  const nextDay = addDays(day, 1)
+  let month: SummaryMonth | null = null
+  if (nextDay.slice(0, 7) !== day.slice(0, 7)) {
+    const levels = await serviceLevels(db, orgId, {
+      from: midnight(`${day.slice(0, 7)}-01`, timeZone),
+      to,
+      projectIds: ids,
+    }).catch(() => null)
+    const shown = (levels ?? []).filter((p) => p.monitors.length > 0)
+    if (shown.length > 0) {
+      month = {
+        month: day.slice(0, 7),
+        products: shown.map((p) => ({
+          name: p.name,
+          availability: p.level.availability,
+          target: p.target,
+          met: p.met,
+        })),
+      }
+    }
+  }
+  return { day, currency, products, open, complete, month }
 }
 
 export interface SummaryDeps {
@@ -257,20 +296,45 @@ export function createSummaries(deps: SummaryDeps) {
       const local = localNow(at, org.timeZone)
       if (!summaryDue(local.minutes, org.hour)) continue
       try {
-        await sendOne(org.orgId, org.channelIds, local.day, at)
+        await sendOne(org.orgId, org.enabled ? org.channelIds : [], local.day, at)
       } catch (err) {
         deps.log.warn({ err, org: org.orgId }, 'daily summary failed')
       }
     }
   }
 
+  /**
+   * `channelIds` are the team channels chosen (null: all of them; empty: the
+   * team summary is off). The people who chose the summary get it too, on
+   * their e-mail and channels, with only their products.
+   */
   async function sendOne(orgId: string, channelIds: string[] | null, today: string, at: Date) {
     const channels = (await listEnabledChannels(deps.db, [orgId])).filter(
       (c) => channelIds === null || channelIds.includes(c.id),
     )
-    if (channels.length === 0) return
+    const people = await personTargets(deps.db, [orgId], 'summary')
+    if (channels.length === 0 && people.length === 0) return
     const data = await collectSummary(deps.db, deps.clickhouse, orgId, addDays(today, -1))
     if (!(await claimSummaryDay(deps.db, orgId, today))) return
+    const mailers = new Map()
+    await Promise.all(
+      people.map((person) => {
+        const own: SummaryData = {
+          ...data,
+          products: data.products.filter((p) => coversProduct(person, p.id)),
+          open: data.open.filter((i) => coversProduct(person, i.project_id)),
+        }
+        return sendToPerson(
+          { db: deps.db, secret: deps.secret, log: deps.log, fetch: fetchFn },
+          person,
+          (locale) => summaryMessage(own, { now: at, locale, panelUrl: deps.panelUrl }),
+          { event: 'summary', incidentIds: [] },
+          mailers,
+        ).catch((err: unknown) => {
+          deps.log.warn({ err, user: person.userId }, 'personal summary failed')
+        })
+      }),
+    )
     await Promise.all(
       channels.map(async (channel) => {
         let error: string | null = null

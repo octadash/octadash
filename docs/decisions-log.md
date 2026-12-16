@@ -1503,6 +1503,46 @@ and a fourth role, viewer, only reads.
 - **Not yet:** a limit per area (a viewer who sees only Money), per-person
   notifications (block B, later item) and SSO groups mapped to products.
 
+## Continuous export (2026-12-16)
+
+The "next" of block A's API and export item. Owners and admins send the raw
+rows, as Octadash writes them, to a webhook or an S3-compatible bucket.
+
+- **Follows when Octadash wrote the row, not its timestamp.** Every exported
+  table gets `inserted_at`, stamped by the insert functions. A position on
+  `timestamp` would skip a row that arrives late with an old time (an offline
+  phone, a backfill), and `received_at` is set by the ingest before the queue,
+  so a busy queue could still hide rows. Rows wait two minutes before they go,
+  so an insert that is still landing is never passed over.
+- **Default 1970, set by the insert, never `now64()`.** ClickHouse computes the
+  default of an old part on every read, so `DEFAULT now64()` would make every
+  old row look new on each run. Old rows read as 1970: a destination starts
+  when it is made and the one-off export covers the past. A minmax index on
+  the column keeps each run from reading old parts.
+- **A batch never splits an insert.** One insert shares one `inserted_at`, so
+  a position is always an insert's time; a big insert goes as several bodies.
+  The position moves only after delivery: at least once, never zero. Each
+  body has a batch id (and each file a name) that repeats when resent, so the
+  receiver can drop duplicates.
+- **Webhook: 5,000 rows a POST, signed like alert webhooks, no gzip** (most
+  receivers handle plain bodies). **S3: up to 100,000 rows a gzipped file**
+  under folder/kind/day. Every 5 minutes, hour or day per destination; one
+  job every 5 minutes, four destinations at once, four minutes per
+  destination per run.
+- **Payments are versions.** `payments` is a ReplacingMergeTree that a sync
+  rewrites, so a payment goes again each time it is written; the receiver
+  keeps the latest `updated_at` per `connection_id` and `id`.
+- **Addresses and keys only in the panel.** The MCP tools list, change what is
+  sent, test, pause and delete, but cannot add a destination or change its
+  address or keys: a leaked token must not be able to send the data to a new
+  place. Same rule as alert channels. Owners and admins only.
+- **Private addresses refused** unless `OCTADASH_UPTIME_ALLOW_PRIVATE=true`, the
+  install's existing switch for reaching its own network.
+- **Not yet:** BigQuery, Snowflake and ClickHouse Cloud as native destinations
+  (an S3 bucket loads into all of them), a failing export as an emergency
+  (today the list shows "Failing since" with the error), and backfilling a
+  destination from a past date.
+
 ## Security step 2: TLS and one rule per severity (2026-12-16)
 
 - **TLS is read with handshakes a browser could make**, never a scanner's: the
@@ -1714,6 +1754,109 @@ already approved (Better Stack, PagerDuty, Grafana IRM), nothing left open.
 - **Not yet:** layers inside a schedule (weekday hours only, follow the sun),
   phone and SMS calls, acknowledging from the email itself.
 
+## Segments (2026-12-16)
+
+Block C, item 4, built during the backlog sprint the maintainer asked for.
+
+- **Named "segments" in the panel**, not "cohorts": "who comes back" already
+  shows sign-up cohorts by week, and two meanings of one word would confuse.
+- **A segment keeps its rule, not its people**: did an event at least N times
+  in the last D days, did not do it, or a profile property is / contains / is
+  set. Membership is computed in ClickHouse when a query runs, so a segment is
+  never stale and there is no job that rebuilds lists for many products.
+- **One condition for every Product usage query**: the segment is part of the
+  usage scope, next to source and client, so the numbers, events, funnels,
+  retention and per-client split all follow it without a query of their own.
+  Event alerts carry the same condition.
+- **Per product**: people are counted by the hashed `distinct_id`, which
+  differs per product, so a segment of every product would mean nothing.
+  An alert for every product has no segment.
+- **Property rules need person profiles** and read the newest `$set` value
+  (or the first `$set_once`), the same merge the person page shows.
+
+## Activation and inactive people (2026-12-16)
+
+Block C, item 3, built during the backlog sprint the maintainer asked for.
+
+- **Counted by the hashed `distinct_id`**, so activation, adoption and
+  inactive people work without person profiles; with profiles on, the page
+  only adds names (up to 20 each) by looking the hashes up.
+- **One activation event per product**, chosen like the sign-up event, with a
+  fixed 7-day window. Sign-ups of the last 7 days are left out so every person
+  counted had the full window. A per-product window can come later without a
+  new table.
+- **Inactive days are per product** (14 by default, 1 to 90): a daily app and
+  a monthly one cannot share a number. "Went inactive" means the last event
+  fell in the period shifted back by those days and no event came after;
+  "came back" means a gap of at least those days before the first event in the
+  period, looking 180 days back.
+- **"People going inactive" is a signal** (`people_inactive`): once a day, the
+  people who crossed the line in the last 7 days against the weekly average of
+  the 4 weeks before, raised at 50% over with at least 10 people. Same shape
+  as "Sign-ups dropped", so a product with many people going quiet at once is
+  one incident per product, not one per person.
+
+## Person profiles (2026-12-16)
+
+Block C, item 1, built during the backlog sprint the maintainer asked for.
+
+- **Profiles live in ClickHouse, append-only** (`person_updates`), not in
+  Postgres: one row per person per ingest batch, and only when the person sent
+  something new or an hour went by (the ingest remembers the last digest per
+  person). A profile is merged when read: `$set` newest wins, `$set_once`
+  first wins, a set value wins over a set-once one. This keeps the write path
+  as cheap as events at any volume; reads are per person or a capped list.
+- **Their own stream** (`people`), so the worker writes them apart from
+  events, with the product's event retention; shortening that retention trims
+  them too.
+- **The id is kept as sent only when it does not look personal.** An e-mail or
+  a document used as `distinct_id` stays a hash; search still finds it by the
+  exact value, hashed the same way.
+- **Turning profiles off deletes them**, after a confirmation, so "off" means
+  what the product doc promises: nothing about a person but the hash of the id.
+- **Payments in the timeline** are matched by the `$customer` values the
+  person's events carry, and by the person's own id, hashed with each payment
+  account of the product, the way cost per customer already does.
+- PostHog `$set` events and `/engage/` keep going to `received` as they came;
+  with profiles on they are also read into the profile.
+
+## Notifications per person (2026-12-16)
+
+Block B item "notification per person". Each person chooses what reaches
+them and where, on top of the team's channels.
+
+- Topics: emergency, signal, notice (new issue), daily summary, mention, page
+  (on-call). Destinations: the account's e-mail, or the person's own channels.
+- Defaults keep today's behavior: emergencies, signals, notices and the
+  summary go to the team's channels only; mentions and on-call calls go by
+  e-mail, because they name one person and nobody else would see them.
+- Own channels are rows of `channel` with `user_id` set. Every team list
+  (alert rules, summary, invitations, the Channels page, the MCP) leaves them
+  out, so the team never sends to a person's private chat by accident.
+- Personal e-mail goes through the organization's first e-mail channel (SMTP
+  or Resend), to the account's address. No second mailer setting.
+- The summary goes to people who chose it even when the team summary is off,
+  at the organization's hour, with only their products.
+- Each personal attempt is a `notification` row with `user_id`, so the
+  emergency timeline and each channel's "last sent" work as for the team.
+- The MCP reads and sets one's own choices; adding an own channel needs a
+  secret, so the tool answers with the panel link.
+
+## Comments and mentions (2026-12-16)
+
+Block B item "comments with mentions".
+
+- Error issues get `issue_comment`; emergencies keep their notes
+  (`incident_event` kind `note`), which now carry `mentions`. One timeline per
+  emergency, no second thread beside it.
+- A mention is a member id, from the **Notify** picker or from "@word" in the
+  text (first name, whole name without spaces, or the e-mail before the "@",
+  accents ignored). The author never mentions themselves.
+- Mentions go through the person's Notifications choices (topic `mention`, by
+  e-mail by default), sent after the answer (`after()`), each attempt a
+  `notification` row with `user_id` and event `mention`.
+- A comment is deleted by its author or an owner or admin, kept hidden in the
+  database so the audit log line still points somewhere.
 ## Incidents by hand, MTTA and MTTR (2026-12-16)
 
 Last items of the incident tools in block B, same push.
@@ -1790,6 +1933,74 @@ Better Auth's SSO plugin (`@better-auth/sso`) signs people in.
 - **Next:** SAML (the plugin has it) and SCIM provisioning; an option to make
   SSO the only way in for the organization's domains.
 
+## Status page subscribers and repeating maintenance (2026-12-16)
+
+The two "next" items of the status page line, decided by the pattern already
+approved (Statuspage, Better Stack, Instatus), nothing left open.
+
+- **Subscriptions need an email channel of the owner**, chosen per page.
+  Mail goes from their own account and sender; no channel, no form. The
+  install never sends from an address of its own.
+- **Double opt-in.** Nothing but the confirmation reaches an address until
+  its owner presses Confirm on the page the link opens (a button, not the
+  link, so mail scanners cannot confirm or unsubscribe). Not confirmed in 7
+  days: deleted.
+- **Same answer for every address** (new, waiting, confirmed), a hidden field
+  for bots and a limit per visitor and per page, so the form cannot reveal
+  who subscribed or flood an inbox.
+- **What sends mail:** each incident update, to those following a system it
+  affects (the whole page when it names none), and each new maintenance
+  window still to come, to those following a system it covers. Editing a
+  window sends nothing. Systems are sent by position on the page, never by
+  monitor id.
+- **One-click unsubscribe** (RFC 8058 header and a link in every mail).
+- **Outbox in Postgres** (`status_notification`, `status_delivery`): the
+  write that triggers mail adds one row in its transaction; the worker's
+  notify loop expands it per subscriber and sends up to 100 a minute, three
+  tries each. Ten incidents on eight products is rows, not a burst.
+- **Repeating windows: daily or weekly, optionally until a day.** The row
+  holds the next occurrence; when one ends, the worker copies it into the
+  history and moves the row on at the same wall-clock time in its time zone
+  (daylight saving kept). Skip moves on; End now copies what happened and
+  keeps the series. A window must be shorter than its period. Monthly and
+  cron-like rules stay out until someone asks.
+
+## Single sign-on with SAML (2026-12-16)
+
+Next step of the SSO item, on the OpenID Connect base. Decided by the pattern
+already approved (Okta, Entra ID and Google Workspace apps; the SAML2Int
+profile), nothing left open.
+
+- **Same provider slot, a protocol choice.** An organization still has one
+  identity provider; the form chooses OpenID Connect or SAML 2.0. The domains,
+  their DNS proof, the role for new people and `resolveUser` are shared.
+  Switching protocol, or a new IdP entity ID, forgets the links (another
+  subject space); the domains stay proven.
+- **Metadata in, by address or file.** The address is read with the issuer's
+  rules (https, public host or `OCTADASH_SSO_TRUSTED_ORIGINS`, no redirects,
+  100 KB) and again on every save, so a rotated certificate is one click; a
+  pasted or uploaded file wins over the address. Metadata with a DOCTYPE, no
+  HTTP-Redirect sign-in address or no signing certificate is refused.
+- **Octadash's entity ID is its metadata address**
+  (`/api/auth/sso/saml2/sp/metadata?providerId=sso-<org>`), the ACS is the
+  plugin's (`/api/auth/sso/saml2/sp/acs/sso-<org>`): both fixed per
+  organization, known before saving.
+- **Strict answers:** signed assertions required (`wantAssertionsSigned`),
+  NameID asked as the email, only answers to a request Octadash sent
+  (`InResponseTo`, IdP-initiated off), timestamps required, each assertion
+  used once (the plugin's replay check), audience and recipient checked.
+  Signed AuthnRequests are not offered: metadata that asks for them is
+  refused with a message, since the provider's signature is what protects
+  the sign-in.
+- **Certificate end shown**, with a warning 30 days before; the panel and
+  `sso` tool report it.
+- **Single logout and encrypted assertions left out** until someone asks:
+  sessions end in Octadash, and the answer travels over https to the ACS.
+- **Tested** with a SAML identity provider made inside the test (samlify,
+  a throwaway key and certificate from `openssl`): sign-in, a new person, an
+  existing account, an address outside the domains, a forged signer, an
+  unsolicited answer and an edit that changes the provider.
+
 ## Requiring two-step sign-in and resetting it (2026-12-16)
 
 The rest of block B's access work: an owner can require two-step sign-in for
@@ -1814,6 +2025,90 @@ the organization and reset a member's.
   their organizations, so the owner of one can't weaken another's.
 - **Not done**: requiring it per role, a grace period before the gate, and an
   email to the person when their two-step sign-in is reset.
+
+## Chat buttons and new channels (2026-12-16)
+
+Block B item: Slack, Discord and ntfy channels, and "I'm on it" and "Resolved"
+in Slack, Discord and Telegram messages.
+
+- **A press is the panel's action, by a member.** Anyone in a Slack channel or
+  Telegram group could press, so a chat person must be linked to a member
+  first (`chat_link`, per organization). The first press answers only to that
+  person with a signed link (30 minutes); they sign in, confirm, and the press
+  is done. Read-only members can link but not press; someone who left stops
+  counting at once. Seen in PagerDuty and incident.io; Better Stack does the
+  same with an account connection.
+- **Buttons name the message, not the emergency.** One message can be about
+  ten emergencies, and Telegram allows 64 bytes per button. Each `notification`
+  row now gets its id before sending, and the buttons carry it; a press acts
+  on the open emergencies of that message, and only through the channel that
+  sent it.
+- **One address per channel** (`/api/chat/<chat>/<channel id>`): the channel's
+  own signing secret (Slack), public key (Discord) or a secret derived from
+  `OCTADASH_SECRET` (Telegram's `secret_token`) proves each call. Nothing new
+  is stored.
+- **Slack through an incoming webhook**, not a bot token: it is the simplest
+  app to make, and Slack sends presses on those messages to the app's Request
+  URL; the message is updated through the press's `response_url`.
+- **Discord through a bot for buttons**: a plain channel webhook cannot carry
+  buttons that call back, so it stays as the no-buttons option.
+- **Telegram buttons are a switch, off for existing channels**: Octadash must
+  take the bot's updates (a webhook), which stops "Find it for me" and any
+  other use of that bot. The form says to use a bot made only for Octadash.
+- **"Resolved" closes by hand** with the note "Resolved in Slack", the same
+  as "Close anyway" in the panel; every channel then gets the resolved
+  message.
+- **ntfy** has no buttons that call back with a person, so it gets a link to
+  the panel and priority 5 for emergencies.
+- **Not now:** updating chat messages when someone takes an emergency in the
+  panel, and Microsoft Teams. Linking chat accounts has no MCP tool: like
+  passkeys, it is the person's own sign-in.
+
+## Heartbeat run time and exit codes (2026-12-16)
+
+- **`/start` marks a run, never counts as a ping.** A job that starts and
+  hangs is still late once its time and grace pass, as before. The start is
+  kept in Valkey (`octadash:hbs:`, 3 days), like pings.
+- **Run time lives in its own column (`run_ms`)** of `uptime_checks`, not in
+  `duration_ms`, so a backup that takes 40 minutes never moves the response
+  time medians of the Overview and the product page.
+- **A start belongs to a run only when it came after the previous ping or
+  failure**, and a run longer than two days is not timed: a forgotten
+  `/start` never gives a ping a made-up duration.
+- **`/<exit code>`** lets a shell script send `$?` as is: 0 is a ping, 1 to 255
+  a failure whose output starts with `[exit code N]`; anything else is a 400.
+  Same shape as Healthchecks.io, so scripts written for it need only the URL.
+- No new "run too long" alert yet: the grace already bounds a hung run. A
+  limit on the run time itself waits for someone who needs it.
+
+## Service levels: SLA and SLO (2026-12-16)
+
+- **Measured in time, not in checks.** A new table, `monitor_outage`, keeps
+  each stretch a monitor was down. It is written in the same transaction as
+  the monitor's state (`setMonitorStatus`), so the report and the board never
+  disagree, and a check every minute weighs the same as one every hour. The
+  worker's notify loop (`syncOutages`) ends the outage of a paused monitor and
+  opens one for a monitor watched again while still down.
+- **Past months come from the down emergencies** already kept (opened and
+  resolved times). Outages inside a maintenance window opened no emergency, so
+  they are missing from the backfill, which is right: windows do not count.
+- **Maintenance leaves out both the outage and the time.** A window on a
+  monitor counts for that monitor only; a window on the whole product counts
+  for the product and all its monitors.
+- **A product is down while any of its monitors is down**, the union counted
+  once. Monitors weigh the same; no weights or "critical" monitors yet.
+- **Calendar months in the organization's time zone**, the current one up to
+  now. Time before a monitor existed does not count; monitors deleted since
+  leave the report (their outages go with them).
+- **Targets are optional**, on the product and on a monitor (a monitor without
+  its own answers to the product's), stored as a percent with up to three
+  decimals. The report says met or missed and the downtime the target still
+  allows (the error budget). No alert on burning the budget yet: the
+  emergencies already tell when something is down.
+- **Where it shows:** a Monthly report page under Uptime (every product, a
+  group, one product), CSV at `/api/v1/export/sla`, MCP `service_levels` and
+  `set_slo` (and the REST API through them), and the daily summary on the
+  first day of each month.
 
 ## Open an issue in GitHub, Linear or Jira (2026-12-16)
 

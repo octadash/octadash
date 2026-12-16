@@ -51,6 +51,7 @@ const AREA_OF: Record<Kind | 'other', string> = {
   free_tier: 'costs',
   signups_dropped: 'usage',
   pageviews_dropped: 'traffic',
+  people_inactive: 'usage',
   security_critical: 'security',
   security_high: 'security',
   security_medium: 'security',
@@ -86,7 +87,7 @@ export default async function EmergencyPage({
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound()
   const { org, user, access } = await requireOrg()
   const now = new Date()
-  const [emergency, settings, t, tu, common, ti, ts, tsp, locale] = await Promise.all([
+  const [emergency, settings, t, tu, common, ti, ts, tsp, locale, tm] = await Promise.all([
     loadEmergency(org.id, id, now, access),
     getOrganizationSettings(services().db, org.id),
     getTranslations('emergency'),
@@ -96,6 +97,7 @@ export default async function EmergencyPage({
     getTranslations('security'),
     getTranslations('statusPages'),
     getLocale(),
+    getTranslations('comments.mention'),
   ])
   if (!emergency || emergency.incident.project_slug !== slug) notFound()
   // Customers learn about it only when a person writes it on a status page.
@@ -329,20 +331,29 @@ export default async function EmergencyPage({
                                                 : 0,
                                           },
                                         )
-                                      : kind.startsWith('security_')
-                                        ? t('summary.security', { count: securityFindings.length })
-                                        : kind === 'manual'
-                                          ? [
-                                              typeof data.description === 'string'
-                                                ? data.description
-                                                : '',
-                                              t('summary.manual', {
-                                                by: typeof data.by === 'string' ? data.by : '?',
-                                              }),
-                                            ]
-                                              .filter(Boolean)
-                                              .join(' ')
-                                          : t('summary.other')
+                                      : kind === 'people_inactive'
+                                        ? t('summary.peopleInactive', {
+                                            count: typeof data.count === 'number' ? data.count : 0,
+                                            expected:
+                                              typeof data.expected === 'number' ? data.expected : 0,
+                                            days: typeof data.days === 'number' ? data.days : 14,
+                                          })
+                                        : kind.startsWith('security_')
+                                          ? t('summary.security', {
+                                              count: securityFindings.length,
+                                            })
+                                          : kind === 'manual'
+                                            ? [
+                                                typeof data.description === 'string'
+                                                  ? data.description
+                                                  : '',
+                                                t('summary.manual', {
+                                                  by: typeof data.by === 'string' ? data.by : '?',
+                                                }),
+                                              ]
+                                                .filter(Boolean)
+                                                .join(' ')
+                                            : t('summary.other')
 
   return (
     <div className="flex flex-col gap-6">
@@ -615,7 +626,17 @@ export default async function EmergencyPage({
             </ol>
             <NoteForm
               incidentId={incident.id}
-              labels={{ placeholder: t('notePlaceholder'), add: t('addNote') }}
+              members={emergency.members.filter((m) => m.id !== user.id)}
+              labels={{
+                placeholder: t('notePlaceholder'),
+                add: t('addNote'),
+                mention: {
+                  trigger: tm('trigger'),
+                  picked: tm('picked'),
+                  heading: tm('heading'),
+                  hint: tm('hint'),
+                },
+              }}
             />
           </section>
         </div>
@@ -910,6 +931,7 @@ export default async function EmergencyPage({
               {entry.first
                 ? t('entry.took', { name: entry.name })
                 : t('entry.tookOver', { name: entry.name })}
+              {entry.via && ` · ${t('entry.via', { chat: entry.via })}`}
             </span>
             {entry.first && (
               <span className="text-xs text-muted-foreground">{t('entry.tookHint')}</span>
@@ -918,9 +940,16 @@ export default async function EmergencyPage({
         )
       case 'note':
         return (
-          <span>
-            <strong className="font-medium">{entry.name}</strong>: “{entry.body}”
-          </span>
+          <>
+            <span>
+              <strong className="font-medium">{entry.name}</strong>: “{entry.body}”
+            </span>
+            {entry.mentioned.length > 0 && (
+              <span className="text-xs text-muted-foreground">
+                {t('entry.mentioned', { names: entry.mentioned.join(', ') })}
+              </span>
+            )}
+          </>
         )
       case 'closed':
         return (

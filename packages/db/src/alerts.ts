@@ -102,6 +102,14 @@ export const RULE_DEFAULTS = {
    */
   pageviews_dropped: { level: 'signal', params: { drop: 30, views: 100 } },
   /**
+   * A signal, not an emergency: more people of a product went inactive (the
+   * product's inactive days without a product event) in the last 7 days than
+   * usual: `rise` percent or more over the weekly average of the 4 weeks
+   * before, and at least `people` of them. Only people the app identifies.
+   * Checked once a day; ends when the week falls back within.
+   */
+  people_inactive: { level: 'signal', params: { rise: 50, people: 10 } },
+  /**
    * A saved Logs search with Alert on matched a line in a product. Ends after
    * `silence` minutes without a match. Each product gets its own emergency.
    */
@@ -595,19 +603,25 @@ export async function closeNotices(trx: Db, ids: string[], at: Date) {
 export async function recordNotification(
   db: Db,
   input: {
+    /** Set when the message was sent with it, so its buttons can name it. */
+    id?: string
     orgId: string
-    channelId: string
+    /** Null for a personal e-mail, sent through the organization's e-mail channel. */
+    channelId: string | null
     incidentIds: string[]
-    event: 'open' | 'resolve' | 'summary'
+    event: 'open' | 'resolve' | 'summary' | 'mention' | 'page'
     ok: boolean
     error?: string | null
+    /** The person it was for, when it was personal. */
+    userId?: string | null
   },
 ) {
   await db
     .insertInto('notification')
     .values({
-      id: uuidv7(),
+      id: input.id ?? uuidv7(),
       org_id: input.orgId,
+      user_id: input.userId ?? null,
       channel_id: input.channelId,
       incident_ids: input.incidentIds,
       event: input.event,

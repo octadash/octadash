@@ -129,4 +129,27 @@ describe('summaryMessage', () => {
     )
     expect(message.body).toBe('A quiet day: nothing received from any product.')
   })
+
+  it('closes a month with its service levels against the targets', () => {
+    const message = summaryMessage(
+      {
+        ...data,
+        products: [quiet],
+        open: [],
+        month: {
+          month: '2026-11',
+          products: [
+            { name: 'Pagebird', availability: 99.9567, target: 99.9, met: true },
+            { name: 'Lumen', availability: 99.2, target: 99.5, met: false },
+            { name: 'Kitebox', availability: 100, target: null, met: null },
+          ],
+        },
+      },
+      { now, locale: 'en', panelUrl: 'https://o.example' },
+    )
+    expect(message.body).toContain('Service levels of November 2026:')
+    expect(message.body).toContain('• Pagebird 99.956% (target 99.9%, met)')
+    expect(message.body).toContain('• Lumen 99.2% (target 99.5%, missed)')
+    expect(message.body).toContain('• Kitebox 100%')
+  })
 })

@@ -32,6 +32,9 @@ Nothing received from Acme.
   cost of AI calls (in US dollars).
 - Products with nothing that day share one line, so ten products still fit a
   phone notification.
+- On the first day of a month, the [service levels](/use/uptime#service-levels)
+  of the month that ended: each product's availability, with its target and
+  whether it was met.
 - When ClickHouse does not answer, the summary still goes out and says that
   some numbers are missing.
 
@@ -47,3 +50,10 @@ follows the organization's time zone, set in **General** on the same menu.
 Each day goes out once, even with two workers or a restart. If the worker is
 down at the hour, the summary still goes out within the next 3 hours; after
 that the day is skipped.
+
+## Just for you
+
+Anyone can also get the summary themselves, by e-mail or on a channel of
+their own, with only the products they follow: **Octadash settings** >
+**Notifications** (see [Your notifications](/use/team#your-notifications)). It
+goes out at the same hour, even when the team's summary is off.

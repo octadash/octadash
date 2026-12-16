@@ -105,11 +105,12 @@ async function callResend(
   fetchFn: typeof fetch,
   signal?: AbortSignal,
   to = splitAddresses(cfg.to),
+  headers?: Record<string, string>,
 ) {
   const response = await fetchFn('https://api.resend.com/emails', {
     method: 'POST',
     headers: { authorization: `Bearer ${cfg.apiKey}`, 'content-type': 'application/json' },
-    body: JSON.stringify({ from: cfg.from, to, subject, text }),
+    body: JSON.stringify({ from: cfg.from, to, subject, text, ...(headers ? { headers } : {}) }),
     signal,
   })
   if (!response.ok) {
@@ -159,17 +160,18 @@ export function isEmailIntegration(id: string): id is EmailIntegration {
 /**
  * Sends one email to one address through an email channel's account, from
  * the channel's sender. Used for invitations, which go to a person who is not
- * among the channel's recipients yet.
+ * among the channel's recipients yet, and for status page subscribers (with
+ * `List-Unsubscribe` headers).
  */
 export async function sendDirectEmail(
   integration: EmailIntegration,
   config: unknown,
-  mail: { to: string; subject: string; text: string },
+  mail: { to: string; subject: string; text: string; headers?: Record<string, string> },
   ctx: IntegrationContext,
 ): Promise<void> {
   if (integration === 'resend') {
     const cfg = resendConfig.parse(config)
-    await callResend(cfg, mail.subject, mail.text, ctx.fetch, ctx.signal, [mail.to])
+    await callResend(cfg, mail.subject, mail.text, ctx.fetch, ctx.signal, [mail.to], mail.headers)
     return
   }
   const cfg = smtpConfig.parse(config)
@@ -180,6 +182,7 @@ export async function sendDirectEmail(
       to: mail.to,
       subject: mail.subject,
       text: mail.text,
+      headers: mail.headers,
     })
   } finally {
     transport.close()

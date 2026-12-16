@@ -280,6 +280,9 @@ importers:
       pg:
         specifier: ^8.23.1
         version: 8.23.1
+      samlify:
+        specifier: 2.15.1
+        version: 2.15.1
     devDependencies:
       '@types/pg':
         specifier: ^8.15.0
@@ -312,6 +315,9 @@ importers:
       '@octadash/core':
         specifier: workspace:*
         version: link:../core
+      '@octadash/uptime':
+        specifier: workspace:*
+        version: link:../uptime
       kysely:
         specifier: ^0.29.9
         version: 0.29.9
@@ -328,6 +334,9 @@ importers:
 
   packages/integrations:
     dependencies:
+      '@octadash/storage':
+        specifier: workspace:*
+        version: link:../storage
       nodemailer:
         specifier: ^10.6.7
         version: 10.6.7
