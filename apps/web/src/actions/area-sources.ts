@@ -1,18 +1,13 @@
 'use server'
 
-import {
-  addSourceArea,
-  createSource,
-  getProjectBySlug,
-  listSources,
-  setProjectArea,
-} from '@octadash/db'
+import { addSourceArea, createSource, listSources, setProjectArea } from '@octadash/db'
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { getTranslations } from 'next-intl/server'
 import { isSourceArea, SOURCE_AREA_PLATFORMS } from '@/lib/source-areas'
 import { services } from '@/server/context'
 import { requireManager } from '@/server/session'
+import { getProjectBySlug } from '@/server/visible'
 
 async function productOf(formData: FormData) {
   const { org } = await requireManager()

@@ -1,15 +1,15 @@
-import { listGroups, listProjects } from '@octadash/db'
 import { FolderIcon } from 'lucide-react'
 import Link from 'next/link'
 import { getTranslations } from 'next-intl/server'
 import { SettingsHeader } from '@/components/settings-page'
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty'
 import { services } from '@/server/context'
-import { canManage, requireOrg } from '@/server/session'
+import { canManage, requireWholeOrg } from '@/server/session'
+import { listGroups, listProjects } from '@/server/visible'
 
 /** Settings › Groups: the saved sets of products in the picker. */
 export default async function GroupsPage() {
-  const { org } = await requireOrg()
+  const { org } = await requireWholeOrg()
   const { db } = services()
   const [t, groups, products] = await Promise.all([
     getTranslations('settings.groupsPage'),

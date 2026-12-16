@@ -1,4 +1,4 @@
-import { getProjectBySlug, type ProjectAreaState, type TrafficRow } from '@octadash/db'
+import type { ProjectAreaState, TrafficRow } from '@octadash/db'
 import { ArrowRightIcon, SettingsIcon } from 'lucide-react'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
@@ -28,6 +28,7 @@ import {
 } from '@/server/product-page'
 import { canManage, requireOrg } from '@/server/session'
 import { formatUptime } from '@/server/uptime-view'
+import { getProjectBySlug } from '@/server/visible'
 import {
   areaMetrics,
   availableCards,

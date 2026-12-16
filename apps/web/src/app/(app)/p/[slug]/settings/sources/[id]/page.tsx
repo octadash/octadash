@@ -1,10 +1,4 @@
-import {
-  getProjectBySlug,
-  getSource,
-  listSourceKeys,
-  sentryDsn,
-  sourceActivity,
-} from '@octadash/db'
+import { getSource, listSourceKeys, sentryDsn, sourceActivity } from '@octadash/db'
 import { CodeIcon } from 'lucide-react'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
@@ -21,6 +15,7 @@ import { AREA_ITEMS } from '@/lib/areas'
 import { isSourcePlatform } from '@/lib/sources'
 import { services } from '@/server/context'
 import { canManage, requireOrg } from '@/server/session'
+import { getProjectBySlug } from '@/server/visible'
 
 /** The areas whose data a source can send today, and how its 24-hour count reads. */
 const SENDS = ['traffic', 'usage', 'errors', 'logs'] as const

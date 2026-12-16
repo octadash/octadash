@@ -1,3 +1,4 @@
+import { promises as dnsPromises } from 'node:dns'
 import { personId } from '@octadash/core'
 import {
   AREA_RETENTION,
@@ -7,6 +8,7 @@ import {
   checkEventAlert,
   checkMetricAlert,
   closeIncident,
+  confirmDomainByOwner,
   deleteArtifactBundle,
   deleteEventAlert,
   deleteFunnel,
@@ -22,12 +24,15 @@ import {
   lastSecurityRuns,
   listArtifactBundles,
   listChannels,
+  listDomainProofs,
   listEventAlerts,
   listFindings,
   listFunnels,
   listKeyEvents,
   listLogSearches,
+  listMembers,
   listMetricAlerts,
+  listProjectDomains,
   listRules,
   listServiceWatches,
   listSignupEvents,
@@ -38,7 +43,9 @@ import {
   RETENTION_AREAS,
   type RetentionArea,
   RULE_DEFAULTS,
+  recordDomainProofCheck,
   recordPersonDeletion,
+  removeDomainProof,
   resetRule,
   SIGNUP_EVENTS,
   saveEventAlert,
@@ -54,6 +61,7 @@ import {
   setServiceWatch,
   setSignupEvent,
   setSubdomains,
+  startDomainProof,
   type TokenResource,
   takeIncidents,
   trimErrors,
@@ -62,6 +70,7 @@ import {
   updateIssue,
 } from '@octadash/db'
 import { sourceMapEnv } from '@octadash/snippets'
+import { lookForProof } from '@octadash/uptime/domain-proof'
 import { z } from 'zod'
 import { ALERT_WINDOWS, eventAlertInputOf } from '@/lib/event-alerts'
 import { metricAlertInputOf } from '@/lib/metric-alerts'
@@ -69,6 +78,7 @@ import { parseSteps } from '@/lib/usage'
 import { services } from './context'
 import { tellLive } from './live'
 import { oneProduct, oneProductInput, product, productsOf, slugOf, type Tool } from './mcp-shared'
+import { isOwner } from './session'
 
 /**
  * The tools for running the products day to day, the same changes the panel
@@ -455,6 +465,80 @@ export const OPERATION_TOOLS: Tool[] = [
             : { unassigned: true },
       )
       return { changed, action, product: project?.slug ?? null }
+    },
+  },
+  {
+    name: 'domains',
+    needs: [['monitors', 'read']],
+    title: 'Domains and their proof',
+    description:
+      "The registered domains the monitors use, each with whether it is proved to be the organization's: dns (a TXT record), owner (the owner confirmed, on installs without open sign-up), pending (record given, not found yet) or none, and the TXT record to add (name and value) once proving started. Passive checks run on any domain; the coming active checks (exposed files, open ports) will need a proved one. prove_domain starts, checks, confirms or forgets a proof.",
+    input: z.object({ product }),
+    async run(input, { orgId }) {
+      const { db } = services()
+      const { scope } = await productsOf(orgId, input.product as string | undefined)
+      const domains = await listProjectDomains(
+        db,
+        orgId,
+        input.product ? scope.map((p) => p.id) : null,
+      )
+      const proofs = await listDomainProofs(db, orgId, domains)
+      return {
+        domains: domains.map((domain) => {
+          const proof = proofs.get(domain)
+          return {
+            domain,
+            proof: proof?.verifiedAt ? (proof.method ?? 'dns') : proof ? 'pending' : 'none',
+            record: proof?.record ?? null,
+            provedAt: proof?.verifiedAt ?? null,
+            lastLooked: proof?.checkedAt ?? null,
+          }
+        }),
+      }
+    },
+  },
+  {
+    name: 'prove_domain',
+    needs: [['monitors', 'write']],
+    title: 'Prove a domain is yours',
+    description:
+      "Proving a domain from the domains tool, like Prove in Security: start gives the TXT record to add at the DNS provider (the same one each time); check looks for it now (Octadash also looks every 10 minutes for two weeks); confirm is the owner's word instead of the record, only for the owner and only on an install without open sign-up; forget removes the proof.",
+    input: z.object({
+      domain: z.string().describe('A domain from the domains tool, such as example.com.'),
+      step: z.enum(['start', 'check', 'confirm', 'forget']).default('start'),
+    }),
+    writes: true,
+    async run(input, { orgId, userId }) {
+      const { db, env } = services()
+      const domain = String(input.domain).trim().toLowerCase()
+      if (!(await listProjectDomains(db, orgId, null)).includes(domain))
+        throw new Error('Not a domain the monitors use. List them with domains.')
+      const step = (input.step as string | undefined) ?? 'start'
+      const at = new Date()
+      if (step === 'forget') {
+        await removeDomainProof(db, orgId, domain)
+        return { domain, proof: 'none' }
+      }
+      if (step === 'confirm') {
+        const me = (await listMembers(db, orgId)).find((m) => m.userId === userId)
+        if (env.OCTADASH_OPEN_SIGNUP || !me || !isOwner(me.role))
+          throw new Error(
+            'Only the owner can confirm, and only on an install without open sign-up. Add the TXT record instead (step start).',
+          )
+        await confirmDomainByOwner(db, orgId, domain, userId, at)
+        return { domain, proof: 'owner' }
+      }
+      const proof = await startDomainProof(db, orgId, domain)
+      if (step === 'start')
+        return { domain, proof: proof.verifiedAt ? proof.method : 'pending', record: proof.record }
+      const found = await lookForProof(dnsPromises, domain, proof.record.value)
+      await recordDomainProofCheck(db, orgId, domain, found, at)
+      return {
+        domain,
+        found,
+        proof: found ? 'dns' : proof.verifiedAt ? proof.method : 'pending',
+        record: proof.record,
+      }
     },
   },
   {

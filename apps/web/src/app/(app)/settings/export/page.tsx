@@ -1,4 +1,4 @@
-import { listExportDestinations, listProjects } from '@octadash/db'
+import { listExportDestinations } from '@octadash/db'
 import { DatabaseIcon, PlusIcon, WebhookIcon } from 'lucide-react'
 import Link from 'next/link'
 import { getFormatter, getTranslations } from 'next-intl/server'
@@ -13,6 +13,7 @@ import { EXPORT_KIND_NAMES } from '@/lib/export-kinds'
 import { services } from '@/server/context'
 import { destinationState, destinationTarget } from '@/server/export-destinations'
 import { canManage, requireOrg } from '@/server/session'
+import { listProjects } from '@/server/visible'
 
 const day = (d: Date) => d.toISOString().slice(0, 10)
 
@@ -29,7 +30,7 @@ export default async function DataExportPage({
 }: {
   searchParams: Promise<Record<string, string | undefined>>
 }) {
-  const [{ org }, t, td, tk, format, query] = await Promise.all([
+  const [{ org, access }, t, td, tk, format, query] = await Promise.all([
     requireOrg(),
     getTranslations('dataExport'),
     getTranslations('exportDestinations'),
@@ -37,7 +38,8 @@ export default async function DataExportPage({
     getFormatter(),
     searchParams,
   ])
-  const manager = canManage(org.role)
+  // Continuous export sends every product's data: only for managers who see the whole organization.
+  const manager = canManage(org.role) && access === null
   const [products, destinations] = await Promise.all([
     listProjects(services().db, org.id),
     manager ? listExportDestinations(services().db, org.id) : Promise.resolve([]),

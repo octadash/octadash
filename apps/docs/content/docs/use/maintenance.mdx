@@ -1,0 +1,47 @@
+---
+title: Maintenance windows
+description: Planned times when emergencies do not open, shown ahead on the status pages and left out of their uptime.
+---
+
+Before a deploy, a migration or a provider's planned stop, schedule a
+maintenance window so nobody is woken up for it and customers know ahead. Open
+**Octadash settings** (bottom of the side menu) > **Maintenance** >
+**Schedule maintenance** (owners and admins).
+
+A window has a title, when it starts and ends (in the organization's time
+zone, up to 31 days), an optional note for customers and what it covers:
+
+- **A whole product** holds every emergency of the product: uptime, errors,
+  logs, key events, payments, containers. It also covers monitors added later.
+- **A single monitor** holds only its own down emergency (or its missed
+  heartbeat).
+
+Signals and notices still open: they wake nobody.
+
+## During the window
+
+- Checks keep running, so Uptime still shows what happens.
+- No emergency opens for what the window covers, and no message goes out.
+  An emergency already open before the window stays open.
+- [Status pages](/use/status-pages) that show a covered system say **Under
+  maintenance** for it, with the note, and leave those checks out of the
+  uptime and the day bars. They show the window as soon as it is scheduled.
+
+## When it ends
+
+A monitor still down when the window ends opens its emergency then, with the
+reason "Still down when the maintenance ended". Other rules open theirs at
+their next run if the problem is still there.
+
+**End now** ends a window that is on (emergencies open again from now);
+**Call off** drops one that has not started. **Delete** takes a window off the
+list and the status pages; one that is on stops holding emergencies at once.
+Windows that ended stay listed for 30 days and on the status pages' history
+for 90.
+
+## Ask an assistant
+
+The [MCP](/use/mcp) and the [API](/use/api) do the same with
+`list_maintenance`, `save_maintenance`, `end_maintenance` and
+`delete_maintenance` (**Monitors** scope). Times are written as
+`2026-12-20T02:00` in the organization's time zone, or in ISO with an offset.

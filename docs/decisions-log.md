@@ -1445,6 +1445,44 @@ owner or admin (or given to the `delete_person` MCP tool).
   rest of this block A line), and a public API endpoint, which comes with the
   public REST API.
 
+## Access per product and the viewer role (2026-12-16)
+
+First item of block B. A member can be limited to some products and groups,
+and a fourth role, viewer, only reads.
+
+- **Who is limited.** Only members and viewers. Owners and admins always see
+  every product: they manage channels, rules and accounts that cover every
+  product, and a limited admin would see half of a setting.
+- **The limit is products and groups, kept as arrays** (`member_access`, one row
+  per limited person). No row means every product, so existing members keep
+  what they had. Arrays instead of one row per product, so deleting a product
+  or a group can never empty the list and turn a limited person into one who
+  sees everything: a missing id just matches nothing. A group counts with the
+  products it has at the time.
+- **Invitations carry the limit** (`invitation_access`). It is copied to
+  `member_access` before the person joins, so there is no moment in which they
+  see every product.
+- **One choke point in the panel.** `requireOrg()` returns `access` (the ids
+  the person sees, or `null`). Pages and actions read products and groups
+  through `@/server/visible`, the same calls as `@octadash/db` filtered by it:
+  a product outside it is a 404, "All products" pages pass the list instead
+  of `null`, and a group keeps only the products the person sees. The emergency
+  strip, TV mode on a signed-in screen, the live-update routes and the data
+  export apply it too.
+- **The organization's own settings** (general, groups, integrations, API
+  tokens, usage and limits, channels, alert rules) are hidden from a limited
+  person and redirect to their profile: each covers every product.
+- **The MCP and the REST API are untouched**, because only owners and admins
+  can create tokens or approve AI apps, and a token stops working when its
+  maker is no longer one. The `organization` tool says what each member sees.
+- **The viewer only reads.** Better Auth gets the role through its access
+  control (same organization permissions as a member). The panel checks it:
+  `requireOperator()` refuses taking or closing emergencies, notes, error
+  actions, funnels and saved log searches, and the buttons are not shown
+  (`CanActProvider`).
+- **Not yet:** a limit per area (a viewer who sees only Money), per-person
+  notifications (block B, later item) and SSO groups mapped to products.
+
 ## Continuous export (2026-12-16)
 
 The "next" of block A's API and export item. Owners and admins send the raw
@@ -1530,3 +1568,59 @@ rows, as Octadash writes them, to a webhook or an S3-compatible bucket.
 - **At most 1000 names per domain**, newest certificates first, and 8 checks
   at a time; one verdict per name and run however many products share it.
   crt.sh is tried twice; when it fails the domain is read on the next run.
+
+## Security step 2: proving a domain (2026-12-16)
+
+- **TXT at `_octadash.<domain>` with `octadash-verify=<token>`**, on the
+  registered domain (proving `example.com` covers its subdomains), like Google
+  and GitHub do. One token per organization and domain, the same every time it
+  is asked for, so instructions already followed stay valid.
+- **Looked for every 10 minutes for two weeks while pending, once a day after.**
+  A record taken away undoes a DNS proof; a failed lookup, or a resolver that
+  answers no TXT at all, never does.
+- **The owner may confirm instead only where sign-up is closed**
+  (`OCTADASH_OPEN_SIGNUP` off): there every account is the owner's or invited,
+  so the owner's word is enough, as the product doc says for self-hosted. On
+  the cloud only DNS counts. The MCP confirm checks the token's user is owner.
+- Nothing uses the proof yet: it is ready for the active checks.
+
+## Status pages and maintenance windows (2026-12-16)
+
+Block B item, built during the backlog sprint the maintainer asked for
+(16 and 17 December).
+
+- **One page per product or group, at `/status/<address>` of the panel.** The
+  address is unique across the install, so a path never needs the
+  organization. A group page is the "eight products, one update" case.
+- **Pages start as drafts with every monitor.** Monitor names are often
+  internal, so nothing is public until someone turns on Published; a draft
+  opens only for members and is marked `noindex`. Only monitors of the page's
+  current scope are shown, so moving a monitor to another product takes it off.
+- **Incidents are written by people, never by an emergency.** The emergency
+  page offers "Post to the status page" with the emergency and monitor filled
+  in. An incident shows on its own page and on every page that shows a system
+  it affects. Any member can write one; owners and admins delete.
+- **Overall state** is the worst of the systems' checks and the open
+  incidents (minor reads "degraded", major "partial outage", critical "major
+  outage"). A day bar is red above 10% failed checks, amber below.
+- **Maintenance windows suppress emergencies, not checks.** A whole product
+  holds every emergency of the product (and monitors added later); a single
+  monitor holds only its own down emergency. Signals and notices still open:
+  they wake nobody. An emergency open before the window stays open. Up to 31
+  days per window.
+- **The end of a window is checked once.** The notify job marks each ended
+  window (`ended_checked_at`) and opens the emergency of every covered
+  monitor still down, with "Still down when the maintenance ended". Other
+  rules open theirs on their next run.
+- **Checks inside a window do not count** against the page's uptime or bars,
+  so planned work does not read as an outage.
+- **Own domain through the proxy, root only.** A request to `/` on a host that
+  is not the panel's is rewritten to that domain's page (or sent to the panel
+  without one). Only `/` is matched, so the panel, its API and internal calls
+  never pass through it. DNS and the certificate are the owner's; the docs say
+  how (Coolify: add the domain to the web application).
+- **Public data cached 30 seconds per process.** A page with many visitors
+  during an outage does one set of queries every 30 seconds.
+- **Not yet:** email subscribers (needs the owner's email channel and
+  unsubscribe links), recurring windows, and maintenance shown on the Uptime
+  board.

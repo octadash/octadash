@@ -432,3 +432,73 @@ export async function locationsLastSeen(client: ClickHouseClient): Promise<Map<s
   const rows = await result.json<{ place: string; at: string }>()
   return new Map(rows.map((row) => [row.place, new Date(row.at)]))
 }
+
+/** One day of a status page's bar: checks and failed checks outside maintenance. */
+export interface StatusDay {
+  /** The day, `2026-12-16`, in the page's time zone. */
+  day: string
+  checks: number
+  downs: number
+}
+
+/**
+ * Checks per monitor and day for status pages, this server's only. Checks
+ * inside a maintenance window of that monitor (`skip`) do not count, so a
+ * planned stop does not lower the percentage.
+ */
+export async function statusDays(
+  client: ClickHouseClient,
+  orgId: string,
+  monitorIds: string[],
+  range: { from: Date; to: Date; timeZone: string },
+  skip: { monitorId: string; from: Date; to: Date }[] = [],
+): Promise<Map<string, StatusDay[]>> {
+  const days = new Map<string, StatusDay[]>()
+  if (monitorIds.length === 0) return days
+  const result = await client.query({
+    query: `
+      SELECT
+        toString(monitor_id) AS monitor,
+        toString(toDate(timestamp, {tz:String})) AS day,
+        countIf(NOT skipped) AS checks,
+        countIf(up = 0 AND NOT skipped) AS downs
+      FROM (
+        SELECT
+          monitor_id,
+          timestamp,
+          up,
+          arrayExists(
+            (m, f, t) -> m = toString(monitor_id) AND timestamp >= f AND timestamp < t,
+            {skipMonitors:Array(String)},
+            {skipFrom:Array(DateTime64(3, 'UTC'))},
+            {skipTo:Array(DateTime64(3, 'UTC'))}
+          ) AS skipped
+        FROM uptime_checks
+        WHERE org_id = {org:UUID}
+          AND location = ''
+          AND monitor_id IN {monitors:Array(UUID)}
+          AND timestamp >= {from:DateTime64(3, 'UTC')}
+          AND timestamp < {to:DateTime64(3, 'UTC')}
+      )
+      GROUP BY monitor, day
+      ORDER BY monitor, day`,
+    query_params: {
+      org: orgId,
+      monitors: monitorIds,
+      from: toClickHouseTime(range.from),
+      to: toClickHouseTime(range.to),
+      tz: range.timeZone,
+      skipMonitors: skip.map((s) => s.monitorId),
+      skipFrom: skip.map((s) => toClickHouseTime(s.from)),
+      skipTo: skip.map((s) => toClickHouseTime(s.to)),
+    },
+    format: 'JSONEachRow',
+  })
+  const rows = await result.json<{ monitor: string; day: string; checks: string; downs: string }>()
+  for (const row of rows) {
+    const list = days.get(row.monitor) ?? []
+    list.push({ day: row.day, checks: Number(row.checks), downs: Number(row.downs) })
+    days.set(row.monitor, list)
+  }
+  return days
+}

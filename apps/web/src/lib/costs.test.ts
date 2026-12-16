@@ -92,19 +92,61 @@ describe('unbilledCalls', () => {
     { projectId: 'shop', day: '2026-11-28', cost: 2 },
     { projectId: 'blog', day: '2026-11-27', cost: 3 },
   ]
+  /** The same parts every day. */
+  const always =
+    (shares: { connectionId: string; projectId: string }[]) => (connectionId: string) =>
+      shares.filter((s) => s.connectionId === connectionId)
+
   it('keeps only the days after the last one the bill has', () => {
     const billed = [
       { connectionId: 'router', day: '2026-11-26' },
       { connectionId: 'router', day: '2026-11-27' },
     ]
-    const shares = [{ connectionId: 'router', projectId: 'shop' }]
-    expect(unbilledCalls(calls, billed, shares)).toEqual([
+    expect(
+      unbilledCalls(calls, billed, always([{ connectionId: 'router', projectId: 'shop' }])),
+    ).toEqual([
       { projectId: 'shop', day: '2026-11-28', cost: 2 },
       // No bill gives this product a part: its calls count every day.
       { projectId: 'blog', day: '2026-11-27', cost: 3 },
     ])
   })
+
   it('counts every call when the bill has no day yet', () => {
-    expect(unbilledCalls(calls, [], [{ connectionId: 'router', projectId: 'shop' }])).toEqual(calls)
+    expect(
+      unbilledCalls(calls, [], always([{ connectionId: 'router', projectId: 'shop' }])),
+    ).toEqual(calls)
+  })
+
+  it('counts every call when the bill gives no product a part', () => {
+    // The bill is then unassigned: in the provider's total, in no product's.
+    const billed = [{ connectionId: 'router', day: '2026-11-28' }]
+    expect(unbilledCalls(calls, billed, always([]))).toEqual(calls)
+  })
+
+  it('ignores a bill of another provider the product takes no part in', () => {
+    const billed = [
+      { connectionId: 'router', day: '2026-11-28' },
+      { connectionId: 'claude', day: '2026-11-28' },
+    ]
+    const shares = always([
+      { connectionId: 'router', projectId: 'shop' },
+      { connectionId: 'claude', projectId: 'shop' },
+    ])
+    expect(unbilledCalls(calls, billed, shares)).toEqual([
+      { projectId: 'blog', day: '2026-11-27', cost: 3 },
+    ])
+  })
+
+  it('reads the parts as they stood on each day', () => {
+    const billed = [{ connectionId: 'router', day: '2026-11-28' }]
+    // shop took a part until the 27th and was taken off on the 28th; blog was
+    // added on the 28th. The bill landed on shop on the 27th, so its call that
+    // day must not count again; blog's call on the 27th is not on the bill.
+    const sharesOn = (_connectionId: string, day: string) =>
+      day < '2026-11-28' ? [{ projectId: 'shop' }] : [{ projectId: 'blog' }]
+    expect(unbilledCalls(calls, billed, sharesOn)).toEqual([
+      { projectId: 'shop', day: '2026-11-28', cost: 2 },
+      { projectId: 'blog', day: '2026-11-27', cost: 3 },
+    ])
   })
 })

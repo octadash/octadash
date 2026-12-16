@@ -1,10 +1,4 @@
-import {
-  type Expense,
-  expenseCharges,
-  getOrganizationSettings,
-  listExpenses,
-  listProjects,
-} from '@octadash/db'
+import { type Expense, expenseCharges, getOrganizationSettings, listExpenses } from '@octadash/db'
 import { ChevronLeftIcon, ChevronRightIcon, PencilIcon, PlusIcon } from 'lucide-react'
 import Link from 'next/link'
 import { getLocale, getTranslations } from 'next-intl/server'
@@ -28,6 +22,7 @@ import { dayIn } from '@/lib/period'
 import { services } from '@/server/context'
 import { APP_CALLS, APP_USAGE, EXPENSES, loadCosts } from '@/server/costs'
 import { canManage, requireOrg } from '@/server/session'
+import { listProjects } from '@/server/visible'
 
 /** `?dialog=` of the Expenses page: a new expense, or one to edit. */
 export type ExpenseDialog = 'expense' | `expense:${string}`

@@ -1,0 +1,49 @@
+---
+title: Janelas de manutenção
+description: Horários planejados em que emergências não abrem, mostrados antes nas páginas de status e fora da disponibilidade delas.
+---
+
+Antes de um deploy, uma migração ou uma parada planejada de um fornecedor,
+programe uma janela de manutenção, para ninguém ser acordado por isso e os
+clientes saberem antes. Abra **Configurações do Octadash** (rodapé do menu
+lateral) > **Manutenção** > **Programar manutenção** (donos e admins).
+
+Uma janela tem título, quando começa e termina (no fuso da organização, até 31
+dias), um aviso opcional para os clientes e o que ela cobre:
+
+- **O produto inteiro** segura toda emergência do produto: disponibilidade,
+  erros, logs, eventos-chave, pagamentos, containers. Cobre também monitores
+  criados depois.
+- **Um monitor sozinho** segura só a emergência de fora do ar dele (ou o
+  heartbeat atrasado).
+
+Sinais e avisos continuam abrindo, eles não acordam ninguém.
+
+## Durante a janela
+
+- As checagens continuam, então a Disponibilidade mostra o que acontece.
+- Nenhuma emergência abre para o que a janela cobre, e nenhuma mensagem sai.
+  Uma emergência que já estava aberta antes da janela continua aberta.
+- As [páginas de status](/use/status-pages) que mostram um sistema coberto
+  dizem **Em manutenção** para ele, com o aviso, e deixam essas checagens fora
+  da disponibilidade e das barras dos dias. Elas mostram a janela assim que
+  ela é programada.
+
+## Quando ela acaba
+
+Um monitor ainda fora do ar quando a janela acaba abre a emergência dele nessa
+hora, com o motivo "Continuava fora do ar quando a manutenção acabou". As
+outras regras abrem as delas na próxima rodada, se o problema continuar.
+
+**Encerrar agora** termina uma janela em andamento (as emergências voltam a
+abrir a partir daí); **Cancelar** desiste de uma que ainda não começou.
+**Apagar** tira a janela da lista e das páginas de status; uma em andamento
+deixa de segurar emergências na hora. Janelas encerradas ficam na lista por 30
+dias e no histórico das páginas de status por 90.
+
+## Pedir a um assistente
+
+O [MCP](/use/mcp) e a [API](/use/api) fazem o mesmo com `list_maintenance`,
+`save_maintenance`, `end_maintenance` e `delete_maintenance` (escopo
+**Monitores**). Os horários são escritos como `2026-12-20T02:00` no fuso da
+organização, ou em ISO com o deslocamento.

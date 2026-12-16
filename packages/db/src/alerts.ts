@@ -2,6 +2,7 @@ import { uuidv7 } from '@octadash/core'
 import { sql } from 'kysely'
 import type { Db } from './client'
 import { addIncidentEvents } from './emergency'
+import { underMaintenance } from './maintenance'
 import type { AlertLevel } from './schema'
 
 /**
@@ -283,11 +284,21 @@ export interface OpenIncidentInput {
 
 /**
  * Opens an incident unless one with the same key is open or the rule is off.
- * Returns the new incident, or null.
+ * An emergency does not open while a maintenance window covers its product
+ * (or its monitor): checks that run every minute open it once the window
+ * ends, and the worker opens the ones of monitors still down then. Signals and
+ * notices still open. Returns the new incident, or null.
  */
 export async function openIncident(db: Db, input: OpenIncidentInput) {
   const rule = await ruleFor(db, input.orgId, input.projectId, input.kind)
   if (rule.level === 'off') return null
+  // The rule can only lower it: a rule set to signal keeps every one a signal.
+  const level = rule.level === 'signal' ? 'signal' : (input.level ?? rule.level)
+  if (
+    level === 'emergency' &&
+    (await underMaintenance(db, input.orgId, input.projectId, input.monitorId ?? null, input.at))
+  )
+    return null
   const delayMinutes = rule.params.minutes ?? 0
   const row = await db
     .insertInto('incident')
@@ -298,8 +309,7 @@ export async function openIncident(db: Db, input: OpenIncidentInput) {
       monitor_id: input.monitorId ?? null,
       parent_id: null,
       kind: input.kind,
-      // The rule can only lower it: a rule set to signal keeps every one a signal.
-      level: rule.level === 'signal' ? 'signal' : (input.level ?? rule.level),
+      level,
       dedupe_key: input.dedupeKey,
       data: JSON.stringify(input.data),
       channel_ids: rule.channelIds,
@@ -385,6 +395,7 @@ export function listResolvedSince(db: Db, orgId: string, since: Date) {
       'incident.resolved_at',
       'incident.notify_after',
       'incident.acknowledged_by',
+      'project.id as project_id',
       'project.name as project_name',
       'project.slug as project_slug',
       eb

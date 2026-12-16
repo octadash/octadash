@@ -1,8 +1,9 @@
-import { getProjectBySlug, listSources } from '@octadash/db'
+import { listSources } from '@octadash/db'
 import { COST_TABS } from '@octadash/snippets/costs'
 import { getLocale, getTranslations } from 'next-intl/server'
 import { CostInstall } from '@/components/cost-install'
 import { services } from '@/server/context'
+import { getProjectBySlug } from '@/server/visible'
 
 /**
  * Usage cost from the app's own code: a `$cost` event for each use it pays a

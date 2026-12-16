@@ -77,6 +77,27 @@ Um CNAME para dentro de um domínio que nem existe também é: quem registrar es
 domínio toma o subdomínio. Quem toma um subdomínio órfão serve as próprias
 páginas no seu domínio.
 
+## Provar que um domínio é seu
+
+Toda checagem desta página é passiva e roda em qualquer domínio que um monitor
+usa. As checagens que vêm depois (arquivos `.env` ou `.git` expostos, portas de
+banco abertas para a internet) mandam mais do que um visitante mandaria, então
+só vão rodar em domínios provados como seus. Sem essa regra, o Octadash seria
+uma ferramenta para varrer sites dos outros.
+
+Em **Domínios**, na página Segurança, **Provar** dá um registro TXT para
+adicionar no seu provedor de DNS:
+
+| Nome | Valor |
+| ---- | ----- |
+| `_octadash.exemplo.com.br` | `octadash-verify=` seguido de um código próprio |
+
+O Octadash procura por ele a cada 10 minutos por duas semanas (ou na hora com
+**Checar agora**), depois uma vez por dia: tirar o registro desfaz a prova. Ele
+não muda nada no seu site nem no seu email. Em uma instalação sem cadastro
+aberto, onde toda conta é do dono ou convidada, o dono pode **Confirmar que é
+meu** em vez disso. **Esquecer esta prova** remove.
+
 ## Quando as checagens rodam
 
 Cada produto é checado uma vez por dia, espalhado ao longo do dia. Um produto
@@ -136,7 +157,9 @@ desligue, para a organização inteira ou para um produto.
 O [servidor MCP](/pt/use/mcp) tem `security_findings` (o que está aberto,
 aceito ou resolvido, por produto), `accept_finding` (aceitar com motivo, ou
 desfazer), `subdomains` (o que os logs de certificados mostram, com produto ou
-não) e `set_subdomains` (atribuir, deixar de lado ou voltar).
+não) e `set_subdomains` (atribuir, deixar de lado ou voltar), `domains` (cada
+domínio com a prova e o registro a adicionar) e `prove_domain` (começar,
+checar, confirmar ou esquecer).
 
 ## O que vem depois
 

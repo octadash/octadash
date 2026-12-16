@@ -1,3 +1,4 @@
+import { formatMoney } from '@octadash/core/money'
 import type { PendingIncident } from '@octadash/db'
 import { type AlertMessage, coolifyStatus } from '@octadash/integrations'
 import { type FailureKey, failureOf } from '@octadash/uptime/failure'
@@ -269,6 +270,7 @@ const words: Record<AlertLocale, Words> = {
       tooManyRedirects: () => 'Too many redirects',
       keywordMissing: () => 'The expected text is missing from the answer',
       keywordFound: () => 'The answer has the text it must not have',
+      afterMaintenance: () => 'Still down when the maintenance ended',
       noReply: () => 'No reply to the message sent',
       closed: () => 'Closed the connection without answering',
       unreachable: () => 'The server cannot be reached',
@@ -413,6 +415,7 @@ const words: Record<AlertLocale, Words> = {
       tooManyRedirects: () => 'Redirecionamentos demais',
       keywordMissing: () => 'O texto esperado não está na resposta',
       keywordFound: () => 'A resposta tem o texto que não podia ter',
+      afterMaintenance: () => 'Continuava fora do ar quando a manutenção acabou',
       noReply: () => 'Não respondeu à mensagem enviada',
       closed: () => 'Fechou a conexão sem responder',
       unreachable: () => 'O servidor não pode ser alcançado',
@@ -653,8 +656,7 @@ export function describe(
         }
   }
   if (incident.kind === 'cost_runaway') {
-    const usd = (cents: number) =>
-      new Intl.NumberFormat(locale, { style: 'currency', currency: 'USD' }).format(cents / 100)
+    const usd = (cents: number) => formatMoney(cents, 'USD', locale)
     return event === 'resolve'
       ? {
           title: w.runawayOver(incident.project_name),

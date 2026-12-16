@@ -1,6 +1,6 @@
 'use server'
 
-import { deleteExpense, listProjects, saveExpense, setTaxRate } from '@octadash/db'
+import { deleteExpense, saveExpense, setTaxRate } from '@octadash/db'
 import { revalidatePath } from 'next/cache'
 import { getTranslations } from 'next-intl/server'
 import type { FormState } from '@/components/action-form'
@@ -9,6 +9,7 @@ import { type ExpenseDraft, expenseFromDraft } from '@/lib/expenses'
 import { digitsOf } from '@/lib/money'
 import { services } from '@/server/context'
 import { requireManager } from '@/server/session'
+import { listProjects } from '@/server/visible'
 
 const text = (value: FormDataEntryValue | null) => (typeof value === 'string' ? value : '')
 

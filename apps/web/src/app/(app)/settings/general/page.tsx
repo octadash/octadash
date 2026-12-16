@@ -1,4 +1,4 @@
-import { getOrganizationSettings, listProjects } from '@octadash/db'
+import { getOrganizationSettings } from '@octadash/db'
 import { getLocale, getTranslations } from 'next-intl/server'
 import { renameOrgAction, saveRegionAction } from '@/actions/organization'
 import { ActionForm } from '@/components/action-form'
@@ -11,11 +11,12 @@ import { SubmitButton } from '@/components/submit-button'
 import { Input } from '@/components/ui/input'
 import { currencyChoices, timeZoneGroups } from '@/lib/region'
 import { services } from '@/server/context'
-import { canManage, isOwner, requireOrg } from '@/server/session'
+import { canManage, isOwner, requireWholeOrg } from '@/server/session'
+import { listProjects } from '@/server/visible'
 
 /** Settings › General: the organization's name, its money and time, and deleting it. */
 export default async function GeneralPage() {
-  const { org } = await requireOrg()
+  const { org } = await requireWholeOrg()
   const { db } = services()
   const [t, tCommon, locale, settings, products] = await Promise.all([
     getTranslations('settings.generalPage'),

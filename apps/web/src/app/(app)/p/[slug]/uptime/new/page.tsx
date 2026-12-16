@@ -1,9 +1,10 @@
-import { getOrganizationSettings, getProjectBySlug } from '@octadash/db'
+import { getOrganizationSettings } from '@octadash/db'
 import { notFound } from 'next/navigation'
 import { getTranslations } from 'next-intl/server'
 import { MonitorFormPage } from '@/components/monitor-form-page'
 import { services } from '@/server/context'
 import { requireManager } from '@/server/session'
+import { getProjectBySlug } from '@/server/visible'
 
 /** Uptime › Add monitor, for one product. */
 export default async function NewMonitorPage({ params }: { params: Promise<{ slug: string }> }) {

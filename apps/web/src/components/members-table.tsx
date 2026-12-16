@@ -3,8 +3,10 @@
 import { EllipsisIcon, SearchIcon } from 'lucide-react'
 import { useLocale } from 'next-intl'
 import { use, useEffect, useRef, useState } from 'react'
-import { changeRoleAction, removeMemberAction } from '@/actions/members'
+import { changeRoleAction, removeMemberAction, setAccessAction } from '@/actions/members'
+import { type AccessChoice, AccessFields, type AccessLabels } from './access-fields'
 import { ActionForm, FormStateContext } from './action-form'
+import { FormNotice } from './form-notice'
 import { InfoTip } from './info-tip'
 import { SubmitButton } from './submit-button'
 import {
@@ -18,6 +20,14 @@ import {
 import { Badge } from './ui/badge'
 import { Button } from './ui/button'
 import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from './ui/dialog'
+import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
@@ -27,13 +37,17 @@ import { Input } from './ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from './ui/table'
 
-export type Role = 'owner' | 'admin' | 'member'
+export type Role = 'owner' | 'admin' | 'member' | 'viewer'
 
 export interface MemberLine {
   id: string
   name: string
   email: string
   role: Role
+  /** What they see, in words: "All products" or "Kitebox, Clientes". */
+  sees: string
+  /** Their limit; `projectIds` null for every product. */
+  access: AccessChoice
   you: boolean
   /** "Now", "2 h ago", "Never". */
   seen: string
@@ -46,7 +60,20 @@ export interface MembersLabels {
   name: string
   email: string
   role: string
-  roleInfo: { label: string; title: string; owner: string; admin: string; member: string }
+  roleInfo: {
+    label: string
+    title: string
+    owner: string
+    admin: string
+    member: string
+    viewer: string
+  }
+  products: string
+  editAccess: string
+  accessTitle: string
+  accessIntro: string
+  access: AccessLabels
+  save: string
   lastSeen: string
   you: string
   roles: Record<Role, string>
@@ -66,9 +93,13 @@ export function MembersTable({
   members,
   canEdit,
   canTouchOwners,
+  products,
+  groups,
   labels,
 }: {
   members: MemberLine[]
+  products: { id: string; name: string }[]
+  groups: { id: string; name: string; count: number }[]
   canEdit: boolean
   /** Owners give and take the owner role; admins only manage admins and members. */
   canTouchOwners: boolean
@@ -77,6 +108,7 @@ export function MembersTable({
   const locale = useLocale()
   const [query, setQuery] = useState('')
   const [removing, setRemoving] = useState<MemberLine | null>(null)
+  const [limiting, setLimiting] = useState<MemberLine | null>(null)
   const q = query.trim().toLowerCase()
   const shown = q
     ? members.filter((m) => m.name.toLowerCase().includes(q) || m.email.toLowerCase().includes(q))
@@ -130,10 +162,15 @@ export function MembersTable({
                         <strong className="text-foreground">{labels.roles.member}</strong>:{' '}
                         {labels.roleInfo.member}
                       </span>
+                      <span>
+                        <strong className="text-foreground">{labels.roles.viewer}</strong>:{' '}
+                        {labels.roleInfo.viewer}
+                      </span>
                     </span>
                   </InfoTip>
                 </span>
               </TableHead>
+              <TableHead>{labels.products}</TableHead>
               <TableHead>{labels.lastSeen}</TableHead>
               {canEdit && (
                 <TableHead className="w-12 pr-4">
@@ -146,7 +183,7 @@ export function MembersTable({
             {shown.length === 0 && (
               <TableRow>
                 <TableCell
-                  colSpan={canEdit ? 5 : 4}
+                  colSpan={canEdit ? 6 : 5}
                   className="py-6 text-center text-muted-foreground"
                 >
                   {labels.nobody}
@@ -180,10 +217,17 @@ export function MembersTable({
                     ) : (
                       <RoleForm
                         member={m}
-                        roles={canTouchOwners ? ['owner', 'admin', 'member'] : ['admin', 'member']}
+                        roles={
+                          canTouchOwners
+                            ? ['owner', 'admin', 'member', 'viewer']
+                            : ['admin', 'member', 'viewer']
+                        }
                         labels={labels}
                       />
                     )}
+                  </TableCell>
+                  <TableCell className="max-w-56 truncate text-muted-foreground" title={m.sees}>
+                    {m.sees}
                   </TableCell>
                   <TableCell className="text-muted-foreground">{m.seen}</TableCell>
                   {canEdit && (
@@ -200,6 +244,11 @@ export function MembersTable({
                             </Button>
                           </DropdownMenuTrigger>
                           <DropdownMenuContent align="end">
+                            {(m.role === 'member' || m.role === 'viewer') && (
+                              <DropdownMenuItem onSelect={() => setLimiting(m)}>
+                                {labels.editAccess}
+                              </DropdownMenuItem>
+                            )}
                             <DropdownMenuItem variant="destructive" onSelect={() => setRemoving(m)}>
                               {labels.remove}
                             </DropdownMenuItem>
@@ -214,6 +263,35 @@ export function MembersTable({
           </TableBody>
         </Table>
       </div>
+
+      <Dialog open={limiting !== null} onOpenChange={(open) => !open && setLimiting(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>{labels.accessTitle.replace('{name}', limiting?.name ?? '')}</DialogTitle>
+            <DialogDescription>{labels.accessIntro}</DialogDescription>
+          </DialogHeader>
+          {limiting && (
+            <ActionForm action={setAccessAction} onDone={() => setLimiting(null)}>
+              <input type="hidden" name="memberId" value={limiting.id} />
+              <AccessFields
+                products={products}
+                groups={groups}
+                value={limiting.access}
+                labels={labels.access}
+              />
+              <FormNotice />
+              <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+                <DialogClose asChild>
+                  <Button type="button" variant="outline">
+                    {labels.cancel}
+                  </Button>
+                </DialogClose>
+                <SubmitButton>{labels.save}</SubmitButton>
+              </div>
+            </ActionForm>
+          )}
+        </DialogContent>
+      </Dialog>
 
       <AlertDialog open={removing !== null} onOpenChange={(open) => !open && setRemoving(null)}>
         <AlertDialogContent>
@@ -263,7 +341,7 @@ function RoleForm({
       >
         <SelectTrigger
           size="sm"
-          className="w-28"
+          className="w-32"
           aria-label={`${labels.role}: ${member.name}`}
           ref={(node) => {
             form.current = node?.closest('form') ?? null

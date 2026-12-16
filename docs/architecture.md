@@ -611,6 +611,20 @@ safe), so upgrades are "pull the new image and restart".
   @backup.log`). It is kept with the ping, masked, up to its last 100,000
   characters, and lands in `detail` of the ping's row.
 
+### Status pages and maintenance
+
+- Status pages live in Postgres (`status_page`, its components, incidents and
+  their updates) and read uptime from ClickHouse (`uptime_checks` of this
+  server, one row per day per monitor over 90 days). The public route
+  (`/status/<address>`) caches what it read for 30 seconds per process, so
+  visitors during an outage cost one set of queries per 30 seconds.
+- An own domain is answered by `apps/web/src/proxy.ts`, which matches only
+  `/` and rewrites hosts that are not the panel's to `/status-domain/<host>`.
+- Maintenance windows (`maintenance_window`, `maintenance_target`) are read
+  by `openIncident`: an emergency for something a window covers now is not
+  opened. The notify job (every minute) checks each window once after it ends
+  and opens the emergency of a covered monitor still down.
+
 ### Nothing received is thrown away
 
 Data that reaches the ingest and could ever be useful is kept, even when no

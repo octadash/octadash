@@ -12,12 +12,12 @@ export async function generateMetadata() {
 
 /** Errors of every product. */
 export default async function AllErrorsPage({ searchParams }: { searchParams: Search }) {
-  const { org, user } = await requireOrg()
+  const { org, user, access } = await requireOrg()
   return (
     <ErrorsView
       orgId={org.id}
       userId={user.id}
-      projectIds={null}
+      projectIds={access}
       path="/all/errors"
       state={parseErrorsState(await searchParams)}
     />

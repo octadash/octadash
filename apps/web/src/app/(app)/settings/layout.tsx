@@ -7,8 +7,12 @@ import { isOwner, requireOrg } from '@/server/session'
 
 /** Settings: a grouped menu on the left, the page on the right. */
 export default async function SettingsLayout({ children }: { children: ReactNode }) {
-  const [{ org }, t] = await Promise.all([requireOrg(), getTranslations('settings')])
+  const [{ org, access }, t] = await Promise.all([requireOrg(), getTranslations('settings')])
   const owner = isOwner(org.role)
+  // A member limited to some products sees only what is theirs: the members
+  // list, the export of their products and their own profile.
+  const limited = access !== null
+  const whole = <T,>(items: T[]) => (limited ? [] : items)
   return (
     <div className="flex flex-col gap-8 md:flex-row">
       <SettingsNav
@@ -17,38 +21,60 @@ export default async function SettingsLayout({ children }: { children: ReactNode
           {
             title: t('sections.organization'),
             items: [
-              { href: '/settings/general', label: t('general'), keywords: t('generalKeywords') },
+              ...whole([
+                { href: '/settings/general', label: t('general'), keywords: t('generalKeywords') },
+              ]),
               { href: '/settings/members', label: t('members'), keywords: t('membersKeywords') },
-              { href: '/settings/groups', label: t('productGroups') },
-              {
-                href: '/settings/integrations',
-                label: t('integrations'),
-                keywords: t('integrationsKeywords'),
-              },
-              {
-                href: '/settings/api-tokens',
-                label: t('apiTokens'),
-                keywords: t('apiTokensKeywords'),
-              },
+              ...whole([
+                { href: '/settings/groups', label: t('productGroups') },
+                {
+                  href: '/settings/integrations',
+                  label: t('integrations'),
+                  keywords: t('integrationsKeywords'),
+                },
+                {
+                  href: '/settings/api-tokens',
+                  label: t('apiTokens'),
+                  keywords: t('apiTokensKeywords'),
+                },
+              ]),
               {
                 href: '/settings/export',
                 label: t('dataExport'),
                 keywords: t('dataExportKeywords'),
               },
-              {
-                href: '/settings/usage',
-                label: t('usageLimits'),
-                keywords: t('usageLimitsKeywords'),
-              },
+              ...whole([
+                {
+                  href: '/settings/usage',
+                  label: t('usageLimits'),
+                  keywords: t('usageLimitsKeywords'),
+                },
+              ]),
             ],
           },
-          {
-            title: t('sections.alerts'),
-            items: [
-              { href: '/settings/channels', label: t('channels'), keywords: t('channelsKeywords') },
-              { href: '/settings/alerts', label: t('alerts') },
-            ],
-          },
+          ...whole([
+            {
+              title: t('sections.alerts'),
+              items: [
+                {
+                  href: '/settings/channels',
+                  label: t('channels'),
+                  keywords: t('channelsKeywords'),
+                },
+                { href: '/settings/alerts', label: t('alerts') },
+                {
+                  href: '/settings/maintenance',
+                  label: t('maintenance'),
+                  keywords: t('maintenanceKeywords'),
+                },
+                {
+                  href: '/settings/status-pages',
+                  label: t('statusPages'),
+                  keywords: t('statusPagesKeywords'),
+                },
+              ],
+            },
+          ]),
           ...(owner
             ? [
                 {
