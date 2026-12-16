@@ -1,4 +1,6 @@
-import { needsSetup } from '@octadash/auth'
+import { needsSetup, ssoOffered } from '@octadash/auth'
+import { Building2Icon } from 'lucide-react'
+import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { getTranslations } from 'next-intl/server'
 import { signInAction } from '@/actions/auth'
@@ -7,6 +9,7 @@ import { Field } from '@/components/field'
 import { PasskeySignIn } from '@/components/passkey-sign-in'
 import { SocialSignIn } from '@/components/social-sign-in'
 import { SubmitButton } from '@/components/submit-button'
+import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { services } from '@/server/context'
@@ -24,6 +27,7 @@ export default async function SignInPage({
   if (await getViewer()) redirect('/all')
   const t = await getTranslations('auth')
   const providers = offeredProviders()
+  const sso = await ssoOffered(services().pool)
   return (
     <Card>
       <CardHeader>
@@ -53,6 +57,14 @@ export default async function SignInPage({
           </SocialSignIn>
         ) : (
           <PasskeySignIn next={safeNext(next)} divider />
+        )}
+        {sso && (
+          <Button asChild variant="outline" className="w-full">
+            <Link href={next ? `/sign-in/sso?next=${encodeURIComponent(next)}` : '/sign-in/sso'}>
+              <Building2Icon data-icon="inline-start" aria-hidden />
+              {t('continueWithSso')}
+            </Link>
+          </Button>
         )}
       </CardContent>
     </Card>
