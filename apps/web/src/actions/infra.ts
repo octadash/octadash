@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { getTranslations } from 'next-intl/server'
 import type { FormState } from '@/components/action-form'
+import { audit } from '@/server/audit-panel'
 import {
   connectInfra,
   type InfraError,
@@ -30,6 +31,7 @@ export async function connectInfraAction(_: FormState, formData: FormData): Prom
     name: text(formData.get('name')),
   })
   if (!result.ok) return { error: await errorText(result.error, result.message) }
+  await audit('connect_infra', { id: result.id, name: text(formData.get('name')) || 'Coolify' })
   revalidatePath('/settings/integrations')
   redirect(`/settings/integrations/${result.id}`)
 }
@@ -43,6 +45,7 @@ export async function updateInfraKeyAction(_: FormState, formData: FormData): Pr
     key: text(formData.get('key')),
   })
   if (!result.ok) return { error: await errorText(result.error, result.message) }
+  await audit('update_infra_key', { id })
   revalidatePath(`/settings/integrations/${id}`)
   return { done: true }
 }
@@ -58,6 +61,7 @@ export async function setInfraProductAction(_: FormState, formData: FormData): P
   const product = text(formData.get('product'))
   const result = await setResourcesProduct(org.id, id, resources, product || null)
   if (!result.ok) return { error: await errorText(result.error) }
+  await audit('set_container_product', { id }, { items: resources, product: product || null })
   revalidatePath(`/settings/integrations/${id}`)
   revalidatePath('/', 'layout')
   return { done: true }
@@ -66,8 +70,10 @@ export async function setInfraProductAction(_: FormState, formData: FormData): P
 /** "Remove connection". */
 export async function removeInfraAction(_: FormState, formData: FormData): Promise<FormState> {
   const { org } = await requireManager()
-  const result = await removeInfra(org.id, text(formData.get('connection')))
+  const id = text(formData.get('connection'))
+  const result = await removeInfra(org.id, id)
   if (!result.ok) return { error: await errorText(result.error) }
+  await audit('remove_infra', { id })
   revalidatePath('/settings/integrations')
   redirect('/settings/integrations')
 }

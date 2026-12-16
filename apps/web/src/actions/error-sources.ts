@@ -7,6 +7,7 @@ import { getTranslations } from 'next-intl/server'
 import { z } from 'zod'
 import type { FormState } from '@/components/action-form'
 import { ERROR_PLATFORMS } from '@/lib/errors-setup'
+import { audit } from '@/server/audit-panel'
 import { services } from '@/server/context'
 import { requireManager } from '@/server/session'
 import { getProjectBySlug } from '@/server/visible'
@@ -44,6 +45,11 @@ export async function addErrorSourceAction(_: FormState, formData: FormData): Pr
   })
   if (!source) return { error: t('notFound') }
   await setProjectArea(db, found.org.id, found.project.id, 'errors', 'set_up')
+  await audit(
+    'create_source',
+    { id: source.id, name: parsed.data.name, projectId: found.project.id },
+    { platform: parsed.data.platform, area: 'errors' },
+  )
   revalidatePath(`/p/${found.project.slug}`, 'layout')
   redirect(`/p/${found.project.slug}/errors/setup?source=${source.id}`)
 }
@@ -58,6 +64,7 @@ export async function addErrorsToSourceAction(formData: FormData) {
   if (!sources.some((s) => s.id === id)) return
   await addSourceArea(db, found.org.id, id, 'errors')
   await setProjectArea(db, found.org.id, found.project.id, 'errors', 'set_up')
+  await audit('use_source_for_area', { id, projectId: found.project.id }, { area: 'errors' })
   revalidatePath(`/p/${found.project.slug}`, 'layout')
   redirect(`/p/${found.project.slug}/errors/setup?source=${id}`)
 }

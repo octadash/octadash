@@ -1,3 +1,4 @@
+import { isAuditAction } from '@octadash/db/audit-actions'
 import { cleanScopes, TOKEN_PRESETS } from '@octadash/db/token-scopes'
 import { describe, expect, it } from 'vitest'
 import { MCP_TOOLS, toolsFor } from './mcp-tools'
@@ -11,6 +12,11 @@ describe('MCP tools', () => {
       if (tool.deletes) expect(tool.needs.some(([, level]) => level === 'delete')).toBe(true)
       if (tool.needs.some(([, level]) => level === 'delete')) expect(tool.deletes).toBe(true)
     }
+  })
+
+  it('leave a line in the audit log for every change, under a known item', () => {
+    const missing = MCP_TOOLS.filter((t) => (t.writes || t.deletes) && !isAuditAction(t.name))
+    expect(names(missing)).toEqual([])
   })
 
   it('show Read only nothing that changes anything', () => {

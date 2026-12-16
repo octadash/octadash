@@ -7,6 +7,7 @@ import QRCode from 'qrcode'
 import { z } from 'zod'
 import type { FormState } from '@/components/action-form'
 import { totpSecret } from '@/lib/two-factor'
+import { audit } from '@/server/audit-panel'
 import { services } from '@/server/context'
 import { requireOrg } from '@/server/session'
 
@@ -65,6 +66,7 @@ export async function confirmTwoFactorAction(_: FormState, formData: FormData): 
   } catch {
     return { error: t('invalidCode') }
   }
+  await audit('enable_two_factor')
   // Turning it on replaces the session (Better Auth signs the old one out), so
   // the page is opened again with the new cookie instead of re-rendered with the old one.
   redirect('/settings/profile')
@@ -84,6 +86,7 @@ export async function disableTwoFactorAction(_: FormState, formData: FormData): 
   } catch {
     return { error: t('wrongPassword') }
   }
+  await audit('disable_two_factor')
   redirect('/settings/profile')
 }
 
@@ -103,6 +106,7 @@ export async function newBackupCodesAction(
       body: { password: parsed.data.password },
       headers: await headers(),
     })
+    await audit('new_backup_codes')
     return { codes: result.backupCodes }
   } catch {
     return { error: t('wrongPassword') }
