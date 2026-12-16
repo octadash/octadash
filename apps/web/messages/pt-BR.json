@@ -6913,6 +6913,11 @@
         "meaning": "O servidor manda o certificado dele sem os intermediários que o ligam a uma autoridade confiável. Navegadores de computador costumam completar sozinhos, mas apps Android, curl, webhooks e outros servidores falham ao conectar.",
         "fix": "Sirva a cadeia completa: no Nginx, ssl_certificate tem que apontar para fullchain.pem, não cert.pem. Em outros servidores, junte os certificados intermediários que a sua autoridade entregou depois do seu, na ordem."
       },
+      "tls_revoked": {
+        "title": "TLS: certificado revogado",
+        "meaning": "A autoridade que emitiu o certificado o cancelou, normalmente porque a chave vazou ou ele saiu por engano. O Firefox e muitos apps e integrações recusam a conexão, e quem tem uma chave vazada pode se passar pelo site.",
+        "fix": "Emita um certificado novo com chave nova e instale já. Com o certbot, rode certbot renew --force-renewal --no-reuse-key (Caddy e Traefik pegam um novo quando você apaga o certificado guardado e reinicia). Se a chave vazou, descubra como antes de reaproveitar o servidor. O achado se resolve na checagem seguinte depois que o certificado novo estiver no ar."
+      },
       "orphan_subdomain": {
         "title": "Subdomínio órfão",
         "meaning": "Um subdomínio ainda aponta (CNAME) para um serviço onde o site que ele servia não existe mais: um site do GitHub Pages, um app do Heroku, um bucket S3 ou um app do Azure apagados. Quem criar esse nome no serviço serve as próprias páginas no seu domínio: golpe com o seu endereço e acesso a cookies dos seus outros sites.",

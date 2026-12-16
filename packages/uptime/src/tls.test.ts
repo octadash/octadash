@@ -90,4 +90,36 @@ describe('probeTls', () => {
       }),
     ).toBeNull()
   })
+
+  it('asks the authority about the certificate the server sent', async () => {
+    const certificate = Buffer.from('leaf')
+    const issuer = Buffer.from('issuer')
+    const asked: [Buffer, Buffer | null][] = []
+    const report = await probeTls('shop.example.com', 443, {
+      resolve,
+      handshake: server((o) =>
+        o.minVersion || o.ciphers ? refused : { ...good, certificate, issuer },
+      ),
+      revocation: async (leaf, by) => {
+        asked.push([leaf, by])
+        return { revoked: true, source: 'crl', revokedAt: null, reason: 'keyCompromise' }
+      },
+    })
+    expect(asked).toEqual([[certificate, issuer]])
+    expect(report?.revocation).toMatchObject({ revoked: true, reason: 'keyCompromise' })
+  })
+
+  it('asks nothing when the handshake gave no certificate', async () => {
+    let asked = false
+    const report = await probeTls('shop.example.com', 443, {
+      resolve,
+      handshake: server((o) => (o.minVersion || o.ciphers ? refused : good)),
+      revocation: async () => {
+        asked = true
+        return null
+      },
+    })
+    expect(asked).toBe(false)
+    expect(report?.revocation).toBeNull()
+  })
 })
