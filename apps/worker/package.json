@@ -21,13 +21,13 @@
     "@octadash/queue": "workspace:*",
     "@octadash/storage": "workspace:*",
     "@octadash/uptime": "workspace:*",
-    "fflate": "^0.8.3",
-    "pg-boss": "^12.40.0",
-    "tldts": "^7.6.4"
+    "fflate": "^0.8.4",
+    "pg-boss": "^12.42.1",
+    "tldts": "^7.6.9"
   },
   "devDependencies": {
     "@types/pg": "^8.15.0",
-    "tsx": "^4.23.15",
+    "tsx": "^4.23.16",
     "vitest": "^5.1.2"
   }
 }

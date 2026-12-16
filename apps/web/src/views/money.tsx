@@ -66,7 +66,7 @@ export async function MoneyView({
   const pct = (value: number | null, digits = 1) =>
     value === null
       ? '–'
-      : new Intl.NumberFormat(locale, { maximumFractionDigits: digits }).format(value) + '%'
+      : `${new Intl.NumberFormat(locale, { maximumFractionDigits: digits }).format(value)}%`
   const several = data.projects.length > 1
 
   if (data.connected === 0) {

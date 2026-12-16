@@ -18,10 +18,10 @@
     "db:up": "docker compose -f docker-compose.dev.yml up -d"
   },
   "devDependencies": {
-    "@biomejs/biome": "2.6.9",
+    "@biomejs/biome": "2.6.11",
     "@types/node": "^24.0.0",
     "esbuild": "^0.28.2",
-    "turbo": "2.11.13",
+    "turbo": "2.11.15",
     "typescript": "~6.0.3"
   }
 }

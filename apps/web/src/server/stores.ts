@@ -42,18 +42,10 @@ import { services } from './context'
  */
 
 export type StoreError =
-  | 'platform'
-  | 'issuer'
-  | 'keyId'
-  | 'file'
-  | 'key'
-  | 'notFound'
-  | 'product'
-  | 'request'
+  'platform' | 'issuer' | 'keyId' | 'file' | 'key' | 'notFound' | 'product' | 'request'
 
 export type StoreResult<T = object> =
-  | ({ ok: true } & T)
-  | { ok: false; error: StoreError; message?: string }
+  ({ ok: true } & T) | { ok: false; error: StoreError; message?: string }
 
 /** What each failure means, for a person or an AI app. */
 export const STORE_ERRORS: Record<StoreError, string> = {
