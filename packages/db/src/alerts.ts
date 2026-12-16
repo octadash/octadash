@@ -23,6 +23,17 @@ export const RULE_DEFAULTS = {
    */
   domain_expiring: { level: 'emergency', params: { days: 14 } },
   /**
+   * New security findings of one severity on a product (the daily checks in
+   * Security): one rule per severity, critical an emergency, high and medium
+   * signals, low off. It opens when a finding of that severity appears or
+   * comes back, lists every one that appeared while it is open, and ends when
+   * all of them were fixed or accepted. Domain expiry has its own rule.
+   */
+  security_critical: { level: 'emergency', params: {} },
+  security_high: { level: 'signal', params: {} },
+  security_medium: { level: 'signal', params: {} },
+  security_low: { level: 'off', params: {} },
+  /**
    * A product's container (an app, service or database on Coolify) stopped,
    * or kept running with its health check failing, after it had been
    * running. Not while a deploy runs on it. `minutes`: how long before

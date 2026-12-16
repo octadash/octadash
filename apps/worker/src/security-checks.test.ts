@@ -1,3 +1,4 @@
+import type { TlsReport } from '@octadash/uptime/tls'
 import { describe, expect, it } from 'vitest'
 import {
   createRdap,
@@ -6,6 +7,9 @@ import {
   HSTS_MIN_SECONDS,
   headerFindings,
   registeredDomain,
+  TLS_CHECKS,
+  tlsAsset,
+  tlsFindings,
 } from './security-checks'
 
 const SAFE = new Headers({
@@ -182,5 +186,86 @@ describe('resolverAnswersTxt', () => {
     const { resolverAnswersTxt } = await import('./security-checks')
     expect(await resolverAnswersTxt(resolver({}))).toBe(false)
     expect(await resolverAnswersTxt(resolver({ 'google.com': ['v=spf1 -all'] }))).toBe(true)
+  })
+})
+
+describe('tlsFindings', () => {
+  const clean: TlsReport = {
+    protocol: 'TLSv1.3',
+    cipher: 'TLS_AES_128_GCM_SHA256',
+    authorizationError: null,
+    bits: 2048,
+    curve: null,
+    old: { TLSv1: false, 'TLSv1.1': false },
+    anonymous: false,
+    forwardSecrecy: true,
+  }
+
+  it('finds nothing on a modern server, and judged every part', () => {
+    const run = tlsFindings(clean, 'shop.example.com', 'm1')
+    expect(run.found).toEqual([])
+    expect(run.ran.map((r) => r.check).sort()).toEqual([...TLS_CHECKS].sort())
+  })
+
+  it('finds old versions, weak ciphers and a short key', () => {
+    const run = tlsFindings(
+      {
+        ...clean,
+        bits: 1024,
+        old: { TLSv1: true, 'TLSv1.1': true },
+        anonymous: false,
+        forwardSecrecy: false,
+      },
+      'old.example.com',
+      null,
+    )
+    expect(checks(run)).toEqual(['tls_cipher', 'tls_key', 'tls_old'])
+    expect(run.found.find((f) => f.check === 'tls_old')?.detail).toEqual({
+      versions: ['TLSv1', 'TLSv1.1'],
+    })
+    expect(run.found.find((f) => f.check === 'tls_cipher')?.severity).toBe('medium')
+  })
+
+  it('takes a 256-bit elliptic-curve key as strong', () => {
+    const run = tlsFindings({ ...clean, bits: 256, curve: 'prime256v1' }, 'a', null)
+    expect(checks(run)).not.toContain('tls_key')
+  })
+
+  it('tells a self-signed certificate from an incomplete chain', () => {
+    expect(
+      checks(
+        tlsFindings({ ...clean, authorizationError: 'DEPTH_ZERO_SELF_SIGNED_CERT' }, 'a', null),
+      ),
+    ).toEqual(['tls_self_signed'])
+    expect(
+      checks(
+        tlsFindings({ ...clean, authorizationError: 'UNABLE_TO_VERIFY_LEAF_SIGNATURE' }, 'a', null),
+      ),
+    ).toEqual(['tls_chain'])
+  })
+
+  it('anonymous ciphers are high', () => {
+    const run = tlsFindings({ ...clean, anonymous: true }, 'a', null)
+    expect(run.found).toMatchObject([{ check: 'tls_cipher', severity: 'high' }])
+  })
+
+  it('does not judge what could not be read', () => {
+    const run = tlsFindings(
+      {
+        ...clean,
+        old: { TLSv1: null, 'TLSv1.1': null },
+        anonymous: null,
+        forwardSecrecy: null,
+        bits: null,
+      },
+      'a',
+      null,
+    )
+    expect(run.ran.map((r) => r.check).sort()).toEqual(['tls_chain', 'tls_self_signed'])
+  })
+
+  it('names a server by host, and its port when not 443', () => {
+    expect(tlsAsset(new URL('https://shop.example.com/health'))).toBe('shop.example.com')
+    expect(tlsAsset(new URL('https://shop.example.com:8443/'))).toBe('shop.example.com:8443')
   })
 })
