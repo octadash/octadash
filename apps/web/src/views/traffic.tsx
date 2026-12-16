@@ -63,6 +63,10 @@ export async function TrafficView({
   const percent = new Intl.NumberFormat(locale, { style: 'percent' })
   const percent2 = new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 1 })
   const state = { period: choice, metric, filters }
+  const importedDay = (day: string) =>
+    new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeZone: 'UTC' }).format(
+      new Date(`${day}T12:00:00Z`),
+    )
   const several = data.projects.length > 1
   const [words, deploys] = await Promise.all([
     periodWords(data.period, data.timeZone),
@@ -421,6 +425,14 @@ export async function TrafficView({
         bucket={data.period.bucket}
         span={data.period.span}
       />
+      {data.imported && (
+        <p className="-mt-2 text-xs text-muted-foreground">
+          {t(data.imported.counted ? 'imported.counted' : 'imported.filtered', {
+            from: importedDay(data.imported.firstDay),
+            to: importedDay(data.imported.lastDay),
+          })}
+        </p>
+      )}
 
       <div className="grid gap-4 lg:grid-cols-2">
         {several && (

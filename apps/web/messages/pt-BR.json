@@ -2125,6 +2125,10 @@
         "full": "Um produto guarda até 20 metas. Apague uma antes.",
         "taken": "Este produto já tem uma meta para esta página ou evento."
       }
+    },
+    "imported": {
+      "counted": "Inclui o histórico importado do Plausible (de {from} a {to}).",
+      "filtered": "O histórico importado do Plausible (de {from} a {to}) fica de fora enquanto houver filtro que não seja de produto, porque a exportação não tem visitas para filtrar."
     }
   },
   "trafficSetup": {
@@ -2202,7 +2206,38 @@
     "empty": "Este produto ainda não tem origem. Adicione uma: ela ganha código e chave próprios.",
     "addSourceHint": "Um site ou app deste produto, como Docs ou App. Ganha código e chave próprios; instalado uma vez, alimenta Tráfego, Erros e Uso do produto.",
     "codeHint": "O código desta origem, as opções e a conferência ao vivo de que as visitas chegam.",
-    "close": "Fechar"
+    "close": "Fechar",
+    "history": {
+      "heading": "Histórico de outra ferramenta",
+      "intro": "Traga os números que o Plausible contou antes do Octadash: visitantes, visualizações, páginas, origens, países e aparelhos por dia. Eles somam no Tráfego nos dias antes da primeira visualização deste produto aqui, então nada conta duas vezes.",
+      "empty": "Nada importado. O Tráfego começa no dia em que chegou a primeira visualização.",
+      "button": "Importar histórico",
+      "title": "Importar do Plausible",
+      "body": "No Plausible, abra as configurações do site, depois Imports & Exports, e escolha Export data. O Plausible manda um zip por e-mail. Envie aqui do jeito que veio, ou os arquivos CSV que estão dentro dele.",
+      "file": "Arquivo exportado",
+      "fileHint": "O zip ou os arquivos CSV dele (imported_visitors é obrigatório). Até 50 MB.",
+      "fileInfoLabel": "Sobre o arquivo exportado",
+      "fileInfo": "Cada CSV guarda uma tabela por dia: visitantes, origens, páginas, páginas de entrada e de saída, países, aparelhos, navegadores, sistemas e eventos. O Octadash guarda cada linha como veio; os dias a partir da primeira visualização que o Octadash recebeu ficam de fora.",
+      "submit": "Importar",
+      "importing": "Importando…",
+      "cancel": "Cancelar",
+      "row": "Plausible, de {from} a {to}",
+      "details": "{pageviews} visualizações · por {by} {when}",
+      "delete": "Apagar",
+      "errors": {
+        "file": "{file} não é um arquivo da exportação do Plausible. Envie o zip ou os CSV cujos nomes começam com imported_.",
+        "columns": "{file} não tem a coluna {column}. Envie os arquivos como o Plausible exportou.",
+        "line": "A linha {line} de {file} não tem data como 2024-01-31 ou tem um número que não é inteiro e positivo.",
+        "visitors": "Falta o arquivo imported_visitors, que traz o total de cada dia.",
+        "tooMany": "A exportação tem mais de dois milhões de linhas. Exporte um período menor e importe um de cada vez.",
+        "tooBig": "Os arquivos passam de 50 MB. Exporte um período menor e importe um de cada vez.",
+        "zip": "O zip não abriu. Envie do jeito que o Plausible mandou, ou os CSV que estão dentro dele.",
+        "measured": "O Octadash conta este produto desde {since}, e a exportação não tem nenhum dia antes disso.",
+        "overlap": "Outra importação já trouxe os dias de {from} a {to}. Apague ela antes, ou exporte os outros dias.",
+        "empty": "A exportação não tem nenhum dia para trazer.",
+        "failed": "A importação não terminou. Tente de novo daqui a pouco."
+      }
+    }
   },
   "platforms": {
     "html": "HTML",

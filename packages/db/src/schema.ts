@@ -22,6 +22,7 @@ export interface Database {
   error_issue: ErrorIssueTable
   key_event: KeyEventTable
   traffic_goal: TrafficGoalTable
+  traffic_import: TrafficImportTable
   funnel: FunnelTable
   log_search: LogSearchTable
   event_alert: EventAlertTable
@@ -162,6 +163,21 @@ export interface KeyEventTable {
 }
 
 /** A page or an event a site wants visitors to reach. */
+/** Traffic history imported from another tool; its numbers live in ClickHouse. */
+export interface TrafficImportTable {
+  id: string
+  org_id: string
+  project_id: string
+  tool: 'plausible'
+  file_name: string
+  first_day: string
+  last_day: string
+  pageviews: ColumnType<string, number | string, never>
+  visitors: ColumnType<string, number | string, never>
+  created_by: string
+  created_at: CreatedAt
+}
+
 export interface TrafficGoalTable {
   id: string
   org_id: string

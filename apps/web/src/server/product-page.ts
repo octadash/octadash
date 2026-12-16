@@ -87,6 +87,7 @@ export async function loadProductPage(
     from: period.from,
     to: period.to,
     timeZone,
+    imported: true,
   }
   const quiet = <T>(work: Promise<T>, fallback: T) => work.catch(() => fallback)
   const basicsWork = Promise.all([

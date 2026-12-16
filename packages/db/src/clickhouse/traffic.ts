@@ -20,6 +20,11 @@ export interface TrafficScope {
   filters?: TrafficFilter[]
   /** The goals a `goal` filter may name, by id. */
   goals?: GoalRule[]
+  /**
+   * Add the history imported from another tool (`imported_traffic`) to the
+   * numbers, by day, where it can count: see `importedCounts`.
+   */
+  imported?: boolean
 }
 
 /** A goal as the queries read it: a page (`*` for any part) or an event of one product. */
@@ -154,6 +159,78 @@ function params(scope: TrafficScope) {
   }
 }
 
+/**
+ * Imported history counts while nothing but products filters the page: the
+ * other tool's export has no visits to filter by source, page or goal.
+ */
+export function importedCounts(scope: TrafficScope) {
+  return (
+    scope.imported === true &&
+    scope.projectIds?.length !== 0 &&
+    (scope.filters ?? []).every((f) => f.dimension === 'product')
+  )
+}
+
+/** Imported rows of one kind whose whole day falls in the scope. */
+function importedWhere(scope: TrafficScope, kind: string) {
+  return `org_id = {org:UUID}
+    ${scope.projectIds ? 'AND project_id IN {projects:Array(UUID)}' : ''}
+    AND kind = '${kind}'
+    AND toDateTime(day, {tz:String}) >= {from:DateTime64(3, 'UTC')}
+    AND toDateTime(day, {tz:String}) < {to:DateTime64(3, 'UTC')}
+    ${filterSql(scope)}`
+}
+
+export interface ImportedTotals {
+  pageviews: number
+  /** Each day's visitors added up: the export counts them by day. */
+  visitors: number
+  visits: number
+  bounces: number
+}
+
+const NO_IMPORT: ImportedTotals = { pageviews: 0, visitors: 0, visits: 0, bounces: 0 }
+
+/** The imported totals of the scope, per product. */
+export async function importedTotals(
+  client: ClickHouseClient,
+  scope: TrafficScope,
+): Promise<Map<string, ImportedTotals>> {
+  const totals = new Map<string, ImportedTotals>()
+  if (!importedCounts(scope)) return totals
+  const result = await client.query({
+    query: `
+      SELECT toString(project_id) AS product, sum(pageviews) AS pageviews,
+        sum(visitors) AS visitors, sum(visits) AS visits, sum(bounces) AS bounces
+      FROM imported_traffic
+      WHERE ${importedWhere(scope, 'total')}
+      GROUP BY product`,
+    query_params: params(scope),
+    format: 'JSONEachRow',
+  })
+  const rows = await result.json<Record<keyof ImportedTotals | 'product', string>>()
+  for (const row of rows) {
+    totals.set(row.product, {
+      pageviews: Number(row.pageviews),
+      visitors: Number(row.visitors),
+      visits: Number(row.visits),
+      bounces: Number(row.bounces),
+    })
+  }
+  return totals
+}
+
+async function importedSum(client: ClickHouseClient, scope: TrafficScope) {
+  const sum = { ...NO_IMPORT }
+  for (const t of (await importedTotals(client, scope)).values()) {
+    sum.pageviews += t.pageviews
+    sum.visitors += t.visitors
+    sum.visits += t.visits
+    sum.bounces += t.bounces
+  }
+  return sum
+}
+
 export interface TrafficSummary {
   pageviews: number
   visitors: number
@@ -203,11 +280,14 @@ export async function trafficEngagement(
     query_params: params(scope),
     format: 'JSONEachRow',
   })
-  const [row] = await result.json<{ visits: string; bounces: string; timed: string; ms: string }>()
+  const [[row], imported] = await Promise.all([
+    result.json<{ visits: string; bounces: string; timed: string; ms: string }>(),
+    importedSum(client, scope),
+  ])
   if (!row) return none
   return {
-    visits: Number(row.visits),
-    bounces: Number(row.bounces),
+    visits: Number(row.visits) + imported.visits,
+    bounces: Number(row.bounces) + imported.bounces,
     timedViews: Number(row.timed),
     viewMs: Number(row.ms),
   }
@@ -229,10 +309,13 @@ export async function trafficSummary(
     query_params: params(scope),
     format: 'JSONEachRow',
   })
-  const [row] = await result.json<{ pageviews: string; visitors: string; bots: string }>()
+  const [[row], imported] = await Promise.all([
+    result.json<{ pageviews: string; visitors: string; bots: string }>(),
+    importedSum(client, scope),
+  ])
   return {
-    pageviews: Number(row?.pageviews ?? 0),
-    visitors: Number(row?.visitors ?? 0),
+    pageviews: Number(row?.pageviews ?? 0) + imported.pageviews,
+    visitors: Number(row?.visitors ?? 0) + imported.visitors,
     bots: Number(row?.bots ?? 0),
   }
 }
@@ -274,7 +357,49 @@ export async function trafficSeries(
     format: 'JSONEachRow',
   })
   const rows = await result.json<{ at: string; pageviews: string; visitors: string }>()
+  const points = rows.map((row) => ({
+    at: new Date(row.at),
+    pageviews: Number(row.pageviews),
+    visitors: Number(row.visitors),
+  }))
+  if (bucket === 'day') {
+    const byTime = new Map(points.map((p) => [p.at.getTime(), p]))
+    for (const day of await importedDays(client, scope)) {
+      const point = byTime.get(day.at.getTime())
+      if (!point) continue
+      point.pageviews += day.pageviews
+      point.visitors += day.visitors
+    }
+  }
+  return points
+}
+
+/** Imported page views and visitors per day and product (days start in the scope's zone). */
+async function importedDays(
+  client: ClickHouseClient,
+  scope: TrafficScope,
+): Promise<(TrafficPoint & { product: string })[]> {
+  if (!importedCounts(scope)) return []
+  const result = await client.query({
+    query: `
+      SELECT toString(project_id) AS product, toDateTime(day, {tz:String}) AS at,
+        sum(pageviews) AS pageviews, sum(visitors) AS visitors
+      FROM imported_traffic
+      WHERE ${importedWhere(scope, 'total')}
+      GROUP BY product, at
+      ORDER BY product, at`,
+    query_params: params(scope),
+    clickhouse_settings: ISO_TIMES,
+    format: 'JSONEachRow',
+  })
+  const rows = await result.json<{
+    product: string
+    at: string
+    pageviews: string
+    visitors: string
+  }>()
   return rows.map((row) => ({
+    product: row.product,
     at: new Date(row.at),
     pageviews: Number(row.pageviews),
     visitors: Number(row.visitors),
@@ -322,6 +447,18 @@ export async function trafficSeriesByProduct(
       visitors: Number(row.visitors),
     })
     series.set(row.product, points)
+  }
+  if (bucket === 'day') {
+    for (const day of await importedDays(client, scope)) {
+      const points = series.get(day.product) ?? []
+      const point = points.find((p) => p.at.getTime() === day.at.getTime())
+      if (point) {
+        point.pageviews += day.pageviews
+        point.visitors += day.visitors
+      } else points.push({ at: day.at, pageviews: day.pageviews, visitors: day.visitors })
+      series.set(day.product, points)
+    }
+    for (const points of series.values()) points.sort((a, b) => a.at.getTime() - b.at.getTime())
   }
   return series
 }
@@ -380,6 +517,25 @@ export const TRAFFIC_DIMENSIONS = {
 } as const
 
 export type TrafficDimension = keyof typeof TRAFFIC_DIMENSIONS | 'entry' | 'exit'
+
+/**
+ * Where imported history keeps each dimension: the kind of its rows and the
+ * value read from them. The export has no screen widths and no sources of
+ * Octadash, so those lists stay Octadash's own.
+ */
+const IMPORTED: Partial<Record<TrafficDimension, { kind: string; value: string }>> = {
+  page: { kind: 'page', value: 'value' },
+  entry: { kind: 'entry', value: 'value' },
+  exit: { kind: 'exit', value: 'value' },
+  channel: { kind: 'source', value: CHANNEL_SQL },
+  source: { kind: 'source', value: TRAFFIC_DIMENSIONS.source },
+  campaign: { kind: 'source', value: 'utm_campaign' },
+  country: { kind: 'country', value: 'value' },
+  device: { kind: 'device', value: 'value' },
+  browser: { kind: 'browser', value: 'value' },
+  os: { kind: 'os', value: 'value' },
+  product: { kind: 'total', value: 'toString(project_id)' },
+}
 /** A filter can also keep the visits that reached a goal (its id as the value). */
 export type TrafficFilterDimension = TrafficDimension | 'goal'
 
@@ -442,17 +598,38 @@ export async function trafficBreakdown(
   const expression = valueExpression(dimension)
   const perProduct = byProduct && PAGE_DIMENSIONS.has(dimension)
   const visit = VISIT_DIMENSIONS.has(dimension)
+  const imported = importedCounts(scope) ? IMPORTED[dimension] : undefined
   const result = await client.query({
     query: `
-      SELECT
-        ${expression} AS value,
-        ${perProduct ? 'toString(project_id)' : "''"} AS product,
-        count() AS pageviews,
-        uniq(${VISITOR}) AS visitors,
-        ${visit ? `uniq(${VISITOR}, toDate(timestamp, {tz:String}))` : '0'} AS visits,
-        ${visit ? 'countIf(views = 1)' : '0'} AS bounces
-      FROM ${rowsFor(scope, dimension)}
-      ${search ? `${VISIT_DIMENSIONS.has(dimension) ? 'WHERE' : 'AND'} positionCaseInsensitiveUTF8(${expression}, {search:String}) > 0` : ''}
+      SELECT value, product, sum(pageviews) AS pageviews, sum(visitors) AS visitors,
+        sum(visits) AS visits, sum(bounces) AS bounces
+      FROM (
+        SELECT
+          ${expression} AS value,
+          ${perProduct ? 'toString(project_id)' : "''"} AS product,
+          count() AS pageviews,
+          uniq(${VISITOR}) AS visitors,
+          ${visit ? `uniq(${VISITOR}, toDate(timestamp, {tz:String}))` : 'toUInt64(0)'} AS visits,
+          ${visit ? 'countIf(views = 1)' : 'toUInt64(0)'} AS bounces
+        FROM ${rowsFor(scope, dimension)}
+        GROUP BY value, product
+        ${
+          imported
+            ? `UNION ALL
+        SELECT
+          ${imported.value} AS value,
+          ${perProduct ? 'toString(project_id)' : "''"} AS product,
+          sum(pageviews) AS pageviews,
+          sum(visitors) AS visitors,
+          ${visit ? 'sum(visits)' : 'toUInt64(0)'} AS visits,
+          ${visit ? 'sum(bounces)' : 'toUInt64(0)'} AS bounces
+        FROM imported_traffic
+        WHERE ${importedWhere(scope, imported.kind)}
+        GROUP BY value, product`
+            : ''
+        }
+      )
+      ${search ? 'WHERE positionCaseInsensitiveUTF8(value, {search:String}) > 0' : ''}
       GROUP BY value, product
       ORDER BY visitors DESC, pageviews DESC, value
       LIMIT {limit:UInt32} OFFSET {offset:UInt32}`,
@@ -530,8 +707,20 @@ export async function trafficDistinct(
   if (scope.projectIds?.length === 0) return 0
   const value = valueExpression(dimension)
   const perProduct = byProduct && PAGE_DIMENSIONS.has(dimension)
+  const product = perProduct ? 'toString(project_id)' : "''"
+  const imported = importedCounts(scope) ? IMPORTED[dimension] : undefined
   const result = await client.query({
-    query: `SELECT uniq(${perProduct ? `project_id, ${value}` : value}) AS n FROM ${rowsFor(scope, dimension)}`,
+    query: `
+      SELECT uniq(product, value) AS n FROM (
+        SELECT DISTINCT ${product} AS product, ${value} AS value FROM ${rowsFor(scope, dimension)}
+        ${
+          imported
+            ? `UNION ALL
+        SELECT DISTINCT ${product} AS product, ${imported.value} AS value FROM imported_traffic
+        WHERE ${importedWhere(scope, imported.kind)}`
+            : ''
+        }
+      )`,
     query_params: params(scope),
     format: 'JSONEachRow',
   })

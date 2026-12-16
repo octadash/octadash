@@ -85,6 +85,7 @@ import { ACCOUNT_TOOLS } from './mcp-account-tools'
 import { DEPLOY_TOOLS } from './mcp-deploy-tools'
 import { EXPENSE_TOOLS } from './mcp-expense-tools'
 import { GOAL_TOOLS } from './mcp-goal-tools'
+import { IMPORT_TOOLS } from './mcp-import-tools'
 import { INFRA_TOOLS } from './mcp-infra-tools'
 import { ONCALL_TOOLS } from './mcp-oncall-tools'
 import { OPERATION_TOOLS } from './mcp-operation-tools'
@@ -432,6 +433,7 @@ const READ_AND_ADD_TOOLS: Tool[] = [
         from,
         to,
         goals,
+        imported: true,
         filters: input.goal ? [{ dimension: 'goal' as const, value: String(input.goal) }] : [],
       }
       const [
@@ -1669,6 +1671,7 @@ export const MCP_TOOLS: Tool[] = withAudit([
   ...INFRA_TOOLS,
   ...DEPLOY_TOOLS,
   ...GOAL_TOOLS,
+  ...IMPORT_TOOLS,
   ...STORE_TOOLS,
   ...PLAY_TOOLS,
   ...SSO_TOOLS,

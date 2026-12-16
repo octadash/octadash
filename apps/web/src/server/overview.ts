@@ -201,7 +201,14 @@ export async function loadOverview(
   const timeZone = options.timeZone ?? (await getOrganizationSettings(db, orgId)).timeZone
   const period = resolveChoice(choice, now, timeZone)
   const ids = products.map((p) => p.id)
-  const scope = { orgId, projectIds: ids, from: period.from, to: period.to, timeZone }
+  const scope = {
+    orgId,
+    projectIds: ids,
+    from: period.from,
+    to: period.to,
+    timeZone,
+    imported: true,
+  }
   const previousScope = { ...scope, ...period.previous }
 
   let complete = true

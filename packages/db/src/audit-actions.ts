@@ -207,6 +207,8 @@ export const AUDIT_ACTIONS = {
   remove_deploy_connection: ['deploy', 'remove'],
   // Data
   delete_person: ['data', 'delete'],
+  import_traffic: ['data', 'create'],
+  delete_traffic_import: ['data', 'delete'],
   export_data: ['data', 'export'],
   export_audit: ['data', 'export'],
   create_export: ['data', 'create'],

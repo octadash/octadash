@@ -2,11 +2,15 @@ import {
   type GoalCount,
   getOrganizationSettings,
   goalConversions,
+  type ImportedTotals,
+  importedCounts,
+  importedTotals,
   listConnectionProjects,
   listGoals,
   listOpenIncidents,
   listOrgAreas,
   listProjects,
+  listTrafficImports,
   listTrafficSources,
   onlineNow,
   type TrafficDimension,
@@ -97,6 +101,12 @@ export interface TrafficData {
   revenuePerVisitor: RevenuePerVisitor | 'filtered' | null
   lists: Partial<Record<TrafficDimension, TrafficList>>
   goals: TrafficGoalRow[]
+  /**
+   * History imported from another tool whose days fall in the period: the
+   * first and last of them, and whether the numbers include it (no filter
+   * but product).
+   */
+  imported: { firstDay: string; lastDay: string; counted: boolean } | null
   /** For one product: its events, offered when making a goal. */
   events: string[]
   /** False when ClickHouse did not answer: the page says numbers are missing. */
@@ -125,7 +135,7 @@ export async function loadTraffic(
   now = new Date(),
 ): Promise<TrafficData> {
   const { db, clickhouse } = services()
-  const [settings, allProjects, allSources, areas, incidents, moneyLinks, allGoals] =
+  const [settings, allProjects, allSources, areas, incidents, moneyLinks, allGoals, imports] =
     await Promise.all([
       getOrganizationSettings(db, orgId),
       listProjects(db, orgId),
@@ -134,6 +144,7 @@ export async function loadTraffic(
       listOpenIncidents(db, orgId),
       listConnectionProjects(db, orgId),
       listGoals(db, orgId, projectIds),
+      listTrafficImports(db, orgId, projectIds),
     ])
   const timeZone = settings.timeZone
   const period = trafficPeriod(choice, now, timeZone)
@@ -149,8 +160,15 @@ export async function loadTraffic(
     timeZone,
     filters,
     goals: allGoals,
+    imported: imports.some((i) => keep(i.projectId)),
   }
   const previousScope = { ...scope, ...period.previous }
+  // Imports whose days fall in the period, for the note under the chart.
+  const firstDay = period.from.toLocaleDateString('en-CA', { timeZone })
+  const lastDay = new Date(period.to.getTime() - 1).toLocaleDateString('en-CA', { timeZone })
+  const inPeriod = imports.filter(
+    (i) => keep(i.projectId) && i.firstDay <= lastDay && i.lastDay >= firstDay,
+  )
 
   let complete = true
   const safe = <T>(run: () => Promise<T>, fallback: T) =>
@@ -196,6 +214,7 @@ export async function loadTraffic(
     money,
     reached,
     events,
+    importedByProduct,
   ] = await Promise.all([
     safe(() => trafficSummary(clickhouse, scope), empty),
     safe(() => trafficSummary(clickhouse, previousScope), empty),
@@ -241,6 +260,10 @@ export async function loadTraffic(
           [],
         )
       : Promise.resolve([]),
+    // Goals count only Octadash's own visits: their rate leaves imported visitors out.
+    allGoals.length > 0 && inPeriod.length > 0
+      ? safe(() => importedTotals(clickhouse, scope), new Map<string, ImportedTotals>())
+      : Promise.resolve(new Map<string, ImportedTotals>()),
   ])
 
   const share = (r: { visitors: number; returning: number } | null) =>
@@ -251,7 +274,8 @@ export async function loadTraffic(
   })
   const productRows = lists.find(([d]) => d === 'product')?.[1].rows ?? []
   const visitorsOf = (projectId: string) =>
-    several ? (productRows.find((r) => r.value === projectId)?.visitors ?? 0) : summary.visitors
+    (several ? (productRows.find((r) => r.value === projectId)?.visitors ?? 0) : summary.visitors) -
+    (importedByProduct.get(projectId)?.visitors ?? 0)
   const moneyVisitors = several
     ? productRows.filter((r) => moneyIds.includes(r.value)).reduce((n, r) => n + r.visitors, 0)
     : summary.visitors
@@ -295,6 +319,23 @@ export async function loadTraffic(
         const visitors = visitorsOf(g.projectId)
         return { ...g, ...count, rate: visitors > 0 ? count.visitors / visitors : null }
       }),
+    imported:
+      inPeriod.length > 0
+        ? {
+            // The imported days inside the period.
+            firstDay: [firstDay, inPeriod.map((i) => i.firstDay).sort()[0] as string]
+              .sort()
+              .at(-1) as string,
+            lastDay: [
+              lastDay,
+              inPeriod
+                .map((i) => i.lastDay)
+                .sort()
+                .at(-1) as string,
+            ].sort()[0] as string,
+            counted: importedCounts(scope),
+          }
+        : null,
     events,
     complete,
     signals: incidents

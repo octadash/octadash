@@ -77,6 +77,7 @@ export async function GET(request: Request) {
       timeZone: settings.timeZone,
       filters: parseFilters(url.searchParams.getAll('f')),
       goals: await listGoals(db, org.id, projectIds),
+      imported: true,
     },
     dimension as TrafficDimension,
     {
