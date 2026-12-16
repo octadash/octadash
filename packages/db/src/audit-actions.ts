@@ -23,6 +23,7 @@ export const AUDIT_ITEMS = [
   'data',
   'security',
   'status',
+  'deploy',
   'account',
   'oncall',
 ] as const
@@ -146,12 +147,17 @@ export const AUDIT_ACTIONS = {
   invite_member: ['member', 'invite'],
   cancel_invitation: ['member', 'cancel'],
   join_organization: ['member', 'join'],
+  reset_two_factor: ['member', 'disable'],
   // The organization
   rename_organization: ['organization', 'rename'],
   set_region: ['organization', 'change'],
+  require_two_factor: ['organization', 'change'],
   set_item_quota: ['organization', 'change'],
   set_watcher: ['organization', 'change'],
   remove_watcher: ['organization', 'remove'],
+  set_sso: ['organization', 'change'],
+  verify_sso_domains: ['organization', 'change'],
+  delete_sso: ['organization', 'remove'],
   // Money
   connect_money: ['money', 'connect'],
   rename_money_connection: ['money', 'rename'],
@@ -194,6 +200,12 @@ export const AUDIT_ACTIONS = {
   save_maintenance: ['status', 'change'],
   end_maintenance: ['status', 'stop'],
   delete_maintenance: ['status', 'delete'],
+  // Deploys
+  record_deploy: ['deploy', 'create'],
+  connect_deploys: ['deploy', 'connect'],
+  update_deploy_secret: ['deploy', 'change'],
+  set_deploy_target_product: ['deploy', 'change'],
+  remove_deploy_connection: ['deploy', 'remove'],
   // Data
   delete_person: ['data', 'delete'],
   export_data: ['data', 'export'],
@@ -208,6 +220,7 @@ export const AUDIT_ACTIONS = {
   new_backup_codes: ['account', 'create'],
   delete_passkey: ['account', 'delete'],
   change_password: ['account', 'change'],
+  set_my_notifications: ['account', 'change'],
 } as const satisfies Record<string, readonly [AuditItem, AuditVerb]>
 
 export type AuditAction = keyof typeof AUDIT_ACTIONS

@@ -11,6 +11,7 @@ import { LocaleSwitcher } from '@/components/locale-switcher'
 import { NavigationMain } from '@/components/navigation-progress'
 import { OrgSwitcher } from '@/components/org-switcher'
 import { ProductPicker } from '@/components/product-picker'
+import { TwoStepGate } from '@/components/two-step-gate'
 import { UserMenu } from '@/components/user-menu'
 import { AREA_ITEMS } from '@/lib/areas'
 import { worstStatus } from '@/lib/monitors'
@@ -24,7 +25,8 @@ import { listGroups, listProjects } from '@/server/visible'
 export const dynamic = 'force-dynamic'
 
 export default async function AppLayout({ children }: { children: ReactNode }) {
-  const { org, orgs, user, access } = await requireOrg()
+  const { org, orgs, user, access, needsTwoStep } = await requireOrg()
+  if (needsTwoStep) return <TwoStepGate userId={user.id} orgName={org.name} />
   const { db } = services()
   const [projects, monitors, groups, strip, t] = await Promise.all([
     listProjects(db, org.id),
@@ -65,6 +67,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
               areas: areaLabels,
               result: t('result.title'),
               security: t('security.title'),
+              incidents: t('incidents.title'),
             }}
             version={{
               label: versionLabel(OCTADASH_VERSION, OCTADASH_COMMIT),

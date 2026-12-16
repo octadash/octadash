@@ -239,6 +239,16 @@ versions and passwords generated at install. Each has one job.
 - Calendar feed: `/api/calendar/<token>` serves a person's turns as
   iCalendar. The token (`calendar_feed`, one per person and organization) is
   stored as a hash, shown once, and stops when the person leaves.
+- Incidents opened by hand: kind `manual`, one product, `dedupe_key`
+  `manual:<id>` (never shared), `notify_after` = now, so the next
+  `alerts-notify` pass tells every channel and escalation starts as for any
+  emergency, unless the person took it on opening. No check resolves it; only
+  closing it by hand does. An `opened` event names who opened it.
+- MTTA and MTTR (`listResponseRows`, `responseStats`): top-level incidents
+  that started in the period, notices left out, with the first `took` event.
+  MTTA counts from `max(started_at, notify_after)` (when people were told) to
+  that event, never below zero; MTTR from `started_at` to `resolved_at`. Both
+  are means over the incidents that have the value.
 - Live updates: whoever changes incidents, monitors or the outside watcher
   publishes a small event on Valkey (`octadash:live:org:<id>`, or
   `octadash:live:instance` for the whole install). Each panel process holds one
@@ -479,6 +489,20 @@ Coolify's notification settings. Nothing is chosen at install time.
 
 Built: email (SMTP and Resend), Telegram and webhook. The full list of planned connectors is in
 [product.md](product.md#connectors).
+
+### Deploys
+
+Deploys come from five places and are read as one list (`listDeploys` in
+`packages/db/src/deploys.ts`): GitHub and Vercel by signed webhook on an
+organization connection (`apps/web/src/app/hooks/deploys`, parsers in
+`packages/integrations/src/deploys`), a CI through `record_deploy`, and
+`sentry-cli releases deploys new` (the worker turns the queued release call
+into a deploy) all write to `deploy`; Coolify's stay in `infra_event` and are
+merged in on read. Each GitHub repository or Vercel project is a
+`deploy_target` that a person gives a product, as Coolify resources are.
+Production deploys that went live are marked on the charts and timelines; the
+worker's `checkDeployErrors` (errors queue) compares errors before and after
+each one for the "More errors after a deploy" signal.
 
 ### Areas can be switched off
 

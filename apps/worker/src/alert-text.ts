@@ -67,6 +67,10 @@ interface Words {
   deployFailed: (product: string, name: string) => string
   deployFailedDetail: (commit: string) => string
   deployBack: (product: string, name: string) => string
+  deployErrors: (product: string, what: string) => string
+  spikeAfterDeploy: (what: string, minutes: number) => string
+  deployErrorsDetail: (after: number, before: number, minutes: number, fresh: number) => string
+  deployErrorsOver: (product: string, what: string) => string
   logAlert: (product: string, search: string) => string
   logAlertLines: (count: number, minutes: number) => string
   logAlertOver: (product: string, search: string) => string
@@ -201,6 +205,11 @@ const words: Record<AlertLocale, Words> = {
     deployFailed: (p, n) => `Deploy of ${n} failed on ${p}`,
     deployFailedDetail: (c) => `${c ? `Commit ${c}. ` : ''}The version before keeps running.`,
     deployBack: (p, n) => `${n} deployed on ${p}`,
+    deployErrors: (p, w) => `More errors after the deploy of ${w} on ${p}`,
+    spikeAfterDeploy: (w, m) => `A deploy of ${w} went live ${m} min before; it may be related.`,
+    deployErrorsDetail: (a, b, m, f) =>
+      `${a} ${a === 1 ? 'error' : 'errors'} in the ${m} min after it, ${b} in the ${m} min before${f > 0 ? `; ${f} new ${f === 1 ? 'issue' : 'issues'}` : ''}. The deploy may have brought them.`,
+    deployErrorsOver: (p, w) => `Errors back to normal after the deploy of ${w} on ${p}`,
     logAlert: (p, s) => `Log alert on ${p}: ${s}`,
     logAlertLines: (n, m) => `${n} matching ${n === 1 ? 'line' : 'lines'} in the last ${m} min.`,
     logAlertOver: (p, s) => `${s} is quiet again on ${p}`,
@@ -354,6 +363,11 @@ const words: Record<AlertLocale, Words> = {
     deployFailed: (p, n) => `Deploy de ${n} falhou em ${p}`,
     deployFailedDetail: (c) => `${c ? `Commit ${c}. ` : ''}A versão anterior continua rodando.`,
     deployBack: (p, n) => `${n} publicado em ${p}`,
+    deployErrors: (p, w) => `Mais erros depois do deploy de ${w} em ${p}`,
+    spikeAfterDeploy: (w, m) => `Um deploy de ${w} entrou no ar ${m} min antes; pode ter relação.`,
+    deployErrorsDetail: (a, b, m, f) =>
+      `${a} ${a === 1 ? 'erro' : 'erros'} nos ${m} min depois, ${b} nos ${m} min antes${f > 0 ? `; ${f} ${f === 1 ? 'erro novo' : 'erros novos'}` : ''}. O deploy pode ter trazido.`,
+    deployErrorsOver: (p, w) => `Erros voltaram ao normal depois do deploy de ${w} em ${p}`,
     logAlert: (p, s) => `Alerta de log em ${p}: ${s}`,
     logAlertLines: (n, m) =>
       `${n} ${n === 1 ? 'linha encontrada' : 'linhas encontradas'} nos últimos ${m} min.`,
@@ -474,7 +488,6 @@ export function duration(ms: number, locale: AlertLocale): string {
 interface IncidentData {
   name?: string
   /** Opened by hand: what the person wrote and their name. */
-  title?: string
   description?: string
   by?: string
   /** Security: the severity of its rule and the findings it names. */
@@ -506,6 +519,13 @@ interface IncidentData {
   gaveUp?: boolean
   why?: string | null
   commit?: string
+  /** Deploy brought errors: the deploy's version, errors before and after it, issues first seen after. */
+  version?: string
+  before?: number
+  after?: number
+  newIssues?: number
+  /** Error spike: the production deploy that went live in the hour before it, when there was one. */
+  deploy?: { name?: string; version?: string; commit?: string; live: string }
   /** Log alert: the saved search's name and the minutes its count covers. */
   search?: string
   window?: number
@@ -559,7 +579,7 @@ export function describe(
   const reason = data.reason ? failureText(data.reason, locale) : null
 
   if (incident.kind === 'manual') {
-    const title = data.title ?? ''
+    const title = data.name ?? ''
     return {
       title:
         event === 'open'
@@ -592,6 +612,14 @@ export function describe(
       detail: [
         w.spikeNormal(Math.round(data.normal ?? 0)),
         issue ? w.spikeTop(issue, top?.count ?? 0) : '',
+        data.deploy
+          ? w.spikeAfterDeploy(
+              [data.deploy.name, data.deploy.version || (data.deploy.commit ?? '').slice(0, 7)]
+                .filter(Boolean)
+                .join(' '),
+              Math.max(0, Math.round((started - new Date(data.deploy.live).getTime()) / 60_000)),
+            )
+          : '',
       ]
         .filter(Boolean)
         .join(' '),
@@ -814,6 +842,20 @@ export function describe(
       detail: shown.join('; '),
     }
   }
+  if (incident.kind === 'deploy_errors') {
+    const what = [name, data.version || (data.commit ?? '').slice(0, 7)].filter(Boolean).join(' ')
+    return event === 'resolve'
+      ? { title: w.deployErrorsOver(incident.project_name, what), detail: '' }
+      : {
+          title: w.deployErrors(incident.project_name, what),
+          detail: w.deployErrorsDetail(
+            data.after ?? 0,
+            data.before ?? 0,
+            data.minutes ?? 30,
+            data.newIssues ?? 0,
+          ),
+        }
+  }
   if (incident.kind === 'domain_expiring') {
     return event === 'open'
       ? { title: w.domain(incident.project_name, name, data.days ?? 0), detail: '' }
@@ -849,6 +891,7 @@ const PRODUCT_KINDS = new Set<string>([
   'container_down',
   'container_restarting',
   'deploy_failed',
+  'deploy_errors',
   'error_spike',
   'key_event_stopped',
   'service_silent',

@@ -58,10 +58,27 @@ senha para tentar outra vez.
 No mesmo lugar você cria **novos códigos reserva** (os antigos deixam de
 funcionar) ou **desliga**; os dois pedem a sua senha.
 
-Perdeu o celular e os códigos reserva? Um dono também não consegue lê-los.
-Enquanto não houver um jeito no painel, quem administra a instalação apaga a
-linha da pessoa em `auth_two_factor` e põe `twoFactorEnabled` como false em
-`auth_user`.
+Perdeu o celular e os códigos reserva? Um dono também não consegue lê-los, mas
+pode zerar o login em duas etapas da pessoa: em **Configurações › Membros**,
+abra o menu da linha e aperte **Zerar login em duas etapas**. O app
+autenticador e as passkeys saem daquela conta; a pessoa entra com a senha e
+configura de novo. Só quem é dono de todas as organizações em que a pessoa está
+pode zerar, e ninguém zera o próprio.
+
+## Exigir de todo mundo
+
+O dono pode tornar o login em duas etapas obrigatório em **Configurações ›
+Geral › Login em duas etapas**. O card diz quem ainda entra só com senha.
+
+- **O que vale**: uma passkey, o código de um app autenticador ou entrar com
+  Google ou GitHub (essas contas têm a própria segunda etapa).
+- **Até ativar um deles**, a pessoa vê só uma página que mostra como, com as
+  passkeys e o app autenticador dela, e os apps de IA e tokens da API dela
+  param de responder. Nada mais do painel abre.
+- **O dono vem primeiro**: a chave não liga enquanto o login do próprio dono
+  não cumpre a regra, para ninguém ficar trancado do lado de fora.
+- **A lista de Membros** mostra como cada pessoa entra, na coluna **Duas
+  etapas**.
 
 ## Entrar com Google ou GitHub
 
@@ -84,3 +101,9 @@ painel (`web`), depois reinicie:
 | GitHub   | GitHub › Settings › Developer settings › OAuth Apps › New OAuth App                                   | `<OCTADASH_URL>/api/auth/callback/github`     | `OCTADASH_GITHUB_CLIENT_ID`, `OCTADASH_GITHUB_CLIENT_SECRET`  |
 
 Um provedor com só um dos dois valores fica desligado.
+
+## Login único
+
+Organizações cujas pessoas usam um provedor de identidade da empresa (Okta,
+Microsoft Entra ID, Google Workspace, Keycloak) podem entrar com ele: a tela de
+login passa a mostrar **Continuar com SSO**. Veja [Login único (SSO)](/pt/use/sso).

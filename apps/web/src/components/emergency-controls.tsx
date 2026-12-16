@@ -5,6 +5,7 @@ import { useId, useState } from 'react'
 import { addNoteAction, closeEmergencyAction, takeEmergenciesAction } from '@/actions/emergencies'
 import { useCanAct } from '@/components/can-act'
 import { ActionForm } from './action-form'
+import { type MentionLabels, MentionPicker } from './mention-picker'
 import { SubmitButton } from './submit-button'
 import {
   AlertDialog,
@@ -74,10 +75,13 @@ function CloseDialogForm({
 /** A team note at the end of "What happened". */
 function NoteFormForm({
   incidentId,
+  members = [],
   labels,
 }: {
   incidentId: string
-  labels: { placeholder: string; add: string }
+  /** Who can be told about the note: the other members. */
+  members?: { id: string; name: string }[]
+  labels: { placeholder: string; add: string; mention?: MentionLabels }
 }) {
   // A new key after each note gives an empty field.
   const [round, setRound] = useState(0)
@@ -97,6 +101,7 @@ function NoteFormForm({
           placeholder={labels.placeholder}
           aria-label={labels.placeholder}
         />
+        {labels.mention && <MentionPicker members={members} labels={labels.mention} />}
         <SubmitButton variant="secondary">{labels.add}</SubmitButton>
       </div>
     </ActionForm>

@@ -38,6 +38,7 @@ import {
 import { usageEventHref } from '@/lib/usage-event'
 import { cn } from '@/lib/utils'
 import { loadAreaSetup } from '@/server/area-setup'
+import { deployMarks } from '@/server/deploys'
 import { type FunnelResult, loadUsage, type UsageEvent } from '@/server/usage'
 import { AreaProducts, AreaProductsPage } from './area-start'
 import { UsageStartView } from './area-start-views'
@@ -84,7 +85,10 @@ export async function UsageView({
   const percent = new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 0 })
   const now = new Date()
   const several = data.projects.length > 1
-  const words = await periodWords(data.period, data.timeZone)
+  const [words, deploys] = await Promise.all([
+    periodWords(data.period, data.timeZone),
+    deployMarks(orgId, data.projects, data.period.from, data.period.to, { withProduct: several }),
+  ])
 
   const setup = await loadAreaSetup(orgId, data.projects, 'usage')
   if (!data.anyEvent && !setup.some((s) => s.state === 'sending')) {
@@ -439,11 +443,17 @@ export async function UsageView({
             points: chartPoints,
           },
         ]}
-        marks={[]}
+        marks={deploys.marks.map((m) => ({
+          at: m.at.toISOString(),
+          label: m.label,
+          kind: 'deploy' as const,
+        }))}
         labels={{
           current: t('chart.current'),
           previous: t('chart.previous'),
           emergency: t('chart.emergency'),
+          deploy: t('chart.deploy'),
+          marks: t('chart.marks'),
           asTable: t('chart.asTable'),
           time: t('chart.time'),
         }}

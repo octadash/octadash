@@ -256,10 +256,14 @@ export function Timeline({
                       const end = (item.to ?? period.to).getTime() - period.from.getTime()
                       return (
                         <span
-                          key={`${item.incident}-${item.from.toISOString()}`}
+                          key={`${item.incident}-${item.from.toISOString()}-${item.name}`}
                           className={cn(
-                            'absolute inset-y-0 min-w-1 rounded',
-                            item.kind === 'down' ? 'bg-error' : 'bg-warn',
+                            'absolute inset-y-0 rounded',
+                            item.kind === 'deploy'
+                              ? 'w-0.5 bg-foreground/60'
+                              : item.kind === 'down'
+                                ? 'min-w-1 bg-error'
+                                : 'min-w-1 bg-warn',
                           )}
                           style={{
                             left: `${(start / total) * 100}%`,
@@ -270,18 +274,41 @@ export function Timeline({
                     })}
                   </div>
                   <ul className="flex flex-col gap-0.5 text-sm text-muted-foreground">
-                    {items.slice(-TIMELINE_ITEMS).map((item) => (
-                      <li key={`${item.incident}-${item.from.toISOString()}`}>
-                        {t(`timeline.${item.to ? 'closed' : 'open'}`, {
-                          what: t(`timeline.kinds.${kindKey(item.incident)}`, {
-                            name: item.name ?? '',
-                          }),
-                          from: format.dateTime.format(item.from),
-                          to: item.to ? format.dateTime.format(item.to) : '',
-                          duration: format.elapsed(item.from, item.to ?? period.to),
-                        })}
-                      </li>
-                    ))}
+                    {items.slice(-TIMELINE_ITEMS).map((item) =>
+                      item.kind === 'deploy' ? (
+                        <li key={`deploy-${item.from.toISOString()}-${item.name}`}>
+                          {item.link ? (
+                            <a
+                              href={item.link}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="hover:text-brand hover:underline"
+                            >
+                              {t('timeline.deploy', {
+                                name: item.name ?? '',
+                                at: format.dateTime.format(item.from),
+                              })}
+                            </a>
+                          ) : (
+                            t('timeline.deploy', {
+                              name: item.name ?? '',
+                              at: format.dateTime.format(item.from),
+                            })
+                          )}
+                        </li>
+                      ) : (
+                        <li key={`${item.incident}-${item.from.toISOString()}`}>
+                          {t(`timeline.${item.to ? 'closed' : 'open'}`, {
+                            what: t(`timeline.kinds.${kindKey(item.incident)}`, {
+                              name: item.name ?? '',
+                            }),
+                            from: format.dateTime.format(item.from),
+                            to: item.to ? format.dateTime.format(item.to) : '',
+                            duration: format.elapsed(item.from, item.to ?? period.to),
+                          })}
+                        </li>
+                      ),
+                    )}
                   </ul>
                   {items.length > TIMELINE_ITEMS && (
                     <Link href={href} className="text-sm text-brand hover:underline">
@@ -308,6 +335,7 @@ function kindKey(kind: string) {
     'container_down',
     'container_restarting',
     'deploy_failed',
+    'deploy_errors',
     'error_spike',
     'key_event_stopped',
     'service_silent',
@@ -324,6 +352,7 @@ function kindKey(kind: string) {
     'security_high',
     'security_medium',
     'security_low',
+    'manual',
   ].includes(kind)
     ? kind
     : 'other'

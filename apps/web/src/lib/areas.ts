@@ -7,6 +7,7 @@ import {
   ReceiptIcon,
   ScaleIcon,
   ShieldCheckIcon,
+  SirenIcon,
   TerminalIcon,
   TriangleAlertIcon,
   UsersIcon,
@@ -43,8 +44,15 @@ export const RESULT_ITEM = { id: 'result', icon: ScaleIcon, after: 'costs' } as 
  */
 export const SECURITY_ITEM = { id: 'security', icon: ShieldCheckIcon, after: 'uptime' } as const
 
-/** Menu items that follow an area instead of being one. */
-export const EXTRA_ITEMS = [SECURITY_ITEM, RESULT_ITEM] as const
+/**
+ * Incidents: every emergency and signal, opened by a check or by a person,
+ * with how fast someone took it (MTTA) and how long it lasted (MTTR). Not an
+ * area a product turns on. In the menu right after Uptime, before Security.
+ */
+export const INCIDENTS_ITEM = { id: 'incidents', icon: SirenIcon, after: 'uptime' } as const
+
+/** Menu items that follow an area instead of being one, in menu order. */
+export const EXTRA_ITEMS = [INCIDENTS_ITEM, SECURITY_ITEM, RESULT_ITEM] as const
 
 const AREA_IDS: readonly string[] = [
   ...AREA_ITEMS.map((item) => item.id),

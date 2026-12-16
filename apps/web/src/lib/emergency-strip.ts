@@ -12,6 +12,7 @@ export type StripKind =
   | 'container_down'
   | 'container_restarting'
   | 'deploy_failed'
+  | 'deploy_errors'
   | 'error_spike'
   | 'key_event_stopped'
   | 'service_silent'
@@ -28,6 +29,7 @@ export type StripKind =
   | 'security_high'
   | 'security_medium'
   | 'security_low'
+  | 'manual'
   | 'other'
 
 export interface StripItem {

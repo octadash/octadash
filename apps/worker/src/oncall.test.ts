@@ -119,7 +119,7 @@ describe('pageMessage', () => {
     org_id: org,
     kind: 'manual',
     level: 'emergency' as const,
-    data: { title: 'Customers cannot pay by Pix', by: 'Ana' },
+    data: { name: 'Customers cannot pay by Pix', by: 'Ana' },
     channel_ids: null,
     started_at: at,
     resolved_at: null,

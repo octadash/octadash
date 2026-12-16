@@ -18,6 +18,7 @@ import {
 import { formatMoney } from '@/lib/money'
 import { type AccountGroup, type AccountSummary, loadAccounts } from '@/server/accounts'
 import { canManage, requireWholeOrg } from '@/server/session'
+import { DeployConnections } from '@/views/deploy-connections'
 import { InfraConnections } from '@/views/infra-connections'
 import { StoreConnections } from '@/views/store-connections'
 
@@ -214,6 +215,7 @@ export default async function IntegrationsPage() {
       )}
       {accounts.length > 0 && <p className="text-sm text-muted-foreground">{t('howParts')}</p>}
       <InfraConnections orgId={org.id} manager={manager} />
+      <DeployConnections orgId={org.id} manager={manager} />
       <StoreConnections orgId={org.id} manager={manager} />
     </div>
   )

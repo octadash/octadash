@@ -135,6 +135,8 @@ ferramentas o assistente vê.
 | `issue_details`    | Erros: leitura | Um problema com o evento mais novo: cadeia de exceções e stack trace, os últimos breadcrumbs, tags, release e navegador. |
 | `list_source_maps` | Erros: leitura | Os envios de source maps dos builds de um produto (release, maps, arquivos, quando foi enviado e usado) e as variáveis que um build precisa para enviar. |
 | `delete_source_map` | Erros: escrita e apagar | Remove um envio: os erros daquele build deixam de mostrar o código-fonte. |
+| `deploys`          | Erros: leitura | Deploys de toda origem (GitHub, Vercel, Coolify, sentry-cli, `record_deploy`), do mais novo para o mais antigo: status, ambiente, se é produção, versão, commit, mensagem, autor e link; e as conexões do GitHub e da Vercel com o produto de cada repositório ou projeto. |
+| `record_deploy`    | Erros: escrita | Registra um deploy vindo de um CI ou script (`POST /api/v1/record_deploy`); o mesmo `id` atualiza o mesmo deploy. |
 | `money`            | Dinheiro: leitura | Receita, MRR, novas assinaturas, churn e cobranças falhas de um período (ou dos dias `from` a `to`) contra o anterior, por produto, com os últimos pagamentos, e como o MRR mudou (`mrrMovements`, cancelamento voluntário e involuntário). |
 | `costs`            | Custos: leitura | Gasto, receita e margem de um período (ou dos dias `from` a `to`) contra o anterior, a previsão do mês contra os orçamentos, IA hoje, por produto e por provedor. |
 | `ai_usage`         | Custos: leitura | Chamadas de modelo que os produtos informaram (OpenTelemetry `gen_ai`, eventos de IA do PostHog): chamadas, tokens e custo por produto e modelo nos últimos dias. |
@@ -162,6 +164,9 @@ ferramentas o assistente vê.
 | `set_container_product` | Monitores: escrita | Dá a apps, serviços ou bancos de uma plataforma o seu produto (ou nenhum), como a escolha da página da conexão. |
 | `set_store_app_product` | Tráfego: escrita | Dá a apps do App Store Connect o seu produto (ou nenhum), como a escolha da página da conta, e pede os relatórios à Apple. |
 | `set_play_app_product` | Tráfego: escrita | Dá a apps do Google Play o seu produto (ou nenhum), como a escolha da página da conta; eles são lidos na próxima leitura. |
+| `connect_deploys`  | Configurações: escrita | Cria o endereço do webhook para onde o GitHub ou a Vercel mandam deploys e responde com a página da conexão, onde o secret aparece ou é colado. |
+| `set_deploy_target_product` | Configurações: escrita | Dá a um repositório do GitHub ou projeto da Vercel o seu produto (ou nenhum), com os deploys antigos, como a escolha da página da conexão. |
+| `remove_deploy_connection` | Configurações: escrita e apagar | Remove uma conexão do GitHub ou da Vercel com os deploys que ela trouxe. |
 | `delete_monitor`   | Monitores: escrita e apagar | Para e apaga um monitor. |
 | `list_status_pages` | Monitores: leitura | As páginas de status públicas: o que cada uma cobre (um produto ou um grupo), endereço, domínio próprio, publicada ou rascunho, os sistemas mostrados (cada um é um monitor com nome público) e os incidentes abertos; com `page`, os incidentes dela dos últimos 90 dias com todas as atualizações. |
 | `save_status_page` | Monitores: escrita | Cria uma página de status de um produto ou grupo (um rascunho com todos os monitores) ou muda uma: título, texto abaixo do título, idioma, endereço, domínio próprio, publicada, e os sistemas mostrados com nomes públicos e seções. |
@@ -184,7 +189,7 @@ ferramentas o assistente vê.
 | `set_service_watch` | Alertas: escrita | Como Serviço parou de enviar vigia um serviço de um produto: `auto`, `off` (só registra quando sobe ou falha) ou `fixed` com minutos. |
 | `set_daily_summary` | Alertas: escrita | Liga ou desliga o resumo diário, muda o horário e os canais. |
 | `take_emergencies` | Alertas: escrita | "Estou nisso" em emergências abertas, como você. |
-| `add_emergency_note` | Alertas: escrita | Uma nota na linha do tempo de uma emergência, como você. |
+| `add_emergency_note` | Alertas: escrita | Uma nota na linha do tempo de uma emergência, como você; `mention` avisa membros (veja [Comentários e menções](/pt/use/team#comentários-e-menções)). |
 | `close_emergency`  | Alertas: escrita | "Fechar mesmo assim", com o motivo. |
 | `on_call` | Alertas: leitura | Cada escala de plantão (rodízio, quem está de plantão agora e até quando, próximos turnos, substituições) e cada política de escalonamento (para que vale, quem cada passo chama, as esperas). Veja [Plantão](/pt/use/on-call). |
 | `save_schedule` | Alertas: escrita | Cria ou muda uma escala: pessoas na ordem do rodízio, duração do turno, horário da troca e fuso, primeiro dia. |
@@ -192,7 +197,12 @@ ferramentas o assistente vê.
 | `delete_schedule`, `delete_override` | Alertas: escrita e apagar | Apaga uma escala (com as substituições) ou uma substituição. |
 | `save_escalation_policy` | Alertas: escrita | Cria ou muda uma política de escalonamento: produtos e grupos que ela cobre, passos (plantão, pessoas, canais, minutos de espera) e quantas vezes roda de novo. |
 | `delete_escalation_policy` | Alertas: escrita e apagar | Apaga uma política; as emergências que ela escalava param de escalar. |
+| `incidents` | Alertas: leitura | Toda emergência e todo sinal de um período com MTTA e MTTR, no total e por produto, grupo, pessoa que assumiu primeiro e gravidade, e os mais recentes. |
+| `open_incident` | Alertas: escrita | Abre um incidente à mão em um produto (emergência ou sinal), avisado e escalado como qualquer emergência, a não ser que você assuma. |
 | `update_issue`     | Erros: escrita | Resolver, resolver na próxima versão, ignorar (até mais eventos, mais pessoas, um dia ou para sempre), reabrir, assumir ou largar um issue. |
+| `list_comments`    | Erros: leitura | Os comentários de um erro: quem, quando, o texto e quem foi citado. |
+| `add_comment`      | Erros: escrita | Comenta em um erro como você; `mention` avisa membros do jeito que cada um escolheu em Notificações. |
+| `delete_comment`   | Erros: escrita e exclusão | Apaga um comentário seu, ou de qualquer pessoa se você for dono ou admin. |
 | `list_key_events`, `set_key_event` | Eventos-chave: leitura, escrita | Os eventos-chave por produto, e qual evento conta como cadastro; marca ou desmarca um. |
 | `set_signup_event` | Eventos-chave: escrita | Escolhe o evento que conta como cadastro em um produto, ou volta aos nomes de costume (signed_up, signup...). |
 | `list_funnels`, `save_funnel` | Uso do produto: leitura, escrita | Os funis; cria ou muda um (2 a 8 passos, 1 a 90 dias). |
@@ -214,7 +224,9 @@ ferramentas o assistente vê.
 | `save_segment` | Uso do produto: escrita | Cria ou muda um segmento: pessoas que fizeram um evento algumas vezes nos últimos dias, que não fizeram, ou com uma propriedade no perfil. Veja [Segmentos](/pt/send-data/product-usage#segmentos). |
 | `delete_segment` | Uso do produto: escrita e apagar | Apaga um segmento; os alertas que usavam ele voltam a olhar todo mundo. |
 | `delete_person`    | Produtos: escrita e apagar | Apaga os dados de uma pessoa em um produto quando ela pede, pelo id que o app envia para ela, como **Configurações do produto** > **Dados de uma pessoa** faz. Devolve as linhas encontradas por tabela. Veja [Privacidade](/pt/privacy#apagar-os-dados-de-uma-pessoa). |
-| `panel_page`       | Qualquer | A página do painel para o que só uma pessoa faz lá: colar uma chave de Dinheiro ou Custos, adicionar um canal ou trocar o token dele, membros e convites, o vigia externo, locais de checagem, links de TV, apps de IA, integrações, a chave do App Store Connect, a conta de serviço do Google Play, o token dos source maps, exportar dados, plantão (onde cada pessoa cria o link da agenda). |
+| `panel_page`       | Qualquer | A página do painel para o que só uma pessoa faz lá: colar uma chave de Dinheiro ou Custos, adicionar um canal ou trocar o token dele, membros e convites, o vigia externo, locais de checagem, links de TV, apps de IA, integrações, a chave do App Store Connect, a conta de serviço do Google Play, o token dos source maps, exportar dados, plantão (onde cada pessoa cria o link da agenda), login único. |
+| `sso`              | Configurações: leitura (donos e admins) | O login único da organização: se está ligado, o emissor e o client ID (nunca o segredo), os domínios de e-mail, o papel de quem é novo, o endereço de retorno e o registro no DNS que prova os domínios. Veja [Login único (SSO)](/pt/use/sso). |
+| `verify_sso_domains` | Configurações: escrita (donos e admins) | Procura o registro no DNS de cada domínio; encontrado em todos, o login único liga. |
 | `set_item_quota`   | Configurações: escrita (donos) | A cota mensal de itens da organização; null remove. |
 | `watcher_status`   | Qualquer | Se o vigia externo está configurado e se o último ping funcionou. |
 | `uptime_locations` | Configurações: leitura | Os lugares que checam os monitores (este servidor e cada sonda), quando cada um enviou a última checagem e quantos precisam concordar. Veja [Locais de checagem](/pt/self-hosting/check-locations). |
@@ -244,8 +256,10 @@ ferramentas o assistente vê.
 | `set_tax_rate` | Custos: escrita | O percentual da receita pago em imposto, da organização ou de um produto, para a estimativa até o imposto pago ser registrado. |
 | `update_channel`, `test_channel` | Alertas: escrita | Renomeia um canal, muda o idioma, desliga ou liga; manda uma mensagem de teste. |
 | `delete_channel`   | Alertas: escrita e apagar | Apaga um canal. |
-| `organization`     | Configurações: leitura | Nome, moeda, fuso horário e os membros com os papéis e os produtos que cada um vê. |
+| `organization`     | Configurações: leitura | Nome, moeda, fuso horário, se o login em duas etapas é exigido, e os membros com os papéis, os produtos que cada um vê e como entram. |
 | `audit_log`        | Configurações: leitura | [Registro de auditoria](/pt/use/team#registro-de-auditoria): quem mudou o quê, do mais novo ao mais antigo, filtrado por item, pessoa, produto ou dias. |
+| `my_notifications` | Configurações: leitura | [Suas notificações](/pt/use/team#suas-notificações): o que chega até você (dono do token) por assunto e por onde, seus canais, e se o e-mail pode ser enviado. |
+| `set_my_notifications` | Configurações: escrita | Escolhe, por assunto, o seu e-mail ou seus canais, e quais produtos. Adicionar um canal seu responde com o link do painel (exige segredo). |
 | `set_overview_cards` | Configurações: escrita | Quais cards aparecem no topo da Visão geral, e em que ordem, para a pessoa que aprovou o app; vazio volta a mostrar todos. |
 | `rename_organization`, `set_region` | Configurações: escrita | Renomeia a organização; define moeda e fuso horário. |
 

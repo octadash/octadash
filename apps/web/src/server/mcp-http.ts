@@ -4,6 +4,7 @@ import { handleMcp, RPC } from '@/lib/mcp'
 import { services } from '@/server/context'
 import { instructionsFor, toolsFor } from '@/server/mcp-tools'
 import { CORS, resourceMetadataUrl } from '@/server/oauth'
+import { mustTurnOnTwoStep } from '@/server/two-step'
 
 /**
  * No token, or one revoked or past its hour: the header tells the app where
@@ -36,8 +37,13 @@ export async function serveMcp(request: Request) {
   const token = header.toLowerCase().startsWith('bearer ') ? header.slice(7).trim() : ''
   const { db } = services()
   const found = token ? await findApiToken(db, token) : null
-  // A token acts for whoever made it: it stops when they leave or stop managing.
-  if (!found?.createdBy || !(await isOrgManager(db, found.orgId, found.createdBy)))
+  // A token acts for whoever made it: it stops when they leave or stop managing,
+  // and while the organization requires two-step sign-in they have not turned on.
+  if (
+    !found?.createdBy ||
+    !(await isOrgManager(db, found.orgId, found.createdBy)) ||
+    (await mustTurnOnTwoStep(found.orgId, found.createdBy))
+  )
     return unauthorized()
 
   let body: unknown

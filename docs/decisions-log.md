@@ -1526,6 +1526,50 @@ and a fourth role, viewer, only reads.
   it ends when every one it names was fixed or accepted (accepting ends it at
   once, without waiting for the next run). Domain expiry keeps its own rule.
 
+## Deploy marks and "more errors after a deploy" (2026-12-16)
+
+Part of block B (teams and incidents). Every production deploy becomes a mark
+on the Errors, Traffic and Usage charts, on the Overview and product page
+timelines and on the emergency page.
+
+- **One reading for every source.** GitHub, Vercel, the API and sentry-cli go
+  to a new `deploy` table; Coolify's stay in `infra_event` and are read with
+  them (`listDeploys` merges both). A restart that built nothing is not a
+  deploy.
+- **GitHub and Vercel by signed webhook, per organization.** A `connection`
+  like the other integrations, with its own address
+  (`/hooks/deploys/<platform>/<token>`). GitHub: Octadash makes the secret and
+  shows it only on the connection's page, to owners and admins (the MCP
+  answers with that page, never the secret). Vercel shows its own secret
+  once, so the person pastes it; until then its webhooks are refused (401).
+  GitHub reads deployment statuses and published releases, which also covers
+  Vercel Hobby, Netlify and Render through their GitHub integration. Vercel's
+  account webhooks need Pro or Enterprise.
+- **Product per repository or project, never guessed.** Like Coolify
+  resources: each target shows up with its first webhook and a person picks
+  its product. Deploys are kept from the start without a product and move
+  with it when one is picked.
+- **Events that are not deploys are answered 202 and not kept.** The setup
+  asks only for deploy events; a push someone ticked too says nothing about
+  deploys, and keeping every push of every repository would fill the table.
+  Every deploy event keeps the whole body in `data`.
+- **Production only on the charts.** Everything counts as production except
+  preview, staging, dev, test, QA, sandbox, homolog, UAT, demo, beta and alpha,
+  so a custom name ("prod-eu") still shows. Failed deploys show on the
+  emergency page, not on charts.
+- **Recording from a CI lives with Errors** (`record_deploy`, write on
+  Errors), as sentry-cli's releases do; connecting lives with Settings.
+- **"More errors after a deploy" is a signal, on by default.** The errors in
+  the window after a production deploy (30 min) against the same window
+  before: at least 10 and 3 times as many. Judged once per deploy when the
+  window ends; of two deploys inside one window only the last is. The text
+  says the deploy "may have brought" the errors, never "caused" (diagnosis
+  rule). It closes on a later production deploy, when errors fall back, or
+  after a day. Its numbers are called `before`, `errors` and `watch` because
+  `minutes` already means "notify after" for every rule.
+- **Error spike says the deploy too.** An error spike with a production
+  deploy in the hour before names it, with the same "may be related".
+
 ## Security step 2: subdomains (2026-12-16)
 
 - **Inventory per organization and domain, not per product**: two products on
@@ -1735,3 +1779,141 @@ Block C, item 1, built during the backlog sprint the maintainer asked for.
   account of the product, the way cost per customer already does.
 - PostHog `$set` events and `/engage/` keep going to `received` as they came;
   with profiles on they are also read into the profile.
+
+## Notifications per person (2026-12-16)
+
+Block B item "notification per person". Each person chooses what reaches
+them and where, on top of the team's channels.
+
+- Topics: emergency, signal, notice (new issue), daily summary, mention, page
+  (on-call). Destinations: the account's e-mail, or the person's own channels.
+- Defaults keep today's behavior: emergencies, signals, notices and the
+  summary go to the team's channels only; mentions and on-call calls go by
+  e-mail, because they name one person and nobody else would see them.
+- Own channels are rows of `channel` with `user_id` set. Every team list
+  (alert rules, summary, invitations, the Channels page, the MCP) leaves them
+  out, so the team never sends to a person's private chat by accident.
+- Personal e-mail goes through the organization's first e-mail channel (SMTP
+  or Resend), to the account's address. No second mailer setting.
+- The summary goes to people who chose it even when the team summary is off,
+  at the organization's hour, with only their products.
+- Each personal attempt is a `notification` row with `user_id`, so the
+  emergency timeline and each channel's "last sent" work as for the team.
+- The MCP reads and sets one's own choices; adding an own channel needs a
+  secret, so the tool answers with the panel link.
+
+## Comments and mentions (2026-12-16)
+
+Block B item "comments with mentions".
+
+- Error issues get `issue_comment`; emergencies keep their notes
+  (`incident_event` kind `note`), which now carry `mentions`. One timeline per
+  emergency, no second thread beside it.
+- A mention is a member id, from the **Notify** picker or from "@word" in the
+  text (first name, whole name without spaces, or the e-mail before the "@",
+  accents ignored). The author never mentions themselves.
+- Mentions go through the person's Notifications choices (topic `mention`, by
+  e-mail by default), sent after the answer (`after()`), each attempt a
+  `notification` row with `user_id` and event `mention`.
+- A comment is deleted by its author or an owner or admin, kept hidden in the
+  database so the audit log line still points somewhere.
+## Incidents by hand, MTTA and MTTR (2026-12-16)
+
+Last items of the incident tools in block B, same push.
+
+- **A page of its own, "Incidents"**, right after Uptime in the menu, for
+  every product, a group or one product, like Security. Not in Uptime: an
+  incident can come from any area (payments, costs, errors).
+- **Opening by hand needs one product**: every incident belongs to a product,
+  so filters, groups and policies keep working. A problem across products is
+  opened on the main one and the others named in the details.
+- **Emergency or signal, chosen by the person.** An emergency is told at once
+  (no wait) on every channel of the organization and escalates like any
+  other; a signal only counts.
+- **"I'm on it" ticked by default**: whoever opens it usually is the one
+  handling it, so nobody is paged at 3 a.m. for something already in hand.
+  Untick to call whoever is on call.
+- **Only closing ends it**: no check can tell it is over.
+- **MTTA starts when people were told**, after the rule's wait, not at the
+  first failed check: the wait is a rule choice, not the team's reaction.
+  Taking it before the message counts as zero. Measured to the first "I'm on
+  it" from anyone, even if someone else took over later.
+- **Means, not medians, with the counts beside them** (taken of all, ended
+  and open), as Better Stack and Grafana show them. Grouped incidents and
+  notices stay out, so one server down with ten products counts once.
+- **Opened by hand is a kind like any other** (`manual`): the strip, the
+  timeline of the Overview, the messages and the emergency page read it.
+
+## Single sign-on with OpenID Connect (2026-12-16)
+
+Block B item. One identity provider per organization, OIDC only for now;
+Better Auth's SSO plugin (`@better-auth/sso`) signs people in.
+
+- **Octadash manages the provider, the plugin only signs in.** The plugin's
+  register, update, delete, list and domain-verification endpoints are in
+  `disabledPaths` and `providersLimit` is 0: any signed-in member could
+  otherwise register a provider. `packages/auth/src/sso.ts` writes
+  `auth_sso_provider` with the panel's checks, so the panel and the MCP share
+  them.
+- **No sign-in until every email domain is proven by DNS** (TXT
+  `_octadash.<domain>` = `octadash-verify=<token>`, the plugin's
+  `domainVerification`). Whoever controls the domain controls its addresses;
+  that is what makes creating accounts and reaching existing ones safe. A
+  domain belongs to one organization; shared mail services (gmail.com and the
+  like) are refused; adding a domain asks for the record again.
+- **The provider speaks only for its own domains** (`resolveUser` rejects any
+  other email), so it can't create an account for someone else's address.
+- **Existing accounts are reached by email** (`resolveUser` returns `link`),
+  even when the address was never confirmed, because on a closed install only
+  the owner and invited people have accounts. With `OCTADASH_OPEN_SIGNUP` an
+  unconfirmed account is refused: someone could have opened it for another
+  person's address.
+- **SSO creates accounts without an invitation** (the sign-up hook lets
+  `/sso/*` through); the person joins with the organization's default role
+  (member or admin, never owner). People already in the organization keep
+  their role.
+- **A new issuer, or turning SSO off, deletes the links** (`auth_account`
+  rows of that provider): another provider is another `sub` space, and the
+  callback id (`sso-<org slug>`) is reused.
+- **Discovery is done by Octadash** with the plugin's `discoverOIDCConfig`,
+  after checking that the issuer is https and resolves to public addresses.
+  Providers inside a private network go in `OCTADASH_SSO_TRUSTED_ORIGINS`
+  (also Better Auth's `trustedOrigins`, which it needs on every sign-in).
+- **The client secret is kept by Better Auth in `auth_sso_provider`**, like
+  the OAuth tokens in `auth_account`; the panel never shows it again.
+- **MCP and API: `sso` (read) and `verify_sso_domains`.** Setting it up takes
+  a secret and lets a provider create accounts, so it stays in the panel
+  (`panel_page sso`), like members and invitations.
+- **Two-step sign-in**: the provider's own second step counts; Octadash's
+  code stays on the password sign-in. When owners can require two-step
+  sign-in for an organization, an SSO sign-in should count as meeting it.
+- **Tested** against an OpenID provider started inside the test
+  (`oauth2-mock-server`), the whole browser trip included, in the CI job that
+  has Postgres.
+- **Next:** SAML (the plugin has it) and SCIM provisioning; an option to make
+  SSO the only way in for the organization's domains.
+
+## Requiring two-step sign-in and resetting it (2026-12-16)
+
+The rest of block B's access work: an owner can require two-step sign-in for
+the organization and reset a member's.
+
+- **What counts as two steps**: a TOTP app code, a passkey, or an account that
+  signs in only with Google or GitHub (those providers have their own second
+  step, and Octadash can't add one to them). A password-only account does not.
+- **Required means a gate, not a lockout.** `organization_settings.require_two_factor`;
+  `requireOrg()` returns `needsTwoStep` and the panel layout shows only the
+  passkey and app-code cards (the same component as the profile) with a sign-out
+  button. Server actions and route handlers refuse through `requireTwoStepDone()`
+  and `signedInOrg()`; the MCP and the REST API refuse that person's tokens, so a
+  token made before the rule can't skip it.
+- **The owner goes first.** The switch refuses while the owner's own sign-in is
+  password-only, so turning it on can't lock out the only person who can turn
+  it off.
+- **Reset is for a lost phone or passkey**: it deletes the person's
+  `auth_two_factor` row and passkeys and sets `twoFactorEnabled` to false, in one
+  transaction. Only an owner, never on themselves, and only when the requester
+  owns every organization the person is in: a user's sign-in is shared by all
+  their organizations, so the owner of one can't weaken another's.
+- **Not done**: requiring it per role, a grace period before the gate, and an
+  email to the person when their two-step sign-in is reset.

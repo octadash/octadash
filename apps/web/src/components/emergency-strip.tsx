@@ -9,6 +9,7 @@ import {
   CheckIcon,
   ClockIcon,
   GlobeIcon,
+  HandIcon,
   InfoIcon,
   ReceiptIcon,
   RefreshCwIcon,
@@ -80,6 +81,7 @@ const KIND_ICON: Record<StripKind, typeof ActivityIcon> = {
   container_down: ServerCrashIcon,
   container_restarting: RefreshCwIcon,
   deploy_failed: RocketIcon,
+  deploy_errors: RocketIcon,
   error_spike: BugIcon,
   key_event_stopped: UserIcon,
   service_silent: UnplugIcon,
@@ -96,6 +98,7 @@ const KIND_ICON: Record<StripKind, typeof ActivityIcon> = {
   security_high: ShieldAlertIcon,
   security_medium: ShieldAlertIcon,
   security_low: ShieldAlertIcon,
+  manual: HandIcon,
   other: TriangleAlertIcon,
 }
 

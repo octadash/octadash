@@ -54,10 +54,27 @@ password to get a new try.
 In the same place you can make **new backup codes** (the old ones stop
 working) or **turn it off**; both ask for your password.
 
-Lost the phone and the backup codes? An owner can't read them either. Until
-there is a reset in the panel, the install's administrator removes the row of
-that person in `auth_two_factor` and sets `twoFactorEnabled` to false on
-`auth_user`.
+Lost the phone and the backup codes? An owner can't read them either, but can
+reset the person's two-step sign-in: in **Settings › Members**, open the row's
+menu and press **Reset two-step sign-in**. The authenticator app and the
+passkeys leave that account; the person signs in with the password and sets
+them up again. Only an owner of every organization that person is in can reset
+it, and nobody resets their own.
+
+## Require it for everyone
+
+An owner can make two-step sign-in mandatory in **Settings › General ›
+Two-step sign-in**. The card says who still signs in with only a password.
+
+- **What counts**: a passkey, a code from an authenticator app, or signing in
+  with Google or GitHub (those accounts have their own second step).
+- **Until they turn one on**, a person sees only a page that shows how, with
+  their passkeys and authenticator app, and their AI apps and API tokens stop
+  answering. Nothing else in the panel opens.
+- **The owner goes first**: the switch refuses to turn on while the owner's
+  own sign-in doesn't meet it, so nobody locks themselves out.
+- **The Members list** shows how each person signs in, in the **Two-step**
+  column.
 
 ## Sign in with Google or GitHub
 
@@ -79,3 +96,9 @@ environment of the panel (`web`), then restart it:
 | GitHub   | GitHub › Settings › Developer settings › OAuth Apps › New OAuth App                                     | `<OCTADASH_URL>/api/auth/callback/github`     | `OCTADASH_GITHUB_CLIENT_ID`, `OCTADASH_GITHUB_CLIENT_SECRET`  |
 
 A provider with only one of its two values set stays off.
+
+## Single sign-on
+
+Organizations whose people use a company identity provider (Okta, Microsoft
+Entra ID, Google Workspace, Keycloak) can sign in with it: the sign-in page
+then shows **Continue with SSO**. See [Single sign-on](/use/sso).

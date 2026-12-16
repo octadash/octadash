@@ -3,9 +3,11 @@
   "pages": [
     "overview",
     "uptime",
+    "incidents",
     "maintenance",
     "status-pages",
     "containers",
+    "deploys",
     "security",
     "app-store",
     "google-play",
@@ -21,6 +23,7 @@
     "api",
     "install-with-ai",
     "sign-in",
+    "sso",
     "members"
   ]
 }

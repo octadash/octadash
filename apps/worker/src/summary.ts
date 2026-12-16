@@ -3,6 +3,7 @@ import {
   aiModelUse,
   claimSummaryDay,
   convertMinor,
+  coversProduct,
   type createClickHouse,
   type Db,
   errorsByProduct,
@@ -18,6 +19,7 @@ import {
   type PaymentDay,
   type PendingIncident,
   paymentDays,
+  personTargets,
   recordNotification,
   signupsByProduct,
   trafficBreakdown,
@@ -26,6 +28,7 @@ import {
 import type { PgBoss } from 'pg-boss'
 import { alertLocale } from './alert-text'
 import { channelConfig, notifiers, SEND_TIMEOUT_MS } from './alerts'
+import { sendToPerson } from './person-alerts'
 import { summaryMessage } from './summary-text'
 
 export const SUMMARY_QUEUE = 'daily-summary'
@@ -257,20 +260,45 @@ export function createSummaries(deps: SummaryDeps) {
       const local = localNow(at, org.timeZone)
       if (!summaryDue(local.minutes, org.hour)) continue
       try {
-        await sendOne(org.orgId, org.channelIds, local.day, at)
+        await sendOne(org.orgId, org.enabled ? org.channelIds : [], local.day, at)
       } catch (err) {
         deps.log.warn({ err, org: org.orgId }, 'daily summary failed')
       }
     }
   }
 
+  /**
+   * `channelIds` are the team channels chosen (null: all of them; empty: the
+   * team summary is off). The people who chose the summary get it too, on
+   * their e-mail and channels, with only their products.
+   */
   async function sendOne(orgId: string, channelIds: string[] | null, today: string, at: Date) {
     const channels = (await listEnabledChannels(deps.db, [orgId])).filter(
       (c) => channelIds === null || channelIds.includes(c.id),
     )
-    if (channels.length === 0) return
+    const people = await personTargets(deps.db, [orgId], 'summary')
+    if (channels.length === 0 && people.length === 0) return
     const data = await collectSummary(deps.db, deps.clickhouse, orgId, addDays(today, -1))
     if (!(await claimSummaryDay(deps.db, orgId, today))) return
+    const mailers = new Map()
+    await Promise.all(
+      people.map((person) => {
+        const own: SummaryData = {
+          ...data,
+          products: data.products.filter((p) => coversProduct(person, p.id)),
+          open: data.open.filter((i) => coversProduct(person, i.project_id)),
+        }
+        return sendToPerson(
+          { db: deps.db, secret: deps.secret, log: deps.log, fetch: fetchFn },
+          person,
+          (locale) => summaryMessage(own, { now: at, locale, panelUrl: deps.panelUrl }),
+          { event: 'summary', incidentIds: [] },
+          mailers,
+        ).catch((err: unknown) => {
+          deps.log.warn({ err, user: person.userId }, 'personal summary failed')
+        })
+      }),
+    )
     await Promise.all(
       channels.map(async (channel) => {
         let error: string | null = null
