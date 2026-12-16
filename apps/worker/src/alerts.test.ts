@@ -140,6 +140,47 @@ describe('alert text', () => {
     expect(over.body).toBe('O pico durou 7 min.')
   })
 
+  it('lists new security findings and links to the emergency', () => {
+    const findings = Array.from({ length: 7 }, (_, i) => ({
+      check: i === 0 ? 'tls_old' : 'hsts',
+      asset: `s${i}.example.com`,
+    }))
+    const security = incident({
+      kind: 'security_high',
+      level: 'signal',
+      data: { severity: 'high', count: 7, findings },
+    })
+    const open = alertMessage([security], 'open', {
+      now: NOW,
+      locale: 'en',
+      panelUrl: 'https://x.dev',
+    })
+    expect(open.title).toBe('Lumen Notes: 7 new high security problems')
+    expect(open.body).toMatch(/^old TLS accepted \(s0\.example\.com\); HSTS missing/)
+    expect(open.body).toMatch(/and 2 more$/)
+    expect(open.url).toBe('https://x.dev/p/lumen/emergencies/i1')
+    const pt = alertMessage(
+      [
+        {
+          ...security,
+          kind: 'security_critical',
+          data: { severity: 'critical', count: 1, findings: [findings[0]] },
+        },
+      ],
+      'open',
+      { now: NOW, locale: 'pt-BR', panelUrl: 'https://x.dev' },
+    )
+    expect(pt.title).toBe('Lumen Notes: 1 problema novo de segurança crítico')
+    const over = alertMessage([{ ...security, resolved_at: NOW }], 'resolve', {
+      now: NOW,
+      locale: 'pt-BR',
+      panelUrl: 'https://x.dev',
+    })
+    expect(over.title).toBe(
+      'Lumen Notes: os problemas novos de segurança altos foram resolvidos ou aceitos',
+    )
+  })
+
   it('says a new issue as a notice, and several as one message', () => {
     const fresh = incident({
       kind: 'new_issue',

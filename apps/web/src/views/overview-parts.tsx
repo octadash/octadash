@@ -319,6 +319,10 @@ function kindKey(kind: string) {
     'free_tier',
     'signups_dropped',
     'pageviews_dropped',
+    'security_critical',
+    'security_high',
+    'security_medium',
+    'security_low',
   ].includes(kind)
     ? kind
     : 'other'

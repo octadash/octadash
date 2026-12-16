@@ -28,6 +28,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
+import { SECURITY_CHECKS } from '@/lib/security-checks'
 import { services } from '@/server/context'
 import { canManage, requireOrg } from '@/server/session'
 import { listProjects } from '@/server/visible'
@@ -40,21 +41,6 @@ const BADGE = {
   medium: 'warn',
   low: 'secondary',
 } as const
-
-/** The checks this version runs, in the order their explanations are written. */
-const KNOWN = new Set([
-  'hsts',
-  'csp',
-  'frame',
-  'nosniff',
-  'referrer',
-  'cookie_secure',
-  'cookie_httponly',
-  'cookie_samesite',
-  'spf',
-  'dmarc',
-  'domain_expiry',
-])
 
 /**
  * Security of some products (null: every one): what the daily checks found
@@ -142,15 +128,18 @@ export async function SecurityView({
   )
 
   const checkText = (check: string, key: 'title' | 'meaning' | 'fix') =>
-    KNOWN.has(check) ? t(`checks.${check}.${key}` as never) : key === 'title' ? check : ''
+    SECURITY_CHECKS.has(check) ? t(`checks.${check}.${key}` as never) : key === 'title' ? check : ''
 
   const detailOf = (f: Finding) => {
     const d = f.detail as {
       cookies?: string[]
       days?: number
       expiresAt?: string
-      problem?: string
+      problem?: string | null
       value?: string | null
+      versions?: string[]
+      cipher?: string
+      bits?: number
     }
     if (f.check === 'domain_expiry' && typeof d.days === 'number' && d.expiresAt)
       return t('detail.expires', {
@@ -158,6 +147,15 @@ export async function SecurityView({
         date: format.dateTime(new Date(d.expiresAt), { dateStyle: 'medium' }),
       })
     if (d.cookies?.length) return t('detail.cookies', { names: d.cookies.join(', ') })
+    if (f.check === 'tls_old' && d.versions?.length)
+      return t('detail.tls_versions', {
+        versions: format.list(d.versions.map((v) => v.replace('TLSv', 'TLS '))),
+      })
+    if (f.check === 'tls_cipher' && d.problem === 'anonymous') return t('detail.tls_anonymous')
+    if (f.check === 'tls_cipher' && d.problem === 'no_forward_secrecy')
+      return t('detail.tls_no_forward_secrecy', { cipher: d.cipher ?? '' })
+    if (f.check === 'tls_key' && typeof d.bits === 'number')
+      return t('detail.tls_key', { bits: d.bits })
     if (d.problem && d.problem !== 'missing' && (f.check === 'spf' || f.check === 'dmarc'))
       return t(`detail.${f.check}_${d.problem}` as never)
     return ''

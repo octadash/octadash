@@ -1482,3 +1482,26 @@ and a fourth role, viewer, only reads.
   (`CanActProvider`).
 - **Not yet:** a limit per area (a viewer who sees only Money), per-person
   notifications (block B, later item) and SSO groups mapped to products.
+
+## Security step 2: TLS and one rule per severity (2026-12-16)
+
+- **TLS is read with handshakes a browser could make**, never a scanner's: the
+  normal one, one per old version (TLS 1.0, 1.1), one with only anonymous
+  ciphers and, when the server has no TLS 1.3, one with only forward-secret
+  ciphers. What the worker's own OpenSSL cannot offer (3DES, RC4 and NULL are
+  not built into Node's) is not judged, so nothing is reported on a guess.
+- **Severities:** TLS 1.0/1.1 accepted is medium (retired by RFC 8996, fails
+  PCI DSS, but no attack on a current browser); anonymous ciphers, a key under
+  2048 bits (RSA) or 224 bits (EC), a self-signed certificate and an incomplete
+  chain are high. Accepting ciphers without forward secrecy _alongside_ good
+  ones is not a finding: Cloudflare's default does it and the owner cannot
+  change it on the free plan; only a server with no forward secrecy at all is
+  (medium). Expired and wrong-name certificates stay with Uptime, which already
+  fails on them. Revocation (OCSP) is next.
+- **One rule per severity, as the product doc says**, seeded critical =
+  emergency, high and medium = signal, low = off. One incident per product and
+  severity, not per finding: twenty products with a hundred findings stay
+  readable. It opens only on new or returning findings (what was already listed
+  never alerts after the deploy), later findings of that severity join it, and
+  it ends when every one it names was fixed or accepted (accepting ends it at
+  once, without waiting for the next run). Domain expiry keeps its own rule.

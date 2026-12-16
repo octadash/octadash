@@ -13,6 +13,7 @@ import {
   GlobeIcon,
   type LucideIcon,
   ReceiptIcon,
+  ShieldCheckIcon,
   TerminalIcon,
   UserIcon,
   WalletIcon,
@@ -28,7 +29,7 @@ import { Card } from './ui/card'
 /** Which area each rule belongs to, so the list reads area by area. */
 const RULE_AREA: Record<
   IncidentKind,
-  'uptime' | 'traffic' | 'errors' | 'usage' | 'logs' | 'money' | 'costs'
+  'uptime' | 'security' | 'traffic' | 'errors' | 'usage' | 'logs' | 'money' | 'costs'
 > = {
   monitor_down: 'uptime',
   heartbeat_missed: 'uptime',
@@ -49,6 +50,10 @@ const RULE_AREA: Record<
   new_issue: 'errors',
   signups_dropped: 'usage',
   pageviews_dropped: 'traffic',
+  security_critical: 'security',
+  security_high: 'security',
+  security_medium: 'security',
+  security_low: 'security',
 }
 
 /**
@@ -157,6 +162,7 @@ export async function RulesList({
     .filter((channel) => channel.enabled)
     .map((channel) => ({ id: channel.id, name: channel.name }))
   const uptime = INCIDENT_KINDS.filter((kind) => RULE_AREA[kind] === 'uptime')
+  const security = INCIDENT_KINDS.filter((kind) => RULE_AREA[kind] === 'security')
   const traffic = INCIDENT_KINDS.filter((kind) => RULE_AREA[kind] === 'traffic')
   const errors = INCIDENT_KINDS.filter((kind) => RULE_AREA[kind] === 'errors')
   const usage = INCIDENT_KINDS.filter((kind) => RULE_AREA[kind] === 'usage')
@@ -255,6 +261,17 @@ export async function RulesList({
               coming.map((r) => future('uptime', r)),
             )}
           </div>
+        </section>
+
+        <section aria-labelledby="rules-security" className="border-t">
+          <AreaHeader
+            id="rules-security"
+            as={heading}
+            icon={ShieldCheckIcon}
+            title={t('areas.security')}
+            note={t('rulesCount', { count: security.length })}
+          />
+          <div className="divide-y">{security.map(form)}</div>
         </section>
 
         <section aria-labelledby="rules-traffic" className="border-t">
