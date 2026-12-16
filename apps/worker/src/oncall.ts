@@ -22,12 +22,14 @@ import {
 } from '@octadash/db'
 import {
   type AlertMessage,
+  emailSubject,
+  emailText,
   isEmailIntegration,
   type NotificationIntegration,
   reachPeople,
   sendDirectEmail,
 } from '@octadash/integrations'
-import { alertLocale, pageMessage } from './alert-text'
+import { alertLocale, pageMessage, takeLine } from './alert-text'
 
 /**
  * Escalation: when an emergency opens and nobody takes it, its policy calls
@@ -67,11 +69,7 @@ export async function reachPerson(
     await sendDirectEmail(
       emailChannel.integration,
       emailChannel.config,
-      {
-        to: person.email,
-        subject: `[Octadash] ${message.project ? `${message.project.name}: ` : ''}${message.title}`,
-        text: [message.body, message.url ? `\n${message.url}` : ''].join('').trim(),
-      },
+      { to: person.email, subject: emailSubject(message), text: emailText(message) },
       ctx,
     )
     return { ok: true, via: 'email', error: null }
@@ -163,6 +161,8 @@ export interface EscalationDeps {
   /** The channel's settings with its secrets decrypted. */
   configOf: (channel: ChannelRow) => Record<string, unknown>
   sendTimeoutMs: number
+  /** The install's secret, which signs the "I'm on it" link in each person's e-mail. */
+  secret: string
 }
 
 /**
@@ -321,15 +321,24 @@ export async function escalate(deps: EscalationDeps): Promise<Set<string>> {
         try {
           if (recipient.kind === 'person') {
             const email = emailOf.get(orgId) ?? null
+            const locale = alertLocale(
+              channels.find((c) => c.org_id === orgId && isEmailIntegration(c.integration))
+                ?.locale ?? 'en',
+            )
             const message = pageMessage(incidents, {
               now: at,
-              locale: alertLocale(
-                channels.find((c) => c.org_id === orgId && isEmailIntegration(c.integration))
-                  ?.locale ?? 'en',
-              ),
+              locale,
               panelUrl: deps.panelUrl,
               waitedMs,
               providersDown,
+            })
+            message.take = takeLine(locale, {
+              panelUrl: deps.panelUrl,
+              secret: deps.secret,
+              orgId,
+              userId: recipient.id,
+              incidentIds: incidents.map((incident) => incident.id),
+              at,
             })
             results.set(key, await pagePerson(orgId, recipient, message, email, ctx))
           } else {

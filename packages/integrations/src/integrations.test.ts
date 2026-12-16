@@ -10,7 +10,7 @@ import {
   telegram,
   webhook,
 } from './builtin'
-import { emailSubject, splitAddresses } from './builtin/email'
+import { emailSubject, emailText, splitAddresses } from './builtin/email'
 import { signBody } from './builtin/webhook'
 import { formFields, splitSecrets } from './form'
 import { IntegrationRegistry } from './registry'
@@ -173,6 +173,20 @@ describe('email', () => {
       },
     )
     expect(emailSubject(message)).toBe('[Octadash] Pagebird: pagebird.com.br is down')
+  })
+
+  it('writes the "I\'m on it" link of an e-mail to one person above the panel link', () => {
+    expect(emailText(message)).toBe(
+      '3 failed checks in a row <timeout>\nhttps://octadash.example.com/p/p1',
+    )
+    expect(
+      emailText({
+        ...message,
+        take: { label: "I'm on it", url: 'https://octadash.example.com/take?t=abc.def' },
+      }),
+    ).toBe(
+      "3 failed checks in a row <timeout>\n\nI'm on it: https://octadash.example.com/take?t=abc.def\nhttps://octadash.example.com/p/p1",
+    )
   })
 
   it('sends through the Resend API', async () => {

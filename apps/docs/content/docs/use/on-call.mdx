@@ -34,6 +34,28 @@ turns, and the overrides to come.
 Several schedules can run side by side, such as Backend and Payments, or
 Weekdays and Weekends.
 
+### Layers
+
+A schedule can have up to 6 layers. The first is the schedule's own rotation;
+the others sit over it, each with its own people, turns, time zone and hours.
+At each moment the highest layer that covers it, with its first turn started,
+is on call; an override wins over all of them.
+
+- **Only some hours**: days of the week and a window, in the layer's time
+  zone, such as weekdays 09:00 to 18:00. An end before the start runs past
+  midnight (18:00 to 09:00 the next day); 00:00 to 00:00 is the whole day.
+  Outside those hours, the layer below is on call.
+- **Business hours over nights**: the first layer covers every hour with the
+  usual rotation, and an "Office" layer over it covers weekdays 09:00 to 18:00.
+- **Follow the sun**: one layer per region, each in its own office hours
+  (Brazil 09:00 to 18:00 in São Paulo, Europe 09:00 to 18:00 in Lisbon). Where
+  two cover the same moment, the higher one wins.
+- **A new rotation later**: a layer without hours whose first turn is a future
+  date takes over from that day; until then, the one below is on call.
+- When no layer covers the moment, nobody is on call in the schedule: the page
+  says so, and a policy step that calls this schedule skips it (the step's
+  other targets are still called).
+
 ## Escalation policies
 
 A policy is a list of steps. Each step calls:
@@ -71,10 +93,30 @@ Runs again once when nobody takes it.
 ### How people are called
 
 A person is called by **email**, at their account's address, through the
-organization's first email channel (SMTP or Resend). Without an email channel,
-the page warns you, and the timeline shows the call as not sent. The message
-says why they get it ("Nobody took it in 10 min, so you are being called now")
-and links to the emergency.
+organization's first email channel (SMTP or Resend), and on their own channels
+chosen in **Notifications**. Without an email channel, the page warns you, and
+the timeline shows the call as not sent. The message says why they get it
+("Nobody took it in 10 min, so you are being called now") and links to the
+emergency.
+
+### I'm on it from the email
+
+The email that calls a person (and the emergency notice they asked for in
+**Notifications**) has an **I'm on it** line, with a link made for them and
+those emergencies only. Opening it changes nothing (mail scanners open links on
+their own): the page lists the emergencies and waits for the **I'm on it**
+button. Pressing it takes the ones still open, in products they see, as in the
+panel, and the policy stops calling the next people. The timeline and the audit
+log say it came from the email.
+
+- The link lasts a day and is signed with the install's secret; a changed link
+  does not work.
+- It works only while the person is a member who may act (a Viewer only reads).
+- When the organization requires **two-step sign-in**, the link alone is not
+  enough: the person signs in first with the account the email went to and comes
+  back to the button. A mailbox never gets around the second step.
+- Emails of channels (an email list) do not have the link, since they are not
+  one person's; they link to the emergency in the panel.
 
 Channels in a step get the same message, on top of what the rule's channels
 already got.
@@ -98,7 +140,8 @@ private.
 ## From an assistant or the API
 
 The [MCP server](/use/mcp) and the [REST API](/use/api) do the same:
-`on_call` (who is on call now and next, the schedules and policies),
-`save_schedule`, `delete_schedule`, `add_override`, `delete_override`,
+`on_call` (who is on call now and next, the schedules with their layers and
+hours, and the policies), `save_schedule` (with `hours` and `layers`),
+`delete_schedule`, `add_override`, `delete_override`,
 `save_escalation_policy` and `delete_escalation_policy`, with the token's
 **Alerts** permission.

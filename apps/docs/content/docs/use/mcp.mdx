@@ -226,7 +226,7 @@ the assistant sees.
 | `add_emergency_note` | Alerts: write | A note on an emergency's timeline, as you; `mention` tells members (see [Comments and mentions](/use/team#comments-and-mentions)). |
 | `close_emergency`  | Alerts: write | "Close anyway", with why. |
 | `on_call` | Alerts: read | Each on-call schedule (rotation, who is on call now and until when, next turns, overrides) and each escalation policy (what it covers, who each step calls, the waits). See [On call](/use/on-call). |
-| `save_schedule` | Alerts: write | Creates or changes a schedule: people in turn order, turn length, handover time and time zone, first day. |
+| `save_schedule` | Alerts: write | Creates or changes a schedule: people in turn order, turn length, handover time and time zone, first day, only some hours (`hours`) and layers over it (`layers`). |
 | `add_override` | Alerts: write | Someone covers part of a schedule, from one moment to another. |
 | `delete_schedule`, `delete_override` | Alerts: write and delete | Deletes a schedule (with its overrides) or one override. |
 | `save_escalation_policy` | Alerts: write | Creates or changes an escalation policy: products and groups it covers, steps (on call, people, channels, minutes to wait) and how many times it runs again. |

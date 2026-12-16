@@ -8424,7 +8424,13 @@
       "emptyStep": "Each step must call someone: on call, a person or a channel.",
       "unknownTarget": "A schedule, person or channel of a step no longer exists. Reload the page.",
       "repeat": "Repeat from 0 to 9 times.",
-      "noScope": "Choose at least one product or group, or pick every product."
+      "noScope": "Choose at least one product or group, or pick every product.",
+      "inLayer": "Layer {n}: {error}",
+      "layers": "The layers did not arrive right. Reload the page.",
+      "tooManyLayers": "A schedule has at most 6 layers.",
+      "layerName": "Give it a name of up to 40 characters.",
+      "hours": "Write the hours as HH:MM.",
+      "hoursDays": "Tick at least one day."
     },
     "schedules": {
       "title": "Schedules",
@@ -8445,7 +8451,12 @@
       "noNext": "Nothing else in the next 4 weeks.",
       "covering": "covering",
       "overrides": "Overrides",
-      "override": "{name}, {from} to {to}"
+      "override": "{name}, {from} to {to}",
+      "outsideHours": "Nobody on call now: the moment is outside the layers' hours. Steps that call this schedule are skipped until someone is.",
+      "firstLayer": "Layer 1",
+      "layer": "Layer {n}: {name}",
+      "hours": "{days}, {from} to {to}",
+      "allHours": "every hour"
     },
     "schedule": {
       "newTitle": "New schedule",
@@ -8473,7 +8484,22 @@
       "timeZone": "Time zone",
       "timeZoneHint": "Handover times follow it, daylight saving included.",
       "save": "Save",
-      "create": "Create schedule"
+      "create": "Create schedule",
+      "addLayer": "Add a layer",
+      "addLayerHint": "A layer is another rotation over this one, with its own people, turns, time zone and hours. Where a higher layer covers the moment, it wins: business hours over nights, or a team per region to follow the sun.",
+      "firstLayer": "Layer 1",
+      "layer": "Layer {n}: {name}",
+      "layerUnnamed": "no name",
+      "layerName": "Layer name",
+      "layerNameHint": "Such as Business hours, Europe or Weekends.",
+      "removeLayer": "Remove layer {n}",
+      "limited": "Only some hours",
+      "limitedHintFirst": "Outside these hours, nobody in this layer is on call: a layer that covers the moment is, or nobody, and the policy step is skipped.",
+      "limitedHint": "Outside these hours, the layer below is. Without hours, this layer covers everything once its first turn starts.",
+      "days": "Days",
+      "from": "From",
+      "to": "To",
+      "toHint": "An end before the start runs past midnight (18:00 to 09:00). 00:00 to 00:00 is the whole day."
     },
     "override": {
       "trigger": "Override",
@@ -8566,6 +8592,10 @@
       "once": "Copy it now: it is shown only once.",
       "link": "Calendar link",
       "how": "In your calendar app, add a calendar \"From URL\" (Google), \"New subscription\" (Apple) or \"Subscribe from web\" (Outlook) and paste it. Anyone with the link sees your turns, so keep it private."
+    },
+    "days": {
+      "every": "every day",
+      "weekdays": "weekdays"
     }
   },
   "notifications": {
@@ -9062,6 +9092,32 @@
     "linkedTook": "Linked, and you took {count, plural, one {the emergency} other {the # emergencies}}. You can close this page.",
     "linkedClosed": "Linked, and {count, plural, one {the emergency is closed} other {the # emergencies are closed}}. You can close this page.",
     "linkedNotYours": "Linked. That emergency is of a product you don’t see, so nothing was pressed. You can close this page."
+  },
+  "takeLink": {
+    "pageTitle": "I'm on it",
+    "title": "Take the emergency",
+    "intro": "This link came in the alert e-mail to {name}. Confirming takes it as if you pressed “I'm on it” in the panel, and the policy stops calling the next people.",
+    "what": "Only what is still open, in products you see, is taken.",
+    "confirm": "I'm on it",
+    "stateOpen": "Open, nobody took it",
+    "stateTaken": "{name} is on it",
+    "stateYours": "You are already on it",
+    "stateOver": "Already over",
+    "someone": "Someone",
+    "nothingLeft": "Nothing to take: it is over or you are already on it. You can close this page.",
+    "took": "Done, you are on {count, plural, one {the emergency} other {the # emergencies}}. The next people are not called. You can close this page.",
+    "over": "It was already over or taken. Nothing changed.",
+    "notYours": "The emergency is of a product you do not see, so nothing was done.",
+    "via": "E-mail",
+    "problemTitle": "This link does not work",
+    "problems": {
+      "expired": "The link expired (it lasts a day) or was changed. Open the emergency in the panel to take it.",
+      "notMember": "The person this e-mail went to is no longer a member of the organization.",
+      "readOnly": "Your role only reads, so it cannot take emergencies.",
+      "signIn": "Sign in first.",
+      "otherPerson": "This link is someone else's. Sign out and sign in with the account the e-mail went to.",
+      "twoStep": "This organization requires two-step sign-in. Turn it on in your profile and open the link again."
+    }
   },
   "people": {
     "title": "People",

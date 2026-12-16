@@ -1803,8 +1803,41 @@ already approved (Better Stack, PagerDuty, Grafana IRM), nothing left open.
   stop counting.
 - **Calendar feed per person**, their own turns only, a week back to three
   months ahead, token shown once and stored as a hash.
-- **Not yet:** layers inside a schedule (weekday hours only, follow the sun),
-  phone and SMS calls, acknowledging from the email itself.
+- **Not yet:** phone and SMS calls. Layers and "I'm on it" from the email
+  came the same day (below).
+
+### Layers and "I'm on it" from the email (2026-12-16)
+
+- **Layers are rotations over the schedule's own**, the PagerDuty shape: each
+  has its people, turns, time zone and optional hours; the highest layer that
+  covers the moment and has started wins, overrides above all. Kept inside the
+  schedule (not separate schedules chained by policies) so "whoever is on call
+  in Primary" stays one target and the calendar shows one answer.
+- **Hours are days of the week plus a window in the layer's own zone**; a window
+  ending at or before its start runs past midnight, and 00:00 to 00:00 is the
+  whole day. Per-layer zones are what make follow the sun work (each region in
+  its own office hours, daylight saving included).
+- **The first layer can have hours too**, so "business hours only, nobody at
+  night" is possible; outside every layer nobody is on call and a policy step
+  that names the schedule skips it, like a schedule where everyone left. The
+  page says why nobody is on call.
+- **Stored on the schedule**: `hours` and `layers` (jsonb, at most 5 over the
+  first). Old schedules are a single layer that covers every hour, unchanged.
+  The rotation math stays pure in `packages/db/src/oncall.ts`; with layers, the
+  shift's start and end come from walking the edges 29 days around.
+- **"I'm on it" from the email is a signed link, not a reply**: replies need
+  inbound mail per install. The link names the organization, the person and up
+  to 20 emergencies, is signed with `OCTADASH_SECRET` and lasts a day; nothing
+  is stored. Only e-mails written to one person carry it (escalation calls and
+  personal notices), never a channel's list, since a list has no single person
+  to act as.
+- **Opening it does nothing**: mail scanners open links, so the page lists the
+  emergencies and the button (a POST) takes them. The take is the panel's own,
+  limited to products the person sees, audited "via e-mail".
+- **Two-step sign-in wins over the mailbox**: where the organization requires
+  it, the person signs in first with the same account; a different account or
+  one without the second step is refused. Without the requirement, the link
+  alone acts, as chat buttons do for a linked chat person.
 
 ## Stickiness, paths, North Star and chart notes (2026-12-16)
 

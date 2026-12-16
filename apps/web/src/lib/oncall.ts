@@ -1,5 +1,8 @@
 import {
+  type Hours,
   isTimeZone,
+  type Layer,
+  MAX_LAYERS,
   MAX_REPEAT,
   MAX_STEPS,
   type PolicyInput,
@@ -24,19 +27,31 @@ const LOCAL = /^(\d{4}-\d{2}-\d{2})T(([01]\d|2[0-3]):[0-5]\d)/
 export const SHIFT_CHOICES = [1, 7, 14] as const
 export const MAX_MEMBERS = 50
 
-export function scheduleInputOf(
-  raw: {
-    name?: unknown
-    timeZone?: unknown
-    members?: unknown
-    shiftDays?: unknown
-    startsOn?: unknown
-    handoffTime?: unknown
-  },
-  orgMembers: Set<string>,
-): Checked<ScheduleInput> {
-  const name = String(raw.name ?? '').trim()
-  if (!name || name.length > 80) return { error: 'name' }
+interface RotationRaw {
+  timeZone?: unknown
+  members?: unknown
+  shiftDays?: unknown
+  startsOn?: unknown
+  handoffTime?: unknown
+  hours?: unknown
+}
+
+/** Hours from the form or the tools: days 1 (Monday) to 7, from and to "HH:MM". Null: always. */
+function hoursOf(raw: unknown): Checked<Hours | null> {
+  if (raw === null || raw === undefined || raw === '') return { value: null }
+  if (typeof raw !== 'object') return { error: 'hours' }
+  const value = raw as { days?: unknown; from?: unknown; to?: unknown }
+  const days = Array.isArray(value.days) ? [...new Set(value.days.map(Number))] : []
+  if (days.length === 0 || days.some((d) => !Number.isInteger(d) || d < 1 || d > 7)) {
+    return { error: 'hoursDays' }
+  }
+  const from = String(value.from ?? '')
+  const to = String(value.to ?? '')
+  if (!TIME.test(from) || !TIME.test(to)) return { error: 'hours' }
+  return { value: { days: days.sort((a, b) => a - b), from, to } }
+}
+
+function rotationOf(raw: RotationRaw, orgMembers: Set<string>): Checked<Omit<Layer, 'name'>> {
   const timeZone = String(raw.timeZone ?? '')
   if (!isTimeZone(timeZone)) return { error: 'timeZone' }
   const members = Array.isArray(raw.members) ? [...new Set(raw.members.map(String))] : []
@@ -52,7 +67,37 @@ export function scheduleInputOf(
   }
   const handoffTime = String(raw.handoffTime ?? '09:00')
   if (!TIME.test(handoffTime)) return { error: 'handoffTime' }
-  return { value: { name, timeZone, members, shiftDays, startsOn, handoffTime } }
+  const hours = hoursOf(raw.hours)
+  if ('error' in hours) return hours
+  return { value: { timeZone, members, shiftDays, startsOn, handoffTime, hours: hours.value } }
+}
+
+/**
+ * A schedule from the form or the tools: its own rotation (the first layer)
+ * and the layers over it. A layer's error names it: `{ error, layer }`, the
+ * layer counted from 2 as the panel shows it.
+ */
+export function scheduleInputOf(
+  raw: RotationRaw & { name?: unknown; layers?: unknown },
+  orgMembers: Set<string>,
+): Checked<ScheduleInput> & { layer?: number } {
+  const name = String(raw.name ?? '').trim()
+  if (!name || name.length > 80) return { error: 'name' }
+  const base = rotationOf(raw, orgMembers)
+  if ('error' in base) return { ...base, layer: 1 }
+  const rawLayers = raw.layers === undefined || raw.layers === null ? [] : raw.layers
+  if (!Array.isArray(rawLayers)) return { error: 'layers' }
+  if (rawLayers.length > MAX_LAYERS) return { error: 'tooManyLayers' }
+  const layers: Layer[] = []
+  for (const [index, item] of rawLayers.entries()) {
+    const value = (item ?? {}) as RotationRaw & { name?: unknown }
+    const layerName = String(value.name ?? '').trim()
+    if (!layerName || layerName.length > 40) return { error: 'layerName', layer: index + 2 }
+    const checked = rotationOf(value, orgMembers)
+    if ('error' in checked) return { ...checked, layer: index + 2 }
+    layers.push({ name: layerName, ...checked.value })
+  }
+  return { value: { name, ...base.value, layers } }
 }
 
 /** A local date and time ("2026-12-20T09:00") in a zone, as an instant. */
@@ -139,4 +184,21 @@ export function policyInputOf(
   }
 }
 
-export { MAX_REPEAT, MAX_STEPS, STEP_MINUTES }
+export { MAX_LAYERS, MAX_REPEAT, MAX_STEPS, STEP_MINUTES }
+
+/**
+ * Days of the week (1 Monday ... 7 Sunday) as people say them: "every day",
+ * "weekdays", or the short names in order ("Sat, Sun").
+ */
+export function daysText(
+  days: number[],
+  locale: string,
+  words: { every: string; weekdays: string },
+): string {
+  const sorted = [...new Set(days)].sort((a, b) => a - b)
+  if (sorted.length === 7) return words.every
+  if (sorted.join() === '1,2,3,4,5') return words.weekdays
+  const name = new Intl.DateTimeFormat(locale, { weekday: 'short', timeZone: 'UTC' })
+  // 2026-12-14 is a Monday.
+  return sorted.map((d) => name.format(new Date(Date.UTC(2026, 11, 13 + d)))).join(', ')
+}

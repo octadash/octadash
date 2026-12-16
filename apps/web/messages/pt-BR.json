@@ -8424,7 +8424,13 @@
       "emptyStep": "Cada passo precisa chamar alguém: plantão, pessoa ou canal.",
       "unknownTarget": "Uma escala, pessoa ou canal de um passo não existe mais. Recarregue a página.",
       "repeat": "Repetir de 0 a 9 vezes.",
-      "noScope": "Escolha pelo menos um produto ou grupo, ou marque todos os produtos."
+      "noScope": "Escolha pelo menos um produto ou grupo, ou marque todos os produtos.",
+      "inLayer": "Camada {n}: {error}",
+      "layers": "As camadas não vieram certas. Recarregue a página.",
+      "tooManyLayers": "Uma escala tem no máximo 6 camadas.",
+      "layerName": "Dê um nome de até 40 caracteres.",
+      "hours": "Escreva os horários como HH:MM.",
+      "hoursDays": "Marque pelo menos um dia."
     },
     "schedules": {
       "title": "Escalas",
@@ -8445,7 +8451,12 @@
       "noNext": "Mais nada nas próximas 4 semanas.",
       "covering": "cobrindo",
       "overrides": "Substituições",
-      "override": "{name}, de {from} a {to}"
+      "override": "{name}, de {from} a {to}",
+      "outsideHours": "Ninguém de plantão agora: o momento está fora dos horários das camadas. Os passos que chamam esta escala são pulados até alguém entrar.",
+      "firstLayer": "Camada 1",
+      "layer": "Camada {n}: {name}",
+      "hours": "{days}, das {from} às {to}",
+      "allHours": "todas as horas"
     },
     "schedule": {
       "newTitle": "Nova escala",
@@ -8473,7 +8484,22 @@
       "timeZone": "Fuso horário",
       "timeZoneHint": "Os horários de troca seguem este fuso, horário de verão incluído.",
       "save": "Salvar",
-      "create": "Criar escala"
+      "create": "Criar escala",
+      "addLayer": "Adicionar camada",
+      "addLayerHint": "Uma camada é outro rodízio sobre este, com pessoas, turnos, fuso e horários próprios. Onde uma camada de cima cobre o momento, ela vale: horário comercial sobre as noites, ou um time por região para seguir o sol.",
+      "firstLayer": "Camada 1",
+      "layer": "Camada {n}: {name}",
+      "layerUnnamed": "sem nome",
+      "layerName": "Nome da camada",
+      "layerNameHint": "Como Horário comercial, Europa ou Fins de semana.",
+      "removeLayer": "Tirar a camada {n}",
+      "limited": "Só em alguns horários",
+      "limitedHintFirst": "Fora destes horários, ninguém desta camada fica de plantão: vale uma camada que cubra o momento, ou ninguém, e o passo da política é pulado.",
+      "limitedHint": "Fora destes horários, vale a camada de baixo. Sem horários, esta camada cobre tudo assim que o primeiro turno começa.",
+      "days": "Dias",
+      "from": "Das",
+      "to": "Às",
+      "toHint": "Um fim antes do começo passa da meia-noite (18:00 às 09:00). 00:00 às 00:00 é o dia inteiro."
     },
     "override": {
       "trigger": "Substituir",
@@ -8566,6 +8592,10 @@
       "once": "Copie agora: ele aparece uma vez só.",
       "link": "Link da agenda",
       "how": "No app de agenda, adicione uma agenda \"Por URL\" (Google), \"Nova assinatura\" (Apple) ou \"Assinar da web\" (Outlook) e cole. Quem tiver o link vê os seus turnos, então guarde com você."
+    },
+    "days": {
+      "every": "todos os dias",
+      "weekdays": "dias úteis"
     }
   },
   "notifications": {
@@ -9062,6 +9092,32 @@
     "linkedTook": "Ligado, e você assumiu {count, plural, one {a emergência} other {as # emergências}}. Pode fechar esta página.",
     "linkedClosed": "Ligado, e {count, plural, one {a emergência foi encerrada} other {as # emergências foram encerradas}}. Pode fechar esta página.",
     "linkedNotYours": "Ligado. A emergência é de um produto que você não vê, então nada foi feito. Pode fechar esta página."
+  },
+  "takeLink": {
+    "pageTitle": "Estou cuidando",
+    "title": "Assumir a emergência",
+    "intro": "Este link veio no e-mail do alerta para {name}. Confirmando, você assume como se apertasse “Estou cuidando” no painel, e a política para de chamar as próximas pessoas.",
+    "what": "Só o que ainda está aberto e nos produtos que você vê é assumido.",
+    "confirm": "Estou cuidando",
+    "stateOpen": "Aberta, ninguém assumiu",
+    "stateTaken": "{name} está cuidando",
+    "stateYours": "Você já está cuidando",
+    "stateOver": "Já terminou",
+    "someone": "Alguém",
+    "nothingLeft": "Nada para assumir: já terminou ou você já está cuidando. Pode fechar esta página.",
+    "took": "Pronto, você está cuidando {count, plural, one {da emergência} other {das # emergências}}. As próximas pessoas não são chamadas. Pode fechar esta página.",
+    "over": "Já tinha terminado ou alguém já estava cuidando. Nada mudou.",
+    "notYours": "A emergência é de um produto que você não vê, então nada foi feito.",
+    "via": "E-mail",
+    "problemTitle": "Este link não funciona",
+    "problems": {
+      "expired": "O link venceu (vale por um dia) ou foi alterado. Abra a emergência no painel para assumir.",
+      "notMember": "A pessoa deste e-mail não é mais membro da organização.",
+      "readOnly": "Seu papel é só leitura, então não pode assumir emergências.",
+      "signIn": "Entre primeiro.",
+      "otherPerson": "Este link é de outra pessoa. Saia e entre com a conta que recebeu o e-mail.",
+      "twoStep": "Esta organização pede entrar em duas etapas. Ative no seu perfil e abra o link de novo."
+    }
   },
   "people": {
     "title": "Pessoas",

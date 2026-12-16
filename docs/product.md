@@ -562,6 +562,7 @@ in Better Stack, Grafana IRM, PagerDuty and incident.io):
 | Incident timeline: what fired, who was told, who took it, notes, status updates, when it ended (built 2026-12-16; status updates come with the status page) | Better Stack, Grafana IRM            | high     |
 | Post-mortem per incident, from the timeline, with its review state (built 2026-12-16)                                                                       | Better Stack, Grafana IRM            | medium   |
 | MTTA and MTTR per product, group, person and severity (built 2026-12-16)                                                                                    | Better Stack, Grafana IRM            | medium   |
+| Layers inside a schedule (business hours only, follow the sun) and "I'm on it" by a signed link in the alert email (built 2026-12-16)                       | PagerDuty, Grafana IRM, Better Stack | medium   |
 | Phone call and SMS channels; mobile push that breaks through "do not disturb"                                                                               | Better Stack, Grafana IRM            | medium   |
 | Open a Linear or Jira ticket from an incident or an error                                                                                                   | Better Stack, Sentry                 | medium   |
 

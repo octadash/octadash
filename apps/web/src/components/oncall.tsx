@@ -1,7 +1,7 @@
 'use client'
 
 import { ArrowDownIcon, ArrowUpIcon, PlusIcon, Trash2Icon, XIcon } from 'lucide-react'
-import { useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 import { type ReactNode, useId, useState, useTransition } from 'react'
 import {
   addOverrideAction,
@@ -69,19 +69,78 @@ function Actions({ save }: { save: string }) {
 // ---------------------------------------------------------------------------
 // Schedules
 
-export interface ScheduleValue {
-  id: string
-  name: string
+export interface HoursValue {
+  days: number[]
+  from: string
+  to: string
+}
+
+export interface RotationValue {
   timeZone: string
   members: string[]
   shiftDays: number
   startsOn: string
   handoffTime: string
+  hours: HoursValue | null
 }
 
+export interface ScheduleValue extends RotationValue {
+  id: string
+  name: string
+  layers: (RotationValue & { name: string })[]
+}
+
+/** One layer while it is edited: the schedule's own rotation is the first. */
+interface LayerDraft {
+  key: number
+  name: string
+  timeZone: string
+  members: string[]
+  shiftDays: string
+  startsOn: string
+  handoffTime: string
+  limited: boolean
+  days: number[]
+  from: string
+  to: string
+}
+
+const WEEKDAYS = [1, 2, 3, 4, 5]
+const MAX_LAYERS = 5
+let nextKey = 1
+
+function draftOf(value: RotationValue & { name?: string }): LayerDraft {
+  return {
+    key: nextKey++,
+    name: value.name ?? '',
+    timeZone: value.timeZone,
+    members: value.members,
+    shiftDays: String(value.shiftDays),
+    startsOn: value.startsOn,
+    handoffTime: value.handoffTime,
+    limited: Boolean(value.hours),
+    days: value.hours?.days ?? WEEKDAYS,
+    from: value.hours?.from ?? '09:00',
+    to: value.hours?.to ?? '18:00',
+  }
+}
+
+/** What the action reads: each layer, hours only when it is limited to some. */
+const sent = (layer: LayerDraft) => ({
+  name: layer.name,
+  timeZone: layer.timeZone,
+  members: layer.members,
+  shiftDays: layer.shiftDays,
+  startsOn: layer.startsOn,
+  handoffTime: layer.handoffTime,
+  hours: layer.limited ? { days: layer.days, from: layer.from, to: layer.to } : null,
+})
+
 /**
- * New or edit schedule: a name, the people in turn order (add, move up or
- * down, remove), how long each turn lasts and when they hand over.
+ * New or edit schedule: a name and its rotation (the people in turn order, how
+ * long each turn lasts, when they hand over, and optionally only some hours),
+ * plus layers over it, each a rotation of its own. Where a later layer covers
+ * the moment it wins: business hours over nights, a team per region.
  */
 export function ScheduleDialog({
   schedule,
@@ -98,25 +157,29 @@ export function ScheduleDialog({
 }) {
   const t = useTranslations('onCall.schedule')
   const [open, setOpen] = useState(false)
-  const [order, setOrder] = useState<string[]>(schedule?.members ?? [])
-  const [adding, setAdding] = useState('')
-  const nameOf = (id: string) => people.find((p) => p.id === id)?.name ?? t('leftPerson')
-  const left = people.filter((p) => !order.includes(p.id))
-  const move = (index: number, by: number) =>
-    setOrder((current) => {
-      const next = [...current]
-      const [item] = next.splice(index, 1)
-      if (item) next.splice(index + by, 0, item)
-      return next
-    })
-  const listId = useId()
+  const fresh = () =>
+    schedule
+      ? [draftOf(schedule), ...schedule.layers.map(draftOf)]
+      : [
+          draftOf({
+            timeZone: defaults.timeZone,
+            members: [],
+            shiftDays: 7,
+            startsOn: defaults.startsOn,
+            handoffTime: '09:00',
+            hours: null,
+          }),
+        ]
+  const [layers, setLayers] = useState<LayerDraft[]>(fresh)
+  const change = (index: number, patch: Partial<LayerDraft>) =>
+    setLayers((current) => current.map((l, i) => (i === index ? { ...l, ...patch } : l)))
 
   return (
     <Dialog
       open={open}
       onOpenChange={(next) => {
         setOpen(next)
-        if (next) setOrder(schedule?.members ?? [])
+        if (next) setLayers(fresh())
       }}
     >
       <DialogTrigger asChild>{trigger}</DialogTrigger>
@@ -133,154 +196,330 @@ export function ScheduleDialog({
           className="flex flex-col gap-4"
         >
           {schedule && <input type="hidden" name="id" value={schedule.id} />}
-          {order.map((id) => (
-            <input key={id} type="hidden" name="member" value={id} />
-          ))}
+          <input type="hidden" name="layers" value={JSON.stringify(layers.map(sent))} />
           <Field label={t('name')} hint={t('nameHint')}>
             <Input name="name" defaultValue={schedule?.name ?? ''} maxLength={80} required />
           </Field>
 
-          <fieldset className="flex flex-col gap-2">
-            <legend className="mb-1.5 text-sm font-medium">{t('members')}</legend>
-            <p className="text-xs text-muted-foreground">{t('membersHint')}</p>
-            {order.length === 0 ? (
-              <p className="rounded-lg border border-dashed border-border px-3 py-2 text-sm text-muted-foreground">
-                {t('membersEmpty')}
-              </p>
-            ) : (
-              <ol
-                id={listId}
-                className="flex flex-col divide-y divide-border rounded-lg border border-border"
-              >
-                {order.map((id, index) => (
-                  <li key={id} className="flex items-center gap-2 px-3 py-1.5 text-sm">
-                    <span className="w-5 text-muted-foreground tabular-nums">{index + 1}.</span>
-                    <span className="flex-1">{nameOf(id)}</span>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon-sm"
-                      aria-label={t('moveUp', { name: nameOf(id) })}
-                      disabled={index === 0}
-                      onClick={() => move(index, -1)}
-                    >
-                      <ArrowUpIcon aria-hidden />
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon-sm"
-                      aria-label={t('moveDown', { name: nameOf(id) })}
-                      disabled={index === order.length - 1}
-                      onClick={() => move(index, 1)}
-                    >
-                      <ArrowDownIcon aria-hidden />
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon-sm"
-                      aria-label={t('remove', { name: nameOf(id) })}
-                      onClick={() => setOrder((current) => current.filter((m) => m !== id))}
-                    >
-                      <XIcon aria-hidden />
-                    </Button>
-                  </li>
-                ))}
-              </ol>
-            )}
-            {left.length > 0 && (
-              <div className="flex gap-2">
-                <NativeSelect
-                  aria-label={t('addPerson')}
-                  value={adding}
-                  onChange={(event) => setAdding(event.target.value)}
-                  className="flex-1"
-                >
-                  <NativeSelectOption value="">{t('choosePerson')}</NativeSelectOption>
-                  {left.map((p) => (
-                    <NativeSelectOption key={p.id} value={p.id}>
-                      {p.name}
-                    </NativeSelectOption>
-                  ))}
-                </NativeSelect>
-                <Button
-                  type="button"
-                  variant="outline"
-                  disabled={!adding}
-                  onClick={() => {
-                    setOrder((current) => [...current, adding])
-                    setAdding('')
-                  }}
-                >
-                  <PlusIcon data-icon="inline-start" aria-hidden />
-                  {t('addPerson')}
-                </Button>
-              </div>
-            )}
-          </fieldset>
+          {layers.map((layer, index) => (
+            <LayerFields
+              key={layer.key}
+              layer={layer}
+              index={index}
+              many={layers.length > 1}
+              people={people}
+              zones={zones}
+              onChange={(patch) => change(index, patch)}
+              onRemove={() => setLayers((current) => current.filter((_, i) => i !== index))}
+            />
+          ))}
 
-          <div className="grid gap-4 sm:grid-cols-2">
-            <Field
-              label={t('shiftDays')}
-              hint={t('shiftDaysHint')}
-              info={{ label: t('shiftDaysInfoLabel'), body: t('shiftDaysInfo') }}
+          <div className="flex flex-col gap-1">
+            <Button
+              type="button"
+              variant="outline"
+              className="self-start"
+              disabled={layers.length > MAX_LAYERS}
+              onClick={() =>
+                setLayers((current) => {
+                  const below = current.at(-1) ?? current[0]
+                  return [
+                    ...current,
+                    draftOf({
+                      name: '',
+                      timeZone: below?.timeZone ?? defaults.timeZone,
+                      members: [],
+                      shiftDays: 7,
+                      startsOn: below?.startsOn ?? defaults.startsOn,
+                      handoffTime: below?.handoffTime ?? '09:00',
+                      hours: { days: WEEKDAYS, from: '09:00', to: '18:00' },
+                    }),
+                  ]
+                })
+              }
             >
-              <Input
-                name="shiftDays"
-                type="number"
-                min={1}
-                max={28}
-                defaultValue={schedule?.shiftDays ?? 7}
-                required
-              />
-            </Field>
-            <Field label={t('handoffTime')} hint={t('handoffTimeHint')}>
-              <Input
-                name="handoffTime"
-                type="time"
-                defaultValue={schedule?.handoffTime ?? '09:00'}
-                required
-              />
-            </Field>
-            <Field label={t('startsOn')} hint={t('startsOnHint')}>
-              <Input
-                name="startsOn"
-                type="date"
-                defaultValue={schedule?.startsOn ?? defaults.startsOn}
-                required
-              />
-            </Field>
-            <Field label={t('timeZone')} hint={t('timeZoneHint')}>
-              <NativeSelect
-                name="timeZone"
-                defaultValue={schedule?.timeZone ?? defaults.timeZone}
-                className="w-full"
-              >
-                {zones.map((group) =>
-                  group.region ? (
-                    <NativeSelectOptGroup key={group.region} label={group.region}>
-                      {group.zones.map((z) => (
-                        <NativeSelectOption key={z.value} value={z.value}>
-                          {z.label}
-                        </NativeSelectOption>
-                      ))}
-                    </NativeSelectOptGroup>
-                  ) : (
-                    group.zones.map((z) => (
-                      <NativeSelectOption key={z.value} value={z.value}>
-                        {z.label}
-                      </NativeSelectOption>
-                    ))
-                  ),
-                )}
-              </NativeSelect>
-            </Field>
+              <PlusIcon data-icon="inline-start" aria-hidden />
+              {t('addLayer')}
+            </Button>
+            <p className="text-xs text-muted-foreground">{t('addLayerHint')}</p>
           </div>
           <Actions save={schedule ? t('save') : t('create')} />
         </ActionForm>
       </DialogContent>
     </Dialog>
+  )
+}
+
+/** One layer's people, turns, time zone and hours. The first is the schedule's own rotation. */
+function LayerFields({
+  layer,
+  index,
+  many,
+  people,
+  zones,
+  onChange,
+  onRemove,
+}: {
+  layer: LayerDraft
+  index: number
+  many: boolean
+  people: Person[]
+  zones: ZoneGroup[]
+  onChange: (patch: Partial<LayerDraft>) => void
+  onRemove: () => void
+}) {
+  const t = useTranslations('onCall.schedule')
+  const locale = useLocale()
+  const [adding, setAdding] = useState('')
+  const order = layer.members
+  const nameOf = (id: string) => people.find((p) => p.id === id)?.name ?? t('leftPerson')
+  const left = people.filter((p) => !order.includes(p.id))
+  const move = (from: number, by: number) => {
+    const next = [...order]
+    const [item] = next.splice(from, 1)
+    if (item) next.splice(from + by, 0, item)
+    onChange({ members: next })
+  }
+  const dayName = new Intl.DateTimeFormat(locale, { weekday: 'short', timeZone: 'UTC' })
+  const hoursId = useId()
+  const first = index === 0
+
+  const body = (
+    <>
+      {!first && (
+        <div className="flex items-end gap-2">
+          <Field label={t('layerName')} hint={t('layerNameHint')} className="flex-1">
+            <Input
+              value={layer.name}
+              maxLength={40}
+              required
+              onChange={(event) => onChange({ name: event.target.value })}
+            />
+          </Field>
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            className="mb-6 text-muted-foreground hover:text-destructive"
+            onClick={onRemove}
+            aria-label={t('removeLayer', { n: index + 1 })}
+          >
+            <Trash2Icon aria-hidden />
+          </Button>
+        </div>
+      )}
+      <fieldset className="flex flex-col gap-2">
+        <legend className="mb-1.5 text-sm font-medium">{t('members')}</legend>
+        <p className="text-xs text-muted-foreground">{t('membersHint')}</p>
+        {order.length === 0 ? (
+          <p className="rounded-lg border border-dashed border-border px-3 py-2 text-sm text-muted-foreground">
+            {t('membersEmpty')}
+          </p>
+        ) : (
+          <ol className="flex flex-col divide-y divide-border rounded-lg border border-border">
+            {order.map((id, i) => (
+              <li key={id} className="flex items-center gap-2 px-3 py-1.5 text-sm">
+                <span className="w-5 text-muted-foreground tabular-nums">{i + 1}.</span>
+                <span className="flex-1">{nameOf(id)}</span>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon-sm"
+                  aria-label={t('moveUp', { name: nameOf(id) })}
+                  disabled={i === 0}
+                  onClick={() => move(i, -1)}
+                >
+                  <ArrowUpIcon aria-hidden />
+                </Button>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon-sm"
+                  aria-label={t('moveDown', { name: nameOf(id) })}
+                  disabled={i === order.length - 1}
+                  onClick={() => move(i, 1)}
+                >
+                  <ArrowDownIcon aria-hidden />
+                </Button>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon-sm"
+                  aria-label={t('remove', { name: nameOf(id) })}
+                  onClick={() => onChange({ members: order.filter((m) => m !== id) })}
+                >
+                  <XIcon aria-hidden />
+                </Button>
+              </li>
+            ))}
+          </ol>
+        )}
+        {left.length > 0 && (
+          <div className="flex gap-2">
+            <NativeSelect
+              aria-label={t('addPerson')}
+              value={adding}
+              onChange={(event) => setAdding(event.target.value)}
+              className="flex-1"
+            >
+              <NativeSelectOption value="">{t('choosePerson')}</NativeSelectOption>
+              {left.map((p) => (
+                <NativeSelectOption key={p.id} value={p.id}>
+                  {p.name}
+                </NativeSelectOption>
+              ))}
+            </NativeSelect>
+            <Button
+              type="button"
+              variant="outline"
+              disabled={!adding}
+              onClick={() => {
+                onChange({ members: [...order, adding] })
+                setAdding('')
+              }}
+            >
+              <PlusIcon data-icon="inline-start" aria-hidden />
+              {t('addPerson')}
+            </Button>
+          </div>
+        )}
+      </fieldset>
+
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field
+          label={t('shiftDays')}
+          hint={t('shiftDaysHint')}
+          info={{ label: t('shiftDaysInfoLabel'), body: t('shiftDaysInfo') }}
+        >
+          <Input
+            type="number"
+            min={1}
+            max={28}
+            value={layer.shiftDays}
+            onChange={(event) => onChange({ shiftDays: event.target.value })}
+            required
+          />
+        </Field>
+        <Field label={t('handoffTime')} hint={t('handoffTimeHint')}>
+          <Input
+            type="time"
+            value={layer.handoffTime}
+            onChange={(event) => onChange({ handoffTime: event.target.value })}
+            required
+          />
+        </Field>
+        <Field label={t('startsOn')} hint={t('startsOnHint')}>
+          <Input
+            type="date"
+            value={layer.startsOn}
+            onChange={(event) => onChange({ startsOn: event.target.value })}
+            required
+          />
+        </Field>
+        <Field label={t('timeZone')} hint={t('timeZoneHint')}>
+          <NativeSelect
+            value={layer.timeZone}
+            onChange={(event) => onChange({ timeZone: event.target.value })}
+            className="w-full"
+          >
+            {zones.map((group) =>
+              group.region ? (
+                <NativeSelectOptGroup key={group.region} label={group.region}>
+                  {group.zones.map((z) => (
+                    <NativeSelectOption key={z.value} value={z.value}>
+                      {z.label}
+                    </NativeSelectOption>
+                  ))}
+                </NativeSelectOptGroup>
+              ) : (
+                group.zones.map((z) => (
+                  <NativeSelectOption key={z.value} value={z.value}>
+                    {z.label}
+                  </NativeSelectOption>
+                ))
+              ),
+            )}
+          </NativeSelect>
+        </Field>
+      </div>
+
+      <div className="flex flex-col gap-3">
+        <div className="flex items-center gap-2">
+          <Switch
+            id={hoursId}
+            checked={layer.limited}
+            onCheckedChange={(checked) => onChange({ limited: checked })}
+            aria-describedby={`${hoursId}-hint`}
+          />
+          <label htmlFor={hoursId} className="text-sm font-medium">
+            {t('limited')}
+          </label>
+        </div>
+        <p id={`${hoursId}-hint`} className="-mt-2 text-xs text-muted-foreground">
+          {first ? t('limitedHintFirst') : t('limitedHint')}
+        </p>
+        {layer.limited && (
+          <>
+            <fieldset className="flex flex-col gap-1.5">
+              <legend className="mb-1.5 text-sm font-medium">{t('days')}</legend>
+              <div className="flex flex-wrap gap-3">
+                {[1, 2, 3, 4, 5, 6, 7].map((day) => {
+                  const id = `${hoursId}-day-${day}`
+                  return (
+                    <div key={day} className="flex items-center gap-1.5">
+                      <Checkbox
+                        id={id}
+                        checked={layer.days.includes(day)}
+                        onCheckedChange={(checked) =>
+                          onChange({
+                            days: checked
+                              ? [...layer.days, day].sort((a, b) => a - b)
+                              : layer.days.filter((d) => d !== day),
+                          })
+                        }
+                      />
+                      <label htmlFor={id} className="text-sm">
+                        {dayName.format(new Date(Date.UTC(2026, 11, 13 + day)))}
+                      </label>
+                    </div>
+                  )
+                })}
+              </div>
+            </fieldset>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Field label={t('from')}>
+                <Input
+                  type="time"
+                  value={layer.from}
+                  onChange={(event) => onChange({ from: event.target.value })}
+                  required
+                />
+              </Field>
+              <Field label={t('to')} hint={t('toHint')}>
+                <Input
+                  type="time"
+                  value={layer.to}
+                  onChange={(event) => onChange({ to: event.target.value })}
+                  required
+                />
+              </Field>
+            </div>
+          </>
+        )}
+      </div>
+    </>
+  )
+
+  if (!many) return body
+  return (
+    <fieldset className="flex flex-col gap-4 rounded-xl border border-border p-4">
+      <legend className="px-1 text-sm font-semibold">
+        {first
+          ? t('firstLayer')
+          : t('layer', { n: index + 1, name: layer.name || t('layerUnnamed') })}
+      </legend>
+      {body}
+    </fieldset>
   )
 }
 

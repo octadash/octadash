@@ -48,6 +48,7 @@ const SCREENS = [
   '/settings/audit',
   '/settings/status-pages',
   '/settings/maintenance',
+  '/settings/on-call',
   '/settings/export',
   '/settings/usage',
   '/settings/profile',
@@ -55,6 +56,14 @@ const SCREENS = [
 
 test('the sign-in page has no WCAG A or AA violations', async ({ page }) => {
   await page.goto('/sign-in', { waitUntil: 'networkidle' })
+  expect(await violations(page)).toEqual([])
+})
+
+test('the page an alert e-mail\'s "I\'m on it" opens has no WCAG A or AA violations', async ({
+  page,
+}) => {
+  // A changed link shows the page's own "does not work" card, signed out.
+  await page.goto('/take?t=changed.link', { waitUntil: 'networkidle' })
   expect(await violations(page)).toEqual([])
 })
 

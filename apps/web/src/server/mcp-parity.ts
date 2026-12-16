@@ -269,6 +269,8 @@ export const PANEL_ACTIONS: Record<string, Parity> = {
   updateStoreKeyAction: SECRET,
   setStoreAppProductAction: ['set_store_app_product', 'set_play_app_product'],
   removeStoreAction: ['remove_store_connection'],
+  // take-link
+  takeByLinkAction: ['take_emergencies'],
   // trackers
   connectTrackerAction: ['connect_issue_tracker'],
   removeTrackerAction: ['remove_issue_tracker'],

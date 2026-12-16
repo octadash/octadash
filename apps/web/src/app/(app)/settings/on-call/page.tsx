@@ -1,4 +1,4 @@
-import { getOrganizationSettings, hasCalendarFeed } from '@octadash/db'
+import { getOrganizationSettings, type Hours, hasCalendarFeed } from '@octadash/db'
 import { CalendarClockIcon, PlusIcon, SirenIcon } from 'lucide-react'
 import type { Metadata } from 'next'
 import Link from 'next/link'
@@ -14,7 +14,7 @@ import { SettingsCard, SettingsHeader } from '@/components/settings-page'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty'
-import { localValue } from '@/lib/oncall'
+import { daysText, localValue } from '@/lib/oncall'
 import { timeZoneGroups } from '@/lib/region'
 import { services } from '@/server/context'
 import { loadOnCall } from '@/server/oncall'
@@ -57,6 +57,12 @@ export default async function OnCallPage() {
       timeZone,
     }).format(at)
   const today = localValue(now, settings.timeZone).slice(0, 10)
+  const hoursText = (hours: Hours) =>
+    t('schedules.hours', {
+      days: daysText(hours.days, locale, { every: t('days.every'), weekdays: t('days.weekdays') }),
+      from: hours.from,
+      to: hours.to,
+    })
   const hourAhead = new Date(Math.ceil(now.getTime() / 3_600_000) * 3_600_000)
 
   const newSchedule = manage && (
@@ -109,6 +115,7 @@ export default async function OnCallPage() {
                         time: s.handoffTime,
                         zone: s.timeZone,
                       })}
+                      {s.hours && ` · ${hoursText(s.hours)}`}
                     </p>
                   </div>
                   <div className="flex flex-wrap gap-1">
@@ -127,7 +134,14 @@ export default async function OnCallPage() {
                     {manage && (
                       <>
                         <ScheduleDialog
-                          schedule={{ ...s, members: s.members.map((m) => m.id) }}
+                          schedule={{
+                            ...s,
+                            members: s.members.map((m) => m.id),
+                            layers: s.layers.map((l) => ({
+                              ...l,
+                              members: l.members.map((m) => m.id),
+                            })),
+                          }}
                           people={people}
                           zones={zones}
                           defaults={{ timeZone: s.timeZone, startsOn: s.startsOn }}
@@ -153,32 +167,37 @@ export default async function OnCallPage() {
                         name: s.now.name,
                         until: when(s.now.to, s.timeZone),
                       })
-                    : s.members.every((m) => m.left)
-                      ? t('schedules.nobodyInRotation')
-                      : t('schedules.notStarted', { date: s.startsOn, time: s.handoffTime })}
+                    : t(`schedules.${s.nobody ?? 'notStarted'}`, {
+                        date: s.startsOn,
+                        time: s.handoffTime,
+                      })}
                 </p>
 
                 <div className="grid gap-4 sm:grid-cols-2">
                   <div className="flex flex-col gap-1">
                     <h4 className="text-xs font-medium text-muted-foreground">
-                      {t('schedules.order')}
+                      {s.layers.length > 0 ? t('schedules.firstLayer') : t('schedules.order')}
                     </h4>
-                    <ol className="flex flex-col gap-0.5 text-sm">
-                      {s.members.map((m, i) => (
-                        <li
-                          key={m.id}
-                          className={m.left ? 'text-muted-foreground line-through' : ''}
-                        >
-                          {i + 1}. {m.name}
-                          {m.left && <span className="sr-only"> ({t('schedules.left')})</span>}
-                          {m.left && (
-                            <Badge variant="outline" className="ml-2 no-underline">
-                              {t('schedules.left')}
-                            </Badge>
-                          )}
-                        </li>
-                      ))}
-                    </ol>
+                    <Rotation members={s.members} left={t('schedules.left')} />
+                    {s.layers.map((layer, i) => (
+                      <div
+                        key={`${layer.name}-${layer.timeZone}-${layer.startsOn}-${layer.members.map((m) => m.id).join()}`}
+                        className="mt-2 flex flex-col gap-1"
+                      >
+                        <h4 className="text-xs font-medium text-muted-foreground">
+                          {t('schedules.layer', { n: i + 2, name: layer.name })}
+                        </h4>
+                        <p className="text-xs text-muted-foreground">
+                          {t('schedules.rule', {
+                            days: layer.shiftDays,
+                            time: layer.handoffTime,
+                            zone: layer.timeZone,
+                          })}
+                          {` · ${layer.hours ? hoursText(layer.hours) : t('schedules.allHours')}`}
+                        </p>
+                        <Rotation members={layer.members} left={t('schedules.left')} />
+                      </div>
+                    ))}
                   </div>
                   <div className="flex flex-col gap-1">
                     <h4 className="text-xs font-medium text-muted-foreground">
@@ -362,5 +381,30 @@ export default async function OnCallPage() {
         <CalendarFeed has={Boolean(feed)} lang={locale === 'pt-BR' ? 'pt-BR' : 'en'} />
       </SettingsCard>
     </div>
+  )
+}
+
+/** A rotation in turn order; people who left are struck through (they are skipped). */
+function Rotation({
+  members,
+  left,
+}: {
+  members: { id: string; name: string; left: boolean }[]
+  left: string
+}) {
+  return (
+    <ol className="flex flex-col gap-0.5 text-sm">
+      {members.map((m, i) => (
+        <li key={m.id} className={m.left ? 'text-muted-foreground line-through' : ''}>
+          {i + 1}. {m.name}
+          {m.left && <span className="sr-only"> ({left})</span>}
+          {m.left && (
+            <Badge variant="outline" className="ml-2 no-underline">
+              {left}
+            </Badge>
+          )}
+        </li>
+      ))}
+    </ol>
   )
 }

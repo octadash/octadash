@@ -73,6 +73,12 @@ export interface AlertMessage {
    * back, and Octadash finds the emergencies the message was about.
    */
   buttons?: ChatButtonLabels & { ref?: string }
+  /**
+   * "I'm on it" from an e-mail written to one person: a signed link to the
+   * panel that takes the emergencies as them. E-mails show it as a line; the
+   * other integrations leave it out.
+   */
+  take?: { label: string; url: string }
 }
 
 export interface ChatButtonLabels {

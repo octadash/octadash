@@ -25,7 +25,13 @@ export function emailSubject(message: AlertMessage): string {
 }
 
 export function emailText(message: AlertMessage): string {
-  return [message.body, message.url ? `\n${message.url}` : ''].join('').trim()
+  return [
+    message.body,
+    message.take ? `\n\n${message.take.label}: ${message.take.url}` : '',
+    message.url ? `\n${message.url}` : '',
+  ]
+    .join('')
+    .trim()
 }
 
 const smtpConfig = z.object({

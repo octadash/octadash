@@ -34,6 +34,29 @@ próximos turnos e as substituições que vêm aí.
 Várias escalas podem rodar lado a lado, como Backend e Pagamentos, ou Dias úteis
 e Fins de semana.
 
+### Camadas
+
+Uma escala pode ter até 6 camadas. A primeira é o rodízio da própria escala; as
+outras ficam por cima, cada uma com pessoas, turnos, fuso e horários próprios.
+Em cada momento vale a camada mais de cima que cobre aquele momento e já tem
+turno começado; uma substituição vale sobre todas.
+
+- **Só em alguns horários**: dias da semana e um intervalo, no fuso da camada,
+  como dias úteis das 09:00 às 18:00. Um fim antes do começo passa da
+  meia-noite (18:00 às 09:00 do dia seguinte); 00:00 às 00:00 é o dia inteiro.
+  Fora desses horários vale a camada de baixo.
+- **Horário comercial sobre as noites**: a primeira camada cobre todas as horas
+  com o rodízio de sempre, e uma camada "Escritório" por cima cobre dias úteis
+  das 09:00 às 18:00.
+- **Seguir o sol**: uma camada por região, cada uma no horário comercial do
+  próprio fuso (Brasil das 09:00 às 18:00 em São Paulo, Europa das 09:00 às
+  18:00 em Lisboa). Onde duas cobrem o mesmo momento, vale a de cima.
+- **Rodízio novo no futuro**: uma camada sem horários e com o primeiro turno em
+  uma data futura assume tudo a partir dela; até lá vale a de baixo.
+- Quando nenhuma camada cobre o momento, ninguém está de plantão na escala: a
+  página diz isso, e um passo de política que chama essa escala é pulado (os
+  outros alvos do passo continuam sendo chamados).
+
 ## Políticas de escalonamento
 
 Uma política é uma lista de passos. Cada passo chama:
@@ -72,10 +95,30 @@ Roda de novo uma vez quando ninguém assume.
 ### Como as pessoas são chamadas
 
 Uma pessoa é chamada por **e-mail**, no endereço da conta dela, pelo primeiro
-canal de e-mail da organização (SMTP ou Resend). Sem canal de e-mail, a página
-avisa, e a linha do tempo mostra a chamada como não enviada. A mensagem diz por
-que a pessoa recebe ("Ninguém assumiu em 10 min, então você está sendo chamado
-agora") e tem o link da emergência.
+canal de e-mail da organização (SMTP ou Resend), e pelos canais próprios que ela
+escolheu em **Avisos**. Sem canal de e-mail, a página avisa, e a linha do tempo
+mostra a chamada como não enviada. A mensagem diz por que a pessoa recebe
+("Ninguém assumiu em 10 min, então você está sendo chamado agora") e tem o link
+da emergência.
+
+### Estou cuidando pelo e-mail
+
+O e-mail que chama uma pessoa (e o aviso de emergência que ela pediu em
+**Avisos**) traz uma linha **Estou cuidando**, com um link feito só para ela e
+para aquelas emergências. Abrir o link não muda nada (leitores de e-mail abrem
+links sozinhos): a página mostra as emergências e espera o botão **Estou
+cuidando**. Apertando, a pessoa assume as que ainda estão abertas nos produtos
+que ela vê, como no painel, e a política para de chamar as próximas pessoas. A
+linha do tempo e a auditoria dizem que foi pelo e-mail.
+
+- O link vale por um dia e é assinado com o segredo da instalação; um link
+  alterado não funciona.
+- Só vale enquanto a pessoa é membro e pode agir (o papel Leitor só lê).
+- Quando a organização pede **entrar em duas etapas**, o link sozinho não
+  basta: a pessoa entra primeiro com a conta que recebeu o e-mail e volta para o
+  botão. Assim a caixa de e-mail nunca pula a segunda etapa.
+- E-mails de canais (uma lista de e-mail) não trazem o link, porque não são de
+  uma pessoa só; eles têm o link da emergência no painel.
 
 Os canais de um passo recebem a mesma mensagem, além do que os canais da regra
 já receberam.
@@ -98,7 +141,8 @@ organização. Quem tiver o link vê esses turnos, então guarde com você.
 ## Por um assistente ou pela API
 
 O [servidor MCP](/pt/use/mcp) e a [API REST](/pt/use/api) fazem o mesmo:
-`on_call` (quem está de plantão agora e depois, as escalas e políticas),
-`save_schedule`, `delete_schedule`, `add_override`, `delete_override`,
+`on_call` (quem está de plantão agora e depois, as escalas com camadas e
+horários, e as políticas), `save_schedule` (com `hours` e `layers`),
+`delete_schedule`, `add_override`, `delete_override`,
 `save_escalation_policy` e `delete_escalation_policy`, com a permissão
 **Alertas** do token.

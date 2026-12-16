@@ -80,6 +80,8 @@ describe.skipIf(!url)('on call (needs DATABASE_URL)', () => {
       shiftDays: 7,
       startsOn: '2026-12-07',
       handoffTime: '09:00',
+      hours: null,
+      layers: [],
     })
     expect(id).toBeTruthy()
     const [schedule] = await listSchedules(db, org)
@@ -112,6 +114,41 @@ describe.skipIf(!url)('on call (needs DATABASE_URL)', () => {
       userId: users.Ana,
       override: true,
     })
+  })
+
+  it('a layer over the rotation covers its hours, people who left skipped in it too', async () => {
+    const id = await saveSchedule(db, org, null, {
+      name: 'Layered',
+      timeZone: 'America/Sao_Paulo',
+      members: [users.Bruno as string],
+      shiftDays: 7,
+      startsOn: '2026-12-07',
+      handoffTime: '09:00',
+      hours: null,
+      layers: [
+        {
+          name: 'Office',
+          timeZone: 'America/Sao_Paulo',
+          members: [users.Outsider as string, users.Ana as string],
+          shiftDays: 7,
+          startsOn: '2026-12-07',
+          handoffTime: '09:00',
+          hours: { days: [1, 2, 3, 4, 5], from: '09:00', to: '18:00' },
+        },
+      ],
+    })
+    const saved = (await listSchedules(db, org)).find((s) => s.id === id)
+    expect(saved?.layers[0]).toMatchObject({
+      name: 'Office',
+      members: [users.Ana],
+      savedMembers: [users.Outsider, users.Ana],
+      hours: { days: [1, 2, 3, 4, 5], from: '09:00', to: '18:00' },
+    })
+    // Wednesday 12:00 in São Paulo: the office layer; 23:00: the rotation below.
+    const noon = await onCallNow(db, org, new Date('2026-12-16T15:00:00Z'))
+    expect(noon.get(id as string)?.userId).toBe(users.Ana)
+    const night = await onCallNow(db, org, new Date('2026-12-17T02:00:00Z'))
+    expect(night.get(id as string)?.userId).toBe(users.Bruno)
   })
 
   it('a policy keeps only the organization products and groups', async () => {

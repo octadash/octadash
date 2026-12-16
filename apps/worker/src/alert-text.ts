@@ -1,3 +1,4 @@
+import { TAKE_LINK_TTL_MS, takeLinkUrl } from '@octadash/core'
 import { formatMoney } from '@octadash/core/money'
 import type { PendingIncident } from '@octadash/db'
 import { type AlertMessage, type ChatButtonLabels, coolifyStatus } from '@octadash/integrations'
@@ -230,6 +231,8 @@ interface Words {
   days: (d: number, h: number) => string
   /** The buttons a chat draws under the message. */
   buttons: ChatButtonLabels
+  /** Before the "I'm on it" link in an e-mail to one person. */
+  takeByEmail: string
 }
 
 const words: Record<AlertLocale, Words> = {
@@ -512,6 +515,7 @@ const words: Record<AlertLocale, Words> = {
     hours: (h, m) => (m ? `${h} h ${m} min` : `${h} h`),
     days: (d, h) => (h ? `${d} d ${h} h` : `${d} d`),
     buttons: { take: "I'm on it", resolve: 'Resolved', open: 'Open in Octadash' },
+    takeByEmail: "I'm on it (stops calling the next people)",
   },
   'pt-BR': {
     down: (m) => `${m} está fora do ar`,
@@ -795,6 +799,7 @@ const words: Record<AlertLocale, Words> = {
     hours: (h, m) => (m ? `${h} h ${m} min` : `${h} h`),
     days: (d, h) => (h ? `${d} d ${h} h` : `${d} d`),
     buttons: { take: 'Estou cuidando', resolve: 'Resolvido', open: 'Abrir no Octadash' },
+    takeByEmail: 'Estou cuidando (para de chamar as próximas pessoas)',
   },
 }
 
@@ -1639,6 +1644,33 @@ export function alertMessage(
  * person or a channel): the same as the alert, opened by why they get it.
  * `waited` is how long nobody took it, from the second step on.
  */
+/**
+ * The "I'm on it" line of an e-mail written to one person: a link signed for
+ * them and the emergencies, valid for a day. Undefined without emergencies.
+ */
+export function takeLine(
+  locale: AlertLocale,
+  input: {
+    panelUrl: string
+    secret: string
+    orgId: string
+    userId: string
+    incidentIds: string[]
+    at: Date
+  },
+): AlertMessage['take'] {
+  if (input.incidentIds.length === 0) return undefined
+  return {
+    label: words[locale].takeByEmail,
+    url: takeLinkUrl(input.panelUrl, input.secret, {
+      org: input.orgId,
+      user: input.userId,
+      incidents: input.incidentIds,
+      until: input.at.getTime() + TAKE_LINK_TTL_MS,
+    }),
+  }
+}
+
 export function pageMessage(
   incidents: PendingIncident[],
   options: {

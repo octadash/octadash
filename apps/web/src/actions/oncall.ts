@@ -43,22 +43,25 @@ export async function saveScheduleAction(_: FormState, formData: FormData): Prom
   const { org } = await requireManager()
   const t = await getTranslations('onCall.errors')
   const { db } = services()
+  // Every layer comes as JSON from the dialog, the schedule's own rotation first.
+  const all = jsonOf(formData.get('layers'))
+  const [base, ...layers] = Array.isArray(all) ? (all as Record<string, unknown>[]) : []
   const checked = scheduleInputOf(
-    {
-      name: formData.get('name'),
-      timeZone: formData.get('timeZone'),
-      members: formData.getAll('member'),
-      shiftDays: formData.get('shiftDays'),
-      startsOn: formData.get('startsOn'),
-      handoffTime: formData.get('handoffTime'),
-    },
+    { ...(base ?? {}), name: formData.get('name'), layers },
     await orgMemberIds(db, org.id),
   )
-  if ('error' in checked) return { error: t(checked.error) }
+  if ('error' in checked) {
+    const error = t(checked.error)
+    return { error: checked.layer ? t('inLayer', { n: checked.layer, error }) : error }
+  }
   const id = String(formData.get('id') ?? '') || null
   const saved = await saveSchedule(db, org.id, id, checked.value)
   if (!saved) return { error: t('notFound') }
-  await audit('save_schedule', { id: id ?? undefined, name: checked.value.name }, { new: !id })
+  await audit(
+    'save_schedule',
+    { id: id ?? undefined, name: checked.value.name },
+    { new: !id, layers: checked.value.layers.length + 1 },
+  )
   revalidatePath(PAGE)
   return { done: true }
 }

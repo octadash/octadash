@@ -1334,6 +1334,10 @@ export interface OncallScheduleTable {
   starts_on: ColumnType<string, string, string>
   /** Local time of each handover ("09:00"). */
   handoff_time: ColumnType<string, string | undefined, string>
+  /** The schedule's own rotation covers only these hours; null: always. */
+  hours: ColumnType<unknown, string | null | undefined, string | null>
+  /** More rotations over this one, in order: a later one wins where it covers. */
+  layers: ColumnType<unknown, string | undefined, string>
   created_at: CreatedAt
   updated_at: ColumnType<Date, Date | undefined, Date>
 }
