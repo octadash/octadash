@@ -5392,6 +5392,66 @@
       "target": "Este repositório ou projeto ainda não está nesta conexão."
     }
   },
+  "trackers": {
+    "sectionTitle": "Gerenciadores de issues",
+    "sectionIntro": "Para onde Abrir issue em um erro ou emergência manda: GitHub Issues, Linear ou Jira.",
+    "infoLabel": "Sobre gerenciadores de issues",
+    "info": "O Octadash só abre issues lá, com o título e o texto que você vê antes, e guarda o link no erro ou na emergência. Nunca lê, edita nem fecha. Cada conexão manda para um lugar: um repositório, um time ou um projeto. Qualquer membro abre issue; só donos e admins conectam.",
+    "sectionEmpty": "Nenhum gerenciador conectado. Conecte um para abrir uma issue de um erro ou emergência em um passo.",
+    "connect": {
+      "button": "Conectar gerenciador",
+      "title": "Conectar gerenciador de issues",
+      "body": "O Octadash confere se o token chega ao lugar antes de guardar os dois, criptografados.",
+      "tracker": "Gerenciador",
+      "token": "Token",
+      "tokenInfoLabel": "Como criar o token",
+      "site": "Endereço do Jira",
+      "siteHint": "O seu site do Jira Cloud, como https://acme.atlassian.net.",
+      "email": "E-mail da conta",
+      "emailHint": "A conta Atlassian dona do token.",
+      "issueType": "Tipo de issue",
+      "issueTypeHint": "Bug se ficar assim. Precisa existir no projeto.",
+      "name": "Nome (opcional)",
+      "nameHint": "Para diferenciar dois lugares, como dois repositórios.",
+      "submit": "Conferir e conectar"
+    },
+    "columns": {
+      "tracker": "Gerenciador",
+      "place": "Para onde vão as issues",
+      "state": "Estado"
+    },
+    "failing": "A última issue falhou",
+    "used": "Última issue {time}",
+    "ready": "Pronto, nenhuma issue ainda",
+    "remove": "Remover",
+    "removeLabel": "Remover {name}",
+    "removeTitle": "Remover {name}?",
+    "removeBody": "Abrir issue deixa de oferecer este. As issues já abertas continuam no gerenciador, e os links continuam nos erros e emergências.",
+    "removeConfirm": "Remover gerenciador",
+    "open": {
+      "button": "Abrir issue",
+      "title": "Abrir uma issue",
+      "body": "O Octadash escreveu o título e o texto com o que sabe. Mude como quiser; o link de volta para o Octadash fica sempre.",
+      "tracker": "Onde",
+      "issueTitle": "Título",
+      "issueBody": "Texto",
+      "issueBodyHint": "Markdown. GitHub e Linear mostram formatado; o Jira recebe parágrafos e blocos de código.",
+      "none": "Nenhum gerenciador conectado ainda. Conecte GitHub Issues, Linear ou Jira em Integrações.",
+      "noneMember": "Nenhum gerenciador conectado ainda. Peça a um dono ou admin para conectar em Integrações.",
+      "connect": "Ir para Integrações",
+      "submit": "Abrir issue",
+      "opened": "Issues abertas",
+      "openedBy": "por {name}, {time}"
+    },
+    "errors": {
+      "tracker": "Escolha GitHub Issues, Linear ou Jira.",
+      "notFound": "Este gerenciador não está mais conectado.",
+      "subject": "Este erro ou emergência não existe mais.",
+      "title": "Dê um título, com até 250 caracteres.",
+      "token": "O gerenciador recusou.",
+      "refused": "O gerenciador disse: {message}"
+    }
+  },
   "accounts": {
     "title": "Integrações",
     "pageTitle": "Conta",
@@ -7010,7 +7070,8 @@
       "account": "Própria conta",
       "status": "Páginas de status",
       "oncall": "Plantão",
-      "deploy": "Deploys"
+      "deploy": "Deploys",
+      "tracker": "Gerenciadores de issues"
     },
     "verbs": {
       "create": "Criou",

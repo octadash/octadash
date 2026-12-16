@@ -138,6 +138,8 @@ the assistant sees.
 | `delete_source_map` | Errors: write and delete | Removes one upload: errors from that build stop showing the source. |
 | `deploys`          | Errors: read | Deploys from every source (GitHub, Vercel, Coolify, sentry-cli, `record_deploy`), newest first: status, environment, whether it is production, version, commit, message, author and link; plus the GitHub and Vercel connections with the product of each repository or project. |
 | `record_deploy`    | Errors: write | Records a deploy from a CI or a script (`POST /api/v1/record_deploy`); the same `id` moves the same deploy. |
+| `issue_trackers`   | Errors: read | The issue trackers connected (GitHub Issues, Linear, Jira) with where each sends issues, and the issues already opened from an error or an emergency. |
+| `open_tracker_issue` | Errors: write (alerts: write for an emergency) | Opens an issue on a tracker from an error or an emergency, as **Open issue**; writes the title and text when none is given, and keeps the link. |
 | `money`            | Money: read | Revenue, MRR, new subscriptions, churn and failed charges for a period (or `from` and `to` days) against the one before, per product, with the latest payments, and how MRR moved (`mrrMovements`, churn voluntary and involuntary). |
 | `costs`            | Costs: read | Spend, revenue and margin for a period (or `from` and `to` days) against the one before, the month's forecast against budgets, AI today, per product and provider. |
 | `ai_usage`         | Costs: read | Model calls the products reported (OpenTelemetry `gen_ai`, PostHog AI events): calls, tokens and cost per product and model over the last days. |
@@ -169,6 +171,8 @@ the assistant sees.
 | `connect_deploys`  | Settings: write | Makes the webhook address GitHub or Vercel sends deploys to and answers with the connection's page, where the secret is shown or pasted. |
 | `set_deploy_target_product` | Settings: write | Gives a GitHub repository or a Vercel project its product (or none), with its past deploys, as the picker on the connection page. |
 | `remove_deploy_connection` | Settings: write and delete | Removes a GitHub or Vercel connection with the deploys it brought. |
+| `connect_issue_tracker` | Settings: write | Answers with the page where a tracker is connected and what each needs; the token is pasted there, never in the chat. |
+| `remove_issue_tracker` | Settings: write and delete | Removes a tracker connection and its token. Issues already opened stay. |
 | `delete_monitor`   | Monitors: write and delete | Stops and deletes a monitor. |
 | `list_status_pages` | Monitors: read | The public status pages: what each covers (a product or a group), address, own domain, published or draft, the systems shown (each a monitor under a public name) and open incidents, and e-mail updates (channel, subscriber counts); with `page`, its incidents of the last 90 days with every update. |
 | `save_status_page` | Monitors: write | Creates a status page for a product or a group (a draft with every monitor) or changes one: title, text under the title, language, address, own domain, published, the systems shown with their public names and sections, and `emailChannel` for e-mail subscriptions. |
