@@ -1,4 +1,4 @@
-import type { Logger } from '@octadash/core'
+import { type Logger, uuidv7 } from '@octadash/core'
 import {
   coversProduct,
   type Db,
@@ -66,7 +66,12 @@ export async function sendToPerson(
   deps: PersonalSendDeps,
   target: PersonTarget,
   build: (locale: AlertLocale) => AlertMessage,
-  record: { event: 'open' | 'resolve' | 'summary' | 'mention' | 'page'; incidentIds: string[] },
+  record: {
+    event: 'open' | 'resolve' | 'summary' | 'mention' | 'page'
+    incidentIds: string[]
+    /** An emergency that opened: chat messages carry "I'm on it" and "Resolved". */
+    actionable?: boolean
+  },
   mailers = new Map<string, Promise<(ChannelSettings & { locale: string }) | null>>(),
 ) {
   let mailer = mailers.get(target.orgId)
@@ -85,6 +90,7 @@ export async function sendToPerson(
   }
   const emailChannel = target.email ? await mailer : null
   const locale = alertLocale(target.channels[0]?.locale ?? emailChannel?.locale ?? 'en')
+  const message = build(locale)
   const deliveries = await reachPeople(
     [
       {
@@ -97,8 +103,13 @@ export async function sendToPerson(
         })),
       },
     ],
-    build(locale),
-    { emailChannel, fetch: deps.fetch, timeoutMs: SEND_TIMEOUT_MS },
+    message,
+    {
+      emailChannel,
+      fetch: deps.fetch,
+      timeoutMs: SEND_TIMEOUT_MS,
+      ...(record.actionable ? { newId: () => uuidv7() } : {}),
+    },
   )
   for (const delivery of deliveries) {
     if (!delivery.ok) {
@@ -108,6 +119,18 @@ export async function sendToPerson(
       )
     }
     await recordNotification(deps.db, {
+      ...(delivery.id ? { id: delivery.id } : {}),
+      ...(delivery.sent && delivery.id
+        ? {
+            chat: {
+              ref: delivery.sent,
+              message: {
+                ...message,
+                buttons: message.buttons && { ...message.buttons, ref: delivery.id },
+              },
+            },
+          }
+        : {}),
       orgId: target.orgId,
       channelId: delivery.channelId,
       userId: delivery.userId,
