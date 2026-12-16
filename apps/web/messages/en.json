@@ -724,6 +724,8 @@
     "auditLogKeywords": "audit history who changed log activity security compliance export",
     "onCall": "On call",
     "onCallKeywords": "schedule rotation escalation pager duty override calendar",
+    "notifications": "Notifications",
+    "notificationsKeywords": "notify me alerts e-mail telegram personal mention on-call",
     "sso": "Single sign-on",
     "ssoKeywords": "sso saml oidc okta entra azure google workspace keycloak login identity provider"
   },
@@ -1553,7 +1555,8 @@
       "pagedNobody": "Step {step} found nobody to call: nobody on call and no one else in it",
       "onCallIn": "{name} (on call in {schedule})",
       "noEmailChannel": "no email channel to reach people",
-      "escalated": "Nobody took it after {rounds, plural, one {one round} other {# rounds}} of {policy}. The calls stopped; it stays open."
+      "escalated": "Nobody took it after {rounds, plural, one {one round} other {# rounds}} of {policy}. The calls stopped; it stays open.",
+      "mentioned": "Told: {names}"
     },
     "notePlaceholder": "Add a note for the team…",
     "addNote": "Add note",
@@ -6736,6 +6739,82 @@
       "once": "Copy it now: it is shown only once.",
       "link": "Calendar link",
       "how": "In your calendar app, add a calendar \"From URL\" (Google), \"New subscription\" (Apple) or \"Subscribe from web\" (Outlook) and paste it. Anyone with the link sees your turns, so keep it private."
+    }
+  },
+  "notifications": {
+    "title": "Notifications",
+    "intro": "What reaches you, and where. The team's channels keep getting what the alert rules send them; this is on top of that, for you only.",
+    "whatTitle": "What reaches you",
+    "caption": "Topics by destination: check where each topic reaches you.",
+    "topic": "Topic",
+    "by": "{topic} by {destination}",
+    "yourEmail": "E-mail ({email})",
+    "about": "About {name}",
+    "topics": {
+      "emergency": {
+        "label": "Emergencies",
+        "hint": "A site down, a spike of errors, payments failing.",
+        "info": "The red alerts: something is broken now and needs someone. Check it to hear about them yourself, even when the team's channel is muted on your phone."
+      },
+      "signal": {
+        "label": "Signals",
+        "hint": "Worth a look today, not urgent.",
+        "info": "Yellow alerts, such as a certificate close to expiring or sign-ups below normal. Most people leave these to the team's channel."
+      },
+      "notice": {
+        "label": "New issues",
+        "hint": "An error never seen before.",
+        "info": "Sent once per new error group. Useful when you look after the code of some products."
+      },
+      "summary": {
+        "label": "Daily summary",
+        "hint": "Yesterday per product, at the organization's hour.",
+        "info": "The same summary the team gets, with only the products you chose below. It goes out at the hour set in Alert rules, even if the team's summary is off."
+      },
+      "mention": {
+        "label": "Mentions",
+        "hint": "Someone mentioned you in a comment.",
+        "info": "When a teammate writes @your name on an error or an emergency, so you know they need you. On by e-mail unless you turn it off."
+      },
+      "page": {
+        "label": "On-call calls",
+        "hint": "The on-call schedule calls you.",
+        "info": "When you are on call and an emergency comes, or one is escalated to you. On by e-mail unless you change it; add a Telegram chat to be woken up faster. With everything unchecked, it still goes to your e-mail."
+      }
+    },
+    "scope": "Products",
+    "every": "Every product",
+    "some": "Only some",
+    "pickProducts": "Products you hear about",
+    "save": "Save",
+    "saved": "Saved.",
+    "noMailer": "E-mail is not sent yet: the organization has no e-mail channel. An owner or admin can add one in <link>Channels</link>.",
+    "channelsTitle": "Your channels",
+    "channelIntro": "A channel of your own: it gets only what you check above, never the team's alerts.",
+    "addChannel": "Add a channel of yours",
+    "emptyTitle": "No channels of your own",
+    "emptyBody": "Your e-mail already works. Add your own Telegram chat or a webhook to get alerts there, separate from the team's channels.",
+    "deleteBody": "Nothing more goes to it. The topics that used it keep your other choices."
+  },
+  "comments": {
+    "title": "{count, plural, =0 {Comments} one {# comment} other {# comments}}",
+    "empty": "No comments yet. Write what you found or who should look, and mention them so they hear about it.",
+    "placeholder": "Write a comment. @Name mentions someone.",
+    "add": "Comment",
+    "delete": "Delete",
+    "mentioned": "Told: {names}",
+    "write": "Write the comment.",
+    "tooLong": "Keep it under {max} characters.",
+    "gone": "This comment or issue is no longer there.",
+    "mention": {
+      "trigger": "Notify",
+      "picked": "Notify (#)",
+      "heading": "Who hears about it",
+      "hint": "As each person chose in Notifications; by e-mail by default."
+    },
+    "mail": {
+      "title": "{author} mentioned you on {where}",
+      "body": "{author} wrote:\n\n{body}"
     }
   },
   "incidents": {

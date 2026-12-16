@@ -186,7 +186,7 @@ the assistant sees.
 | `set_service_watch` | Alerts: write | How Service went quiet watches one service of a product: `auto`, `off` (it logs only when it starts or fails) or `fixed` minutes. |
 | `set_daily_summary` | Alerts: write | Turns the daily summary on or off, its hour and its channels. |
 | `take_emergencies` | Alerts: write | "I'm on it" on open emergencies, as you. |
-| `add_emergency_note` | Alerts: write | A note on an emergency's timeline, as you. |
+| `add_emergency_note` | Alerts: write | A note on an emergency's timeline, as you; `mention` tells members (see [Comments and mentions](/use/team#comments-and-mentions)). |
 | `close_emergency`  | Alerts: write | "Close anyway", with why. |
 | `on_call` | Alerts: read | Each on-call schedule (rotation, who is on call now and until when, next turns, overrides) and each escalation policy (what it covers, who each step calls, the waits). See [On call](/use/on-call). |
 | `save_schedule` | Alerts: write | Creates or changes a schedule: people in turn order, turn length, handover time and time zone, first day. |
@@ -197,6 +197,9 @@ the assistant sees.
 | `incidents` | Alerts: read | Every emergency and signal of a period with MTTA and MTTR, overall and by product, group, person who took it first and severity, and the latest ones. |
 | `open_incident` | Alerts: write | Opens an incident by hand on a product (emergency or signal), told and escalated like any emergency unless you take it. |
 | `update_issue`     | Errors: write | Resolve, resolve in next release, ignore (until more events, more people, a day or never), reopen, take or leave an issue. |
+| `list_comments`    | Errors: read | The comments on an error issue: who, when, the text and whom it mentioned. |
+| `add_comment`      | Errors: write | Comments on an error issue as you; `mention` tells members as they chose in Notifications. |
+| `delete_comment`   | Errors: write and delete | Deletes a comment of yours, or anyone's if you are an owner or admin. |
 | `list_key_events`, `set_key_event` | Key events: read, write | The key events per product, and which event counts as a sign-up; marks or unmarks one. |
 | `set_signup_event` | Key events: write | Chooses the event that counts as a sign-up in a product, or goes back to the usual names (signed_up, signup...). |
 | `list_funnels`, `save_funnel` | Product usage: read, write | The funnels; creates or changes one (2 to 8 steps, 1 to 90 days). |
@@ -244,6 +247,8 @@ the assistant sees.
 | `delete_channel`   | Alerts: write and delete | Deletes a channel. |
 | `organization`     | Settings: read | Name, currency, time zone, whether two-step sign-in is required, and the members with their roles, the products each one sees and how they sign in. |
 | `audit_log`        | Settings: read | [Audit log](/use/team#audit-log): who changed what, newest first, filtered by item, person, product or days. |
+| `my_notifications` | Settings: read | [Your notifications](/use/team#your-notifications): what reaches you (the token's owner) per topic and where, your own channels, and whether e-mail can be sent. |
+| `set_my_notifications` | Settings: write | Chooses, per topic, your e-mail or your own channels, and which products. Adding a channel of your own answers with the panel link (it needs a secret). |
 | `set_overview_cards` | Settings: write | Which cards show at the top of the Overview, and in what order, for the person who approved the app; empty shows every card again. |
 | `rename_organization`, `set_region` | Settings: write | Renames the organization; sets its currency and time zone. |
 
