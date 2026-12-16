@@ -2655,6 +2655,7 @@ Measured with the `ci` seed of `tools/perf`; budgets lowered to match.
   half-hour offset is not made of whole UTC hours; and the lists (pages,
   sources, countries) would still read the events. Worth it when the volume
   of an install asks for it, with those four answered first.
+
 ### Revoked certificates (2026-12-16)
 
 - **The revocation list first, OCSP only when there is none.** Every public
@@ -2673,3 +2674,26 @@ Measured with the `ci` seed of `tools/perf`; budgets lowered to match.
 - **Written by hand, no new dependency.** The worker bundle only needs to read
   a certificate's extensions, a CRL and an OCSP answer and to write one OCSP
   request; a small DER reader does it, tested against files made with openssl.
+
+## Scripts on the panel's pages only with a nonce (2026-12-16)
+
+The panel's pages now carry `script-src 'self' 'nonce-…' 'strict-dynamic'`
+with a fresh nonce from `proxy.ts` on every response (`lib/csp.ts`), plus
+`object-src 'none'`, `base-uri 'self'` and `frame-ancestors 'none'`.
+
+- **No page got slower.** The worry was that a nonce makes every page dynamic.
+  Every panel page already was (they read the session; the build lists none
+  as static), so nothing that was cached stopped being cached.
+- **Scripts only.** Styles stay open: the panel and its charts set inline
+  styles, which a nonce cannot cover (only `'unsafe-hashes'` per value), and a
+  style cannot run code. Images, fonts and connections stay open too; the
+  gain there is small next to the risk of breaking a screen.
+- **No `form-action`.** Signing in with Google, GitHub or SSO and the approval
+  screen of AI apps post a form that redirects to another site, which
+  `form-action 'self'` would block in Chrome.
+- **Not on the API, hooks, files or link prefetches**, which carry no HTML.
+- **Proxies that add scripts** (Cloudflare Rocket Loader, Web Analytics, email
+  obfuscation) are blocked on the panel; the self-hosting page says to turn
+  them off for its address.
+- **Docs and the site stay as they are**: static pages, nothing signed in,
+  so a nonce would cost their cache for little.
