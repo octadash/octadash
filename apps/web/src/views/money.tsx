@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import { getLocale, getTranslations } from 'next-intl/server'
+import { Suspense } from 'react'
 import { InfoTip } from '@/components/info-tip'
 import { LatestPayments } from '@/components/latest-payments'
 import { MetricChart } from '@/components/metric-chart'
@@ -30,6 +31,7 @@ const GATEWAYS = { stripe: 'Stripe', asaas: 'Asaas', paddle: 'Paddle', revenueca
 
 import { AreaProductsPage } from './area-start'
 import { AccountProducts, MoneyStartView } from './area-start-accounts'
+import { MoneyBreakdownCards } from './money-breakdown'
 import { MoneyHealthCards, UnseenPaymentsCard } from './money-health'
 import { MoneySources } from './money-sources'
 import { PeriodNav } from './period-nav'
@@ -348,6 +350,10 @@ export async function MoneyView({
         several={several}
         gateways={GATEWAYS}
       />
+
+      <Suspense fallback={null}>
+        <MoneyBreakdownCards orgId={orgId} projectIds={projectIds} state={state} locale={locale} />
+      </Suspense>
 
       <div className={cn('grid gap-6', several && 'lg:grid-cols-[minmax(0,1fr)_24rem]')}>
         {several && (

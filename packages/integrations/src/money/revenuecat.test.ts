@@ -69,6 +69,7 @@ describe('revenuecat', () => {
         customer: 'user_1',
         startedAt: new Date(T),
         canceledAt: null,
+        store: 'app_store',
         products: ['pro_monthly'],
         tag: '',
         app: 'app_ios',
@@ -156,6 +157,19 @@ describe('revenuecat', () => {
     expect(lapsed('BILLING_ERROR')).toBe('involuntary')
     expect(lapsed('UNSUBSCRIBE')).toBe('voluntary')
     expect(lapsed('UNKNOWN')).toBeUndefined()
+  })
+
+  it('keeps the store, the country and why a subscription expired', () => {
+    const bought = revenueCatEvent(event({ country_code: 'pt' }))
+    expect(bought.payments[0]?.country).toBe('PT')
+    expect(bought.subscriptions[0]?.store).toBe('app_store')
+    const ended = revenueCatEvent(
+      event({ type: 'EXPIRATION', expiration_reason: 'PRICE_INCREASE' }),
+    )
+    expect(ended.subscriptions[0]).toMatchObject({
+      endReason: 'voluntary',
+      cancelReason: 'price_increase',
+    })
   })
 
   it('leaves sandbox purchases and other events out', () => {

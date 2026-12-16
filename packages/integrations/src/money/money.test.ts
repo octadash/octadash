@@ -605,3 +605,96 @@ describe('chargebacks and trials', () => {
     ).toBeNull()
   })
 })
+
+describe('plans, countries and cancellation reasons', () => {
+  it('reads a Stripe charge country from the billing address, else the card', async () => {
+    const charge = {
+      id: 'ch_1',
+      amount: 1000,
+      amount_refunded: 0,
+      currency: 'usd',
+      status: 'succeeded' as const,
+      refunded: false,
+      created: 1_764_000_000,
+      customer: 'cus_1',
+    }
+    const { stripePayment } = await import('./stripe')
+    expect(
+      stripePayment({
+        ...charge,
+        billing_details: { address: { country: 'pt' } },
+        payment_method_details: { type: 'card', card: { country: 'US' } },
+      }).country,
+    ).toBe('PT')
+    expect(
+      stripePayment({
+        ...charge,
+        payment_method_details: { type: 'card', card: { country: 'US' } },
+      }).country,
+    ).toBe('US')
+    expect(stripePayment(charge).country).toBeUndefined()
+  })
+
+  it('reads why a Stripe subscription was canceled', async () => {
+    const { stripeSubscription } = await import('./stripe')
+    const sub = {
+      id: 'sub_1',
+      status: 'canceled',
+      customer: 'cus_1',
+      start_date: 1_764_000_000,
+      canceled_at: 1_765_000_000,
+      items: { data: [{ price: { unit_amount: 1000, currency: 'usd', product: 'prod_1' } }] },
+    }
+    expect(
+      stripeSubscription({
+        ...sub,
+        cancellation_details: { reason: 'cancellation_requested', feedback: 'too_expensive' },
+      }),
+    ).toMatchObject({ endReason: 'voluntary', cancelReason: 'too_expensive' })
+    expect(
+      stripeSubscription({ ...sub, cancellation_details: { reason: 'payment_failed' } }),
+    ).toMatchObject({ endReason: 'involuntary', cancelReason: 'payment_failed' })
+    expect(stripeSubscription(sub)?.cancelReason).toBeUndefined()
+  })
+
+  it('reads a Paddle country from the address it includes', async () => {
+    const { paddlePayment } = await import('./paddle')
+    const t = {
+      id: 'txn_1',
+      status: 'completed',
+      customer_id: 'ctm_1',
+      subscription_id: null,
+      currency_code: 'EUR',
+      created_at: '2026-11-20T00:00:00Z',
+      items: [{ quantity: 1, price: { product_id: 'pro_1' } }],
+    }
+    expect(paddlePayment({ ...t, address: { country_code: 'de' } })?.country).toBe('DE')
+    expect(paddlePayment(t)?.country).toBeUndefined()
+  })
+
+  it('counts Asaas in Brazil and takes the subscription description as its plan', async () => {
+    const { asaasSubscription } = await import('./asaas')
+    expect(
+      asaasPayment({
+        id: 'pay_1',
+        customer: 'cus_1',
+        value: 10,
+        billingType: 'PIX',
+        status: 'RECEIVED',
+        dateCreated: '2026-11-27',
+      }).country,
+    ).toBe('BR')
+    const sub = {
+      id: 'sub_1',
+      customer: 'cus_1',
+      value: 29.9,
+      cycle: 'MONTHLY',
+      status: 'ACTIVE',
+      dateCreated: '2026-11-01',
+    }
+    expect(asaasSubscription({ ...sub, description: ' Plano Pro ' }, new Date()).plan).toBe(
+      'Plano Pro',
+    )
+    expect(asaasSubscription(sub, new Date()).plan).toBeUndefined()
+  })
+})

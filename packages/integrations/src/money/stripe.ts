@@ -41,7 +41,8 @@ export interface StripeCharge {
   customer: string | null
   failure_code?: string | null
   failure_message?: string | null
-  payment_method_details?: { type?: string } | null
+  payment_method_details?: { type?: string; card?: { country?: string | null } | null } | null
+  billing_details?: { address?: { country?: string | null } | null } | null
   balance_transaction?: string | { fee: number } | null
   invoice?: string | StripeInvoice | null
   metadata?: Record<string, string>
@@ -55,8 +56,11 @@ export interface StripeSubscription {
   canceled_at: number | null
   trial_end?: number | null
   ended_at?: number | null
-  /** reason: cancellation_requested, payment_failed or payment_disputed. */
-  cancellation_details?: { reason?: string | null } | null
+  /**
+   * reason: cancellation_requested, payment_failed or payment_disputed.
+   * feedback: what the customer picked when canceling (too_expensive, unused...).
+   */
+  cancellation_details?: { reason?: string | null; feedback?: string | null } | null
   metadata?: Record<string, string>
   items: {
     data: {
@@ -137,7 +141,15 @@ export function stripePayment(c: StripeCharge, dispute?: StripeDispute | null): 
     ],
     tag: c.metadata?.product ?? '',
     ...(state ? { dispute: state } : {}),
+    ...countryOf(c),
   }
+}
+
+/** The billing address's country, else the card's. */
+function countryOf(c: StripeCharge): Pick<MoneyPayment, 'country'> {
+  const country =
+    c.billing_details?.address?.country || c.payment_method_details?.card?.country || ''
+  return country ? { country: country.toUpperCase() } : {}
 }
 
 const SUBSCRIPTION_STATUS: Record<string, SubscriptionStatus> = {
@@ -150,13 +162,20 @@ const SUBSCRIPTION_STATUS: Record<string, SubscriptionStatus> = {
   incomplete_expired: 'canceled',
 }
 
-/** Why a Stripe subscription ended, from `cancellation_details.reason`. */
-function stripeEndReason(s: StripeSubscription): Pick<MoneySubscription, 'endReason'> {
+/**
+ * Why a Stripe subscription ended, from `cancellation_details`: who ended it
+ * (`reason`) and, when the customer said, why (`feedback`).
+ */
+function stripeEndReason(
+  s: StripeSubscription,
+): Pick<MoneySubscription, 'endReason' | 'cancelReason'> {
   const reason = s.cancellation_details?.reason
-  if (reason === 'cancellation_requested') return { endReason: 'voluntary' }
+  const feedback = s.cancellation_details?.feedback
+  const said = feedback ? { cancelReason: feedback.toLowerCase() } : {}
+  if (reason === 'cancellation_requested') return { endReason: 'voluntary', ...said }
   if (reason === 'payment_failed' || reason === 'payment_disputed')
-    return { endReason: 'involuntary' }
-  return {}
+    return { endReason: 'involuntary', cancelReason: reason }
+  return said
 }
 
 export function stripeSubscription(s: StripeSubscription): MoneySubscription | null {

@@ -164,6 +164,35 @@ up. It works for products that send `$customer` with the gateway's customer id
 how. Only first charges count (a renewal of someone who stopped using the
 product is not this) and only a day after the charge.
 
+### Revenue by plan, country and channel
+
+One card with three tabs. Each row has the revenue of the period (paid less
+refunded, each payment at its day's rate), its share, the customers who paid,
+and the MRR and subscriptions at the end of the period (trials left out). The
+10 largest show; the rest add up to **Others**.
+
+| Tab     | Read from                                                                                                                                                                                        |
+| ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Plan    | the gateway's plan or product, by name when the gateway lists it (Stripe, Paddle, RevenueCat); in Asaas, the subscription's description. A renewal counts under its subscription's plan.     |
+| Country | the billing address or the card (Stripe), the address (Paddle), the store account (RevenueCat); Asaas charges in Brazil. A payment that does not say takes the last country of the same customer. |
+| Channel | where it was sold: the store for apps sold through RevenueCat (App Store, Google Play...), else the gateway (Stripe, Asaas, Paddle).                                                           |
+
+Payments and subscriptions read before December 16, 2026 show as **No plan**
+and **Not known** until the gateway sends them again or the account is read
+again.
+
+### Why they canceled
+
+Subscriptions that ended in the period by reason, with the price per month they
+had. Trials that never paid are left out (they are in Trial conversion). The
+reason is what the gateway says: in Stripe, what the customer picked when
+canceling (in the Customer portal settings, **Cancellation survey**, turn on
+**Ask customers why they're canceling**); in RevenueCat, the store's expiration
+reason. A payment that failed shows as **Payment failed**, also when Octadash
+infers it as in [How MRR moved](#how-mrr-moved). A customer who canceled
+without saying why shows as **Canceled, no reason given**. Asaas and Paddle do
+not say why.
+
 ### How MRR moved
 
 Each customer is compared between the start and the end of the period, so the
@@ -203,4 +232,5 @@ same totals for a period against the one before, per product, with the latest
 payments, and `mrrMovements`: how MRR moved, with churn split into
 `churnVoluntary` and `churnInvoluntary`. `problems` (overdue, pending, refused
 by reason), `refunds`, `chargebacks`, `trials` and `paidNotSeen` match the
-cards above.
+cards above. `money_breakdown` answers the plan, country and channel tabs and
+the cancellation reasons.

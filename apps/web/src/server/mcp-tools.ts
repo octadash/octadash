@@ -112,6 +112,7 @@ import { STORE_TOOLS } from './mcp-store-tools'
 import { TEAM_TOOLS } from './mcp-team-tools'
 import { TRACKER_TOOLS } from './mcp-tracker-tools'
 import { loadMoney } from './money'
+import { loadMoneyBreakdown } from './money-breakdown'
 import { loadOverview } from './overview'
 import { levelLine, slaReport } from './sla'
 
@@ -1463,6 +1464,62 @@ const READ_AND_ADD_TOOLS: Tool[] = [
           subscription: pay.subscription,
           ...(pay.failure ? { failure: pay.failure } : {}),
         })),
+        ...(data.unconverted.length > 0 ? { leftOutNoRate: data.unconverted } : {}),
+        ...(data.complete ? {} : { partial: true }),
+      }
+    },
+  },
+  {
+    name: 'money_breakdown',
+    needs: [['money', 'read']],
+    title: 'Revenue by plan, country and channel; why they canceled',
+    description:
+      'Where the revenue comes from and why subscriptions end, for a period. byPlan, byCountry, byChannel: revenue (paid less refunded, each payment at its day rate), share of revenue in percent, customers who paid, and MRR and subscriptions at the end of the period (trials out); the 10 largest, the rest summed as key "*". Plan: the gateway plan or product id, with its name when the gateway lists it (Asaas: the subscription description); a renewal counts under its subscription plan. Country: ISO code from the billing address or card (Stripe), address (Paddle), store account (RevenueCat), BR for Asaas; else the last one known for the same customer. Channel: the store for apps sold through RevenueCat (app_store, play_store...), else the gateway. key "" means not known. cancellations: subscriptions that ended in the period (trials that never paid out) by reason, with the MRR they had: Stripe cancellation feedback (too_expensive, unused...), RevenueCat expiration reasons, payment_failed (said or inferred from a refused charge in the 30 days before), voluntary (no reason given), "" (not known). Amounts in the organization currency.',
+    input: z.object({
+      product,
+      period: z
+        .enum(['today', '24h', '7d', '30d'])
+        .default('30d')
+        .describe('today, 24h, 7d or 30d (default). from and to choose days instead.'),
+      from: dayInput.optional().describe('First day of a range, YYYY-MM-DD, with to.'),
+      to: dayInput.optional().describe('Last day of a range, YYYY-MM-DD, included.'),
+    }),
+    async run(input, { orgId }) {
+      const { scope } = await productsOf(orgId, input.product as string | undefined)
+      const data = await loadMoneyBreakdown(orgId, input.product ? scope.map((p) => p.id) : null, {
+        period: choiceOf(input),
+      })
+      const major = (minor: number) => minor / 10 ** currencyDigits(data.currency)
+      const share = (value: number | null) => (value === null ? null : Math.round(value * 10) / 10)
+      const rows = (list: typeof data.plan, plan = false) =>
+        list.map((r) => ({
+          key: r.key,
+          ...(plan && r.key !== '*' && r.key !== ''
+            ? { name: data.planNames[`${r.connectionId}:${r.key}`] ?? null }
+            : {}),
+          revenue: major(r.revenue),
+          sharePercent: share(r.share),
+          customers: r.customers,
+          mrr: major(r.mrr),
+          subscriptions: r.subscriptions,
+        }))
+      return {
+        currency: data.currency,
+        period: { from: data.period.from, to: data.period.to },
+        mrrAt: data.mrrAt,
+        byPlan: rows(data.plan, true),
+        byCountry: rows(data.country),
+        byChannel: rows(data.channel),
+        cancellations: {
+          ended: data.cancellations.total,
+          mrrLost: major(data.cancellations.mrr),
+          byReason: data.cancellations.rows.map((r) => ({
+            reason: r.reason,
+            count: r.count,
+            sharePercent: share(r.share),
+            mrr: major(r.mrr),
+          })),
+        },
         ...(data.unconverted.length > 0 ? { leftOutNoRate: data.unconverted } : {}),
         ...(data.complete ? {} : { partial: true }),
       }

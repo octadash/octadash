@@ -1470,6 +1470,31 @@ owner or admin (or given to the `delete_person` MCP tool).
   Renewals are left out (an inactive customer renewing is not a lockout), and
   so are products that never send `$customer`, which get a card saying how.
 
+## Revenue by plan, country and channel; cancellation reasons (2026-12-16)
+
+- **"Channel" is where it was sold**, the store for apps sold through
+  RevenueCat (App Store, Google Play...) and the gateway otherwise. The
+  acquisition channel (search, social, ads) needs each paying customer tied to
+  the visit that brought them, which Octadash does not keep yet; it comes when
+  the person profile carries the first source.
+- **Plan is the gateway's product id**, named at view time from the gateway's
+  product list (kept 10 minutes per account), so a rename in the gateway shows
+  without a re-read. Asaas has no catalog: the subscription's description is
+  the plan. A renewal without products of its own takes its subscription's.
+- **Country belongs to the customer**: a payment that does not say takes the
+  last country known for the same customer, and a later read without a country
+  (Paddle webhooks carry only the address id) keeps the one already stored.
+  Asaas counts as Brazil: it charges in reais, for Brazilian accounts.
+- **Cancellation reasons are codes, not comments.** Stripe's free-text comment
+  can carry personal data and would need the log masking in the panel's path;
+  the codes (Stripe feedback, RevenueCat expiration reason) answer "why" by
+  themselves. Payment failures count together whether the gateway said it or
+  Octadash inferred it as in MRR churn. Trials that never paid are left out:
+  they are in Trial conversion.
+- **Its own card, loaded apart** (Suspense) and its own MCP tool
+  (`money_breakdown`), so the rest of Money is not slower and `money` keeps its
+  size.
+
 ## Dependency upgrade (2026-12-16)
 
 - Everything moves to its latest stable release, changelogs read first: Next

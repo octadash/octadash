@@ -3636,6 +3636,64 @@
         "charge": "Charge",
         "amount": "Amount"
       }
+    },
+    "breakdown": {
+      "label": "Where the money comes from and why it leaves",
+      "title": "Revenue by plan, country and channel",
+      "infoLabel": "How revenue is split",
+      "info": "Revenue: paid less refunded in the period, each payment at its day’s exchange rate. Customers: who paid in the period. MRR and subscriptions: at the end of the period, trials left out. Plan: the gateway’s plan or product (Asaas: the subscription’s description); a renewal counts under its subscription’s plan. Country: where the buyer is, from the billing address or the card (Stripe), the address (Paddle), the store account (RevenueCat); Asaas charges in Brazil. A payment that does not say takes the last country known for the same customer. Channel: where it was sold, the store for apps sold through RevenueCat, else the gateway.",
+      "tabs": {
+        "plan": "Plan",
+        "country": "Country",
+        "channel": "Channel"
+      },
+      "columns": {
+        "plan": "Plan",
+        "country": "Country",
+        "channel": "Channel",
+        "revenue": "Revenue",
+        "share": "Share",
+        "customers": "Customers",
+        "mrr": "MRR",
+        "subscriptions": "Subscriptions"
+      },
+      "unknown": {
+        "plan": "No plan",
+        "country": "Not known",
+        "channel": "Not known"
+      },
+      "others": "Others",
+      "promotional": "Promotional (store)",
+      "empty": "No revenue and no subscriptions in this period.",
+      "unconverted": "Left out, no exchange rate yet: {currencies}.",
+      "cancellations": {
+        "title": "Why they canceled",
+        "infoLabel": "Where the reasons come from",
+        "info": "Subscriptions that ended in the period, trials that never paid left out, with the price per month they had. The reason is what the gateway says: in Stripe, what the customer picked when canceling (in the Customer portal settings, Cancellation survey, turn on \"Ask customers why they’re canceling\"); in RevenueCat, the store’s reason. A payment that failed counts as \"Payment failed\", also when Octadash infers it from a refused charge in the 30 days before the end. Asaas and Paddle do not say why.",
+        "empty": "No subscription ended in this period.",
+        "summary": "{count, plural, one {# subscription ended} other {{n} subscriptions ended}}, {mrr} of MRR.",
+        "reason": "Reason",
+        "lost": "MRR lost"
+      },
+      "reasons": {
+        "too_expensive": "Too expensive",
+        "missing_features": "Missing features",
+        "switched_service": "Switched to another service",
+        "unused": "Not using it enough",
+        "customer_service": "Customer service",
+        "too_complex": "Too complex",
+        "low_quality": "Quality was lower than expected",
+        "other": "Other reason",
+        "unsubscribe": "Turned renewal off",
+        "developer_initiated": "Ended by you",
+        "price_increase": "Did not accept a price increase",
+        "customer_support": "Refunded by the store",
+        "unknown": "The store did not say",
+        "payment_failed": "Payment failed",
+        "payment_disputed": "Chargeback",
+        "voluntary": "Canceled, no reason given",
+        "none": "Not known"
+      }
     }
   },
   "moneySetup": {

@@ -3636,6 +3636,64 @@
         "charge": "Cobrança",
         "amount": "Valor"
       }
+    },
+    "breakdown": {
+      "label": "De onde vem o dinheiro e por que ele vai embora",
+      "title": "Receita por plano, país e canal",
+      "infoLabel": "Como a receita é dividida",
+      "info": "Receita: pago menos devolvido no período, cada pagamento pelo câmbio do dia. Clientes: quem pagou no período. MRR e assinaturas: no fim do período, sem trials. Plano: o plano ou produto do gateway (Asaas: a descrição da assinatura); uma renovação conta no plano da assinatura dela. País: onde está quem comprou, pelo endereço de cobrança ou pelo cartão (Stripe), pelo endereço (Paddle), pela conta da loja (RevenueCat); o Asaas cobra no Brasil. Um pagamento que não diz usa o último país conhecido do mesmo cliente. Canal: onde foi vendido, a loja para apps vendidos pelo RevenueCat, senão o gateway.",
+      "tabs": {
+        "plan": "Plano",
+        "country": "País",
+        "channel": "Canal"
+      },
+      "columns": {
+        "plan": "Plano",
+        "country": "País",
+        "channel": "Canal",
+        "revenue": "Receita",
+        "share": "Parte",
+        "customers": "Clientes",
+        "mrr": "MRR",
+        "subscriptions": "Assinaturas"
+      },
+      "unknown": {
+        "plan": "Sem plano",
+        "country": "Não informado",
+        "channel": "Não informado"
+      },
+      "others": "Outros",
+      "promotional": "Promocional (loja)",
+      "empty": "Nenhuma receita e nenhuma assinatura neste período.",
+      "unconverted": "Fora da conta, ainda sem câmbio: {currencies}.",
+      "cancellations": {
+        "title": "Por que cancelaram",
+        "infoLabel": "De onde vêm os motivos",
+        "info": "Assinaturas que terminaram no período, sem os trials que nunca pagaram, com o preço por mês que tinham. O motivo é o que o gateway diz: no Stripe, o que o cliente escolheu ao cancelar (nas configurações do Portal do cliente, em Cancellation survey, ligue \"Ask customers why they’re canceling\"); no RevenueCat, o motivo da loja. Pagamento que falhou conta como \"Pagamento falhou\", também quando o Octadash deduz por uma cobrança recusada nos 30 dias antes do fim. Asaas e Paddle não dizem o motivo.",
+        "empty": "Nenhuma assinatura terminou neste período.",
+        "summary": "{count, plural, one {# assinatura terminou} other {{n} assinaturas terminaram}}, {mrr} de MRR.",
+        "reason": "Motivo",
+        "lost": "MRR perdido"
+      },
+      "reasons": {
+        "too_expensive": "Caro demais",
+        "missing_features": "Faltam recursos",
+        "switched_service": "Trocou por outro serviço",
+        "unused": "Não usa o bastante",
+        "customer_service": "Atendimento",
+        "too_complex": "Complicado demais",
+        "low_quality": "Qualidade abaixo do esperado",
+        "other": "Outro motivo",
+        "unsubscribe": "Desligou a renovação",
+        "developer_initiated": "Encerrada por você",
+        "price_increase": "Não aceitou o aumento de preço",
+        "customer_support": "Reembolsada pela loja",
+        "unknown": "A loja não disse",
+        "payment_failed": "Pagamento falhou",
+        "payment_disputed": "Chargeback",
+        "voluntary": "Cancelou sem dizer o motivo",
+        "none": "Não informado"
+      }
     }
   },
   "moneySetup": {
