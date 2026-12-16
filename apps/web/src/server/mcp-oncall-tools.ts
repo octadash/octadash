@@ -1,16 +1,25 @@
 import {
+  ackMs,
   addOverride,
   deleteOverride,
   deletePolicy,
   deleteSchedule,
+  listGroups,
+  MANUAL_DESCRIPTION_MAX,
+  MANUAL_TITLE_MAX,
+  openManualIncident,
+  type ResponseStats,
+  resolveMs,
   savePolicy,
   saveSchedule,
 } from '@octadash/db'
 import { z } from 'zod'
 import { overrideSpanOf, policyInputOf, scheduleInputOf } from '@/lib/oncall'
+import { isDay, type PeriodChoice, type Preset } from '@/lib/period'
 import { services } from './context'
+import { loadIncidents } from './incidents'
 import { tellLive } from './live'
-import type { Tool } from './mcp-shared'
+import { oneProduct, oneProductInput, panelUrl, type Tool } from './mcp-shared'
 import { loadOnCall, type OnCall } from './oncall'
 
 /**
@@ -335,6 +344,133 @@ export const ONCALL_TOOLS: Tool[] = [
       await deletePolicy(services().db, orgId, found.id)
       await tellLive(orgId, 'incidents')
       return { deleted: found.name }
+    },
+  },
+  {
+    name: 'open_incident',
+    needs: [['alerts', 'write']],
+    title: 'Open an incident by hand',
+    description:
+      "Opens an incident on one product for something no check sees (a customer reported a problem, a partner is down), as the person who approved this app. An emergency is on everyone's strip, told on every channel at once and escalated by the on-call policy until someone takes it; a signal is only recorded. With take (default true) the person takes it now and nobody is paged. It only ends when someone closes it (close_emergency). Returns its id and page.",
+    input: z.object({
+      product: oneProductInput,
+      title: z.string().trim().min(1).max(MANUAL_TITLE_MAX).describe('Short, like a headline.'),
+      description: z
+        .string()
+        .trim()
+        .max(MANUAL_DESCRIPTION_MAX)
+        .default('')
+        .describe('What is known so far; it goes in the message.'),
+      level: z.enum(['emergency', 'signal']).default('emergency'),
+      take: z.boolean().default(true),
+    }),
+    writes: true,
+    async run(input, { orgId, userId }) {
+      const project = await oneProduct(orgId, String(input.product))
+      const { db, env } = services()
+      const person = await db
+        .selectFrom('auth_user')
+        .select('name')
+        .where('id', '=', userId)
+        .executeTakeFirst()
+      const opened = await openManualIncident(db, {
+        orgId,
+        projectId: project.id,
+        userId,
+        userName: person?.name ?? '?',
+        title: String(input.title),
+        description: String(input.description ?? ''),
+        level: input.level === 'signal' ? 'signal' : 'emergency',
+        take: input.take !== false,
+        at: new Date(),
+      })
+      if (!opened) throw new Error('The product is gone.')
+      await tellLive(orgId, 'incidents')
+      return {
+        id: opened.id,
+        level: opened.level,
+        takenByYou: input.take !== false,
+        page: `${panelUrl(env.OCTADASH_URL)}/p/${project.slug}/emergencies/${opened.id}`,
+      }
+    },
+  },
+  {
+    name: 'incidents',
+    needs: [['alerts', 'read']],
+    title: 'Incidents, MTTA and MTTR',
+    description:
+      'Every emergency and signal that started in a period (default the last 30 days), opened by a check or by a person, with MTTA (mean time from when people were told to the first "I\'m on it") and MTTR (mean time from start to end), overall and by product, group, the person who took it first and severity, plus the latest incidents. Incidents grouped under another (one product down because its server is) and new-issue notices stay out. Times are in seconds.',
+    input: z.object({
+      product: z.string().optional().describe('Product slug or name. Leave out for every product.'),
+      group: z.string().optional().describe('Or a group slug or name.'),
+      period: z
+        .enum(['today', '24h', '7d', '30d'])
+        .default('30d')
+        .describe('today, 24h, 7d or 30d (default). from and to choose days instead.'),
+      from: z
+        .string()
+        .regex(/^\d{4}-\d{2}-\d{2}$/)
+        .optional()
+        .describe('First day of a range, YYYY-MM-DD, with to.'),
+      to: z
+        .string()
+        .regex(/^\d{4}-\d{2}-\d{2}$/)
+        .optional()
+        .describe('Last day of a range, YYYY-MM-DD, included.'),
+    }),
+    async run(input, { orgId }) {
+      const { db, env } = services()
+      let projectIds: string[] | null = null
+      if (input.product) {
+        projectIds = [(await oneProduct(orgId, String(input.product))).id]
+      } else if (input.group) {
+        const groups = await listGroups(db, orgId)
+        projectIds = pick(groups, String(input.group), 'group', (g) => [g.slug]).project_ids
+      }
+      const from = typeof input.from === 'string' ? input.from : undefined
+      const to = typeof input.to === 'string' ? input.to : undefined
+      const choice: PeriodChoice =
+        isDay(from) && isDay(to)
+          ? { id: 'custom', from: from <= to ? from : to, to: from <= to ? to : from }
+          : { id: (input.period as Preset | undefined) ?? '30d' }
+      const data = await loadIncidents(orgId, projectIds, choice)
+      const sec = (ms: number | null) => (ms === null ? null : Math.round(ms / 1000))
+      const stats = (s: ResponseStats) => ({
+        count: s.count,
+        taken: s.taken,
+        resolved: s.resolved,
+        open: s.open,
+        mttaSeconds: sec(s.mttaMs),
+        mttrSeconds: sec(s.mttrMs),
+      })
+      const panel = panelUrl(env.OCTADASH_URL)
+      return {
+        period: { from: data.period.from.toISOString(), to: data.period.to.toISOString() },
+        ...stats(data.totals),
+        byProduct: data.byProduct.map((s) => ({ product: s.name, ...stats(s.stats) })),
+        byGroup: data.byGroup.map((s) => ({ group: s.name, ...stats(s.stats) })),
+        byPerson: data.byPerson.map((s) => ({
+          person: s.key === null ? null : s.name || 'someone who left',
+          ...stats(s.stats),
+        })),
+        bySeverity: data.byLevel.map((s) => ({ severity: s.key, ...stats(s.stats) })),
+        latest: data.rows.slice(0, 20).map((r) => {
+          const product = data.names.products.get(r.project_id)
+          return {
+            id: r.id,
+            product: product?.slug ?? r.project_id,
+            kind: r.kind,
+            severity: r.level,
+            name: (r.data as { name?: unknown } | null)?.name ?? null,
+            startedAt: r.started_at.toISOString(),
+            endedAt: r.resolved_at?.toISOString() ?? null,
+            tookIt: r.took_by ? (data.names.people.get(r.took_by) ?? 'someone who left') : null,
+            ackSeconds: sec(ackMs(r)),
+            lastedSeconds: sec(resolveMs(r)),
+            page: product ? `${panel}/p/${product.slug}/emergencies/${r.id}` : null,
+          }
+        }),
+      }
     },
   },
 ]

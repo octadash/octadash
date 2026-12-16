@@ -27,6 +27,7 @@ export type StripKind =
   | 'security_high'
   | 'security_medium'
   | 'security_low'
+  | 'manual'
   | 'other'
 
 export interface StripItem {
