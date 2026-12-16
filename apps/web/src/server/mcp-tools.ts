@@ -92,6 +92,7 @@ import {
   type Tool,
 } from './mcp-shared'
 import { SSO_TOOLS } from './mcp-sso-tools'
+import { STATUS_TOOLS } from './mcp-status-tools'
 import { STORE_TOOLS } from './mcp-store-tools'
 import { loadMoney } from './money'
 import { loadOverview } from './overview'
@@ -1606,6 +1607,7 @@ export const MCP_TOOLS: Tool[] = [
   ...STORE_TOOLS,
   ...PLAY_TOOLS,
   ...SSO_TOOLS,
+  ...STATUS_TOOLS,
 ]
 
 const serviceName = (name: string) =>

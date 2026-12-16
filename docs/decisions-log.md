@@ -1468,6 +1468,70 @@ owner or admin (or given to the `delete_person` MCP tool).
   it ends when every one it names was fixed or accepted (accepting ends it at
   once, without waiting for the next run). Domain expiry keeps its own rule.
 
+## Security step 2: subdomains (2026-12-16)
+
+- **Inventory per organization and domain, not per product**: two products on
+  `example.com` share one read of crt.sh a day. Names found on a domain's
+  first read are its baseline; only later ones are "new" (a medium finding
+  until assigned or set aside), so adding a domain with 300 old names does not
+  open 300 findings.
+- **Tell, do not guess**: a name a monitor watches goes to that monitor's
+  product; every other one stays "not assigned". A product sees the names
+  assigned to it plus the unassigned ones under the domains its monitors use
+  (`project_domain`, rewritten on each run). "Set aside" is for names that are
+  not a product (mail, a provider's), and a monitor never takes one back.
+- **Orphans are checked on every name, set aside included**: it is still your
+  domain. Fingerprints follow can-i-take-over-xyz (checked 2026-12-16):
+  "vulnerable" there is critical here, "edge case" (the provider sometimes asks
+  for proof: GitHub Pages, Heroku, Vercel, Netlify, Shopify, Webflow, Tumblr)
+  is high. A CNAME to a name that does not exist on no known provider is only a
+  finding when the target's whole domain is gone (anyone can buy it); a missing
+  name under a domain someone holds is not claimable.
+- **At most 1000 names per domain**, newest certificates first, and 8 checks
+  at a time; one verdict per name and run however many products share it.
+  crt.sh is tried twice; when it fails the domain is read on the next run.
+
+## Status pages and maintenance windows (2026-12-16)
+
+Block B item, built during the backlog sprint the maintainer asked for
+(16 and 17 December).
+
+- **One page per product or group, at `/status/<address>` of the panel.** The
+  address is unique across the install, so a path never needs the
+  organization. A group page is the "eight products, one update" case.
+- **Pages start as drafts with every monitor.** Monitor names are often
+  internal, so nothing is public until someone turns on Published; a draft
+  opens only for members and is marked `noindex`. Only monitors of the page's
+  current scope are shown, so moving a monitor to another product takes it off.
+- **Incidents are written by people, never by an emergency.** The emergency
+  page offers "Post to the status page" with the emergency and monitor filled
+  in. An incident shows on its own page and on every page that shows a system
+  it affects. Any member can write one; owners and admins delete.
+- **Overall state** is the worst of the systems' checks and the open
+  incidents (minor reads "degraded", major "partial outage", critical "major
+  outage"). A day bar is red above 10% failed checks, amber below.
+- **Maintenance windows suppress emergencies, not checks.** A whole product
+  holds every emergency of the product (and monitors added later); a single
+  monitor holds only its own down emergency. Signals and notices still open:
+  they wake nobody. An emergency open before the window stays open. Up to 31
+  days per window.
+- **The end of a window is checked once.** The notify job marks each ended
+  window (`ended_checked_at`) and opens the emergency of every covered
+  monitor still down, with "Still down when the maintenance ended". Other
+  rules open theirs on their next run.
+- **Checks inside a window do not count** against the page's uptime or bars,
+  so planned work does not read as an outage.
+- **Own domain through the proxy, root only.** A request to `/` on a host that
+  is not the panel's is rewritten to that domain's page (or sent to the panel
+  without one). Only `/` is matched, so the panel, its API and internal calls
+  never pass through it. DNS and the certificate are the owner's; the docs say
+  how (Coolify: add the domain to the web application).
+- **Public data cached 30 seconds per process.** A page with many visitors
+  during an outage does one set of queries every 30 seconds.
+- **Not yet:** email subscribers (needs the owner's email channel and
+  unsubscribe links), recurring windows, and maintenance shown on the Uptime
+  board.
+
 ## Single sign-on with OpenID Connect (2026-12-16)
 
 Block B item. One identity provider per organization, OIDC only for now;
