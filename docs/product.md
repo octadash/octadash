@@ -747,23 +747,27 @@ here.
 
 Step 1 (built): the findings, the Security page for one product, a group or
 all, accept with a reason and undo, headers and cookies, SPF and DMARC, and
-domain expiry through RDAP with its emergency rule (14 days). Findings other
-than domain expiry do not notify yet: one rule per severity comes with the
-active checks.
+domain expiry through RDAP with its emergency rule (14 days).
 
-| Item                                                                                                                                                       | Source                                       | Priority |
-| ---------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------- | -------- |
-| Security headers (HSTS, CSP, X-Content-Type-Options, X-Frame-Options or frame-ancestors, Referrer-Policy) and cookies without Secure, HttpOnly or SameSite | one request a day per site and API           | done     |
-| Full TLS: TLS 1.0 or 1.1 accepted, weak cipher or key, self-signed, incomplete chain, revoked                                                              | one TLS handshake per version                | high     |
-| Domain email: SPF, DMARC                                                                                                                                   | DNS                                          | done     |
-| Subdomain inventory from certificate transparency; a new subdomain is a signal                                                                             | certificate transparency logs (crt.sh)       | high     |
-| Orphan subdomain: a CNAME pointing to a Vercel, Heroku, S3, GitHub Pages or similar resource that no longer exists, which anyone can claim                 | DNS and known provider answers               | high     |
-| Exposed files: `/.env`, `/.git/config`, `.sql` dumps, public source maps, `/server-status`                                                                 | a few GET requests, verified domains only    | high     |
-| Database and admin ports open to the internet (5432, 3306, 6379, 27017, 8123, 9000)                                                                        | TCP connect, verified domains only           | medium   |
-| Email addresses of the domain in data breaches                                                                                                             | Have I Been Pwned, with the owner's paid key | medium   |
-| Vulnerable dependencies                                                                                                                                    | OSV.dev, GitHub Dependabot connector         | medium   |
-| Failed logins, auth spikes, rate limits hit                                                                                                                | product usage events                         | medium   |
-| Security report per product or group, as PDF                                                                                                               | the findings                                 | low      |
+Step 2 (building, 2026-12-16): full TLS; one rule per severity (critical an
+emergency, high and medium signals, low off) that opens on new or returning
+findings and ends when they are fixed or accepted; subdomains from certificate
+transparency with "found, not assigned"; orphan subdomains; domain proof by DNS
+TXT, ready for the active checks.
+
+| Item                                                                                                                                                       | Source                                       | Priority                        |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------- | ------------------------------- |
+| Security headers (HSTS, CSP, X-Content-Type-Options, X-Frame-Options or frame-ancestors, Referrer-Policy) and cookies without Secure, HttpOnly or SameSite | one request a day per site and API           | done                            |
+| Full TLS: TLS 1.0 or 1.1 accepted, weak cipher or key, self-signed, incomplete chain, revoked                                                              | one TLS handshake per version                | done (2026-12-16; revoked next) |
+| Domain email: SPF, DMARC                                                                                                                                   | DNS                                          | done                            |
+| Subdomain inventory from certificate transparency; a new subdomain is a signal                                                                             | certificate transparency logs (crt.sh)       | high                            |
+| Orphan subdomain: a CNAME pointing to a Vercel, Heroku, S3, GitHub Pages or similar resource that no longer exists, which anyone can claim                 | DNS and known provider answers               | high                            |
+| Exposed files: `/.env`, `/.git/config`, `.sql` dumps, public source maps, `/server-status`                                                                 | a few GET requests, verified domains only    | high                            |
+| Database and admin ports open to the internet (5432, 3306, 6379, 27017, 8123, 9000)                                                                        | TCP connect, verified domains only           | medium                          |
+| Email addresses of the domain in data breaches                                                                                                             | Have I Been Pwned, with the owner's paid key | medium                          |
+| Vulnerable dependencies                                                                                                                                    | OSV.dev, GitHub Dependabot connector         | medium                          |
+| Failed logins, auth spikes, rate limits hit                                                                                                                | product usage events                         | medium                          |
+| Security report per product or group, as PDF                                                                                                               | the findings                                 | low                             |
 
 Out of scope: cloud account benchmarks (CIS for AWS, Azure, GCP), employee MFA
 in Google Workspace or Microsoft 365, security questionnaires, supplier risk, a

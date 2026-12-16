@@ -323,7 +323,7 @@ export const OPERATION_TOOLS: Tool[] = [
     needs: [['monitors', 'read']],
     title: 'Security findings',
     description:
-      'What the daily security checks found on the sites, APIs and domains the monitors watch: missing security headers (hsts, csp, frame, nosniff, referrer), cookies without Secure, HttpOnly or SameSite, email records (spf, dmarc) and domain registrations about to expire (domain_expiry). Each finding has its severity, since when, and its state: open, reopened (it came back after it was fixed) or accepted (with the reason). state "resolved" lists the fixed ones instead. accept_finding accepts a risk.',
+      'What the daily security checks found on the sites, APIs and domains the monitors watch: missing security headers (hsts, csp, frame, nosniff, referrer), cookies without Secure, HttpOnly or SameSite, email records (spf, dmarc), domain registrations about to expire (domain_expiry) and the TLS of each https server: old versions accepted (tls_old), weak ciphers (tls_cipher), a short key (tls_key), a self-signed certificate (tls_self_signed), an incomplete chain (tls_chain). New findings of each severity also raise the security_critical, security_high, security_medium and security_low rules (set_alert_rule). Each finding has its severity, since when, and its state: open, reopened (it came back after it was fixed) or accepted (with the reason). state "resolved" lists the fixed ones instead. accept_finding accepts a risk.',
     input: z.object({
       product,
       state: z
