@@ -26,6 +26,7 @@ import {
   listOpenIncidents,
   listOrgMonitors,
   listProjects,
+  listSegments,
   listSignupEvents,
   listSources,
   listTraces,
@@ -106,6 +107,7 @@ import { STORE_TOOLS } from './mcp-store-tools'
 import { TEAM_TOOLS } from './mcp-team-tools'
 import { loadMoney } from './money'
 import { loadOverview } from './overview'
+import { levelLine, slaReport } from './sla'
 
 /**
  * The tools of Octadash's MCP server, one set per area. Each reading tool
@@ -315,7 +317,7 @@ const READ_AND_ADD_TOOLS: Tool[] = [
     needs: [['monitors', 'read']],
     title: 'Uptime',
     description:
-      'Every monitor (website, health endpoint, heartbeat) with its state now, uptime and median response time over the last 24 hours and 30 days, and days left on the certificate. With check locations (uptime_locations), what each place saw last: a monitor is down only when enough places agree.',
+      'Every monitor (website, health endpoint, heartbeat) with its state now, uptime and median response time over the last 24 hours and 30 days, and days left on the certificate. Heartbeats whose job calls /start also give how long the last run took and the median run over 30 days. With check locations (uptime_locations), what each place saw last: a monitor is down only when enough places agree.',
     input: z.object({ product }),
     async run(input, { orgId }) {
       const { db, clickhouse } = services()
@@ -355,7 +357,54 @@ const READ_AND_ADD_TOOLS: Tool[] = [
           uptime30dPercent: pct(month.get(m.id)?.uptime ?? null),
           medianMs24h: day.get(m.id)?.medianMs ?? null,
           certificateDaysLeft: month.get(m.id)?.certDays ?? null,
+          ...(m.kind === 'heartbeat'
+            ? {
+                medianRunMs30d: month.get(m.id)?.medianRunMs ?? null,
+                lastRunMs: month.get(m.id)?.lastRunMs ?? null,
+              }
+            : {}),
           ...(locations.length > 0 && m.kind !== 'heartbeat' ? { places: placesOf(m.id) } : {}),
+        })),
+      }
+    },
+  },
+  {
+    name: 'service_levels',
+    needs: [['monitors', 'read']],
+    title: 'Service levels (SLA)',
+    description:
+      'Availability of each product and monitor over a calendar month in the organization time zone (month "2026-11"; default the current month, counted up to now), measured in time down, not in checks, leaving out maintenance windows. With a target (SLO, set_slo): whether it was met and how much downtime the target still allows (budgetLeftSeconds, negative when over). A product is down while any of its monitors is. Monitors deleted since are not counted.',
+    input: z.object({
+      product,
+      month: z
+        .string()
+        .regex(/^\d{4}-(0[1-9]|1[0-2])$/)
+        .optional()
+        .describe('Calendar month, "2026-11". Default: this month.'),
+    }),
+    async run(input, { orgId }) {
+      const { scope } = await productsOf(orgId, input.product as string | undefined)
+      const report = await slaReport(
+        orgId,
+        scope.map((p) => p.id),
+        input.month as string | undefined,
+      )
+      return {
+        month: report.month,
+        timeZone: report.timeZone,
+        from: report.from,
+        to: report.to,
+        partial: report.partial,
+        products: report.products.map((p) => ({
+          product: p.slug,
+          ...levelLine(p.target, p.level, p.met),
+          monitors: p.monitors.map((m) => ({
+            name: m.name,
+            kind: m.kind,
+            ...(m.paused ? { paused: true } : {}),
+            ...levelLine(m.target, m.level, m.met),
+            targetFrom: m.ownTarget !== null ? 'monitor' : m.target !== null ? 'product' : null,
+          })),
         })),
       }
     },
@@ -523,7 +572,7 @@ const READ_AND_ADD_TOOLS: Tool[] = [
     needs: [['usage', 'read']],
     title: 'Product usage',
     description:
-      'What people do in the product over the last days, against the days before: active people, sign-ups and key events, the top events with how many people did each, where the actions came from (byClient: the client property, web, ios, android, extension, mcp, api; "(not said)" for events without it), and any open "Sign-ups dropped" signal (sign-ups in the last 24 hours well under what is expected). Give client to count only the actions of one client. Page views and bots are left out.',
+      'What people do in the product over the last days, against the days before: active people, sign-ups and key events, the top events with how many people did each, where the actions came from (byClient: the client property, web, ios, android, extension, mcp, api; "(not said)" for events without it), and any open "Sign-ups dropped" signal (sign-ups in the last 24 hours well under what is expected). Give client to count only the actions of one client, and segment (with one product) to count only the people of one of its segments (list_segments). Page views and bots are left out.',
     input: z.object({
       product,
       days: z
@@ -541,6 +590,13 @@ const READ_AND_ADD_TOOLS: Tool[] = [
         .describe(
           'Only actions from this client (web, ios, android, extension, mcp, api), or "" for those that do not say. Leave out for every client.',
         ),
+      segment: z
+        .string()
+        .max(80)
+        .optional()
+        .describe(
+          'Only the people of this segment of the product: its id or name, from list_segments.',
+        ),
     }),
     async run(input, { orgId }) {
       const { db, clickhouse } = services()
@@ -551,11 +607,25 @@ const READ_AND_ADD_TOOLS: Tool[] = [
       const previous = { from: new Date(from.getTime() - days * 86_400_000), to: from }
       const ids = chosen.map((p) => p.id)
       const client = typeof input.client === 'string' ? input.client.trim().toLowerCase() : null
-      const scope = { orgId, projectIds: ids, from, to, client }
-      const [keys, signupRule] = await Promise.all([
+      const [keys, signupRule, segments] = await Promise.all([
         listKeyEvents(db, orgId, ids),
         listSignupEvents(db, orgId, ids),
+        input.segment ? listSegments(db, orgId, ids) : Promise.resolve([]),
       ])
+      const wanted = typeof input.segment === 'string' ? input.segment.trim() : ''
+      const segment = wanted
+        ? segments.find((s) => s.id === wanted || s.name.toLowerCase() === wanted.toLowerCase())
+        : undefined
+      if (wanted && (!segment || chosen.length !== 1))
+        throw new Error('No such segment in this product; list_segments names them (one product).')
+      const scope = {
+        orgId,
+        projectIds: ids,
+        from,
+        to,
+        client,
+        segment: segment ? { ...segment.rule, projectId: segment.projectId } : null,
+      }
       const refs = keys.map((k) => ({ projectId: k.projectId, event: k.event }))
       const [now, before, events, signups, incidents, clients] = await Promise.all([
         usageTotals(clickhouse, scope, signupRule, refs),
@@ -569,6 +639,7 @@ const READ_AND_ADD_TOOLS: Tool[] = [
       return {
         period: { from, to, days },
         ...(client !== null ? { client: client || '(not said)' } : {}),
+        ...(segment ? { segment: segment.name } : {}),
         activePeople: now.active,
         signups: now.signups,
         keyEvents: now.keyEvents,

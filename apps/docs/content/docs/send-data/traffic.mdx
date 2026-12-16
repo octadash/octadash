@@ -112,6 +112,28 @@ and members add, change and delete goals (**New goal**, the pencil); viewers
 see them. A product keeps up to 20. Through MCP: `goals`, `save_goal`,
 `delete_goal`, and `goal` on `traffic`.
 
+## Import history
+
+Moving from Plausible? Bring the numbers it counted before Octadash. In
+Plausible, open the site's settings, then **Imports & Exports** > **Export
+data**; it emails a zip. In Octadash, open **Set up Traffic** for the product,
+then **Import history**, and send the zip as it came (or the CSV files inside
+it; `imported_visitors` is required).
+
+Visitors, page views, bounces, pages, entry and exit pages, sources and
+campaigns, countries, devices, browsers and systems then add to Traffic, by
+day, for the days before the product's first page view in Octadash: days
+both tools counted are left out, and days another import already brought are
+refused, so nothing counts twice. A day's visitors are added up across days,
+as the export has them per day. The history counts while no filter but
+product is on (the export has no visits to filter by source, page or goal);
+a line under the chart says when it is included or left out. Time on page
+and goals are Octadash's own. Every line of the files is kept as it came,
+regions, cities and versions included, until the import is deleted
+(**Delete** on it). Anyone but a viewer imports and deletes. Through MCP:
+`traffic_imports`, `import_traffic` (the CSV text of each file) and
+`delete_traffic_import`.
+
 ## What is stored
 
 Path, referrer, UTM tags, browser, system, device and country. The visitor's

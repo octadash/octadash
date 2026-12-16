@@ -111,6 +111,29 @@ começaram. Donos, admins e membros adicionam, mudam e apagam metas (**Nova
 meta**, o lápis); leitores veem. Um produto guarda até 20. Pelo MCP: `goals`,
 `save_goal`, `delete_goal` e `goal` no `traffic`.
 
+## Importar histórico
+
+Vindo do Plausible? Traga os números que ele contou antes do Octadash. No
+Plausible, abra as configurações do site, depois **Imports & Exports** >
+**Export data**; ele manda um zip por e-mail. No Octadash, abra **Configurar
+Tráfego** do produto, depois **Importar histórico**, e envie o zip como veio
+(ou os arquivos CSV que estão dentro dele; `imported_visitors` é obrigatório).
+
+Visitantes, visualizações, rejeições, páginas, páginas de entrada e de saída,
+origens e campanhas, países, dispositivos, navegadores e sistemas passam a
+somar no Tráfego, por dia, nos dias antes da primeira visualização do produto
+no Octadash. Os dias que as duas ferramentas contaram ficam de fora, e os dias
+que outra importação já trouxe são recusados, então nada conta duas vezes. Os
+visitantes de cada dia são somados entre os dias, porque a exportação traz
+esse número por dia. O histórico conta enquanto não houver filtro que não seja
+de produto (a exportação não tem visitas para filtrar por origem, página ou
+meta); uma linha abaixo do gráfico diz quando ele entra ou fica de fora. Tempo
+na página e metas são só do Octadash. Cada linha dos arquivos fica guardada
+como veio, com regiões, cidades e versões, até a importação ser apagada
+(**Apagar** nela). Qualquer pessoa que não seja leitor importa e apaga. Pelo
+MCP: `traffic_imports`, `import_traffic` (o texto CSV de cada arquivo) e
+`delete_traffic_import`.
+
 ## O que é guardado
 
 Caminho, site de onde a pessoa veio (referrer), UTMs, navegador, sistema, aparelho e país. O

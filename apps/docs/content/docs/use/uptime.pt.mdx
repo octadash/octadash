@@ -87,6 +87,46 @@ GET e POST funcionam. O corpo de um POST fica guardado como a saída do job (os
 últimos 100.000 caracteres, com dados pessoais mascarados), então
 `curl --data-binary @backup.log` mostra por que um backup falhou.
 
+Mais dois endereços ajudam com jobs longos e scripts de shell:
+
+```sh
+# quando o job começa: o ping que o encerra dá o tempo de execução
+curl -fsS https://ingest.example.com/o/v1/hb/<token>/start
+
+# o código de saída: 0 é um ping, de 1 a 255 é uma falha
+./backup.sh; curl -fsS https://ingest.example.com/o/v1/hb/<token>/$?
+```
+
+`/start` nunca conta como ping, então um job que começa e trava continua sendo
+dado como fora do ar quando o tempo e a tolerância passam. Com ele, a coluna
+**Resposta** mostra a mediana do tempo de execução do heartbeat, e a ferramenta
+MCP `uptime_status` traz a última execução e a mediana em 30 dias. Um início com
+mais de dois dias, ou anterior ao ping anterior, não é usado.
+
+## Níveis de serviço
+
+**Relatório mensal**, em Disponibilidade (para todos os produtos, um grupo ou
+um produto), mostra cada mês do calendário no fuso da organização:
+disponibilidade, tempo fora do ar, número de quedas, a maior delas e, com uma
+meta, se ela foi cumprida e quanto tempo fora do ar a meta ainda permite. O mês
+atual conta até agora. **Baixar CSV** traz os mesmos números, uma linha por
+produto e por monitor.
+
+A disponibilidade é medida em tempo, não em checagens: uma queda vai de quando
+o monitor foi dado como fora do ar até quando voltou, então uma checagem por
+minuto e uma por hora pesam igual. As janelas de manutenção tiram da conta
+tanto a queda quanto o tempo do mês. Um produto está fora do ar enquanto
+qualquer monitor dele estiver, contado uma vez só quando vários caem juntos. O
+tempo antes de um monitor existir não conta; um monitor pausado não está fora
+do ar; monitores apagados não aparecem no relatório.
+
+Uma meta (SLO) é uma porcentagem com até três casas decimais: 99,9 permite
+cerca de 43 minutos fora do ar em 30 dias, 99,99 cerca de 4 minutos. Defina em
+**Definir meta** no relatório, para o produto ou para um monitor; um monitor
+sem meta própria segue a do produto. No primeiro dia de cada mês o
+[resumo diário](/pt/use/daily-summary) traz o mês que terminou, produto por produto,
+contra a meta.
+
 ## Mesmo servidor
 
 Quando o endereço de um monitor aponta para o servidor onde o Octadash roda, a
@@ -123,6 +163,7 @@ um produto:
 | Serviço parou de enviar | um [serviço](/send-data/logs#serviço-que-parou-de-enviar) não enviou log, trace nem métrica por um múltiplo do maior silêncio dele neste horário nos últimos 7 dias, em um horário em que envia quase todo dia, com um mínimo (cada serviço pode ser desligado ou ter minutos fixos) | 2 × o maior silêncio, 10 minutos |
 | Visualizações caíram  | um sinal: visualizações em 24 horas bem abaixo de um dia normal enquanto o servidor mantém o ritmo, com um mínimo | 30% abaixo, 100 por dia |
 | Cadastros caíram      | um sinal: cadastros das últimas 24 horas abaixo do esperado, com um mínimo         | 30% abaixo, 10 esperados |
+| Pessoas ficando inativas | um sinal: pessoas que ficaram os dias de inatividade do produto sem nenhum evento, nos últimos 7 dias, acima da média semanal das 4 semanas anteriores, com um mínimo ([ativação e pessoas inativas](/pt/send-data/product-usage#ativação-e-pessoas-inativas)) | 50% acima, 10 pessoas |
 | Alerta de log         | uma busca salva em Logs com Alerta ligado encontrou uma linha                       | acaba após 15 minutos sem nada |
 | Alerta de evento      | um [alerta de evento](/send-data/product-usage#alertas-de-evento) passou do limite (cada alerta diz se é emergência ou sinal) | os seus alertas |
 | Alerta de métrica     | um [alerta de métrica](/send-data/logs#alertas-de-métrica) passou do limite (cada alerta diz se é emergência ou sinal) | os seus alertas |
@@ -161,6 +202,6 @@ nenhum.
 
 ## Pergunte a um assistente
 
-As ferramentas `uptime_status` e `open_emergencies` do
+As ferramentas `uptime_status`, `service_levels` e `open_emergencies` do
 [servidor MCP](/pt/use/mcp) respondem "está tudo no ar?" e "o que está aberto
 agora?" no Claude ou em qualquer assistente que fale MCP.

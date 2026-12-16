@@ -16,6 +16,8 @@ export interface IngestScope {
   monthly_quota?: number | null
   /** The source's sampling and drop rules; absent keeps everything. */
   ingest_rules?: IngestRules
+  /** The product keeps person profiles (`$set`, `$set_once`, a timeline per person). */
+  person_profiles?: boolean
 }
 
 export interface KeyResolver {
@@ -89,6 +91,7 @@ export function cachedResolver(
             rate_limit: found.rate_limit ?? null,
             monthly_quota: found.monthly_quota ?? null,
             ingest_rules: found.ingest_rules ?? {},
+            person_profiles: found.person_profiles ?? false,
           }
         : null
     },

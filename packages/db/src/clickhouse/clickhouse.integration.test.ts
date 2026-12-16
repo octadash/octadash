@@ -296,6 +296,8 @@ describe.skipIf(!url)('clickhouse (needs CLICKHOUSE_URL)', () => {
       lastUp: false,
       lastError: 'HTTP 503',
       certDays: 40,
+      medianRunMs: null,
+      lastRunMs: null,
       medianMs: 200,
     })
     expect(s?.uptime).toBeCloseTo(2 / 3)

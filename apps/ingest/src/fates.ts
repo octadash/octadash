@@ -25,6 +25,20 @@ export const ROUTES: Record<string, string> = {
   'POST /o/v1/hb/:token': 'heartbeat ping (Valkey), then a row in uptime_checks',
   'GET /o/v1/hb/:token/fail': 'heartbeat failure (Valkey), then a row in uptime_checks',
   'POST /o/v1/hb/:token/fail': 'heartbeat failure (Valkey), then a row in uptime_checks',
+  'GET /hb/:token/start': 'heartbeat run start (Valkey), read for the run time of the next ping',
+  'POST /hb/:token/start': 'heartbeat run start (Valkey), read for the run time of the next ping',
+  'GET /o/v1/hb/:token/start':
+    'heartbeat run start (Valkey), read for the run time of the next ping',
+  'POST /o/v1/hb/:token/start':
+    'heartbeat run start (Valkey), read for the run time of the next ping',
+  'GET /hb/:token/:code{[0-9]+}':
+    'heartbeat exit code: 0 a ping, else a failure (Valkey), then a row in uptime_checks',
+  'POST /hb/:token/:code{[0-9]+}':
+    'heartbeat exit code: 0 a ping, else a failure (Valkey), then a row in uptime_checks',
+  'GET /o/v1/hb/:token/:code{[0-9]+}':
+    'heartbeat exit code: 0 a ping, else a failure (Valkey), then a row in uptime_checks',
+  'POST /o/v1/hb/:token/:code{[0-9]+}':
+    'heartbeat exit code: 0 a ping, else a failure (Valkey), then a row in uptime_checks',
   'GET /o/v1/probe/monitors': 'no data: gives a probe the monitors to check',
   'POST /o/v1/probe/results':
     "a probe's checks (Valkey), then rows in uptime_checks with the probe's location",

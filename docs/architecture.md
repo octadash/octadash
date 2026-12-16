@@ -354,6 +354,12 @@ package covers JavaScript errors, with debug ids read from
 - Goals (`traffic_goal`) are read with `goalConversions`; a `goal` filter keeps
   the visits that reached one (`(visitor, day) IN (...)`), so every Traffic
   query follows it. The scope carries the goals a filter may name.
+- History imported from another tool lives in `imported_traffic` (ClickHouse,
+  by day and kind) with one `traffic_import` row per import in Postgres. A
+  scope with `imported: true` adds it in `trafficSummary`, `trafficEngagement`,
+  day series, `trafficBreakdown` and `trafficDistinct` (a `UNION ALL` with the
+  dimension's imported kind, see `IMPORTED`), only while every filter is a
+  product filter (`importedCounts`).
 
 ### Product usage
 
@@ -684,13 +690,21 @@ safe), so upgrades are "pull the new image and restart".
   their updates) and read uptime from ClickHouse (`uptime_checks` of this
   server, one row per day per monitor over 90 days). The public route
   (`/status/<address>`) caches what it read for 30 seconds per process, so
-  visitors during an outage cost one set of queries per 30 seconds.
+  visitors during an outage cost one set of queries per 30 seconds. A change
+  saved in the panel or through a tool clears that cache.
 - An own domain is answered by `apps/web/src/proxy.ts`, which matches only
   `/` and rewrites hosts that are not the panel's to `/status-domain/<host>`.
 - Maintenance windows (`maintenance_window`, `maintenance_target`) are read
   by `openIncident`: an emergency for something a window covers now is not
   opened. The notify job (every minute) checks each window once after it ends
-  and opens the emergency of a covered monitor still down.
+  and opens the emergency of a covered monitor still down. A repeating
+  window's row is its next occurrence: when one ends, the worker copies it
+  into the history and moves the row on in the window's time zone.
+- Status page e-mails go through an outbox: an incident update or a new
+  window adds a `status_notification` row in its own transaction; the notify
+  job expands it into `status_delivery` rows per confirmed subscriber and
+  sends them through the page's email channel, 100 a minute. An hourly sweep
+  deletes unconfirmed subscribers after 7 days and notifications after 30.
 
 ### Nothing received is thrown away
 
