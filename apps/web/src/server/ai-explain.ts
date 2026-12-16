@@ -13,6 +13,7 @@ import {
   listExplanations,
   listProductDeploys,
   logProblems,
+  providerOutages,
   saveAiSetting,
   startExplanation,
   toClickHouseTime,
@@ -104,6 +105,8 @@ export const timelineText = (entry: TimelineEntry): string => {
       return `Escalation step ${entry.step} told ${entry.to.length} person(s) or channel(s)`
     case 'escalated':
       return `Nobody took it after ${entry.rounds} round(s) of the escalation policy`
+    case 'action':
+      return `A person ran the action "${entry.action}": ${entry.ok ? 'it answered' : 'it failed'}${entry.status ? ` with HTTP ${entry.status}` : ''}`
   }
 }
 
@@ -130,7 +133,7 @@ export async function gatherEvidence(
       return fallback
     })
 
-  const [deploys, rates, logs, endpoints] = await Promise.all([
+  const [deploys, rates, logs, endpoints, outages] = await Promise.all([
     safe(
       'deploys',
       () =>
@@ -171,6 +174,7 @@ export async function gatherEvidence(
         traceEndpoints(clickhouse, { orgId, projectIds, from, to, hideHealthChecks: true }, 100),
       [],
     ),
+    safe('providers', () => providerOutages(db, orgId, projectIds, from, to), []),
   ])
   const rate = rates[0]
   const heads = rate
@@ -235,6 +239,13 @@ export async function gatherEvidence(
       title: cutText(s.name, 200),
       startedAt: s.startedAt.toISOString(),
     })),
+    providers: outages
+      .filter((o) => o.monitorId !== incident.monitor_id)
+      .map((o) => ({
+        name: o.name,
+        startedAt: o.startedAt.toISOString(),
+        endedAt: o.endedAt?.toISOString() ?? null,
+      })),
     previous: emergency.previous
       ? {
           startedAt: emergency.previous.startedAt.toISOString(),

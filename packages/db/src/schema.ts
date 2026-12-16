@@ -84,6 +84,9 @@ export interface Database {
   incident_explanation: IncidentExplanationTable
   postmortem: PostmortemTable
   backup_run: BackupRunTable
+  monitor_user: MonitorUserTable
+  emergency_action: EmergencyActionTable
+  action_run: ActionRunTable
   product_group_member: ProductGroupMemberTable
   auth_user: AuthUserTable
   auth_organization: AuthOrganizationTable
@@ -1034,7 +1037,8 @@ export interface IncidentTable {
  * people and channels (body: JSON of who). `escalated`: the policy ran out
  * with nobody on it.
  */
-export type IncidentEventKind = 'took' | 'note' | 'closed' | 'opened' | 'paged' | 'escalated'
+export type IncidentEventKind =
+  'took' | 'note' | 'closed' | 'opened' | 'paged' | 'escalated' | 'action'
 
 export interface IncidentEventTable {
   id: string
@@ -1469,4 +1473,50 @@ export interface MaintenanceTargetTable {
   window_id: string
   project_id: string
   monitor_id: string | null
+}
+
+/** A product that uses the provider a `status` monitor of another product watches. */
+export interface MonitorUserTable {
+  monitor_id: string
+  project_id: string
+  org_id: string
+}
+
+export type ActionMethod = 'POST' | 'PUT' | 'GET'
+
+/** A request the owner set up, run on an emergency only when a person asks. */
+export interface EmergencyActionTable {
+  id: string
+  org_id: string
+  project_id: string
+  name: string
+  /** When to use it, shown beside the button. */
+  note: Generated<string>
+  method: Generated<ActionMethod>
+  url: string
+  header_name: ColumnType<string | null, string | null | undefined, string | null>
+  /** Encrypted with OCTADASH_SECRET; never sent back to a screen. */
+  header_value: ColumnType<string | null, string | null | undefined, string | null>
+  body: ColumnType<string | null, string | null | undefined, string | null>
+  created_by: ColumnType<string | null, string | null | undefined, string | null>
+  created_at: CreatedAt
+  updated_at: ColumnType<Date, Date | undefined, Date>
+}
+
+export type ActionRunVia = 'panel' | 'mcp' | 'api'
+
+/** One run of an action on an emergency; `ok` is null while it runs. */
+export interface ActionRunTable {
+  id: string
+  org_id: string
+  action_id: ColumnType<string | null, string | null | undefined, string | null>
+  action_name: string
+  incident_id: string
+  user_id: ColumnType<string | null, string | null | undefined, string | null>
+  via: Generated<ActionRunVia>
+  started_at: ColumnType<Date, Date | undefined, never>
+  finished_at: ColumnType<Date | null, Date | null | undefined, Date | null>
+  status: ColumnType<number | null, number | null | undefined, number | null>
+  ok: ColumnType<boolean | null, boolean | null | undefined, boolean | null>
+  detail: ColumnType<string | null, string | null | undefined, string | null>
 }

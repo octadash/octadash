@@ -16,6 +16,7 @@ import {
   type Policy,
   peopleOf,
   personTargets,
+  providersDownNow,
   type Schedule,
   setEscalation,
 } from '@octadash/db'
@@ -314,6 +315,9 @@ export async function escalate(deps: EscalationDeps): Promise<Set<string>> {
       [...batches.entries()].map(async ([key, { recipient, incidents, waitedMs }]) => {
         const orgId = incidents[0]?.org_id ?? ''
         const ctx = { fetch: deps.fetch, signal: AbortSignal.timeout(deps.sendTimeoutMs) }
+        const providersDown = await providersDownNow(deps.db, [
+          ...new Set(incidents.map((incident) => incident.project_id)),
+        ]).catch(() => undefined)
         try {
           if (recipient.kind === 'person') {
             const email = emailOf.get(orgId) ?? null
@@ -325,6 +329,7 @@ export async function escalate(deps: EscalationDeps): Promise<Set<string>> {
               ),
               panelUrl: deps.panelUrl,
               waitedMs,
+              providersDown,
             })
             results.set(key, await pagePerson(orgId, recipient, message, email, ctx))
           } else {
@@ -337,6 +342,7 @@ export async function escalate(deps: EscalationDeps): Promise<Set<string>> {
               locale: alertLocale(recipient.channel.locale),
               panelUrl: deps.panelUrl,
               waitedMs,
+              providersDown,
             })
             await integration.send(message, config, ctx)
             results.set(key, { ok: true, via: recipient.channel.integration, error: null })

@@ -165,8 +165,8 @@ ferramentas o assistente vê.
 | `rotate_key`       | Origens: leitura, chaves: escrita | Cria uma chave nova; a antiga continua valendo agora, por uma hora, um dia ou uma semana. |
 | `stop_old_key`     | Origens: leitura, chaves: escrita | Para uma chave antiga antes do fim da sobreposição. |
 | `check_url`        | Monitores: escrita | Uma checagem real, igual a **Checar agora** no painel: status, tempo, certificado e http para https de um endereço; se uma porta TCP ou UDP responde, e o que respondeu; o que a página de status de um fornecedor informa. |
-| `create_monitor`   | Monitores: escrita | Vigia um site, um endpoint `/health`, um heartbeat (a cada intervalo, todo dia em um horário, ou um cron) uma porta TCP ou UDP (com mensagem, `sip_options` para SIP e um texto que a resposta deve conter) ou um [fornecedor](/pt/use/uptime#fornecedores) (`kind: "status"` com `provider`, ou `url` para outra página de status). Devolve o endereço do heartbeat. Mesmo produto e endereço devolve o que já existe. |
-| `update_monitor`   | Monitores: escrita | Muda nome, endereço, mensagem, texto esperado, intervalo, tempo limite, tolerância ou agenda de um monitor, ou pausa. |
+| `create_monitor`   | Monitores: escrita | Vigia um site, um endpoint `/health`, um heartbeat (a cada intervalo, todo dia em um horário, ou um cron) uma porta TCP ou UDP (com mensagem, `sip_options` para SIP e um texto que a resposta deve conter) ou um [fornecedor](/pt/use/uptime#fornecedores) (`kind: "status"` com `provider`, ou `url` para outra página de status, e `used_by` para os outros produtos que usam). Devolve o endereço do heartbeat. Mesmo produto e endereço devolve o que já existe. |
+| `update_monitor`   | Monitores: escrita | Muda nome, endereço, mensagem, texto esperado, intervalo, tempo limite, tolerância ou agenda de um monitor, ou pausa; `used_by` define os produtos que usam um fornecedor. |
 | `set_slo`          | Monitores: escrita | Define ou remove a meta mensal de disponibilidade (SLO) de um produto ou de um monitor dele. |
 | `set_container_product` | Monitores: escrita | Dá a apps, serviços ou bancos de uma plataforma o seu produto (ou nenhum), como a escolha da página da conexão. |
 | `set_store_app_product` | Tráfego: escrita | Dá a apps do App Store Connect o seu produto (ou nenhum), como a escolha da página da conta, e pede os relatórios à Apple. |
@@ -215,6 +215,10 @@ ferramentas o assistente vê.
 | `postmortem` | Alertas: leitura | O pós-incidente de um incidente: estado, resumo, impacto, causa, o que resolveu, as ações e a linha do tempo do incidente. Veja [Pós-incidente](/pt/use/postmortems). |
 | `save_postmortem` | Alertas: escrita | Escreve o pós-incidente de um incidente (só as partes enviadas mudam) e muda o estado entre rascunho, revisão e revisado. |
 | `draft_postmortem` | Alertas: escrita | Pede à IA da própria organização que escreva as partes vazias de um pós-incidente e espera. Nunca troca o que alguém escreveu. |
+| `list_actions` | Alertas: leitura | As [ações em uma emergência](/pt/use/actions) de um produto, sem o segredo, e com o id de uma emergência as execuções nela. |
+| `save_action` | Alertas: escrita | Adiciona ou muda uma ação: nome, quando usar, método, endereço, um cabeçalho secreto e um corpo JSON. |
+| `delete_action` | Alertas: apagar | Apaga uma ação; as execuções passadas ficam nas emergências. |
+| `run_action` | Alertas: escrita | Roda uma ação em uma emergência do produto dela, em seu nome, e devolve o que o endereço respondeu. Só quando você pede. |
 | `update_issue`     | Erros: escrita | Resolver, resolver na próxima versão, ignorar (até mais eventos, mais pessoas, um dia ou para sempre), reabrir, assumir ou largar um issue. |
 | `list_comments`    | Erros: leitura | Os comentários de um erro: quem, quando, o texto e quem foi citado. |
 | `add_comment`      | Erros: escrita | Comenta em um erro como você; `mention` avisa membros do jeito que cada um escolheu em Notificações. |

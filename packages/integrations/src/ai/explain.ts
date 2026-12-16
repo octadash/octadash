@@ -35,6 +35,8 @@ export interface ExplainEvidence {
   requests: { name: string; service: string; count: number; errors: number; p95Ms: number }[]
   /** Other emergencies open around the same time. */
   sameTime: { product: string; title: string; startedAt: string }[]
+  /** Providers the product uses (their own status pages) that reported an outage around it. */
+  providers?: { name: string; startedAt: string; endedAt: string | null }[]
   previous: { startedAt: string; minutes: number } | null
   /** Areas Octadash could not read this time (a database did not answer). */
   missing: string[]

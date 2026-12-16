@@ -2275,3 +2275,29 @@ Stripe or another provider is down, apart from the product's own downtime.
   `octadash verify` reads the Postgres dump to the end and restores ClickHouse's
   structure into a scratch database, never the rows: a full second copy could
   fill the server's disk. The full restore stays in CI on every change.
+
+## Providers used by several products and safe actions (2026-12-16)
+
+- **A provider monitor belongs to one product and is linked to the others
+  that use it** (`monitor_user`), instead of a copy per product. Its outage
+  counts in the uptime of its own product only; the docs suggest a "Providers"
+  product for them. Linked products get one line under their own emergencies
+  ("OpenAI, which this product uses, reports an outage now. It may be the
+  cause.") and a section on the emergency page, never an emergency of their
+  own: ten products that use the same provider make one signal, not ten.
+- **Explain with AI reads provider outages** in the emergency's window as
+  evidence, worded as "may be", like every other hypothesis.
+- **Safe action on an emergency is a webhook the owner sets up per product**
+  (method, address, one header kept encrypted, body), run only when a person
+  clicks it on the emergency (or asks their AI app, through `run_action`).
+  Octadash never runs one by itself: an action that restarts or rolls back is
+  a choice a person makes. Only owners and admins set actions up, so the
+  address may be private (a restart endpoint inside the same network).
+- **Each run is recorded and audited**: who, when, answer code and the first
+  500 characters of the answer, with the secret scrubbed from it. It also
+  appears in the emergency's timeline. Redirects are not followed, a run waits
+  15 seconds at most, and the same action on the same emergency runs once a
+  minute at most, so two people clicking together do not restart twice.
+- **Remote probe = check locations** (done 2026-12-05): a small process on
+  another server that runs the same checks and reports back. No separate
+  feature.

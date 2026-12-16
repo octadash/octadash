@@ -40,6 +40,7 @@ import { InfraDatabases } from './infra-databases'
 import { InfraServers } from './infra-servers'
 import { duration } from './overview-parts'
 import { PeriodNav, periodWords } from './period-nav'
+import { ProvidersUsed } from './providers-used'
 /**
  * The Uptime board, as closed in the Uptime canvas (frame 3): every monitor of
  * every product, problems first. A group or a single product gets the same
@@ -323,6 +324,7 @@ export async function UptimeBoardView({
     // Containers show even before the first monitor: a product can be on Coolify first.
     const containers = (
       <>
+        {single && projectIds?.[0] && <ProvidersUsed orgId={orgId} projectId={projectIds[0]} />}
         <InfraContainers orgId={orgId} projectIds={projectIds} manager={manager} hint={false} />
         <InfraServers orgId={orgId} projectIds={projectIds} manager={manager} hint={false} />
         <InfraDatabases orgId={orgId} projectIds={projectIds} />
@@ -512,6 +514,7 @@ export async function UptimeBoardView({
         }}
       />
 
+      {single && projectIds?.[0] && <ProvidersUsed orgId={orgId} projectId={projectIds[0]} />}
       <InfraContainers orgId={orgId} projectIds={projectIds} manager={manager} />
       <InfraServers orgId={orgId} projectIds={projectIds} manager={manager} />
       <InfraDatabases orgId={orgId} projectIds={projectIds} />

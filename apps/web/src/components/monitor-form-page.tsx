@@ -1,8 +1,9 @@
-import { generateHeartbeatToken, listRules, listSources } from '@octadash/db'
+import { generateHeartbeatToken, listRules, listSources, monitorUsers } from '@octadash/db'
 import Link from 'next/link'
 import { getTranslations } from 'next-intl/server'
 import { durationLabel, GRACES, INTERVALS } from '@/lib/monitors'
 import { services } from '@/server/context'
+import { listProjects } from '@/server/visible'
 import { HourBar } from '@/views/overview-parts'
 import { MonitorForm, type MonitorFormLabels, type MonitorFormValues } from './monitor-form'
 import { Card, CardContent } from './ui/card'
@@ -28,12 +29,14 @@ export async function MonitorFormPage({
   children?: React.ReactNode
 }) {
   const { db, env } = services()
-  const [t, tu, common, rules, sources] = await Promise.all([
+  const [t, tu, common, rules, sources, products, users] = await Promise.all([
     getTranslations('monitorForm'),
     getTranslations('uptime'),
     getTranslations('common'),
     listRules(db, orgId, project.id),
     listSources(db, orgId, project.id),
+    listProjects(db, orgId),
+    values.id ? monitorUsers(db, orgId, [values.id]) : new Map<string, string[]>(),
   ])
   const editing = Boolean(values.id)
   const token = values.token ?? generateHeartbeatToken()
@@ -53,6 +56,7 @@ export async function MonitorFormPage({
     schedule: values.schedule ?? null,
     token,
     sourceId: values.sourceId ?? null,
+    usedBy: values.id ? (users.get(values.id) ?? []) : [],
   }
   const duration = (seconds: number) => durationLabel(seconds, (key, v) => tu(key, v))
   const wait = (rules.find((r) => r.kind === 'monitor_down')?.params.minutes as number) ?? 2
@@ -101,6 +105,8 @@ export async function MonitorFormPage({
     sourceHint: t('sourceHint'),
     sourceNone: t('sourceNone'),
     sourceInfo: { label: t('sourceInfoLabel'), body: t('sourceInfo') },
+    usedBy: t('usedBy', { product: project.name }),
+    usedByInfo: { label: t('usedByInfoLabel'), body: t('usedByInfo') },
     snippetsTitle: t('snippetsTitle'),
     framework: t('framework'),
     runner: t('runner'),
@@ -210,6 +216,9 @@ export async function MonitorFormPage({
       cancelHref={`/p/${project.slug}/uptime`}
       labels={labels}
       sources={sources.map((s) => ({ id: s.id, name: s.name }))}
+      products={products
+        .filter((p) => p.id !== project.id)
+        .map((p) => ({ id: p.id, name: p.name }))}
       aside={{ preview, how, why }}
     >
       {children}

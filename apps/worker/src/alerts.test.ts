@@ -74,6 +74,45 @@ describe('chat buttons', () => {
 })
 
 describe('alert text', () => {
+  it('says under an emergency that a provider its product uses is down, once for several', () => {
+    const providersDown = new Map([
+      ['p1', ['OpenAI']],
+      ['p2', ['OpenAI', 'Vercel']],
+    ])
+    const one = alertMessage([incident()], 'open', {
+      now: NOW,
+      locale: 'en',
+      panelUrl: 'https://octa.example.com',
+      providersDown,
+    })
+    expect(one.body).toBe(
+      'Answered HTTP 503. Down for 7 min.\n\nOpenAI, which this product uses, reports an outage now. It may be the cause.',
+    )
+    const two = alertMessage(
+      [incident(), incident({ id: 'i2', project_id: 'p2', project_name: 'Second' })],
+      'open',
+      { now: NOW, locale: 'pt-BR', panelUrl: 'https://octa.example.com', providersDown },
+    )
+    expect(two.body.split('\n').at(-1)).toBe(
+      'Fornecedores que estes produtos usam informam falha agora: OpenAI, Vercel. Podem ser a causa.',
+    )
+    // The provider's own signal and a recovery say nothing more.
+    const own = alertMessage([incident({ kind: 'provider_down' })], 'open', {
+      now: NOW,
+      locale: 'en',
+      panelUrl: 'https://octa.example.com',
+      providersDown,
+    })
+    expect(own.body).not.toContain('may be the cause')
+    const back = alertMessage([{ ...incident(), resolved_at: NOW }], 'resolve', {
+      now: NOW,
+      locale: 'en',
+      panelUrl: 'https://octa.example.com',
+      providersDown,
+    })
+    expect(back.body).not.toContain('may be the cause')
+  })
+
   it('says one outage with its reason and how long', () => {
     const message = alertMessage([incident()], 'open', {
       now: NOW,

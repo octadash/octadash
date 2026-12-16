@@ -495,28 +495,28 @@ replay is out: the maintainer does not need it.
 
 ### Base: availability and alerts
 
-| Item                                                                                                                                             | Seen in                                 | Priority |
-| ------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------- | -------- |
-| Heartbeats for cron jobs, workers, backups (with run time from `/start` and exit codes)                                                          | Healthchecks.io, Better Stack           | done     |
-| Content check (200 but broken page): text the page must or must not contain                                                                      | UptimeRobot                             | done     |
-| Domain expiry                                                                                                                                    | UptimeRobot                             | done     |
-| Public status page (see [Status page](#status-page))                                                                                             | Better Stack, Uptime Kuma               | done     |
-| Maintenance windows                                                                                                                              | Better Stack                            | done     |
-| Octadash watching its own health (outside watcher, step 2)                                                                                       | all                                     | high     |
-| Full-screen TV mode for the "All products" tab                                                                                                   | Grafana, Geckoboard                     | high     |
-| DNS resolution and DNS changes                                                                                                                   | UptimeRobot                             | medium   |
-| TCP and UDP ports, with a message to send and text the answer must contain                                                                       | UptimeRobot, Uptime Kuma                | done     |
-| Ping (ICMP)                                                                                                                                      | UptimeRobot, Uptime Kuma                | medium   |
-| SLA and SLO reports (monthly, per product and monitor, CSV, MCP `service_levels`)                                                                | Better Stack                            | done     |
-| Vendor status (Stripe, Vercel, OpenAI down)                                                                                                      | Better Stack                            | medium   |
-| Synthetic tests with Playwright                                                                                                                  | Checkly                                 | medium   |
-| Time per stage (DNS, connect, TLS, first byte) and a "slow" state with its own threshold                                                         | Better Stack, Checkly                   | medium   |
-| Evidence when a monitor goes down: screenshot of the page, traceroute                                                                            | Better Stack                            | medium   |
-| Remote probe: a small Octadash process on another server that runs checks there and reports back; solves "same server" and gives several regions | OpenStatus (private locations), Checkly | medium   |
-| Mail server monitors (SMTP, IMAP, POP): a TCP port with its banner as the text expected                                                          | Better Stack                            | done     |
-| Runbook per monitor or rule ("if this goes down, do this"), shown on the emergency                                                               | Better Stack, PagerDuty                 | medium   |
-| Safe action on an emergency: a webhook the owner set up (restart in Coolify, clear a cache), run only on a person's click                        | Datadog, PagerDuty                      | low      |
-| Visual diff between versions                                                                                                                     | Checkly                                 | low      |
+| Item                                                                                                                                             | Seen in                                 | Priority          |
+| ------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------- | ----------------- |
+| Heartbeats for cron jobs, workers, backups (with run time from `/start` and exit codes)                                                          | Healthchecks.io, Better Stack           | done              |
+| Content check (200 but broken page): text the page must or must not contain                                                                      | UptimeRobot                             | done              |
+| Domain expiry                                                                                                                                    | UptimeRobot                             | done              |
+| Public status page (see [Status page](#status-page))                                                                                             | Better Stack, Uptime Kuma               | done              |
+| Maintenance windows                                                                                                                              | Better Stack                            | done              |
+| Octadash watching its own health (outside watcher, step 2)                                                                                       | all                                     | high              |
+| Full-screen TV mode for the "All products" tab                                                                                                   | Grafana, Geckoboard                     | high              |
+| DNS resolution and DNS changes                                                                                                                   | UptimeRobot                             | medium            |
+| TCP and UDP ports, with a message to send and text the answer must contain                                                                       | UptimeRobot, Uptime Kuma                | done              |
+| Ping (ICMP)                                                                                                                                      | UptimeRobot, Uptime Kuma                | medium            |
+| SLA and SLO reports (monthly, per product and monitor, CSV, MCP `service_levels`)                                                                | Better Stack                            | done              |
+| Vendor status (Stripe, Vercel, OpenAI down)                                                                                                      | Better Stack                            | done (2026-12-16) |
+| Synthetic tests with Playwright                                                                                                                  | Checkly                                 | medium            |
+| Time per stage (DNS, connect, TLS, first byte) and a "slow" state with its own threshold                                                         | Better Stack, Checkly                   | medium            |
+| Evidence when a monitor goes down: screenshot of the page, traceroute                                                                            | Better Stack                            | medium            |
+| Remote probe: a small Octadash process on another server that runs checks there and reports back; solves "same server" and gives several regions | OpenStatus (private locations), Checkly | done (2026-12-05) |
+| Mail server monitors (SMTP, IMAP, POP): a TCP port with its banner as the text expected                                                          | Better Stack                            | done              |
+| Runbook per monitor or rule ("if this goes down, do this"), shown on the emergency                                                               | Better Stack, PagerDuty                 | medium            |
+| Safe action on an emergency: a webhook the owner set up (restart in Coolify, clear a cache), run only on a person's click                        | Datadog, PagerDuty                      | done (2026-12-16) |
+| Visual diff between versions                                                                                                                     | Checkly                                 | low               |
 
 ### Status page
 
@@ -844,7 +844,7 @@ whenever the service allows it.
 | Transactional email    | email                 | none                                                                         | Resend, Postmark, Amazon SES, SendGrid, Brevo                                                    |
 | Search and ads         | SEO, marketing        | none                                                                         | Google Search Console, Meta Ads, Google Ads, TikTok Ads                                          |
 | Support and reputation | customers             | none                                                                         | Chatwoot, Intercom, Crisp, App Store and Google Play reviews                                     |
-| Vendor status          | base                  | none                                                                         | public status pages (Statuspage, Better Stack, instatus)                                         |
+| Vendor status          | base                  | Atlassian Statuspage pages (status monitor)                                  | Better Stack and instatus status pages                                                           |
 
 Asaas and Pix set Octadash apart from other open source panels
 (Umami, Plausible, Uptime Kuma).

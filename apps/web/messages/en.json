@@ -1493,7 +1493,10 @@
     },
     "keywordText": "Text",
     "keywordPageHint": "Optional. Read from the first 64 KB of the answer. A page that answers 200 with “Maintenance” then counts as down.",
-    "checkPortOk": "Answered in {ms} ms"
+    "checkPortOk": "Answered in {ms} ms",
+    "usedBy": "Other products that use it",
+    "usedByInfoLabel": "What other products that use it are for",
+    "usedByInfo": "Watch a provider once for every product that depends on it. When it reports an outage, the emergencies of these products and their messages say so, and their Uptime pages list it. Only this product opens the provider's own signal."
   },
   "uptimeBoard": {
     "intro": "Every monitor, problems first. Checked from this server, each on its own interval.",
@@ -1570,7 +1573,18 @@
       "thisServer": "this server",
       "downFrom": "{count, plural, =1 {Down from {places} only} other {Down from {places}}} ({count} of {checked} places)"
     },
-    "slaLink": "Monthly report"
+    "slaLink": "Monthly report",
+    "providers": {
+      "title": "Providers it uses",
+      "infoLabel": "What providers it uses are",
+      "info": "Provider status monitors of other products that list this one as a user. When one reports an outage, this product's emergencies say so.",
+      "paused": "Paused",
+      "down": "Reports an outage",
+      "downFor": "Reports an outage for {time}",
+      "up": "No outage",
+      "waiting": "Not read yet",
+      "watchedIn": "Watched in {product}"
+    }
   },
   "emergency": {
     "trail": "Breadcrumb",
@@ -1705,7 +1719,9 @@
       "noEmailChannel": "no email channel to reach people",
       "escalated": "Nobody took it after {rounds, plural, one {one round} other {# rounds}} of {policy}. The calls stopped; it stays open.",
       "mentioned": "Told: {names}",
-      "via": "in {chat}"
+      "via": "in {chat}",
+      "actionOk": "{name} ran “{action}”: answered {status}",
+      "actionFailed": "{name} ran “{action}”: it failed ({status})"
     },
     "notePlaceholder": "Add a note for the team…",
     "addNote": "Add note",
@@ -1802,6 +1818,21 @@
     "findings": {
       "title": "What the checks found",
       "all": "All security findings of {product}"
+    },
+    "providers": {
+      "title": "Providers down around it",
+      "body": "Providers this product uses reported an outage near this emergency. It may be the cause.",
+      "between": "Reported an outage from {from} to {to}",
+      "since": "Reports an outage since {from}"
+    },
+    "actions": {
+      "title": "Actions",
+      "body": "Requests set up for this product. Each one runs only when you confirm, and its answer stays here.",
+      "empty": "No action set up for this product yet: a request you run from here, such as restarting the app on your platform.",
+      "manage": "Set up actions",
+      "runs": "Last runs",
+      "waiting": "Running",
+      "noAnswer": "No answer"
     }
   },
   "strip": {
@@ -2460,6 +2491,11 @@
       "shorter": "Saving deletes what is older than this now.",
       "save": "Save",
       "saved": "Saved."
+    },
+    "actions": {
+      "title": "Actions on an emergency",
+      "infoLabel": "What actions on an emergency are",
+      "info": "A request you set up once, such as the restart endpoint of your platform, and run from an emergency page with one click and a confirmation. Octadash never runs it by itself. Each run is in the emergency's history and the audit log."
     }
   },
   "tv": {
@@ -7098,7 +7134,8 @@
       "revoke": "Revoked",
       "approve": "Approved",
       "explain": "Asked AI to explain",
-      "draft": "Asked AI to draft"
+      "draft": "Asked AI to draft",
+      "run": "Ran an action on"
     }
   },
   "onCall": {
@@ -7972,6 +8009,52 @@
       "invalid": "Give a percent between 0 and 100 with at most 3 decimals, such as 99.9.",
       "remove": "Remove target",
       "save": "Save"
+    }
+  },
+  "emergencyActions": {
+    "run": "Run",
+    "running": "Running…",
+    "confirmTitle": "Run “{name}”?",
+    "confirmBody": "Octadash sends {method} to {address} now, as you. Its answer is kept in this emergency.",
+    "confirm": "Run it",
+    "ranOk": "Done: the address answered {status}.",
+    "ranFailed": "The address answered {status}. See the last runs below.",
+    "ranError": "It did not run: {detail}",
+    "errors": {
+      "fields": "Check the fields.",
+      "url": "Use an address that starts with https:// or http://.",
+      "body": "The body must be valid JSON.",
+      "notFound": "This action or emergency is not available.",
+      "recent": "It ran on this emergency less than a minute ago. Wait for its answer."
+    },
+    "settings": {
+      "empty": "No actions yet. Add a request you would run by hand when this product is in trouble, such as restarting it on your platform.",
+      "add": "New action",
+      "addTitle": "New action",
+      "edit": "Edit",
+      "editLabel": "Edit {name}",
+      "editTitle": "Edit {name}",
+      "dialogBody": "One request to an address you trust. It runs only when someone confirms it on an emergency of this product.",
+      "name": "Name",
+      "nameHint": "What the button says: “Restart the API”.",
+      "note": "When to use it",
+      "noteHint": "Shown beside the button: “When the API answers 502.”",
+      "method": "Method",
+      "url": "Address",
+      "urlHint": "Coolify: /api/v1/applications/<uuid>/restart, with a token that can deploy.",
+      "headerName": "Header",
+      "headerValue": "Its value",
+      "headerHint": "Kept encrypted and never shown again.",
+      "headerKept": "A value is saved. Leave blank to keep it.",
+      "removeSecret": "Remove the saved value",
+      "body": "Body (JSON)",
+      "bodyHint": "Optional. Sent as application/json.",
+      "save": "Save",
+      "create": "Add action",
+      "deleteLabel": "Delete {name}",
+      "deleteTitle": "Delete {name}?",
+      "deleteBody": "The button leaves every emergency of this product. Its past runs stay in the emergencies' history.",
+      "delete": "Delete"
     }
   }
 }

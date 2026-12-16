@@ -56,6 +56,7 @@ export const AUDIT_VERBS = [
   'approve',
   'explain',
   'draft',
+  'run',
 ] as const
 export type AuditVerb = (typeof AUDIT_VERBS)[number]
 
@@ -133,6 +134,9 @@ export const AUDIT_ACTIONS = {
   close_emergency: ['emergency', 'close'],
   open_incident: ['emergency', 'create'],
   explain_emergency: ['emergency', 'explain'],
+  run_action: ['emergency', 'run'],
+  save_action: ['product', 'change'],
+  delete_action: ['product', 'delete'],
   // Post-incident reviews
   save_postmortem: ['emergency', 'change'],
   draft_postmortem: ['emergency', 'draft'],

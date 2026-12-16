@@ -1,11 +1,18 @@
 import { formatMoney } from '@octadash/core/money'
-import { getOrganizationSettings, getPostmortem } from '@octadash/db'
+import {
+  getOrganizationSettings,
+  getPostmortem,
+  listActionRuns,
+  listActions,
+  providerOutages,
+} from '@octadash/db'
 import { coolifyStatus } from '@octadash/integrations'
 import { CheckIcon, DiamondIcon, TriangleIcon, XIcon } from 'lucide-react'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { getLocale, getTranslations } from 'next-intl/server'
 import { ActOnly } from '@/components/can-act'
+import { EmergencyActions } from '@/components/emergency-actions'
 import { EmergencyChart } from '@/components/emergency-chart'
 import { CloseDialog, NoteForm, SameTimeForm, TakeButton } from '@/components/emergency-controls'
 import { EmergencyExplain } from '@/components/emergency-explain'
@@ -105,13 +112,27 @@ export default async function EmergencyPage({
   ])
   if (!emergency || emergency.incident.project_slug !== slug) notFound()
   // Customers learn about it only when a person writes it on a status page.
-  const [statusPages, ai, explanations, postmortem, tp] = await Promise.all([
-    incidentPagesFor(org.id, emergency.incident.project_id),
-    aiReady(org.id),
-    loadExplanations(org.id, emergency.incident.id),
-    getPostmortem(services().db, org.id, emergency.incident.id),
-    getTranslations('postmortem'),
-  ])
+  const windowEnd = emergency.incident.resolved_at ?? now
+  const [statusPages, ai, explanations, postmortem, tp, outages, actions, runs] = await Promise.all(
+    [
+      incidentPagesFor(org.id, emergency.incident.project_id),
+      aiReady(org.id),
+      loadExplanations(org.id, emergency.incident.id),
+      getPostmortem(services().db, org.id, emergency.incident.id),
+      getTranslations('postmortem'),
+      // Providers the product uses that were down around it: 30 minutes before it began.
+      providerOutages(
+        services().db,
+        org.id,
+        [emergency.incident.project_id],
+        new Date(emergency.incident.started_at.getTime() - 30 * 60_000),
+        windowEnd,
+      ),
+      listActions(services().db, org.id, [emergency.incident.project_id]),
+      listActionRuns(services().db, org.id, emergency.incident.id),
+    ],
+  )
+  const providers = outages.filter((o) => o.monitorId !== emergency.incident.monitor_id)
   const { incident, data, checked } = emergency
   const timeZone = settings.timeZone
   const time = new Intl.DateTimeFormat(locale, { timeStyle: 'short', timeZone })
@@ -644,6 +665,67 @@ export default async function EmergencyPage({
             </section>
           )}
 
+          {(actions.length > 0 || (open && canManage(org.role))) && (
+            <section
+              aria-labelledby="actions-title"
+              className="flex flex-col gap-3 rounded-xl border border-border bg-card p-4"
+            >
+              <div className="flex flex-col gap-1">
+                <h2 id="actions-title" className="font-semibold">
+                  {t('actions.title')}
+                </h2>
+                <p className="text-sm text-muted-foreground">
+                  {actions.length > 0 ? t('actions.body') : t('actions.empty')}{' '}
+                  {canManage(org.role) && (
+                    <Link
+                      href={`/p/${slug}/settings#actions`}
+                      className="text-brand underline underline-offset-4"
+                    >
+                      {t('actions.manage')}
+                    </Link>
+                  )}
+                </p>
+              </div>
+              {actions.length > 0 && (
+                <EmergencyActions
+                  incidentId={incident.id}
+                  canRun={canOperate(org.role)}
+                  actions={actions.map((a) => ({
+                    id: a.id,
+                    name: a.name,
+                    note: a.note,
+                    method: a.method,
+                    url: a.url,
+                  }))}
+                />
+              )}
+              {runs.length > 0 && (
+                <div className="flex flex-col gap-1">
+                  <h3 className="text-xs font-medium text-muted-foreground">{t('actions.runs')}</h3>
+                  <ul className="flex flex-col gap-1 text-sm">
+                    {runs.slice(0, 5).map((run) => (
+                      <li key={run.id} className="flex flex-col">
+                        <span>
+                          {time.format(run.started_at)} · {run.action_name} ·{' '}
+                          {run.ok === null
+                            ? t('actions.waiting')
+                            : run.status
+                              ? `HTTP ${run.status}`
+                              : t('actions.noAnswer')}
+                        </span>
+                        {run.detail && (
+                          <span className="font-mono text-xs break-all text-muted-foreground">
+                            {run.detail.slice(0, 200)}
+                          </span>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+            </section>
+          )}
+
           <EmergencyExplain
             incidentId={incident.id}
             enabled={ai !== null}
@@ -810,6 +892,38 @@ export default async function EmergencyPage({
                     : t('checked.verdictDns')
                   : t('checked.verdictNetwork')}
               </p>
+            </section>
+          )}
+
+          {providers.length > 0 && (
+            <section
+              aria-labelledby="providers-title"
+              className="flex flex-col gap-3 rounded-xl border border-border bg-card p-4"
+            >
+              <div className="flex flex-col gap-1">
+                <h2 id="providers-title" className="font-semibold">
+                  {t('providers.title')}
+                </h2>
+                <p className="text-sm text-muted-foreground">{t('providers.body')}</p>
+              </div>
+              <ul className="flex flex-col gap-2 text-sm">
+                {providers.map((o) => (
+                  <li
+                    key={`${o.monitorId}:${o.startedAt.getTime()}`}
+                    className="flex flex-col gap-0.5"
+                  >
+                    <span className="font-medium">{o.name}</span>
+                    <span className="text-muted-foreground">
+                      {o.endedAt
+                        ? t('providers.between', {
+                            from: time.format(o.startedAt),
+                            to: time.format(o.endedAt),
+                          })
+                        : t('providers.since', { from: time.format(o.startedAt) })}
+                    </span>
+                  </li>
+                ))}
+              </ul>
             </section>
           )}
 

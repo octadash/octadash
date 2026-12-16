@@ -146,16 +146,30 @@ fornecedor** acompanha um deles sem código nenhum:
   não uma emergência, porque não é culpa do seu produto. Mude a regra para
   emergência se o produto para sem esse fornecedor.
 
-Monitores de fornecedor contam na disponibilidade do produto como qualquer
-outro monitor. Para separar, ponha os fornecedores em um produto só deles. Eles
+**Um monitor para todos os produtos que usam um fornecedor.** No monitor de
+fornecedor, marque **Outros produtos que usam**. Quando o fornecedor informa
+falha:
+
+- As emergências desses produtos mostram **Fornecedores fora perto dela**, e as
+  mensagens de alerta ganham uma linha ("OpenAI, que este produto usa, informa
+  uma falha agora. Pode ser a causa."). Dez produtos fora juntos leem isso uma
+  vez.
+- A Disponibilidade deles mostra o fornecedor em **Fornecedores que usa**.
+- O [Explicar com IA](/pt/use/ai-explain) recebe a falha como evidência.
+- Só o produto onde o monitor está abre o sinal do próprio fornecedor.
+
+Monitores de fornecedor contam na disponibilidade do produto onde estão como
+qualquer outro monitor. Para separar, ponha os fornecedores em um produto só
+deles (um produto "Fornecedores") e marque os produtos que usam cada um. Eles
 são lidos só deste servidor, não de [outros lugares](/pt/self-hosting/check-locations).
 
 ## Mesmo servidor
 
 Quando o endereço de um monitor aponta para o servidor onde o Octadash roda, a
 Disponibilidade avisa: se esse servidor cair, o Octadash cai junto e ninguém é
-avisado. Configure o [vigia externo](/pt/self-hosting/outside-watcher) ou
-monitore esse produto de outro servidor.
+avisado. Configure o [vigia externo](/pt/self-hosting/outside-watcher) e adicione um
+[local de checagem](/pt/self-hosting/check-locations) em outro servidor, para
+esse produto também ser checado de fora dele.
 
 ## Emergências e sinais
 

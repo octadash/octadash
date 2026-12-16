@@ -1493,7 +1493,10 @@
     },
     "keywordText": "Texto",
     "keywordPageHint": "Opcional. Lido nos primeiros 64 KB da resposta. Uma página que responde 200 com “Manutenção” passa a contar como fora do ar.",
-    "checkPortOk": "Respondeu em {ms} ms"
+    "checkPortOk": "Respondeu em {ms} ms",
+    "usedBy": "Outros produtos que usam",
+    "usedByInfoLabel": "Para que servem outros produtos que usam",
+    "usedByInfo": "Acompanhe um fornecedor uma vez para todos os produtos que dependem dele. Quando ele informa uma falha, as emergências desses produtos e as mensagens delas dizem isso, e a Disponibilidade deles mostra o fornecedor. Só este produto abre o sinal do próprio fornecedor."
   },
   "uptimeBoard": {
     "intro": "Todos os monitores, problemas primeiro. Checados deste servidor, cada um no seu intervalo.",
@@ -1570,7 +1573,18 @@
       "thisServer": "este servidor",
       "downFrom": "{count, plural, =1 {Fora do ar só de {places}} other {Fora do ar de {places}}} ({count} de {checked} locais)"
     },
-    "slaLink": "Relatório mensal"
+    "slaLink": "Relatório mensal",
+    "providers": {
+      "title": "Fornecedores que usa",
+      "infoLabel": "O que são fornecedores que usa",
+      "info": "Monitores de status de fornecedor de outros produtos que marcam este como usuário. Quando um informa falha, as emergências deste produto dizem isso.",
+      "paused": "Pausado",
+      "down": "Informa uma falha",
+      "downFor": "Informa uma falha há {time}",
+      "up": "Sem falha",
+      "waiting": "Ainda não lido",
+      "watchedIn": "Acompanhado em {product}"
+    }
   },
   "emergency": {
     "trail": "Caminho",
@@ -1705,7 +1719,9 @@
       "noEmailChannel": "sem canal de e-mail para avisar pessoas",
       "escalated": "Ninguém assumiu depois de {rounds, plural, one {uma rodada} other {# rodadas}} de {policy}. As chamadas pararam; a emergência continua aberta.",
       "mentioned": "Avisados: {names}",
-      "via": "pelo {chat}"
+      "via": "pelo {chat}",
+      "actionOk": "{name} rodou “{action}”: respondeu {status}",
+      "actionFailed": "{name} rodou “{action}”: falhou ({status})"
     },
     "notePlaceholder": "Escreva uma nota para o time…",
     "addNote": "Adicionar nota",
@@ -1802,6 +1818,21 @@
     "findings": {
       "title": "O que as checagens acharam",
       "all": "Todos os achados de segurança de {product}"
+    },
+    "providers": {
+      "title": "Fornecedores fora perto dela",
+      "body": "Fornecedores que este produto usa informaram falha perto desta emergência. Pode ser a causa.",
+      "between": "Informou falha das {from} às {to}",
+      "since": "Informa falha desde {from}"
+    },
+    "actions": {
+      "title": "Ações",
+      "body": "Requisições configuradas para este produto. Cada uma só roda quando você confirma, e a resposta fica aqui.",
+      "empty": "Nenhuma ação configurada para este produto ainda: uma requisição que você roda daqui, como reiniciar o app na sua plataforma.",
+      "manage": "Configurar ações",
+      "runs": "Últimas execuções",
+      "waiting": "Rodando",
+      "noAnswer": "Sem resposta"
     }
   },
   "strip": {
@@ -2460,6 +2491,11 @@
       "shorter": "Ao salvar, o que for mais antigo que isso é apagado agora.",
       "save": "Salvar",
       "saved": "Salvo."
+    },
+    "actions": {
+      "title": "Ações em uma emergência",
+      "infoLabel": "O que são ações em uma emergência",
+      "info": "Uma requisição que você configura uma vez, como o endereço de reiniciar da sua plataforma, e roda da página de uma emergência com um clique e uma confirmação. O Octadash nunca roda sozinho. Cada execução fica no histórico da emergência e no registro de auditoria."
     }
   },
   "tv": {
@@ -7098,7 +7134,8 @@
       "revoke": "Revogou",
       "approve": "Aprovou",
       "explain": "Pediu explicação à IA",
-      "draft": "Pediu rascunho à IA"
+      "draft": "Pediu rascunho à IA",
+      "run": "Rodou uma ação em"
     }
   },
   "onCall": {
@@ -7972,6 +8009,52 @@
       "invalid": "Informe uma porcentagem entre 0 e 100 com até 3 casas decimais, como 99,9.",
       "remove": "Remover meta",
       "save": "Salvar"
+    }
+  },
+  "emergencyActions": {
+    "run": "Rodar",
+    "running": "Rodando…",
+    "confirmTitle": "Rodar “{name}”?",
+    "confirmBody": "O Octadash manda {method} para {address} agora, em seu nome. A resposta fica guardada nesta emergência.",
+    "confirm": "Rodar",
+    "ranOk": "Feito: o endereço respondeu {status}.",
+    "ranFailed": "O endereço respondeu {status}. Veja as últimas execuções abaixo.",
+    "ranError": "Não rodou: {detail}",
+    "errors": {
+      "fields": "Confira os campos.",
+      "url": "Use um endereço que comece com https:// ou http://.",
+      "body": "O corpo precisa ser um JSON válido.",
+      "notFound": "Esta ação ou emergência não está disponível.",
+      "recent": "Ela rodou nesta emergência há menos de um minuto. Espere a resposta."
+    },
+    "settings": {
+      "empty": "Nenhuma ação ainda. Adicione uma requisição que você rodaria à mão quando este produto tem problema, como reiniciar na sua plataforma.",
+      "add": "Nova ação",
+      "addTitle": "Nova ação",
+      "edit": "Editar",
+      "editLabel": "Editar {name}",
+      "editTitle": "Editar {name}",
+      "dialogBody": "Uma requisição para um endereço em que você confia. Só roda quando alguém confirma em uma emergência deste produto.",
+      "name": "Nome",
+      "nameHint": "O que o botão diz: “Reiniciar a API”.",
+      "note": "Quando usar",
+      "noteHint": "Aparece ao lado do botão: “Quando a API responde 502.”",
+      "method": "Método",
+      "url": "Endereço",
+      "urlHint": "Coolify: /api/v1/applications/<uuid>/restart, com um token que pode fazer deploy.",
+      "headerName": "Cabeçalho",
+      "headerValue": "Valor",
+      "headerHint": "Guardado criptografado e nunca mostrado de novo.",
+      "headerKept": "Há um valor salvo. Deixe em branco para manter.",
+      "removeSecret": "Apagar o valor salvo",
+      "body": "Corpo (JSON)",
+      "bodyHint": "Opcional. Enviado como application/json.",
+      "save": "Salvar",
+      "create": "Adicionar ação",
+      "deleteLabel": "Apagar {name}",
+      "deleteTitle": "Apagar {name}?",
+      "deleteBody": "O botão sai de todas as emergências deste produto. As execuções passadas continuam no histórico das emergências.",
+      "delete": "Apagar"
     }
   }
 }

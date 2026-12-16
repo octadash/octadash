@@ -37,6 +37,7 @@ export async function auditIncidents(
     | 'add_emergency_note'
     | 'close_emergency'
     | 'explain_emergency'
+    | 'run_action'
     | 'save_postmortem'
     | 'draft_postmortem',
   ids: string[],

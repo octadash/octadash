@@ -70,6 +70,7 @@ import {
   priceUsage,
   productsDueForSecurity,
   productsWithEvent,
+  providersDownNow,
   recentErrorProducts,
   recordDomainProofCheck,
   recordFindings,
@@ -129,6 +130,18 @@ import {
   subdomainFindings,
 } from './subdomains'
 import type { Transition } from './uptime'
+
+/** Providers down now for the products of emergencies that opened; never stops a message. */
+async function providersDownOf(
+  db: Db,
+  incidents: { project_id: string }[],
+  event: AlertEvent,
+): Promise<Map<string, string[]> | undefined> {
+  if (event !== 'open') return undefined
+  return providersDownNow(db, [...new Set(incidents.map((incident) => incident.project_id))]).catch(
+    () => undefined,
+  )
+}
 
 export const ALERT_QUEUES = {
   /** Sends what is due. Woken when an incident opens or closes, and every minute as a safety net. */
@@ -545,12 +558,19 @@ export function createAlerts(deps: AlertsDeps) {
       ),
     )
     const mailers = new Map()
+    const providersDown = await providersDownOf(db, pending, 'open')
     await Promise.all(
       planPersonal(pending, targets).map(({ target, event, incidents }) =>
         sendToPerson(
           { db, secret: deps.secret, log: deps.log, fetch: fetchFn },
           target,
-          (locale) => alertMessage(incidents, event, { now: at, locale, panelUrl: deps.panelUrl }),
+          (locale) =>
+            alertMessage(incidents, event, {
+              now: at,
+              locale,
+              panelUrl: deps.panelUrl,
+              providersDown,
+            }),
           { event, incidentIds: incidents.map((incident) => incident.id) },
           mailers,
         ).catch((err: unknown) => {
@@ -571,6 +591,7 @@ export function createAlerts(deps: AlertsDeps) {
         now: at,
         locale: alertLocale(channel.locale),
         panelUrl: deps.panelUrl,
+        providersDown: await providersDownOf(db, incidents, event),
       })
       // An emergency that opened can be taken or closed from the message:
       // its buttons name this message, which records the emergencies it is about.

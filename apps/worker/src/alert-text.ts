@@ -137,6 +137,8 @@ interface Words {
   wasDownFor: (duration: string) => string
   manyDown: (count: number) => string
   manyUp: (count: number) => string
+  /** Providers the product uses that are down now (provider status monitors). */
+  providersDown: (names: string[], products: number) => string
   many: (count: number) => string
   manyResolved: (count: number) => string
   /** An emergency someone opened by hand. */
@@ -291,6 +293,12 @@ const words: Record<AlertLocale, Words> = {
     wasDownFor: (d) => `It was down for ${d}.`,
     manyDown: (n) => `${n} monitors are down`,
     manyUp: (n) => `${n} monitors are back up`,
+    providersDown: (names, products) => {
+      const who = products > 1 ? 'these products use' : 'this product uses'
+      return names.length === 1
+        ? `${names[0]}, which ${who}, reports an outage now. It may be the cause.`
+        : `Providers ${who} report an outage now: ${names.join(', ')}. They may be the cause.`
+    },
     many: (n) => `${n} alerts`,
     manyResolved: (n) => `${n} alerts resolved`,
     manual: (p, t) => `${p}: ${t}`,
@@ -461,6 +469,12 @@ const words: Record<AlertLocale, Words> = {
     wasDownFor: (d) => `Ficou fora do ar por ${d}.`,
     manyDown: (n) => `${n} monitores fora do ar`,
     manyUp: (n) => `${n} monitores voltaram`,
+    providersDown: (names, products) => {
+      const who = products > 1 ? 'estes produtos usam' : 'este produto usa'
+      return names.length === 1
+        ? `${names[0]}, que ${who}, informa uma falha agora. Pode ser a causa.`
+        : `Fornecedores que ${who} informam falha agora: ${names.join(', ')}. Podem ser a causa.`
+    },
     many: (n) => `${n} alertas`,
     manyResolved: (n) => `${n} alertas resolvidos`,
     manual: (p, t) => `${p}: ${t}`,
@@ -965,9 +979,22 @@ export function failureText(code: string, locale: AlertLocale): string {
 export function alertMessage(
   incidents: PendingIncident[],
   event: AlertEvent,
-  options: { now: Date; locale: AlertLocale; panelUrl: string },
+  options: {
+    now: Date
+    locale: AlertLocale
+    panelUrl: string
+    /** Providers down now per product id, said under the emergencies they may explain. */
+    providersDown?: Map<string, string[]>
+  },
 ): AlertMessage {
   const { now, locale, panelUrl } = options
+  /** The provider line under one opened emergency, or '' when none applies. */
+  const providerLine = (incident: PendingIncident) => {
+    if (event !== 'open' || incident.kind === 'provider_down' || incident.kind === 'new_issue')
+      return ''
+    const names = options.providersDown?.get(incident.project_id) ?? []
+    return names.length > 0 ? words[locale].providersDown(names, 1) : ''
+  }
   const w = words[locale]
   const base = panelUrl.replace(/\/+$/, '')
   const [first] = incidents
@@ -980,7 +1007,7 @@ export function alertMessage(
     return {
       severity,
       title: line.title,
-      body: line.detail,
+      body: [line.detail, providerLine(first)].filter(Boolean).join('\n\n'),
       project: { id: first.project_id, name: first.project_name },
       url:
         first.kind === 'new_issue'
@@ -1013,6 +1040,18 @@ export function alertMessage(
         : `${incident.project_name}: ${line.title}`
     return `• ${title}. ${line.detail}`.trim()
   })
+  // One line for all of them: ten products that use OpenAI read it once.
+  const providers = [
+    ...new Set(
+      incidents.flatMap((incident) =>
+        providerLine(incident) ? (options.providersDown?.get(incident.project_id) ?? []) : [],
+      ),
+    ),
+  ]
+  const using = new Set(
+    incidents.filter((incident) => providerLine(incident)).map((incident) => incident.project_id),
+  )
+  if (providers.length > 0) lines.push('', w.providersDown(providers, using.size))
   return {
     severity,
     title,
@@ -1030,7 +1069,13 @@ export function alertMessage(
  */
 export function pageMessage(
   incidents: PendingIncident[],
-  options: { now: Date; locale: AlertLocale; panelUrl: string; waitedMs: number | null },
+  options: {
+    now: Date
+    locale: AlertLocale
+    panelUrl: string
+    waitedMs: number | null
+    providersDown?: Map<string, string[]>
+  },
 ): AlertMessage {
   const message = alertMessage(incidents, 'open', options)
   const w = words[options.locale]
