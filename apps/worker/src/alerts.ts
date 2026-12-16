@@ -73,6 +73,7 @@ import {
   signupNormals,
   startEscalation,
   subdomainScanDue,
+  syncOutages,
   syncSecurityIncidents,
   takeEndedMaintenance,
   termsOn,
@@ -431,6 +432,9 @@ export function createAlerts(deps: AlertsDeps) {
   async function notify() {
     const at = now()
     const changed = new Set(await closeStaleMonitorIncidents(deps.db, at))
+    await syncOutages(deps.db, at).catch((err: unknown) => {
+      deps.log.warn({ err }, 'outage log not synced')
+    })
     for (const orgId of await afterMaintenance(at)) changed.add(orgId)
     await deps.db.transaction().execute(async (trx) => {
       const pending = await claimPendingIncidents(trx, at)

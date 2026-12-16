@@ -94,6 +94,16 @@ guardados, da linha mais antiga para a mais nova. Os horários estão em UTC.
 
 Um assistente de IA recebe o mesmo endereço pela ferramenta `export_data` do MCP.
 
+### Níveis de serviço
+
+`GET /api/v1/export/sla?month=2026-11` baixa o
+[relatório mensal](/pt/use/uptime#níveis-de-serviço) em CSV: uma linha por
+produto e uma por monitor, com disponibilidade, meta, se foi cumprida, segundos
+fora do ar, quedas, a maior delas e o tempo fora do ar que a meta ainda permite.
+`product` restringe (slugs separados por vírgula); sem `month`, o mês atual até
+agora. Precisa de um token que lê monitores. A ferramenta MCP `service_levels`
+responde o mesmo em JSON.
+
 ### Registro de auditoria
 
 `GET /api/v1/export/audit` baixa o [registro de

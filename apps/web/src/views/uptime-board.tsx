@@ -1,6 +1,6 @@
 import type { ProductUptimeHistory } from '@octadash/db'
 import { describeTarget, parsePortTarget } from '@octadash/uptime/target'
-import { PlusIcon, ServerIcon, TriangleAlertIcon, XIcon } from 'lucide-react'
+import { FileChartColumnIcon, PlusIcon, ServerIcon, TriangleAlertIcon, XIcon } from 'lucide-react'
 import Link from 'next/link'
 import { getLocale, getTranslations } from 'next-intl/server'
 import { dismissSameServerAction } from '@/actions/monitors'
@@ -300,7 +300,17 @@ export async function UptimeBoardView({
         </h1>
         <p className="text-sm text-muted-foreground">{t('intro')}</p>
       </div>
-      {addAction}
+      <div className="flex flex-wrap gap-2">
+        {addAction}
+        {board.products.length > 0 && (
+          <Button variant="outline" asChild>
+            <Link href={`${base}/uptime/sla`}>
+              <FileChartColumnIcon data-icon="inline-start" />
+              {t('slaLink')}
+            </Link>
+          </Button>
+        )}
+      </div>
     </div>
   )
 

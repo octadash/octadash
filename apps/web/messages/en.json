@@ -1390,7 +1390,8 @@
     "places": {
       "thisServer": "this server",
       "downFrom": "{count, plural, =1 {Down from {places} only} other {Down from {places}}} ({count} of {checked} places)"
-    }
+    },
+    "slaLink": "Monthly report"
   },
   "emergency": {
     "trail": "Breadcrumb",
@@ -6577,6 +6578,60 @@
       "once": "Copy it now: it is shown only once.",
       "link": "Calendar link",
       "how": "In your calendar app, add a calendar \"From URL\" (Google), \"New subscription\" (Apple) or \"Subscribe from web\" (Outlook) and paste it. Anyone with the link sees your turns, so keep it private."
+    }
+  },
+  "sla": {
+    "title": "Service levels",
+    "intro": "Availability per calendar month, measured in time down and not in checks, leaving out maintenance windows. A product is down while any of its monitors is. Set a target to see whether it was met.",
+    "months": "Month",
+    "previous": "Previous month",
+    "next": "Next month",
+    "soFar": "{month}, so far",
+    "csv": "Download CSV",
+    "back": "Back to Uptime",
+    "met": "Met",
+    "missed": "Missed",
+    "paused": "Paused",
+    "left": "{time} left",
+    "over": "{time} over",
+    "fromProduct": "The product's target",
+    "targetInfoLabel": "About targets",
+    "targetInfo": "The availability promised for the month (SLO). 99.9% allows about 43 minutes down in 30 days. A monitor without its own target answers to its product's, shown in grey.",
+    "footnote": "Months start at midnight in {zone}. Monitors deleted since are not counted.",
+    "duration": {
+      "seconds": "{count} s",
+      "minutes": "{count} min",
+      "hours": "{hours} h {minutes} min"
+    },
+    "columns": {
+      "name": "Product and monitor",
+      "availability": "Availability",
+      "target": "Target",
+      "downtime": "Down",
+      "outages": "Outages",
+      "longest": "Longest",
+      "budget": "Allowed downtime",
+      "actions": "Target"
+    },
+    "empty": {
+      "title": "No monitors yet",
+      "body": "Service levels come from the monitors in Uptime. Add one there, and its month shows up here."
+    },
+    "dialog": {
+      "open": "Target for {name}",
+      "set": "Set target",
+      "change": "Change",
+      "title": "Target for {name}",
+      "bodyProduct": "The availability this product promises each month. Its monitors without their own target answer to it.",
+      "bodyMonitor": "The availability this monitor promises each month, instead of the product's.",
+      "label": "Availability, in percent",
+      "hint": "Between 0 and 100, up to 3 decimals: 99.9 or 99.95.",
+      "inherited": "Empty, it answers to the product's {target}%.",
+      "infoLabel": "About the target",
+      "info": "99% allows 7 h 12 min down in 30 days, 99.9% about 43 minutes, 99.99% about 4 minutes. Maintenance windows do not count against it.",
+      "invalid": "Give a percent between 0 and 100 with at most 3 decimals, such as 99.9.",
+      "remove": "Remove target",
+      "save": "Save"
     }
   }
 }

@@ -499,7 +499,7 @@ replay is out: the maintainer does not need it.
 | DNS resolution and DNS changes                                                                                                                   | UptimeRobot                             | medium   |
 | TCP and UDP ports, with a message to send and text the answer must contain                                                                       | UptimeRobot, Uptime Kuma                | done     |
 | Ping (ICMP)                                                                                                                                      | UptimeRobot, Uptime Kuma                | medium   |
-| SLA and SLO reports                                                                                                                              | Better Stack                            | medium   |
+| SLA and SLO reports (monthly, per product and monitor, CSV, MCP `service_levels`)                                                                | Better Stack                            | done     |
 | Vendor status (Stripe, Vercel, OpenAI down)                                                                                                      | Better Stack                            | medium   |
 | Synthetic tests with Playwright                                                                                                                  | Checkly                                 | medium   |
 | Time per stage (DNS, connect, TLS, first byte) and a "slow" state with its own threshold                                                         | Better Stack, Checkly                   | medium   |

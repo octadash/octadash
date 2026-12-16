@@ -60,6 +60,7 @@ export interface Database {
   source_key: SourceKeyTable
   project_area: ProjectAreaTable
   monitor: MonitorTable
+  monitor_outage: MonitorOutageTable
   channel: ChannelTable
   alert_rule: AlertRuleTable
   incident: IncidentTable
@@ -733,6 +734,8 @@ export interface ProjectTable {
   browser_address: ColumnType<string | null, string | null | undefined, string | null>
   /** The event that counts as a sign-up in this product. Null: the known names (SIGNUP_EVENTS). */
   signup_event: ColumnType<string | null, string | null | undefined, string | null>
+  /** Availability promised for the whole product, in percent (99.9); null: none. */
+  slo_target: ColumnType<number | null, number | null | undefined, number | null>
   created_at: CreatedAt
   updated_at: ColumnType<Date, Date | undefined, Date>
 }
@@ -835,8 +838,20 @@ export interface MonitorTable {
   source_id: ColumnType<string | null, string | null | undefined, string | null>
   /** When someone closed the "same server as Octadash" notice for this monitor. */
   same_server_dismissed_at: ColumnType<Date | null, Date | null | undefined, Date | null>
+  /** Availability promised, in percent (99.9); null: none, the product's counts. */
+  slo_target: ColumnType<number | null, number | null | undefined, number | null>
   created_at: CreatedAt
   updated_at: ColumnType<Date, Date | undefined, Date>
+}
+
+/** A stretch a monitor was down; `ended_at` null while it still is. */
+export interface MonitorOutageTable {
+  id: Generated<string>
+  org_id: string
+  project_id: string
+  monitor_id: string
+  started_at: Date
+  ended_at: ColumnType<Date | null, Date | null | undefined, Date | null>
 }
 
 export type AlertLevel = 'emergency' | 'signal'

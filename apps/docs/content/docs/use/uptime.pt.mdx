@@ -103,6 +103,30 @@ dado como fora do ar quando o tempo e a tolerância passam. Com ele, a coluna
 MCP `uptime_status` traz a última execução e a mediana em 30 dias. Um início com
 mais de dois dias, ou anterior ao ping anterior, não é usado.
 
+## Níveis de serviço
+
+**Relatório mensal**, em Disponibilidade (para todos os produtos, um grupo ou
+um produto), mostra cada mês do calendário no fuso da organização:
+disponibilidade, tempo fora do ar, número de quedas, a maior delas e, com uma
+meta, se ela foi cumprida e quanto tempo fora do ar a meta ainda permite. O mês
+atual conta até agora. **Baixar CSV** traz os mesmos números, uma linha por
+produto e por monitor.
+
+A disponibilidade é medida em tempo, não em checagens: uma queda vai de quando
+o monitor foi dado como fora do ar até quando voltou, então uma checagem por
+minuto e uma por hora pesam igual. As janelas de manutenção tiram da conta
+tanto a queda quanto o tempo do mês. Um produto está fora do ar enquanto
+qualquer monitor dele estiver, contado uma vez só quando vários caem juntos. O
+tempo antes de um monitor existir não conta; um monitor pausado não está fora
+do ar; monitores apagados não aparecem no relatório.
+
+Uma meta (SLO) é uma porcentagem com até três casas decimais: 99,9 permite
+cerca de 43 minutos fora do ar em 30 dias, 99,99 cerca de 4 minutos. Defina em
+**Definir meta** no relatório, para o produto ou para um monitor; um monitor
+sem meta própria segue a do produto. No primeiro dia de cada mês o
+[resumo diário](/pt/use/daily-summary) traz o mês que terminou, produto por produto,
+contra a meta.
+
 ## Mesmo servidor
 
 Quando o endereço de um monitor aponta para o servidor onde o Octadash roda, a
@@ -174,6 +198,6 @@ nenhum.
 
 ## Pergunte a um assistente
 
-As ferramentas `uptime_status` e `open_emergencies` do
+As ferramentas `uptime_status`, `service_levels` e `open_emergencies` do
 [servidor MCP](/pt/use/mcp) respondem "está tudo no ar?" e "o que está aberto
 agora?" no Claude ou em qualquer assistente que fale MCP.

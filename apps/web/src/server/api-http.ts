@@ -22,6 +22,7 @@ import { services } from '@/server/context'
 import { MCP_TOOLS, toolsFor } from '@/server/mcp-tools'
 import { CORS, issuer } from '@/server/oauth'
 import { accessOf, canManage, listMemberships, sees } from '@/server/session'
+import { slaCsv, slaReport } from '@/server/sla'
 
 const json = (body: unknown, status = 200, headers: Record<string, string> = {}) =>
   Response.json(body, { status, headers: { ...CORS, ...headers } })
@@ -141,6 +142,7 @@ function parseDate(value: string | null, endOfDay: boolean): Date | null {
  */
 export async function serveExport(request: Request, kind: string) {
   if (kind === 'audit') return serveAuditExport(request)
+  if (kind === 'sla') return serveSlaExport(request)
   if (!isExportKind(kind)) {
     return json(
       { error: `Unknown kind: ${kind}. Kinds: ${Object.keys(EXPORT_KINDS).join(', ')}.` },
@@ -236,6 +238,54 @@ function periodOf(params: URLSearchParams) {
  * log, oldest first, for owners and admins (in the panel) or a token that
  * reads settings. Downloading it is itself a line in the log.
  */
+/** The monthly service levels (service_levels) as CSV: a row per product and per monitor. */
+async function serveSlaExport(request: Request) {
+  const who = await caller(request, { session: true })
+  if (!who) return unauthorized()
+  if (who.scopes && !allows(who.scopes, 'monitors', 'read')) {
+    return json({ error: 'This token needs read access to monitors.' }, 403)
+  }
+  const params = new URL(request.url).searchParams
+  const month = params.get('month')
+  if (month && !/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) {
+    return json({ error: 'month is a calendar month: 2026-11.' }, 400)
+  }
+  const { db } = services()
+  const products = (await listProjects(db, who.orgId)).filter((p) => sees(who.access, p.id))
+  const chosen = params
+    .getAll('product')
+    .flatMap((p) => p.split(','))
+    .map((p) => p.trim().toLowerCase())
+    .filter(Boolean)
+  const scoped = chosen.map((c) => products.find((p) => p.slug === c || p.name.toLowerCase() === c))
+  if (scoped.some((p) => !p)) {
+    return json(
+      { error: `Unknown product. Products: ${products.map((p) => p.slug).join(', ')}.` },
+      400,
+    )
+  }
+  const ids = scoped.length > 0 ? scoped.map((p) => p?.id as string) : products.map((p) => p.id)
+  const report = await slaReport(who.orgId, ids, month)
+  await recordAudit(db, {
+    orgId: who.orgId,
+    actorId: who.userId,
+    via: who.token ? 'api' : 'panel',
+    tokenId: who.tokenId,
+    action: 'export_data',
+    targetName: 'sla',
+    projectId: scoped.length === 1 ? (scoped[0]?.id ?? null) : null,
+    detail: { kind: 'sla', month: report.month, products: chosen },
+  }).catch((err: unknown) => warn('export_data', err))
+  return new Response(slaCsv(report), {
+    headers: {
+      ...CORS,
+      'content-type': 'text/csv; charset=utf-8',
+      'content-disposition': `attachment; filename="octadash-sla-${report.month}.csv"`,
+      'cache-control': 'no-store',
+    },
+  })
+}
+
 async function serveAuditExport(request: Request) {
   const who = await caller(request, { session: true })
   if (!who) return unauthorized()

@@ -100,6 +100,7 @@ export const AUDIT_ACTIONS = {
   pause_monitor: ['monitor', 'pause'],
   resume_monitor: ['monitor', 'resume'],
   delete_monitor: ['monitor', 'delete'],
+  set_slo: ['monitor', 'change'],
   // Channels
   create_channel: ['channel', 'create'],
   update_channel: ['channel', 'change'],

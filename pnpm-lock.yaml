@@ -303,6 +303,9 @@ importers:
       '@octadash/core':
         specifier: workspace:*
         version: link:../core
+      '@octadash/uptime':
+        specifier: workspace:*
+        version: link:../uptime
       kysely:
         specifier: ^0.29.9
         version: 0.29.9
