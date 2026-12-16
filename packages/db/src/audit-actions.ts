@@ -120,6 +120,8 @@ export const AUDIT_ACTIONS = {
   set_key_event: ['rule', 'change'],
   save_funnel: ['rule', 'change'],
   delete_funnel: ['rule', 'delete'],
+  save_segment: ['rule', 'change'],
+  delete_segment: ['rule', 'delete'],
   // Emergencies and errors
   take_emergencies: ['emergency', 'take'],
   add_emergency_note: ['emergency', 'note'],

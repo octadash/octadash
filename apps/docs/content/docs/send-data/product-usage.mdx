@@ -211,6 +211,30 @@ is raised at 50% over, with at least 10 people; both numbers, and turning it
 into an emergency, are in **Alert rules**. The `lifecycle` tool returns the
 same numbers.
 
+## Segments
+
+A segment is a named group of people of one product, in **Product usage** >
+**Segments** (or with `save_segment` on the [MCP server](/use/mcp)):
+
+- **People who did an event**: did `report_exported` at least 3 times in the
+  last 30 days;
+- **People who did not do an event**: seen in the product, but no `paid` in the
+  last 60 days;
+- **People with a profile property**: `plan` is `pro`, `company` contains
+  `acme`, or `plan` is set at all. This one reads
+  [person profiles](#person-profiles), so they must be on.
+
+Choose a segment on top of Product usage and everything on the page counts its
+people only: the numbers, the chart, the events, funnels and who comes back.
+An [event alert](#event-alerts) of one product can also watch only one
+segment (**People** in the alert), and `usage` on the MCP server takes a
+`segment`.
+
+A segment keeps its rule, not a list of people, so it is always current. People
+are counted by the id your app sends as `distinct_id`; visitors your app never
+identified are in no segment. Deleting a segment puts the alerts that used it
+back to watching everyone.
+
 ## How long events are kept
 
 13 months by default; 3, 6 or 25 months in **Product settings** > **Data kept**

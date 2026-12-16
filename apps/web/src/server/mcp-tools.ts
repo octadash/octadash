@@ -25,6 +25,7 @@ import {
   listOpenIncidents,
   listOrgMonitors,
   listProjects,
+  listSegments,
   listSignupEvents,
   listSources,
   listTraces,
@@ -461,7 +462,7 @@ const READ_AND_ADD_TOOLS: Tool[] = [
     needs: [['usage', 'read']],
     title: 'Product usage',
     description:
-      'What people do in the product over the last days, against the days before: active people, sign-ups and key events, the top events with how many people did each, where the actions came from (byClient: the client property, web, ios, android, extension, mcp, api; "(not said)" for events without it), and any open "Sign-ups dropped" signal (sign-ups in the last 24 hours well under what is expected). Give client to count only the actions of one client. Page views and bots are left out.',
+      'What people do in the product over the last days, against the days before: active people, sign-ups and key events, the top events with how many people did each, where the actions came from (byClient: the client property, web, ios, android, extension, mcp, api; "(not said)" for events without it), and any open "Sign-ups dropped" signal (sign-ups in the last 24 hours well under what is expected). Give client to count only the actions of one client, and segment (with one product) to count only the people of one of its segments (list_segments). Page views and bots are left out.',
     input: z.object({
       product,
       days: z
@@ -479,6 +480,13 @@ const READ_AND_ADD_TOOLS: Tool[] = [
         .describe(
           'Only actions from this client (web, ios, android, extension, mcp, api), or "" for those that do not say. Leave out for every client.',
         ),
+      segment: z
+        .string()
+        .max(80)
+        .optional()
+        .describe(
+          'Only the people of this segment of the product: its id or name, from list_segments.',
+        ),
     }),
     async run(input, { orgId }) {
       const { db, clickhouse } = services()
@@ -489,11 +497,25 @@ const READ_AND_ADD_TOOLS: Tool[] = [
       const previous = { from: new Date(from.getTime() - days * 86_400_000), to: from }
       const ids = chosen.map((p) => p.id)
       const client = typeof input.client === 'string' ? input.client.trim().toLowerCase() : null
-      const scope = { orgId, projectIds: ids, from, to, client }
-      const [keys, signupRule] = await Promise.all([
+      const [keys, signupRule, segments] = await Promise.all([
         listKeyEvents(db, orgId, ids),
         listSignupEvents(db, orgId, ids),
+        input.segment ? listSegments(db, orgId, ids) : Promise.resolve([]),
       ])
+      const wanted = typeof input.segment === 'string' ? input.segment.trim() : ''
+      const segment = wanted
+        ? segments.find((s) => s.id === wanted || s.name.toLowerCase() === wanted.toLowerCase())
+        : undefined
+      if (wanted && (!segment || chosen.length !== 1))
+        throw new Error('No such segment in this product; list_segments names them (one product).')
+      const scope = {
+        orgId,
+        projectIds: ids,
+        from,
+        to,
+        client,
+        segment: segment ? { ...segment.rule, projectId: segment.projectId } : null,
+      }
       const refs = keys.map((k) => ({ projectId: k.projectId, event: k.event }))
       const [now, before, events, signups, incidents, clients] = await Promise.all([
         usageTotals(clickhouse, scope, signupRule, refs),
@@ -507,6 +529,7 @@ const READ_AND_ADD_TOOLS: Tool[] = [
       return {
         period: { from, to, days },
         ...(client !== null ? { client: client || '(not said)' } : {}),
+        ...(segment ? { segment: segment.name } : {}),
         activePeople: now.active,
         signups: now.signups,
         keyEvents: now.keyEvents,

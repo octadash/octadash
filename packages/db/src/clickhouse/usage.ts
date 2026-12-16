@@ -1,6 +1,8 @@
 import type { ClickHouseClient } from '@clickhouse/client'
+import type { SegmentFilter } from '../segments'
 import { type Bucket, bucketSql, ISO_TIMES } from './buckets'
 import { toClickHouseTime } from './events'
+import { IN_SEGMENT, segmentParams } from './segments'
 
 /**
  * Product usage queries over `events`. A product event is any event but page
@@ -24,6 +26,8 @@ export interface UsageScope {
    * not say; null or left out, every client.
    */
   client?: string | null
+  /** Only the people of this segment; null or left out, everyone. */
+  segment?: SegmentFilter | null
 }
 
 /** A key event of a product, as `has()` reads it: "<project id>:<event>". */
@@ -35,7 +39,8 @@ const PRODUCT_EVENT = `event NOT IN ('$pageview', '$pageleave', '$screen') AND i
 export const CLIENT_OF = `JSONExtractString(properties, 'client')`
 const ANY_CLIENT = '*'
 const IN_SOURCES = `(empty({sources:Array(UUID)}) OR source_id IN {sources:Array(UUID)})
-  AND ({client:String} = '${ANY_CLIENT}' OR ${CLIENT_OF} = {client:String})`
+  AND ({client:String} = '${ANY_CLIENT}' OR ${CLIENT_OF} = {client:String})
+  AND ${IN_SEGMENT}`
 const IN_SCOPE = `org_id = {org:UUID} AND project_id IN {projects:Array(UUID)} AND ${IN_SOURCES}
   AND timestamp >= {from:DateTime64(3, 'UTC')} AND timestamp < {to:DateTime64(3, 'UTC')}`
 const IS_KEY = `has({keys:Array(String)}, concat(toString(project_id), ':', event))`
@@ -69,6 +74,7 @@ function params(scope: UsageScope) {
     to: toClickHouseTime(scope.to),
     tz: scope.timeZone ?? 'UTC',
     client: clientParam(scope.client),
+    ...segmentParams(scope.segment),
   }
 }
 

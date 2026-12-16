@@ -30,6 +30,7 @@ export function eventAlertInputOf(
     windowMinutes?: unknown
     level?: unknown
     enabled?: unknown
+    segment?: unknown
   },
   projectId: string | null,
 ): EventAlertInput {
@@ -48,6 +49,11 @@ export function eventAlertInputOf(
     windowMinutes: Number(raw.windowMinutes),
     level: raw.level === 'signal' ? 'signal' : 'emergency',
     enabled: raw.enabled === undefined ? true : Boolean(raw.enabled),
+    // A segment is one product's: an alert for every product has none.
+    segmentId:
+      projectId && typeof raw.segment === 'string' && /^[0-9a-f-]{36}$/i.test(raw.segment)
+        ? raw.segment.toLowerCase()
+        : null,
   }
 }
 
@@ -66,6 +72,7 @@ export function formValueOf(alert: EventAlert) {
     level: alert.level,
     enabled: alert.enabled,
     everyProduct: alert.projectId === null,
+    segmentId: alert.segmentId ?? null,
   }
 }
 

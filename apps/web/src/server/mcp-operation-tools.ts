@@ -14,10 +14,12 @@ import {
   deleteFunnel,
   deleteLogSearch,
   deleteMetricAlert,
+  deleteSegment,
   erasePerson,
   erasePersonProfiles,
   getIncident,
   getIssue,
+  getSegment,
   getSummarySettings,
   INCIDENT_KINDS,
   type IncidentKind,
@@ -35,6 +37,7 @@ import {
   listMetricAlerts,
   listProjectDomains,
   listRules,
+  listSegments,
   listServiceWatches,
   listSignupEvents,
   listSubdomains,
@@ -56,8 +59,11 @@ import {
   saveLogSearch,
   saveMetricAlert,
   saveRule,
+  saveSegment,
   saveSummarySettings,
   searchPeople,
+  segmentRuleOf,
+  segmentSize,
   setActivation,
   setAreaRetention,
   setFindingAccepted,
@@ -871,6 +877,7 @@ export const OPERATION_TOOLS: Tool[] = [
         windowMinutes: a.windowMinutes,
         level: a.level,
         enabled: a.enabled,
+        segment: a.segmentId ?? null,
       }))
     },
   },
@@ -905,11 +912,24 @@ export const OPERATION_TOOLS: Tool[] = [
       windowMinutes: z.number().int().min(1).max(1440),
       level: z.enum(['emergency', 'signal']).optional().describe('Default emergency.'),
       enabled: z.boolean().optional().describe('Default true.'),
+      segment: z
+        .string()
+        .optional()
+        .describe(
+          "Only the people of this segment of the alert's product (its id, from list_segments). Needs product.",
+        ),
     }),
     writes: true,
     async run(input, { orgId, userId }) {
       const { db } = services()
       const project = input.product ? await oneProduct(orgId, String(input.product)) : null
+      if (input.segment) {
+        const segment = await getSegment(db, orgId, uuidOf(input.segment, 'segment'))
+        if (!project || segment?.projectId !== project.id)
+          throw new Error(
+            "No such segment in this product; list_segments names the product's segments.",
+          )
+      }
       const alert = eventAlertInputOf(
         {
           ...input,
@@ -1409,6 +1429,101 @@ export const OPERATION_TOOLS: Tool[] = [
         reactivatedPeople: project.person_profiles ? data.reactivatedPeople : undefined,
         personProfiles: project.person_profiles,
       }
+    },
+  },
+  {
+    name: 'list_segments',
+    needs: [['usage', 'read']],
+    title: 'Segments',
+    description:
+      "The segments of a product (named groups of people by what they did or by a profile property), each with its rule and how many people it holds now. Give a segment's id to usage, or to save_event_alert, to look only at its people.",
+    input: z.object({ product: oneProductInput }),
+    async run(input, { orgId }) {
+      const { db, clickhouse } = services()
+      const project = await oneProduct(orgId, String(input.product))
+      const segments = await listSegments(db, orgId, [project.id])
+      const sizes = await Promise.all(
+        segments.map((s) =>
+          segmentSize(clickhouse, orgId, { ...s.rule, projectId: project.id }).catch(() => null),
+        ),
+      )
+      return {
+        product: project.slug,
+        personProfiles: project.person_profiles,
+        segments: segments.map((s, i) => ({
+          id: s.id,
+          name: s.name,
+          rule: s.rule,
+          people: sizes[i],
+        })),
+      }
+    },
+  },
+  {
+    name: 'save_segment',
+    needs: [['usage', 'write']],
+    title: 'Create or change a segment',
+    description:
+      'Creates a segment of a product, or changes one with id. Rules: {kind: "did", event, days (1 to 180), times (default 1)} is people who did the event at least that many times in the last days; {kind: "did_not", event, days} is people seen in the product who did not; {kind: "property", property, op: "is" | "contains" | "set", value} reads their profile and needs person profiles on (set_person_profiles). People are counted by the id the app sends, so visitors never identified are in no segment. Product usage, funnels, retention and event alerts can then be filtered to it.',
+    input: z.object({
+      product: oneProductInput,
+      id: z.string().optional().describe('To change one: its id, from list_segments.'),
+      name: z.string().trim().min(1).max(80),
+      rule: z.object({
+        kind: z.enum(['did', 'did_not', 'property']),
+        event: z.string().max(200).optional(),
+        days: z.number().int().min(1).max(180).optional(),
+        times: z.number().int().min(1).max(10000).optional(),
+        property: z.string().max(200).optional(),
+        op: z.enum(['is', 'contains', 'set']).optional(),
+        value: z.string().max(200).optional(),
+      }),
+    }),
+    writes: true,
+    async run(input, { orgId, userId }) {
+      const { db } = services()
+      const project = await oneProduct(orgId, String(input.product))
+      const rule = segmentRuleOf(input.rule)
+      if (!rule)
+        throw new Error(
+          'Check the rule: did and did_not need event and days; property needs property, op and (unless op is set) value.',
+        )
+      if (rule.kind === 'property' && !project.person_profiles)
+        throw new Error(
+          'Property segments read person profiles; set_person_profiles turns them on.',
+        )
+      const id = input.id ? uuidOf(input.id, 'segment') : undefined
+      if (id) {
+        const own = await getSegment(db, orgId, id)
+        if (own?.projectId !== project.id) throw new Error('No such segment in this product.')
+      }
+      const saved = await saveSegment(
+        db,
+        orgId,
+        project.id,
+        { name: String(input.name), rule },
+        userId,
+        id,
+      )
+      if (!saved) throw new Error('No such segment in this product.')
+      return { id: saved, product: project.slug, name: String(input.name).trim(), rule }
+    },
+  },
+  {
+    name: 'delete_segment',
+    needs: [
+      ['usage', 'write'],
+      ['usage', 'delete'],
+    ],
+    title: 'Delete a segment',
+    description:
+      'Deletes a segment. Event alerts filtered to it go back to watching everyone. Cannot be undone, so confirm with the person first.',
+    input: z.object({ id: z.string().describe('The segment id, from list_segments.') }),
+    deletes: true,
+    async run(input, { orgId }) {
+      const gone = await deleteSegment(services().db, orgId, uuidOf(input.id, 'segment'))
+      if (!gone) throw new Error('No such segment.')
+      return { deleted: true }
     },
   },
 ]

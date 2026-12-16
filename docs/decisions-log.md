@@ -1670,6 +1670,26 @@ already approved (Better Stack, PagerDuty, Grafana IRM), nothing left open.
 - **Not yet:** layers inside a schedule (weekday hours only, follow the sun),
   phone and SMS calls, acknowledging from the email itself.
 
+## Segments (2026-12-16)
+
+Block C, item 4, built during the backlog sprint the maintainer asked for.
+
+- **Named "segments" in the panel**, not "cohorts": "who comes back" already
+  shows sign-up cohorts by week, and two meanings of one word would confuse.
+- **A segment keeps its rule, not its people**: did an event at least N times
+  in the last D days, did not do it, or a profile property is / contains / is
+  set. Membership is computed in ClickHouse when a query runs, so a segment is
+  never stale and there is no job that rebuilds lists for many products.
+- **One condition for every Product usage query**: the segment is part of the
+  usage scope, next to source and client, so the numbers, events, funnels,
+  retention and per-client split all follow it without a query of their own.
+  Event alerts carry the same condition.
+- **Per product**: people are counted by the hashed `distinct_id`, which
+  differs per product, so a segment of every product would mean nothing.
+  An alert for every product has no segment.
+- **Property rules need person profiles** and read the newest `$set` value
+  (or the first `$set_once`), the same merge the person page shows.
+
 ## Activation and inactive people (2026-12-16)
 
 Block C, item 3, built during the backlog sprint the maintainer asked for.

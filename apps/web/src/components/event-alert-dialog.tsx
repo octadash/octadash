@@ -33,12 +33,15 @@ export function EventAlertDialog({
   slug,
   product,
   events,
+  segments = [],
   alert,
 }: {
   slug: string
   product: string
   /** Events this product sent lately, offered as the person types. */
   events: string[]
+  /** The product's segments: an alert for this product can watch only one of them. */
+  segments?: { id: string; name: string }[]
   alert?: EventAlertFormValue
 }) {
   const t = useTranslations('eventAlerts')
@@ -200,6 +203,21 @@ export function EventAlertDialog({
               <NativeSelectOption value="all">{f('scopeAll')}</NativeSelectOption>
             </NativeSelect>
           </Field>
+          {segments.length > 0 && (
+            <Field
+              label={f('segment')}
+              info={{ label: f('infoLabel'), title: f('segment'), body: f('segmentInfo') }}
+            >
+              <NativeSelect name="segment" defaultValue={alert?.segmentId ?? ''}>
+                <NativeSelectOption value="">{f('segmentEveryone')}</NativeSelectOption>
+                {segments.map((s) => (
+                  <NativeSelectOption key={s.id} value={s.id}>
+                    {s.name}
+                  </NativeSelectOption>
+                ))}
+              </NativeSelect>
+            </Field>
+          )}
           <Field
             label={f('level')}
             info={{ label: f('infoLabel'), title: f('level'), body: f('levelInfo') }}

@@ -2795,7 +2795,18 @@
       "inferred": "{count} worked out"
     },
     "people": "People",
-    "lifecycle": "Activation and inactive"
+    "lifecycle": "Activation and inactive",
+    "segments": {
+      "label": "Segment",
+      "title": "Segments",
+      "info": "A segment is a group of people of this product, by what they did (did an event some times in the last days, or did not) or by a property of their profile. Choosing one shows the numbers, events, funnels and who comes back for its people only.",
+      "infoLabel": "About segments",
+      "none": "Look only at a group of people, like those who exported a report this month or are on the pro plan.",
+      "create": "Create a segment",
+      "everyone": "Everyone",
+      "manage": "Manage segments",
+      "showing": "Showing only the people of {name}: numbers, events, funnels and who comes back."
+    }
   },
   "usageEvent": {
     "back": "Product usage",
@@ -4556,7 +4567,10 @@
       "enabledBody": "Off keeps the alert without counting. Turning it on or saving a change starts it again from now.",
       "delete": "Delete",
       "cancel": "Cancel",
-      "save": "Save"
+      "save": "Save",
+      "segment": "People",
+      "segmentInfo": "Count only the events of the people of one segment of this product. An alert for every product watches everyone.",
+      "segmentEveryone": "Everyone"
     },
     "errors": {
       "notFound": "This product or alert no longer exists.",
@@ -4566,7 +4580,8 @@
       "window": "Pick a window of up to a day.",
       "measure": "Write the property to add up.",
       "filter": "“more than” and “less than” need a number."
-    }
+    },
+    "onlySegment": "Only {name}"
   },
   "metricsArea": {
     "title": "Metrics",
@@ -6724,5 +6739,68 @@
       "off": "Turn on person profiles to see who went inactive and who came back.",
       "turnOn": "Turn on person profiles"
     }
+  },
+  "segments": {
+    "title": "Segments",
+    "back": "Product usage",
+    "info": "People are counted by the id your app sends for each person, so visitors it never identified are in no segment. A segment keeps its rule, not a list, so it is always up to date.",
+    "infoLabel": "About segments",
+    "intro": "Groups of people of {product}, to look only at them in Product usage, funnels, who comes back and event alerts.",
+    "caption": "Segments of {product}",
+    "columns": {
+      "name": "Name",
+      "rule": "Who is in it",
+      "people": "People now",
+      "actions": "Actions"
+    },
+    "unknown": "–",
+    "empty": {
+      "title": "No segments yet",
+      "body": "Create one by what people did (exported a report at least 3 times in the last 30 days, did not pay in the last 60) or by a property of their profile (plan is pro)."
+    },
+    "rules": {
+      "did": "{times, plural, one {Did {event} in the last {days} days} other {Did {event} at least # times in the last {days} days}}",
+      "did_not": "Did not do {event} in the last {days} days",
+      "is": "{property} is {value}",
+      "contains": "{property} contains {value}",
+      "set": "{property} is set"
+    },
+    "new": "New segment",
+    "newTitle": "New segment",
+    "editTitle": "Edit segment",
+    "edit": "Edit {name}",
+    "dialogIntro": "A name and who is in it. It counts the people your app identifies.",
+    "name": "Name",
+    "namePlaceholder": "Exported reports this month",
+    "kind": "Who is in it",
+    "kinds": {
+      "did": "People who did an event",
+      "did_not": "People who did not do an event",
+      "property": "People with a profile property",
+      "propertyOff": "People with a profile property (turn on person profiles)"
+    },
+    "event": "Event",
+    "eventHint": "Exactly as the app sends it.",
+    "times": "At least",
+    "timesHint": "Times",
+    "days": "In the last",
+    "daysHint": "Days, 1 to 180",
+    "property": "Property",
+    "propertyHint": "As the app sets it with $set or $set_once.",
+    "op": "Condition",
+    "ops": {
+      "is": "is",
+      "contains": "contains",
+      "set": "is set (any value)"
+    },
+    "value": "Value",
+    "delete": "Delete",
+    "cancel": "Cancel",
+    "save": "Save",
+    "create": "Create segment",
+    "notFound": "That product or segment is gone. Reload the page.",
+    "checkFields": "Check the name and the rule.",
+    "profilesOff": "Segments by a profile property need person profiles on.",
+    "profilesTurnOn": "Turn on person profiles"
   }
 }
