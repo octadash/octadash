@@ -20,6 +20,16 @@ export function alertLocale(value: string): AlertLocale {
   return value === 'pt-BR' ? 'pt-BR' : 'en'
 }
 
+type Severity = 'critical' | 'high' | 'medium' | 'low'
+
+/** The Portuguese severity, singular and plural. */
+const SEVERITY_PT: Record<Severity, [string, string]> = {
+  critical: ['crítico', 'críticos'],
+  high: ['alto', 'altos'],
+  medium: ['médio', 'médios'],
+  low: ['baixo', 'baixos'],
+}
+
 interface Words {
   down: (monitor: string) => string
   up: (monitor: string) => string
@@ -100,6 +110,13 @@ interface Words {
   pageviewsServer: (count: number, expected: number, server: 'spans' | 'logs') => string
   pageviewsBack: (product: string) => string
   pageviewsLasted: (duration: string) => string
+  /** New security findings of one severity on a product, and when all of them were handled. */
+  security: (product: string, severity: Severity, count: number) => string
+  securityFixed: (product: string, severity: Severity) => string
+  /** "and 3 more" after the first findings listed. */
+  andMore: (count: number) => string
+  /** A short name for each security check, for the list in the message. */
+  checks: Record<string, string>
   downFor: (duration: string) => string
   /** "Seen from 2 of 3 places: this server, Frankfurt." */
   downFrom: (count: number, checked: number, places: string) => string
@@ -208,6 +225,28 @@ const words: Record<AlertLocale, Words> = {
       `${c} in the last 24 hours, about ${e} expected, while the server ${s === 'spans' ? 'answered as many requests' : 'logged as much'} as usual. An ad blocker or a broken script, most likely.`,
     pageviewsBack: (p) => `Page views are back to normal on ${p}`,
     pageviewsLasted: (d) => `They were low for ${d}.`,
+    security: (p, sev, c) => `${p}: ${c} new ${sev} security ${c === 1 ? 'problem' : 'problems'}`,
+    securityFixed: (p, sev) => `${p}: the new ${sev} security problems were handled`,
+    andMore: (c) => `and ${c} more`,
+    checks: {
+      hsts: 'HSTS missing',
+      csp: 'no Content-Security-Policy',
+      frame: 'can be framed',
+      nosniff: 'no nosniff',
+      referrer: 'no Referrer-Policy',
+      cookie_secure: 'cookie without Secure',
+      cookie_httponly: 'cookie readable by scripts',
+      cookie_samesite: 'cookie without SameSite',
+      spf: 'SPF missing or wrong',
+      dmarc: 'DMARC missing or only reporting',
+      tls_old: 'old TLS accepted',
+      tls_cipher: 'weak TLS ciphers',
+      tls_key: 'short certificate key',
+      tls_self_signed: 'self-signed certificate',
+      tls_chain: 'incomplete certificate chain',
+      orphan_subdomain: 'orphan subdomain',
+      subdomain_new: 'new subdomain',
+    },
     downFor: (d) => `Down for ${d}.`,
     downFrom: (n, of, places) => `Seen from ${n} of ${of} places: ${places}.`,
     thisServer: 'this server',
@@ -329,6 +368,30 @@ const words: Record<AlertLocale, Words> = {
       `${c} nas últimas 24 horas, cerca de ${e} esperadas, enquanto o servidor ${s === 'spans' ? 'atendeu as requisições de sempre' : 'registrou os logs de sempre'}. Provavelmente um bloqueador de anúncio ou o script quebrado.`,
     pageviewsBack: (p) => `As visualizações voltaram ao normal em ${p}`,
     pageviewsLasted: (d) => `Ficaram baixas por ${d}.`,
+    security: (p, sev, c) =>
+      `${p}: ${c} ${c === 1 ? 'problema novo' : 'problemas novos'} de segurança ${SEVERITY_PT[sev][c === 1 ? 0 : 1]}`,
+    securityFixed: (p, sev) =>
+      `${p}: os problemas novos de segurança ${SEVERITY_PT[sev][1]} foram resolvidos ou aceitos`,
+    andMore: (c) => `e mais ${c}`,
+    checks: {
+      hsts: 'sem HSTS',
+      csp: 'sem Content-Security-Policy',
+      frame: 'pode ser emoldurado',
+      nosniff: 'sem nosniff',
+      referrer: 'sem Referrer-Policy',
+      cookie_secure: 'cookie sem Secure',
+      cookie_httponly: 'cookie lido por scripts',
+      cookie_samesite: 'cookie sem SameSite',
+      spf: 'SPF ausente ou errado',
+      dmarc: 'DMARC ausente ou só relatório',
+      tls_old: 'TLS antigo aceito',
+      tls_cipher: 'cifras TLS fracas',
+      tls_key: 'chave do certificado curta',
+      tls_self_signed: 'certificado autoassinado',
+      tls_chain: 'cadeia do certificado incompleta',
+      orphan_subdomain: 'subdomínio órfão',
+      subdomain_new: 'subdomínio novo',
+    },
     downFor: (d) => `Fora do ar há ${d}.`,
     downFrom: (n, of, places) => `Visto de ${n} de ${of} locais: ${places}.`,
     thisServer: 'este servidor',
@@ -374,6 +437,9 @@ export function duration(ms: number, locale: AlertLocale): string {
 
 interface IncidentData {
   name?: string
+  /** Security: the severity of its rule and the findings it names. */
+  severity?: Severity
+  findings?: { check: string; asset: string }[]
   url?: string | null
   reason?: string | null
   days?: number
@@ -676,6 +742,18 @@ export function describe(
           detail: w.deployFailedDetail((data.commit ?? '').slice(0, 7)),
         }
   }
+  if (incident.kind.startsWith('security_')) {
+    const severity = data.severity ?? (incident.kind.slice('security_'.length) as Severity)
+    if (event === 'resolve')
+      return { title: w.securityFixed(incident.project_name, severity), detail: '' }
+    const findings = data.findings ?? []
+    const shown = findings.slice(0, 5).map((f) => `${w.checks[f.check] ?? f.check} (${f.asset})`)
+    if (findings.length > shown.length) shown.push(w.andMore(findings.length - shown.length))
+    return {
+      title: w.security(incident.project_name, severity, data.count ?? findings.length),
+      detail: shown.join('; '),
+    }
+  }
   if (incident.kind === 'domain_expiring') {
     return event === 'open'
       ? { title: w.domain(incident.project_name, name, data.days ?? 0), detail: '' }
@@ -721,6 +799,10 @@ const PRODUCT_KINDS = new Set<string>([
   'free_tier',
   'signups_dropped',
   'pageviews_dropped',
+  'security_critical',
+  'security_high',
+  'security_medium',
+  'security_low',
 ])
 
 export function failureText(code: string, locale: AlertLocale): string {

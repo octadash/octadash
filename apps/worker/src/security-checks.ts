@@ -1,4 +1,5 @@
 import type { FindingSeen, FindingSeverity } from '@octadash/db'
+import type { TlsReport } from '@octadash/uptime/tls'
 import { parse } from 'tldts'
 
 /**
@@ -262,4 +263,71 @@ export function expiryFinding(
       detail: { days, expiresAt: expiresAt.toISOString() },
     })
   return run
+}
+
+/** The checks a server's TLS feeds. */
+export const TLS_CHECKS = [
+  'tls_old',
+  'tls_cipher',
+  'tls_key',
+  'tls_self_signed',
+  'tls_chain',
+] as const
+
+/** Certificate errors that mean "no authority vouches for it". */
+const SELF_SIGNED = new Set(['DEPTH_ZERO_SELF_SIGNED_CERT', 'SELF_SIGNED_CERT_IN_CHAIN'])
+/** Certificate errors that mean "the server did not send the certificates between it and the authority". */
+const INCOMPLETE_CHAIN = new Set([
+  'UNABLE_TO_VERIFY_LEAF_SIGNATURE',
+  'UNABLE_TO_GET_ISSUER_CERT_LOCALLY',
+  'UNABLE_TO_GET_ISSUER_CERT',
+])
+
+/** RSA keys under this many bits can be broken by a well-funded attacker. */
+export const RSA_MIN_BITS = 2048
+/** Elliptic-curve keys under this many bits. */
+const EC_MIN_BITS = 224
+
+/**
+ * What a server's TLS says: old versions it still accepts, ciphers that hide
+ * nothing or keep no forward secrecy, a short key, a certificate no authority
+ * signed or sent without its chain. Each part is judged only when the
+ * handshake that reads it could run. An expired certificate or one for
+ * another name is left to the uptime check, which already fails on it.
+ */
+export function tlsFindings(report: TlsReport, asset: string, monitorId: string | null): CheckRun {
+  const run = empty()
+  const add = (check: string, severity: FindingSeverity, problem: boolean, detail = {}) => {
+    run.ran.push({ check, asset })
+    if (problem) run.found.push({ check, asset, severity, monitorId, detail })
+  }
+  const old = (['TLSv1', 'TLSv1.1'] as const).filter((v) => report.old[v] === true)
+  if (old.length > 0 || (report.old.TLSv1 === false && report.old['TLSv1.1'] === false))
+    add('tls_old', 'medium', old.length > 0, { versions: old })
+  if (report.anonymous !== null || report.forwardSecrecy !== null) {
+    const problem = report.anonymous
+      ? 'anonymous'
+      : report.forwardSecrecy === false
+        ? 'no_forward_secrecy'
+        : null
+    // A judgement needs both parts, or a found problem.
+    if (problem || (report.anonymous === false && report.forwardSecrecy === true))
+      add('tls_cipher', problem === 'anonymous' ? 'high' : 'medium', problem !== null, {
+        problem,
+        cipher: report.cipher,
+      })
+  }
+  if (report.bits !== null) {
+    const weak = report.curve ? report.bits < EC_MIN_BITS : report.bits < RSA_MIN_BITS
+    add('tls_key', 'high', weak, { bits: report.bits, curve: report.curve })
+  }
+  const error = report.authorizationError
+  add('tls_self_signed', 'high', error !== null && SELF_SIGNED.has(error), { error })
+  add('tls_chain', 'high', error !== null && INCOMPLETE_CHAIN.has(error), { error })
+  return run
+}
+
+/** The asset name of a TLS server: its host, with the port when it is not 443. */
+export function tlsAsset(url: URL): string {
+  return url.port && url.port !== '443' ? `${url.hostname}:${url.port}` : url.hostname
 }

@@ -15,6 +15,7 @@ import { Badge } from '@/components/ui/badge'
 import { issueTitle } from '@/lib/errors'
 import { infraWord } from '@/lib/infra'
 import { describeFailure } from '@/lib/monitors'
+import { SECURITY_CHECKS } from '@/lib/security-checks'
 import { statusCodeOf } from '@/lib/uptime-board'
 import { cn } from '@/lib/utils'
 import { services } from '@/server/context'
@@ -42,6 +43,10 @@ const KINDS = [
   'free_tier',
   'signups_dropped',
   'pageviews_dropped',
+  'security_critical',
+  'security_high',
+  'security_medium',
+  'security_low',
 ] as const
 
 const AREA_OF: Record<Kind | 'other', string> = {
@@ -63,6 +68,10 @@ const AREA_OF: Record<Kind | 'other', string> = {
   free_tier: 'costs',
   signups_dropped: 'usage',
   pageviews_dropped: 'traffic',
+  security_critical: 'security',
+  security_high: 'security',
+  security_medium: 'security',
+  security_low: 'security',
   other: 'other',
 }
 type Kind = (typeof KINDS)[number]
@@ -93,13 +102,14 @@ export default async function EmergencyPage({
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound()
   const { org, user } = await requireOrg()
   const now = new Date()
-  const [emergency, settings, t, tu, common, ti, ts, locale] = await Promise.all([
+  const [emergency, settings, t, tu, common, ti, ts, tsp, locale] = await Promise.all([
     loadEmergency(org.id, id, now),
     getOrganizationSettings(services().db, org.id),
     getTranslations('emergency'),
     getTranslations('uptime'),
     getTranslations('common'),
     getTranslations('infra'),
+    getTranslations('security'),
     getTranslations('statusPages'),
     getLocale(),
   ])
@@ -140,6 +150,10 @@ export default async function EmergencyPage({
     normal: Math.round(typeof data.normal === 'number' ? data.normal : 0),
     issues: Array.isArray(data.issues) ? (data.issues as SpikeIssue[]) : [],
   }
+  /** Security: the findings its rule named, still listed after they were handled. */
+  const securityFindings = Array.isArray(data.findings)
+    ? (data.findings as { check: string; asset: string }[])
+    : []
   const title = t(open ? `titles.${kind}` : `titlesOver.${kind}`, {
     product: incident.project_name,
     name,
@@ -150,6 +164,7 @@ export default async function EmergencyPage({
     alert: typeof data.alert === 'string' ? data.alert : '',
     group: typeof data.group === 'string' && data.group ? data.group : 'none',
     stage: data.stage === 'over' ? 'over' : 'near',
+    count: securityFindings.length,
   })
   const words = { ok: t('checked.ok'), fail: t('checked.fail') }
   const failureAt = emergency.timeline.find((e) => e.kind === 'firstFailure')?.at ?? null
@@ -322,7 +337,9 @@ export default async function EmergencyPage({
                                               : 0,
                                         },
                                       )
-                                    : t('summary.other')
+                                    : kind.startsWith('security_')
+                                      ? t('summary.security', { count: securityFindings.length })
+                                      : t('summary.other')
 
   return (
     <div className="flex flex-col gap-6">
@@ -381,7 +398,7 @@ export default async function EmergencyPage({
                       pages={statusPages}
                       emergencyId={incident.id}
                       affects={incident.monitor_id ? [incident.monitor_id] : []}
-                      trigger={ts('emergencyButton')}
+                      trigger={tsp('emergencyButton')}
                     />
                   )}
                   {!mine && (
@@ -478,6 +495,37 @@ export default async function EmergencyPage({
                 className="text-sm text-brand underline underline-offset-4"
               >
                 {t('spike.all', { product: incident.project_name })}
+              </Link>
+            </section>
+          )}
+
+          {kind.startsWith('security_') && securityFindings.length > 0 && (
+            <section
+              aria-labelledby="findings-title"
+              className="flex flex-col gap-3 rounded-xl border border-border bg-card p-4"
+            >
+              <h2 id="findings-title" className="font-semibold">
+                {t('findings.title')}
+              </h2>
+              <ul className="flex flex-col gap-2">
+                {securityFindings.map((f) => (
+                  <li key={`${f.check}:${f.asset}`} className="flex flex-col gap-0.5 text-sm">
+                    <span className="font-medium">
+                      {SECURITY_CHECKS.has(f.check)
+                        ? ts(`checks.${f.check}.title` as never)
+                        : f.check}
+                    </span>
+                    <span className="font-mono text-xs break-all text-muted-foreground">
+                      {f.asset}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+              <Link
+                href={`/p/${slug}/security`}
+                className="text-sm text-brand underline underline-offset-4"
+              >
+                {t('findings.all', { product: incident.project_name })}
               </Link>
             </section>
           )}

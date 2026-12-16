@@ -12,7 +12,8 @@
     "./net": "./src/net.ts",
     "./browser-address": "./src/browser-address.ts",
     "./target": "./src/target.ts",
-    "./probe": "./src/probe.ts"
+    "./probe": "./src/probe.ts",
+    "./tls": "./src/tls.ts"
   },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json",
