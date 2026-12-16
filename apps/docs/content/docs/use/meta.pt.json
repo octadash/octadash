@@ -23,6 +23,7 @@
     "api",
     "install-with-ai",
     "sign-in",
+    "sso",
     "members"
   ]
 }

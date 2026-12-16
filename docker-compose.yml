@@ -37,6 +37,7 @@ x-octadash: &octadash
     OCTADASH_GOOGLE_CLIENT_SECRET: ${OCTADASH_GOOGLE_CLIENT_SECRET:-}
     OCTADASH_GITHUB_CLIENT_ID: ${OCTADASH_GITHUB_CLIENT_ID:-}
     OCTADASH_GITHUB_CLIENT_SECRET: ${OCTADASH_GITHUB_CLIENT_SECRET:-}
+    OCTADASH_SSO_TRUSTED_ORIGINS: ${OCTADASH_SSO_TRUSTED_ORIGINS:-}
     LOG_LEVEL: ${LOG_LEVEL:-info}
   # ClickHouse, Valkey and Garage only need to be started: each role waits for them
   # itself and logs a clear error (for example, a CPU without AVX2).

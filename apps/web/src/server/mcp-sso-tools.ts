@@ -1,0 +1,73 @@
+import { z } from 'zod'
+import { services } from './context'
+import { panelUrl, type Tool } from './mcp-shared'
+import { canManage } from './session'
+import { loadSso, verifySso } from './sso'
+
+/**
+ * Single sign-on through the MCP and the API: its state, the DNS record that
+ * proves the domains, and checking it. Setting it up takes the client secret
+ * and lets an identity provider create accounts, so that stays in the panel
+ * (panel_page sso), like members and invitations.
+ */
+
+async function orgFor(orgId: string, userId: string) {
+  const row = await services()
+    .db.selectFrom('auth_organization')
+    .innerJoin('auth_member', 'auth_member.organizationId', 'auth_organization.id')
+    .select(['auth_organization.id', 'auth_organization.slug', 'auth_member.role'])
+    .where('auth_organization.id', '=', orgId)
+    .where('auth_member.userId', '=', userId)
+    .executeTakeFirst()
+  if (!row || !canManage(row.role))
+    throw new Error('Single sign-on is for owners and admins of the organization.')
+  return row
+}
+
+const page = () => `${panelUrl(services().env.OCTADASH_URL)}/settings/sso`
+
+export const SSO_TOOLS: Tool[] = [
+  {
+    name: 'sso',
+    needs: [['settings', 'read']],
+    title: 'Single sign-on',
+    description:
+      "The organization's single sign-on (OpenID Connect): whether it is set up and on, the identity provider (issuer, client ID; never the secret), the email domains it speaks for, the role new people get, the callback address to give the provider, and the DNS TXT record that proves the domains. Nobody signs in through it until every domain has the record; verify_sso_domains checks it. Setting it up, changing it or turning it off is done by an owner or admin in the panel (panel_page sso).",
+    input: z.object({}),
+    async run(_, { orgId, userId }) {
+      const org = await orgFor(orgId, userId)
+      const { provider, callbackUrl } = await loadSso(org)
+      if (!provider) return { set_up: false, callback_url: callbackUrl, page: page() }
+      return {
+        set_up: true,
+        on: provider.verified,
+        issuer: provider.issuer,
+        client_id: provider.clientId,
+        domains: provider.domains,
+        default_role: provider.defaultRole,
+        callback_url: callbackUrl,
+        dns_record: provider.verified
+          ? null
+          : { type: 'TXT', names: provider.record.names, value: provider.record.value },
+        page: page(),
+      }
+    },
+  },
+  {
+    name: 'verify_sso_domains',
+    needs: [['settings', 'write']],
+    title: 'Check the single sign-on DNS record',
+    description:
+      "Looks for the TXT record (from sso) on each email domain of the organization's single sign-on. Found on all: single sign-on is on and people at those domains can sign in. Answers which domains still miss it; DNS can take a few minutes to show a new record.",
+    input: z.object({}),
+    writes: true,
+    async run(_, { orgId, userId }) {
+      await orgFor(orgId, userId)
+      const result = await verifySso(orgId)
+      return {
+        on: result.verified,
+        domains: result.domains.map((d) => ({ domain: d.domain, record: d.name, found: d.found })),
+      }
+    },
+  },
+]

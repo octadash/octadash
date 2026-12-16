@@ -94,6 +94,7 @@ import {
   slugOf,
   type Tool,
 } from './mcp-shared'
+import { SSO_TOOLS } from './mcp-sso-tools'
 import { STATUS_TOOLS } from './mcp-status-tools'
 import { STORE_TOOLS } from './mcp-store-tools'
 import { TEAM_TOOLS } from './mcp-team-tools'
@@ -1611,6 +1612,7 @@ export const MCP_TOOLS: Tool[] = withAudit([
   ...DEPLOY_TOOLS,
   ...STORE_TOOLS,
   ...PLAY_TOOLS,
+  ...SSO_TOOLS,
   ...TEAM_TOOLS,
   ...STATUS_TOOLS,
 ])
@@ -1649,7 +1651,7 @@ export function instructionsFor(scopes: TokenScopes): string {
     )
   }
   parts.push(
-    'Tools that change or delete something do exactly what the same button in the panel does; deleting cannot be undone, so confirm with the person first. Never ask the person to paste a secret key in the chat: for keys, new channels, members, the watcher and TV links, panel_page gives the page where they do it.',
+    'Tools that change or delete something do exactly what the same button in the panel does; deleting cannot be undone, so confirm with the person first. Never ask the person to paste a secret key in the chat: for keys, new channels, members, single sign-on, the watcher and TV links, panel_page gives the page where they do it.',
   )
   return parts.join(' ')
 }

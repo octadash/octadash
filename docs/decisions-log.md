@@ -1740,3 +1740,52 @@ Last items of the incident tools in block B, same push.
   notices stay out, so one server down with ten products counts once.
 - **Opened by hand is a kind like any other** (`manual`): the strip, the
   timeline of the Overview, the messages and the emergency page read it.
+
+## Single sign-on with OpenID Connect (2026-12-16)
+
+Block B item. One identity provider per organization, OIDC only for now;
+Better Auth's SSO plugin (`@better-auth/sso`) signs people in.
+
+- **Octadash manages the provider, the plugin only signs in.** The plugin's
+  register, update, delete, list and domain-verification endpoints are in
+  `disabledPaths` and `providersLimit` is 0: any signed-in member could
+  otherwise register a provider. `packages/auth/src/sso.ts` writes
+  `auth_sso_provider` with the panel's checks, so the panel and the MCP share
+  them.
+- **No sign-in until every email domain is proven by DNS** (TXT
+  `_octadash.<domain>` = `octadash-verify=<token>`, the plugin's
+  `domainVerification`). Whoever controls the domain controls its addresses;
+  that is what makes creating accounts and reaching existing ones safe. A
+  domain belongs to one organization; shared mail services (gmail.com and the
+  like) are refused; adding a domain asks for the record again.
+- **The provider speaks only for its own domains** (`resolveUser` rejects any
+  other email), so it can't create an account for someone else's address.
+- **Existing accounts are reached by email** (`resolveUser` returns `link`),
+  even when the address was never confirmed, because on a closed install only
+  the owner and invited people have accounts. With `OCTADASH_OPEN_SIGNUP` an
+  unconfirmed account is refused: someone could have opened it for another
+  person's address.
+- **SSO creates accounts without an invitation** (the sign-up hook lets
+  `/sso/*` through); the person joins with the organization's default role
+  (member or admin, never owner). People already in the organization keep
+  their role.
+- **A new issuer, or turning SSO off, deletes the links** (`auth_account`
+  rows of that provider): another provider is another `sub` space, and the
+  callback id (`sso-<org slug>`) is reused.
+- **Discovery is done by Octadash** with the plugin's `discoverOIDCConfig`,
+  after checking that the issuer is https and resolves to public addresses.
+  Providers inside a private network go in `OCTADASH_SSO_TRUSTED_ORIGINS`
+  (also Better Auth's `trustedOrigins`, which it needs on every sign-in).
+- **The client secret is kept by Better Auth in `auth_sso_provider`**, like
+  the OAuth tokens in `auth_account`; the panel never shows it again.
+- **MCP and API: `sso` (read) and `verify_sso_domains`.** Setting it up takes
+  a secret and lets a provider create accounts, so it stays in the panel
+  (`panel_page sso`), like members and invitations.
+- **Two-step sign-in**: the provider's own second step counts; Octadash's
+  code stays on the password sign-in. When owners can require two-step
+  sign-in for an organization, an SSO sign-in should count as meeting it.
+- **Tested** against an OpenID provider started inside the test
+  (`oauth2-mock-server`), the whole browser trip included, in the CI job that
+  has Postgres.
+- **Next:** SAML (the plugin has it) and SCIM provisioning; an option to make
+  SSO the only way in for the organization's domains.

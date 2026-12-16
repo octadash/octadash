@@ -149,6 +149,9 @@ export const AUDIT_ACTIONS = {
   set_item_quota: ['organization', 'change'],
   set_watcher: ['organization', 'change'],
   remove_watcher: ['organization', 'remove'],
+  set_sso: ['organization', 'change'],
+  verify_sso_domains: ['organization', 'change'],
+  delete_sso: ['organization', 'remove'],
   // Money
   connect_money: ['money', 'connect'],
   rename_money_connection: ['money', 'rename'],
