@@ -17,6 +17,7 @@ export type FailureKey =
   | 'tooManyRedirects'
   | 'keywordMissing'
   | 'keywordFound'
+  | 'afterMaintenance'
   | 'noReply'
   | 'closed'
   | 'unreachable'
@@ -38,6 +39,7 @@ export function failureOf(code: string): Failure {
   if (code === 'too many redirects') return { key: 'tooManyRedirects' }
   if (code === 'keyword missing') return { key: 'keywordMissing' }
   if (code === 'keyword found') return { key: 'keywordFound' }
+  if (code === 'still down when the maintenance ended') return { key: 'afterMaintenance' }
   if (code === 'no reply') return { key: 'noReply' }
   if (code === 'closed') return { key: 'closed' }
   if (code === 'EHOSTUNREACH' || code === 'ENETUNREACH') return { key: 'unreachable' }
