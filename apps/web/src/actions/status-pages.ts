@@ -24,6 +24,7 @@ import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { getTranslations } from 'next-intl/server'
 import type { FormState } from '@/components/action-form'
+import { audit } from '@/server/audit-panel'
 import { services } from '@/server/context'
 import { requireManager, requireOperator } from '@/server/session'
 import { incidentPagesFor } from '@/server/status-page'
@@ -47,6 +48,7 @@ export async function createStatusPageAction(_: FormState, formData: FormData): 
     locale,
   })
   if (!pageId) return { error: t('scope') }
+  await audit('save_status_page', { id: pageId, name: title }, { locale })
   revalidatePath('/settings/status-pages')
   redirect(`/settings/status-pages/${pageId}`)
 }
@@ -80,6 +82,11 @@ export async function saveStatusPageAction(_: FormState, formData: FormData): Pr
   if (result === 'missing') return { error: t('notFound') }
   if (result === 'slug') return { error: t('slugTaken') }
   if (result === 'domain') return { error: t('domainTaken') }
+  await audit(
+    'save_status_page',
+    { id, name: title },
+    { slug, domain: domain || null, published: formData.get('published') === 'on' },
+  )
   revalidatePath('/settings/status-pages', 'layout')
   return { done: true }
 }
@@ -104,6 +111,7 @@ export async function saveStatusComponentsAction(
     return { error: t('componentName') }
   if (!(await setStatusComponents(services().db, org.id, id, components)))
     return { error: t('notFound') }
+  await audit('save_status_page', { id }, { components: components.length })
   revalidatePath(`/settings/status-pages/${id}`)
   return { done: true }
 }
@@ -111,6 +119,7 @@ export async function saveStatusComponentsAction(
 export async function deleteStatusPageAction(_: FormState, formData: FormData): Promise<FormState> {
   const { org } = await requireManager()
   await deleteStatusPage(services().db, org.id, text(formData, 'pageId'))
+  await audit('delete_status_page', { id: text(formData, 'pageId') })
   revalidatePath('/settings/status-pages', 'layout')
   redirect('/settings/status-pages')
 }
@@ -165,6 +174,7 @@ export async function createStatusIncidentAction(
     user.id,
   )
   if (!id) return { error: t('notFound') }
+  await audit('post_status_update', { id, name: title }, { impact, state: parsed.state })
   revalidatePath(`/settings/status-pages/${pageId}`)
   return { done: true }
 }
@@ -184,6 +194,7 @@ export async function addStatusUpdateAction(_: FormState, formData: FormData): P
     user.id,
   )
   if (!ok) return { error: t('notFound') }
+  await audit('post_status_update', { id: text(formData, 'incidentId') }, { state: parsed.state })
   revalidatePath('/settings/status-pages', 'layout')
   return { done: true }
 }
@@ -194,6 +205,7 @@ export async function deleteStatusIncidentAction(
 ): Promise<FormState> {
   const { org } = await requireManager()
   await deleteStatusIncident(services().db, org.id, text(formData, 'incidentId'))
+  await audit('delete_status_incident', { id: text(formData, 'incidentId') })
   revalidatePath('/settings/status-pages', 'layout')
   return { done: true }
 }

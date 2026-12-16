@@ -56,7 +56,13 @@ export async function serveMcp(request: Request) {
     version: OCTADASH_VERSION,
     instructions: instructionsFor(found.scopes),
   }
-  const ctx = { orgId: found.orgId, userId: found.createdBy, scopes: found.scopes }
+  const ctx = {
+    orgId: found.orgId,
+    userId: found.createdBy,
+    scopes: found.scopes,
+    tokenId: found.tokenId,
+    via: 'mcp' as const,
+  }
   // One at a time: a batch that creates a product, then its source, keeps its order.
   const answers = []
   for (const m of messages) {

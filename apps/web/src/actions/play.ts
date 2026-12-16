@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { getTranslations } from 'next-intl/server'
 import type { FormState } from '@/components/action-form'
+import { audit } from '@/server/audit-panel'
 import { connectPlay, type PlayError, updatePlay } from '@/server/play'
 import { requireManager } from '@/server/session'
 
@@ -33,6 +34,7 @@ export async function connectPlayAction(_: FormState, formData: FormData): Promi
     name: text(formData.get('name')),
   })
   if (!result.ok) return { error: await errorText(result.error, result.message) }
+  await audit('connect_store', { id: result.id, name: text(formData.get('name')) || 'Google Play' })
   revalidatePath('/settings/integrations')
   redirect(`/settings/integrations/${result.id}`)
 }
@@ -47,6 +49,7 @@ export async function updatePlayAction(_: FormState, formData: FormData): Promis
     packages: text(formData.get('packages')),
   })
   if (!result.ok) return { error: await errorText(result.error, result.message) }
+  await audit('update_store_key', { id }, { bucket: text(formData.get('bucket')) })
   revalidatePath(`/settings/integrations/${id}`)
   return { done: true }
 }

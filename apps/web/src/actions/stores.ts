@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { getTranslations } from 'next-intl/server'
 import type { FormState } from '@/components/action-form'
+import { audit } from '@/server/audit-panel'
 import { requireManager } from '@/server/session'
 import {
   connectStore,
@@ -41,6 +42,10 @@ export async function connectStoreAction(_: FormState, formData: FormData): Prom
     name: text(formData.get('name')),
   })
   if (!result.ok) return { error: await errorText(result.error, result.message) }
+  await audit('connect_store', {
+    id: result.id,
+    name: text(formData.get('name')) || 'App Store Connect',
+  })
   revalidatePath('/settings/integrations')
   redirect(`/settings/integrations/${result.id}`)
 }
@@ -55,6 +60,7 @@ export async function updateStoreKeyAction(_: FormState, formData: FormData): Pr
     privateKey: await keyOf(formData),
   })
   if (!result.ok) return { error: await errorText(result.error, result.message) }
+  await audit('update_store_key', { id })
   revalidatePath(`/settings/integrations/${id}`)
   return { done: true }
 }
@@ -73,6 +79,7 @@ export async function setStoreAppProductAction(
   const product = text(formData.get('product'))
   const result = await setAppsProduct(org.id, id, apps, product || null)
   if (!result.ok) return { error: await errorText(result.error) }
+  await audit('set_store_app_product', { id }, { items: apps, product: product || null })
   revalidatePath(`/settings/integrations/${id}`)
   revalidatePath('/', 'layout')
   if (result.requestError) return { error: await errorText('request', result.requestError) }
@@ -82,8 +89,10 @@ export async function setStoreAppProductAction(
 /** "Remove account". */
 export async function removeStoreAction(_: FormState, formData: FormData): Promise<FormState> {
   const { org } = await requireManager()
-  const result = await removeStore(org.id, text(formData.get('connection')))
+  const id = text(formData.get('connection'))
+  const result = await removeStore(org.id, id)
   if (!result.ok) return { error: await errorText(result.error) }
+  await audit('remove_store', { id })
   revalidatePath('/settings/integrations')
   redirect('/settings/integrations')
 }

@@ -18,6 +18,7 @@ import { revalidatePath } from 'next/cache'
 import { getTranslations } from 'next-intl/server'
 import type { FormState } from '@/components/action-form'
 import { overrideSpanOf, policyInputOf, scheduleInputOf } from '@/lib/oncall'
+import { audit } from '@/server/audit-panel'
 import { services } from '@/server/context'
 import {
   canManage,
@@ -57,13 +58,15 @@ export async function saveScheduleAction(_: FormState, formData: FormData): Prom
   const id = String(formData.get('id') ?? '') || null
   const saved = await saveSchedule(db, org.id, id, checked.value)
   if (!saved) return { error: t('notFound') }
+  await audit('save_schedule', { id: id ?? undefined, name: checked.value.name }, { new: !id })
   revalidatePath(PAGE)
   return { done: true }
 }
 
 export async function deleteScheduleAction(_: FormState, formData: FormData): Promise<FormState> {
   const { org } = await requireManager()
-  await deleteSchedule(services().db, org.id, String(formData.get('id') ?? ''))
+  const id = String(formData.get('id') ?? '')
+  if (await deleteSchedule(services().db, org.id, id)) await audit('delete_schedule', { id })
   revalidatePath(PAGE)
   return { done: true }
 }
@@ -90,6 +93,11 @@ export async function addOverrideAction(_: FormState, formData: FormData): Promi
       .trim()
       .slice(0, 200) || null
   await addOverride(db, org.id, { scheduleId, userId, ...span.value, note, createdBy: user.id })
+  await audit(
+    'add_override',
+    { id: scheduleId, name: schedule.name },
+    { userId, from: span.value.startsAt, to: span.value.endsAt },
+  )
   revalidatePath(PAGE)
   return { done: true }
 }
@@ -110,7 +118,7 @@ export async function deleteOverrideAction(_: FormState, formData: FormData): Pr
       return { error: t('onlyYou') }
     }
   }
-  await deleteOverride(db, org.id, id)
+  if (await deleteOverride(db, org.id, id)) await audit('delete_override', { id })
   revalidatePath(PAGE)
   return { done: true }
 }
@@ -148,13 +156,19 @@ export async function savePolicyAction(_: FormState, formData: FormData): Promis
   const id = String(formData.get('id') ?? '') || null
   const saved = await savePolicy(db, org.id, id, checked.value)
   if (!saved) return { error: t('notFound') }
+  await audit(
+    'save_escalation_policy',
+    { id: id ?? undefined, name: checked.value.name },
+    { new: !id },
+  )
   revalidatePath(PAGE)
   return { done: true }
 }
 
 export async function deletePolicyAction(_: FormState, formData: FormData): Promise<FormState> {
   const { org } = await requireManager()
-  await deletePolicy(services().db, org.id, String(formData.get('id') ?? ''))
+  const id = String(formData.get('id') ?? '')
+  if (await deletePolicy(services().db, org.id, id)) await audit('delete_escalation_policy', { id })
   revalidatePath(PAGE)
   return { done: true }
 }
@@ -164,6 +178,7 @@ export async function newCalendarFeedAction(): Promise<{ url: string }> {
   const { org, user } = await requireOrg()
   const { db, env } = services()
   const token = await rotateCalendarFeed(db, org.id, user.id)
+  await audit('make_calendar_link')
   revalidatePath(PAGE)
   return { url: `${env.OCTADASH_URL.replace(/\/+$/, '')}/api/calendar/${token}` }
 }
@@ -171,6 +186,7 @@ export async function newCalendarFeedAction(): Promise<{ url: string }> {
 export async function stopCalendarFeedAction(_: FormState, __: FormData): Promise<FormState> {
   const { org, user } = await requireOrg()
   await stopCalendarFeed(services().db, org.id, user.id)
+  await audit('stop_calendar_link')
   revalidatePath(PAGE)
   return { done: true }
 }

@@ -5,6 +5,7 @@ import { headers } from 'next/headers'
 import { getTranslations } from 'next-intl/server'
 import { z } from 'zod'
 import type { FormState } from '@/components/action-form'
+import { audit } from '@/server/audit-panel'
 import { services } from '@/server/context'
 import { requireOrg } from '@/server/session'
 
@@ -24,6 +25,7 @@ export async function deletePasskeyAction(_: FormState, formData: FormData): Pro
   } catch {
     return { error: t('generic') }
   }
+  await audit('delete_passkey', { id: parsed.data.id })
   revalidatePath('/settings/profile')
   return { done: true }
 }
