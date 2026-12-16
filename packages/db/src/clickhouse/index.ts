@@ -1,3 +1,4 @@
+export * from './accounts'
 export * from './ai'
 export * from './buckets'
 export * from './client'

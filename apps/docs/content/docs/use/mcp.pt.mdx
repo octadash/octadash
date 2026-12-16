@@ -134,9 +134,10 @@ ferramentas o assistente vê.
 | `metrics`          | Logs: leitura | Sem métrica, cada métrica que cada produto enviou (tipo, unidade, serviços, chaves); com uma, o valor dela no tempo, lido como na aba Métricas e dividido por uma chave. |
 | `traces`           | Logs: leitura | Endpoints com requisições, falhas, p50, p95, mais lenta e tempo no total, e as requisições mais lentas (ou mais novas), uma por trace, por endpoint, duração ou falha. |
 | `trace`            | Logs: leitura | Um trace inteiro de qualquer produto: spans na ordem da cascata com início e duração, e as linhas de log e os erros com o mesmo id de trace. |
-| `list_issues`      | Erros: leitura | Problemas de erro, dos vistos mais recentemente (não resolvidos, novos, que voltaram, resolvidos ou ignorados), com eventos e pessoas no período. |
+| `list_issues`      | Erros: leitura | Problemas de erro, dos vistos mais recentemente (não resolvidos, novos, que voltaram, resolvidos ou ignorados), com eventos, pessoas e clientes no período; `release` deixa só os de uma versão; `sort: paying` e a contagem de pagantes pedem Dinheiro: leitura. |
 | `crash_free_sessions` | Erros: leitura | Para apps com o SDK de React Native: sessões, crashes e a parte sem crash em um período, no total e por versão do app. |
-| `issue_details`    | Erros: leitura | Um problema com o evento mais novo: cadeia de exceções e stack trace, os últimos breadcrumbs, tags, release e navegador. |
+| `issue_details`    | Erros: leitura | Um problema com o evento mais novo: cadeia de exceções e stack trace, os últimos breadcrumbs, tags, release, navegador e os clientes atingidos (pagantes, com Dinheiro: leitura). |
+| `releases`         | Erros: leitura | Erros por versão, a mais nova primeiro: eventos, pessoas, erros, erros que começaram nela e que voltaram nela. |
 | `list_source_maps` | Erros: leitura | Os envios de source maps dos builds de um produto (release, maps, arquivos, quando foi enviado e usado) e as variáveis que um build precisa para enviar. |
 | `delete_source_map` | Erros: escrita e apagar | Remove um envio: os erros daquele build deixam de mostrar o código-fonte. |
 | `deploys`          | Erros: leitura | Deploys de toda origem (GitHub, Vercel, Coolify, sentry-cli, `record_deploy`), do mais novo para o mais antigo: status, ambiente, se é produção, versão, commit, mensagem, autor e link; e as conexões do GitHub e da Vercel com o produto de cada repositório ou projeto. |
@@ -147,6 +148,8 @@ ferramentas o assistente vê.
 | `open_tracker_issue` | Erros: escrita (alertas: escrita para emergência) | Abre uma issue em um gerenciador a partir de um erro ou emergência, como **Abrir issue**; escreve título e texto quando não vêm, e guarda o link. |
 | `money`            | Dinheiro: leitura | Receita, MRR, novas assinaturas, churn e cobranças falhas de um período (ou dos dias `from` a `to`) contra o anterior, por produto, com os últimos pagamentos, e como o MRR mudou (`mrrMovements`, cancelamento voluntário e involuntário). |
 | `costs`            | Custos: leitura | Gasto, receita e margem de um período (ou dos dias `from` a `to`) contra o anterior, a previsão do mês contra os orçamentos, IA hoje, por produto e por provedor. |
+| `customers`        | Uso do produto: leitura | Os clientes de um produto (nomeados com `$customer` ou grupos do PostHog): eventos, pessoas, erros, visto por último e inativo, os mais ativos primeiro; receita, custo e margem também com Custos: leitura. Veja [Clientes](/pt/use/customers). |
+| `customer`         | Uso do produto: leitura | Um cliente: dia a dia, os eventos por nome e os erros que o atingiram; receita, custo e margem também com Custos: leitura. |
 | `ai_usage`         | Custos: leitura | Chamadas de modelo que os produtos informaram (OpenTelemetry `gen_ai`, eventos de IA do PostHog): chamadas, tokens e custo por produto e modelo nos últimos dias. |
 | `list_sources`     | Origens: leitura | As origens de um produto, as áreas que cada uma alimenta e quando cada uma enviou por último uma página vista, um evento, um erro ou uma linha de log. |
 | `source_setup`     | Origens e chaves: leitura | A chave pública, o DSN e o código exato de instalação de uma origem por área, o mesmo código do painel. |
@@ -232,6 +235,8 @@ ferramentas o assistente vê.
 | `set_signup_event` | Eventos-chave: escrita | Escolhe o evento que conta como cadastro em um produto, ou volta aos nomes de costume (signed_up, signup...). |
 | `list_funnels`, `save_funnel` | Uso do produto: leitura, escrita | Os funis; cria ou muda um (2 a 8 passos, 1 a 90 dias). |
 | `delete_funnel`    | Uso do produto: escrita e apagar | Apaga um funil. Os eventos continuam. |
+| `charts`, `save_chart`, `move_chart` | Uso do produto: leitura, escrita | Os [gráficos salvos](/pt/use/charts) com os dados de agora (uma linha por valor com pontos por hora ou dia, e o total); salva ou muda um sobre um evento (quantidade, pessoas, soma de uma propriedade) ou uma métrica, com quebra, condições, desenho, período e se aparece na Visão geral e na TV; sobe ou desce um. |
+| `delete_chart`     | Uso do produto: escrita e apagar | Apaga um gráfico salvo. Os eventos e as métricas continuam. |
 | `list_event_alerts`, `save_event_alert` | Alertas: leitura, escrita | Os alertas de evento; cria ou muda um (evento, filtros, pelo menos ou menos de um número em uma janela, um produto ou todos). |
 | `delete_event_alert` | Alertas: escrita e apagar | Apaga um alerta de evento; as emergências abertas dele fecham sem mensagem. Os eventos continuam. |
 | `list_metric_alerts`, `save_metric_alert` | Alertas: leitura, escrita | Os alertas de métrica; cria ou muda um (métrica, leitura, filtros, acima ou abaixo de um número em uma janela, um por grupo, um produto ou todos). |

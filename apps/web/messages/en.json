@@ -2701,7 +2701,8 @@
       "people": "Most people hit",
       "events": "Most events",
       "newest": "Newest",
-      "recent": "Last seen"
+      "recent": "Last seen",
+      "paying": "Paying customers"
     },
     "empty": {
       "unresolved": "No unresolved issues. New errors show up here as they arrive.",
@@ -2722,7 +2723,8 @@
     },
     "badges": {
       "new": "New",
-      "regressed": "Regressed"
+      "regressed": "Regressed",
+      "paying": "{count, plural, one {# paying customer} other {# paying customers}}"
     },
     "when": {
       "backIn": "came back in {release}, {ago}",
@@ -2820,7 +2822,14 @@
       "received": "Received",
       "previous": "← Previous event",
       "newest": "Newest event",
-      "built": "From the build: {where}"
+      "built": "From the build: {where}",
+      "customers": "Customers",
+      "customersInfoLabel": "About customers hit",
+      "customersInfo": "The customers this error hit in the last 30 days, read from the customer tag your app sets on errors (or from $customer). A card marks the ones who paid in the last 90 days.",
+      "noCustomers": "No customer tag on these errors.",
+      "paying": "paying",
+      "customerEvents": "{count, plural, one {# event} other {# events}}",
+      "moreCustomers": "and {count} more"
     },
     "spike": "Spike",
     "setUp": "Sources and code",
@@ -2859,6 +2868,21 @@
       "crashed": "Crashed",
       "rate": "Crash-free",
       "noVersion": "No version"
+    },
+    "customersHit": "{count, plural, one {# customer} other {# customers}}",
+    "releases": {
+      "title": "Releases",
+      "infoLabel": "About releases",
+      "info": "Errors per release in the period, the newest first. Started counts the issues that began in the release; Came back, the unresolved ones that returned in it. Set the release in your SDK or with data-release on the script.",
+      "release": "Release",
+      "product": "Product",
+      "firstError": "First error",
+      "issues": "Issues",
+      "started": "Started",
+      "back": "Came back",
+      "show": "Show the issues of {release}",
+      "filtered": "Only issues seen in this release.",
+      "clear": "Show every release"
     }
   },
   "errorsSetup": {
@@ -3141,7 +3165,8 @@
       "everyone": "Everyone",
       "manage": "Manage segments",
       "showing": "Showing only the people of {name}: numbers, events, funnels and who comes back."
-    }
+    },
+    "customers": "Customers"
   },
   "usageEvent": {
     "back": "Product usage",
@@ -3191,6 +3216,88 @@
     "empty": "(empty)",
     "other": "Other",
     "byClient": "Split by client"
+  },
+  "charts": {
+    "title": "Saved charts",
+    "none": "No saved charts yet. Open an event below, or a metric in Logs › Metrics, and press Save as chart: it shows here, and on the Overview and the TV if you ask.",
+    "overviewTitle": "Charts",
+    "saveAs": "Save as chart",
+    "edit": "Edit chart {name}",
+    "newTitle": "Save as chart",
+    "editTitle": "Edit chart",
+    "intro": "A chart of this product's own data, kept here and on its Product usage page. It always shows its period up to now.",
+    "reads": "Reads",
+    "name": "Name",
+    "namePlaceholder": "Purchases per day",
+    "measure": "Measure",
+    "measureInfoLabel": "About the measure",
+    "measureInfo": {
+      "event": "Count adds up the events, People counts each person once (per hour or day on the chart), and Sum of adds up a number property the app sends, such as an amount or a duration.",
+      "metric": "The reading of the metric, the same as on the Metrics page: an average or the maximum for values that go up and down, the increase or the rate for counters."
+    },
+    "measures": {
+      "count": "Count",
+      "people": "People",
+      "sum": "Sum of a property",
+      "avg": "Average",
+      "min": "Minimum",
+      "max": "Maximum",
+      "last": "Last value",
+      "increase": "Increase",
+      "rate": "Per second",
+      "dist_avg": "Average measured"
+    },
+    "sumOf": "Sum of {property}",
+    "property": "Property",
+    "propertyHint": "A number the app sends with the event.",
+    "display": "Drawn as",
+    "displays": {
+      "line": "Line",
+      "bar": "Bars",
+      "number": "One number"
+    },
+    "period": "Period",
+    "periodInfoLabel": "About the period",
+    "periodInfo": "A saved chart always shows its own stretch up to now, whatever period the page is on. One number is the total of the period.",
+    "periods": {
+      "today": "Today",
+      "24h": "Last 24 hours",
+      "7d": "Last 7 days",
+      "30d": "Last 30 days",
+      "month": "This month"
+    },
+    "onOverview": "Show on the Overview",
+    "onOverviewHint": "Under the main chart, for everyone who sees this product.",
+    "onTv": "Show on the TV",
+    "onTvHint": "Under the totals of every TV screen that shows this product.",
+    "delete": "Delete",
+    "cancel": "Cancel",
+    "save": "Save",
+    "create": "Save chart",
+    "moveUp": "Move {name} up",
+    "moveDown": "Move {name} down",
+    "and": " and ",
+    "where": "where {filters}",
+    "by": "by {by}",
+    "other": "Other",
+    "missing": "no value",
+    "empty": "(empty)",
+    "open": "Open where it was made",
+    "failed": "This chart could not be read now. Try again in a moment.",
+    "nothing": "Nothing in this period yet.",
+    "asChart": "Show as a chart",
+    "asTable": "Show as a table",
+    "time": "Time",
+    "defaultNameBy": "{event} by {by}",
+    "errors": {
+      "name": "Give the chart a name.",
+      "subject": "The event or the metric is missing.",
+      "measure": "That measure does not fit this chart.",
+      "property": "Name the number property to add up.",
+      "filter": "A \"more than\" or \"less than\" filter needs a number.",
+      "notFound": "This chart or product was not found.",
+      "tooMany": "This product already has 30 charts. Delete one first."
+    }
   },
   "usageSetup": {
     "title": "Set up Product usage",
@@ -7166,7 +7273,8 @@
       "status": "Status pages",
       "oncall": "On call",
       "deploy": "Deploys",
-      "tracker": "Issue trackers"
+      "tracker": "Issue trackers",
+      "chart": "Saved charts"
     },
     "verbs": {
       "create": "Created",
@@ -8286,5 +8394,55 @@
       "sender": "This sender is not on the connection anymore.",
       "selector": "A selector is one DNS label: letters, digits, dots, dashes and underscores."
     }
+  },
+  "customers": {
+    "back": "Product usage",
+    "backToList": "Customers",
+    "title": "Customers",
+    "infoLabel": "About customers",
+    "info": "Each customer (an account, a company, a workspace) your app names with $customer on its events, or with PostHog groups. Send the gateway’s customer id (Stripe cus_…, Asaas cus_…) to see revenue, cost and margin too, the same numbers as Costs. A customer seen in the last {window} days and quiet for the last {days} is inactive.",
+    "intro": "The customers {product} names: what each did, what broke for it and what it paid and cost, in {currency}.",
+    "show": "Which customers",
+    "all": "All ({count})",
+    "inactiveTab": "Inactive ({count})",
+    "incomplete": "Some numbers could not be read. They may be short; try again in a moment.",
+    "emptyTitle": "No customers named yet",
+    "emptyBody": "Add $customer (the customer’s id, ideally the gateway’s) and $customer_name to the events your app sends, or keep using PostHog groups: each customer gets its page with its events, its errors, and its revenue, cost and margin.",
+    "emptyDocs": "How to name customers",
+    "noInactive": "No inactive customers: every customer seen in the last {days} days is still active.",
+    "listTitle": "Customers, the busiest first",
+    "inactiveTitle": "Inactive customers",
+    "account": "Customer",
+    "events": "Events",
+    "people": "People",
+    "errors": "Errors",
+    "lastSeen": "Last seen",
+    "revenue": "Revenue",
+    "cost": "Cost",
+    "margin": "Margin",
+    "inactive": "Inactive",
+    "loss": "Costs more than it pays",
+    "idLine": "{id} · {product}",
+    "lastSeenLine": "last seen {when}",
+    "neverSeen": "no events in the last {window} days",
+    "inactiveNote": "This customer has sent nothing for {days} days or more. It may be time to reach out.",
+    "quietPeriod": "Nothing from this customer in this period. Pick a longer period above.",
+    "byDay": "Events and errors by day",
+    "asChart": "Show as a chart",
+    "asTable": "Show as a table",
+    "day": "Day",
+    "eventsTitle": "Events",
+    "noEvents": "No events from this customer in this period.",
+    "event": "Event",
+    "count": "Count",
+    "last": "Last",
+    "issuesTitle": "Errors that hit this customer",
+    "issuesInfoLabel": "About errors per customer",
+    "issuesInfo": "Errors tagged with the customer: the tag customer (or octadash.customer) in the Sentry SDK, or $customer and $groups on a PostHog exception.",
+    "noIssues": "No errors for this customer in this period.",
+    "issue": "Error",
+    "unknownIssue": "Error",
+    "noRevenue": "No payment with this id. Send the gateway’s customer id.",
+    "noCost": "No cost reported for this customer."
   }
 }

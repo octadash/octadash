@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { CartesianGrid, Line, LineChart, XAxis, YAxis } from 'recharts'
+import { Bar, CartesianGrid, ComposedChart, Line, XAxis, YAxis } from 'recharts'
 import { Button } from '@/components/ui/button'
 import {
   type ChartConfig,
@@ -17,6 +17,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
+import { cn } from '@/lib/utils'
 
 /** Line colours, the brand first; the table carries the same numbers for anyone who cannot tell them apart. */
 const COLORS = [
@@ -50,6 +51,9 @@ export function MetricSeriesChart({
   timeZone,
   long,
   labels,
+  kind = 'line',
+  stacked = false,
+  compact = false,
 }: {
   lines: MetricLine[]
   unit: string
@@ -58,6 +62,12 @@ export function MetricSeriesChart({
   /** More than a day: the axis shows dates. */
   long: boolean
   labels: { asChart: string; asTable: string; time: string; title: string }
+  /** Bars instead of lines (a saved chart can ask for either). */
+  kind?: 'line' | 'bar'
+  /** Bars of each time stacked: for counts and sums, whose parts add up. */
+  stacked?: boolean
+  /** A shorter chart, for a grid of them. */
+  compact?: boolean
 }) {
   const [table, setTable] = useState(false)
   const keys = lines.map((_, i) => `s${i}`)
@@ -123,8 +133,12 @@ export function MetricSeriesChart({
           </Table>
         </div>
       ) : (
-        <ChartContainer config={config} className="aspect-auto h-72 w-full" aria-hidden>
-          <LineChart
+        <ChartContainer
+          config={config}
+          className={cn('aspect-auto w-full', compact ? 'h-48' : 'h-72')}
+          aria-hidden
+        >
+          <ComposedChart
             accessibilityLayer={false}
             data={data}
             margin={{ left: 0, right: 8, top: 8, bottom: 0 }}
@@ -150,19 +164,30 @@ export function MetricSeriesChart({
                 />
               }
             />
-            {keys.map((k) => (
-              <Line
-                key={k}
-                dataKey={k}
-                type="monotone"
-                stroke={`var(--color-${k})`}
-                dot={false}
-                strokeWidth={2}
-                connectNulls
-                isAnimationActive={false}
-              />
-            ))}
-          </LineChart>
+            {keys.map((k, i) =>
+              kind === 'bar' ? (
+                <Bar
+                  key={k}
+                  dataKey={k}
+                  fill={`var(--color-${k})`}
+                  stackId={stacked ? 'all' : undefined}
+                  radius={stacked && i < keys.length - 1 ? 0 : [3, 3, 0, 0]}
+                  isAnimationActive={false}
+                />
+              ) : (
+                <Line
+                  key={k}
+                  dataKey={k}
+                  type="monotone"
+                  stroke={`var(--color-${k})`}
+                  dot={false}
+                  strokeWidth={2}
+                  connectNulls
+                  isAnimationActive={false}
+                />
+              ),
+            )}
+          </ComposedChart>
         </ChartContainer>
       )}
       {lines.length > 1 && (
