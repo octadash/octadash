@@ -50,6 +50,7 @@ import * as m0048 from './0048_person_deletions'
 import * as m0049 from './0049_overview_cards'
 import * as m0050 from './0050_uptime_locations'
 import * as m0051 from './0051_ingest_limits'
+import * as m0052 from './0052_subdomains'
 
 /**
  * Migrations are imported statically (not read from disk) so they survive
@@ -107,4 +108,5 @@ export const migrations: Record<string, Migration> = {
   '0049_overview_cards': m0049,
   '0050_uptime_locations': m0050,
   '0051_ingest_limits': m0051,
+  '0052_subdomains': m0052,
 }

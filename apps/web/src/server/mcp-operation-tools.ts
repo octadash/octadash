@@ -31,6 +31,7 @@ import {
   listRules,
   listServiceWatches,
   listSignupEvents,
+  listSubdomains,
   METRIC_AGGS,
   NOTICE_KINDS,
   productServices,
@@ -52,6 +53,7 @@ import {
   setProjectArea,
   setServiceWatch,
   setSignupEvent,
+  setSubdomains,
   type TokenResource,
   takeIncidents,
   trimErrors,
@@ -373,6 +375,86 @@ export const OPERATION_TOOLS: Tool[] = [
             : 'No accepted finding with this id.',
         )
       return { finding: input.finding, state: accepted ? 'accepted' : 'open' }
+    },
+  },
+  {
+    name: 'subdomains',
+    needs: [['monitors', 'read']],
+    title: 'Subdomains',
+    description:
+      'The subdomains certificate transparency logs (crt.sh, read once a day per domain) show under the domains the monitors use: each with its product, or not assigned, or set aside (not a product), and whether it is new (appeared after the domain was first read). Octadash never guesses whose a subdomain is; one a monitor watches goes to that product. Orphan subdomains (a CNAME to a service where it no longer exists) are in security_findings as orphan_subdomain. set_subdomains assigns them.',
+    input: z.object({
+      product,
+      state: z
+        .enum(['all', 'not_assigned', 'assigned', 'set_aside'])
+        .optional()
+        .describe('all (default), or only one kind.'),
+    }),
+    async run(input, { orgId }) {
+      const { all, scope } = await productsOf(orgId, input.product as string | undefined)
+      const names = await listSubdomains(
+        services().db,
+        orgId,
+        input.product ? scope.map((p) => p.id) : null,
+      )
+      const state = (s: (typeof names)[number]) =>
+        s.ignored ? 'set_aside' : s.projectId ? 'assigned' : 'not_assigned'
+      return {
+        subdomains: names
+          .filter((s) => !input.state || input.state === 'all' || state(s) === input.state)
+          .map((s) => ({
+            id: s.id,
+            host: s.host,
+            domain: s.domain,
+            state: state(s),
+            product: s.projectId ? slugOf(all, s.projectId) : null,
+            new: s.isNew,
+            firstSeen: s.firstSeenAt,
+            lastSeen: s.lastSeenAt,
+          })),
+      }
+    },
+  },
+  {
+    name: 'set_subdomains',
+    needs: [['monitors', 'write']],
+    title: 'Assign or set aside subdomains',
+    description:
+      'Assigns subdomains from the subdomains tool to a product, sets them aside (not a product: a mail server, a provider name) or puts them back as not assigned. Same as Subdomains in Security. A new subdomain finding closes on the next check once its subdomain is assigned or set aside.',
+    input: z.object({
+      subdomains: z
+        .array(z.string())
+        .min(1)
+        .max(1000)
+        .describe('Subdomain ids (or hosts) from the subdomains tool.'),
+      product: z.string().optional().describe('Product slug or name to assign them to.'),
+      action: z
+        .enum(['assign', 'set_aside', 'not_assigned'])
+        .default('assign')
+        .describe('assign (needs product), set_aside or not_assigned.'),
+    }),
+    writes: true,
+    async run(input, { orgId }) {
+      const { db } = services()
+      const action = (input.action as string | undefined) ?? 'assign'
+      if (action === 'assign' && !input.product)
+        throw new Error('Name the product to assign them to.')
+      const known = await listSubdomains(db, orgId, null)
+      const wanted = new Set((input.subdomains as string[]).map((v) => v.trim().toLowerCase()))
+      const ids = known.filter((s) => wanted.has(s.id) || wanted.has(s.host)).map((s) => s.id)
+      if (ids.length === 0) throw new Error('No such subdomains. List them with subdomains.')
+      const project = action === 'assign' ? await oneProduct(orgId, String(input.product)) : null
+      const changed = await setSubdomains(
+        db,
+        orgId,
+        ids,
+        project
+          ? { projectId: project.id }
+          : action === 'set_aside'
+            ? { ignored: true }
+            : { unassigned: true },
+      )
+      return { changed, action, product: project?.slug ?? null }
     },
   },
   {
