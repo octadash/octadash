@@ -1,5 +1,6 @@
 import { uuidv7 } from '@octadash/core'
 import { sql } from 'kysely'
+import { type IncidentKind, openIncident, resolveIncident } from './alerts'
 import type { Db } from './client'
 import type { FindingSeverity, FindingState } from './schema'
 
@@ -187,8 +188,13 @@ export async function setFindingAccepted(
     .where('org_id', '=', orgId)
     .where('id', '=', findingId)
     .where('state', change.accepted ? '!=' : '=', change.accepted ? 'resolved' : 'accepted')
+    .returning('project_id')
     .executeTakeFirst()
-  return result.numUpdatedRows > 0n
+  if (!result) return false
+  // An accepted risk no longer keeps its incident open.
+  if (change.accepted)
+    await syncSecurityIncidents(db, { orgId, projectId: result.project_id, at, fresh: [] })
+  return true
 }
 
 /** The checks run once a day: a product is due 23 hours after its last run. */
@@ -260,4 +266,101 @@ export async function countSecurityMonitors(
   if (projectIds) query = query.where('project_id', 'in', projectIds)
   const row = await query.executeTakeFirst()
   return Number(row?.n ?? 0)
+}
+
+/** The rule, and incident kind, of each severity. */
+export const SEVERITY_KIND = {
+  critical: 'security_critical',
+  high: 'security_high',
+  medium: 'security_medium',
+  low: 'security_low',
+} as const satisfies Record<FindingSeverity, IncidentKind>
+
+/** Checks with a rule of their own, left out of the rules per severity. */
+const OWN_RULE = new Set(['domain_expiry'])
+
+/** The dedupe key of a product's new findings of one severity. */
+export const securityKey = (projectId: string, severity: FindingSeverity) =>
+  `security:${projectId}:${severity}`
+
+/** A finding named on its incident. */
+export interface IncidentFinding {
+  check: string
+  asset: string
+}
+
+/**
+ * Keeps a product's security incidents in step with its findings after a
+ * run: for each severity, one incident that opens when findings of that
+ * severity appear or come back (`fresh`), names every one that did while it
+ * is open, and ends once none of them is still open (fixed or accepted). A
+ * finding that moved to another severity leaves this one. The rule decides
+ * whether it is an emergency, a signal or nothing. Returns true when an
+ * incident opened, changed or ended.
+ */
+export async function syncSecurityIncidents(
+  db: Db,
+  input: { orgId: string; projectId: string; at: Date; fresh: IncidentFinding[] },
+): Promise<boolean> {
+  const active = await db
+    .selectFrom('security_finding')
+    .select(['check', 'asset', 'severity'])
+    .where('project_id', '=', input.projectId)
+    .where('state', 'in', ['open', 'reopened'])
+    .execute()
+  const severityOf = new Map(active.map((f) => [`${f.check}\n${f.asset}`, f.severity]))
+  const open = await db
+    .selectFrom('incident')
+    .select(['id', 'kind', 'dedupe_key', 'data'])
+    .where('project_id', '=', input.projectId)
+    .where('kind', 'in', Object.values(SEVERITY_KIND))
+    .where('resolved_at', 'is', null)
+    .execute()
+  let changed = false
+  for (const severity of Object.keys(SEVERITY_KIND) as FindingSeverity[]) {
+    const kind = SEVERITY_KIND[severity]
+    const key = securityKey(input.projectId, severity)
+    const still = (f: IncidentFinding) => severityOf.get(`${f.check}\n${f.asset}`) === severity
+    const fresh = input.fresh.filter((f) => !OWN_RULE.has(f.check) && still(f))
+    const current = open.find((row) => row.dedupe_key === key)
+    if (!current) {
+      if (fresh.length === 0) continue
+      const opened = await openIncident(db, {
+        orgId: input.orgId,
+        projectId: input.projectId,
+        kind,
+        dedupeKey: key,
+        data: incidentData(severity, fresh),
+        at: input.at,
+      })
+      if (opened) changed = true
+      continue
+    }
+    const named = ((current.data as { findings?: IncidentFinding[] }).findings ?? []).filter(still)
+    const seen = new Set(named.map((f) => `${f.check}\n${f.asset}`))
+    const findings = [...named, ...fresh.filter((f) => !seen.has(`${f.check}\n${f.asset}`))]
+    if (findings.length === 0) {
+      if (await resolveIncident(db, key, input.at)) changed = true
+      continue
+    }
+    const before = (current.data as { findings?: IncidentFinding[] }).findings ?? []
+    if (JSON.stringify(before) !== JSON.stringify(findings)) {
+      await db
+        .updateTable('incident')
+        .set({ data: JSON.stringify(incidentData(severity, findings)) })
+        .where('id', '=', current.id)
+        .execute()
+      changed = true
+    }
+  }
+  return changed
+}
+
+function incidentData(severity: FindingSeverity, findings: IncidentFinding[]) {
+  return {
+    severity,
+    count: findings.length,
+    checks: [...new Set(findings.map((f) => f.check))],
+    findings: findings.map((f) => ({ check: f.check, asset: f.asset })),
+  }
 }

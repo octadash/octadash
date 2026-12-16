@@ -23,6 +23,10 @@ export type StripKind =
   | 'free_tier'
   | 'signups_dropped'
   | 'pageviews_dropped'
+  | 'security_critical'
+  | 'security_high'
+  | 'security_medium'
+  | 'security_low'
   | 'other'
 
 export interface StripItem {

@@ -64,6 +64,7 @@ import {
   type SignupNormal,
   serviceNormals,
   signupNormals,
+  syncSecurityIncidents,
   termsOn,
   type UsagePrice,
   usageDayItems,
@@ -78,7 +79,7 @@ import {
   splitCost,
 } from '@octadash/integrations'
 import type { LivePublisher, LiveTopic, ServicesHeardStore } from '@octadash/queue'
-import { fetchHeaders } from '@octadash/uptime'
+import { fetchHeaders, probeTls } from '@octadash/uptime'
 import type { PgBoss } from 'pg-boss'
 import { type AlertEvent, alertLocale, alertMessage } from './alert-text'
 import {
@@ -90,6 +91,8 @@ import {
   registeredDomain,
   resolverAnswersTxt,
   type TxtResolver,
+  tlsAsset,
+  tlsFindings,
 } from './security-checks'
 import type { Transition } from './uptime'
 
@@ -277,6 +280,7 @@ export interface AlertsDeps {
     rdap: Rdap
     allowPrivate?: boolean
     fetchHeaders?: typeof fetchHeaders
+    probeTls?: typeof probeTls
   }
 }
 
@@ -519,6 +523,22 @@ export function createAlerts(deps: AlertsDeps) {
           // Down or unreachable: the uptime check says so; nothing is judged today.
         }
       }
+      const servers = new Map<string, { url: URL; monitor: ActiveMonitor }>()
+      for (const monitor of mine) {
+        const url = new URL(monitor.url as string)
+        if (url.protocol !== 'https:') continue
+        const asset = tlsAsset(url)
+        if (!servers.has(asset)) servers.set(asset, { url, monitor })
+      }
+      for (const [asset, { url, monitor }] of servers) {
+        const report = await (security.probeTls ?? probeTls)(
+          url.hostname,
+          Number(url.port || 443),
+          { allowPrivate: security.allowPrivate },
+        )
+        // Not reached over TLS today: the uptime check says why; nothing is judged.
+        if (report) runs.push(tlsFindings(report, asset, monitor.id))
+      }
       const expiries = new Map<string, number>()
       for (const [domain, monitor] of domains) {
         if (txtWorks) runs.push(await emailFindings(security.resolver, domain, monitor.id))
@@ -529,15 +549,26 @@ export function createAlerts(deps: AlertsDeps) {
           expiries.set(domain, Math.floor((expiresAt.getTime() - at.getTime()) / 86_400_000))
         }
       }
-      await recordFindings(deps.db, {
+      const fresh = await recordFindings(deps.db, {
         orgId: product.org_id,
         projectId: product.id,
         at,
-        assets: [...new Set([...mine.map((m) => m.url as string), ...domains.keys()])],
+        assets: [
+          ...new Set([...mine.map((m) => m.url as string), ...domains.keys(), ...servers.keys()]),
+        ],
         ran: runs.flatMap((r) => r.ran),
         found: runs.flatMap((r) => r.found),
       })
       await markSecurityRun(deps.db, product.id, at)
+      if (
+        await syncSecurityIncidents(deps.db, {
+          orgId: product.org_id,
+          projectId: product.id,
+          at,
+          fresh,
+        })
+      )
+        changed.add(product.org_id)
 
       const rule = await ruleFor(deps.db, product.org_id, product.id, 'domain_expiring')
       const limit = rule.params.days ?? 14

@@ -9,7 +9,8 @@ que encontra. Um problema (um **achado**) não está no ar nem fora: ele fica na
 lista até ser corrigido ou até alguém aceitar o risco.
 
 As checagens são passivas: só fazem os pedidos que um visitante faria (abrir
-uma página, uma consulta de DNS, uma pergunta ao registro do domínio). Elas
+uma página, alguns handshakes TLS, uma consulta de DNS, uma pergunta ao
+registro do domínio). Elas
 nunca mandam tráfego para o seu banco, nunca tentam endereços que não são
 monitorados e nunca varrem portas nem procuram arquivos expostos.
 
@@ -27,12 +28,24 @@ monitorados e nunca varrem portas nem procuram arquivos expostos.
 | SPF ausente, mais de um, ou terminando em `+all` | o DNS do domínio | alta |
 | DMARC ausente (alta) ou só relatório com `p=none` (média) | `_dmarc.` do domínio | alta ou média |
 | Registro do domínio vencendo em 30 dias ou menos (crítica em 7) | o registro, via RDAP | alta ou crítica |
+| TLS 1.0 ou 1.1 ainda aceito | cada servidor em https | média |
+| Cifras fracas: anônimas (alta), ou nenhuma com sigilo futuro (média) | cada servidor em https | alta ou média |
+| Chave do certificado menor que 2048 bits (RSA) ou 224 bits (curva elíptica) | cada servidor em https | alta |
+| Certificado assinado pelo próprio servidor, não por uma autoridade | cada servidor em https | alta |
+| Certificado enviado sem os intermediários (cadeia incompleta) | cada servidor em https | alta |
 
 Um monitor de saúde (uma API) só é avaliado pelo HSTS e pelos cookies: ele não
 mostra nada que um navegador possa abrir em frame ou rodar. O domínio é o que
 uma pessoa registra (`app.exemplo.com.br` → `exemplo.com.br`); um endereço no
 domínio compartilhado de uma plataforma (`meu-app.vercel.app`) só tem os
 cabeçalhos checados, porque o DNS e o registro são da plataforma.
+
+O TLS é lido com os handshakes que um navegador poderia fazer: o que um
+navegador atual faz, um por versão antiga, um oferecendo só cifras anônimas e,
+quando o servidor não tem TLS 1.3, um oferecendo só cifras com sigilo futuro. O
+que a biblioteca TLS deste servidor não consegue oferecer não é avaliado. Um
+certificado vencido, ou de outro nome, fica com a Disponibilidade, que já falha
+nele. Certificado revogado ainda não é checado.
 
 Cada achado explica o que o problema significa para o negócio e como corrigir,
 passo a passo, em **Como corrigir**.
@@ -71,6 +84,26 @@ domínio com renovação automática é renovado bem antes disso, então uma
 emergência quer dizer que a renovação falhou ou está desligada. Ela fecha na
 checagem seguinte depois que o registro mostrar a data nova.
 
+## Alertas
+
+Além de Domínio vencendo, existe uma regra por gravidade, em **Regras de
+alerta**, na parte de Segurança:
+
+| Regra | Valor inicial |
+| ----- | ------------- |
+| Segurança: problemas novos críticos | emergência |
+| Segurança: problemas novos altos | sinal |
+| Segurança: problemas novos médios | sinal |
+| Segurança: problemas novos baixos | desligada |
+
+Só problemas novos, e os que voltaram, abrem a regra; o que já estava na lista
+antes continua lá sem alerta. Um produto tem uma emergência ou sinal por
+gravidade: enquanto está aberto, outros problemas dessa gravidade entram nele,
+listados na página dele com um link para Segurança. Ele termina quando cada um
+foi corrigido (a checagem seguinte não o acha mais) ou aceito como risco, o que
+termina na hora. Suba uma regra para emergência para receber mensagem, ou
+desligue, para a organização inteira ou para um produto.
+
 ## Por um app de IA
 
 O [servidor MCP](/pt/use/mcp) tem `security_findings` (o que está aberto,
@@ -79,7 +112,7 @@ desfazer).
 
 ## O que vem depois
 
-TLS completo (versões antigas e cifras fracas), subdomínios achados nos logs de
-transparência de certificados, subdomínios órfãos e as checagens ativas
-(`.env` ou `.git` expostos, portas de banco abertas para a internet), estas só
-em domínios provados como seus.
+Subdomínios achados nos logs de transparência de certificados, subdomínios
+órfãos, certificados revogados e as checagens ativas (`.env` ou `.git`
+expostos, portas de banco abertas para a internet), estas só em domínios
+provados como seus.
