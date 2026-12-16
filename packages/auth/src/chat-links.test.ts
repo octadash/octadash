@@ -107,6 +107,8 @@ describe.skipIf(!url)('chat links (needs DATABASE_URL)', () => {
     expect(await notificationIncidents(db, elsewhere.id, REF)).toBeNull()
     expect(await openIncidentIds(db, org, [incidentId])).toEqual([incidentId])
     expect(await openIncidentIds(db, other, [incidentId])).toEqual([])
+    expect(await openIncidentIds(db, org, [incidentId], [])).toEqual([])
+    expect(await openIncidentIds(db, org, [incidentId], [elsewhere.id])).toEqual([])
   })
 
   it('links a chat person to a member, and forgets them once they leave', async () => {
