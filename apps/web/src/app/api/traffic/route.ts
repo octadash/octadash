@@ -32,7 +32,7 @@ function csvCell(value: string | number) {
  * `scope` is `all`, `g:<group>` or `p:<product>`.
  */
 export async function GET(request: Request) {
-  const signed = await signedInOrg()
+  const signed = await signedInOrg('traffic')
   if (signed instanceof Response) return signed
   const { org, access } = signed
 

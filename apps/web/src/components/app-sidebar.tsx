@@ -37,8 +37,11 @@ export function AppSidebar({
   labels,
   update,
   version,
+  opens,
 }: {
   labels: SidebarLabels
+  /** The areas this person's limit opens (Result needs Money and Costs); null: every area. */
+  opens: string[] | null
   update?: SidebarUpdate | null
   /** The running version, as `versionLabel` writes it: "v1.4.0", "edge · 4752944". */
   version: { label: string; title: string }
@@ -62,6 +65,11 @@ export function AppSidebar({
           href: `${scope.base}/settings`,
           label: scope.kind === 'product' ? labels.productSettings : labels.groupSettings,
         }
+  const open = (id: string) =>
+    opens === null ||
+    (id === 'result'
+      ? opens.includes('money') && opens.includes('costs')
+      : id === 'incidents' || opens.includes(id))
   const items = [
     { href: scope.base, label: labels.overview, icon: OverviewIcon, exact: true },
     ...AREA_ITEMS.flatMap((area) => {
@@ -71,13 +79,15 @@ export function AppSidebar({
         icon: area.icon,
         exact: false,
       }
-      const extras = EXTRA_ITEMS.filter((extra) => extra.after === area.id).map((extra) => ({
-        href: `${scope.base}/${extra.id}`,
-        label: labels[extra.id],
-        icon: extra.icon,
-        exact: false,
-      }))
-      return [item, ...extras]
+      const extras = EXTRA_ITEMS.filter((extra) => extra.after === area.id && open(extra.id)).map(
+        (extra) => ({
+          href: `${scope.base}/${extra.id}`,
+          label: labels[extra.id],
+          icon: extra.icon,
+          exact: false,
+        }),
+      )
+      return open(area.id) ? [item, ...extras] : extras
     }),
   ]
 

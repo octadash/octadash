@@ -1,4 +1,4 @@
-import type { ProjectAreaState, TrafficRow } from '@octadash/db'
+import { opensArea, type ProjectAreaState, type TrafficRow } from '@octadash/db'
 import { ArrowRightIcon, SettingsIcon } from 'lucide-react'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
@@ -22,6 +22,7 @@ import { loadGetStarted } from '@/server/get-started'
 import type { TimelineItem } from '@/server/overview'
 import { loadOverviewCards } from '@/server/overview-cards'
 import {
+  limitProductPage,
   loadProductPage,
   type MonitorLine,
   type ProductPage as ProductPageData,
@@ -58,11 +59,13 @@ export default async function ProductPage({
   searchParams: Promise<{ period?: string; from?: string; to?: string }>
 }) {
   const [{ slug }, search] = await Promise.all([params, searchParams])
-  const { org } = await requireOrg()
+  const { org, areas } = await requireOrg()
   const project = await getProjectBySlug(services().db, org.id, slug)
   if (!project) notFound()
   const [data, t, tOverview, locale, getStarted, choice] = await Promise.all([
-    loadProductPage(org.id, project, parseChoice(search, OVERVIEW_DEFAULT)),
+    loadProductPage(org.id, project, parseChoice(search, OVERVIEW_DEFAULT)).then((page) =>
+      limitProductPage(page, areas),
+    ),
     getTranslations(),
     getTranslations('overview'),
     getLocale(),
@@ -75,8 +78,10 @@ export default async function ProductPage({
   const format = formats(locale, timeZone, period.span)
   const row = overview.rows[0]
   const manager = canManage(org.role)
-  const inUse = AREA_ITEMS.filter((area) => states.get(area.id) !== 'dismissed')
-  const dismissed = AREA_ITEMS.filter((area) => states.get(area.id) === 'dismissed')
+  // A person limited to some areas gets only those cards.
+  const opened = AREA_ITEMS.filter((area) => opensArea(areas, area.id))
+  const inUse = opened.filter((area) => states.get(area.id) !== 'dismissed')
+  const dismissed = opened.filter((area) => states.get(area.id) === 'dismissed')
   const receiving = inUse.filter(
     (area) =>
       (area.id === 'uptime' && monitors.length > 0) ||

@@ -25,7 +25,7 @@ export async function setAccessAction(_: FormState, formData: FormData): Promise
   if (!member) return { error: t('notFound') }
   if (seesEverything(member.role)) return { error: t('accessEveryProduct') }
   const access = await accessFrom(org.id, formData)
-  if (access === undefined) return { error: t('pickProducts') }
+  if (access === 'pickProducts' || access === 'pickAreas') return { error: t(access) }
   await setMemberAccess(services().db, org.id, member.userId, access)
   await audit(
     'set_member_access',

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { seesEverything, visibleProjectIds } from './member-access'
+import { cleanAreas, opensArea, seesEverything, visibleProjectIds } from './member-access'
 
 describe('member access', () => {
   it('lets owners and admins see every product, never members or viewers', () => {
@@ -23,5 +23,23 @@ describe('member access', () => {
     expect(visibleProjectIds({ projectIds: ['deleted'], groupIds: [] }, projects, groups)).toEqual(
       [],
     )
+  })
+
+  it('opens every product with allProducts', () => {
+    const projects = [{ id: 'a' }, { id: 'b' }]
+    expect(
+      visibleProjectIds({ projectIds: [], groupIds: [], allProducts: true }, projects, []),
+    ).toEqual(['a', 'b'])
+  })
+
+  it('opens areas: Result with Money and Costs, Incidents always', () => {
+    expect(opensArea(null, 'money')).toBe(true)
+    expect(opensArea(['errors'], 'errors')).toBe(true)
+    expect(opensArea(['errors'], 'money')).toBe(false)
+    expect(opensArea(['money'], 'result')).toBe(false)
+    expect(opensArea(['money', 'costs'], 'result')).toBe(true)
+    expect(opensArea(['errors'], 'incidents')).toBe(true)
+    expect(cleanAreas(['logs', 'uptime', 'x'])).toEqual(['uptime', 'logs'])
+    expect(cleanAreas(null)).toBeNull()
   })
 })

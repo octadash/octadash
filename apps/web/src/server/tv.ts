@@ -4,6 +4,7 @@ import {
   listHappenings,
   listOrgMonitors,
   listProjects,
+  opensArea,
   type TvActivity,
   tvActivity,
 } from '@octadash/db'
@@ -11,11 +12,11 @@ import type { StripItem } from '@/lib/emergency-strip'
 import { type ProductStatus, worstStatus } from '@/lib/monitors'
 import { startOfDay } from '@/lib/traffic'
 import type { TvMetric, TvSettings } from '@/lib/tv'
-import { loadCharts } from './charts'
+import { chartArea, loadCharts } from './charts'
 import { services } from './context'
 import { loadStrip } from './emergency-strip'
 import { loadLatestPayments } from './money'
-import { loadOverview, type OverviewRow } from './overview'
+import { limitOverview, loadOverview, type OverviewRow } from './overview'
 
 export interface TvTile {
   id: string
@@ -123,6 +124,18 @@ const VALUE: Record<
   costToday: (_, row) => row?.costs?.cost,
 }
 
+/** The area each number belongs to, for a screen limited to some areas. */
+const METRIC_AREA: Record<TvMetric, string> = {
+  visitorsNow: 'traffic',
+  pageviewsToday: 'traffic',
+  eventsToday: 'usage',
+  responseMs: 'uptime',
+  revenueToday: 'money',
+  signupsToday: 'usage',
+  errorsToday: 'errors',
+  costToday: 'costs',
+}
+
 const TODAY = { id: 'today' } as const
 
 /**
@@ -135,6 +148,8 @@ export async function loadTv(
   now = new Date(),
   /** The products a limited member sees on the signed-in TV page; `null`: every product. */
   access: string[] | null = null,
+  /** The areas a limited member opens on the signed-in TV page; `null`: every area. */
+  areas: readonly string[] | null = null,
 ): Promise<TvData | null> {
   const { db, clickhouse } = services()
   const [org, everyProject, monitors] = await Promise.all([
@@ -165,11 +180,13 @@ export async function loadTv(
       return new Map<string, TvActivity>()
     }),
     listHappenings(db, orgId, new Date(now.getTime() - 86_400_000), 8, now),
-    loadOverview(orgId, shown, TODAY, now, { lean: true }),
-    loadCharts(orgId, ids, { tv: true }).catch(() => {
-      complete = false
-      return []
-    }),
+    loadOverview(orgId, shown, TODAY, now, { lean: true }).then((o) => limitOverview(o, areas)),
+    loadCharts(orgId, ids, { tv: true })
+      .then((list) => list.filter((c) => opensArea(areas, chartArea(c.chart))))
+      .catch(() => {
+        complete = false
+        return []
+      }),
   ])
   if (!overview.complete) complete = false
   const rows = new Map(overview.rows.map((row) => [row.id, row]))
@@ -196,6 +213,7 @@ export async function loadTv(
     const row = rows.get(product.id)
     const values: TvTile['values'] = {}
     for (const m of settings.metrics) {
+      if (!opensArea(areas, METRIC_AREA[m])) continue
       const v = VALUE[m](a, row)
       if (v !== undefined) values[m] = v
     }

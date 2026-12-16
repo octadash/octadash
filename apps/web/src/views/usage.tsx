@@ -1,4 +1,4 @@
-import type { UsageClient } from '@octadash/db'
+import { opensArea, type UsageClient } from '@octadash/db'
 import {
   CheckIcon,
   CircleDotIcon,
@@ -38,8 +38,9 @@ import {
 import { usageEventHref } from '@/lib/usage-event'
 import { cn } from '@/lib/utils'
 import { loadAreaSetup } from '@/server/area-setup'
-import { loadCharts } from '@/server/charts'
+import { chartArea, loadCharts } from '@/server/charts'
 import { deployMarks } from '@/server/deploys'
+import { requireOrg } from '@/server/session'
 import { type FunnelResult, loadUsage, type UsageEvent } from '@/server/usage'
 import { AreaProducts, AreaProductsPage } from './area-start'
 import { UsageStartView } from './area-start-views'
@@ -90,10 +91,13 @@ export async function UsageView({
   const [words, deploys, charts, c] = await Promise.all([
     periodWords(data.period, data.timeZone),
     deployMarks(orgId, data.projects, data.period.from, data.period.to, { withProduct: several }),
-    loadCharts(
-      orgId,
-      data.projects.map((p) => p.id),
-    ),
+    Promise.all([
+      loadCharts(
+        orgId,
+        data.projects.map((p) => p.id),
+      ),
+      requireOrg(),
+    ]).then(([list, { areas }]) => list.filter((c) => opensArea(areas, chartArea(c.chart)))),
     getTranslations('charts'),
   ])
 

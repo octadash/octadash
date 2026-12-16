@@ -32,7 +32,7 @@ export async function inviteAction(_: FormState, formData: FormData): Promise<Fo
   })
   if (!parsed.success) return { error: t('checkFields') }
   const access = parsed.data.role === 'admin' ? null : await accessFrom(org.id, formData)
-  if (access === undefined) return { error: t('pickProducts') }
+  if (access === 'pickProducts' || access === 'pickAreas') return { error: t(access) }
   let invitation: { id: string; expiresAt: Date }
   try {
     invitation = await services().auth.api.createInvitation({

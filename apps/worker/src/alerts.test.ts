@@ -481,6 +481,7 @@ describe('personal alerts', () => {
     email: 'ana@example.com',
     channels: [],
     projectIds: null,
+    areas: null,
     ...overrides,
   })
 

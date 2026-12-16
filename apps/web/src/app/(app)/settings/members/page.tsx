@@ -1,4 +1,5 @@
 import {
+  ACCESS_AREAS,
   type Access,
   listChannels,
   listGroups,
@@ -30,11 +31,15 @@ function roleOf(role: string | null): Role {
   return 'member'
 }
 
-/** "All products", or the names of the groups and products someone is limited to. */
+/**
+ * "All products", or the names of the groups and products someone is limited
+ * to, then " · " and the areas they open when limited to some areas.
+ */
 function seesText(
   role: Role,
   access: Access | undefined,
   names: Map<string, string>,
+  areaNames: Record<string, string>,
   all: string,
   none: string,
   /** For someone who doesn't see every product: what stands for the ones they don't see. */
@@ -44,7 +49,19 @@ function seesText(
   const ids = [...access.groupIds, ...access.projectIds]
   const shown = ids.map((id) => names.get(id)).filter((name): name is string => !!name)
   if (hidden && shown.length < ids.length) shown.push(hidden)
-  return shown.length > 0 ? shown.join(', ') : none
+  const products = access.allProducts ? all : shown.length > 0 ? shown.join(', ') : none
+  if (!access.areas) return products
+  return `${products} · ${access.areas.map((a) => areaNames[a] ?? a).join(', ')}`
+}
+
+/** A saved limit as the form's starting choice. */
+function choiceOf(access: Access | undefined) {
+  if (!access) return { projectIds: null, groupIds: [], areas: null }
+  return {
+    projectIds: access.allProducts ? null : access.projectIds,
+    groupIds: access.allProducts ? [] : access.groupIds,
+    areas: access.areas ?? null,
+  }
 }
 
 /** "Now", "2 hr. ago", "yesterday", "12 days ago". */
@@ -77,6 +94,7 @@ export default async function MembersPage() {
     groups,
     limits,
     invitationLimits,
+    tRoot,
   ] = await Promise.all([
     listMembers(db, org.id),
     listPendingInvitations(db, org.id),
@@ -88,6 +106,7 @@ export default async function MembersPage() {
     listGroups(db, org.id),
     listMemberAccess(db, org.id),
     listInvitationAccess(db, org.id),
+    getTranslations(),
   ])
   const manager = canManage(org.role)
   const strength = await signInStrength(members.map((m) => m.userId))
@@ -119,7 +138,17 @@ export default async function MembersPage() {
         groups: groups.map((g) => ({ id: g.id, name: g.name, count: g.project_ids.length })),
       }
     : { products: [], groups: [] }
+  const areaNames = Object.fromEntries(
+    ACCESS_AREAS.map((a) => [
+      a,
+      a === 'security' ? tRoot('security.title') : tRoot(`areas.${a}.name`),
+    ]),
+  )
   const accessLabels = {
+    areasLegend: t('access.areasLegend'),
+    areasAll: t('access.areasAll'),
+    areasSome: t('access.areasSome'),
+    areaNames,
     legend: t('access.legend'),
     all: t('access.all'),
     some: t('access.some'),
@@ -178,16 +207,14 @@ export default async function MembersPage() {
             roleOf(m.role),
             limits.get(m.userId),
             names,
+            areaNames,
             t('access.everyProduct'),
             t('access.nothing'),
             access === null ? null : t('access.others'),
           ),
           access: manager
-            ? {
-                projectIds: limits.get(m.userId)?.projectIds ?? null,
-                groupIds: limits.get(m.userId)?.groupIds ?? [],
-              }
-            : { projectIds: null, groupIds: [] },
+            ? choiceOf(limits.get(m.userId))
+            : { projectIds: null, groupIds: [], areas: null },
           twoStep: twoStepText(strength.get(m.userId)),
           canReset:
             isOwner(org.role) &&
@@ -270,6 +297,7 @@ export default async function MembersPage() {
                       roleOf(inv.role),
                       invitationLimits.get(inv.id),
                       names,
+                      areaNames,
                       t('access.everyProduct'),
                       t('access.nothing'),
                       access === null ? null : t('access.others'),

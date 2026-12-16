@@ -88,7 +88,7 @@ export function InviteDialog({
             <AccessFields
               products={products}
               groups={groups}
-              value={{ projectIds: null, groupIds: [] }}
+              value={{ projectIds: null, groupIds: [], areas: null }}
               labels={labels.access}
             />
           )}

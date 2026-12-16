@@ -25,7 +25,7 @@ import { listGroups, listProjects } from '@/server/visible'
 export const dynamic = 'force-dynamic'
 
 export default async function AppLayout({ children }: { children: ReactNode }) {
-  const { org, orgs, user, access, needsTwoStep } = await requireOrg()
+  const { org, orgs, user, access, areas, needsTwoStep } = await requireOrg()
   if (needsTwoStep) return <TwoStepGate userId={user.id} orgName={org.name} />
   const { db } = services()
   const [projects, monitors, groups, strip, t] = await Promise.all([
@@ -58,6 +58,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
         <EmergencyStrip data={strip} />
         <div className="flex flex-1 flex-col md:flex-row">
           <AppSidebar
+            opens={areas}
             labels={{
               nav: t('nav.label'),
               overview: t('areas.overview.name'),

@@ -24,6 +24,7 @@ import {
   listSignupEvents,
   logHistogram,
   onlineNow,
+  opensArea,
   type ProductUptimeHistory,
   responseSeries,
   signupsByProduct,
@@ -714,4 +715,40 @@ function nameOf(data: unknown): string | null {
   if (typeof d.search === 'string') return d.search
   if (typeof d.alert === 'string') return d.alert
   return typeof d.event === 'string' ? d.event : null
+}
+
+/**
+ * The Overview as a person limited to some areas reads it: every section and
+ * every column of an area they don't open is gone, as if no product used it.
+ * Emergencies stay: they are on the strip for everyone who sees the product.
+ */
+export function limitOverview(overview: Overview, areas: readonly string[] | null): Overview {
+  if (areas === null) return overview
+  const opens = (area: string) => opensArea(areas, area)
+  return {
+    ...overview,
+    uptime: opens('uptime') ? overview.uptime : null,
+    security: opens('security') ? overview.security : null,
+    traffic: opens('traffic') ? overview.traffic : null,
+    errors: opens('errors') ? overview.errors : null,
+    signups: opens('usage') ? overview.signups : null,
+    logs: opens('logs') ? overview.logs : null,
+    money: opens('money') ? overview.money : null,
+    costs: opens('costs') ? overview.costs : null,
+    result: opens('result') ? overview.result : null,
+    timeline: opens('uptime')
+      ? overview.timeline
+      : overview.timeline
+          .map((entry) => ({ ...entry, items: entry.items.filter((i) => i.kind !== 'down') }))
+          .filter((entry) => entry.items.length > 0),
+    rows: overview.rows.map((row) => ({
+      ...row,
+      uptime: opens('uptime') ? row.uptime : null,
+      traffic: opens('traffic') ? row.traffic : null,
+      errors: opens('errors') ? row.errors : null,
+      signups: opens('usage') ? row.signups : null,
+      money: opens('money') ? row.money : null,
+      costs: opens('costs') ? row.costs : null,
+    })),
+  }
 }
