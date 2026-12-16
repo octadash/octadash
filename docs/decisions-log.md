@@ -3163,6 +3163,24 @@ Frente 63 of the mutirão. Per product, off by default, like person profiles.
 - **MRR follows the listed price.** RevenueCat's MRR drops the store's tax
   share; a Stripe or Paddle price set with the tax included stays as listed,
   because the price alone does not say the rate.
+
+## Prompt versions, ratings and agent loops (2026-12-16)
+
+- **The app names the prompt and the version** (`octadash.prompt`,
+  `octadash.prompt_version`, Langfuse's names, `$ai_prompt_name`,
+  `$ai_prompt_version`). Octadash never guesses a version from the text of
+  the prompt: it does not keep prompts.
+- **Ratings in their own table** (`ai_ratings`), tied to the answer by
+  generation id or trace; by trace goes to the trace's last call. Verdict from
+  the label or the score (0 to 1, 1 to 5, up to 10); the middle and comments
+  are rated with no verdict. A comment's text stays in the event only.
+- **Loops are read, not alerted, for now**: a tool 10 times in a row, or 50
+  model calls in one trace. A runaway agent already shows in the cost budget
+  signal; a signal of its own comes if the list shows false alarms are rare.
+- **Version changes are dated in the table** ("since"), not drawn on the cost
+  chart: the chart is per day and product, a version is per feature.
+- **Deleting a person** now also deletes their ratings and takes the person
+  off their AI calls (`ai_calls.person` was left before).
 ## More alert channels (2026-12-16)
 
 Fourth wave of the 16 Dec push, item 31: Microsoft Teams, Google Chat, Pushover

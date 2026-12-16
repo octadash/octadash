@@ -4540,7 +4540,7 @@
     "aiDetail": {
       "title": "AI calls in detail",
       "infoLabel": "About AI calls in detail",
-      "info": "The same calls as above, taken apart. Who and what made them comes from attributes the app sends with each call (the feature, the person, the conversation, the agent, the customer); a call that did not say counts in the row “not said”, so each tab adds up to the total. Speed is per model: how long the answer took, how long until the first token of a streamed answer, tokens a second after that, the share of input read from the cache, calls refused for a rate limit and calls answered by another model than asked. Tools come from the traces: tool spans (execute_tool) and MCP calls.",
+      "info": "The same calls as above, taken apart. Who and what made them comes from attributes the app sends with each call (the feature, the person, the conversation, the agent, the customer); a call that did not say counts in the row “not said”, so each tab adds up to the total. Speed is per model: how long the answer took, how long until the first token of a streamed answer, tokens a second after that, the share of input read from the cache, calls refused for a rate limit and calls answered by another model than asked. Tools come from the traces: tool spans (execute_tool) and MCP calls. Prompt versions compare each version of a prompt on each model: cost per call, speed, failures and the share of its answers people rated bad. Loops lists traces where an agent may be going round in circles.",
       "product": "Product",
       "calls": "Calls",
       "callsCount": "{count, plural, one {# call} other {# calls}}",
@@ -4610,6 +4610,26 @@
         "mcp": "MCP server",
         "function": "App’s own",
         "empty": "No trace shows a tool call yet. Tool spans (gen_ai.operation.name = execute_tool) and MCP client calls (mcp.method.name = tools/call) show up here."
+      },
+      "prompts": {
+        "tab": "Prompt versions",
+        "version": "Prompt and version",
+        "perCall": "Per call (US$)",
+        "ratings": "Rated bad",
+        "since": "since {day}",
+        "errorShare": "{share} failed",
+        "bad": "{share} bad",
+        "rated": "{good, plural, one {# good} other {# good}}, {bad, plural, one {# bad} other {# bad}}",
+        "empty": "No app says yet which prompt and version made each call. Send octadash.prompt and octadash.prompt_version (or $ai_prompt_name and $ai_prompt_version on PostHog AI events) to compare cost, speed, errors and ratings version against version."
+      },
+      "loops": {
+        "tab": "Loops",
+        "what": "What repeated",
+        "when": "Started",
+        "tool": "{name} called {times} times in a row",
+        "calls": "{times} model calls in one trace ({name})",
+        "trace": "Open the trace",
+        "empty": "No trace looks like an agent going round in circles: a tool called {run} times or more in a row, or {calls} model calls or more in one trace."
       }
     },
     "usage": {
