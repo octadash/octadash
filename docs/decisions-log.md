@@ -2783,6 +2783,25 @@ Frente 61, on the deploys every source already sends.
   hundred rows. `listDeploys` caps at 1,000 per read; a product that deploys
   more than that in 180 days loses its oldest history first.
 - MCP `deploy_health` (read on Errors, as `deploys`).
+
+## Expenses: likely duplicates and a CSV of the month (2026-12-16)
+
+- **A duplicate is a question, not a block.** Same amount, currency and way of
+  paying, bought within 3 days, and the same vendor or description (case and
+  spaces ignored): the panel answers with the other expense and a **Save
+  anyway** button; `add_expense` answers with an error naming it and saves
+  only with `allow_duplicate`. Two equal purchases days apart do happen, so
+  nothing is merged or refused for good. Editing never compares an expense
+  with itself.
+- **The CSV is the page.** One line per row of the month shown, for the same
+  scope, built from the same `loadExpenseMonth` as the screen; a member who
+  sees only some products gets only theirs. Amounts are plain decimals with
+  every cent (the spreadsheet adds numbers, not "R$ 1.234,50"), headers in
+  the person's language, a byte order mark so Excel reads the accents, and
+  cells that start with = + - @ quoted against formulas.
+- **Left for later**: a receipt attached to an expense (the S3 storage is
+  there, but upload, size limits and deletion with the expense need their own
+  design) and an inbox of costs from connected accounts with no owner yet.
 ### GitLab and Bitbucket repositories (2026-12-16)
 
 - **One dialog, three hosts.** "Connect a code host" picks GitHub, GitLab or

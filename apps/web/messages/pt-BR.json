@@ -6190,6 +6190,7 @@
     "introGroup": "O que custou algo para os produtos de {group} no mês.",
     "back": "← Custos",
     "new": "Registrar gasto",
+    "exportCsv": "Exportar CSV",
     "newTitle": "Registrar gasto",
     "editTitle": "Editar gasto",
     "dialogIntro": "Uma compra, um parcelamento ou uma assinatura que nenhuma integração lê. Entra em Custos e no Resultado.",
@@ -6282,7 +6283,8 @@
       "shares": "Escolha o produto (ou os produtos) que pagam.",
       "percent": "Cada percentual é maior que 0, e juntos somam 100% ou menos.",
       "product": "Um dos produtos não é desta organização.",
-      "covers": "Os meses de uso vão de 1 a 120 e não valem para assinatura."
+      "covers": "Os meses de uso vão de 1 a 120 e não valem para assinatura.",
+      "duplicate": "Parece o mesmo gasto que “{name}”, comprado em {day}: mesmo valor, moeda e fornecedor ou descrição. Se for outro gasto, salve mesmo assim."
     },
     "form": {
       "pickProduct": "Escolher produto",
@@ -6380,9 +6382,23 @@
       "delete": "Excluir",
       "deleteTitle": "Excluir “{name}”?",
       "deleteBody": "Ele sai de todos os meses em que contou. Não dá para desfazer.",
-      "deleteConfirm": "Excluir gasto"
+      "deleteConfirm": "Excluir gasto",
+      "saveAnyway": "Salvar mesmo assim"
     },
-    "noCharge": "Sem cobrança neste mês"
+    "noCharge": "Sem cobrança neste mês",
+    "csv": {
+      "date": "Data",
+      "description": "Descrição",
+      "vendor": "Fornecedor",
+      "category": "Categoria",
+      "tag": "Etiqueta",
+      "origin": "Origem",
+      "how": "Como paga",
+      "owner": "Quem paga",
+      "amount": "Valor ({currency})",
+      "charge": "Cobrança",
+      "currency": "Moeda da cobrança"
+    }
   },
   "result": {
     "title": "Resultado",
