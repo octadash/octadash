@@ -57,6 +57,7 @@ createdb octadash_e2e   # or: docker compose -f docker-compose.dev.yml exec post
 DATABASE_URL=postgres://…/octadash_e2e pnpm db:migrate
 pnpm --filter @octadash/web build
 DATABASE_URL=postgres://…/octadash_e2e OCTADASH_URL=http://localhost:3000 \
+  OCTADASH_INGEST_URL=http://localhost:4000 \
   OCTADASH_SECRET=… pnpm --filter @octadash/e2e e2e
 ```
 
