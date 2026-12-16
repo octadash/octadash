@@ -155,6 +155,7 @@ interface Words {
   downFor: (duration: string) => string
   /** "Seen from 2 of 3 places: this server, Frankfurt." */
   downFrom: (count: number, checked: number, places: string) => string
+  sharedOutage: (products: string) => string
   thisServer: string
   wasDownFor: (duration: string) => string
   manyDown: (count: number) => string
@@ -336,6 +337,7 @@ const words: Record<AlertLocale, Words> = {
     },
     downFor: (d) => `Down for ${d}.`,
     downFrom: (n, of, places) => `Seen from ${n} of ${of} places: ${places}.`,
+    sharedOutage: (list) => `${list} also use it, so it may be the same incident there.`,
     thisServer: 'this server',
     wasDownFor: (d) => `It was down for ${d}.`,
     manyDown: (n) => `${n} monitors are down`,
@@ -537,6 +539,7 @@ const words: Record<AlertLocale, Words> = {
     },
     downFor: (d) => `Fora do ar há ${d}.`,
     downFrom: (n, of, places) => `Visto de ${n} de ${of} locais: ${places}.`,
+    sharedOutage: (list) => `${list} também usam, então pode ser o mesmo incidente lá.`,
     thisServer: 'este servidor',
     wasDownFor: (d) => `Ficou fora do ar por ${d}.`,
     manyDown: (n) => `${n} monitores fora do ar`,
@@ -683,6 +686,8 @@ interface IncidentData {
   server?: 'spans' | 'logs'
   /** Monitor down, checked from more than one place: the places that saw it down, and how many checked. */
   places?: { down: string[]; checked: number }
+  /** Provider outage: the other products that use the provider. */
+  usedBy?: string[]
   /** New issue: the issue and its first event's type, message and place. */
   issueId?: string
   type?: string
@@ -1064,9 +1069,13 @@ export function describe(
           data.places.down.map((name) => name || w.thisServer).join(', '),
         )
       : ''
+  const shared =
+    incident.kind === 'provider_down' && data.usedBy && data.usedBy.length > 0
+      ? w.sharedOutage(data.usedBy.join(', '))
+      : ''
   return {
     title,
-    detail: [reason ? `${reason}.` : '', places, since].filter(Boolean).join(' '),
+    detail: [reason ? `${reason}.` : '', places, shared, since].filter(Boolean).join(' '),
   }
 }
 

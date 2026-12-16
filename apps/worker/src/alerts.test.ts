@@ -161,6 +161,18 @@ describe('alert text', () => {
       providersDown,
     })
     expect(back.body).not.toContain('may be the cause')
+    // A provider used by other products says so: one shared incident, not one per product.
+    const shared = alertMessage(
+      [
+        incident({
+          kind: 'provider_down',
+          data: { name: 'OpenAI', url: 'https://status.openai.com', usedBy: ['Blog', 'Shop'] },
+        }),
+      ],
+      'open',
+      { now: NOW, locale: 'en', panelUrl: 'https://octa.example.com' },
+    )
+    expect(shared.body).toContain('Blog, Shop also use it, so it may be the same incident there.')
   })
 
   it('says one outage with its reason and how long', () => {

@@ -1706,7 +1706,8 @@
       "peopleInactive": "{count} pessoas ficaram {days} dias sem usar o produto nos últimos 7 dias; o normal é cerca de {expected} por semana.",
       "emailProblems": "{bounced, plural, one {# recusa definitiva} other {# recusas definitivas}} ({bounce}%) e {complained, plural, one {# reclamação de spam} other {# reclamações de spam}} ({complaint}%) em {emails} e-mails nas últimas 24 horas. Os provedores suspendem o envio perto de 5% de recusas ou 0,1% de reclamações.",
       "emailDkim": "{status, select, weak {A chave DKIM {selector} de {name} tem menos de 1024 bits} other {{name} não tem chave DKIM {selector} no DNS}}, e o e-mail dele pode ir para o spam ou ser recusado.",
-      "emailOnboarding": "{signups, plural, one {# pessoa se cadastrou} other {# pessoas se cadastraram}} nas últimas 24 horas, {reason, select, bouncing {e {bounced} de {emails} e-mails de boas-vindas, confirmação, senha ou convite tiveram recusa definitiva} other {e nenhum e-mail de boas-vindas, confirmação, senha ou convite foi entregue (o normal é cerca de {usual} por dia)}}. O e-mail pode estar impedindo que elas entrem."
+      "emailOnboarding": "{signups, plural, one {# pessoa se cadastrou} other {# pessoas se cadastraram}} nas últimas 24 horas, {reason, select, bouncing {e {bounced} de {emails} e-mails de boas-vindas, confirmação, senha ou convite tiveram recusa definitiva} other {e nenhum e-mail de boas-vindas, confirmação, senha ou convite foi entregue (o normal é cerca de {usual} por dia)}}. O e-mail pode estar impedindo que elas entrem.",
+      "providerShared": "{products} também usam este fornecedor, então pode ser o mesmo incidente lá."
     },
     "onIt": "{name} está cuidando · desde {time}",
     "nobody": "Ninguém cuidando ainda",

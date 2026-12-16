@@ -240,7 +240,18 @@ export default async function EmergencyPage({
                 : kind === 'heartbeat_missed'
                   ? t('summary.heartbeat', { reason: reason ? readable(reason) : '' })
                   : kind === 'provider_down'
-                    ? t('summary.provider', { reason: reason ? readable(reason) : '' })
+                    ? [
+                        t('summary.provider', { reason: reason ? readable(reason) : '' }),
+                        Array.isArray(data.usedBy) && data.usedBy.length > 0
+                          ? t('summary.providerShared', {
+                              products: new Intl.ListFormat(locale, { type: 'conjunction' }).format(
+                                data.usedBy.filter((n): n is string => typeof n === 'string'),
+                              ),
+                            })
+                          : '',
+                      ]
+                        .filter(Boolean)
+                        .join(' ')
                     : kind === 'error_spike'
                       ? t(spike.normal > 0 ? 'summary.spike' : 'summary.spikeNone', {
                           count: spike.count,

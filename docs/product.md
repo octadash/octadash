@@ -879,7 +879,7 @@ causation: the text says "may be", never "caused".
 | Disk growing + logs spiking                                         | the server will fill up                | infra + logs          |
 | Certificate expiring + high traffic                                 | a predictable outage                   | base + web            |
 | Deploy + new critical security finding                              | the new version exposed something      | infra + security      |
-| Same vendor failing on several products                             | shared incident                        | base ("All products") |
+| Same vendor failing on several products (done 2026-12-16)           | shared incident                        | base ("All products") |
 | Several products without events at the same time                    | shared collection or infra is down     | data quality          |
 | Product with no revenue + recurring cost                            | product consuming without return       | revenue + infra cost  |
 

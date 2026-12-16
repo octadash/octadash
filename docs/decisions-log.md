@@ -2344,3 +2344,7 @@ Stripe or another provider is down, apart from the product's own downtime.
   of the last 24 hours (at least 5) with its welcome, confirmation, password
   and invite e-mails (by tag): none delivered while at least one a day arrived
   the week before, or 10% hard bounces. The text says "may".
+- **Same vendor failing on several products is one shared incident.** The
+  provider's own signal opens once, on the product the monitor lives in, and
+  names the other products that use it; their emergencies get one line each
+  (frente 40). No signal per product, so ten products read one outage once.

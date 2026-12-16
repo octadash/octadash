@@ -60,6 +60,7 @@ import {
   markSecurityRun,
   metricCrosses,
   metricValues,
+  monitorUsers,
   NOTICE_KINDS,
   openIncident,
   type PageviewNormal,
@@ -432,6 +433,26 @@ export function createAlerts(deps: AlertsDeps) {
     )
   }
 
+  /** Names of the other products that use a provider monitor, for its shared outage. */
+  async function sharedWith(monitor: { id: string; org_id: string; project_id: string }) {
+    try {
+      const ids = (await monitorUsers(deps.db, monitor.org_id, [monitor.id])).get(monitor.id) ?? []
+      const others = ids.filter((id) => id !== monitor.project_id)
+      if (others.length === 0) return []
+      const rows = await deps.db
+        .selectFrom('project')
+        .select('name')
+        .where('org_id', '=', monitor.org_id)
+        .where('id', 'in', others)
+        .orderBy('name')
+        .execute()
+      return rows.map((r) => r.name)
+    } catch (err) {
+      deps.log.warn({ err, monitor: monitor.id }, 'provider users not read')
+      return []
+    }
+  }
+
   /** The uptime scheduler calls this on every state change it saved. */
   async function onTransition(transition: Transition) {
     const { monitor, to, at, reason, ip } = transition
@@ -444,6 +465,8 @@ export function createAlerts(deps: AlertsDeps) {
               deps.log.warn({ err, monitor: monitor.id }, 'diagnosis failed')
               return null
             })
+      // A provider's outage is shared: it names the other products that use it.
+      const usedBy = monitor.kind === 'status' ? await sharedWith(monitor) : []
       const incident = await openIncident(deps.db, {
         orgId: monitor.org_id,
         projectId: monitor.project_id,
@@ -458,6 +481,7 @@ export function createAlerts(deps: AlertsDeps) {
           status: transition.status ?? null,
           ...(checked ? { checked } : {}),
           ...(transition.places ? { places: transition.places } : {}),
+          ...(usedBy.length > 0 ? { usedBy } : {}),
         },
         at,
       })

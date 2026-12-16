@@ -1706,7 +1706,8 @@
       "peopleInactive": "{count} people went {days} days without using the product in the last 7 days; about {expected} a week is usual.",
       "emailProblems": "{bounced, plural, one {# hard bounce} other {# hard bounces}} ({bounce}%) and {complained, plural, one {# spam complaint} other {# spam complaints}} ({complaint}%) out of {emails} e-mails in the last 24 hours. Providers suspend sending near 5% bounces or 0.1% complaints.",
       "emailDkim": "{status, select, weak {The DKIM key {selector} of {name} is shorter than 1024 bits} other {{name} has no DKIM key {selector} in DNS}}: its e-mail can go to spam or be refused.",
-      "emailOnboarding": "{signups, plural, one {# person} other {# people}} signed up in the last 24 hours, {reason, select, bouncing {and {bounced} of {emails} welcome, confirmation, password or invite e-mails hard-bounced} other {and no welcome, confirmation, password or invite e-mail was delivered (about {usual} a day is usual)}}. The e-mail may be keeping them from getting in."
+      "emailOnboarding": "{signups, plural, one {# person} other {# people}} signed up in the last 24 hours, {reason, select, bouncing {and {bounced} of {emails} welcome, confirmation, password or invite e-mails hard-bounced} other {and no welcome, confirmation, password or invite e-mail was delivered (about {usual} a day is usual)}}. The e-mail may be keeping them from getting in.",
+      "providerShared": "{products} also use this provider, so it may be the same incident there."
     },
     "onIt": "{name} is on it · since {time}",
     "nobody": "Nobody on it yet",
