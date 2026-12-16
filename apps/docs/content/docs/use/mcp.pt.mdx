@@ -175,6 +175,8 @@ ferramentas o assistente vê.
 | `set_container_product` | Monitores: escrita | Dá a apps, serviços ou bancos de uma plataforma o seu produto (ou nenhum), como a escolha da página da conexão. |
 | `set_store_app_product` | Tráfego: escrita | Dá a apps do App Store Connect o seu produto (ou nenhum), como a escolha da página da conta, e pede os relatórios à Apple. |
 | `set_play_app_product` | Tráfego: escrita | Dá a apps do Google Play o seu produto (ou nenhum), como a escolha da página da conta; eles são lidos na próxima leitura. |
+| `search_console` | Tráfego: leitura | Os números da Busca do Google dos sites de um produto, do [Search Console](/pt/use/search-console): cliques, impressões, CTR e posição média nos últimos dias fechados (28 por padrão) contra os dias anteriores, por dia, e as principais consultas e páginas; também cada conta e site com o seu produto. |
+| `set_search_site_product` | Tráfego: escrita | Dá um produto aos sites do Search Console (null para nenhum); lido na próxima leitura, em até três horas. |
 | `connect_deploys`  | Configurações: escrita | Cria o endereço do webhook para onde o GitHub ou a Vercel mandam deploys e responde com a página da conexão, onde o secret aparece ou é colado. |
 | `set_deploy_target_product` | Configurações: escrita | Dá a um repositório do GitHub ou projeto da Vercel o seu produto (ou nenhum), com os deploys antigos, como a escolha da página da conexão. |
 | `remove_deploy_connection` | Configurações: escrita e apagar | Remove uma conexão do GitHub ou da Vercel com os deploys que ela trouxe. |

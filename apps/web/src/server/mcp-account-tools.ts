@@ -205,8 +205,10 @@ const PANEL_PAGES = {
     'App Store Connect: Connect App Store Connect with the Issuer ID, the Key ID and the .p8 file of a Team key with the Admin role (Users and Access, Integrations, App Store Connect API). Then app_store lists the apps and set_store_app_product gives each one its product.',
   google_play_keys:
     'Google Play: Connect Google Play with the JSON key file of a read-only service account (invited in Play Console › Users and permissions with "View app information and download bulk reports") and the Cloud Storage URI of the reports bucket (Play Console › Download reports › Statistics). Then google_play lists the apps and set_play_app_product gives each one its product.',
+  search_console_keys:
+    'Google Search Console: Connect Search Console with the JSON key file of a service account added as a user (Restricted is enough) of each site in Search Console › Settings › Users and permissions, with the Google Search Console API on in its Google Cloud project. Then search_console lists the sites and set_search_site_product gives each one its product.',
   integrations:
-    'Integrations: every cost and money account of the organization, its state and the products that use it, and Connect account; the hosting platforms (Connect Coolify, its token); and the App Store Connect and Google Play accounts.',
+    'Integrations: every cost and money account of the organization, its state and the products that use it, and Connect account; the hosting platforms (Connect Coolify, its token); the App Store Connect and Google Play accounts; and the Search Console accounts.',
   source_maps:
     'Errors, source maps: the variables for the build and the token it uploads with (shown once).',
   ai_key:
@@ -429,6 +431,7 @@ export const ACCOUNT_TOOLS: Tool[] = [
           integrations: '/settings/integrations',
           app_store_keys: '/settings/integrations',
           google_play_keys: '/settings/integrations',
+          search_console_keys: '/settings/integrations',
           sso: '/settings/sso',
           ai_key: '/settings/ai',
         }[which]

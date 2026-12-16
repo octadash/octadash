@@ -6326,6 +6326,73 @@
       "notFound": "Conta ou app não encontrado."
     }
   },
+  "searchConsole": {
+    "connect": {
+      "button": "Conectar Search Console",
+      "title": "Conectar o Google Search Console",
+      "body": "Uma conta de serviço feita só para o Octadash, adicionada como usuário de cada site no Search Console. O Octadash lê como os sites aparecem na Busca do Google e não muda nada.",
+      "guideTitle": "Como criar a conta de serviço",
+      "guideOpen": "Abrir o Google Cloud",
+      "file": "Chave da conta de serviço (JSON)",
+      "fileHint": "O arquivo que o Google Cloud baixa quando você cria uma chave JSON. Ele é lido no servidor e guardado criptografado.",
+      "keyInfoLabel": "Sobre a conta de serviço",
+      "name": "Nome",
+      "nameHint": "Opcional. Para diferenciar esta conta de outras, como uma por cliente."
+    },
+    "change": "Trocar chave",
+    "changeTitle": "Trocar a chave",
+    "changeBody": "Um novo arquivo de chave JSON para esta conta. O Octadash confere com o Google antes de salvar.",
+    "changeSubmit": "Conferir e salvar",
+    "back": "Integrações",
+    "pageTitle": "Google Search Console",
+    "pageIntro": "Os sites que esta conta de serviço consegue ler e o produto de cada um.",
+    "infoLabel": "Sobre o Google Search Console",
+    "pageInfo": "O Octadash lê, com uma conta de serviço, os números da Busca do Google de cada site em que você adicionar a conta: cliques, impressões, CTR e posição média por dia, e as 1000 principais consultas, páginas, países e aparelhos de cada dia. Lê a cada três horas, só os dias que o Google já fechou (dois ou três dias depois), e 16 meses para trás na primeira vez. Não lê mais nada e não muda nada no Search Console.",
+    "sectionTitle": "Busca",
+    "sectionIntro": "Como os seus sites aparecem na Busca do Google, na página SEO de cada produto.",
+    "sectionEmpty": "Nenhuma conta do Search Console ainda. Conecte uma para ver cliques, impressões e posição em SEO.",
+    "sitesCount": "{count, plural, =0 {Nenhum site} one {# site} other {# sites}}, {owned} com produto ({products, plural, one {# produto} other {# produtos}})",
+    "columns": {
+      "account": "Conta",
+      "state": "Estado",
+      "sites": "Sites",
+      "site": "Site",
+      "product": "Produto"
+    },
+    "remove": "Remover",
+    "removeTitle": "Remover {name}?",
+    "removeBody": "O Octadash para de ler esta conta e esquece os sites, os produtos deles e todos os números lidos. Nada muda no Search Console; remova a conta de serviço lá se quiser.",
+    "removeConfirm": "Remover conta",
+    "email": "Conta de serviço",
+    "state": "Estado",
+    "failing": "Leitura falhou",
+    "read": "Lido {time}",
+    "importing": "Primeira leitura em até três horas",
+    "emptyTitle": "Nenhum site para esta conta de serviço ainda",
+    "emptyBody": "O Search Console não lista nenhum site que ela consiga ler. Em Search Console › Configurações › Usuários e permissões de cada site, adicione {email} como usuário (Restrito basta). O Octadash olha de novo a cada três horas.",
+    "productsHint": "Escolha o produto de cada site. O Octadash lê na próxima leitura, e a Busca do Google aparece na página SEO do produto.",
+    "sitesTitle": "Sites",
+    "states": {
+      "noProduct": "Sem produto, não é lido",
+      "failing": "Não deu para ler",
+      "waiting": "Esperando dados",
+      "waitingFirst": "Lido na próxima leitura, em até três horas.",
+      "waitingRead": "O Google ainda não fechou nenhum dia deste site.",
+      "reading": "Números fechados até {day}",
+      "partly": "Alguns dias não puderam ser lidos: {error}",
+      "open": "Abrir SEO de {product}"
+    },
+    "productLabel": "Produto de {name}",
+    "noProduct": "Sem produto",
+    "saved": "Salvo",
+    "gone": "O Search Console não lista mais: {names}. Os dados ficam.",
+    "errors": {
+      "file": "O arquivo JSON está faltando ou não é uma chave de conta de serviço (Google Cloud › IAM › Contas de serviço › Chaves › Adicionar chave › JSON).",
+      "key": "O Google recusou a chave da conta de serviço. Crie uma nova chave JSON para ela e tente de novo.",
+      "keyWith": "O Google recusou a chave da conta de serviço: {message}",
+      "notFound": "Esta conta não existe mais. Recarregue a página."
+    }
+  },
   "playArea": {
     "title": "Google Play",
     "intro": "Como as pessoas acham o {product} no Google Play, instalam e como o app Android se comporta.",
@@ -6903,6 +6970,30 @@
         "meaning": "Links da página para outras páginas do mesmo site respondem erro. Visitantes e buscadores dão com a cara na porta.",
         "fix": "Corrija ou tire cada link. O Octadash segue todo dia os primeiros links da página."
       }
+    },
+    "searchConsole": {
+      "title": "Busca do Google",
+      "infoLabel": "Sobre a Busca do Google",
+      "info": "Do Google Search Console: quantas vezes os sites do produto apareceram na Busca do Google (impressões), quantas vezes as pessoas clicaram, a taxa de cliques (CTR) e a posição média, sendo 1 o topo. Os últimos 28 dias que o Google já fechou, contra os 28 anteriores. A posição é a média pelas impressões, como o Search Console faz.",
+      "period": "{from} a {to}, dias fechados",
+      "clicks": "Cliques",
+      "impressions": "Impressões",
+      "ctr": "CTR",
+      "position": "Posição média",
+      "vsBefore": "{change} contra os 28 dias anteriores",
+      "positionBefore": "{position} nos 28 dias anteriores",
+      "topQueries": "Principais consultas",
+      "topPages": "Principais páginas",
+      "query": "Consulta",
+      "page": "Página",
+      "noRows": "Nada ainda. As principais consultas e páginas chegam nas próximas leituras.",
+      "notConnected": "Conecte o Google Search Console para ver cliques, impressões e posição vindos do próprio Google.",
+      "connect": "Conectar em Integrações",
+      "noSite": "Nenhum site do Search Console é deste produto ainda.",
+      "pickSite": "Escolha na página da conta",
+      "waiting": "Esperando os primeiros dias fechados de {sites}. O Google fecha um dia dois ou três dias depois.",
+      "failed": "Não deu para ler os números do Search Console agora. Recarregue em instantes.",
+      "sites": "Sites: {sites}"
     }
   },
   "uptimeLocations": {

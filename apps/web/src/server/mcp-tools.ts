@@ -101,6 +101,7 @@ import { ONCALL_TOOLS } from './mcp-oncall-tools'
 import { OPERATION_TOOLS } from './mcp-operation-tools'
 import { PLAY_TOOLS } from './mcp-play-tools'
 import { POSTMORTEM_TOOLS } from './mcp-postmortem-tools'
+import { SEARCH_TOOLS } from './mcp-search-tools'
 import { SETUP_TOOLS } from './mcp-setup-tools'
 import {
   type McpContext,
@@ -1927,6 +1928,7 @@ export const MCP_TOOLS: Tool[] = withAudit([
   ...TRACKER_TOOLS,
   ...STORE_TOOLS,
   ...PLAY_TOOLS,
+  ...SEARCH_TOOLS,
   ...CUSTOMER_TOOLS,
   ...SSO_TOOLS,
   ...TEAM_TOOLS,

@@ -1,0 +1,66 @@
+---
+title: Google Search Console
+description: Connect Search Console with a read-only service account and see clicks, impressions, CTR, position and the top queries and pages of each product's sites in SEO.
+---
+
+Octadash reads Google Search numbers of your sites from Search Console: how
+often each site showed up (impressions), how often people clicked, the share of
+clicks (CTR) and the average position, by day, and the top queries, pages,
+countries and devices of each day. They show in each product's
+[SEO](/use/seo) page, under **Google Search**. One account serves every
+product: each site picks its product.
+
+## Create the service account
+
+Use a service account made only for Octadash, or the one you made for
+[Google Play](/use/google-play). It only reads.
+
+1. In [Google Cloud](https://console.cloud.google.com/iam-admin/serviceaccounts),
+   open **IAM and admin** > **Service accounts** and create one named
+   `octadash`. It needs no role in the project.
+2. Open it > **Keys** > **Add key** > **Create new key** > **JSON**. Keep the
+   file it downloads.
+3. In the same project, turn on the
+   [Google Search Console API](https://console.cloud.google.com/apis/library/searchconsole.googleapis.com)
+   (**APIs and services** > **Library**).
+4. In [Search Console](https://search.google.com/search-console), for each
+   site: **Settings** > **Users and permissions** > **Add user**, paste the
+   service account's email and pick **Restricted**.
+
+A service account, not a Google sign-in: every self-hosted Octadash would
+otherwise need its own Google app verified by Google, and the same file works
+for every site you add it to.
+
+## Connect it
+
+In **Settings** > **Integrations** > **Search**, click **Connect Search
+Console** and choose the JSON file. Octadash checks with Google that the key
+signs in, keeps it encrypted and lists the sites it can read. The file never
+comes back to the browser; **Change key** replaces it.
+
+On the account's page, pick the **product** of each site. A site without a
+product is not read.
+
+## What is read
+
+- Every three hours, only days Google has made final (two or three days
+  late). The first read brings 16 months of days.
+- Per day: clicks, impressions, CTR and position of the whole site (web
+  search, the All tab).
+- Per day: the top 1000 queries, pages, countries and devices, as the API
+  returns them, a month of days per read, newest first.
+- Everything read is kept, also what no screen shows yet. Removing the account
+  forgets its sites and every number read.
+
+## In SEO
+
+**Google Search** shows the last 28 days with final numbers against the 28
+before: clicks, impressions, CTR and average position (averaged by
+impressions, as Search Console does), and the top 10 queries and pages.
+
+## MCP
+
+`search_console` gives the same numbers (any number of days from 7 to 90) and
+lists every account and site with its product; `set_search_site_product` gives
+a site its product. Connecting takes the key file, so it stays in the panel
+(`panel_page` `search_console_keys`). See [MCP](/use/mcp).

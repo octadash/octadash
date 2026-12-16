@@ -35,6 +35,7 @@ import { SEO_CHECKS } from '@/lib/seo-checks'
 import { services } from '@/server/context'
 import { canManage, requireOrg } from '@/server/session'
 import { listProjects } from '@/server/visible'
+import { SearchConsoleCard } from './seo-search-console'
 
 const SEVERITIES: FindingSeverity[] = ['critical', 'high', 'medium', 'low']
 const RANK: Record<FindingSeverity, number> = { critical: 0, high: 1, medium: 2, low: 3 }
@@ -113,6 +114,7 @@ export async function SeoView({
             </Button>
           </EmptyContent>
         </Empty>
+        <SearchConsoleCard orgId={orgId} projectIds={ids} manager={manager} />
       </div>
     )
   }
@@ -315,6 +317,8 @@ export async function SeoView({
           )}
         </CardContent>
       </Card>
+
+      <SearchConsoleCard orgId={orgId} projectIds={ids} manager={manager} />
 
       {active.length === 0 && (
         <Empty className="border border-dashed border-border">

@@ -172,6 +172,8 @@ the assistant sees.
 | `set_container_product` | Monitors: write | Gives apps, services or databases of a platform their product (or none), as the picker on the connection page. |
 | `set_store_app_product` | Traffic: write | Gives App Store Connect apps their product (or none), as the picker on the account page, and asks Apple for their reports. |
 | `set_play_app_product` | Traffic: write | Gives Google Play apps their product (or none), as the picker on the account page; they are read at the next read. |
+| `search_console` | Traffic: read | Google Search numbers of a product's sites from [Search Console](/use/search-console): clicks, impressions, CTR and average position over the last final days (28 by default) against the days before, per day, and the top queries and pages; also every account and site with its product. |
+| `set_search_site_product` | Traffic: write | Gives Search Console sites their product (null for none); read at the next read, within three hours. |
 | `connect_deploys`  | Settings: write | Makes the webhook address GitHub or Vercel sends deploys to and answers with the connection's page, where the secret is shown or pasted. |
 | `set_deploy_target_product` | Settings: write | Gives a GitHub repository or a Vercel project its product (or none), with its past deploys, as the picker on the connection page. |
 | `remove_deploy_connection` | Settings: write and delete | Removes a GitHub or Vercel connection with the deploys it brought. |

@@ -6326,6 +6326,73 @@
       "notFound": "Account or app not found."
     }
   },
+  "searchConsole": {
+    "connect": {
+      "button": "Connect Search Console",
+      "title": "Connect Google Search Console",
+      "body": "A service account made only for Octadash, added as a user of each site in Search Console. Octadash reads how the sites show up in Google Search and changes nothing.",
+      "guideTitle": "How to make the service account",
+      "guideOpen": "Open Google Cloud",
+      "file": "Service account key (JSON)",
+      "fileHint": "The file Google Cloud downloads when you create a JSON key. It is read on the server and kept encrypted.",
+      "keyInfoLabel": "About the service account",
+      "name": "Name",
+      "nameHint": "Optional. To tell this account from others, such as one per client."
+    },
+    "change": "Change key",
+    "changeTitle": "Change the key",
+    "changeBody": "A new JSON key file for this account. Octadash checks it with Google before saving.",
+    "changeSubmit": "Check and save",
+    "back": "Integrations",
+    "pageTitle": "Google Search Console",
+    "pageIntro": "The sites this service account can read and the product of each.",
+    "infoLabel": "About Google Search Console",
+    "pageInfo": "Octadash reads, with a service account, Google Search numbers of each site you add it to: clicks, impressions, CTR and average position per day, and the top 1000 queries, pages, countries and devices of each day. It reads every three hours, only days Google has made final (two or three days late), and 16 months back the first time. It reads nothing else and changes nothing in Search Console.",
+    "sectionTitle": "Search",
+    "sectionIntro": "How your sites show up in Google Search, in each product's SEO page.",
+    "sectionEmpty": "No Search Console account yet. Connect one to see clicks, impressions and position in SEO.",
+    "sitesCount": "{count, plural, =0 {No site} one {# site} other {# sites}}, {owned} with a product ({products, plural, one {# product} other {# products}})",
+    "columns": {
+      "account": "Account",
+      "state": "State",
+      "sites": "Sites",
+      "site": "Site",
+      "product": "Product"
+    },
+    "remove": "Remove",
+    "removeTitle": "Remove {name}?",
+    "removeBody": "Octadash stops reading this account and forgets its sites, their products and every number it read. Nothing changes in Search Console; remove the service account there if you like.",
+    "removeConfirm": "Remove account",
+    "email": "Service account",
+    "state": "State",
+    "failing": "Reading failed",
+    "read": "Read {time}",
+    "importing": "First read within three hours",
+    "emptyTitle": "No site for this service account yet",
+    "emptyBody": "Search Console lists no site it can read. In Search Console › Settings › Users and permissions of each site, add {email} as a user (Restricted is enough). Octadash looks again every three hours.",
+    "productsHint": "Pick the product of each site. Octadash reads it at the next read, and Google Search shows up in the product's SEO page.",
+    "sitesTitle": "Sites",
+    "states": {
+      "noProduct": "No product: not read",
+      "failing": "Could not read",
+      "waiting": "Waiting for data",
+      "waitingFirst": "Read at the next read, within three hours.",
+      "waitingRead": "Google has no final day for this site yet.",
+      "reading": "Final numbers up to {day}",
+      "partly": "Some days could not be read: {error}",
+      "open": "Open SEO of {product}"
+    },
+    "productLabel": "Product of {name}",
+    "noProduct": "No product",
+    "saved": "Saved",
+    "gone": "Search Console no longer lists: {names}. The data stays.",
+    "errors": {
+      "file": "The JSON file is missing or is not a service account key (Google Cloud › IAM › Service accounts › Keys › Add key › JSON).",
+      "key": "Google refused the service account key: make a new JSON key for it and try again.",
+      "keyWith": "Google refused the service account key: {message}",
+      "notFound": "This account no longer exists. Reload the page."
+    }
+  },
   "playArea": {
     "title": "Google Play",
     "intro": "How people find {product} on Google Play, install it and how its Android app holds up.",
@@ -6903,6 +6970,30 @@
         "meaning": "Links on the page to other pages of the same site answer an error: visitors and search engines hit a dead end.",
         "fix": "Fix or remove each link. Octadash follows the first links of the page each day."
       }
+    },
+    "searchConsole": {
+      "title": "Google Search",
+      "infoLabel": "About Google Search",
+      "info": "From Google Search Console: how often the product's sites showed up in Google Search (impressions), how often people clicked, the share of clicks (CTR) and the average position, 1 being the top. The last 28 days Google has made final, against the 28 before. Position is averaged by impressions, as Search Console does.",
+      "period": "{from} to {to}, final days",
+      "clicks": "Clicks",
+      "impressions": "Impressions",
+      "ctr": "CTR",
+      "position": "Average position",
+      "vsBefore": "{change} against the 28 days before",
+      "positionBefore": "{position} in the 28 days before",
+      "topQueries": "Top queries",
+      "topPages": "Top pages",
+      "query": "Query",
+      "page": "Page",
+      "noRows": "Nothing yet: the top queries and pages come over the next reads.",
+      "notConnected": "Connect Google Search Console to see clicks, impressions and position from Google itself.",
+      "connect": "Connect in Integrations",
+      "noSite": "No Search Console site belongs to this product yet.",
+      "pickSite": "Pick it on the account page",
+      "waiting": "Waiting for the first final days of {sites}. Google closes a day two or three days later.",
+      "failed": "Search Console numbers could not be read just now. Reload in a moment.",
+      "sites": "Sites: {sites}"
     }
   },
   "uptimeLocations": {

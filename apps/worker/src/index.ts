@@ -61,6 +61,7 @@ import { registerJobs } from './jobs'
 import { createMoney, registerMoneyJobs } from './money'
 import { createPlay, registerPlayJobs } from './play'
 import { EventRouter } from './routing'
+import { createSearchConsole, registerSearchConsoleJobs } from './search-console'
 import { createRdap } from './security-checks'
 import { createReleaseKeeper, createSymbolicator, registerSourceMapJobs } from './source-maps'
 import { createStores, registerStoreJobs } from './stores'
@@ -142,6 +143,10 @@ await registerCostJobs(boss, createCosts({ db, secret: env.OCTADASH_SECRET, log 
 await registerInfraJobs(boss, createInfra({ db, secret: env.OCTADASH_SECRET, log, boss, live }))
 await registerStoreJobs(boss, createStores({ db, clickhouse, secret: env.OCTADASH_SECRET, log }))
 await registerPlayJobs(boss, createPlay({ db, clickhouse, secret: env.OCTADASH_SECRET, log }))
+await registerSearchConsoleJobs(
+  boss,
+  createSearchConsole({ db, clickhouse, secret: env.OCTADASH_SECRET, log }),
+)
 await registerExportJobs(
   boss,
   createExports({

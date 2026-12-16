@@ -2440,7 +2440,19 @@ product, named by the app with `$customer`.
   average of the 4 weeks before, from 50 usual visits). Both say "may"; the
   organic one names the SEO findings open, never a cause.
 - **Visits from search come from Traffic's Search channel**, so the area works
-  without any Google account. Search Console (impressions, clicks, position)
-  is the next step, through a service account added as a user of the property,
-  the pattern of Google Play: OAuth would need a verified Google app for every
-  self-hosted install.
+  without any Google account.
+- **Search Console through a service account** added as a user of each
+  property, the pattern of Google Play: OAuth would need a verified Google app
+  for every self-hosted install. Kept as a store account (sites in `store_app`,
+  numbers in `store_rows` with reports `search_days`, `search_queries`,
+  `search_pages`, `search_countries`, `search_devices`), so no new table, and
+  removing the account forgets its rows like the stores do.
+- **Only final days**, read every three hours: 16 months of daily totals on the
+  first read, then the last 10 days again; the splits a day at a time (top 1000
+  rows each, what the API answers), a month of days per run, newest first, never
+  read twice. CTR is clicks over impressions of the period and position is
+  averaged by impressions, as Search Console shows them; never an average of
+  daily averages.
+- `organic_dropped` stays on Traffic's visits: it works without Search Console
+  and counts visits, not clicks. Using clicks when Search Console is there is a
+  later step.
