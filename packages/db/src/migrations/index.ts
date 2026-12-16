@@ -77,9 +77,9 @@ import * as m0075 from './0075_usage_extras'
 import * as m0076 from './0076_login_failures'
 import * as m0077 from './0077_code_repos'
 import * as m0078 from './0078_seo'
-import * as m0079 from './0079_auth_attempts'
-import * as m0080 from './0080_member_areas'
-import * as m0081 from './0081_scim_tokens'
+import * as m0082 from './0082_auth_attempts'
+import * as m0083 from './0083_member_areas'
+import * as m0084 from './0084_scim_tokens'
 
 /**
  * Migrations are imported statically (not read from disk) so they survive
@@ -164,7 +164,7 @@ export const migrations: Record<string, Migration> = {
   '0076_login_failures': m0076,
   '0077_code_repos': m0077,
   '0078_seo': m0078,
-  '0079_auth_attempts': m0079,
-  '0080_member_areas': m0080,
-  '0081_scim_tokens': m0081,
+  '0082_auth_attempts': m0082,
+  '0083_member_areas': m0083,
+  '0084_scim_tokens': m0084,
 }

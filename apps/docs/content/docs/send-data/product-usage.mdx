@@ -100,6 +100,19 @@ It is raised at 30% under the expected with at least 10 sign-ups expected, so a
 small product going from 2 to 1 is not "−50%". Both numbers, and turning it
 into an emergency that sends a message, are in **Alert rules**.
 
+## Visits but no sign-ups
+
+People keep coming and nobody signs up: usually a broken form, button or
+sign-up API, and it shows hours before **Sign-ups dropped** can. Every hour
+Octadash compares the last 6 hours with the same hours of the 7 days before.
+With no sign-up in them, page views at 70% or more of the usual and at least 3
+sign-ups usually in those hours, it raises a signal that says sign-up **may**
+be broken. It ends with the next sign-up, or when page views fall too. The
+hours, the share of traffic and the minimum are in **Alert rules**.
+
+A production [deploy](/use/deploys#fewer-sign-ups-after-a-deploy) followed by
+fewer sign-ups has its own signal.
+
 ## One event up close
 
 Open an event in the **Product usage** list to see it on its own: how many

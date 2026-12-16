@@ -97,6 +97,33 @@ produtos ou para um.
 Uma emergência de **Pico de erros** também diz quando um deploy de produção
 entrou no ar na hora anterior.
 
+## Menos cadastros depois de um deploy
+
+A regra **Menos cadastros depois de um deploy** é um sinal que já vem ligado
+para produtos com [cadastros](/pt/send-data/product-usage#o-seu-evento-de-cadastro). Quando as
+horas que ela observa depois de um deploy de produção acabam, compara os
+cadastros nelas com as mesmas horas de cada um dos 7 dias anteriores:
+
+| Número | Padrão | O que é |
+| ------ | ------ | ------- |
+| Observar | 2 horas | Horas depois de cada deploy |
+| Abaixo do normal | 60% | Os cadastros nessas horas caíram tanto abaixo da média dos dias anteriores |
+| Pelo menos | 5 cadastros | Com menos que isso nessas horas não é julgado, então 2 virando 0 não diz nada |
+
+De dois deploys dentro dessas horas, só o último é julgado. O sinal diz que o
+deploy **pode** ter quebrado o cadastro e termina quando os cadastros voltam,
+quando outro deploy de produção entra no ar ou depois de um dia.
+
+## Achado de segurança novo depois de um deploy
+
+A regra **Achado de segurança novo depois de um deploy** é um sinal que já vem
+ligado. Um [achado de segurança](/pt/use/security) crítico ou alto visto pela
+primeira vez até um dia depois que um deploy de produção do produto entrou no
+ar abre o sinal, com o deploy e os achados, e diz que o deploy **pode** ter
+exposto. Produto checado há menos de um dia antes do deploy fica de fora, para
+a primeira checagem nunca culpar um deploy. Um sinal por deploy; termina quando
+os achados são corrigidos ou aceitos como risco.
+
 ## Pergunte a um assistente
 
 O [servidor MCP](/pt/use/mcp) tem `deploys` (todo deploy de toda origem, com as

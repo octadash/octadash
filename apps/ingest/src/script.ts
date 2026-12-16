@@ -199,6 +199,7 @@ const SOURCE = `(function () {
     if (vid) props.$visitor_id = vid;
     props.client = /-extension:$/.test(location.protocol) ? 'extension' : 'web';
     for (var k in properties) props[k] = properties[k];
+    // Page views, page leaves and identify are the script's own: the navigation crumb already tells.
     if (name !== '$pageview' && name !== '$pageleave' && name !== '$identify') crumb('event', name);
     var event = { event: name, timestamp: Date.now(), properties: props };
     if (uid) event.distinct_id = uid;

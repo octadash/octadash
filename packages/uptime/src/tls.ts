@@ -1,5 +1,6 @@
 import { connect, type SecureVersion } from 'node:tls'
 import { assertPublicHost } from './net'
+import { checkRevocation, type Revocation } from './revocation'
 
 /** What one TLS handshake with a server gave. */
 export type Handshake =
@@ -13,6 +14,10 @@ export type Handshake =
       bits: number | null
       /** The elliptic curve of the key, for an EC certificate; null for RSA. */
       curve: string | null
+      /** The server's certificate (DER), to ask its authority whether it was revoked. */
+      certificate?: Buffer | null
+      /** The certificate that signed it, when the server sent it. */
+      issuer?: Buffer | null
     }
   | {
       ok: false
@@ -77,8 +82,10 @@ export const tlsHandshake: HandshakeFn = (options) =>
       done({ ok: false, code, local: LOCAL_ERRORS.has(code) })
     })
     socket.once('secureConnect', () => {
-      const cert = socket.getPeerCertificate()
+      const cert = socket.getPeerCertificate(true)
       const error = socket.authorizationError
+      const issuer = cert?.issuerCertificate
+      const raw = cert?.raw ?? null
       done({
         ok: true,
         protocol: socket.getProtocol(),
@@ -86,6 +93,9 @@ export const tlsHandshake: HandshakeFn = (options) =>
         authorizationError: error ? String((error as { code?: string }).code ?? error) : null,
         bits: typeof cert?.bits === 'number' ? cert.bits : null,
         curve: (cert as { asn1Curve?: string } | undefined)?.asn1Curve ?? null,
+        certificate: raw,
+        // A self-signed certificate is its own issuer: there is no authority to ask.
+        issuer: issuer?.raw && raw && !issuer.raw.equals(raw) ? issuer.raw : null,
       })
     })
   })
@@ -109,6 +119,8 @@ export interface TlsReport {
   anonymous: boolean | null
   /** False when the server only offers ciphers without forward secrecy. */
   forwardSecrecy: boolean | null
+  /** Whether the certificate's authority revoked it; null when nothing could say. */
+  revocation?: Revocation | null
 }
 
 /** Old ciphers and versions are only offered with OpenSSL's lowest security level. */
@@ -126,6 +138,7 @@ export async function probeTls(
     allowPrivate?: boolean
     handshake?: HandshakeFn
     resolve?: typeof assertPublicHost
+    revocation?: (certificate: Buffer, issuer: Buffer | null) => Promise<Revocation | null>
   } = {},
 ): Promise<TlsReport | null> {
   const handshake = options.handshake ?? tlsHandshake
@@ -156,6 +169,13 @@ export async function probeTls(
     main.protocol === 'TLSv1.3'
       ? true
       : await accepted({ maxVersion: 'TLSv1.2', ciphers: 'ECDHE:DHE:!aNULL:!eNULL' })
+  const revocation = main.certificate
+    ? await (
+        options.revocation ??
+        ((certificate, issuer) =>
+          checkRevocation(certificate, issuer, { allowPrivate: options.allowPrivate }))
+      )(main.certificate, main.issuer ?? null)
+    : null
   return {
     protocol: main.protocol,
     cipher: main.cipher,
@@ -165,5 +185,6 @@ export async function probeTls(
     old: { TLSv1: v1, 'TLSv1.1': v11 },
     anonymous,
     forwardSecrecy,
+    revocation,
   }
 }

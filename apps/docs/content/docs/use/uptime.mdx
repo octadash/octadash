@@ -179,10 +179,13 @@ whole organization or, under **Product settings**, for one product:
 | Disk filling up      | a [server](/use/containers#servers) disk is full in some hours at its pace, or holds some percent | 48 hours, 90% |
 | Error spike          | errors in 15 minutes reach some times the normal for that hour, with a minimum | 5 times, 20 errors |
 | More errors after a deploy | a signal: errors in the minutes after a production [deploy](/use/deploys) reach some times those in the same minutes before, with a minimum | 30 minutes, 3 times, 10 errors |
+| Fewer sign-ups after a deploy | a signal: sign-ups in the hours after a production [deploy](/use/deploys#fewer-sign-ups-after-a-deploy) fell well under the same hours of the 7 days before, with a minimum | 2 hours, 60% under, 5 expected |
+| New security finding after a deploy | a signal: a critical or high [security finding](/use/security) first seen within a day after a production [deploy](/use/deploys#new-security-finding-after-a-deploy) | signal |
 | Key event stopped    | a key event did not arrive in the time it usually takes, at an hour it came on at least 6 of the last 7 days, with a minimum (a rarer event needs an [event alert](/send-data/product-usage#event-alerts)) | 5 events, 30 minutes |
 | Service went quiet   | a [service](/send-data/logs#a-service-that-stops-sending) sent no log, trace or metric for a multiple of its longest quiet at this time on the last 7 days, at a time it sends on almost every day, with a minimum (each service can be set off or to fixed minutes) | 2 × its longest quiet, 10 minutes |
 | Page views dropped   | a signal: page views in 24 hours well under a usual day while the server keeps its pace, with a minimum | 30% under, 100 a day |
 | Sign-ups dropped     | a signal: sign-ups in the last 24 hours under what is expected, with a minimum | 30% under, 10 expected |
+| Visits but no sign-ups | a signal: no sign-up in the last hours while page views kept at least a share of the same hours of the 7 days before, with a minimum ([more](/send-data/product-usage#visits-but-no-sign-ups)) | 6 hours, 70% of traffic, 3 expected |
 | People going inactive | a signal: people who went the product's inactive days without any event, in the last 7 days, over the weekly average of the 4 weeks before, with a minimum ([activation and inactive people](/send-data/product-usage#activation-and-inactive-people)) | 50% over, 10 people |
 | Spike of failed logins | a signal: failed logins in the last hour, counted by the event the product picked, over its hourly normal of the week before ([failed logins](/use/security#failed-logins)) | 5× normal, 20 failures |
 | Products stopped together | a signal: several products that send events in most hours stopped at the same time, each for some minutes or three of its usual gaps ([data quality](/use/data-quality#products-stopped-together)) | 2 products, 30 minutes |
@@ -190,7 +193,10 @@ whole organization or, under **Product settings**, for one product:
 | Event alert          | an [event alert](/send-data/product-usage#event-alerts) crossed its limit (each alert says emergency or signal) | your alerts     |
 | Metric alert         | a [metric alert](/send-data/logs#metric-alerts) crossed its limit (each alert says emergency or signal) | your alerts     |
 | Payments failing     | a share of the charges in 15 minutes failed, with a minimum                    | 20%, 10 charges |
+| Visits but no charges | a signal: no charge at all, not even a failed one, in the last hours while page views kept at least a share of the same hours of the 7 days before, with a minimum ([more](/use/money#signals-across-areas)) | 12 hours, 70% of traffic, 5 expected |
+| Cancellations after errors | a signal: most paid subscriptions that ended in 7 days belonged to customers the errors hit, at least twice the share of paying customers hit ([more](/use/money#signals-across-areas)) | 3 ended, 50% hit |
 | Cost runaway         | one hour cost some times the normal hour, with a minimum                       | 3 times, US$ 5  |
+| AI cost growing faster than revenue | a signal: AI calls of the last 7 days cost well over a usual week while revenue grew less than half as much ([more](/use/costs#ai-cost-against-revenue)) | 50% over, US$ 10 a week |
 | Free tier            | a signal: a [free tier](/send-data/costs#prices-and-free-tiers) reached its warn percent this period, or ran out | each price's percent |
 | New issue            | an error is seen for the first time (a notice, off by default)                 | off             |
 | Security, one per severity | the daily [security checks](/use/security#alerts) found a new problem of that severity, or one came back | critical: emergency; high and medium: signal; low: off |
