@@ -1,8 +1,17 @@
 import { getTranslations } from 'next-intl/server'
 import { InfoTip } from '@/components/info-tip'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table'
 import type { MoneyHealth } from '@/lib/money-health'
 import { cn } from '@/lib/utils'
+import type { MoneyData } from '@/server/money'
 
 /** Reasons the panel words itself; any other shows as the gateway wrote it. */
 const KNOWN_REASONS = new Set([
@@ -210,5 +219,82 @@ export async function MoneyHealthCards({
         </Card>
       )}
     </section>
+  )
+}
+
+/**
+ * Reconciliation between the gateway and the product: customers who paid for
+ * the first time and that the product has not named since. Teaches how to
+ * turn it on when no product names its customers.
+ */
+export async function UnseenPaymentsCard({
+  unseen,
+  money,
+  locale,
+  timeZone,
+  several,
+  gateways,
+}: {
+  unseen: MoneyData['unseen']
+  money: (minor: number, currency: string) => string
+  locale: string
+  timeZone: string
+  several: boolean
+  gateways: Record<string, string>
+}) {
+  const t = await getTranslations('moneyArea.health.unseen')
+  const day = (date: Date) =>
+    new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short', timeZone }).format(date)
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle className="flex items-center gap-1">
+          <h2 className="text-base font-semibold">{t('title')}</h2>
+          <InfoTip label={t('infoLabel')} title={t('title')}>
+            {t('info')}
+          </InfoTip>
+        </CardTitle>
+      </CardHeader>
+      <CardContent>
+        {unseen.watching === 0 ? (
+          <p className="text-sm text-muted-foreground">{t('off')}</p>
+        ) : unseen.items.length === 0 ? (
+          <p className="text-sm text-muted-foreground">{t('empty')}</p>
+        ) : (
+          <>
+            <p className="mb-3 text-sm text-muted-foreground">
+              {t('intro', { count: unseen.items.length })}
+            </p>
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>{t('paidOn')}</TableHead>
+                  {several && <TableHead>{t('product')}</TableHead>}
+                  <TableHead>{t('charge')}</TableHead>
+                  <TableHead className="text-right">{t('amount')}</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {unseen.items.map((p) => (
+                  <TableRow key={`${p.gateway}:${p.id}`}>
+                    <TableCell className="whitespace-nowrap">{day(p.at)}</TableCell>
+                    {several && <TableCell>{p.product.name}</TableCell>}
+                    <TableCell>
+                      <span className="text-muted-foreground">
+                        {gateways[p.gateway] ?? p.gateway}
+                      </span>{' '}
+                      <code className="text-xs">{p.id}</code>
+                    </TableCell>
+                    <TableCell className="text-right tabular-nums">
+                      {money(p.amount, p.currency)}
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </>
+        )}
+      </CardContent>
+    </Card>
   )
 }

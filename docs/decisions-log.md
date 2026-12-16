@@ -1464,6 +1464,11 @@ owner or admin (or given to the `delete_person` MCP tool).
   the trial ended**: the status alone lies (a past_due subscription is not
   canceled yet), and app stores charge up to a day early. `trial_end` is kept
   like the start date: a read that does not say it leaves the one seen.
+- **Reconciliation is "paid, not seen in the product"**: the product does not
+  tell Octadash who has access, so a first charge whose customer the product
+  never named with `$customer` afterwards (a day of grace) is the signal.
+  Renewals are left out (an inactive customer renewing is not a lockout), and
+  so are products that never send `$customer`, which get a card saying how.
 
 ## Dependency upgrade (2026-12-16)
 

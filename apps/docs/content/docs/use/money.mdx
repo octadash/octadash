@@ -118,8 +118,8 @@ subscription read from it. Nothing changes at the gateway either way.
   fail in 15 minutes, with at least 10 charges. Changeable in the product's
   alert rules.
 - Customers who paid and who **bought again**, and the average sale.
-- **Payment problems**, **Refunds and chargebacks** and **Trial conversion**
-  (below).
+- **Payment problems**, **Refunds and chargebacks**, **Trial conversion** and
+  **Paid, not seen in the product** (below).
 
 ### Payment problems
 
@@ -151,6 +151,18 @@ the period and the subscriptions in a trial now. From Stripe, Paddle and
 RevenueCat; Asaas has no trials. Subscriptions read before December 16, 2026
 show their trial once the gateway sends them again or the account is read
 again.
+
+### Paid, not seen in the product
+
+The check between the gateway and the product: customers who paid for the
+first time in the period and that the product has not named since, with no
+event, [cost or AI call](/send-data/costs#cost-and-margin-per-customer)
+carrying their `$customer` after the charge. A customer who paid and cannot
+get in shows up here, with the charge's date, the gateway and its id to look it
+up. It works for products that send `$customer` with the gateway's customer id
+(on any event once the customer is signed in); until one does, the card says
+how. Only first charges count (a renewal of someone who stopped using the
+product is not this) and only a day after the charge.
 
 ### How MRR moved
 
@@ -190,4 +202,5 @@ With a token that reads Money, the [MCP server](/use/mcp) answers `money`: the
 same totals for a period against the one before, per product, with the latest
 payments, and `mrrMovements`: how MRR moved, with churn split into
 `churnVoluntary` and `churnInvoluntary`. `problems` (overdue, pending, refused
-by reason), `refunds`, `chargebacks` and `trials` match the cards above.
+by reason), `refunds`, `chargebacks`, `trials` and `paidNotSeen` match the
+cards above.

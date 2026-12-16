@@ -1101,7 +1101,7 @@ const READ_AND_ADD_TOOLS: Tool[] = [
     needs: [['money', 'read']],
     title: 'Money',
     description:
-      'Revenue, MRR, new subscriptions, churn and failed charges for a period, against the period before, per product and with the latest payments. mrrMovements says how MRR moved per customer (start + new + reactivation + expansion - contraction - churn = end), with churn split into voluntary and involuntary (lost to failed payments). problems: charges overdue and pending now (up to a year old) and refused in the period by the gateway reason. refunds and chargebacks (open, won, lost) of the charges made in the period, with rates; open and lost chargebacks are already out of revenue. trials: started, ended, converted (a paid charge from a day before the trial ended) and in a trial now; absent when no subscription had a trial. Amounts are in the organization currency, converted at each day rate.',
+      'Revenue, MRR, new subscriptions, churn and failed charges for a period, against the period before, per product and with the latest payments. mrrMovements says how MRR moved per customer (start + new + reactivation + expansion - contraction - churn = end), with churn split into voluntary and involuntary (lost to failed payments). problems: charges overdue and pending now (up to a year old) and refused in the period by the gateway reason. refunds and chargebacks (open, won, lost) of the charges made in the period, with rates; open and lost chargebacks are already out of revenue. trials: started, ended, converted (a paid charge from a day before the trial ended) and in a trial now; absent when no subscription had a trial. paidNotSeen: first charges of customers the product has not named with $customer since paying (a customer who paid and may not get in), for products that send $customer with the gateway customer id; productsChecked 0 means none does. Amounts are in the organization currency, converted at each day rate.',
     input: z.object({
       product,
       period: z
@@ -1210,6 +1210,17 @@ const READ_AND_ADD_TOOLS: Tool[] = [
               },
             }
           : {}),
+        paidNotSeen: {
+          productsChecked: data.unseen.watching,
+          charges: data.unseen.items.map((p) => ({
+            product: p.product.slug,
+            gateway: p.gateway,
+            charge: p.id,
+            paidAt: p.at,
+            amount: p.amount / 10 ** currencyDigits(p.currency),
+            currency: p.currency,
+          })),
+        },
         byProduct: data.byProduct.map((p) => ({
           product: p.project.slug,
           gateway: p.connected,

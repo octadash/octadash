@@ -3293,6 +3293,18 @@
         "noneEnded": "Nenhum trial terminou neste período.",
         "started": "Trials iniciados no período",
         "inTrial": "Em trial agora"
+      },
+      "unseen": {
+        "title": "Pagaram e não apareceram no produto",
+        "infoLabel": "Como pagaram e não apareceram é achado",
+        "info": "Clientes que pagaram pela primeira vez no período e que o produto não citou depois: nenhum evento, custo ou chamada de IA com o $customer deles depois da cobrança. Um cliente que pagou e não consegue entrar aparece assim. Só para produtos que mandam $customer com o id do cliente no gateway, só primeiras cobranças (não renovações), e só um dia depois da cobrança. Procure a cobrança no gateway pelo id.",
+        "off": "Para conferir que todo mundo que paga consegue entrar, mande $customer com o id do cliente no gateway nos eventos do produto (basta quando o cliente está logado). Aí quem pagou e nunca apareceu no produto é listado aqui.",
+        "empty": "Todo mundo que pagou pela primeira vez neste período apareceu no produto depois de pagar.",
+        "intro": "{count, plural, one {# primeira cobrança} other {# primeiras cobranças}} cujo cliente o produto não citou depois de pagar.",
+        "paidOn": "Pago em",
+        "product": "Produto",
+        "charge": "Cobrança",
+        "amount": "Valor"
       }
     }
   },

@@ -121,8 +121,8 @@ assinatura lidos dela. Nada muda no gateway em nenhum dos dois casos.
   cobranças falham em 15 minutos, com pelo menos 10 cobranças. Dá para mudar nas
   regras de alerta do produto.
 - Clientes que pagaram e que **compraram de novo**, e a venda média.
-- **Cobranças com problema**, **Reembolsos e chargebacks** e **Conversão de
-  trial** (abaixo).
+- **Cobranças com problema**, **Reembolsos e chargebacks**, **Conversão de
+  trial** e **Pagaram e não apareceram no produto** (abaixo).
 
 ### Cobranças com problema
 
@@ -154,6 +154,18 @@ passou, não converteu. Também os trials iniciados no período e as assinaturas
 em trial agora. Vem do Stripe, Paddle e RevenueCat; o Asaas não tem trial.
 Assinaturas lidas antes de 16 de dezembro de 2026 mostram o trial quando o
 gateway mandar de novo ou a conta for lida de novo.
+
+### Pagaram e não apareceram no produto
+
+A conferência entre o gateway e o produto: clientes que pagaram pela primeira
+vez no período e que o produto não citou depois, sem nenhum evento,
+[custo ou chamada de IA](/pt/send-data/costs#custo-e-margem-por-cliente) com
+o `$customer` deles depois da cobrança. Um cliente que pagou e não consegue
+entrar aparece aqui, com a data da cobrança, o gateway e o id dela para
+procurar lá. Funciona para produtos que mandam `$customer` com o id do cliente
+no gateway (em qualquer evento, quando o cliente está logado); enquanto nenhum
+manda, o cartão diz como. Só contam primeiras cobranças (a renovação de quem
+parou de usar o produto não é isso) e só um dia depois da cobrança.
 
 ### Como o MRR mudou
 
@@ -194,5 +206,5 @@ Com um token que lê Dinheiro, o [servidor MCP](/pt/use/mcp) responde `money`:
 os mesmos totais de um período contra o anterior, por produto, com os últimos
 pagamentos, e `mrrMovements`: como o MRR mudou, com os cancelamentos divididos em
 `churnVoluntary` e `churnInvoluntary`. `problems` (vencidas, pendentes,
-recusadas por motivo), `refunds`, `chargebacks` e `trials` batem com os cartões
-acima.
+recusadas por motivo), `refunds`, `chargebacks`, `trials` e `paidNotSeen` batem
+com os cartões acima.

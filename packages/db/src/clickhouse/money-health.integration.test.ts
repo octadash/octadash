@@ -2,11 +2,12 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { createClickHouse } from './client'
 import { migrateClickHouse } from './migrate'
 import { type StorablePayment, type StorableSubscription, storeMoney } from './money'
-import { paymentProblems, refundsAndDisputes, trialStats } from './money-health'
+import { paymentProblems, refundsAndDisputes, trialStats, unseenPayments } from './money-health'
 
 const chUrl = process.env.CLICKHOUSE_URL
 const org = '00000000-0000-4000-8000-0000000026a1'
 const project = '00000000-0000-4000-8000-0000000026a2'
+const quiet = '00000000-0000-4000-8000-0000000026a4'
 const connection = {
   orgId: org,
   connectionId: '00000000-0000-4000-8000-0000000026a3',
@@ -60,7 +61,13 @@ describe.skipIf(!chUrl)('money health (needs CLICKHOUSE_URL)', () => {
 
   beforeAll(async () => {
     await migrateClickHouse(chUrl ?? '')
-    for (const table of ['payments', 'subscriptions', 'subscription_versions'])
+    for (const table of [
+      'payments',
+      'subscriptions',
+      'subscription_versions',
+      'events',
+      'ai_calls',
+    ])
       await client.command({ query: `DELETE FROM ${table} WHERE org_id = '${org}'` })
     await store({
       payments: [
@@ -120,6 +127,59 @@ describe.skipIf(!chUrl)('money health (needs CLICKHOUSE_URL)', () => {
     })
     // A later read that does not say the trial keeps the one seen.
     await store({ subscriptions: [subscription({ id: 'sub_t1' })] })
+  })
+
+  it('finds first payments of customers the product has not named since', async () => {
+    const reconcile = { ...scope, projectIds: [project, quiet] }
+    const later = (
+      id: string,
+      customer: string,
+      day: string,
+      extra: Partial<StorablePayment> = {},
+    ) => payment({ id, customer, at: new Date(`${day}T12:00:00Z`), ...extra })
+    await storeMoney(client, connection, (p) => (p.tag === 'quiet' ? quiet : project), {
+      payments: [
+        // Named in an event after paying: fine.
+        later('ch_used', 'cus_used', '2026-11-20'),
+        // Named only before paying: the case to look at.
+        later('ch_locked', 'cus_locked', '2026-11-21'),
+        // Never named.
+        later('ch_never', 'cus_never', '2026-11-22'),
+        // A renewal of someone who stopped using it: not a first payment.
+        later('ch_old', 'cus_renews', '2026-10-01'),
+        later('ch_renewal', 'cus_renews', '2026-11-23'),
+        // Paid within the last day: too soon.
+        later('ch_fresh', 'cus_fresh', '2026-11-30'),
+        // A product that never names customers is not read.
+        later('ch_quiet', 'cus_quiet', '2026-11-22', { tag: 'quiet' }),
+      ],
+      subscriptions: [],
+    })
+    const event = (customer: string, day: string) => ({
+      org_id: org,
+      project_id: project,
+      uuid: crypto.randomUUID(),
+      timestamp: `${day} 15:00:00.000`,
+      received_at: `${day} 15:00:00.000`,
+      event: 'report_created',
+      distinct_id: 'd1',
+      session_id: '',
+      properties: JSON.stringify({ $customer: customer }),
+    })
+    await client.insert({
+      table: 'events',
+      values: [
+        event('cus_used', '2026-11-25'),
+        event('cus_locked', '2026-11-20'),
+        // The customer of the other tests' charges uses it.
+        event('cus_1', '2026-11-28'),
+      ],
+      format: 'JSONEachRow',
+    })
+    const result = await unseenPayments(client, reconcile, new Date('2026-12-01T00:00:00Z'))
+    expect(result.watched).toEqual([project])
+    expect(result.items.map((i) => i.id)).toEqual(['ch_never', 'ch_locked'])
+    expect(result.items[0]).toMatchObject({ gateway: 'stripe', amount: 4990, currency: 'BRL' })
   })
 
   afterAll(async () => {

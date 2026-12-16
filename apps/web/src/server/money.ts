@@ -25,6 +25,8 @@ import {
   subscriptionChanges,
   type TrialStats,
   trialStats,
+  type UnseenPayments,
+  unseenPayments,
 } from '@octadash/db'
 import { type MoneyMetric, type MoneyModel, type MoneyState, modelOf } from '@/lib/money'
 import { type MoneyHealth, moneyHealth } from '@/lib/money-health'
@@ -99,6 +101,11 @@ export interface MoneyData {
   latest: ShownPayment[]
   /** Charges open, late or refused, refunds, chargebacks and trials. */
   health: MoneyHealth
+  /**
+   * First payments of customers the product has not named since, for products
+   * that name customers with `$customer`; `watching` says how many do.
+   */
+  unseen: { watching: number; items: (ShownPayment & { amount: number })[] }
   /** Currencies with payments but no exchange rate yet: left out of totals. */
   unconverted: string[]
   complete: boolean
@@ -175,6 +182,7 @@ export async function loadMoney(
     problems,
     refundRows,
     trialRows,
+    unseen,
   ] = await Promise.all([
     fxRates(
       db,
@@ -253,6 +261,10 @@ export async function loadMoney(
       [] as RefundsAndDisputes[],
     ),
     safe(() => trialStats(clickhouse, scope(period.from, period.to), now), [] as TrialStats[]),
+    safe(() => unseenPayments(clickhouse, scope(period.from, period.to), now), {
+      watched: [],
+      items: [],
+    } as UnseenPayments),
   ])
   const model = modelOf(kinds)
   const metric: MoneyMetric = model === 'oneOff' ? 'revenue' : state.metric
@@ -414,6 +426,20 @@ export async function loadMoney(
       const product = byId.get(p.projectId)
       return { ...p, product: { name: product?.name ?? '', slug: product?.slug ?? '' } }
     }),
+    unseen: {
+      watching: unseen.watched.length,
+      items: unseen.items.map((p) => {
+        const product = byId.get(p.projectId)
+        return {
+          ...p,
+          status: 'paid',
+          method: '',
+          subscription: false,
+          failure: '',
+          product: { name: product?.name ?? '', slug: product?.slug ?? '' },
+        }
+      }),
+    },
     health: moneyHealth(problems, refundRows, trialRows, (amount, from) =>
       convert(amount, from, today),
     ),

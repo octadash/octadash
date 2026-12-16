@@ -222,3 +222,125 @@ export async function trialStats(
     inTrial: Number(r.in_trial),
   }))
 }
+
+/** A first charge paid by a customer the product has not named since. */
+export interface UnseenPayment {
+  projectId: string
+  gateway: string
+  /** The gateway's charge id, to look it up there. */
+  id: string
+  amount: number
+  currency: string
+  at: Date
+}
+
+/** Products that name their customers, and their first payments not seen in them since. */
+export interface UnseenPayments {
+  /** Products whose events or AI calls named a customer (`$customer`) in the window. */
+  watched: string[]
+  items: UnseenPayment[]
+}
+
+/** How long after a payment the product has to show the customer before it counts. */
+export const UNSEEN_GRACE_MS = 24 * 3_600_000
+
+/**
+ * Reconciliation between the gateway and the product: customers who paid for
+ * the first time and that the product has not named since (no event, cost or
+ * AI call with their `$customer` after the charge), as a customer who paid
+ * and cannot get in. Only for products that name customers with the gateway's
+ * customer id (the same id the "customers" rule uses), only first charges
+ * (a renewal of someone who stopped using it is not this), and only once a
+ * day went by since the charge. The gateway's id is matched by its hash, as
+ * Money keeps it.
+ */
+export async function unseenPayments(
+  client: ClickHouseClient,
+  scope: MoneyScope,
+  now = new Date(),
+  limit = 50,
+): Promise<UnseenPayments> {
+  if (scope.projectIds.length === 0) return { watched: [], items: [] }
+  const until = new Date(Math.min(scope.to.getTime(), now.getTime() - UNSEEN_GRACE_MS))
+  const query_params = params(scope, {
+    until: toClickHouseTime(until),
+    limit,
+  })
+  const named = `
+    SELECT project_id, customer, max(timestamp) AS last_seen FROM (
+      SELECT project_id, JSONExtractString(properties, '$customer') AS customer, timestamp
+      FROM events
+      WHERE ${IN_SCOPE} AND timestamp >= {from:DateTime64(3, 'UTC')} AND JSONHas(properties, '$customer')
+      UNION ALL
+      SELECT project_id, customer, timestamp FROM ai_calls
+      WHERE ${IN_SCOPE} AND timestamp >= {from:DateTime64(3, 'UTC')} AND customer != ''
+      UNION ALL
+      SELECT project_id, customer, timestamp FROM usage_costs
+      WHERE ${IN_SCOPE} AND timestamp >= {from:DateTime64(3, 'UTC')} AND customer != ''
+    )
+    WHERE customer != ''
+    GROUP BY project_id, customer`
+  const watchedResult = await client.query({
+    query: `SELECT DISTINCT toString(project_id) AS project FROM (${named})`,
+    query_params,
+    format: 'JSONEachRow',
+  })
+  const watched = (await watchedResult.json<{ project: string }>()).map((r) => r.project)
+  if (watched.length === 0) return { watched, items: [] }
+  const result = await client.query({
+    query: `
+      WITH
+        firsts AS (
+          SELECT connection_id, customer, min(at) AS first_at
+          FROM payments FINAL
+          WHERE ${IN_SCOPE} AND customer != '' AND status IN ('paid', 'refunded')
+          GROUP BY connection_id, customer
+        ),
+        seen AS (
+          SELECT c.project_id AS project_id, c.connection_id AS connection_id,
+            substring(lower(hex(SHA256(concat(toString(c.connection_id), ':', n.customer)))), 1, 32) AS customer,
+            n.last_seen AS last_seen
+          FROM (
+            SELECT DISTINCT project_id, connection_id FROM payments WHERE ${IN_SCOPE}
+          ) AS c
+          INNER JOIN (${named}) AS n ON n.project_id = c.project_id
+        )
+      SELECT toString(p.project_id) AS project, p.gateway AS gateway, p.id AS id,
+        p.amount AS amount, p.currency AS currency, p.at AS at
+      FROM (
+        SELECT project_id, connection_id, gateway, id, customer, amount, currency, at
+        FROM payments FINAL
+        WHERE ${IN_SCOPE} AND project_id IN {watched:Array(UUID)}
+          AND status = 'paid' AND customer != ''
+          AND at >= {from:DateTime64(3, 'UTC')} AND at < {until:DateTime64(3, 'UTC')}
+      ) AS p
+      INNER JOIN firsts AS f ON f.connection_id = p.connection_id AND f.customer = p.customer
+      LEFT JOIN seen AS s
+        ON s.project_id = p.project_id AND s.connection_id = p.connection_id AND s.customer = p.customer
+      WHERE f.first_at = p.at AND (s.last_seen IS NULL OR s.last_seen <= p.at)
+      ORDER BY p.at DESC
+      LIMIT {limit:UInt32}`,
+    query_params: { ...query_params, watched },
+    clickhouse_settings: { ...ISO_TIMES, join_use_nulls: 1 },
+    format: 'JSONEachRow',
+  })
+  const rows = await result.json<{
+    project: string
+    gateway: string
+    id: string
+    amount: string
+    currency: string
+    at: string
+  }>()
+  return {
+    watched,
+    items: rows.map((r) => ({
+      projectId: r.project,
+      gateway: r.gateway,
+      id: r.id,
+      amount: Number(r.amount),
+      currency: r.currency,
+      at: iso(r.at),
+    })),
+  }
+}
