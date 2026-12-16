@@ -67,7 +67,9 @@ Envios só com release (ferramentas antigas) são achados pela release, pelo
   fora do limite de espaço. Um envio que nenhum erro usou em 90 dias é removido;
   **Remover** na lista remove um na hora. Erros já recebidos continuam como estão.
 - **Releases e deploys.** `sentry-cli releases` e os passos de release dos
-  plugins são respondidos e guardados, então o build não falha.
+  plugins são respondidos e guardados, então o build não falha. Um
+  `sentry-cli releases deploys new` vira um [deploy](/pt/use/deploys) de cada
+  produto que ele cita, marcado nos gráficos.
 - **Sem armazenamento de arquivos.** Sem `STORAGE_*` o envio é recusado com uma
   mensagem; o compose sempre configura o armazenamento embutido.
 
