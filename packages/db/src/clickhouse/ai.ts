@@ -1,5 +1,6 @@
 import type { ClickHouseClient } from '@clickhouse/client'
 import { toClickHouseTime } from './events'
+import { stamped } from './inserted'
 
 /** One model call, as the worker writes it to `ai_calls`. */
 export interface AiCallRow {
@@ -70,7 +71,7 @@ export async function insertAiCalls(client: ClickHouseClient, rows: AiCallRow[],
   if (rows.length === 0) return
   await client.insert({
     table: 'ai_calls',
-    values: rows,
+    values: stamped(rows),
     format: 'JSONEachRow',
     clickhouse_settings: token ? { insert_deduplication_token: `${token}:ai` } : {},
   })

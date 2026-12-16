@@ -1,6 +1,7 @@
 import type { ClickHouseClient } from '@clickhouse/client'
 import { type Bucket, bucketSql, bucketStarts, ISO_TIMES } from './buckets'
 import { toClickHouseTime } from './events'
+import { stamped } from './inserted'
 import type { TrafficScope } from './traffic'
 
 /** One row of `uptime_checks`. */
@@ -32,7 +33,7 @@ export interface UptimeCheckRow {
 
 export async function insertUptimeChecks(client: ClickHouseClient, rows: UptimeCheckRow[]) {
   if (rows.length === 0) return
-  await client.insert({ table: 'uptime_checks', values: rows, format: 'JSONEachRow' })
+  await client.insert({ table: 'uptime_checks', values: stamped(rows), format: 'JSONEachRow' })
 }
 
 export interface MonitorStats {

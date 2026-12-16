@@ -485,7 +485,14 @@ HTTP answered with JSON (no stream, no session), small enough to need no SDK
 (`apps/web/src/lib/mcp.ts`). The same list of tools is the REST API
 (`/api/v1/<tool>`, OpenAPI at `GET /api/v1`, `apps/web/src/server/api-http.ts`),
 and `/api/v1/export/<kind>` streams raw ClickHouse rows as CSV or NDJSON
-(`packages/db/src/clickhouse/export.ts`), never buffered. It authenticates with an organization's API token
+(`packages/db/src/clickhouse/export.ts`), never buffered. Continuous export
+sends the same rows on its own to a webhook or an S3-compatible bucket: every
+exported table has `inserted_at`, stamped by the insert functions
+(`packages/db/src/clickhouse/inserted.ts`), and the worker's `export-run` job
+(`apps/worker/src/exports.ts`) reads, per destination and kind, the inserts
+written after its saved position and at least two minutes ago, whole inserts
+at a time, delivers them (`packages/integrations/src/export.ts`) and only then
+moves the position (at least once, never skipped). The REST API authenticates with an organization's API token
 (`oct_...`, stored as a hash, revocable, only in the Authorization header).
 AI apps get theirs through OAuth 2.1 as the MCP authorization spec asks: a 401
 points to the protected resource metadata, the panel is the authorization

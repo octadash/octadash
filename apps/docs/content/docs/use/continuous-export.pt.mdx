@@ -1,0 +1,98 @@
+---
+title: Exportação contínua
+description: Envie os dados brutos para um webhook ou um bucket compatível com S3 sozinhos, a cada poucos minutos, conforme o Octadash grava.
+---
+
+A [exportação de dados](/pt/use/api#exportação-de-dados) baixa um período uma
+vez. A exportação contínua envia cada linha sozinha, alguns minutos depois que
+o Octadash grava, para um lugar seu: um webhook, ou um bucket na AWS S3,
+Cloudflare R2, Backblaze B2, MinIO ou qualquer armazenamento compatível com
+S3. Um data warehouse, um data lake ou uma cópia sua recebe assim cada evento,
+erro, linha de log ou pagamento sem ninguém baixar nada.
+
+## Adicionar um destino
+
+**Configurações do Octadash** > **Exportar dados** > **Exportação contínua** >
+**Novo destino** (donos e admins).
+
+- **Enviar para**: Webhook ou Bucket S3.
+- **O que enviar**: qualquer um dos tipos da
+  [exportação de dados](/pt/use/api#exportação-de-dados): eventos, erros, logs,
+  spans, métricas, checagens de disponibilidade, chamadas de IA, custos por
+  uso, pagamentos.
+- **Produtos**: todos (inclusive os criados depois) ou só alguns.
+- **Enviar a cada**: 5 minutos, hora ou dia.
+- **Formato**: NDJSON (um objeto JSON por linha) ou CSV com cabeçalho.
+
+**Enviar teste** testa o formulário antes de salvar: um POST de teste para o
+webhook, ou um arquivo pequeno `octadash-test.txt` no bucket, que pode ser
+apagado.
+
+Um destino começa com as linhas gravadas depois que ele é criado; o passado
+você baixa pela exportação de dados. Um tipo incluído depois começa a partir
+do momento em que entra.
+
+## O que chega
+
+As linhas são as mesmas da exportação de dados: o slug do produto primeiro,
+depois os campos como estão guardados, horários em UTC. `inserted_at` é
+quando o Octadash gravou a linha: as linhas saem nessa ordem, então uma linha
+que chega atrasada com um horário antigo (um celular que estava sem internet,
+uma carga do passado) também é enviada.
+
+### Webhook
+
+Um `POST` para cada lote de até 5.000 linhas (e uns 4 MB), com:
+
+| Cabeçalho              | O que                                                                |
+| ---------------------- | -------------------------------------------------------------------- |
+| `Content-Type`         | `application/x-ndjson` ou `text/csv; charset=utf-8`. Um corpo CSV começa com o cabeçalho. |
+| `X-Octadash-Kind`      | `events`, `errors`, `logs`...                                        |
+| `X-Octadash-Batch`     | O id do lote. Um lote reenviado mantém o mesmo id: ignore o que você já tem. |
+| `X-Octadash-Rows`      | Linhas no corpo.                                                     |
+| `X-Octadash-Signature` | Com segredo de assinatura: `sha256=` e o HMAC SHA-256 do corpo, em hex, feito com o segredo; calcule sobre o corpo cru para conferir que as linhas vieram do seu Octadash. |
+
+O endpoint responde 2xx em até 30 segundos. Qualquer outra resposta,
+redirecionamento incluído, é uma falha.
+
+### Bucket S3
+
+Um arquivo gzip para cada lote de até 100.000 linhas:
+
+```
+<pasta>/<tipo>/<dia>/<tipo>-<de>-<até>-<parte>.ndjson.gz
+octadash/logs/2026-12-16/logs-20261216T030000000Z-20261216T030500123Z-0.ndjson.gz
+```
+
+`de` e `até` são o trecho de `inserted_at` que o arquivo guarda; um arquivo
+reenviado tem o mesmo nome e substitui a si mesmo. Crie o bucket antes; basta
+uma chave que só grava nele. Preencha o endpoint
+(`https://s3.us-east-1.amazonaws.com` na AWS,
+`https://<conta>.r2.cloudflarestorage.com` no R2), o bucket, a região
+(`us-east-1` quando fica em branco, `auto` no R2), uma pasta opcional, o ID da
+chave de acesso e a chave secreta. A chave secreta fica criptografada e nunca
+volta para o navegador.
+
+## Quando uma entrega falha
+
+Cada destino lembra, para cada tipo, a última linha que entregou. Uma rodada
+que falha para ali e a próxima envia as mesmas linhas de novo, então nada fica
+para trás; uma linha pode chegar duas vezes, nunca nenhuma. A lista mostra
+**Falhando desde** com o erro até uma rodada dar certo. **Pausar** para o
+envio; o que for gravado enquanto isso sai quando retomar, desde que o
+Octadash ainda guarde (cada produto escolhe quanto tempo guarda cada tipo).
+
+Endereços de rede privada (localhost, 10.x, 192.168.x) são recusados, a não
+ser que a instalação permita com `OCTADASH_UPTIME_ALLOW_PRIVATE=true`.
+
+O que foi enviado fica onde foi entregue: apagar
+[os dados de uma pessoa](/pt/privacy) ou diminuir quanto tempo um produto
+guarda dados no Octadash não alcança as cópias já entregues.
+
+## Por um assistente de IA ou pela API
+
+`list_exports` mostra cada destino com o estado; `update_export` muda o que ele
+envia, de quanto em quanto tempo, ou pausa; `test_export` envia um teste;
+`delete_export` remove. As mesmas ferramentas estão na [API REST](/pt/use/api).
+Criar um destino, ou trocar o endereço ou as chaves dele, só pelo painel: um
+token nunca pode conseguir mandar seus dados para um lugar novo.

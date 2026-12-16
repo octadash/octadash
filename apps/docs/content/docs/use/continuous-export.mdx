@@ -1,0 +1,95 @@
+---
+title: Continuous export
+description: Send the raw data to a webhook or an S3-compatible bucket on its own, every few minutes, as Octadash writes it.
+---
+
+The [data export](/use/api#data-export) downloads a period once. Continuous
+export sends each row on its own, a few minutes after Octadash writes it, to a
+place of yours: a webhook, or a bucket on AWS S3, Cloudflare R2, Backblaze B2,
+MinIO or any S3-compatible storage. A warehouse, a data lake or a copy of your
+own then has every event, error, log line or payment without anyone
+downloading anything.
+
+## Add a destination
+
+**Octadash settings** > **Data export** > **Continuous export** > **New
+destination** (owners and admins).
+
+- **Send to**: Webhook or S3 bucket.
+- **What to send**: any of the kinds of the [data export](/use/api#data-export):
+  events, errors, logs, spans, metrics, uptime checks, AI calls, usage costs,
+  payments.
+- **Products**: all of them (products added later too) or only some.
+- **Send every**: 5 minutes, an hour or a day.
+- **Format**: NDJSON (one JSON object per line) or CSV with a header.
+
+**Send test** tries the form before you save it: a test POST to the webhook,
+or a small `octadash-test.txt` file in the bucket, which you can delete.
+
+A destination starts with the rows written after it is made; download the
+past with the data export. A kind added later starts from the moment it is
+added.
+
+## What arrives
+
+The rows are the same as in the data export: the product's slug first, then
+the fields as stored, times in UTC. `inserted_at` is when Octadash wrote the
+row: rows go out in that order, so a row that arrives late with an old
+timestamp (a phone that was offline, a backfill) is still sent.
+
+### Webhook
+
+A `POST` for each batch of up to 5,000 rows (and about 4 MB), with:
+
+| Header                 | What                                                                 |
+| ---------------------- | -------------------------------------------------------------------- |
+| `Content-Type`         | `application/x-ndjson` or `text/csv; charset=utf-8`. A CSV body starts with its header. |
+| `X-Octadash-Kind`      | `events`, `errors`, `logs`...                                        |
+| `X-Octadash-Batch`     | The batch's id. A batch sent again keeps the same id: skip one you already have. |
+| `X-Octadash-Rows`      | Rows in the body.                                                    |
+| `X-Octadash-Signature` | With a signing secret: `sha256=` and the HMAC SHA-256 of the body, hex, made with the secret; compute it over the raw body to check the rows came from your Octadash. |
+
+The endpoint answers 2xx within 30 seconds. Any other answer, a redirect
+included, is a failure.
+
+### S3 bucket
+
+One gzipped file for each batch of up to 100,000 rows:
+
+```
+<folder>/<kind>/<day>/<kind>-<from>-<to>-<part>.ndjson.gz
+octadash/logs/2026-12-16/logs-20261216T030000000Z-20261216T030500123Z-0.ndjson.gz
+```
+
+`from` and `to` are the stretch of `inserted_at` the file holds; a file sent
+again has the same name and replaces itself. Create the bucket first; a key
+that can only write to it is enough. Fill the endpoint
+(`https://s3.us-east-1.amazonaws.com` for AWS,
+`https://<account>.r2.cloudflarestorage.com` for R2), the bucket, the region
+(`us-east-1` when blank, `auto` on R2), an optional folder, the access key ID
+and its secret. The secret is kept encrypted and never comes back to the
+browser.
+
+## When a delivery fails
+
+Each destination remembers, for each kind, the last row it delivered. A run
+that fails stops there and the next run sends the same rows again, so nothing
+is skipped; a row can arrive twice, never zero times. The list shows **Failing
+since** with the error until a run goes through. **Pause** stops sending; rows
+written meanwhile go out when it resumes, as long as Octadash still keeps them
+(each product chooses how long it keeps each kind).
+
+Addresses on a private network (localhost, 10.x, 192.168.x) are refused,
+unless the install allows them with `OCTADASH_UPTIME_ALLOW_PRIVATE=true`.
+
+What is sent stays where it went: deleting [a person's data](/privacy) or
+shortening how long a product keeps data in Octadash does not reach copies
+already delivered.
+
+## From an AI assistant or the API
+
+`list_exports` shows each destination with its state; `update_export` changes
+what it sends, how often, or pauses it; `test_export` sends a test;
+`delete_export` removes it. The same tools are in the [REST API](/use/api).
+Adding a destination, or changing its address or keys, is only in the panel:
+a token must never be able to send your data to a new place.

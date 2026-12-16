@@ -5797,6 +5797,107 @@
     "apiText": "The same download is at /api/v1/export/events (or errors, logs and the other kinds), with a token from <tokens>AI apps</tokens> (Manual token) that can read the area. Every tool of the MCP server is in the REST API too.",
     "apiDocs": "The kinds, the parameters and the API are in the <docs>docs</docs>."
   },
+  "exportDestinations": {
+    "title": "Continuous export",
+    "about": "About {label}",
+    "info": "Octadash sends the rows it writes, every few minutes, to a webhook or a bucket of yours, so a warehouse, a data lake or a backup gets each event, error, log line or payment without anyone downloading it. Each destination starts with the data written after it is made; download the past above. Data deleted later in Octadash (a person's data, a shorter retention) stays where it was sent.",
+    "intro": "Send the raw data on its own, as it arrives, to a webhook or an S3-compatible bucket (AWS S3, Cloudflare R2, Backblaze B2, MinIO).",
+    "new": "New destination",
+    "newTitle": "New export destination",
+    "editTitle": "Edit export destination",
+    "dialogIntro": "Rows written from now on go out every few minutes. A delivery that fails is sent again on the next run, so nothing is skipped.",
+    "type": "Send to",
+    "types": {
+      "webhook": "Webhook",
+      "s3": "S3 bucket"
+    },
+    "typeHelp": {
+      "webhook": "A POST for each batch of up to 5,000 rows, with the kind in X-Octadash-Kind and a batch id in X-Octadash-Batch that repeats when a batch is sent again.",
+      "s3": "One gzipped file for each batch of up to 100,000 rows, under folder/kind/day/ (logs/2026-12-16/, for example). Works with any S3-compatible storage."
+    },
+    "name": "Name",
+    "namePlaceholder": {
+      "webhook": "Warehouse ingest",
+      "s3": "Data lake"
+    },
+    "optional": "{label} (optional)",
+    "secretSaved": "Saved. Leave blank to keep it.",
+    "fields": {
+      "url": "Webhook URL",
+      "secret": "Signing secret",
+      "endpoint": "Endpoint",
+      "bucket": "Bucket",
+      "region": "Region",
+      "prefix": "Folder",
+      "accessKeyId": "Access key ID",
+      "secretAccessKey": "Secret access key"
+    },
+    "placeholders": {
+      "url": "https://example.com/octadash",
+      "secret": "At least 16 characters",
+      "endpoint": "https://s3.us-east-1.amazonaws.com",
+      "bucket": "my-octadash-export",
+      "region": "us-east-1",
+      "prefix": "octadash",
+      "accessKeyId": "AKIA...",
+      "secretAccessKey": "Secret key"
+    },
+    "fieldInfo": {
+      "url": "Where each batch is posted. It must answer 2xx within 30 seconds; any other answer, a redirect included, counts as a failure and the batch is sent again on the next run.",
+      "secret": "With a secret, each body is signed with HMAC SHA-256 in the X-Octadash-Signature header (sha256=...), as alert webhooks are, so your endpoint can check the rows came from this Octadash.",
+      "endpoint": "The S3 address of your storage: https://s3.REGION.amazonaws.com for AWS, https://ACCOUNT.r2.cloudflarestorage.com for R2, your MinIO address for MinIO.",
+      "bucket": "The bucket the files go to. Make it first in your storage; Octadash does not create it.",
+      "region": "The bucket's region. us-east-1 when left blank; R2 takes auto.",
+      "prefix": "A folder inside the bucket for the files, such as octadash. Leave blank for the bucket's root.",
+      "accessKeyId": "A key that can write to the bucket. A key that can only write (no read, no delete) is enough.",
+      "secretAccessKey": "The secret of that key. Kept encrypted; it never comes back to the browser."
+    },
+    "kinds": "What to send",
+    "kindsNote": "A kind added later starts from the moment it is added.",
+    "products": "Products",
+    "allProducts": "All products, new ones too",
+    "chosenProducts": "Only some",
+    "every": "Send every",
+    "intervals": {
+      "5": "5 minutes",
+      "60": "hour",
+      "1440": "day"
+    },
+    "everyShort": "every {interval}",
+    "format": "Format",
+    "formats": {
+      "ndjson": "NDJSON",
+      "csv": "CSV"
+    },
+    "test": "Send test",
+    "testWebhookOk": "The webhook answered 2xx to a test POST.",
+    "testS3Ok": "Wrote octadash-test.txt in the bucket. You can delete it.",
+    "cancel": "Cancel",
+    "create": "Create",
+    "save": "Save",
+    "edit": "Edit",
+    "pause": "Pause",
+    "resume": "Resume",
+    "delete": "Delete",
+    "deleteTitle": "Delete {name}?",
+    "deleteBody": "Nothing more goes to it. What was already sent stays where it is.",
+    "emptyTitle": "No destination yet",
+    "emptyBody": "Add a webhook or a bucket and every row Octadash writes from then on goes there on its own: the events, errors and logs you choose, for a warehouse, a data lake or a copy of your own.",
+    "waiting": "Waiting for its first run (every 5 minutes at most).",
+    "paused": "Paused. Rows written meanwhile go out when it resumes.",
+    "sending": "Sending. {rows, plural, =0 {No rows yet} one {# row sent} other {# rows sent}}, last {when}.",
+    "never": "never",
+    "failing": "Failing since {since}: {error} It tries again on each run, from where it stopped.",
+    "errors": {
+      "notFound": "This destination no longer exists.",
+      "name": "Give it a name of up to 80 characters.",
+      "kinds": "Choose at least one kind of data.",
+      "interval": "Choose how often to send.",
+      "type": "Choose where to send.",
+      "products": "Choose at least one product, or all of them.",
+      "fields": "Check these fields: {fields}."
+    }
+  },
   "ingestLimits": {
     "title": "Usage and limits",
     "intro": "What the ingest took for this organization this month, what it refused, and the limits that protect the install: a rate per source, so one runaway app cannot drown the others, and an optional monthly quota.",

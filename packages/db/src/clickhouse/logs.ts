@@ -1,6 +1,7 @@
 import type { ClickHouseClient } from '@clickhouse/client'
 import { ISO_TIMES } from './buckets'
 import { toClickHouseTime } from './events'
+import { stamped } from './inserted'
 import type { CompiledLogQuery } from './log-query'
 
 /** One row of `logs`, as the worker writes it. */
@@ -38,7 +39,7 @@ export async function insertLogs(client: ClickHouseClient, rows: LogRow[], token
   if (rows.length === 0) return
   await client.insert({
     table: 'logs',
-    values: rows,
+    values: stamped(rows),
     format: 'JSONEachRow',
     clickhouse_settings: token ? { insert_deduplication_token: token } : {},
   })

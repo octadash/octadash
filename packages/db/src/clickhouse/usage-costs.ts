@@ -2,6 +2,7 @@ import type { ClickHouseClient } from '@clickhouse/client'
 import type { UsageDayItem } from '../usage-prices'
 import { aiCallsOnce } from './ai'
 import { toClickHouseTime } from './events'
+import { stamped } from './inserted'
 
 /** One `$cost` event, as the worker writes it to `usage_costs`. */
 export interface UsageCostRow {
@@ -39,7 +40,7 @@ export async function insertUsageCosts(
   if (rows.length === 0) return
   await client.insert({
     table: 'usage_costs',
-    values: rows,
+    values: stamped(rows),
     format: 'JSONEachRow',
     clickhouse_settings: token ? { insert_deduplication_token: `${token}:cost` } : {},
   })
