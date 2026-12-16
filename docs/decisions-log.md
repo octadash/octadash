@@ -3181,7 +3181,7 @@ Frente 63 of the mutirão. Per product, off by default, like person profiles.
   chart: the chart is per day and product, a version is per feature.
 - **Deleting a person** now also deletes their ratings and takes the person
   off their AI calls (`ai_calls.person` was left before).
-<<<<<<< HEAD
+  <<<<<<< HEAD
 ## Backups scheduled by the worker (2026-12-16)
 
 - **The worker makes the daily backup** (Settings › File storage, owners;
@@ -3212,7 +3212,7 @@ Frente 63 of the mutirão. Per product, off by default, like person profiles.
 - **The bucket check moved inside the record**, so a backup bucket that does
   not answer shows in the panel too, and a scheduled backup with nowhere to
   write records a failed run that says so.
-=======
+  \=======
 ## More alert channels (2026-12-16)
 
 Fourth wave of the 16 Dec push, item 31: Microsoft Teams, Google Chat, Pushover
@@ -3253,4 +3253,4 @@ Item 31, second part, and the "not now" left by the chat buttons entry.
   a message the chat refuses to edit (deleted, bot removed) is dropped.
 - **Personal channels carry the buttons too**, each message with its own id,
   like the team's channels.
->>>>>>> origin/main
+> > > > > > > origin/main
