@@ -199,6 +199,9 @@ ferramentas o assistente vê.
 | `delete_log_search` | Logs: escrita e apagar | Apaga uma busca salva e o alerta dela. As linhas continuam. |
 | `data_kept`        | Produtos: leitura | Quantos dias cada produto guarda eventos, erros e logs, com as opções. |
 | `set_data_kept`    | Produtos: escrita | Muda um deles. Uma opção menor apaga os dados mais antigos, então também precisa de Apagar naquele item (eventos: tráfego e uso do produto). |
+| `set_person_profiles` | Uso do produto: escrita | Liga ou desliga o perfil de pessoa em um produto; desligar apaga os perfis guardados. Veja [Perfil de pessoa](/pt/send-data/product-usage#perfil-de-pessoa). |
+| `search_people` | Uso do produto: leitura | Pessoas de um produto com perfil ligado, vistas por último primeiro; acha um id exato, parte de um id ou parte do valor de uma propriedade. |
+| `person` | Uso do produto: leitura | Uma pessoa: as propriedades que o app definiu, primeira e última vez vista, e os últimos eventos, erros e pagamentos dela. |
 | `delete_person`    | Produtos: escrita e apagar | Apaga os dados de uma pessoa em um produto quando ela pede, pelo id que o app envia para ela, como **Configurações do produto** > **Dados de uma pessoa** faz. Devolve as linhas encontradas por tabela. Veja [Privacidade](/pt/privacy#apagar-os-dados-de-uma-pessoa). |
 | `panel_page`       | Qualquer | A página do painel para o que só uma pessoa faz lá: colar uma chave de Dinheiro ou Custos, adicionar um canal ou trocar o token dele, membros e convites, o vigia externo, locais de checagem, links de TV, apps de IA, integrações, a chave do App Store Connect, a conta de serviço do Google Play, o token dos source maps, exportar dados. |
 | `set_item_quota`   | Configurações: escrita (donos) | A cota mensal de itens da organização; null remove. |

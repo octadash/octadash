@@ -18,7 +18,8 @@ has the Traffic script, add one line where something happens: no new key.
 - `signed_up` counts as a sign-up with no setting, and so do `signup`,
   `sign_up`, `signup.completed`, `user_signed_up`, `user_signup` and
   `account_created`.
-- `distinct_id` is the person. Octadash keeps only a hash of it.
+- `distinct_id` is the person. Octadash keeps only a hash of it, unless the
+  product keeps [person profiles](#person-profiles).
 - From a React Native or Expo app, use
   [`@octadash/react-native`](/send-data/react-native): it adds the device, the
   app version and the session to each event.
@@ -145,6 +146,38 @@ A fixed limit on one event, filtered by its properties: "at least 1
 Octadash counts every minute, from when the alert was turned on or last
 changed, and leaves bots out. The emergency closes on its own when the window
 falls back within the limit. Windows go from 5 minutes to a day.
+
+## Person profiles
+
+Off by default, per product: **Product usage** > **Sources and key events** >
+**People** > **Keep person profiles**. On, the product also keeps:
+
+- the id your app sends as `distinct_id`, unless it looks like an e-mail or a
+  document number (then only its hash, as before);
+- what your app says about the person in `$set` (the newest value wins) and
+  `$set_once` (the first value wins), on any event, on PostHog's `identify`,
+  `setPersonProperties` and `/engage/`:
+
+```json
+{ "event": "plan_changed", "distinct_id": "user_42",
+  "properties": { "$set": { "plan": "pro", "company": "Acme" }, "$set_once": { "first_plan": "free" } } }
+```
+
+E-mail, phone, CPF, CNPJ, password, address and any value that looks like an
+e-mail or a document number are still left out.
+
+**Product usage** > **People** lists people last seen first. Search finds an
+exact id (even one kept only as a hash), part of an id, or part of a property
+value. A person's page shows the properties and a timeline: their latest
+events, errors and payments. Payments are matched by the `$customer` their
+events name, or by their own id, hashed with each payment account of the
+product.
+
+Profiles start when they are turned on; older events are not read again.
+Turning them off deletes the profiles kept. They follow the product's event
+retention, and deleting a person's data by id removes their profile too. An
+AI app uses `set_person_profiles`, `search_people` and `person` of the
+[MCP server](/use/mcp).
 
 ## How long events are kept
 

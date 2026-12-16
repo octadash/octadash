@@ -729,6 +729,8 @@ export interface ProjectTable {
   browser_address: ColumnType<string | null, string | null | undefined, string | null>
   /** The event that counts as a sign-up in this product. Null: the known names (SIGNUP_EVENTS). */
   signup_event: ColumnType<string | null, string | null | undefined, string | null>
+  /** Keeps person profiles: what the app sets about each person, and their timeline. Off by default. */
+  person_profiles: ColumnType<boolean, boolean | undefined, boolean>
   created_at: CreatedAt
   updated_at: ColumnType<Date, Date | undefined, Date>
 }

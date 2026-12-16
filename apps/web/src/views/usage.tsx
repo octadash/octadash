@@ -207,6 +207,11 @@ export async function UsageView({
               <Link href={`/p/${product.slug}/usage/setup`}>{t('setUp')}</Link>
             </Button>
           )}
+          {product && (
+            <Button asChild variant="outline" size="sm">
+              <Link href={`/p/${product.slug}/usage/people`}>{t('people')}</Link>
+            </Button>
+          )}
           <PeriodNav
             choice={state.period}
             href={(period) => usageHref(path, state, { period })}

@@ -2766,7 +2766,8 @@
       "none": "Nenhuma ação diz de onde veio ainda. Envie client (web, ios, android, api...) em cada evento para separar o Uso por ele.",
       "docs": "Como enviar client",
       "inferred": "{count} descobertos"
-    }
+    },
+    "people": "Pessoas"
   },
   "usageEvent": {
     "back": "Uso do produto",
@@ -2900,6 +2901,19 @@
       "saved": "Salvo.",
       "currentKnown": "Cadastros são os nomes de costume (signed_up, signup...).",
       "currentOwn": "Cadastros são o evento {event}."
+    },
+    "people": {
+      "title": "Pessoas",
+      "hint": "Guarde o que o seu app diz sobre cada pessoa e veja a linha do tempo dela: eventos, erros e pagamentos.",
+      "open": "Ver pessoas",
+      "switch": "Guardar perfil de pessoa",
+      "switchBody": "Desligado por padrão. Ligado, o Octadash guarda as propriedades que o seu app manda com $set e $set_once e lista cada pessoa pelo id que o seu app usa. E-mail, telefone, CPF, CNPJ, senha e endereço continuam de fora.",
+      "infoLabel": "O que o perfil de pessoa guarda",
+      "info": "Desligado, o Octadash guarda só um hash do id de cada pessoa, então conta pessoas sem saber quem são. Ligado, também guarda o id que o seu app manda (a não ser que pareça e-mail ou documento) e as propriedades de $set (a mais nova vale) e $set_once (a primeira vale), como plano ou empresa. Apagar os dados de uma pessoa pelo id apaga o perfil também.",
+      "offTitle": "Parar de guardar perfil de pessoa?",
+      "offBody": "Os perfis guardados deste produto são apagados, e daqui em diante só fica um hash do id de cada pessoa. Eventos, erros e pagamentos continuam.",
+      "keep": "Manter",
+      "turnOff": "Desligar e apagar"
     }
   },
   "logsArea": {
@@ -6401,6 +6415,50 @@
       "disable": "Desligou",
       "revoke": "Revogou",
       "approve": "Aprovou"
+    }
+  },
+  "people": {
+    "title": "Pessoas",
+    "person": "Pessoa",
+    "back": "Uso do produto",
+    "intro": "Quem usa {product}, pelo id que o seu app manda, visto por último primeiro.",
+    "infoLabel": "De onde vêm as pessoas",
+    "info": "Uma pessoa aparece quando o seu app manda um evento com o id dela (distinct_id), ou define propriedades sobre ela com $set ou $set_once (posthog.identify e posthog.setPersonProperties fazem isso). A busca acha um id exato mesmo quando só o hash dele foi guardado.",
+    "search": "Buscar",
+    "searchHint": "Id, nome ou valor de uma propriedade",
+    "caption": "Pessoas de {product}",
+    "columns": {
+      "person": "Pessoa",
+      "id": "Id no seu app",
+      "first": "Vista pela primeira vez",
+      "last": "Vista por último",
+      "property": "Propriedade",
+      "value": "Valor"
+    },
+    "anonymous": "Pessoa {id}…",
+    "hidden": "não guardado (parece e-mail ou documento)",
+    "off": {
+      "title": "Perfil de pessoa está desligado",
+      "body": "Este produto guarda só um hash do id de cada pessoa. Ligue o perfil para listar pessoas pelo id do seu app, guardar o que o app define sobre elas e ver a linha do tempo de cada uma.",
+      "turnOn": "Ligar na configuração",
+      "askAdmin": "Um dono ou administrador pode ligar na configuração do Uso do produto."
+    },
+    "none": {
+      "title": "Ninguém ainda",
+      "body": "As pessoas aparecem quando o seu app manda eventos com o id delas, ou define propriedades com $set. O perfil começa quando foi ligado, e eventos antigos não são lidos de novo.",
+      "searchTitle": "Ninguém com \"{q}\"",
+      "searchBody": "Busque pelo id exato que o seu app usa, por parte dele ou por parte do valor de uma propriedade."
+    },
+    "seen": "Vista pela primeira vez {first} · por último {last}",
+    "properties": "Propriedades",
+    "noProperties": "O seu app ainda não definiu propriedades sobre esta pessoa. Mande com $set ou $set_once.",
+    "timeline": "Linha do tempo",
+    "timelineHint": "Os últimos 100 eventos, erros e pagamentos, do mais novo para o mais antigo. Pagamentos são ligados pelo $customer que os seus eventos citam, ou pelo id desta pessoa.",
+    "noTimeline": "Nada guardado desta pessoa dentro da retenção do produto.",
+    "kinds": {
+      "event": "Evento",
+      "error": "Erro",
+      "payment": "Pagamento"
     }
   }
 }

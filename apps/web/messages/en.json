@@ -2766,7 +2766,8 @@
       "none": "No action says where it came from yet. Send client (web, ios, android, api...) with each event to split Product usage by it.",
       "docs": "How to send client",
       "inferred": "{count} worked out"
-    }
+    },
+    "people": "People"
   },
   "usageEvent": {
     "back": "Product usage",
@@ -2900,6 +2901,19 @@
       "saved": "Saved.",
       "currentKnown": "Sign-ups are the usual names (signed_up, signup...).",
       "currentOwn": "Sign-ups are the event {event}."
+    },
+    "people": {
+      "title": "People",
+      "hint": "Keep what your app says about each person and see their timeline: events, errors and payments.",
+      "open": "See people",
+      "switch": "Keep person profiles",
+      "switchBody": "Off by default. On, Octadash keeps the properties your app sends with $set and $set_once and lists each person by the id your app uses. E-mail, phone, CPF, CNPJ, password and address are still left out.",
+      "infoLabel": "What person profiles keep",
+      "info": "Off, Octadash keeps only a hash of each person's id, so it counts people without knowing who they are. On, it also keeps the id your app sends (unless it looks like an e-mail or a document) and the properties set with $set (newest wins) and $set_once (first wins), such as plan or company. Deleting a person's data by id removes the profile too.",
+      "offTitle": "Stop keeping person profiles?",
+      "offBody": "The profiles kept for this product are deleted, and from now on only a hash of each person's id is kept. Events, errors and payments stay.",
+      "keep": "Keep them",
+      "turnOff": "Turn off and delete"
     }
   },
   "logsArea": {
@@ -6401,6 +6415,50 @@
       "disable": "Turned off",
       "revoke": "Revoked",
       "approve": "Approved"
+    }
+  },
+  "people": {
+    "title": "People",
+    "person": "Person",
+    "back": "Product usage",
+    "intro": "Who uses {product}, by the id your app sends, last seen first.",
+    "infoLabel": "Where people come from",
+    "info": "A person shows up when your app sends an event with their id (distinct_id), or sets properties about them with $set or $set_once (posthog.identify and posthog.setPersonProperties do). Searching finds an exact id even when only its hash was kept.",
+    "search": "Search",
+    "searchHint": "Id, name or a property value",
+    "caption": "People of {product}",
+    "columns": {
+      "person": "Person",
+      "id": "Id in your app",
+      "first": "First seen",
+      "last": "Last seen",
+      "property": "Property",
+      "value": "Value"
+    },
+    "anonymous": "Person {id}…",
+    "hidden": "not kept (looks like an e-mail or a document)",
+    "off": {
+      "title": "Person profiles are off",
+      "body": "This product keeps only a hash of each person's id. Turn profiles on to list people by your app's id, keep what your app sets about them and see each one's timeline.",
+      "turnOn": "Turn on in setup",
+      "askAdmin": "An owner or admin can turn them on in Product usage setup."
+    },
+    "none": {
+      "title": "Nobody yet",
+      "body": "People appear as your app sends events with their id, or sets properties with $set. Profiles start when they were turned on: earlier events are not read again.",
+      "searchTitle": "Nobody matches \"{q}\"",
+      "searchBody": "Search by the exact id your app uses, part of it, or part of a property value."
+    },
+    "seen": "First seen {first} · last seen {last}",
+    "properties": "Properties",
+    "noProperties": "Your app has not set properties about this person yet. Send them with $set or $set_once.",
+    "timeline": "Timeline",
+    "timelineHint": "The latest 100 events, errors and payments, newest first. Payments are matched by the $customer your events name, or by this person's id.",
+    "noTimeline": "Nothing kept for this person in the product's retention.",
+    "kinds": {
+      "event": "Event",
+      "error": "Error",
+      "payment": "Payment"
     }
   }
 }

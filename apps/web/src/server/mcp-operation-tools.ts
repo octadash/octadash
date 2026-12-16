@@ -15,6 +15,7 @@ import {
   deleteLogSearch,
   deleteMetricAlert,
   erasePerson,
+  erasePersonProfiles,
   getIncident,
   getIssue,
   getSummarySettings,
@@ -39,6 +40,8 @@ import {
   listSubdomains,
   METRIC_AGGS,
   NOTICE_KINDS,
+  personProfile,
+  personTimeline,
   productServices,
   RETENTION_AREAS,
   type RetentionArea,
@@ -54,9 +57,11 @@ import {
   saveMetricAlert,
   saveRule,
   saveSummarySettings,
+  searchPeople,
   setAreaRetention,
   setFindingAccepted,
   setKeyEvent,
+  setPersonProfiles,
   setProjectArea,
   setServiceWatch,
   setSignupEvent,
@@ -1233,7 +1238,7 @@ export const OPERATION_TOOLS: Tool[] = [
     ],
     title: "Delete a person's data",
     description:
-      'Deletes everything one product keeps about one person who asked for it (LGPD, GDPR): their events, errors, kept payloads, and logs, traces and metrics whose person attribute (enduser.id, user.id, customer...) holds the id; costs keep the amount and lose the id. id is the value the app sends for the person (user id, distinct_id, or the e-mail when used as id). Rows go within minutes and cannot come back, so the person must confirm first. Returns the rows found per table; the request is recorded with the person only as a hash, as in Product settings. The app must stop sending the id, and backups keep old data until replaced.',
+      'Deletes everything one product keeps about one person who asked for it (LGPD, GDPR): their events, person profile, errors, kept payloads, and logs, traces and metrics whose person attribute (enduser.id, user.id, customer...) holds the id; costs keep the amount and lose the id. id is the value the app sends for the person (user id, distinct_id, or the e-mail when used as id). Rows go within minutes and cannot come back, so the person must confirm first. Returns the rows found per table; the request is recorded with the person only as a hash, as in Product settings. The app must stop sending the id, and backups keep old data until replaced.',
     input: z.object({
       product: oneProductInput,
       id: z.string().describe('The id the app sends for the person.'),
@@ -1263,6 +1268,79 @@ export const OPERATION_TOOLS: Tool[] = [
         rows,
         note: 'Rows are deleted in the background within minutes.',
       }
+    },
+  },
+  {
+    name: 'set_person_profiles',
+    needs: [['usage', 'write']],
+    title: 'Turn person profiles on or off',
+    description:
+      "Turns person profiles on or off in one product (off by default). On: the product keeps the id the app sends for each person (unless it looks like an e-mail or a document) and the properties set with $set (newest wins) and $set_once (first wins), and shows each person's timeline; e-mail, phone, CPF, CNPJ, password and address are still dropped. Off deletes the profiles kept and cannot be undone, so confirm with the person first.",
+    input: z.object({ product: oneProductInput, on: z.boolean() }),
+    writes: true,
+    async run(input, { orgId }) {
+      const { db, clickhouse } = services()
+      const project = await oneProduct(orgId, String(input.product))
+      const on = Boolean(input.on)
+      await setPersonProfiles(db, orgId, project.id, on)
+      if (!on) await erasePersonProfiles(clickhouse, orgId, project.id)
+      return { product: project.slug, personProfiles: on }
+    },
+  },
+  {
+    name: 'search_people',
+    needs: [['usage', 'read']],
+    title: 'People of a product',
+    description:
+      "The people of a product that keeps person profiles, last seen first: Octadash's id for them (person), the id the app uses (null when it looked like an e-mail or a document), the name property and when they were first and last seen. query finds an exact app id (even when only its hash was kept), part of an id, or part of a property value.",
+    input: z.object({
+      product: oneProductInput,
+      query: z
+        .string()
+        .max(200)
+        .optional()
+        .describe('Id, part of one, or part of a property value.'),
+      limit: z.number().int().min(1).max(200).optional(),
+    }),
+    async run(input, { orgId }) {
+      const project = await oneProduct(orgId, String(input.product))
+      if (!project.person_profiles)
+        return { product: project.slug, personProfiles: false, people: [] }
+      const people = await searchPeople(
+        services().clickhouse,
+        orgId,
+        project.id,
+        String(input.query ?? ''),
+        Number(input.limit ?? 50),
+      )
+      return { product: project.slug, personProfiles: true, people }
+    },
+  },
+  {
+    name: 'person',
+    needs: [['usage', 'read']],
+    title: 'One person',
+    description:
+      "One person of a product that keeps person profiles, by the app's id or the person value search_people returns: the properties the app set, when they were first and last seen, and their latest events, errors and payments (payments matched by the $customer their events name, or by their id), newest first.",
+    input: z.object({
+      product: oneProductInput,
+      id: z
+        .string()
+        .max(200)
+        .describe("The app's id for the person, or person from search_people."),
+    }),
+    async run(input, { orgId }) {
+      const { clickhouse } = services()
+      const project = await oneProduct(orgId, String(input.product))
+      if (!project.person_profiles)
+        throw new Error('This product keeps no person profiles; set_person_profiles turns them on.')
+      const profile = await personProfile(clickhouse, orgId, project.id, String(input.id ?? ''))
+      if (!profile) throw new Error('No person with that id in this product.')
+      const timeline = await personTimeline(clickhouse, orgId, project.id, {
+        hash: profile.person,
+        appId: profile.appId,
+      })
+      return { product: project.slug, ...profile, timeline }
     },
   },
 ]

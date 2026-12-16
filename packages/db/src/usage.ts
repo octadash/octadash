@@ -193,3 +193,18 @@ export async function deleteFunnel(db: Db, orgId: string, id: string): Promise<b
     .executeTakeFirst()
   return result.numDeletedRows > 0n
 }
+
+/** Turns person profiles on or off in one product. */
+export async function setPersonProfiles(
+  db: Db,
+  orgId: string,
+  projectId: string,
+  on: boolean,
+): Promise<void> {
+  await db
+    .updateTable('project')
+    .set({ person_profiles: on, updated_at: new Date() })
+    .where('org_id', '=', orgId)
+    .where('id', '=', projectId)
+    .execute()
+}

@@ -18,7 +18,8 @@ script do Tráfego, adicione uma linha onde algo acontece: sem chave nova.
 - `signed_up` conta como cadastro sem configurar nada, e também `signup`,
   `sign_up`, `signup.completed`, `user_signed_up`, `user_signup` e
   `account_created`.
-- `distinct_id` é a pessoa. O Octadash guarda só um hash dele.
+- `distinct_id` é a pessoa. O Octadash guarda só um hash dele, a não ser que o
+  produto guarde [perfil de pessoa](#perfil-de-pessoa).
 - De um app React Native ou Expo, use o
   [`@octadash/react-native`](/pt/send-data/react-native): ele junta o aparelho, a
   versão do app e a sessão em cada evento.
@@ -146,6 +147,38 @@ Um limite fixo em um evento, filtrado pelas propriedades: "pelo menos 1
 O Octadash conta a cada minuto, desde que o alerta foi ligado ou mudado pela
 última vez, e deixa robôs de fora. A emergência fecha sozinha quando a janela
 volta ao limite. As janelas vão de 5 minutos a um dia.
+
+## Perfil de pessoa
+
+Desligado por padrão, por produto: **Uso do produto** > **Fontes e eventos importantes** >
+**Pessoas** > **Guardar perfil de pessoa**. Ligado, o produto também guarda:
+
+- o id que o seu app manda como `distinct_id`, a não ser que pareça e-mail ou
+  número de documento (aí só o hash, como antes);
+- o que o seu app diz sobre a pessoa em `$set` (o valor mais novo vale) e
+  `$set_once` (o primeiro valor vale), em qualquer evento, no `identify`,
+  `setPersonProperties` e `/engage/` do PostHog:
+
+```json
+{ "event": "plan_changed", "distinct_id": "user_42",
+  "properties": { "$set": { "plan": "pro", "company": "Acme" }, "$set_once": { "first_plan": "free" } } }
+```
+
+E-mail, telefone, CPF, CNPJ, senha, endereço e qualquer valor que pareça e-mail
+ou número de documento continuam de fora.
+
+**Uso do produto** > **Pessoas** lista as pessoas, vistas por último primeiro. A
+busca acha um id exato (mesmo um guardado só como hash), parte de um id ou parte
+do valor de uma propriedade. A página da pessoa mostra as propriedades e uma
+linha do tempo com os últimos eventos, erros e pagamentos dela. Pagamentos são
+ligados pelo `$customer` que os eventos dela citam, ou pelo próprio id, com hash
+de cada conta de pagamento do produto.
+
+O perfil começa quando é ligado, e eventos antigos não são lidos de novo.
+Desligar apaga os perfis guardados. Eles seguem a retenção de eventos do
+produto, e apagar os dados de uma pessoa pelo id apaga o perfil também. Um app
+de IA usa `set_person_profiles`, `search_people` e `person` do
+[servidor MCP](/pt/use/mcp).
 
 ## Quanto tempo os eventos ficam
 

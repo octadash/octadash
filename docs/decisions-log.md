@@ -1617,3 +1617,27 @@ panel, the MCP server and the REST API.
   that change nothing for others (language, Overview cards in the panel), and
   what the worker does on its own (emergencies that open and close by
   themselves are in each emergency's history).
+
+## Person profiles (2026-12-16)
+
+Block C, item 1, built during the backlog sprint the maintainer asked for.
+
+- **Profiles live in ClickHouse, append-only** (`person_updates`), not in
+  Postgres: one row per person per ingest batch, and only when the person sent
+  something new or an hour went by (the ingest remembers the last digest per
+  person). A profile is merged when read: `$set` newest wins, `$set_once`
+  first wins, a set value wins over a set-once one. This keeps the write path
+  as cheap as events at any volume; reads are per person or a capped list.
+- **Their own stream** (`people`), so the worker writes them apart from
+  events, with the product's event retention; shortening that retention trims
+  them too.
+- **The id is kept as sent only when it does not look personal.** An e-mail or
+  a document used as `distinct_id` stays a hash; search still finds it by the
+  exact value, hashed the same way.
+- **Turning profiles off deletes them**, after a confirmation, so "off" means
+  what the product doc promises: nothing about a person but the hash of the id.
+- **Payments in the timeline** are matched by the `$customer` values the
+  person's events carry, and by the person's own id, hashed with each payment
+  account of the product, the way cost per customer already does.
+- PostHog `$set` events and `/engage/` keep going to `received` as they came;
+  with profiles on they are also read into the profile.

@@ -4,11 +4,13 @@ import {
   addSourceArea,
   createSource,
   deleteFunnel,
+  erasePersonProfiles,
   listFunnels,
   listKeyEvents,
   listSources,
   saveFunnel,
   setKeyEvent,
+  setPersonProfiles,
   setProjectArea,
   setSignupEvent,
 } from '@octadash/db'
@@ -186,4 +188,24 @@ export async function deleteFunnelAction(formData: FormData) {
   if (funnel) await audit('delete_funnel', { id, name: funnel.name, projectId: found.project.id })
   revalidatePath(`/p/${found.project.slug}/usage`)
   revalidatePath('/all/usage')
+}
+
+/**
+ * Person profiles on or off in one product. Off deletes the profiles kept, as
+ * the confirmation says: off means Octadash keeps nothing about a person but
+ * the hash of their id.
+ */
+export async function setPersonProfilesAction(formData: FormData): Promise<void> {
+  const found = await productOf(String(formData.get('slug') ?? ''))
+  if (!found) return
+  const on = formData.get('on') === 'true'
+  const { db, clickhouse } = services()
+  await setPersonProfiles(db, found.org.id, found.project.id, on)
+  if (!on) await erasePersonProfiles(clickhouse, found.org.id, found.project.id)
+  await audit(
+    'set_person_profiles',
+    { id: found.project.id, name: found.project.name, projectId: found.project.id },
+    { on },
+  )
+  revalidatePath(`/p/${found.project.slug}`, 'layout')
 }

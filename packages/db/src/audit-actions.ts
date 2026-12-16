@@ -68,6 +68,7 @@ export const AUDIT_ACTIONS = {
   set_browser_address: ['product', 'change'],
   set_visitor_mode: ['product', 'change'],
   set_signup_event: ['product', 'change'],
+  set_person_profiles: ['product', 'change'],
   set_data_kept: ['product', 'change'],
   set_overview_cards: ['account', 'change'],
   // Groups
