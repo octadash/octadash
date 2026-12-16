@@ -112,6 +112,7 @@ export async function POST(
       const { reached, outside } = await actOnEmergencies(db, {
         orgId: found.orgId,
         userId: member.user_id,
+        userName: member.name,
         action: read.action,
         incidentIds: found.incidentIds,
         via: chat,

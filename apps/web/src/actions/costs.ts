@@ -28,6 +28,7 @@ import type { FormState } from '@/components/action-form'
 import { billFrom } from '@/lib/accounts'
 import { parseAmount } from '@/lib/costs'
 import { digitsOf } from '@/lib/money'
+import { audit } from '@/server/audit-panel'
 import { services } from '@/server/context'
 import { requireManager } from '@/server/session'
 import { getProjectBySlug } from '@/server/visible'
@@ -158,6 +159,11 @@ export async function connectCostAction(_: FormState, formData: FormData): Promi
     connectionId = connection.id
   }
   await setConnectionSplit(db, org.id, connectionId, split)
+  await audit(
+    'connect_cost',
+    { id: connectionId, name: text(formData.get('name')) || kind, projectId: found?.project.id },
+    { integration: kind, share, split },
+  )
   if (!found) {
     revalidatePath('/settings/integrations')
     redirect(`/settings/integrations/${connectionId}`)
@@ -201,6 +207,11 @@ export async function shareCostAction(_: FormState, formData: FormData): Promise
   await setCostShare(db, found.org.id, connection.id, found.project.id, share)
   await recordCostSplit(db, found.org.id, connection.id)
   await setProjectArea(db, found.org.id, found.project.id, 'costs', 'set_up')
+  await audit(
+    'share_cost',
+    { id: connection.id, name: connection.name, projectId: found.project.id },
+    { share, split },
+  )
   revalidatePath(`/p/${found.project.slug}`, 'layout')
   redirect(`/p/${found.project.slug}/costs`)
 }
@@ -222,6 +233,11 @@ export async function updateCostKeyAction(_: FormState, formData: FormData): Pro
     keyHint: key.slice(-4),
   })
   await markConnection(db, connection.id, { status: 'importing', lastError: null })
+  await audit('update_cost_key', {
+    id: connection.id,
+    name: connection.name,
+    projectId: found.project.id,
+  })
   revalidatePath(`/p/${found.project.slug}`, 'layout')
   return { done: true }
 }
@@ -240,6 +256,11 @@ export async function updateFixedCostAction(_: FormState, formData: FormData): P
   if (name && name !== connection.name)
     await updateConnection(db, found.org.id, connection.id, { name })
   await saveFixedCost(db, found.org.id, { connectionId: connection.id, ...bill })
+  await audit(
+    'update_fixed_cost',
+    { id: connection.id, name: connection.name, projectId: found.project.id },
+    { ...bill },
+  )
   revalidatePath(`/p/${found.project.slug}`, 'layout')
   return { done: true }
 }
@@ -260,6 +281,11 @@ export async function stopCostAction(_: FormState, formData: FormData): Promise<
   const shares = await listCostShares(db, found.org.id)
   if (!shares.some((s) => s.projectId === found.project.id))
     await setProjectArea(db, found.org.id, found.project.id, 'costs', null)
+  await audit('stop_cost_connection', {
+    id: connection.id,
+    name: connection.name,
+    projectId: found.project.id,
+  })
   revalidatePath('/', 'layout')
   redirect(`/p/${found.project.slug}/costs`)
 }
@@ -283,6 +309,11 @@ export async function costBudgetAction(_: FormState, formData: FormData): Promis
       warn: Number.isFinite(warn) ? warn : 80,
     })
   }
+  await audit(
+    'set_cost_budget',
+    { id: found.project.id, name: found.project.name, projectId: found.project.id },
+    { amount: typed || null },
+  )
   revalidatePath(`/p/${found.project.slug}`, 'layout')
   return { done: true }
 }

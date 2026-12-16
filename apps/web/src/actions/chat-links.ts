@@ -1,9 +1,16 @@
 'use server'
 
-import { deleteChatLink, notificationIncidents, saveChatLink } from '@octadash/db'
+import {
+  deleteChatLink,
+  listChatLinks,
+  notificationIncidents,
+  recordAudit,
+  saveChatLink,
+} from '@octadash/db'
 import { revalidatePath } from 'next/cache'
 import { getTranslations } from 'next-intl/server'
 import type { FormState } from '@/components/action-form'
+import { audit } from '@/server/audit-panel'
 import { actOnEmergencies, CHAT_NAMES, canActOnEmergencies, readLink } from '@/server/chat-actions'
 import { services } from '@/server/context'
 import { tellLive } from '@/server/live'
@@ -33,6 +40,14 @@ export async function linkChatAction(_: FormState, formData: FormData): Promise<
     userId: viewer.user.id,
   })
   const chat = CHAT_NAMES[claim.integration] ?? claim.integration
+  await recordAudit(db, {
+    orgId: claim.org,
+    actorId: viewer.user.id,
+    actorName: viewer.user.name?.trim() || viewer.user.email,
+    via: 'panel',
+    action: 'link_chat',
+    targetName: `${chat}: ${claim.name}`,
+  }).catch(() => {})
   if (!claim.action || !claim.ref) return { notice: { ok: true, text: t('linked', { chat }) } }
   if (!canActOnEmergencies(membership.role)) {
     return { notice: { ok: true, text: t('linkedReadOnly', { chat }) } }
@@ -44,6 +59,7 @@ export async function linkChatAction(_: FormState, formData: FormData): Promise<
       ? await actOnEmergencies(db, {
           orgId: claim.org,
           userId: viewer.user.id,
+          userName: viewer.user.name?.trim() || viewer.user.email,
           action: claim.action,
           incidentIds: found.incidentIds,
           via: chat,
@@ -73,7 +89,14 @@ export async function unlinkChatAction(_: FormState, formData: FormData): Promis
   const { org, user } = await requireOrg()
   const id = String(formData.get('id') ?? '')
   if (!UUID.test(id)) return { done: true }
-  await deleteChatLink(services().db, org.id, user.id, id)
+  const { db } = services()
+  const link = (await listChatLinks(db, org.id, user.id)).find((l) => l.id === id)
+  if (!link) return { done: true }
+  await deleteChatLink(db, org.id, user.id, id)
+  await audit('unlink_chat', {
+    id,
+    name: `${CHAT_NAMES[link.integration] ?? link.integration}: ${link.external_name}`,
+  })
   revalidatePath('/settings/profile')
   return { done: true }
 }

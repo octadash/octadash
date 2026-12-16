@@ -7,6 +7,7 @@ import type { FormState } from '@/components/action-form'
 import { parseAmount } from '@/lib/costs'
 import { type ExpenseDraft, expenseFromDraft } from '@/lib/expenses'
 import { digitsOf } from '@/lib/money'
+import { audit } from '@/server/audit-panel'
 import { services } from '@/server/context'
 import { requireManager } from '@/server/session'
 import { listProjects } from '@/server/visible'
@@ -69,6 +70,13 @@ export async function saveExpenseAction(_: FormState, formData: FormData): Promi
   const id = text(formData.get('id')) || undefined
   const saved = await saveExpense(db, org.id, built.input, { id, userId: user.id })
   if (!saved) return { error: t('notFound') }
+  await audit(
+    id ? 'update_expense' : 'add_expense',
+    { id: id ?? null, name: draft.description },
+    {
+      ...draft,
+    },
+  )
   revalidatePath('/', 'layout')
   return { done: true }
 }
@@ -79,6 +87,7 @@ export async function deleteExpenseAction(_: FormState, formData: FormData): Pro
   const { org } = await requireManager()
   const deleted = await deleteExpense(services().db, org.id, text(formData.get('id')))
   if (!deleted) return { error: t('notFound') }
+  await audit('delete_expense', { id: text(formData.get('id')) })
   revalidatePath('/', 'layout')
   return { done: true }
 }
@@ -110,6 +119,7 @@ export async function saveTaxRatesAction(_: FormState, formData: FormData): Prom
     changes.push({ projectId, percent })
   }
   for (const c of changes) await setTaxRate(db, org.id, c.projectId, c.percent)
+  if (changes.length > 0) await audit('set_tax_rate', {}, { rates: changes })
   revalidatePath('/', 'layout')
   return { done: true }
 }

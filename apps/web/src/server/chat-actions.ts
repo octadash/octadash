@@ -1,5 +1,5 @@
 import { createHmac, timingSafeEqual } from 'node:crypto'
-import { closeIncident, type Db, openIncidentIds, takeIncidents } from '@octadash/db'
+import { closeIncident, type Db, openIncidentIds, recordAudit, takeIncidents } from '@octadash/db'
 import type { ChatAction } from '@octadash/integrations'
 
 /** The chats whose messages carry buttons, as people know them. */
@@ -58,6 +58,8 @@ export async function actOnEmergencies(
   input: {
     orgId: string
     userId: string
+    /** The member's name, for the audit log. */
+    userName: string
     action: ChatAction
     incidentIds: string[]
     /** "Slack": shown on the emergency's record. */
@@ -73,14 +75,53 @@ export async function actOnEmergencies(
   const open = input.access ? await openIncidentIds(db, input.orgId, all, input.access) : all
   const outside = all.length - open.length
   if (open.length === 0) return { reached: 0, outside }
-  if (input.action === 'take') {
-    await takeIncidents(db, input.orgId, open, input.userId, input.at, input.via)
-  } else {
+  const done =
+    input.action === 'take'
+      ? await takeIncidents(db, input.orgId, open, input.userId, input.at, input.via)
+      : []
+  if (input.action === 'resolve') {
     for (const id of open) {
-      await closeIncident(db, input.orgId, id, input.userId, input.closeNote, input.at)
+      if (await closeIncident(db, input.orgId, id, input.userId, input.closeNote, input.at)) {
+        done.push(id)
+      }
     }
   }
+  await auditPresses(db, input, done)
   return { reached: open.length, outside }
+}
+
+/** One audit line per emergency a press changed, as the panel's own buttons write it. */
+async function auditPresses(
+  db: Db,
+  input: { orgId: string; userId: string; userName: string; action: ChatAction; via: string },
+  ids: string[],
+) {
+  if (ids.length === 0) return
+  try {
+    const rows = await db
+      .selectFrom('incident')
+      .select(['id', 'project_id', 'kind', 'data'])
+      .where('org_id', '=', input.orgId)
+      .where('id', 'in', ids)
+      .execute()
+    for (const row of rows) {
+      const data = (row.data ?? {}) as Record<string, unknown>
+      await recordAudit(db, {
+        orgId: input.orgId,
+        actorId: input.userId,
+        actorName: input.userName,
+        via: 'panel',
+        action: input.action === 'take' ? 'take_emergencies' : 'close_emergency',
+        targetId: row.id,
+        targetName:
+          typeof data.name === 'string' && data.name ? `${data.name} (${row.kind})` : row.kind,
+        projectId: row.project_id,
+        detail: { chat: input.via },
+      })
+    }
+  } catch {
+    // The press happened; a lost audit line must not undo it or fail the chat.
+  }
 }
 
 /** What a link to the panel carries: the chat person, and the press to do once linked. */

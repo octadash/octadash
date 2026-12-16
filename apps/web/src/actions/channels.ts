@@ -15,6 +15,7 @@ import {
 import { revalidatePath } from 'next/cache'
 import { getTranslations } from 'next-intl/server'
 import type { FormState } from '@/components/action-form'
+import { audit } from '@/server/audit-panel'
 import { buttonsAddress, telegramSecret } from '@/server/chat-actions'
 import { services } from '@/server/context'
 import { requireManager } from '@/server/session'
@@ -122,8 +123,14 @@ export async function saveChannelAction(_: FormState, formData: FormData): Promi
     Object.entries(secrets).map(([key, value]) => [key, encryptSecret(value, env.OCTADASH_SECRET)]),
   )
   const input = { name, locale, config: plain, secrets: encrypted, enabled: true }
-  if (current) await updateChannel(db, org.id, current.id, input)
-  else await createChannel(db, org.id, { ...input, id, integration: integration.id })
+  const detail = { integration: integration.id, locale, ...plain }
+  if (current) {
+    await updateChannel(db, org.id, current.id, input)
+    await audit('update_channel', { id: current.id, name }, detail)
+  } else {
+    const created = await createChannel(db, org.id, { ...input, id, integration: integration.id })
+    await audit('create_channel', { id: created.id, name }, detail)
+  }
   revalidatePath('/settings/channels')
   return { done: true }
 }
@@ -157,7 +164,12 @@ async function pointTelegram(
 
 export async function deleteChannelAction(_: FormState, formData: FormData): Promise<FormState> {
   const { org } = await requireManager()
-  await deleteChannel(services().db, org.id, String(formData.get('channelId') ?? ''))
+  const { db } = services()
+  const channel = await getChannel(db, org.id, String(formData.get('channelId') ?? ''))
+  if (channel) {
+    await deleteChannel(db, org.id, channel.id)
+    await audit('delete_channel', { id: channel.id, name: channel.name })
+  }
   revalidatePath('/settings/channels')
   return { done: true }
 }
@@ -178,7 +190,9 @@ export async function testChannelAction(_: TestState, formData: FormData): Promi
   }
   const parsed = integration.config.safeParse(config)
   if (!parsed.success) return { ok: false, message: t('checkFields') }
-  return integration.test(parsed.data, { fetch, signal: AbortSignal.timeout(15_000) })
+  const result = await integration.test(parsed.data, { fetch, signal: AbortSignal.timeout(15_000) })
+  await audit('test_channel', { id: channel.id, name: channel.name }, { ok: result.ok })
+  return result
 }
 
 export type FindChatsState =

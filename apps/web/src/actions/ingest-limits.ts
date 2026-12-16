@@ -10,6 +10,7 @@ import {
 import { revalidatePath } from 'next/cache'
 import { getTranslations } from 'next-intl/server'
 import type { FormState } from '@/components/action-form'
+import { audit } from '@/server/audit-panel'
 import { services } from '@/server/context'
 import { isOwner, requireManager, requireOrg } from '@/server/session'
 
@@ -30,6 +31,7 @@ export async function setItemQuotaAction(_: FormState, formData: FormData): Prom
     return { error: t('quota') }
   }
   await setItemQuota(services().db, org.id, quota)
+  await audit('set_item_quota', { id: org.id, name: org.name }, { quota })
   revalidatePath('/settings/usage')
   return { done: true }
 }
@@ -47,6 +49,11 @@ export async function setSourceRateLimitAction(
   const limit = wholeNumber(formData.get('limit'))
   if (limit === 'bad' || (limit !== null && limit > MAX_RATE_LIMIT)) return { error: t('rate') }
   await setSourceRateLimit(db, org.id, source.id, limit)
+  await audit(
+    'set_source_rate_limit',
+    { id: source.id, name: source.name, projectId: source.project_id },
+    { limit },
+  )
   revalidatePath('/settings/usage')
   return { done: true }
 }
@@ -78,6 +85,11 @@ export async function setSourceRulesAction(_: FormState, formData: FormData): Pr
     spanSample: spans === undefined || spans === 100 ? undefined : spans / 100,
     drop,
   })
+  await audit(
+    'set_source_rules',
+    { id: source.id, name: source.name, projectId: source.project_id },
+    { logSample: logs, spanSample: spans, drop },
+  )
   revalidatePath('/settings/usage')
   return { done: true }
 }

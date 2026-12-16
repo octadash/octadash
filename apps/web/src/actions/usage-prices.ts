@@ -12,6 +12,7 @@ import { getTranslations } from 'next-intl/server'
 import type { FormState } from '@/components/action-form'
 import { dayIn } from '@/lib/period'
 import { usagePriceInputOf } from '@/lib/usage-prices'
+import { audit } from '@/server/audit-panel'
 import { services } from '@/server/context'
 import { requireManager } from '@/server/session'
 import { getProjectBySlug, listProjects } from '@/server/visible'
@@ -68,6 +69,11 @@ export async function saveUsagePriceAction(_: FormState, formData: FormData): Pr
     userId: found.user.id,
   })
   if (!saved) return { error: t('notFound') }
+  await audit(
+    'set_usage_price',
+    { id: id ?? null, name: [input.provider, input.item].filter(Boolean).join(' · ') },
+    { ...input },
+  )
   revalidatePath(`/p/${found.project.slug}/costs`, 'layout')
   return { done: true }
 }
@@ -76,6 +82,8 @@ export async function saveUsagePriceAction(_: FormState, formData: FormData): Pr
 export async function deleteUsagePriceAction(formData: FormData) {
   const found = await productOf(formData.get('slug'))
   if (!found) return
-  await deleteUsagePrice(services().db, found.org.id, String(formData.get('id') ?? ''))
+  const id = String(formData.get('id') ?? '')
+  await deleteUsagePrice(services().db, found.org.id, id)
+  await audit('delete_usage_price', { id, projectId: found.project.id })
   revalidatePath(`/p/${found.project.slug}/costs`, 'layout')
 }
