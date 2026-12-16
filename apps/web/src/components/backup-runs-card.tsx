@@ -1,5 +1,6 @@
-import { type BackupRun, listBackupRuns } from '@octadash/db'
+import { type BackupRun, getOrganizationSettings } from '@octadash/db'
 import { getFormatter, getLocale, getTranslations } from 'next-intl/server'
+import { BackupScheduleDialog } from '@/components/backup-schedule-dialog'
 import { SettingsCard } from '@/components/settings-page'
 import { StatusDot } from '@/components/status-dot'
 import {
@@ -12,6 +13,7 @@ import {
 } from '@/components/ui/table'
 import { runResult } from '@/lib/backups'
 import { readableBytes } from '@/lib/logs'
+import { loadBackups } from '@/server/backups'
 import { services } from '@/server/context'
 
 /** Without a good backup for this long, the card warns. */
@@ -20,15 +22,18 @@ const STALE_MS = 2 * 86_400_000
 const num = (value: unknown) => (typeof value === 'number' ? value : null)
 
 /**
- * Settings › File storage's "Backups": the `octadash backup` and `octadash
- * verify` runs this install recorded, the last good backup with its sizes and
- * the last check of one, and a warning when the last good backup is old.
- * The commands run on the server; the card only reads what they wrote.
+ * Settings › File storage's "Backups": the daily backup the worker makes when
+ * an owner turns it on (when, the next one, and whether the last one worked),
+ * the backup and check runs this install recorded (the worker's and those of
+ * `octadash backup` and `octadash verify` on the server), the last good
+ * backup with its sizes and the last check of one, and a warning when the
+ * last good backup is old.
  */
-export async function BackupRunsCard() {
+export async function BackupRunsCard({ orgId }: { orgId: string }) {
   const { db } = services()
-  const [runs, t, format, locale] = await Promise.all([
-    listBackupRuns(db, 10).catch((): BackupRun[] => []),
+  const [{ schedule, runs, health }, settings, t, format, locale] = await Promise.all([
+    loadBackups(10),
+    getOrganizationSettings(db, orgId),
     getTranslations('storage.backups'),
     getFormatter(),
     getLocale(),
@@ -41,12 +46,32 @@ export async function BackupRunsCard() {
   const bytes = (n: number | null) => (n === null ? '–' : readableBytes(n, locale))
   const sizes = (run: BackupRun) => {
     const files = run.detail.files as { count?: number } | undefined
-    return t('sizes', {
+    return t(typeof run.detail.clickhouseBase === 'string' ? 'sizesChanged' : 'sizes', {
       postgres: bytes(num(run.detail.postgresBytes)),
       clickhouse: bytes(num(run.detail.clickhouseBytes)),
       files: num(files?.count) ?? 0,
     })
   }
+  const moment = (date: Date) =>
+    format.dateTime(date, { dateStyle: 'medium', timeStyle: 'short', timeZone: settings.timeZone })
+  const scheduleLine =
+    health.state === 'off' || !schedule
+      ? t('schedule.off')
+      : health.state === 'failed'
+        ? t('schedule.failed', { when: moment(health.slot), error: health.error ?? t('stopped') })
+        : health.state === 'late'
+          ? t('schedule.late', { when: moment(health.slot) })
+          : t(schedule.verify ? 'schedule.onVerify' : 'schedule.on', {
+              time: schedule.time,
+              zone: schedule.timeZone,
+              next: moment(health.next),
+            })
+  const scheduleDot =
+    health.state === 'off'
+      ? 'unknown'
+      : health.state === 'failed' || health.state === 'late'
+        ? 'down'
+        : 'up'
   const checked = (run: BackupRun) =>
     t('checked', {
       postgres: num(run.detail.postgresTables) ?? 0,
@@ -55,9 +80,21 @@ export async function BackupRunsCard() {
 
   return (
     <SettingsCard title={t('title')}>
+      <div className="flex flex-col gap-3 rounded-lg border border-border p-3 sm:flex-row sm:items-center sm:justify-between">
+        <p className="flex items-center gap-3 text-sm">
+          <StatusDot status={scheduleDot} />
+          <span>{scheduleLine}</span>
+        </p>
+        <BackupScheduleDialog
+          schedule={schedule ? { time: schedule.time, verify: schedule.verify } : null}
+          timeZone={settings.timeZone}
+        />
+      </div>
       {runs.length === 0 ? (
         <p className="text-sm text-muted-foreground">
-          {t.rich('none', { code: (chunks) => <code>{chunks}</code> })}{' '}
+          {schedule
+            ? t('noneScheduled')
+            : t.rich('none', { code: (chunks) => <code>{chunks}</code> })}{' '}
           <a href={docs} className="text-brand underline-offset-4 hover:underline">
             {t('how')}
           </a>
@@ -112,7 +149,12 @@ export async function BackupRunsCard() {
                           timeStyle: 'short',
                         })}
                       </TableCell>
-                      <TableCell className="text-sm">{t(`kinds.${run.kind}`)}</TableCell>
+                      <TableCell className="text-sm">
+                        {t(`kinds.${run.kind}`)}
+                        {run.detail.trigger === 'schedule' && (
+                          <span className="text-muted-foreground"> · {t('scheduled')}</span>
+                        )}
+                      </TableCell>
                       <TableCell className="text-sm">
                         <span className="inline-flex items-center gap-1.5">
                           <StatusDot

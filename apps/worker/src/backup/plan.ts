@@ -13,7 +13,11 @@ export interface BackupManifest {
   version: string
   commit: string
   postgres: { file: string; bytes: number; migrations: string[] }
-  clickhouse: { folder: string; database: string; migrations: string[] }
+  /**
+   * `base`: the backup whose ClickHouse copy this one builds on (it holds only
+   * the parts that changed since). Absent: a full copy.
+   */
+  clickhouse: { folder: string; database: string; migrations: string[]; base?: string }
   /**
    * `in-place`: the backup bucket is the file storage itself, so the files stay
    * where they are. `mirror`: they are copied to `<prefix>files/`, kept equal to
@@ -36,23 +40,47 @@ export function isBackupId(value: string): boolean {
 export interface BackupEntry {
   id: string
   complete: boolean
+  /** The backup its ClickHouse copy builds on, when it is not a full one. */
+  base?: string
 }
 
 /**
  * Backups to delete after a new one: complete ones beyond the newest `keep`,
  * and unfinished ones older than the newest complete one (a run that died).
  * An unfinished backup newer than every complete one may still be running.
+ * A backup another kept one builds on stays, or that one could not be restored.
  */
 export function backupsToDelete(entries: BackupEntry[], keep: number): string[] {
   const sorted = [...entries].sort((a, b) => b.id.localeCompare(a.id))
   const complete = sorted.filter((entry) => entry.complete)
   const newest = complete[0]?.id
   const kept = new Set(complete.slice(0, keep).map((entry) => entry.id))
+  for (const entry of complete.slice(0, keep)) if (entry.base) kept.add(entry.base)
   return sorted
     .filter((entry) =>
       entry.complete ? !kept.has(entry.id) : newest !== undefined && entry.id < newest,
     )
     .map((entry) => entry.id)
+}
+
+/**
+ * The full backup a new one at `now` can build its ClickHouse copy on: the
+ * newest complete full one, while it is younger than `fullEveryDays` days.
+ * None (a full copy) when there is no such backup or `fullEveryDays` is 0.
+ */
+export function clickhouseBaseFor(
+  backups: { id: string; manifest?: Pick<BackupManifest, 'startedAt' | 'clickhouse'> }[],
+  database: string,
+  now: Date,
+  fullEveryDays: number,
+): string | undefined {
+  if (fullEveryDays <= 0) return undefined
+  const full = [...backups]
+    .sort((a, b) => b.id.localeCompare(a.id))
+    .find((backup) => backup.manifest && !backup.manifest.clickhouse.base)
+  if (!full?.manifest || full.manifest.clickhouse.database !== database) return undefined
+  const age = now.getTime() - Date.parse(full.manifest.startedAt)
+  return age >= 0 && age < fullEveryDays * 86_400_000 ? full.id : undefined
 }
 
 /**

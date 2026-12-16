@@ -99,6 +99,8 @@ export interface StripData {
   watcherFailing: boolean
   /** File storage does not answer: files over 1 MB are being counted, not kept. */
   storageFailing: boolean
+  /** Owners: the scheduled backup failed, or did not run. */
+  backupFailing: 'failed' | 'late' | null
 }
 
 /** How long the strip stays green after an emergency ends. */

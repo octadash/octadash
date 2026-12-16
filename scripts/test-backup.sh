@@ -90,6 +90,15 @@ grep -q 'files 2' "$work/backups" || fail "the backup does not list the two file
 [ "$(ch "SELECT count() FROM system.databases WHERE name LIKE '%_verify'")" = "0" ] \
   || fail "the check left its scratch database behind"
 
+step "A second backup copies only what changed in ClickHouse"
+ch "INSERT INTO octadash.backup_probe SELECT number + 100000 FROM numbers(1000)"
+compose run --rm -T worker backup | tee "$work/backup2"
+grep -q 'what changed since' "$work/backup2" || fail "the second backup copied all of ClickHouse again"
+compose run --rm -T worker backups | tee "$work/backups"
+grep -q '  on ' "$work/backups" || fail "the second backup does not say which one it builds on"
+before="$(counts)"
+echo "$before"
+
 step "Lose the server: every volume of the install goes"
 compose down
 for volume in postgres-data clickhouse-data valkey-data garage-meta garage-data; do
