@@ -416,7 +416,8 @@
         "manual": "Aberto à mão: “{name}”",
         "people_inactive": "Pessoas ficando inativas",
         "email_problems": "Recusas e spam de e-mail",
-        "email_dkim": "Chave DKIM ausente"
+        "email_dkim": "Chave DKIM ausente",
+        "email_onboarding": "E-mail travando cadastros"
       },
       "more": "{count, plural, one {Mais # na página do produto} other {Mais # na página do produto}}",
       "deploy": "Deploy de {name} entrou no ar às {at}"
@@ -1002,7 +1003,11 @@
       "complaints": "Reclamações de spam",
       "complaintsUnit": "a cada 1.000 e-mails em 24 h",
       "emails": "Pelo menos",
-      "emailsUnit": "e-mails em 24 h para contar"
+      "emailsUnit": "e-mails em 24 h para contar",
+      "signedUp": "Pelo menos",
+      "signedUpUnit": "cadastros nas mesmas 24 h",
+      "accessBounce": "Recusas definitivas",
+      "accessBounceUnit": "% dos e-mails de boas-vindas, senha e convite"
     },
     "allChannels": "Todos os canais",
     "noChannels": "Nenhum canal ainda. Sem canal, a emergência aparece só no painel.",
@@ -1166,6 +1171,11 @@
         "body": "Um sinal, sem mensagem: um domínio que envia e-mail de um produto não tem chave DKIM no DNS, ou tem uma curta demais.",
         "info": "Conferido a cada hora para cada domínio de envio visto nos últimos 7 dias, com o seletor que o provedor usa ou o que aparece nos e-mails. Sem DKIM, o e-mail vai para o spam ou é recusado. Fecha quando a chave volta.",
         "note": "Vem das conexões de e-mail em Configurações › Integrações › E-mail."
+      },
+      "email_onboarding": {
+        "title": "E-mail travando cadastros",
+        "body": "Um sinal, sem mensagem: as pessoas continuam se cadastrando enquanto os e-mails de boas-vindas, confirmação, senha ou convite pararam de chegar ou voltam.",
+        "info": "Cruza E-mail e Uso do produto a cada 15 minutos, nas últimas 24 horas: pelo menos os cadastros abaixo, e os e-mails com etiqueta welcome, confirm, verify, password, reset, login, code ou invite sem nenhuma entrega (quando chegou pelo menos um por dia na semana anterior) ou com recusa definitiva no limite. Quem recebe nunca é ligado a uma pessoa, então compara contagens e diz que o e-mail pode ser a causa."
       }
     },
     "legend": "Níveis",
@@ -1660,7 +1670,8 @@
       "manual": "{product} · {name}",
       "people_inactive": "{product} · pessoas ficando inativas",
       "email_problems": "{product} · e-mail recusado ou marcado como spam",
-      "email_dkim": "{product} · chave DKIM ausente"
+      "email_dkim": "{product} · chave DKIM ausente",
+      "email_onboarding": "{product} · e-mail travando cadastros"
     },
     "httpStatus": "HTTP {code}",
     "summary": {
@@ -1694,7 +1705,8 @@
       "manual": "{by} abriu à mão. Só acaba quando alguém encerrar.",
       "peopleInactive": "{count} pessoas ficaram {days} dias sem usar o produto nos últimos 7 dias; o normal é cerca de {expected} por semana.",
       "emailProblems": "{bounced, plural, one {# recusa definitiva} other {# recusas definitivas}} ({bounce}%) e {complained, plural, one {# reclamação de spam} other {# reclamações de spam}} ({complaint}%) em {emails} e-mails nas últimas 24 horas. Os provedores suspendem o envio perto de 5% de recusas ou 0,1% de reclamações.",
-      "emailDkim": "{status, select, weak {A chave DKIM {selector} de {name} tem menos de 1024 bits} other {{name} não tem chave DKIM {selector} no DNS}}, e o e-mail dele pode ir para o spam ou ser recusado."
+      "emailDkim": "{status, select, weak {A chave DKIM {selector} de {name} tem menos de 1024 bits} other {{name} não tem chave DKIM {selector} no DNS}}, e o e-mail dele pode ir para o spam ou ser recusado.",
+      "emailOnboarding": "{signups, plural, one {# pessoa se cadastrou} other {# pessoas se cadastraram}} nas últimas 24 horas, {reason, select, bouncing {e {bounced} de {emails} e-mails de boas-vindas, confirmação, senha ou convite tiveram recusa definitiva} other {e nenhum e-mail de boas-vindas, confirmação, senha ou convite foi entregue (o normal é cerca de {usual} por dia)}}. O e-mail pode estar impedindo que elas entrem."
     },
     "onIt": "{name} está cuidando · desde {time}",
     "nobody": "Ninguém cuidando ainda",
@@ -1817,7 +1829,8 @@
       "manual": "{product} · {name}",
       "people_inactive": "{product} · pessoas ficando inativas",
       "email_problems": "{product} · e-mail recusado ou marcado como spam",
-      "email_dkim": "{product} · chave DKIM ausente"
+      "email_dkim": "{product} · chave DKIM ausente",
+      "email_onboarding": "{product} · e-mail travando cadastros"
     },
     "spike": {
       "title": "Issues por trás do pico",
@@ -1894,7 +1907,8 @@
       "manual": "{product}: {name}",
       "people_inactive": "{product}: pessoas ficando inativas",
       "email_problems": "{product}: e-mail recusado ou marcado como spam",
-      "email_dkim": "{product}: {name} sem chave DKIM"
+      "email_dkim": "{product}: {name} sem chave DKIM",
+      "email_onboarding": "{product}: o e-mail pode estar travando cadastros"
     },
     "short": {
       "monitor_down": "{product} fora do ar",
@@ -1926,7 +1940,8 @@
       "manual": "{product} {name}",
       "people_inactive": "{product} pessoas ficando inativas",
       "email_problems": "{product} e-mail recusado",
-      "email_dkim": "{product} sem DKIM"
+      "email_dkim": "{product} sem DKIM",
+      "email_onboarding": "{product} e-mails de boas-vindas"
     },
     "detail": {
       "monitor_down": "Monitor “{name}”: {reason}",
@@ -1958,7 +1973,8 @@
       "manual": "Aberto por {by}",
       "people_inactive": "{count} em 7 dias, o normal é cerca de {expected}",
       "email_problems": "{bounce}% recusas, {complaint}% spam em 24 h",
-      "email_dkim": "{name}"
+      "email_dkim": "{name}",
+      "email_onboarding": "{signups} cadastros, {delivered} e-mails de boas-vindas entregues em 24 h"
     },
     "detailNoReason": {
       "monitor_down": "Monitor “{name}” não responde",
@@ -1990,7 +2006,8 @@
       "manual": "Aberto por {by}",
       "people_inactive": "{count} em 7 dias, o normal é cerca de {expected}",
       "email_problems": "{bounce}% recusas, {complaint}% spam em 24 h",
-      "email_dkim": "{name}"
+      "email_dkim": "{name}",
+      "email_onboarding": "{signups} cadastros, {delivered} e-mails de boas-vindas entregues em 24 h"
     },
     "kind": {
       "monitor_down": "Fora do ar",
@@ -2022,7 +2039,8 @@
       "manual": "Aberto à mão",
       "people_inactive": "Pessoas ficando inativas",
       "email_problems": "Recusas e spam de e-mail",
-      "email_dkim": "Chave DKIM ausente"
+      "email_dkim": "Chave DKIM ausente",
+      "email_onboarding": "E-mail travando cadastros"
     },
     "count": "{count, plural, one {# emergência} other {# emergências}}",
     "countProducts": "{count} emergências em {products} produtos",
@@ -2098,7 +2116,8 @@
     "securityHandled": "{product}: problemas de segurança resolvidos",
     "inactiveBack": "As pessoas ficando inativas voltaram ao normal em {product}",
     "emailBack": "O e-mail de {product} voltou para baixo dos limites de recusa e spam",
-    "dkimBack": "{product}: a chave DKIM de {name} voltou a ser publicada"
+    "dkimBack": "{product}: a chave DKIM de {name} voltou a ser publicada",
+    "accessBack": "{product}: os e-mails de boas-vindas e de senha voltaram a chegar"
   },
   "traffic": {
     "title": "Tráfego",

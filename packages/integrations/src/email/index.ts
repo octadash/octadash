@@ -5,7 +5,9 @@ import type { EmailProvider } from './types'
 
 export { POSTMARK_USER } from './postmark'
 export {
+  ACCESS_TAG_PATTERN,
   EmailHookBodyError,
+  isAccessEmail,
   maskPersonal as maskEmailText,
   PROBLEM_TYPES as EMAIL_PROBLEM_TYPES,
   recipientOf,

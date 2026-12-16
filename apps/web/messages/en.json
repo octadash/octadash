@@ -416,7 +416,8 @@
         "manual": "Opened by hand: “{name}”",
         "people_inactive": "People going inactive",
         "email_problems": "E-mail bounces and spam",
-        "email_dkim": "Missing DKIM key"
+        "email_dkim": "Missing DKIM key",
+        "email_onboarding": "E-mail blocking sign-ups"
       },
       "more": "{count, plural, one {# more on the product page} other {# more on the product page}}",
       "deploy": "Deploy of {name} went live at {at}"
@@ -1002,7 +1003,11 @@
       "complaints": "Spam complaints",
       "complaintsUnit": "per 1,000 e-mails in 24 h",
       "emails": "At least",
-      "emailsUnit": "e-mails in 24 h before it counts"
+      "emailsUnit": "e-mails in 24 h before it counts",
+      "signedUp": "At least",
+      "signedUpUnit": "sign-ups in the same 24 h",
+      "accessBounce": "Hard bounces",
+      "accessBounceUnit": "% of welcome, password and invite e-mails"
     },
     "allChannels": "All channels",
     "noChannels": "No channels yet. Without one, the emergency shows only in the panel.",
@@ -1166,6 +1171,11 @@
         "body": "A signal, no message: a domain that sends a product's e-mail has no DKIM key in DNS, or one too short.",
         "info": "Checked every hour for each sending domain seen in the last 7 days, with the selector the provider uses or the one in the e-mails. Without DKIM, mail goes to spam or is refused. It closes when the key is back.",
         "note": "Comes from the e-mail connections in Settings › Integrations › E-mail."
+      },
+      "email_onboarding": {
+        "title": "E-mail blocking sign-ups",
+        "body": "A signal, no message: people keep signing up while the welcome, confirmation, password or invite e-mails stopped arriving or bounce.",
+        "info": "Crosses E-mail and Product usage every 15 minutes, over the last 24 hours: at least the sign-ups below, and the e-mails tagged welcome, confirm, verify, password, reset, login, code or invite either none delivered (when at least one a day arrived the week before) or hard-bouncing at the mark. Recipients are never tied to people, so it compares counts and says the e-mail may be the cause."
       }
     },
     "legend": "Levels",
@@ -1660,7 +1670,8 @@
       "manual": "{product} · {name}",
       "people_inactive": "{product} · people going inactive",
       "email_problems": "{product} · e-mail bouncing or marked as spam",
-      "email_dkim": "{product} · missing DKIM key"
+      "email_dkim": "{product} · missing DKIM key",
+      "email_onboarding": "{product} · e-mail blocking sign-ups"
     },
     "httpStatus": "HTTP {code}",
     "summary": {
@@ -1694,7 +1705,8 @@
       "manual": "{by} opened it by hand. It only ends when someone closes it.",
       "peopleInactive": "{count} people went {days} days without using the product in the last 7 days; about {expected} a week is usual.",
       "emailProblems": "{bounced, plural, one {# hard bounce} other {# hard bounces}} ({bounce}%) and {complained, plural, one {# spam complaint} other {# spam complaints}} ({complaint}%) out of {emails} e-mails in the last 24 hours. Providers suspend sending near 5% bounces or 0.1% complaints.",
-      "emailDkim": "{status, select, weak {The DKIM key {selector} of {name} is shorter than 1024 bits} other {{name} has no DKIM key {selector} in DNS}}: its e-mail can go to spam or be refused."
+      "emailDkim": "{status, select, weak {The DKIM key {selector} of {name} is shorter than 1024 bits} other {{name} has no DKIM key {selector} in DNS}}: its e-mail can go to spam or be refused.",
+      "emailOnboarding": "{signups, plural, one {# person} other {# people}} signed up in the last 24 hours, {reason, select, bouncing {and {bounced} of {emails} welcome, confirmation, password or invite e-mails hard-bounced} other {and no welcome, confirmation, password or invite e-mail was delivered (about {usual} a day is usual)}}. The e-mail may be keeping them from getting in."
     },
     "onIt": "{name} is on it · since {time}",
     "nobody": "Nobody on it yet",
@@ -1817,7 +1829,8 @@
       "manual": "{product} · {name}",
       "people_inactive": "{product} · people going inactive",
       "email_problems": "{product} · e-mail bouncing or marked as spam",
-      "email_dkim": "{product} · missing DKIM key"
+      "email_dkim": "{product} · missing DKIM key",
+      "email_onboarding": "{product} · e-mail blocking sign-ups"
     },
     "spike": {
       "title": "Issues behind the spike",
@@ -1894,7 +1907,8 @@
       "manual": "{product}: {name}",
       "people_inactive": "{product}: people going inactive",
       "email_problems": "{product}: e-mail bouncing or marked as spam",
-      "email_dkim": "{product}: {name} without a DKIM key"
+      "email_dkim": "{product}: {name} without a DKIM key",
+      "email_onboarding": "{product}: e-mail may be blocking sign-ups"
     },
     "short": {
       "monitor_down": "{product} down",
@@ -1926,7 +1940,8 @@
       "manual": "{product} {name}",
       "people_inactive": "{product} people going inactive",
       "email_problems": "{product} e-mail bouncing",
-      "email_dkim": "{product} DKIM missing"
+      "email_dkim": "{product} DKIM missing",
+      "email_onboarding": "{product} welcome e-mails"
     },
     "detail": {
       "monitor_down": "Monitor “{name}”: {reason}",
@@ -1958,7 +1973,8 @@
       "manual": "Opened by {by}",
       "people_inactive": "{count} in 7 days, about {expected} usual",
       "email_problems": "{bounce}% bounces, {complaint}% spam in 24 h",
-      "email_dkim": "{name}"
+      "email_dkim": "{name}",
+      "email_onboarding": "{signups} sign-ups, {delivered} welcome e-mails delivered in 24 h"
     },
     "detailNoReason": {
       "monitor_down": "Monitor “{name}” is not answering",
@@ -1990,7 +2006,8 @@
       "manual": "Opened by {by}",
       "people_inactive": "{count} in 7 days, about {expected} usual",
       "email_problems": "{bounce}% bounces, {complaint}% spam in 24 h",
-      "email_dkim": "{name}"
+      "email_dkim": "{name}",
+      "email_onboarding": "{signups} sign-ups, {delivered} welcome e-mails delivered in 24 h"
     },
     "kind": {
       "monitor_down": "Down",
@@ -2022,7 +2039,8 @@
       "manual": "Opened by hand",
       "people_inactive": "People going inactive",
       "email_problems": "E-mail bounces and spam",
-      "email_dkim": "Missing DKIM key"
+      "email_dkim": "Missing DKIM key",
+      "email_onboarding": "E-mail blocking sign-ups"
     },
     "count": "{count, plural, one {# emergency} other {# emergencies}}",
     "countProducts": "{count} emergencies on {products} products",
@@ -2098,7 +2116,8 @@
     "securityHandled": "{product}: security problems handled",
     "inactiveBack": "People going inactive are back to usual on {product}",
     "emailBack": "E-mail of {product} is back under the bounce and spam marks",
-    "dkimBack": "{product}: the DKIM key of {name} is published again"
+    "dkimBack": "{product}: the DKIM key of {name} is published again",
+    "accessBack": "{product}: welcome and password e-mails are arriving again"
   },
   "traffic": {
     "title": "Traffic",

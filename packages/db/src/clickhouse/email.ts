@@ -329,3 +329,60 @@ export async function emailWindowBySender(
     tags: r.tags ?? [],
   }))
 }
+
+/** Per sender, the e-mails that let people in, for the e-mail and onboarding signal. */
+export interface EmailAccessRow {
+  orgId: string
+  connectionId: string
+  sender: string
+  /** Last 24 hours: sent (Postmark: delivered plus bounced), delivered, hard bounces. */
+  base: number
+  delivered: number
+  hardBounced: number
+  /** Delivered in the 7 days before the last 24 hours: what is usual. */
+  weekDelivered: number
+}
+
+/**
+ * The e-mails whose tag matches `pattern` (welcome, password, invite...)
+ * of every sender, all organizations at once: the last 24 hours before `at`
+ * and the 7 days before them.
+ */
+export async function emailAccessBySender(
+  client: ClickHouseClient,
+  at: Date,
+  pattern: string,
+): Promise<EmailAccessRow[]> {
+  const day = new Date(at.getTime() - 86_400_000)
+  const week = new Date(at.getTime() - 8 * 86_400_000)
+  const result = await client.query({
+    query: `
+      SELECT toString(org_id) AS org, toString(connection_id) AS connection, sender,
+        countIf(at >= {day:DateTime64(3, 'UTC')}
+          AND (type = 'sent' OR provider = 'postmark' AND type IN ('delivered', 'bounced'))) AS base,
+        countIf(at >= {day:DateTime64(3, 'UTC')} AND type = 'delivered') AS delivered,
+        countIf(at >= {day:DateTime64(3, 'UTC')} AND type = 'bounced' AND bounce = 'hard') AS hard,
+        countIf(at < {day:DateTime64(3, 'UTC')} AND type = 'delivered') AS week_delivered
+      FROM email_events FINAL
+      WHERE at >= {week:DateTime64(3, 'UTC')} AND at < {at:DateTime64(3, 'UTC')}
+        AND tag != '' AND match(tag, {pattern:String})
+      GROUP BY org, connection, sender`,
+    query_params: {
+      at: toClickHouseTime(at),
+      day: toClickHouseTime(day),
+      week: toClickHouseTime(week),
+      pattern: `(?i)${pattern}`,
+    },
+    format: 'JSONEachRow',
+  })
+  const rows = await result.json<Record<string, string>>()
+  return rows.map((r) => ({
+    orgId: r.org ?? '',
+    connectionId: r.connection ?? '',
+    sender: r.sender ?? '',
+    base: Number(r.base),
+    delivered: Number(r.delivered),
+    hardBounced: Number(r.hard),
+    weekDelivered: Number(r.week_delivered),
+  }))
+}

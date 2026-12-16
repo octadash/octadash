@@ -2339,3 +2339,8 @@ Stripe or another provider is down, apart from the product's own downtime.
   nothing.
 - **Reading needs Product usage read** in the MCP (it is about people getting
   in); connections need settings.
+- **E-mail and onboarding (`email_onboarding`), by counts.** Recipients are
+  never tied to a person, so the cross signal compares the product's sign-ups
+  of the last 24 hours (at least 5) with its welcome, confirmation, password
+  and invite e-mails (by tag): none delivered while at least one a day arrived
+  the week before, or 10% hard bounces. The text says "may".

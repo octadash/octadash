@@ -89,3 +89,36 @@ export async function checkDkim(
     return { status: 'ok', detail: name }
   }
 }
+
+/** What the e-mail and onboarding signal reads of a product: last 24 hours and the week before. */
+export interface AccessWindow {
+  /** Sign-ups in the last 24 hours. */
+  signups: number
+  /** E-mails that let people in (welcome, confirmation, password, invite): sent, delivered, hard bounces. */
+  base: number
+  delivered: number
+  hardBounced: number
+  /** Those delivered in the 7 days before: shows they usually arrive. */
+  weekDelivered: number
+}
+
+/**
+ * Whether the e-mails that let people in may be blocking them: people keep
+ * signing up (at least `signedUp` in 24 hours) and those e-mails either stopped
+ * being delivered (none in 24 hours, while at least one a day arrived the week
+ * before) or hard-bounce at `accessBounce` percent (with 5 or more sent).
+ * Open, it holds until bounces fall to three quarters of the mark and some
+ * arrive again.
+ */
+export function accessBlocked(
+  w: AccessWindow,
+  params: Record<string, number>,
+  open: boolean,
+): 'missing' | 'bouncing' | null {
+  if (w.signups < (params.signedUp ?? 5)) return null
+  if (w.delivered === 0 && w.weekDelivered >= 7) return 'missing'
+  const factor = open ? 0.75 : 1
+  if (w.base >= 5 && (w.hardBounced / w.base) * 100 >= (params.accessBounce ?? 10) * factor)
+    return 'bouncing'
+  return null
+}

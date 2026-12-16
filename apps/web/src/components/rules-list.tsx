@@ -57,6 +57,7 @@ const RULE_AREA: Record<
   people_inactive: 'usage',
   email_problems: 'email',
   email_dkim: 'email',
+  email_onboarding: 'email',
   security_critical: 'security',
   security_high: 'security',
   security_medium: 'security',
@@ -128,7 +129,11 @@ export async function RulesList({
             ? unit(value, key === 'days' ? 'day' : 'minute')
             : key === 'times' || key === 'longest' || key === 'before'
               ? `${value}×`
-              : key === 'percent' || key === 'drop' || key === 'rise' || key === 'bounce'
+              : key === 'percent' ||
+                  key === 'drop' ||
+                  key === 'rise' ||
+                  key === 'bounce' ||
+                  key === 'accessBounce'
                 ? `${value}%`
                 : key === 'dollars'
                   ? `US$ ${value}`
@@ -167,6 +172,8 @@ export async function RulesList({
       bounce: { label: t('params.bounce'), unit: t('params.bounceUnit') },
       complaints: { label: t('params.complaints'), unit: t('params.complaintsUnit') },
       emails: { label: t('params.emails'), unit: t('params.emailsUnit') },
+      signedUp: { label: t('params.signedUp'), unit: t('params.signedUpUnit') },
+      accessBounce: { label: t('params.accessBounce'), unit: t('params.accessBounceUnit') },
     },
     sendTo: t('sendTo'),
     allChannels: t('allChannels'),

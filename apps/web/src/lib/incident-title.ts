@@ -27,6 +27,7 @@ export const TITLE_KINDS = [
   'people_inactive',
   'email_problems',
   'email_dkim',
+  'email_onboarding',
   'security_critical',
   'security_high',
   'security_medium',

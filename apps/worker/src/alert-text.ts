@@ -130,6 +130,17 @@ interface Words {
   dkimMissing: (product: string, domain: string, status: string) => string
   dkimDetail: (selector: string) => string
   dkimBack: (product: string, domain: string) => string
+  accessMissing: (product: string) => string
+  accessBouncing: (product: string, percent: number) => string
+  accessDetail: (
+    signups: number,
+    reason: 'missing' | 'bouncing',
+    delivered: number,
+    usual: number,
+    bounced: number,
+    emails: number,
+  ) => string
+  accessBack: (product: string) => string
   pageviewsDropped: (product: string, percent: number) => string
   pageviewsServer: (count: number, expected: number, server: 'spans' | 'logs') => string
   pageviewsBack: (product: string) => string
@@ -287,6 +298,15 @@ const words: Record<AlertLocale, Words> = {
     dkimDetail: (s) =>
       `Nothing valid at the ${s}._domainkey record. Mailbox providers may put its e-mail in spam; publish the key your provider shows for the domain.`,
     dkimBack: (p, d) => `${p}: DKIM key of ${d} is published again`,
+    accessMissing: (p) => `${p}: welcome and password e-mails stopped arriving`,
+    accessBouncing: (p, x) => `${p}: ${x}% of welcome and password e-mails bounce`,
+    accessDetail: (n, r, _d, u, b, e) =>
+      `${n} people signed up in the last 24 hours, ${
+        r === 'missing'
+          ? `and no welcome, confirmation, password or invite e-mail was delivered (about ${u} a day is usual).`
+          : `and ${b} of ${e} welcome, confirmation, password or invite e-mails hard-bounced.`
+      } The e-mail may be keeping them from getting in.`,
+    accessBack: (p) => `${p}: welcome and password e-mails are arriving again`,
     pageviewsDropped: (p, x) => `Page views dropped on ${p}: ${x}% under a usual day`,
     pageviewsServer: (c, e, s) =>
       `${c} in the last 24 hours, about ${e} expected, while the server ${s === 'spans' ? 'answered as many requests' : 'logged as much'} as usual. An ad blocker or a broken script, most likely.`,
@@ -477,6 +497,15 @@ const words: Record<AlertLocale, Words> = {
     dkimDetail: (s) =>
       `Nada válido no registro ${s}._domainkey. Os provedores de e-mail podem mandar as mensagens para o spam; publique a chave que o seu provedor mostra para o domínio.`,
     dkimBack: (p, d) => `${p}: a chave DKIM de ${d} voltou a ser publicada`,
+    accessMissing: (p) => `${p}: e-mails de boas-vindas e de senha pararam de chegar`,
+    accessBouncing: (p, x) => `${p}: ${x}% dos e-mails de boas-vindas e de senha voltam`,
+    accessDetail: (n, r, _d, u, b, e) =>
+      `${n} pessoas se cadastraram nas últimas 24 horas, ${
+        r === 'missing'
+          ? `e nenhum e-mail de boas-vindas, confirmação, senha ou convite foi entregue (o normal é cerca de ${u} por dia).`
+          : `e ${b} de ${e} e-mails de boas-vindas, confirmação, senha ou convite tiveram recusa definitiva.`
+      } O e-mail pode estar impedindo que elas entrem.`,
+    accessBack: (p) => `${p}: os e-mails de boas-vindas e de senha voltaram a chegar`,
     pageviewsDropped: (p, x) => `Visualizações caíram em ${p}: ${x}% abaixo de um dia normal`,
     pageviewsServer: (c, e, s) =>
       `${c} nas últimas 24 horas, cerca de ${e} esperadas, enquanto o servidor ${s === 'spans' ? 'atendeu as requisições de sempre' : 'registrou os logs de sempre'}. Provavelmente um bloqueador de anúncio ou o script quebrado.`,
@@ -576,6 +605,10 @@ interface IncidentData {
   bouncePercent?: number
   complaintPercent?: number
   tags?: string[]
+  /** E-mail and onboarding: sign-ups, those e-mails delivered and how many a day is usual. */
+  signups?: number
+  delivered?: number
+  usual?: number
   /** DKIM: the selector looked up and what was found. */
   selector?: string
   detail?: string
@@ -903,6 +936,25 @@ export function describe(
           detail: w.dkimDetail(data.selector ?? ''),
         }
   }
+  if (incident.kind === 'email_onboarding') {
+    const reason = data.reason === 'bouncing' ? 'bouncing' : 'missing'
+    return event === 'resolve'
+      ? { title: w.accessBack(incident.project_name), detail: '' }
+      : {
+          title:
+            reason === 'bouncing'
+              ? w.accessBouncing(incident.project_name, data.bouncePercent ?? 0)
+              : w.accessMissing(incident.project_name),
+          detail: w.accessDetail(
+            data.signups ?? 0,
+            reason,
+            data.delivered ?? 0,
+            data.usual ?? 0,
+            data.bounced ?? 0,
+            data.emails ?? 0,
+          ),
+        }
+  }
   if (incident.kind === 'pageviews_dropped') {
     return event === 'resolve'
       ? {
@@ -1040,6 +1092,7 @@ const PRODUCT_KINDS = new Set<string>([
   'people_inactive',
   'email_problems',
   'email_dkim',
+  'email_onboarding',
   'security_critical',
   'security_high',
   'security_medium',

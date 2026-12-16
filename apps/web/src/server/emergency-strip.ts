@@ -34,6 +34,7 @@ const KINDS: StripKind[] = [
   'people_inactive',
   'email_problems',
   'email_dkim',
+  'email_onboarding',
   'security_critical',
   'security_high',
   'security_medium',
@@ -116,6 +117,9 @@ export async function loadStrip(
         bounce: typeof data.bouncePercent === 'number' ? data.bouncePercent : 0,
         complaint: typeof data.complaintPercent === 'number' ? data.complaintPercent : 0,
         emails: typeof data.emails === 'number' ? data.emails : 0,
+        signups: typeof data.signups === 'number' ? data.signups : 0,
+        delivered: typeof data.delivered === 'number' ? data.delivered : 0,
+        access: data.reason === 'bouncing' ? 'bouncing' : 'missing',
       }
       const checked = data.checked as { controls?: { target: string; ms: number | null }[] }
       return {
@@ -195,9 +199,11 @@ export async function loadStrip(
                                                   ? 'emailBack'
                                                   : incident.kind === 'email_dkim'
                                                     ? 'dkimBack'
-                                                    : incident.kind.startsWith('security_')
-                                                      ? 'securityHandled'
-                                                      : 'back',
+                                                    : incident.kind === 'email_onboarding'
+                                                      ? 'accessBack'
+                                                      : incident.kind.startsWith('security_')
+                                                        ? 'securityHandled'
+                                                        : 'back',
               {
                 product: incident.project_name,
                 name: typeof data.name === 'string' ? data.name : '',

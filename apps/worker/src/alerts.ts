@@ -16,6 +16,7 @@ import {
   deployAt,
   diskTrends,
   domainProofsDue,
+  emailAccessBySender,
   emailSendersToCheck,
   emailWindowBySender,
   errorRates,
@@ -86,6 +87,7 @@ import {
   serviceNormals,
   setProjectDomains,
   signupNormals,
+  signupsByProduct,
   startEscalation,
   subdomainScanDue,
   syncOutages,
@@ -97,6 +99,7 @@ import {
   usageFrom,
 } from '@octadash/db'
 import {
+  ACCESS_TAG_PATTERN,
   builtinIntegrations,
   type CostShare,
   costProvider,
@@ -108,7 +111,7 @@ import type { LivePublisher, LiveTopic, ServicesHeardStore } from '@octadash/que
 import { fetchHeaders, lookForProof, probeTls } from '@octadash/uptime'
 import type { PgBoss } from 'pg-boss'
 import { type AlertEvent, alertLocale, alertMessage } from './alert-text'
-import { checkDkim, emailInTrouble, emailRates, isMailDomain } from './email-checks'
+import { accessBlocked, checkDkim, emailInTrouble, emailRates, isMailDomain } from './email-checks'
 import { escalate } from './oncall'
 import { personTopicOf, planPersonal, sendToPerson } from './person-alerts'
 import {
@@ -1994,6 +1997,7 @@ export function createAlerts(deps: AlertsDeps) {
       if (!seen.has(row.dedupe_key) && (await resolveIncident(deps.db, row.dedupe_key, at)))
         changed.add(row.org_id)
     }
+    await checkEmailOnboarding(at, productOf, changed)
     if (changed.size > 0) {
       await wake()
       await tell(changed, 'incidents')
@@ -2001,7 +2005,103 @@ export function createAlerts(deps: AlertsDeps) {
   }
 
   /**
-   * DKIM of the sending domains, once a day each: the key at the sender's
+   * E-mail and onboarding, a cross signal: a product whose people keep
+   * signing up while the e-mails that let them in (welcome, confirmation,
+   * password, invite, by their tag) stopped arriving or hard-bounce. It says
+   * the e-mail "may" be blocking them; the recipient is never tied to a
+   * person, so it compares counts, not people.
+   */
+  async function checkEmailOnboarding(
+    at: Date,
+    productOf: Map<string, { orgId: string; projectId: string }>,
+    changed: Set<string>,
+  ) {
+    const [rows, open] = await Promise.all([
+      emailAccessBySender(deps.clickhouse, at, ACCESS_TAG_PATTERN),
+      listOpenIncidentKeys(deps.db, 'email_onboarding'),
+    ])
+    const byProduct = new Map<
+      string,
+      {
+        orgId: string
+        projectId: string
+        base: number
+        delivered: number
+        hardBounced: number
+        weekDelivered: number
+      }
+    >()
+    for (const row of rows) {
+      const owner = productOf.get(`${row.connectionId}|${row.sender}`)
+      if (!owner || owner.orgId !== row.orgId) continue
+      const sum = byProduct.get(owner.projectId) ?? {
+        ...owner,
+        base: 0,
+        delivered: 0,
+        hardBounced: 0,
+        weekDelivered: 0,
+      }
+      sum.base += row.base
+      sum.delivered += row.delivered
+      sum.hardBounced += row.hardBounced
+      sum.weekDelivered += row.weekDelivered
+      byProduct.set(owner.projectId, sum)
+    }
+    // Sign-ups of the same 24 hours, each organization's products at once.
+    const signups = new Map<string, number>()
+    const orgs = new Map<string, string[]>()
+    for (const sum of byProduct.values())
+      orgs.set(sum.orgId, [...(orgs.get(sum.orgId) ?? []), sum.projectId])
+    for (const [orgId, projectIds] of orgs) {
+      const rule = await listSignupEvents(deps.db, orgId, projectIds)
+      const counts = await signupsByProduct(
+        deps.clickhouse,
+        { orgId, projectIds, from: new Date(at.getTime() - 86_400_000), to: at },
+        rule,
+      )
+      for (const [projectId, count] of counts) signups.set(projectId, count)
+    }
+    const keyOf = (projectId: string) => `email:${projectId}:onboarding`
+    const openKeys = new Set(open.map((row) => row.dedupe_key))
+    const seen = new Set<string>()
+    for (const sum of byProduct.values()) {
+      const key = keyOf(sum.projectId)
+      seen.add(key)
+      const rule = await ruleFor(deps.db, sum.orgId, sum.projectId, 'email_onboarding')
+      const isOpen = openKeys.has(key)
+      const window = { ...sum, signups: signups.get(sum.projectId) ?? 0 }
+      const reason = rule.level === 'off' ? null : accessBlocked(window, rule.params, isOpen)
+      if (reason && !isOpen) {
+        const opened = await openIncident(deps.db, {
+          orgId: sum.orgId,
+          projectId: sum.projectId,
+          kind: 'email_onboarding',
+          dedupeKey: key,
+          data: {
+            reason,
+            signups: window.signups,
+            emails: sum.base,
+            delivered: sum.delivered,
+            bounced: sum.hardBounced,
+            bouncePercent: sum.base > 0 ? Math.round((sum.hardBounced / sum.base) * 1000) / 10 : 0,
+            usual: Math.round((sum.weekDelivered / 7) * 10) / 10,
+          },
+          at,
+        })
+        if (opened) changed.add(sum.orgId)
+      } else if (!reason && isOpen) {
+        if (await resolveIncident(deps.db, key, at)) changed.add(sum.orgId)
+      }
+    }
+    // No e-mail that lets people in for 8 days: nothing left to compare.
+    for (const row of open) {
+      if (!seen.has(row.dedupe_key) && (await resolveIncident(deps.db, row.dedupe_key, at)))
+        changed.add(row.org_id)
+    }
+  }
+
+  /**
+   * DKIM of the sending domains, every hour each: the key at the sender's
    * selector (Resend's own, one seen in the e-mail's headers, or one a
    * person typed). A domain without a key, or with a short one, that sent in
    * the last 7 days opens a signal on its product. Needs the security DNS

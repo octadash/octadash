@@ -101,6 +101,7 @@ const KIND_ICON: Record<StripKind, typeof ActivityIcon> = {
   people_inactive: UserIcon,
   email_problems: MailWarningIcon,
   email_dkim: MailWarningIcon,
+  email_onboarding: MailWarningIcon,
   security_critical: ShieldAlertIcon,
   security_high: ShieldAlertIcon,
   security_medium: ShieldAlertIcon,

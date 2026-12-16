@@ -135,9 +135,16 @@ export const RULE_DEFAULTS = {
   /**
    * A signal: a domain that sent e-mail in the last 7 days has no DKIM key
    * at its selector, or one under 1024 bits, so mailbox providers may send
-   * its e-mail to spam. Checked once a day; ends when the key is there.
+   * its e-mail to spam. Checked every hour; ends when the key is there.
    */
   email_dkim: { level: 'signal', params: {} },
+  /**
+   * A signal crossing E-mail and Product usage: people keep signing up
+   * (at least `signedUp` in 24 hours) while the e-mails that let them in
+   * (welcome, confirmation, password, invite) stopped being delivered or
+   * hard-bounce at `accessBounce` percent. May be blocking activation.
+   */
+  email_onboarding: { level: 'signal', params: { signedUp: 5, accessBounce: 10 } },
   /**
    * A saved Logs search with Alert on matched a line in a product. Ends after
    * `silence` minutes without a match. Each product gets its own emergency.

@@ -73,5 +73,18 @@ export function short(text: string, max = 500): string {
   return clean.length > max ? `${clean.slice(0, max - 1)}…` : clean
 }
 
+/**
+ * Tags of the e-mails that let people in (welcome, confirmation, password,
+ * login codes, invites), as a case-insensitive pattern ClickHouse (RE2) and
+ * JavaScript both read.
+ */
+export const ACCESS_TAG_PATTERN =
+  'welcome|boas|confirm|verif|password|senha|reset|magic|login|code|codigo|código|otp|invite|convite'
+
+/** True for a tag of an e-mail that lets people in. */
+export function isAccessEmail(tag: string): boolean {
+  return tag !== '' && new RegExp(ACCESS_TAG_PATTERN, 'i').test(tag)
+}
+
 /** Events that count as a problem with sending. */
 export const PROBLEM_TYPES: readonly EmailEventType[] = ['bounced', 'complained', 'failed']

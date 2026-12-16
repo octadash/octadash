@@ -101,10 +101,11 @@ No menu depois de **Uso do produto**, para um produto, um grupo ou todos:
 | Regra | Quando | Padrão |
 | ----- | ------ | ------ |
 | **Recusas e spam de e-mail** | Recusas definitivas ou reclamações de spam de um produto acima dos limites nas últimas 24 horas. Conferido a cada 15 minutos; termina quando os dois ficam abaixo de três quartos dos limites. | 4% de recusas definitivas, 1 reclamação a cada 1.000 e-mails, só com 25 e-mails ou mais |
+| **E-mail travando cadastros** | As pessoas continuam se cadastrando enquanto os e-mails que deixam entrar (etiquetas com welcome, confirm, verify, password, reset, login, code ou invite) não tiveram nenhuma entrega, quando chegou pelo menos um por dia na semana anterior, ou têm recusa definitiva no limite. Últimas 24 horas, a cada 15 minutos. Diz que o e-mail **pode** estar impedindo a entrada. | 5 cadastros, 10% de recusas definitivas |
 | **Chave DKIM ausente** | Um domínio que enviou nos últimos 7 dias não tem chave DKIM no DNS, ou tem uma com menos de 1024 bits. Conferido a cada hora; termina quando a chave volta. | nenhum |
 
 Os provedores suspendem o envio perto de 5% de recusas ou 0,1% de
-reclamações, então os limites avisam antes. Os dois são sinais por padrão.
+reclamações, então os limites avisam antes. Os três são sinais por padrão.
 Transforme em emergência em **Configurações do Octadash** > **Regras de
 alerta**.
 

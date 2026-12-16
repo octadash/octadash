@@ -100,10 +100,11 @@ In the menu after **Product usage**, for one product, a group or all of them:
 | Rule | When | Seed |
 | ---- | ---- | ---- |
 | **E-mail bounces and spam** | Hard bounces or spam complaints of a product above the marks in the last 24 hours. Checked every 15 minutes; ends when both fall under three quarters of the marks. | 4% hard bounces, 1 complaint per 1,000 e-mails, only with 25 e-mails or more |
+| **E-mail blocking sign-ups** | People keep signing up while the e-mails that let them in (tags with welcome, confirm, verify, password, reset, login, code or invite) had none delivered, when at least one a day arrived the week before, or hard-bounce at the mark. Last 24 hours, every 15 minutes. It says the e-mail **may** be keeping them out. | 5 sign-ups, 10% hard bounces |
 | **Missing DKIM key** | A domain that sent in the last 7 days has no DKIM key in DNS, or one shorter than 1024 bits. Checked every hour; ends when the key is back. | none |
 
 Providers suspend sending near 5% bounces or 0.1% complaints, so the marks
-warn before that. Both are signals by default; turn them into emergencies in
+warn before that. All three are signals by default; turn them into emergencies in
 **Octadash settings** > **Alert rules**.
 
 ## DKIM

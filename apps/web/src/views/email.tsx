@@ -1,5 +1,5 @@
 import { getOrganizationSettings, listConnections, listProjects } from '@octadash/db'
-import { emailProvider } from '@octadash/integrations'
+import { emailProvider, isAccessEmail } from '@octadash/integrations'
 import { MailIcon } from 'lucide-react'
 import Link from 'next/link'
 import { getFormatter, getLocale, getTranslations } from 'next-intl/server'
@@ -29,10 +29,6 @@ import { loadEmail } from '@/server/email'
 import { PeriodNav, periodWords } from './period-nav'
 
 export const EMAIL_DEFAULT = '7d' as const
-
-/** Kinds of e-mail whose failure blocks people from getting in: shown first and named. */
-const KEY_TAG =
-  /welcome|boas|confirm|verif|password|senha|reset|magic|login|code|codigo|código|otp|invite|convite/i
 
 /**
  * E-mail of some products (null: every one the person sees): what their
@@ -179,7 +175,7 @@ export async function EmailView({
     },
   ]
   const tags = [...data.tags].sort(
-    (a, b) => Number(KEY_TAG.test(b.tag)) - Number(KEY_TAG.test(a.tag)),
+    (a, b) => Number(isAccessEmail(b.tag)) - Number(isAccessEmail(a.tag)),
   )
   const points = data.series.map((b) => ({
     at: b.at.toISOString(),
@@ -295,7 +291,7 @@ export async function EmailView({
                       {row.tag || (
                         <span className="text-muted-foreground">{t('kinds.untagged')}</span>
                       )}
-                      {KEY_TAG.test(row.tag) && (
+                      {isAccessEmail(row.tag) && (
                         <Badge variant="secondary" className="ml-2">
                           {t('kinds.key')}
                         </Badge>

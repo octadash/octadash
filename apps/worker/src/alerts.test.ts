@@ -108,6 +108,20 @@ describe('alert text', () => {
     )
     expect(dkim.title).toContain('lumen.example sends e-mail without a DKIM key')
     expect(dkim.body).toContain('resend._domainkey')
+    const access = alertMessage(
+      [
+        incident({
+          kind: 'email_onboarding',
+          level: 'signal',
+          data: { reason: 'missing', signups: 14, emails: 0, delivered: 0, usual: 11.4 },
+        }),
+      ],
+      'open',
+      { now: NOW, locale: 'en', panelUrl: 'https://octa.example.com' },
+    )
+    expect(access.title).toContain('welcome and password e-mails stopped arriving')
+    expect(access.body).toContain('14 people signed up')
+    expect(access.body).toContain('may be keeping them')
   })
 
   it('says under an emergency that a provider its product uses is down, once for several', () => {

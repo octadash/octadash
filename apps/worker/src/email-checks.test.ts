@@ -1,6 +1,6 @@
 import { generateKeyPairSync } from 'node:crypto'
 import { describe, expect, it } from 'vitest'
-import { checkDkim, emailInTrouble, isMailDomain } from './email-checks'
+import { accessBlocked, checkDkim, emailInTrouble, isMailDomain } from './email-checks'
 
 const params = { bounce: 4, complaints: 1, emails: 25 }
 
@@ -57,5 +57,22 @@ describe('checkDkim', () => {
   it('checks only domains', () => {
     expect(isMailDomain('shop.example')).toBe(true)
     expect(isMailDomain('23/outbound')).toBe(false)
+  })
+
+  it('sees people signing up while the e-mails that let them in stop arriving', () => {
+    const rule = { signedUp: 5, accessBounce: 10 }
+    const usual = { signups: 12, base: 12, delivered: 12, hardBounced: 0, weekDelivered: 80 }
+    expect(accessBlocked(usual, rule, false)).toBeNull()
+    expect(accessBlocked({ ...usual, delivered: 0 }, rule, false)).toBe('missing')
+    expect(accessBlocked({ ...usual, base: 0, delivered: 0 }, rule, false)).toBe('missing')
+    // Never sent before: nothing to miss.
+    expect(accessBlocked({ ...usual, delivered: 0, weekDelivered: 0 }, rule, false)).toBeNull()
+    expect(accessBlocked({ ...usual, delivered: 10, hardBounced: 2 }, rule, false)).toBe('bouncing')
+    // Few sign-ups: too little to say.
+    expect(accessBlocked({ ...usual, signups: 2, delivered: 0 }, rule, false)).toBeNull()
+    // Open, 1 in 12 (8.3%) still holds it; closed, it does not open.
+    const edge = { ...usual, delivered: 11, hardBounced: 1 }
+    expect(accessBlocked(edge, rule, false)).toBeNull()
+    expect(accessBlocked(edge, rule, true)).toBe('bouncing')
   })
 })

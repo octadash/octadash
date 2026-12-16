@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { createClickHouse } from './client'
 import {
   type EmailEventRow,
+  emailAccessBySender,
   emailByTag,
   emailProblemDomains,
   emailProblems,
@@ -157,6 +158,27 @@ describe.skipIf(!chUrl)('e-mail events (needs CLICKHOUSE_URL)', () => {
     expect(hours.length).toBeGreaterThanOrEqual(
       Math.floor((scope.to.getTime() - scope.from.getTime()) / 3_600_000),
     )
+  })
+
+  it('counts the e-mails that let people in, today and the week before', async () => {
+    const pattern = 'welcome|password'
+    const now = await emailAccessBySender(client, new Date(T0.getTime() + 2 * 3600_000), pattern)
+    expect(now.find((r) => r.orgId === org && r.sender === 'shop.example')).toMatchObject({
+      base: 11,
+      delivered: 8,
+      hardBounced: 1,
+      weekDelivered: 0,
+    })
+    const later = await emailAccessBySender(
+      client,
+      new Date(T0.getTime() + 3 * 86_400_000),
+      pattern,
+    )
+    expect(later.find((r) => r.orgId === org && r.sender === 'shop.example')).toMatchObject({
+      base: 0,
+      delivered: 0,
+      weekDelivered: 8,
+    })
   })
 
   it('gives the signal its counts per sender', async () => {
