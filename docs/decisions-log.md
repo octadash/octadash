@@ -2064,6 +2064,52 @@ in Slack, Discord and Telegram messages.
   panel, and Microsoft Teams. Linking chat accounts has no MCP tool: like
   passkeys, it is the person's own sign-in.
 
+## Heartbeat run time and exit codes (2026-12-16)
+
+- **`/start` marks a run, never counts as a ping.** A job that starts and
+  hangs is still late once its time and grace pass, as before. The start is
+  kept in Valkey (`octadash:hbs:`, 3 days), like pings.
+- **Run time lives in its own column (`run_ms`)** of `uptime_checks`, not in
+  `duration_ms`, so a backup that takes 40 minutes never moves the response
+  time medians of the Overview and the product page.
+- **A start belongs to a run only when it came after the previous ping or
+  failure**, and a run longer than two days is not timed: a forgotten
+  `/start` never gives a ping a made-up duration.
+- **`/<exit code>`** lets a shell script send `$?` as is: 0 is a ping, 1 to 255
+  a failure whose output starts with `[exit code N]`; anything else is a 400.
+  Same shape as Healthchecks.io, so scripts written for it need only the URL.
+- No new "run too long" alert yet: the grace already bounds a hung run. A
+  limit on the run time itself waits for someone who needs it.
+
+## Service levels: SLA and SLO (2026-12-16)
+
+- **Measured in time, not in checks.** A new table, `monitor_outage`, keeps
+  each stretch a monitor was down. It is written in the same transaction as
+  the monitor's state (`setMonitorStatus`), so the report and the board never
+  disagree, and a check every minute weighs the same as one every hour. The
+  worker's notify loop (`syncOutages`) ends the outage of a paused monitor and
+  opens one for a monitor watched again while still down.
+- **Past months come from the down emergencies** already kept (opened and
+  resolved times). Outages inside a maintenance window opened no emergency, so
+  they are missing from the backfill, which is right: windows do not count.
+- **Maintenance leaves out both the outage and the time.** A window on a
+  monitor counts for that monitor only; a window on the whole product counts
+  for the product and all its monitors.
+- **A product is down while any of its monitors is down**, the union counted
+  once. Monitors weigh the same; no weights or "critical" monitors yet.
+- **Calendar months in the organization's time zone**, the current one up to
+  now. Time before a monitor existed does not count; monitors deleted since
+  leave the report (their outages go with them).
+- **Targets are optional**, on the product and on a monitor (a monitor without
+  its own answers to the product's), stored as a percent with up to three
+  decimals. The report says met or missed and the downtime the target still
+  allows (the error budget). No alert on burning the budget yet: the
+  emergencies already tell when something is down.
+- **Where it shows:** a Monthly report page under Uptime (every product, a
+  group, one product), CSV at `/api/v1/export/sla`, MCP `service_levels` and
+  `set_slo` (and the REST API through them), and the daily summary on the
+  first day of each month.
+
 ## Fast screens with a long history (2026-12-16)
 
 - **A seed and a bench in the repository** (`tools/perf`): 10 products and 90

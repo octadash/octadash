@@ -505,7 +505,9 @@
     "statusUnknown": "Esperando a primeira verificação",
     "statusPaused": "Pausado",
     "ofSource": "origem {source}",
-    "sameServerDismiss": "Fechar este aviso. Um ícone pequeno ao lado do título guarda o aviso."
+    "sameServerDismiss": "Fechar este aviso. Um ícone pequeno ao lado do título guarda o aviso.",
+    "runSeconds": "{count} s de execução",
+    "runMinutes": "{count} min de execução"
   },
   "settings": {
     "members": "Membros",
@@ -1505,7 +1507,8 @@
     "places": {
       "thisServer": "este servidor",
       "downFrom": "{count, plural, =1 {Fora do ar só de {places}} other {Fora do ar de {places}}} ({count} de {checked} locais)"
-    }
+    },
+    "slaLink": "Relatório mensal"
   },
   "emergency": {
     "trail": "Caminho",
@@ -7522,5 +7525,59 @@
     "checkFields": "Confira o nome e a regra.",
     "profilesOff": "Segmentos por propriedade do perfil precisam do perfil de pessoa ligado.",
     "profilesTurnOn": "Ligar perfil de pessoa"
+  },
+  "sla": {
+    "title": "Níveis de serviço",
+    "intro": "Disponibilidade por mês do calendário, medida em tempo fora do ar e não em checagens, sem as janelas de manutenção. Um produto está fora do ar enquanto qualquer monitor dele estiver. Defina uma meta para ver se ela foi cumprida.",
+    "months": "Mês",
+    "previous": "Mês anterior",
+    "next": "Próximo mês",
+    "soFar": "{month}, até agora",
+    "csv": "Baixar CSV",
+    "back": "Voltar para Disponibilidade",
+    "met": "Cumprida",
+    "missed": "Não cumprida",
+    "paused": "Pausado",
+    "left": "restam {time}",
+    "over": "passou {time}",
+    "fromProduct": "A meta do produto",
+    "targetInfoLabel": "Sobre as metas",
+    "targetInfo": "A disponibilidade prometida no mês (SLO). 99,9% permite cerca de 43 minutos fora do ar em 30 dias. Um monitor sem meta própria segue a do produto, mostrada em cinza.",
+    "footnote": "Os meses começam à meia-noite em {zone}. Monitores apagados não entram na conta.",
+    "duration": {
+      "seconds": "{count} s",
+      "minutes": "{count} min",
+      "hours": "{hours} h {minutes} min"
+    },
+    "columns": {
+      "name": "Produto e monitor",
+      "availability": "Disponibilidade",
+      "target": "Meta",
+      "downtime": "Fora do ar",
+      "outages": "Quedas",
+      "longest": "Maior queda",
+      "budget": "Tempo permitido",
+      "actions": "Meta"
+    },
+    "empty": {
+      "title": "Nenhum monitor ainda",
+      "body": "Os níveis de serviço vêm dos monitores de Disponibilidade. Crie um lá e o mês dele aparece aqui."
+    },
+    "dialog": {
+      "open": "Meta de {name}",
+      "set": "Definir meta",
+      "change": "Alterar",
+      "title": "Meta de {name}",
+      "bodyProduct": "A disponibilidade que este produto promete a cada mês. Os monitores dele sem meta própria seguem esta.",
+      "bodyMonitor": "A disponibilidade que este monitor promete a cada mês, no lugar da meta do produto.",
+      "label": "Disponibilidade, em porcentagem",
+      "hint": "Entre 0 e 100, com até 3 casas decimais: 99,9 ou 99,95.",
+      "inherited": "Vazio, segue os {target}% do produto.",
+      "infoLabel": "Sobre a meta",
+      "info": "99% permite 7 h 12 min fora do ar em 30 dias, 99,9% cerca de 43 minutos, 99,99% cerca de 4 minutos. As janelas de manutenção não contam.",
+      "invalid": "Informe uma porcentagem entre 0 e 100 com até 3 casas decimais, como 99,9.",
+      "remove": "Remover meta",
+      "save": "Salvar"
+    }
   }
 }
