@@ -118,7 +118,41 @@ customer](/send-data/costs#cost-and-margin-per-customer). Other costs your app
 pays per use (maps, phone minutes, search APIs) go as [Usage
 costs](/send-data/costs).
 
+## Who and what made each call [#who-and-what]
+
+The **AI calls in detail** card in Costs takes the same calls apart, by
+what the app says on each one. Send what you have; a call that says nothing
+counts in a row "not said", so each tab still adds up to the total.
+
+| Tab | OpenTelemetry span attribute | PostHog AI event property |
+| --- | --- | --- |
+| Feature | `octadash.feature` (the AI SDK's `functionId` also works) | `$ai_span_name` or `feature` |
+| Person | `enduser.id`, `user.id` or `octadash.person` | the event's distinct id |
+| Conversation | `gen_ai.conversation.id` or `session.id` | `$ai_session_id` or `session_id` |
+| Agent | `gen_ai.agent.name` | `$ai_agent_name` |
+| Customer | `octadash.customer` | `$customer` |
+| Kind | `gen_ai.output.type` and the operation (embeddings, images, audio, text) | embeddings events count as embeddings |
+
+The person's id is stored coded, as everywhere in Octadash: Costs shows the
+start of the code, never the id you sent.
+
+The **Speed** tab shows, per model, how long the answer took (median and 95th
+percentile), the time to the first token of streamed answers
+(`gen_ai.response.time_to_first_chunk`, the AI SDK's `msToFirstChunk`,
+`$ai_time_to_first_token`), tokens a second after it, the share of input read
+from the cache, reasoning tokens (`gen_ai.usage.reasoning_tokens`,
+`$ai_reasoning_tokens`), calls refused for a rate limit (HTTP 429) and calls a
+gateway answered with another model than the one asked
+(`gen_ai.request.model` against `gen_ai.response.model`; a dated version of the
+same model is not counted).
+
+The **Tools** tab lists the tools agents called, from the traces: spans with
+`gen_ai.operation.name` = `execute_tool` and MCP client calls
+(`mcp.method.name` = `tools/call`), with how many failed and how long they took.
+
 ## Ask your AI
 
 With a token that reads Costs, the [MCP server](/use/mcp) answers `ai_usage`:
-calls, tokens and cost per product and model over the last days.
+calls, tokens and cost per product and model over the last days, and with
+`by` the same calls by feature, person, session, agent, customer or kind, the
+speed per model, or the tools agents called.

@@ -73,9 +73,13 @@ import * as m0071 from './0071_provider_status'
 import * as m0072 from './0072_postmortems'
 import * as m0073 from './0073_backup_runs'
 import * as m0074 from './0074_saved_charts'
-import * as m0075 from './0075_runbooks'
-import * as m0076 from './0076_monitor_slow'
-import * as m0077 from './0077_monitor_dns_ping'
+import * as m0075 from './0075_usage_extras'
+import * as m0076 from './0076_login_failures'
+import * as m0077 from './0077_code_repos'
+import * as m0078 from './0078_seo'
+import * as m0084 from './0084_runbooks'
+import * as m0085 from './0085_monitor_slow'
+import * as m0086 from './0086_monitor_dns_ping'
 
 /**
  * Migrations are imported statically (not read from disk) so they survive
@@ -156,7 +160,11 @@ export const migrations: Record<string, Migration> = {
   '0072_postmortems': m0072,
   '0073_backup_runs': m0073,
   '0074_saved_charts': m0074,
-  '0075_runbooks': m0075,
-  '0076_monitor_slow': m0076,
-  '0077_monitor_dns_ping': m0077,
+  '0075_usage_extras': m0075,
+  '0076_login_failures': m0076,
+  '0077_code_repos': m0077,
+  '0078_seo': m0078,
+  '0084_runbooks': m0084,
+  '0085_monitor_slow': m0085,
+  '0086_monitor_dns_ping': m0086,
 }

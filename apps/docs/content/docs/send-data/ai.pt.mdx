@@ -120,7 +120,42 @@ cliente](/pt/send-data/costs#custo-e-margem-por-cliente). Outros custos que o
 seu app paga por uso (mapas, minutos de ligação, APIs de busca) vão como
 [Custos de uso](/pt/send-data/costs).
 
+## Quem e o que fez cada chamada [#who-and-what]
+
+O card **Chamadas de IA em detalhe**, em Custos, separa as mesmas chamadas
+pelo que o app diz em cada uma. Mande o que tiver; a chamada que não diz nada
+entra na linha "não informado", então cada aba continua somando o total.
+
+| Aba | Atributo do span OpenTelemetry | Propriedade do evento de IA do PostHog |
+| --- | --- | --- |
+| Função | `octadash.feature` (o `functionId` do AI SDK também serve) | `$ai_span_name` ou `feature` |
+| Pessoa | `enduser.id`, `user.id` ou `octadash.person` | o distinct id do evento |
+| Conversa | `gen_ai.conversation.id` ou `session.id` | `$ai_session_id` ou `session_id` |
+| Agente | `gen_ai.agent.name` | `$ai_agent_name` |
+| Cliente | `octadash.customer` | `$customer` |
+| Tipo | `gen_ai.output.type` e a operação (embeddings, imagens, áudio, texto) | eventos de embedding contam como embeddings |
+
+O id da pessoa fica guardado codificado, como em todo o Octadash: Custos
+mostra o começo do código, nunca o id que você mandou.
+
+A aba **Velocidade** mostra, por modelo, quanto a resposta levou (mediana e
+percentil 95), o tempo até o primeiro token de respostas em streaming
+(`gen_ai.response.time_to_first_chunk`, o `msToFirstChunk` do AI SDK,
+`$ai_time_to_first_token`), tokens por segundo depois dele, a parte da entrada
+lida do cache, tokens de raciocínio (`gen_ai.usage.reasoning_tokens`,
+`$ai_reasoning_tokens`), chamadas recusadas por limite de uso (HTTP 429) e
+chamadas que um gateway respondeu com outro modelo que não o pedido
+(`gen_ai.request.model` contra `gen_ai.response.model`; uma versão datada do
+mesmo modelo não conta).
+
+A aba **Ferramentas** lista as ferramentas que os agentes chamaram, a partir
+dos traces: spans com `gen_ai.operation.name` = `execute_tool` e chamadas de
+cliente MCP (`mcp.method.name` = `tools/call`), com quantas falharam e quanto
+levaram.
+
 ## Pergunte à sua IA
 
 Com um token que lê Custos, o [servidor MCP](/pt/use/mcp) responde `ai_usage`:
-chamadas, tokens e custo por produto e modelo nos últimos dias.
+chamadas, tokens e custo por produto e modelo nos últimos dias, e com `by` as
+mesmas chamadas por função, pessoa, sessão, agente, cliente ou tipo, a
+velocidade por modelo, ou as ferramentas que os agentes chamaram.

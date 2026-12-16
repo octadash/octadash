@@ -168,6 +168,81 @@ export async function fetchHeaders(
   return { url: url.href, status: response.status, headers: response.headers }
 }
 
+/**
+ * One GET that follows no redirect, with its body read up to `limit` bytes:
+ * the security checks ask whether a file answers at an exact address, and a
+ * redirect (to a login or the home page) means it does not.
+ */
+export async function fetchExact(
+  target: string,
+  options: { allowPrivate?: boolean; fetch?: Fetch; timeoutMs?: number; limit?: number } = {},
+): Promise<{ status: number; contentType: string; body: string }> {
+  const response = await request(
+    options.fetch ?? fetch,
+    false,
+    new URL(target),
+    options.allowPrivate ?? false,
+    options.timeoutMs ?? 10_000,
+    { ...NO_STAGES },
+    () => performance.now(),
+  )
+  const contentType = response.headers.get('content-type') ?? ''
+  if (response.status !== 200) {
+    await response.body?.cancel().catch(() => {})
+    return { status: response.status, contentType, body: '' }
+  }
+  return {
+    status: response.status,
+    contentType,
+    body: await readLimited(response, options.limit ?? 16_384),
+  }
+}
+
+/** A page read for the SEO checks: where it landed, how it answered and its start. */
+export interface PageRead {
+  url: string
+  status: number
+  headers: Headers
+  /** The first `maxBytes` of the body, as text. */
+  body: string
+  /** Each address a redirect went to, in order. */
+  redirects: string[]
+}
+
+/**
+ * Reads an address after its redirects, with the same address check as the
+ * monitors, keeping the first `maxBytes` of the body (256 KB by default): the
+ * SEO checks read robots.txt, sitemaps and pages with it once a day.
+ */
+export async function fetchPage(
+  target: string,
+  options: { allowPrivate?: boolean; fetch?: Fetch; timeoutMs?: number; maxBytes?: number } = {},
+): Promise<PageRead> {
+  const { response, url, redirects } = await follow(
+    options.fetch ?? fetch,
+    false,
+    new URL(target),
+    options.allowPrivate ?? false,
+    options.timeoutMs ?? 15_000,
+    { ...NO_STAGES },
+    () => performance.now(),
+    () => {},
+  )
+  const max = options.maxBytes ?? 262_144
+  let body = ''
+  const reader = response.body?.getReader()
+  if (reader) {
+    const decoder = new TextDecoder()
+    while (body.length < max) {
+      const { done, value } = await reader.read()
+      if (done) break
+      body += decoder.decode(value, { stream: true })
+    }
+    await reader.cancel().catch(() => {})
+  }
+  return { url: url.href, status: response.status, headers: response.headers, body, redirects }
+}
+
 /** Does plain http on this host send people to https? */
 async function checkHttpsRedirect(
   doFetch: Fetch,

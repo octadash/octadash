@@ -34,10 +34,14 @@ const KINDS: StripKind[] = [
   'pageviews_dropped',
   'people_inactive',
   'log_volume',
+  'login_failures',
+  'products_quiet',
   'security_critical',
   'security_high',
   'security_medium',
   'security_low',
+  'seo_blocked',
+  'organic_dropped',
   'manual',
 ]
 
@@ -193,9 +197,17 @@ export async function loadStrip(
                                                   ? 'inactiveBack'
                                                   : incident.kind === 'log_volume'
                                                     ? 'logVolumeBack'
-                                                    : incident.kind.startsWith('security_')
-                                                      ? 'securityHandled'
-                                                      : 'back',
+                                                    : incident.kind === 'login_failures'
+                                                      ? 'loginsBack'
+                                                      : incident.kind === 'products_quiet'
+                                                        ? 'quietBack'
+                                                        : incident.kind.startsWith('security_')
+                                                          ? 'securityHandled'
+                                                          : incident.kind === 'seo_blocked'
+                                                            ? 'seoBack'
+                                                            : incident.kind === 'organic_dropped'
+                                                              ? 'organicBack'
+                                                              : 'back',
               {
                 product: incident.project_name,
                 name: typeof data.name === 'string' ? data.name : '',

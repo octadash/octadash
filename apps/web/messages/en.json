@@ -419,7 +419,11 @@
         "manual": "Opened by hand: “{name}”",
         "people_inactive": "People going inactive",
         "monitor_slow": "“{name}” slow",
-        "log_volume": "Logs out of normal"
+        "log_volume": "Logs out of normal",
+        "seo_blocked": "Site hidden from search",
+        "organic_dropped": "Visits from search fell",
+        "login_failures": "Failed logins",
+        "products_quiet": "Products stopped together"
       },
       "more": "{count, plural, one {# more on the product page} other {# more on the product page}}",
       "deploy": "Deploy of {name} went live at {at}"
@@ -1020,7 +1024,17 @@
       "errorShare": "Errors at least",
       "errorShareUnit": "% of the lines in 15 min",
       "errorLines": "At least",
-      "errorLinesUnit": "error lines in 15 min"
+      "errorLinesUnit": "error lines in 15 min",
+      "organic": "Below usual",
+      "organicUnit": "% under a usual week of visits from search",
+      "visits": "At least",
+      "visitsUnit": "visits from search in a usual week",
+      "failures": "At least",
+      "failuresUnit": "failed logins in the hour",
+      "products": "At least",
+      "productsUnit": "products",
+      "steady": "Steady in",
+      "steadyUnit": "of 24 hours"
     },
     "allChannels": "All channels",
     "noChannels": "No channels yet. Without one, the emergency shows only in the panel.",
@@ -1190,6 +1204,27 @@
         "title": "Logs out of normal",
         "body": "A product’s log lines in the last 15 minutes reach a multiple of its normal for this time of day, or error lines take a much larger share of them than usual.",
         "info": "A signal by default. Normal is the same hour on each of the last 7 days, and a product needs lines at that hour on 3 of them first. Volume needs the multiple and a minimum of lines; errors need the share, the multiple of the usual share and a minimum of error lines. The signal names the patterns behind it and closes when both fall back. A product that stops logging is Service stopped sending instead."
+      },
+      "seo_blocked": {
+        "title": "Site hidden from search",
+        "body": "The daily SEO checks found a site meant to be found telling search engines to stay out: robots.txt shuts every page, the page says noindex, or robots.txt answers an error. A signal by default.",
+        "info": "A site counts as meant to be found when it has a sitemap, or when the rest of it is open; an app behind a login (noindex and no sitemap) only gets a low finding in SEO. One per product, naming each such problem while open. It ends when all of them were fixed or set aside.",
+        "note": "Nothing to set: the checks run once a day."
+      },
+      "organic_dropped": {
+        "title": "Visits from search fell",
+        "body": "A product's visits from search engines in the last 7 days fell well under a usual week. A signal by default; it names the SEO problems still open, which may be related.",
+        "info": "Counts visits whose first page came from a search engine, as Traffic does in the Search channel, over the last 7 whole days, against the weekly average of the 4 weeks before. Needs at least the visits you set in a usual week, so a small site never fires on noise. Checked once a day with the SEO checks; closes when the week is back within. Turn it into an emergency to get a message."
+      },
+      "login_failures": {
+        "title": "Spike of failed logins",
+        "body": "A signal, no message: a product had many more failed logins in the last hour than usual.",
+        "info": "Counted by the event your app sends when a login fails, picked under Security › Failed logins (nothing is counted until you pick it). Compares the last hour with the hourly average of the 7 days before: it opens with at least the number of failures set here and that many times the normal. Someone trying passwords, or a login that broke. Checked every hour; it closes when an hour falls back under. Turn it into an emergency to get a message."
+      },
+      "products_quiet": {
+        "title": "Products stopped together",
+        "body": "A signal, with no message: several products that send events all day stopped at the same time.",
+        "info": "One product going quiet has its own rules (Key event stopped, Service went quiet). Several at once points to what they share: the Octadash ingest, the network to it, a key rotated everywhere, an SDK update. Only products that sent events in most hours of the day before count, so a product quiet at night is left out. Each one waits the minutes set here, or three of its usual gaps between events when that is longer. One signal for the organization, shown on the product that stopped first and naming all of them; it closes when fewer than the number of products set here are still quiet. Make it an emergency to get a message."
       }
     },
     "legend": "Levels",
@@ -1209,7 +1244,8 @@
       "money": "Money",
       "costs": "Costs",
       "logs": "Logs",
-      "security": "Security"
+      "security": "Security",
+      "seo": "SEO"
     },
     "future": {
       "errors": {
@@ -1681,7 +1717,9 @@
       "money": "Money",
       "costs": "Costs",
       "security": "Security",
-      "manual": "Opened by hand"
+      "manual": "Opened by hand",
+      "seo": "SEO",
+      "quality": "Data quality"
     },
     "started": "Started {time} · {duration}",
     "titles": {
@@ -1714,7 +1752,11 @@
       "manual": "{product} · {name}",
       "people_inactive": "{product} · people going inactive",
       "monitor_slow": "{product} · {name} is slow",
-      "log_volume": "{product} · logs out of normal"
+      "log_volume": "{product} · logs out of normal",
+      "seo_blocked": "{product} · hidden from search",
+      "organic_dropped": "{product} · visits from search fell",
+      "login_failures": "{product} · failed logins",
+      "products_quiet": "{product} and others · stopped sending events"
     },
     "httpStatus": "HTTP {code}",
     "summary": {
@@ -1749,7 +1791,13 @@
       "peopleInactive": "{count} people went {days} days without using the product in the last 7 days; about {expected} a week is usual.",
       "slow": "Answered in {ms, number} ms, over its line of {threshold, number} ms, {checks} checks in a row. It ends on its own at the first answer under the line.",
       "logVolume": "{count} log lines in the last {minutes} min; about {normal} is normal at this time.",
-      "logErrors": "{errors} error lines, {share}% of the last {minutes} min; about {normalShare}% is usual at this time."
+      "logErrors": "{errors} error lines, {share}% of the last {minutes} min; about {normalShare}% is usual at this time.",
+      "seoBlocked": "The daily SEO checks found {count, plural, one {this page} other {these pages}} telling search engines to stay out: {checks}. It closes on its own when each one is fixed (the next check sees it) or set aside in SEO.",
+      "organicDropped": "{count} visits from search in the last 7 days, {percent}% under the {expected} of a usual week. No SEO problem is open: look at Google Search Console for a manual action or a ranking change.",
+      "organicDroppedMaybe": "{count} visits from search in the last 7 days, {percent}% under the {expected} of a usual week. {found, plural, one {# SEO problem is} other {# SEO problems are}} open and may be related: see SEO.",
+      "loginFailures": "{count} failed logins in the last hour (event {event}); about {expected} an hour is usual. Someone may be trying passwords, or the login may be broken.",
+      "productsQuiet": "These products stopped sending events at the same time: {products}. Several at once points to what they share: the network to the ingest, a key rotated, an SDK update, a deploy of all of them. Closes by itself when they send again.",
+      "productsQuietAll": "Every product that sends steadily stopped at the same time: {products}. Check the Octadash ingest and the network to it first. Closes by itself when they send again."
     },
     "onIt": "{name} is on it · since {time}",
     "nobody": "Nobody on it yet",
@@ -1872,7 +1920,11 @@
       "manual": "{product} · {name}",
       "people_inactive": "{product} · people going inactive",
       "monitor_slow": "{product} · {name} was slow",
-      "log_volume": "{product} · logs out of normal"
+      "log_volume": "{product} · logs out of normal",
+      "seo_blocked": "{product} · search engines can read it again",
+      "organic_dropped": "{product} · visits from search back to usual",
+      "login_failures": "{product} · failed logins",
+      "products_quiet": "{product} and others · stopped sending events"
     },
     "spike": {
       "title": "Issues behind the spike",
@@ -1969,7 +2021,11 @@
       "manual": "{product}: {name}",
       "people_inactive": "{product}: people going inactive",
       "monitor_slow": "{product} is slow",
-      "log_volume": "{product}: logs out of normal"
+      "log_volume": "{product}: logs out of normal",
+      "seo_blocked": "{product}: hidden from search",
+      "organic_dropped": "{product}: visits from search fell",
+      "login_failures": "{product}: spike of failed logins",
+      "products_quiet": "{count} products stopped sending events"
     },
     "short": {
       "monitor_down": "{product} down",
@@ -2001,7 +2057,11 @@
       "manual": "{product} {name}",
       "people_inactive": "{product} people going inactive",
       "monitor_slow": "{product} slow",
-      "log_volume": "{product} logs out of normal"
+      "log_volume": "{product} logs out of normal",
+      "seo_blocked": "{product} hidden from search",
+      "organic_dropped": "{product} search visits fell",
+      "login_failures": "{product} failed logins",
+      "products_quiet": "{count} products quiet"
     },
     "detail": {
       "monitor_down": "Monitor “{name}”: {reason}",
@@ -2033,7 +2093,11 @@
       "manual": "Opened by {by}",
       "people_inactive": "{count} in 7 days, about {expected} usual",
       "monitor_slow": "Monitor “{name}”: {ms, number} ms, over its line of {threshold, number} ms",
-      "log_volume": "{count} lines in {minutes} min"
+      "log_volume": "{count} lines in {minutes} min",
+      "seo_blocked": "robots.txt or noindex tells search engines to stay out",
+      "organic_dropped": "{count} in 7 days, {percent}% under the {expected} of a usual week",
+      "login_failures": "{count} in the last hour, about {expected} usual",
+      "products_quiet": "Starting with {product}, at the same time"
     },
     "detailNoReason": {
       "monitor_down": "Monitor “{name}” is not answering",
@@ -2065,7 +2129,11 @@
       "manual": "Opened by {by}",
       "people_inactive": "{count} in 7 days, about {expected} usual",
       "monitor_slow": "Monitor “{name}”: {ms, number} ms, over its line of {threshold, number} ms",
-      "log_volume": "{count} lines in {minutes} min"
+      "log_volume": "{count} lines in {minutes} min",
+      "seo_blocked": "robots.txt or noindex tells search engines to stay out",
+      "organic_dropped": "{count} in 7 days, {percent}% under the {expected} of a usual week",
+      "login_failures": "{count} in the last hour, about {expected} usual",
+      "products_quiet": "Starting with {product}, at the same time"
     },
     "kind": {
       "monitor_down": "Down",
@@ -2097,7 +2165,11 @@
       "manual": "Opened by hand",
       "people_inactive": "People going inactive",
       "monitor_slow": "Slow",
-      "log_volume": "Logs out of normal"
+      "log_volume": "Logs out of normal",
+      "seo_blocked": "Hidden from search",
+      "organic_dropped": "Visits from search fell",
+      "login_failures": "Failed logins",
+      "products_quiet": "Products stopped together"
     },
     "count": "{count, plural, one {# emergency} other {# emergencies}}",
     "countProducts": "{count} emergencies on {products} products",
@@ -2173,7 +2245,11 @@
     "securityHandled": "{product}: security problems handled",
     "inactiveBack": "People going inactive are back to usual on {product}",
     "fastAgain": "{product} is fast again",
-    "logVolumeBack": "Logs are back to normal on {product}"
+    "logVolumeBack": "Logs are back to normal on {product}",
+    "seoBack": "Search engines can read {product} again",
+    "organicBack": "Visits from search are back to usual on {product}",
+    "loginsBack": "Failed logins are back to usual on {product}",
+    "quietBack": "Products are sending events again"
   },
   "traffic": {
     "title": "Traffic",
@@ -2192,11 +2268,24 @@
       "visitors": "Visitors",
       "pageviews": "Pageviews",
       "perVisitor": "Pages per visitor",
-      "returning": "Returning"
+      "returning": "Returning",
+      "bounce": "Bounce rate",
+      "timeOnPage": "Time on page",
+      "revenuePerVisitor": "Revenue per visitor"
     },
     "returningSome": "{count} of {total} sources count it",
     "returningNone": "Not counted on these sources",
     "returningInfo": "A visitor counts as returning when their browser keeps a random id, which is off by default for privacy. Turn on “Count returning visitors” on a source to see it.",
+    "bounceInfoLabel": "About bounce rate",
+    "bounceInfo": "Visits that saw one page and left. A visit is a visitor’s day, since the script keeps no session. Lower is usually better.",
+    "timeInfoLabel": "About time on page",
+    "timeInfo": "How long a page stayed visible, on average, counting only the time the tab was in front. App screens and pages that send no page leave have no time.",
+    "timeNone": "No time yet",
+    "revenueInfoLabel": "About revenue per visitor",
+    "revenueInfo": "Revenue in Money for the period, divided by the visitors of the products that use Money. Shown only without filters, since a payment does not say where its buyer came from.",
+    "revenueFiltered": "Without filters only",
+    "bounceColumn": "Bounce",
+    "timeColumn": "Time",
     "returningInfoLabel": "About returning visitors",
     "change": "{change}% vs before",
     "noChange": "nothing to compare",
@@ -2209,6 +2298,7 @@
       "campaign": "Campaign",
       "page": "Page",
       "entry": "Entry page",
+      "exit": "Exit page",
       "country": "Country",
       "device": "Device",
       "browser": "Browser",
@@ -2221,6 +2311,7 @@
       "campaign": "Campaigns",
       "page": "Top pages",
       "entry": "Entry pages",
+      "exit": "Exit pages",
       "country": "Countries",
       "device": "Devices",
       "browser": "Browsers",
@@ -2274,6 +2365,7 @@
       "campaign": "{count, plural, one {# campaign} other {# campaigns}}",
       "page": "{count, plural, one {# page} other {# pages}}",
       "entry": "{count, plural, one {# entry page} other {# entry pages}}",
+      "exit": "{count, plural, one {# exit page} other {# exit pages}}",
       "country": "{count, plural, one {# country} other {# countries}}",
       "device": "{count, plural, one {# device type} other {# device types}}",
       "browser": "{count, plural, one {# browser} other {# browsers}}",
@@ -2308,7 +2400,8 @@
       "deploy": "Deploy",
       "marks": "Marks",
       "asTable": "Show as a table",
-      "time": "Time"
+      "time": "Time",
+      "note": "Note"
     },
     "addSourceTo": "Add a source to",
     "source": "Source",
@@ -3095,7 +3188,8 @@
       "deploy": "Deploy",
       "marks": "Marks",
       "asTable": "Show as a table",
-      "time": "Time"
+      "time": "Time",
+      "note": "Note"
     },
     "tiles": {
       "label": "Numbers of the period",
@@ -3217,7 +3311,19 @@
       "showing": "Showing only the people of {name}: numbers, events, funnels and who comes back."
     },
     "sales": "Sales",
-    "customers": "Customers"
+    "customers": "Customers",
+    "paths": "Paths",
+    "northStar": {
+      "label": "North Star",
+      "title": "North Star",
+      "info": "The one number that says the product delivers value, chosen in Set up Product usage. Counted in weeks of 7 days up to now, whatever period the page shows.",
+      "infoLabel": "About the North Star",
+      "people": "people did {event} in the last 7 days",
+      "count": "times {event} happened in the last 7 days",
+      "noBefore": "nothing the week before",
+      "change": "{change} against the week before",
+      "weeks": "Last 8 weeks, oldest first: {weeks}"
+    }
   },
   "usageEvent": {
     "back": "Product usage",
@@ -3463,6 +3569,26 @@
       "saved": "Saved.",
       "current": "Activation event: {event}. Inactive after {days} days without any event.",
       "none": "No activation event chosen. Inactive after {days} days without any event."
+    },
+    "northStar": {
+      "title": "North Star",
+      "info": "One event that best says people get value (a report exported, an order delivered). Product usage shows it on top, week by week, against the week before.",
+      "infoLabel": "About the North Star",
+      "hint": "The one number to watch for this product.",
+      "event": "Event",
+      "noEvent": "None",
+      "measure": "Count",
+      "measures": {
+        "people": "People who did it",
+        "count": "Times it happened"
+      },
+      "save": "Save",
+      "saved": "Saved.",
+      "current": {
+        "people": "North Star: people who did {event} each week.",
+        "count": "North Star: times {event} happened each week."
+      },
+      "none": "No North Star chosen."
     }
   },
   "logsArea": {
@@ -4167,6 +4293,81 @@
       "unpriced": "{count, plural, one {# call} other {# calls}} of models without a list price: their tokens count, their cost does not.",
       "twoPaths": "{product} receives AI calls from OpenRouter Broadcast ({broadcast}) and from the app ({app}). {count, plural, one {# call carries} other {# calls carry}} no generation id and may count twice: send the id from the app, or keep one of the two.",
       "twoPathsHelp": "How to send the id"
+    },
+    "aiDetail": {
+      "title": "AI calls in detail",
+      "infoLabel": "About AI calls in detail",
+      "info": "The same calls as above, taken apart. Who and what made them comes from attributes the app sends with each call (the feature, the person, the conversation, the agent, the customer); a call that did not say counts in the row “not said”, so each tab adds up to the total. Speed is per model: how long the answer took, how long until the first token of a streamed answer, tokens a second after that, the share of input read from the cache, calls refused for a rate limit and calls answered by another model than asked. Tools come from the traces: tool spans (execute_tool) and MCP calls.",
+      "product": "Product",
+      "calls": "Calls",
+      "callsCount": "{count, plural, one {# call} other {# calls}}",
+      "tokens": "Tokens",
+      "cost": "Cost (US$)",
+      "errors": "{count, plural, one {# failed} other {# failed}}",
+      "ms": "{value} ms",
+      "notSaid": "not said",
+      "howToSend": "How to send it",
+      "groups": {
+        "feature": {
+          "tab": "Feature",
+          "column": "Feature",
+          "empty": "No app says which feature made each call yet. Send octadash.feature (or the AI SDK’s functionId, or PostHog’s $ai_span_name) to see what each part of the product costs."
+        },
+        "person": {
+          "tab": "Person",
+          "column": "Person (coded id)",
+          "empty": "No app says who each call was for yet. Send the person’s id (enduser.id, or the distinct id of PostHog AI events) to see who uses the most. The id is kept coded, as everywhere in Octadash."
+        },
+        "session": {
+          "tab": "Conversation",
+          "column": "Conversation or session",
+          "empty": "No app says which conversation each call belongs to yet. Send gen_ai.conversation.id (or $ai_session_id) to see the most expensive conversations."
+        },
+        "agent": {
+          "tab": "Agent",
+          "column": "Agent",
+          "empty": "No app names its agents yet. Send gen_ai.agent.name (or $ai_agent_name) to see what each agent costs."
+        },
+        "customer": {
+          "tab": "Customer",
+          "column": "Customer",
+          "empty": "No app names the customer of each call yet. Send $customer (or octadash.customer) with the gateway’s customer id to compare with what they pay in Cost and margin by customer."
+        },
+        "modality": {
+          "tab": "Kind",
+          "column": "Kind of output",
+          "empty": "No call says what it produced yet."
+        }
+      },
+      "modality": {
+        "text": "Text",
+        "embedding": "Embeddings",
+        "image": "Images",
+        "audio": "Audio"
+      },
+      "speed": {
+        "tab": "Speed",
+        "model": "Model",
+        "latency": "Answer",
+        "p95": "95% within {value}",
+        "firstToken": "First token",
+        "tokensPerSecond": "Tokens/s",
+        "cache": "From cache",
+        "reasoning": "{count} reasoning",
+        "trouble": "Trouble",
+        "none": "none",
+        "rateLimited": "{count, plural, one {# rate limited} other {# rate limited}}",
+        "fallbacks": "{count, plural, one {# by another model} other {# by another model}}",
+        "empty": "No call says how long it took yet. OpenTelemetry spans carry it; PostHog AI events need $ai_latency."
+      },
+      "tools": {
+        "tab": "Tools",
+        "tool": "Tool",
+        "duration": "Time",
+        "mcp": "MCP server",
+        "function": "App’s own",
+        "empty": "No trace shows a tool call yet. Tool spans (gen_ai.operation.name = execute_tool) and MCP client calls (mcp.method.name = tools/call) show up here."
+      }
     },
     "usage": {
       "title": "Usage your apps report",
@@ -6569,6 +6770,73 @@
       "notFound": "Account or app not found."
     }
   },
+  "searchConsole": {
+    "connect": {
+      "button": "Connect Search Console",
+      "title": "Connect Google Search Console",
+      "body": "A service account made only for Octadash, added as a user of each site in Search Console. Octadash reads how the sites show up in Google Search and changes nothing.",
+      "guideTitle": "How to make the service account",
+      "guideOpen": "Open Google Cloud",
+      "file": "Service account key (JSON)",
+      "fileHint": "The file Google Cloud downloads when you create a JSON key. It is read on the server and kept encrypted.",
+      "keyInfoLabel": "About the service account",
+      "name": "Name",
+      "nameHint": "Optional. To tell this account from others, such as one per client."
+    },
+    "change": "Change key",
+    "changeTitle": "Change the key",
+    "changeBody": "A new JSON key file for this account. Octadash checks it with Google before saving.",
+    "changeSubmit": "Check and save",
+    "back": "Integrations",
+    "pageTitle": "Google Search Console",
+    "pageIntro": "The sites this service account can read and the product of each.",
+    "infoLabel": "About Google Search Console",
+    "pageInfo": "Octadash reads, with a service account, Google Search numbers of each site you add it to: clicks, impressions, CTR and average position per day, and the top 1000 queries, pages, countries and devices of each day. It reads every three hours, only days Google has made final (two or three days late), and 16 months back the first time. It reads nothing else and changes nothing in Search Console.",
+    "sectionTitle": "Search",
+    "sectionIntro": "How your sites show up in Google Search, in each product's SEO page.",
+    "sectionEmpty": "No Search Console account yet. Connect one to see clicks, impressions and position in SEO.",
+    "sitesCount": "{count, plural, =0 {No site} one {# site} other {# sites}}, {owned} with a product ({products, plural, one {# product} other {# products}})",
+    "columns": {
+      "account": "Account",
+      "state": "State",
+      "sites": "Sites",
+      "site": "Site",
+      "product": "Product"
+    },
+    "remove": "Remove",
+    "removeTitle": "Remove {name}?",
+    "removeBody": "Octadash stops reading this account and forgets its sites, their products and every number it read. Nothing changes in Search Console; remove the service account there if you like.",
+    "removeConfirm": "Remove account",
+    "email": "Service account",
+    "state": "State",
+    "failing": "Reading failed",
+    "read": "Read {time}",
+    "importing": "First read within three hours",
+    "emptyTitle": "No site for this service account yet",
+    "emptyBody": "Search Console lists no site it can read. In Search Console › Settings › Users and permissions of each site, add {email} as a user (Restricted is enough). Octadash looks again every three hours.",
+    "productsHint": "Pick the product of each site. Octadash reads it at the next read, and Google Search shows up in the product's SEO page.",
+    "sitesTitle": "Sites",
+    "states": {
+      "noProduct": "No product: not read",
+      "failing": "Could not read",
+      "waiting": "Waiting for data",
+      "waitingFirst": "Read at the next read, within three hours.",
+      "waitingRead": "Google has no final day for this site yet.",
+      "reading": "Final numbers up to {day}",
+      "partly": "Some days could not be read: {error}",
+      "open": "Open SEO of {product}"
+    },
+    "productLabel": "Product of {name}",
+    "noProduct": "No product",
+    "saved": "Saved",
+    "gone": "Search Console no longer lists: {names}. The data stays.",
+    "errors": {
+      "file": "The JSON file is missing or is not a service account key (Google Cloud › IAM › Service accounts › Keys › Add key › JSON).",
+      "key": "Google refused the service account key: make a new JSON key for it and try again.",
+      "keyWith": "Google refused the service account key: {message}",
+      "notFound": "This account no longer exists. Reload the page."
+    }
+  },
   "playArea": {
     "title": "Google Play",
     "intro": "How people find {product} on Google Play, install it and how its Android app holds up.",
@@ -6721,7 +6989,12 @@
       "tls_no_forward_secrecy": "Offers no cipher with forward secrecy (answered with {cipher}).",
       "tls_key": "{bits}-bit key.",
       "orphan": "Points to {target} ({provider}), which no longer exists there.",
-      "orphanDomain": "Points into {target}, a domain nobody holds: anyone can register it."
+      "orphanDomain": "Points into {target}, a domain nobody holds: anyone can register it.",
+      "urls": "At {urls}",
+      "open_port": "{service} answers on {ip}.",
+      "dependency": "{advisory}{more, plural, =0 {} one { and # more advisory} other { and # more advisories}}.",
+      "fixedIn": "Fixed in {versions}.",
+      "noFix": "No fixed version yet."
     },
     "checks": {
       "hsts": {
@@ -6813,6 +7086,41 @@
         "title": "New subdomain, not assigned",
         "meaning": "A certificate was issued for a subdomain Octadash had not seen on this domain. It may be a new product, a test someone forgot, or a name you do not know about.",
         "fix": "Under Subdomains, below, assign it to its product, or set it aside if it is not a product (a mail server, a provider's name). The finding closes on the next check."
+      },
+      "exposed_env": {
+        "title": "Public .env file",
+        "meaning": "Anyone can download the app's .env file: database passwords, API keys and payment secrets, all at once. Bots look for this file on every site, every day.",
+        "fix": "Block the file in your web server or host (deny every path that starts with a dot) or move it out of the public folder. Then change every secret in it: assume all of them were read."
+      },
+      "exposed_git": {
+        "title": "Public .git folder",
+        "meaning": "The site serves its .git folder: anyone can rebuild the code of the app, its history and any secret ever committed.",
+        "fix": "Deny every path that starts with /.git in your web server or host, or deploy without the .git folder. Change any secret that was ever in the repository."
+      },
+      "exposed_sql": {
+        "title": "Public database dump",
+        "meaning": "A database backup (.sql) is open to download: your customers' data and the passwords' hashes, in one file.",
+        "fix": "Delete the file from the public folder now and keep backups outside the site. Check the server logs for who downloaded it; personal data leaked may need to be reported (LGPD, GDPR)."
+      },
+      "exposed_status": {
+        "title": "Public server status page",
+        "meaning": "Apache's /server-status shows every request being served, with addresses, internal paths and the IPs of your visitors.",
+        "fix": "Allow /server-status only from the server itself (Require local) or turn mod_status off."
+      },
+      "source_map": {
+        "title": "Public source maps",
+        "meaning": "The page's scripts come with their source maps: anyone reads the original code, with comments and names. Low on its own, since many sites do it on purpose, but it helps whoever looks for a flaw.",
+        "fix": "Upload source maps to Octadash (they stay private and errors still show the original code) and do not publish the .map files, or accept the risk if you publish them on purpose."
+      },
+      "open_port": {
+        "title": "Database port open to the internet",
+        "meaning": "A database (or its admin port) accepts connections from anywhere. Bots try passwords on these ports all day; a database with a weak or default password is read, encrypted or erased in minutes.",
+        "fix": "Close the port in the firewall of the server or the cloud provider, or bind the database to the private network only (127.0.0.1 or the internal Docker network, not 0.0.0.0). Docker's published ports skip ufw: remove the ports line from the compose file."
+      },
+      "vulnerable_dependency": {
+        "title": "Vulnerable dependencies",
+        "meaning": "A package your code depends on, at the exact version your lockfile pins, has a known vulnerability (from OSV.dev: GitHub, PyPI, Go and other advisories). Whoever knows the advisory knows how to use it; many are exploited by bots within days.",
+        "fix": "Update the package to a fixed version (listed on each row) and commit the new lockfile: npm update, pnpm update, yarn up, pip install -U, bundle update, composer update, cargo update or go get. If only another package pulls it in, update that one, or use overrides (npm), pnpm.overrides or resolutions (yarn). Accept the risk when the vulnerable part is not reachable in your app."
       }
     },
     "subdomains": {
@@ -6869,6 +7177,267 @@
       "dnsFailed": "DNS did not answer. Try again in a moment.",
       "ownerOnly": "Only the owner can confirm, and only on an install without open sign-up.",
       "unknown": "This domain is not one your monitors use."
+    },
+    "logins": {
+      "title": "Failed logins",
+      "infoLabel": "About failed logins",
+      "info": "Your app sends an event when a login fails (a wrong password, an unknown email, a failed second step). Octadash counts it and raises the \"Spike of failed logins\" signal when an hour has many more than usual: someone trying passwords, or a login that broke. It never guesses the event: pick the one your app sends.",
+      "body": "How many logins failed in each product, from the event its app sends when one fails.",
+      "empty": "No event chosen yet. Send an event from your app when a login fails (for example login_failed, with no password in it), then choose it here.",
+      "emptyWithCandidates": "No event chosen yet. Your app already sends events that look like a failed login: choose the right one.",
+      "notChosen": "Not chosen",
+      "choose": "Choose the event",
+      "change": "Change",
+      "dialogTitle": "Failed logins of {product}",
+      "dialogBody": "The event your app sends when a login fails. Failed logins are counted from it, and the spike signal reads it.",
+      "seen": "Events this product sent that look like a failed login",
+      "noneSeen": "This product sent no event in the last 30 days that looks like a failed login. Type the name your app will send.",
+      "typed": "Or type the event's name",
+      "typedHint": "Takes the place of the choice above. Send it from your server, where the login is checked, with no password or token in its properties.",
+      "save": "Save",
+      "stop": "Stop counting",
+      "pick": "Choose an event or type its name.",
+      "notFound": "This product was not found.",
+      "columns": {
+        "product": "Product",
+        "event": "Event",
+        "day": "24 hours",
+        "week": "7 days",
+        "actions": "Actions"
+      }
+    },
+    "repos": {
+      "title": "Repositories",
+      "infoLabel": "About repositories",
+      "info": "Octadash reads the lockfiles of each repository you give a product (package-lock.json, pnpm-lock.yaml, yarn.lock, requirements.txt, poetry.lock, uv.lock, Pipfile.lock, Gemfile.lock, composer.lock, Cargo.lock, go.mod) once a day, on the default branch, and asks OSV.dev which of the exact versions have a known vulnerability. Nothing is installed or run, and only package names and versions leave this server.",
+      "body": "The repositories a GitHub token reaches. Give each one to its product, and its vulnerable dependencies show up above.",
+      "empty": "No repository connected. Connect GitHub with a token that only reads code, and Octadash will look for vulnerable dependencies in the repositories you give each product.",
+      "connect": "Connect GitHub",
+      "connectTitle": "Connect GitHub",
+      "connectBody": "A fine-grained token that only reads code. Octadash never writes to your repositories.",
+      "step1": "In GitHub, open Settings › Developer settings › Fine-grained tokens › Generate new token.",
+      "step2": "Under Repository access, pick the repositories of your products (or all). Under Permissions, give Contents: Read-only. Metadata comes with it. Nothing else.",
+      "step3": "Generate the token, copy it and paste it below.",
+      "token": "Token",
+      "tokenHint": "Kept encrypted; only its last 4 characters show here. When it expires, connect a new one.",
+      "connectSubmit": "Connect",
+      "badToken": "Paste the whole token, as GitHub showed it.",
+      "unreachable": "GitHub did not answer. Try again in a moment.",
+      "notFound": "This connection was not found.",
+      "remove": "Remove {name}",
+      "removeTitle": "Remove GitHub · {name}?",
+      "removeBody": "The token and its repositories leave Octadash, and their vulnerable dependencies leave Security on the next check. Revoke the token at GitHub too.",
+      "removeConfirm": "Remove",
+      "failing": "Token refused",
+      "synced": "Read {when}",
+      "waiting": "Waiting for the first read",
+      "noRepos": "This token reaches no repository. Give it access to some at GitHub; the list is read again once a day.",
+      "repo": "Repository",
+      "lastRead": "Last read",
+      "read": "{files, plural, =0 {No lockfile} one {# lockfile} other {# lockfiles}}, {packages, plural, one {# package} other {# packages}}, {when}",
+      "readFailed": "Could not read: {error}",
+      "notReadYet": "Read on the product's next daily check",
+      "readAfterAssign": "Read once it has a product"
+    }
+  },
+  "seo": {
+    "title": "SEO",
+    "intro": "Once a day Octadash reads each page your Uptime monitors watch, as a search engine would: its robots.txt and sitemap, noindex, canonical, title and description, link previews (Open Graph), structured data and the links on it. It also compares visits from search with a usual week.",
+    "lastRun": "Last checked {when}.",
+    "firstRun": "The first check runs within 10 minutes of a page monitor being added.",
+    "countsLabel": "Open problems by severity",
+    "severity": {
+      "critical": "Critical",
+      "high": "High",
+      "medium": "Medium",
+      "low": "Low"
+    },
+    "reopened": "Came back",
+    "onProducts": "on {count, plural, one {# product} other {# products}}",
+    "howToFix": "How to fix",
+    "columns": {
+      "product": "Product",
+      "page": "Page",
+      "severity": "Severity",
+      "since": "Since",
+      "reason": "Why it was set aside",
+      "actions": "Actions"
+    },
+    "noMonitors": {
+      "title": "Nothing to check yet",
+      "body": "SEO reads the pages (site monitors) that Uptime watches. Add one for each site people should find, and the first check runs within 10 minutes.",
+      "action": "Go to Uptime"
+    },
+    "waiting": {
+      "title": "The first check is on its way",
+      "body": "It runs within 10 minutes of a page monitor being added. This page fills in by itself."
+    },
+    "clear": {
+      "title": "No problems found",
+      "body": "The last check found nothing to fix on these pages. Problems set aside are listed below, if any."
+    },
+    "asideTitle": "Set aside",
+    "asideBody": "Problems someone decided are fine, and why (an app behind a login is not meant to be found). The checks keep looking but never reopen them; undo to put one back in the list.",
+    "aside": {
+      "trigger": "Set aside",
+      "title": "Set this aside?",
+      "body": "It leaves the list of problems and stays under Set aside with your reason, for everyone to see. You can undo it at any time.",
+      "why": "Why is this fine?",
+      "cancel": "Cancel",
+      "undo": "Undo",
+      "reasonNeeded": "Say why this is fine (up to 1000 characters).",
+      "notFound": "This finding no longer exists. Reload the page."
+    },
+    "detail": {
+      "noAnswer": "no answer",
+      "links": "{count} of the {read} links read: {list}",
+      "pages": "{count, plural, one {# page} other {# pages}}: {list}",
+      "canonical": "Says its address is {url}",
+      "titleLength": "{length} characters",
+      "missing": "Missing: {tags}",
+      "status": "Answered {status}",
+      "image": "{url} answered {status}",
+      "noType": "An item has no @type."
+    },
+    "visits": {
+      "title": "Visits from search",
+      "infoLabel": "About visits from search",
+      "info": "Visits whose first page came from a search engine (Google, Bing, DuckDuckGo, Yahoo, Yandex, Ecosia, Baidu, Brave), as Traffic counts them in the Search channel: the last 7 whole days against the weekly average of the 4 weeks before. A fall big enough opens the Visits from search fell signal, which names the SEO problems still open.",
+      "empty": "No visit from search in the last 5 weeks. They show here once Traffic counts some.",
+      "week": "Last 7 days",
+      "usual": "Usual week",
+      "change": "Change"
+    },
+    "checks": {
+      "not_for_search": {
+        "title": "Not meant to be found",
+        "meaning": "This site tells search engines to stay out (noindex or robots.txt) and has no sitemap: Octadash takes it as an app behind a login and checks nothing else on it.",
+        "fix": "If this is your app or an admin area, nothing to do: set it aside with that reason. If people should find it on Google, remove the noindex (meta robots tag or X-Robots-Tag header) and the Disallow: / in robots.txt, and publish a sitemap."
+      },
+      "robots_error": {
+        "title": "robots.txt answers an error",
+        "meaning": "When robots.txt answers a server error, Google stops reading the whole site until it answers again, and after some days it may drop pages.",
+        "fix": "Make /robots.txt answer 200 with the file, or 404 if you have none. A 5xx or 429 here is usually a proxy, a firewall rule or the app catching the address."
+      },
+      "robots_blocks_all": {
+        "title": "robots.txt shuts every page",
+        "meaning": "robots.txt has Disallow: / for every robot (or for Googlebot) on a site meant to be found: search engines stop reading it.",
+        "fix": "Remove the Disallow: / line (often left from a staging site), or keep only the paths that should stay out, such as /admin. Then ask for a new crawl in Google Search Console."
+      },
+      "robots_missing": {
+        "title": "No robots.txt",
+        "meaning": "There is no /robots.txt. Search engines read everything, which is fine, but the file is where they learn where the sitemap is.",
+        "fix": "Publish /robots.txt with at least:\nUser-agent: *\nAllow: /\nSitemap: https://your-site/sitemap.xml"
+      },
+      "noindex": {
+        "title": "The page says noindex",
+        "meaning": "The page has a noindex (meta robots tag or X-Robots-Tag header) on a site meant to be found: Google drops it from results.",
+        "fix": "Remove the noindex from this page. Frameworks often add it outside production through an environment variable; check what your production build sends. Then ask Google Search Console to inspect the address again."
+      },
+      "sitemap_missing": {
+        "title": "No sitemap",
+        "meaning": "Neither robots.txt nor /sitemap.xml points to a sitemap: search engines find pages only by following links, and new pages take longer to show.",
+        "fix": "Publish a sitemap.xml with every public page (most frameworks have a plugin or a route for it), name it in robots.txt with a Sitemap: line and send it in Google Search Console."
+      },
+      "sitemap_invalid": {
+        "title": "Sitemap unreadable",
+        "meaning": "The sitemap answered, but it is not a sitemap XML with addresses (or a list of addresses): search engines ignore it.",
+        "fix": "Open the sitemap address in the browser. It must start with <urlset> or <sitemapindex> and list full addresses in <loc>. An HTML page here usually means the route is missing and the app answered its home page."
+      },
+      "sitemap_broken": {
+        "title": "Broken pages in the sitemap",
+        "meaning": "Pages listed in the sitemap answer an error (or nothing). Search engines lose trust in a sitemap with dead pages.",
+        "fix": "Take removed pages out of the sitemap, or fix them. Octadash reads the first pages the sitemap lists each day."
+      },
+      "sitemap_redirects": {
+        "title": "Sitemap pages that redirect",
+        "meaning": "Pages listed in the sitemap redirect somewhere else: the sitemap should list the final address.",
+        "fix": "List the address each page ends on (with or without the trailing slash, with or without www, as the site answers)."
+      },
+      "sitemap_noindex": {
+        "title": "Sitemap pages that say noindex",
+        "meaning": "The sitemap asks search engines to index pages that tell them not to: those pages stay out of results.",
+        "fix": "Decide for each page: remove its noindex if it should be found, or take it out of the sitemap if it should not."
+      },
+      "canonical_missing": {
+        "title": "No canonical address",
+        "meaning": "The page does not say which address is its own (link rel=canonical): copies with tracking parameters or another host can split its ranking.",
+        "fix": "Add <link rel=\"canonical\" href=\"https://your-site/page\"> in the head of each page, with its own full address."
+      },
+      "canonical_elsewhere": {
+        "title": "Canonical points elsewhere",
+        "meaning": "The page says its own address is another one: search engines index that one instead of this.",
+        "fix": "If that is not intended, point the canonical to this page's own address. A common cause is a template that always writes the home page, or the staging host."
+      },
+      "title_missing": {
+        "title": "No title",
+        "meaning": "The page has no <title>: search results show whatever Google picks, often the address.",
+        "fix": "Give every page a <title> that says what it is, about 30 to 60 characters."
+      },
+      "title_length": {
+        "title": "Title too long or too short",
+        "meaning": "Google shows about 60 characters of a title; a longer one is cut, a very short one says little.",
+        "fix": "Keep titles between about 10 and 60 characters, with the most important words first."
+      },
+      "description_missing": {
+        "title": "No description",
+        "meaning": "The page has no meta description: search results show a piece of the page instead, often a menu.",
+        "fix": "Add <meta name=\"description\" content=\"...\"> with one or two sentences about the page, up to about 160 characters."
+      },
+      "lang_missing": {
+        "title": "No language",
+        "meaning": "The <html> tag has no lang: search engines and screen readers have to guess the language.",
+        "fix": "Set it on the html tag, such as <html lang=\"en\"> or <html lang=\"pt-BR\">."
+      },
+      "open_graph_missing": {
+        "title": "No link preview",
+        "meaning": "og:title or og:image is missing: a link shared on WhatsApp, LinkedIn or Slack shows without a proper card.",
+        "fix": "Add <meta property=\"og:title\"> and <meta property=\"og:image\"> (an image of about 1200 × 630) to each page people share."
+      },
+      "open_graph_image_broken": {
+        "title": "Link preview image broken",
+        "meaning": "The og:image address answers an error: shared links show without the image.",
+        "fix": "Point og:image to an image that exists, with a full address (https://...)."
+      },
+      "structured_data_missing": {
+        "title": "No structured data",
+        "meaning": "The page has no JSON-LD: search engines understand it only from its text, and rich results (ratings, prices, FAQ, logo) are out.",
+        "fix": "Add a <script type=\"application/ld+json\"> with what the page is: Organization or WebSite on the home page, Product, Article or FAQPage where they fit. Check it with Google's Rich Results Test."
+      },
+      "structured_data_invalid": {
+        "title": "Structured data broken",
+        "meaning": "A JSON-LD block is not valid JSON, or an item has no @type: search engines ignore it.",
+        "fix": "Fix the block (a missing comma or quote, often) and give each item an @type. Google's Rich Results Test shows the exact problem."
+      },
+      "broken_links": {
+        "title": "Broken links",
+        "meaning": "Links on the page to other pages of the same site answer an error: visitors and search engines hit a dead end.",
+        "fix": "Fix or remove each link. Octadash follows the first links of the page each day."
+      }
+    },
+    "searchConsole": {
+      "title": "Google Search",
+      "infoLabel": "About Google Search",
+      "info": "From Google Search Console: how often the product's sites showed up in Google Search (impressions), how often people clicked, the share of clicks (CTR) and the average position, 1 being the top. The last 28 days Google has made final, against the 28 before. Position is averaged by impressions, as Search Console does.",
+      "period": "{from} to {to}, final days",
+      "clicks": "Clicks",
+      "impressions": "Impressions",
+      "ctr": "CTR",
+      "position": "Average position",
+      "vsBefore": "{change} against the 28 days before",
+      "positionBefore": "{position} in the 28 days before",
+      "topQueries": "Top queries",
+      "topPages": "Top pages",
+      "query": "Query",
+      "page": "Page",
+      "noRows": "Nothing yet: the top queries and pages come over the next reads.",
+      "notConnected": "Connect Google Search Console to see clicks, impressions and position from Google itself.",
+      "connect": "Connect in Integrations",
+      "noSite": "No Search Console site belongs to this product yet.",
+      "pickSite": "Pick it on the account page",
+      "waiting": "Waiting for the first final days of {sites}. Google closes a day two or three days later.",
+      "failed": "Search Console numbers could not be read just now. Reload in a moment.",
+      "sites": "Sites: {sites}"
     }
   },
   "uptimeLocations": {
@@ -7543,7 +8112,8 @@
       "oncall": "On call",
       "deploy": "Deploys",
       "tracker": "Issue trackers",
-      "chart": "Saved charts"
+      "chart": "Saved charts",
+      "seo": "SEO"
     },
     "verbs": {
       "create": "Created",
@@ -8327,6 +8897,16 @@
       "anonymous": "Person {id}",
       "off": "Turn on person profiles to see who went inactive and who came back.",
       "turnOn": "Turn on person profiles"
+    },
+    "stickiness": {
+      "title": "Stickiness",
+      "info": "How often people come back. DAU/MAU is the average of people per day over the people of the whole period: near 100% means they come every day, near 3% about once a month. WAU/MAU does the same per week.",
+      "infoLabel": "About stickiness",
+      "none": "Nobody identified by the app did anything in this period.",
+      "dauMau": "DAU/MAU",
+      "wauMau": "WAU/MAU",
+      "daily": "people per day, on average",
+      "period": "people in the last {days} days"
     }
   },
   "segments": {
@@ -8588,5 +9168,175 @@
     "unknownIssue": "Error",
     "noRevenue": "No payment with this id. Send the gateway’s customer id.",
     "noCost": "No cost reported for this customer."
+  },
+  "paths": {
+    "title": "Paths",
+    "back": "Product usage",
+    "info": "From each person's first time doing the event in the period, the next 3 different things they did (or the 3 before it). Page views show with their address. People are counted by the id the app sends.",
+    "infoLabel": "About paths",
+    "intro": "What people of {product} do after or before an event, the most taken paths first.",
+    "noEvents": {
+      "title": "No events yet",
+      "body": "Paths appear once the app sends events with the id of each person."
+    },
+    "show": "Show what people did",
+    "after": "after",
+    "before": "before",
+    "event": "Event",
+    "period": "Period",
+    "lastDays": "Last {days} days",
+    "apply": "Show paths",
+    "none": "Nobody did {event} in the last {days} days.",
+    "started": "{people, plural, one {# person} other {# people}} did {event}. What they did next:",
+    "startedBefore": "{people, plural, one {# person} other {# people}} did {event}. What they did before:",
+    "nothing": "(nothing else)",
+    "people": "{people, plural, one {# person} other {# people}} · {share}%",
+    "shareOf": "Share of people who took this path: {people}"
+  },
+  "chartNotes": {
+    "button": "Notes",
+    "buttonCount": "{count, plural, one {# note} other {# notes}}",
+    "title": "Notes on the charts",
+    "intro": "A note marks a moment on the charts of Product usage and Traffic, like \"launched the new plan\", so a change in the numbers has its reason next to it.",
+    "none": "No notes in this period.",
+    "everyProduct": "Every product",
+    "delete": "Delete the note {text}",
+    "text": "Note",
+    "textHint": "Up to 140 characters.",
+    "placeholder": "Launched the new pricing page",
+    "at": "When",
+    "atHint": "In {timeZone}, the zone of the charts.",
+    "product": "Product",
+    "add": "Add note",
+    "added": "Note added.",
+    "checkFields": "Write the note and pick when.",
+    "everyProductDenied": "A note for every product needs access to every product."
+  },
+  "quality": {
+    "title": "Data quality",
+    "intro": "Whether what your products send can be trusted: what each one sends and when it last did, how late it arrives, copies, test data in production, properties that went missing, and what was left out on purpose.",
+    "about": "About {name}",
+    "product": "Product",
+    "underSecond": "under 1 s",
+    "noSources": {
+      "title": "No source yet",
+      "body": "Data quality reads what the sources of a product send. Add a source (the page script, an SDK, OpenTelemetry) and come back once data arrives.",
+      "action": "Add a source"
+    },
+    "severity": {
+      "high": "High",
+      "medium": "Medium",
+      "low": "Low"
+    },
+    "kinds": {
+      "pageview": "Page views",
+      "event": "Events",
+      "error": "Errors",
+      "log": "Logs",
+      "span": "Traces"
+    },
+    "where": {
+      "host": "host",
+      "environment": "environment"
+    },
+    "fix": {
+      "title": "What to fix",
+      "body": "What the numbers below point to, the most serious first.",
+      "none": "Nothing to fix: every product sends what it used to, on time, with no copies or test data.",
+      "noCounts": "The ingest counts (invalid and refused requests) did not answer now; the rest is up to date."
+    },
+    "findings": {
+      "slow_queue": {
+        "title": "Data waits {seconds} s inside Octadash before it is written",
+        "fix": "The worker is behind the ingest. Check the worker logs and its CPU, or run one more worker (Self-hosting, Sizing)."
+      },
+      "missing_property": {
+        "title": "{property} went missing from {event}",
+        "fix": "It was on {before}% of these events the day before and is on {now}% in the last 24 hours. A deploy may have renamed or dropped it: charts, funnels and segments that read it go flat."
+      },
+      "refused": {
+        "title": "{source}: requests refused this month ({overRate} over its rate, {overQuota} over the quota)",
+        "fix": "SDKs wait and send again, but a long refusal can lose data. Raise the rate of the source or the quota in Settings, Usage and limits, or add a drop rule for what you do not need."
+      },
+      "kind_stopped": {
+        "title": "{what} stopped arriving {since}",
+        "fix": "This product sent it in the last 30 days and nothing in the last 24 hours. Check the code that sends it, its key, and whether a deploy removed it."
+      },
+      "test_data": {
+        "title": "Test data in production: {where} {value} ({items} in 7 days)",
+        "fix": "Someone sends from a developer machine or a test environment with the production key. Give tests a source of their own, or leave the key out of local builds."
+      },
+      "duplicates": {
+        "title": "{items} copies of events in the last 24 hours ({percent}%)",
+        "fix": "The same event id arrived more than once: an SDK retrying after a timeout, or the same event sent from the app and the server. Counts and funnels count each copy."
+      },
+      "invalid": {
+        "title": "{source}: {requests} requests refused as invalid this month",
+        "fix": "The ingest answered 400 or 413 (a body it could not read, or too large). Look at the answer it gives the app: it says what is wrong."
+      },
+      "clock_ahead": {
+        "title": "{items} events dated in the future",
+        "fix": "Some devices have their clock ahead. Octadash keeps the time they say, so these events land later on the charts."
+      },
+      "late": {
+        "title": "{items} events arrived more than an hour late ({percent}%)",
+        "fix": "Usually an app that was offline and sent its queue later. Charts of the last hours fill in when they arrive."
+      },
+      "never_sent": {
+        "title": "{source}: nothing in the last 30 days",
+        "fix": "The source exists but sends nothing. Install its code (Settings of the product, Sources) or delete it."
+      }
+    },
+    "coverage": {
+      "title": "What each product sends",
+      "body": "Items of each kind in the last 7 days, and when the last one arrived.",
+      "info": "Page views and screens count as page views; every other event as events. Errors, log lines and spans come from the error SDK and OpenTelemetry. A kind never sent shows a dash: the area that reads it stays empty.",
+      "never": "—"
+    },
+    "delays": {
+      "title": "Delays and copies",
+      "body": "Events of the last 24 hours: how late they arrive, how long they wait inside Octadash, and copies.",
+      "info": "From the app: time between when the event happened (the time the SDK says) and when the ingest got it; a phone offline makes it long. Inside Octadash: time between the ingest getting it and the worker writing it; past a minute, the worker is behind. Late: arrived more than an hour after it happened. Ahead: dated more than 5 minutes after it arrived (a clock ahead). Copies: the same event id more than once.",
+      "events": "Events",
+      "sent": "From the app",
+      "queue": "Inside Octadash",
+      "late": "Late",
+      "ahead": "Ahead",
+      "duplicates": "Copies",
+      "pair": "{median} · 95%: {p95}",
+      "estimated": "(estimated)"
+    },
+    "sources": {
+      "title": "Sources",
+      "body": "Last data of each source, and what the ingest refused in {month} (UTC).",
+      "info": "Invalid: requests the ingest refused with 400 or 413 whose key it could read. Refused: items over the rate of the source or the monthly quota of the organization; SDKs send them again later.",
+      "source": "Source",
+      "last": "Last data",
+      "nothing": "Nothing in 30 days",
+      "invalid": "Invalid",
+      "refused": "Refused"
+    },
+    "leftOut": {
+      "title": "Left out on purpose",
+      "body": "What the ingest received and did not store in the last 7 days, and why. Nothing is left out silently.",
+      "info": "Each reason is a rule of Octadash or one you set (sampling and drop rules of a source, an area marked unused). Personal data is masked, not counted here.",
+      "none": "Nothing left out in the last 7 days.",
+      "what": "What",
+      "reason": "Why",
+      "items": "Items"
+    },
+    "reasons": {
+      "personal_data": "Personal data, masked",
+      "dismissed_area": "Area marked as not used",
+      "too_large": "Over 1 MB with no file storage",
+      "storage_unavailable": "File storage did not answer",
+      "storage_limit": "File storage over its limit",
+      "too_many_in_request": "Too many in one request",
+      "heartbeat_output_head": "Start of a long job output",
+      "probe_unknown_monitor": "Check of a monitor deleted",
+      "sampled": "Sampling of the source",
+      "drop_rule": "Drop rule of the source",
+      "invalid_span_id": "Span without a valid id"
+    }
   }
 }

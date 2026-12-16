@@ -15,6 +15,7 @@ import { addUsageToSourceAction } from '@/actions/usage'
 import { ActivationForm } from '@/components/activation-form'
 import { InfoTip } from '@/components/info-tip'
 import { KeyEventsForm } from '@/components/key-events-form'
+import { NorthStarForm } from '@/components/north-star-form'
 import { PersonProfilesSwitch } from '@/components/person-profiles-switch'
 import { RouteDialog, RouteSheet } from '@/components/route-overlay'
 import { SignupEventForm } from '@/components/signup-event-form'
@@ -243,6 +244,31 @@ export default async function UsageSetupPage({
                 <Button asChild size="sm" variant="outline" className="self-start">
                   <Link href={`/p/${project.slug}/usage/lifecycle`}>{t('activation.open')}</Link>
                 </Button>
+              </CardContent>
+            </Card>
+          )}
+
+          {sending.length > 0 && (
+            <Card id="north-star" className="scroll-mt-20">
+              <CardHeader>
+                <CardTitle>
+                  <h2 className="flex items-center gap-1 font-display text-lg font-semibold">
+                    {t('northStar.title')}
+                    <InfoTip label={t('northStar.infoLabel')} title={t('northStar.title')}>
+                      {t('northStar.info')}
+                    </InfoTip>
+                  </h2>
+                </CardTitle>
+                <p className="text-sm text-muted-foreground">{t('northStar.hint')}</p>
+              </CardHeader>
+              <CardContent>
+                <NorthStarForm
+                  slug={project.slug}
+                  events={seen.map((e) => e.event)}
+                  current={project.north_star_event}
+                  measure={project.north_star_measure}
+                  canEdit={manager}
+                />
               </CardContent>
             </Card>
           )}

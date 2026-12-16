@@ -87,14 +87,18 @@ export async function GET(request: Request) {
 
   if (csv) {
     const names = new Map((await listProjects(db, org.id)).map((p) => [p.id, p.name]))
+    const bounce = rows.some((r) => r.bounce !== undefined)
+    const seconds = rows.some((r) => r.seconds !== undefined)
     const lines = [
       [
         dimension,
-        ...(projectIds.length > 1 && (dimension === 'page' || dimension === 'entry')
+        ...(projectIds.length > 1 && ['page', 'entry', 'exit'].includes(dimension)
           ? ['product']
           : []),
         'visitors',
         'pageviews',
+        ...(bounce ? ['bounce_rate'] : []),
+        ...(seconds ? ['seconds_on_page'] : []),
       ].join(','),
       ...rows.map((row) =>
         [
@@ -102,6 +106,8 @@ export async function GET(request: Request) {
           ...(row.product !== undefined ? [names.get(row.product) ?? row.product] : []),
           row.visitors,
           row.pageviews,
+          ...(bounce ? [row.bounce ?? ''] : []),
+          ...(seconds ? [row.seconds ?? ''] : []),
         ]
           .map(csvCell)
           .join(','),

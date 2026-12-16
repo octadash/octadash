@@ -13,6 +13,7 @@ import {
   GlobeIcon,
   type LucideIcon,
   ReceiptIcon,
+  SearchCheckIcon,
   ShieldCheckIcon,
   TerminalIcon,
   UserIcon,
@@ -29,7 +30,7 @@ import { Card } from './ui/card'
 /** Which area each rule belongs to, so the list reads area by area. */
 const RULE_AREA: Record<
   IncidentKind,
-  'uptime' | 'security' | 'traffic' | 'errors' | 'usage' | 'logs' | 'money' | 'costs'
+  'uptime' | 'security' | 'traffic' | 'seo' | 'errors' | 'usage' | 'logs' | 'money' | 'costs'
 > = {
   monitor_down: 'uptime',
   monitor_slow: 'uptime',
@@ -57,10 +58,14 @@ const RULE_AREA: Record<
   pageviews_dropped: 'traffic',
   people_inactive: 'usage',
   log_volume: 'logs',
+  login_failures: 'security',
+  products_quiet: 'usage',
   security_critical: 'security',
   security_high: 'security',
   security_medium: 'security',
   security_low: 'security',
+  seo_blocked: 'seo',
+  organic_dropped: 'seo',
 }
 
 /**
@@ -128,7 +133,11 @@ export async function RulesList({
             ? unit(value, key === 'days' ? 'day' : 'minute')
             : key === 'times' || key === 'longest' || key === 'before'
               ? `${value}×`
-              : key === 'percent' || key === 'drop' || key === 'rise' || key === 'errorShare'
+              : key === 'percent' ||
+                  key === 'drop' ||
+                  key === 'rise' ||
+                  key === 'errorShare' ||
+                  key === 'organic'
                 ? `${value}%`
                 : key === 'dollars'
                   ? `US$ ${value}`
@@ -162,12 +171,17 @@ export async function RulesList({
       checks: { label: t('params.checks'), unit: t('params.checksUnit') },
       rise: { label: t('params.rise'), unit: t('params.riseUnit') },
       people: { label: t('params.people'), unit: t('params.peopleUnit') },
+      failures: { label: t('params.failures'), unit: t('params.failuresUnit') },
+      products: { label: t('params.products'), unit: t('params.productsUnit') },
       restarts: { label: t('params.restarts'), unit: t('params.restartsUnit') },
       hours: { label: t('params.hours'), unit: t('params.hoursUnit') },
       full: { label: t('params.full'), unit: t('params.fullUnit') },
       lines: { label: t('params.lines'), unit: t('params.linesUnit') },
       errorShare: { label: t('params.errorShare'), unit: t('params.errorShareUnit') },
       errorLines: { label: t('params.errorLines'), unit: t('params.errorLinesUnit') },
+      steady: { label: t('params.steady'), unit: t('params.steadyUnit') },
+      organic: { label: t('params.organic'), unit: t('params.organicUnit') },
+      visits: { label: t('params.visits'), unit: t('params.visitsUnit') },
     },
     sendTo: t('sendTo'),
     allChannels: t('allChannels'),
@@ -183,6 +197,7 @@ export async function RulesList({
   const uptime = INCIDENT_KINDS.filter((kind) => RULE_AREA[kind] === 'uptime')
   const security = INCIDENT_KINDS.filter((kind) => RULE_AREA[kind] === 'security')
   const traffic = INCIDENT_KINDS.filter((kind) => RULE_AREA[kind] === 'traffic')
+  const seo = INCIDENT_KINDS.filter((kind) => RULE_AREA[kind] === 'seo')
   const errors = INCIDENT_KINDS.filter((kind) => RULE_AREA[kind] === 'errors')
   const usage = INCIDENT_KINDS.filter((kind) => RULE_AREA[kind] === 'usage')
   const logs = INCIDENT_KINDS.filter((kind) => RULE_AREA[kind] === 'logs')
@@ -307,6 +322,17 @@ export async function RulesList({
               coming.map((r) => future('traffic', r)),
             )}
           </div>
+        </section>
+
+        <section aria-labelledby="rules-seo" className="border-t">
+          <AreaHeader
+            id="rules-seo"
+            as={heading}
+            icon={SearchCheckIcon}
+            title={t('areas.seo')}
+            note={t('rulesCount', { count: seo.length })}
+          />
+          <div className="divide-y">{seo.map(form)}</div>
         </section>
 
         <section aria-labelledby="rules-errors" className="border-t">

@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto'
+import { lookup } from 'node:dns/promises'
 import { decryptSecret, type Logger, uuidv7 } from '@octadash/core'
 import {
   type ActiveMonitor,
@@ -7,6 +8,7 @@ import {
   claimPendingIncidents,
   closeNotices,
   closeStaleMonitorIncidents,
+  codeHostsDue,
   compileLogQuery,
   convertMinor,
   costTotalsByTag,
@@ -17,9 +19,11 @@ import {
   deployAt,
   diskTrends,
   domainProofsDue,
+  type EventRhythm,
   errorRates,
   errorTotals,
   eventAlertValues,
+  eventRhythms,
   existingProducts,
   FEWER_THAN_SEEN_DAYS,
   freeTierState,
@@ -30,6 +34,7 @@ import {
   ignoredIssueIds,
   inactiveWeeks,
   incidentKeyUsed,
+  isDomainProved,
   isProductionEnvironment,
   issueHeads,
   issuesFirstSeen,
@@ -44,6 +49,7 @@ import {
   listDeploys,
   listEnabledChannels,
   listEventAlerts,
+  listFindings,
   listKeyEvents,
   listLogSearches,
   listMetricAlerts,
@@ -54,9 +60,11 @@ import {
   listSignupEvents,
   listSubdomains,
   listUsagePrices,
+  loginFailureHours,
   logMatches,
   logPatterns,
   logRates,
+  markCodeHostFailing,
   markNotified,
   markSecurityRun,
   mergeIncidentData,
@@ -73,25 +81,31 @@ import {
   periodOf,
   personTargets,
   priceUsage,
+  productCodeRepos,
+  productNames,
   productsDueForSecurity,
   productsWithEvent,
   recentErrorProducts,
   recordDomainProofCheck,
   recordFindings,
   recordNotification,
+  recordRepoScan,
   recordSubdomainScan,
   resolveIncident,
   ruleFor,
   SERVICE_WINDOW_MINUTES,
   type SignupNormal,
+  searchVisits,
   serviceNormals,
   setDnsAnswer,
   setProjectDomains,
   signupNormals,
   startEscalation,
   subdomainScanDue,
+  syncCodeRepos,
   syncOutages,
   syncSecurityIncidents,
+  syncSeoIncident,
   takeEndedMaintenance,
   termsOn,
   type UsagePrice,
@@ -102,16 +116,45 @@ import {
   builtinIntegrations,
   type CostShare,
   costProvider,
+  githubFile,
+  githubLockfiles,
+  githubRepos,
+  type HostRepo,
   type NotificationIntegration,
   type SplitMode,
   splitCost,
 } from '@octadash/integrations'
 import type { LivePublisher, LiveTopic, ServicesHeardStore } from '@octadash/queue'
-import { fetchHeaders, lookForProof, probeTls } from '@octadash/uptime'
+import {
+  fetchExact,
+  fetchHeaders,
+  isPrivateAddress,
+  lookForProof,
+  probeTls,
+} from '@octadash/uptime'
 import type { PgBoss } from 'pg-boss'
+import {
+  DATABASE_PORTS,
+  type ExactFetch,
+  exposedFileFindings,
+  type PortProbe,
+  portFindings,
+  probePort,
+  sourceMapFindings,
+} from './active-checks'
 import { type AlertEvent, alertLocale, alertMessage } from './alert-text'
+import {
+  type Advisory,
+  createOsv,
+  dependencyFindings,
+  type Osv,
+  type Pinned,
+  parseLockfile,
+  uniquePinned,
+} from './dependencies'
 import { escalate } from './oncall'
 import { personTopicOf, planPersonal, sendToPerson } from './person-alerts'
+import { findQuiet, stillQuiet } from './quiet'
 import {
   type CheckRun,
   emailFindings,
@@ -124,6 +167,8 @@ import {
   tlsAsset,
   tlsFindings,
 } from './security-checks'
+import { type OriginRead, pageReader, type ReadPage, readSite } from './seo'
+import { seoFindings } from './seo-checks'
 import { sendStatusMail } from './status-mail'
 import {
   type CnameResolver,
@@ -163,8 +208,14 @@ export const ALERT_QUEUES = {
   pageviews: 'alerts-pageviews',
   /** People going inactive, once a day: it compares whole weeks. */
   inactive: 'alerts-inactive',
+  /** Failed logins, every hour: the last hour against the week before. */
+  logins: 'alerts-logins',
+  /** Several products stopped sending events together, every 5 minutes. */
+  quiet: 'alerts-quiet',
   /** Security checks, every 10 minutes for the products due (once a day each). */
   security: 'alerts-security',
+  /** SEO checks and visits from search, every 10 minutes for the products due (once a day each). */
+  seo: 'alerts-seo',
   /** Disks filling up, every 30 minutes: the line is drawn through hours. */
   disks: 'alerts-disks',
 } as const
@@ -374,6 +425,8 @@ export interface AlertsDeps {
   evidence?: (address: string) => Promise<Record<string, unknown> | null>
   /** When each service last sent; without it the "service went quiet" check does nothing. */
   servicesHeard?: ServicesHeardStore
+  /** When each product last sent an event; without it "Products stopped together" does nothing. */
+  eventsHeard?: ServicesHeardStore
   /** DNS and the registries, for the security checks; without it they do not run. */
   security?: {
     resolver: TxtResolver & CnameResolver
@@ -384,11 +437,53 @@ export interface AlertsDeps {
     allowPrivate?: boolean
     fetchHeaders?: typeof fetchHeaders
     probeTls?: typeof probeTls
+    /** Active checks (proved domains only): one exact GET, one TCP connect, the addresses of a host. */
+    fetchExact?: ExactFetch
+    probePort?: PortProbe
+    resolveAll?: (host: string) => Promise<string[]>
+    /** The addresses of the server Octadash runs on: its ports are not judged from inside. */
+    ownAddresses?: () => Promise<Set<string>>
+    /** Vulnerable dependencies: the code host's API and OSV.dev. */
+    codeHost?: CodeHostApi
+    osv?: Osv
   }
+  /** The SEO checks read pages; without it they do not run. */
+  seo?: { allowPrivate?: boolean; read?: ReadPage }
+}
+
+/** Hosts per product the active checks reach in one day. */
+const ACTIVE_HOSTS = 20
+/** Repositories per product read in one day, and advisories read per product. */
+const REPOS_PER_PRODUCT = 20
+const ADVISORIES_PER_PRODUCT = 500
+/** A code host's list of repositories is read again after this long. */
+const CODE_HOST_EVERY_MS = 23 * 60 * 60_000
+
+/** What the worker asks a code host (GitHub): its repositories, their lockfiles, a file. */
+export interface CodeHostApi {
+  repos(token: string): Promise<HostRepo[]>
+  lockfiles(token: string, repo: { fullName: string; defaultBranch: string }): Promise<string[]>
+  file(
+    token: string,
+    repo: { fullName: string; defaultBranch: string },
+    path: string,
+  ): Promise<string>
 }
 
 /** Products whose security checks run in one job, so a day spreads them. */
 const SECURITY_BATCH = 10
+/** Products whose SEO checks run in one job: each reads a few dozen pages. */
+const SEO_BATCH = 5
+
+/** The dedupe key of a product's fall in visits from search engines. */
+export const organicKey = (projectId: string) => `seo:${projectId}:organic`
+
+/** True when a week of visits from search is `organic` percent under the usual one, with enough to judge. */
+export function organicDropped(week: number, usualWeek: number, params: Record<string, number>) {
+  const least = params.visits ?? 50
+  const fall = params.organic ?? 40
+  return usualWeek >= least && week <= usualWeek * (1 - fall / 100)
+}
 
 /** The dedupe key of a domain about to expire: one emergency per product and domain. */
 export const domainKey = (projectId: string, domain: string) =>
@@ -777,9 +872,13 @@ export function createAlerts(deps: AlertsDeps) {
     mine: ActiveMonitor[],
     domains: string[],
     verdicts: Map<string, Promise<OrphanVerdict>>,
-  ): Promise<{ runs: CheckRun[]; assets: string[] }> {
+  ): Promise<{
+    runs: CheckRun[]
+    assets: string[]
+    names: { host: string; projectId: string | null; ignored: boolean }[]
+  }> {
     const security = deps.security
-    if (!security) return { runs: [], assets: [] }
+    if (!security) return { runs: [], assets: [], names: [] }
     const at = now()
     await setProjectDomains(deps.db, product.org_id, product.id, domains)
     for (const domain of domains) {
@@ -809,7 +908,182 @@ export function createAlerts(deps: AlertsDeps) {
         unassignedNew: name.projectId === null && !name.ignored && name.isNew,
       })
     })
-    return { runs: results, assets: names.map((n) => n.host) }
+    return { runs: results, assets: names.map((n) => n.host), names }
+  }
+
+  /**
+   * The active checks of a product, only on hosts under domains the
+   * organization proved are its own: files that should not be public on each
+   * address, public source maps on each page, and database ports on each
+   * server. A server that is the one Octadash runs on is not judged: from
+   * inside, a firewall in front of it does not apply.
+   */
+  async function activeRuns(
+    product: { id: string; org_id: string },
+    mine: ActiveMonitor[],
+    subdomains: { host: string; projectId: string | null; ignored: boolean }[],
+  ): Promise<{ runs: CheckRun[]; assets: string[] }> {
+    const security = deps.security
+    if (!security) return { runs: [], assets: [] }
+    const proved = new Map<string, boolean>()
+    const isProved = async (host: string) => {
+      const domain = registeredDomain(host)
+      if (!domain) return false
+      let ok = proved.get(domain)
+      if (ok === undefined) {
+        ok = await isDomainProved(deps.db, product.org_id, domain)
+        proved.set(domain, ok)
+      }
+      return ok
+    }
+    /** Origin to the monitor it came from (null for a subdomain nobody monitors). */
+    const origins = new Map<string, ActiveMonitor | null>()
+    const pages: { url: string; monitor: ActiveMonitor }[] = []
+    for (const monitor of mine) {
+      const url = new URL(monitor.url as string)
+      if (!(await isProved(url.hostname))) continue
+      if (!origins.has(url.origin) && origins.size < ACTIVE_HOSTS) origins.set(url.origin, monitor)
+      if (monitor.kind === 'site') pages.push({ url: url.href, monitor })
+    }
+    for (const name of subdomains) {
+      if (origins.size >= ACTIVE_HOSTS) break
+      if (name.projectId !== product.id || name.ignored) continue
+      const origin = `https://${name.host}`
+      if (!origins.has(origin) && (await isProved(name.host))) origins.set(origin, null)
+    }
+    if (origins.size === 0) return { runs: [], assets: [] }
+    const exact: ExactFetch =
+      security.fetchExact ??
+      ((url) => fetchExact(url, { allowPrivate: security.allowPrivate, fetch: fetchFn }))
+    const readPage =
+      security.readPage ?? createPageReader({ allowPrivate: security.allowPrivate, fetch: fetchFn })
+    const runs: CheckRun[] = []
+    const assets: string[] = []
+    for (const [origin, monitor] of origins) {
+      assets.push(origin)
+      runs.push(await exposedFileFindings(origin, exact, monitor?.id ?? null))
+    }
+    for (const page of pages.slice(0, ACTIVE_HOSTS)) {
+      runs.push(
+        await sourceMapFindings(
+          page.url,
+          exact,
+          async (url) => {
+            const answer = await readPage(url)
+            return answer && answer.status === 200 ? answer.body : null
+          },
+          page.monitor.id,
+        ),
+      )
+    }
+    const own = await (security.ownAddresses?.() ?? Promise.resolve(new Set<string>()))
+    const resolveAll =
+      security.resolveAll ??
+      ((host: string) =>
+        lookup(host, { all: true, verbatim: true }).then((list) => list.map((e) => e.address)))
+    const probe = security.probePort ?? probePort
+    /** One look per server and run, however many hosts point to it. */
+    const servers = new Set<string>()
+    for (const [origin, monitor] of origins) {
+      const host = new URL(origin).hostname
+      for (const port of Object.keys(DATABASE_PORTS)) assets.push(`${host}:${port}`)
+      const ips = await resolveAll(host).catch(() => [] as string[])
+      for (const ip of ips) {
+        if (servers.has(ip) || own.has(ip)) continue
+        if (!security.allowPrivate && isPrivateAddress(ip)) continue
+        servers.add(ip)
+        runs.push(await portFindings(host, ip, probe, monitor?.id ?? null))
+      }
+    }
+    return { runs, assets }
+  }
+
+  /**
+   * Vulnerable dependencies of a product: each repository a person gave it,
+   * its lockfiles read from the default branch and their exact versions
+   * asked of OSV.dev. A repository that could not be read keeps its findings
+   * as they were; one read cleanly resolves the packages no longer found.
+   */
+  async function dependencyRuns(
+    product: { id: string; org_id: string },
+    osv: Osv,
+  ): Promise<{ runs: CheckRun[]; assets: string[] }> {
+    const security = deps.security
+    if (!security) return { runs: [], assets: [] }
+    const repos = (await productCodeRepos(deps.db, product.id)).slice(0, REPOS_PER_PRODUCT)
+    const before = await deps.db
+      .selectFrom('security_finding')
+      .select('asset')
+      .where('project_id', '=', product.id)
+      .where('check', '=', 'vulnerable_dependency')
+      .execute()
+    if (repos.length === 0) return { runs: [], assets: [] }
+    const api = security.codeHost ?? githubApi(fetchFn)
+    const runs: CheckRun[] = []
+    const assets: string[] = []
+    let advisoriesLeft = ADVISORIES_PER_PRODUCT
+    for (const repo of repos) {
+      const prefix = `${repo.full_name}: `
+      const previous = before.map((f) => f.asset).filter((a) => a.startsWith(prefix))
+      assets.push(...previous)
+      if (repo.status === 'failing') continue
+      const at = now()
+      const where = { fullName: repo.full_name, defaultBranch: repo.default_branch }
+      try {
+        const token = decryptSecret(repo.secret, deps.secret)
+        const paths = await api.lockfiles(token, where)
+        const pinned: Pinned[] = []
+        for (const path of paths) {
+          const text = await api.file(token, where, path)
+          try {
+            pinned.push(...parseLockfile(path, text))
+          } catch {
+            // A lockfile that does not parse pins nothing; the others still count.
+          }
+        }
+        const packages = uniquePinned(pinned)
+        const ids = packages.length > 0 ? await osv.query(packages) : []
+        const wanted = [...new Set(ids.flat())].slice(0, Math.max(advisoriesLeft, 0))
+        advisoriesLeft -= wanted.length
+        const advisories = new Map<string, Advisory>()
+        for (const found of await Promise.all(wanted.map((id) => osv.advisory(id))))
+          if (found) advisories.set(found.id, found)
+        const run = dependencyFindings(repo.full_name, packages, ids, advisories)
+        // Read cleanly: what was found before and is gone now is resolved.
+        for (const asset of previous) run.ran.push({ check: 'vulnerable_dependency', asset })
+        runs.push(run)
+        assets.push(...run.found.map((f) => f.asset))
+        await recordRepoScan(deps.db, repo.id, { lockfiles: paths, packages: packages.length }, at)
+      } catch (err) {
+        await recordRepoScan(
+          deps.db,
+          repo.id,
+          { error: err instanceof Error ? err.message : String(err) },
+          at,
+        )
+      }
+    }
+    return { runs, assets }
+  }
+
+  /** Each code host's repositories, read again once a day; a refused token marks it failing. */
+  async function syncCodeHosts(at: Date) {
+    const security = deps.security
+    if (!security) return
+    const api = security.codeHost ?? githubApi(fetchFn)
+    for (const host of await codeHostsDue(deps.db, at, CODE_HOST_EVERY_MS)) {
+      try {
+        const repos = await api.repos(decryptSecret(host.secret, deps.secret))
+        await syncCodeRepos(deps.db, { id: host.id, orgId: host.org_id }, repos, at)
+      } catch (err) {
+        await markCodeHostFailing(
+          deps.db,
+          host.id,
+          err instanceof Error ? err.message : String(err),
+          at,
+        )
+      }
+    }
   }
 
   /**
@@ -840,6 +1114,8 @@ export function createAlerts(deps: AlertsDeps) {
         at,
       )
     }
+    await syncCodeHosts(at)
+    const osv = security.osv ?? createOsv(fetchFn)
     const due = await productsDueForSecurity(deps.db, at, SECURITY_BATCH)
     if (due.length === 0) return
     const ids = new Set(due.map((p) => p.id))
@@ -856,77 +1132,191 @@ export function createAlerts(deps: AlertsDeps) {
     /** One orphan check per name and run, however many products share its domain. */
     const verdicts = new Map<string, Promise<OrphanVerdict>>()
     for (const product of due) {
-      const mine = monitors.filter((m) => m.project_id === product.id)
-      const runs: CheckRun[] = []
-      const domains = new Map<string, ActiveMonitor>()
-      for (const monitor of mine) {
-        const url = monitor.url as string
-        const domain = registeredDomain(new URL(url).hostname)
-        if (domain && !domains.has(domain)) domains.set(domain, monitor)
-        try {
-          const answer = await (security.fetchHeaders ?? fetchHeaders)(url, {
-            allowPrivate: security.allowPrivate,
-            fetch: fetchFn,
-          })
-          runs.push(
-            headerFindings(
-              monitor.kind as 'site' | 'health',
-              answer.url,
-              answer.headers,
-              url,
-              monitor.id,
-            ),
+      // One product failing (deleted during the run, a lookup that throws) leaves the others checked.
+      try {
+        const mine = monitors.filter((m) => m.project_id === product.id)
+        const runs: CheckRun[] = []
+        const domains = new Map<string, ActiveMonitor>()
+        for (const monitor of mine) {
+          const url = monitor.url as string
+          const domain = registeredDomain(new URL(url).hostname)
+          if (domain && !domains.has(domain)) domains.set(domain, monitor)
+          try {
+            const answer = await (security.fetchHeaders ?? fetchHeaders)(url, {
+              allowPrivate: security.allowPrivate,
+              fetch: fetchFn,
+            })
+            runs.push(
+              headerFindings(
+                monitor.kind as 'site' | 'health',
+                answer.url,
+                answer.headers,
+                url,
+                monitor.id,
+              ),
+            )
+          } catch {
+            // Down or unreachable: the uptime check says so; nothing is judged today.
+          }
+        }
+        const servers = new Map<string, { url: URL; monitor: ActiveMonitor }>()
+        for (const monitor of mine) {
+          const url = new URL(monitor.url as string)
+          if (url.protocol !== 'https:') continue
+          const asset = tlsAsset(url)
+          if (!servers.has(asset)) servers.set(asset, { url, monitor })
+        }
+        for (const [asset, { url, monitor }] of servers) {
+          const report = await (security.probeTls ?? probeTls)(
+            url.hostname,
+            Number(url.port || 443),
+            { allowPrivate: security.allowPrivate },
           )
-        } catch {
-          // Down or unreachable: the uptime check says so; nothing is judged today.
+          // Not reached over TLS today: the uptime check says why; nothing is judged.
+          if (report) runs.push(tlsFindings(report, asset, monitor.id))
         }
-      }
-      const servers = new Map<string, { url: URL; monitor: ActiveMonitor }>()
-      for (const monitor of mine) {
-        const url = new URL(monitor.url as string)
-        if (url.protocol !== 'https:') continue
-        const asset = tlsAsset(url)
-        if (!servers.has(asset)) servers.set(asset, { url, monitor })
-      }
-      for (const [asset, { url, monitor }] of servers) {
-        const report = await (security.probeTls ?? probeTls)(
-          url.hostname,
-          Number(url.port || 443),
-          { allowPrivate: security.allowPrivate },
+        const hosts = await subdomainRuns(product, mine, [...domains.keys()], verdicts)
+        runs.push(...hosts.runs)
+        const active = await activeRuns(product, mine, hosts.names)
+        runs.push(...active.runs)
+        const dependencies = await dependencyRuns(product, osv)
+        runs.push(...dependencies.runs)
+        const expiries = new Map<string, number>()
+        for (const [domain, monitor] of domains) {
+          if (txtWorks) runs.push(await emailFindings(security.resolver, domain, monitor.id))
+          const expiresAt = await security.rdap.expiry(domain)
+          if (expiresAt) {
+            const run = expiryFinding(domain, expiresAt, at, monitor.id)
+            runs.push(run)
+            expiries.set(domain, Math.floor((expiresAt.getTime() - at.getTime()) / 86_400_000))
+          }
+        }
+        const fresh = await recordFindings(deps.db, {
+          orgId: product.org_id,
+          projectId: product.id,
+          at,
+          assets: [
+            ...new Set([
+              ...mine.map((m) => m.url as string),
+              ...domains.keys(),
+              ...servers.keys(),
+              ...hosts.assets,
+              ...active.assets,
+              ...dependencies.assets,
+            ]),
+          ],
+          ran: runs.flatMap((r) => r.ran),
+          found: runs.flatMap((r) => r.found),
+        })
+        await markSecurityRun(deps.db, product.id, at)
+        if (
+          await syncSecurityIncidents(deps.db, {
+            orgId: product.org_id,
+            projectId: product.id,
+            at,
+            fresh,
+          })
         )
-        // Not reached over TLS today: the uptime check says why; nothing is judged.
-        if (report) runs.push(tlsFindings(report, asset, monitor.id))
-      }
-      const hosts = await subdomainRuns(product, mine, [...domains.keys()], verdicts)
-      runs.push(...hosts.runs)
-      const expiries = new Map<string, number>()
-      for (const [domain, monitor] of domains) {
-        if (txtWorks) runs.push(await emailFindings(security.resolver, domain, monitor.id))
-        const expiresAt = await security.rdap.expiry(domain)
-        if (expiresAt) {
-          const run = expiryFinding(domain, expiresAt, at, monitor.id)
-          runs.push(run)
-          expiries.set(domain, Math.floor((expiresAt.getTime() - at.getTime()) / 86_400_000))
+          changed.add(product.org_id)
+
+        const rule = await ruleFor(deps.db, product.org_id, product.id, 'domain_expiring')
+        const limit = rule.params.days ?? 14
+        const open = new Set(
+          openDomains.filter((row) => row.project_id === product.id).map((row) => row.dedupe_key),
+        )
+        for (const [domain, days] of expiries) {
+          const key = domainKey(product.id, domain)
+          const monitor = domains.get(domain)
+          if (days <= limit && !open.has(key)) {
+            const opened = await openIncident(deps.db, {
+              orgId: product.org_id,
+              projectId: product.id,
+              monitorId: monitor?.id ?? null,
+              kind: 'domain_expiring',
+              dedupeKey: key,
+              data: { name: domain, domain, days },
+              at,
+            })
+            if (opened) changed.add(product.org_id)
+          } else if (days > limit && open.has(key)) {
+            if (await resolveIncident(deps.db, key, at)) changed.add(product.org_id)
+          }
+          open.delete(key)
         }
+        // A domain the product no longer watches cannot expire on it.
+        for (const key of open) {
+          const domain = key.slice(key.lastIndexOf(':domain:') + ':domain:'.length)
+          if (!domains.has(domain) && (await resolveIncident(deps.db, key, at)))
+            changed.add(product.org_id)
+        }
+      } catch (err) {
+        deps.log.warn({ err, projectId: product.id }, 'security check of a product failed')
       }
-      const fresh = await recordFindings(deps.db, {
-        orgId: product.org_id,
-        projectId: product.id,
-        at,
-        assets: [
-          ...new Set([
-            ...mine.map((m) => m.url as string),
-            ...domains.keys(),
-            ...servers.keys(),
-            ...hosts.assets,
-          ]),
-        ],
-        ran: runs.flatMap((r) => r.ran),
-        found: runs.flatMap((r) => r.found),
-      })
-      await markSecurityRun(deps.db, product.id, at)
+    }
+    if (changed.size > 0) {
+      await wake()
+      await tell(changed, 'incidents')
+    }
+  }
+
+  /**
+   * The SEO checks of the products due (each once a day): what each page
+   * monitor's page, its site's robots.txt and sitemap tell search engines
+   * (findings in SEO, `seo_blocked` for a site meant to be found that is
+   * hidden), and whether visits from search fell (`organic_dropped`), naming
+   * the SEO findings still open, which may be related.
+   */
+  async function checkSeo() {
+    const seo = deps.seo
+    if (!seo) return
+    const at = now()
+    const due = await productsDueForSecurity(deps.db, at, SEO_BATCH, 'seo')
+    if (due.length === 0) return
+    const ids = new Set(due.map((p) => p.id))
+    const monitors = (await listActiveMonitors(deps.db)).filter(
+      (m) => ids.has(m.project_id) && m.kind === 'site' && /^https?:\/\//i.test(m.url ?? ''),
+    )
+    const read = seo.read ?? pageReader({ allowPrivate: seo.allowPrivate, fetch: fetchFn })
+    const origins = new Map<string, Promise<OriginRead>>()
+    const changed = new Set<string>()
+    const visits = new Map(
+      (
+        await Promise.all(
+          [...new Set(due.map((p) => p.org_id))].map((orgId) =>
+            searchVisits(
+              deps.clickhouse,
+              orgId,
+              due.filter((p) => p.org_id === orgId).map((p) => p.id),
+              at,
+            ).catch(() => []),
+          ),
+        )
+      )
+        .flat()
+        .map((row) => [row.projectId, row]),
+    )
+    for (const product of due) {
+      const mine = monitors.filter((m) => m.project_id === product.id)
+      const runs = []
+      for (const monitor of mine) {
+        const site = await readSite({ id: monitor.id, url: monitor.url as string }, origins, read)
+        runs.push(seoFindings(site))
+      }
+      const fresh = await recordFindings(
+        deps.db,
+        {
+          orgId: product.org_id,
+          projectId: product.id,
+          at,
+          assets: mine.map((m) => m.url as string),
+          ran: runs.flatMap((r) => r.ran),
+          found: runs.flatMap((r) => r.found),
+        },
+        'seo',
+      )
+      await markSecurityRun(deps.db, product.id, at, 'seo')
       if (
-        await syncSecurityIncidents(deps.db, {
+        await syncSeoIncident(deps.db, {
           orgId: product.org_id,
           projectId: product.id,
           at,
@@ -935,36 +1325,31 @@ export function createAlerts(deps: AlertsDeps) {
       )
         changed.add(product.org_id)
 
-      const rule = await ruleFor(deps.db, product.org_id, product.id, 'domain_expiring')
-      const limit = rule.params.days ?? 14
-      const open = new Set(
-        openDomains.filter((row) => row.project_id === product.id).map((row) => row.dedupe_key),
-      )
-      for (const [domain, days] of expiries) {
-        const key = domainKey(product.id, domain)
-        const monitor = domains.get(domain)
-        if (days <= limit && !open.has(key)) {
-          const opened = await openIncident(deps.db, {
-            orgId: product.org_id,
-            projectId: product.id,
-            monitorId: monitor?.id ?? null,
-            kind: 'domain_expiring',
-            dedupeKey: key,
-            data: { name: domain, domain, days },
-            at,
-          })
-          if (opened) changed.add(product.org_id)
-        } else if (days > limit && open.has(key)) {
-          if (await resolveIncident(deps.db, key, at)) changed.add(product.org_id)
-        }
-        open.delete(key)
-      }
-      // A domain the product no longer watches cannot expire on it.
-      for (const key of open) {
-        const domain = key.slice(key.lastIndexOf(':domain:') + ':domain:'.length)
-        if (!domains.has(domain) && (await resolveIncident(deps.db, key, at)))
-          changed.add(product.org_id)
-      }
+      const count = visits.get(product.id)
+      if (!count) continue
+      const rule = await ruleFor(deps.db, product.org_id, product.id, 'organic_dropped')
+      const key = organicKey(product.id)
+      const fell = rule.level !== 'off' && organicDropped(count.week, count.usualWeek, rule.params)
+      if (fell) {
+        const open = (
+          await listFindings(deps.db, product.org_id, [product.id], ['open', 'reopened'], 'seo')
+        ).filter((f) => f.severity === 'critical' || f.severity === 'high')
+        const opened = await openIncident(deps.db, {
+          orgId: product.org_id,
+          projectId: product.id,
+          kind: 'organic_dropped',
+          dedupeKey: key,
+          // count, expected and percent: the words every drop signal uses.
+          data: {
+            count: count.week,
+            expected: Math.round(count.usualWeek),
+            percent: Math.round((1 - count.week / count.usualWeek) * 100),
+            findings: open.map((f) => ({ check: f.check, asset: f.asset })),
+          },
+          at,
+        })
+        if (opened) changed.add(product.org_id)
+      } else if (await resolveIncident(deps.db, key, at)) changed.add(product.org_id)
     }
     if (changed.size > 0) {
       await wake()
@@ -1372,6 +1757,93 @@ export function createAlerts(deps: AlertsDeps) {
       if (opened) changed.add(h.orgId)
     }
     await store.forget(new Date(at.getTime() - SERVICE_FORGET_DAYS * 86_400_000))
+    if (changed.size > 0) {
+      await wake()
+      await tell(changed, 'incidents')
+    }
+  }
+
+  let rhythmCache: { at: number; rows: EventRhythm[] } | null = null
+
+  /**
+   * Opens "Products stopped together" when `products` or more steady products
+   * of an organization are quiet at once (see quiet.ts): one signal for the
+   * organization, on the product that stopped first, naming all of them. It
+   * closes when fewer than `products` of those it named are still quiet. The
+   * rhythm of the day before comes from ClickHouse once an hour.
+   */
+  async function checkQuietProducts() {
+    const store = deps.eventsHeard
+    if (!store) return
+    const at = now()
+    const [heard, open] = await Promise.all([
+      store.list(),
+      deps.db
+        .selectFrom('incident')
+        .select(['dedupe_key', 'org_id', 'project_id', 'started_at', 'data'])
+        .where('kind', '=', 'products_quiet')
+        .where('resolved_at', 'is', null)
+        .execute(),
+    ])
+    if (!rhythmCache || at.getTime() - rhythmCache.at > 3_600_000) {
+      rhythmCache = { at: at.getTime(), rows: await eventRhythms(deps.clickhouse, at) }
+    }
+    const products = await existingProducts(
+      deps.db,
+      rhythmCache.rows.map((r) => r.projectId),
+    )
+    const rhythms = rhythmCache.rows.filter((r) => products.has(`${r.orgId}|${r.projectId}`))
+    const firstOf = new Map<string, string>()
+    for (const r of rhythms) if (!firstOf.has(r.orgId)) firstOf.set(r.orgId, r.projectId)
+    const rules = new Map<string, Awaited<ReturnType<typeof ruleFor>>>()
+    for (const [orgId, projectId] of firstOf) {
+      rules.set(orgId, await ruleFor(deps.db, orgId, projectId, 'products_quiet'))
+    }
+    const keyOf = (orgId: string) => `quality:${orgId}:products:quiet`
+    const changed = new Set<string>()
+    const openOrgs = new Set<string>()
+    for (const row of open) {
+      openOrgs.add(row.org_id)
+      const rule = rules.get(row.org_id)
+      const data = (typeof row.data === 'string' ? JSON.parse(row.data) : row.data) as {
+        products?: { id: string }[]
+      }
+      const listed = (data.products ?? []).map((p) => p.id)
+      const least = rule?.params.products ?? 2
+      if (rule?.level === 'off' || stillQuiet(listed, heard, new Date(row.started_at)) < least) {
+        if (await resolveIncident(deps.db, row.dedupe_key, at)) changed.add(row.org_id)
+      }
+    }
+    const found = findQuiet(heard, rhythms, (orgId) => rules.get(orgId)?.params ?? {}, at)
+    for (const org of found) {
+      const rule = rules.get(org.orgId)
+      if (!rule || rule.level === 'off' || openOrgs.has(org.orgId)) continue
+      const first = org.quiet[0]
+      if (!first || org.quiet.length < (rule.params.products ?? 2)) continue
+      const names = await productNames(
+        deps.db,
+        org.quiet.map((q) => q.projectId),
+      )
+      const opened = await openIncident(deps.db, {
+        orgId: org.orgId,
+        projectId: first.projectId,
+        kind: 'products_quiet',
+        dedupeKey: keyOf(org.orgId),
+        data: {
+          products: org.quiet.map((q) => ({
+            id: q.projectId,
+            name: names.get(q.projectId) ?? '',
+            last: q.last.toISOString(),
+          })),
+          count: org.quiet.length,
+          steady: org.steady,
+          all: org.quiet.length === org.steady,
+        },
+        at,
+      })
+      if (opened) changed.add(org.orgId)
+    }
+    await store.forget(new Date(at.getTime() - 2 * 86_400_000))
     if (changed.size > 0) {
       await wake()
       await tell(changed, 'incidents')
@@ -2072,6 +2544,70 @@ export function createAlerts(deps: AlertsDeps) {
   }
 
   /**
+   * Failed logins, a signal: each product that picked its failed-login event,
+   * the last hour against its hourly normal of the week before (see
+   * `loginsSpiked`). An hour back under the rule, or the rule off, closes it.
+   */
+  async function checkLogins() {
+    const at = now()
+    const [projects, open] = await Promise.all([
+      deps.db
+        .selectFrom('project')
+        .select(['id', 'org_id', 'login_failed_event'])
+        .where('login_failed_event', 'is not', null)
+        .execute(),
+      listOpenIncidentKeys(deps.db, 'login_failures'),
+    ])
+    const rows = await loginFailureHours(
+      deps.clickhouse,
+      projects.map((p) => ({
+        orgId: p.org_id,
+        projectId: p.id,
+        event: p.login_failed_event as string,
+      })),
+      at,
+    )
+    const keyOf = (projectId: string) => `security:${projectId}:logins:failed`
+    const openKeys = new Set(open.map((row) => row.dedupe_key))
+    const seen = new Set<string>()
+    const changed = new Set<string>()
+    for (const row of rows) {
+      const key = keyOf(row.projectId)
+      seen.add(key)
+      const rule = await ruleFor(deps.db, row.orgId, row.projectId, 'login_failures')
+      const check = loginsSpiked(row.lastHour, row.week, rule.params)
+      const spiked = rule.level !== 'off' && check.spiked
+      if (spiked && !openKeys.has(key)) {
+        const opened = await openIncident(deps.db, {
+          orgId: row.orgId,
+          projectId: row.projectId,
+          kind: 'login_failures',
+          dedupeKey: key,
+          data: {
+            count: row.lastHour,
+            expected: Math.round(check.expected * 10) / 10,
+            times: check.times,
+            event: row.event,
+          },
+          at,
+        })
+        if (opened) changed.add(row.orgId)
+      } else if (!spiked && openKeys.has(key)) {
+        if (await resolveIncident(deps.db, key, at)) changed.add(row.orgId)
+      }
+    }
+    // A product that no longer has the event chosen closes its signal.
+    for (const row of open) {
+      if (!seen.has(row.dedupe_key) && (await resolveIncident(deps.db, row.dedupe_key, at)))
+        changed.add(row.org_id)
+    }
+    if (changed.size > 0) {
+      await wake()
+      await tell(changed, 'incidents')
+    }
+  }
+
+  /**
    * Page views dropped, a signal: each product's page views in the last 24
    * hours against its week, while its server kept its pace (see
    * `pageviewsDropped`). Back within, learning or the rule off closes it.
@@ -2188,6 +2724,7 @@ export function createAlerts(deps: AlertsDeps) {
     onNewIssues,
     checkCerts,
     checkSecurity,
+    checkSeo,
     checkErrorSpikes,
     checkDeployErrors,
     checkKeyEvents,
@@ -2202,6 +2739,8 @@ export function createAlerts(deps: AlertsDeps) {
     checkSignups,
     checkPageviews,
     checkInactive,
+    checkLogins,
+    checkQuietProducts,
     checkDisks,
   }
 }
@@ -2218,6 +2757,11 @@ export async function registerAlertJobs(boss: PgBoss, alerts: Alerts, log: Logge
   await boss.schedule(ALERT_QUEUES.security, '*/10 * * * *')
   await boss.work(ALERT_QUEUES.security, async () => {
     await alerts.checkSecurity().catch((err) => log.warn({ err }, 'security checks failed'))
+  })
+  await boss.createQueue(ALERT_QUEUES.seo)
+  await boss.schedule(ALERT_QUEUES.seo, '5-59/10 * * * *')
+  await boss.work(ALERT_QUEUES.seo, async () => {
+    await alerts.checkSeo().catch((err) => log.warn({ err }, 'SEO checks failed'))
   })
   await boss.createQueue(ALERT_QUEUES.certs)
   await boss.schedule(ALERT_QUEUES.certs, '41 * * * *')
@@ -2277,6 +2821,18 @@ export async function registerAlertJobs(boss: PgBoss, alerts: Alerts, log: Logge
   await boss.work(ALERT_QUEUES.signups, async () => {
     await alerts.checkSignups().catch((err) => log.warn({ err }, 'sign-ups check failed'))
   })
+  await boss.createQueue(ALERT_QUEUES.logins)
+  await boss.schedule(ALERT_QUEUES.logins, '7 * * * *')
+  await boss.work(ALERT_QUEUES.logins, async () => {
+    await alerts.checkLogins().catch((err) => log.warn({ err }, 'failed logins check failed'))
+  })
+  await boss.createQueue(ALERT_QUEUES.quiet)
+  await boss.schedule(ALERT_QUEUES.quiet, '*/5 * * * *')
+  await boss.work(ALERT_QUEUES.quiet, async () => {
+    await alerts
+      .checkQuietProducts()
+      .catch((err) => log.warn({ err }, 'products stopped together check failed'))
+  })
   await boss.createQueue(ALERT_QUEUES.inactive)
   await boss.schedule(ALERT_QUEUES.inactive, '23 6 * * *')
   await boss.work(ALERT_QUEUES.inactive, async () => {
@@ -2311,6 +2867,23 @@ export function diskFilling(
   const filling =
     trend.current >= full - margin.full || (hoursLeft !== null && hoursLeft <= hours * margin.hours)
   return { filling, hoursLeft }
+}
+
+/**
+ * True when the last hour's failed logins are at least `failures` and `times`
+ * the hourly normal of the week before (168 hours; a quiet week counts one an
+ * hour, so a handful of typos is never a spike).
+ */
+export function loginsSpiked(lastHour: number, week: number, params: Record<string, number>) {
+  const expected = week / 168
+  const least = params.failures ?? 20
+  const factor = params.times ?? 5
+  const spiked = lastHour >= least && lastHour >= factor * Math.max(expected, 1)
+  return {
+    spiked,
+    expected,
+    times: expected > 0 ? Math.round((lastHour / expected) * 10) / 10 : null,
+  }
 }
 
 /**
@@ -2445,4 +3018,13 @@ export async function inBatches<T, R>(
     results.push(...(await Promise.all(items.slice(i, i + size).map(work))))
   }
   return results
+}
+
+/** GitHub's REST API as the worker's code host. */
+export function githubApi(doFetch: typeof fetch): CodeHostApi {
+  return {
+    repos: (token) => githubRepos(token, doFetch),
+    lockfiles: (token, repo) => githubLockfiles(token, repo, doFetch),
+    file: (token, repo, path) => githubFile(token, repo, path, doFetch),
+  }
 }
