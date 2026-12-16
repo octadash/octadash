@@ -8,6 +8,7 @@ import {
 } from 'lucide-react'
 import { getFormatter, getTranslations } from 'next-intl/server'
 import { ChannelDialog } from '@/components/channel-dialog'
+import { CopyField } from '@/components/copy-field'
 import { DeleteChannelDialog } from '@/components/delete-channel-dialog'
 import { InfoTip } from '@/components/info-tip'
 import { SettingsHeader } from '@/components/settings-page'
@@ -23,6 +24,7 @@ import {
   EmptyTitle,
 } from '@/components/ui/empty'
 import { CHANNEL_ICON, CHANNEL_KIND, channelDialogProps } from '@/server/channel-dialog-props'
+import { buttonsAddress, hasButtons } from '@/server/chat-actions'
 import { services } from '@/server/context'
 import { inviteChannelOf } from '@/server/invitations'
 import { canManage, requireWholeOrg } from '@/server/session'
@@ -30,7 +32,7 @@ import { canManage, requireWholeOrg } from '@/server/session'
 /** Settings › Channels: where emergencies go, with each channel's last result. */
 export default async function ChannelsPage() {
   const { org } = await requireWholeOrg()
-  const { db } = services()
+  const { db, env } = services()
   const [channels, last, rules, t, format, { types, labels, target, uiLocale }] = await Promise.all(
     [
       listChannels(db, org.id),
@@ -102,6 +104,11 @@ export default async function ChannelsPage() {
               const Icon = CHANNEL_ICON[kind]
               const config = (channel.config as Record<string, unknown>) ?? {}
               const signed = Boolean((channel.secrets as Record<string, string>)?.secret)
+              const buttons = hasButtons(
+                channel.integration,
+                config,
+                Object.keys((channel.secrets as object) ?? {}),
+              )
               return (
                 <li key={channel.id} className="flex flex-wrap items-start gap-3 px-4 py-3">
                   <span className="mt-0.5 flex size-8 items-center justify-center rounded-lg bg-secondary">
@@ -117,11 +124,28 @@ export default async function ChannelsPage() {
                       {channel.id === mailer?.id && (
                         <Badge variant="outline">{t('sendsInvites')}</Badge>
                       )}
+                      {buttons && <Badge variant="outline">{t('buttons.on')}</Badge>}
                     </p>
                     <p className="truncate text-sm text-muted-foreground">
                       {target(channel.integration, config)}
                       {kind === 'webhook' && signed && ` · ${t('signed')}`}
                     </p>
+                    {buttons && manager && channel.integration !== 'telegram' && (
+                      <div className="mt-1 flex flex-col gap-1">
+                        <span className="text-xs font-medium">{t('buttons.address')}</span>
+                        <CopyField
+                          value={buttonsAddress(env.OCTADASH_URL, channel.integration, channel.id)}
+                          label={t('buttons.address')}
+                          copyLabel={t('buttons.copy')}
+                          copiedLabel={t('buttons.copied')}
+                        />
+                        <span className="text-xs text-muted-foreground">
+                          {channel.integration === 'slack'
+                            ? t('buttons.slackHint')
+                            : t('buttons.discordHint')}
+                        </span>
+                      </div>
+                    )}
                     {sent ? (
                       <p className="flex items-center gap-1.5 text-xs">
                         {sent.ok ? (

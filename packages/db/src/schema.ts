@@ -46,6 +46,7 @@ export interface Database {
   person_deletion: PersonDeletionTable
   audit_event: AuditEventTable
   person_notification: PersonNotificationTable
+  export_destination: ExportDestinationTable
   uptime_location: UptimeLocationTable
   fx_rate: FxRateTable
   cost_share: CostShareTable
@@ -69,6 +70,7 @@ export interface Database {
   incident_event: IncidentEventTable
   issue_comment: IssueCommentTable
   notification: NotificationTable
+  chat_link: ChatLinkTable
   daily_summary: DailySummaryTable
   product_group: ProductGroupTable
   oncall_schedule: OncallScheduleTable
@@ -1005,6 +1007,17 @@ export interface NotificationTable {
   sent_at: CreatedAt
 }
 
+/** A chat person linked to a member, for the buttons in chat messages. */
+export interface ChatLinkTable {
+  id: string
+  org_id: string
+  integration: string
+  external_id: string
+  external_name: string
+  user_id: string
+  created_at: CreatedAt
+}
+
 export interface DailySummaryTable {
   org_id: string
   /** The organization's local day the summary was for ("2026-11-28"). */
@@ -1131,6 +1144,35 @@ export interface ProductGroupMemberTable {
 }
 
 /** Another place that checks every monitor of the install (a probe). */
+/** Continuous export: where rows go as they arrive (migration 0062). */
+export interface ExportDestinationTable {
+  id: string
+  org_id: string
+  name: string
+  type: 'webhook' | 's3'
+  /** EXPORT_KINDS names. */
+  kinds: string[]
+  /** Null: every product, those added later too. */
+  project_ids: string[] | null
+  format: Generated<'ndjson' | 'csv'>
+  every_minutes: number
+  /** What is not secret: the webhook address, or the bucket's endpoint, name, region, folder and key id. */
+  config: Json
+  /** Each secret encrypted with OCTADASH_SECRET. */
+  secrets: Json
+  enabled: Generated<boolean>
+  /** Per kind, the `inserted_at` of the last row sent, as ClickHouse writes it. */
+  positions: Json
+  last_run_at: Date | null
+  last_sent_at: Date | null
+  last_error: string | null
+  failing_since: Date | null
+  rows_sent: ColumnType<string, string | number | undefined, string | number>
+  created_by: string | null
+  created_at: CreatedAt
+  updated_at: ColumnType<Date, Date | undefined, Date>
+}
+
 export interface UptimeLocationTable {
   id: string
   name: string

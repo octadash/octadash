@@ -1,6 +1,6 @@
 import { formatMoney } from '@octadash/core/money'
 import type { PendingIncident } from '@octadash/db'
-import { type AlertMessage, coolifyStatus } from '@octadash/integrations'
+import { type AlertMessage, type ChatButtonLabels, coolifyStatus } from '@octadash/integrations'
 import { type FailureKey, failureOf } from '@octadash/uptime/failure'
 
 /**
@@ -144,6 +144,8 @@ interface Words {
   minutes: (n: number) => string
   hours: (h: number, m: number) => string
   days: (d: number, h: number) => string
+  /** The buttons a chat draws under the message. */
+  buttons: ChatButtonLabels
 }
 
 const words: Record<AlertLocale, Words> = {
@@ -304,6 +306,7 @@ const words: Record<AlertLocale, Words> = {
     minutes: (n) => `${n} min`,
     hours: (h, m) => (m ? `${h} h ${m} min` : `${h} h`),
     days: (d, h) => (h ? `${d} d ${h} h` : `${d} d`),
+    buttons: { take: "I'm on it", resolve: 'Resolved', open: 'Open in Octadash' },
   },
   'pt-BR': {
     down: (m) => `${m} está fora do ar`,
@@ -462,6 +465,7 @@ const words: Record<AlertLocale, Words> = {
     minutes: (n) => `${n} min`,
     hours: (h, m) => (m ? `${h} h ${m} min` : `${h} h`),
     days: (d, h) => (h ? `${d} d ${h} h` : `${d} d`),
+    buttons: { take: 'Estou cuidando', resolve: 'Resolvido', open: 'Abrir no Octadash' },
   },
 }
 
@@ -927,6 +931,7 @@ export function alertMessage(
             ? `${base}/p/${first.project_slug}/emergencies/${first.id}`
             : `${base}/p/${first.project_slug}/uptime`,
       occurredAt: now,
+      buttons: { ...w.buttons },
     }
   }
 
@@ -956,6 +961,7 @@ export function alertMessage(
     body: lines.join('\n'),
     url: notices ? `${base}/all/errors` : monitorsOnly ? `${base}/all/uptime` : `${base}/all`,
     occurredAt: now,
+    buttons: { ...w.buttons },
   }
 }
 

@@ -138,6 +138,8 @@ export async function takeIncidents(
   ids: string[],
   userId: string,
   at: Date,
+  /** The chat the button was pressed in ("Slack"), when it was not the panel. */
+  via?: string,
 ) {
   if (ids.length === 0) return []
   const taken = await db
@@ -150,7 +152,7 @@ export async function takeIncidents(
     .returning('id')
     .execute()
     .then((rows) => rows.map((row) => row.id))
-  await addIncidentEvents(db, orgId, taken, userId, 'took', null, at)
+  await addIncidentEvents(db, orgId, taken, userId, 'took', via ?? null, at)
   return taken
 }
 

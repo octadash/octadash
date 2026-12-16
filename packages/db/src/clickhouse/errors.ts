@@ -1,6 +1,7 @@
 import type { ClickHouseClient } from '@clickhouse/client'
 import { type Bucket, bucketSql, ISO_TIMES } from './buckets'
 import { toClickHouseTime } from './events'
+import { stamped } from './inserted'
 import { trimRetention } from './trim'
 
 /** One frame of a stack trace, innermost last (the order Sentry uses). */
@@ -106,7 +107,7 @@ export async function insertErrors(client: ClickHouseClient, rows: ErrorRow[], t
   if (rows.length === 0) return
   await client.insert({
     table: 'errors',
-    values: rows,
+    values: stamped(rows),
     format: 'JSONEachRow',
     clickhouse_settings: token ? { insert_deduplication_token: token } : {},
   })

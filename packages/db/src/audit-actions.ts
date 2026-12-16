@@ -206,6 +206,10 @@ export const AUDIT_ACTIONS = {
   delete_person: ['data', 'delete'],
   export_data: ['data', 'export'],
   export_audit: ['data', 'export'],
+  create_export: ['data', 'create'],
+  update_export: ['data', 'change'],
+  test_export: ['data', 'test'],
+  delete_export: ['data', 'delete'],
   // Security
   accept_finding: ['security', 'accept'],
   set_subdomains: ['security', 'change'],
@@ -216,6 +220,8 @@ export const AUDIT_ACTIONS = {
   new_backup_codes: ['account', 'create'],
   delete_passkey: ['account', 'delete'],
   change_password: ['account', 'change'],
+  link_chat: ['account', 'connect'],
+  unlink_chat: ['account', 'remove'],
   set_my_notifications: ['account', 'change'],
 } as const satisfies Record<string, readonly [AuditItem, AuditVerb]>
 

@@ -3,24 +3,37 @@ import {
   formFields,
   type NotificationIntegration,
 } from '@octadash/integrations'
-import { MailIcon, SendIcon, WebhookIcon } from 'lucide-react'
+import {
+  BellRingIcon,
+  HashIcon,
+  MailIcon,
+  MessagesSquareIcon,
+  SendIcon,
+  WebhookIcon,
+} from 'lucide-react'
 import { getLocale, getTranslations } from 'next-intl/server'
-import type { ChannelDialogLabels, ChannelType } from '@/components/channel-dialog'
+import type { ChannelDialogLabels, ChannelType, Kind } from '@/components/channel-dialog'
 
 const notifiers = builtinIntegrations.filter(
   (i): i is NotificationIntegration => i.kind === 'notification',
 )
 
-export const CHANNEL_KIND: Record<string, 'email' | 'telegram' | 'webhook'> = {
+export const CHANNEL_KIND: Record<string, Exclude<Kind, 'whatsapp'>> = {
   smtp: 'email',
   resend: 'email',
   telegram: 'telegram',
+  slack: 'slack',
+  discord: 'discord',
+  ntfy: 'ntfy',
   webhook: 'webhook',
 }
 
 export const CHANNEL_ICON = {
   email: MailIcon,
   telegram: SendIcon,
+  slack: HashIcon,
+  discord: MessagesSquareIcon,
+  ntfy: BellRingIcon,
   webhook: WebhookIcon,
 }
 
@@ -66,6 +79,9 @@ export async function channelDialogProps(only?: (id: string) => boolean) {
     kinds: {
       email: t('kinds.email'),
       telegram: t('kinds.telegram'),
+      slack: t('kinds.slack'),
+      discord: t('kinds.discord'),
+      ntfy: t('kinds.ntfy'),
       webhook: t('kinds.webhook'),
       whatsapp: t('kinds.whatsapp'),
     },
@@ -75,6 +91,9 @@ export async function channelDialogProps(only?: (id: string) => boolean) {
     namePlaceholder: {
       email: t('namePlaceholders.email'),
       telegram: t('namePlaceholders.telegram'),
+      slack: t('namePlaceholders.slack'),
+      discord: t('namePlaceholders.discord'),
+      ntfy: t('namePlaceholders.ntfy'),
       webhook: t('namePlaceholders.webhook'),
     },
     locale: t('locale'),
@@ -114,6 +133,17 @@ export async function channelDialogProps(only?: (id: string) => boolean) {
               topic: String(config.threadId),
             })
           : t('target.telegram', { chat: String(config.chatId ?? '') })
+      case 'slack':
+        return t('target.slack')
+      case 'discord':
+        return config.channelId
+          ? t('target.discord', { channel: String(config.channelId) })
+          : t('target.discordWebhook')
+      case 'ntfy':
+        return t('target.ntfy', {
+          topic: String(config.topic ?? ''),
+          server: String(config.server ?? 'https://ntfy.sh').replace(/^https?:\/\//, ''),
+        })
       default:
         return String(config.url ?? '')
     }

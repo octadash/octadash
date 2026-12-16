@@ -72,11 +72,18 @@ export function listPersonalChannels(db: Db, orgId: string, userId: string) {
     .execute()
 }
 
-export async function createChannel(db: Db, orgId: string, input: ChannelInput) {
+export async function createChannel(
+  db: Db,
+  orgId: string,
+  input: ChannelInput & {
+    /** Chosen before saving when the chat must know the channel's address first. */
+    id?: string
+  },
+) {
   return db
     .insertInto('channel')
     .values({
-      id: uuidv7(),
+      id: input.id ?? uuidv7(),
       org_id: orgId,
       user_id: input.userId ?? null,
       integration: input.integration,

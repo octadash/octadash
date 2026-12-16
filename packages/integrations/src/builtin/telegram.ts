@@ -1,13 +1,27 @@
 import { z } from 'zod'
 import { defineNotification } from '../define'
-import type { AlertMessage, AlertSeverity } from '../types'
+import type {
+  AlertMessage,
+  AlertSeverity,
+  ChatAction,
+  ChatButtonLabels,
+  ChatButtons,
+  ChatRequest,
+} from '../types'
 
 const config = z.object({
   botToken: z.string().regex(/^\d+:[\w-]+$/, 'Bot token from @BotFather, e.g. 123456:ABC-DEF'),
   chatId: z.string().min(1),
   /** Topic id for group chats with topics enabled. */
   threadId: z.string().optional(),
+  /**
+   * "I'm on it" and "Resolved" under each emergency. Octadash then receives
+   * the bot's updates (a webhook), so use a bot made only for Octadash.
+   */
+  buttons: z.boolean().default(false),
 })
+
+type TelegramConfig = z.infer<typeof config>
 
 const icon: Record<AlertSeverity, string> = {
   info: 'ℹ️',
@@ -28,28 +42,77 @@ export function telegramText(message: AlertMessage): string {
   return lines.join('\n')
 }
 
+interface InlineButton {
+  text: string
+  callback_data?: string
+  url?: string
+}
+
+/** Telegram opens only https links from a button; a panel on http keeps its link in the text. */
+const linkable = (url: string | undefined) => Boolean(url?.startsWith('https://'))
+
+function keyboard(
+  labels: ChatButtonLabels,
+  url: string | undefined,
+  ref: string | undefined,
+  left: ChatAction[],
+): { inline_keyboard: InlineButton[][] } {
+  const row: InlineButton[] = []
+  if (ref && left.includes('take')) row.push({ text: labels.take, callback_data: `take:${ref}` })
+  if (ref && left.includes('resolve')) {
+    row.push({ text: labels.resolve, callback_data: `resolve:${ref}` })
+  }
+  const rows = row.length > 0 ? [row] : []
+  if (url && linkable(url)) rows.push([{ text: labels.open, url }])
+  return { inline_keyboard: rows }
+}
+
+/** Calls a Bot API method and returns its result, or throws Telegram's own words. */
+export async function telegramApi<T = unknown>(
+  botToken: string,
+  method: string,
+  body: Record<string, unknown>,
+  fetchFn: typeof fetch,
+  signal?: AbortSignal,
+): Promise<T> {
+  const response = await fetchFn(`https://api.telegram.org/bot${botToken}/${method}`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify(body),
+    signal,
+  })
+  const answer = (await response.json().catch(() => null)) as {
+    ok?: boolean
+    description?: string
+    result?: T
+  } | null
+  if (!response.ok || !answer?.ok) {
+    throw new Error(answer?.description ?? `Telegram answered ${response.status}`)
+  }
+  return answer.result as T
+}
+
 async function callTelegram(
-  cfg: z.infer<typeof config>,
+  cfg: TelegramConfig,
   text: string,
   fetchFn: typeof fetch,
   signal?: AbortSignal,
+  replyMarkup?: { inline_keyboard: InlineButton[][] },
 ) {
-  const response = await fetchFn(`https://api.telegram.org/bot${cfg.botToken}/sendMessage`, {
-    method: 'POST',
-    headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({
+  await telegramApi(
+    cfg.botToken,
+    'sendMessage',
+    {
       chat_id: cfg.chatId,
       message_thread_id: cfg.threadId ? Number(cfg.threadId) : undefined,
       text,
       parse_mode: 'HTML',
       link_preview_options: { is_disabled: true },
-    }),
+      reply_markup: replyMarkup && replyMarkup.inline_keyboard.length > 0 ? replyMarkup : undefined,
+    },
+    fetchFn,
     signal,
-  })
-  if (!response.ok) {
-    const detail = (await response.json().catch(() => null)) as { description?: string } | null
-    throw new Error(detail?.description ?? `Telegram answered ${response.status}`)
-  }
+  )
 }
 
 export const telegram = defineNotification({
@@ -72,9 +135,182 @@ export const telegram = defineNotification({
     }
   },
   async send(message, cfg, ctx) {
-    await callTelegram(cfg, telegramText(message), ctx.fetch, ctx.signal)
+    const markup =
+      message.buttons && cfg.buttons
+        ? keyboard(message.buttons, message.url, message.buttons.ref, ['take', 'resolve'])
+        : undefined
+    await callTelegram(cfg, telegramText(message), ctx.fetch, ctx.signal, markup)
   },
 })
+
+/**
+ * Points the bot's updates at Octadash, so button presses arrive. Telegram
+ * sends `secret` back in a header on every update, which is how Octadash
+ * knows the update came from Telegram.
+ */
+export async function setTelegramWebhook(
+  botToken: string,
+  url: string,
+  secret: string,
+  ctx: { fetch: typeof fetch; signal?: AbortSignal },
+) {
+  await telegramApi(
+    botToken,
+    'setWebhook',
+    { url, secret_token: secret, allowed_updates: ['callback_query', 'message'] },
+    ctx.fetch,
+    ctx.signal,
+  )
+}
+
+/** Gives the bot's updates back (buttons off), so "Find it for me" works again. */
+export async function deleteTelegramWebhook(
+  botToken: string,
+  ctx: { fetch: typeof fetch; signal?: AbortSignal },
+) {
+  await telegramApi(botToken, 'deleteWebhook', {}, ctx.fetch, ctx.signal)
+}
+
+interface TelegramFrom {
+  id: number
+  first_name?: string
+  last_name?: string
+  username?: string
+}
+
+interface TelegramCallbackUpdate {
+  callback_query?: {
+    id: string
+    from: TelegramFrom
+    data?: string
+    message?: {
+      message_id: number
+      chat: { id: number }
+      text?: string
+      entities?: unknown[]
+      reply_markup?: { inline_keyboard?: InlineButton[][] }
+    }
+  }
+  message?: { chat: { id: number; type: string }; from?: TelegramFrom; text?: string }
+}
+
+const nameOf = (from: TelegramFrom) =>
+  [from.first_name, from.last_name].filter(Boolean).join(' ') || from.username || String(from.id)
+
+function sameSecret(a: string, b: string) {
+  if (a.length !== b.length || a.length === 0) return false
+  let diff = 0
+  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i)
+  return diff === 0
+}
+
+/** The link button of the message, to keep it after the others go. */
+function openUrl(markup: { inline_keyboard?: InlineButton[][] } | undefined) {
+  return markup?.inline_keyboard?.flat().find((button) => button.url)?.url
+}
+
+export const telegramButtons: ChatButtons<TelegramConfig> = {
+  enabled: (cfg) => cfg.buttons,
+  read({ headers, body, secret }) {
+    if (!sameSecret(headers.get('x-telegram-bot-api-secret-token') ?? '', secret)) {
+      return { type: 'invalid' }
+    }
+    let update: TelegramCallbackUpdate | null = null
+    try {
+      update = JSON.parse(body) as TelegramCallbackUpdate
+    } catch {
+      update = null
+    }
+    const ok = new Response(null, { status: 200 })
+    const query = update?.callback_query
+    if (query) {
+      const [action, ref] = (query.data ?? '').split(':')
+      if ((action !== 'take' && action !== 'resolve') || !ref)
+        return { type: 'answer', response: ok }
+      return {
+        type: 'click',
+        action,
+        ref,
+        person: { id: String(query.from.id), name: nameOf(query.from) },
+        raw: update,
+      } satisfies ChatRequest
+    }
+    const message = update?.message
+    if (message?.chat.type === 'private' && message.from && message.text?.startsWith('/start')) {
+      return {
+        type: 'start',
+        person: { id: String(message.from.id), name: nameOf(message.from) },
+        raw: update,
+      }
+    }
+    return { type: 'answer', response: ok }
+  },
+  async reply(request, outcome, cfg, ctx) {
+    const update = request.raw as TelegramCallbackUpdate
+    const query = update.callback_query
+    const call = (method: string, body: Record<string, unknown>) =>
+      telegramApi(cfg.botToken, method, body, ctx.fetch, ctx.signal)
+    try {
+      if (request.type === 'start') {
+        if (outcome.type === 'private') {
+          const button = outcome.link && linkable(outcome.link.url)
+          await call('sendMessage', {
+            chat_id: Number(request.person.id),
+            text: outcome.link && !button ? `${outcome.text}\n${outcome.link.url}` : outcome.text,
+            link_preview_options: { is_disabled: true },
+            reply_markup:
+              outcome.link && button
+                ? { inline_keyboard: [[{ text: outcome.link.label, url: outcome.link.url }]] }
+                : undefined,
+          })
+        }
+      } else if (query) {
+        if (outcome.type === 'private') {
+          if (outcome.link) {
+            // A press in a group cannot answer with a private link: the bot opens
+            // its own chat with the person, who presses Start to get it there.
+            const me = await call('getMe', {}).catch(() => null)
+            const username = (me as { username?: string } | null)?.username
+            await call(
+              'answerCallbackQuery',
+              username
+                ? { callback_query_id: query.id, url: `https://t.me/${username}?start=link` }
+                : { callback_query_id: query.id, text: outcome.text, show_alert: true },
+            )
+          } else {
+            await call('answerCallbackQuery', {
+              callback_query_id: query.id,
+              text: outcome.text.slice(0, 200),
+              show_alert: true,
+            })
+          }
+        } else {
+          await call('answerCallbackQuery', { callback_query_id: query.id })
+          const message = query.message
+          if (message) {
+            const ref = request.type === 'click' ? request.ref : undefined
+            await call('editMessageText', {
+              chat_id: message.chat.id,
+              message_id: message.message_id,
+              text: `${message.text ?? ''}\n\n${outcome.line}`.slice(0, 4096),
+              entities: message.entities,
+              link_preview_options: { is_disabled: true },
+              reply_markup: keyboard(
+                outcome.labels,
+                openUrl(message.reply_markup),
+                ref,
+                outcome.left,
+              ),
+            })
+          }
+        }
+      }
+    } catch {
+      // The action already happened; a message Telegram would not edit changes nothing.
+    }
+    return new Response(null, { status: 200 })
+  },
+}
 
 export interface TelegramChat {
   id: string
