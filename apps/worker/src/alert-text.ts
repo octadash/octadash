@@ -76,6 +76,25 @@ interface Words {
   spikeAfterDeploy: (what: string, minutes: number) => string
   deployErrorsDetail: (after: number, before: number, minutes: number, fresh: number) => string
   deployErrorsOver: (product: string, what: string) => string
+  deploySignups: (product: string, what: string) => string
+  deploySignupsDetail: (count: number, expected: number, hours: number) => string
+  deploySignupsOver: (product: string, what: string) => string
+  deploySecurity: (product: string, what: string, count: number) => string
+  deploySecurityOver: (product: string, what: string) => string
+  deploySecurityMay: string
+  trafficNoSignups: (product: string, hours: number) => string
+  trafficNoSignupsDetail: (views: number, usual: number, expected: number) => string
+  trafficNoSignupsOver: (product: string) => string
+  trafficNoCharges: (product: string, hours: number) => string
+  trafficNoChargesDetail: (views: number, usual: number, expected: number) => string
+  trafficNoChargesOver: (product: string) => string
+  chargesLasted: (duration: string) => string
+  churnErrors: (product: string, hit: number, count: number) => string
+  churnErrorsDetail: (percent: number, usual: number, issues: string) => string
+  churnErrorsOver: (product: string) => string
+  aiRevenue: (product: string, rise: number) => string
+  aiRevenueDetail: (ai: string, usual: string, revenueRise: number, share: number | null) => string
+  aiRevenueOver: (product: string) => string
   logAlert: (product: string, search: string) => string
   logAlertLines: (count: number, minutes: number) => string
   logAlertOver: (product: string, search: string) => string
@@ -238,6 +257,33 @@ const words: Record<AlertLocale, Words> = {
     deployErrorsDetail: (a, b, m, f) =>
       `${a} ${a === 1 ? 'error' : 'errors'} in the ${m} min after it, ${b} in the ${m} min before${f > 0 ? `; ${f} new ${f === 1 ? 'issue' : 'issues'}` : ''}. The deploy may have brought them.`,
     deployErrorsOver: (p, w) => `Errors back to normal after the deploy of ${w} on ${p}`,
+    deploySignups: (p, w) => `Fewer sign-ups after the deploy of ${w} on ${p}`,
+    deploySignupsDetail: (c, e, h) =>
+      `${c} in the ${h} ${h === 1 ? 'hour' : 'hours'} after it; about ${e} in the same hours of the days before. The deploy may have broken sign-up.`,
+    deploySignupsOver: (p, w) => `Sign-ups back to normal after the deploy of ${w} on ${p}`,
+    deploySecurity: (p, w, n) =>
+      `${n} new security ${n === 1 ? 'finding' : 'findings'} after the deploy of ${w} on ${p}`,
+    deploySecurityOver: (p, w) => `The findings after the deploy of ${w} on ${p} are closed`,
+    deploySecurityMay: 'The deploy may have exposed them.',
+    trafficNoSignups: (p, h) =>
+      `Visits but no sign-up on ${p} in ${h} ${h === 1 ? 'hour' : 'hours'}`,
+    trafficNoSignupsDetail: (v, u, e) =>
+      `${v} page views, about ${u} usual; about ${e} sign-ups were expected. Sign-up may be broken.`,
+    trafficNoSignupsOver: (p) => `Sign-ups are coming in again on ${p}`,
+    trafficNoCharges: (p, h) =>
+      `Visits but no charge on ${p} in ${h} ${h === 1 ? 'hour' : 'hours'}`,
+    trafficNoChargesDetail: (v, u, e) =>
+      `${v} page views, about ${u} usual; about ${e} charges were expected. Checkout or the payment connection may be broken.`,
+    trafficNoChargesOver: (p) => `Charges are coming in again on ${p}`,
+    chargesLasted: (d) => `None came for ${d}.`,
+    churnErrors: (p, h, c) => `${h} of ${c} customers who left ${p} this week were hit by errors`,
+    churnErrorsDetail: (pc, u, i) =>
+      `${pc}% of those who left, against ${u}% of paying customers. The errors may have made them leave${i ? `: ${i}` : ''}.`,
+    churnErrorsOver: (p) => `Cancellations on ${p} no longer follow the errors`,
+    aiRevenue: (p, r) => `AI cost on ${p} up ${r}% while revenue is not`,
+    aiRevenueDetail: (a, u, rr, sh) =>
+      `${a} of AI calls in 7 days, ${u} in a usual week; revenue ${rr >= 0 ? `up ${rr}%` : `down ${-rr}%`}${sh !== null ? `; AI is ${sh}% of it` : ''}. Margins may be shrinking.`,
+    aiRevenueOver: (p) => `AI cost on ${p} is back in step with revenue`,
     logAlert: (p, s) => `Log alert on ${p}: ${s}`,
     logAlertLines: (n, m) => `${n} matching ${n === 1 ? 'line' : 'lines'} in the last ${m} min.`,
     logAlertOver: (p, s) => `${s} is quiet again on ${p}`,
@@ -432,6 +478,33 @@ const words: Record<AlertLocale, Words> = {
     deployErrorsDetail: (a, b, m, f) =>
       `${a} ${a === 1 ? 'erro' : 'erros'} nos ${m} min depois, ${b} nos ${m} min antes${f > 0 ? `; ${f} ${f === 1 ? 'erro novo' : 'erros novos'}` : ''}. O deploy pode ter trazido.`,
     deployErrorsOver: (p, w) => `Erros voltaram ao normal depois do deploy de ${w} em ${p}`,
+    deploySignups: (p, w) => `Menos cadastros depois do deploy de ${w} em ${p}`,
+    deploySignupsDetail: (c, e, h) =>
+      `${c} ${h === 1 ? 'na hora' : `nas ${h} horas`} depois; cerca de ${e} nas mesmas horas dos dias anteriores. O deploy pode ter quebrado o cadastro.`,
+    deploySignupsOver: (p, w) => `Cadastros voltaram ao normal depois do deploy de ${w} em ${p}`,
+    deploySecurity: (p, w, n) =>
+      `${n} ${n === 1 ? 'achado novo' : 'achados novos'} de segurança depois do deploy de ${w} em ${p}`,
+    deploySecurityOver: (p, w) => `Os achados depois do deploy de ${w} em ${p} foram fechados`,
+    deploySecurityMay: 'O deploy pode ter exposto.',
+    trafficNoSignups: (p, h) =>
+      `Visitas sem nenhum cadastro em ${p} ${h === 1 ? 'na última hora' : `nas últimas ${h} horas`}`,
+    trafficNoSignupsDetail: (v, u, e) =>
+      `${v} visualizações, o normal é cerca de ${u}; eram esperados cerca de ${e} cadastros. O cadastro pode estar quebrado.`,
+    trafficNoSignupsOver: (p) => `Os cadastros voltaram a chegar em ${p}`,
+    trafficNoCharges: (p, h) =>
+      `Visitas sem nenhuma cobrança em ${p} ${h === 1 ? 'na última hora' : `nas últimas ${h} horas`}`,
+    trafficNoChargesDetail: (v, u, e) =>
+      `${v} visualizações, o normal é cerca de ${u}; eram esperadas cerca de ${e} cobranças. O checkout ou a conexão de pagamento pode estar quebrado.`,
+    trafficNoChargesOver: (p) => `As cobranças voltaram a chegar em ${p}`,
+    chargesLasted: (d) => `Nenhuma chegou por ${d}.`,
+    churnErrors: (p, h, c) => `${h} de ${c} clientes que saíram de ${p} esta semana tiveram erros`,
+    churnErrorsDetail: (pc, u, i) =>
+      `${pc}% de quem saiu, contra ${u}% dos clientes pagantes. Os erros podem ter feito eles saírem${i ? `: ${i}` : ''}.`,
+    churnErrorsOver: (p) => `Os cancelamentos em ${p} não acompanham mais os erros`,
+    aiRevenue: (p, r) => `Custo de IA em ${p} subiu ${r}% e a receita não`,
+    aiRevenueDetail: (a, u, rr, sh) =>
+      `${a} em chamadas de IA em 7 dias, ${u} em uma semana normal; receita ${rr >= 0 ? `subiu ${rr}%` : `caiu ${-rr}%`}${sh !== null ? `; a IA é ${sh}% dela` : ''}. A margem pode estar encolhendo.`,
+    aiRevenueOver: (p) => `O custo de IA em ${p} voltou a acompanhar a receita`,
     logAlert: (p, s) => `Alerta de log em ${p}: ${s}`,
     logAlertLines: (n, m) =>
       `${n} ${n === 1 ? 'linha encontrada' : 'linhas encontradas'} nos últimos ${m} min.`,
@@ -595,7 +668,7 @@ interface IncidentData {
   count?: number
   normal?: number
   minutes?: number
-  issues?: { type?: string; value?: string; count?: number }[]
+  issues?: { id?: string; type?: string; value?: string; count?: number }[]
   /** Key event stopped: the event, when it last came and its normal per hour. */
   event?: string
   last?: string
@@ -649,8 +722,34 @@ interface IncidentData {
   renews?: string
   /** Sign-ups dropped: sign-ups expected in the 24 hours (`count` has the real ones). */
   expected?: number
+  /**
+   * Deploy and fewer sign-ups, visits but no sign-ups: the hours judged; the
+   * page views in them and the usual for those hours.
+   */
+  hours?: number
+  views?: number
+  usualViews?: number
   /** Page views dropped: which server signal they were compared with. */
   server?: 'spans' | 'logs'
+  /**
+   * Cancellations after errors: the customers who left that the errors hit
+   * (`count` has all who left), their share and the share of paying
+   * customers hit; `issues` has those that hit the most of them.
+   */
+  hit?: number
+  usualPercent?: number
+  /** Fewer people activate: the share of the week's sign-ups that activated, and the usual share. */
+  /**
+   * AI cost growing faster than revenue: the week's AI cost and its usual, in
+   * US dollars; revenue in minor units of `currency`; AI's share of it.
+   */
+  aiWeek?: number
+  aiUsual?: number
+  revenueRise?: number
+  revenue?: number
+  revenueUsual?: number
+  currency?: string
+  share?: number | null
   /** Monitor down, checked from more than one place: the places that saw it down, and how many checked. */
   places?: { down: string[]; checked: number }
   /** Products stopped together: the products, and whether they are every steady one. */
@@ -1003,6 +1102,79 @@ export function describe(
           ),
         }
   }
+  if (incident.kind === 'deploy_signups') {
+    const what = [name, data.version || (data.commit ?? '').slice(0, 7)].filter(Boolean).join(' ')
+    return event === 'resolve'
+      ? { title: w.deploySignupsOver(incident.project_name, what), detail: '' }
+      : {
+          title: w.deploySignups(incident.project_name, what),
+          detail: w.deploySignupsDetail(data.count ?? 0, data.expected ?? 0, data.hours ?? 2),
+        }
+  }
+  if (incident.kind === 'deploy_security') {
+    const what = [name, data.version || (data.commit ?? '').slice(0, 7)].filter(Boolean).join(' ')
+    if (event === 'resolve')
+      return { title: w.deploySecurityOver(incident.project_name, what), detail: '' }
+    const findings = data.findings ?? []
+    const shown = findings.slice(0, 5).map((f) => `${w.checks[f.check] ?? f.check} (${f.asset})`)
+    const count = data.count ?? findings.length
+    if (count > shown.length) shown.push(w.andMore(count - shown.length))
+    return {
+      title: w.deploySecurity(incident.project_name, what, count),
+      detail: `${shown.join('; ')}. ${w.deploySecurityMay}`,
+    }
+  }
+  if (incident.kind === 'traffic_no_signups') {
+    return event === 'resolve'
+      ? {
+          title: w.trafficNoSignupsOver(incident.project_name),
+          detail: w.signupsLasted(duration(ended - started, locale)),
+        }
+      : {
+          title: w.trafficNoSignups(incident.project_name, data.hours ?? 6),
+          detail: w.trafficNoSignupsDetail(
+            data.views ?? 0,
+            data.usualViews ?? 0,
+            data.expected ?? 0,
+          ),
+        }
+  }
+  if (incident.kind === 'traffic_no_charges') {
+    return event === 'resolve'
+      ? {
+          title: w.trafficNoChargesOver(incident.project_name),
+          detail: w.chargesLasted(duration(ended - started, locale)),
+        }
+      : {
+          title: w.trafficNoCharges(incident.project_name, data.hours ?? 12),
+          detail: w.trafficNoChargesDetail(
+            data.views ?? 0,
+            data.usualViews ?? 0,
+            data.expected ?? 0,
+          ),
+        }
+  }
+  if (incident.kind === 'churn_after_errors') {
+    if (event === 'resolve') return { title: w.churnErrorsOver(incident.project_name), detail: '' }
+    const issues = (data.issues ?? []).map((i) => [i.type, i.value].filter(Boolean).join(': '))
+    return {
+      title: w.churnErrors(incident.project_name, data.hit ?? 0, data.count ?? 0),
+      detail: w.churnErrorsDetail(data.percent ?? 0, data.usualPercent ?? 0, issues.join('; ')),
+    }
+  }
+  if (incident.kind === 'ai_outgrows_revenue') {
+    if (event === 'resolve') return { title: w.aiRevenueOver(incident.project_name), detail: '' }
+    const usd = (dollars: number) => formatMoney(dollars * 100, 'USD', locale)
+    return {
+      title: w.aiRevenue(incident.project_name, data.percent ?? 0),
+      detail: w.aiRevenueDetail(
+        usd(data.aiWeek ?? 0),
+        usd(data.aiUsual ?? 0),
+        data.revenueRise ?? 0,
+        data.share ?? null,
+      ),
+    }
+  }
   if (incident.kind === 'domain_expiring') {
     return event === 'open'
       ? { title: w.domain(incident.project_name, name, data.days ?? 0), detail: '' }
@@ -1045,6 +1217,12 @@ const PRODUCT_KINDS = new Set<string>([
   'disk_filling',
   'deploy_failed',
   'deploy_errors',
+  'deploy_signups',
+  'deploy_security',
+  'traffic_no_signups',
+  'traffic_no_charges',
+  'churn_after_errors',
+  'ai_outgrows_revenue',
   'error_spike',
   'key_event_stopped',
   'service_silent',

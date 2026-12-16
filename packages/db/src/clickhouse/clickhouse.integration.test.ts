@@ -1,5 +1,5 @@
 import { afterAll, describe, expect, it } from 'vitest'
-import { bucketStarts } from './buckets'
+import { bucketSql, bucketTimes } from './buckets'
 import { createClickHouse, parseClickHouseUrl } from './client'
 import { containerUsage, usageOf } from './containers'
 import { crashFreeRate, crashFreeSessions } from './crash-free'
@@ -23,10 +23,12 @@ import {
   trafficBreakdown,
   trafficDistinct,
   trafficEngagement,
+  trafficLists,
   trafficReturning,
   trafficSeries,
   trafficSeriesByProduct,
   trafficSummary,
+  trafficTotalsAndSeries,
 } from './traffic'
 import { TV_SLOTS, tvActivity } from './tv'
 import {
@@ -683,6 +685,44 @@ describe.skipIf(!url)('clickhouse (needs CLICKHOUSE_URL)', () => {
       ),
     ).toEqual({ phone: 4, desktop: 1 })
 
+    // Totals and series in one pass match the two queries they replace.
+    const both = await trafficTotalsAndSeries(client, scope, 'hour')
+    expect(both.summary).toEqual(await trafficSummary(client, scope))
+    expect(both.series).toEqual(await trafficSeries(client, scope, 'hour'))
+
+    // The Traffic page reads every list in two queries: the same rows and
+    // counts as one breakdown and one count per dimension, with and without filters.
+    const dims = [
+      'channel',
+      'source',
+      'entry',
+      'exit',
+      'page',
+      'screen',
+      'country',
+      'product',
+    ] as const
+    for (const filtered of [
+      scope,
+      { ...scope, filters: [{ dimension: 'channel' as const, value: 'search' }] },
+    ]) {
+      for (const several of [false, true]) {
+        const wide = several ? { ...filtered, projectIds: null } : filtered
+        const lists = await trafficLists(
+          client,
+          wide,
+          Object.fromEntries(dims.map((d) => [d, 2])),
+          several,
+        )
+        for (const d of dims) {
+          expect(lists[d]?.rows).toEqual(
+            await trafficBreakdown(client, wide, d, { limit: 2, byProduct: several }),
+          )
+          expect(lists[d]?.total).toBe(await trafficDistinct(client, wide, d, several))
+        }
+      }
+    }
+
     expect(await trafficReturning(client, scope, [persistent])).toEqual({
       visitors: 4,
       returning: 1,
@@ -707,21 +747,87 @@ describe.skipIf(!url)('clickhouse (needs CLICKHOUSE_URL)', () => {
     expect(activity.has(crypto.randomUUID())).toBe(false)
   })
 
-  it('cuts days at local midnight, daylight saving time included', async () => {
-    const starts = await bucketStarts(
-      client,
+  it('cuts buckets like ClickHouse WITH FILL in any time zone', async () => {
+    const cases: { from: string; to: string; tz: string; bucket: 'hour' | 'day' }[] = [
       {
-        from: new Date('2026-10-31T12:00:00Z'),
-        to: new Date('2026-11-02T12:00:00Z'),
-        timeZone: 'America/New_York',
+        from: '2026-10-31T12:00:00Z',
+        to: '2026-11-02T12:00:00Z',
+        tz: 'America/New_York',
+        bucket: 'day',
       },
-      'day',
-    )
-    expect(starts.map((d) => d.toISOString())).toEqual([
-      '2026-10-31T04:00:00.000Z',
-      '2026-11-01T04:00:00.000Z',
-      '2026-11-02T05:00:00.000Z',
-    ])
+      {
+        from: '2026-03-07T10:17:00Z',
+        to: '2026-03-09T10:00:00Z',
+        tz: 'America/New_York',
+        bucket: 'hour',
+      },
+      {
+        from: '2026-11-01T02:30:00Z',
+        to: '2026-11-03T00:00:00Z',
+        tz: 'America/New_York',
+        bucket: 'hour',
+      },
+      {
+        from: '2026-12-01T00:00:00Z',
+        to: '2026-12-31T03:00:00Z',
+        tz: 'America/Sao_Paulo',
+        bucket: 'day',
+      },
+      {
+        from: '2026-12-15T13:45:10Z',
+        to: '2026-12-16T13:45:10Z',
+        tz: 'America/Sao_Paulo',
+        bucket: 'hour',
+      },
+      {
+        from: '2026-12-15T13:45:10Z',
+        to: '2026-12-16T13:45:10Z',
+        tz: 'Asia/Kolkata',
+        bucket: 'hour',
+      },
+      {
+        from: '2026-09-01T00:00:00Z',
+        to: '2026-12-01T00:00:00Z',
+        tz: 'Asia/Kolkata',
+        bucket: 'day',
+      },
+      {
+        from: '2026-03-27T00:00:00Z',
+        to: '2026-04-06T00:00:00Z',
+        tz: 'Australia/Lord_Howe',
+        bucket: 'day',
+      },
+      {
+        from: '2026-04-04T10:00:00Z',
+        to: '2026-04-05T20:00:00Z',
+        tz: 'Australia/Lord_Howe',
+        bucket: 'hour',
+      },
+      { from: '2026-12-16T00:00:00Z', to: '2026-12-16T00:00:00Z', tz: 'UTC', bucket: 'hour' },
+    ]
+    for (const c of cases) {
+      const { start, step } = bucketSql(c.bucket)
+      const first = `${start}(toDateTime({from:DateTime64(3, 'UTC')}, 'UTC'), {tz:String})`
+      const result = await client.query({
+        query: `SELECT ${first} AS at ORDER BY at
+          WITH FILL FROM ${first} TO toDateTime({to:DateTime64(3, 'UTC')}, 'UTC') STEP ${step}`,
+        query_params: {
+          from: toClickHouseTime(new Date(c.from)),
+          to: toClickHouseTime(new Date(c.to)),
+          tz: c.tz,
+        },
+        clickhouse_settings: { date_time_output_format: 'iso' },
+        format: 'JSONEachRow',
+      })
+      const expected = (await result.json<{ at: string }>()).map((r) =>
+        new Date(r.at).toISOString(),
+      )
+      const mine = bucketTimes(
+        { from: new Date(c.from), to: new Date(c.to), timeZone: c.tz },
+        c.bucket,
+      ).map((d) => d.toISOString())
+      expect(mine, `${c.tz} ${c.bucket} ${c.from}`).toEqual(c.from === c.to ? [] : expected)
+    }
   })
 
   it('keeps an hour-by-hour uptime history per product', async () => {

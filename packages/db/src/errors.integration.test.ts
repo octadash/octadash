@@ -260,6 +260,13 @@ describe.skipIf(!chUrl)('error events (needs CLICKHOUSE_URL)', () => {
     expect(seen?.pageview).toBeUndefined()
     expect((await sourcesLastData(client, org, [project], later(91))).size).toBe(0)
     expect((await sourcesLastData(client, org, [], T0)).size).toBe(0)
+    // Read in two steps (the last day, then the days before when needed): the same answer.
+    for (const now of [later(30 + 1440), later(100 + 1440), later(60)]) {
+      const two = (await sourcesLastData(client, org, [project], T0, now)).get(
+        '00000000-0000-0000-0000-000000000000',
+      )
+      expect(two?.error?.toISOString()).toBe(later(90).toISOString())
+    }
   })
 
   it('counts events, issues and people, and draws the series', async () => {

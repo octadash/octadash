@@ -1,5 +1,5 @@
 import type { ClickHouseClient } from '@clickhouse/client'
-import { type Bucket, bucketSql, bucketStarts, ISO_TIMES } from './buckets'
+import { type Bucket, bucketSql, bucketTimes, ISO_TIMES } from './buckets'
 import { toClickHouseTime } from './events'
 import { stamped } from './inserted'
 import type { TrafficScope } from './traffic'
@@ -256,7 +256,7 @@ export async function uptimeHistory(
     format: 'JSONEachRow',
   })
   const rows = await result.json<{ product: string; at: string; checks: string; downs: string }>()
-  const starts = await bucketStarts(client, scope, bucket)
+  const starts = bucketTimes(scope, bucket)
   const found = new Map<string, Map<number, UptimeBucket>>()
   for (const row of rows) {
     const byTime = found.get(row.product) ?? new Map<number, UptimeBucket>()
@@ -321,7 +321,7 @@ export async function responseSeries(
       row.median_ms === null || Number.isNaN(row.median_ms) ? null : Math.round(row.median_ms),
     ]),
   )
-  const starts = await bucketStarts(client, scope, bucket)
+  const starts = bucketTimes(scope, bucket)
   return starts.map((at) => ({ at, medianMs: found.get(at.getTime()) ?? null }))
 }
 

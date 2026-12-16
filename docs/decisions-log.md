@@ -2390,6 +2390,72 @@ Stripe or another provider is down, apart from the product's own downtime.
   structure into a scratch database, never the rows: a full second copy could
   fill the server's disk. The full restore stays in CI on every change.
 
+## Cross-signal diagnoses: sign-ups and security after a deploy, visits without sign-ups (2026-12-16)
+
+Three rows of "Cross-signal diagnoses" in product.md, as signals next to
+"More errors after a deploy".
+
+- **Signals, on by default, never "caused".** Each one says the deploy or the
+  broken sign-up _may_ explain it. A signal sends no message unless a person
+  turns it into an emergency in Alert rules; a diagnosis wrong half the time
+  must not wake anyone.
+- **Fewer sign-ups after a deploy** compares the hours after a production
+  deploy (2 by default) with the same hours of each of the 7 days before,
+  judged once when the hours are over; of two deploys inside them only the
+  last. It needs 5 sign-ups usually in those hours, so small products are not
+  judged on noise. It ends like "More errors": sign-ups back, a later deploy, or
+  a day.
+- **Visits but no sign-ups** reads every product once an hour: zero sign-ups
+  in the last 6 hours while page views kept 70% of the same hours of the 7 days
+  before, with 3 sign-ups usually expected. It catches a broken form hours
+  before "Sign-ups dropped", which needs 24 hours and 4 weeks of history; a
+  product without traffic data is simply not judged (page views come from the
+  same events table, browser or `$screen`).
+- **New security finding after a deploy** links critical and high findings
+  first seen within a day after a production deploy, one signal per deploy.
+  A product whose oldest site or health monitor is younger than the deploy by
+  a day is left out: its first scan finds old problems that no deploy brought.
+  It ends when the findings named are fixed or accepted.
+- **Left for later**: idle product cost, churn after errors, AI cost against
+  revenue. They need the cost split per product and per customer to be read
+  together, which is more than a check.
+
+## Cross-signal diagnoses: charges, cancellations and AI cost against revenue (2026-12-16)
+
+Four more rows of "Cross-signal diagnoses", as signals like the first ones.
+
+- **Visits but no charges** mirrors "Visits but no sign-ups" on `payments`:
+  no charge of any outcome in 12 hours while page views kept 70% of the same
+  hours of the 7 days before, with 5 charges usually expected. A failed charge
+  counts, so it never overlaps "Payments failing": this one means nobody
+  reached the gateway, or the gateway's connection stopped sending (the row
+  "Payment approved + webhook missing" is half of it). Renewals count, which
+  is why the minimum is higher than for sign-ups (zero out of 5 expected is
+  under 1% by chance, read every hour on many products).
+- **Cancellations after errors** matches the subscriptions that ended in 7
+  days (the customer's choice or not known; involuntary ends are "Churn +
+  failed charges") with the customers the errors hit in 4 weeks, through the
+  `customer` tag hashed with each gateway connection, the way Errors marks
+  paying customers. It needs 3 ended and half of them hit, and that share at
+  least twice the share of paying customers hit: errors that hit everyone say
+  nothing about who left. It names the three issues that hit the most of them.
+- **AI cost growing faster than revenue** compares the AI calls the apps
+  reported (US dollars) and revenue less refunds (the organization's currency,
+  at the day's rate) of the last 7 whole days with the weekly average of the 4
+  weeks before: AI 50% over, at least US$ 10 a week, and revenue up less than
+  half as much. Growth rates do not depend on the currency, so the two are
+  compared without converting; the share of revenue it shows is converted.
+  Bills and fixed costs stay out: they do not move with use week to week.
+- **Fewer people activate** was built here too, but the same rule
+  (`activation_dropped`) came first in #205, so this pull request leaves it
+  to that one.
+- **Not built**: "Certificate expiring + high traffic" adds nothing a person
+  would do differently, since an expiring certificate is already an emergency
+  7 days ahead on every site; "Disk growing + logs spiking" needs the disk and
+  the logs of the same machine, and the logs Octadash receives do not say which
+  disk they are written to. "Product with no revenue + recurring cost" waits
+  for the cost split per product to be read by the worker, which today only
+  Costs does.
 ## Customers (B2B accounts) (2026-12-16)
 
 Block C item 2. A customer is what the glossary already called one: who pays a
@@ -2538,3 +2604,85 @@ The first Traffic items of the backlog's "high" list.
   The rate is visitors who reached it over the product's visitors.
 - **Not done**: goal values (revenue per goal), funnels of pages on the
   Traffic page (Product usage has funnels), goals over several products.
+
+## Fast screens with a long history (2026-12-16)
+
+- **A seed and a bench in the repository** (`tools/perf`): 10 products and 90
+  days, at two sizes. `ci` (about 4 million ClickHouse rows) runs in the
+  Performance job of every pull request; `full` (about 40 million) is for a
+  developer machine. Made-up names and an `example.com` owner, never real data.
+- **What fails the build is work, not time.** Each screen and MCP tool has a
+  budget in `tools/perf/budgets.json`: the rows ClickHouse reads (half of
+  headroom, never under 100,000) and the queries it sends (exact). A query that stops using the
+  sort key, a page that reads months it does not show, or a loop of queries
+  goes over it on any machine. Time has a budget too (three times the run),
+  but in CI it is a warning: shared runners vary too much.
+- **Traffic reads the events twice, not 27 times.** All the lists (pages,
+  entry and exit pages, sources, channels, campaigns, countries, browsers,
+  products) come from two `GROUPING SETS` queries, and the totals and the
+  chart from one. Traffic of all products over 7 days went from 14 s to
+  3.5 s on 20 million events; one product to 1.2 s.
+- **A visit belongs to one product.** The same visitor on two products the
+  same day is two visits, as it already was when the screen showed one
+  product. Before, All products counted it once with the entry page of
+  whichever product came first.
+- **Monitored hosts are looked up once every 10 minutes**, not on each load of
+  a settings or Uptime page while the outside watcher is missing. With a
+  slow DNS server each of those pages waited 2 s.
+- **Not now:** daily rollups (materialized views) for ranges over 30 days,
+  where Traffic of all products over 90 days still takes 8 to 16 s on 20
+  million events; Overview in fewer queries (39 for all products, 54 for one);
+  "last data" per source reading 30 days of events, errors and logs on each
+  area page; bounce rate and time on page (#196) reading the page views of
+  both periods again, 9 queries on Traffic instead of 6.
+
+## Fewer queries on the Overview, Traffic and the area pages (2026-12-16)
+
+Measured with the `ci` seed of `tools/perf`; budgets lowered to match.
+
+- **The Overview asks Costs for its totals only.** It showed spend, the
+  previous period, margin, this month and AI, but loaded every table of the
+  Costs page too (AI calls by model, feature, person, session, agent,
+  customer and modality, tools, customers, usage). `loadCosts` takes
+  `summary`, like `lite` but with the previous period. All products went from
+  47 ClickHouse queries to 30, one product from 63 to 43.
+- **Chart hours and days are worked out in code**, not asked of ClickHouse
+  with `WITH FILL` (`bucketTimes`): one query less per chart on the Overview,
+  Uptime, Money and event breakdowns. A test compares it with ClickHouse in
+  zones with daylight saving time, a half-hour zone and one whose clock moves
+  by 30 minutes.
+- **Bounce rate and time on page read the period once.** A `WITH` table used
+  twice is run twice in ClickHouse; the visits and the times were each read
+  two times.
+- **"Last data" of a source reads its last day first**, and the 29 days
+  before only for the products and tables (events, errors, logs) that sent
+  nothing of a kind in that day. A product that sends every day costs a day of
+  rows on the Traffic, Product usage, Logs and Data quality pages, not 30. An
+  event that arrives late with an old time is not taken as the last data when
+  the source also sent in the last day.
+- **Rollups for long ranges: not yet.** An hourly table of page views and
+  visitors per product would make 90 days of Traffic cheap, but: deleting a
+  person's data (LGPD) cannot take a person out of a stored count of
+  visitors; visitors merged from hours can differ by a few from the count of
+  the raw events the Overview and the MCP show; a day in a time zone with a
+  half-hour offset is not made of whole UTC hours; and the lists (pages,
+  sources, countries) would still read the events. Worth it when the volume
+  of an install asks for it, with those four answered first.
+### Revoked certificates (2026-12-16)
+
+- **The revocation list first, OCSP only when there is none.** Every public
+  authority must publish lists, and Let's Encrypt stopped OCSP in August 2025,
+  so asking OCSP first would miss most certificates. A list is read at most
+  once every 6 hours (sooner when its next update says so) and shared by every
+  server under it; lists over 20 MB are not read.
+- **An answer counts only with the authority's signature.** The list or the
+  OCSP answer travels over plain http; without checking the signature, anyone
+  on the network path could mark a good certificate revoked and open an
+  emergency. A delegated OCSP responder counts only when the authority signed
+  it for OCSP signing.
+- **Critical, like an expired domain.** Firefox and many apps refuse a revoked
+  certificate, and the usual reason is a leaked key. Nothing is judged when no
+  list or responder answers, so a network failure never opens or closes it.
+- **Written by hand, no new dependency.** The worker bundle only needs to read
+  a certificate's extensions, a CRL and an OCSP answer and to write one OCSP
+  request; a small DER reader does it, tested against files made with openssl.
