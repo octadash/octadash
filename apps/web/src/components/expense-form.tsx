@@ -2,22 +2,24 @@
 
 import {
   addMonths,
+  cardDueDate,
   EXPENSE_CATEGORIES,
   type Expense,
   type ExpenseKind,
   type ExpenseOwner,
   type ExpenseSplit,
   expenseCharges,
+  type PaymentCard,
   splitCents,
 } from '@octadash/db/expense-rules'
 import { PlusIcon, XIcon } from 'lucide-react'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { useLocale, useTranslations } from 'next-intl'
-import { useState } from 'react'
+import { use, useState } from 'react'
 import { deleteExpenseAction, saveExpenseAction } from '@/actions/expenses'
 import { parseAmount } from '@/lib/costs'
 import { digitsOf, formatMoney } from '@/lib/money'
-import { ActionForm } from './action-form'
+import { ActionForm, FormStateContext } from './action-form'
 import { Option, OptionGroup } from './choice'
 import { Field } from './field'
 import { SubmitButton } from './submit-button'
@@ -156,6 +158,7 @@ export function ExpenseForm({
   currency,
   today,
   product,
+  cards = [],
 }: {
   expense?: Expense
   /** Every product of the organization. */
@@ -165,6 +168,8 @@ export function ExpenseForm({
   today: string
   /** On a product's page: the owner a new expense starts with. */
   product?: Product
+  /** The organization's cards: picking one dates the payment on its bill. */
+  cards?: PaymentCard[]
 }) {
   const t = useTranslations('expenses.form')
   const c = useTranslations('expenses.category')
@@ -210,8 +215,15 @@ export function ExpenseForm({
   const [picking, setPicking] = useState(false)
   const [confirmDelete, setConfirmDelete] = useState(false)
 
-  const firstPaymentOn =
-    when === 'this' ? boughtOn : when === 'next' ? addMonths(boughtOn, 1) : firstDate
+  const [cardId, setCardId] = useState('')
+  const card = cards.find((c) => c.id === cardId)
+  const firstPaymentOn = card
+    ? cardDueDate(boughtOn, card.closingDay, card.dueDay)
+    : when === 'this'
+      ? boughtOn
+      : when === 'next'
+        ? addMonths(boughtOn, 1)
+        : firstDate
   const minor = parseAmount(amount, digits(cur))
   const nameOf = (id: string) => products.find((p) => p.id === id)?.name ?? t('deletedProduct')
   const money = (value: number) =>
@@ -381,7 +393,31 @@ export function ExpenseForm({
           </OptionGroup>
         )}
 
-        {kind !== 'once' ? (
+        {cards.length > 0 && (
+          <Field label={t('card')} hint={t('cardHint')}>
+            <NativeSelect value={cardId} onChange={(e) => setCardId(e.target.value)}>
+              <NativeSelectOption value="">{t('noCard')}</NativeSelectOption>
+              {cards.map((c) => (
+                <NativeSelectOption key={c.id} value={c.id}>
+                  {c.name}
+                </NativeSelectOption>
+              ))}
+            </NativeSelect>
+          </Field>
+        )}
+        {card ? (
+          <p role="status" className="text-sm">
+            {t(kind === 'once' ? 'cardPaid' : 'cardFirst', {
+              date: new Intl.DateTimeFormat(locale, {
+                day: 'numeric',
+                month: 'long',
+                year: 'numeric',
+                timeZone: 'UTC',
+              }).format(new Date(`${firstPaymentOn}T12:00:00Z`)),
+              card: card.name,
+            })}
+          </p>
+        ) : kind !== 'once' ? (
           <fieldset className="flex flex-col gap-2">
             <legend className="mb-1.5 text-sm font-medium">
               {kind === 'installments' ? t('firstInstallment') : t('startsOn')}
@@ -615,6 +651,7 @@ export function ExpenseForm({
 
         <div className="flex flex-wrap items-center gap-2">
           <SubmitButton>{expense ? t('save') : t('create')}</SubmitButton>
+          <SaveAnyway label={t('saveAnyway')} />
           {expense && (
             <Button type="button" variant="ghost" onClick={() => setConfirmDelete(true)}>
               {t('delete')}
@@ -657,5 +694,16 @@ export function ExpenseForm({
         </Dialog>
       )}
     </>
+  )
+}
+
+/** After "this looks like a duplicate": a second button that saves it anyway. */
+function SaveAnyway({ label }: { label: string }) {
+  const state = use(FormStateContext)
+  if (state?.confirm !== 'duplicate') return null
+  return (
+    <SubmitButton variant="outline" name="duplicateOk" value="1">
+      {label}
+    </SubmitButton>
   )
 }

@@ -126,6 +126,11 @@ ferramentas o assistente vê.
 | `databases`        | Monitores: leitura | Cada banco Postgres que um coletor lê: tamanho e crescimento em 24 horas, conexões e o limite do servidor, e as consultas que mais tomaram tempo (24 horas por padrão), com execuções e tempo por execução. |
 | `open_emergencies` | Alertas: leitura | O que está aberto agora: emergências e sinais, desde quando e se alguém está cuidando.                |
 | `traffic`          | Tráfego: leitura | Visitantes e páginas vistas nos últimos dias (7 por padrão, até 90) contra os dias anteriores, com a taxa de rejeição e o tempo na página, as principais páginas (com o tempo), páginas de entrada e de saída e canais (com a taxa de rejeição), origens e países, e qualquer sinal "Visualizações caíram" aberto. |
+| `goals`, `save_goal` | Tráfego: leitura, escrita | As [metas](/pt/send-data/traffic#metas) dos produtos com os visitantes que chegaram em cada uma, quantas vezes e a taxa; adiciona ou muda uma (uma página, `*` para qualquer parte, ou um evento). Passe o id de uma meta ao `traffic` como `goal` para ver de onde vieram os visitantes dela. |
+| `delete_goal`      | Tráfego: escrita e apagar | Apaga uma meta. As visualizações e os eventos continuam. |
+| `traffic_imports`, `import_traffic` | Tráfego: leitura, escrita | O [histórico importado](/pt/send-data/traffic#importar-histórico) do Plausible, com os dias e as visualizações, e a página para enviar uma exportação; importa uma exportação (nome e texto de cada CSV). Os dias a partir da primeira visualização do produto no Octadash ficam de fora. |
+| `delete_traffic_import` | Tráfego: escrita e apagar | Apaga uma importação e os números dela. As visualizações do próprio Octadash continuam. |
+| `web_vitals`       | Tráfego: leitura | A velocidade das páginas como o navegador de quem visita mediu: LCP, INP, CLS, FCP e TTFB no percentil 75 das visualizações, com quantas foram boas, precisam melhorar ou ruins pelos limites do Google, e as páginas com mais visualizações medidas. Por dispositivo ou página. |
 | `app_store`        | Tráfego: leitura | A App Store dos apps iOS de um produto (App Store Connect): o funil da loja por dia com a taxa de cada passo e a conversão, contra o período anterior; downloads por país e origem; sessões, aparelhos e falhas por versão; e cada app com o seu produto e estado (aguardando a Apple, recusado, lendo). |
 | `google_play`      | Tráfego: leitura | O Google Play dos apps Android de um produto (bucket do Play Console e Android vitals): o funil da página na loja por dia contra o período anterior, por país e origem; instalações, desinstalações e aparelhos com o app; taxas e contagens de falhas e ANRs, no total e por código de versão; a nota média, as avaliações novas e os principais problemas; e cada app e conta com o seu estado (sem produto, aguardando dados, com falha, lendo; se a Reporting API está desligada). |
 | `usage`            | Uso do produto: leitura | Pessoas ativas, cadastros e eventos-chave nos últimos dias contra os dias anteriores, os principais eventos com as pessoas por trás deles e qualquer sinal "Cadastros caíram" aberto. |
@@ -141,7 +146,10 @@ ferramentas o assistente vê.
 | `list_source_maps` | Erros: leitura | Os envios de source maps dos builds de um produto (release, maps, arquivos, quando foi enviado e usado) e as variáveis que um build precisa para enviar. |
 | `delete_source_map` | Erros: escrita e apagar | Remove um envio: os erros daquele build deixam de mostrar o código-fonte. |
 | `deploys`          | Erros: leitura | Deploys de toda origem (GitHub, Vercel, Coolify, sentry-cli, `record_deploy`), do mais novo para o mais antigo: status, ambiente, se é produção, versão, commit, mensagem, autor e link; e as conexões do GitHub e da Vercel com o produto de cada repositório ou projeto. |
+| `deploy_health`    | Erros: leitura | Como cada produto publica, por produto e por repositório ou app: deploys em produção por semana, falhas e a taxa de falha, o tempo do meio até um deploy funcionar de novo, rollbacks e deploys seguidos de emergência em até 2 horas (com links). |
 | `record_deploy`    | Erros: escrita | Registra um deploy vindo de um CI ou script (`POST /api/v1/record_deploy`); o mesmo `id` atualiza o mesmo deploy. |
+| `email`            | Uso do produto: leitura | O que o Resend, o Postmark e o Amazon SES disseram dos e-mails de um período: enviados, entregues, recusas definitivas e temporárias, reclamações de spam, falhas, com percentuais; cada tipo de e-mail (etiqueta) com a última entrega; os últimos problemas (só o domínio de quem recebeu) e cada remetente com a conferência do DKIM. |
+| `email_connections` | Configurações: leitura | As conexões de webhook de e-mail, se a prova delas está configurada, e cada remetente com produto, seletor DKIM e conferência. |
 | `issue_trackers`   | Erros: leitura | Os gerenciadores de issues conectados (GitHub Issues, Linear, Jira) com para onde cada um manda, e as issues já abertas de um erro ou emergência. |
 | `open_tracker_issue` | Erros: escrita (alertas: escrita para emergência) | Abre uma issue em um gerenciador a partir de um erro ou emergência, como **Abrir issue**; escreve título e texto quando não vêm, e guarda o link. |
 | `money`            | Dinheiro: leitura | Receita, MRR, novas assinaturas, churn e cobranças falhas de um período (ou dos dias `from` a `to`) contra o anterior, por produto, com os últimos pagamentos, e como o MRR mudou (`mrrMovements`, cancelamento voluntário e involuntário). |
@@ -168,9 +176,9 @@ ferramentas o assistente vê.
 | `list_keys`        | Origens e chaves: leitura | As chaves de uma origem: a atual e as antigas ainda dentro da sobreposição. |
 | `rotate_key`       | Origens: leitura, chaves: escrita | Cria uma chave nova; a antiga continua valendo agora, por uma hora, um dia ou uma semana. |
 | `stop_old_key`     | Origens: leitura, chaves: escrita | Para uma chave antiga antes do fim da sobreposição. |
-| `check_url`        | Monitores: escrita | Uma checagem real, igual a **Checar agora** no painel: status, tempo, certificado e http para https de um endereço; se uma porta TCP ou UDP responde, e o que respondeu; o que a página de status de um fornecedor informa. |
-| `create_monitor`   | Monitores: escrita | Vigia um site, um endpoint `/health`, um heartbeat (a cada intervalo, todo dia em um horário, ou um cron) uma porta TCP ou UDP (com mensagem, `sip_options` para SIP e um texto que a resposta deve conter) ou um [fornecedor](/pt/use/uptime#fornecedores) (`kind: "status"` com `provider`, ou `url` para outra página de status). Devolve o endereço do heartbeat. Mesmo produto e endereço devolve o que já existe. |
-| `update_monitor`   | Monitores: escrita | Muda nome, endereço, mensagem, texto esperado, intervalo, tempo limite, tolerância ou agenda de um monitor, ou pausa. |
+| `check_url`        | Monitores: escrita | Uma checagem real, igual a **Checar agora** no painel: status, tempo, certificado e http para https de um endereço; se uma porta TCP ou UDP responde, e o que respondeu; o que a página de status de um fornecedor informa, com todas as partes que ela lista (`parts`). |
+| `create_monitor`   | Monitores: escrita | Vigia um site, um endpoint `/health`, um heartbeat (a cada intervalo, todo dia em um horário, ou um cron) uma porta TCP ou UDP (com mensagem, `sip_options` para SIP e um texto que a resposta deve conter) ou um [fornecedor](/pt/use/uptime#fornecedores) (`kind: "status"` com `provider`, ou `url` para outra página de status, `parts` para só as partes que o produto usa e `used_by` para os outros produtos que usam). Devolve o endereço do heartbeat. Mesmo produto e endereço devolve o que já existe. |
+| `update_monitor`   | Monitores: escrita | Muda nome, endereço, mensagem, texto esperado, partes da página de status, intervalo, tempo limite, tolerância ou agenda de um monitor, ou pausa; `used_by` define os produtos que usam um fornecedor. |
 | `set_slo`          | Monitores: escrita | Define ou remove a meta mensal de disponibilidade (SLO) de um produto ou de um monitor dele. |
 | `set_container_product` | Monitores: escrita | Dá a apps, serviços ou bancos de uma plataforma o seu produto (ou nenhum), como a escolha da página da conexão. |
 | `set_store_app_product` | Tráfego: escrita | Dá a apps do App Store Connect o seu produto (ou nenhum), como a escolha da página da conta, e pede os relatórios à Apple. |
@@ -180,6 +188,9 @@ ferramentas o assistente vê.
 | `connect_deploys`  | Configurações: escrita | Cria o endereço do webhook para onde o GitHub ou a Vercel mandam deploys e responde com a página da conexão, onde o secret aparece ou é colado. |
 | `set_deploy_target_product` | Configurações: escrita | Dá a um repositório do GitHub ou projeto da Vercel o seu produto (ou nenhum), com os deploys antigos, como a escolha da página da conexão. |
 | `remove_deploy_connection` | Configurações: escrita e apagar | Remove uma conexão do GitHub ou da Vercel com os deploys que ela trouxe. |
+| `connect_email`    | Configurações: escrita | Cria o endereço do webhook para onde o Resend, o Postmark ou o Amazon SES mandam eventos de e-mail e responde com a página da conexão, onde ficam o segredo ou a senha. |
+| `set_email_sender` | Configurações: escrita | Dá a um domínio de envio ou stream do Postmark o produto (ou nenhum) e o seletor DKIM, como a página da conexão. |
+| `remove_email_connection` | Configurações: escrita e apagar | Remove uma conexão de e-mail com os remetentes. Os eventos já recebidos ficam. |
 | `connect_issue_tracker` | Configurações: escrita | Responde com a página onde o gerenciador é conectado e o que cada um precisa; o token é colado lá, nunca no chat. |
 | `remove_issue_tracker` | Configurações: escrita e apagar | Remove a conexão de um gerenciador e o token. Issues já abertas continuam. |
 | `delete_monitor`   | Monitores: escrita e apagar | Para e apaga um monitor. |
@@ -201,9 +212,9 @@ ferramentas o assistente vê.
 | `accept_finding` | Monitores: escrita | Aceita o risco de um achado, com o motivo, ou desfaz (`accepted: false`). |
 | `login_failures` | Monitores: leitura | Logins falhos por produto: o evento escolhido, as últimas 24 horas e 7 dias, e nomes de evento que parecem login falho. |
 | `set_login_event` | Monitores: escrita | Escolhe o evento que um produto manda quando um login falha, ou para de contar (`event: null`). |
-| `repositories` | Monitores: leitura | As conexões do GitHub e os repositórios que elas alcançam, com produto e última leitura dos lockfiles. |
+| `repositories` | Monitores: leitura | As conexões do GitHub, GitLab e Bitbucket e os repositórios que elas alcançam, com produto e última leitura dos lockfiles. |
 | `set_repositories` | Monitores: escrita | Dá repositórios a um produto, deixa de lado ou volta para não atribuído. |
-| `remove_code_host` | Monitores: escrita e apagar | Remove uma conexão do GitHub com o token e os repositórios. |
+| `remove_code_host` | Monitores: escrita e apagar | Remove uma conexão (GitHub, GitLab ou Bitbucket) com o token e os repositórios. |
 | `seo_findings` | Monitores: leitura | O que as [checagens de SEO](/pt/use/seo) diárias acharam nas páginas que os monitores de Site vigiam (robots.txt, sitemap, noindex, canônico, título, Open Graph, dados estruturados, links quebrados), com gravidade e estado, e as visitas da busca dos últimos 7 dias contra uma semana normal. |
 | `set_seo_finding_aside` | Monitores: escrita | Deixa um achado de SEO de lado, com o motivo, ou traz de volta (`aside: false`). |
 | `subdomains` | Monitores: leitura | Os subdomínios que os logs de transparência de certificados mostram nos domínios monitorados, cada um com o produto, sem produto ou deixado de lado, e se é novo. |
@@ -228,6 +239,10 @@ ferramentas o assistente vê.
 | `postmortem` | Alertas: leitura | O pós-incidente de um incidente: estado, resumo, impacto, causa, o que resolveu, as ações e a linha do tempo do incidente. Veja [Pós-incidente](/pt/use/postmortems). |
 | `save_postmortem` | Alertas: escrita | Escreve o pós-incidente de um incidente (só as partes enviadas mudam) e muda o estado entre rascunho, revisão e revisado. |
 | `draft_postmortem` | Alertas: escrita | Pede à IA da própria organização que escreva as partes vazias de um pós-incidente e espera. Nunca troca o que alguém escreveu. |
+| `list_actions` | Alertas: leitura | As [ações em uma emergência](/pt/use/actions) de um produto, sem o segredo, e com o id de uma emergência as execuções nela. |
+| `save_action` | Alertas: escrita | Adiciona ou muda uma ação: nome, quando usar, método, endereço, um cabeçalho secreto e um corpo JSON. |
+| `delete_action` | Alertas: apagar | Apaga uma ação; as execuções passadas ficam nas emergências. |
+| `run_action` | Alertas: escrita | Roda uma ação em uma emergência do produto dela, em seu nome, e devolve o que o endereço respondeu. Só quando você pede. |
 | `update_issue`     | Erros: escrita | Resolver, resolver na próxima versão, ignorar (até mais eventos, mais pessoas, um dia ou para sempre), reabrir, assumir ou largar um issue. |
 | `list_comments`    | Erros: leitura | Os comentários de um erro: quem, quando, o texto e quem foi citado. |
 | `add_comment`      | Erros: escrita | Comenta em um erro como você; `mention` avisa membros do jeito que cada um escolheu em Notificações. |
@@ -247,6 +262,8 @@ ferramentas o assistente vê.
 | `data_kept`        | Produtos: leitura | Quantos dias cada produto guarda eventos, erros e logs, com as opções. |
 | `set_data_kept`    | Produtos: escrita | Muda um deles. Uma opção menor apaga os dados mais antigos, então também precisa de Apagar naquele item (eventos: tráfego e uso do produto). |
 | `set_person_profiles` | Uso do produto: escrita | Liga ou desliga o perfil de pessoa em um produto; desligar apaga os perfis guardados. Veja [Perfil de pessoa](/pt/send-data/product-usage#perfil-de-pessoa). |
+| `set_click_capture`, `clicks` | Uso do produto: escrita, leitura | Liga ou desliga a [captura de cliques](/pt/send-data/product-usage#clicks) em um produto; os links e botões mais clicados, cliques de raiva e cliques mortos de todas as páginas ou de uma, com as páginas mais movimentadas. |
+| `surveys`, `save_survey`, `delete_survey` | Uso do produto: leitura, escrita, exclusão | As [pesquisas](/pt/send-data/product-usage#surveys) de um produto (NPS, CSAT, botão de feedback) com vezes mostrada, respostas por nota, NPS ou CSAT e os últimos comentários; cria, muda, liga ou desliga e apaga. |
 | `search_people` | Uso do produto: leitura | Pessoas de um produto com perfil ligado, vistas por último primeiro; acha um id exato, parte de um id ou parte do valor de uma propriedade. |
 | `person` | Uso do produto: leitura | Uma pessoa: as propriedades que o app definiu, primeira e última vez vista, e os últimos eventos, erros e pagamentos dela. |
 | `set_activation` | Uso do produto: escrita | Escolhe o evento de ativação de um produto e os dias sem nenhum evento que tornam alguém inativo. Veja [Ativação e pessoas inativas](/pt/send-data/product-usage#ativação-e-pessoas-inativas). |
@@ -295,6 +312,8 @@ ferramentas o assistente vê.
 | `delete_usage_price` | Custos: escrita e apagar | Apaga um preço e franquia com o histórico. Os usos continuam. |
 | `list_expenses` | Custos: leitura | Os [gastos](/pt/use/result) registrados (à vista, parcelado, recorrente) e quem paga cada um; com um mês, as cobranças dele. |
 | `add_expense`, `update_expense` | Custos: escrita | Registra ou muda um gasto: valor, como paga, quando cai a primeira cobrança, os meses de uso que ele paga (`covers_months`) e quem paga (um produto, produtos escolhidos por percentual, partes iguais, tráfego ou receita, todos, geral, ignorar). |
+| `list_cards`, `save_card`, `delete_card` | Custos: leitura, escrita, exclusão | Os cartões de crédito com que a organização paga (dia em que cada fatura fecha e vence). `add_expense` e `update_expense` aceitam `card` para pôr o pagamento no vencimento da fatura. |
+| `attach_receipt`, `remove_receipt` | Custos: escrita | Anexa um comprovante a um gasto (um PDF ou uma foto de até 10 MB, em base64), trocando o que ele tinha, ou tira. `list_expenses` mostra nome, tipo e tamanho. |
 | `delete_expense` | Custos: escrita e apagar | Exclui um gasto de todos os meses em que contou. |
 | `result` | Dinheiro: leitura, Custos: leitura | [Resultado](/pt/use/result): receita bruta, taxas do gateway, imposto, receita líquida, custos e resultado por produto, no mês, no ano e desde o início; por mês de uso (padrão) ou quando paga. |
 | `set_tax_rate` | Custos: escrita | O percentual da receita pago em imposto, da organização ou de um produto, para a estimativa até o imposto pago ser registrado. |

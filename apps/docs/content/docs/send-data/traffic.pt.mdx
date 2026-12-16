@@ -3,10 +3,13 @@ title: Tráfego
 description: Visitantes, páginas, de onde vêm e o país, com um script pequeno.
 ---
 
-Sem cookies e, por padrão, sem banner de consentimento. O script tem menos de
-2,5 KB, acompanha a navegação em apps de página única e ignora visitas de
-`localhost`. O mesmo script também relata os erros não tratados da página
-(Erros) e envia eventos `track` (Uso), então você o instala uma vez por origem.
+Sem cookies e, por padrão, sem banner de consentimento. O script tem cerca de
+5 KB comprimido, acompanha a navegação em apps de página única e ignora visitas
+de `localhost`. O mesmo script também relata os erros não tratados da página
+(Erros), envia eventos `track` (Uso), mede a velocidade de cada página
+([abaixo](#speed)) e manda `console.error` e `console.warn` para
+[Logs](/pt/send-data/logs#browser-console), então você o instala uma vez por
+origem.
 
 ## Adicione o script
 
@@ -47,6 +50,13 @@ sinal **Visualizações caíram**: as pessoas vieram e não foram contadas.
   o consentimento onde a lei pedir. Configure por origem no painel.
 - `data-local`: conta visitas de `localhost`, para testes.
 - `data-consent`: espera o seu banner de consentimento (abaixo).
+- `data-vitals="off"`: não mede a velocidade da página.
+- `data-console="off"`: não manda `console.error` e `console.warn` para Logs.
+- `data-clicks="off"`: não captura cliques, mesmo onde o produto ligou
+  [Cliques](/pt/send-data/product-usage#clicks).
+- `data-surveys="off"`: não mostra nenhuma
+  [pesquisa](/pt/send-data/product-usage#surveys);
+  `data-feedback-button="off"` esconde só o botão de feedback.
 
 ## Consentimento
 
@@ -80,8 +90,12 @@ tratamento de dados.
 
 ## Os números
 
-Uma visita é o dia de um visitante: o script não guarda sessão, então duas abas
-no mesmo dia são uma visita.
+Uma visita é o dia de um visitante, então duas abas no mesmo dia são uma
+visita. Cada aba também tem um id de sessão, criado quando a página carrega e
+guardado só na memória (sem cookie, nada fica no navegador): dura enquanto a
+aba fica no site, inclusive na navegação sem recarregar, e liga as
+visualizações, eventos, erros e linhas de console daquela aba. Recarregar a
+página inteira começa outra.
 
 | Número | O que conta |
 | ------ | ----------- |
@@ -97,6 +111,73 @@ direto), origens e campanhas com a taxa de rejeição; páginas mais vistas com 
 tempo na página; páginas de entrada (onde a visita começou) e de saída (onde
 terminou) com a taxa de rejeição. Qualquer linha filtra a página toda, e
 **Detalhes** lista todos os valores com download em CSV. Pelo MCP: `traffic`.
+
+## Metas
+
+Uma meta é uma página ou um evento que você quer que os visitantes alcancem: a
+página que agradece a compra (`/obrigado`), qualquer passo que termina um
+checkout (`/checkout/*/pronto`, onde `*` vale qualquer parte) ou um evento que
+o script ou o app envia (`signed_up`). **Metas**, na página de Tráfego de um
+produto, lista cada uma com os visitantes que chegaram lá no período e a parte
+dos visitantes do produto que isso representa.
+
+Escolha uma meta para ficar só com as visitas que a alcançaram: todos os
+números e listas da página acompanham, então Canais e Origens passam a dizer
+de onde vieram os visitantes que converteram, e as páginas de entrada onde
+começaram. Donos, admins e membros adicionam, mudam e apagam metas (**Nova
+meta**, o lápis); leitores veem. Um produto guarda até 20. Pelo MCP: `goals`,
+`save_goal`, `delete_goal` e `goal` no `traffic`.
+## Velocidade [#speed]
+
+O card **Velocidade** mostra as Core Web Vitals do Google como o navegador de
+quem visita mediu, no percentil 75 das visualizações (três em cada quatro foram
+pelo menos tão rápidas, que é como o Google avalia uma página), com a fatia de
+visualizações boas, que precisam melhorar e ruins:
+
+| Medida | O que mede | Bom até | Ruim acima de |
+| ------ | ---------- | ------: | ------------: |
+| LCP, Carregamento | Quando apareceu a maior imagem ou bloco de texto | 2,5 s | 4 s |
+| INP, Resposta | Quanto a página demorou para responder a um clique, toque ou tecla (a mais lenta da visita) | 200 ms | 500 ms |
+| CLS, Estabilidade | Quanto a página se mexeu diante de quem lia | 0,1 | 0,25 |
+| FCP, Primeira pintura | Quando apareceu o primeiro texto ou imagem | 1,8 s | 3 s |
+| TTFB, Resposta do servidor | Quanto o servidor demorou para começar a responder | 800 ms | 1,8 s |
+
+Abaixo, as páginas com mais visualizações medidas e o LCP, INP e CLS de cada
+uma; uma página filtra o Tráfego todo. Os filtros valem para o card também:
+clique em **Celular** em Dispositivos para ver a velocidade nos celulares.
+
+- O script mede como a biblioteca `web-vitals` do Google e manda um evento
+  `$web_vitals` por visualização quando a aba some ou a próxima página abre (de
+  novo só se algum valor mudou). LCP, FCP e TTFB são da página que carregou; INP
+  e CLS de cada página, inclusive as abertas sem recarregar.
+- Navegadores sem essas medidas (Safari antes do 26, Firefox no INP) mandam o
+  que têm. Não há nada para configurar.
+- O posthog-js manda `$web_vitals` com os mesmos nomes, então as medidas dele
+  contam também.
+- Pelo MCP: `web_vitals`.
+
+## Importar histórico
+
+Vindo do Plausible? Traga os números que ele contou antes do Octadash. No
+Plausible, abra as configurações do site, depois **Imports & Exports** >
+**Export data**; ele manda um zip por e-mail. No Octadash, abra **Configurar
+Tráfego** do produto, depois **Importar histórico**, e envie o zip como veio
+(ou os arquivos CSV que estão dentro dele; `imported_visitors` é obrigatório).
+
+Visitantes, visualizações, rejeições, páginas, páginas de entrada e de saída,
+origens e campanhas, países, dispositivos, navegadores e sistemas passam a
+somar no Tráfego, por dia, nos dias antes da primeira visualização do produto
+no Octadash. Os dias que as duas ferramentas contaram ficam de fora, e os dias
+que outra importação já trouxe são recusados, então nada conta duas vezes. Os
+visitantes de cada dia são somados entre os dias, porque a exportação traz
+esse número por dia. O histórico conta enquanto não houver filtro que não seja
+de produto (a exportação não tem visitas para filtrar por origem, página ou
+meta); uma linha abaixo do gráfico diz quando ele entra ou fica de fora. Tempo
+na página e metas são só do Octadash. Cada linha dos arquivos fica guardada
+como veio, com regiões, cidades e versões, até a importação ser apagada
+(**Apagar** nela). Qualquer pessoa que não seja leitor importa e apaga. Pelo
+MCP: `traffic_imports`, `import_traffic` (o texto CSV de cada arquivo) e
+`delete_traffic_import`.
 
 ## O que é guardado
 

@@ -60,7 +60,7 @@ export function parsePostHogBody(request: PostHogRequest): unknown {
 
 /**
  * Events that are not product events: autocapture clicks, recordings, flag
- * calls, web vitals, surveys shown, person and group updates. They are not
+ * calls, surveys shown, person and group updates. They are not
  * thrown away: each goes to `received` as it came (masked), for the areas that
  * will read them. Exceptions go to Errors.
  */
@@ -70,7 +70,6 @@ export const NOT_PRODUCT_EVENTS = new Set([
   '$dead_click',
   '$copy_autocapture',
   '$snapshot',
-  '$web_vitals',
   '$feature_flag_called',
   '$feature_view',
   '$feature_interaction',

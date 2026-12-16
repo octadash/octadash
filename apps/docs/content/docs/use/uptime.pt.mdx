@@ -127,35 +127,67 @@ sem meta própria segue a do produto. No primeiro dia de cada mês o
 [resumo diário](/pt/use/daily-summary) traz o mês que terminou, produto por produto,
 contra a meta.
 
+## Deploys
+
+**Deploys**, em Disponibilidade, mostra como cada produto publica: deploys em
+produção por semana, falhas e o tempo até um deploy funcionar de novo, rollbacks
+e deploys seguidos de emergência em até 2 horas. Veja
+[Deploys](/pt/use/deploys#como-cada-produto-publica).
+
 ## Fornecedores
 
 Muitas vezes o produto para porque um fornecedor de que ele depende parou: a
 API de IA, a hospedagem, o gateway de pagamento. **Novo monitor** > **Status de
 fornecedor** acompanha um deles sem código nenhum:
 
-- Escolha OpenAI, Anthropic, Vercel, Cloudflare, GitHub, Supabase, Asaas,
-  RevenueCat ou Stripe, ou **Outra página de status** e cole o endereço
-  Statuspage dela (termina em `/api/v2/summary.json`; páginas do Atlassian
-  Statuspage e do incident.io servem esse endereço).
+- Escolha um da lista: pagamentos (Stripe, Asaas, Mercado Pago, Pagar.me,
+  RevenueCat), IA (OpenAI, Anthropic, OpenRouter), hospedagem e dados (Vercel,
+  Netlify, Render, Fly.io, DigitalOcean, Cloudflare, Supabase, Upstash) e
+  ferramentas (GitHub, Clerk, Resend, Twilio, Expo, Sentry). Ou **Outra
+  página de status** e cole o endereço do JSON dela: `/api/v2/summary.json`
+  para páginas do Atlassian Statuspage e do incident.io, `/config.json` para
+  páginas de status do Datadog.
 - O Octadash lê a página a cada 5 minutos. O monitor fica fora enquanto o
   fornecedor informa falha parcial ou geral. Serviço lento ou manutenção
   planejada deixam o monitor no ar, com as palavras do fornecedor na checagem.
-- A Stripe não tem página de status que o Octadash consiga ler, então conta a
-  API dela responder.
+- **O que o produto usa**: a página inteira por padrão. **Só algumas partes**
+  lista todas as partes da página (a Cloudflare tem centenas, uma por cidade)
+  para você marcar as que o produto usa, com busca a partir de 12. Aí só conta
+  a falha dessas partes, então uma região ou serviço que você não usa fica
+  quieto. Uma parte que o fornecedor renomeia aparece como "não está mais na
+  página" até você desmarcar.
+- Monitores da Stripe criados antes de a Stripe ser lida pela página de status
+  continuam checando se a API dela responde.
 - A falha de um fornecedor abre um sinal **Falha de fornecedor** no produto, e
   não uma emergência, porque não é culpa do seu produto. Mude a regra para
   emergência se o produto para sem esse fornecedor.
 
-Monitores de fornecedor contam na disponibilidade do produto como qualquer
-outro monitor. Para separar, ponha os fornecedores em um produto só deles. Eles
+**Um monitor para todos os produtos que usam um fornecedor.** No monitor de
+fornecedor, marque **Outros produtos que usam**. Quando o fornecedor informa
+falha:
+
+- As emergências desses produtos mostram **Fornecedores fora perto dela**, e as
+  mensagens de alerta ganham uma linha ("OpenAI, que este produto usa, informa
+  uma falha agora. Pode ser a causa."). Dez produtos fora juntos leem isso uma
+  vez.
+- A Disponibilidade deles mostra o fornecedor em **Fornecedores que usa**.
+- O [Explicar com IA](/pt/use/ai-explain) recebe a falha como evidência.
+- Só o produto onde o monitor está abre o sinal do próprio fornecedor, um
+  incidente compartilhado: a mensagem e a página dele citam os outros produtos
+  que o usam ("Blog, Loja também usam, então pode ser o mesmo incidente lá.").
+
+Monitores de fornecedor contam na disponibilidade do produto onde estão como
+qualquer outro monitor. Para separar, ponha os fornecedores em um produto só
+deles (um produto "Fornecedores") e marque os produtos que usam cada um. Eles
 são lidos só deste servidor, não de [outros lugares](/pt/self-hosting/check-locations).
 
 ## Mesmo servidor
 
 Quando o endereço de um monitor aponta para o servidor onde o Octadash roda, a
 Disponibilidade avisa: se esse servidor cair, o Octadash cai junto e ninguém é
-avisado. Configure o [vigia externo](/pt/self-hosting/outside-watcher) ou
-monitore esse produto de outro servidor.
+avisado. Configure o [vigia externo](/pt/self-hosting/outside-watcher) e adicione um
+[local de checagem](/pt/self-hosting/check-locations) em outro servidor, para
+esse produto também ser checado de fora dele.
 
 ## Emergências e sinais
 
@@ -187,22 +219,24 @@ um produto:
 | Menos cadastros depois de um deploy | um sinal: os cadastros nas horas depois de um [deploy](/pt/use/deploys#menos-cadastros-depois-de-um-deploy) de produção ficaram bem abaixo das mesmas horas dos 7 dias anteriores, com um mínimo | 2 horas, 60% abaixo, 5 esperados |
 | Achado de segurança novo depois de um deploy | um sinal: um [achado de segurança](/pt/use/security) crítico ou alto visto pela primeira vez até um dia depois de um [deploy](/pt/use/deploys#achado-de-segurança-novo-depois-de-um-deploy) de produção | sinal |
 | Evento-chave parou    | um evento-chave não chegou no tempo que costuma levar, em um horário em que veio em pelo menos 6 dos últimos 7 dias, com um mínimo (um evento mais raro precisa de um [alerta de evento](/pt/send-data/product-usage#alertas-de-evento)) | 5 eventos, 30 minutos  |
-| Serviço parou de enviar | um [serviço](/send-data/logs#serviço-que-parou-de-enviar) não enviou log, trace nem métrica por um múltiplo do maior silêncio dele neste horário nos últimos 7 dias, em um horário em que envia quase todo dia, com um mínimo (cada serviço pode ser desligado ou ter minutos fixos) | 2 × o maior silêncio, 10 minutos |
+| Serviço parou de enviar | um [serviço](/pt/send-data/logs#serviço-que-parou-de-enviar) não enviou log, trace nem métrica por um múltiplo do maior silêncio dele neste horário nos últimos 7 dias, em um horário em que envia quase todo dia, com um mínimo (cada serviço pode ser desligado ou ter minutos fixos) | 2 × o maior silêncio, 10 minutos |
 | Visualizações caíram  | um sinal: visualizações em 24 horas bem abaixo de um dia normal enquanto o servidor mantém o ritmo, com um mínimo | 30% abaixo, 100 por dia |
 | Cadastros caíram      | um sinal: cadastros das últimas 24 horas abaixo do esperado, com um mínimo         | 30% abaixo, 10 esperados |
 | Visitas sem cadastro  | um sinal: nenhum cadastro nas últimas horas enquanto as visualizações mantiveram parte das mesmas horas dos 7 dias anteriores, com um mínimo ([mais](/pt/send-data/product-usage#visitas-sem-cadastro)) | 6 horas, 70% do tráfego, 3 esperados |
 | Pessoas ficando inativas | um sinal: pessoas que ficaram os dias de inatividade do produto sem nenhum evento, nos últimos 7 dias, acima da média semanal das 4 semanas anteriores, com um mínimo ([ativação e pessoas inativas](/pt/send-data/product-usage#ativação-e-pessoas-inativas)) | 50% acima, 10 pessoas |
+| NPS caiu | um sinal: o NPS de um produto nos últimos 30 dias abaixo dos 30 dias anteriores, com um mínimo de respostas em cada ([pesquisas](/pt/send-data/product-usage#surveys)) | 10 pontos, 20 respostas |
 | Pico de login falho | um sinal: logins falhos na última hora, contados pelo evento que o produto escolheu, acima do normal por hora da semana anterior ([logins falhos](/pt/use/security#logins-falhos)) | 5× o normal, 20 falhas |
 | Produtos pararam juntos | um sinal: vários produtos que mandam eventos na maioria das horas pararam ao mesmo tempo, cada um por alguns minutos ou três dos intervalos normais dele ([qualidade dos dados](/pt/use/data-quality#produtos-pararam-juntos)) | 2 produtos, 30 minutos |
 | Alerta de log         | uma busca salva em Logs com Alerta ligado encontrou uma linha                       | acaba após 15 minutos sem nada |
-| Alerta de evento      | um [alerta de evento](/send-data/product-usage#alertas-de-evento) passou do limite (cada alerta diz se é emergência ou sinal) | os seus alertas |
-| Alerta de métrica     | um [alerta de métrica](/send-data/logs#alertas-de-métrica) passou do limite (cada alerta diz se é emergência ou sinal) | os seus alertas |
+| Alerta de evento      | um [alerta de evento](/pt/send-data/product-usage#alertas-de-evento) passou do limite (cada alerta diz se é emergência ou sinal) | os seus alertas |
+| Alerta de métrica     | um [alerta de métrica](/pt/send-data/logs#alertas-de-métrica) passou do limite (cada alerta diz se é emergência ou sinal) | os seus alertas |
 | Pagamentos falhando   | uma parte das cobranças em 15 minutos falhou, com um mínimo                        | 20%, 10 cobranças      |
 | Visitas sem cobrança  | um sinal: nenhuma cobrança, nem uma que falhou, nas últimas horas enquanto as visualizações mantiveram parte das mesmas horas dos 7 dias anteriores, com um mínimo ([mais](/pt/use/money#sinais-entre-áreas)) | 12 horas, 70% do tráfego, 5 esperadas |
 | Cancelamentos depois de erros | um sinal: a maior parte das assinaturas pagas que terminaram em 7 dias era de clientes atingidos pelos erros, pelo menos o dobro da parte dos clientes pagantes atingidos ([mais](/pt/use/money#sinais-entre-áreas)) | 3 terminadas, 50% com erros |
 | Custo disparado       | uma hora custou algumas vezes a hora normal, com um mínimo                         | 3 vezes, US$ 5         |
 | Custo de IA crescendo mais que a receita | um sinal: as chamadas de IA dos últimos 7 dias custaram bem mais que uma semana normal enquanto a receita cresceu menos da metade disso ([mais](/pt/use/costs#custo-de-ia-e-receita)) | 50% acima, US$ 10 por semana |
 | Franquia grátis       | um sinal: uma [franquia grátis](/pt/send-data/costs#prices-and-free-tiers) chegou à porcentagem de aviso neste período, ou acabou | a porcentagem de cada preço |
+| Orçamento             | um sinal: a previsão do mês chegou ao percentual de aviso do [orçamento](/pt/use/costs) de um produto, ou passou dele; lido a cada hora | o percentual de cada orçamento |
 | Erro novo             | um erro aparece pela primeira vez (um aviso, desligado por padrão)                 | desligado              |
 | Segurança, uma por gravidade | as [checagens de segurança](/pt/use/security#alertas) diárias acharam um problema novo dessa gravidade, ou um voltou | crítica: emergência; alta e média: sinal; baixa: desligada |
 | Site escondido da busca | um sinal: as [checagens de SEO](/pt/use/seo#alertas) diárias acharam um site feito para ser achado fechado para os buscadores (robots.txt com erro ou fechado, `noindex`) | sinal |
@@ -210,8 +244,8 @@ um produto:
 
 Cada emergência acaba sozinha quando a causa some: o site responde, o job chama
 de novo, os erros voltam para baixo do limite. Durante uma
-[janela de manutenção](/use/maintenance) programada nenhuma emergência abre
-para o que ela cobre, e uma [página de status](/use/status-pages) avisa os
+[janela de manutenção](/pt/use/maintenance) programada nenhuma emergência abre
+para o que ela cobre, e uma [página de status](/pt/use/status-pages) avisa os
 clientes.
 
 Para um time, o [Plantão](/pt/use/on-call) acrescenta escalas e políticas de

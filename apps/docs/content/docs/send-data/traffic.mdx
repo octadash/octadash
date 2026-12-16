@@ -3,11 +3,12 @@ title: Traffic
 description: Visitors, pages, where they come from and their country, from one small script.
 ---
 
-No cookies and, by default, no consent banner needed. The script is under
-2.5 KB, follows client-side navigation in single-page apps and skips visits
-from `localhost`. The same script also reports the page's uncaught errors
-(Errors) and sends `track` events (Product usage), so you install it once per
-source.
+No cookies and, by default, no consent banner needed. The script is about
+5 KB gzipped, follows client-side navigation in single-page apps and skips
+visits from `localhost`. The same script also reports the page's uncaught
+errors (Errors), sends `track` events (Product usage), measures each page's
+speed ([below](#speed)) and sends `console.error` and `console.warn` to
+[Logs](/send-data/logs#browser-console), so you install it once per source.
 
 ## Add the script
 
@@ -48,6 +49,13 @@ signal: people came and were not counted.
   included where the law asks for it. Set it per source in the panel.
 - `data-local`: counts visits from `localhost`, for testing.
 - `data-consent`: waits for your consent banner (below).
+- `data-vitals="off"`: does not measure the page's speed.
+- `data-console="off"`: does not send `console.error` and `console.warn` to
+  Logs.
+- `data-clicks="off"`: does not capture clicks, even where the product turned
+  [Clicks](/send-data/product-usage#clicks) on.
+- `data-surveys="off"`: shows no [survey](/send-data/product-usage#surveys);
+  `data-feedback-button="off"` hides only the feedback button.
 
 ## Consent
 
@@ -81,8 +89,11 @@ agreement.
 
 ## The numbers
 
-A visit is one visitor's day: the script keeps no session, so two tabs on the
-same day are one visit.
+A visit is one visitor's day, so two tabs on the same day are one visit. Each
+tab also has a session id, made when the page loads and kept only in memory
+(no cookie, nothing stored): it lasts while the tab stays on the site,
+client-side navigation included, and ties that tab's page views, events,
+errors and console lines together. A full page load starts another.
 
 | Number | What it counts |
 | ------ | -------------- |
@@ -98,6 +109,72 @@ direct), referrers and campaigns with their bounce rate; top pages with their
 time on page; entry pages (where visits started) and exit pages (where they
 ended) with their bounce rate. Any row filters the whole page, and
 **Details** lists every value with a CSV download. Through MCP: `traffic`.
+
+## Goals
+
+A goal is a page or an event you want visitors to reach: the page that thanks
+for a purchase (`/thanks`), any step that ends a checkout (`/checkout/*/done`,
+where `*` stands for any part), or an event the script or the app sends
+(`signed_up`). **Goals** on a product's Traffic page lists each one with the
+visitors who reached it in the period and the share of the product's visitors
+that is.
+
+Choose a goal to keep only the visits that reached it: every number and list
+of the page follows, so Channels and Referrers then say where converting
+visitors came from, and the entry pages where they started. Owners, admins
+and members add, change and delete goals (**New goal**, the pencil); viewers
+see them. A product keeps up to 20. Through MCP: `goals`, `save_goal`,
+`delete_goal`, and `goal` on `traffic`.
+## Speed [#speed]
+
+The **Speed** card shows Google's Core Web Vitals as your visitors' browsers
+measured them, at the 75th percentile of page views (three in four views were
+at least this fast, which is how Google judges a page), with the share of
+views that were good, needed improvement or were poor:
+
+| Vital | What it measures | Good up to | Poor above |
+| ----- | ---------------- | ---------: | ---------: |
+| LCP, Loading | When the largest image or block of text appeared | 2.5 s | 4 s |
+| INP, Responsiveness | How long the page took to answer a click, tap or key (the slowest of the visit) | 200 ms | 500 ms |
+| CLS, Visual stability | How much the page moved under the visitor's eyes | 0.1 | 0.25 |
+| FCP, First paint | When the first text or image appeared | 1.8 s | 3 s |
+| TTFB, Server response | How long the server took to start answering | 800 ms | 1.8 s |
+
+Below, the pages with the most measured views and their LCP, INP and CLS; a
+page filters the whole Traffic page. Filters apply to the card too: click
+**Mobile** in Devices to see the speed on phones.
+
+- The script measures them as Google's `web-vitals` library does and sends one
+  `$web_vitals` event per page view when the tab hides or the next page opens
+  (again only if a value changed). LCP, FCP and TTFB belong to the page that
+  loaded; INP and CLS to each page, client-side ones included.
+- Browsers without these measures (Safari before 26, Firefox for INP) send
+  what they have. There is nothing to set up.
+- posthog-js sends `$web_vitals` with the same names, so its measures count
+  too.
+- Through MCP: `web_vitals`.
+
+## Import history
+
+Moving from Plausible? Bring the numbers it counted before Octadash. In
+Plausible, open the site's settings, then **Imports & Exports** > **Export
+data**; it emails a zip. In Octadash, open **Set up Traffic** for the product,
+then **Import history**, and send the zip as it came (or the CSV files inside
+it; `imported_visitors` is required).
+
+Visitors, page views, bounces, pages, entry and exit pages, sources and
+campaigns, countries, devices, browsers and systems then add to Traffic, by
+day, for the days before the product's first page view in Octadash: days
+both tools counted are left out, and days another import already brought are
+refused, so nothing counts twice. A day's visitors are added up across days,
+as the export has them per day. The history counts while no filter but
+product is on (the export has no visits to filter by source, page or goal);
+a line under the chart says when it is included or left out. Time on page
+and goals are Octadash's own. Every line of the files is kept as it came,
+regions, cities and versions included, until the import is deleted
+(**Delete** on it). Anyone but a viewer imports and deletes. Through MCP:
+`traffic_imports`, `import_traffic` (the CSV text of each file) and
+`delete_traffic_import`.
 
 ## What is stored
 

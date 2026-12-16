@@ -16,6 +16,8 @@ import { sourceActivity } from './sources'
 import { insertSpans } from './spans'
 import {
   fillSeries,
+  goalConversions,
+  goalPattern,
   lastPageview,
   onlineNow,
   trafficBreakdown,
@@ -27,6 +29,7 @@ import {
   trafficSeriesByProduct,
   trafficSummary,
   trafficTotalsAndSeries,
+  webVitals,
 } from './traffic'
 import { TV_SLOTS, tvActivity } from './tv'
 import {
@@ -447,6 +450,133 @@ describe.skipIf(!url)('clickhouse (needs CLICKHOUSE_URL)', () => {
     expect(
       await trafficSummary(client, { ...scope, filters: [{ dimension: 'exit', value: '/' }] }),
     ).toMatchObject({ pageviews: 1, visitors: 1 })
+  })
+
+  it('reads web vitals per page view, from the script and from PostHog', async () => {
+    const siteOrg = crypto.randomUUID()
+    const site = crypto.randomUUID()
+    const day = new Date('2026-11-22T00:00:00Z')
+    const at = (minutes: number) => toClickHouseTime(new Date(day.getTime() + minutes * 60_000))
+    const row = (path: string, minutes: number, props: Record<string, unknown>, device = '') => ({
+      org_id: siteOrg,
+      project_id: site,
+      source_id: crypto.randomUUID(),
+      uuid: crypto.randomUUID(),
+      timestamp: at(minutes),
+      received_at: at(minutes),
+      event: '$web_vitals',
+      distinct_id: '',
+      session_id: 's1',
+      properties: JSON.stringify(props),
+      visitor_id: 'a',
+      path,
+      device,
+      is_bot: 0,
+    })
+    await insertEvents(client, [
+      // One view sent twice: the second has a larger INP; it counts once.
+      row('/', 1, { $view_id: 'v1', $web_vitals_LCP_value: 1200, $web_vitals_INP_value: 80 }),
+      row('/', 2, { $view_id: 'v1', $web_vitals_LCP_value: 1200, $web_vitals_INP_value: 300 }),
+      row('/', 3, { $view_id: 'v2', $web_vitals_LCP_value: 5000, $web_vitals_CLS_value: 0.3 }),
+      row('/pricing', 4, { $view_id: 'v3', $web_vitals_LCP_value: 3000 }, 'mobile'),
+      // PostHog's: no view id, each event its own sample.
+      row('/pricing', 5, { $web_vitals_LCP_value: 2000, $web_vitals_FCP_value: 900 }),
+      { ...row('/', 6, { $view_id: 'v9', $web_vitals_LCP_value: 9000 }), is_bot: 1 },
+    ])
+    const scope = {
+      orgId: siteOrg,
+      projectIds: [site],
+      from: day,
+      to: new Date(day.getTime() + 86_400_000),
+    }
+    const vitals = await webVitals(client, scope)
+    expect(vitals.views).toBe(4)
+    expect(vitals.vitals.LCP).toMatchObject({ samples: 4, good: 2, improve: 1, poor: 1 })
+    expect(vitals.vitals.INP).toMatchObject({ p75: 300, samples: 1, improve: 1 })
+    expect(vitals.vitals.CLS).toMatchObject({ samples: 1, poor: 1 })
+    expect(vitals.vitals.TTFB).toEqual({ p75: null, samples: 0, good: 0, improve: 0, poor: 0 })
+    expect(vitals.pages.map((p) => [p.path, p.views])).toEqual([
+      ['/', 2],
+      ['/pricing', 2],
+    ])
+    expect(vitals.pages[0]?.product).toBe(site)
+    const mobile = await webVitals(client, {
+      ...scope,
+      filters: [{ dimension: 'device', value: 'mobile' }],
+    })
+    expect(mobile.views).toBe(1)
+    expect(mobile.vitals.LCP.p75).toBe(3000)
+    expect(await webVitals(client, { ...scope, projectIds: [crypto.randomUUID()] })).toMatchObject({
+      views: 0,
+      pages: [],
+    })
+  })
+
+  it('counts goals and filters the page to the visits that reached one', async () => {
+    const siteOrg = crypto.randomUUID()
+    const site = crypto.randomUUID()
+    const day = new Date('2026-11-23T00:00:00Z')
+    const at = (minutes: number) => toClickHouseTime(new Date(day.getTime() + minutes * 60_000))
+    const row = (event: string, visitor: string, path: string, minutes: number, extra = {}) => ({
+      org_id: siteOrg,
+      project_id: site,
+      source_id: crypto.randomUUID(),
+      uuid: crypto.randomUUID(),
+      timestamp: at(minutes),
+      received_at: at(minutes),
+      event,
+      distinct_id: '',
+      session_id: '',
+      properties: '{}',
+      visitor_id: visitor,
+      path,
+      is_bot: 0,
+      ...extra,
+    })
+    await insertEvents(client, [
+      row('$pageview', 'a', '/', 1, { referrer_host: 'www.google.com' }),
+      row('$pageview', 'a', '/checkout/42/done', 2),
+      row('signed_up', 'a', '/checkout/42/done', 2),
+      row('$pageview', 'b', '/', 3, { referrer_host: 't.co' }),
+      row('$pageview', 'b', '/checkout_done', 4),
+      row('$pageview', 'c', '/', 5),
+      { ...row('$pageview', 'bot', '/checkout/1/done', 6), is_bot: 1 },
+    ])
+    const goals = [
+      {
+        id: crypto.randomUUID(),
+        projectId: site,
+        kind: 'page' as const,
+        match: '/checkout/*/done',
+      },
+      { id: crypto.randomUUID(), projectId: site, kind: 'event' as const, match: 'signed_up' },
+      { id: crypto.randomUUID(), projectId: site, kind: 'page' as const, match: '/checkout_done' },
+    ]
+    const scope = {
+      orgId: siteOrg,
+      projectIds: [site],
+      from: day,
+      to: new Date(day.getTime() + 86_400_000),
+      goals,
+    }
+    const counts = await goalConversions(client, scope, goals)
+    expect(goals.map((g) => counts.get(g.id))).toEqual([
+      { visitors: 1, completions: 1 },
+      { visitors: 1, completions: 1 },
+      // `_` is literal: /checkout/1/done does not match, and the bot is left out.
+      { visitors: 1, completions: 1 },
+    ])
+    expect(goalPattern('/a_b%*')).toBe('/a\\_b\\%%')
+    const reached = {
+      ...scope,
+      filters: [{ dimension: 'goal' as const, value: goals[0]?.id ?? '' }],
+    }
+    expect(await trafficSummary(client, reached)).toMatchObject({ pageviews: 2, visitors: 1 })
+    const channels = await trafficBreakdown(client, reached, 'channel')
+    expect(channels.map((c) => [c.value, c.visitors])).toEqual([['search', 1]])
+    expect(
+      await trafficSummary(client, { ...reached, filters: [{ dimension: 'goal', value: 'gone' }] }),
+    ).toMatchObject({ pageviews: 0 })
   })
 
   it('counts traffic for all products, a list or one, without bots', async () => {

@@ -93,6 +93,28 @@ jobs:
       - run: pnpm db:migrate
       - run: pnpm test
       - run: pnpm build
+      # The panel end to end in a browser, with accessibility checks, on a database of its own
+      # (the tests above leave rows behind, and the first test sets up an empty install).
+      - name: End-to-end database
+        run: |
+          PGPASSWORD=octadash psql -h localhost -U octadash -d octadash -c 'create database octadash_e2e'
+          DATABASE_URL=postgres://octadash:octadash@localhost:5432/octadash_e2e pnpm db:migrate
+      - run: pnpm --filter @octadash/e2e exec playwright install --with-deps chromium
+      - name: End to end
+        run: pnpm --filter @octadash/e2e e2e
+        env:
+          DATABASE_URL: postgres://octadash:octadash@localhost:5432/octadash_e2e
+          OCTADASH_URL: http://localhost:3000
+          OCTADASH_INGEST_URL: http://localhost:4000
+          OCTADASH_SECRET: e2e-secret-only-for-ci-0123456789abcdef
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: e2e-report
+          path: |
+            tools/e2e/playwright-report
+            tools/e2e/test-results
+          retention-days: 7
 
   # Screens and MCP tools against a large history: 10 products, 90 days, about
   # 4 million rows (tools/perf). Fails when a case reads more rows or sends more

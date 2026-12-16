@@ -38,7 +38,12 @@ How long data is kept is your choice per product (**Product settings** >
 The page script uses no cookies and never stores the visitor's IP address: a
 visitor id is a hash that changes every day. Person ids and e-mails sent in
 events are kept only as hashes, unless you turn on person profiles for a
-product (off by default; e-mails and documents stay out even then). Details in [Traffic](/send-data/traffic) and
+product (off by default; e-mails and documents stay out even then). The
+`console.error` and `console.warn` lines the script sends to Logs are masked
+the same way, and its session id lives only in the tab's memory. Clicks are
+captured only where you turn them on, with an element's label and never what
+people type. Surveys show only where you create and turn them on; what people
+type in them is masked like a log line. Details in [Traffic](/send-data/traffic) and
 [Product usage](/send-data/product-usage). You decide what your products send
 and you answer to your users for it.
 

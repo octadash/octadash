@@ -73,7 +73,7 @@ import { parseAmount } from '@/lib/costs'
 import { digitsOf } from '@/lib/money'
 import { dayIn, isDay } from '@/lib/period'
 import { usagePriceInputOf } from '@/lib/usage-prices'
-import { applyAccountParts, loadAccountParts, removeAccount } from './accounts'
+import { applyAccountParts, loadAccountParts, loadAccounts, removeAccount } from './accounts'
 import { services } from './context'
 import { tagsByConnection } from './cost-tags'
 import {
@@ -818,7 +818,7 @@ export const ACCOUNT_TOOLS: Tool[] = [
     needs: [['costs', 'read']],
     title: 'Cost connections',
     description:
-      "Where costs come from: providers read with a key (OpenAI, Anthropic...) and fixed bills typed in, with how each is split (equal, traffic or percent), which products take part and by which tags, the provider's tags by name to pick from (its projects, workspaces or keys, for share_cost), and each product's monthly budget.",
+      "Where costs come from: providers read with a key (OpenAI, Anthropic...) and fixed bills typed in, with how each is split (equal, traffic or percent), which products take part and by which tags, the provider's tags by name to pick from (its projects, workspaces or keys, for share_cost), this month's spend no product takes (withoutProductThisMonth: it counts in no product's cost until share_cost gives it one), and each product's monthly budget.",
     input: z.object({}),
     async run(_input, { orgId }) {
       const { db } = services()
@@ -831,7 +831,11 @@ export const ACCOUNT_TOOLS: Tool[] = [
         getOrganizationSettings(db, orgId),
       ])
       const costs = all.filter(isCost)
-      const named = await tagsByConnection(costs.filter((c) => c.integration !== 'fixed'))
+      const [named, summaries] = await Promise.all([
+        tagsByConnection(costs.filter((c) => c.integration !== 'fixed')),
+        loadAccounts(orgId),
+      ])
+      const waiting = new Map(summaries.map((a) => [a.id, a.unassigned]))
       return {
         connections: costs.map((c) => {
           const bill = bills.find((b) => b.connectionId === c.id)
@@ -844,6 +848,14 @@ export const ACCOUNT_TOOLS: Tool[] = [
             ...(tags ? { tagsToPick: tags } : {}),
             status: c.status,
             split: c.split,
+            ...(waiting.get(c.id)?.length
+              ? {
+                  withoutProductThisMonth: (waiting.get(c.id) ?? []).map((a) => ({
+                    amount: major(a.amount, a.currency),
+                    currency: a.currency,
+                  })),
+                }
+              : {}),
             ...(bill
               ? {
                   bill: {

@@ -55,3 +55,12 @@ to ClickHouse in batches and deletes an entry only after the write. So:
 `GET /api/health` (web), `GET /health` (ingest) and `GET :4100/health` (worker)
 answer without touching the database, so probes never keep a serverless
 Postgres awake.
+
+## Scripts in the panel
+
+Every page of the panel tells the browser to run only the scripts the panel
+wrote for that page (a `Content-Security-Policy` with a new nonce on each
+response). A script someone manages to slip into a page does not run, and
+neither does one that a proxy in front of the panel adds, such as Cloudflare's
+Rocket Loader, Web Analytics or Email Address Obfuscation: turn those off for
+the panel's address. Styles and images are not restricted.

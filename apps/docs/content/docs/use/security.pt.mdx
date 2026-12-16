@@ -164,11 +164,19 @@ Donos e admins aceitam e desfazem; todo membro vê a lista.
 
 ## Dependências vulneráveis
 
-Em **Repositórios**, na página Segurança, **Conectar GitHub** recebe um token
-fine-grained que só lê código: no GitHub, Settings › Developer settings ›
-Fine-grained tokens, escolha os repositórios dos seus produtos e dê
-**Contents: Read-only** (Metadata vem junto), nada mais. O Octadash guarda o
-token criptografado e lista todo repositório que ele alcança, uma vez por dia.
+Em **Repositórios**, na página Segurança, **Conectar repositórios** recebe um
+token que só lê código, de um destes três serviços:
+
+| Serviço | Token | Dê |
+| ------- | ----- | -- |
+| GitHub | Settings › Developer settings › Fine-grained tokens | os repositórios dos seus produtos, **Contents: Read-only** (Metadata vem junto) |
+| GitLab | seu avatar › Edit profile › Access tokens, ou Settings › Access tokens de um grupo | só o escopo `read_api` |
+| Bitbucket | Atlassian account settings › Security › API tokens with scopes | só `read:repository:bitbucket` (`read:user:bitbucket` faz a conexão levar o seu nome); um token de acesso de workspace ou de repositório com Repositories: Read também serve |
+
+Para um GitLab próprio, informe o endereço dele (`https://git.example.com`); um
+em rede privada precisa de `OCTADASH_UPTIME_ALLOW_PRIVATE` nesta instalação. O
+Octadash guarda o token criptografado e lista todo repositório que ele alcança
+(no GitLab, os projetos de que você é membro), uma vez por dia.
 
 O Octadash não adivinha de qual produto é cada repositório: marque e dê cada
 um ao seu produto, ou deixe de lado. Uma vez por dia, junto com as outras
@@ -190,11 +198,11 @@ pacote vulnerável é um achado, na gravidade do pior aviso, com o aviso, o CVE 
 as versões que corrigem. Nada é instalado nem executado; só nomes de pacote e
 versões saem do seu servidor, para o OSV.dev. Quando o lockfile passa para uma
 versão corrigida, a próxima checagem resolve o achado. Um repositório que não
-deu para ler (token vencido, GitHub fora) mantém os achados como estavam e diz
+deu para ler (token vencido, serviço fora) mantém os achados como estavam e diz
 o motivo.
 
 Remover a conexão remove os repositórios dela; os achados saem na próxima
-checagem. Revogue o token no GitHub também.
+checagem. Revogue o token no serviço também.
 
 ## Logins falhos
 
@@ -253,10 +261,6 @@ não) e `set_subdomains` (atribuir, deixar de lado ou voltar), `domains` (cada
 domínio com a prova e o registro a adicionar), `prove_domain` (começar,
 checar, confirmar ou esquecer), `login_failures` (o evento, as contagens e os
 candidatos por produto) e `set_login_event` (escolher o evento, ou parar), `repositories` (as conexões
-do GitHub e os repositórios delas), `set_repositories` (dar a um produto,
+do GitHub, GitLab e Bitbucket e os repositórios delas), `set_repositories` (dar a um produto,
 deixar de lado ou voltar) e `remove_code_host` (remover uma conexão). O token
 em si só é adicionado no painel.
-
-## O que vem depois
-
-Repositórios do GitLab e do Bitbucket.

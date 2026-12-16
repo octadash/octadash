@@ -2137,6 +2137,24 @@ in Slack, Discord and Telegram messages.
   panel, and Microsoft Teams. Linking chat accounts has no MCP tool: like
   passkeys, it is the person's own sign-in.
 
+## End-to-end tests and accessibility checks in CI (2026-12-16)
+
+- **Playwright against the built panel, inside the check job**, after
+  `pnpm build`, on a database of its own (`octadash_e2e`): the unit and
+  database tests leave rows behind, and the first flow sets up an empty
+  install. Same services, no second build.
+- **Flows people depend on, one file each, in order**: first run and products,
+  a viewer limited to one product, an emergency opened by hand (take, note,
+  close), required two-step sign-in. What a browser can't do quickly (a TOTP
+  code) is set in the database, and the file says so.
+- **axe on every main screen, WCAG 2.1 A and AA, zero violations.** A new
+  screen goes in the list. The first run found a production bug (every list in
+  the message files had become an object, so empty areas failed to render) and
+  two AA issues (the product picker's name hid the product, links told apart
+  only by colour).
+- Not yet: the ingest and the worker in the browser flows (data arriving,
+  an emergency opened by a monitor), and checks of the screens with data.
+
 ## Heartbeat run time and exit codes (2026-12-16)
 
 - **`/start` marks a run, never counts as a ping.** A job that starts and
@@ -2299,6 +2317,26 @@ Stripe or another provider is down, apart from the product's own downtime.
   product aggregate (dot, uptime %, response, history bars, daily summary) needs
   a filter in each ClickHouse query; a product of its own keeps them apart
   today. Read from this server only: probes in other places skip them.
+
+## Provider status: Datadog pages, Stripe's page and chosen parts (2026-12-16)
+
+- **Stripe is read from its status page.** `www.stripestatus.com/api/v2/summary.json`
+  is live (updated the same day, with incidents of the day before), so the
+  earlier "stale since 2024" did not hold. Monitors made with
+  `api.stripe.com/healthcheck` keep checking the API; new ones read the page.
+- **Datadog status pages are read too** (`/config.json`, OpenRouter's): groups
+  of components and no overall indicator, so the page's state is its worst
+  part (major outage is critical, partial outage is major, degraded is minor).
+- **22 known providers**, all read live on 2026-12-16: payments, AI, hosting
+  and data, tools. Anthropic's page moved to `status.claude.com`.
+- **Parts, by name** (`monitor.status_parts`, "Group › Name"): with some
+  chosen, only a partial or major outage of those parts is down, and the page's
+  overall indicator is ignored. Cloudflare lists 479 parts, one per city, and
+  Twilio 229: the whole page would raise a provider's outage for a city the
+  product never uses. Parts are kept by name, not id, because Statuspage and
+  Datadog ids are not stable across their exports and a name is what a person
+  and an AI app can read; a renamed part shows as "no longer on the page"
+  instead of silently matching something else.
 
 ## CPU and memory per container (2026-12-16)
 
@@ -2533,6 +2571,109 @@ Block C's chart builder, kept to Octadash's own data.
   series, comparing with the period before, and charts over errors, traffic
   or money (those pages already have their own charts).
 
+## Providers used by several products and safe actions (2026-12-16)
+
+- **A provider monitor belongs to one product and is linked to the others
+  that use it** (`monitor_user`), instead of a copy per product. Its outage
+  counts in the uptime of its own product only; the docs suggest a "Providers"
+  product for them. Linked products get one line under their own emergencies
+  ("OpenAI, which this product uses, reports an outage now. It may be the
+  cause.") and a section on the emergency page, never an emergency of their
+  own: ten products that use the same provider make one signal, not ten.
+- **Explain with AI reads provider outages** in the emergency's window as
+  evidence, worded as "may be", like every other hypothesis.
+- **Safe action on an emergency is a webhook the owner sets up per product**
+  (method, address, one header kept encrypted, body), run only when a person
+  clicks it on the emergency (or asks their AI app, through `run_action`).
+  Octadash never runs one by itself: an action that restarts or rolls back is
+  a choice a person makes. Only owners and admins set actions up, so the
+  address may be private (a restart endpoint inside the same network).
+- **Each run is recorded and audited**: who, when, answer code and the first
+  500 characters of the answer, with the secret scrubbed from it. It also
+  appears in the emergency's timeline. Redirects are not followed, a run waits
+  15 seconds at most, and the same action on the same emergency runs once a
+  minute at most, so two people clicking together do not restart twice.
+- **Remote probe = check locations** (done 2026-12-05): a small process on
+  another server that runs the same checks and reports back. No separate
+  feature.
+
+## E-mail delivery (2026-12-16)
+
+- **Read only, by webhook.** Resend, Postmark and Amazon SES tell what happened
+  to each e-mail; Octadash never sends through them nor holds an API key of
+  theirs. One connection per webhook, at `/hooks/email/<provider>/<token>`,
+  like deploys.
+- **How each webhook proves itself.** Resend: the Svix signature with the
+  signing secret pasted in the panel (refused until it is), 5 minutes of
+  tolerance. Postmark: basic auth with the user `octadash` and a password
+  Octadash makes, since Postmark does not sign. Amazon SES: the SNS signature
+  checked against Amazon's certificate (only from `sns.<region>.amazonaws.com`),
+  the subscription confirmed on its own and the first topic pinned.
+- **No address is kept.** The recipient becomes its domain and a hash salted
+  with the instance secret and the organization, so two people stay apart
+  without the address. Subjects, reasons and the raw body keep addresses and
+  document numbers masked. Events are kept for good (`email_events` in
+  ClickHouse), like everything received.
+- **Senders, not products, in the webhook.** A sender is a sending domain
+  (Resend, SES) or a Postmark server and stream. A domain goes on its own to
+  the only product whose address shares it; otherwise a person picks.
+- **Kinds of e-mail are the provider tag** (`category` in Resend and SES, Tag
+  in Postmark); untagged e-mail is one row. Tags that look like welcome,
+  confirmation, password, login or invite come first and are marked, since
+  without them people can't get in.
+- **Postmark has no "sent".** Its percents are over delivered plus bounced;
+  the page shows Delivered instead of Sent when only Postmark is in scope.
+- **Signal `email_problems`.** Hard bounces at 4% or spam complaints at 1 per
+  1,000 (params are whole numbers) over the last 24 hours, only with 25 e-mails
+  or more, checked every 15 minutes, closing under three quarters of the marks.
+  Providers suspend near 5% and 0.1%, so it warns before. A signal by default.
+- **Signal `email_dkim`.** Every hour, for domains seen in the last 7 days,
+  `<selector>._domainkey.<domain>` must have a key of 1024 bits or more. The
+  selector comes from the provider (Resend), from the DKIM-Signature of the
+  e-mails SES reports, or from a person; a DNS lookup that fails changes
+  nothing.
+- **Reading needs Product usage read** in the MCP (it is about people getting
+  in); connections need settings.
+- **E-mail and onboarding (`email_onboarding`), by counts.** Recipients are
+  never tied to a person, so the cross signal compares the product's sign-ups
+  of the last 24 hours (at least 5) with its welcome, confirmation, password
+  and invite e-mails (by tag): none delivered while at least one a day arrived
+  the week before, or 10% hard bounces. The text says "may".
+- **Same vendor failing on several products is one shared incident.** The
+  provider's own signal opens once, on the product the monitor lives in, and
+  names the other products that use it; their emergencies get one line each
+  (frente 40). No signal per product, so ten products read one outage once.
+- **Sign-ups held, activation fell** (`activation_dropped`, a signal). Daily,
+  for products with an activation event: the 7 days of sign-ups before
+  yesterday, each given one day to activate (not the page's 7, so it speaks
+  within two days instead of two weeks), against the 4 weeks before. Sign-ups
+  must hold at 60% of a usual week, so a fall in sign-ups stays with
+  `signups_dropped` and the two never say the same thing. Opens at 30% under
+  the usual share with at least 20 sign-ups in each cohort; closes at three
+  quarters of the fall.
+- **Churn after refused charges** (`churn_involuntary`, a signal). Daily, from
+  the same MRR movements Money shows (the gateway's reason, else a refused
+  charge in the 30 days before the end): at least 3 customers stopped paying
+  in 7 days, half or more of the revenue lost was involuntary, and more than
+  half again a usual week of the 4 before. Per currency, the largest wins. The
+  part "subscription canceled + access kept" stays out: a product with a free
+  plan keeps people using it after they cancel, so the same data would cry
+  wolf; it needs to know which events are paid features first.
+- **Maintenance on the Uptime board** (frente 48). A note on top lists the
+  windows going on and the ones starting in the next 7 days (at most 3),
+  with what each covers in scope; covered monitors say "Maintenance until"
+  under their state, which stays the real one (a monitor down during the
+  window still reads down). TV tiles show the window now, or one starting in
+  the next 24 hours: a TV is looked at, not read.
+- **Explain with AI reads metrics and says what may fix it** (frente 50).
+  The evidence adds the product's own gauges and distributions that moved the
+  most around the start (up to 8, averages before and after, peak, 12 points
+  over the 45 minutes), ranked by relative change; counters stay out, since a
+  rate from a few points reads wrong and errors and requests already come as
+  their own evidence. Each hypothesis gets an optional "may fix it" (a step a
+  person takes), empty when the evidence does not point to one; answers saved
+  before read as no fix. It still never acts.
+
 ## Bounce rate, exit pages, time on page and revenue per visitor (2026-12-16)
 
 The first Traffic items of the backlog's "high" list.
@@ -2553,6 +2694,29 @@ The first Traffic items of the backlog's "high" list.
   Gemini, Copilot by referrer or UTM): marked done.
 - **Not done**: goals and conversions, importing GA, Umami or Plausible
   history (next pull requests), time on app screens.
+
+## Traffic history imported from Plausible (2026-12-16)
+
+- Plausible first: its CSV export is documented, aggregated by day and the
+  common way out of it. GA (Data API with a service account) and Umami (raw
+  CSV) come later on the same table.
+- One ClickHouse table, `imported_traffic`, by day and kind (total, page,
+  entry, exit, source, country, device, browser, os, event), with the whole
+  line in `raw`, so nothing in the export is lost. A Postgres row per import
+  (`traffic_import`) says which days it covers.
+- Nothing counts twice: days from the product's first own page view on are
+  dropped at import, and days another import covers are refused.
+- The queries add imported rows only when the caller asks (`imported: true`)
+  and nothing but products filters the page: the export has no visits to
+  filter. A line under the chart says so. Goals and time on page stay
+  Octadash's own, and the goal rate leaves imported visitors out.
+- Visitors of imported days are added up across days, as Plausible does with
+  its own imports.
+- With imported history in scope, the Traffic lists go back to one query per
+  list (the breakdown and its count, which add the imported rows) instead of
+  the two shared passes of #201: the imported rows have no visits to group
+  with Octadash's own. Only products with an import pay for it; folding the
+  imported rows into the shared passes is a later step.
 
 ## SEO area (2026-12-16, mutirão)
 
@@ -2591,6 +2755,19 @@ The first Traffic items of the backlog's "high" list.
 - `organic_dropped` stays on Traffic's visits: it works without Search Console
   and counts visits, not clicks. Using clicks when Search Console is there is a
   later step.
+
+## Site goals (2026-12-16)
+
+- **A goal is a page or an event of one product** (`traffic_goal`, up to 20
+  each, one per page or event): pages match with `*` for any part, the rest
+  literal; events by name. Key events stayed as they are: they mark what
+  matters in Product usage, goals what a site wants visitors to reach.
+- **Conversion by channel, source or page is a filter**, not a new report:
+  choosing a goal keeps only the visits (visitor and day) that reached it, so
+  every list of the page answers "where did converting visitors come from".
+  The rate is visitors who reached it over the product's visitors.
+- **Not done**: goal values (revenue per goal), funnels of pages on the
+  Traffic page (Product usage has funnels), goals over several products.
 
 ## Fast screens with a long history (2026-12-16)
 
@@ -2655,6 +2832,7 @@ Measured with the `ci` seed of `tools/perf`; budgets lowered to match.
   half-hour offset is not made of whole UTC hours; and the lists (pages,
   sources, countries) would still read the events. Worth it when the volume
   of an install asks for it, with those four answered first.
+
 ### Revoked certificates (2026-12-16)
 
 - **The revocation list first, OCSP only when there is none.** Every public
@@ -2673,6 +2851,235 @@ Measured with the `ci` seed of `tools/perf`; budgets lowered to match.
 - **Written by hand, no new dependency.** The worker bundle only needs to read
   a certificate's extensions, a CRL and an OCSP answer and to write one OCSP
   request; a small DER reader does it, tested against files made with openssl.
+
+## Scripts on the panel's pages only with a nonce (2026-12-16)
+
+The panel's pages now carry `script-src 'self' 'nonce-…' 'strict-dynamic'`
+with a fresh nonce from `proxy.ts` on every response (`lib/csp.ts`), plus
+`object-src 'none'`, `base-uri 'self'` and `frame-ancestors 'none'`.
+
+- **No page got slower.** The worry was that a nonce makes every page dynamic.
+  Every panel page already was (they read the session; the build lists none
+  as static), so nothing that was cached stopped being cached.
+- **Scripts only.** Styles stay open: the panel and its charts set inline
+  styles, which a nonce cannot cover (only `'unsafe-hashes'` per value), and a
+  style cannot run code. Images, fonts and connections stay open too; the
+  gain there is small next to the risk of breaking a screen.
+- **No `form-action`.** Signing in with Google, GitHub or SSO and the approval
+  screen of AI apps post a form that redirects to another site, which
+  `form-action 'self'` would block in Chrome.
+- **Not on the API, hooks, files or link prefetches**, which carry no HTML.
+- **Proxies that add scripts** (Cloudflare Rocket Loader, Web Analytics, email
+  obfuscation) are blocked on the panel; the self-hosting page says to turn
+  them off for its address.
+- **Docs and the site stay as they are**: static pages, nothing signed in,
+  so a nonce would cost their cache for little.
+
+## Budget alert through the channels (2026-12-16)
+
+The Budget signal (`cost_budget`) tells the alert channels what Costs already
+showed: this month's forecast reached a product's warning percent, or passed
+its budget.
+
+- **The worker reads the same code as the page.** The Costs loader, its pure
+  helpers, expenses and periods moved to `packages/costs` (`loadCostsWith`
+  takes the database clients); the panel's old paths re-export it. Copying
+  the forecast into the worker would have let the two numbers drift, and
+  "every number matches" is a rule.
+- **Like the free tier**: one incident per stage and month, "near" gives way
+  quietly to "over", and "over" closes with a message when the forecast falls
+  back under (budget raised, costs revised) or the month turns. A signal by
+  default; the warning percent is the budget's own.
+- **Hourly**, at minute 27: the forecast moves with the day's costs, which
+  arrive every few minutes at best; reading the whole Costs summary every 10
+  minutes for every organization would cost more than it tells.
+- **Still left from AI in detail**: margin per AI user (the person id of AI
+  calls and the customer id of payments are different keys; per customer
+  already exists) and retries (no convention marks a call as a retry).
+
+## Deploy health: frequency, failures, rollbacks (2026-12-16)
+
+Frente 61, on the deploys every source already sends.
+
+- **A page under Uptime** (`/uptime/deploys` for every product, a group or one
+  product), next to the monthly report: shipping is about staying up, and the
+  table reads like the service levels one (product row, then each repository,
+  Vercel project or Coolify app).
+- **Production only, ended only.** Previews, staging, dev and test (the same
+  rule as the chart marks) and deploys still running are left out.
+- **Time to fix** is from a failed deploy to the next deploy of the same target
+  that finished, the median of the period, so one slow fix does not hide the
+  usual time. A failure with no deploy after it shows as "not fixed yet".
+- **Rollback** = Coolify's own mark, or a deploy that puts live again a commit
+  (else a version) an earlier finished deploy of the same target had, other
+  than the one just before it (that is a redeploy). 90 days before the period
+  are read so going back to an older version is seen.
+- **Emergency after** = an emergency of the product (level emergency, not
+  "deploy failed", which is already a failure) starting within 2 hours after a
+  deploy went live. Of two deploys before it, only the later one counts, as
+  "More errors after a deploy" does. The text says "may".
+- **Computed on read**, no table: deploys of a product over 180 days are a few
+  hundred rows. `listDeploys` caps at 1,000 per read; a product that deploys
+  more than that in 180 days loses its oldest history first.
+- MCP `deploy_health` (read on Errors, as `deploys`).
+
+## Clicks: most clicked, rage and dead clicks (2026-12-16)
+
+Frente 63 of the mutirão. Per product, off by default, like person profiles.
+
+- **The setting reaches the script through the ingest's answer.** The script
+  is static and cached, and the tag carries no product setting. The answer to
+  a page view (`/o/v1/events`, `/v`) says `clicks: true` where
+  `project.click_capture` is on; the script starts watching only then. No new
+  attribute, nothing to change on the site, and nothing watched where it is
+  off. `data-clicks="off"` on the tag still wins.
+- **PostHog's names** (`$autocapture` with `$event_type: click`, `$rageclick`,
+  `$dead_click`, `$el_text`), so a later reader of PostHog's own clicks finds
+  the same shape. PostHog's own clicks stay in `received` for now: /flags keeps
+  autocapture off, and its `$elements_chain` needs its own reader.
+- **Dead click**: nothing changed for 2.5 s after the click (DOM mutation,
+  scroll, selection, input, focus or a new page), as PostHog does. Fields,
+  labels, editable areas, links that open elsewhere and clicks with a modifier
+  key are left out. **Rage click**: three within a second within 30 px.
+- **Text**: aria-label, else the text of an element with at most 8 children;
+  never a field's value (a submit button's value is its label); left out when
+  it has 4 digits in a row or an `@`. The ingest's personal-data filter runs
+  as on any event. `[data-private]` and `.ph-no-capture` are skipped.
+- **Off keeps what was counted** (clicks are not personal data, unlike
+  profiles). Clicks that arrive while off go to `received` as
+  `octadash.$autocapture` and so on, never thrown away.
+- **Out of event lists**: Product usage events, Data quality, sources' last
+  event, TV and the person timeline leave the three names out, as they do page
+  views and web vitals.
+- The script grew past 15 kB unminified (about 17 kB); the size guard in
+  app.test.ts is now 18 kB.
+## Expenses: likely duplicates and a CSV of the month (2026-12-16)
+
+- **A duplicate is a question, not a block.** Same amount, currency and way of
+  paying, bought within 3 days, and the same vendor or description (case and
+  spaces ignored): the panel answers with the other expense and a **Save
+  anyway** button; `add_expense` answers with an error naming it and saves
+  only with `allow_duplicate`. Two equal purchases days apart do happen, so
+  nothing is merged or refused for good. Editing never compares an expense
+  with itself.
+- **The CSV is the page.** One line per row of the month shown, for the same
+  scope, built from the same `loadExpenseMonth` as the screen; a member who
+  sees only some products gets only theirs. Amounts are plain decimals with
+  every cent (the spreadsheet adds numbers, not "R$ 1.234,50"), headers in
+  the person's language, a byte order mark so Excel reads the accents, and
+  cells that start with = + - @ quoted against formulas.
+- **Left for later**: a receipt attached to an expense (the S3 storage is
+  there, but upload, size limits and deletion with the expense need their own
+  design) and an inbox of costs from connected accounts with no owner yet.
+
+## Surveys: NPS, CSAT and a feedback button (2026-12-16)
+
+- **Through the script already on the page.** The answer to a page view lists
+  the product's active surveys (cached with the key, a minute at most), and
+  only then the script loads a second one, `survey.js` (`q.js` at the neutral
+  path). Sites without surveys never download it, and the main script grew
+  under 1 kB.
+- **Answers are events with PostHog's names** (`survey shown`, `survey
+  dismissed`, `survey sent`, `$survey_id`, `$survey_response`,
+  `$survey_response_1`). Nothing about people goes to Postgres; results read
+  ClickHouse. A product that used PostHog surveys keeps its history, and
+  deleting a survey keeps the answers. Free text is masked like a log line
+  (the event's other personal-data rules still apply) and cut at 2,000
+  characters.
+- **Once per person needs storage.** NPS and CSAT keep the first visit and
+  the surveys shown in localStorage (`octadash_s`), so they show only where
+  the script may store (always without `data-consent`, after `consent(true)`
+  with it). Without storage they would ask on every page load. A survey counts
+  as asked when it shows, not when answered: closing the tab does not bring it
+  back. The feedback button needs no storage.
+- **One at a time**: the oldest due NPS or CSAT, three seconds after a visible
+  page load. The newest active feedback survey owns the button.
+- **Accessibility**: a labelled dialog in a shadow root (site styles do not
+  reach it), radio inputs for the scale (arrow keys), Esc closes. A box the
+  person opened takes the focus and gives it back; one that appeared on its
+  own does not steal focus, a polite status reads the question.
+- **Owners and admins** create and switch them: a survey shows on the
+  product's own site. Members and viewers see the results.
+- **NPS dropped** is a daily signal: the last 30 days against the 30 before,
+  10 points, at least 20 answers in each. CSAT has no signal yet: fewer
+  answers and a scale people read differently.
+- **Left for later**: targeting by page or segment, several questions in one
+  survey, a bug report with a screenshot, mobile SDKs.
+## Costs: spend waiting for a product (2026-12-16)
+
+- **What**: Costs on All products shows "Spend waiting for a product" at the
+  top when a cost account spent this month on projects or keys that no product
+  takes and nobody shares the rest. Each account links to its page, where the
+  person gives it a product. `list_cost_connections` returns the same as
+  `withoutProductThisMonth`.
+- **Why there**: that spend counts in no product's cost or margin, so every
+  product looks cheaper than it is. Settings › Integrations already had the
+  number in a column, but nobody opens Settings to look at costs.
+- **Who sees it**: only people who see the whole organization. A member limited
+  to some products would otherwise learn about accounts they cannot open.
+- **Not a new list**: it is the "inbox of costs to classify" of the backlog.
+  Rows are accounts, not single charges, because the parts are given per
+  project or key on the account's page; a second place to give them would
+  drift from it.
+### GitLab and Bitbucket repositories (2026-12-16)
+
+- **One dialog, three hosts.** "Connect a code host" picks GitHub, GitLab or
+  Bitbucket; the repositories, their products and the daily read are the same
+  for all. The connection shows its host and, for a self-managed GitLab, its
+  address.
+- **GitLab: `read_api` and member projects.** The narrowest scope that lists
+  projects and reads files; a group or project access token limits it
+  further. A self-managed address must be public unless the install allows
+  private addresses (`OCTADASH_UPTIME_ALLOW_PRIVATE`), the same rule as the
+  monitors.
+- **Bitbucket: a Bearer token only.** API tokens (app passwords stopped in June
+  2026) and workspace or repository access tokens both work as Bearer, so the
+  dialog asks for no email. An access token has no user; the connection is
+  named after its first workspace. Pages are followed only on
+  api.bitbucket.org, so a `next` link can never send the token elsewhere.
+- **Bitbucket lists files five folders deep** (it has no recursive tree); a
+  lockfile deeper than that is not read.
+
+## Expenses: a receipt attached (2026-12-16)
+
+- **What**: the Edit expense dialog attaches one receipt per expense (PDF,
+  PNG, JPEG, WebP, HEIC, up to 10 MB). A clip next to the description downloads
+  it. MCP: `attach_receipt` (base64) and `remove_receipt`; `list_expenses`
+  shows name, type and size. Migration `expense_receipts` adds four columns.
+- **Where the file lives**: the same S3 storage as received files, under
+  `receipts/<org>/<expense>/<id>`, outside `files/`, so the retention and the
+  space limit never delete a receipt. Replacing, removing or deleting the
+  expense deletes the old file; a failed delete leaves a stray file, never a
+  broken expense.
+- **Upload through a route, not the form's action**: Next limits a server
+  action's body to 1 MB and raising it would raise it for every action. The
+  route `/api/expenses/<id>/receipt` takes the file; the dialog sends it
+  after the expense exists, which is why a new expense gets its receipt from
+  the pencil.
+- **Safety**: the kind is read from the first bytes, not from the name or the
+  type the browser sends; anything else is refused (415). The download is
+  always an attachment with `nosniff`, so a file never runs as a page of the
+  panel. Only owners and admins attach or remove; whoever sees the expense
+  downloads (a limited member only for their products' expenses).
+- **The panel now needs `STORAGE_*`** like the ingest and the worker. Without
+  them the dialog says receipts are off; nothing else changes.
+- **Left for later**: several receipts per expense, reading the amount from
+  the receipt, receipts in the CSV.
+
+## Expenses: cards with closing and due days (2026-12-16)
+
+- **What**: Cards on the Expenses page keeps the organization's credit cards
+  (name, closing day, due day; table `payment_card`). The expense form gets a
+  Card field: picking one puts the payment, or the first installment, on the
+  due day of the bill the purchase falls in. MCP `list_cards`, `save_card`,
+  `delete_card`, and `card` on `add_expense` and `update_expense`.
+- **The rule** (`cardDueDate`): a purchase on or after the closing day goes to
+  the next bill, as Brazilian cards count it; the bill is due in the month it
+  closes when the due day comes after the closing day, else in the month after;
+  days past a month's end fall on its last day.
+- **A suggestion, not a link**: the expense keeps only the date. Tying each
+  expense to a card belongs with reading the card's bill (Open Finance, left
+  out), and a card removed would otherwise change old months.
 ## More alert channels (2026-12-16)
 
 Fourth wave of the 16 Dec push, item 31: Microsoft Teams, Google Chat, Pushover

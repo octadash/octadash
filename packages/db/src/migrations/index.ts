@@ -77,7 +77,18 @@ import * as m0075 from './0075_usage_extras'
 import * as m0076 from './0076_login_failures'
 import * as m0077 from './0077_code_repos'
 import * as m0078 from './0078_seo'
-import * as m0084 from './0084_chat_message_state'
+import * as m0079 from './0079_monitor_status_parts'
+import * as m0080 from './0080_traffic_goals'
+import * as m0081 from './0081_traffic_imports'
+import * as m0082 from './0082_provider_users'
+import * as m0083 from './0083_emergency_actions'
+import * as m0084 from './0084_email'
+import * as m0085 from './0085_code_host_kinds'
+import * as m0086 from './0086_click_capture'
+import * as m0087 from './0087_surveys'
+import * as m0088 from './0088_expense_receipts'
+import * as m0089 from './0089_payment_cards'
+import * as m0090 from './0090_chat_message_state'
 
 /**
  * Migrations are imported statically (not read from disk) so they survive
@@ -162,5 +173,16 @@ export const migrations: Record<string, Migration> = {
   '0076_login_failures': m0076,
   '0077_code_repos': m0077,
   '0078_seo': m0078,
-  '0084_chat_message_state': m0084,
+  '0079_monitor_status_parts': m0079,
+  '0080_traffic_goals': m0080,
+  '0081_traffic_imports': m0081,
+  '0082_provider_users': m0082,
+  '0083_emergency_actions': m0083,
+  '0084_email': m0084,
+  '0085_code_host_kinds': m0085,
+  '0086_click_capture': m0086,
+  '0087_surveys': m0087,
+  '0088_expense_receipts': m0088,
+  '0089_payment_cards': m0089,
+  '0090_chat_message_state': m0090,
 }

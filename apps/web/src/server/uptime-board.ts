@@ -1,5 +1,7 @@
 import {
+  covers,
   getOrganizationSettings,
+  listMaintenance,
   listOpenIncidents,
   listOrgMonitors,
   listOrgSources,
@@ -41,6 +43,19 @@ export interface BoardMonitorData {
    * down: their names (empty is this server) and how many places checked.
    */
   places: { down: string[]; checked: number } | null
+  /** The maintenance window covering it now: when it ends. Null: none. */
+  maintenanceUntil: Date | null
+}
+
+/** A maintenance window as the board shows it: what it covers in scope. */
+export interface BoardMaintenance {
+  id: string
+  title: string
+  startsAt: Date
+  endsAt: Date
+  repeat: 'daily' | 'weekly' | null
+  /** "Loja" for a whole product, "Loja · API" for one monitor. */
+  covers: { product: string; monitor: string | null }[]
 }
 
 export interface BoardProductData {
@@ -63,7 +78,12 @@ export interface UptimeBoard {
   sources: Record<string, string>
   /** False when ClickHouse did not answer: numbers are missing, states still show. */
   complete: boolean
+  /** Windows going on now, and the ones starting in the next 7 days (at most 3). */
+  maintenance: { now: BoardMaintenance[]; next: BoardMaintenance[] }
 }
+
+/** How far ahead the board shows the next maintenance windows. */
+export const MAINTENANCE_AHEAD_MS = 7 * 86_400_000
 
 const EMPTY: UptimeTotals = { checks: 0, ups: 0, medianMs: null }
 
@@ -80,14 +100,16 @@ export async function loadUptimeBoard(
 ): Promise<UptimeBoard> {
   const { db, clickhouse, env } = services()
   const keep = (id: string) => projectIds === null || projectIds.includes(id)
-  const [settings, allProjects, allMonitors, incidents, allSources, locations] = await Promise.all([
-    getOrganizationSettings(db, orgId),
-    listProjects(db, orgId),
-    listOrgMonitors(db, orgId),
-    listOpenIncidents(db, orgId),
-    listOrgSources(db, orgId),
-    listUptimeLocations(db),
-  ])
+  const [settings, allProjects, allMonitors, incidents, allSources, locations, windows] =
+    await Promise.all([
+      getOrganizationSettings(db, orgId),
+      listProjects(db, orgId),
+      listOrgMonitors(db, orgId),
+      listOpenIncidents(db, orgId),
+      listOrgSources(db, orgId),
+      listUptimeLocations(db),
+      listMaintenance(db, orgId, { since: now, ...(projectIds ? { projectIds } : {}) }),
+    ])
   const timeZone = settings.timeZone
   const period = uptimePeriod(choice, now, timeZone)
   const projects = allProjects.filter((p) => keep(p.id))
@@ -143,6 +165,26 @@ export async function loadUptimeBoard(
     return { down: down.map((c) => names.get(c.location) ?? ''), checked: checks.length }
   }
 
+  // What each window covers in scope; a window touching only other products is left out.
+  const inScope = windows
+    .map((w) => ({ ...w, targets: w.targets.filter((t) => keep(t.projectId)) }))
+    .filter((w) => w.targets.length > 0)
+  const current = inScope.filter((w) => w.startsAt <= now)
+  const maintenanceUntil = (projectId: string, monitorId: string) => {
+    const ends = current
+      .filter((w) => covers(w.targets, projectId, monitorId))
+      .map((w) => w.endsAt.getTime())
+    return ends.length > 0 ? new Date(Math.max(...ends)) : null
+  }
+  const boardWindow = (w: (typeof inScope)[number]): BoardMaintenance => ({
+    id: w.id,
+    title: w.title,
+    startsAt: w.startsAt,
+    endsAt: w.endsAt,
+    repeat: w.repeat,
+    covers: w.targets.map((t) => ({ product: t.projectName, monitor: t.monitorName })),
+  })
+
   const products: BoardProductData[] = []
   const without: Project[] = []
   for (const project of projects) {
@@ -162,6 +204,7 @@ export async function loadUptimeBoard(
           history: byMonitor.get(monitor.id) ?? null,
           sameServer: !!monitor.url && sameServer.has(monitor.url),
           places: placesOf(monitor.id),
+          maintenanceUntil: maintenanceUntil(project.id, monitor.id),
           state: monitorState(
             monitor,
             {
@@ -193,5 +236,14 @@ export async function loadUptimeBoard(
     previous,
     sameIp: sameIpGroups(open),
     complete,
+    maintenance: {
+      now: current.map(boardWindow),
+      next: inScope
+        .filter(
+          (w) => w.startsAt > now && w.startsAt.getTime() - now.getTime() <= MAINTENANCE_AHEAD_MS,
+        )
+        .slice(0, 3)
+        .map(boardWindow),
+    },
   }
 }

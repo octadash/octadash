@@ -13,6 +13,7 @@ import { getFormatter, getTranslations } from 'next-intl/server'
 import { dismissAreaAction } from '@/actions/areas'
 import { addUsageToSourceAction } from '@/actions/usage'
 import { ActivationForm } from '@/components/activation-form'
+import { ClickCaptureSwitch } from '@/components/click-capture-switch'
 import { InfoTip } from '@/components/info-tip'
 import { KeyEventsForm } from '@/components/key-events-form'
 import { NorthStarForm } from '@/components/north-star-form'
@@ -289,6 +290,27 @@ export default async function UsageSetupPage({
               {project.person_profiles && (
                 <Button asChild size="sm" variant="outline" className="self-start">
                   <Link href={`/p/${project.slug}/usage/people`}>{t('people.open')}</Link>
+                </Button>
+              )}
+            </CardContent>
+          </Card>
+
+          <Card id="clicks" className="scroll-mt-20">
+            <CardHeader>
+              <CardTitle>
+                <h2 className="font-display text-lg font-semibold">{t('clicks.title')}</h2>
+              </CardTitle>
+              <p className="text-sm text-muted-foreground">{t('clicks.hint')}</p>
+            </CardHeader>
+            <CardContent className="flex flex-col gap-3">
+              <ClickCaptureSwitch
+                slug={project.slug}
+                on={project.click_capture}
+                disabled={!manager}
+              />
+              {project.click_capture && (
+                <Button asChild size="sm" variant="outline" className="self-start">
+                  <Link href={`/p/${project.slug}/usage/clicks`}>{t('clicks.open')}</Link>
                 </Button>
               )}
             </CardContent>

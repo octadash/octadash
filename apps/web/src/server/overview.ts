@@ -11,6 +11,7 @@ import {
   errorsByProduct,
   fillSeries,
   getOrganizationSettings,
+  hasTrafficImports,
   isProductionEnvironment,
   type LogBucket,
   listConnectionProjects,
@@ -201,7 +202,15 @@ export async function loadOverview(
   const timeZone = options.timeZone ?? (await getOrganizationSettings(db, orgId)).timeZone
   const period = resolveChoice(choice, now, timeZone)
   const ids = products.map((p) => p.id)
-  const scope = { orgId, projectIds: ids, from: period.from, to: period.to, timeZone }
+  const earliest = period.previous.from
+  const scope = {
+    orgId,
+    projectIds: ids,
+    from: period.from,
+    to: period.to,
+    timeZone,
+    imported: await hasTrafficImports(db, orgId, ids, earliest, period.to).catch(() => false),
+  }
   const previousScope = { ...scope, ...period.previous }
 
   let complete = true

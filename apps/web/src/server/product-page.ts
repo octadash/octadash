@@ -3,6 +3,7 @@ import {
   compileLogQuery,
   errorSeries,
   getOrganizationSettings,
+  hasTrafficImports,
   issueStats,
   type LogBucket,
   listIssues,
@@ -81,12 +82,16 @@ export async function loadProductPage(
   const period = resolveChoice(choice, now, timeZone)
   // The Overview's numbers and the cards' own queries run side by side.
   const overviewWork = loadOverview(orgId, [product], choice, now, { timeZone })
+  const earliest = period.previous.from
   const scope = {
     orgId,
     projectIds: [product.id],
     from: period.from,
     to: period.to,
     timeZone,
+    imported: await hasTrafficImports(db, orgId, [product.id], earliest, period.to).catch(
+      () => false,
+    ),
   }
   const quiet = <T>(work: Promise<T>, fallback: T) => work.catch(() => fallback)
   const basicsWork = Promise.all([

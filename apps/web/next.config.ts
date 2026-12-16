@@ -11,12 +11,14 @@ const config: NextConfig = {
   outputFileTracingRoot: fileURLToPath(new URL('../../', import.meta.url)),
   transpilePackages: [
     '@octadash/core',
+    '@octadash/costs',
     '@octadash/snippets',
     '@octadash/db',
     '@octadash/auth',
     '@octadash/integrations',
     '@octadash/uptime',
     '@octadash/queue',
+    '@octadash/storage',
   ],
   // pg is loaded at runtime from node_modules, never bundled.
   serverExternalPackages: ['pg'],

@@ -163,6 +163,50 @@ export const RULE_DEFAULTS = {
    */
   people_inactive: { level: 'signal', params: { rise: 50, people: 10 } },
   /**
+   * A signal, not an emergency: a product's NPS (its NPS surveys' answers) of
+   * the last 30 days is `points` or more under the 30 days before, with at
+   * least `answers` answers in each. Checked once a day; ends when it is back.
+   */
+  nps_dropped: { level: 'signal', params: { points: 10, answers: 20 } },
+  /**
+   * A signal: a product's e-mails in the last 24 hours (its senders on the
+   * connected providers) bounced for good `bounce` percent of the time or
+   * more, or people marked `complaints` of every 1,000 as spam or more,
+   * with at least `emails` sent. Providers suspend accounts near these
+   * marks. Checked every 15 minutes; ends when both fall to three quarters
+   * of the mark.
+   */
+  email_problems: { level: 'signal', params: { bounce: 4, complaints: 1, emails: 25 } },
+  /**
+   * A signal: a domain that sent e-mail in the last 7 days has no DKIM key
+   * at its selector, or one under 1024 bits, so mailbox providers may send
+   * its e-mail to spam. Checked every hour; ends when the key is there.
+   */
+  email_dkim: { level: 'signal', params: {} },
+  /**
+   * A signal crossing E-mail and Product usage: people keep signing up
+   * (at least `signedUp` in 24 hours) while the e-mails that let them in
+   * (welcome, confirmation, password, invite) stopped being delivered or
+   * hard-bounce at `accessBounce` percent. May be blocking activation.
+   */
+  email_onboarding: { level: 'signal', params: { signedUp: 5, accessBounce: 10 } },
+  /**
+   * A signal crossing sign-ups and activation: a product's sign-ups held (the
+   * last 7 days at least 60% of a usual week, and at least `weekSignups`),
+   * while the share of them that did the activation event within a day fell
+   * `activationFall` percent or more under the 4 weeks before. Onboarding may
+   * be broken. Only products with an activation event. Checked once a day.
+   */
+  activation_dropped: { level: 'signal', params: { weekSignups: 20, activationFall: 30 } },
+  /**
+   * A signal crossing churn and failed charges: in the last 7 days at least
+   * `churned` subscriptions of a product ended, `involuntaryShare` percent or
+   * more of the monthly revenue lost ended after refused charges, and more
+   * than in a usual week of the 4 before. Involuntary churn, which retries or
+   * a reminder can win back. Checked once a day.
+   */
+  churn_involuntary: { level: 'signal', params: { churned: 3, involuntaryShare: 50 } },
+  /**
    * A signal, not an emergency: a spike of failed logins in a product (its
    * failed-login event, picked in Security): in the last hour, at least
    * `failures` of them and `times` its hourly normal of the week before.
@@ -241,6 +285,13 @@ export const RULE_DEFAULTS = {
    * the product that used the most of it. Ends when the period renews.
    */
   free_tier: { level: 'signal', params: {} },
+  /**
+   * A product's monthly budget set in Costs: this month's forecast reached the
+   * budget's warn percent, or passed the budget. A signal by default: one per
+   * stage and month. The one past the budget ends when the forecast falls back
+   * under or the month turns.
+   */
+  cost_budget: { level: 'signal', params: {} },
   /**
    * A notice, not an emergency: a message for each issue seen for the first
    * time, off by default. It never reaches the strip or the timeline; it

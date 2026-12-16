@@ -11,3 +11,7 @@ coverage
 next-env.d.ts
 out
 .source
+
+# End-to-end tests
+tools/e2e/test-results/
+tools/e2e/playwright-report/

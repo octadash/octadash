@@ -30,6 +30,15 @@ export interface LogRow {
 /** What the ingest queues: the worker adds the product's retention. */
 export type QueuedLog = Omit<LogRow, 'retention_days'>
 
+/**
+ * The service of the browser script's console lines (`console.error`,
+ * `console.warn`): `service:browser` in the Logs search. They come when
+ * people hit a problem, not at a pace, so "Service went quiet" never watches
+ * them; their scope tells them apart.
+ */
+export const BROWSER_SERVICE = 'browser'
+export const BROWSER_LOG_SCOPE = 'octadash.browser.console'
+
 /** Days a product keeps its log lines unless it chose otherwise. */
 export const DEFAULT_LOG_RETENTION_DAYS = 14
 /** The choices on Set up Logs. */

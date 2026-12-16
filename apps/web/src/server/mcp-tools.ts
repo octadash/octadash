@@ -23,10 +23,12 @@ import {
   getOverviewCards,
   getTrace,
   hasPageScript,
+  hasTrafficImports,
   issueAccounts,
   issueEvent,
   issueStats,
   isTraceId,
+  listGoals,
   listGroups,
   listIssues,
   listKeyEvents,
@@ -47,6 +49,7 @@ import {
   type PlaceCheck,
   parseLogQuery,
   placesNow,
+  rateWebVital,
   releaseIssueCounts,
   releaseIssueIds,
   releaseStats,
@@ -61,6 +64,7 @@ import {
   sourcesLastData,
   type TokenScopes,
   type TrafficEngagement,
+  type TrafficFilter,
   type TrafficRow,
   traceEndpoints,
   trafficEngagement,
@@ -69,6 +73,10 @@ import {
   usageClients,
   usageEvents,
   usageTotals,
+  WEB_VITAL_LIMITS,
+  WEB_VITALS,
+  type WebVital,
+  webVitals,
 } from '@octadash/db'
 import { AI_PRICES_DATE } from '@octadash/integrations'
 import {
@@ -95,11 +103,15 @@ import { services } from './context'
 import { APP_CALLS, loadCosts } from './costs'
 import { payingCustomers } from './customers'
 import { ACCOUNT_TOOLS } from './mcp-account-tools'
+import { ACTION_TOOLS } from './mcp-action-tools'
 import { AI_TOOLS } from './mcp-ai-tools'
 import { CHART_TOOLS } from './mcp-chart-tools'
 import { CUSTOMER_TOOLS } from './mcp-customer-tools'
 import { DEPLOY_TOOLS } from './mcp-deploy-tools'
+import { EMAIL_TOOLS } from './mcp-email-tools'
 import { EXPENSE_TOOLS } from './mcp-expense-tools'
+import { GOAL_TOOLS } from './mcp-goal-tools'
+import { IMPORT_TOOLS } from './mcp-import-tools'
 import { INFRA_TOOLS } from './mcp-infra-tools'
 import { ONCALL_TOOLS } from './mcp-oncall-tools'
 import { OPERATION_TOOLS } from './mcp-operation-tools'
@@ -479,17 +491,41 @@ const READ_AND_ADD_TOOLS: Tool[] = [
         .default(7)
         .describe('How many days back, 7 by default.'),
       top: z.number().int().min(1).max(50).default(10).describe('Rows per list, 10 by default.'),
+      goal: z
+        .string()
+        .optional()
+        .describe(
+          'A goal id (from goals): every number then counts only the visits that reached it, so channels and sources say where converting visitors came from.',
+        ),
     }),
     async run(input, { orgId }) {
       const { clickhouse, db } = services()
       const { all, scope: chosen } = await productsOf(orgId, input.product as string | undefined)
+      const goals = input.goal
+        ? await listGoals(
+            db,
+            orgId,
+            chosen.map((p) => p.id),
+          )
+        : []
+      if (input.goal && !goals.some((g) => g.id === input.goal)) {
+        throw new Error('No such goal in these products: see goals for the ids.')
+      }
       const days = Number(input.days)
       const top = Number(input.top)
       const ids = chosen.map((p) => p.id)
       const to = new Date()
       const from = new Date(to.getTime() - days * 86_400_000)
       const before = new Date(from.getTime() - days * 86_400_000)
-      const scope = { orgId, projectIds: chosen.map((p) => p.id), from, to }
+      const scope = {
+        orgId,
+        projectIds: chosen.map((p) => p.id),
+        from,
+        to,
+        goals,
+        imported: await hasTrafficImports(services().db, orgId, ids, before, to).catch(() => false),
+        filters: input.goal ? [{ dimension: 'goal' as const, value: String(input.goal) }] : [],
+      }
       const [now, previous, engaged, engagedBefore, lists, incidents] = await Promise.all([
         trafficSummary(clickhouse, scope),
         trafficSummary(clickhouse, { ...scope, from: before, to: from }),
@@ -570,6 +606,79 @@ const READ_AND_ADD_TOOLS: Tool[] = [
               comparedWith: d.server === 'logs' ? 'server log lines' : 'server requests',
             }
           }),
+      }
+    },
+  },
+  {
+    name: 'web_vitals',
+    needs: [['traffic', 'read']],
+    title: 'Web vitals',
+    description:
+      "Page speed as visitors' browsers measured it (Google's Core Web Vitals, from the Octadash browser script or posthog-js): for each vital the 75th percentile of page views (how Google judges a page), how many views measured it, and how many were good, needed improvement or poor by Google's limits. LCP (loading), INP (responsiveness), FCP (first paint) and TTFB (server response) in milliseconds, CLS (visual stability) without a unit. pages lists the pages with the most measured views with their own 75th percentiles. Give device (desktop, mobile, tablet) or page to narrow it. Bots are left out.",
+    input: z.object({
+      product,
+      days: z
+        .number()
+        .int()
+        .min(1)
+        .max(90)
+        .default(7)
+        .describe('How many days back, 7 by default.'),
+      top: z.number().int().min(1).max(50).default(10).describe('Pages listed, 10 by default.'),
+      device: z
+        .enum(['desktop', 'mobile', 'tablet'])
+        .optional()
+        .describe('Only views on this kind of device.'),
+      page: z.string().max(1000).optional().describe('Only this page, as a path ("/pricing").'),
+    }),
+    async run(input, { orgId }) {
+      const { clickhouse } = services()
+      const { all, scope: chosen } = await productsOf(orgId, input.product as string | undefined)
+      const days = Number(input.days)
+      const to = new Date()
+      const from = new Date(to.getTime() - days * 86_400_000)
+      const filters: TrafficFilter[] = [
+        ...(input.device ? [{ dimension: 'device' as const, value: String(input.device) }] : []),
+        ...(input.page ? [{ dimension: 'page' as const, value: String(input.page) }] : []),
+      ]
+      const found = await webVitals(
+        clickhouse,
+        { orgId, projectIds: chosen.map((p) => p.id), from, to, filters },
+        Number(input.top),
+      )
+      const round = (n: number | null, vital: WebVital) =>
+        n === null ? null : vital === 'CLS' ? Math.round(n * 10000) / 10000 : Math.round(n)
+      return {
+        period: { from, to, days },
+        measuredViews: found.views,
+        limits: Object.fromEntries(
+          WEB_VITALS.map((v) => [
+            v,
+            { goodUpTo: WEB_VITAL_LIMITS[v][0], poorAbove: WEB_VITAL_LIMITS[v][1] },
+          ]),
+        ),
+        vitals: Object.fromEntries(
+          WEB_VITALS.map((v) => {
+            const x = found.vitals[v]
+            return [
+              v,
+              {
+                p75: round(x.p75, v),
+                rating: x.p75 === null ? null : rateWebVital(v, x.p75),
+                views: x.samples,
+                good: x.good,
+                needsImprovement: x.improve,
+                poor: x.poor,
+              },
+            ]
+          }),
+        ),
+        pages: found.pages.map((p) => ({
+          page: p.path || '/',
+          ...(chosen.length > 1 ? { product: slugOf(all, p.product) } : {}),
+          views: p.views,
+          p75: Object.fromEntries(WEB_VITALS.map((v) => [v, round(p.p75[v], v)])),
+        })),
       }
     },
   },
@@ -2018,13 +2127,17 @@ export const MCP_TOOLS: Tool[] = withAudit([
   ...OPERATION_TOOLS,
   ...ONCALL_TOOLS,
   ...AI_TOOLS,
+  ...ACTION_TOOLS,
   ...POSTMORTEM_TOOLS,
   ...ACCOUNT_TOOLS,
   ...EXPENSE_TOOLS,
   ...INFRA_TOOLS,
   ...DEPLOY_TOOLS,
+  ...EMAIL_TOOLS,
   ...TRACKER_TOOLS,
   ...CHART_TOOLS,
+  ...GOAL_TOOLS,
+  ...IMPORT_TOOLS,
   ...STORE_TOOLS,
   ...PLAY_TOOLS,
   ...SEARCH_TOOLS,

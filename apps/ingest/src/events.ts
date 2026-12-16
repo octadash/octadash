@@ -1,11 +1,13 @@
 import { uuidv7 } from '@octadash/core'
 import { type EventRow, NO_SOURCE, toClickHouseTime } from '@octadash/db'
 import { z } from 'zod'
+import { browserLogSchema, MAX_BROWSER_LOGS_PER_REQUEST } from './browser-logs'
 import { withClient } from './client'
 import { type PageFields, pageFields, parseUserAgent } from './context'
 import { withAccount } from './customer'
 import type { IngestScope } from './keys'
 import { personId, withoutPersonalData } from './privacy'
+import { redact } from './redact'
 import { BROWSER_ID, persistentVisitor } from './visitor'
 
 export const MAX_EVENTS_PER_REQUEST = 1_000
@@ -28,10 +30,18 @@ const eventSchema = z.object({
  * Node SDK send this. The key may come in the body because navigator.sendBeacon
  * cannot set headers.
  */
-export const batchSchema = z.object({
-  key: z.string().optional(),
-  events: z.array(eventSchema).min(1).max(MAX_EVENTS_PER_REQUEST),
-})
+export const batchSchema = z
+  .object({
+    key: z.string().optional(),
+    events: z.array(eventSchema).max(MAX_EVENTS_PER_REQUEST).default([]),
+    /** The browser script's console lines (see browser-logs.ts), with the tab's session. */
+    session_id: z.string().max(200).optional(),
+    logs: z.array(browserLogSchema).max(MAX_BROWSER_LOGS_PER_REQUEST).optional(),
+  })
+  .refine((batch) => batch.events.length > 0 || (batch.logs?.length ?? 0) > 0, {
+    message: 'Send at least one event or log line.',
+    path: ['events'],
+  })
 
 export type IncomingEvent = z.infer<typeof eventSchema>
 
@@ -68,7 +78,7 @@ export interface Sender {
   visitor(ip: string, userAgent: string): Promise<string>
 }
 
-const PAGE_EVENTS = new Set(['$pageview', '$pageleave', '$screen'])
+const PAGE_EVENTS = new Set(['$pageview', '$pageleave', '$screen', '$web_vitals'])
 
 /**
  * A screen of an app (`$screen`, sent by @octadash/react-native and PostHog's
@@ -122,6 +132,25 @@ async function visitorOf(
  * and is never stored as it came. Nor is the person: `distinct_id` is kept as
  * a hash, and properties that look personal are dropped (see privacy.ts).
  */
+/** Longest answer to a survey kept, in characters. */
+export const MAX_SURVEY_ANSWER = 2000
+
+/**
+ * A survey answer is free text someone typed: e-mails, documents, cards and
+ * keys in it are masked as in a log line, and it is cut at MAX_SURVEY_ANSWER.
+ * PostHog's surveys send one `$survey_response` key per question.
+ */
+export function maskedAnswers(properties: Record<string, unknown>): Record<string, unknown> {
+  const out: Record<string, unknown> = {}
+  for (const [k, v] of Object.entries(properties)) {
+    out[k] =
+      k.startsWith('$survey_response') && typeof v === 'string'
+        ? redact(v.slice(0, MAX_SURVEY_ANSWER)).text
+        : v
+  }
+  return out
+}
+
 export async function toEventRows(
   scope: IngestScope,
   events: IncomingEvent[],
@@ -131,7 +160,8 @@ export async function toEventRows(
   const receivedAt = toClickHouseTime(received)
   const rows: EventRow[] = []
   for (const event of events) {
-    const { $visitor_id: browserId, ...sent } = event.properties ?? {}
+    const { $visitor_id: browserId, ...given } = event.properties ?? {}
+    const sent = event.event === 'survey sent' ? maskedAnswers(given) : given
     const ip = text(event.properties?.$ip, 100) || sender.ip
     const userAgent = text(event.properties?.$user_agent) || sender.userAgent
     const client = parseUserAgent(userAgent)
