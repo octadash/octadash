@@ -263,7 +263,7 @@ export async function aiPromptVersions(
           INNER JOIN (
             SELECT project_id, generation_id, any(feature) AS feature, any(prompt) AS prompt,
               any(prompt_version) AS prompt_version, any(model) AS model
-            FROM ai_calls WHERE ${SCOPE} AND generation_id != ''
+            FROM ${aiCallsOnce(SCOPE)} WHERE generation_id != ''
             GROUP BY project_id, generation_id
           ) AS c ON r.project_id = c.project_id AND r.generation_id = c.generation_id
           UNION ALL
@@ -280,7 +280,7 @@ export async function aiPromptVersions(
               argMax(prompt, timestamp) AS prompt,
               argMax(prompt_version, timestamp) AS prompt_version,
               argMax(model, timestamp) AS model
-            FROM ai_calls WHERE ${SCOPE} AND trace_id != ''
+            FROM ${aiCallsOnce(SCOPE)} WHERE trace_id != ''
             GROUP BY project_id, trace_id
           ) AS c ON r.project_id = c.project_id AND r.trace_id = c.trace_id
         )
