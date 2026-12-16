@@ -179,6 +179,43 @@ export function addMonths(day: string, months: number): string {
   return `${year}-${pad(month)}-${pad(Math.min(d, last))}`
 }
 
+/** A credit card the organization pays with: the day its bill closes and the day it is due. */
+export interface PaymentCard {
+  id: string
+  name: string
+  closingDay: number
+  dueDay: number
+}
+
+/** What is wrong with a card, or null: `name` or `days`. */
+export function checkCard(card: { name: string; closingDay: number; dueDay: number }) {
+  const name = card.name.trim()
+  if (name.length < 1 || name.length > 60) return 'name'
+  const day = (n: number) => Number.isInteger(n) && n >= 1 && n <= 31
+  if (!day(card.closingDay) || !day(card.dueDay)) return 'days'
+  return null
+}
+
+const dayIn = (month: string, day: number) => {
+  const [y, m] = month.split('-').map(Number) as [number, number]
+  const last = new Date(Date.UTC(y, m, 0)).getUTCDate()
+  return `${month}-${pad(Math.min(day, last))}`
+}
+
+/**
+ * The day a purchase on a card is paid: the due day of the bill it falls in.
+ * A purchase on or after the closing day goes to the next bill; the bill is
+ * due in the month it closes when the due day comes after the closing day,
+ * else in the month after. Days past a month's end fall on its last day.
+ */
+export function cardDueDate(boughtOn: string, closingDay: number, dueDay: number): string {
+  const month = boughtOn.slice(0, 7)
+  const closes = dayIn(month, closingDay)
+  const billMonth = boughtOn >= closes ? addMonths(`${month}-01`, 1).slice(0, 7) : month
+  const dueMonth = dueDay > closingDay ? billMonth : addMonths(`${billMonth}-01`, 1).slice(0, 7)
+  return dayIn(dueMonth, dueDay)
+}
+
 /**
  * `total` minor units in `parts` whole parts that add up to it: the first
  * parts carry the cents left over (20000 in 3 is 6667, 6667, 6666).

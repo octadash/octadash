@@ -1,5 +1,7 @@
 import {
+  cardDueDate,
   DEFAULT_BASIS,
+  deleteCard,
   deleteExpense,
   EXPENSE_CATEGORIES,
   type Expense,
@@ -7,10 +9,12 @@ import {
   getExpense,
   getOrganizationSettings,
   isCurrency,
+  listCards,
   listExpenses,
   listProjects,
   listTaxRates,
   parseBasis,
+  saveCard,
   saveExpense,
   setTaxRate,
 } from '@octadash/db'
@@ -86,7 +90,13 @@ const fields = {
   first_payment_on: dayInput
     .optional()
     .describe(
-      'YYYY-MM-DD, the day the first charge (or installment) is paid: a card that already closed pays next month. bought_on by default.',
+      "YYYY-MM-DD, the day the first charge (or installment) is paid: a card that already closed pays next month. bought_on by default, or the card bill's due day with card.",
+    ),
+  card: z
+    .string()
+    .optional()
+    .describe(
+      'A card from list_cards (id or name): without first_payment_on, the payment falls on the due day of the bill the purchase goes to.',
     ),
   installments: z.number().int().min(2).max(120).optional().describe('With kind installments.'),
   every: z.enum(['month', 'year']).optional().describe('With kind recurring; month by default.'),
@@ -149,6 +159,17 @@ async function draftOf(
   }
   const pick = <T>(key: string, fallback: T): T =>
     input[key] === undefined ? fallback : (input[key] as T)
+  let cardDue: string | null = null
+  if (typeof input.card === 'string' && input.first_payment_on === undefined) {
+    const wanted = input.card.trim().toLowerCase()
+    const card = (await listCards(db, orgId)).find(
+      (c) => c.id === input.card || c.name.toLowerCase() === wanted,
+    )
+    if (!card) throw new Error('No card with this id or name. See list_cards.')
+    const bought = pick('bought_on', base?.boughtOn ?? '')
+    if (/^\d{4}-\d{2}-\d{2}$/.test(bought))
+      cardDue = cardDueDate(bought, card.closingDay, card.dueDay)
+  }
   return {
     description: pick('description', base?.description ?? ''),
     vendor: pick('vendor', base?.vendor ?? ''),
@@ -158,7 +179,7 @@ async function draftOf(
     currency,
     kind: pick('kind', base?.kind ?? 'once'),
     boughtOn: pick('bought_on', base?.boughtOn ?? ''),
-    firstPaymentOn: pick('first_payment_on', base?.firstPaymentOn ?? null),
+    firstPaymentOn: cardDue ?? pick('first_payment_on', base?.firstPaymentOn ?? null),
     installments: pick('installments', base?.installments ?? 1),
     every: pick('every', base?.every ?? 'month'),
     endsOn: pick('ends_on', base?.endsOn ?? null),
@@ -350,6 +371,57 @@ export const EXPENSE_TOOLS: Tool[] = [
       const deleted = await deleteExpense(services().db, orgId, String(input.id))
       if (!deleted) throw new Error('No expense with this id. See list_expenses.')
       await dropReceiptFile(deleted.receiptKey)
+      return { deleted: true }
+    },
+  },
+  {
+    name: 'list_cards',
+    needs: [['costs', 'read']],
+    title: 'Cards',
+    description:
+      'The credit cards the organization pays with: the day each bill closes and the day it is due. add_expense and update_expense take one as card to date the payment.',
+    input: z.object({}),
+    async run(_input, { orgId }) {
+      return { cards: await listCards(services().db, orgId) }
+    },
+  },
+  {
+    name: 'save_card',
+    needs: [['costs', 'write']],
+    title: 'Add or change a card',
+    description:
+      'Adds a credit card (Cards on the Expenses page) or, with id, changes it: its name, the day its bill closes (purchases on that day or later go to the next bill) and the day it is due.',
+    input: z.object({
+      id: z.string().uuid().optional().describe('From list_cards, to change one.'),
+      name: z.string().trim().min(1).max(60),
+      closing_day: z.number().int().min(1).max(31),
+      due_day: z.number().int().min(1).max(31),
+    }),
+    writes: true,
+    async run(input, { orgId }) {
+      const id = await saveCard(services().db, orgId, {
+        ...(input.id ? { id: String(input.id) } : {}),
+        name: String(input.name),
+        closingDay: Number(input.closing_day),
+        dueDay: Number(input.due_day),
+      })
+      if (!id) throw new Error('No card with this id. See list_cards.')
+      return { id }
+    },
+  },
+  {
+    name: 'delete_card',
+    needs: [
+      ['costs', 'write'],
+      ['costs', 'delete'],
+    ],
+    title: 'Remove a card',
+    description: 'Removes a card. Expenses paid with it keep their dates.',
+    input: z.object({ id: z.string().uuid().describe('From list_cards.') }),
+    deletes: true,
+    async run(input, { orgId }) {
+      if (!(await deleteCard(services().db, orgId, String(input.id))))
+        throw new Error('No card with this id. See list_cards.')
       return { deleted: true }
     },
   },

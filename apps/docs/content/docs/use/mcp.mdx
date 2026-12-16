@@ -294,6 +294,7 @@ the assistant sees.
 | `delete_usage_price` | Costs: write and delete | Deletes a price and free tier with its history. The uses stay. |
 | `list_expenses` | Costs: read | The [expenses](/use/result) typed in (once, installments, recurring) and who pays each; with a month, its charges. |
 | `add_expense`, `update_expense` | Costs: write | Registers or changes an expense: amount, how it is paid, when the first charge falls, the months of use it pays for (`covers_months`), and who pays it (a product, chosen products by percent, equal parts, traffic or revenue, all, general, ignore). |
+| `list_cards`, `save_card`, `delete_card` | Costs: read, write, delete | The credit cards the organization pays with (the day each bill closes and is due). `add_expense` and `update_expense` take `card` to put the payment on the due day of its bill. |
 | `attach_receipt`, `remove_receipt` | Costs: write | Attaches a receipt to an expense (a PDF or a photo up to 10 MB, as base64), replacing the one it had, or takes it away. `list_expenses` shows the name, type and size. |
 | `delete_expense` | Costs: write and delete | Deletes an expense from every month it counted in. |
 | `result` | Money: read, Costs: read | [Result](/use/result): gross revenue, gateway fees, tax, net revenue, costs and result per product, for the month, the year and since the start; by month of use (default) or when paid. |

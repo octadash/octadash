@@ -2845,3 +2845,18 @@ Frente 61, on the deploys every source already sends.
   them the dialog says receipts are off; nothing else changes.
 - **Left for later**: several receipts per expense, reading the amount from
   the receipt, receipts in the CSV.
+
+## Expenses: cards with closing and due days (2026-12-16)
+
+- **What**: Cards on the Expenses page keeps the organization's credit cards
+  (name, closing day, due day; table `payment_card`). The expense form gets a
+  Card field: picking one puts the payment, or the first installment, on the
+  due day of the bill the purchase falls in. MCP `list_cards`, `save_card`,
+  `delete_card`, and `card` on `add_expense` and `update_expense`.
+- **The rule** (`cardDueDate`): a purchase on or after the closing day goes to
+  the next bill, as Brazilian cards count it; the bill is due in the month it
+  closes when the due day comes after the closing day, else in the month after;
+  days past a month's end fall on its last day.
+- **A suggestion, not a link**: the expense keeps only the date. Tying each
+  expense to a card belongs with reading the card's bill (Open Finance, left
+  out), and a card removed would otherwise change old months.

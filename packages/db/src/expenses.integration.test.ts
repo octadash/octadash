@@ -2,12 +2,15 @@ import { randomUUID } from 'node:crypto'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { createDb } from './client'
 import {
+  deleteCard,
   deleteExpense,
   type ExpenseInput,
   getExpense,
   getExpenseReceipt,
+  listCards,
   listExpenses,
   listTaxRates,
+  saveCard,
   saveExpense,
   setExpenseReceipt,
   setTaxRate,
@@ -106,6 +109,19 @@ describe.skipIf(!url)('expenses in Postgres', () => {
     // Deleting tells which file to delete from storage.
     expect(await deleteExpense(db, orgId, id ?? '')).toEqual({ receiptKey: 'receipts/x/2' })
     expect(await listExpenses(db, orgId)).toEqual([])
+  })
+
+  it('keeps the cards of each organization', async () => {
+    const id = await saveCard(db, orgId, { name: 'Visa', closingDay: 5, dueDay: 12 })
+    expect(await listCards(db, orgId)).toEqual([{ id, name: 'Visa', closingDay: 5, dueDay: 12 }])
+    expect(await listCards(db, other)).toEqual([])
+    expect(
+      await saveCard(db, other, { id: id ?? '', name: 'X', closingDay: 1, dueDay: 2 }),
+    ).toBeNull()
+    await saveCard(db, orgId, { id: id ?? '', name: 'Visa Gold', closingDay: 25, dueDay: 5 })
+    expect((await listCards(db, orgId))[0]?.closingDay).toBe(25)
+    expect(await deleteCard(db, other, id ?? '')).toBe(false)
+    expect(await deleteCard(db, orgId, id ?? '')).toBe(true)
   })
 
   it('keeps the organization rate and product overrides', async () => {

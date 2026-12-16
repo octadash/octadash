@@ -14,6 +14,7 @@ import {
   type ExpenseReceipt,
   type ExpenseShare,
   type ExpenseSplit,
+  type PaymentCard,
   type TaxRate,
 } from './expense-rules'
 
@@ -302,4 +303,57 @@ export async function setTaxRate(
       oc.columns(['org_id', 'project_key']).doUpdateSet({ percent: value, updated_at: new Date() }),
     )
     .execute()
+}
+
+/** The organization's cards, by name. */
+export async function listCards(db: Db, orgId: string): Promise<PaymentCard[]> {
+  const rows = await db
+    .selectFrom('payment_card')
+    .select(['id', 'name', 'closing_day', 'due_day'])
+    .where('org_id', '=', orgId)
+    .orderBy('name')
+    .execute()
+  return rows.map((r) => ({
+    id: r.id,
+    name: r.name,
+    closingDay: Number(r.closing_day),
+    dueDay: Number(r.due_day),
+  }))
+}
+
+/** Adds a card, or changes the one with `id`. Null when `id` is not this organization's. */
+export async function saveCard(
+  db: Db,
+  orgId: string,
+  card: { id?: string; name: string; closingDay: number; dueDay: number },
+): Promise<string | null> {
+  const values = {
+    name: card.name.trim().slice(0, 60),
+    closing_day: card.closingDay,
+    due_day: card.dueDay,
+  }
+  if (card.id) {
+    const updated = await db
+      .updateTable('payment_card')
+      .set(values)
+      .where('org_id', '=', orgId)
+      .where('id', '=', card.id)
+      .executeTakeFirst()
+    return updated.numUpdatedRows ? card.id : null
+  }
+  const id = uuidv7()
+  await db
+    .insertInto('payment_card')
+    .values({ id, org_id: orgId, ...values })
+    .execute()
+  return id
+}
+
+export async function deleteCard(db: Db, orgId: string, id: string): Promise<boolean> {
+  const deleted = await db
+    .deleteFrom('payment_card')
+    .where('org_id', '=', orgId)
+    .where('id', '=', id)
+    .executeTakeFirst()
+  return Number(deleted.numDeletedRows) > 0
 }
