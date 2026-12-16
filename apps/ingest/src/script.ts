@@ -18,7 +18,9 @@ export const NEUTRAL_PREFIX = '{[a-z][a-z0-9]{5}}'
  * `data-api` (an origin) still sends to that origin's /o/v1/ instead.
  *
  * It sends a page view on load and on every client-side navigation (Next.js,
- * React Router), sets no cookie and stores nothing in the browser, and gives
+ * React Router), and a page leave (`$pageleave` with `$duration_ms`, the time
+ * the tab was visible) when the tab hides and when the next page opens, for
+ * time on page. It sets no cookie and stores nothing in the browser, and gives
  * the page `window.octadash.track(name, properties)` for product events.
  * `window.octadash.identify(userId)` ties the events after it to a person
  * (the ingest keeps only a hash of the id); it lives in memory, so the app
@@ -197,20 +199,48 @@ const SOURCE = `(function () {
     if (vid) props.$visitor_id = vid;
     props.client = /-extension:$/.test(location.protocol) ? 'extension' : 'web';
     for (var k in properties) props[k] = properties[k];
-    if (name !== '$pageview' && name !== '$identify') crumb('event', name);
+    // Page views, page leaves and identify are the script's own: the navigation crumb already tells.
+    if (name !== '$pageview' && name !== '$pageleave' && name !== '$identify') crumb('event', name);
     var event = { event: name, timestamp: Date.now(), properties: props };
     if (uid) event.distinct_id = uid;
     var body = JSON.stringify({ key: key, events: [event] });
     post(api, body);
   }
 
+  // Time on page: how long the tab was visible, sent as a page leave each
+  // time it hides and when the next page of a single-page app opens.
+  var view = '';
+  var visible = 0;
+  var since = 0;
+  function shown() {
+    return document.visibilityState === 'visible';
+  }
+  function leave() {
+    if (!view) return;
+    var ms = visible + (since ? Date.now() - since : 0);
+    if (ms > 0) send('$pageleave', { $view_id: view, $duration_ms: ms, $current_url: last });
+  }
+  document.addEventListener('visibilitychange', function () {
+    if (shown()) {
+      if (!since) since = Date.now();
+    } else if (since) {
+      visible += Date.now() - since;
+      since = 0;
+      leave();
+    }
+  });
+
   function page() {
     var url = location.href;
     if (url === last) return;
+    leave();
     var referrer = last === null ? document.referrer : last;
     if (last !== null) crumb('navigation', '', { from: bare(last), to: bare(url) });
     last = url;
-    send('$pageview', { $referrer: referrer });
+    view = Math.random().toString(36).slice(2, 12);
+    visible = 0;
+    since = shown() ? Date.now() : 0;
+    send('$pageview', { $referrer: referrer, $view_id: view });
   }
 
   ['pushState', 'replaceState'].forEach(function (name) {

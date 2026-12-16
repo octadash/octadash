@@ -41,6 +41,7 @@ import {
 } from '@octadash/db'
 import {
   createValkey,
+  EVENTS_HEARD_KEY,
   ValkeyHeartbeats,
   ValkeyLivePublisher,
   ValkeyProbes,
@@ -60,6 +61,7 @@ import { registerJobs } from './jobs'
 import { createMoney, registerMoneyJobs } from './money'
 import { createPlay, registerPlayJobs } from './play'
 import { EventRouter } from './routing'
+import { createSearchConsole, registerSearchConsoleJobs } from './search-console'
 import { createRdap } from './security-checks'
 import { createReleaseKeeper, createSymbolicator, registerSourceMapJobs } from './source-maps'
 import { createStores, registerStoreJobs } from './stores'
@@ -90,6 +92,7 @@ const streams = createValkey(env.VALKEY_URL, { name: 'octadash-worker-streams' }
 streams.on('error', (err) => log.warn({ err: err.message }, 'valkey connection error'))
 const live = new ValkeyLivePublisher(valkey)
 const servicesHeard = new ValkeyServicesHeard(valkey)
+const eventsHeard = new ValkeyServicesHeard(valkey, EVENTS_HEARD_KEY)
 
 await boss.start()
 await registerJobs(boss, db, log)
@@ -101,6 +104,7 @@ const alerts = createAlerts({
   panelUrl: env.OCTADASH_URL,
   live,
   servicesHeard,
+  eventsHeard,
   log,
   diagnose: async ({ monitor, reason, ip, status }) => {
     const found = await diagnose(
@@ -114,7 +118,9 @@ const alerts = createAlerts({
     resolver: dnsPromises,
     rdap: createRdap(),
     allowPrivate: env.OCTADASH_UPTIME_ALLOW_PRIVATE,
+    ownAddresses,
   },
+  seo: { allowPrivate: env.OCTADASH_UPTIME_ALLOW_PRIVATE },
 })
 await registerAlertJobs(boss, alerts, log)
 await registerSummaryJob(
@@ -137,6 +143,10 @@ await registerCostJobs(boss, createCosts({ db, secret: env.OCTADASH_SECRET, log 
 await registerInfraJobs(boss, createInfra({ db, secret: env.OCTADASH_SECRET, log, boss, live }))
 await registerStoreJobs(boss, createStores({ db, clickhouse, secret: env.OCTADASH_SECRET, log }))
 await registerPlayJobs(boss, createPlay({ db, clickhouse, secret: env.OCTADASH_SECRET, log }))
+await registerSearchConsoleJobs(
+  boss,
+  createSearchConsole({ db, clickhouse, secret: env.OCTADASH_SECRET, log }),
+)
 await registerExportJobs(
   boss,
   createExports({
@@ -249,6 +259,7 @@ const writers = startWriters(
     log,
   },
   servicesHeard,
+  eventsHeard,
 )
 if (files) {
   await registerSourceMapJobs(boss, {

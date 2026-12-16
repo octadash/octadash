@@ -246,6 +246,30 @@ are counted by the id your app sends as `distinct_id`; visitors your app never
 identified are in no segment. Deleting a segment puts the alerts that used it
 back to watching everyone.
 
+## Stickiness, paths and the North Star
+
+- **Stickiness**, on **Activation and inactive**: DAU/MAU (people per day, on
+  average, over the people of the whole period) and WAU/MAU. Near 100% means
+  people come every day; near 3%, about once a month.
+- **Paths**, in **Product usage** > **Paths**: from each person's first time
+  doing an event in the period, the next 3 different things they did, or the
+  3 that led to it, with how many people took each path. Page views show with
+  their address (`$pageview /welcome`). The `paths` tool returns the same.
+- **North Star**, in **Product usage** > **Set up** > **North Star** (or
+  `set_north_star`): the one event that best says people get value, counted
+  each week as the people who did it or as the times it happened. Product usage
+  shows it on top for the last 7 days against the 7 before, with the last 8
+  weeks, and `usage` returns it.
+
+## Notes on the charts
+
+**Notes** next to the period on Product usage and Traffic adds a note at a
+moment ("launched the new pricing page") for one product or for every product.
+It shows as a dotted line on the charts of that product and in **Show as a
+table**, so a change in the numbers has its reason beside it. The time is read
+in the organization's time zone. A note for every product needs access to
+every product. On the MCP server: `add_chart_note`, `list_chart_notes`,
+`delete_chart_note`.
 ## Customers [#customers]
 
 When the app sells to companies, name the customer on its events: `$customer`

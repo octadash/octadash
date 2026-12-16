@@ -343,6 +343,15 @@ come from the Sentry SDK of each platform, React Native included; the Octadash
 package covers JavaScript errors, with debug ids read from
 `globalThis._sentryDebugIds` so the Expo and Sentry Metro plugins' uploads match.
 
+### Traffic visits
+
+- The browser script keeps no session, so a visit is a visitor's day in the
+  organization's time zone. Entry, exit, channel, source and campaign are read
+  from the first (exit: last) page view of each visit (`VISITS` in
+  `clickhouse/traffic.ts`), with the visit's page view count for the bounce
+  rate. Time on page reads `$pageleave` events: the longest `$duration_ms` per
+  `$view_id`, capped at 30 minutes.
+
 ### Product usage
 
 - Events arrive in the Octadash format (`/o/v1/events`, the script's
@@ -833,6 +842,59 @@ CloudFront, Vercel); without one it stays empty. Bots are stored with
 `is_bot = 1` and shown apart, not dropped. Traffic queries take a list of
 products or null for all of them, so All products, a group and one product
 are the same query.
+
+### Fast screens with a long history
+
+Every screen and MCP tool is timed against a history big enough to show a
+slow query. `tools/perf` fills an empty install with 10 products and 90 days
+of events, errors, logs, spans, metrics, AI calls and uptime checks, with
+made-up names, then loads each case as the owner and reads from
+`system.query_log` what ClickHouse did for it.
+
+| Scale  | ClickHouse rows | Events | Where                                      |
+| ------ | --------------: | -----: | ------------------------------------------ |
+| `ci`   |     4.3 million |    2 M | the Performance job of every PR            |
+| `full` |      43 million |   20 M | a developer machine, before a large change |
+
+```sh
+pnpm db:up && pnpm db:migrate             # an empty database: the seed refuses a used one
+pnpm --filter @octadash/perf seed --scale ci
+pnpm --filter @octadash/web build          # then start the panel on 127.0.0.1:3000
+pnpm --filter @octadash/perf bench --scale ci [--only traffic] [--update]
+```
+
+**What fails the build is work, not time.** `tools/perf/budgets.json` holds,
+per case, the rows ClickHouse may read (half above the last CI run, never
+under 100,000, since random ids and the time of day move them a little) and
+the queries it may send (exactly the last run). The seed merges every table
+into one part per partition, so how inserts were split does not change them. A query that stops using the sort
+key, a page that reads months it does not show, or a query run once per row
+goes over on any machine. Time has a budget too, three times the last run; in
+CI it is a warning, because shared runners vary. The `ci` budgets come from
+the CI job itself (ClickHouse versions read different counts); its summary
+prints the budgets of each run. `--update` writes new
+budgets: run it on purpose, when a screen does more for a reason, and say why
+in the pull request.
+
+**Targets** (p95 of the time to the whole answer, default period, one panel
+process on 4 CPUs). At `ci` every screen and tool is under 1 s. At `full`:
+
+| Screen or tool                                         | Target |                   Measured 2026-12-16 |
+| ------------------------------------------------------ | -----: | ------------------------------------: |
+| Overview, all products or one                          |    1 s |                                 0.5 s |
+| Errors, an error group, Logs, Traces, a trace, Metrics |    1 s |                                 0.5 s |
+| Uptime, emergencies, Costs, settings pages             |    1 s |                                 0.9 s |
+| Traffic or Product usage of one product                |    2 s |                                 1.7 s |
+| Traffic or Product usage of all products, 7 or 30 days |    4 s |                          2.6 to 6.3 s |
+| Traffic of all products over 90 days                   |    4 s |                                  17 s |
+| MCP tools                                              |    1 s | 0.9 s; traffic and usage 1.8 to 3.2 s |
+
+Traffic and Product usage scan raw events, so their time grows with the
+range. The two rows over target wait for daily rollups (materialized views
+per product, day and dimension), the next step in
+[product.md](product.md#platform). Overview sends 39 to 54 small queries,
+one group per card; they run in parallel and stay under target, but are the
+first to merge when a card is added.
 
 ### URL diagnosis removed
 

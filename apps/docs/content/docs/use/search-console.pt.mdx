@@ -1,0 +1,66 @@
+---
+title: Google Search Console
+description: Conecte o Search Console com uma conta de serviço só de leitura e veja cliques, impressões, CTR, posição e as principais consultas e páginas dos sites de cada produto em SEO.
+---
+
+O Octadash lê os números da Busca do Google dos seus sites no Search Console:
+quantas vezes cada site apareceu (impressões), quantas vezes as pessoas
+clicaram, a taxa de cliques (CTR) e a posição média, por dia, e as principais
+consultas, páginas, países e aparelhos de cada dia. Eles aparecem na página
+[SEO](/pt/use/seo) de cada produto, em **Busca do Google**. Uma conta serve
+todos os produtos, e cada site escolhe o seu produto.
+
+## Crie a conta de serviço
+
+Use uma conta de serviço feita só para o Octadash, ou a mesma que você criou
+para o [Google Play](/pt/use/google-play). Ela só lê.
+
+1. No [Google Cloud](https://console.cloud.google.com/iam-admin/serviceaccounts),
+   abra **IAM e administrador** > **Contas de serviço** e crie uma chamada
+   `octadash`. Ela não precisa de papel no projeto.
+2. Abra a conta > **Chaves** > **Adicionar chave** > **Criar nova chave** >
+   **JSON**. Guarde o arquivo que ele baixa.
+3. No mesmo projeto, ative a
+   [Google Search Console API](https://console.cloud.google.com/apis/library/searchconsole.googleapis.com)
+   (**APIs e serviços** > **Biblioteca**).
+4. No [Search Console](https://search.google.com/search-console), em cada
+   site, vá em **Configurações** > **Usuários e permissões** > **Adicionar
+   usuário**, cole o e-mail da conta de serviço e escolha **Restrito**.
+
+Uma conta de serviço, e não um login com o Google, porque senão cada Octadash
+instalado precisaria de um app próprio verificado pelo Google, e o mesmo
+arquivo serve para todos os sites em que você adicionar a conta.
+
+## Conecte
+
+Em **Configurações** > **Integrações** > **Busca**, clique em **Conectar
+Search Console** e escolha o arquivo JSON. O Octadash confere com o Google se a
+chave entra, guarda criptografada e lista os sites que ela consegue ler. O
+arquivo nunca volta para o navegador. **Trocar chave** substitui.
+
+Na página da conta, escolha o **produto** de cada site. Um site sem produto
+não é lido.
+
+## O que é lido
+
+- A cada três horas, só os dias que o Google já fechou (dois ou três dias
+  depois). A primeira leitura traz 16 meses de dias.
+- Por dia, cliques, impressões, CTR e posição do site inteiro (busca na web, a
+  aba Todos).
+- Por dia, as 1000 principais consultas, páginas, países e aparelhos, como a
+  API devolve, um mês de dias por leitura, dos mais novos para os mais velhos.
+- Tudo que é lido fica guardado, também o que nenhuma tela mostra ainda.
+  Remover a conta esquece os sites e todos os números lidos.
+
+## Em SEO
+
+**Busca do Google** mostra os últimos 28 dias com números fechados contra os
+28 anteriores: cliques, impressões, CTR e posição média (média pelas
+impressões, como o Search Console faz), e as 10 principais consultas e páginas.
+
+## MCP
+
+`search_console` dá os mesmos números (de 7 a 90 dias) e lista cada conta e
+site com o seu produto. `set_search_site_product` dá um produto a um site.
+Conectar pede o arquivo de chave, por isso fica no painel (`panel_page`
+`search_console_keys`). Veja [MCP](/pt/use/mcp).

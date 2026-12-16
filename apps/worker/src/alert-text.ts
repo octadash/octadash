@@ -147,6 +147,12 @@ interface Words {
   churnInvoluntary: (product: string, lost: string) => string
   churnDetail: (churned: number, share: number, usual: string) => string
   churnBack: (product: string) => string
+  loginsSpiked: (product: string, count: number) => string
+  loginsCount: (event: string, expected: number) => string
+  loginsBack: (product: string) => string
+  quietTogether: (count: number) => string
+  quietWhich: (names: string[], all: boolean) => string
+  quietBack: () => string
   pageviewsDropped: (product: string, percent: number) => string
   pageviewsServer: (count: number, expected: number, server: 'spans' | 'logs') => string
   pageviewsBack: (product: string) => string
@@ -158,6 +164,16 @@ interface Words {
   andMore: (count: number) => string
   /** A short name for each security check, for the list in the message. */
   checks: Record<string, string>
+  /** A site meant to be found tells search engines to stay out, and when that ended. */
+  seoBlocked: (product: string) => string
+  seoBlockedBack: (product: string) => string
+  /** A short name for each SEO check that hides a site, for the list in the message. */
+  seoChecks: Record<string, string>
+  organicDropped: (product: string, percent: number) => string
+  organicCount: (week: number, usual: number) => string
+  /** The SEO findings open during a fall of visits from search: they may be related. */
+  organicMaybe: (list: string) => string
+  organicBack: (product: string) => string
   downFor: (duration: string) => string
   /** "Seen from 2 of 3 places: this server, Frankfurt." */
   downFrom: (count: number, checked: number, places: string) => string
@@ -323,6 +339,14 @@ const words: Record<AlertLocale, Words> = {
     churnDetail: (c, x, u) =>
       `${c} ${c === 1 ? 'customer' : 'customers'} stopped paying in the last 7 days, ${x}% of the revenue lost after refused charges (about ${u} in a usual week). It may be involuntary churn: card retries or a reminder may win them back.`,
     churnBack: (p) => `${p}: churn after refused charges is back to usual`,
+    loginsSpiked: (p, c) => `Spike of failed logins on ${p}: ${c} in the last hour`,
+    loginsCount: (e, x) =>
+      `Counted by the ${e} event; about ${x} an hour is usual. Someone may be trying passwords, or the login may be broken.`,
+    loginsBack: (p) => `Failed logins are back to usual on ${p}`,
+    quietTogether: (c) => `${c} products stopped sending events at the same time`,
+    quietWhich: (n, all) =>
+      `${n.join(', ')}. ${all ? 'Every product that sends steadily stopped: check the Octadash ingest and the network to it first.' : 'Look at what they share: the network to the ingest, a key rotated, an SDK update, a deploy of all of them.'}`,
+    quietBack: () => 'Products are sending events again',
     pageviewsDropped: (p, x) => `Page views dropped on ${p}: ${x}% under a usual day`,
     pageviewsServer: (c, e, s) =>
       `${c} in the last 24 hours, about ${e} expected, while the server ${s === 'spans' ? 'answered as many requests' : 'logged as much'} as usual. An ad blocker or a broken script, most likely.`,
@@ -330,6 +354,18 @@ const words: Record<AlertLocale, Words> = {
     pageviewsLasted: (d) => `They were low for ${d}.`,
     security: (p, sev, c) => `${p}: ${c} new ${sev} security ${c === 1 ? 'problem' : 'problems'}`,
     securityFixed: (p, sev) => `${p}: the new ${sev} security problems were handled`,
+    seoBlocked: (p) => `${p} tells search engines to stay out`,
+    seoBlockedBack: (p) => `Search engines can read ${p} again`,
+    seoChecks: {
+      robots_error: 'robots.txt answers an error',
+      robots_blocks_all: 'robots.txt shuts every page',
+      noindex: 'the page says noindex',
+      sitemap_noindex: 'pages of the sitemap say noindex',
+    },
+    organicDropped: (p, x) => `Visits from search fell on ${p}: ${x}% under a usual week`,
+    organicCount: (w, u) => `${w} in the last 7 days, about ${u} in a usual week.`,
+    organicMaybe: (l) => `Open in SEO, may be related: ${l}.`,
+    organicBack: (p) => `Visits from search are back to usual on ${p}`,
     andMore: (c) => `and ${c} more`,
     checks: {
       hsts: 'HSTS missing',
@@ -349,6 +385,13 @@ const words: Record<AlertLocale, Words> = {
       tls_chain: 'incomplete certificate chain',
       orphan_subdomain: 'orphan subdomain',
       subdomain_new: 'new subdomain',
+      exposed_env: 'public .env file',
+      exposed_git: 'public .git folder',
+      exposed_sql: 'public database dump',
+      exposed_status: 'public server status page',
+      source_map: 'public source maps',
+      open_port: 'database port open to the internet',
+      vulnerable_dependency: 'vulnerable dependency',
     },
     downFor: (d) => `Down for ${d}.`,
     downFrom: (n, of, places) => `Seen from ${n} of ${of} places: ${places}.`,
@@ -533,6 +576,14 @@ const words: Record<AlertLocale, Words> = {
     churnDetail: (c, x, u) =>
       `${c} ${c === 1 ? 'cliente parou' : 'clientes pararam'} de pagar nos últimos 7 dias, ${x}% da receita perdida depois de cobranças recusadas (cerca de ${u} em uma semana normal). Pode ser cancelamento involuntário: novas tentativas no cartão ou um lembrete podem trazer de volta.`,
     churnBack: (p) => `${p}: os cancelamentos depois de cobrança recusada voltaram ao normal`,
+    loginsSpiked: (p, c) => `Pico de login falho em ${p}: ${c} na última hora`,
+    loginsCount: (e, x) =>
+      `Contado pelo evento ${e}; o normal é cerca de ${x} por hora. Pode ser alguém tentando senhas, ou o login quebrado.`,
+    loginsBack: (p) => `Os logins falhos voltaram ao normal em ${p}`,
+    quietTogether: (c) => `${c} produtos pararam de mandar eventos ao mesmo tempo`,
+    quietWhich: (n, all) =>
+      `${n.join(', ')}. ${all ? 'Todos os produtos que mandam sempre pararam: confira primeiro o ingest do Octadash e a rede até ele.' : 'Veja o que eles têm em comum: a rede até o ingest, uma chave trocada, uma atualização de SDK, um deploy de todos.'}`,
+    quietBack: () => 'Os produtos voltaram a mandar eventos',
     pageviewsDropped: (p, x) => `Visualizações caíram em ${p}: ${x}% abaixo de um dia normal`,
     pageviewsServer: (c, e, s) =>
       `${c} nas últimas 24 horas, cerca de ${e} esperadas, enquanto o servidor ${s === 'spans' ? 'atendeu as requisições de sempre' : 'registrou os logs de sempre'}. Provavelmente um bloqueador de anúncio ou o script quebrado.`,
@@ -542,6 +593,18 @@ const words: Record<AlertLocale, Words> = {
       `${p}: ${c} ${c === 1 ? 'problema novo' : 'problemas novos'} de segurança ${SEVERITY_PT[sev][c === 1 ? 0 : 1]}`,
     securityFixed: (p, sev) =>
       `${p}: os problemas novos de segurança ${SEVERITY_PT[sev][1]} foram resolvidos ou aceitos`,
+    seoBlocked: (p) => `${p} diz aos buscadores para não entrar`,
+    seoBlockedBack: (p) => `Os buscadores podem ler ${p} de novo`,
+    seoChecks: {
+      robots_error: 'robots.txt responde erro',
+      robots_blocks_all: 'robots.txt fecha todas as páginas',
+      noindex: 'a página diz noindex',
+      sitemap_noindex: 'páginas do sitemap dizem noindex',
+    },
+    organicDropped: (p, x) => `Visitas da busca caíram em ${p}: ${x}% abaixo de uma semana normal`,
+    organicCount: (w, u) => `${w} nos últimos 7 dias, cerca de ${u} em uma semana normal.`,
+    organicMaybe: (l) => `Aberto em SEO, pode ter relação: ${l}.`,
+    organicBack: (p) => `As visitas da busca voltaram ao normal em ${p}`,
     andMore: (c) => `e mais ${c}`,
     checks: {
       hsts: 'sem HSTS',
@@ -561,6 +624,13 @@ const words: Record<AlertLocale, Words> = {
       tls_chain: 'cadeia do certificado incompleta',
       orphan_subdomain: 'subdomínio órfão',
       subdomain_new: 'subdomínio novo',
+      exposed_env: 'arquivo .env público',
+      exposed_git: 'pasta .git pública',
+      exposed_sql: 'cópia do banco pública',
+      exposed_status: 'página de status do servidor pública',
+      source_map: 'mapas de código públicos',
+      open_port: 'porta de banco aberta para a internet',
+      vulnerable_dependency: 'dependência vulnerável',
     },
     downFor: (d) => `Fora do ar há ${d}.`,
     downFrom: (n, of, places) => `Visto de ${n} de ${of} locais: ${places}.`,
@@ -720,6 +790,9 @@ interface IncidentData {
   places?: { down: string[]; checked: number }
   /** Provider outage: the other products that use the provider. */
   usedBy?: string[]
+  /** Products stopped together: the products, and whether they are every steady one. */
+  products?: { id: string; name: string; last: string }[]
+  all?: boolean
   /** New issue: the issue and its first event's type, message and place. */
   issueId?: string
   type?: string
@@ -1009,6 +1082,23 @@ export function describe(
           detail: w.churnDetail(data.churned ?? 0, data.share ?? 0, cash(data.usual ?? 0)),
         }
   }
+  if (incident.kind === 'products_quiet') {
+    const names = (data.products ?? []).map((p) => p.name).filter(Boolean)
+    return event === 'resolve'
+      ? { title: w.quietBack(), detail: '' }
+      : {
+          title: w.quietTogether(data.count ?? names.length),
+          detail: w.quietWhich(names, data.all ?? false),
+        }
+  }
+  if (incident.kind === 'login_failures') {
+    return event === 'resolve'
+      ? { title: w.loginsBack(incident.project_name), detail: '' }
+      : {
+          title: w.loginsSpiked(incident.project_name, data.count ?? 0),
+          detail: w.loginsCount(data.event ?? '', data.expected ?? 0),
+        }
+  }
   if (incident.kind === 'pageviews_dropped') {
     return event === 'resolve'
       ? {
@@ -1074,6 +1164,27 @@ export function describe(
     return {
       title: w.security(incident.project_name, severity, data.count ?? findings.length),
       detail: shown.join('; '),
+    }
+  }
+  if (incident.kind === 'seo_blocked') {
+    if (event === 'resolve') return { title: w.seoBlockedBack(incident.project_name), detail: '' }
+    const findings = data.findings ?? []
+    const shown = findings.slice(0, 5).map((f) => `${w.seoChecks[f.check] ?? f.check} (${f.asset})`)
+    if (findings.length > shown.length) shown.push(w.andMore(findings.length - shown.length))
+    return { title: w.seoBlocked(incident.project_name), detail: shown.join('; ') }
+  }
+  if (incident.kind === 'organic_dropped') {
+    if (event === 'resolve') return { title: w.organicBack(incident.project_name), detail: '' }
+    const findings = data.findings ?? []
+    const named = [...new Set(findings.map((f) => w.seoChecks[f.check] ?? f.check))]
+    return {
+      title: w.organicDropped(incident.project_name, data.percent ?? 0),
+      detail: [
+        w.organicCount(data.count ?? 0, data.expected ?? 0),
+        named.length > 0 ? w.organicMaybe(named.join(', ')) : '',
+      ]
+        .filter(Boolean)
+        .join(' '),
     }
   }
   if (incident.kind === 'deploy_errors') {
@@ -1153,10 +1264,14 @@ const PRODUCT_KINDS = new Set<string>([
   'email_onboarding',
   'activation_dropped',
   'churn_involuntary',
+  'login_failures',
+  'products_quiet',
   'security_critical',
   'security_high',
   'security_medium',
   'security_low',
+  'seo_blocked',
+  'organic_dropped',
 ])
 
 export function failureText(code: string, locale: AlertLocale): string {

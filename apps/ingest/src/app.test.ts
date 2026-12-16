@@ -84,6 +84,42 @@ describe('ingest app', () => {
     expect(await errors.json()).toEqual({ accepted: 1 })
   })
 
+  it('counts a request refused as invalid for its source once its key was read', async () => {
+    const invalid: string[] = []
+    const app = createApp({
+      sink: new MemorySink(),
+      keys: staticResolver({ [KEY]: scope }),
+      heartbeats: { resolver: { resolve: async () => null }, store: new MemoryHeartbeats() },
+      salts: new MemorySalts(),
+      gate: {
+        admit: async () => null,
+        leftOut: () => {},
+        invalid: (s) => {
+          invalid.push(s.source_id ?? '')
+        },
+      },
+      now: () => 1_795_000_000_000,
+    })
+    const post = (body: string) =>
+      app.request('/o/v1/events', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', 'x-octadash-key': KEY },
+        body,
+      })
+    expect((await post(JSON.stringify({ events: 'nope' }))).status).toBe(400)
+    expect(invalid).toEqual([scope.source_id])
+    const inBody = await app.request('/o/v1/events', {
+      method: 'POST',
+      body: JSON.stringify({ key: KEY, events: 'nope' }),
+    })
+    expect(inBody.status).toBe(400)
+    expect(invalid).toHaveLength(2)
+    await app.request('/o/v1/events', { method: 'POST', body: '{' })
+    expect(invalid).toHaveLength(2)
+    expect((await post(JSON.stringify({ events: [{ event: 'ok' }] }))).status).toBe(202)
+    expect(invalid).toHaveLength(2)
+  })
+
   it('allows cross-origin calls from SDKs', async () => {
     const res = await setup().app.request('/health', {
       headers: { origin: 'https://pagebird.com.br' },

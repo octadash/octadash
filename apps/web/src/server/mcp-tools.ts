@@ -1,8 +1,13 @@
 import {
+  AI_GROUPS,
+  type AiGroup,
   type AreaId,
   addSourceArea,
+  aiByGroup,
   aiCallPaths,
   aiModelUse,
+  aiPerformance,
+  aiTools,
   allows,
   compileLogQuery,
   crashFreeRate,
@@ -38,6 +43,7 @@ import {
   metricSeries,
   metricStep,
   monitorStats,
+  northStarWeeks,
   type PlaceCheck,
   parseLogQuery,
   placesNow,
@@ -54,8 +60,11 @@ import {
   sourceAreas,
   sourcesLastData,
   type TokenScopes,
+  type TrafficEngagement,
+  type TrafficRow,
   traceEndpoints,
-  trafficBreakdown,
+  trafficEngagement,
+  trafficLists,
   trafficSummary,
   usageClients,
   usageEvents,
@@ -98,6 +107,7 @@ import { ONCALL_TOOLS } from './mcp-oncall-tools'
 import { OPERATION_TOOLS } from './mcp-operation-tools'
 import { PLAY_TOOLS } from './mcp-play-tools'
 import { POSTMORTEM_TOOLS } from './mcp-postmortem-tools'
+import { SEARCH_TOOLS } from './mcp-search-tools'
 import { SETUP_TOOLS } from './mcp-setup-tools'
 import {
   type McpContext,
@@ -116,6 +126,19 @@ import { TRACKER_TOOLS } from './mcp-tracker-tools'
 import { loadMoney } from './money'
 import { loadOverview } from './overview'
 import { levelLine, slaReport } from './sla'
+
+/** The detail ai_usage gives with `by`: one grouping, the speed per model, or the tools. */
+async function aiDetailFor(
+  clickhouse: Parameters<typeof aiByGroup>[0],
+  scope: Parameters<typeof aiByGroup>[1],
+  by: AiGroup | 'speed' | 'tools' | undefined,
+) {
+  if (!by) return null
+  if (by === 'speed')
+    return { kind: 'speed' as const, rows: await aiPerformance(clickhouse, scope) }
+  if (by === 'tools') return { kind: 'tools' as const, rows: await aiTools(clickhouse, scope) }
+  return { kind: 'group' as const, rows: await aiByGroup(clickhouse, scope, by, 50) }
+}
 
 /**
  * The tools of Octadash's MCP server, one set per area. Each reading tool
@@ -447,7 +470,7 @@ const READ_AND_ADD_TOOLS: Tool[] = [
     needs: [['traffic', 'read']],
     title: 'Traffic',
     description:
-      'Visitors and page views over the last days, against the days before, with the top pages, sources, channels and countries, and any open "Page views dropped" signal (page views well under a usual day while the server kept its pace: an ad blocker or a broken script). Bots are counted apart.',
+      'Visitors and page views over the last days, against the days before, with the bounce rate (share of visits, a visitor\'s day, that saw one page), the average time on page in seconds (time the tab was visible, from page leaves), the top pages (with their time), entry and exit pages and channels (with their bounce rate), sources and countries, and any open "Page views dropped" signal (page views well under a usual day while the server kept its pace: an ad blocker or a broken script). Bots are counted apart.',
     input: z.object({
       product,
       days: z
@@ -469,30 +492,61 @@ const READ_AND_ADD_TOOLS: Tool[] = [
       const from = new Date(to.getTime() - days * 86_400_000)
       const before = new Date(from.getTime() - days * 86_400_000)
       const scope = { orgId, projectIds: chosen.map((p) => p.id), from, to }
-      const [now, previous, pages, sources, channels, countries, products, incidents] =
-        await Promise.all([
-          trafficSummary(clickhouse, scope),
-          trafficSummary(clickhouse, { ...scope, from: before, to: from }),
-          trafficBreakdown(clickhouse, scope, 'page', top),
-          trafficBreakdown(clickhouse, scope, 'source', top),
-          trafficBreakdown(clickhouse, scope, 'channel', top),
-          trafficBreakdown(clickhouse, scope, 'country', top),
-          chosen.length > 1 ? trafficBreakdown(clickhouse, scope, 'product', top) : [],
-          listOpenIncidents(db, orgId),
-        ])
-      const rows = (list: { value: string; visitors: number; pageviews: number }[]) =>
+      const [now, previous, engaged, engagedBefore, lists, incidents] = await Promise.all([
+        trafficSummary(clickhouse, scope),
+        trafficSummary(clickhouse, { ...scope, from: before, to: from }),
+        trafficEngagement(clickhouse, scope),
+        trafficEngagement(clickhouse, { ...scope, from: before, to: from }),
+        trafficLists(clickhouse, scope, {
+          page: top,
+          entry: top,
+          exit: top,
+          source: top,
+          channel: top,
+          country: top,
+          ...(chosen.length > 1 ? { product: top } : {}),
+        }),
+        listOpenIncidents(db, orgId),
+      ])
+      const listOf = (
+        d: 'page' | 'entry' | 'exit' | 'source' | 'channel' | 'country' | 'product',
+      ) => lists[d]?.rows ?? []
+      const [pages, entries, exits, sources, channels, countries, products] = [
+        listOf('page'),
+        listOf('entry'),
+        listOf('exit'),
+        listOf('source'),
+        listOf('channel'),
+        listOf('country'),
+        listOf('product'),
+      ]
+      const round = (n: number) => Math.round(n * 1000) / 1000
+      const rows = (list: TrafficRow[]) =>
         list.map((r) => ({
           value: r.value || '(none)',
           visitors: r.visitors,
           pageviews: r.pageviews,
+          ...(r.bounce !== undefined ? { bounceRate: round(r.bounce) } : {}),
+          ...(r.seconds !== undefined ? { secondsOnPage: round(r.seconds) } : {}),
         }))
+      const engagement = (e: TrafficEngagement) => ({
+        bounceRate: e.visits > 0 ? round(e.bounces / e.visits) : null,
+        secondsOnPage: e.timedViews > 0 ? round(e.viewMs / e.timedViews / 1000) : null,
+      })
       return {
         period: { from, to, days },
         visitors: now.visitors,
         pageviews: now.pageviews,
         bots: now.bots,
-        previousPeriod: { visitors: previous.visitors, pageviews: previous.pageviews },
+        ...engagement(engaged),
+        previousPeriod: {
+          visitors: previous.visitors,
+          pageviews: previous.pageviews,
+          ...engagement(engagedBefore),
+        },
         topPages: rows(pages),
+        entryPages: rows(entries),
+        exitPages: rows(exits),
         topSources: rows(sources),
         channels: rows(channels),
         countries: rows(countries),
@@ -526,7 +580,7 @@ const READ_AND_ADD_TOOLS: Tool[] = [
     needs: [['usage', 'read']],
     title: 'Product usage',
     description:
-      'What people do in the product over the last days, against the days before: active people, sign-ups and key events, the top events with how many people did each, where the actions came from (byClient: the client property, web, ios, android, extension, mcp, api; "(not said)" for events without it), and any open "Sign-ups dropped" signal (sign-ups in the last 24 hours well under what is expected). Give client to count only the actions of one client, and segment (with one product) to count only the people of one of its segments (list_segments). Page views and bots are left out.',
+      'What people do in the product over the last days, against the days before: active people, sign-ups and key events, the top events with how many people did each, where the actions came from (byClient: the client property, web, ios, android, extension, mcp, api; "(not said)" for events without it), and any open "Sign-ups dropped" signal (sign-ups in the last 24 hours well under what is expected). With one product that chose a North Star, northStar has it week by week (8 weeks of 7 days, oldest first). Give client to count only the actions of one client, and segment (with one product) to count only the people of one of its segments (list_segments). Page views and bots are left out.',
     input: z.object({
       product,
       days: z
@@ -590,8 +644,22 @@ const READ_AND_ADD_TOOLS: Tool[] = [
         usageClients(clickhouse, scope),
       ])
       const isKey = new Set(keys.map((k) => `${k.projectId}:${k.event}`))
+      const star = chosen.length === 1 ? chosen[0] : undefined
+      const northStar = star?.north_star_event
+        ? {
+            event: star.north_star_event,
+            measure: star.north_star_measure,
+            weeks: await northStarWeeks(
+              clickhouse,
+              scope,
+              star.north_star_event,
+              star.north_star_measure,
+            ),
+          }
+        : undefined
       return {
         period: { from, to, days },
+        ...(northStar ? { northStar } : {}),
         ...(client !== null ? { client: client || '(not said)' } : {}),
         ...(segment ? { segment: segment.name } : {}),
         activePeople: now.active,
@@ -1324,7 +1392,7 @@ const READ_AND_ADD_TOOLS: Tool[] = [
     needs: [['money', 'read']],
     title: 'Money',
     description:
-      'Revenue, MRR, new subscriptions, churn and failed charges for a period, against the period before, per product and with the latest payments. mrrMovements says how MRR moved per customer (start + new + reactivation + expansion - contraction - churn = end), with churn split into voluntary and involuntary (lost to failed payments). Amounts are in the organization currency, converted at each day rate.',
+      'Revenue, MRR, new subscriptions, churn and failed charges for a period, against the period before, per product and with the latest payments. mrrMovements says how MRR moved per customer (start + new + reactivation + expansion - contraction - churn = end), with churn split into voluntary and involuntary (lost to failed payments). problems: charges overdue and pending now (up to a year old) and refused in the period by the gateway reason. refunds and chargebacks (open, won, lost) of the charges made in the period, with rates; open and lost chargebacks are already out of revenue. trials: started, ended, converted (a paid charge from a day before the trial ended) and in a trial now; absent when no subscription had a trial. paidNotSeen: first charges of customers the product has not named with $customer since paying (a customer who paid and may not get in), for products that send $customer with the gateway customer id; productsChecked 0 means none does. Amounts are in the organization currency, converted at each day rate.',
     input: z.object({
       product,
       period: z
@@ -1381,6 +1449,69 @@ const READ_AND_ADD_TOOLS: Tool[] = [
               },
             }
           : {}),
+        problems: {
+          overdue: {
+            count: data.health.overdue.count,
+            amount: major(data.health.overdue.amount),
+            oldest: data.health.overdue.oldest,
+          },
+          pending: {
+            count: data.health.pending.count,
+            amount: major(data.health.pending.amount),
+            oldest: data.health.pending.oldest,
+          },
+          refused: {
+            count: data.health.declined.count,
+            amount: major(data.health.declined.amount),
+            byReason: data.health.declined.reasons.map((r) => ({
+              reason: r.reason || null,
+              count: r.count,
+              amount: major(r.amount),
+            })),
+          },
+        },
+        refunds: {
+          count: data.health.refunds.count,
+          amount: major(data.health.refunds.amount),
+          percentOfPaid: share(data.health.refunds.rate),
+        },
+        chargebacks: {
+          open: {
+            ...data.health.chargebacks.open,
+            amount: major(data.health.chargebacks.open.amount),
+          },
+          won: {
+            ...data.health.chargebacks.won,
+            amount: major(data.health.chargebacks.won.amount),
+          },
+          lost: {
+            ...data.health.chargebacks.lost,
+            amount: major(data.health.chargebacks.lost.amount),
+          },
+          percentOfCharges: share(data.health.chargebacks.rate),
+        },
+        ...(data.health.trials
+          ? {
+              trials: {
+                started: data.health.trials.started,
+                ended: data.health.trials.ended,
+                converted: data.health.trials.converted,
+                conversionPercent: share(data.health.trials.rate),
+                inTrial: data.health.trials.inTrial,
+              },
+            }
+          : {}),
+        paidNotSeen: {
+          productsChecked: data.unseen.watching,
+          charges: data.unseen.items.map((p) => ({
+            product: p.product.slug,
+            gateway: p.gateway,
+            charge: p.id,
+            paidAt: p.at,
+            amount: p.amount / 10 ** currencyDigits(p.currency),
+            currency: p.currency,
+          })),
+        },
         byProduct: data.byProduct.map((p) => ({
           product: p.project.slug,
           gateway: p.connected,
@@ -1532,7 +1663,7 @@ const READ_AND_ADD_TOOLS: Tool[] = [
     needs: [['costs', 'read']],
     title: 'AI calls',
     description:
-      'Model calls the products reported themselves (OpenTelemetry gen_ai spans, PostHog AI events, OpenRouter Broadcast) over the last days: per product and model, the calls, failures, input, output and cached tokens, and the cost in US dollars at list price unless the app sent its own. A call with the same generation id on two paths counts once; twoPaths names products that receive calls both from OpenRouter Broadcast and from the app. Apart from the bills of connected AI accounts, which the costs tool reads.',
+      'Model calls the products reported themselves (OpenTelemetry gen_ai spans, PostHog AI events, OpenRouter Broadcast) over the last days: per product and model, the calls, failures, input, output and cached tokens, and the cost in US dollars at list price unless the app sent its own. A call with the same generation id on two paths counts once; twoPaths names products that receive calls both from OpenRouter Broadcast and from the app. With by, the same calls taken apart: by feature, person (coded id), session (conversation), agent, customer or modality (kind of output), the most expensive first, calls that did not say in a row with an empty key; by speed, per model the answer time (median and 95th percentile), time to first token, tokens a second, cache share, reasoning tokens, rate-limited calls and calls answered by another model; by tools, the tools agents called from the traces (execute_tool spans and MCP tools/call). Apart from the bills of connected AI accounts, which the costs tool reads.',
     input: z.object({
       product,
       days: z
@@ -1542,6 +1673,12 @@ const READ_AND_ADD_TOOLS: Tool[] = [
         .max(90)
         .default(7)
         .describe('How many days back, 7 by default.'),
+      by: z
+        .enum([...AI_GROUPS, 'speed', 'tools'])
+        .optional()
+        .describe(
+          'Also take the calls apart: feature, person, session, agent, customer, modality, speed or tools.',
+        ),
     }),
     async run(input, { orgId }) {
       const { clickhouse } = services()
@@ -1550,11 +1687,14 @@ const READ_AND_ADD_TOOLS: Tool[] = [
       const to = new Date()
       const from = new Date(to.getTime() - days * 86_400_000)
       const scope = { orgId, projectIds: chosen.map((p) => p.id), from, to }
-      const [rows, paths] = await Promise.all([
+      const by = input.by as AiGroup | 'speed' | 'tools' | undefined
+      const [rows, paths, detail] = await Promise.all([
         aiModelUse(clickhouse, scope),
         aiCallPaths(clickhouse, scope),
+        aiDetailFor(clickhouse, scope, by),
       ])
       const usd = (value: number) => Math.round(value * 1e6) / 1e6
+      const round = (value: number | null) => (value === null ? null : Math.round(value))
       return {
         period: { from, to, days },
         pricesFrom: `LiteLLM price list of ${AI_PRICES_DATE}`,
@@ -1580,6 +1720,56 @@ const READ_AND_ADD_TOOLS: Tool[] = [
                 fromTheApp: p.app,
                 withoutGenerationId: p.withoutId,
                 note: 'Calls with the same generation id count once; calls without one may count twice. Send the OpenRouter response id as $ai_response_id (PostHog events) or gen_ai.response.id (spans), or keep only one path.',
+              })),
+            }
+          : {}),
+        ...(detail?.kind === 'group'
+          ? {
+              by,
+              groups: detail.rows.map((r) => ({
+                product: slugOf(all, r.projectId),
+                key: r.key || null,
+                calls: r.calls,
+                failed: r.errors,
+                inputTokens: r.inputTokens,
+                outputTokens: r.outputTokens,
+                costUsd: usd(r.cost),
+              })),
+            }
+          : {}),
+        ...(detail?.kind === 'speed'
+          ? {
+              by,
+              speed: detail.rows.map((r) => ({
+                product: slugOf(all, r.projectId),
+                model: r.model,
+                calls: r.calls,
+                answerMsMedian: round(r.latencyP50),
+                answerMsP95: round(r.latencyP95),
+                firstTokenMsMedian: round(r.firstTokenP50),
+                tokensPerSecond: round(r.tokensPerSecond),
+                cachedInputShare:
+                  r.inputTokens > 0
+                    ? Math.round((r.cacheReadTokens / r.inputTokens) * 1000) / 1000
+                    : null,
+                reasoningTokens: r.reasoningTokens,
+                rateLimited: r.rateLimited,
+                answeredByAnotherModel: r.fallbacks,
+                failed: r.errors,
+              })),
+            }
+          : {}),
+        ...(detail?.kind === 'tools'
+          ? {
+              by,
+              tools: detail.rows.map((r) => ({
+                product: slugOf(all, r.projectId),
+                tool: r.tool,
+                kind: r.kind,
+                calls: r.calls,
+                failed: r.errors,
+                msMedian: round(r.durationP50),
+                msP95: round(r.durationP95),
               })),
             }
           : {}),
@@ -1841,6 +2031,7 @@ export const MCP_TOOLS: Tool[] = withAudit([
   ...CHART_TOOLS,
   ...STORE_TOOLS,
   ...PLAY_TOOLS,
+  ...SEARCH_TOOLS,
   ...CUSTOMER_TOOLS,
   ...SSO_TOOLS,
   ...TEAM_TOOLS,

@@ -47,6 +47,8 @@ export function startWriters(
   uploads?: UploadDeps,
   /** When each service last sent: the "service went quiet" check reads it. */
   heard?: ServicesHeardStore,
+  /** When each product last sent an event: the "products stopped together" check reads it. */
+  eventsHeard?: ServicesHeardStore,
 ) {
   // A failed write here only delays that check by a minute; the data is kept.
   const markHeard = (rows: { org_id: string; project_id: string; service: string }[]) =>
@@ -82,6 +84,9 @@ export function startWriters(
         await insertAiCalls(clickhouse, aiCallsFromEvents(kept), token)
         // `$cost` events feed usage cost the same way.
         await insertUsageCosts(clickhouse, usageCostsFromEvents(kept), token)
+        await eventsHeard
+          ?.mark(servicesOf(kept.map((row) => ({ ...row, service: 'events' }))), new Date())
+          .catch((err) => log.warn({ err }, 'could not mark events heard'))
         log.debug({ rows: kept.length, discarded: rows.length - kept.length }, 'events written')
       },
       { log },

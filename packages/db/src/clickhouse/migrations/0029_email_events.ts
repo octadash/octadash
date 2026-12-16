@@ -10,7 +10,7 @@ import type { ClickHouseMigration } from '../migrate'
  * key) replaces it. Kept for good, like the payment webhooks: they are small.
  */
 export const migration: ClickHouseMigration = {
-  name: '0027_email_events',
+  name: '0029_email_events',
   statements: [
     `CREATE TABLE IF NOT EXISTS email_events (
       org_id UUID,

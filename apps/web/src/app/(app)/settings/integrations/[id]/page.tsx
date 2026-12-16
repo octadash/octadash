@@ -19,6 +19,7 @@ import { deployConnection } from '@/server/deploys'
 import { emailConnection } from '@/server/email'
 import { infraConnection } from '@/server/infra'
 import { playConnection } from '@/server/play'
+import { searchConsoleConnection } from '@/server/search-console'
 import { canManage, requireWholeOrg } from '@/server/session'
 import { storeConnection } from '@/server/stores'
 import { DeployConnectionView } from '@/views/deploy-connection'
@@ -26,6 +27,7 @@ import { EmailConnectionView } from '@/views/email-connection'
 import { InfraConnectionView } from '@/views/infra-connection'
 import { MoneyAccountSection } from '@/views/money-account'
 import { PlayConnectionView } from '@/views/play-connection'
+import { SearchConsoleConnectionView } from '@/views/search-console-connection'
 import { StoreConnectionView } from '@/views/store-connection'
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -65,6 +67,9 @@ export default async function AccountPage({
   // A Google Play account: its service account, bucket, apps and whose each one is.
   const play = await playConnection(org.id, id)
   if (play) return <PlayConnectionView org={org} connection={play} />
+  // A Search Console account: its service account, sites and whose each one is.
+  const searchAccount = await searchConsoleConnection(org.id, id)
+  if (searchAccount) return <SearchConsoleConnectionView org={org} connection={searchAccount} />
   const [account, t, locale, format] = await Promise.all([
     loadAccountParts(org.id, id),
     getTranslations('accounts'),

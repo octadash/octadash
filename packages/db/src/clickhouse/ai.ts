@@ -34,6 +34,23 @@ export interface AiCallRow {
    * empty when the span or event carried none. Queries count each id once.
    */
   generation_id?: string
+  /** The person: the same hash as `events.distinct_id`; empty when the app did not say. */
+  person?: string
+  /** The feature of the app that made the call (`$ai_span_name`, `ai.telemetry.functionId`). */
+  feature?: string
+  /** The session or conversation (`$ai_session_id`, `gen_ai.conversation.id`). */
+  session?: string
+  /** The agent (`gen_ai.agent.name`). */
+  agent?: string
+  reasoning_tokens?: number
+  /** Milliseconds to the first token of a streamed answer; 0 when unknown. */
+  first_token_ms?: number
+  /** text, embedding, image or audio; empty when unknown. */
+  modality?: string
+  /** 1 when the provider refused the call for a rate limit (429). */
+  rate_limited?: number
+  /** 1 when a model other than the one asked for answered. */
+  fallback?: number
 }
 
 const SCOPE = `org_id = {org:UUID} AND project_id IN {projects:Array(UUID)}
@@ -49,17 +66,24 @@ const SCOPE = `org_id = {org:UUID} AND project_id IN {projects:Array(UUID)}
 export function aiCallsOnce(where: string): string {
   return `(
     SELECT project_id, timestamp, origin, provider, model, input_tokens, output_tokens,
-      cache_read_tokens, cost_micros, priced, is_error, customer, generation_id
+      cache_read_tokens, cost_micros, priced, is_error, customer, generation_id,
+      person, feature, session, agent, reasoning_tokens, first_token_ms, modality,
+      rate_limited, fallback, duration_ms
     FROM ai_calls WHERE (${where}) AND generation_id = ''
     UNION ALL
     SELECT project_id, min(t) AS timestamp, argMax(o, rank) AS origin, argMax(pr, rank) AS provider,
       argMax(m, rank) AS model, argMax(it, rank) AS input_tokens, argMax(ot, rank) AS output_tokens,
       argMax(crt, rank) AS cache_read_tokens, argMax(cm, rank) AS cost_micros,
-      argMax(pd, rank) AS priced, max(e) AS is_error, max(c) AS customer, generation_id
+      argMax(pd, rank) AS priced, max(e) AS is_error, max(c) AS customer, generation_id,
+      max(pe) AS person, max(fe) AS feature, max(se) AS session, max(ag) AS agent,
+      max(rt) AS reasoning_tokens, max(ft) AS first_token_ms, max(mo) AS modality,
+      max(rl) AS rate_limited, max(fb) AS fallback, max(du) AS duration_ms
     FROM (
       SELECT project_id, generation_id, timestamp AS t, origin AS o, provider AS pr, model AS m,
         input_tokens AS it, output_tokens AS ot, cache_read_tokens AS crt, cost_micros AS cm,
-        priced AS pd, is_error AS e, customer AS c,
+        priced AS pd, is_error AS e, customer AS c, person AS pe, feature AS fe, session AS se,
+        agent AS ag, reasoning_tokens AS rt, first_token_ms AS ft, modality AS mo,
+        rate_limited AS rl, fallback AS fb, duration_ms AS du,
         toUInt8(priced = 'sent') * 2 + toUInt8(origin = 'openrouter') AS rank
       FROM ai_calls WHERE (${where}) AND generation_id != ''
     )

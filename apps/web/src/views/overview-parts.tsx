@@ -355,10 +355,14 @@ function kindKey(kind: string) {
     'email_onboarding',
     'activation_dropped',
     'churn_involuntary',
+    'login_failures',
+    'products_quiet',
     'security_critical',
     'security_high',
     'security_medium',
     'security_low',
+    'seo_blocked',
+    'organic_dropped',
     'manual',
   ].includes(kind)
     ? kind

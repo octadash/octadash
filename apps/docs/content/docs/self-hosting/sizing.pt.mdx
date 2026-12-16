@@ -44,6 +44,17 @@ melhor que dados reais, então planeje com algumas vezes isso. Quanto tempo cada
 **Maior:** mais CPUs sobem o teto do ingest e do ClickHouse primeiro. Dá para
 rodar mais de um ingest e worker nos mesmos bancos.
 
+## Telas com histórico grande
+
+O painel também foi medido com 10 produtos e 90 dias de histórico: 20 milhões
+de eventos de uso, 2 milhões de erros, 10 milhões de linhas de log e 5 milhões
+de spans, em 4 CPUs. No período padrão, Visão geral, Erros, Logs, Traces,
+Disponibilidade e Custos respondem em menos de 1 segundo; Tráfego e Uso de um
+produto em menos de 2 segundos; de todos os produtos, em 3 a 6 segundos.
+Tráfego de todos os produtos em 90 dias leva de 10 a 17 segundos: essas duas
+telas leem cada evento do período, e resumos diários para deixar períodos
+longos rápidos estão planejados.
+
 ## Medir o seu
 
 `scripts/load-test.mjs`, no repositório, precisa só do Node. Rode contra uma

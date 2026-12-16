@@ -1,0 +1,81 @@
+---
+title: Data quality
+description: Whether what your products send can be trusted, what to fix first, and the signal for several products that stop sending at once.
+---
+
+**Data quality** sits in the side menu after Logs, for every product, a group
+or one product. It answers one question: can the charts be trusted? A chart
+that goes flat because a deploy renamed a property looks the same as a quiet
+day; this page tells them apart.
+
+## What to fix
+
+The first card lists what the numbers below point to, the most serious first:
+
+| Finding | Severity | What it means |
+| ------- | -------- | ------------- |
+| Data waits inside Octadash | high | Events wait over a minute (95th percentile) between the ingest and being written: the worker is behind. Check its logs and CPU, or run one more ([sizing](/self-hosting/sizing)). |
+| A property went missing | high | One of the 30 busiest events of a product had a property on 80% or more of them the day before and on 5% or fewer in the last 24 hours. A deploy renamed or dropped it. |
+| Requests refused | high | A source was over its rate, or the organization over its quota, this month ([usage and limits](/use/usage-limits)). SDKs send again later, but a long refusal can lose data. |
+| A kind of data stopped | medium | Page views, events, log lines or traces arrived in the last 30 days and nothing in the last 24 hours. Errors going quiet is good news and never counts. |
+| Test data in production | medium | Events from `localhost`, `127.0.0.1`, `*.local`, `*.test`, `*.localhost` or `*.internal`, or with `$environment`/`environment` set to development, dev, local, test or testing; errors with that environment. |
+| Copies | medium | The same event id arrived more than once in 24 hours, 1% of the events or more and at least 10: an SDK retrying, or the same event sent by the app and the server. |
+| Invalid requests | medium | The ingest answered 400 or 413 this month to a request whose key it could read. Its answer to the app says what is wrong. |
+| Clock ahead | low | 10 or more events dated more than 5 minutes after they arrived. |
+| Late events | low | 5% or more of the day's events arrived over an hour after they happened, usually an app that was offline. |
+| Source sends nothing | low | A source sent nothing in the last 30 days. |
+
+## What each product sends
+
+A table with page views, events, errors, log lines and traces of each product:
+how many in the last 7 days and when the last one arrived. A dash means that
+kind never arrived, so the area that reads it stays empty.
+
+## Delays and copies
+
+For the events of the last 24 hours:
+
+- **From the app**: from the time the event says it happened to the ingest
+  getting it (median and 95th percentile).
+- **Inside Octadash**: from the ingest getting it to the worker writing it.
+- **Late** (over an hour), **ahead** (dated over 5 minutes after it arrived) and
+  **copies** (the same event id again).
+
+A product that sends over 2 million events a day has its copies, test data and
+missing properties read on a share of its events, picked by a hash of the event
+id, and the counts say **estimated**. A copy keeps its id, so it always falls in
+the same share as the first one.
+
+## Sources
+
+Each source with its last data, and the requests the ingest refused this month
+(UTC): **invalid** (400 or 413) and **refused** (over the rate or the quota).
+
+## Left out on purpose
+
+What the ingest received and did not store in the last 7 days, and why: a
+source's sampling or drop rules, an area marked as not used, items too large
+with no file storage, spans without a valid id. Nothing is left out silently:
+each case is counted.
+
+## Products stopped together
+
+One product going quiet has its own rules (Key event stopped, Service went
+quiet, Page views dropped). Several at once points to what they share: the
+Octadash ingest, the network to it, a key rotated everywhere, an SDK update.
+
+The **Products stopped together** rule (a signal by default) looks every 5
+minutes. Only products that sent events in at least 20 of the 24 hours before
+the last one count, so a product quiet at night is left out. Each one is quiet
+after 30 minutes without an event, or three of its usual gaps when that is
+longer (a product with 48 events a day waits 90 minutes). With 2 or more quiet
+at once, one signal opens for the organization, on the product that stopped
+first, naming all of them; when every steady product stopped, it says to check
+the ingest first. It closes when fewer than 2 of those it named are still
+quiet. Change the numbers, make it an emergency or turn it off in **Alert
+rules** ([rules](/use/uptime#emergencies-and-signals)).
+
+## MCP
+
+`data_quality` returns the same as the page: findings, and per product and
+source every number above. `ingest_usage` also counts the invalid requests.

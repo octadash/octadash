@@ -38,10 +38,14 @@ const KINDS: StripKind[] = [
   'email_onboarding',
   'activation_dropped',
   'churn_involuntary',
+  'login_failures',
+  'products_quiet',
   'security_critical',
   'security_high',
   'security_medium',
   'security_low',
+  'seo_blocked',
+  'organic_dropped',
   'manual',
 ]
 
@@ -218,9 +222,20 @@ export async function loadStrip(
                                                         ? 'activationBack'
                                                         : incident.kind === 'churn_involuntary'
                                                           ? 'churnBack'
-                                                          : incident.kind.startsWith('security_')
-                                                            ? 'securityHandled'
-                                                            : 'back',
+                                                          : incident.kind === 'login_failures'
+                                                            ? 'loginsBack'
+                                                            : incident.kind === 'products_quiet'
+                                                              ? 'quietBack'
+                                                              : incident.kind.startsWith(
+                                                                    'security_',
+                                                                  )
+                                                                ? 'securityHandled'
+                                                                : incident.kind === 'seo_blocked'
+                                                                  ? 'seoBack'
+                                                                  : incident.kind ===
+                                                                      'organic_dropped'
+                                                                    ? 'organicBack'
+                                                                    : 'back',
               {
                 product: incident.project_name,
                 name: typeof data.name === 'string' ? data.name : '',
