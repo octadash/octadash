@@ -47,8 +47,11 @@ import {
   sourceAreas,
   sourcesLastData,
   type TokenScopes,
+  type TrafficEngagement,
+  type TrafficRow,
   traceEndpoints,
   trafficBreakdown,
+  trafficEngagement,
   trafficSummary,
   usageClients,
   usageEvents,
@@ -384,7 +387,7 @@ const READ_AND_ADD_TOOLS: Tool[] = [
     needs: [['traffic', 'read']],
     title: 'Traffic',
     description:
-      'Visitors and page views over the last days, against the days before, with the top pages, sources, channels and countries, and any open "Page views dropped" signal (page views well under a usual day while the server kept its pace: an ad blocker or a broken script). Bots are counted apart.',
+      'Visitors and page views over the last days, against the days before, with the bounce rate (share of visits, a visitor\'s day, that saw one page), the average time on page in seconds (time the tab was visible, from page leaves), the top pages (with their time), entry and exit pages and channels (with their bounce rate), sources and countries, and any open "Page views dropped" signal (page views well under a usual day while the server kept its pace: an ad blocker or a broken script). Bots are counted apart.',
     input: z.object({
       product,
       days: z
@@ -406,30 +409,60 @@ const READ_AND_ADD_TOOLS: Tool[] = [
       const from = new Date(to.getTime() - days * 86_400_000)
       const before = new Date(from.getTime() - days * 86_400_000)
       const scope = { orgId, projectIds: chosen.map((p) => p.id), from, to }
-      const [now, previous, pages, sources, channels, countries, products, incidents] =
-        await Promise.all([
-          trafficSummary(clickhouse, scope),
-          trafficSummary(clickhouse, { ...scope, from: before, to: from }),
-          trafficBreakdown(clickhouse, scope, 'page', top),
-          trafficBreakdown(clickhouse, scope, 'source', top),
-          trafficBreakdown(clickhouse, scope, 'channel', top),
-          trafficBreakdown(clickhouse, scope, 'country', top),
-          chosen.length > 1 ? trafficBreakdown(clickhouse, scope, 'product', top) : [],
-          listOpenIncidents(db, orgId),
-        ])
-      const rows = (list: { value: string; visitors: number; pageviews: number }[]) =>
+      const [
+        now,
+        previous,
+        engaged,
+        engagedBefore,
+        pages,
+        entries,
+        exits,
+        sources,
+        channels,
+        countries,
+        products,
+        incidents,
+      ] = await Promise.all([
+        trafficSummary(clickhouse, scope),
+        trafficSummary(clickhouse, { ...scope, from: before, to: from }),
+        trafficEngagement(clickhouse, scope),
+        trafficEngagement(clickhouse, { ...scope, from: before, to: from }),
+        trafficBreakdown(clickhouse, scope, 'page', top),
+        trafficBreakdown(clickhouse, scope, 'entry', top),
+        trafficBreakdown(clickhouse, scope, 'exit', top),
+        trafficBreakdown(clickhouse, scope, 'source', top),
+        trafficBreakdown(clickhouse, scope, 'channel', top),
+        trafficBreakdown(clickhouse, scope, 'country', top),
+        chosen.length > 1 ? trafficBreakdown(clickhouse, scope, 'product', top) : [],
+        listOpenIncidents(db, orgId),
+      ])
+      const round = (n: number) => Math.round(n * 1000) / 1000
+      const rows = (list: TrafficRow[]) =>
         list.map((r) => ({
           value: r.value || '(none)',
           visitors: r.visitors,
           pageviews: r.pageviews,
+          ...(r.bounce !== undefined ? { bounceRate: round(r.bounce) } : {}),
+          ...(r.seconds !== undefined ? { secondsOnPage: round(r.seconds) } : {}),
         }))
+      const engagement = (e: TrafficEngagement) => ({
+        bounceRate: e.visits > 0 ? round(e.bounces / e.visits) : null,
+        secondsOnPage: e.timedViews > 0 ? round(e.viewMs / e.timedViews / 1000) : null,
+      })
       return {
         period: { from, to, days },
         visitors: now.visitors,
         pageviews: now.pageviews,
         bots: now.bots,
-        previousPeriod: { visitors: previous.visitors, pageviews: previous.pageviews },
+        ...engagement(engaged),
+        previousPeriod: {
+          visitors: previous.visitors,
+          pageviews: previous.pageviews,
+          ...engagement(engagedBefore),
+        },
         topPages: rows(pages),
+        entryPages: rows(entries),
+        exitPages: rows(exits),
         topSources: rows(sources),
         channels: rows(channels),
         countries: rows(countries),

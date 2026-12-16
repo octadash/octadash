@@ -1929,3 +1929,24 @@ in Slack, Discord and Telegram messages.
 - **Not now:** updating chat messages when someone takes an emergency in the
   panel, and Microsoft Teams. Linking chat accounts has no MCP tool: like
   passkeys, it is the person's own sign-in.
+
+## Bounce rate, exit pages, time on page and revenue per visitor (2026-12-16)
+
+The first Traffic items of the backlog's "high" list.
+
+- **A visit stays a visitor's day**, as the script keeps no session: bounce
+  rate is the share of those with one page view, and the exit page is the last
+  page of the day. No session cookie was added for it.
+- **Time on page is time in view**, not the gap to the next page: the script
+  sends `$pageleave` with `$duration_ms` (the tab's visible time) when the tab
+  hides and on the next page of a single-page app, with a `$view_id` so a page
+  that hid twice counts once (the longest). Capped at 30 minutes per view.
+  PostHog's `$prev_pageview_duration` counts too. Page leaves are events like
+  any other, so they count toward the ingest quota (about one per page view).
+- **Revenue per visitor** divides Money's revenue by the visitors of the
+  products that use Money, and is hidden under any filter but product: a
+  payment does not carry the channel or page its buyer came from.
+- **AI assistants** were already a channel (ChatGPT, Perplexity, Claude,
+  Gemini, Copilot by referrer or UTM): marked done.
+- **Not done**: goals and conversions, importing GA, Umami or Plausible
+  history (next pull requests), time on app screens.
