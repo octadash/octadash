@@ -3274,3 +3274,15 @@ Item 31, second part, and the "not now" left by the chat buttons entry.
 - **Personal channels carry the buttons too**, each message with its own id,
   like the team's channels.
 > > > > > > > origin/main
+
+## Review of #198: chat messages and Pushover (2026-12-16)
+
+- **A chat edit that fails for a moment is tried again.** Following a chat
+  message stopped for good on any error, so one Discord rate limit or a
+  Telegram timeout left the message showing "nobody took it" forever. Now
+  only a refusal that will repeat (4xx other than 408 and 429, or broken
+  settings) stops it; the rest waits for the next minute, inside the 7 days.
+- **Pushover stops repeating once Octadash resolves.** Repeating
+  emergencies (priority 2) carry one tag per emergency, and the resolve
+  message cancels them by tag first, instead of ringing for up to an hour
+  after the problem is gone.

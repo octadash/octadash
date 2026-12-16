@@ -101,6 +101,23 @@ describe('Pushover', () => {
     ).toBe('-1')
   })
 
+  it('tags each repeating emergency and stops its retries once it is resolved', async () => {
+    const cfg = pushover.config.parse({ ...keys, repeat: true })
+    expect(pushoverForm(message, cfg).get('tags')).toBe('octadash-inc-1,octadash-inc-2')
+    const fetch = recorder(200, { status: 1 })
+    await pushover.send({ ...message, severity: 'resolved' }, cfg, { fetch })
+    expect(fetch.mock.calls.map(([url]) => url)).toEqual([
+      'https://api.pushover.net/1/receipts/cancel_by_tag/octadash-inc-1.json',
+      'https://api.pushover.net/1/receipts/cancel_by_tag/octadash-inc-2.json',
+      'https://api.pushover.net/1/messages.json',
+    ])
+    const once = recorder(200, { status: 1 })
+    await pushover.send({ ...message, severity: 'resolved' }, pushover.config.parse(keys), {
+      fetch: once,
+    })
+    expect(once.mock.calls).toHaveLength(1)
+  })
+
   it('reads the API errors', async () => {
     const result = await pushover.test(pushover.config.parse(keys), {
       fetch: recorder(400, { status: 0, errors: ['user identifier is invalid'] }),

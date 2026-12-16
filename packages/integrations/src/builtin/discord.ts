@@ -297,7 +297,9 @@ export const discordButtons: ChatButtons<DiscordConfig> = {
     })
     if (!response.ok) {
       const detail = (await response.json().catch(() => null)) as { message?: string } | null
-      throw new Error(detail?.message ?? `Discord answered ${response.status}`)
+      throw Object.assign(new Error(detail?.message ?? `Discord answered ${response.status}`), {
+        status: response.status,
+      })
     }
   },
 }

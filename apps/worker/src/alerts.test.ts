@@ -6,6 +6,7 @@ import {
   actionable,
   broughtErrors,
   channelConfig,
+  chatMayRecover,
   isSpike,
   loginsSpiked,
   planDeliveries,
@@ -833,5 +834,22 @@ describe('deploy and errors', () => {
     expect(message.body).toContain('14 erros nos 30 min depois, 1 nos 30 min antes; 2 erros novos.')
     expect(message.body).toContain('pode ter trazido')
     expect(message.body).not.toMatch(/causou|caused/)
+  })
+})
+
+describe('chatMayRecover', () => {
+  const failed = (status: number) => Object.assign(new Error('no'), { status })
+
+  it('tries again when the chat was slow, down or rate limited', () => {
+    expect(chatMayRecover(failed(429))).toBe(true)
+    expect(chatMayRecover(failed(502))).toBe(true)
+    expect(chatMayRecover(new DOMException('slow', 'TimeoutError'))).toBe(true)
+    expect(chatMayRecover(new TypeError('fetch failed'))).toBe(true)
+  })
+
+  it('gives up on a message the chat will never edit', () => {
+    expect(chatMayRecover(failed(400))).toBe(false)
+    expect(chatMayRecover(failed(403))).toBe(false)
+    expect(chatMayRecover(new Error('Invalid config'))).toBe(false)
   })
 })
