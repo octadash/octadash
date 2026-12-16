@@ -36,6 +36,16 @@ e um link para o painel:
 Uma mensagem sobre várias emergências (dez produtos fora do ar juntos) age em
 todas. A página da emergência mostra quem apertou, e em qual chat.
 
+As mensagens acompanham a emergência onde quer que ela mude: quando alguém
+assume ou fecha pelo painel, por um app de IA, pela API ou em outro chat, as
+mensagens do Telegram e do Discord sobre ela mostram "✋ Ana está cuidando" ou
+"✅ Ana marcou como resolvido" em até um minuto, e perdem os botões que não
+servem mais. Os incoming webhooks do Slack não editam mensagens, então no
+Slack só muda a mensagem em que o botão foi apertado.
+
+Os seus próprios canais (**Configurações › Notificações**, veja
+[Suas notificações](/pt/use/team#suas-notificações)) têm os mesmos botões.
+
 ### Quem pode apertar
 
 Só membros da organização. Na primeira vez que alguém aperta um botão, o

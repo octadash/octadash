@@ -1,7 +1,7 @@
 import { encryptSecret } from '@octadash/core'
 import type { ChannelRow, PendingIncident, PersonTarget } from '@octadash/db'
 import { describe, expect, it } from 'vitest'
-import { alertMessage, duration, failureText } from './alert-text'
+import { alertMessage, chatLine, duration, failureText } from './alert-text'
 import {
   actionable,
   broughtErrors,
@@ -80,6 +80,27 @@ describe('chat buttons', () => {
     expect(opened.map((item) => item.key)).toEqual(['i1', 'i2'])
     expect(resolved.map((item) => item.key)).toEqual(['i1', 'i2'])
     expect(opened[0]).toMatchObject({ title: 'Site is down', product: 'Lumen Notes' })
+  })
+})
+
+describe('chat messages that follow their emergency', () => {
+  it('names who is on it, then who closed it, in the channel language', () => {
+    expect(chatLine({ takers: [], over: false, closedBy: null }, 'en')).toBeNull()
+    expect(chatLine({ takers: ['Ana'], over: false, closedBy: null }, 'en')).toEqual({
+      line: '✋ Ana is on it',
+      left: ['resolve'],
+    })
+    expect(
+      chatLine({ takers: ['Ana', 'Bia', 'Caio'], over: false, closedBy: null }, 'pt-BR'),
+    ).toEqual({
+      line: '✋ Ana, Bia e Caio estão cuidando',
+      left: ['resolve'],
+    })
+    expect(chatLine({ takers: ['Ana'], over: true, closedBy: 'Bia' }, 'en')).toEqual({
+      line: '✅ Bia marked it resolved',
+      left: [],
+    })
+    expect(chatLine({ takers: [], over: true, closedBy: null }, 'pt-BR')?.line).toBe('✅ Resolvido')
   })
 })
 

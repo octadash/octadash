@@ -29,6 +29,10 @@ export interface PersonDelivery {
   channelId: string | null
   ok: boolean
   error: string | null
+  /** The id the message was sent under, when its buttons name it. */
+  id?: string
+  /** The chat's own id for the message, when it can be edited later. */
+  sent?: string
 }
 
 const notifiers = new Map(
@@ -45,17 +49,39 @@ const notifiers = new Map(
 export async function reachPeople(
   people: PersonToReach[],
   message: AlertMessage,
-  options: { emailChannel: ChannelSettings | null; fetch: typeof fetch; timeoutMs: number },
+  options: {
+    emailChannel: ChannelSettings | null
+    fetch: typeof fetch
+    timeoutMs: number
+    /**
+     * Gives each chat message its own id, which its "I'm on it" and
+     * "Resolved" buttons carry. Left out when the message cannot be acted on.
+     */
+    newId?: () => string
+  },
 ): Promise<PersonDelivery[]> {
   const attempts: Promise<PersonDelivery>[] = []
-  const attempt = (userId: string, channelId: string | null, run: () => Promise<void>) =>
+  const attempt = (
+    userId: string,
+    channelId: string | null,
+    run: () => Promise<string | undefined | void>,
+    id?: string,
+  ) =>
     run().then(
-      () => ({ userId, channelId, ok: true, error: null }),
-      (err: unknown) => ({
+      (sent): PersonDelivery => ({
+        userId,
+        channelId,
+        ok: true,
+        error: null,
+        ...(id ? { id } : {}),
+        ...(sent ? { sent } : {}),
+      }),
+      (err: unknown): PersonDelivery => ({
         userId,
         channelId,
         ok: false,
         error: err instanceof Error ? err.message : String(err),
+        ...(id ? { id } : {}),
       }),
     )
   for (const person of people) {
@@ -77,15 +103,23 @@ export async function reachPeople(
       )
     }
     for (const channel of person.channels) {
+      const id = message.buttons && options.newId ? options.newId() : undefined
+      const own =
+        id && message.buttons ? { ...message, buttons: { ...message.buttons, ref: id } } : message
       attempts.push(
-        attempt(person.userId, channel.id, async () => {
-          const integration = notifiers.get(channel.integration)
-          if (!integration) throw new Error(`unknown integration ${channel.integration}`)
-          await integration.send(message, integration.config.parse(channel.config), {
-            fetch: options.fetch,
-            signal: AbortSignal.timeout(options.timeoutMs),
-          })
-        }),
+        attempt(
+          person.userId,
+          channel.id,
+          async () => {
+            const integration = notifiers.get(channel.integration)
+            if (!integration) throw new Error(`unknown integration ${channel.integration}`)
+            return integration.send(own, integration.config.parse(channel.config), {
+              fetch: options.fetch,
+              signal: AbortSignal.timeout(options.timeoutMs),
+            })
+          },
+          id,
+        ),
       )
     }
   }

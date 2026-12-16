@@ -36,6 +36,16 @@ and a link to the panel:
 A message about several emergencies (ten products down at once) acts on all
 of them. The emergency's page shows who pressed, and in which chat.
 
+Messages keep up with the emergency wherever it changes: when someone takes
+or closes it in the panel, from an AI app, through the API or in another
+chat, the Telegram and Discord messages about it show "✋ Ana is on it" or
+"✅ Ana marked it resolved" within a minute, and lose the buttons that no
+longer apply. Slack's incoming webhooks cannot edit a message, so in Slack
+only the message where the button was pressed changes.
+
+Your own channels (**Settings › Notifications**, see
+[Your notifications](/use/team#your-notifications)) carry the same buttons.
+
 ### Who can press
 
 Only members of the organization. The first time someone presses a button,

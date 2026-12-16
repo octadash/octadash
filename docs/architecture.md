@@ -487,7 +487,8 @@ form through `z.toJSONSchema`), the keys that are secret (stored encrypted), and
 module needs. Users enable what they want per organization or per product, as in
 Coolify's notification settings. Nothing is chosen at install time.
 
-Built: email (SMTP and Resend), Telegram, Slack, Discord, ntfy and webhook. The
+Built: email (SMTP and Resend), Telegram, Slack, Discord, Microsoft Teams,
+Google Chat, ntfy, Pushover, PagerDuty and webhook. The
 full list of planned connectors is in [product.md](product.md#connectors).
 
 Chats whose messages carry buttons ("I'm on it", "Resolved") also implement
@@ -497,6 +498,16 @@ per channel (`/api/chat/<chat>/<channel id>`); a press names the `notification`
 row of its message, never an emergency, so it can only reach what that channel
 was told. The chat person must be linked to a member (`chat_link`) and the
 press runs the panel's own take or close, as that member.
+
+A chat that can edit what it sent answers `send()` with its own id for the
+message, kept on the `notification` row with the message itself
+(`chat_ref`, `chat_message`). Each notify pass, the worker compares what each
+such message shows (`chat_state`) with where its emergencies stand
+(`chatStateOf`: who took them, who closed them) and calls `edit()` when they
+differ, so a take or close from the panel, an AI app, the API or another chat
+reaches every message. A message that is over, older than 7 days, or that the
+chat refuses to edit is left alone (`chat_over`). Slack's incoming webhooks
+cannot edit, so Slack messages change only where the button was pressed.
 
 ### Deploys
 

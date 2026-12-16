@@ -2014,3 +2014,25 @@ and PagerDuty, all with the owner's own accounts and nothing paid by Octadash.
   use priority 1 (through quiet hours) otherwise.
 - **No region picker yet for PagerDuty**: an "EU region" switch, because the
   channel form has no select; two regions do not need one.
+
+## Chat messages follow their emergency (2026-12-16)
+
+Item 31, second part, and the "not now" left by the chat buttons entry.
+
+- **The worker brings messages up to date, not each action.** A take or close
+  can come from the panel, an AI app, the API, a chat press or the link flow;
+  instead of hooking every path, each notify pass (every minute) compares what
+  a message shows with where its emergencies stand. One place, every path, at
+  most a minute late.
+- **What a message shows is a key** (`took:Ana,Bia` or `over:Ana`), computed
+  the same way by the chat press (which edits its own message in its reply)
+  and by the worker, so the pressed message is not edited twice.
+- **The message as sent is kept** on the `notification` row, so the edit
+  draws the same message with one new line, in the channel's language.
+- **Slack stays as it is**: incoming webhooks give no message id, so only the
+  pressed message changes. A Slack bot token would allow it; not worth a second
+  way to set Slack up today.
+- **Bounded**: only messages with buttons, from the last 7 days, not yet over;
+  a message the chat refuses to edit (deleted, bot removed) is dropped.
+- **Personal channels carry the buttons too**, each message with its own id,
+  like the team's channels.
