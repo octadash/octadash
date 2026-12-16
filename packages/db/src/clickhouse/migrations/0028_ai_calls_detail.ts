@@ -22,6 +22,6 @@ const columns = [
 ]
 
 export const migration: ClickHouseMigration = {
-  name: '0027_ai_calls_detail',
+  name: '0028_ai_calls_detail',
   statements: columns.map((column) => `ALTER TABLE ai_calls ADD COLUMN IF NOT EXISTS ${column}`),
 }
