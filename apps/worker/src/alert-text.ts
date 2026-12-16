@@ -140,6 +140,8 @@ interface Words {
   paged: string
   /** A later step: nobody took it in that long. */
   pagedAgain: (waited: string) => string
+  /** The runbook under an opening message; `cut` when it was shortened. */
+  runbook: (text: string, cut: boolean) => string
   failure: Record<FailureKey, (values: Record<string, string>) => string>
   minutes: (n: number) => string
   hours: (h: number, m: number) => string
@@ -281,6 +283,8 @@ const words: Record<AlertLocale, Words> = {
     paged: 'You are being called for this: take it in the panel ("I\'m on it") to stop the calls.',
     pagedAgain: (w) =>
       `Nobody took it in ${w}, so you are being called now. Take it in the panel ("I'm on it") to stop the calls.`,
+    runbook: (text, cut) =>
+      `What to do:\n${text}${cut ? '…\n(The whole runbook is on the emergency page.)' : ''}`,
     failure: {
       timeout: () => 'Did not answer in time',
       refused: () => 'Connection refused',
@@ -439,6 +443,8 @@ const words: Record<AlertLocale, Words> = {
       'Você está sendo chamado para isto: assuma no painel ("Estou cuidando") para parar as chamadas.',
     pagedAgain: (w) =>
       `Ninguém assumiu em ${w}, então você está sendo chamado agora. Assuma no painel ("Estou cuidando") para parar as chamadas.`,
+    runbook: (text, cut) =>
+      `O que fazer:\n${text}${cut ? '…\n(O roteiro completo está na página da emergência.)' : ''}`,
     failure: {
       timeout: () => 'Não respondeu a tempo',
       refused: () => 'Conexão recusada',
@@ -549,7 +555,12 @@ interface IncidentData {
   type?: string
   value?: string
   culprit?: string
+  /** What to do, copied from the monitor or the rule when it opened. */
+  runbook?: string | null
 }
+
+/** Chat apps cap a message near 4,000 characters; the rest is on the page. */
+const RUNBOOK_IN_MESSAGE = 1200
 
 export type AlertEvent = 'open' | 'resolve'
 
@@ -915,10 +926,18 @@ export function alertMessage(
 
   if (incidents.length === 1) {
     const line = describe(first, event, now, locale)
+    const runbook = event === 'open' ? (first.data as IncidentData | null)?.runbook?.trim() : null
     return {
       severity,
       title: line.title,
-      body: line.detail,
+      body: runbook
+        ? [
+            line.detail,
+            w.runbook(runbook.slice(0, RUNBOOK_IN_MESSAGE), runbook.length > RUNBOOK_IN_MESSAGE),
+          ]
+            .filter(Boolean)
+            .join('\n\n')
+        : line.detail,
       project: { id: first.project_id, name: first.project_name },
       url:
         first.kind === 'new_issue'

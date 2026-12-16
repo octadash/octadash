@@ -883,6 +883,8 @@ export interface MonitorTable {
   source_id: ColumnType<string | null, string | null | undefined, string | null>
   /** When someone closed the "same server as Octadash" notice for this monitor. */
   same_server_dismissed_at: ColumnType<Date | null, Date | null | undefined, Date | null>
+  /** What to do when it goes down, shown on its emergency; null: the rule's. */
+  runbook: ColumnType<string | null, string | null | undefined, string | null>
   created_at: CreatedAt
   updated_at: ColumnType<Date, Date | undefined, Date>
 }
@@ -929,6 +931,8 @@ export interface AlertRuleTable {
   params: Json
   /** Null sends to every enabled channel of the organization. */
   channel_ids: string[] | null
+  /** What to do when an emergency of this kind opens; null: none (or the organization's). */
+  runbook: ColumnType<string | null, string | null | undefined, string | null>
   updated_at: ColumnType<Date, Date | undefined, Date>
 }
 

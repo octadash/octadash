@@ -2,8 +2,10 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import {
   acknowledgeIncidents,
   claimPendingIncidents,
+  cleanRunbook,
   closeNotices,
   closeStaleMonitorIncidents,
+  currentRunbook,
   existingProducts,
   lastClosedByHand,
   listIncidentsBetween,
@@ -15,12 +17,13 @@ import {
   openIncident,
   resolveIncident,
   saveRule,
+  setRuleRunbook,
 } from './alerts'
 import { createChannel, deleteChannel, listChannels } from './channels'
 import { createDb } from './client'
 import { closeIncident } from './emergency'
 import { migrateToLatest } from './migrate'
-import { createMonitor, setMonitorStatus } from './monitors'
+import { createMonitor, setMonitorStatus, updateMonitor } from './monitors'
 import { createProject } from './projects'
 import { listServiceWatches, setServiceWatch } from './service-watch'
 
@@ -334,5 +337,67 @@ describe.skipIf(!url)('alerts (needs DATABASE_URL)', () => {
       .executeTakeFirstOrThrow()
     expect(row.resolved_at).not.toBeNull()
     expect(row.notified_resolve_at).not.toBeNull()
+  })
+
+  it("shows the monitor's runbook over the rule's, and keeps the one an incident opened with", async () => {
+    expect(cleanRunbook('  ')).toBeNull()
+    expect(cleanRunbook(' Restart it. ')).toBe('Restart it.')
+    expect(cleanRunbook('x'.repeat(4001))).toBeUndefined()
+    const project = await createProject(db, org, { name: 'Runbooks' })
+    const monitor = await createMonitor(db, org, project.id, {
+      name: 'API',
+      kind: 'health',
+      url: 'https://api.example.com/health',
+      intervalSeconds: 60,
+      graceSeconds: 0,
+    })
+    if (!monitor) throw new Error('monitor not created')
+    await setRuleRunbook(db, org, 'monitor_down', 'Check the provider status page.')
+    const incident = await openIncident(db, {
+      orgId: org,
+      projectId: project.id,
+      monitorId: monitor.id,
+      kind: 'monitor_down',
+      dedupeKey: `monitor:${monitor.id}:runbook`,
+      data: { name: 'API' },
+      at: T0,
+    })
+    if (!incident) throw new Error('incident not opened')
+    expect((incident.data as { runbook?: string }).runbook).toBe('Check the provider status page.')
+    const row = { ...incident, monitor_id: monitor.id }
+    expect(await currentRunbook(db, row)).toEqual({
+      text: 'Check the provider status page.',
+      from: 'rule',
+    })
+    // Saving the rule's level and numbers keeps the runbook.
+    await saveRule(db, org, null, 'monitor_down', {
+      level: 'emergency',
+      params: { minutes: 2 },
+      channelIds: null,
+    })
+    expect((await listRules(db, org, null)).find((r) => r.kind === 'monitor_down')?.runbook).toBe(
+      'Check the provider status page.',
+    )
+    await updateMonitor(db, org, monitor.id, {
+      name: 'API',
+      url: monitor.url,
+      intervalSeconds: 60,
+      graceSeconds: 0,
+      runbook: 'Restart the api container in Coolify.',
+    })
+    expect(await currentRunbook(db, row)).toEqual({
+      text: 'Restart the api container in Coolify.',
+      from: 'monitor',
+    })
+    // Another organization's monitor id gives nothing of this one's.
+    expect(await currentRunbook(db, { ...row, org_id: other })).toBeNull()
+    // What the message carried stays as it was.
+    const kept = await db
+      .selectFrom('incident')
+      .select('data')
+      .where('id', '=', incident.id)
+      .executeTakeFirstOrThrow()
+    expect((kept.data as { runbook?: string }).runbook).toBe('Check the provider status page.')
+    await setRuleRunbook(db, org, 'monitor_down', null)
   })
 })

@@ -2,6 +2,7 @@
 
 import { normalizeUrl } from '@octadash/core'
 import {
+  cleanRunbook,
   createMonitor,
   deleteMonitor,
   dismissSameServer,
@@ -47,6 +48,8 @@ const monitorSchema = z.object({
   token: z.string().optional(),
   /** The source of the product this monitor checks; empty for none. */
   source: z.string().optional().default(''),
+  /** What to do when it goes down. */
+  runbook: z.string().max(5000).optional().default(''),
 })
 
 async function parse(formData: FormData, timeZone: string) {
@@ -77,6 +80,8 @@ async function parse(formData: FormData, timeZone: string) {
     if (!isValidSchedule(cron, timeZone)) return { error: t('invalidCron') } as const
     schedule = cron.replace(/\s+/g, ' ')
   }
+  const runbook = cleanRunbook(parsed.data.runbook)
+  if (runbook === undefined) return { error: t('runbookLong') } as const
   return {
     value: {
       name,
@@ -91,6 +96,7 @@ async function parse(formData: FormData, timeZone: string) {
       keywordAbsent: !port && !!keyword && parsed.data.keywordMode === 'absent',
       heartbeatToken: parsed.data.token,
       sourceId: parsed.data.source || null,
+      runbook,
     },
   } as const
 }

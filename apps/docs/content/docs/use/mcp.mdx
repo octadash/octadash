@@ -118,7 +118,7 @@ the assistant sees.
 | `overview`         | Products: read | The numbers at the top of the Overview for a period against the one before: uptime, emergencies, response time, security findings, visitors, page views, sign-ups, active users, errors, errors in logs, revenue, MRR in and out, churn, costs, AI costs and this month's result. Only the areas the token may read. |
 | `uptime_status`    | Monitors: read | Every monitor: state now, uptime and median response time over 24 hours and 30 days, certificate days left and, with check locations, what each place saw last. |
 | `containers`       | Monitors: read | What the products run on the hosting platforms connected (Coolify): state, health check, since when, restarts in 24 hours, whether the platform gave up, last deploy. Without a product, also the items with no product yet. |
-| `open_emergencies` | Alerts: read | What is open now: emergencies and signals, since when, and whether someone is on it.                  |
+| `open_emergencies` | Alerts: read | What is open now: emergencies and signals, since when, whether someone is on it, and its runbook.     |
 | `traffic`          | Traffic: read | Visitors and page views over the last days (7 by default, up to 90) against the days before, with the top pages, sources, channels and countries, and any open "Page views dropped" signal. |
 | `app_store`        | Traffic: read | The App Store of a product's iOS apps (App Store Connect): the store funnel by day with the rate of each step and the conversion, against the period before; downloads by country and source; sessions, devices and crashes by version; and every app with its product and state (waiting for Apple, refused, reading). |
 | `google_play`      | Traffic: read | Google Play of a product's Android apps (Play Console bucket and Android vitals): the store listing funnel by day against the period before, by country and source; installs, uninstalls and devices with the app; crash and ANR rates and counts, overall and by version code; the average rating, new reviews and the top issues; and every app and account with its state (no product, waiting for data, failing, reading; whether the Reporting API is off). |
@@ -156,8 +156,8 @@ the assistant sees.
 | `rotate_key`       | Sources: read, keys: write | Makes a new key; the old one keeps working now, for an hour, a day or a week. |
 | `stop_old_key`     | Sources: read, keys: write | Stops an old key before its overlap ends. |
 | `check_url`        | Monitors: write | One real check, the same as **Check now** in the panel: status, time, certificate and http to https for an address; whether a TCP or UDP port answers, and what it said. |
-| `create_monitor`   | Monitors: write | Watches a site, a `/health` endpoint, a heartbeat (every interval, every day at a time, or a cron) or a TCP or UDP port (with a payload, `sip_options` for SIP, and a keyword the answer must contain). Returns the heartbeat address. Same product and address returns the existing one. |
-| `update_monitor`   | Monitors: write | Changes a monitor's name, address, payload, keyword, interval, timeout, grace or schedule, or pauses it. |
+| `create_monitor`   | Monitors: write | Watches a site, a `/health` endpoint, a heartbeat (every interval, every day at a time, or a cron) or a TCP or UDP port (with a payload, `sip_options` for SIP, and a keyword the answer must contain). Takes a `runbook` (what to do when it goes down). Returns the heartbeat address. Same product and address returns the existing one. |
+| `update_monitor`   | Monitors: write | Changes a monitor's name, address, payload, keyword, interval, timeout, grace, schedule or runbook, or pauses it. |
 | `set_container_product` | Monitors: write | Gives apps, services or databases of a platform their product (or none), as the picker on the connection page. |
 | `set_store_app_product` | Traffic: write | Gives App Store Connect apps their product (or none), as the picker on the account page, and asks Apple for their reports. |
 | `set_play_app_product` | Traffic: write | Gives Google Play apps their product (or none), as the picker on the account page; they are read at the next read. |
@@ -176,7 +176,7 @@ the assistant sees.
 | `delete_maintenance` | Monitors: write and delete | Removes a window from the list and the status pages. |
 | `list_channels`    | Alerts: read | The alert channels: name, kind and whether each is on. Never their secrets. |
 | `list_alert_rules` | Alerts: read | The rules (level, numbers, channels) of the organization or of one product (with its services and how each is watched), and the daily summary. |
-| `set_alert_rule`   | Alerts: write | Changes one rule's level, numbers and channels, for every product or one; `reset` makes a product follow the organization again. |
+| `set_alert_rule`   | Alerts: write | Changes one rule's level, numbers, channels and runbook, for every product or one; `reset` makes a product follow the organization again. |
 | `security_findings` | Monitors: read | What the daily security checks found on the sites, APIs and domains: headers, cookies, TLS, SPF, DMARC and domain expiry, with severity, since when and state (open, reopened, accepted); `state: resolved` lists the fixed ones. |
 | `accept_finding` | Monitors: write | Accepts the risk of one finding, with the reason, or takes it back (`accepted: false`). |
 | `subdomains` | Monitors: read | The subdomains certificate transparency logs show under the monitored domains, each with its product, not assigned or set aside, and whether it is new. |

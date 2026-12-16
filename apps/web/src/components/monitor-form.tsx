@@ -51,6 +51,8 @@ export interface MonitorFormValues {
   token: string
   /** The product's source this monitor checks ("Docs"), or null. */
   sourceId: string | null
+  /** What to do when it goes down, shown on its emergency. */
+  runbook: string
 }
 
 export interface MonitorFormLabels {
@@ -100,6 +102,9 @@ export interface MonitorFormLabels {
   graceInfo: { label: string; title: string; body: string }
   callTitle: string
   failHint: string
+  runbook: string
+  runbookHint: string
+  runbookInfo: { label: string; body: string }
   submit: string
   cancel: string
   copy: string
@@ -568,6 +573,14 @@ export function MonitorForm({
                 </section>
               </>
             )}
+
+            <Field
+              label={labels.runbook}
+              hint={labels.runbookHint}
+              info={{ label: labels.runbookInfo.label, body: labels.runbookInfo.body }}
+            >
+              <Textarea name="runbook" defaultValue={values.runbook} rows={4} maxLength={4000} />
+            </Field>
 
             <div className="flex justify-end gap-2 border-t border-border pt-4">
               <Button variant="ghost" asChild>

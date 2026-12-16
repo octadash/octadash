@@ -6,6 +6,7 @@ import {
   areaRetention,
   checkEventAlert,
   checkMetricAlert,
+  cleanRunbook,
   closeIncident,
   confirmDomainByOwner,
   deleteArtifactBundle,
@@ -208,6 +209,7 @@ export const OPERATION_TOOLS: Tool[] = [
             level: rule.level,
             params: rule.params,
             channels: await channelNames(orgId, rule.channelIds),
+            ...(rule.runbook ? { runbook: rule.runbook } : {}),
             ...(project ? { overridden: rule.overridden } : {}),
           })),
         ),
@@ -230,7 +232,7 @@ export const OPERATION_TOOLS: Tool[] = [
       },
     ).join(
       '; ',
-    )}. new_issue is a notice: emergency or off. Numbers left out keep their current value.`,
+    )}. new_issue is a notice: emergency or off. Numbers left out keep their current value. runbook is what to do when it opens, shown on the emergency and in its first message ("" removes it); a monitor's own runbook wins over it.`,
     input: z.object({
       kind: z.enum(INCIDENT_KINDS as [IncidentKind, ...IncidentKind[]]),
       product: z.string().optional().describe('Product slug or name; leave out for every product.'),
@@ -238,6 +240,7 @@ export const OPERATION_TOOLS: Tool[] = [
       params: z.record(z.string(), z.number()).optional(),
       channels: channelsInput,
       reset: z.boolean().optional(),
+      runbook: z.string().max(4000).optional().describe('Plain text, up to 4,000 characters.'),
     }),
     writes: true,
     async run(input, { orgId }) {
@@ -281,10 +284,16 @@ export const OPERATION_TOOLS: Tool[] = [
         input.channels === undefined
           ? (current?.channelIds ?? null)
           : await channelIds(orgId, input.channels)
+      if (input.runbook !== undefined && NOTICE_KINDS.includes(kind))
+        throw new Error(`${kind} is a notice: it has no runbook.`)
+      const runbook = input.runbook === undefined ? undefined : cleanRunbook(String(input.runbook))
+      if (runbook === undefined && input.runbook !== undefined)
+        throw new Error('A runbook has up to 4,000 characters.')
       const saved = await saveRule(db, orgId, project?.id ?? null, kind, {
         level,
         params,
         channelIds: channels,
+        runbook,
       })
       if (!saved) throw new Error('Product not found.')
       return {
@@ -293,6 +302,7 @@ export const OPERATION_TOOLS: Tool[] = [
         level,
         params,
         channels: await channelNames(orgId, channels),
+        ...(runbook !== undefined ? { runbook } : {}),
       }
     },
   },

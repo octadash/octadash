@@ -1,5 +1,11 @@
 import { formatMoney } from '@octadash/core/money'
-import { getOrganizationSettings } from '@octadash/db'
+import {
+  currentRunbook,
+  getOrganizationSettings,
+  INCIDENT_KINDS,
+  type IncidentKind,
+  NOTICE_KINDS,
+} from '@octadash/db'
 import { coolifyStatus } from '@octadash/integrations'
 import { CheckIcon, CircleIcon, DiamondIcon, TriangleIcon, XIcon } from 'lucide-react'
 import Link from 'next/link'
@@ -10,6 +16,7 @@ import { ActOnly } from '@/components/can-act'
 import { EmergencyChart } from '@/components/emergency-chart'
 import { CloseDialog, NoteForm, SameTimeForm, TakeButton } from '@/components/emergency-controls'
 import { InfoTip } from '@/components/info-tip'
+import { RunbookText } from '@/components/runbook-text'
 import { ServiceWatchForm } from '@/components/service-watch-form'
 import { serviceWatchLabels, serviceWatchOf } from '@/components/service-watches'
 import { StatusIncidentDialog } from '@/components/status-page-forms'
@@ -98,8 +105,20 @@ export default async function EmergencyPage({
   ])
   if (!emergency || emergency.incident.project_slug !== slug) notFound()
   // Customers learn about it only when a person writes it on a status page.
-  const statusPages = await incidentPagesFor(org.id, emergency.incident.project_id)
+  const [statusPages, runbook, tr] = await Promise.all([
+    incidentPagesFor(org.id, emergency.incident.project_id),
+    currentRunbook(services().db, { ...emergency.incident, org_id: org.id }),
+    getTranslations('emergency.runbook'),
+  ])
   const { incident, data, checked } = emergency
+  const runbookable =
+    INCIDENT_KINDS.includes(incident.kind as IncidentKind) &&
+    !NOTICE_KINDS.includes(incident.kind as IncidentKind)
+  // A monitor's own runbook is the closest; the rule's covers every monitor.
+  const runbookHref =
+    runbook?.from === 'rule' || !incident.monitor_id
+      ? '/settings/alerts#runbooks-title'
+      : `/p/${slug}/uptime/${incident.monitor_id}/edit`
   const timeZone = settings.timeZone
   const time = new Intl.DateTimeFormat(locale, { timeStyle: 'short', timeZone })
   const day = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short', timeZone })
@@ -425,6 +444,37 @@ export default async function EmergencyPage({
               </div>
             )}
           </header>
+
+          {runbookable && (runbook || (open && canManage(org.role))) && (
+            <section
+              aria-labelledby="runbook-title"
+              className="flex flex-col gap-2 rounded-xl border border-border bg-card p-4"
+            >
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <h2 id="runbook-title" className="font-semibold">
+                  {tr('title')}
+                </h2>
+                {runbook && (
+                  <span className="text-xs text-muted-foreground">
+                    {runbook.from === 'monitor' ? tr('fromMonitor') : tr('fromRule')}
+                  </span>
+                )}
+              </div>
+              {runbook ? (
+                <RunbookText text={runbook.text} />
+              ) : (
+                <p className="text-sm text-muted-foreground">{tr('none')}</p>
+              )}
+              {canManage(org.role) && (
+                <Link
+                  href={runbookHref}
+                  className="self-start text-sm text-brand underline underline-offset-4"
+                >
+                  {runbook ? tr('edit') : tr('write')}
+                </Link>
+              )}
+            </section>
+          )}
 
           {incident.monitor_id && (
             <EmergencyChart

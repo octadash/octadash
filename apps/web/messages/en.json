@@ -181,7 +181,8 @@
     "accessEveryProduct": "Owners and admins always see every product.",
     "viewerOnlyReads": "You can only read here. Ask an admin to make you a member.",
     "twoStepYouFirst": "Turn on two-step sign-in for yourself first (Settings › Profile), so requiring it doesn’t lock you out.",
-    "twoStepOtherOrgs": "This person is also in an organization you don’t own, so their sign-in can’t be reset from here."
+    "twoStepOtherOrgs": "This person is also in an organization you don’t own, so their sign-in can’t be reset from here.",
+    "runbookLong": "The runbook has up to 4,000 characters."
   },
   "areas": {
     "overview": {
@@ -1119,6 +1120,20 @@
       "saved": "Saved.",
       "last": "Last data {time}",
       "notLately": "Nothing in the last week"
+    },
+    "runbooks": {
+      "title": "Runbooks",
+      "intro": "What to do when each kind of emergency opens. The text shows on the emergency and in its first message, so whoever takes it knows the first steps. A monitor can have its own, which wins over the one here.",
+      "none": "No runbook yet.",
+      "open": "Runbook for {name}",
+      "write": "Write",
+      "change": "Change",
+      "dialogTitle": "Runbook for {name}",
+      "dialogBody": "Shown on every emergency of this kind in all products, and in the message that opens it. Monitors with their own runbook show theirs instead.",
+      "label": "Runbook",
+      "hint": "Plain text, up to 4,000 characters. Links work. Example: 1. Open the provider status page. 2. Check the last deploy. 3. Roll back if it started after it.",
+      "remove": "Remove runbook",
+      "save": "Save runbook"
     }
   },
   "groups": {
@@ -1353,7 +1368,11 @@
     },
     "keywordText": "Text",
     "keywordPageHint": "Optional. Read from the first 64 KB of the answer. A page that answers 200 with “Maintenance” then counts as down.",
-    "checkPortOk": "Answered in {ms} ms"
+    "checkPortOk": "Answered in {ms} ms",
+    "runbook": "What to do when it goes down",
+    "runbookHint": "Optional. Shown on its emergency and in the first message: who to call, where the logs are, how to restart.",
+    "runbookInfoLabel": "About the runbook",
+    "runbookInfo": "Plain text, up to 4,000 characters. Without one, the emergency shows the rule's runbook for this kind of emergency, if the rules have one."
   },
   "uptimeBoard": {
     "intro": "Every monitor, problems first. Checked from this server, each on its own interval.",
@@ -1650,6 +1669,14 @@
     "findings": {
       "title": "What the checks found",
       "all": "All security findings of {product}"
+    },
+    "runbook": {
+      "title": "What to do",
+      "fromMonitor": "Runbook of this monitor.",
+      "fromRule": "Runbook for this kind of emergency.",
+      "edit": "Change runbook",
+      "none": "No runbook for this yet. Write the first steps so whoever takes the next one knows where to start.",
+      "write": "Write a runbook"
     }
   },
   "strip": {

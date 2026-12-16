@@ -181,7 +181,8 @@
     "accessEveryProduct": "Donos e admins sempre veem todos os produtos.",
     "viewerOnlyReads": "Aqui você só lê. Peça a um admin para virar membro.",
     "twoStepYouFirst": "Ative o login em duas etapas para você primeiro (Configurações › Perfil), para não ficar trancado do lado de fora.",
-    "twoStepOtherOrgs": "Esta pessoa também está em uma organização que não é sua, então o login dela não pode ser zerado daqui."
+    "twoStepOtherOrgs": "Esta pessoa também está em uma organização que não é sua, então o login dela não pode ser zerado daqui.",
+    "runbookLong": "O roteiro tem até 4.000 caracteres."
   },
   "areas": {
     "overview": {
@@ -1119,6 +1120,20 @@
       "saved": "Salvo.",
       "last": "Últimos dados em {time}",
       "notLately": "Nada na última semana"
+    },
+    "runbooks": {
+      "title": "Roteiros",
+      "intro": "O que fazer quando cada tipo de emergência abre. O texto aparece na emergência e na primeira mensagem dela, para quem assumir saber os primeiros passos. Um monitor pode ter o seu, que vale no lugar deste.",
+      "none": "Nenhum roteiro ainda.",
+      "open": "Roteiro de {name}",
+      "write": "Escrever",
+      "change": "Alterar",
+      "dialogTitle": "Roteiro de {name}",
+      "dialogBody": "Aparece em toda emergência deste tipo, em todos os produtos, e na mensagem que a abre. Monitores com roteiro próprio mostram o deles.",
+      "label": "Roteiro",
+      "hint": "Texto simples, até 4.000 caracteres. Links funcionam. Exemplo: 1. Abrir a página de status do provedor. 2. Ver o último deploy. 3. Voltar a versão se começou depois dele.",
+      "remove": "Remover roteiro",
+      "save": "Salvar roteiro"
     }
   },
   "groups": {
@@ -1353,7 +1368,11 @@
     },
     "keywordText": "Texto",
     "keywordPageHint": "Opcional. Lido nos primeiros 64 KB da resposta. Uma página que responde 200 com “Manutenção” passa a contar como fora do ar.",
-    "checkPortOk": "Respondeu em {ms} ms"
+    "checkPortOk": "Respondeu em {ms} ms",
+    "runbook": "O que fazer quando cair",
+    "runbookHint": "Opcional. Aparece na emergência e na primeira mensagem: quem chamar, onde estão os logs, como reiniciar.",
+    "runbookInfoLabel": "Sobre o roteiro",
+    "runbookInfo": "Texto simples, até 4.000 caracteres. Sem ele, a emergência mostra o roteiro da regra desse tipo de emergência, se as regras tiverem um."
   },
   "uptimeBoard": {
     "intro": "Todos os monitores, problemas primeiro. Checados deste servidor, cada um no seu intervalo.",
@@ -1650,6 +1669,14 @@
     "findings": {
       "title": "O que as checagens acharam",
       "all": "Todos os achados de segurança de {product}"
+    },
+    "runbook": {
+      "title": "O que fazer",
+      "fromMonitor": "Roteiro deste monitor.",
+      "fromRule": "Roteiro deste tipo de emergência.",
+      "edit": "Alterar roteiro",
+      "none": "Ainda não há roteiro para isto. Escreva os primeiros passos para quem assumir a próxima saber por onde começar.",
+      "write": "Escrever roteiro"
     }
   },
   "strip": {

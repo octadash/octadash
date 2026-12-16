@@ -2,6 +2,7 @@ import { normalizeUrl } from '@octadash/core'
 import {
   AREAS,
   addSourceArea,
+  cleanRunbook,
   createGroup,
   createMonitor,
   deleteGroup,
@@ -170,6 +171,7 @@ const monitorView = (m: NonNullable<Awaited<ReturnType<typeof getMonitor>>>) => 
     ...(m.payload ? { payload: m.payload } : {}),
     ...(m.keyword ? { keyword: m.keyword, keywordAbsent: m.keyword_absent } : {}),
     paused: m.paused,
+    ...(m.runbook ? { runbook: m.runbook } : {}),
     ...(m.heartbeat_token ? { heartbeatUrl: `${ingest}/o/v1/hb/${m.heartbeat_token}` } : {}),
   }
 }
@@ -223,6 +225,20 @@ const grace = z
   .max(86_400)
   .optional()
   .describe('Heartbeats: seconds of delay allowed before it counts as late. 1800 by default.')
+const runbook = z
+  .string()
+  .max(4000)
+  .optional()
+  .describe(
+    'What to do when it goes down: shown on its emergency and in the first message, over the rule\'s runbook. Plain text. "" removes it.',
+  )
+/** The runbook as given: undefined keeps it, "" removes it. */
+function runbookOf(value: unknown): string | null | undefined {
+  if (value === undefined) return undefined
+  const clean = cleanRunbook(String(value))
+  if (clean === undefined) throw new Error('A runbook has up to 4,000 characters.')
+  return clean
+}
 const dailyAt = z
   .string()
   .optional()
@@ -672,6 +688,7 @@ export const SETUP_TOOLS: Tool[] = [
       daily_at: dailyAt,
       cron,
       source: z.string().optional().describe('Optional: the source of this product it checks.'),
+      runbook,
     }),
     writes: true,
     async run(input, { orgId }) {
@@ -712,6 +729,7 @@ export const SETUP_TOOLS: Tool[] = [
         payload: checks.payload ?? null,
         keyword: checks.keyword ?? null,
         keywordAbsent: checks.keywordAbsent ?? false,
+        runbook: runbookOf(input.runbook) ?? null,
       })
       if (!monitor) throw new Error('The product is gone.')
       await setProjectArea(db, orgId, project.id, 'uptime', 'set_up')
@@ -728,7 +746,7 @@ export const SETUP_TOOLS: Tool[] = [
     needs: [['monitors', 'write']],
     title: 'Change a monitor',
     description:
-      'Changes what was given and keeps the rest: name, address (url, or host and port for TCP and UDP), payload, keyword ("" removes it), interval, timeout, grace, the heartbeat schedule (daily_at or cron; every_interval: true goes back to an interval), or pauses it. The kind is fixed.',
+      'Changes what was given and keeps the rest: name, address (url, or host and port for TCP and UDP), payload, keyword ("" removes it), interval, timeout, grace, the heartbeat schedule (daily_at or cron; every_interval: true goes back to an interval), the runbook ("" removes it), or pauses it. The kind is fixed.',
     input: z.object({
       monitor: monitorInput,
       product: z.string().optional().describe('Product slug or name, when the name is not unique.'),
@@ -750,6 +768,7 @@ export const SETUP_TOOLS: Tool[] = [
         .optional()
         .describe('Heartbeats: drop the schedule, expect a beat every interval.'),
       paused: z.boolean().optional().describe('true pauses the checks, false resumes them.'),
+      runbook,
     }),
     writes: true,
     async run(input, { orgId }) {
@@ -795,6 +814,7 @@ export const SETUP_TOOLS: Tool[] = [
         timeoutSeconds: input.timeout as number | undefined,
         schedule,
         paused: input.paused as boolean | undefined,
+        runbook: runbookOf(input.runbook),
         ...checks,
       })
       if (!updated) throw new Error('The monitor is gone.')

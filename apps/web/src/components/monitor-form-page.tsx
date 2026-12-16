@@ -53,6 +53,7 @@ export async function MonitorFormPage({
     schedule: values.schedule ?? null,
     token,
     sourceId: values.sourceId ?? null,
+    runbook: values.runbook ?? '',
   }
   const duration = (seconds: number) => durationLabel(seconds, (key, v) => tu(key, v))
   const wait = (rules.find((r) => r.kind === 'monitor_down')?.params.minutes as number) ?? 2
@@ -115,6 +116,9 @@ export async function MonitorFormPage({
     graceInfo: { label: t('graceInfoLabel'), title: t('grace'), body: t('graceInfo') },
     callTitle: t('callTitle'),
     failHint: t('failHint'),
+    runbook: t('runbook'),
+    runbookHint: t('runbookHint'),
+    runbookInfo: { label: t('runbookInfoLabel'), body: t('runbookInfo') },
     submit: editing ? t('submitSave') : t('submitAdd'),
     cancel: common('cancel'),
     copy: common('copy'),

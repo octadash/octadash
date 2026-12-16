@@ -20,6 +20,8 @@ export interface MonitorInput {
   keyword?: string | null
   /** Sites and /health: the keyword must not be in the page. */
   keywordAbsent?: boolean
+  /** What to do when it goes down; null removes it, undefined keeps it. */
+  runbook?: string | null
   /** Heartbeats only: the token already shown to the owner before saving. */
   heartbeatToken?: string
   /** The source of the same product it checks; null unlinks, undefined keeps it. */
@@ -104,6 +106,7 @@ export async function createMonitor(db: Db, orgId: string, projectId: string, in
       'payload',
       'keyword',
       'keyword_absent',
+      'runbook',
     ])
     .expression((eb) =>
       eb
@@ -134,6 +137,7 @@ export async function createMonitor(db: Db, orgId: string, projectId: string, in
           eb
             .val(!heartbeat && !portKind(input.kind) && (input.keywordAbsent ?? false))
             .as('keyword_absent'),
+          eb.val(input.runbook ?? null).as('runbook'),
         ])
         .where('org_id', '=', orgId)
         .where('id', '=', projectId),
@@ -180,6 +184,7 @@ export async function updateMonitor(
               current.kind !== 'heartbeat' && !portKind(current.kind) && input.keywordAbsent,
           }),
       ...(input.paused === undefined ? {} : { paused: input.paused }),
+      ...(input.runbook === undefined ? {} : { runbook: input.runbook }),
       ...(sourceId === undefined ? {} : { source_id: sourceId }),
       updated_at: new Date(),
     })

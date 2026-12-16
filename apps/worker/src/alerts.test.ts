@@ -65,6 +65,39 @@ describe('alert text', () => {
     expect(message.severity).toBe('critical')
   })
 
+  it('puts the runbook under the opening message, never under the resolved one', () => {
+    const data = {
+      name: 'Site',
+      reason: 'HTTP 503',
+      runbook: '1. Restart the app.\n2. Check the deploy.',
+    }
+    const open = alertMessage([incident({ data })], 'open', {
+      now: NOW,
+      locale: 'en',
+      panelUrl: 'https://octa.example.com',
+    })
+    expect(open.body).toBe(
+      'Answered HTTP 503. Down for 7 min.\n\nWhat to do:\n1. Restart the app.\n2. Check the deploy.',
+    )
+    const long = alertMessage(
+      [incident({ data: { ...data, runbook: 'x'.repeat(2000) } })],
+      'open',
+      {
+        now: NOW,
+        locale: 'pt-BR',
+        panelUrl: 'https://octa.example.com',
+      },
+    )
+    expect(long.body).toContain('O roteiro completo está na página da emergência.')
+    expect(long.body.length).toBeLessThan(1400)
+    const over = alertMessage([incident({ data, resolved_at: NOW })], 'resolve', {
+      now: NOW,
+      locale: 'en',
+      panelUrl: 'https://octa.example.com',
+    })
+    expect(over.body).not.toContain('What to do')
+  })
+
   it('says what a runaway AI hour cost without rounding a cent away', () => {
     const message = alertMessage(
       [incident({ kind: 'cost_runaway', data: { spent: 12, normal: 0.3, times: 40 } })],

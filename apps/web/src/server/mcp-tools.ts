@@ -8,6 +8,7 @@ import {
   createProject,
   createSource,
   currencyDigits,
+  currentRunbook,
   eventBreakdown,
   eventProperties,
   filtersOf,
@@ -367,15 +368,20 @@ const READ_AND_ADD_TOOLS: Tool[] = [
       const ids = new Set(scope.map((p) => p.id))
       const open = (await listOpenIncidents(db, orgId)).filter((i) => ids.has(i.project_id))
       return {
-        open: open.map((i) => ({
-          id: i.id,
-          product: i.project_slug,
-          kind: i.kind,
-          level: i.level,
-          startedAt: i.started_at,
-          onIt: i.acknowledged_at !== null,
-          details: i.data,
-        })),
+        open: await Promise.all(
+          open.map(async (i) => ({
+            id: i.id,
+            product: i.project_slug,
+            kind: i.kind,
+            level: i.level,
+            startedAt: i.started_at,
+            onIt: i.acknowledged_at !== null,
+            details: i.data,
+            // What to do now: the monitor's runbook, else its rule's.
+            runbook:
+              (await currentRunbook(db, { ...i, org_id: orgId }).catch(() => null))?.text ?? null,
+          })),
+        ),
       }
     },
   },

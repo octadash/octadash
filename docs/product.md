@@ -506,7 +506,7 @@ replay is out: the maintainer does not need it.
 | Evidence when a monitor goes down: screenshot of the page, traceroute                                                                            | Better Stack                            | medium   |
 | Remote probe: a small Octadash process on another server that runs checks there and reports back; solves "same server" and gives several regions | OpenStatus (private locations), Checkly | medium   |
 | Mail server monitors (SMTP, IMAP, POP): a TCP port with its banner as the text expected                                                          | Better Stack                            | done     |
-| Runbook per monitor or rule ("if this goes down, do this"), shown on the emergency                                                               | Better Stack, PagerDuty                 | medium   |
+| Runbook per monitor or rule ("if this goes down, do this"), shown on the emergency                                                               | Better Stack, PagerDuty                 | done     |
 | Safe action on an emergency: a webhook the owner set up (restart in Coolify, clear a cache), run only on a person's click                        | Datadog, PagerDuty                      | low      |
 | Visual diff between versions                                                                                                                     | Checkly                                 | low      |
 

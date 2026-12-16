@@ -1891,3 +1891,26 @@ the organization and reset a member's.
   their organizations, so the owner of one can't weaken another's.
 - **Not done**: requiring it per role, a grace period before the gate, and an
   email to the person when their two-step sign-in is reset.
+
+## Runbooks per monitor and per kind of emergency (2026-12-16)
+
+What to do when an emergency opens, written once and shown where it is needed.
+
+- **Two places, one answer.** A runbook per kind of emergency for the whole
+  organization (Settings > Alert rules > Runbooks, the `alert_rule.runbook`
+  column) and one per monitor (`monitor.runbook`, in the monitor form). The
+  monitor's wins: it knows the exact service. A product's own rule can carry one
+  too (through `set_alert_rule` with a product); without it the organization's
+  applies. No per-product screen yet: nobody asked, and the rule row already
+  holds it.
+- **Shown live, sent as copied.** The emergency page and `open_emergencies` read
+  the current runbook (`currentRunbook`), so a fix written during the emergency
+  shows at once. The opening message uses the copy saved in `incident.data` when
+  it opened, so a later edit doesn't rewrite history.
+- **Plain text, not Markdown.** Up to 4,000 characters; web addresses become
+  links on the page. No HTML or Markdown means nothing a runbook says can inject
+  markup. The message carries the first 1,200 characters and points to the page
+  for the rest, under the 4,096-character limit of Telegram.
+- **Notices have none.** "New issue" is a notice, not something to act on.
+- **Not done**: a safe action button on the emergency (a webhook run on a
+  person's click) stays in the backlog as its own item.
