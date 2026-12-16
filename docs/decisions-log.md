@@ -2923,6 +2923,36 @@ Frente 61, on the deploys every source already sends.
   more than that in 180 days loses its oldest history first.
 - MCP `deploy_health` (read on Errors, as `deploys`).
 
+## Clicks: most clicked, rage and dead clicks (2026-12-16)
+
+Frente 63 of the mutirão. Per product, off by default, like person profiles.
+
+- **The setting reaches the script through the ingest's answer.** The script
+  is static and cached, and the tag carries no product setting. The answer to
+  a page view (`/o/v1/events`, `/v`) says `clicks: true` where
+  `project.click_capture` is on; the script starts watching only then. No new
+  attribute, nothing to change on the site, and nothing watched where it is
+  off. `data-clicks="off"` on the tag still wins.
+- **PostHog's names** (`$autocapture` with `$event_type: click`, `$rageclick`,
+  `$dead_click`, `$el_text`), so a later reader of PostHog's own clicks finds
+  the same shape. PostHog's own clicks stay in `received` for now: /flags keeps
+  autocapture off, and its `$elements_chain` needs its own reader.
+- **Dead click**: nothing changed for 2.5 s after the click (DOM mutation,
+  scroll, selection, input, focus or a new page), as PostHog does. Fields,
+  labels, editable areas, links that open elsewhere and clicks with a modifier
+  key are left out. **Rage click**: three within a second within 30 px.
+- **Text**: aria-label, else the text of an element with at most 8 children;
+  never a field's value (a submit button's value is its label); left out when
+  it has 4 digits in a row or an `@`. The ingest's personal-data filter runs
+  as on any event. `[data-private]` and `.ph-no-capture` are skipped.
+- **Off keeps what was counted** (clicks are not personal data, unlike
+  profiles). Clicks that arrive while off go to `received` as
+  `octadash.$autocapture` and so on, never thrown away.
+- **Out of event lists**: Product usage events, Data quality, sources' last
+  event, TV and the person timeline leave the three names out, as they do page
+  views and web vitals.
+- The script grew past 15 kB unminified (about 17 kB); the size guard in
+  app.test.ts is now 18 kB.
 ## Expenses: likely duplicates and a CSV of the month (2026-12-16)
 
 - **A duplicate is a question, not a block.** Same amount, currency and way of
@@ -2942,6 +2972,39 @@ Frente 61, on the deploys every source already sends.
   there, but upload, size limits and deletion with the expense need their own
   design) and an inbox of costs from connected accounts with no owner yet.
 
+## Surveys: NPS, CSAT and a feedback button (2026-12-16)
+
+- **Through the script already on the page.** The answer to a page view lists
+  the product's active surveys (cached with the key, a minute at most), and
+  only then the script loads a second one, `survey.js` (`q.js` at the neutral
+  path). Sites without surveys never download it, and the main script grew
+  under 1 kB.
+- **Answers are events with PostHog's names** (`survey shown`, `survey
+  dismissed`, `survey sent`, `$survey_id`, `$survey_response`,
+  `$survey_response_1`). Nothing about people goes to Postgres; results read
+  ClickHouse. A product that used PostHog surveys keeps its history, and
+  deleting a survey keeps the answers. Free text is masked like a log line
+  (the event's other personal-data rules still apply) and cut at 2,000
+  characters.
+- **Once per person needs storage.** NPS and CSAT keep the first visit and
+  the surveys shown in localStorage (`octadash_s`), so they show only where
+  the script may store (always without `data-consent`, after `consent(true)`
+  with it). Without storage they would ask on every page load. A survey counts
+  as asked when it shows, not when answered: closing the tab does not bring it
+  back. The feedback button needs no storage.
+- **One at a time**: the oldest due NPS or CSAT, three seconds after a visible
+  page load. The newest active feedback survey owns the button.
+- **Accessibility**: a labelled dialog in a shadow root (site styles do not
+  reach it), radio inputs for the scale (arrow keys), Esc closes. A box the
+  person opened takes the focus and gives it back; one that appeared on its
+  own does not steal focus, a polite status reads the question.
+- **Owners and admins** create and switch them: a survey shows on the
+  product's own site. Members and viewers see the results.
+- **NPS dropped** is a daily signal: the last 30 days against the 30 before,
+  10 points, at least 20 answers in each. CSAT has no signal yet: fewer
+  answers and a scale people read differently.
+- **Left for later**: targeting by page or segment, several questions in one
+  survey, a bug report with a screenshot, mobile SDKs.
 ## Costs: spend waiting for a product (2026-12-16)
 
 - **What**: Costs on All products shows "Spend waiting for a product" at the

@@ -27,6 +27,7 @@ export interface Database {
   log_search: LogSearchTable
   event_alert: EventAlertTable
   segment: SegmentTable
+  survey: SurveyTable
   chart_note: ChartNoteTable
   metric_alert: MetricAlertTable
   artifact_bundle: ArtifactBundleTable
@@ -291,6 +292,20 @@ export interface SegmentTable {
   name: string
   /** JSON: the SegmentRule. */
   rule: ColumnType<unknown, string, string>
+  created_by: string | null
+  created_at: CreatedAt
+  updated_at: ColumnType<Date, Date | undefined, Date>
+}
+
+/** An in-app survey of a product (see surveys.ts). */
+export interface SurveyTable {
+  id: string
+  org_id: string
+  project_id: string
+  kind: 'nps' | 'csat' | 'feedback'
+  question: string
+  after_days: ColumnType<number, number | undefined, number>
+  active: ColumnType<boolean, boolean | undefined, boolean>
   created_by: string | null
   created_at: CreatedAt
   updated_at: ColumnType<Date, Date | undefined, Date>
@@ -937,6 +952,8 @@ export interface ProjectTable {
   signup_event: ColumnType<string | null, string | null | undefined, string | null>
   /** Keeps person profiles: what the app sets about each person, and their timeline. Off by default. */
   person_profiles: ColumnType<boolean, boolean | undefined, boolean>
+  /** The browser script captures clicks: most clicked, rage and dead clicks. Off by default. */
+  click_capture: ColumnType<boolean, boolean | undefined, boolean>
   /** The event that means someone got value from the product. Null: none chosen. */
   activation_event: ColumnType<string | null, string | null | undefined, string | null>
   /** The event sent when a login fails; null until someone picks it. */

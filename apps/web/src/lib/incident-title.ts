@@ -32,6 +32,7 @@ export const TITLE_KINDS = [
   'signups_dropped',
   'pageviews_dropped',
   'people_inactive',
+  'nps_dropped',
   'email_problems',
   'email_dkim',
   'email_onboarding',

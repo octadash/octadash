@@ -422,6 +422,7 @@
         "security_low": "Problemas novos de segurança baixos",
         "manual": "Aberto à mão: “{name}”",
         "people_inactive": "Pessoas ficando inativas",
+        "nps_dropped": "NPS caiu",
         "email_problems": "Recusas e spam de e-mail",
         "email_dkim": "Chave DKIM ausente",
         "email_onboarding": "E-mail travando cadastros",
@@ -1012,6 +1013,10 @@
       "riseUnit": "% acima da média semanal das 4 semanas anteriores",
       "people": "Pelo menos",
       "peopleUnit": "pessoas ficando inativas em 7 dias",
+      "points": "Pontos abaixo",
+      "pointsUnit": "pontos de NPS abaixo dos 30 dias anteriores",
+      "answers": "Pelo menos",
+      "answersUnit": "respostas em cada 30 dias",
       "bounce": "Recusas definitivas",
       "bounceUnit": "% dos e-mails em 24 h",
       "complaints": "Reclamações de spam",
@@ -1249,6 +1254,11 @@
         "title": "Pessoas ficando inativas",
         "body": "Um sinal, sem mensagem: mais pessoas de um produto ficaram inativas nos últimos 7 dias do que em uma semana normal.",
         "info": "Uma pessoa fica inativa depois dos dias de inatividade do produto (14 por padrão, na configuração do Uso do produto) sem nenhum evento. Compara os últimos 7 dias com a média semanal das 4 semanas anteriores, e só contam pessoas que o seu app identifica com distinct_id. Checado uma vez por dia; fecha quando a semana volta ao normal. Transforme em emergência para receber mensagem."
+      },
+      "nps_dropped": {
+        "title": "NPS caiu",
+        "body": "Um sinal, sem mensagem: o NPS de um produto nos últimos 30 dias ficou bem abaixo dos 30 dias anteriores.",
+        "info": "Lê as respostas das pesquisas de NPS do produto (Uso do produto › Pesquisas). Compara os últimos 30 dias com os 30 anteriores, só quando cada um tem respostas suficientes. Conferido uma vez por dia; fecha quando o NPS volta. Transforme em emergência para receber mensagem."
       },
       "email_problems": {
         "title": "Recusas e spam de e-mail",
@@ -1830,6 +1840,7 @@
       "security_low": "{product} · {count, plural, one {# problema novo de segurança baixo} other {# problemas novos de segurança baixos}}",
       "manual": "{product} · {name}",
       "people_inactive": "{product} · pessoas ficando inativas",
+      "nps_dropped": "{product} · NPS caiu",
       "email_problems": "{product} · e-mail recusado ou marcado como spam",
       "email_dkim": "{product} · chave DKIM ausente",
       "email_onboarding": "{product} · e-mail travando cadastros",
@@ -1878,6 +1889,7 @@
       "security": "As checagens diárias acharam {count, plural, one {este problema} other {estes problemas}}. Fecha sozinho quando cada um for corrigido (a próxima checagem vê) ou aceito como risco em Segurança.",
       "manual": "{by} abriu à mão. Só acaba quando alguém encerrar.",
       "peopleInactive": "{count} pessoas ficaram {days} dias sem usar o produto nos últimos 7 dias; o normal é cerca de {expected} por semana.",
+      "npsDropped": "NPS {value} nos últimos 30 dias, eram {expected} nos 30 anteriores, com {count} respostas.",
       "emailProblems": "{bounced, plural, one {# recusa definitiva} other {# recusas definitivas}} ({bounce}%) e {complained, plural, one {# reclamação de spam} other {# reclamações de spam}} ({complaint}%) em {emails} e-mails nas últimas 24 horas. Os provedores suspendem o envio perto de 5% de recusas ou 0,1% de reclamações.",
       "emailDkim": "{status, select, weak {A chave DKIM {selector} de {name} tem menos de 1024 bits} other {{name} não tem chave DKIM {selector} no DNS}}, e o e-mail dele pode ir para o spam ou ser recusado.",
       "emailOnboarding": "{signups, plural, one {# pessoa se cadastrou} other {# pessoas se cadastraram}} nas últimas 24 horas, {reason, select, bouncing {e {bounced} de {emails} e-mails de boas-vindas, confirmação, senha ou convite tiveram recusa definitiva} other {e nenhum e-mail de boas-vindas, confirmação, senha ou convite foi entregue (o normal é cerca de {usual} por dia)}}. O e-mail pode estar impedindo que elas entrem.",
@@ -2018,6 +2030,7 @@
       "security_low": "{product} · problemas novos de segurança baixos resolvidos",
       "manual": "{product} · {name}",
       "people_inactive": "{product} · pessoas ficando inativas",
+      "nps_dropped": "{product} · NPS caiu",
       "email_problems": "{product} · e-mail recusado ou marcado como spam",
       "email_dkim": "{product} · chave DKIM ausente",
       "email_onboarding": "{product} · e-mail travando cadastros",
@@ -2113,6 +2126,7 @@
       "security_low": "{product}: {count, plural, one {# problema novo de segurança baixo} other {# problemas novos de segurança baixos}}",
       "manual": "{product}: {name}",
       "people_inactive": "{product}: pessoas ficando inativas",
+      "nps_dropped": "{product}: NPS caiu",
       "email_problems": "{product}: e-mail recusado ou marcado como spam",
       "email_dkim": "{product}: {name} sem chave DKIM",
       "email_onboarding": "{product}: o e-mail pode estar travando cadastros",
@@ -2159,6 +2173,7 @@
       "security_low": "{product} segurança",
       "manual": "{product} {name}",
       "people_inactive": "{product} pessoas ficando inativas",
+      "nps_dropped": "{product} NPS caiu",
       "email_problems": "{product} e-mail recusado",
       "email_dkim": "{product} sem DKIM",
       "email_onboarding": "{product} e-mails de boas-vindas",
@@ -2205,6 +2220,7 @@
       "security_low": "{count, plural, one {# problema baixo} other {# problemas baixos}} achados pelas checagens de segurança",
       "manual": "Aberto por {by}",
       "people_inactive": "{count} em 7 dias, o normal é cerca de {expected}",
+      "nps_dropped": "NPS {value}, eram {expected}",
       "email_problems": "{bounce}% recusas, {complaint}% spam em 24 h",
       "email_dkim": "{name}",
       "email_onboarding": "{signups} cadastros, {delivered} e-mails de boas-vindas entregues em 24 h",
@@ -2251,6 +2267,7 @@
       "security_low": "{count, plural, one {# problema baixo} other {# problemas baixos}} achados pelas checagens de segurança",
       "manual": "Aberto por {by}",
       "people_inactive": "{count} em 7 dias, o normal é cerca de {expected}",
+      "nps_dropped": "NPS {value}, eram {expected}",
       "email_problems": "{bounce}% recusas, {complaint}% spam em 24 h",
       "email_dkim": "{name}",
       "email_onboarding": "{signups} cadastros, {delivered} e-mails de boas-vindas entregues em 24 h",
@@ -2297,6 +2314,7 @@
       "security_low": "Segurança, baixo",
       "manual": "Aberto à mão",
       "people_inactive": "Pessoas ficando inativas",
+      "nps_dropped": "NPS caiu",
       "email_problems": "Recusas e spam de e-mail",
       "email_dkim": "Chave DKIM ausente",
       "email_onboarding": "E-mail travando cadastros",
@@ -2386,6 +2404,7 @@
     "aiRevenueBack": "{product}: custo de IA voltou a acompanhar a receita",
     "securityHandled": "{product}: problemas de segurança resolvidos",
     "inactiveBack": "As pessoas ficando inativas voltaram ao normal em {product}",
+    "npsBack": "O NPS voltou em {product}",
     "emailBack": "O e-mail de {product} voltou para baixo dos limites de recusa e spam",
     "dkimBack": "{product}: a chave DKIM de {name} voltou a ser publicada",
     "accessBack": "{product}: os e-mails de boas-vindas e de senha voltaram a chegar",
@@ -3559,6 +3578,7 @@
       "inferred": "{count} descobertos"
     },
     "people": "Pessoas",
+    "surveys": "Pesquisas",
     "lifecycle": "Ativação e inativos",
     "segments": {
       "label": "Segmento",
@@ -3572,6 +3592,7 @@
       "showing": "Mostrando só as pessoas de {name}: números, eventos, funis e quem volta."
     },
     "paths": "Caminhos",
+    "clicks": "Cliques",
     "northStar": {
       "label": "Estrela do Norte",
       "title": "Estrela do Norte",
@@ -3812,6 +3833,15 @@
       "offBody": "Os perfis guardados deste produto são apagados, e daqui em diante só fica um hash do id de cada pessoa. Eventos, erros e pagamentos continuam.",
       "keep": "Manter",
       "turnOff": "Desligar e apagar"
+    },
+    "clicks": {
+      "title": "Cliques",
+      "hint": "Veja no que as pessoas clicam em cada página, onde clicam de novo e de novo e no que clicam sem nada acontecer.",
+      "open": "Ver cliques",
+      "switch": "Capturar cliques",
+      "switchBody": "Desligado por padrão. Ligado, o script do Octadash nas páginas deste produto manda cada clique em link, botão ou outro controle com o texto e um seletor curto, além de cliques de raiva e cliques mortos. Nunca o que as pessoas digitam.",
+      "infoLabel": "O que a captura de cliques guarda",
+      "info": "O script começa a capturar depois que a primeira visualização dele é respondida, então ligar não pede mudança no seu site. Guarda o rótulo ou o texto do elemento (fica de fora quando tem número de 4 dígitos ou mais ou um @), a tag, o id e até duas classes, e a página. Nada dentro de um elemento com data-private ou com a classe ph-no-capture, e no máximo 300 cliques por carregamento de página. Desligar para os cliques novos; os já contados ficam."
     },
     "activation": {
       "title": "Ativação e pessoas inativas",
@@ -9422,6 +9452,65 @@
     "people": "{people, plural, one {# pessoa} other {# pessoas}} · {share}%",
     "shareOf": "Parte das pessoas que fez este caminho: {people}"
   },
+  "clicks": {
+    "title": "Cliques",
+    "back": "Uso do produto",
+    "infoLabel": "Sobre cliques",
+    "info": "Enviados pelo script do Octadash onde o produto captura cliques. Um clique em link, botão ou outro controle conta com o rótulo dele. Clique de raiva são três cliques em até um segundo no mesmo lugar. Clique morto é um clique depois do qual nada mudou na página por 2,5 segundos: nenhum conteúdo novo, rolagem, seleção, digitação ou página nova. Robôs ficam de fora.",
+    "intro": "No que as pessoas clicam nas páginas de {product}, onde travam clicando e o que não reage.",
+    "off": {
+      "title": "Os cliques estão desligados neste produto",
+      "body": "Ligue a captura de cliques em Configurar uso do produto. O script que já está nas suas páginas começa sozinho, sem nada para instalar.",
+      "bodyViewer": "Um dono ou admin pode ligar a captura de cliques em Configurar uso do produto.",
+      "turnOn": "Ligar cliques"
+    },
+    "offKept": "A captura de cliques está desligada: estes são os cliques contados enquanto ela estava ligada.",
+    "page": "Página",
+    "allPages": "Todas as páginas",
+    "allPagesAgain": "Mostrar todas as páginas de novo",
+    "onlyPage": "Mostrar só {page}",
+    "period": "Período",
+    "lastDays": "Últimos {days} dias",
+    "apply": "Aplicar",
+    "unavailable": "Não deu para ler os cliques agora. Tente de novo em instantes.",
+    "none": "Nenhum clique nos últimos {days} dias ainda. Eles chegam conforme as pessoas visitam páginas com o script do Octadash.",
+    "totals": {
+      "clicks": "Cliques",
+      "rage": "Cliques de raiva",
+      "dead": "Cliques mortos",
+      "visitors": "Visitantes que clicaram"
+    },
+    "totalsNote": "Todas as páginas, últimos {days} dias.",
+    "pages": {
+      "title": "Páginas",
+      "body": "As páginas com mais cliques. Escolha uma para ver só os elementos dela."
+    },
+    "columns": {
+      "element": "Elemento",
+      "page": "Página",
+      "clicks": "Cliques",
+      "visitors": "Visitantes",
+      "sessions": "Visitas",
+      "rage": "Raiva",
+      "dead": "Mortos"
+    },
+    "noText": "(sem texto)",
+    "top": {
+      "title": "Mais clicados",
+      "body": "Links, botões e outros controles com mais cliques.",
+      "empty": "Nenhum clique em link ou botão neste período."
+    },
+    "rage": {
+      "title": "Cliques de raiva",
+      "body": "Três cliques ou mais em até um segundo no mesmo lugar: algo que as pessoas esperavam que funcionasse e não funcionou, ou demorou.",
+      "empty": "Nenhum clique de raiva neste período."
+    },
+    "dead": {
+      "title": "Cliques mortos",
+      "body": "Cliques depois dos quais nada mudou na página por 2,5 segundos: texto ou imagem que parece clicável, ou um botão que não faz nada.",
+      "empty": "Nenhum clique morto neste período."
+    }
+  },
   "chartNotes": {
     "button": "Notas",
     "buttonCount": "{count, plural, one {# nota} other {# notas}}",
@@ -9659,5 +9748,84 @@
       "action": "Conectar deploys"
     },
     "footnote": "Só deploys em produção: previews, staging, dev e test ficam de fora, e também deploys ainda rodando. Horários em {zone}."
+  },
+  "surveys": {
+    "title": "Pesquisas",
+    "back": "Uso do produto",
+    "infoLabel": "Sobre as pesquisas",
+    "info": "O script do Octadash mostra as pesquisas no site do produto. O NPS pergunta o quanto a pessoa recomendaria o produto (0 a 10); o CSAT pergunta o quanto ela está satisfeita (1 a 5). Cada uma é feita uma vez por pessoa, alguns dias depois da primeira visita, e só onde o site pode guardar que já perguntou (sempre, a não ser que o script espere o consentimento). O botão de feedback abre uma caixa de texto em toda página. As respostas são eventos do produto, então ficam mesmo se a pesquisa for apagada.",
+    "intro": "Pergunte a quem usa {product} o que acha, sem outra ferramenta.",
+    "new": "Nova pesquisa",
+    "newTitle": "Nova pesquisa",
+    "editTitle": "Editar pesquisa",
+    "edit": "Editar a pesquisa “{question}”",
+    "dialogIntro": "A pergunta aparece em uma caixa pequena no canto das páginas do produto, com os botões no idioma da página. Nada aparece até a pesquisa ser ligada.",
+    "kind": "Tipo",
+    "kinds": {
+      "nps": "NPS (0 a 10)",
+      "csat": "CSAT (1 a 5)",
+      "feedback": "Botão de feedback"
+    },
+    "kindHints": {
+      "nps": "Net Promoter Score: % de notas 9 e 10 menos % de 0 a 6. Depois da nota, a pessoa pode deixar um comentário.",
+      "csat": "Satisfação: a média e a parte de notas 4 e 5. Depois da nota, a pessoa pode deixar um comentário.",
+      "feedback": "Um botão Feedback em toda página abre uma caixa de texto; a página vai junto com a mensagem. O site também pode abrir pelo próprio menu com window.octadash.feedback()."
+    },
+    "question": "Pergunta",
+    "questionHint": "O que a pessoa lê, até 200 caracteres.",
+    "placeholders": {
+      "nps": "Qual a chance de você nos recomendar a um amigo?",
+      "csat": "Quanto você está satisfeito com o produto?",
+      "feedback": "O que podemos melhorar?"
+    },
+    "afterDays": "Dias depois da primeira visita",
+    "afterDaysHint": "0 pergunta já na primeira visita. Cada pessoa responde uma vez.",
+    "activeNow": "Mostrar no site agora",
+    "active": "No site",
+    "state": {
+      "on": "Ligada",
+      "off": "Desligada"
+    },
+    "rule": {
+      "score": "Feita uma vez por pessoa, {days, plural, =0 {na primeira visita} one {# dia depois da primeira visita} other {# dias depois da primeira visita}}.",
+      "feedback": "Botão de feedback em toda página."
+    },
+    "save": "Salvar",
+    "create": "Criar",
+    "cancel": "Cancelar",
+    "delete": "Apagar",
+    "notFound": "Pesquisa ou produto não encontrado.",
+    "checkFields": "Confira os campos: uma pergunta de até 200 caracteres e de 0 a 365 dias.",
+    "tooMany": "Um produto tem no máximo 10 pesquisas. Apague uma que não usa mais.",
+    "period": "Período",
+    "lastDays": "Últimos {days} dias",
+    "apply": "Aplicar",
+    "unavailable": "Os resultados não estão disponíveis agora. Tente de novo em um minuto.",
+    "figures": {
+      "nps": "NPS",
+      "answers": "Respostas",
+      "average": "Média",
+      "satisfied": "Satisfeitos (4 e 5)",
+      "messages": "Mensagens",
+      "shown": "Vezes mostrada",
+      "rate": "Taxa de resposta"
+    },
+    "figuresNote": "Nos últimos {days} dias. O NPS vai de -100 a 100.",
+    "comments": {
+      "title": "Últimos comentários",
+      "body": "O que as pessoas escreveram, do mais novo ao mais antigo: mensagens de feedback e comentários enviados com uma nota. E-mails, documentos e cartões neles ficam mascarados.",
+      "empty": "Nenhum comentário nos últimos {days} dias.",
+      "when": "Quando",
+      "text": "Comentário",
+      "score": "Nota",
+      "page": "Página",
+      "deleted": "Pesquisa apagada"
+    },
+    "empty": {
+      "title": "Nenhuma pesquisa ainda",
+      "body": "Crie uma pergunta de NPS ou CSAT, ou um botão de feedback. Ela aparece no site do produto pelo script do Octadash assim que for ligada.",
+      "bodyViewer": "Um dono ou admin cria as pesquisas. Elas aparecem no site do produto pelo script do Octadash."
+    },
+    "install": "As pesquisas precisam do script do Octadash no site (Tráfego ou Uso do produto). Um site esconde todas com data-surveys=\"off\" na tag do script, ou só o botão de feedback com data-feedback-button=\"off\"."
   }
 }

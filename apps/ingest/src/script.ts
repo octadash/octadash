@@ -81,6 +81,12 @@ export const NEUTRAL_PREFIX = '{[a-z][a-z0-9]{5}}'
  * They also join the breadcrumbs of the next error. `data-console="off"`
  * stops them.
  *
+ * Surveys: where the product has an active NPS, CSAT or feedback survey, the
+ * answer to a page view lists it and the script loads the survey script
+ * beside it (`survey.js`, or `q.js` beside `l.js`; see survey-script.ts).
+ * `window.octadash.feedback()` opens the feedback box from the site's own
+ * menu. `data-surveys="off"` stops them.
+ *
  * Kept as plain ES2017 in a string so the ingest bundle serves it as is, with
  * the indentation and the comment lines taken out: about 14 KB before gzip
  * (5 KB gzipped).
@@ -139,9 +145,9 @@ const SOURCE = `(function () {
   var raw = window.fetch;
   var failed = [];
   var timer = 0;
-  function post(url, body, tries) {
+  function post(url, body, tries, done) {
     if (mode === 'required' && !granted) {
-      if (!denied && waiting.length < 50) waiting.push([url, body]);
+      if (!denied && waiting.length < 50) waiting.push([url, body, done]);
       return;
     }
     tries = tries || 0;
@@ -152,7 +158,10 @@ const SOURCE = `(function () {
     try {
       raw.call(window, url, { method: 'POST', body: body, keepalive: body.length < 60000, credentials: 'omit' }).then(function (res) {
         if (res && (res.status === 429 || res.status >= 500)) fail();
-        else if (failed.length) again();
+        else {
+          if (failed.length) again();
+          if (done && res && res.ok && res.json) res.json().then(done, function () {});
+        }
       }, fail);
     } catch (e) {
       if (navigator.sendBeacon) navigator.sendBeacon(url, body);
@@ -188,13 +197,18 @@ const SOURCE = `(function () {
   function mine(url) {
     return String(url).indexOf(dir) === 0;
   }
-  document.addEventListener('click', function (e) {
-    var el = e.target;
-    if (!el || !el.tagName) return;
+  function elName(el) {
     var name = el.tagName.toLowerCase();
     if (el.id) name += '#' + el.id;
     if (typeof el.className === 'string' && el.className.trim()) name += '.' + el.className.trim().split(/\\s+/).slice(0, 2).join('.');
-    crumb('ui.click', name.slice(0, 200));
+    return name.slice(0, 200);
+  }
+  document.addEventListener('click', function (e) {
+    var el = e.target;
+    if (el && !el.tagName && el.parentElement) el = el.parentElement;
+    if (!el || !el.tagName) return;
+    crumb('ui.click', elName(el));
+    clicked(e, el);
   }, true);
   if (raw) {
     window.fetch = function (input, init) {
@@ -225,18 +239,109 @@ const SOURCE = `(function () {
     };
   }
 
-  function send(name, properties) {
+  function send(name, properties, done) {
     if (off) return;
     var props = { $current_url: location.href, $title: document.title, $screen_width: screen.width };
     if (vid) props.$visitor_id = vid;
     props.client = /-extension:$/.test(location.protocol) ? 'extension' : 'web';
     for (var k in properties) props[k] = properties[k];
     // Page views, page leaves and identify are the script's own: the navigation crumb already tells.
-    if (name !== '$pageview' && name !== '$pageleave' && name !== '$identify' && name !== '$web_vitals') crumb('event', name);
+    // Clicks too: the click crumb already tells.
+    if (!/^\\$(pageview|pageleave|identify|web_vitals|autocapture|rageclick|dead_click)$/.test(name)) crumb('event', name);
     var event = { event: name, timestamp: Date.now(), session_id: sid, properties: props };
     if (uid) event.distinct_id = uid;
     var body = JSON.stringify({ key: key, events: [event] });
-    post(api, body);
+    post(api, body, 0, done);
+  }
+
+  // Clicks, only where the product turned them on in Octadash: the answer to
+  // a page view says so, and nothing is watched before. A click on a link,
+  // button or other control is $autocapture with its text (aria-label, or
+  // what it shows; never a field's value) and a short selector; three clicks
+  // within a second in one spot are $rageclick; a click after which nothing
+  // changed for 2.5 seconds (no change on the page, scroll, selection, typing
+  // or new page) is $dead_click. PostHog's names. Not inside [data-private]
+  // or .ph-no-capture; at most 300 per page load; data-clicks="off" stops them.
+  var clicksOn = false;
+  var clicksSent = 0;
+  var changed = 0;
+  var burst = [];
+  var CONTROLS = 'a,button,input,select,textarea,label,summary,[role=button],[role=link],[role=tab],[role=menuitem],[role=checkbox],[role=switch],[onclick]';
+  function noted() {
+    changed = Date.now();
+  }
+  function startClicks(answer) {
+    if (clicksOn || !answer || answer.clicks !== true || tag.getAttribute('data-clicks') === 'off') return;
+    clicksOn = true;
+    var Watch = window.MutationObserver;
+    try {
+      if (Watch) new Watch(noted).observe(document.documentElement || document, { childList: true, subtree: true, attributes: true, characterData: true });
+    } catch (e) {}
+    ['scroll', 'selectionchange', 'input', 'change', 'focusin'].forEach(function (type) {
+      document.addEventListener(type, noted, true);
+    });
+  }
+  // Surveys, only where the product has an active one: the answer to a page
+  // view lists them and the survey script loads then, beside this one.
+  // data-surveys="off" stops it.
+  var asked = null;
+  var wanted = false;
+  function answered(answer) {
+    startClicks(answer);
+    if (asked || !answer || !answer.surveys || !answer.surveys.length || tag.getAttribute('data-surveys') === 'off') return;
+    asked = {
+      surveys: answer.surveys,
+      send: send,
+      stored: function () {
+        return granted;
+      },
+      button: tag.getAttribute('data-feedback-button') !== 'off',
+      wanted: wanted,
+    };
+    var s = document.createElement('script');
+    s.src = dir + (neutral ? 'q.js' : 'survey.js');
+    s.async = true;
+    (document.head || document.documentElement).appendChild(s);
+  }
+  function elText(el) {
+    var kind = el.tagName.toLowerCase();
+    var t = (el.getAttribute && el.getAttribute('aria-label')) || '';
+    if (!t) {
+      if (kind === 'input') t = /^(submit|button|reset)$/i.test(el.type || '') ? el.value : '';
+      else if (kind !== 'select' && kind !== 'textarea' && !el.isContentEditable && (el.childElementCount || 0) <= 8) t = el.textContent || '';
+    }
+    t = String(t || '').replace(/\\s+/g, ' ').trim();
+    // Numbers and addresses can be a person's: left out.
+    return /\\d{4,}|@/.test(t) ? '' : t.slice(0, 80);
+  }
+  function clicked(e, el) {
+    if (!clicksOn || off || clicksSent >= 300 || !el.closest) return;
+    if (el.closest('[data-private],.ph-no-capture')) return;
+    var control = el.closest(CONTROLS);
+    var target = control || el;
+    var at = Date.now();
+    var x = e.clientX || 0;
+    var y = e.clientY || 0;
+    function out(name, extra) {
+      if (clicksSent >= 300) return;
+      clicksSent++;
+      var props = { $el_text: elText(target), $selector: elName(target), $tag_name: target.tagName.toLowerCase(), $view_id: view };
+      var href = target.tagName.toLowerCase() === 'a' && target.getAttribute('href') ? bare(target.href || '') : '';
+      if (href) props.$href = href;
+      for (var k in extra) props[k] = extra[k];
+      send(name, props);
+    }
+    if (control) out('$autocapture', { $event_type: 'click' });
+    burst = burst.filter(function (c) {
+      return at - c.t < 1000 && Math.abs(c.x - x) < 30 && Math.abs(c.y - y) < 30;
+    });
+    burst.push({ t: at, x: x, y: y });
+    if (burst.length === 3) out('$rageclick');
+    if (e.metaKey || e.ctrlKey || e.shiftKey || el.closest('input,select,textarea,label,[contenteditable],a[target],a[download]')) return;
+    var during = view;
+    setTimeout(function () {
+      if (changed < at && view === during && shown()) out('$dead_click');
+    }, 2500);
   }
 
   // Time on page: how long the tab was visible, sent as a page leave each
@@ -444,7 +549,7 @@ const SOURCE = `(function () {
     if (!loaded) loaded = view;
     visible = 0;
     since = shown() ? Date.now() : 0;
-    send('$pageview', { $referrer: referrer, $view_id: view });
+    send('$pageview', { $referrer: referrer, $view_id: view }, clicksOn && asked ? null : answered);
   }
 
   ['pushState', 'replaceState'].forEach(function (name) {
@@ -537,6 +642,14 @@ const SOURCE = `(function () {
     reset: function () {
       uid = '';
     },
+    feedback: function () {
+      if (asked && asked.open) asked.open();
+      else if (asked) asked.wanted = true;
+      else wanted = true;
+    },
+    _q: function () {
+      return asked;
+    },
     consent: function (yes) {
       if (yes) {
         granted = true;
@@ -545,7 +658,7 @@ const SOURCE = `(function () {
         var pending = waiting;
         waiting = [];
         pending.forEach(function (item) {
-          post(item[0], item[1]);
+          post(item[0], item[1], 0, item[2]);
         });
       } else {
         granted = false;

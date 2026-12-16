@@ -422,6 +422,7 @@
         "security_low": "New low security problems",
         "manual": "Opened by hand: “{name}”",
         "people_inactive": "People going inactive",
+        "nps_dropped": "NPS dropped",
         "email_problems": "E-mail bounces and spam",
         "email_dkim": "Missing DKIM key",
         "email_onboarding": "E-mail blocking sign-ups",
@@ -1012,6 +1013,10 @@
       "riseUnit": "% over the weekly average of the 4 weeks before",
       "people": "At least",
       "peopleUnit": "people going inactive in 7 days",
+      "points": "Points under",
+      "pointsUnit": "NPS points under the 30 days before",
+      "answers": "At least",
+      "answersUnit": "answers in each 30 days",
       "bounce": "Hard bounces",
       "bounceUnit": "% of the e-mails in 24 h",
       "complaints": "Spam complaints",
@@ -1249,6 +1254,11 @@
         "title": "People going inactive",
         "body": "A signal, no message: more people of a product went inactive in the last 7 days than in a usual week.",
         "info": "A person goes inactive after the product's inactive days (14 by default, in Product usage setup) without any event. Compares the last 7 days with the weekly average of the 4 weeks before, and only people your app identifies with distinct_id count. Checked once a day; it closes when the week falls back within. Turn it into an emergency to get a message."
+      },
+      "nps_dropped": {
+        "title": "NPS dropped",
+        "body": "A signal, no message: a product's NPS of the last 30 days fell well under the 30 days before.",
+        "info": "Reads the answers to the product's NPS surveys (Product usage › Surveys). Compares the last 30 days with the 30 before, only when each has enough answers. Checked once a day; it closes when the NPS is back within. Turn it into an emergency to get a message."
       },
       "email_problems": {
         "title": "E-mail bounces and spam",
@@ -1830,6 +1840,7 @@
       "security_low": "{product} · {count, plural, one {# new low security problem} other {# new low security problems}}",
       "manual": "{product} · {name}",
       "people_inactive": "{product} · people going inactive",
+      "nps_dropped": "{product} · NPS dropped",
       "email_problems": "{product} · e-mail bouncing or marked as spam",
       "email_dkim": "{product} · missing DKIM key",
       "email_onboarding": "{product} · e-mail blocking sign-ups",
@@ -1878,6 +1889,7 @@
       "security": "The daily checks found {count, plural, one {this problem} other {these problems}}. It closes on its own when each one is fixed (the next check sees it) or accepted as a risk in Security.",
       "manual": "{by} opened it by hand. It only ends when someone closes it.",
       "peopleInactive": "{count} people went {days} days without using the product in the last 7 days; about {expected} a week is usual.",
+      "npsDropped": "NPS {value} in the last 30 days, from {expected} in the 30 before, with {count} answers.",
       "emailProblems": "{bounced, plural, one {# hard bounce} other {# hard bounces}} ({bounce}%) and {complained, plural, one {# spam complaint} other {# spam complaints}} ({complaint}%) out of {emails} e-mails in the last 24 hours. Providers suspend sending near 5% bounces or 0.1% complaints.",
       "emailDkim": "{status, select, weak {The DKIM key {selector} of {name} is shorter than 1024 bits} other {{name} has no DKIM key {selector} in DNS}}: its e-mail can go to spam or be refused.",
       "emailOnboarding": "{signups, plural, one {# person} other {# people}} signed up in the last 24 hours, {reason, select, bouncing {and {bounced} of {emails} welcome, confirmation, password or invite e-mails hard-bounced} other {and no welcome, confirmation, password or invite e-mail was delivered (about {usual} a day is usual)}}. The e-mail may be keeping them from getting in.",
@@ -2018,6 +2030,7 @@
       "security_low": "{product} · new low security problems handled",
       "manual": "{product} · {name}",
       "people_inactive": "{product} · people going inactive",
+      "nps_dropped": "{product} · NPS dropped",
       "email_problems": "{product} · e-mail bouncing or marked as spam",
       "email_dkim": "{product} · missing DKIM key",
       "email_onboarding": "{product} · e-mail blocking sign-ups",
@@ -2113,6 +2126,7 @@
       "security_low": "{product}: {count, plural, one {# new low security problem} other {# new low security problems}}",
       "manual": "{product}: {name}",
       "people_inactive": "{product}: people going inactive",
+      "nps_dropped": "{product}: NPS dropped",
       "email_problems": "{product}: e-mail bouncing or marked as spam",
       "email_dkim": "{product}: {name} without a DKIM key",
       "email_onboarding": "{product}: e-mail may be blocking sign-ups",
@@ -2159,6 +2173,7 @@
       "security_low": "{product} security",
       "manual": "{product} {name}",
       "people_inactive": "{product} people going inactive",
+      "nps_dropped": "{product} NPS dropped",
       "email_problems": "{product} e-mail bouncing",
       "email_dkim": "{product} DKIM missing",
       "email_onboarding": "{product} welcome e-mails",
@@ -2205,6 +2220,7 @@
       "security_low": "{count, plural, one {# low problem} other {# low problems}} found by the security checks",
       "manual": "Opened by {by}",
       "people_inactive": "{count} in 7 days, about {expected} usual",
+      "nps_dropped": "NPS {value}, was {expected}",
       "email_problems": "{bounce}% bounces, {complaint}% spam in 24 h",
       "email_dkim": "{name}",
       "email_onboarding": "{signups} sign-ups, {delivered} welcome e-mails delivered in 24 h",
@@ -2251,6 +2267,7 @@
       "security_low": "{count, plural, one {# low problem} other {# low problems}} found by the security checks",
       "manual": "Opened by {by}",
       "people_inactive": "{count} in 7 days, about {expected} usual",
+      "nps_dropped": "NPS {value}, was {expected}",
       "email_problems": "{bounce}% bounces, {complaint}% spam in 24 h",
       "email_dkim": "{name}",
       "email_onboarding": "{signups} sign-ups, {delivered} welcome e-mails delivered in 24 h",
@@ -2297,6 +2314,7 @@
       "security_low": "Security, low",
       "manual": "Opened by hand",
       "people_inactive": "People going inactive",
+      "nps_dropped": "NPS dropped",
       "email_problems": "E-mail bounces and spam",
       "email_dkim": "Missing DKIM key",
       "email_onboarding": "E-mail blocking sign-ups",
@@ -2386,6 +2404,7 @@
     "aiRevenueBack": "{product}: AI cost back in step with revenue",
     "securityHandled": "{product}: security problems handled",
     "inactiveBack": "People going inactive are back to usual on {product}",
+    "npsBack": "NPS is back on {product}",
     "emailBack": "E-mail of {product} is back under the bounce and spam marks",
     "dkimBack": "{product}: the DKIM key of {name} is published again",
     "accessBack": "{product}: welcome and password e-mails are arriving again",
@@ -3559,6 +3578,7 @@
       "inferred": "{count} worked out"
     },
     "people": "People",
+    "surveys": "Surveys",
     "lifecycle": "Activation and inactive",
     "segments": {
       "label": "Segment",
@@ -3572,6 +3592,7 @@
       "showing": "Showing only the people of {name}: numbers, events, funnels and who comes back."
     },
     "paths": "Paths",
+    "clicks": "Clicks",
     "northStar": {
       "label": "North Star",
       "title": "North Star",
@@ -3812,6 +3833,15 @@
       "offBody": "The profiles kept for this product are deleted, and from now on only a hash of each person's id is kept. Events, errors and payments stay.",
       "keep": "Keep them",
       "turnOff": "Turn off and delete"
+    },
+    "clicks": {
+      "title": "Clicks",
+      "hint": "See what people click on each page, where they click again and again, and what they click that does nothing.",
+      "open": "See clicks",
+      "switch": "Capture clicks",
+      "switchBody": "Off by default. On, the Octadash script on this product's pages sends each click on a link, button or other control with its text and a short selector, plus rage clicks and dead clicks. Never what people type.",
+      "infoLabel": "What click capture keeps",
+      "info": "The script starts capturing after its first page view is answered, so turning this on needs no change to your site. It keeps the element's label or text (left out when it has a number of 4 digits or more or an @), its tag, id and up to two classes, and the page. Nothing inside an element with data-private or the ph-no-capture class, and at most 300 clicks per page load. Off stops new clicks; those already counted stay."
     },
     "activation": {
       "title": "Activation and inactive people",
@@ -9422,6 +9452,65 @@
     "people": "{people, plural, one {# person} other {# people}} · {share}%",
     "shareOf": "Share of people who took this path: {people}"
   },
+  "clicks": {
+    "title": "Clicks",
+    "back": "Product usage",
+    "infoLabel": "About clicks",
+    "info": "Sent by the Octadash script where the product captures clicks. A click on a link, button or other control counts with its label. A rage click is three clicks within a second in the same spot. A dead click is a click after which nothing changed on the page for 2.5 seconds: no new content, scroll, selection, typing or new page. Bots are left out.",
+    "intro": "What people click on the pages of {product}, where they get stuck clicking, and what does not react.",
+    "off": {
+      "title": "Clicks are off for this product",
+      "body": "Turn on click capture in Set up Product usage. The script already on your pages starts on its own; there is nothing to install.",
+      "bodyViewer": "An owner or admin can turn on click capture in Set up Product usage.",
+      "turnOn": "Turn on clicks"
+    },
+    "offKept": "Click capture is off: these are the clicks counted while it was on.",
+    "page": "Page",
+    "allPages": "All pages",
+    "allPagesAgain": "Show all pages again",
+    "onlyPage": "Show only {page}",
+    "period": "Period",
+    "lastDays": "Last {days} days",
+    "apply": "Apply",
+    "unavailable": "Clicks could not be read right now. Try again in a moment.",
+    "none": "No clicks in the last {days} days yet. They arrive as people visit pages with the Octadash script.",
+    "totals": {
+      "clicks": "Clicks",
+      "rage": "Rage clicks",
+      "dead": "Dead clicks",
+      "visitors": "Visitors who clicked"
+    },
+    "totalsNote": "Every page, last {days} days.",
+    "pages": {
+      "title": "Pages",
+      "body": "The pages with the most clicks. Choose one to see only its elements."
+    },
+    "columns": {
+      "element": "Element",
+      "page": "Page",
+      "clicks": "Clicks",
+      "visitors": "Visitors",
+      "sessions": "Visits",
+      "rage": "Rage",
+      "dead": "Dead"
+    },
+    "noText": "(no text)",
+    "top": {
+      "title": "Most clicked",
+      "body": "Links, buttons and other controls with the most clicks.",
+      "empty": "No clicks on links or buttons in this period."
+    },
+    "rage": {
+      "title": "Rage clicks",
+      "body": "Three clicks or more within a second in the same spot: something people expected to work and did not, or that was slow.",
+      "empty": "No rage clicks in this period."
+    },
+    "dead": {
+      "title": "Dead clicks",
+      "body": "Clicks after which nothing on the page changed for 2.5 seconds: text or images that look clickable, or a button that does nothing.",
+      "empty": "No dead clicks in this period."
+    }
+  },
   "chartNotes": {
     "button": "Notes",
     "buttonCount": "{count, plural, one {# note} other {# notes}}",
@@ -9659,5 +9748,84 @@
       "action": "Connect deploys"
     },
     "footnote": "Production deploys only: previews, staging, dev and test are left out, and so are deploys still running. Times in {zone}."
+  },
+  "surveys": {
+    "title": "Surveys",
+    "back": "Product usage",
+    "infoLabel": "About surveys",
+    "info": "The Octadash script shows them on the product's site. NPS asks how likely people are to recommend the product (0 to 10); CSAT asks how satisfied they are (1 to 5). Each is asked once per person, some days after their first visit, and only where the site may store that it asked (always, unless the script waits for consent). The feedback button opens a text box on every page. Answers are events of the product, so they stay when a survey is deleted.",
+    "intro": "Ask the people who use {product} what they think, without another tool.",
+    "new": "New survey",
+    "newTitle": "New survey",
+    "editTitle": "Edit survey",
+    "edit": "Edit survey “{question}”",
+    "dialogIntro": "The question shows in a small box in the corner of the product's pages, in the page's language for the buttons. Nothing shows until the survey is on.",
+    "kind": "Kind",
+    "kinds": {
+      "nps": "NPS (0 to 10)",
+      "csat": "CSAT (1 to 5)",
+      "feedback": "Feedback button"
+    },
+    "kindHints": {
+      "nps": "Net Promoter Score: % of 9 and 10 minus % of 0 to 6. After a score, people may add a comment.",
+      "csat": "Satisfaction: the average and the share of 4 and 5. After a score, people may add a comment.",
+      "feedback": "A Feedback button on every page opens a text box; the page goes with the message. The site can also open it from its own menu with window.octadash.feedback()."
+    },
+    "question": "Question",
+    "questionHint": "What people read, up to 200 characters.",
+    "placeholders": {
+      "nps": "How likely are you to recommend us to a friend?",
+      "csat": "How satisfied are you with the product?",
+      "feedback": "What could we do better?"
+    },
+    "afterDays": "Days after the first visit",
+    "afterDaysHint": "0 asks on the first visit. Each person is asked once.",
+    "activeNow": "Show on the site now",
+    "active": "On the site",
+    "state": {
+      "on": "On",
+      "off": "Off"
+    },
+    "rule": {
+      "score": "Asked once per person, {days, plural, =0 {on the first visit} one {# day after the first visit} other {# days after the first visit}}.",
+      "feedback": "Feedback button on every page."
+    },
+    "save": "Save",
+    "create": "Create",
+    "cancel": "Cancel",
+    "delete": "Delete",
+    "notFound": "Survey or product not found.",
+    "checkFields": "Check the fields: a question of up to 200 characters and 0 to 365 days.",
+    "tooMany": "A product has at most 10 surveys. Delete one you no longer use.",
+    "period": "Period",
+    "lastDays": "Last {days} days",
+    "apply": "Apply",
+    "unavailable": "Results are unavailable right now. Try again in a minute.",
+    "figures": {
+      "nps": "NPS",
+      "answers": "Answers",
+      "average": "Average",
+      "satisfied": "Satisfied (4 and 5)",
+      "messages": "Messages",
+      "shown": "Times shown",
+      "rate": "Answer rate"
+    },
+    "figuresNote": "In the last {days} days. NPS goes from -100 to 100.",
+    "comments": {
+      "title": "Latest comments",
+      "body": "What people wrote, newest first: feedback messages and the comments sent with a score. E-mails, documents and cards in them are masked.",
+      "empty": "No comments in the last {days} days.",
+      "when": "When",
+      "text": "Comment",
+      "score": "Score",
+      "page": "Page",
+      "deleted": "Deleted survey"
+    },
+    "empty": {
+      "title": "No surveys yet",
+      "body": "Create an NPS or CSAT question, or a feedback button. It shows on the product's site through the Octadash script once it is on.",
+      "bodyViewer": "An owner or admin creates surveys. They show on the product's site through the Octadash script."
+    },
+    "install": "Surveys need the Octadash browser script on the site (Traffic or Product usage). A site can hide them with data-surveys=\"off\" on the script tag, or hide only the feedback button with data-feedback-button=\"off\"."
   }
 }

@@ -142,6 +142,9 @@ interface Words {
   inactiveRose: (product: string, percent: number) => string
   inactiveCount: (count: number, expected: number, days: number) => string
   inactiveBack: (product: string) => string
+  npsDropped: (product: string, now: number, before: number) => string
+  npsAnswers: (answers: number) => string
+  npsBack: (product: string) => string
   emailProblems: (product: string, bounce: number, complaint: number) => string
   emailProblemsDetail: (
     emails: number,
@@ -360,6 +363,9 @@ const words: Record<AlertLocale, Words> = {
     inactiveCount: (c, e, d) =>
       `${c} went ${d} days without using it in the last 7 days; about ${e} a week is usual.`,
     inactiveBack: (p) => `People going inactive are back to usual on ${p}`,
+    npsDropped: (p, n, b) => `NPS dropped on ${p}: ${n}, from ${b} in the 30 days before`,
+    npsAnswers: (a) => `${a} answers in the last 30 days.`,
+    npsBack: (p) => `NPS is back on ${p}`,
     emailProblems: (p, b, c) =>
       b > 0 && c > 0
         ? `E-mails of ${p} bouncing and marked as spam: ${b}% and ${c}%`
@@ -629,6 +635,9 @@ const words: Record<AlertLocale, Words> = {
     inactiveCount: (c, e, d) =>
       `${c} ficaram ${d} dias sem usar nos últimos 7 dias; o normal é cerca de ${e} por semana.`,
     inactiveBack: (p) => `As pessoas ficando inativas voltaram ao normal em ${p}`,
+    npsDropped: (p, n, b) => `O NPS caiu em ${p}: ${n}, eram ${b} nos 30 dias antes`,
+    npsAnswers: (a) => `${a} respostas nos últimos 30 dias.`,
+    npsBack: (p) => `O NPS voltou em ${p}`,
     emailProblems: (p, b, c) =>
       b > 0 && c > 0
         ? `E-mails de ${p} voltando e marcados como spam: ${b}% e ${c}%`
@@ -1155,6 +1164,18 @@ export function describe(
           detail: w.inactiveCount(data.count ?? 0, data.expected ?? 0, data.days ?? 14),
         }
   }
+  if (incident.kind === 'nps_dropped') {
+    return event === 'resolve'
+      ? { title: w.npsBack(incident.project_name), detail: '' }
+      : {
+          title: w.npsDropped(
+            incident.project_name,
+            Number(data.value ?? 0),
+            Number(data.expected ?? 0),
+          ),
+          detail: w.npsAnswers(data.count ?? 0),
+        }
+  }
   if (incident.kind === 'email_problems') {
     return event === 'resolve'
       ? { title: w.emailBack(incident.project_name), detail: '' }
@@ -1473,6 +1494,7 @@ const PRODUCT_KINDS = new Set<string>([
   'signups_dropped',
   'pageviews_dropped',
   'people_inactive',
+  'nps_dropped',
   'email_problems',
   'email_dkim',
   'email_onboarding',
