@@ -6153,7 +6153,46 @@
     },
     "since": "Since {when}",
     "lasted": "{from} to {to}",
-    "poweredBy": "Status page by Octadash"
+    "poweredBy": "Status page by Octadash",
+    "repeat": {
+      "daily": "Repeats every day",
+      "weekly": "Repeats every week"
+    },
+    "subscribe": {
+      "title": "Get updates by e-mail",
+      "intro": "An e-mail when an incident is updated or maintenance is planned. You can leave with one click from any of them.",
+      "email": "Your e-mail",
+      "placeholder": "you@example.com",
+      "every": "Every system",
+      "some": "Only some systems",
+      "systems": "Which systems",
+      "submit": "Subscribe",
+      "sent": "Check your inbox: we sent a link to confirm. Nothing else arrives before you confirm.",
+      "errors": {
+        "email": "Write a valid e-mail address.",
+        "systems": "Choose at least one system, or every system.",
+        "tooMany": "Too many tries. Wait a while and try again.",
+        "send": "The confirmation e-mail could not be sent. Try again later."
+      }
+    },
+    "mail": {
+      "subject": "Confirm your subscription to {title}",
+      "body": "Someone (we hope you) asked to get the updates of {title} by e-mail.\n\nTo confirm, open this link and press Confirm:\n{link}\n\nIf it was not you, ignore this e-mail: nothing will arrive."
+    },
+    "subscription": {
+      "pendingTitle": "Confirm your subscription",
+      "pending": "{email} will get the updates of {title} by e-mail after you confirm.",
+      "activeTitle": "Your subscription",
+      "confirmedTitle": "Subscription confirmed",
+      "active": "{email} gets the updates of {title} by e-mail.",
+      "leftTitle": "You left",
+      "left": "This address gets no more e-mails from this status page.",
+      "missingTitle": "Link not found",
+      "missing": "This subscription no longer exists. It was removed, or never confirmed within 7 days.",
+      "confirm": "Confirm",
+      "leave": "Unsubscribe",
+      "back": "Back to the status page"
+    }
   },
   "statusPages": {
     "title": "Status pages",
@@ -6264,7 +6303,28 @@
       "incidentTitle": "Write a title of up to 200 characters.",
       "impact": "Choose the impact.",
       "state": "Choose the state.",
-      "body": "Write a message of up to 5,000 characters."
+      "body": "Write a message of up to 5,000 characters.",
+      "channel": "Choose an email channel (SMTP or Resend) of this organization."
+    },
+    "subscribers": {
+      "title": "E-mail subscribers",
+      "intro": "Visitors can subscribe on the page to get an e-mail when an incident is updated or maintenance is planned. They confirm by e-mail first and leave with one click.",
+      "noChannel": "Subscriptions need an email channel (SMTP or Resend), which sends from your own account.",
+      "addChannel": "Add one in Channels.",
+      "channel": "Send with",
+      "channelHint": "Your email channel: its account and sender write to subscribers.",
+      "channelInfoLabel": "About sending to subscribers",
+      "channelInfo": "The e-mails go from the channel’s sender, in the page’s language, with an unsubscribe link and the one-click header mail apps use. Off: the page has no subscribe form and sends nothing.",
+      "off": "Off: no subscriptions",
+      "save": "Save",
+      "saved": "Saved.",
+      "count": "{confirmed, plural, =0 {No confirmed subscribers} one {# confirmed subscriber} other {# confirmed subscribers}}{pending, plural, =0 {} other {, # waiting for confirmation}}",
+      "empty": "Nobody subscribed yet. The form is at the end of the published page.",
+      "emptyOff": "Choose an email channel to show the subscribe form on the page.",
+      "confirmed": "Confirmed",
+      "pending": "Waiting",
+      "allSystems": "Every system",
+      "remove": "Remove {email}"
     }
   },
   "maintenance": {
@@ -6313,6 +6373,7 @@
     "howMonitor": "A single monitor: only its down emergency waits.",
     "howEnd": "When the window ends, a monitor still down opens its emergency, and the other checks open theirs on their next run if the problem is still there.",
     "howStatus": "Status pages show the window ahead and while it is on, and leave it out of the uptime percentage.",
+    "howRepeat": "A repeating window comes back at the same time in its time zone. Each one that ends stays in the history, and Skip this one moves to the next. Status page subscribers get an e-mail when a window is scheduled.",
     "errors": {
       "times": "Choose when it starts and ends.",
       "title": "Write a title of up to 200 characters.",
@@ -6320,8 +6381,26 @@
       "order": "It must end after it starts.",
       "length": "A window lasts at most 31 days. To stop watching something for longer, pause its monitor.",
       "targets": "Choose at least one product or monitor.",
-      "notFound": "This maintenance no longer exists."
-    }
+      "notFound": "This maintenance no longer exists.",
+      "repeat": "Choose once, every day or every week.",
+      "repeatLength": "A repeating window must be shorter than the time between two of them.",
+      "repeatUntil": "The last day must be after the first start."
+    },
+    "repeat": "Repeats",
+    "repeatHint": "The same time and length, in the organization’s time zone.",
+    "repeatInfoLabel": "About repeating windows",
+    "repeatInfo": "For a nightly backup or a weekly deploy. Each time it ends, the next one is scheduled; past ones stay listed and on the status pages’ history. A repeating window must be shorter than a day (daily) or a week (weekly).",
+    "repeatNone": "Once",
+    "repeatDaily": "Every day",
+    "repeatWeekly": "Every week",
+    "repeatUntil": "Until",
+    "repeatUntilHint": "Optional. The last day one may start.",
+    "skip": "Skip this one",
+    "every": {
+      "daily": "Every day",
+      "weekly": "Every week"
+    },
+    "repeatsUntil": "{every} until {until}"
   },
   "audit": {
     "title": "Audit log",

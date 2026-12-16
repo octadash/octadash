@@ -73,6 +73,32 @@ todas as páginas, histórico incluído.
 Nada é publicado sozinho: uma emergência nunca escreve na página de status.
 Você decide o que o cliente lê.
 
+## Assinantes por e-mail
+
+Os visitantes podem assinar no fim de uma página publicada para receber um
+e-mail quando um incidente ganha uma atualização ou uma janela de manutenção é
+programada. Ligue no cartão **Assinantes por e-mail** da página, escolhendo em
+**Enviar com** um dos seus [canais de e-mail](/use/uptime#canais) (SMTP ou
+Resend). Os e-mails saem da conta e do remetente desse canal, no idioma da
+página. **Desligado** esconde o formulário e não envia nada.
+
+- O visitante digita o e-mail e escolhe **Todos os sistemas** ou só alguns.
+  Nada mais chega antes de ele abrir o link do e-mail de confirmação e apertar
+  **Confirmar**. Endereços não confirmados em 7 dias são apagados.
+- Cada e-mail tem um link para cancelar e o cabeçalho de um clique que os apps
+  de e-mail usam, então o **Cancelar inscrição** do Gmail ou do Apple Mail
+  também funciona.
+- Uma atualização de incidente vai para quem segue um sistema afetado (todos
+  os assinantes da página quando ele não cita nenhum). Uma janela de
+  manutenção nova vai para quem segue um sistema que ela cobre. Editar uma
+  janela não envia nada.
+- O cartão conta os assinantes confirmados e os que esperam e mostra a lista,
+  para remover um (donos e administradores).
+
+O formulário responde igual para um endereço novo, esperando ou confirmado, e
+tem limite por visitante e por página, então não serve para descobrir quem
+assinou nem para lotar uma caixa de entrada.
+
 ## Seu próprio domínio
 
 Uma página pode responder em um domínio seu, como `status.exemplo.com.br`. O
@@ -94,5 +120,8 @@ próprio painel não pode ser domínio de uma página de status.
 O [MCP](/use/mcp) e a [API](/use/api) fazem o mesmo: `list_status_pages`,
 `save_status_page` (criar, mudar, escolher sistemas, publicar),
 `delete_status_page`, `post_status_update` (escrever um incidente ou uma
-atualização) e `delete_status_incident`. Páginas precisam de **Monitores**;
-incidentes precisam de **Alertas: escrita**.
+atualização), `delete_status_incident`, `list_status_subscribers` e
+`delete_status_subscriber`. `save_status_page` recebe `emailChannel` para
+ligar as inscrições (id ou nome de um canal) ou desligar (vazio). Páginas e
+assinantes precisam de **Monitores**; incidentes precisam de **Alertas:
+escrita**.

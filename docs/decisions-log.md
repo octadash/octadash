@@ -1649,3 +1649,35 @@ already approved (Better Stack, PagerDuty, Grafana IRM), nothing left open.
   months ahead, token shown once and stored as a hash.
 - **Not yet:** layers inside a schedule (weekday hours only, follow the sun),
   phone and SMS calls, acknowledging from the email itself.
+
+## Status page subscribers and repeating maintenance (2026-12-16)
+
+The two "next" items of the status page line, decided by the pattern already
+approved (Statuspage, Better Stack, Instatus), nothing left open.
+
+- **Subscriptions need an email channel of the owner**, chosen per page.
+  Mail goes from their own account and sender; no channel, no form. The
+  install never sends from an address of its own.
+- **Double opt-in.** Nothing but the confirmation reaches an address until
+  its owner presses Confirm on the page the link opens (a button, not the
+  link, so mail scanners cannot confirm or unsubscribe). Not confirmed in 7
+  days: deleted.
+- **Same answer for every address** (new, waiting, confirmed), a hidden field
+  for bots and a limit per visitor and per page, so the form cannot reveal
+  who subscribed or flood an inbox.
+- **What sends mail:** each incident update, to those following a system it
+  affects (the whole page when it names none), and each new maintenance
+  window still to come, to those following a system it covers. Editing a
+  window sends nothing. Systems are sent by position on the page, never by
+  monitor id.
+- **One-click unsubscribe** (RFC 8058 header and a link in every mail).
+- **Outbox in Postgres** (`status_notification`, `status_delivery`): the
+  write that triggers mail adds one row in its transaction; the worker's
+  notify loop expands it per subscriber and sends up to 100 a minute, three
+  tries each. Ten incidents on eight products is rows, not a burst.
+- **Repeating windows: daily or weekly, optionally until a day.** The row
+  holds the next occurrence; when one ends, the worker copies it into the
+  history and moves the row on at the same wall-clock time in its time zone
+  (daylight saving kept). Skip moves on; End now copies what happened and
+  keeps the series. A window must be shorter than its period. Monthly and
+  cron-like rules stay out until someone asks.

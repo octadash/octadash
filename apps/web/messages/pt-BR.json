@@ -6153,7 +6153,46 @@
     },
     "since": "Desde {when}",
     "lasted": "De {from} até {to}",
-    "poweredBy": "Página de status feita com Octadash"
+    "poweredBy": "Página de status feita com Octadash",
+    "repeat": {
+      "daily": "Repete todo dia",
+      "weekly": "Repete toda semana"
+    },
+    "subscribe": {
+      "title": "Receber atualizações por e-mail",
+      "intro": "Um e-mail quando um incidente é atualizado ou uma manutenção é programada. Dá para sair com um clique em qualquer um deles.",
+      "email": "Seu e-mail",
+      "placeholder": "voce@exemplo.com.br",
+      "every": "Todos os sistemas",
+      "some": "Só alguns sistemas",
+      "systems": "Quais sistemas",
+      "submit": "Assinar",
+      "sent": "Confira sua caixa de entrada, enviamos um link para confirmar. Nada mais chega antes de você confirmar.",
+      "errors": {
+        "email": "Escreva um endereço de e-mail válido.",
+        "systems": "Escolha pelo menos um sistema, ou todos.",
+        "tooMany": "Muitas tentativas. Espere um pouco e tente de novo.",
+        "send": "Não deu para enviar o e-mail de confirmação. Tente mais tarde."
+      }
+    },
+    "mail": {
+      "subject": "Confirme sua inscrição em {title}",
+      "body": "Alguém (esperamos que você) pediu para receber as atualizações de {title} por e-mail.\n\nPara confirmar, abra este link e aperte Confirmar:\n{link}\n\nSe não foi você, ignore este e-mail, nada vai chegar."
+    },
+    "subscription": {
+      "pendingTitle": "Confirme sua inscrição",
+      "pending": "{email} vai receber as atualizações de {title} por e-mail depois que você confirmar.",
+      "activeTitle": "Sua inscrição",
+      "confirmedTitle": "Inscrição confirmada",
+      "active": "{email} recebe as atualizações de {title} por e-mail.",
+      "leftTitle": "Você saiu",
+      "left": "Este endereço não recebe mais e-mails desta página de status.",
+      "missingTitle": "Link não encontrado",
+      "missing": "Esta inscrição não existe mais. Ela foi removida, ou não foi confirmada em 7 dias.",
+      "confirm": "Confirmar",
+      "leave": "Cancelar inscrição",
+      "back": "Voltar para a página de status"
+    }
   },
   "statusPages": {
     "title": "Páginas de status",
@@ -6264,7 +6303,28 @@
       "incidentTitle": "Escreva um título de até 200 caracteres.",
       "impact": "Escolha o impacto.",
       "state": "Escolha o estado.",
-      "body": "Escreva uma mensagem de até 5.000 caracteres."
+      "body": "Escreva uma mensagem de até 5.000 caracteres.",
+      "channel": "Escolha um canal de e-mail (SMTP ou Resend) desta organização."
+    },
+    "subscribers": {
+      "title": "Assinantes por e-mail",
+      "intro": "Os visitantes podem assinar na página para receber um e-mail quando um incidente é atualizado ou uma manutenção é programada. Eles confirmam por e-mail antes e saem com um clique.",
+      "noChannel": "As inscrições precisam de um canal de e-mail (SMTP ou Resend), que envia pela sua própria conta.",
+      "addChannel": "Adicione um em Canais.",
+      "channel": "Enviar com",
+      "channelHint": "Seu canal de e-mail. A conta e o remetente dele escrevem aos assinantes.",
+      "channelInfoLabel": "Sobre o envio aos assinantes",
+      "channelInfo": "Os e-mails saem do remetente do canal, no idioma da página, com link para cancelar e o cabeçalho de um clique que os apps de e-mail usam. Desligado, a página não mostra o formulário e não envia nada.",
+      "off": "Desligado, sem inscrições",
+      "save": "Salvar",
+      "saved": "Salvo.",
+      "count": "{confirmed, plural, =0 {Nenhum assinante confirmado} one {# assinante confirmado} other {# assinantes confirmados}}{pending, plural, =0 {} other {, # esperando confirmação}}",
+      "empty": "Ninguém assinou ainda. O formulário fica no fim da página publicada.",
+      "emptyOff": "Escolha um canal de e-mail para mostrar o formulário na página.",
+      "confirmed": "Confirmado",
+      "pending": "Esperando",
+      "allSystems": "Todos os sistemas",
+      "remove": "Remover {email}"
     }
   },
   "maintenance": {
@@ -6313,6 +6373,7 @@
     "howMonitor": "Um monitor sozinho. Só a emergência de fora do ar dele espera.",
     "howEnd": "Quando a janela acaba, um monitor ainda fora do ar abre a emergência dele, e as outras checagens abrem as delas na próxima rodada se o problema continuar.",
     "howStatus": "As páginas de status mostram a janela antes e durante, e deixam esse período fora do percentual de disponibilidade.",
+    "howRepeat": "Uma janela que repete volta no mesmo horário do fuso dela. Cada uma que acaba fica no histórico, e Pular esta passa para a próxima. Os assinantes das páginas de status recebem um e-mail quando uma janela é programada.",
     "errors": {
       "times": "Escolha quando começa e quando termina.",
       "title": "Escreva um título de até 200 caracteres.",
@@ -6320,8 +6381,26 @@
       "order": "Precisa terminar depois de começar.",
       "length": "Uma janela dura no máximo 31 dias. Para parar de vigiar algo por mais tempo, pause o monitor.",
       "targets": "Escolha pelo menos um produto ou monitor.",
-      "notFound": "Esta manutenção não existe mais."
-    }
+      "notFound": "Esta manutenção não existe mais.",
+      "repeat": "Escolha uma vez, todo dia ou toda semana.",
+      "repeatLength": "Uma janela que se repete precisa ser mais curta que o intervalo entre duas delas.",
+      "repeatUntil": "O último dia precisa ser depois do primeiro começo."
+    },
+    "repeat": "Repete",
+    "repeatHint": "Mesmo horário e duração, no fuso da organização.",
+    "repeatInfoLabel": "Sobre janelas que se repetem",
+    "repeatInfo": "Para um backup toda noite ou um deploy toda semana. Cada vez que uma acaba, a próxima fica programada; as passadas continuam na lista e no histórico das páginas de status. Uma janela que se repete precisa ser mais curta que um dia (todo dia) ou uma semana (toda semana).",
+    "repeatNone": "Uma vez",
+    "repeatDaily": "Todo dia",
+    "repeatWeekly": "Toda semana",
+    "repeatUntil": "Até",
+    "repeatUntilHint": "Opcional. O último dia em que uma pode começar.",
+    "skip": "Pular esta",
+    "every": {
+      "daily": "Todo dia",
+      "weekly": "Toda semana"
+    },
+    "repeatsUntil": "{every} até {until}"
   },
   "audit": {
     "title": "Registro de auditoria",

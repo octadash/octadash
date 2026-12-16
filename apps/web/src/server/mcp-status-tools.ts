@@ -1,20 +1,27 @@
 import {
   addStatusUpdate,
   checkMaintenance,
+  countStatusSubscribers,
   createStatusIncident,
   createStatusPage,
   deleteMaintenance,
   deleteStatusIncident,
   deleteStatusPage,
+  deleteStatusSubscriber,
   endMaintenance,
   getOrganizationSettings,
   getStatusPage,
+  listChannels,
   listGroups,
   listMaintenance,
   listOrgMonitors,
   listStatusIncidents,
   listStatusPages,
+  listStatusSubscribers,
+  MAINTENANCE_REPEATS,
+  type MaintenanceRepeat,
   type MaintenanceTarget,
+  normalizeEmail,
   STATUS_DOMAIN,
   STATUS_HISTORY_DAYS,
   STATUS_IMPACTS,
@@ -26,13 +33,16 @@ import {
   type StatusState,
   saveMaintenance,
   setStatusComponents,
+  setStatusEmailChannel,
   updateStatusPage,
 } from '@octadash/db'
+import { isEmailIntegration } from '@octadash/integrations'
 import { z } from 'zod'
 import { localToInstant } from '@/lib/maintenance'
 import { services } from './context'
 import { tellLive } from './live'
 import { oneProduct, panelUrl, type Tool } from './mcp-shared'
+import { forgetPublicStatus } from './status-page'
 
 /**
  * Status pages and maintenance windows, as in Settings › Status pages and
@@ -92,7 +102,7 @@ const PAGE_ERRORS: Record<string, string> = {
   missing: 'No such status page.',
 }
 
-export const STATUS_TOOLS: Tool[] = [
+const TOOLS: Tool[] = [
   {
     name: 'list_status_pages',
     needs: [['monitors', 'read']],
@@ -133,7 +143,14 @@ export const STATUS_TOOLS: Tool[] = [
         }
       }
       const pages = await listStatusPages(db, orgId)
-      const details = await Promise.all(pages.map((p) => getStatusPage(db, orgId, p.id)))
+      const [details, counts, channels] = await Promise.all([
+        Promise.all(pages.map((p) => getStatusPage(db, orgId, p.id))),
+        countStatusSubscribers(
+          db,
+          pages.map((p) => p.id),
+        ),
+        listChannels(db, orgId),
+      ])
       return {
         pages: details.flatMap((page) =>
           page
@@ -150,6 +167,14 @@ export const STATUS_TOOLS: Tool[] = [
                   locale: page.locale,
                   published: page.published,
                   openIncidents: page.open_incidents ?? 0,
+                  emailUpdates: page.email_channel_id
+                    ? {
+                        channel:
+                          channels.find((c) => c.id === page.email_channel_id)?.name ??
+                          page.email_channel_id,
+                        subscribers: counts.get(page.id) ?? { confirmed: 0, pending: 0 },
+                      }
+                    : null,
                   systems: page.components.map((c) => {
                     const monitor = page.monitors.find((m) => m.id === c.monitor_id)
                     return {
@@ -193,6 +218,12 @@ export const STATUS_TOOLS: Tool[] = [
           'Own domain such as status.example.com; empty removes it. Its DNS (a CNAME to the panel) and the certificate are set up by the person.',
         ),
       published: z.boolean().optional(),
+      emailChannel: z
+        .string()
+        .optional()
+        .describe(
+          "The organization's email channel (id or name, from list_channels) that sends updates to the page's subscribers; empty turns subscriptions off. Without one the page takes no subscribers.",
+        ),
       systems: z
         .array(
           z.object({
@@ -255,6 +286,19 @@ export const STATUS_TOOLS: Tool[] = [
         })
         if (result !== 'ok') throw new Error(PAGE_ERRORS[result])
       }
+      if (has('emailChannel')) {
+        const wanted = String(input.emailChannel).trim().toLowerCase()
+        let channelId: string | null = null
+        if (wanted) {
+          const channel = (await listChannels(db, orgId)).find(
+            (c) => c.id === wanted || c.name.toLowerCase() === wanted,
+          )
+          if (!channel || !isEmailIntegration(channel.integration))
+            throw new Error('Name an email channel (SMTP or Resend) from list_channels.')
+          channelId = channel.id
+        }
+        await setStatusEmailChannel(db, orgId, page.id, channelId)
+      }
       if (Array.isArray(input.systems)) {
         const systems = input.systems as { monitor: string; name: string; section?: string }[]
         const allowed = new Map(page.monitors.map((m) => [m.id, m]))
@@ -276,6 +320,7 @@ export const STATUS_TOOLS: Tool[] = [
         url: pageUrl(saved),
         published: saved.published,
         systems: saved.components.map((c) => ({ name: c.name, section: c.section || null })),
+        emailUpdates: Boolean(saved.email_channel_id),
         ...(saved.domain
           ? {
               domain: saved.domain,
@@ -390,6 +435,56 @@ export const STATUS_TOOLS: Tool[] = [
     },
   },
   {
+    name: 'list_status_subscribers',
+    needs: [['monitors', 'read']],
+    title: 'List the e-mail subscribers of a status page',
+    description:
+      'The addresses subscribed to a status page: confirmed or waiting for confirmation, the systems each follows (all, or by their public names) and since when. Subscribers get every incident update and new maintenance window that touches what they follow.',
+    input: z.object({ page: z.string().describe('The page id, from list_status_pages.') }),
+    async run(input, { orgId }) {
+      const page = await pageOf(orgId, input.page)
+      const names = new Map(page.components.map((c) => [c.monitor_id, c.name]))
+      const subscribers = await listStatusSubscribers(services().db, orgId, page.id)
+      return {
+        page: page.title,
+        emailUpdates: Boolean(page.email_channel_id),
+        subscribers: subscribers.map((s) => ({
+          id: s.id,
+          email: s.email,
+          confirmed: Boolean(s.confirmedAt),
+          follows: s.monitorIds ? s.monitorIds.flatMap((m) => names.get(m) ?? []) : 'all',
+          since: s.createdAt,
+        })),
+      }
+    },
+  },
+  {
+    name: 'delete_status_subscriber',
+    needs: [
+      ['monitors', 'write'],
+      ['monitors', 'delete'],
+    ],
+    title: 'Remove a status page subscriber',
+    description:
+      'Removes an address from a status page: it gets no more e-mails. Confirm with the person first.',
+    input: z.object({
+      page: z.string().describe('The page id, from list_status_pages.'),
+      subscriber: z.string().describe('The subscriber id or the e-mail address.'),
+    }),
+    deletes: true,
+    async run(input, { orgId }) {
+      const { db } = services()
+      const page = await pageOf(orgId, input.page)
+      const wanted = String(input.subscriber).trim()
+      const subscriber = (await listStatusSubscribers(db, orgId, page.id)).find(
+        (s) => s.id === wanted || s.email === normalizeEmail(wanted),
+      )
+      if (!subscriber) throw new Error('No such subscriber on this page.')
+      await deleteStatusSubscriber(db, orgId, page.id, subscriber.id)
+      return { deleted: subscriber.email }
+    },
+  },
+  {
     name: 'list_maintenance',
     needs: [['monitors', 'read']],
     title: 'List maintenance windows',
@@ -412,6 +507,8 @@ export const STATUS_TOOLS: Tool[] = [
           startsAt: w.startsAt,
           endsAt: w.endsAt,
           state: w.endsAt <= now ? 'ended' : w.startsAt <= now ? 'on' : 'scheduled',
+          ...(w.repeat ? { repeats: w.repeat, repeatUntil: w.repeatUntil } : {}),
+          ...(w.seriesId ? { occurrenceOf: w.seriesId } : {}),
           covers: w.targets.map((t) =>
             t.monitorId
               ? { product: t.projectName, monitor: t.monitorName, monitorId: t.monitorId }
@@ -426,7 +523,7 @@ export const STATUS_TOOLS: Tool[] = [
     needs: [['monitors', 'write']],
     title: 'Schedule or change a maintenance window',
     description:
-      "Schedules a maintenance window (or changes one by id). During it no emergency opens for what it covers: a whole product holds all of the product's emergencies, a single monitor only its own down emergency. A monitor still down when it ends opens its emergency then. Status pages show it ahead of time with the note. Times: 2026-12-20T02:00 in the organization's time zone, or ISO with an offset.",
+      "Schedules a maintenance window (or changes one by id). During it no emergency opens for what it covers: a whole product holds all of the product's emergencies, a single monitor only its own down emergency. A monitor still down when it ends opens its emergency then. Status pages show it ahead of time with the note, and their e-mail subscribers hear about a new one. `repeat` makes it every day or week at the same time (startsAt and endsAt are the first occurrence). Times: 2026-12-20T02:00 in the organization's time zone, or ISO with an offset.",
     input: z.object({
       id: z.string().optional().describe('The window id, from list_maintenance, to change one.'),
       title: z.string().max(200),
@@ -444,11 +541,34 @@ export const STATUS_TOOLS: Tool[] = [
           }),
         )
         .min(1),
+      repeat: z
+        .enum(['none', ...MAINTENANCE_REPEATS] as [string, ...string[]])
+        .optional()
+        .describe('none (once), daily or weekly. Left out when changing one: it keeps its own.'),
+      repeatUntil: z
+        .string()
+        .optional()
+        .describe('The last day an occurrence may start, as 2027-03-31; empty: no end.'),
     }),
     writes: true,
     async run(input, { orgId, userId }) {
       const { db } = services()
       const { timeZone } = await getOrganizationSettings(db, orgId)
+      const id = input.id ? uuidOf(input.id, 'maintenance window') : undefined
+      const current = id ? (await listMaintenance(db, orgId)).find((w) => w.id === id) : undefined
+      const repeat: MaintenanceRepeat | null =
+        input.repeat === undefined
+          ? (current?.repeat ?? null)
+          : input.repeat === 'none'
+            ? null
+            : (input.repeat as MaintenanceRepeat)
+      const untilText = input.repeatUntil === undefined ? null : String(input.repeatUntil).trim()
+      const repeatUntil =
+        untilText === null
+          ? (current?.repeatUntil ?? null)
+          : untilText
+            ? timeOf(`${untilText.slice(0, 10)}T23:59`, timeZone, 'repeatUntil')
+            : null
       const targets: MaintenanceTarget[] = await Promise.all(
         (input.covers as { product: string; monitor?: string }[]).map(async (c) => {
           const product = await oneProduct(orgId, c.product)
@@ -463,6 +583,9 @@ export const STATUS_TOOLS: Tool[] = [
         startsAt: timeOf(String(input.startsAt), timeZone, 'startsAt'),
         endsAt: timeOf(String(input.endsAt), timeZone, 'endsAt'),
         targets,
+        repeat,
+        repeatUntil,
+        timeZone,
       }
       const wrong = checkMaintenance(window)
       if (wrong)
@@ -474,22 +597,20 @@ export const STATUS_TOOLS: Tool[] = [
             order: 'It must end after it starts.',
             length: 'A window lasts at most 31 days; pause the monitor for longer.',
             targets: 'Name at least one product or monitor.',
+            repeat: 'repeat is none, daily or weekly.',
+            repeatLength: 'A repeating window must be shorter than the time between occurrences.',
+            repeatUntil: 'repeatUntil must be after the first occurrence starts.',
           }[wrong] ?? `Check ${wrong}.`,
         )
-      const id = await saveMaintenance(
-        db,
-        orgId,
-        window,
-        userId,
-        input.id ? uuidOf(input.id, 'maintenance window') : undefined,
-      )
-      if (!id) throw new Error('No such maintenance window.')
+      const saved = await saveMaintenance(db, orgId, window, userId, id)
+      if (!saved) throw new Error('No such maintenance window.')
       await tellLive(orgId, 'monitors')
       return {
-        id,
+        id: saved,
         title: window.title,
         startsAt: window.startsAt,
         endsAt: window.endsAt,
+        ...(repeat ? { repeats: repeat, repeatUntil } : {}),
         timeZone,
         manage: `${base()}/settings/maintenance`,
       }
@@ -500,7 +621,7 @@ export const STATUS_TOOLS: Tool[] = [
     needs: [['monitors', 'write']],
     title: 'End a maintenance window now',
     description:
-      'Ends a window that is on (emergencies open again from now, and a monitor still down opens its emergency) or calls off one that has not started.',
+      'Ends a window that is on (emergencies open again from now, and a monitor still down opens its emergency) or calls off one that has not started. On a repeating window it ends or skips only this occurrence; the next one stays.',
     input: z.object({ id: z.string().describe('The window id, from list_maintenance.') }),
     writes: true,
     async run(input, { orgId }) {
@@ -511,7 +632,15 @@ export const STATUS_TOOLS: Tool[] = [
       )
       if (!result) throw new Error('No such maintenance window.')
       await tellLive(orgId, 'monitors')
-      return { id: input.id, result: result === 'removed' ? 'called off' : 'ended' }
+      return {
+        id: input.id,
+        result:
+          result === 'removed'
+            ? 'called off'
+            : result === 'skipped'
+              ? 'this occurrence skipped; the next one stays'
+              : 'ended',
+      }
     },
   },
   {
@@ -537,3 +666,17 @@ export const STATUS_TOOLS: Tool[] = [
     },
   },
 ]
+
+/** A change through a tool shows on the public pages at once, like one in the panel. */
+export const STATUS_TOOLS: Tool[] = TOOLS.map((tool) =>
+  tool.writes || tool.deletes
+    ? {
+        ...tool,
+        run: async (input, ctx) => {
+          const result = await tool.run(input, ctx)
+          forgetPublicStatus()
+          return result
+        },
+      }
+    : tool,
+)
