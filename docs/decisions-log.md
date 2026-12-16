@@ -1495,6 +1495,21 @@ owner or admin (or given to the `delete_person` MCP tool).
   (`money_breakdown`), so the rest of Money is not slower and `money` keeps its
   size.
 
+## Break-even, burn and runway (2026-12-16)
+
+- **On Result, from closed months.** The average of the last closed months
+  (up to 3) before the month shown: the open month would make every month look
+  like a loss until it ends, and three months smooth one odd bill.
+- **Break-even is revenue, not MRR**: costs over the share of revenue left after
+  gateway fees and tax, so it holds for one-off sales and subscriptions alike.
+- **Cash is typed in.** Octadash reads no bank, and gateway balances are only
+  part of it; a `cash_balance` row per balance typed (panel or MCP
+  `set_cash_balance`), the newest day counts, history kept. Only owners and
+  admins who see every product type it or see runway: cash is the
+  organization's, not a product's.
+- **Runway counts from the day of the balance** at the burn of the closed
+  months; without burn it does not run out.
+
 ## Dependency upgrade (2026-12-16)
 
 - Everything moves to its latest stable release, changelogs read first: Next
