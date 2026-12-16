@@ -13,22 +13,22 @@
     "traffic all": {
       "p95Ms": 12300,
       "rows": 43854000,
-      "queries": 6
+      "queries": 7
     },
     "traffic all 30 days": {
       "p95Ms": 19000,
       "rows": 43854000,
-      "queries": 6
+      "queries": 7
     },
     "traffic all 90 days": {
       "p95Ms": 52100,
       "rows": 77337000,
-      "queries": 6
+      "queries": 7
     },
     "traffic product": {
       "p95Ms": 5100,
       "rows": 15540000,
-      "queries": 6
+      "queries": 7
     },
     "usage all": {
       "p95Ms": 8000,
@@ -195,17 +195,17 @@
     "traffic all": {
       "p95Ms": 2500,
       "rows": 15829000,
-      "queries": 9
+      "queries": 10
     },
     "traffic all 30 days": {
       "p95Ms": 2700,
       "rows": 15829000,
-      "queries": 9
+      "queries": 10
     },
     "traffic all 90 days": {
       "p95Ms": 6200,
       "rows": 19646000,
-      "queries": 9
+      "queries": 10
     },
     "traffic product": {
       "p95Ms": 1700,

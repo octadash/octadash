@@ -415,3 +415,230 @@ describe('breadcrumbs and resending', () => {
     expect(p.posts).toHaveLength(3)
   })
 })
+
+/** A page with the Performance APIs, a console and timers the test drives. */
+function measuredPage(attributes: Record<string, string> = {}) {
+  const posts: { url: string; body: Record<string, unknown> }[] = []
+  const docListeners: [string, () => void][] = []
+  const observers: Record<string, (entries: object[]) => void> = {}
+  const printed: unknown[][] = []
+  const timers: (() => void)[] = []
+  const attrs: Record<string, string> = { 'data-key': 'k', ...attributes }
+  class Observer {
+    static supportedEntryTypes = [
+      'paint',
+      'largest-contentful-paint',
+      'layout-shift',
+      'event',
+      'first-input',
+    ]
+    constructor(private readonly callback: (list: { getEntries(): object[] }) => void) {}
+    observe(options: { type: string }) {
+      observers[options.type] = (entries) => this.callback({ getEntries: () => entries })
+    }
+  }
+  const window: Record<string, unknown> = {}
+  const location = { hostname: 'pagebird.com', href: 'https://pagebird.com/', pathname: '/' }
+  const context = {
+    window,
+    document: {
+      currentScript: {
+        src: 'https://ingest.example.com/o/v1/script.js',
+        getAttribute: (name: string) => attrs[name] ?? null,
+        hasAttribute: (name: string) => name in attrs,
+      },
+      title: '',
+      referrer: '',
+      visibilityState: 'visible',
+      addEventListener: (name: string, fn: () => void) => docListeners.push([name, fn]),
+    },
+    location,
+    screen: { width: 1 },
+    history: { pushState() {}, replaceState() {} },
+    navigator: {},
+    crypto: { getRandomValues: (a: Uint8Array) => a.fill(171) },
+    fetch: (url: string, init: { body: string }) => {
+      posts.push({ url, body: JSON.parse(init.body) })
+      return Promise.resolve()
+    },
+    URL,
+    setTimeout: (fn: () => void) => timers.push(fn),
+    clearTimeout: () => {},
+    addEventListener: () => {},
+    performance: {
+      now: () => 10_000,
+      getEntriesByType: () => [{ responseStart: 120.4, activationStart: 0 }],
+    },
+    PerformanceObserver: Observer,
+    console: {
+      error: (...args: unknown[]) => printed.push(['error', ...args]),
+      warn: (...args: unknown[]) => printed.push(['warn', ...args]),
+      log: (...args: unknown[]) => printed.push(['log', ...args]),
+    },
+  }
+  Object.assign(window, context)
+  runInNewContext(BROWSER_SCRIPT, context)
+  type Event = { event: string; session_id?: string; properties: Record<string, unknown> }
+  const events = () => posts.flatMap((p) => (p.body.events as Event[] | undefined) ?? [])
+  const vitals = () => events().filter((e) => e.event === '$web_vitals')
+  const logs = () =>
+    posts.flatMap((p) =>
+      (
+        (p.body.logs as
+          | { level: string; message: string; attributes: Record<string, string> }[]
+          | undefined) ?? []
+      ).map((line) => ({
+        ...line,
+        session_id: p.body.session_id,
+        url: p.url,
+      })),
+    )
+  const hide = () => {
+    context.document.visibilityState = 'hidden'
+    for (const [name, run] of docListeners) if (name === 'visibilitychange') run()
+    context.document.visibilityState = 'visible'
+    for (const [name, run] of docListeners) if (name === 'visibilitychange') run()
+  }
+  const navigate = (path: string) => {
+    location.href = `https://pagebird.com${path}`
+    location.pathname = path
+    context.history.pushState()
+  }
+  return {
+    posts,
+    window,
+    observers,
+    printed,
+    timers,
+    events,
+    vitals,
+    logs,
+    hide,
+    navigate,
+    console: context.console,
+  }
+}
+
+describe('browser script web vitals', () => {
+  it('sends the vitals of the page that loaded when the tab hides, once while nothing changes', () => {
+    const page = measuredPage()
+    page.observers.paint?.([{ name: 'first-contentful-paint', startTime: 300 }])
+    page.observers['largest-contentful-paint']?.([{ startTime: 900 }, { startTime: 1500.6 }])
+    page.observers['layout-shift']?.([
+      { value: 0.05, startTime: 100 },
+      { value: 0.03, startTime: 500 },
+      { value: 0.5, startTime: 600, hadRecentInput: true },
+    ])
+    page.observers.event?.([
+      { interactionId: 1, duration: 80 },
+      { interactionId: 1, duration: 120 },
+      { interactionId: 2, duration: 40 },
+      { duration: 900 },
+    ])
+    page.hide()
+    page.hide()
+    const [sent, ...more] = page.vitals()
+    expect(more).toEqual([])
+    expect(sent?.properties).toMatchObject({
+      $web_vitals_LCP_value: 1501,
+      $web_vitals_FCP_value: 300,
+      $web_vitals_TTFB_value: 120,
+      $web_vitals_CLS_value: 0.08,
+      $web_vitals_INP_value: 120,
+      $view_id: page.events()[0]?.properties.$view_id,
+      $current_url: 'https://pagebird.com/',
+    })
+    expect(sent?.session_id).toBe('ab'.repeat(16))
+    expect(page.events()[0]?.session_id).toBe('ab'.repeat(16))
+  })
+
+  it('gives each client-side page its own INP and CLS, and LCP only to the page that loaded', () => {
+    const page = measuredPage()
+    page.observers['largest-contentful-paint']?.([{ startTime: 800 }])
+    page.navigate('/pricing')
+    page.observers['layout-shift']?.([{ value: 0.3, startTime: 4000 }])
+    page.observers.event?.([{ interactionId: 7, duration: 250 }])
+    page.navigate('/docs')
+    const [first, second] = page.vitals()
+    expect(first?.properties.$web_vitals_LCP_value).toBe(800)
+    expect(first?.properties.$web_vitals_CLS_value).toBe(0)
+    expect(first?.properties.$current_url).toBe('https://pagebird.com/')
+    expect(second?.properties).toMatchObject({
+      $web_vitals_CLS_value: 0.3,
+      $web_vitals_INP_value: 250,
+      $current_url: 'https://pagebird.com/pricing',
+    })
+    expect(second?.properties.$web_vitals_LCP_value).toBeUndefined()
+    // Pages and vitals of the tab share one session.
+    expect(new Set(page.events().map((e) => e.session_id))).toEqual(new Set(['ab'.repeat(16)]))
+  })
+
+  it('measures nothing with data-vitals="off"', () => {
+    const page = measuredPage({ 'data-vitals': 'off' })
+    expect(page.observers).toEqual({})
+    page.hide()
+    expect(page.vitals()).toEqual([])
+  })
+})
+
+describe('browser script console', () => {
+  it('sends console.error and console.warn as log lines of the session, and still prints them', () => {
+    const page = measuredPage()
+    page.console.error('Payment failed', new Error('card declined'), { step: 2 })
+    page.console.warn('Slow answer')
+    page.console.log('not sent')
+    expect(page.printed.map((p) => p[0])).toEqual(['error', 'warn', 'log'])
+    expect(page.logs()).toEqual([])
+    page.hide()
+    const [error, warning, ...rest] = page.logs()
+    expect(rest).toEqual([])
+    expect(error).toMatchObject({
+      level: 'error',
+      session_id: 'ab'.repeat(16),
+      url: 'https://ingest.example.com/o/v1/events',
+      attributes: { 'url.path': '/', 'octadash.view_id': page.events()[0]?.properties.$view_id },
+    })
+    expect(error?.message).toMatch(/^Payment failed Error: card declined/)
+    expect(error?.message).toContain('{"step":2}')
+    expect(warning).toMatchObject({ level: 'warn', message: 'Slow answer' })
+  })
+
+  it('sends every 5 seconds, 20 at a time, the same message 5 times, 100 per page load', () => {
+    const page = measuredPage()
+    page.console.error('once')
+    expect(page.timers).toHaveLength(1)
+    page.timers[0]?.()
+    expect(page.logs()).toHaveLength(1)
+    for (let i = 0; i < 10; i++) page.console.warn('again')
+    page.hide()
+    expect(page.logs()).toHaveLength(6)
+    for (let i = 0; i < 200; i++) page.console.error(`line ${i}`)
+    page.hide()
+    expect(page.logs()).toHaveLength(100)
+    expect(page.printed).toHaveLength(211)
+  })
+
+  it('adds console lines to the next error, which carries the session', () => {
+    const page = measuredPage({ 'data-console': 'off' })
+    page.console.error('quiet')
+    page.hide()
+    expect(page.logs()).toEqual([])
+    const loud = measuredPage()
+    loud.console.warn('Deprecated call')
+    ;(loud.window.octadash as { captureException(e: Error): void }).captureException(
+      new Error('boom'),
+    )
+    const sent = loud.posts.find((p) => p.url.endsWith('/errors'))?.body.events as {
+      tags: Record<string, string>
+      breadcrumbs: { values: { category: string; message: string; level: string }[] }
+    }[]
+    expect(sent[0]?.tags).toEqual({ session_id: 'ab'.repeat(16) })
+    expect(sent[0]?.breadcrumbs.values).toContainEqual(
+      expect.objectContaining({
+        category: 'console',
+        message: 'Deprecated call',
+        level: 'warning',
+      }),
+    )
+  })
+})

@@ -26,7 +26,7 @@ export async function sourceActivity(
       SELECT toString(source_id) AS source,
         max(received_at) AS last,
         countIf(event IN ('$pageview', '$screen') AND received_at >= {day:DateTime64(3, 'UTC')}) AS pageviews,
-        countIf(event NOT IN ('$pageview', '$pageleave', '$screen') AND received_at >= {day:DateTime64(3, 'UTC')}) AS events
+        countIf(event NOT IN ('$pageview', '$pageleave', '$screen', '$web_vitals') AND received_at >= {day:DateTime64(3, 'UTC')}) AS events
       FROM events
       WHERE org_id = {org:UUID} AND project_id = {project:UUID}
         AND timestamp >= {month:DateTime64(3, 'UTC')}
@@ -83,7 +83,7 @@ async function lastData(
     products.events.length > 0
       ? `SELECT toString(source_id) AS source, toString(project_id) AS project,
         if(event IN ('$pageview', '$screen'), 'pageview', 'event') AS kind, max(received_at) AS last
-        FROM events WHERE ${where('events')} AND event != '$pageleave' GROUP BY source_id, project_id, kind`
+        FROM events WHERE ${where('events')} AND event NOT IN ('$pageleave', '$web_vitals') GROUP BY source_id, project_id, kind`
       : '',
     products.errors.length > 0
       ? `SELECT toString(source_id), toString(project_id), 'error', max(received_at)

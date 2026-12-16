@@ -11,6 +11,7 @@ import { SourceFilter } from '@/components/source-filter'
 import { TrafficCard, type TrafficContext } from '@/components/traffic-lists'
 import { Button } from '@/components/ui/button'
 import { Card, CardAction, CardContent, CardDescription, CardHeader } from '@/components/ui/card'
+import { WebVitalsCard } from '@/components/web-vitals-card'
 import { formatMoney } from '@/lib/money'
 import { type PeriodChoice, percentChange } from '@/lib/period'
 import { flagOf, pageTime, type TrafficMetric, trafficHref, withFilters } from '@/lib/traffic'
@@ -561,6 +562,18 @@ export async function TrafficView({
           )}
         </CardContent>
       </Card>
+      {data.vitals && (
+        <WebVitalsCard
+          vitals={data.vitals}
+          products={names}
+          several={several}
+          pageHref={(page) =>
+            trafficHref(path, state, {
+              filters: withFilters(filters, [{ dimension: 'page', value: page }]),
+            })
+          }
+        />
+      )}
 
       <Card>
         <CardContent className="flex flex-wrap items-center justify-between gap-3">

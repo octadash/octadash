@@ -6,6 +6,7 @@ import type { FileStore } from '@octadash/storage'
 import { type Context, Hono } from 'hono'
 import { bodyLimit } from 'hono/body-limit'
 import { cors } from 'hono/cors'
+import { type BrowserLog, toBrowserLogRows } from './browser-logs'
 import { requestContext } from './context'
 import { type EnvelopeItem, parseEnvelope, sentryKey, toErrorRow } from './errors'
 import {
@@ -348,6 +349,39 @@ export function createApp(deps: IngestDeps) {
     return (await queue(c, 'events', kept)) ?? (await queue(c, 'received', leftOut)) ?? rows.length
   }
 
+  /**
+   * The browser script's console lines: rows for Logs, masked, with the
+   * session and the day's visitor hash so they sit beside the visit's page
+   * views and errors. The source's log rules apply, as to any log line.
+   */
+  const acceptBrowserLogs = async (
+    c: Context,
+    scope: IngestScope,
+    logs: BrowserLog[],
+    sessionId: string,
+  ): Promise<Response | number> => {
+    if (logs.length === 0) return 0
+    const received = new Date(now())
+    const sender = senderOf(c, scope.project_id, received)
+    let visitor = ''
+    try {
+      visitor =
+        sender.ip || sender.userAgent ? await sender.visitor(sender.ip, sender.userAgent) : ''
+    } catch (err) {
+      deps.onError?.(err)
+    }
+    const rows = toBrowserLogRows(
+      scope,
+      logs,
+      sessionId,
+      { userAgent: sender.userAgent, country: sender.country, visitor },
+      received,
+    )
+    const leftOut: QueuedReceived[] = []
+    const kept = filtered(scope, 'logs', rows, received, leftOut)
+    return (await queue(c, 'logs', kept)) ?? (await queue(c, 'received', leftOut)) ?? rows.length
+  }
+
   const octadashEvents = [
     bodyLimit({
       maxSize: MAX_BODY_BYTES,
@@ -380,10 +414,14 @@ export function createApp(deps: IngestDeps) {
       }
       const scope = await scopeOf(c, keyFrom(c) ?? parsed.data.key ?? '')
       if (scope instanceof Response) return scope
-      const refused = await admit(c, scope, parsed.data.events.length)
+      const logs = parsed.data.logs ?? []
+      if (logs.length > 0 && deps.sink.isFull('logs')) return queueFull(c)
+      const refused = await admit(c, scope, parsed.data.events.length + logs.length)
       if (refused) return refused
       const accepted = await acceptEvents(c, scope, parsed.data.events)
-      return typeof accepted === 'number' ? c.json({ accepted }, 202) : accepted
+      if (typeof accepted !== 'number') return accepted
+      const lines = await acceptBrowserLogs(c, scope, logs, parsed.data.session_id ?? '')
+      return typeof lines === 'number' ? c.json({ accepted: accepted + lines }, 202) : lines
     },
   ] as const
   app.post('/o/v1/events', ...octadashEvents)

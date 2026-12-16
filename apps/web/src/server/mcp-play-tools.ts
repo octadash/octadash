@@ -175,6 +175,7 @@ export const PLAY_TOOLS: Tool[] = [
   {
     name: 'set_play_app_product',
     needs: [['traffic', 'write']],
+    writes: true,
     title: 'Give a Google Play app its product',
     description:
       'Says which product an Android app of a Google Play account belongs to, as the product picker on the account page does. With a product, Octadash reads its bucket files and vitals at the next read (within three hours); an app with no data yet (internal testing) waits until Google writes its first files. product null stops reading the app; what was read stays. Apps by package name (com.example.app) or by name, from google_play.',
