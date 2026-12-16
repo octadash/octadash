@@ -133,15 +133,24 @@ Muitas vezes o produto para porque um fornecedor de que ele depende parou: a
 API de IA, a hospedagem, o gateway de pagamento. **Novo monitor** > **Status de
 fornecedor** acompanha um deles sem código nenhum:
 
-- Escolha OpenAI, Anthropic, Vercel, Cloudflare, GitHub, Supabase, Asaas,
-  RevenueCat ou Stripe, ou **Outra página de status** e cole o endereço
-  Statuspage dela (termina em `/api/v2/summary.json`; páginas do Atlassian
-  Statuspage e do incident.io servem esse endereço).
+- Escolha um da lista: pagamentos (Stripe, Asaas, Mercado Pago, Pagar.me,
+  RevenueCat), IA (OpenAI, Anthropic, OpenRouter), hospedagem e dados (Vercel,
+  Netlify, Render, Fly.io, DigitalOcean, Cloudflare, Supabase, Upstash) e
+  ferramentas (GitHub, Clerk, Resend, Twilio, Expo, Sentry). Ou **Outra
+  página de status** e cole o endereço do JSON dela: `/api/v2/summary.json`
+  para páginas do Atlassian Statuspage e do incident.io, `/config.json` para
+  páginas de status do Datadog.
 - O Octadash lê a página a cada 5 minutos. O monitor fica fora enquanto o
   fornecedor informa falha parcial ou geral. Serviço lento ou manutenção
   planejada deixam o monitor no ar, com as palavras do fornecedor na checagem.
-- A Stripe não tem página de status que o Octadash consiga ler, então conta a
-  API dela responder.
+- **O que o produto usa**: a página inteira por padrão. **Só algumas partes**
+  lista todas as partes da página (a Cloudflare tem centenas, uma por cidade)
+  para você marcar as que o produto usa, com busca a partir de 12. Aí só conta
+  a falha dessas partes, então uma região ou serviço que você não usa fica
+  quieto. Uma parte que o fornecedor renomeia aparece como "não está mais na
+  página" até você desmarcar.
+- Monitores da Stripe criados antes de a Stripe ser lida pela página de status
+  continuam checando se a API dela responde.
 - A falha de um fornecedor abre um sinal **Falha de fornecedor** no produto, e
   não uma emergência, porque não é culpa do seu produto. Mude a regra para
   emergência se o produto para sem esse fornecedor.

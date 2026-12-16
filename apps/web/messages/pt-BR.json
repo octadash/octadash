@@ -502,6 +502,7 @@
       "unreachable": "O servidor não pode ser alcançado",
       "providerMajor": "A página de status informa falha parcial",
       "providerCritical": "A página de status informa falha geral",
+      "providerPart": "A página de status informa falha em {part}",
       "notStatusPage": "Não deu para ler a página de status",
       "other": "{code}"
     },
@@ -1396,10 +1397,31 @@
     "provider": "Fornecedor",
     "providerHint": "As falhas dele abrem um sinal neste produto e contam na disponibilidade dele. Para separar, ponha os fornecedores em um produto só deles.",
     "providerOther": "Outra página de status",
+    "parts": {
+      "legend": "O que o produto usa",
+      "whole": "A página inteira",
+      "wholeHint": "Uma falha em qualquer parte da página conta.",
+      "some": "Só algumas partes",
+      "someHint": "Só conta a falha das partes que você marcar, então uma região ou serviço que você não usa fica quieto.",
+      "search": "Buscar nas partes",
+      "loading": "Lendo as partes da página…",
+      "chosenNone": "Nenhuma parte marcada ainda",
+      "chosenOne": "1 parte marcada",
+      "chosenMany": "{count} partes marcadas",
+      "noMatch": "Nenhuma parte tem essas palavras.",
+      "gone": "não está mais na página",
+      "failed": "Não deu para ler a página de status, então as partes dela não são conhecidas. Confira o endereço.",
+      "states": {
+        "degraded_performance": "lenta",
+        "partial_outage": "falha parcial",
+        "major_outage": "falha geral",
+        "under_maintenance": "manutenção"
+      }
+    },
     "urlHint": {
       "site": "A página a abrir. Redirecionamentos são seguidos, até 5.",
       "health": "O endpoint a chamar. Redirecionamentos são seguidos, até 5.",
-      "status": "Um endereço Statuspage, terminado em /api/v2/summary.json."
+      "status": "O JSON de uma página de status: Statuspage ou incident.io (termina em /api/v2/summary.json) ou Datadog (termina em /config.json)."
     },
     "homeTitle": "Página inicial: se ela lê o banco, cada checagem acorda o banco.",
     "homeBody": "No Neon e em outros bancos serverless, isso mantém a cobrança ligada o dia todo. Cheque um /health que responde sem o banco, ou cheque a página inicial a cada 5 minutos.",

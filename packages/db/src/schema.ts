@@ -932,6 +932,8 @@ export interface MonitorTable {
   /** Text the answer must contain, or with `keyword_absent` must not. */
   keyword: ColumnType<string | null, string | null | undefined, string | null>
   keyword_absent: Generated<boolean>
+  /** Status monitors: the parts of the page the product uses ("Group › Name"); empty for all. */
+  status_parts: ColumnType<string[], string[] | undefined, string[]>
   paused: Generated<boolean>
   status: Generated<MonitorStatus>
   status_since: Date | null
