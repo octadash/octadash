@@ -16,7 +16,8 @@ describe('time per stage', () => {
       }
       setTimeout(() => res.writeHead(200, { 'content-type': 'text/plain' }).end('ok'), 60)
     })
-    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
+    // Every address, so "localhost" answers whether it resolves to ::1 or 127.0.0.1.
+    await new Promise<void>((resolve) => server.listen(0, resolve))
     port = (server.address() as AddressInfo).port
   })
   afterAll(() => new Promise<void>((resolve) => server.close(() => resolve())))
