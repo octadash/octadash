@@ -162,16 +162,32 @@ fornecedor** acompanha um deles sem código nenhum:
   não uma emergência, porque não é culpa do seu produto. Mude a regra para
   emergência se o produto para sem esse fornecedor.
 
-Monitores de fornecedor contam na disponibilidade do produto como qualquer
-outro monitor. Para separar, ponha os fornecedores em um produto só deles. Eles
+**Um monitor para todos os produtos que usam um fornecedor.** No monitor de
+fornecedor, marque **Outros produtos que usam**. Quando o fornecedor informa
+falha:
+
+- As emergências desses produtos mostram **Fornecedores fora perto dela**, e as
+  mensagens de alerta ganham uma linha ("OpenAI, que este produto usa, informa
+  uma falha agora. Pode ser a causa."). Dez produtos fora juntos leem isso uma
+  vez.
+- A Disponibilidade deles mostra o fornecedor em **Fornecedores que usa**.
+- O [Explicar com IA](/pt/use/ai-explain) recebe a falha como evidência.
+- Só o produto onde o monitor está abre o sinal do próprio fornecedor, um
+  incidente compartilhado: a mensagem e a página dele citam os outros produtos
+  que o usam ("Blog, Loja também usam, então pode ser o mesmo incidente lá.").
+
+Monitores de fornecedor contam na disponibilidade do produto onde estão como
+qualquer outro monitor. Para separar, ponha os fornecedores em um produto só
+deles (um produto "Fornecedores") e marque os produtos que usam cada um. Eles
 são lidos só deste servidor, não de [outros lugares](/pt/self-hosting/check-locations).
 
 ## Mesmo servidor
 
 Quando o endereço de um monitor aponta para o servidor onde o Octadash roda, a
 Disponibilidade avisa: se esse servidor cair, o Octadash cai junto e ninguém é
-avisado. Configure o [vigia externo](/pt/self-hosting/outside-watcher) ou
-monitore esse produto de outro servidor.
+avisado. Configure o [vigia externo](/pt/self-hosting/outside-watcher) e adicione um
+[local de checagem](/pt/self-hosting/check-locations) em outro servidor, para
+esse produto também ser checado de fora dele.
 
 ## Emergências e sinais
 
@@ -208,6 +224,7 @@ um produto:
 | Cadastros caíram      | um sinal: cadastros das últimas 24 horas abaixo do esperado, com um mínimo         | 30% abaixo, 10 esperados |
 | Visitas sem cadastro  | um sinal: nenhum cadastro nas últimas horas enquanto as visualizações mantiveram parte das mesmas horas dos 7 dias anteriores, com um mínimo ([mais](/pt/send-data/product-usage#visitas-sem-cadastro)) | 6 horas, 70% do tráfego, 3 esperados |
 | Pessoas ficando inativas | um sinal: pessoas que ficaram os dias de inatividade do produto sem nenhum evento, nos últimos 7 dias, acima da média semanal das 4 semanas anteriores, com um mínimo ([ativação e pessoas inativas](/pt/send-data/product-usage#ativação-e-pessoas-inativas)) | 50% acima, 10 pessoas |
+| NPS caiu | um sinal: o NPS de um produto nos últimos 30 dias abaixo dos 30 dias anteriores, com um mínimo de respostas em cada ([pesquisas](/pt/send-data/product-usage#surveys)) | 10 pontos, 20 respostas |
 | Pico de login falho | um sinal: logins falhos na última hora, contados pelo evento que o produto escolheu, acima do normal por hora da semana anterior ([logins falhos](/pt/use/security#logins-falhos)) | 5× o normal, 20 falhas |
 | Exportação falhando | um sinal: um destino da [exportação contínua](/pt/use/continuous-export#quando-uma-entrega-falha) não conseguiu entregar, ou o envio dos dados antigos falhou, por alguns minutos | 30 minutos |
 | Produtos pararam juntos | um sinal: vários produtos que mandam eventos na maioria das horas pararam ao mesmo tempo, cada um por alguns minutos ou três dos intervalos normais dele ([qualidade dos dados](/pt/use/data-quality#produtos-pararam-juntos)) | 2 produtos, 30 minutos |

@@ -27,6 +27,12 @@ export async function EmergencyTimeline({
     statusCodeOf(r)
       ? t('httpStatus', { code: statusCodeOf(r) as string })
       : describeFailure(r, (key, values) => tu(`failure.${key}`, values))
+  const actionText = (entry: TimelineEntry & { kind: 'action' }) =>
+    t(entry.ok ? 'entry.actionOk' : 'entry.actionFailed', {
+      name: entry.name,
+      action: entry.action,
+      status: entry.status === null ? '—' : String(entry.status),
+    })
 
   return (
     <ol className="flex flex-col gap-3">
@@ -153,6 +159,8 @@ export async function EmergencyTimeline({
         )
       case 'resolved':
         return <span>{t('entry.resolved')}</span>
+      case 'action':
+        return <span>{actionText(entry)}</span>
     }
   }
 }
@@ -168,6 +176,7 @@ const ENTRY_ICON: Record<TimelineEntry['kind'], ReactNode> = {
   resolved: <CheckIcon className="size-3 text-ok" aria-hidden />,
   paged: <CircleIcon className="size-2.5 fill-current text-warn" aria-hidden />,
   escalated: <TriangleIcon className="size-3 text-warn" aria-hidden />,
+  action: <CircleIcon className="size-2.5 fill-current text-brand" aria-hidden />,
 }
 
 /** The same record as plain lines ("10:02 · Taken by Ana"), for the Markdown copy. */
@@ -182,6 +191,12 @@ export async function timelineLines(timeline: TimelineEntry[], timeZone: string)
     statusCodeOf(r)
       ? t('httpStatus', { code: statusCodeOf(r) as string })
       : describeFailure(r, (key, values) => tu(`failure.${key}`, values))
+  const actionText = (entry: TimelineEntry & { kind: 'action' }) =>
+    t(entry.ok ? 'entry.actionOk' : 'entry.actionFailed', {
+      name: entry.name,
+      action: entry.action,
+      status: entry.status === null ? '—' : String(entry.status),
+    })
   const mark = (ok: boolean, error: string | null) => (ok ? '✓' : `✕ ${error ?? ''}`.trim())
   const text = (entry: TimelineEntry): string => {
     switch (entry.kind) {
@@ -225,6 +240,8 @@ export async function timelineLines(timeline: TimelineEntry[], timeZone: string)
         return `${t('entry.closed', { name: entry.name })} “${entry.body}”`
       case 'resolved':
         return t('entry.resolved')
+      case 'action':
+        return actionText(entry)
     }
   }
   return timeline.map((entry) => `${time.format(entry.at)} · ${text(entry).replace(/\s+/g, ' ')}`)

@@ -188,6 +188,12 @@ reason (`payment_failed` or `payment_disputed`), RevenueCat's expiration reason
 empty), a subscription that ended within 30 days of a failed charge, with no
 charge paid after it, counts as payment failed; the rest is voluntary.
 
+The **Churn after refused charges** signal reads this once a day: in the last
+7 days at least 3 customers stopped paying, half or more of the monthly
+revenue lost ended after refused charges, and more of it than in a usual week
+of the 4 before. Card retries or a reminder may win these customers back. Both
+numbers, and turning it into an emergency, are in **Alert rules**.
+
 A price change counts from when Octadash saw it: a webhook or the 5-minute
 read. Before that, and for subscriptions read before December 1, 2026, each
 subscription counts at the first price Octadash saw.

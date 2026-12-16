@@ -1,6 +1,7 @@
 import { buildAuthOptions, socialFromEnv, trustedOriginsFromEnv } from '@octadash/auth'
 import { parseEnv, webEnvSchema } from '@octadash/core'
 import { createClickHouse, createDb } from '@octadash/db'
+import { storageFromEnv } from '@octadash/storage'
 import { betterAuth } from 'better-auth'
 import { nextCookies } from 'better-auth/next-js'
 
@@ -22,7 +23,9 @@ function createServices() {
   })
   // nextCookies lets server actions set the session cookie; it must be the last plugin.
   const auth = betterAuth({ ...options, plugins: [...options.plugins, nextCookies()] })
-  return { env, db, pool, auth, clickhouse }
+  // Receipts of expenses; undefined when no file storage is set.
+  const files = storageFromEnv(env)
+  return { env, db, pool, auth, clickhouse, files }
 }
 
 type Services = ReturnType<typeof createServices>

@@ -3,6 +3,7 @@ import { sql } from 'kysely'
 import type { Db } from './client'
 import type { IngestRules } from './ingest-rules'
 import type { VisitorMode } from './schema'
+import type { ScriptSurvey } from './surveys'
 
 /**
  * Data access for products. Every function takes the organization id: there is
@@ -167,9 +168,15 @@ export function findIngestKey(db: Db, publicKey: string) {
         sql<VisitorMode>`coalesce(source.visitor_mode, 'daily')`.as('visitor_mode'),
         sql<string>`coalesce(source.platform, '')`.as('platform'),
         sql<boolean>`coalesce(project.person_profiles, false)`.as('person_profiles'),
+        sql<boolean>`coalesce(project.click_capture, false)`.as('click_capture'),
         'source.rate_limit',
         sql<IngestRules>`coalesce(source.ingest_rules, '{}'::jsonb)`.as('ingest_rules'),
         sql<number | null>`organization_settings.monthly_item_quota::float8`.as('monthly_quota'),
+        // The product's active surveys, for the browser script.
+        sql<ScriptSurvey[] | null>`(
+          select json_agg(json_build_object('id', s.id, 'kind', s.kind,
+            'question', s.question, 'after_days', s.after_days) order by s.created_at)
+          from survey s where s.project_id = source_key.project_id and s.active)`.as('surveys'),
       ])
       .where('source_key.public_key', '=', publicKey)
       // A rotated key keeps working until its revocation time.

@@ -1,6 +1,7 @@
 import {
   AREA_RETENTION,
   areaRetention,
+  listActions,
   listAreaDetails,
   listMonitors,
   listPersonDeletions,
@@ -17,6 +18,7 @@ import { updateProjectAction } from '@/actions/projects'
 import { ActionForm } from '@/components/action-form'
 import { DeletePersonDialog } from '@/components/delete-person-dialog'
 import { DeleteProductDialog } from '@/components/delete-product-dialog'
+import { EmergencyActionsSettings } from '@/components/emergency-actions-settings'
 import { Field } from '@/components/field'
 import { InfoTip } from '@/components/info-tip'
 import { RetentionForm } from '@/components/retention-form'
@@ -52,20 +54,20 @@ export default async function ProductSettingsPage({
   const project = await getProjectBySlug(db, org.id, slug)
   if (!project) notFound()
   const manager = canManage(org.role)
-  const [sources, monitors, areas, overrides, deletions, t, ta, tc, tp, format] = await Promise.all(
-    [
+  const [sources, monitors, areas, overrides, deletions, actions, t, ta, tc, tp, format] =
+    await Promise.all([
       listSources(db, org.id, project.id),
       listMonitors(db, org.id, project.id),
       listAreaDetails(db, org.id, project.id),
       listRuleOverrides(db, org.id),
       listPersonDeletions(db, org.id, project.id, 10),
+      listActions(db, org.id, [project.id]),
       getTranslations('productSettings'),
       getTranslations('areas'),
       getTranslations('common'),
       getTranslations('projects'),
       getFormatter(),
-    ],
-  )
+    ])
   const kept = new Map(
     await Promise.all(
       RETENTION_AREAS.map(
@@ -328,6 +330,35 @@ export default async function ProductSettingsPage({
           <Button asChild variant="outline" size="sm">
             <Link href={`/p/${project.slug}/settings/rules`}>{t('rulesCard.open')}</Link>
           </Button>
+        </CardContent>
+      </Card>
+
+      <Card id="actions" className="scroll-mt-20">
+        <CardHeader>
+          <CardTitle>
+            <h2 className="flex items-center gap-1 font-display text-lg font-semibold">
+              {t('actions.title')}
+              <InfoTip label={t('actions.infoLabel')} title={t('actions.title')}>
+                {t('actions.info')}
+              </InfoTip>
+            </h2>
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          <EmergencyActionsSettings
+            slug={project.slug}
+            manager={manager}
+            actions={actions.map((a) => ({
+              id: a.id,
+              name: a.name,
+              note: a.note,
+              method: a.method,
+              url: a.url,
+              headerName: a.header_name,
+              hasSecret: a.has_secret,
+              body: a.body,
+            }))}
+          />
         </CardContent>
       </Card>
 

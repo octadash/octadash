@@ -6,6 +6,7 @@ import {
   RocketIcon,
   ServerIcon,
   TriangleAlertIcon,
+  WrenchIcon,
   XIcon,
 } from 'lucide-react'
 import Link from 'next/link'
@@ -39,7 +40,11 @@ import {
 } from '@/lib/uptime-board'
 import { cn } from '@/lib/utils'
 import { loadUptimeSetup } from '@/server/connection-setup'
-import { type BoardMonitorData, loadUptimeBoard } from '@/server/uptime-board'
+import {
+  type BoardMaintenance,
+  type BoardMonitorData,
+  loadUptimeBoard,
+} from '@/server/uptime-board'
 import { formatUptime } from '@/server/uptime-view'
 import { AccountProducts, UptimeStartView } from './area-start-accounts'
 import { InfraContainers } from './infra-containers'
@@ -47,6 +52,7 @@ import { InfraDatabases } from './infra-databases'
 import { InfraServers } from './infra-servers'
 import { duration } from './overview-parts'
 import { PeriodNav, periodWords } from './period-nav'
+import { ProvidersUsed } from './providers-used'
 /**
  * The Uptime board, as closed in the Uptime canvas (frame 3): every monitor of
  * every product, problems first. A group or a single product gets the same
@@ -86,6 +92,24 @@ export async function UptimeBoardView({
     return name ? tu('ofSource', { source: name }) : null
   }
   const time = new Intl.DateTimeFormat(locale, { timeStyle: 'short', timeZone })
+  const dayTime = new Intl.DateTimeFormat(locale, {
+    weekday: 'short',
+    day: 'numeric',
+    month: 'short',
+    hour: '2-digit',
+    minute: '2-digit',
+    timeZone,
+  })
+  const dayOf = new Intl.DateTimeFormat('en-CA', { timeZone })
+  /** "03:00" today, "Sun, Dec 20, 03:00" another day. */
+  const when = (at: Date) =>
+    dayOf.format(at) === dayOf.format(now) ? time.format(at) : dayTime.format(at)
+  const coverList = (w: BoardMaintenance) =>
+    new Intl.ListFormat(locale, { type: 'conjunction' }).format(
+      w.covers.map((c) => (c.monitor ? `${c.product} · ${c.monitor}` : c.product)),
+    )
+  const maintenanceText = (until: Date | null) =>
+    until ? { maintenance: t('maintenance.until', { time: when(until) }) } : {}
   const number = new Intl.NumberFormat(locale)
   const seconds = new Intl.NumberFormat(locale, {
     style: 'unit',
@@ -201,7 +225,11 @@ export async function UptimeBoardView({
         ),
         paused: m.monitor.paused,
         editHref: manager ? `/p/${p.project.slug}/uptime/${m.monitor.id}/edit` : null,
-        state: { ...cell(m.state, m.monitor.kind, true), ...placesText(m.places) },
+        state: {
+          ...cell(m.state, m.monitor.kind, true),
+          ...placesText(m.places),
+          ...maintenanceText(m.maintenanceUntil),
+        },
         ...bars(m.history),
         uptime: formatUptime(m.stats?.uptime ?? null, locale),
         response:
@@ -222,7 +250,18 @@ export async function UptimeBoardView({
           href: `/p/${p.project.slug}/uptime`,
           addHref: manager ? `/p/${p.project.slug}/uptime/new` : null,
           monitors: lines,
-          state: cell(worst.state, worst.monitor.kind, false),
+          state: {
+            ...cell(worst.state, worst.monitor.kind, false),
+            ...maintenanceText(
+              p.monitors.reduce<Date | null>(
+                (last, m) =>
+                  m.maintenanceUntil && (!last || m.maintenanceUntil > last)
+                    ? m.maintenanceUntil
+                    : last,
+                null,
+              ),
+            ),
+          },
           ...bars(p.history),
           uptime: formatUptime(checks > 0 ? ups / checks : null, locale),
           response: worst.state.state === 'down' ? '–' : ms(medianMs),
@@ -336,6 +375,7 @@ export async function UptimeBoardView({
     // Containers show even before the first monitor: a product can be on Coolify first.
     const containers = (
       <>
+        {single && projectIds?.[0] && <ProvidersUsed orgId={orgId} projectId={projectIds[0]} />}
         <InfraContainers orgId={orgId} projectIds={projectIds} manager={manager} hint={false} />
         <InfraServers orgId={orgId} projectIds={projectIds} manager={manager} hint={false} />
         <InfraDatabases orgId={orgId} projectIds={projectIds} />
@@ -481,6 +521,56 @@ export async function UptimeBoardView({
         </section>
       )}
 
+      {(board.maintenance.now.length > 0 || board.maintenance.next.length > 0) && (
+        <section
+          aria-label={t('maintenance.label')}
+          className="flex gap-3 rounded-xl border bg-muted/40 p-4 text-sm"
+        >
+          <WrenchIcon className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden />
+          <div className="flex flex-1 flex-col gap-2">
+            {board.maintenance.now.map((w) => (
+              <div key={w.id} className="flex flex-col gap-0.5">
+                <p className="font-medium">
+                  {t('maintenance.now', { title: w.title, time: when(w.endsAt) })}
+                </p>
+                <p className="text-muted-foreground">
+                  {t('maintenance.covers', { targets: coverList(w) })}
+                </p>
+              </div>
+            ))}
+            {board.maintenance.next.map((w) => (
+              <div key={w.id} className="flex flex-col gap-0.5">
+                <p>
+                  {t('maintenance.next', {
+                    title: w.title,
+                    start: when(w.startsAt),
+                    end:
+                      dayOf.format(w.endsAt) === dayOf.format(w.startsAt)
+                        ? time.format(w.endsAt)
+                        : when(w.endsAt),
+                    repeat: w.repeat ?? 'once',
+                  })}
+                </p>
+                <p className="text-muted-foreground">
+                  {t('maintenance.covers', { targets: coverList(w) })}
+                </p>
+              </div>
+            ))}
+            <p className="text-muted-foreground">
+              {t('maintenance.hold')}{' '}
+              {manager && (
+                <Link
+                  href="/settings/maintenance"
+                  className="text-brand underline underline-offset-2"
+                >
+                  {t('maintenance.manage')}
+                </Link>
+              )}
+            </p>
+          </div>
+        </section>
+      )}
+
       <UptimeTable
         products={products}
         open={!!single}
@@ -525,6 +615,7 @@ export async function UptimeBoardView({
         }}
       />
 
+      {single && projectIds?.[0] && <ProvidersUsed orgId={orgId} projectId={projectIds[0]} />}
       <InfraContainers orgId={orgId} projectIds={projectIds} manager={manager} />
       <InfraServers orgId={orgId} projectIds={projectIds} manager={manager} />
       <InfraDatabases orgId={orgId} projectIds={projectIds} />

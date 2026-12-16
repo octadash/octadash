@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import {
   addMonths,
+  cardDueDate,
+  checkCard,
   checkExpense,
   divideCharge,
   type ExpenseInput,
@@ -243,5 +245,37 @@ describe('taxRateFor', () => {
     expect(taxRateFor(rates, A)).toBe(0)
     expect(taxRateFor(rates, B)).toBe(6)
     expect(taxRateFor([], B)).toBeNull()
+  })
+})
+
+describe('cardDueDate', () => {
+  it('pays a purchase before the closing day on this bill', () => {
+    // Closes on the 5th, due on the 12th: bought on the 3rd, due the 12th.
+    expect(cardDueDate('2026-12-03', 5, 12)).toBe('2026-12-12')
+  })
+
+  it('moves a purchase on or after the closing day to the next bill', () => {
+    expect(cardDueDate('2026-12-05', 5, 12)).toBe('2027-01-12')
+    expect(cardDueDate('2026-12-20', 5, 12)).toBe('2027-01-12')
+  })
+
+  it('pays the month after closing when the due day comes first', () => {
+    // Closes on the 25th, due on the 5th.
+    expect(cardDueDate('2026-12-10', 25, 5)).toBe('2027-01-05')
+    expect(cardDueDate('2026-12-26', 25, 5)).toBe('2027-02-05')
+  })
+
+  it('keeps days past the end of a month on its last day', () => {
+    expect(cardDueDate('2027-02-10', 30, 31)).toBe('2027-02-28')
+    expect(cardDueDate('2027-01-31', 31, 10)).toBe('2027-03-10')
+  })
+})
+
+describe('checkCard', () => {
+  it('needs a name and days of the month', () => {
+    expect(checkCard({ name: 'Visa', closingDay: 5, dueDay: 12 })).toBeNull()
+    expect(checkCard({ name: ' ', closingDay: 5, dueDay: 12 })).toBe('name')
+    expect(checkCard({ name: 'Visa', closingDay: 0, dueDay: 12 })).toBe('days')
+    expect(checkCard({ name: 'Visa', closingDay: 5, dueDay: 32 })).toBe('days')
   })
 })

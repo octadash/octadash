@@ -2,12 +2,17 @@ import { randomUUID } from 'node:crypto'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { createDb } from './client'
 import {
+  deleteCard,
   deleteExpense,
   type ExpenseInput,
   getExpense,
+  getExpenseReceipt,
+  listCards,
   listExpenses,
   listTaxRates,
+  saveCard,
   saveExpense,
+  setExpenseReceipt,
   setTaxRate,
 } from './expenses'
 import { migrateToLatest } from './migrate'
@@ -86,9 +91,37 @@ describe.skipIf(!url)('expenses in Postgres', () => {
 
     expect(await saveExpense(db, other, input, { id: id ?? '' })).toBeNull()
     expect(await listExpenses(db, other)).toEqual([])
+    const receipt = { key: 'receipts/x/1', name: 'nota.pdf', type: 'application/pdf', bytes: 900 }
+    expect(await setExpenseReceipt(db, other, id ?? '', receipt)).toBe(false)
+    expect(await setExpenseReceipt(db, orgId, id ?? '', receipt)).toEqual({ replaced: null })
+    expect((await getExpense(db, orgId, id ?? ''))?.receipt).toEqual({
+      name: 'nota.pdf',
+      type: 'application/pdf',
+      bytes: 900,
+    })
+    expect(await getExpenseReceipt(db, other, id ?? '')).toBeNull()
+    expect(
+      await setExpenseReceipt(db, orgId, id ?? '', { ...receipt, key: 'receipts/x/2' }),
+    ).toEqual({ replaced: 'receipts/x/1' })
+    expect((await getExpenseReceipt(db, orgId, id ?? ''))?.key).toBe('receipts/x/2')
+
     expect(await deleteExpense(db, other, id ?? '')).toBe(false)
-    expect(await deleteExpense(db, orgId, id ?? '')).toBe(true)
+    // Deleting tells which file to delete from storage.
+    expect(await deleteExpense(db, orgId, id ?? '')).toEqual({ receiptKey: 'receipts/x/2' })
     expect(await listExpenses(db, orgId)).toEqual([])
+  })
+
+  it('keeps the cards of each organization', async () => {
+    const id = await saveCard(db, orgId, { name: 'Visa', closingDay: 5, dueDay: 12 })
+    expect(await listCards(db, orgId)).toEqual([{ id, name: 'Visa', closingDay: 5, dueDay: 12 }])
+    expect(await listCards(db, other)).toEqual([])
+    expect(
+      await saveCard(db, other, { id: id ?? '', name: 'X', closingDay: 1, dueDay: 2 }),
+    ).toBeNull()
+    await saveCard(db, orgId, { id: id ?? '', name: 'Visa Gold', closingDay: 25, dueDay: 5 })
+    expect((await listCards(db, orgId))[0]?.closingDay).toBe(25)
+    expect(await deleteCard(db, other, id ?? '')).toBe(false)
+    expect(await deleteCard(db, orgId, id ?? '')).toBe(true)
   })
 
   it('keeps the organization rate and product overrides', async () => {

@@ -4,7 +4,7 @@ import { STATUS_PROVIDERS } from '@octadash/uptime/status-page'
 import { sipOptions } from '@octadash/uptime/target'
 import { ChevronDownIcon, CircleCheckIcon, TriangleAlertIcon } from 'lucide-react'
 import Link from 'next/link'
-import { startTransition, useActionState, useState } from 'react'
+import { startTransition, useActionState, useId, useState } from 'react'
 import {
   type CheckNowState,
   checkNowAction,
@@ -17,10 +17,12 @@ import { CodeTabs } from './code-tabs'
 import { CopyField } from './copy-field'
 import { Field } from './field'
 import { HealthSnippets, heartbeatSnippets } from './health-snippets'
+import { InfoTip } from './info-tip'
 import { StatusParts, type StatusPartsLabels } from './status-parts'
 import { SubmitButton } from './submit-button'
 import { Button } from './ui/button'
 import { Card, CardContent } from './ui/card'
+import { Checkbox } from './ui/checkbox'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from './ui/collapsible'
 import { Input } from './ui/input'
 import { NativeSelect, NativeSelectOption } from './ui/native-select'
@@ -53,6 +55,8 @@ export interface MonitorFormValues {
   token: string
   /** The product's source this monitor checks ("Docs"), or null. */
   sourceId: string | null
+  /** Provider status: the other products that use this provider. */
+  usedBy?: string[]
   /** Status pages: the parts the product uses; empty for the whole page. */
   statusParts: string[]
 }
@@ -91,6 +95,8 @@ export interface MonitorFormLabels {
   sourceHint: string
   sourceNone: string
   sourceInfo: { label: string; body: string }
+  usedBy: string
+  usedByInfo: { label: string; body: string }
   snippetsTitle: string
   framework: string
   runner: string
@@ -138,6 +144,7 @@ export function MonitorForm({
   cancelHref,
   labels,
   sources,
+  products = [],
   children,
   aside,
 }: {
@@ -151,6 +158,8 @@ export function MonitorForm({
   labels: MonitorFormLabels
   /** The product's sources, for the optional "Source" field. */
   sources: { id: string; name: string }[]
+  /** The organization's other products, for "Products that use it" on a provider monitor. */
+  products?: { id: string; name: string }[]
   /** Shown under the heartbeat address: whether calls arrive. */
   children?: React.ReactNode
   /** The right column: an example, then how checks work or why heartbeats. */
@@ -395,6 +404,25 @@ export function MonitorForm({
                         </NativeSelectOption>
                       </NativeSelect>
                     </Field>
+                    {products.length > 0 && (
+                      <fieldset className="flex flex-col gap-1.5">
+                        <legend className="mb-1.5 flex items-center gap-1 text-sm font-medium">
+                          {labels.usedBy}
+                          <InfoTip label={labels.usedByInfo.label} title={labels.usedBy}>
+                            {labels.usedByInfo.body}
+                          </InfoTip>
+                        </legend>
+                        <ul className="grid gap-2 sm:grid-cols-2">
+                          {products.map((product) => (
+                            <UsedByOption
+                              key={product.id}
+                              product={product}
+                              checked={values.usedBy?.includes(product.id) ?? false}
+                            />
+                          ))}
+                        </ul>
+                      </fieldset>
+                    )}
                     {provider === 'other' ? (
                       <Field label={labels.url} hint={labels.urlHint.status}>
                         <Input
@@ -672,4 +700,23 @@ function isHomePage(value: string): boolean {
   } catch {
     return false
   }
+}
+
+/** One product that may use the provider: a checkbox sent as `usedBy`. */
+function UsedByOption({
+  product,
+  checked,
+}: {
+  product: { id: string; name: string }
+  checked: boolean
+}) {
+  const id = useId()
+  return (
+    <li className="flex items-center gap-2">
+      <Checkbox id={id} name="usedBy" value={product.id} defaultChecked={checked} />
+      <label htmlFor={id} className="text-sm">
+        {product.name}
+      </label>
+    </li>
+  )
 }

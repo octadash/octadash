@@ -24,6 +24,7 @@ import {
   rotateSourceKey,
   SOURCE_AREAS,
   setMonitorSlo,
+  setMonitorUsers,
   setProductSlo,
   setProjectArea,
   setSourceRateLimit,
@@ -706,6 +707,13 @@ export const SETUP_TOOLS: Tool[] = [
       daily_at: dailyAt,
       cron,
       source: z.string().optional().describe('Optional: the source of this product it checks.'),
+      used_by: z
+        .array(z.string())
+        .max(100)
+        .optional()
+        .describe(
+          '"status" monitors: other products (slug or name) that use this provider; their emergencies and messages then say when it is down. On a change, the full list ([] for none).',
+        ),
     }),
     writes: true,
     async run(input, { orgId }) {
@@ -754,11 +762,16 @@ export const SETUP_TOOLS: Tool[] = [
         statusParts: kind === 'status' ? ((input.parts as string[] | undefined) ?? []) : [],
       })
       if (!monitor) throw new Error('The product is gone.')
+      const usedBy =
+        kind === 'status' && Array.isArray(input.used_by)
+          ? await setUsers(orgId, monitor.id, input.used_by as string[])
+          : []
       await setProjectArea(db, orgId, project.id, 'uptime', 'set_up')
       return {
         existed: false,
         product: project.slug,
         monitor: monitorView(monitor),
+        ...(usedBy.length > 0 ? { used_by: usedBy } : {}),
         url: `${panelUrl(services().env.OCTADASH_URL)}/p/${project.slug}/uptime`,
       }
     },
@@ -791,6 +804,13 @@ export const SETUP_TOOLS: Tool[] = [
         .optional()
         .describe('Heartbeats: drop the schedule, expect a beat every interval.'),
       paused: z.boolean().optional().describe('true pauses the checks, false resumes them.'),
+      used_by: z
+        .array(z.string())
+        .max(100)
+        .optional()
+        .describe(
+          '"status" monitors: other products (slug or name) that use this provider; their emergencies and messages then say when it is down. On a change, the full list ([] for none).',
+        ),
     }),
     writes: true,
     async run(input, { orgId }) {
@@ -840,7 +860,14 @@ export const SETUP_TOOLS: Tool[] = [
         statusParts: kind === 'status' ? (input.parts as string[] | undefined) : undefined,
       })
       if (!updated) throw new Error('The monitor is gone.')
-      return { monitor: monitorView(updated) }
+      const usedBy = Array.isArray(input.used_by)
+        ? kind === 'status'
+          ? await setUsers(orgId, current.id, input.used_by as string[])
+          : (() => {
+              throw new Error('used_by is for "status" monitors.')
+            })()
+        : undefined
+      return { monitor: monitorView(updated), ...(usedBy ? { used_by: usedBy } : {}) }
     },
   },
   {
@@ -1020,3 +1047,15 @@ export const SETUP_TOOLS: Tool[] = [
     },
   },
 ]
+
+/** Sets the products that use a provider monitor, from slugs or names; returns their slugs. */
+async function setUsers(orgId: string, monitorId: string, chosen: string[]): Promise<string[]> {
+  const projects = await Promise.all(chosen.map((name) => oneProduct(orgId, String(name))))
+  const ids = await setMonitorUsers(
+    services().db,
+    orgId,
+    monitorId,
+    projects.map((p) => p.id),
+  )
+  return projects.filter((p) => ids.includes(p.id)).map((p) => p.slug)
+}

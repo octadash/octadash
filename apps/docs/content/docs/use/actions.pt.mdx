@@ -1,0 +1,50 @@
+---
+title: Ações em uma emergência
+description: Configure uma requisição uma vez, como reiniciar um app na sua plataforma, e rode de uma emergência com um clique e uma confirmação. O Octadash nunca roda sozinho.
+---
+
+Algumas emergências têm um primeiro passo que todo mundo conhece: reiniciar o
+app, limpar um cache, desligar um recurso. Uma **ação** deixa essa requisição
+pronta em toda emergência do produto, para quem está de plantão rodar da página
+da emergência em vez de procurar a tela ou o comando certo.
+
+## Configurar uma
+
+Em **Configurações do produto** > **Ações em uma emergência**, donos e admins
+clicam em **Nova ação** e preenchem:
+
+- **Nome**: o que o botão diz ("Reiniciar a API").
+- **Quando usar**: aparece ao lado do botão ("Quando a API responde 502").
+- **Método** e **Endereço**: `POST`, `PUT` ou `GET` para um endereço que
+  começa com `https://` (ou `http://`).
+- **Cabeçalho** e **Valor**, para o token que o endereço pede, como
+  `Authorization: Bearer …`. O valor fica criptografado com `OCTADASH_SECRET`
+  e nunca é mostrado de novo; deixe em branco ao mudar para manter.
+- **Corpo**, JSON opcional enviado como `application/json`.
+
+No Coolify, reiniciar um app é
+`POST https://<seu-coolify>/api/v1/applications/<uuid>/restart` com um token
+que pode fazer deploy. O token que o Octadash usa para ler os containers é só
+leitura de propósito: crie um segundo para as ações.
+
+## Rodar
+
+A página da emergência mostra **Ações** com cada ação do produto dela.
+**Rodar** pede confirmação, e então o Octadash manda a requisição uma vez, em
+seu nome:
+
+- Espera até 15 segundos e nunca segue um redirecionamento para outro
+  endereço.
+- A resposta (o status e os primeiros 500 caracteres, com o token escondido)
+  fica em **Últimas execuções**, e a execução vira uma linha no histórico da
+  emergência e no [registro de auditoria](/pt/use/team).
+- A mesma ação roda no máximo uma vez por minuto na mesma emergência, então
+  duas pessoas clicando juntas rodam uma vez.
+
+Leitores veem as ações sem o botão. Um membro só roda nos produtos que vê.
+
+## Com um app de IA
+
+`list_actions`, `save_action`, `delete_action` e `run_action` fazem o mesmo
+por um [app de IA](/pt/use/mcp). Um app só roda uma ação quando você pede na
+conversa, e a execução aparece como sua no histórico.

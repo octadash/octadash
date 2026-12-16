@@ -103,10 +103,18 @@ export async function githubLockfiles(
     token,
     `/repos/${repo.fullName}/git/trees/${encodeURIComponent(repo.defaultBranch)}?recursive=1`,
   )) as { tree?: { path: string; type: string; size?: number }[] }
-  return (tree.tree ?? [])
+  return lockfilePaths((tree.tree ?? []).filter((e) => e.type === 'blob'))
+}
+
+/**
+ * The lockfiles among a repository's files: known names, outside vendored
+ * folders, not too big, the shallowest first (every code host lists files
+ * its own way; this picks the same ones from each).
+ */
+export function lockfilePaths(files: { path: string; size?: number }[]): string[] {
+  return files
     .filter(
       (e) =>
-        e.type === 'blob' &&
         (e.size ?? 0) <= MAX_LOCKFILE_BYTES &&
         (e.path.split('/').pop() ?? '') in LOCKFILES &&
         !/(^|\/)(node_modules|vendor|\.venv|venv|third_party|testdata|fixtures?)\//.test(e.path),

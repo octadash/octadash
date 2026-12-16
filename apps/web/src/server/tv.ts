@@ -2,6 +2,7 @@ import {
   getGroupBySlug,
   getOrganizationSettings,
   listHappenings,
+  listMaintenance,
   listOrgMonitors,
   listProjects,
   type TvActivity,
@@ -32,6 +33,11 @@ export interface TvTile {
    * its area (no gateway, no Errors...); null when it could not be read.
    */
   values: Partial<Record<TvMetric, number | null>>
+  /**
+   * A maintenance window on the product or one of its monitors: going on now
+   * (until `at`), or the next one starting in the next 24 hours (at `at`).
+   */
+  maintenance: { now: boolean; at: number } | null
 }
 
 /** The organization's day so far against yesterday up to the same hour. */
@@ -137,11 +143,21 @@ export async function loadTv(
   access: string[] | null = null,
 ): Promise<TvData | null> {
   const { db, clickhouse } = services()
-  const [org, everyProject, monitors] = await Promise.all([
+  const [org, everyProject, monitors, windows] = await Promise.all([
     getOrganizationSettings(db, orgId),
     listProjects(db, orgId),
     listOrgMonitors(db, orgId),
+    listMaintenance(db, orgId, { since: now }),
   ])
+  /** The product's window now (the last to end), else its next within a day. */
+  const maintenanceOf = (projectId: string): TvTile['maintenance'] => {
+    const mine = windows.filter((w) => w.targets.some((t) => t.projectId === projectId))
+    const current = mine.filter((w) => w.startsAt <= now)
+    if (current.length > 0)
+      return { now: true, at: Math.max(...current.map((w) => w.endsAt.getTime())) }
+    const next = mine.find((w) => w.startsAt.getTime() - now.getTime() <= 86_400_000)
+    return next ? { now: false, at: next.startsAt.getTime() } : null
+  }
   const projects = everyProject.filter((p) => access === null || access.includes(p.id))
   let shown = projects
   let title: string | null = null
@@ -208,6 +224,7 @@ export async function loadTv(
       pinned: Boolean(emergency || signal),
       activity: a,
       values,
+      maintenance: maintenanceOf(product.id),
     }
   })
   // Down products first, then signals, then the busiest.

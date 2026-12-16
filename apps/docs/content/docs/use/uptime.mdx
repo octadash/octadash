@@ -157,16 +157,30 @@ one of them without any code:
   emergency: it is not your product's fault. Turn the rule into an emergency if
   your product stops without that provider.
 
-Provider monitors count in the product's uptime like any other monitor. To keep
-them apart, put them in a product of their own. They are read from this server
-only, not from [other places](/self-hosting/check-locations).
+**One monitor for every product that uses a provider.** On a provider monitor,
+tick **Other products that use it**. When the provider reports an outage:
+
+- Each of those products' emergencies shows **Providers down around it**, and
+  their alert messages add one line ("OpenAI, which this product uses, reports
+  an outage now. It may be the cause."). Ten products down at once read it once.
+- Their Uptime pages list it under **Providers it uses**.
+- [Explain with AI](/use/ai-explain) gets the outage as evidence.
+- Only the product the monitor lives in opens the provider's own signal, one
+  shared incident: its message and page name the other products that use it
+  ("Blog, Shop also use it, so it may be the same incident there.").
+
+Provider monitors count in the uptime of the product they live in like any
+other monitor. To keep them apart, put them in a product of their own (a
+"Providers" product) and tick the products that use each one. They are read
+from this server only, not from [other places](/self-hosting/check-locations).
 
 ## Same server
 
 When a monitor's address points to the server Octadash runs on, Uptime warns:
 if that server goes down, Octadash goes down with it and nobody is told. Set up
-the [outside watcher](/self-hosting/outside-watcher), or monitor that product
-from another server.
+the [outside watcher](/self-hosting/outside-watcher), and add a
+[check location](/self-hosting/check-locations) on another server so that
+product is also checked from outside it.
 
 ## Emergencies and signals
 
@@ -202,6 +216,7 @@ whole organization or, under **Product settings**, for one product:
 | Sign-ups dropped     | a signal: sign-ups in the last 24 hours under what is expected, with a minimum | 30% under, 10 expected |
 | Visits but no sign-ups | a signal: no sign-up in the last hours while page views kept at least a share of the same hours of the 7 days before, with a minimum ([more](/send-data/product-usage#visits-but-no-sign-ups)) | 6 hours, 70% of traffic, 3 expected |
 | People going inactive | a signal: people who went the product's inactive days without any event, in the last 7 days, over the weekly average of the 4 weeks before, with a minimum ([activation and inactive people](/send-data/product-usage#activation-and-inactive-people)) | 50% over, 10 people |
+| NPS dropped | a signal: a product's NPS of the last 30 days under the 30 days before, with a minimum of answers in each ([surveys](/send-data/product-usage#surveys)) | 10 points, 20 answers |
 | Spike of failed logins | a signal: failed logins in the last hour, counted by the event the product picked, over its hourly normal of the week before ([failed logins](/use/security#failed-logins)) | 5× normal, 20 failures |
 | Export failing | a signal: a [continuous export](/use/continuous-export#when-a-delivery-fails) destination could not deliver, or sending its past data failed, for some minutes | 30 minutes |
 | Products stopped together | a signal: several products that send events in most hours stopped at the same time, each for some minutes or three of its usual gaps ([data quality](/use/data-quality#products-stopped-together)) | 2 products, 30 minutes |

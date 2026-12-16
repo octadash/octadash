@@ -69,6 +69,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
               security: t('security.title'),
               seo: t('seo.title'),
               incidents: t('incidents.title'),
+              email: t('email.title'),
               quality: t('quality.title'),
             }}
             version={{

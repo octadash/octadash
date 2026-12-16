@@ -355,6 +355,15 @@ package covers JavaScript errors, with debug ids read from
   `clickhouse/traffic.ts`), with the visit's page view count for the bounce
   rate. Time on page reads `$pageleave` events: the longest `$duration_ms` per
   `$view_id`, capped at 30 minutes.
+- Goals (`traffic_goal`) are read with `goalConversions`; a `goal` filter keeps
+  the visits that reached one (`(visitor, day) IN (...)`), so every Traffic
+  query follows it. The scope carries the goals a filter may name.
+- History imported from another tool lives in `imported_traffic` (ClickHouse,
+  by day and kind) with one `traffic_import` row per import in Postgres. A
+  scope with `imported: true` adds it in `trafficSummary`, `trafficEngagement`,
+  day series, `trafficBreakdown` and `trafficDistinct` (a `UNION ALL` with the
+  dimension's imported kind, see `IMPORTED`), only while every filter is a
+  product filter (`importedCounts`).
 - Core Web Vitals are `$web_vitals` events in `events` (PostHog's name and
   properties, `$web_vitals_LCP_value` and so on), from the script (measured
   as Google's web-vitals library does, one event per view, sent again when a
