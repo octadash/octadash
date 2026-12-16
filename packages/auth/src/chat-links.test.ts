@@ -1,5 +1,7 @@
 import {
   chatMember,
+  chatStateOf,
+  closeIncident,
   createChannel,
   createDb,
   createProject,
@@ -8,10 +10,12 @@ import {
   listChatLinks,
   listIncidentEvents,
   notificationIncidents,
+  openChatMessages,
   openIncident,
   openIncidentIds,
   recordNotification,
   saveChatLink,
+  setChatState,
   takeIncidents,
 } from '@octadash/db'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
@@ -154,5 +158,34 @@ describe.skipIf(!url)('chat links (needs DATABASE_URL)', () => {
     expect(taken).toEqual([incidentId])
     const events = await listIncidentEvents(db, org, incidentId)
     expect(events.at(-1)).toMatchObject({ kind: 'took', body: 'Slack', user_name: 'Ana' })
+  })
+
+  it('follows a chat message: who took it, then who closed it, then nothing more', async () => {
+    const id = '00000000-0000-7000-8000-0000000000ca'
+    await recordNotification(db, {
+      id,
+      orgId: org,
+      channelId,
+      incidentIds: [incidentId],
+      event: 'open',
+      ok: true,
+      chat: { ref: 'C1:42', message: { title: 'Site is down' } },
+    })
+    const open = await openChatMessages(db, new Date(Date.now() - 60_000))
+    const row = open.find((r) => r.id === id)
+    expect(row).toMatchObject({ chat_ref: 'C1:42', chat_state: 'took:', integration: 'slack' })
+    expect(row?.chat_message).toEqual({ title: 'Site is down' })
+
+    // Ana took it in the test above.
+    const taken = await chatStateOf(db, [incidentId])
+    expect(taken).toEqual({ key: 'took:Ana', takers: ['Ana'], over: false, closedBy: null })
+    await setChatState(db, id, taken)
+
+    await closeIncident(db, org, incidentId, ana, 'done', new Date())
+    const closed = await chatStateOf(db, [incidentId])
+    expect(closed).toMatchObject({ key: 'over:Ana', over: true, closedBy: 'Ana' })
+    await setChatState(db, id, closed)
+    const after = await openChatMessages(db, new Date(Date.now() - 60_000))
+    expect(after.some((r) => r.id === id)).toBe(false)
   })
 })

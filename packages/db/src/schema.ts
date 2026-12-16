@@ -1230,6 +1230,13 @@ export interface NotificationTable {
   ok: boolean
   error: string | null
   sent_at: CreatedAt
+  /** The chat's own id for a message with buttons, to edit it later. */
+  chat_ref: Generated<string | null>
+  /** The message as it was sent, to draw it again with a new line. */
+  chat_message: ColumnType<unknown, string | null | undefined, string | null>
+  /** What the message shows now (see chatStateOf). */
+  chat_state: Generated<string | null>
+  chat_over: Generated<boolean>
 }
 
 /** A chat person linked to a member, for the buttons in chat messages. */

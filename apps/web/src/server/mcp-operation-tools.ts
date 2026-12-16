@@ -221,7 +221,7 @@ export const OPERATION_TOOLS: Tool[] = [
     needs: [['alerts', 'read']],
     title: 'Alert channels',
     description:
-      'The channels alerts and the daily summary can go to (e-mail, Telegram, Slack, Discord, ntfy, webhook): name, kind, whether it is on, and whether its messages carry the "I\'m on it" and "Resolved" buttons. For Slack and Discord with buttons, buttons_address is what to paste in the chat app (Slack: Interactivity Request URL; Discord: Interactions Endpoint URL). Never their secrets.',
+      'The channels alerts and the daily summary can go to (e-mail, Telegram, Slack, Discord, Teams, Google Chat, ntfy, Pushover, PagerDuty, webhook): name, kind, whether it is on, and whether its messages carry the "I\'m on it" and "Resolved" buttons. For Slack and Discord with buttons, buttons_address is what to paste in the chat app (Slack: Interactivity Request URL; Discord: Interactions Endpoint URL). Never their secrets.',
     input: z.object({}),
     async run(_input, { orgId }) {
       const { db, env } = services()

@@ -89,7 +89,8 @@ import * as m0087 from './0087_surveys'
 import * as m0088 from './0088_expense_receipts'
 import * as m0089 from './0089_payment_cards'
 import * as m0090 from './0090_export_backfill'
-import * as m0091 from './0091_survey_targeting'
+import * as m0091 from './0091_chat_message_state'
+import * as m0092 from './0092_survey_targeting'
 
 /**
  * Migrations are imported statically (not read from disk) so they survive
@@ -186,5 +187,6 @@ export const migrations: Record<string, Migration> = {
   '0088_expense_receipts': m0088,
   '0089_payment_cards': m0089,
   '0090_export_backfill': m0090,
-  '0091_survey_targeting': m0091,
+  '0091_chat_message_state': m0091,
+  '0092_survey_targeting': m0092,
 }

@@ -1,5 +1,11 @@
 import { decryptSecret } from '@octadash/core'
-import { chatMember, getChannelById, notificationIncidents } from '@octadash/db'
+import {
+  chatMember,
+  chatStateOf,
+  getChannelById,
+  notificationIncidents,
+  setChatState,
+} from '@octadash/db'
 import {
   builtinIntegrations,
   type ChatButtonLabels,
@@ -120,7 +126,11 @@ export async function POST(
         access: await accessOf(found.orgId, member.user_id, member.role),
         at: now,
       })
-      if (reached > 0) await tellLive(found.orgId, 'incidents')
+      if (reached > 0) {
+        // This message changes in the reply below; the others follow in the worker.
+        await setChatState(db, read.ref, await chatStateOf(db, found.incidentIds))
+        await tellLive(found.orgId, 'incidents')
+      }
       outcome =
         reached === 0 && outside > 0
           ? { type: 'private', text: t('notYours') }
