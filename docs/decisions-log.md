@@ -1503,6 +1503,46 @@ and a fourth role, viewer, only reads.
 - **Not yet:** a limit per area (a viewer who sees only Money), per-person
   notifications (block B, later item) and SSO groups mapped to products.
 
+## Continuous export (2026-12-16)
+
+The "next" of block A's API and export item. Owners and admins send the raw
+rows, as Octadash writes them, to a webhook or an S3-compatible bucket.
+
+- **Follows when Octadash wrote the row, not its timestamp.** Every exported
+  table gets `inserted_at`, stamped by the insert functions. A position on
+  `timestamp` would skip a row that arrives late with an old time (an offline
+  phone, a backfill), and `received_at` is set by the ingest before the queue,
+  so a busy queue could still hide rows. Rows wait two minutes before they go,
+  so an insert that is still landing is never passed over.
+- **Default 1970, set by the insert, never `now64()`.** ClickHouse computes the
+  default of an old part on every read, so `DEFAULT now64()` would make every
+  old row look new on each run. Old rows read as 1970: a destination starts
+  when it is made and the one-off export covers the past. A minmax index on
+  the column keeps each run from reading old parts.
+- **A batch never splits an insert.** One insert shares one `inserted_at`, so
+  a position is always an insert's time; a big insert goes as several bodies.
+  The position moves only after delivery: at least once, never zero. Each
+  body has a batch id (and each file a name) that repeats when resent, so the
+  receiver can drop duplicates.
+- **Webhook: 5,000 rows a POST, signed like alert webhooks, no gzip** (most
+  receivers handle plain bodies). **S3: up to 100,000 rows a gzipped file**
+  under folder/kind/day. Every 5 minutes, hour or day per destination; one
+  job every 5 minutes, four destinations at once, four minutes per
+  destination per run.
+- **Payments are versions.** `payments` is a ReplacingMergeTree that a sync
+  rewrites, so a payment goes again each time it is written; the receiver
+  keeps the latest `updated_at` per `connection_id` and `id`.
+- **Addresses and keys only in the panel.** The MCP tools list, change what is
+  sent, test, pause and delete, but cannot add a destination or change its
+  address or keys: a leaked token must not be able to send the data to a new
+  place. Same rule as alert channels. Owners and admins only.
+- **Private addresses refused** unless `OCTADASH_UPTIME_ALLOW_PRIVATE=true`, the
+  install's existing switch for reaching its own network.
+- **Not yet:** BigQuery, Snowflake and ClickHouse Cloud as native destinations
+  (an S3 bucket loads into all of them), a failing export as an emergency
+  (today the list shows "Failing since" with the error), and backfilling a
+  destination from a past date.
+
 ## Security step 2: TLS and one rule per severity (2026-12-16)
 
 - **TLS is read with handshakes a browser could make**, never a scanner's: the

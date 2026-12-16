@@ -7,19 +7,9 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
+import { EXPORT_KIND_NAMES, type ExportKindName } from '@/lib/export-kinds'
 
-export const EXPORT_KIND_NAMES = [
-  'events',
-  'errors',
-  'logs',
-  'spans',
-  'metrics',
-  'uptime_checks',
-  'ai_calls',
-  'usage_costs',
-  'payments',
-] as const
-type Kind = (typeof EXPORT_KIND_NAMES)[number]
+type Kind = ExportKindName
 
 /**
  * Settings › Data export: pick what, which product and which days; the button

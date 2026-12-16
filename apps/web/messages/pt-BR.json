@@ -6220,6 +6220,107 @@
     "apiText": "O mesmo download fica em /api/v1/export/events (ou errors, logs e os outros tipos), com um token de <tokens>Apps de IA</tokens> (Token manual) que possa ler a área. Todas as ferramentas do servidor MCP também estão na API REST.",
     "apiDocs": "Os tipos, os parâmetros e a API estão na <docs>documentação</docs>."
   },
+  "exportDestinations": {
+    "title": "Exportação contínua",
+    "about": "Sobre {label}",
+    "info": "O Octadash envia as linhas que grava, a cada poucos minutos, para um webhook ou um bucket seu, e assim um data warehouse, um data lake ou um backup recebe cada evento, erro, linha de log ou pagamento sem ninguém baixar nada. Cada destino começa com os dados gravados depois que ele é criado; o passado você baixa acima. O que for apagado depois no Octadash (dados de uma pessoa, retenção menor) continua onde já foi entregue.",
+    "intro": "Envie os dados brutos sozinhos, conforme chegam, para um webhook ou um bucket compatível com S3 (AWS S3, Cloudflare R2, Backblaze B2, MinIO).",
+    "new": "Novo destino",
+    "newTitle": "Novo destino de exportação",
+    "editTitle": "Editar destino de exportação",
+    "dialogIntro": "As linhas gravadas a partir de agora saem a cada poucos minutos. Uma entrega que falha é enviada de novo na próxima rodada, então nada fica para trás.",
+    "type": "Enviar para",
+    "types": {
+      "webhook": "Webhook",
+      "s3": "Bucket S3"
+    },
+    "typeHelp": {
+      "webhook": "Um POST para cada lote de até 5.000 linhas, com o tipo em X-Octadash-Kind e um id do lote em X-Octadash-Batch que se repete quando o lote é reenviado.",
+      "s3": "Um arquivo gzip para cada lote de até 100.000 linhas, em pasta/tipo/dia/ (logs/2026-12-16/, por exemplo). Funciona com qualquer armazenamento compatível com S3."
+    },
+    "name": "Nome",
+    "namePlaceholder": {
+      "webhook": "Entrada do warehouse",
+      "s3": "Data lake"
+    },
+    "optional": "{label} (opcional)",
+    "secretSaved": "Salvo. Deixe em branco para manter.",
+    "fields": {
+      "url": "URL do webhook",
+      "secret": "Segredo de assinatura",
+      "endpoint": "Endpoint",
+      "bucket": "Bucket",
+      "region": "Região",
+      "prefix": "Pasta",
+      "accessKeyId": "ID da chave de acesso",
+      "secretAccessKey": "Chave secreta"
+    },
+    "placeholders": {
+      "url": "https://example.com/octadash",
+      "secret": "Pelo menos 16 caracteres",
+      "endpoint": "https://s3.us-east-1.amazonaws.com",
+      "bucket": "meu-export-octadash",
+      "region": "us-east-1",
+      "prefix": "octadash",
+      "accessKeyId": "AKIA...",
+      "secretAccessKey": "Chave secreta"
+    },
+    "fieldInfo": {
+      "url": "Para onde cada lote é enviado. Precisa responder 2xx em até 30 segundos; qualquer outra resposta, redirecionamento incluído, conta como falha e o lote é enviado de novo na próxima rodada.",
+      "secret": "Com um segredo, cada corpo é assinado com HMAC SHA-256 no cabeçalho X-Octadash-Signature (sha256=...), como nos webhooks de alerta, e o seu endpoint confere que as linhas vieram deste Octadash.",
+      "endpoint": "O endereço S3 do seu armazenamento: https://s3.REGIÃO.amazonaws.com na AWS, https://CONTA.r2.cloudflarestorage.com no R2, o endereço do seu MinIO no MinIO.",
+      "bucket": "O bucket que recebe os arquivos. Crie antes no seu armazenamento; o Octadash não cria.",
+      "region": "A região do bucket. us-east-1 quando fica em branco; no R2 use auto.",
+      "prefix": "Uma pasta dentro do bucket para os arquivos, como octadash. Em branco, a raiz do bucket.",
+      "accessKeyId": "Uma chave que consiga gravar no bucket. Basta uma chave que só grava (sem ler nem apagar).",
+      "secretAccessKey": "O segredo dessa chave. Fica criptografado e nunca volta para o navegador."
+    },
+    "kinds": "O que enviar",
+    "kindsNote": "Um tipo incluído depois começa a partir do momento em que entra.",
+    "products": "Produtos",
+    "allProducts": "Todos os produtos, inclusive os novos",
+    "chosenProducts": "Só alguns",
+    "every": "Enviar a cada",
+    "intervals": {
+      "5": "5 minutos",
+      "60": "hora",
+      "1440": "dia"
+    },
+    "everyShort": "a cada {interval}",
+    "format": "Formato",
+    "formats": {
+      "ndjson": "NDJSON",
+      "csv": "CSV"
+    },
+    "test": "Enviar teste",
+    "testWebhookOk": "O webhook respondeu 2xx a um POST de teste.",
+    "testS3Ok": "Gravou octadash-test.txt no bucket. Pode apagar.",
+    "cancel": "Cancelar",
+    "create": "Criar",
+    "save": "Salvar",
+    "edit": "Editar",
+    "pause": "Pausar",
+    "resume": "Retomar",
+    "delete": "Apagar",
+    "deleteTitle": "Apagar {name}?",
+    "deleteBody": "Nada mais vai para ele. O que já foi enviado continua onde está.",
+    "emptyTitle": "Nenhum destino ainda",
+    "emptyBody": "Adicione um webhook ou um bucket e cada linha que o Octadash gravar a partir daí vai para lá sozinha: os eventos, erros e logs que você escolher, para um warehouse, um data lake ou uma cópia sua.",
+    "waiting": "Esperando a primeira rodada (no máximo 5 minutos).",
+    "paused": "Pausado. O que for gravado enquanto isso sai quando retomar.",
+    "sending": "Enviando. {rows, plural, =0 {Nenhuma linha ainda} one {# linha enviada} other {# linhas enviadas}}, a última {when}.",
+    "never": "nunca",
+    "failing": "Falhando desde {since}: {error} Tenta de novo a cada rodada, de onde parou.",
+    "errors": {
+      "notFound": "Este destino não existe mais.",
+      "name": "Dê um nome de até 80 caracteres.",
+      "kinds": "Escolha pelo menos um tipo de dado.",
+      "interval": "Escolha de quanto em quanto tempo enviar.",
+      "type": "Escolha para onde enviar.",
+      "products": "Escolha pelo menos um produto, ou todos.",
+      "fields": "Confira estes campos: {fields}."
+    }
+  },
   "ingestLimits": {
     "title": "Uso e limites",
     "intro": "O que o ingest recebeu para esta organização neste mês, o que recusou e os limites que protegem a instalação: uma taxa por origem, para um app descontrolado não afogar os outros, e uma cota mensal opcional.",

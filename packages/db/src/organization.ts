@@ -274,6 +274,7 @@ export async function deleteOrganizationData(db: Db, orgId: string) {
       'invitation_email',
       'audit_event',
       'person_notification',
+      'export_destination',
     ] as const) {
       await tx.deleteFrom(table).where('org_id', '=', orgId).execute()
     }
