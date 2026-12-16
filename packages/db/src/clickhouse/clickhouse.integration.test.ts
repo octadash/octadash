@@ -2,6 +2,8 @@ import { afterAll, describe, expect, it } from 'vitest'
 import { bucketStarts } from './buckets'
 import { createClickHouse, parseClickHouseUrl } from './client'
 import { containerUsage, usageOf } from './containers'
+import { crashFreeRate, crashFreeSessions } from './crash-free'
+import { insertErrors } from './errors'
 import { insertEvents, toClickHouseTime } from './events'
 import { insertLogs } from './logs'
 import { insertMetrics } from './metrics'
@@ -61,6 +63,7 @@ describe.skipIf(!url)('clickhouse (needs CLICKHOUSE_URL)', () => {
     await client.command({ query: `DELETE FROM spans WHERE org_id = '${org}'` }).catch(() => {})
     await client.command({ query: `DELETE FROM metrics WHERE org_id = '${org}'` }).catch(() => {})
     await client.command({ query: `DELETE FROM logs WHERE org_id = '${org}'` }).catch(() => {})
+    await client.command({ query: `DELETE FROM errors WHERE org_id = '${org}'` }).catch(() => {})
     await client.close()
   })
 
@@ -860,5 +863,82 @@ describe.skipIf(!url)('clickhouse (needs CLICKHOUSE_URL)', () => {
       memoryLimitBytes: 1_073_741_824,
       containers: 1,
     })
+  })
+  it('counts crash-free sessions of the app by version', async () => {
+    const project = '00000000-0000-4000-8000-0000000000e1'
+    const source = '00000000-0000-4000-8000-0000000000e2'
+    const at = new Date(Date.now() - 30 * 60_000)
+    const time = toClickHouseTime(at)
+    const event = (session: string, version: string, lib = 'octadash-react-native') => ({
+      org_id: org,
+      project_id: project,
+      source_id: source,
+      uuid: crypto.randomUUID(),
+      timestamp: time,
+      received_at: time,
+      event: '$screen',
+      distinct_id: '',
+      session_id: session,
+      properties: JSON.stringify({ $lib: lib, $app_version: version }),
+    })
+    await insertEvents(client, [
+      event('s1', '2.0.0'),
+      event('s1', '2.0.0'),
+      event('s2', '2.0.0'),
+      event('s3', '1.9.0'),
+      // A site's session: not an app session.
+      event('w1', '', 'web'),
+    ])
+    const error = (session: string, level: string, handled: number) => ({
+      org_id: org,
+      project_id: project,
+      source_id: source,
+      issue_id: '00000000-0000-4000-8000-0000000000e3',
+      event_id: crypto.randomUUID().replaceAll('-', ''),
+      fingerprint: 'f',
+      timestamp: time,
+      received_at: time,
+      type: 'TypeError',
+      value: 'boom',
+      level,
+      handled,
+      platform: 'javascript',
+      sdk: 'octadash.react-native',
+      release: 'app@2.0.0',
+      environment: 'production',
+      culprit: '',
+      url: '',
+      path: '',
+      browser: '',
+      os: 'iOS',
+      country: '',
+      person: '',
+      exception: '[]',
+      breadcrumbs: '[]',
+      tags: '{}',
+      trace_id: '',
+      event: JSON.stringify({ extra: { session_id: session } }),
+    })
+    // s1 crashed (twice); s2 had a handled error only.
+    await insertErrors(client, [
+      error('s1', 'fatal', 0),
+      error('s1', 'fatal', 0),
+      error('s2', 'error', 1),
+    ])
+    const result = await crashFreeSessions(client, {
+      orgId: org,
+      projectIds: [project],
+      from: new Date(at.getTime() - 60_000),
+      to: new Date(),
+    })
+    expect(result).toEqual({
+      sessions: 3,
+      crashed: 1,
+      versions: [
+        { version: '2.0.0', sessions: 2, crashed: 1 },
+        { version: '1.9.0', sessions: 1, crashed: 0 },
+      ],
+    })
+    expect(crashFreeRate(result)).toBeCloseTo(2 / 3)
   })
 })

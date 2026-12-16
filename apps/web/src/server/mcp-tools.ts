@@ -5,6 +5,8 @@ import {
   aiModelUse,
   allows,
   compileLogQuery,
+  crashFreeRate,
+  crashFreeSessions,
   createProject,
   createSource,
   currencyDigits,
@@ -1019,6 +1021,41 @@ const READ_AND_ADD_TOOLS: Tool[] = [
             url: `${panelUrl(env.OCTADASH_URL)}/p/${slug}/errors/${issue.id}`,
           }
         }),
+      }
+    },
+  },
+  {
+    name: 'crash_free_sessions',
+    needs: [['errors', 'read']],
+    title: 'Crash-free sessions',
+    description:
+      'For apps sending with the React Native SDK: how many app sessions the period had, how many ended in a crash (a fatal error the app did not handle) and the crash-free share, overall and for the app versions with most sessions. Errors shows the same.',
+    input: z.object({
+      product,
+      hours: z
+        .number()
+        .int()
+        .min(1)
+        .max(2160)
+        .default(168)
+        .describe('The period, in hours. 168 (7 days) by default.'),
+    }),
+    async run(input, { orgId }) {
+      const { clickhouse } = services()
+      const { scope } = await productsOf(orgId, input.product as string | undefined)
+      const to = new Date()
+      const from = new Date(to.getTime() - Number(input.hours) * 3_600_000)
+      const data = await crashFreeSessions(
+        clickhouse,
+        { orgId, projectIds: scope.map((p) => p.id), from, to },
+        10,
+      )
+      return {
+        period: { from, to },
+        sessions: data.sessions,
+        crashed: data.crashed,
+        crashFree: crashFreeRate(data),
+        versions: data.versions.map((v) => ({ ...v, crashFree: crashFreeRate(v) })),
       }
     },
   },

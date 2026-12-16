@@ -132,6 +132,7 @@ ferramentas o assistente vê.
 | `traces`           | Logs: leitura | Endpoints com requisições, falhas, p50, p95, mais lenta e tempo no total, e as requisições mais lentas (ou mais novas), uma por trace, por endpoint, duração ou falha. |
 | `trace`            | Logs: leitura | Um trace inteiro de qualquer produto: spans na ordem da cascata com início e duração, e as linhas de log e os erros com o mesmo id de trace. |
 | `list_issues`      | Erros: leitura | Problemas de erro, dos vistos mais recentemente (não resolvidos, novos, que voltaram, resolvidos ou ignorados), com eventos e pessoas no período. |
+| `crash_free_sessions` | Erros: leitura | Para apps com o SDK de React Native: sessões, crashes e a parte sem crash em um período, no total e por versão do app. |
 | `issue_details`    | Erros: leitura | Um problema com o evento mais novo: cadeia de exceções e stack trace, os últimos breadcrumbs, tags, release e navegador. |
 | `list_source_maps` | Erros: leitura | Os envios de source maps dos builds de um produto (release, maps, arquivos, quando foi enviado e usado) e as variáveis que um build precisa para enviar. |
 | `delete_source_map` | Erros: escrita e apagar | Remove um envio: os erros daquele build deixam de mostrar o código-fonte. |

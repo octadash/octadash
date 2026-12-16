@@ -2614,7 +2614,18 @@
     },
     "addSourceTo": "Add a source to",
     "source": "Source",
-    "allSources": "All sources"
+    "allSources": "All sources",
+    "crashFree": {
+      "title": "Crash-free sessions",
+      "infoLabel": "What crash-free sessions are",
+      "info": "Of the app sessions in this period (the React Native SDK starts one when the app opens, and a new one after 30 minutes in the background), the share that did not end in a crash: a fatal error the app did not handle. By version, the one the person had, so a release that crashes more stands out. Under 99% shows in orange.",
+      "summary": "{crashed} of {sessions} sessions crashed",
+      "version": "Version",
+      "sessions": "Sessions",
+      "crashed": "Crashed",
+      "rate": "Crash-free",
+      "noVersion": "No version"
+    }
   },
   "errorsSetup": {
     "title": "Set up Errors",

@@ -2614,7 +2614,18 @@
     },
     "addSourceTo": "Adicionar origem em",
     "source": "Origem",
-    "allSources": "Todas as origens"
+    "allSources": "Todas as origens",
+    "crashFree": {
+      "title": "Sessões sem crash",
+      "infoLabel": "O que são sessões sem crash",
+      "info": "Das sessões do app neste período (o SDK de React Native abre uma quando o app abre, e outra depois de 30 minutos em segundo plano), a parte que não terminou em crash, um erro fatal que o app não tratou. Por versão, a que a pessoa tinha, para uma versão que trava mais aparecer. Abaixo de 99% fica laranja.",
+      "summary": "{crashed} de {sessions} sessões tiveram crash",
+      "version": "Versão",
+      "sessions": "Sessões",
+      "crashed": "Com crash",
+      "rate": "Sem crash",
+      "noVersion": "Sem versão"
+    }
   },
   "errorsSetup": {
     "title": "Configurar Erros",

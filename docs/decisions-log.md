@@ -1970,3 +1970,15 @@ Stripe or another provider is down, apart from the product's own downtime.
 - **No new screen or rule**: Logs › Metrics charts them and a metric alert per
   `queue` watches them; the docs give the two alerts that matter (jobs stopped
   moving, jobs keep failing).
+
+## Crash-free sessions (2026-12-16)
+
+- **From what the React Native SDK already sends**: its events carry the
+  session id, and its errors carry it in `extra.session_id`. A crashed session
+  is one with a `fatal`, unhandled error. No SDK change, no new table: one
+  query on `events` and `errors` (`crashFreeSessions`).
+- **By app version**, the `$app_version` of the session's events, so a release
+  that crashes more stands out; under 99% reads as a warning.
+- **Not counted**: native crashes the Sentry SDK reports (they have no session
+  of ours). Sentry's own session envelopes are kept in `received`; reading
+  them would cover apps on the Sentry SDK, later.
