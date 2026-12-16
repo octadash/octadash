@@ -244,7 +244,7 @@ export async function personTimeline(
     client
       .query({
         query: `SELECT toString(timestamp) AS at, event, path FROM events
-          WHERE ${SCOPE} AND distinct_id = {hash:String}
+          WHERE ${SCOPE} AND distinct_id = {hash:String} AND event != '$web_vitals'
           ORDER BY timestamp DESC LIMIT {limit:UInt32}`,
         query_params: params,
         format: 'JSONEachRow',

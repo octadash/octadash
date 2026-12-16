@@ -16,6 +16,8 @@ import {
   trafficLists,
   trafficReturning,
   trafficTotalsAndSeries,
+  type WebVitals,
+  webVitals,
 } from '@octadash/db'
 import type { PeriodChoice } from '@/lib/period'
 import { type TrafficPeriod, trafficPeriod } from '@/lib/traffic'
@@ -73,6 +75,8 @@ export interface TrafficData {
    */
   revenuePerVisitor: RevenuePerVisitor | 'filtered' | null
   lists: Partial<Record<TrafficDimension, TrafficList>>
+  /** Core Web Vitals of the period, with the page's filters; null when ClickHouse did not answer. */
+  vitals: WebVitals | null
   /** False when ClickHouse did not answer: the page says numbers are missing. */
   complete: boolean
   /** Open "Page views dropped" signals of the products in scope. */
@@ -163,6 +167,7 @@ export async function loadTraffic(
     returningBefore,
     online,
     lists,
+    vitals,
     money,
   ] = await Promise.all([
     safe(() => trafficTotalsAndSeries(clickhouse, scope, period.bucket), none),
@@ -191,6 +196,7 @@ export async function loadTraffic(
         ),
       {},
     ),
+    safe(() => webVitals(clickhouse, scope, LIST_ROWS * 2), null),
     moneyWork,
   ])
 
@@ -239,6 +245,7 @@ export async function loadTraffic(
             ? { value: money.totals.revenue / moneyVisitors, currency: money.currency }
             : null,
     lists,
+    vitals,
     complete,
     signals: incidents
       .filter((i) => i.kind === 'pageviews_dropped' && keep(i.project_id))

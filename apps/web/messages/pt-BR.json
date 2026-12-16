@@ -2417,6 +2417,42 @@
       "label": "Fora do normal",
       "pageviewsDropped": "Visualizações caíram em {product}: {count} nas últimas 24 horas, {percent}% abaixo das {expected} de um dia normal, enquanto o servidor manteve o ritmo.",
       "see": "Ver por quê"
+    },
+    "vitals": {
+      "title": "Velocidade",
+      "infoLabel": "Sobre a velocidade",
+      "info": "As Core Web Vitals do Google, medidas no navegador de quem visita pelo script do Octadash (e pelo posthog-js, se você usa). Cada número é o percentil 75 das visualizações: três em cada quatro foram pelo menos tão rápidas, que é como o Google avalia uma página. LCP, FCP e TTFB contam uma vez por carregamento; INP e CLS em cada página, inclusive as abertas sem recarregar. Os filtros acima valem aqui também.",
+      "intro": "{count, plural, one {# visualização medida} other {# visualizações medidas}} no período, pelo percentil 75.",
+      "empty": "Nenhuma página mandou a velocidade neste período ainda. O script do Octadash mede sozinho conforme as pessoas visitam, não há nada para configurar. Navegadores sem essas medidas (Safari antigo) não mandam nada.",
+      "names": {
+        "LCP": "Carregamento",
+        "INP": "Resposta",
+        "CLS": "Estabilidade",
+        "FCP": "Primeira pintura",
+        "TTFB": "Resposta do servidor"
+      },
+      "about": {
+        "LCP": "Largest Contentful Paint: quando apareceu a maior imagem ou bloco de texto.",
+        "INP": "Interaction to Next Paint: quanto a página demorou para responder a um clique, toque ou tecla, a mais lenta da visita.",
+        "CLS": "Cumulative Layout Shift: quanto a página se mexeu diante de quem lia enquanto carregava.",
+        "FCP": "First Contentful Paint: quando apareceu o primeiro texto ou imagem.",
+        "TTFB": "Time to First Byte: quanto o servidor demorou para começar a responder."
+      },
+      "vitalInfoLabel": "Sobre {name}",
+      "limits": "Bom até {good}, ruim acima de {poor}.",
+      "rating": {
+        "good": "Bom",
+        "improve": "Precisa melhorar",
+        "poor": "Ruim"
+      },
+      "notMeasured": "Sem medida",
+      "shares": "{good} bom, {poor} ruim, de {count, plural, one {# visualização} other {# visualizações}}",
+      "seconds": "{value} s",
+      "ms": "{value} ms",
+      "pagesCaption": "Velocidade das páginas com mais visualizações medidas",
+      "page": "Página",
+      "views": "Visualizações",
+      "filterPage": "Filtrar o Tráfego por {page}"
     }
   },
   "trafficSetup": {
