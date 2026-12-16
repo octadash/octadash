@@ -1,0 +1,98 @@
+---
+title: Páginas de status
+description: Páginas públicas que mostram aos seus clientes se os seus produtos funcionam, com 90 dias de histórico, incidentes e manutenção programada.
+---
+
+Uma página de status é uma página pública, só de leitura, para os seus
+clientes. Ela mostra se cada sistema funciona agora, os últimos 90 dias, os
+incidentes que você escreveu e a manutenção que você programou. Ela nunca
+mostra nada interno, nem endereços, nem mensagens de erro, nem números além da
+disponibilidade.
+
+Crie uma em **Configurações do Octadash** (rodapé do menu lateral) > **Páginas
+de status** > **Nova página de status**. Cada página cobre um produto, ou um
+[grupo](/use/overview) para mostrar vários produtos em uma página. Donos e
+admins mudam as páginas; qualquer membro escreve incidentes.
+
+## Antes de publicar
+
+Uma página nova começa como **rascunho**, com todos os monitores do que ela
+cobre. Só membros da organização abrem um rascunho (ele avisa no topo, e os
+buscadores são orientados a ignorar). Depois:
+
+1. **Sistemas mostrados**: nomes de monitores costumam ser internos ("API
+   health"). Dê a cada um o nome que o cliente entende ("Pagamentos"),
+   desmarque o que ele não deve ver e agrupe em seções (em uma página de
+   grupo, já vem uma seção por produto).
+2. **Configurações da página**: o título, um texto abaixo do título (onde
+   pedir ajuda, por exemplo), o idioma dos textos da própria página (inglês ou
+   português, seja qual for o do visitante) e o endereço.
+3. Ligue **Publicada** e salve. Qualquer pessoa com o endereço abre a página.
+
+A página fica em `/status/<endereço>` no seu painel, como
+`https://octadash.exemplo.com.br/status/acme`. Aberta, ela se atualiza sozinha
+a cada minuto.
+
+## O que ela mostra
+
+- **No topo**: uma linha para a página inteira, com ícone e palavra (nunca só
+  a cor): todos os sistemas funcionando, lentidão, falha parcial, fora do ar
+  ou em manutenção. É o pior entre as checagens dos sistemas e os incidentes
+  abertos.
+- **Manutenção**: janelas em andamento e programadas, com o aviso delas.
+- **Incidentes abertos**: cada um com as atualizações, a mais nova primeiro.
+- **Sistemas**: cada um com o estado agora, a disponibilidade em 90 dias e uma
+  barra por dia. O dia fica vermelho com mais de 10% das checagens fora do ar
+  e âmbar com menos; um dia só de manutenção aparece marcado como tal.
+  Leitores de tela recebem o mesmo em palavras. Checagens durante uma janela de manutenção não contam contra a
+  disponibilidade.
+- **Histórico**: incidentes resolvidos e manutenções encerradas dos últimos 90
+  dias.
+
+Um monitor pausado não mostra estado agora e mantém o histórico.
+
+## Incidentes
+
+Um incidente é o que você conta aos clientes sobre um problema. Escreva na
+página (**Incidentes** > **Escrever um incidente**) ou direto de uma
+emergência (**Publicar na página de status**, que já preenche a emergência e o
+monitor dela):
+
+- **Título**: o que o cliente percebe, não a causa ("Pagamentos falhando").
+- **Impacto**: leve (mais lento ou parte quebrada), grave (uma função
+  principal não funciona) ou crítico (o produto está fora do ar).
+- **Estado**: investigando, causa encontrada, acompanhando ou resolvido.
+- **Mensagem** e os **sistemas afetados**.
+
+Acrescente atualizações conforme avança (**Publicar atualização**); cada uma
+guarda a própria hora. Resolvido encerra o incidente e leva ele para o
+histórico. Um incidente aparece na página em que foi escrito e em toda outra
+página que mostra um sistema afetado. Apagar (donos e admins) tira ele de
+todas as páginas, histórico incluído.
+
+Nada é publicado sozinho: uma emergência nunca escreve na página de status.
+Você decide o que o cliente lê.
+
+## Seu próprio domínio
+
+Uma página pode responder em um domínio seu, como `status.exemplo.com.br`. O
+DNS é seu:
+
+1. No seu DNS, crie um registro `CNAME` do domínio apontando para o endereço
+   do painel.
+2. Adicione o domínio ao serviço web do painel no seu servidor ou proxy, para
+   ele ganhar certificado. No [Coolify](/self-hosting/coolify), adicione aos
+   domínios da aplicação web (`octadash-web`).
+3. Digite em **Domínio próprio** na página e salve.
+
+A raiz desse domínio passa a mostrar a página; um domínio sem página
+publicada vai para o endereço do painel. O domínio do
+próprio painel não pode ser domínio de uma página de status.
+
+## Pedir a um assistente
+
+O [MCP](/use/mcp) e a [API](/use/api) fazem o mesmo: `list_status_pages`,
+`save_status_page` (criar, mudar, escolher sistemas, publicar),
+`delete_status_page`, `post_status_update` (escrever um incidente ou uma
+atualização) e `delete_status_incident`. Páginas precisam de **Monitores**;
+incidentes precisam de **Alertas: escrita**.

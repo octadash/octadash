@@ -1491,6 +1491,47 @@ owner or admin (or given to the `delete_person` MCP tool).
   at a time; one verdict per name and run however many products share it.
   crt.sh is tried twice; when it fails the domain is read on the next run.
 
+## Status pages and maintenance windows (2026-12-16)
+
+Block B item, built during the backlog sprint the maintainer asked for
+(16 and 17 December).
+
+- **One page per product or group, at `/status/<address>` of the panel.** The
+  address is unique across the install, so a path never needs the
+  organization. A group page is the "eight products, one update" case.
+- **Pages start as drafts with every monitor.** Monitor names are often
+  internal, so nothing is public until someone turns on Published; a draft
+  opens only for members and is marked `noindex`. Only monitors of the page's
+  current scope are shown, so moving a monitor to another product takes it off.
+- **Incidents are written by people, never by an emergency.** The emergency
+  page offers "Post to the status page" with the emergency and monitor filled
+  in. An incident shows on its own page and on every page that shows a system
+  it affects. Any member can write one; owners and admins delete.
+- **Overall state** is the worst of the systems' checks and the open
+  incidents (minor reads "degraded", major "partial outage", critical "major
+  outage"). A day bar is red above 10% failed checks, amber below.
+- **Maintenance windows suppress emergencies, not checks.** A whole product
+  holds every emergency of the product (and monitors added later); a single
+  monitor holds only its own down emergency. Signals and notices still open:
+  they wake nobody. An emergency open before the window stays open. Up to 31
+  days per window.
+- **The end of a window is checked once.** The notify job marks each ended
+  window (`ended_checked_at`) and opens the emergency of every covered
+  monitor still down, with "Still down when the maintenance ended". Other
+  rules open theirs on their next run.
+- **Checks inside a window do not count** against the page's uptime or bars,
+  so planned work does not read as an outage.
+- **Own domain through the proxy, root only.** A request to `/` on a host that
+  is not the panel's is rewritten to that domain's page (or sent to the panel
+  without one). Only `/` is matched, so the panel, its API and internal calls
+  never pass through it. DNS and the certificate are the owner's; the docs say
+  how (Coolify: add the domain to the web application).
+- **Public data cached 30 seconds per process.** A page with many visitors
+  during an outage does one set of queries every 30 seconds.
+- **Not yet:** email subscribers (needs the owner's email channel and
+  unsubscribe links), recurring windows, and maintenance shown on the Uptime
+  board.
+
 ## On call and escalation (2026-12-16)
 
 Fifth item of block B, built during the 16 Dec push. Decided by the pattern
