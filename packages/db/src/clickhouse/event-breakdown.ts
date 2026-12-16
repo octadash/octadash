@@ -1,6 +1,6 @@
 import type { ClickHouseClient } from '@clickhouse/client'
 import type { EventFilter } from '../event-alert-rules'
-import { type Bucket, bucketSql, bucketStarts, ISO_TIMES } from './buckets'
+import { type Bucket, bucketSql, bucketTimes, ISO_TIMES } from './buckets'
 import { filterSql } from './event-alerts'
 import { toClickHouseTime } from './events'
 import { CLIENT_OF, clientParam, type UsageScope } from './usage'
@@ -145,7 +145,7 @@ export async function eventBreakdown(
         format: 'JSONEachRow',
       })
       .then((r) => r.json<{ at: string; key: string; count: string }>()),
-    bucketStarts(client, scope, bucket),
+    bucketTimes(scope, bucket),
     rest
       ? client
           .query({
@@ -307,7 +307,7 @@ export async function eventChart(
         format: 'JSONEachRow',
       })
       .then((r) => r.json<{ at: string; key: string; value: number | string }>()),
-    bucketStarts(client, scope, bucket),
+    bucketTimes(scope, bucket),
   ])
   const byKey = new Map<string, Map<number, number>>()
   for (const row of series) {
