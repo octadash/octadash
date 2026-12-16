@@ -40,6 +40,8 @@ export interface Database {
   store_day: StoreDayTable
   service_watch: ServiceWatchTable
   security_finding: SecurityFindingTable
+  code_host: CodeHostTable
+  code_repo: CodeRepoTable
   security_run: SecurityRunTable
   subdomain: SubdomainTable
   subdomain_scan: SubdomainScanTable
@@ -422,6 +424,41 @@ export interface SecurityFindingTable {
   last_seen_at: Date
   resolved_at: Date | null
   updated_at: Generated<Date>
+}
+
+/** A code host's read-only token (GitHub), for vulnerable dependencies. */
+export interface CodeHostTable {
+  id: string
+  org_id: string
+  kind: 'github'
+  name: string
+  /** The token, encrypted with OCTADASH_SECRET. */
+  secret: string
+  key_hint: Generated<string>
+  status: ColumnType<'ok' | 'failing', 'ok' | 'failing' | undefined, 'ok' | 'failing'>
+  last_error: string | null
+  synced_at: Date | null
+  created_by: Generated<string>
+  created_at: CreatedAt
+}
+
+/** A repository a code host's token reaches, and the product a person gave it. */
+export interface CodeRepoTable {
+  id: string
+  org_id: string
+  host_id: string
+  /** owner/name. */
+  full_name: string
+  default_branch: Generated<string>
+  private: Generated<boolean>
+  project_id: string | null
+  ignored: Generated<boolean>
+  /** Paths of the lockfiles the last read found. */
+  lockfiles: ColumnType<string[], string[] | undefined, string[]>
+  packages: Generated<number>
+  scanned_at: Date | null
+  scan_error: string | null
+  created_at: CreatedAt
 }
 
 /** When a product's security checks last ran. */

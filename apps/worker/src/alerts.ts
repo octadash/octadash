@@ -7,6 +7,7 @@ import {
   claimPendingIncidents,
   closeNotices,
   closeStaleMonitorIncidents,
+  codeHostsDue,
   compileLogQuery,
   convertMinor,
   costTotalsByTag,
@@ -54,6 +55,7 @@ import {
   listUsagePrices,
   loginFailureHours,
   logMatches,
+  markCodeHostFailing,
   markNotified,
   markSecurityRun,
   metricCrosses,
@@ -69,12 +71,14 @@ import {
   periodOf,
   personTargets,
   priceUsage,
+  productCodeRepos,
   productsDueForSecurity,
   productsWithEvent,
   recentErrorProducts,
   recordDomainProofCheck,
   recordFindings,
   recordNotification,
+  recordRepoScan,
   recordSubdomainScan,
   resolveIncident,
   ruleFor,
@@ -85,6 +89,7 @@ import {
   signupNormals,
   startEscalation,
   subdomainScanDue,
+  syncCodeRepos,
   syncSecurityIncidents,
   takeEndedMaintenance,
   termsOn,
@@ -96,6 +101,10 @@ import {
   builtinIntegrations,
   type CostShare,
   costProvider,
+  githubFile,
+  githubLockfiles,
+  githubRepos,
+  type HostRepo,
   type NotificationIntegration,
   type SplitMode,
   splitCost,
@@ -119,6 +128,15 @@ import {
   sourceMapFindings,
 } from './active-checks'
 import { type AlertEvent, alertLocale, alertMessage } from './alert-text'
+import {
+  type Advisory,
+  createOsv,
+  dependencyFindings,
+  type Osv,
+  type Pinned,
+  parseLockfile,
+  uniquePinned,
+} from './dependencies'
 import { escalate } from './oncall'
 import { personTopicOf, planPersonal, sendToPerson } from './person-alerts'
 import {
@@ -366,11 +384,30 @@ export interface AlertsDeps {
     resolveAll?: (host: string) => Promise<string[]>
     /** The addresses of the server Octadash runs on: its ports are not judged from inside. */
     ownAddresses?: () => Promise<Set<string>>
+    /** Vulnerable dependencies: the code host's API and OSV.dev. */
+    codeHost?: CodeHostApi
+    osv?: Osv
   }
 }
 
 /** Hosts per product the active checks reach in one day. */
 const ACTIVE_HOSTS = 20
+/** Repositories per product read in one day, and advisories read per product. */
+const REPOS_PER_PRODUCT = 20
+const ADVISORIES_PER_PRODUCT = 500
+/** A code host's list of repositories is read again after this long. */
+const CODE_HOST_EVERY_MS = 23 * 60 * 60_000
+
+/** What the worker asks a code host (GitHub): its repositories, their lockfiles, a file. */
+export interface CodeHostApi {
+  repos(token: string): Promise<HostRepo[]>
+  lockfiles(token: string, repo: { fullName: string; defaultBranch: string }): Promise<string[]>
+  file(
+    token: string,
+    repo: { fullName: string; defaultBranch: string },
+    path: string,
+  ): Promise<string>
+}
 
 /** Products whose security checks run in one job, so a day spreads them. */
 const SECURITY_BATCH = 10
@@ -782,6 +819,94 @@ export function createAlerts(deps: AlertsDeps) {
   }
 
   /**
+   * Vulnerable dependencies of a product: each repository a person gave it,
+   * its lockfiles read from the default branch and their exact versions
+   * asked of OSV.dev. A repository that could not be read keeps its findings
+   * as they were; one read cleanly resolves the packages no longer found.
+   */
+  async function dependencyRuns(
+    product: { id: string; org_id: string },
+    osv: Osv,
+  ): Promise<{ runs: CheckRun[]; assets: string[] }> {
+    const security = deps.security
+    if (!security) return { runs: [], assets: [] }
+    const repos = (await productCodeRepos(deps.db, product.id)).slice(0, REPOS_PER_PRODUCT)
+    const before = await deps.db
+      .selectFrom('security_finding')
+      .select('asset')
+      .where('project_id', '=', product.id)
+      .where('check', '=', 'vulnerable_dependency')
+      .execute()
+    if (repos.length === 0) return { runs: [], assets: [] }
+    const api = security.codeHost ?? githubApi(fetchFn)
+    const runs: CheckRun[] = []
+    const assets: string[] = []
+    let advisoriesLeft = ADVISORIES_PER_PRODUCT
+    for (const repo of repos) {
+      const prefix = `${repo.full_name}: `
+      const previous = before.map((f) => f.asset).filter((a) => a.startsWith(prefix))
+      assets.push(...previous)
+      if (repo.status === 'failing') continue
+      const at = now()
+      const where = { fullName: repo.full_name, defaultBranch: repo.default_branch }
+      try {
+        const token = decryptSecret(repo.secret, deps.secret)
+        const paths = await api.lockfiles(token, where)
+        const pinned: Pinned[] = []
+        for (const path of paths) {
+          const text = await api.file(token, where, path)
+          try {
+            pinned.push(...parseLockfile(path, text))
+          } catch {
+            // A lockfile that does not parse pins nothing; the others still count.
+          }
+        }
+        const packages = uniquePinned(pinned)
+        const ids = packages.length > 0 ? await osv.query(packages) : []
+        const wanted = [...new Set(ids.flat())].slice(0, Math.max(advisoriesLeft, 0))
+        advisoriesLeft -= wanted.length
+        const advisories = new Map<string, Advisory>()
+        for (const found of await Promise.all(wanted.map((id) => osv.advisory(id))))
+          if (found) advisories.set(found.id, found)
+        const run = dependencyFindings(repo.full_name, packages, ids, advisories)
+        // Read cleanly: what was found before and is gone now is resolved.
+        for (const asset of previous) run.ran.push({ check: 'vulnerable_dependency', asset })
+        runs.push(run)
+        assets.push(...run.found.map((f) => f.asset))
+        await recordRepoScan(deps.db, repo.id, { lockfiles: paths, packages: packages.length }, at)
+      } catch (err) {
+        await recordRepoScan(
+          deps.db,
+          repo.id,
+          { error: err instanceof Error ? err.message : String(err) },
+          at,
+        )
+      }
+    }
+    return { runs, assets }
+  }
+
+  /** Each code host's repositories, read again once a day; a refused token marks it failing. */
+  async function syncCodeHosts(at: Date) {
+    const security = deps.security
+    if (!security) return
+    const api = security.codeHost ?? githubApi(fetchFn)
+    for (const host of await codeHostsDue(deps.db, at, CODE_HOST_EVERY_MS)) {
+      try {
+        const repos = await api.repos(decryptSecret(host.secret, deps.secret))
+        await syncCodeRepos(deps.db, { id: host.id, orgId: host.org_id }, repos, at)
+      } catch (err) {
+        await markCodeHostFailing(
+          deps.db,
+          host.id,
+          err instanceof Error ? err.message : String(err),
+          at,
+        )
+      }
+    }
+  }
+
+  /**
    * The security checks of the products due (each once a day): the headers
    * and cookies of each site and API, the email DNS of each domain and when
    * its registration expires. Findings go to Security; a domain about to
@@ -809,6 +934,8 @@ export function createAlerts(deps: AlertsDeps) {
         at,
       )
     }
+    await syncCodeHosts(at)
+    const osv = security.osv ?? createOsv(fetchFn)
     const due = await productsDueForSecurity(deps.db, at, SECURITY_BATCH)
     if (due.length === 0) return
     const ids = new Set(due.map((p) => p.id))
@@ -870,6 +997,8 @@ export function createAlerts(deps: AlertsDeps) {
       runs.push(...hosts.runs)
       const active = await activeRuns(product, mine, hosts.names)
       runs.push(...active.runs)
+      const dependencies = await dependencyRuns(product, osv)
+      runs.push(...dependencies.runs)
       const expiries = new Map<string, number>()
       for (const [domain, monitor] of domains) {
         if (txtWorks) runs.push(await emailFindings(security.resolver, domain, monitor.id))
@@ -891,6 +1020,7 @@ export function createAlerts(deps: AlertsDeps) {
             ...servers.keys(),
             ...hosts.assets,
             ...active.assets,
+            ...dependencies.assets,
           ]),
         ],
         ran: runs.flatMap((r) => r.ran),
@@ -2349,4 +2479,13 @@ export async function inBatches<T, R>(
     results.push(...(await Promise.all(items.slice(i, i + size).map(work))))
   }
   return results
+}
+
+/** GitHub's REST API as the worker's code host. */
+export function githubApi(doFetch: typeof fetch): CodeHostApi {
+  return {
+    repos: (token) => githubRepos(token, doFetch),
+    lockfiles: (token, repo) => githubLockfiles(token, repo, doFetch),
+    file: (token, repo, path) => githubFile(token, repo, path, doFetch),
+  }
 }

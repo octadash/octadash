@@ -1,4 +1,5 @@
 export * from './builtin'
+export * from './code/github'
 export * from './costs'
 export * from './define'
 export * from './deploys'
