@@ -20,6 +20,7 @@ import {
   onlineNow,
   trafficBreakdown,
   trafficDistinct,
+  trafficEngagement,
   trafficLists,
   trafficReturning,
   trafficSeries,
@@ -387,6 +388,67 @@ describe.skipIf(!url)('clickhouse (needs CLICKHOUSE_URL)', () => {
     ])
   })
 
+  it('reads bounces, exit pages and time on page', async () => {
+    const siteOrg = crypto.randomUUID()
+    const site = crypto.randomUUID()
+    const day = new Date('2026-11-22T00:00:00Z')
+    const at = (minutes: number) => toClickHouseTime(new Date(day.getTime() + minutes * 60_000))
+    const row = (event: string, visitor: string, path: string, minutes: number, props = {}) => ({
+      org_id: siteOrg,
+      project_id: site,
+      source_id: crypto.randomUUID(),
+      uuid: crypto.randomUUID(),
+      timestamp: at(minutes),
+      received_at: at(minutes),
+      event,
+      distinct_id: '',
+      session_id: '',
+      properties: JSON.stringify(props),
+      visitor_id: visitor,
+      path,
+      is_bot: 0,
+    })
+    await insertEvents(client, [
+      row('$pageview', 'a', '/', 1),
+      // The tab hid twice: the second leave has the whole time.
+      row('$pageleave', 'a', '/', 2, { $view_id: 'v1', $duration_ms: 30_000 }),
+      row('$pageleave', 'a', '/', 3, { $view_id: 'v1', $duration_ms: 45_000 }),
+      row('$pageview', 'a', '/pricing', 3),
+      row('$pageleave', 'a', '/pricing', 4, { $view_id: 'v2', $duration_ms: 20_000 }),
+      row('$pageview', 'b', '/', 5),
+      // PostHog's leave: seconds, no view id.
+      row('$pageleave', 'b', '/', 6, { $prev_pageview_duration: 15 }),
+      { ...row('$pageview', 'c', '/', 7), is_bot: 1 },
+    ])
+    const scope = {
+      orgId: siteOrg,
+      projectIds: [site],
+      from: day,
+      to: new Date(day.getTime() + 86_400_000),
+    }
+    expect(await trafficSummary(client, scope)).toEqual({ pageviews: 3, visitors: 2, bots: 1 })
+    expect(await trafficEngagement(client, scope)).toEqual({
+      visits: 2,
+      bounces: 1,
+      timedViews: 3,
+      viewMs: 80_000,
+    })
+    expect(await trafficBreakdown(client, scope, 'exit')).toEqual([
+      { value: '/pricing', pageviews: 2, visitors: 1, bounce: 0 },
+      { value: '/', pageviews: 1, visitors: 1, bounce: 1 },
+    ])
+    expect(await trafficBreakdown(client, scope, 'entry')).toEqual([
+      { value: '/', pageviews: 3, visitors: 2, bounce: 0.5 },
+    ])
+    expect(await trafficBreakdown(client, scope, 'page')).toEqual([
+      { value: '/', pageviews: 2, visitors: 2, seconds: 30 },
+      { value: '/pricing', pageviews: 1, visitors: 1, seconds: 20 },
+    ])
+    expect(
+      await trafficSummary(client, { ...scope, filters: [{ dimension: 'exit', value: '/' }] }),
+    ).toMatchObject({ pageviews: 1, visitors: 1 })
+  })
+
   it('counts traffic for all products, a list or one, without bots', async () => {
     const a = crypto.randomUUID()
     const b = crypto.randomUUID()
@@ -433,8 +495,9 @@ describe.skipIf(!url)('clickhouse (needs CLICKHOUSE_URL)', () => {
     })
     const sources = await trafficBreakdown(client, { ...scope, projectIds: [a] }, 'source')
     expect(sources).toEqual([
-      { value: 'google.com', pageviews: 2, visitors: 1 },
-      { value: 'instagram', pageviews: 1, visitors: 1 },
+      // The Google visit saw two pages; the Instagram one bounced.
+      { value: 'google.com', pageviews: 2, visitors: 1, bounce: 0 },
+      { value: 'instagram', pageviews: 1, visitors: 1, bounce: 1 },
     ])
     const series = await trafficSeries(client, { ...scope, projectIds: null }, 'hour')
     expect(series).toHaveLength(24)
@@ -560,7 +623,16 @@ describe.skipIf(!url)('clickhouse (needs CLICKHOUSE_URL)', () => {
 
     // The Traffic page reads every list in two queries: the same rows and
     // counts as one breakdown and one count per dimension, with and without filters.
-    const dims = ['channel', 'source', 'entry', 'page', 'screen', 'country', 'product'] as const
+    const dims = [
+      'channel',
+      'source',
+      'entry',
+      'exit',
+      'page',
+      'screen',
+      'country',
+      'product',
+    ] as const
     for (const filtered of [
       scope,
       { ...scope, filters: [{ dimension: 'channel' as const, value: 'search' }] },

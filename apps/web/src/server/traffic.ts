@@ -1,5 +1,6 @@
 import {
   getOrganizationSettings,
+  listConnectionProjects,
   listOpenIncidents,
   listOrgAreas,
   listProjects,
@@ -11,6 +12,7 @@ import {
   type TrafficPoint,
   type TrafficScope,
   type TrafficSummary,
+  trafficEngagement,
   trafficLists,
   trafficReturning,
   trafficTotalsAndSeries,
@@ -18,6 +20,7 @@ import {
 import type { PeriodChoice } from '@/lib/period'
 import { type TrafficPeriod, trafficPeriod } from '@/lib/traffic'
 import { services } from './context'
+import { loadMoney } from './money'
 
 type Project = Awaited<ReturnType<typeof listProjects>>[number]
 type Source = Awaited<ReturnType<typeof listTrafficSources>>[number]
@@ -25,7 +28,7 @@ type Source = Awaited<ReturnType<typeof listTrafficSources>>[number]
 /** The lists of the page, each card with its tabs. */
 export const TRAFFIC_CARDS = {
   sources: ['channel', 'source', 'campaign'],
-  pages: ['page', 'entry'],
+  pages: ['page', 'entry', 'exit'],
   places: ['country'],
   devices: ['device', 'browser', 'os', 'screen'],
 } as const satisfies Record<string, readonly TrafficDimension[]>
@@ -36,6 +39,17 @@ export const LIST_ROWS = 6
 export interface TrafficTotals extends TrafficSummary {
   /** Share of returning visitors, when some source in scope counts them. */
   returning: number | null
+  /** Share of visits that saw one page; null without visits. */
+  bounce: number | null
+  /** Average seconds a page was in view; null when no page sent its time. */
+  timeOnPage: number | null
+}
+
+/** Money's revenue over the visitors of the products that use Money. */
+export interface RevenuePerVisitor {
+  /** Minor units of `currency` per visitor, not rounded. */
+  value: number
+  currency: string
 }
 
 export interface TrafficData {
@@ -53,6 +67,11 @@ export interface TrafficData {
   series: TrafficPoint[]
   previousSeries: TrafficPoint[]
   online: number
+  /**
+   * Null when no product in scope uses Money; 'filtered' when the page has a
+   * filter other than product (a payment does not say where its buyer came from).
+   */
+  revenuePerVisitor: RevenuePerVisitor | 'filtered' | null
   lists: Partial<Record<TrafficDimension, TrafficList>>
   /** False when ClickHouse did not answer: the page says numbers are missing. */
   complete: boolean
@@ -80,12 +99,13 @@ export async function loadTraffic(
   now = new Date(),
 ): Promise<TrafficData> {
   const { db, clickhouse } = services()
-  const [settings, allProjects, allSources, areas, incidents] = await Promise.all([
+  const [settings, allProjects, allSources, areas, incidents, moneyLinks] = await Promise.all([
     getOrganizationSettings(db, orgId),
     listProjects(db, orgId),
     listTrafficSources(db, orgId),
     listOrgAreas(db, orgId),
     listOpenIncidents(db, orgId),
+    listConnectionProjects(db, orgId),
   ])
   const timeZone = settings.timeZone
   const period = trafficPeriod(choice, now, timeZone)
@@ -110,6 +130,22 @@ export async function loadTraffic(
       return fallback
     })
   const empty: TrafficSummary = { pageviews: 0, visitors: 0, bots: 0 }
+  const still = { visits: 0, bounces: 0, timedViews: 0, viewMs: 0 }
+  // Revenue per visitor, as the Overview picks the products that use Money.
+  const moneyIds = projects
+    .map((p) => p.id)
+    .filter(
+      (id) =>
+        areas.get(id)?.get('money') === 'set_up' || moneyLinks.some((l) => l.projectId === id),
+    )
+  const filtered = filters.some((f) => f.dimension !== 'product')
+  const moneyWork =
+    moneyIds.length > 0 && !filtered
+      ? loadMoney(orgId, moneyIds, { period: choice, metric: 'revenue' }, now).catch(() => {
+          complete = false
+          return null
+        })
+      : Promise.resolve(null)
   const several = projects.length > 1
   const dimensions: TrafficDimension[] = [
     ...(several ? (['product'] as const) : []),
@@ -118,9 +154,21 @@ export async function loadTraffic(
   ]
 
   const none = { summary: empty, series: [] }
-  const [current, previous, returning, returningBefore, online, lists] = await Promise.all([
+  const [
+    current,
+    previous,
+    engaged,
+    engagedBefore,
+    returning,
+    returningBefore,
+    online,
+    lists,
+    money,
+  ] = await Promise.all([
     safe(() => trafficTotalsAndSeries(clickhouse, scope, period.bucket), none),
     safe(() => trafficTotalsAndSeries(clickhouse, previousScope, period.bucket), none),
+    safe(() => trafficEngagement(clickhouse, scope), still),
+    safe(() => trafficEngagement(clickhouse, previousScope), still),
     safe(() => trafficReturning(clickhouse, scope, counting), null),
     safe(() => trafficReturning(clickhouse, previousScope, counting), null),
     safe(() => onlineNow(clickhouse, scope, now), 0),
@@ -143,11 +191,20 @@ export async function loadTraffic(
         ),
       {},
     ),
+    moneyWork,
   ])
 
   const share = (r: { visitors: number; returning: number } | null) =>
     r && r.visitors > 0 ? r.returning / r.visitors : null
-  const sending = new Set((lists.product?.rows ?? []).map((r) => r.value))
+  const engagement = (e: typeof still) => ({
+    bounce: e.visits > 0 ? e.bounces / e.visits : null,
+    timeOnPage: e.timedViews > 0 ? e.viewMs / e.timedViews / 1000 : null,
+  })
+  const productRows = lists.product?.rows ?? []
+  const moneyVisitors = several
+    ? productRows.filter((r) => moneyIds.includes(r.value)).reduce((n, r) => n + r.visitors, 0)
+    : current.summary.visitors
+  const sending = new Set(productRows.map((r) => r.value))
   const without = several
     ? projects.filter(
         (p) =>
@@ -164,11 +221,23 @@ export async function loadTraffic(
     without,
     sources,
     counting: counting.length,
-    totals: { ...current.summary, returning: share(returning) },
-    previous: { ...previous.summary, returning: share(returningBefore) },
+    totals: { ...current.summary, returning: share(returning), ...engagement(engaged) },
+    previous: {
+      ...previous.summary,
+      returning: share(returningBefore),
+      ...engagement(engagedBefore),
+    },
     series: current.series,
     previousSeries: previous.series,
     online,
+    revenuePerVisitor:
+      moneyIds.length === 0
+        ? null
+        : filtered
+          ? 'filtered'
+          : money && moneyVisitors > 0
+            ? { value: money.totals.revenue / moneyVisitors, currency: money.currency }
+            : null,
     lists,
     complete,
     signals: incidents

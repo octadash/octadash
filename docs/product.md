@@ -599,20 +599,20 @@ request comes next.
 
 ### Web analytics (beyond step 3)
 
-| Item                                        | Seen in               | Priority |
-| ------------------------------------------- | --------------------- | -------- |
-| Exit pages, time on page, bounce rate       | GA, Umami             | high     |
-| Bot traffic kept apart                      | Cloudflare, Plausible | high     |
-| Traffic from AI assistants                  | Umami, Plausible      | high     |
-| Goals and conversion events on the site     | Plausible, Umami      | high     |
-| Import history from GA, Umami and Plausible | Plausible             | high     |
-| Outbound clicks and downloads               | Plausible, Umami      | medium   |
-| Scroll depth                                | Plausible, PostHog    | medium   |
-| Site search terms                           | GA, Matomo            | medium   |
-| Real-user Core Web Vitals                   | Vercel, Sentry        | medium   |
-| Public dashboard or share link              | Plausible, Umami      | medium   |
-| Chart annotations ("launched here")         | GA, PostHog           | medium   |
-| Cross-domain journeys                       | GA                    | low      |
+| Item                                                    | Seen in               | Priority |
+| ------------------------------------------------------- | --------------------- | -------- |
+| Exit pages, time on page, bounce rate (done 2026-12-16) | GA, Umami             | high     |
+| Bot traffic kept apart                                  | Cloudflare, Plausible | high     |
+| Traffic from AI assistants (done 2026-12-16)            | Umami, Plausible      | high     |
+| Goals and conversion events on the site                 | Plausible, Umami      | high     |
+| Import history from GA, Umami and Plausible             | Plausible             | high     |
+| Outbound clicks and downloads                           | Plausible, Umami      | medium   |
+| Scroll depth                                            | Plausible, PostHog    | medium   |
+| Site search terms                                       | GA, Matomo            | medium   |
+| Real-user Core Web Vitals                               | Vercel, Sentry        | medium   |
+| Public dashboard or share link                          | Plausible, Umami      | medium   |
+| Chart annotations ("launched here")                     | GA, PostHog           | medium   |
+| Cross-domain journeys                                   | GA                    | low      |
 
 ### Product events (beyond step 5)
 
@@ -638,7 +638,7 @@ request comes next.
 
 | Item                                              | Seen in          | Priority |
 | ------------------------------------------------- | ---------------- | -------- |
-| Revenue per visitor                               | Plausible, Umami | high     |
+| Revenue per visitor (done 2026-12-16)             | Plausible, Umami | high     |
 | Payment decline reasons                           | Stripe           | high     |
 | Abandoned cart and checkout                       | GA, Shopify      | medium   |
 | Conversion by device, channel and product         | GA               | medium   |
@@ -659,25 +659,25 @@ request comes next.
 
 ### Revenue and payments (beyond step 6)
 
-| Item                                                            | Seen in                   | Priority |
-| --------------------------------------------------------------- | ------------------------- | -------- |
-| MRR movements (done: new, expansion, contraction, reactivation) | Baremetrics, ChartMogul   | high     |
-| Voluntary and involuntary churn (done)                          | Baremetrics               | high     |
-| Trial conversion                                                | Baremetrics               | high     |
-| Pending, overdue and declined payments                          | Asaas, Stripe             | high     |
-| Refunds and chargebacks                                         | Stripe, Asaas             | high     |
-| Reconciliation between gateway and product (paid, no access)    | none                      | high     |
-| GRR and NRR                                                     | ChartMogul                | medium   |
-| ARPU, LTV, CAC, payback                                         | Baremetrics, ProfitWell   | medium   |
-| Revenue by plan, country, channel and cohort                    | ChartMogul                | medium   |
-| Revenue concentration                                           | ChartMogul                | medium   |
-| Fees per payment method (card, Pix, boleto)                     | Asaas                     | medium   |
-| Balance, receivables and payout delay                           | Asaas, Stripe             | medium   |
-| Dunning and recovered payments                                  | Baremetrics, Churnkey     | medium   |
-| Cancellation reasons                                            | Baremetrics, Churnkey     | medium   |
-| Margin, break-even, burn and runway                             | spreadsheets, Baremetrics | medium   |
-| Credits used and left (credit packs), from a usage event        | none                      | medium   |
-| Revenue goals and forecast                                      | Baremetrics               | low      |
+| Item                                                              | Seen in                   | Priority |
+| ----------------------------------------------------------------- | ------------------------- | -------- |
+| MRR movements (done: new, expansion, contraction, reactivation)   | Baremetrics, ChartMogul   | high     |
+| Voluntary and involuntary churn (done)                            | Baremetrics               | high     |
+| Trial conversion (done)                                           | Baremetrics               | high     |
+| Pending, overdue and declined payments (done)                     | Asaas, Stripe             | high     |
+| Refunds and chargebacks (done)                                    | Stripe, Asaas             | high     |
+| Reconciliation between gateway and product (done: paid, not seen) | none                      | high     |
+| GRR and NRR                                                       | ChartMogul                | medium   |
+| ARPU, LTV, CAC, payback                                           | Baremetrics, ProfitWell   | medium   |
+| Revenue by plan, country, channel and cohort                      | ChartMogul                | medium   |
+| Revenue concentration                                             | ChartMogul                | medium   |
+| Fees per payment method (card, Pix, boleto)                       | Asaas                     | medium   |
+| Balance, receivables and payout delay                             | Asaas, Stripe             | medium   |
+| Dunning and recovered payments                                    | Baremetrics, Churnkey     | medium   |
+| Cancellation reasons                                              | Baremetrics, Churnkey     | medium   |
+| Margin, break-even, burn and runway                               | spreadsheets, Baremetrics | medium   |
+| Credits used and left (credit packs), from a usage event          | none                      | medium   |
+| Revenue goals and forecast                                        | Baremetrics               | low      |
 
 ### AI (beyond step 7)
 

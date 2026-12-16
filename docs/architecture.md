@@ -343,6 +343,15 @@ come from the Sentry SDK of each platform, React Native included; the Octadash
 package covers JavaScript errors, with debug ids read from
 `globalThis._sentryDebugIds` so the Expo and Sentry Metro plugins' uploads match.
 
+### Traffic visits
+
+- The browser script keeps no session, so a visit is a visitor's day in the
+  organization's time zone. Entry, exit, channel, source and campaign are read
+  from the first (exit: last) page view of each visit (`VISITS` in
+  `clickhouse/traffic.ts`), with the visit's page view count for the bounce
+  rate. Time on page reads `$pageleave` events: the longest `$duration_ms` per
+  `$view_id`, capped at 30 minutes.
+
 ### Product usage
 
 - Events arrive in the Octadash format (`/o/v1/events`, the script's

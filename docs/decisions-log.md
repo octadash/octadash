@@ -1445,6 +1445,31 @@ owner or admin (or given to the `delete_person` MCP tool).
   rest of this block A line), and a public API endpoint, which comes with the
   public REST API.
 
+## Money problems, chargebacks and trials (2026-12-16)
+
+- **A chargeback open or lost counts as money given back.** Stripe takes the
+  disputed amount from the balance when the dispute opens, and Asaas already
+  mapped chargebacks to refunded; before this, a Stripe charge under dispute
+  still counted as revenue. A dispute won gives it back. A Stripe key without
+  Read on Disputes counts every disputed charge as open: the safe side for
+  revenue, and the page says how to tell them apart.
+- **`payments.dispute` is a column, not a status.** A new status would break
+  every `status IN ('paid', 'refunded')` sum; the status stays what the money
+  did and `dispute` says why.
+- **Open charges ignore the period**, up to a year old: an overdue boleto is
+  money to chase today, whatever range is shown. Older ones are abandoned.
+- **Refunds and chargebacks by the charge's date**, since not every gateway
+  says when the money went back.
+- **A trial converts with a paid charge on its subscription from a day before
+  the trial ended**: the status alone lies (a past_due subscription is not
+  canceled yet), and app stores charge up to a day early. `trial_end` is kept
+  like the start date: a read that does not say it leaves the one seen.
+- **Reconciliation is "paid, not seen in the product"**: the product does not
+  tell Octadash who has access, so a first charge whose customer the product
+  never named with `$customer` afterwards (a day of grace) is the signal.
+  Renewals are left out (an inactive customer renewing is not a lockout), and
+  so are products that never send `$customer`, which get a card saying how.
+
 ## Dependency upgrade (2026-12-16)
 
 - Everything moves to its latest stable release, changelogs read first: Next
@@ -2352,6 +2377,27 @@ Block C's chart builder, kept to Octadash's own data.
 - **Not done**: charts over several products at once, formulas between two
   series, comparing with the period before, and charts over errors, traffic
   or money (those pages already have their own charts).
+
+## Bounce rate, exit pages, time on page and revenue per visitor (2026-12-16)
+
+The first Traffic items of the backlog's "high" list.
+
+- **A visit stays a visitor's day**, as the script keeps no session: bounce
+  rate is the share of those with one page view, and the exit page is the last
+  page of the day. No session cookie was added for it.
+- **Time on page is time in view**, not the gap to the next page: the script
+  sends `$pageleave` with `$duration_ms` (the tab's visible time) when the tab
+  hides and on the next page of a single-page app, with a `$view_id` so a page
+  that hid twice counts once (the longest). Capped at 30 minutes per view.
+  PostHog's `$prev_pageview_duration` counts too. Page leaves are events like
+  any other, so they count toward the ingest quota (about one per page view).
+- **Revenue per visitor** divides Money's revenue by the visitors of the
+  products that use Money, and is hidden under any filter but product: a
+  payment does not carry the channel or page its buyer came from.
+- **AI assistants** were already a channel (ChatGPT, Perplexity, Claude,
+  Gemini, Copilot by referrer or UTM): marked done.
+- **Not done**: goals and conversions, importing GA, Umami or Plausible
+  history (next pull requests), time on app screens.
 
 ## Fast screens with a long history (2026-12-16)
 

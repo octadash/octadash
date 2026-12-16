@@ -41,7 +41,11 @@ export interface PaddleSubscription {
   created_at: string
   canceled_at: string | null
   custom_data?: Record<string, unknown> | null
-  items: { price: PaddlePrice; quantity: number }[]
+  items: {
+    price: PaddlePrice
+    quantity: number
+    trial_dates?: { starts_at: string; ends_at: string } | null
+  }[]
 }
 
 interface PaddleList<T> {
@@ -116,6 +120,12 @@ const SUBSCRIPTION_STATUS: Record<string, SubscriptionStatus> = {
   canceled: 'canceled',
 }
 
+/** When the subscription's trial ends: the latest of its items' trials, or null without one. */
+function trialEndOf(s: PaddleSubscription): Date | null {
+  const ends = s.items.flatMap((i) => (i.trial_dates?.ends_at ? [i.trial_dates.ends_at] : []))
+  return ends.length > 0 ? new Date(ends.sort().at(-1) as string) : null
+}
+
 export function paddleSubscription(s: PaddleSubscription): MoneySubscription {
   const status = SUBSCRIPTION_STATUS[s.status] ?? 'active'
   return {
@@ -135,6 +145,7 @@ export function paddleSubscription(s: PaddleSubscription): MoneySubscription {
     customer: s.customer_id,
     startedAt: new Date(s.started_at ?? s.created_at),
     canceledAt: status === 'canceled' ? new Date(s.canceled_at ?? s.created_at) : null,
+    trialEnd: trialEndOf(s),
     products: [...new Set(s.items.map((i) => i.price.product_id))],
     tag: tagOf(s.custom_data),
   }

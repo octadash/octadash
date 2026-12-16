@@ -5,6 +5,7 @@ import {
   type MoneyGateway,
   type MoneyPayment,
   type MoneySubscription,
+  type PaymentDispute,
   type PaymentStatus,
   WebhookSignatureError,
 } from './types'
@@ -132,7 +133,19 @@ export function asaasPayment(p: AsaasPayment, event?: { name: string; at: Date }
     failure: status === 'failed' ? (event?.name ?? p.status) : '',
     products: [],
     tag: p.externalReference ?? '',
+    ...(DISPUTE[p.status] ? { dispute: DISPUTE[p.status] } : {}),
   }
+}
+
+/**
+ * Chargebacks: open while the card network decides; won while Asaas waits to
+ * get the money back (still counted as given back until the payment is
+ * received again).
+ */
+const DISPUTE: Record<string, PaymentDispute> = {
+  CHARGEBACK_REQUESTED: 'open',
+  CHARGEBACK_DISPUTE: 'open',
+  AWAITING_CHARGEBACK_REVERSAL: 'won',
 }
 
 const CYCLES: Record<string, [string, number]> = {
