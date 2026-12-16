@@ -1977,6 +1977,7 @@
       "page": "Página",
       "entry": "Página de entrada",
       "exit": "Página de saída",
+      "goal": "Meta",
       "country": "País",
       "device": "Dispositivo",
       "browser": "Navegador",
@@ -2087,6 +2088,43 @@
       "label": "Fora do normal",
       "pageviewsDropped": "Visualizações caíram em {product}: {count} nas últimas 24 horas, {percent}% abaixo das {expected} de um dia normal, enquanto o servidor manteve o ritmo.",
       "see": "Ver por quê"
+    },
+    "goals": {
+      "title": "Metas",
+      "intro": "Páginas e eventos que você quer que os visitantes alcancem. Escolha uma para ver só as visitas que chegaram lá: as listas passam a mostrar de onde vieram esses visitantes.",
+      "empty": "Nenhuma meta ainda. Adicione a página que agradece a compra ou o evento de cadastro para ver quantos visitantes chegam lá, e de onde.",
+      "emptyMany": "Nenhuma meta nestes produtos. Abra um produto para adicionar a página ou o evento que você quer que os visitantes alcancem.",
+      "new": "Nova meta",
+      "newTitle": "Nova meta",
+      "editTitle": "Editar meta",
+      "edit": "Editar {name}",
+      "filter": "Mostrar só as visitas que alcançaram {name}",
+      "visitors": "{count, plural, one {# visitante} other {# visitantes}}",
+      "name": "Nome",
+      "namePlaceholder": "Comprou um plano",
+      "kind": "Alcançada quando",
+      "kindInfoLabel": "Sobre o que conta como alcançar uma meta",
+      "kindInfo": "Uma página conta quando o visitante a vê; use * para qualquer parte, como em /checkout/*/pronto. Um evento conta quando o script ou o app o envia, como signed_up.",
+      "kinds": {
+        "page": "Página",
+        "event": "Evento"
+      },
+      "page": "Página",
+      "pageHint": "Um caminho; * vale qualquer parte.",
+      "event": "Evento",
+      "eventHint": "O nome que o app manda com track().",
+      "delete": "Apagar meta",
+      "cancel": "Cancelar",
+      "save": "Salvar",
+      "create": "Adicionar meta",
+      "errors": {
+        "notFound": "Este produto não foi encontrado.",
+        "name": "Dê à meta um nome de até 80 caracteres.",
+        "kind": "Escolha página ou evento.",
+        "match": "Diga qual página ou evento, até 300 caracteres.",
+        "full": "Um produto guarda até 20 metas. Apague uma antes.",
+        "taken": "Este produto já tem uma meta para esta página ou evento."
+      }
     }
   },
   "trafficSetup": {
@@ -6732,6 +6770,7 @@
       "security": "Segurança",
       "account": "Própria conta",
       "status": "Páginas de status",
+      "goal": "Metas",
       "oncall": "Plantão",
       "deploy": "Deploys"
     },

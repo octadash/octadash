@@ -1,6 +1,9 @@
 import {
+  type GoalCount,
   getOrganizationSettings,
+  goalConversions,
   listConnectionProjects,
+  listGoals,
   listOpenIncidents,
   listOrgAreas,
   listProjects,
@@ -18,6 +21,7 @@ import {
   trafficReturning,
   trafficSeries,
   trafficSummary,
+  usageEvents,
 } from '@octadash/db'
 import type { PeriodChoice } from '@/lib/period'
 import { type TrafficPeriod, trafficPeriod } from '@/lib/traffic'
@@ -60,6 +64,17 @@ export interface TrafficList {
   total: number
 }
 
+/** A goal with how many reached it in the period, with the page's filters. */
+export interface TrafficGoalRow extends GoalCount {
+  id: string
+  projectId: string
+  name: string
+  kind: 'page' | 'event'
+  match: string
+  /** Visitors who reached it over the visitors of its product; null without visitors. */
+  rate: number | null
+}
+
 export interface TrafficData {
   period: TrafficPeriod
   timeZone: string
@@ -81,6 +96,9 @@ export interface TrafficData {
    */
   revenuePerVisitor: RevenuePerVisitor | 'filtered' | null
   lists: Partial<Record<TrafficDimension, TrafficList>>
+  goals: TrafficGoalRow[]
+  /** For one product: its events, offered when making a goal. */
+  events: string[]
   /** False when ClickHouse did not answer: the page says numbers are missing. */
   complete: boolean
   /** Open "Page views dropped" signals of the products in scope. */
@@ -107,14 +125,16 @@ export async function loadTraffic(
   now = new Date(),
 ): Promise<TrafficData> {
   const { db, clickhouse } = services()
-  const [settings, allProjects, allSources, areas, incidents, moneyLinks] = await Promise.all([
-    getOrganizationSettings(db, orgId),
-    listProjects(db, orgId),
-    listTrafficSources(db, orgId),
-    listOrgAreas(db, orgId),
-    listOpenIncidents(db, orgId),
-    listConnectionProjects(db, orgId),
-  ])
+  const [settings, allProjects, allSources, areas, incidents, moneyLinks, allGoals] =
+    await Promise.all([
+      getOrganizationSettings(db, orgId),
+      listProjects(db, orgId),
+      listTrafficSources(db, orgId),
+      listOrgAreas(db, orgId),
+      listOpenIncidents(db, orgId),
+      listConnectionProjects(db, orgId),
+      listGoals(db, orgId, projectIds),
+    ])
   const timeZone = settings.timeZone
   const period = trafficPeriod(choice, now, timeZone)
   const keep = (id: string) => projectIds === null || projectIds.includes(id)
@@ -128,6 +148,7 @@ export async function loadTraffic(
     to: period.to,
     timeZone,
     filters,
+    goals: allGoals,
   }
   const previousScope = { ...scope, ...period.previous }
 
@@ -173,6 +194,8 @@ export async function loadTraffic(
     online,
     lists,
     money,
+    reached,
+    events,
   ] = await Promise.all([
     safe(() => trafficSummary(clickhouse, scope), empty),
     safe(() => trafficSummary(clickhouse, previousScope), empty),
@@ -205,6 +228,19 @@ export async function loadTraffic(
       }),
     ),
     moneyWork,
+    safe(() => goalConversions(clickhouse, scope, allGoals), new Map<string, GoalCount>()),
+    projects.length === 1
+      ? safe(
+          () =>
+            usageEvents(
+              clickhouse,
+              { orgId, projectIds: scope.projectIds ?? [], from: period.from, to: period.to },
+              [],
+              100,
+            ).then((rows) => rows.map((r) => r.event)),
+          [],
+        )
+      : Promise.resolve([]),
   ])
 
   const share = (r: { visitors: number; returning: number } | null) =>
@@ -214,6 +250,8 @@ export async function loadTraffic(
     timeOnPage: e.timedViews > 0 ? e.viewMs / e.timedViews / 1000 : null,
   })
   const productRows = lists.find(([d]) => d === 'product')?.[1].rows ?? []
+  const visitorsOf = (projectId: string) =>
+    several ? (productRows.find((r) => r.value === projectId)?.visitors ?? 0) : summary.visitors
   const moneyVisitors = several
     ? productRows.filter((r) => moneyIds.includes(r.value)).reduce((n, r) => n + r.visitors, 0)
     : summary.visitors
@@ -250,6 +288,14 @@ export async function loadTraffic(
             ? { value: money.totals.revenue / moneyVisitors, currency: money.currency }
             : null,
     lists: Object.fromEntries(lists),
+    goals: allGoals
+      .filter((g) => keep(g.projectId))
+      .map((g) => {
+        const count = reached.get(g.id) ?? { visitors: 0, completions: 0 }
+        const visitors = visitorsOf(g.projectId)
+        return { ...g, ...count, rate: visitors > 0 ? count.visitors / visitors : null }
+      }),
+    events,
     complete,
     signals: incidents
       .filter((i) => i.kind === 'pageviews_dropped' && keep(i.project_id))

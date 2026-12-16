@@ -96,6 +96,22 @@ time on page; entry pages (where visits started) and exit pages (where they
 ended) with their bounce rate. Any row filters the whole page, and
 **Details** lists every value with a CSV download. Through MCP: `traffic`.
 
+## Goals
+
+A goal is a page or an event you want visitors to reach: the page that thanks
+for a purchase (`/thanks`), any step that ends a checkout (`/checkout/*/done`,
+where `*` stands for any part), or an event the script or the app sends
+(`signed_up`). **Goals** on a product's Traffic page lists each one with the
+visitors who reached it in the period and the share of the product's visitors
+that is.
+
+Choose a goal to keep only the visits that reached it: every number and list
+of the page follows, so Channels and Referrers then say where converting
+visitors came from, and the entry pages where they started. Owners, admins
+and members add, change and delete goals (**New goal**, the pencil); viewers
+see them. A product keeps up to 20. Through MCP: `goals`, `save_goal`,
+`delete_goal`, and `goal` on `traffic`.
+
 ## What is stored
 
 Path, referrer, UTM tags, browser, system, device and country. The visitor's

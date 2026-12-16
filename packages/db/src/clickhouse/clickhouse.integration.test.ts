@@ -11,6 +11,8 @@ import { sourceActivity } from './sources'
 import { insertSpans } from './spans'
 import {
   fillSeries,
+  goalConversions,
+  goalPattern,
   lastPageview,
   onlineNow,
   trafficBreakdown,
@@ -437,6 +439,73 @@ describe.skipIf(!url)('clickhouse (needs CLICKHOUSE_URL)', () => {
     expect(
       await trafficSummary(client, { ...scope, filters: [{ dimension: 'exit', value: '/' }] }),
     ).toMatchObject({ pageviews: 1, visitors: 1 })
+  })
+
+  it('counts goals and filters the page to the visits that reached one', async () => {
+    const siteOrg = crypto.randomUUID()
+    const site = crypto.randomUUID()
+    const day = new Date('2026-11-23T00:00:00Z')
+    const at = (minutes: number) => toClickHouseTime(new Date(day.getTime() + minutes * 60_000))
+    const row = (event: string, visitor: string, path: string, minutes: number, extra = {}) => ({
+      org_id: siteOrg,
+      project_id: site,
+      source_id: crypto.randomUUID(),
+      uuid: crypto.randomUUID(),
+      timestamp: at(minutes),
+      received_at: at(minutes),
+      event,
+      distinct_id: '',
+      session_id: '',
+      properties: '{}',
+      visitor_id: visitor,
+      path,
+      is_bot: 0,
+      ...extra,
+    })
+    await insertEvents(client, [
+      row('$pageview', 'a', '/', 1, { referrer_host: 'www.google.com' }),
+      row('$pageview', 'a', '/checkout/42/done', 2),
+      row('signed_up', 'a', '/checkout/42/done', 2),
+      row('$pageview', 'b', '/', 3, { referrer_host: 't.co' }),
+      row('$pageview', 'b', '/checkout_done', 4),
+      row('$pageview', 'c', '/', 5),
+      { ...row('$pageview', 'bot', '/checkout/1/done', 6), is_bot: 1 },
+    ])
+    const goals = [
+      {
+        id: crypto.randomUUID(),
+        projectId: site,
+        kind: 'page' as const,
+        match: '/checkout/*/done',
+      },
+      { id: crypto.randomUUID(), projectId: site, kind: 'event' as const, match: 'signed_up' },
+      { id: crypto.randomUUID(), projectId: site, kind: 'page' as const, match: '/checkout_done' },
+    ]
+    const scope = {
+      orgId: siteOrg,
+      projectIds: [site],
+      from: day,
+      to: new Date(day.getTime() + 86_400_000),
+      goals,
+    }
+    const counts = await goalConversions(client, scope, goals)
+    expect(goals.map((g) => counts.get(g.id))).toEqual([
+      { visitors: 1, completions: 1 },
+      { visitors: 1, completions: 1 },
+      // `_` is literal: /checkout/1/done does not match, and the bot is left out.
+      { visitors: 1, completions: 1 },
+    ])
+    expect(goalPattern('/a_b%*')).toBe('/a\\_b\\%%')
+    const reached = {
+      ...scope,
+      filters: [{ dimension: 'goal' as const, value: goals[0]?.id ?? '' }],
+    }
+    expect(await trafficSummary(client, reached)).toMatchObject({ pageviews: 2, visitors: 1 })
+    const channels = await trafficBreakdown(client, reached, 'channel')
+    expect(channels.map((c) => [c.value, c.visitors])).toEqual([['search', 1]])
+    expect(
+      await trafficSummary(client, { ...reached, filters: [{ dimension: 'goal', value: 'gone' }] }),
+    ).toMatchObject({ pageviews: 0 })
   })
 
   it('counts traffic for all products, a list or one, without bots', async () => {

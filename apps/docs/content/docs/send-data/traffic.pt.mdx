@@ -95,6 +95,22 @@ tempo na página; páginas de entrada (onde a visita começou) e de saída (onde
 terminou) com a taxa de rejeição. Qualquer linha filtra a página toda, e
 **Detalhes** lista todos os valores com download em CSV. Pelo MCP: `traffic`.
 
+## Metas
+
+Uma meta é uma página ou um evento que você quer que os visitantes alcancem: a
+página que agradece a compra (`/obrigado`), qualquer passo que termina um
+checkout (`/checkout/*/pronto`, onde `*` vale qualquer parte) ou um evento que
+o script ou o app envia (`signed_up`). **Metas**, na página de Tráfego de um
+produto, lista cada uma com os visitantes que chegaram lá no período e a parte
+dos visitantes do produto que isso representa.
+
+Escolha uma meta para ficar só com as visitas que a alcançaram: todos os
+números e listas da página acompanham, então Canais e Origens passam a dizer
+de onde vieram os visitantes que converteram, e as páginas de entrada onde
+começaram. Donos, admins e membros adicionam, mudam e apagam metas (**Nova
+meta**, o lápis); leitores veem. Um produto guarda até 20. Pelo MCP: `goals`,
+`save_goal`, `delete_goal` e `goal` no `traffic`.
+
 ## O que é guardado
 
 Caminho, site de onde a pessoa veio (referrer), UTMs, navegador, sistema, aparelho e país. O

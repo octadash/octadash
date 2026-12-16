@@ -2,6 +2,7 @@ import {
   getGroupBySlug,
   getOrganizationSettings,
   getProjectBySlug,
+  listGoals,
   listProjects,
   type TrafficDimension,
   trafficBreakdown,
@@ -75,6 +76,7 @@ export async function GET(request: Request) {
       to: period.to,
       timeZone: settings.timeZone,
       filters: parseFilters(url.searchParams.getAll('f')),
+      goals: await listGoals(db, org.id, projectIds),
     },
     dimension as TrafficDimension,
     {

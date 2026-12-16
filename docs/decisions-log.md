@@ -1950,3 +1950,16 @@ The first Traffic items of the backlog's "high" list.
   Gemini, Copilot by referrer or UTM): marked done.
 - **Not done**: goals and conversions, importing GA, Umami or Plausible
   history (next pull requests), time on app screens.
+
+## Site goals (2026-12-16)
+
+- **A goal is a page or an event of one product** (`traffic_goal`, up to 20
+  each, one per page or event): pages match with `*` for any part, the rest
+  literal; events by name. Key events stayed as they are: they mark what
+  matters in Product usage, goals what a site wants visitors to reach.
+- **Conversion by channel, source or page is a filter**, not a new report:
+  choosing a goal keeps only the visits (visitor and day) that reached it, so
+  every list of the page answers "where did converting visitors come from".
+  The rate is visitors who reached it over the product's visitors.
+- **Not done**: goal values (revenue per goal), funnels of pages on the
+  Traffic page (Product usage has funnels), goals over several products.

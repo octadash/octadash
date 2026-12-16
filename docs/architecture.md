@@ -351,6 +351,9 @@ package covers JavaScript errors, with debug ids read from
   `clickhouse/traffic.ts`), with the visit's page view count for the bounce
   rate. Time on page reads `$pageleave` events: the longest `$duration_ms` per
   `$view_id`, capped at 30 minutes.
+- Goals (`traffic_goal`) are read with `goalConversions`; a `goal` filter keeps
+  the visits that reached one (`(visitor, day) IN (...)`), so every Traffic
+  query follows it. The scope carries the goals a filter may name.
 
 ### Product usage
 

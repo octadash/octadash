@@ -1977,6 +1977,7 @@
       "page": "Page",
       "entry": "Entry page",
       "exit": "Exit page",
+      "goal": "Goal",
       "country": "Country",
       "device": "Device",
       "browser": "Browser",
@@ -2087,6 +2088,43 @@
       "label": "Out of normal",
       "pageviewsDropped": "Page views dropped on {product}: {count} in the last 24 hours, {percent}% under the {expected} of a usual day, while the server kept its pace.",
       "see": "See why"
+    },
+    "goals": {
+      "title": "Goals",
+      "intro": "Pages and events you want visitors to reach. Choose one to see only the visits that reached it: the lists then show where those visitors came from.",
+      "empty": "No goals yet. Add the page that thanks for a purchase or the event of a sign-up to see how many visitors get there, and from where.",
+      "emptyMany": "No goals in these products. Open one product to add the page or the event you want visitors to reach.",
+      "new": "New goal",
+      "newTitle": "New goal",
+      "editTitle": "Edit goal",
+      "edit": "Edit {name}",
+      "filter": "Show only the visits that reached {name}",
+      "visitors": "{count, plural, one {# visitor} other {# visitors}}",
+      "name": "Name",
+      "namePlaceholder": "Bought a plan",
+      "kind": "Reached when",
+      "kindInfoLabel": "About what counts as reaching a goal",
+      "kindInfo": "A page counts when a visitor sees it; use * for any part, as in /checkout/*/done. An event counts when the script or the app sends it, as in signed_up.",
+      "kinds": {
+        "page": "Page",
+        "event": "Event"
+      },
+      "page": "Page",
+      "pageHint": "A path; * stands for any part.",
+      "event": "Event",
+      "eventHint": "The name the app sends with track().",
+      "delete": "Delete goal",
+      "cancel": "Cancel",
+      "save": "Save",
+      "create": "Add goal",
+      "errors": {
+        "notFound": "This product was not found.",
+        "name": "Give the goal a name of up to 80 characters.",
+        "kind": "Choose page or event.",
+        "match": "Say which page or event, up to 300 characters.",
+        "full": "A product keeps up to 20 goals. Delete one first.",
+        "taken": "This product already has a goal for this page or event."
+      }
     }
   },
   "trafficSetup": {
@@ -6732,6 +6770,7 @@
       "security": "Security",
       "account": "Own account",
       "status": "Status pages",
+      "goal": "Goals",
       "oncall": "On call",
       "deploy": "Deploys"
     },

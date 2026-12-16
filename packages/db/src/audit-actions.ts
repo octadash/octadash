@@ -23,6 +23,7 @@ export const AUDIT_ITEMS = [
   'data',
   'security',
   'status',
+  'goal',
   'deploy',
   'account',
   'oncall',
@@ -196,6 +197,8 @@ export const AUDIT_ACTIONS = {
   save_maintenance: ['status', 'change'],
   end_maintenance: ['status', 'stop'],
   delete_maintenance: ['status', 'delete'],
+  save_goal: ['goal', 'change'],
+  delete_goal: ['goal', 'delete'],
   // Deploys
   record_deploy: ['deploy', 'create'],
   connect_deploys: ['deploy', 'connect'],

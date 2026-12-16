@@ -18,6 +18,35 @@ export interface TrafficScope {
   timeZone?: string
   /** "Source is Google and country is BR": every number of the page follows them. */
   filters?: TrafficFilter[]
+  /** The goals a `goal` filter may name, by id. */
+  goals?: GoalRule[]
+}
+
+/** A goal as the queries read it: a page (`*` for any part) or an event of one product. */
+export interface GoalRule {
+  id: string
+  projectId: string
+  kind: 'page' | 'event'
+  match: string
+}
+
+/** A page pattern for LIKE: `*` is any part, the rest is literal. */
+export function goalPattern(match: string) {
+  return match.replace(/[\\%_]/g, (c) => `\\${c}`).replaceAll('*', '%')
+}
+
+/** Events that reach a goal; `n` names its parameters (`<n>p` product, `<n>m` match). */
+function goalCondition(goal: GoalRule, n: string) {
+  return goal.kind === 'page'
+    ? `(project_id = {${n}p:UUID} AND ${PAGEVIEW} AND path LIKE {${n}m:String})`
+    : `(project_id = {${n}p:UUID} AND event = {${n}m:String})`
+}
+
+function goalParams(goal: GoalRule, n: string) {
+  return {
+    [`${n}p`]: goal.projectId,
+    [`${n}m`]: goal.kind === 'page' ? goalPattern(goal.match) : goal.match,
+  }
 }
 
 /** One filter of the Traffic page: a row someone clicked. */
@@ -85,12 +114,20 @@ const VIEW_KEY = `if(JSONExtractString(properties, '$view_id') != '', JSONExtrac
 
 function filterSql(scope: TrafficScope) {
   return (scope.filters ?? [])
-    .map((filter, i) =>
-      VISIT_DIMENSIONS.has(filter.dimension)
+    .map((filter, i) => {
+      if (filter.dimension === 'goal') {
+        // The visits (visitor and day) that reached the goal: every page of them.
+        const goal = scope.goals?.find((g) => g.id === filter.value)
+        if (!goal) return 'AND 0'
+        return `AND (${VISITOR}, toDate(timestamp, {tz:String})) IN (
+            SELECT ${VISITOR}, toDate(timestamp, {tz:String}) FROM events
+            WHERE ${base(scope)} AND is_bot = 0 AND ${goalCondition(goal, `f${i}`)})`
+      }
+      return VISIT_DIMENSIONS.has(filter.dimension)
         ? `AND (${VISITOR}, toDate(timestamp, {tz:String})) IN (
             SELECT v, d FROM (${VISITS(scope, filter.dimension)}) WHERE origin = {f${i}:String})`
-        : `AND ${columnOf(filter.dimension)} = {f${i}:String}`,
-    )
+        : `AND ${columnOf(filter.dimension)} = {f${i}:String}`
+    })
     .join('\n    ')
 }
 
@@ -107,6 +144,13 @@ function params(scope: TrafficScope) {
     to: toClickHouseTime(scope.to),
     tz: scope.timeZone ?? 'UTC',
     ...Object.fromEntries((scope.filters ?? []).map((f, i) => [`f${i}`, f.value])),
+    ...Object.assign(
+      {},
+      ...(scope.filters ?? []).map((f, i) => {
+        const goal = f.dimension === 'goal' && scope.goals?.find((g) => g.id === f.value)
+        return goal ? goalParams(goal, `f${i}`) : {}
+      }),
+    ),
   }
 }
 
@@ -336,7 +380,8 @@ export const TRAFFIC_DIMENSIONS = {
 } as const
 
 export type TrafficDimension = keyof typeof TRAFFIC_DIMENSIONS | 'entry' | 'exit'
-export type TrafficFilterDimension = TrafficDimension
+/** A filter can also keep the visits that reached a goal (its id as the value). */
+export type TrafficFilterDimension = TrafficDimension | 'goal'
 
 export interface TrafficRow {
   /** Empty means unknown: direct visits for `source`, no proxy header for `country`. */
@@ -630,4 +675,45 @@ export async function pageviewNormals(
     spans: counts(spansBy.get(row.project)),
     logs: counts(logsBy.get(row.project)),
   }))
+}
+
+export interface GoalCount {
+  /** Visitors who reached it in the period. */
+  visitors: number
+  /** Times it was reached: page views of the page, or events. */
+  completions: number
+}
+
+/**
+ * Visitors who reached each goal and how many times, with the page's
+ * filters. Bots are left out.
+ */
+export async function goalConversions(
+  client: ClickHouseClient,
+  scope: TrafficScope,
+  goals: GoalRule[],
+): Promise<Map<string, GoalCount>> {
+  const counts = new Map<string, GoalCount>()
+  if (goals.length === 0 || scope.projectIds?.length === 0) return counts
+  const parts = goals.map((goal, i) => goalCondition(goal, `g${i}`))
+  const result = await client.query({
+    query: `
+      SELECT
+        ${parts.map((c, i) => `uniqIf(${VISITOR}, ${c}) AS v${i}, countIf(${c}) AS n${i}`).join(',\n        ')}
+      FROM events
+      WHERE ${where(scope)} AND is_bot = 0 AND (${parts.join(' OR ')})`,
+    query_params: {
+      ...params(scope),
+      ...Object.assign({}, ...goals.map((goal, i) => goalParams(goal, `g${i}`))),
+    },
+    format: 'JSONEachRow',
+  })
+  const [row] = await result.json<Record<string, string>>()
+  goals.forEach((goal, i) => {
+    counts.set(goal.id, {
+      visitors: Number(row?.[`v${i}`] ?? 0),
+      completions: Number(row?.[`n${i}`] ?? 0),
+    })
+  })
+  return counts
 }
