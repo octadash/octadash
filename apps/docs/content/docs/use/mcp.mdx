@@ -176,6 +176,8 @@ the assistant sees.
 | `accept_finding` | Monitors: write | Accepts the risk of one finding, with the reason, or takes it back (`accepted: false`). |
 | `subdomains` | Monitors: read | The subdomains certificate transparency logs show under the monitored domains, each with its product, not assigned or set aside, and whether it is new. |
 | `set_subdomains` | Monitors: write | Assigns subdomains to a product, sets them aside (not a product) or puts them back as not assigned. |
+| `domains` | Monitors: read | The domains the monitors use, each with its proof (DNS, owner, pending or none) and the TXT record to add. |
+| `prove_domain` | Monitors: write | Starts proving a domain (gives the TXT record), checks the record now, confirms as the owner (installs without open sign-up) or forgets the proof. |
 | `set_service_watch` | Alerts: write | How Service went quiet watches one service of a product: `auto`, `off` (it logs only when it starts or fails) or `fixed` minutes. |
 | `set_daily_summary` | Alerts: write | Turns the daily summary on or off, its hour and its channels. |
 | `take_emergencies` | Alerts: write | "I'm on it" on open emergencies, as you. |

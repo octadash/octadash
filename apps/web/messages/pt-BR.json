@@ -5851,6 +5851,39 @@
       "notAssigned": "Sem produto",
       "ignored": "Deixado de lado",
       "pickBoth": "Marque pelo menos um subdomínio e escolha o que fazer com eles."
+    },
+    "domains": {
+      "heading": "Domínios",
+      "count": "{proved} de {total} provados",
+      "intro": "Os domínios que os seus monitores usam. Toda checagem acima é passiva e roda em qualquer um deles. As próximas checagens (arquivos .env ou .git expostos, portas de banco abertas para a internet) mandam mais do que um visitante mandaria, então só vão rodar em domínios provados como seus, com um registro DNS. Provar agora já deixa pronto.",
+      "domain": "Domínio",
+      "state": "Prova",
+      "states": {
+        "dns": "Provado por DNS",
+        "owner": "Confirmado pelo dono",
+        "pending": "Esperando o registro",
+        "none": "Não provado"
+      },
+      "since": "desde {date}",
+      "lastLooked": "olhado {date}",
+      "prove": "Provar",
+      "details": "Detalhes",
+      "title": "Provar que {domain} é seu",
+      "body": "Adicione este registro TXT no seu provedor de DNS (Cloudflare, Registro.br, onde você registrou). O Octadash procura por ele a cada 10 minutos por duas semanas, depois uma vez por dia: tirar o registro desfaz a prova. Ele não muda nada no seu site nem no seu email.",
+      "name": "Nome",
+      "value": "Valor",
+      "copy": "Copiar",
+      "copied": "Copiado",
+      "check": "Checar agora",
+      "confirm": "Confirmar que é meu",
+      "confirmBody": "Esta instalação não tem cadastro aberto: toda conta é sua ou convidada, então como dono você pode confirmar em vez de adicionar o registro.",
+      "remove": "Esquecer esta prova",
+      "close": "Fechar",
+      "found": "Achado: o domínio está provado.",
+      "notFound": "O registro ainda não está lá. Mudanças de DNS podem levar alguns minutos; o Octadash continua procurando.",
+      "dnsFailed": "O DNS não respondeu. Tente de novo daqui a pouco.",
+      "ownerOnly": "Só o dono pode confirmar, e só em uma instalação sem cadastro aberto.",
+      "unknown": "Este domínio não é um dos que os seus monitores usam."
     }
   },
   "uptimeLocations": {

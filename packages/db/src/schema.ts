@@ -40,6 +40,7 @@ export interface Database {
   subdomain: SubdomainTable
   subdomain_scan: SubdomainScanTable
   project_domain: ProjectDomainTable
+  domain_proof: DomainProofTable
   person_deletion: PersonDeletionTable
   uptime_location: UptimeLocationTable
   fx_rate: FxRateTable
@@ -417,6 +418,21 @@ export interface ProjectDomainTable {
   project_id: string
   org_id: string
   domain: string
+}
+
+/** A domain an organization proved is its own (migration 0054). */
+export interface DomainProofTable {
+  id: string
+  org_id: string
+  domain: string
+  /** The value of the TXT record at `_octadash.<domain>`. */
+  token: string
+  /** How it was proved; null while pending. */
+  method: 'dns' | 'owner' | null
+  verified_at: Date | null
+  confirmed_by: string | null
+  checked_at: Date | null
+  created_at: Generated<Date>
 }
 
 export interface PersonDeletionTable {

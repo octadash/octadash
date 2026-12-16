@@ -754,11 +754,12 @@ Step 1 (built): the findings, the Security page for one product, a group or
 all, accept with a reason and undo, headers and cookies, SPF and DMARC, and
 domain expiry through RDAP with its emergency rule (14 days).
 
-Step 2 (building, 2026-12-16): full TLS; one rule per severity (critical an
+Step 2 (built, 2026-12-16): full TLS; one rule per severity (critical an
 emergency, high and medium signals, low off) that opens on new or returning
 findings and ends when they are fixed or accepted; subdomains from certificate
 transparency with "found, not assigned"; orphan subdomains; domain proof by DNS
-TXT, ready for the active checks.
+TXT (or the owner's word where sign-up is closed), ready for the active checks.
+Next: revoked certificates, then the active checks on proved domains.
 
 | Item                                                                                                                                                       | Source                                       | Priority                        |
 | ---------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------- | ------------------------------- |
