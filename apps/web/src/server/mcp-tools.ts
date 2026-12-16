@@ -48,7 +48,7 @@ import {
   sourcesLastData,
   type TokenScopes,
   traceEndpoints,
-  trafficBreakdown,
+  trafficLists,
   trafficSummary,
   usageClients,
   usageEvents,
@@ -406,17 +406,27 @@ const READ_AND_ADD_TOOLS: Tool[] = [
       const from = new Date(to.getTime() - days * 86_400_000)
       const before = new Date(from.getTime() - days * 86_400_000)
       const scope = { orgId, projectIds: chosen.map((p) => p.id), from, to }
-      const [now, previous, pages, sources, channels, countries, products, incidents] =
-        await Promise.all([
-          trafficSummary(clickhouse, scope),
-          trafficSummary(clickhouse, { ...scope, from: before, to: from }),
-          trafficBreakdown(clickhouse, scope, 'page', top),
-          trafficBreakdown(clickhouse, scope, 'source', top),
-          trafficBreakdown(clickhouse, scope, 'channel', top),
-          trafficBreakdown(clickhouse, scope, 'country', top),
-          chosen.length > 1 ? trafficBreakdown(clickhouse, scope, 'product', top) : [],
-          listOpenIncidents(db, orgId),
-        ])
+      const [now, previous, lists, incidents] = await Promise.all([
+        trafficSummary(clickhouse, scope),
+        trafficSummary(clickhouse, { ...scope, from: before, to: from }),
+        trafficLists(clickhouse, scope, {
+          page: top,
+          source: top,
+          channel: top,
+          country: top,
+          ...(chosen.length > 1 ? { product: top } : {}),
+        }),
+        listOpenIncidents(db, orgId),
+      ])
+      const listOf = (d: 'page' | 'source' | 'channel' | 'country' | 'product') =>
+        lists[d]?.rows ?? []
+      const [pages, sources, channels, countries, products] = [
+        listOf('page'),
+        listOf('source'),
+        listOf('channel'),
+        listOf('country'),
+        listOf('product'),
+      ]
       const rows = (list: { value: string; visitors: number; pageviews: number }[]) =>
         list.map((r) => ({
           value: r.value || '(none)',

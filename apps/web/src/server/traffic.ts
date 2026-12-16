@@ -7,15 +7,13 @@ import {
   onlineNow,
   type TrafficDimension,
   type TrafficFilter,
+  type TrafficList,
   type TrafficPoint,
-  type TrafficRow,
   type TrafficScope,
   type TrafficSummary,
-  trafficBreakdown,
-  trafficDistinct,
+  trafficLists,
   trafficReturning,
-  trafficSeries,
-  trafficSummary,
+  trafficTotalsAndSeries,
 } from '@octadash/db'
 import type { PeriodChoice } from '@/lib/period'
 import { type TrafficPeriod, trafficPeriod } from '@/lib/traffic'
@@ -38,12 +36,6 @@ export const LIST_ROWS = 6
 export interface TrafficTotals extends TrafficSummary {
   /** Share of returning visitors, when some source in scope counts them. */
   returning: number | null
-}
-
-export interface TrafficList {
-  rows: TrafficRow[]
-  /** Different values in the period: "184 sources". */
-  total: number
 }
 
 export interface TrafficData {
@@ -125,43 +117,37 @@ export async function loadTraffic(
     ...Object.values(TRAFFIC_CARDS).flat(),
   ]
 
-  const [summary, before, returning, returningBefore, series, previousSeries, online, lists] =
-    await Promise.all([
-      safe(() => trafficSummary(clickhouse, scope), empty),
-      safe(() => trafficSummary(clickhouse, previousScope), empty),
-      safe(() => trafficReturning(clickhouse, scope, counting), null),
-      safe(() => trafficReturning(clickhouse, previousScope, counting), null),
-      safe(() => trafficSeries(clickhouse, scope, period.bucket), []),
-      safe(() => trafficSeries(clickhouse, previousScope, period.bucket), []),
-      safe(() => onlineNow(clickhouse, scope, now), 0),
-      Promise.all(
-        dimensions.map(async (dimension) => {
-          const [rows, total] = await Promise.all([
-            safe(
-              () =>
-                trafficBreakdown(clickhouse, scope, dimension, {
-                  limit:
-                    dimension === 'product'
-                      ? projects.length
-                      : dimension === 'origin'
-                        ? sources.length
-                        : LIST_ROWS,
-                  byProduct: several,
-                }),
-              [],
-            ),
-            safe(() => trafficDistinct(clickhouse, scope, dimension, several), 0),
-          ])
-          return [dimension, { rows, total }] as const
-        }),
-      ),
-    ])
+  const none = { summary: empty, series: [] }
+  const [current, previous, returning, returningBefore, online, lists] = await Promise.all([
+    safe(() => trafficTotalsAndSeries(clickhouse, scope, period.bucket), none),
+    safe(() => trafficTotalsAndSeries(clickhouse, previousScope, period.bucket), none),
+    safe(() => trafficReturning(clickhouse, scope, counting), null),
+    safe(() => trafficReturning(clickhouse, previousScope, counting), null),
+    safe(() => onlineNow(clickhouse, scope, now), 0),
+    safe(
+      () =>
+        trafficLists(
+          clickhouse,
+          scope,
+          Object.fromEntries(
+            dimensions.map((dimension) => [
+              dimension,
+              dimension === 'product'
+                ? projects.length
+                : dimension === 'origin'
+                  ? sources.length
+                  : LIST_ROWS,
+            ]),
+          ),
+          several,
+        ),
+      {},
+    ),
+  ])
 
   const share = (r: { visitors: number; returning: number } | null) =>
     r && r.visitors > 0 ? r.returning / r.visitors : null
-  const sending = new Set(
-    (lists.find(([d]) => d === 'product')?.[1].rows ?? []).map((r) => r.value),
-  )
+  const sending = new Set((lists.product?.rows ?? []).map((r) => r.value))
   const without = several
     ? projects.filter(
         (p) =>
@@ -178,12 +164,12 @@ export async function loadTraffic(
     without,
     sources,
     counting: counting.length,
-    totals: { ...summary, returning: share(returning) },
-    previous: { ...before, returning: share(returningBefore) },
-    series,
-    previousSeries,
+    totals: { ...current.summary, returning: share(returning) },
+    previous: { ...previous.summary, returning: share(returningBefore) },
+    series: current.series,
+    previousSeries: previous.series,
     online,
-    lists: Object.fromEntries(lists),
+    lists,
     complete,
     signals: incidents
       .filter((i) => i.kind === 'pageviews_dropped' && keep(i.project_id))

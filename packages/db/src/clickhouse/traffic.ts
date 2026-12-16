@@ -51,19 +51,20 @@ function columnOf(dimension: TrafficDimension) {
 }
 
 /** Each visit (visitor and day) with the value of `dimension` on its first page view. */
+/** A visit: one visitor, one day, one product. */
 const VISITS = (scope: TrafficScope, dimension: TrafficDimension) => `
-  SELECT ${VISITOR} AS v, toDate(timestamp, {tz:String}) AS d,
+  SELECT ${VISITOR} AS v, toDate(timestamp, {tz:String}) AS d, project_id AS p,
     argMin(${columnOf(dimension)}, timestamp) AS origin
   FROM events
   WHERE ${base(scope)} AND ${PAGEVIEW} AND is_bot = 0
-  GROUP BY v, d`
+  GROUP BY v, d, p`
 
 function filterSql(scope: TrafficScope) {
   return (scope.filters ?? [])
     .map((filter, i) =>
       VISIT_DIMENSIONS.has(filter.dimension)
-        ? `AND (${VISITOR}, toDate(timestamp, {tz:String})) IN (
-            SELECT v, d FROM (${VISITS(scope, filter.dimension)}) WHERE origin = {f${i}:String})`
+        ? `AND (${VISITOR}, toDate(timestamp, {tz:String}), project_id) IN (
+            SELECT v, d, p FROM (${VISITS(scope, filter.dimension)}) WHERE origin = {f${i}:String})`
         : `AND ${columnOf(filter.dimension)} = {f${i}:String}`,
     )
     .join('\n    ')
@@ -158,6 +159,71 @@ export async function trafficSeries(
     pageviews: Number(row.pageviews),
     visitors: Number(row.visitors),
   }))
+}
+
+/**
+ * The totals and the series of one scope in a single pass: the Traffic page
+ * shows both, and two queries read every page view of the period twice. The
+ * totals merge the buckets' visitor states, so they count each visitor once
+ * over the period, as `trafficSummary` does.
+ */
+export async function trafficTotalsAndSeries(
+  client: ClickHouseClient,
+  scope: TrafficScope,
+  bucket: Bucket,
+): Promise<{ summary: TrafficSummary; series: TrafficPoint[] }> {
+  if (scope.projectIds?.length === 0) {
+    return { summary: { pageviews: 0, visitors: 0, bots: 0 }, series: [] }
+  }
+  const { start, step } = bucketSql(bucket)
+  const result = await client.query({
+    query: `
+      SELECT at, pageviews, finalizeAggregation(seen) AS visitors,
+        sum(pageviews) OVER () AS all_pageviews,
+        uniqMerge(seen) OVER () AS all_visitors,
+        sum(bots) OVER () AS all_bots
+      FROM (
+        SELECT
+          ${start}(timestamp, {tz:String}) AS at,
+          countIf(is_bot = 0) AS pageviews,
+          uniqStateIf(${VISITOR}, is_bot = 0) AS seen,
+          countIf(is_bot = 1) AS bots
+        FROM events
+        WHERE ${where(scope)} AND ${PAGEVIEW}
+        GROUP BY at
+      )
+      ORDER BY at
+      WITH FILL
+        FROM ${start}(toDateTime({from:DateTime64(3, 'UTC')}, 'UTC'), {tz:String})
+        TO toDateTime({to:DateTime64(3, 'UTC')}, 'UTC')
+        STEP ${step}`,
+    query_params: params(scope),
+    clickhouse_settings: ISO_TIMES,
+    format: 'JSONEachRow',
+  })
+  const rows = await result.json<{
+    at: string
+    pageviews: string
+    visitors: string
+    all_pageviews: string
+    all_visitors: string
+    all_bots: string
+  }>()
+  // Rows WITH FILL added carry zeros, also in the window columns.
+  const most = (pick: (row: (typeof rows)[number]) => string) =>
+    rows.reduce((max, row) => Math.max(max, Number(pick(row))), 0)
+  return {
+    summary: {
+      pageviews: most((r) => r.all_pageviews),
+      visitors: most((r) => r.all_visitors),
+      bots: most((r) => r.all_bots),
+    },
+    series: rows.map((row) => ({
+      at: new Date(row.at),
+      pageviews: Number(row.pageviews),
+      visitors: Number(row.visitors),
+    })),
+  }
 }
 
 /**
@@ -281,22 +347,159 @@ export interface BreakdownOptions {
 
 function valueExpression(dimension: TrafficDimension) {
   return VISIT_DIMENSIONS.has(dimension)
-    ? 'origin'
+    ? columnOf(dimension)
     : TRAFFIC_DIMENSIONS[dimension as keyof typeof TRAFFIC_DIMENSIONS]
 }
 
-/** The page views a breakdown reads: for visit dimensions, each with its visit's origin. */
-function rowsFor(scope: TrafficScope, dimension: TrafficDimension) {
-  if (!VISIT_DIMENSIONS.has(dimension)) {
-    return `events WHERE ${where(scope)} AND ${PAGEVIEW} AND is_bot = 0`
-  }
+/**
+ * The page views a breakdown reads, for a dimension of the page view itself
+ * (page, country, device): one row per page view, `pv` 1.
+ */
+function pageviewRows(scope: TrafficScope) {
   return `(
-      SELECT e.*, x.origin AS origin FROM events AS e
-      INNER JOIN (${VISITS(scope, dimension)}) AS x
-        ON x.v = if(e.distinct_id != '', e.distinct_id, e.visitor_id)
-       AND x.d = toDate(e.timestamp, {tz:String})
-      WHERE ${where(scope)} AND e.${PAGEVIEW} AND e.is_bot = 0
+      SELECT *, cityHash64(${VISITOR}) AS v, 1 AS pv FROM events
+      WHERE ${where(scope)} AND ${PAGEVIEW} AND is_bot = 0
     )`
+}
+
+/** The columns the visit dimensions read, from the visit's first page view. */
+const VISIT_COLUMNS = ['path', 'utm_source', 'utm_medium', 'utm_campaign', 'referrer_host']
+
+/**
+ * For a dimension of the visit (entry page, channel, source, campaign): one row
+ * per visit (visitor, day and product) carrying the columns of its first page
+ * view under their own names, so the dimension's expression reads them as it
+ * reads a page view, and how many of its page views pass the filters as `pv`.
+ * One pass over the page views, no join back to them, and the expressions
+ * (the channel's patterns) run once per visit instead of once per page view.
+ */
+function visitRows(scope: TrafficScope) {
+  const filters = scope.filters ?? []
+  const pageFilters = filters.flatMap((filter, i) =>
+    VISIT_DIMENSIONS.has(filter.dimension)
+      ? []
+      : [`${columnOf(filter.dimension)} = {f${i}:String}`],
+  )
+  const visitFilters = filters.flatMap((filter, i) =>
+    VISIT_DIMENSIONS.has(filter.dimension)
+      ? [`${columnOf(filter.dimension)} = {f${i}:String}`]
+      : [],
+  )
+  return `(
+      SELECT v, d, project_id, pv,
+        ${VISIT_COLUMNS.map((column, i) => `first.${i + 1} AS ${column}`).join(', ')}
+      FROM (
+        SELECT
+          cityHash64(${VISITOR}) AS v,
+          toDate(timestamp, {tz:String}) AS d,
+          project_id,
+          argMin(tuple(${VISIT_COLUMNS.map((column) => `toString(${column})`).join(', ')}), timestamp) AS first,
+          countIf(${pageFilters.join(' AND ') || '1'}) AS pv
+        FROM events
+        WHERE ${base(scope)} AND ${PAGEVIEW} AND is_bot = 0
+        GROUP BY v, d, project_id
+        HAVING pv > 0
+      )
+      ${visitFilters.length > 0 ? `WHERE ${visitFilters.join(' AND ')}` : ''}
+    )`
+}
+
+function rowsFor(scope: TrafficScope, dimension: TrafficDimension) {
+  return VISIT_DIMENSIONS.has(dimension) ? visitRows(scope) : pageviewRows(scope)
+}
+
+export interface TrafficList {
+  /** The top values, as `trafficBreakdown` returns them. */
+  rows: TrafficRow[]
+  /** How many different values there are, as `trafficDistinct` counts them. */
+  total: number
+}
+
+/**
+ * Several breakdowns at once, for the Traffic page: one pass over the page
+ * views for the dimensions of the page view and one for those of the visit,
+ * instead of two queries per dimension. `limits` says how many rows each
+ * dimension keeps.
+ */
+export async function trafficLists(
+  client: ClickHouseClient,
+  scope: TrafficScope,
+  limits: Partial<Record<TrafficDimension, number>>,
+  byProduct = false,
+): Promise<Partial<Record<TrafficDimension, TrafficList>>> {
+  const dimensions = Object.keys(limits) as TrafficDimension[]
+  const lists: Partial<Record<TrafficDimension, TrafficList>> = Object.fromEntries(
+    dimensions.map((d) => [d, { rows: [], total: 0 }]),
+  )
+  if (scope.projectIds?.length === 0 || dimensions.length === 0) return lists
+  const ofPage = dimensions.filter((d) => !VISIT_DIMENSIONS.has(d))
+  const ofVisit = dimensions.filter((d) => VISIT_DIMENSIONS.has(d))
+  const perProduct = (d: TrafficDimension) => byProduct && (d === 'page' || d === 'entry')
+  // One GROUPING SETS query per kind of dimension: a single pass that groups
+  // the same rows several ways. grouping(x) = 0 marks the set a row came from.
+  const grouped = (list: TrafficDimension[], rows: string) => {
+    const column = (i: number) => `c${i}`
+    const which = (pick: (d: TrafficDimension, i: number) => string, otherwise: string) =>
+      `multiIf(${list.map((d, i) => `grouping(${column(i)}) = 0, ${pick(d, i)}`).join(', ')}, ${otherwise})`
+    return `
+    SELECT dim, value, product, pageviews, visitors, total FROM (
+      SELECT dim, value, product, pageviews, visitors,
+        count() OVER (PARTITION BY dim) AS total,
+        row_number() OVER (PARTITION BY dim ORDER BY visitors DESC, pageviews DESC, value) AS rank
+      FROM (
+        SELECT
+          ${which((d) => `'${d}'`, "''")} AS dim,
+          ${which((_, i) => column(i), "''")} AS value,
+          ${which((d) => (perProduct(d) ? 'toString(project_id)' : "''"), "''")} AS product,
+          sum(pv) AS pageviews,
+          uniq(v) AS visitors
+        FROM (
+          SELECT v, pv, project_id,
+            ${list.map((d, i) => `toString(${valueExpression(d)}) AS ${column(i)}`).join(',\n            ')}
+          FROM ${rows}
+        )
+        GROUP BY GROUPING SETS (${list
+          .map((d, i) => `(${column(i)}${perProduct(d) ? ', project_id' : ''})`)
+          .join(', ')})
+      )
+    )
+    WHERE rank <= {limits:Map(String, UInt32)}[dim]
+    ORDER BY dim, rank`
+  }
+  const parts: [TrafficDimension[], string][] = [
+    [ofPage, pageviewRows(scope)],
+    [ofVisit, visitRows(scope)],
+  ]
+  const queries = parts.flatMap(([list, rows]) => (list.length > 0 ? [grouped(list, rows)] : []))
+  const results = await Promise.all(
+    queries.map(async (query) => {
+      const result = await client.query({
+        query,
+        query_params: { ...params(scope), limits },
+        format: 'JSONEachRow',
+      })
+      return result.json<{
+        dim: TrafficDimension
+        value: string
+        product: string
+        pageviews: string
+        visitors: string
+        total: string
+      }>()
+    }),
+  )
+  for (const row of results.flat()) {
+    const list = lists[row.dim]
+    if (!list) continue
+    list.total = Number(row.total)
+    list.rows.push({
+      value: row.value,
+      ...(row.product ? { product: row.product } : {}),
+      pageviews: Number(row.pageviews),
+      visitors: Number(row.visitors),
+    })
+  }
+  return lists
 }
 
 /** Top values of one dimension, by visitors. */
@@ -320,10 +523,10 @@ export async function trafficBreakdown(
       SELECT
         ${expression} AS value,
         ${perProduct ? 'toString(project_id)' : "''"} AS product,
-        count() AS pageviews,
-        uniq(${VISITOR}) AS visitors
+        sum(pv) AS pageviews,
+        uniq(v) AS visitors
       FROM ${rowsFor(scope, dimension)}
-      ${search ? `${VISIT_DIMENSIONS.has(dimension) ? 'WHERE' : 'AND'} positionCaseInsensitiveUTF8(${expression}, {search:String}) > 0` : ''}
+      ${search ? `WHERE positionCaseInsensitiveUTF8(${expression}, {search:String}) > 0` : ''}
       GROUP BY value, product
       ORDER BY visitors DESC, pageviews DESC, value
       LIMIT {limit:UInt32} OFFSET {offset:UInt32}`,

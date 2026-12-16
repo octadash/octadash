@@ -19,8 +19,8 @@ import {
   type UsageTotals,
   usageClients,
   usageEvents,
-  usageSeries,
   usageTotals,
+  usageTotalsAndSeries,
 } from '@octadash/db'
 import { type ScopeSource, scopeSources } from '@/lib/source-scope'
 import { type TrafficPeriod, trafficPeriod } from '@/lib/traffic'
@@ -138,34 +138,25 @@ export async function loadUsage(
       return fallback
     })
   const none = { people: 0, returned: 0 }
-  const [
-    totals,
-    before,
-    series,
-    previousSeries,
-    back,
-    backBefore,
-    rows,
-    cohorts,
-    seen,
-    monthly,
-    clients,
-  ] = await Promise.all([
-    safe(() => usageTotals(clickhouse, scope, signupRule, refs), NONE),
-    safe(() => usageTotals(clickhouse, previousScope, signupRule, refs), NONE),
-    safe(() => usageSeries(clickhouse, scope, period.bucket, signupRule, refs), []),
-    safe(() => usageSeries(clickhouse, previousScope, period.bucket, signupRule, refs), []),
-    safe(() => cameBackWeek1(clickhouse, scope, signupRule), none),
-    safe(() => cameBackWeek1(clickhouse, previousScope, signupRule), none),
-    safe(
-      () => usageEvents(clickhouse, scope, [period.previous, ...normalWindows(period)], 500),
-      [],
-    ),
-    safe(() => retentionCohorts(clickhouse, { ...scope, to: now }, signupRule), []),
-    safe(() => usageTotals(clickhouse, month, signupRule, refs), NONE),
-    safe(() => signupsByProduct(clickhouse, month, signupRule), null),
-    safe(() => usageClients(clickhouse, scope), []),
-  ])
+  const empty = { totals: NONE, series: [] }
+  const [thisPeriod, lastPeriod, back, backBefore, rows, cohorts, seen, monthly, clients] =
+    await Promise.all([
+      safe(() => usageTotalsAndSeries(clickhouse, scope, period.bucket, signupRule, refs), empty),
+      safe(
+        () => usageTotalsAndSeries(clickhouse, previousScope, period.bucket, signupRule, refs),
+        empty,
+      ),
+      safe(() => cameBackWeek1(clickhouse, scope, signupRule), none),
+      safe(() => cameBackWeek1(clickhouse, previousScope, signupRule), none),
+      safe(
+        () => usageEvents(clickhouse, scope, [period.previous, ...normalWindows(period)], 500),
+        [],
+      ),
+      safe(() => retentionCohorts(clickhouse, { ...scope, to: now }, signupRule), []),
+      safe(() => usageTotals(clickhouse, month, signupRule, refs), NONE),
+      safe(() => signupsByProduct(clickhouse, month, signupRule), null),
+      safe(() => usageClients(clickhouse, scope), []),
+    ])
   const funnelCounts = await Promise.all(
     funnels.map((f) =>
       safe(
@@ -250,10 +241,10 @@ export async function loadUsage(
     askSignup,
     projects,
     sending: projects.filter((p) => sendingIds.has(p.id)).length,
-    totals: { ...totals, cameBack: back },
-    previous: { ...before, cameBack: backBefore },
-    series,
-    previousSeries,
+    totals: { ...thisPeriod.totals, cameBack: back },
+    previous: { ...lastPeriod.totals, cameBack: backBefore },
+    series: thisPeriod.series,
+    previousSeries: lastPeriod.series,
     events: matching.slice(0, state.show),
     total: matching.length,
     funnels: funnels.map((f, i) => ({

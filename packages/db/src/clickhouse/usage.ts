@@ -171,6 +171,69 @@ export async function usageSeries(
   }))
 }
 
+/**
+ * The totals and the series of one scope in a single pass over its events,
+ * for the Usage page that shows both. The totals merge the buckets' states,
+ * so each person counts once over the period, as in `usageTotals`.
+ */
+export async function usageTotalsAndSeries(
+  client: ClickHouseClient,
+  scope: UsageScope,
+  bucket: Bucket,
+  signups: SignupEvents,
+  keys: KeyEventRef[],
+): Promise<{ totals: UsageTotals; series: UsagePoint[] }> {
+  if (scope.projectIds.length === 0) return { totals: NO_TOTALS, series: [] }
+  const { start, step } = bucketSql(bucket)
+  const result = await client.query({
+    query: `
+      SELECT at, finalizeAggregation(seen) AS active, signups, key_events,
+        uniqMerge(seen) OVER () AS all_active,
+        sum(signups) OVER () AS all_signups,
+        sum(key_events) OVER () AS all_key_events
+      FROM (
+        SELECT ${start}(timestamp, {tz:String}) AS at,
+          uniqStateIf(${PERSON}, ${PERSON} != '') AS seen,
+          countIf(${IS_SIGNUP}) AS signups, countIf(${IS_KEY}) AS key_events
+        FROM events WHERE ${IN_SCOPE} AND ${PRODUCT_EVENT}
+        GROUP BY at
+      )
+      ORDER BY at
+      WITH FILL
+        FROM ${start}(toDateTime({from:DateTime64(3, 'UTC')}, 'UTC'), {tz:String})
+        TO toDateTime({to:DateTime64(3, 'UTC')}, 'UTC')
+        STEP ${step}`,
+    query_params: { ...params(scope), ...signupParams(signups), keys: keyRefs(keys) },
+    clickhouse_settings: ISO_TIMES,
+    format: 'JSONEachRow',
+  })
+  const rows = await result.json<{
+    at: string
+    active: string
+    signups: string
+    key_events: string
+    all_active: string
+    all_signups: string
+    all_key_events: string
+  }>()
+  // Rows WITH FILL added carry zeros, also in the window columns.
+  const most = (pick: (row: (typeof rows)[number]) => string) =>
+    rows.reduce((max, row) => Math.max(max, Number(pick(row))), 0)
+  return {
+    totals: {
+      active: most((r) => r.all_active),
+      signups: most((r) => r.all_signups),
+      keyEvents: most((r) => r.all_key_events),
+    },
+    series: rows.map((row) => ({
+      at: new Date(row.at),
+      active: Number(row.active),
+      signups: Number(row.signups),
+      keyEvents: Number(row.key_events),
+    })),
+  }
+}
+
 export interface UsageEventRow {
   projectId: string
   event: string

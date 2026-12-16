@@ -15,10 +15,12 @@ import {
   onlineNow,
   trafficBreakdown,
   trafficDistinct,
+  trafficLists,
   trafficReturning,
   trafficSeries,
   trafficSeriesByProduct,
   trafficSummary,
+  trafficTotalsAndSeries,
 } from './traffic'
 import { TV_SLOTS, tvActivity } from './tv'
 import {
@@ -542,6 +544,35 @@ describe.skipIf(!url)('clickhouse (needs CLICKHOUSE_URL)', () => {
         (await trafficBreakdown(client, scope, 'screen')).map((r) => [r.value, r.visitors]),
       ),
     ).toEqual({ phone: 4, desktop: 1 })
+
+    // Totals and series in one pass match the two queries they replace.
+    const both = await trafficTotalsAndSeries(client, scope, 'hour')
+    expect(both.summary).toEqual(await trafficSummary(client, scope))
+    expect(both.series).toEqual(await trafficSeries(client, scope, 'hour'))
+
+    // The Traffic page reads every list in two queries: the same rows and
+    // counts as one breakdown and one count per dimension, with and without filters.
+    const dims = ['channel', 'source', 'entry', 'page', 'screen', 'country', 'product'] as const
+    for (const filtered of [
+      scope,
+      { ...scope, filters: [{ dimension: 'channel' as const, value: 'search' }] },
+    ]) {
+      for (const several of [false, true]) {
+        const wide = several ? { ...filtered, projectIds: null } : filtered
+        const lists = await trafficLists(
+          client,
+          wide,
+          Object.fromEntries(dims.map((d) => [d, 2])),
+          several,
+        )
+        for (const d of dims) {
+          expect(lists[d]?.rows).toEqual(
+            await trafficBreakdown(client, wide, d, { limit: 2, byProduct: several }),
+          )
+          expect(lists[d]?.total).toBe(await trafficDistinct(client, wide, d, several))
+        }
+      }
+    }
 
     expect(await trafficReturning(client, scope, [persistent])).toEqual({
       visitors: 4,
