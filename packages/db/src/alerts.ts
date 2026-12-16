@@ -756,6 +756,9 @@ export async function closeNotices(trx: Db, ids: string[], at: Date) {
     .execute()
 }
 
+/** What a message with buttons shows when it is sent: nobody has taken it. */
+export const NOBODY_YET = 'took:'
+
 export async function recordNotification(
   db: Db,
   input: {
@@ -770,6 +773,8 @@ export async function recordNotification(
     error?: string | null
     /** The person it was for, when it was personal. */
     userId?: string | null
+    /** The chat's own id for a message with buttons, and the message, to edit it later. */
+    chat?: { ref: string; message: unknown }
   },
 ) {
   await db
@@ -783,6 +788,13 @@ export async function recordNotification(
       event: input.event,
       ok: input.ok,
       error: input.error ?? null,
+      ...(input.chat
+        ? {
+            chat_ref: input.chat.ref,
+            chat_message: JSON.stringify(input.chat.message),
+            chat_state: NOBODY_YET,
+          }
+        : {}),
     })
     .execute()
 }

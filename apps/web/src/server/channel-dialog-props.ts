@@ -7,8 +7,12 @@ import {
   BellRingIcon,
   HashIcon,
   MailIcon,
+  MessageSquareIcon,
   MessagesSquareIcon,
   SendIcon,
+  SirenIcon,
+  SmartphoneIcon,
+  UsersIcon,
   WebhookIcon,
 } from 'lucide-react'
 import { getLocale, getTranslations } from 'next-intl/server'
@@ -24,7 +28,11 @@ export const CHANNEL_KIND: Record<string, Exclude<Kind, 'whatsapp'>> = {
   telegram: 'telegram',
   slack: 'slack',
   discord: 'discord',
+  teams: 'teams',
+  'google-chat': 'googleChat',
   ntfy: 'ntfy',
+  pushover: 'pushover',
+  pagerduty: 'pagerduty',
   webhook: 'webhook',
 }
 
@@ -33,7 +41,11 @@ export const CHANNEL_ICON = {
   telegram: SendIcon,
   slack: HashIcon,
   discord: MessagesSquareIcon,
+  teams: UsersIcon,
+  googleChat: MessageSquareIcon,
   ntfy: BellRingIcon,
+  pushover: SmartphoneIcon,
+  pagerduty: SirenIcon,
   webhook: WebhookIcon,
 }
 
@@ -81,7 +93,11 @@ export async function channelDialogProps(only?: (id: string) => boolean) {
       telegram: t('kinds.telegram'),
       slack: t('kinds.slack'),
       discord: t('kinds.discord'),
+      teams: t('kinds.teams'),
+      googleChat: t('kinds.googleChat'),
       ntfy: t('kinds.ntfy'),
+      pushover: t('kinds.pushover'),
+      pagerduty: t('kinds.pagerduty'),
       webhook: t('kinds.webhook'),
       whatsapp: t('kinds.whatsapp'),
     },
@@ -93,7 +109,11 @@ export async function channelDialogProps(only?: (id: string) => boolean) {
       telegram: t('namePlaceholders.telegram'),
       slack: t('namePlaceholders.slack'),
       discord: t('namePlaceholders.discord'),
+      teams: t('namePlaceholders.teams'),
+      googleChat: t('namePlaceholders.googleChat'),
       ntfy: t('namePlaceholders.ntfy'),
+      pushover: t('namePlaceholders.pushover'),
+      pagerduty: t('namePlaceholders.pagerduty'),
       webhook: t('namePlaceholders.webhook'),
     },
     locale: t('locale'),
@@ -144,6 +164,14 @@ export async function channelDialogProps(only?: (id: string) => boolean) {
           topic: String(config.topic ?? ''),
           server: String(config.server ?? 'https://ntfy.sh').replace(/^https?:\/\//, ''),
         })
+      case 'teams':
+        return t('target.teams')
+      case 'google-chat':
+        return t('target.googleChat')
+      case 'pushover':
+        return t('target.pushover')
+      case 'pagerduty':
+        return config.eu ? t('target.pagerdutyEu') : t('target.pagerduty')
       default:
         return String(config.url ?? '')
     }
