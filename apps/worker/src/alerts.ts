@@ -8,6 +8,7 @@ import {
   assignMonitoredSubdomains,
   type ChannelRow,
   chargeTraffic,
+  chatStateOf,
   claimPendingIncidents,
   closeNotices,
   closeStaleMonitorIncidents,
@@ -84,6 +85,7 @@ import {
   newSevereFindings,
   npsOf,
   npsWindows,
+  openChatMessages,
   openIncident,
   type PageviewNormal,
   type PendingIncident,
@@ -113,12 +115,14 @@ import {
   saveDkimCheck,
   searchVisits,
   serviceNormals,
+  setChatState,
   setProjectDomains,
   signupNormals,
   signupsAround,
   signupsByProduct,
   signupTraffic,
   startEscalation,
+  stopChatMessage,
   subdomainScanDue,
   syncCodeRepos,
   syncOutages,
@@ -132,9 +136,11 @@ import {
 } from '@octadash/db'
 import {
   ACCESS_TAG_PATTERN,
+  type AlertMessage,
   builtinIntegrations,
   type CodeHostClient,
   type CostShare,
+  chatButtons,
   codeHostClient,
   costProvider,
   type HostAuth,
@@ -160,7 +166,7 @@ import {
   probePort,
   sourceMapFindings,
 } from './active-checks'
-import { type AlertEvent, alertLocale, alertMessage, takeLine } from './alert-text'
+import { type AlertEvent, alertLocale, alertMessage, chatLine, takeLine } from './alert-text'
 import { ACTIVATION_WEEKS, activationDropped, churnInvoluntary } from './cross-checks'
 import {
   type Advisory,
@@ -404,7 +410,10 @@ export function actionable(event: AlertEvent, incidents: PendingIncident[]) {
 }
 
 /** The channel's settings with its secrets decrypted, ready for the integration. */
-export function channelConfig(channel: ChannelRow, secret: string): Record<string, unknown> {
+export function channelConfig(
+  channel: Pick<ChannelRow, 'config' | 'secrets'>,
+  secret: string,
+): Record<string, unknown> {
   const config = { ...((channel.config as Record<string, unknown>) ?? {}) }
   for (const [key, value] of Object.entries((channel.secrets as Record<string, string>) ?? {})) {
     config[key] = decryptSecret(value, secret)
@@ -702,6 +711,9 @@ export function createAlerts(deps: AlertsDeps) {
       log: deps.log,
       fetch: fetchFn,
     }).catch((err: unknown) => deps.log.error({ err }, 'status page e-mails failed'))
+    await followChats(at).catch((err: unknown) => {
+      deps.log.error({ err }, 'following chat messages failed')
+    })
   }
 
   /** What each person chose to hear about, on their e-mail and their own channels. */
@@ -741,7 +753,11 @@ export function createAlerts(deps: AlertsDeps) {
             }
             return message
           },
-          { event, incidentIds: incidents.map((incident) => incident.id) },
+          {
+            event,
+            incidentIds: incidents.map((incident) => incident.id),
+            actionable: actionable(event, incidents),
+          },
           mailers,
         ).catch((err: unknown) => {
           deps.log.warn({ err, user: target.userId }, 'personal alert failed')
@@ -754,6 +770,7 @@ export function createAlerts(deps: AlertsDeps) {
     const integration = notifiers.get(channel.integration)
     const id = uuidv7(at.getTime())
     let error: string | null = null
+    let chat: { ref: string; message: AlertMessage } | undefined
     try {
       if (!integration) throw new Error(`unknown integration ${channel.integration}`)
       const config = integration.config.parse(channelConfig(channel, deps.secret))
@@ -766,10 +783,12 @@ export function createAlerts(deps: AlertsDeps) {
       // An emergency that opened can be taken or closed from the message:
       // its buttons name this message, which records the emergencies it is about.
       if (message.buttons && actionable(event, incidents)) message.buttons.ref = id
-      await integration.send(message, config, {
+      const sent = await integration.send(message, config, {
         fetch: fetchFn,
         signal: AbortSignal.timeout(SEND_TIMEOUT_MS),
       })
+      // The chat's own id for it: the message then follows its emergency.
+      if (typeof sent === 'string' && message.buttons?.ref) chat = { ref: sent, message }
     } catch (err) {
       error = err instanceof Error ? err.message : String(err)
       deps.log.warn({ channel: channel.id, error }, 'alert not delivered')
@@ -782,7 +801,42 @@ export function createAlerts(deps: AlertsDeps) {
       event,
       ok: error === null,
       error,
+      chat,
     })
+  }
+
+  /**
+   * Brings chat messages with buttons up to date when their emergency was
+   * taken or closed anywhere else (the panel, an AI app, the API, another
+   * chat): "Ana is on it", "Ana marked it resolved", buttons that no longer
+   * apply removed. Looks only at the last 7 days of such messages.
+   */
+  async function followChats(at: Date) {
+    const rows = await openChatMessages(deps.db, new Date(at.getTime() - 7 * 86_400_000))
+    for (const row of rows) {
+      const buttons = chatButtons[row.integration]
+      try {
+        const state = await chatStateOf(deps.db, row.incident_ids)
+        if (state.key === row.chat_state) continue
+        const shown = chatLine(state, alertLocale(row.locale))
+        if (!buttons?.edit || !row.enabled || !row.chat_ref || !shown) {
+          await setChatState(deps.db, row.id, state)
+          continue
+        }
+        const sent = row.chat_message as AlertMessage & { occurredAt: string | Date }
+        const message = { ...sent, occurredAt: new Date(sent.occurredAt) }
+        const config = notifiers.get(row.integration)?.config.parse(channelConfig(row, deps.secret))
+        await buttons.edit(row.chat_ref, message, shown, config as never, {
+          fetch: fetchFn,
+          signal: AbortSignal.timeout(SEND_TIMEOUT_MS),
+        })
+        await setChatState(deps.db, row.id, state)
+      } catch (err) {
+        // A message the chat will not edit (deleted, bot removed) stops here.
+        deps.log.warn({ notification: row.id, err }, 'chat message not updated')
+        await stopChatMessage(deps.db, row.id)
+      }
+    }
   }
 
   /** Opens an incident for each certificate inside its rule's window, and closes renewed ones. */

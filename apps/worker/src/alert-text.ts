@@ -231,6 +231,10 @@ interface Words {
   days: (d: number, h: number) => string
   /** The buttons a chat draws under the message. */
   buttons: ChatButtonLabels
+  /** The line a chat message gets once its emergency changed elsewhere. */
+  chatTook: (names: string[]) => string
+  chatClosedBy: (name: string) => string
+  chatResolved: string
   /** Before the "I'm on it" link in an e-mail to one person. */
   takeByEmail: string
 }
@@ -515,6 +519,10 @@ const words: Record<AlertLocale, Words> = {
     hours: (h, m) => (m ? `${h} h ${m} min` : `${h} h`),
     days: (d, h) => (h ? `${d} d ${h} h` : `${d} d`),
     buttons: { take: "I'm on it", resolve: 'Resolved', open: 'Open in Octadash' },
+    chatTook: (names) =>
+      `✋ ${names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names.at(-1)} are` : `${names[0]} is`} on it`,
+    chatClosedBy: (name) => `✅ ${name} marked it resolved`,
+    chatResolved: '✅ Resolved',
     takeByEmail: "I'm on it (stops calling the next people)",
   },
   'pt-BR': {
@@ -799,6 +807,10 @@ const words: Record<AlertLocale, Words> = {
     hours: (h, m) => (m ? `${h} h ${m} min` : `${h} h`),
     days: (d, h) => (h ? `${d} d ${h} h` : `${d} d`),
     buttons: { take: 'Estou cuidando', resolve: 'Resolvido', open: 'Abrir no Octadash' },
+    chatTook: (names) =>
+      `✋ ${names.length > 1 ? `${names.slice(0, -1).join(', ')} e ${names.at(-1)} estão` : `${names[0]} está`} cuidando`,
+    chatClosedBy: (name) => `✅ ${name} marcou como resolvido`,
+    chatResolved: '✅ Resolvido',
     takeByEmail: 'Estou cuidando (para de chamar as próximas pessoas)',
   },
 }
@@ -1579,6 +1591,12 @@ export function alertMessage(
   const notices = incidents.every((i) => i.kind === 'new_issue')
   const severity = event === 'open' ? (notices ? 'info' : 'critical') : 'resolved'
 
+  const items = incidents.map((incident) => ({
+    key: incident.id,
+    title: describe(incident, event, now, locale).title,
+    product: incident.project_name,
+  }))
+
   if (incidents.length === 1) {
     const line = describe(first, event, now, locale)
     return {
@@ -1594,6 +1612,7 @@ export function alertMessage(
             : `${base}/p/${first.project_slug}/uptime`,
       occurredAt: now,
       buttons: { ...w.buttons },
+      items,
     }
   }
 
@@ -1636,6 +1655,7 @@ export function alertMessage(
     url: notices ? `${base}/all/errors` : monitorsOnly ? `${base}/all/uptime` : `${base}/all`,
     occurredAt: now,
     buttons: { ...w.buttons },
+    items,
   }
 }
 
@@ -1685,4 +1705,17 @@ export function pageMessage(
   const w = words[options.locale]
   const why = options.waitedMs ? w.pagedAgain(duration(options.waitedMs, options.locale)) : w.paged
   return { ...message, body: [why, message.body].filter(Boolean).join('\n\n') }
+}
+
+/** What a chat message shows once its emergency changed elsewhere, in the channel's language. */
+export function chatLine(
+  state: { takers: string[]; over: boolean; closedBy: string | null },
+  locale: AlertLocale,
+): { line: string; left: ('take' | 'resolve')[] } | null {
+  const w = words[locale]
+  if (state.over) {
+    return { line: state.closedBy ? w.chatClosedBy(state.closedBy) : w.chatResolved, left: [] }
+  }
+  if (state.takers.length === 0) return null
+  return { line: w.chatTook(state.takers), left: ['resolve'] }
 }

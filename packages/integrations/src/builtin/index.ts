@@ -1,8 +1,12 @@
 import type { ChatButtons, Integration } from '../types'
 import { discord, discordButtons } from './discord'
 import { resend, smtp } from './email'
+import { googleChat } from './google-chat'
 import { ntfy } from './ntfy'
+import { pagerduty } from './pagerduty'
+import { pushover } from './pushover'
 import { slack, slackButtons } from './slack'
+import { teams } from './teams'
 import { telegram, telegramButtons } from './telegram'
 import { webhook } from './webhook'
 
@@ -13,7 +17,11 @@ export const builtinIntegrations: Integration[] = [
   telegram,
   slack,
   discord,
+  teams,
+  googleChat,
   ntfy,
+  pushover,
+  pagerduty,
   webhook,
 ] as Integration[]
 
@@ -33,8 +41,12 @@ export {
   isEmailIntegration,
   sendDirectEmail,
 } from './email'
+export { googleChatMessage } from './google-chat'
 export { ntfyPayload } from './ntfy'
+export { pagerDutyEvents } from './pagerduty'
+export { pushoverForm } from './pushover'
 export { slackMessage, slackSignature } from './slack'
+export { teamsMessage } from './teams'
 export {
   deleteTelegramWebhook,
   findTelegramChats,
@@ -42,4 +54,16 @@ export {
   type TelegramChat,
   telegramApi,
 } from './telegram'
-export { discord, ntfy, resend, slack, smtp, telegram, webhook }
+export {
+  discord,
+  googleChat,
+  ntfy,
+  pagerduty,
+  pushover,
+  resend,
+  slack,
+  smtp,
+  teams,
+  telegram,
+  webhook,
+}

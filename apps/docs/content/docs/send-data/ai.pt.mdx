@@ -153,9 +153,55 @@ dos traces: spans com `gen_ai.operation.name` = `execute_tool` e chamadas de
 cliente MCP (`mcp.method.name` = `tools/call`), com quantas falharam e quanto
 levaram.
 
+## Versões de prompt e notas [#prompts-and-ratings]
+
+Diga o prompt e a versão em cada chamada, e a aba **Versões de prompt**
+compara uma versão com a outra em cada modelo: chamadas, falhas, custo por
+chamada, tempo de resposta (mediana), o dia em que a versão começou e a parte
+das respostas que as pessoas avaliaram mal.
+
+| O quê | Atributo do span OpenTelemetry | Propriedade do evento de IA do PostHog |
+| --- | --- | --- |
+| Prompt | `octadash.prompt` (o `langfuse.prompt.name` do Langfuse também serve) | `$ai_prompt_name` ou `prompt_name` |
+| Versão | `octadash.prompt_version` (`langfuse.prompt.version` também serve) | `$ai_prompt_version` ou `prompt_version` |
+
+Uma nota diz o que uma pessoa (ou uma checagem sua) achou de uma resposta.
+Mande como evento do produto, ou como o `gen_ai.evaluation.result` do
+OpenTelemetry, e diga qual resposta pelo id da geração ou pelo trace:
+
+- **`$ai_rating`** (Octadash): `rating` (1 boa, 0 ruim, ou de 1 a 5
+  estrelas), `label` (`good`, `bad`, `thumbs_up`...) e `name`, com
+  `$ai_generation_id` ou `$ai_trace_id`.
+- **`$ai_metric`** e **`$ai_feedback`** (PostHog): `$ai_metric_name` e
+  `$ai_metric_value`, ou um comentário; com `$ai_trace_id`.
+- **`gen_ai.evaluation.result`** (OpenTelemetry), como registro de log ou
+  evento no span da resposta: `gen_ai.evaluation.name`,
+  `gen_ai.evaluation.score.value`, `gen_ai.evaluation.score.label`,
+  `gen_ai.response.id`.
+
+De 0 a 1, metade ou mais é boa; de 1 a 5, 4 ou mais é boa e 2 ou menos ruim;
+até 10, 9 ou mais é boa e 6 ou menos ruim. Uma nota do meio ou um comentário
+conta como avaliada sem veredito. O texto do comentário fica no evento e
+nunca vai para a nota. Uma nota pelo trace vai para a última chamada do
+trace. Apagar os dados de uma pessoa apaga as notas dela também.
+
+```js
+posthog.capture('$ai_rating', {
+  $ai_generation_id: response.id,
+  rating: 0, // polegar para baixo
+  name: 'helpful',
+})
+```
+
+A aba **Loops** lista os traces em que um agente pode estar andando em
+círculo: a mesma ferramenta chamada 10 vezes ou mais seguidas, ou 50
+chamadas de modelo ou mais em um trace, com quanto as chamadas do trace
+custaram e um link para o trace.
+
 ## Pergunte à sua IA
 
 Com um token que lê Custos, o [servidor MCP](/pt/use/mcp) responde `ai_usage`:
 chamadas, tokens e custo por produto e modelo nos últimos dias, e com `by` as
 mesmas chamadas por função, pessoa, sessão, agente, cliente ou tipo, a
-velocidade por modelo, ou as ferramentas que os agentes chamaram.
+velocidade por modelo, as ferramentas que os agentes chamaram, as versões de
+prompt com as notas (`prompts`) ou os traces que parecem loop (`loops`).

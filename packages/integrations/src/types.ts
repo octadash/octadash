@@ -79,6 +79,19 @@ export interface AlertMessage {
    * other integrations leave it out.
    */
   take?: { label: string; url: string }
+  /**
+   * Each emergency the message is about, with a key that stays the same from
+   * the message that opens it to the one that resolves it, for tools that
+   * track each one (PagerDuty).
+   */
+  items?: AlertItem[]
+}
+
+export interface AlertItem {
+  /** Stable for the emergency's whole life: its id. */
+  key: string
+  title: string
+  product?: string
 }
 
 export interface ChatButtonLabels {
@@ -90,7 +103,16 @@ export interface ChatButtonLabels {
 export interface NotificationIntegration<TConfig extends z.ZodType = z.ZodType>
   extends IntegrationBase<TConfig> {
   kind: 'notification'
-  send(message: AlertMessage, config: z.infer<TConfig>, ctx: IntegrationContext): Promise<void>
+  /**
+   * Sends the message. A chat whose messages can be edited later answers with
+   * its own id for the message when it carried buttons (`buttons.ref`), so
+   * the message can follow the emergency (see `ChatButtons.edit`).
+   */
+  send(
+    message: AlertMessage,
+    config: z.infer<TConfig>,
+    ctx: IntegrationContext,
+  ): Promise<string | undefined | void>
 }
 
 /** Sources are defined per module (revenue, AI cost, infra cost). Their methods arrive with those modules. */
@@ -151,4 +173,23 @@ export interface ChatButtons<TConfig = Record<string, unknown>> {
     config: TConfig,
     ctx: IntegrationContext,
   ): Promise<Response>
+  /**
+   * Brings a message sent earlier up to date when its emergency changed
+   * anywhere else (the panel, an AI app, the API, another chat): `sent` is
+   * what `send` answered, `message` the message as it was sent. Absent when
+   * the chat cannot edit what it sent (Slack's incoming webhooks).
+   */
+  edit?(
+    sent: string,
+    message: AlertMessage,
+    state: ChatEdit,
+    config: TConfig,
+    ctx: IntegrationContext,
+  ): Promise<void>
+}
+
+/** What a message shows once its emergency changed: one line, and the buttons still useful. */
+export interface ChatEdit {
+  line: string
+  left: ChatAction[]
 }

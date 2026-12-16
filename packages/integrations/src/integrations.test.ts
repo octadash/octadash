@@ -43,7 +43,11 @@ describe('registry', () => {
       'telegram',
       'slack',
       'discord',
+      'teams',
+      'google-chat',
       'ntfy',
+      'pushover',
+      'pagerduty',
       'webhook',
     ])
     expect(registry.list('source')).toEqual([])

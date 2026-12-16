@@ -3196,3 +3196,61 @@ Frente 63 of the mutirão. Per product, off by default, like person profiles.
 - **MRR follows the listed price.** RevenueCat's MRR drops the store's tax
   share; a Stripe or Paddle price set with the tax included stays as listed,
   because the price alone does not say the rate.
+
+## Prompt versions, ratings and agent loops (2026-12-16)
+
+- **The app names the prompt and the version** (`octadash.prompt`,
+  `octadash.prompt_version`, Langfuse's names, `$ai_prompt_name`,
+  `$ai_prompt_version`). Octadash never guesses a version from the text of
+  the prompt: it does not keep prompts.
+- **Ratings in their own table** (`ai_ratings`), tied to the answer by
+  generation id or trace; by trace goes to the trace's last call. Verdict from
+  the label or the score (0 to 1, 1 to 5, up to 10); the middle and comments
+  are rated with no verdict. A comment's text stays in the event only.
+- **Loops are read, not alerted, for now**: a tool 10 times in a row, or 50
+  model calls in one trace. A runaway agent already shows in the cost budget
+  signal; a signal of its own comes if the list shows false alarms are rare.
+- **Version changes are dated in the table** ("since"), not drawn on the cost
+  chart: the chart is per day and product, a version is per feature.
+- **Deleting a person** now also deletes their ratings and takes the person
+  off their AI calls (`ai_calls.person` was left before).
+## More alert channels (2026-12-16)
+
+Fourth wave of the 16 Dec push, item 31: Microsoft Teams, Google Chat, Pushover
+and PagerDuty, all with the owner's own accounts and nothing paid by Octadash.
+
+- **Teams through a workflow.** Office 365 connectors are retired; the
+  "Post to a channel when a webhook request is received" workflow is what Teams
+  offers now. The URL is a secret (anyone with it can post).
+- **PagerDuty keyed per emergency.** Messages now carry `items`: each emergency
+  with its id. PagerDuty gets one event per emergency, `dedup_key`
+  `octadash-<id>`, so it opens and resolves each one with Octadash even when a
+  message groups ten. Notices and the daily summary are not sent there: they
+  are not something to page someone for.
+- **Pushover repeat is a switch.** Priority 2 (repeat until acknowledged) can
+  wake someone every minute for an hour, so it is off by default; emergencies
+  use priority 1 (through quiet hours) otherwise.
+- **No region picker yet for PagerDuty**: an "EU region" switch, because the
+  channel form has no select; two regions do not need one.
+
+## Chat messages follow their emergency (2026-12-16)
+
+Item 31, second part, and the "not now" left by the chat buttons entry.
+
+- **The worker brings messages up to date, not each action.** A take or close
+  can come from the panel, an AI app, the API, a chat press or the link flow;
+  instead of hooking every path, each notify pass (every minute) compares what
+  a message shows with where its emergencies stand. One place, every path, at
+  most a minute late.
+- **What a message shows is a key** (`took:Ana,Bia` or `over:Ana`), computed
+  the same way by the chat press (which edits its own message in its reply)
+  and by the worker, so the pressed message is not edited twice.
+- **The message as sent is kept** on the `notification` row, so the edit
+  draws the same message with one new line, in the channel's language.
+- **Slack stays as it is**: incoming webhooks give no message id, so only the
+  pressed message changes. A Slack bot token would allow it; not worth a second
+  way to set Slack up today.
+- **Bounded**: only messages with buttons, from the last 7 days, not yet over;
+  a message the chat refuses to edit (deleted, bot removed) is dropped.
+- **Personal channels carry the buttons too**, each message with its own id,
+  like the team's channels.

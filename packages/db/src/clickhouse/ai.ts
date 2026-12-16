@@ -51,6 +51,10 @@ export interface AiCallRow {
   rate_limited?: number
   /** 1 when a model other than the one asked for answered. */
   fallback?: number
+  /** The prompt the app used (`octadash.prompt`, `$ai_prompt_name`); empty when it did not say. */
+  prompt?: string
+  /** Its version (`octadash.prompt_version`, `$ai_prompt_version`), as the app names it. */
+  prompt_version?: string
 }
 
 const SCOPE = `org_id = {org:UUID} AND project_id IN {projects:Array(UUID)}
@@ -68,7 +72,7 @@ export function aiCallsOnce(where: string): string {
     SELECT project_id, timestamp, origin, provider, model, input_tokens, output_tokens,
       cache_read_tokens, cost_micros, priced, is_error, customer, generation_id,
       person, feature, session, agent, reasoning_tokens, first_token_ms, modality,
-      rate_limited, fallback, duration_ms
+      rate_limited, fallback, duration_ms, trace_id, prompt, prompt_version
     FROM ai_calls WHERE (${where}) AND generation_id = ''
     UNION ALL
     SELECT project_id, min(t) AS timestamp, argMax(o, rank) AS origin, argMax(pr, rank) AS provider,
@@ -77,13 +81,15 @@ export function aiCallsOnce(where: string): string {
       argMax(pd, rank) AS priced, max(e) AS is_error, max(c) AS customer, generation_id,
       max(pe) AS person, max(fe) AS feature, max(se) AS session, max(ag) AS agent,
       max(rt) AS reasoning_tokens, max(ft) AS first_token_ms, max(mo) AS modality,
-      max(rl) AS rate_limited, max(fb) AS fallback, max(du) AS duration_ms
+      max(rl) AS rate_limited, max(fb) AS fallback, max(du) AS duration_ms,
+      max(tr) AS trace_id, max(pm) AS prompt, max(pv) AS prompt_version
     FROM (
       SELECT project_id, generation_id, timestamp AS t, origin AS o, provider AS pr, model AS m,
         input_tokens AS it, output_tokens AS ot, cache_read_tokens AS crt, cost_micros AS cm,
         priced AS pd, is_error AS e, customer AS c, person AS pe, feature AS fe, session AS se,
         agent AS ag, reasoning_tokens AS rt, first_token_ms AS ft, modality AS mo,
-        rate_limited AS rl, fallback AS fb, duration_ms AS du,
+        rate_limited AS rl, fallback AS fb, duration_ms AS du, trace_id AS tr, prompt AS pm,
+        prompt_version AS pv,
         toUInt8(priced = 'sent') * 2 + toUInt8(origin = 'openrouter') AS rank
       FROM ai_calls WHERE (${where}) AND generation_id != ''
     )
@@ -98,6 +104,41 @@ export async function insertAiCalls(client: ClickHouseClient, rows: AiCallRow[],
     values: stamped(rows),
     format: 'JSONEachRow',
     clickhouse_settings: token ? { insert_deduplication_token: `${token}:ai` } : {},
+  })
+}
+
+/** A verdict on one AI answer (ClickHouse migration 0029). */
+export interface AiRatingRow {
+  org_id: string
+  project_id: string
+  source_id: string
+  /** UTC, "2026-11-28 12:00:00.000". */
+  timestamp: string
+  /** posthog (`$ai_metric`, `$ai_feedback`), octadash (`$ai_rating`) or otel. */
+  origin: string
+  trace_id: string
+  generation_id: string
+  /** What was rated: `quality`, `helpful`, `feedback`... as the app named it. */
+  name: string
+  value: number | null
+  label: string
+  /** 1 good, 0 bad, -1 no verdict (a comment, a middle score). */
+  verdict: number
+  /** The person: the same hash as `events.distinct_id`; empty when not said. */
+  person: string
+}
+
+export async function insertAiRatings(
+  client: ClickHouseClient,
+  rows: AiRatingRow[],
+  token?: string,
+) {
+  if (rows.length === 0) return
+  await client.insert({
+    table: 'ai_ratings',
+    values: stamped(rows),
+    format: 'JSONEachRow',
+    clickhouse_settings: token ? { insert_deduplication_token: `${token}:ai-ratings` } : {},
   })
 }
 

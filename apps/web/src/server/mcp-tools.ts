@@ -5,8 +5,10 @@ import {
   addSourceArea,
   aiByGroup,
   aiCallPaths,
+  aiLoops,
   aiModelUse,
   aiPerformance,
+  aiPromptVersions,
   aiTools,
   allows,
   compileLogQuery,
@@ -137,13 +139,18 @@ import { loadMoney } from './money'
 import { loadOverview } from './overview'
 import { levelLine, slaReport } from './sla'
 
-/** The detail ai_usage gives with `by`: one grouping, the speed per model, or the tools. */
+type AiDetailBy = AiGroup | 'speed' | 'tools' | 'prompts' | 'loops'
+
+/** The detail ai_usage gives with `by`: one grouping, the speed per model, tools, prompts or loops. */
 async function aiDetailFor(
   clickhouse: Parameters<typeof aiByGroup>[0],
   scope: Parameters<typeof aiByGroup>[1],
-  by: AiGroup | 'speed' | 'tools' | undefined,
+  by: AiDetailBy | undefined,
 ) {
   if (!by) return null
+  if (by === 'prompts')
+    return { kind: 'prompts' as const, rows: await aiPromptVersions(clickhouse, scope, 50) }
+  if (by === 'loops') return { kind: 'loops' as const, rows: await aiLoops(clickhouse, scope) }
   if (by === 'speed')
     return { kind: 'speed' as const, rows: await aiPerformance(clickhouse, scope) }
   if (by === 'tools') return { kind: 'tools' as const, rows: await aiTools(clickhouse, scope) }
@@ -1771,7 +1778,7 @@ const READ_AND_ADD_TOOLS: Tool[] = [
     needs: [['costs', 'read']],
     title: 'AI calls',
     description:
-      'Model calls the products reported themselves (OpenTelemetry gen_ai spans, PostHog AI events, OpenRouter Broadcast) over the last days: per product and model, the calls, failures, input, output and cached tokens, and the cost in US dollars at list price unless the app sent its own. A call with the same generation id on two paths counts once; twoPaths names products that receive calls both from OpenRouter Broadcast and from the app. With by, the same calls taken apart: by feature, person (coded id), session (conversation), agent, customer or modality (kind of output), the most expensive first, calls that did not say in a row with an empty key; by speed, per model the answer time (median and 95th percentile), time to first token, tokens a second, cache share, reasoning tokens, rate-limited calls and calls answered by another model; by tools, the tools agents called from the traces (execute_tool spans and MCP tools/call). Apart from the bills of connected AI accounts, which the costs tool reads.',
+      'Model calls the products reported themselves (OpenTelemetry gen_ai spans, PostHog AI events, OpenRouter Broadcast) over the last days: per product and model, the calls, failures, input, output and cached tokens, and the cost in US dollars at list price unless the app sent its own. A call with the same generation id on two paths counts once; twoPaths names products that receive calls both from OpenRouter Broadcast and from the app. With by, the same calls taken apart: by feature, person (coded id), session (conversation), agent, customer or modality (kind of output), the most expensive first, calls that did not say in a row with an empty key; by speed, per model the answer time (median and 95th percentile), time to first token, tokens a second, cache share, reasoning tokens, rate-limited calls and calls answered by another model; by tools, the tools agents called from the traces (execute_tool spans and MCP tools/call); by prompts, per feature, prompt, prompt version and model the calls, failures, cost, median answer time, first and last call, and the ratings of its answers (good, bad, unrated: from $ai_metric, $ai_feedback, $ai_rating or gen_ai.evaluation.result); by loops, traces where an agent may be going round in circles (a tool 10 times or more in a row, or 50 model calls or more in one trace) with what they cost. Apart from the bills of connected AI accounts, which the costs tool reads.',
     input: z.object({
       product,
       days: z
@@ -1782,10 +1789,10 @@ const READ_AND_ADD_TOOLS: Tool[] = [
         .default(7)
         .describe('How many days back, 7 by default.'),
       by: z
-        .enum([...AI_GROUPS, 'speed', 'tools'])
+        .enum([...AI_GROUPS, 'speed', 'tools', 'prompts', 'loops'])
         .optional()
         .describe(
-          'Also take the calls apart: feature, person, session, agent, customer, modality, speed or tools.',
+          'Also take the calls apart: feature, person, session, agent, customer, modality, speed, tools, prompts (prompt versions with ratings) or loops (traces that look like an agent loop).',
         ),
     }),
     async run(input, { orgId }) {
@@ -1795,7 +1802,7 @@ const READ_AND_ADD_TOOLS: Tool[] = [
       const to = new Date()
       const from = new Date(to.getTime() - days * 86_400_000)
       const scope = { orgId, projectIds: chosen.map((p) => p.id), from, to }
-      const by = input.by as AiGroup | 'speed' | 'tools' | undefined
+      const by = input.by as AiDetailBy | undefined
       const [rows, paths, detail] = await Promise.all([
         aiModelUse(clickhouse, scope),
         aiCallPaths(clickhouse, scope),
@@ -1878,6 +1885,41 @@ const READ_AND_ADD_TOOLS: Tool[] = [
                 failed: r.errors,
                 msMedian: round(r.durationP50),
                 msP95: round(r.durationP95),
+              })),
+            }
+          : {}),
+        ...(detail?.kind === 'prompts'
+          ? {
+              by,
+              prompts: detail.rows.map((r) => ({
+                product: slugOf(all, r.projectId),
+                feature: r.feature || null,
+                prompt: r.prompt || null,
+                version: r.version || null,
+                model: r.model,
+                calls: r.calls,
+                failed: r.errors,
+                costUsd: usd(r.cost),
+                answerMsMedian: round(r.latencyP50),
+                firstCall: r.firstAt,
+                lastCall: r.lastAt,
+                ratedGood: r.good,
+                ratedBad: r.bad,
+                ratedWithoutVerdict: r.unrated,
+              })),
+            }
+          : {}),
+        ...(detail?.kind === 'loops'
+          ? {
+              by,
+              loops: detail.rows.map((r) => ({
+                product: slugOf(all, r.projectId),
+                traceId: r.traceId,
+                kind: r.kind,
+                name: r.name,
+                times: r.times,
+                startedAt: r.startedAt,
+                costUsd: usd(r.cost),
               })),
             }
           : {}),

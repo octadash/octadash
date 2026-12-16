@@ -140,3 +140,92 @@ export async function deleteChatLink(db: Db, orgId: string, userId: string, id: 
     .where('id', '=', id)
     .execute()
 }
+
+/**
+ * Where a message's emergencies stand, as its chat message should show it:
+ * who took them, and whether all are over (closed by hand, by whom, or
+ * resolved by themselves). `key` changes exactly when the message should.
+ */
+export interface ChatState {
+  key: string
+  takers: string[]
+  over: boolean
+  closedBy: string | null
+}
+
+export async function chatStateOf(db: Db, incidentIds: string[]): Promise<ChatState> {
+  if (incidentIds.length === 0) return { key: 'over:', takers: [], over: true, closedBy: null }
+  const [incidents, events] = await Promise.all([
+    db
+      .selectFrom('incident')
+      .select(['id', 'resolved_at'])
+      .where('id', 'in', incidentIds)
+      .execute(),
+    db
+      .selectFrom('incident_event')
+      .leftJoin('auth_user', 'auth_user.id', 'incident_event.user_id')
+      .select(['incident_event.kind', 'incident_event.user_id', 'auth_user.name'])
+      .where('incident_event.incident_id', 'in', incidentIds)
+      .where('incident_event.kind', 'in', ['took', 'closed'])
+      .orderBy('incident_event.at')
+      .execute(),
+  ])
+  const over = incidents.length > 0 && incidents.every((incident) => incident.resolved_at !== null)
+  const takers: string[] = []
+  for (const event of events) {
+    const name = event.name ?? ''
+    if (event.kind === 'took' && name && !takers.includes(name)) takers.push(name)
+  }
+  const closed = events.filter((event) => event.kind === 'closed')
+  const closedBy = over ? (closed.at(-1)?.name ?? null) : null
+  return {
+    key: over ? `over:${closedBy ?? ''}` : `took:${takers.join(',')}`,
+    takers,
+    over,
+    closedBy,
+  }
+}
+
+/** Messages with buttons that may still need to follow their emergency (the last 7 days). */
+export function openChatMessages(db: Db, since: Date) {
+  return db
+    .selectFrom('notification')
+    .innerJoin('channel', 'channel.id', 'notification.channel_id')
+    .select([
+      'notification.id',
+      'notification.incident_ids',
+      'notification.chat_ref',
+      'notification.chat_message',
+      'notification.chat_state',
+      'channel.id as channel_id',
+      'channel.integration',
+      'channel.config',
+      'channel.secrets',
+      'channel.locale',
+      'channel.enabled',
+    ])
+    .where('notification.chat_ref', 'is not', null)
+    .where('notification.chat_over', '=', false)
+    .where('notification.sent_at', '>=', since)
+    .orderBy('notification.sent_at')
+    .limit(500)
+    .execute()
+}
+
+/** Records what a message shows now; `over` stops it from being looked at again. */
+export async function setChatState(db: Db, notificationId: string, state: ChatState) {
+  await db
+    .updateTable('notification')
+    .set({ chat_state: state.key, chat_over: state.over })
+    .where('id', '=', notificationId)
+    .execute()
+}
+
+/** A message gave up following its emergency (the chat would not edit it). */
+export async function stopChatMessage(db: Db, notificationId: string) {
+  await db
+    .updateTable('notification')
+    .set({ chat_over: true })
+    .where('id', '=', notificationId)
+    .execute()
+}
