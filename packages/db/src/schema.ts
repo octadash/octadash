@@ -39,6 +39,9 @@ export interface Database {
   service_watch: ServiceWatchTable
   security_finding: SecurityFindingTable
   security_run: SecurityRunTable
+  subdomain: SubdomainTable
+  subdomain_scan: SubdomainScanTable
+  project_domain: ProjectDomainTable
   person_deletion: PersonDeletionTable
   uptime_location: UptimeLocationTable
   fx_rate: FxRateTable
@@ -378,6 +381,37 @@ export interface SecurityFindingTable {
 export interface SecurityRunTable {
   project_id: string
   checked_at: Date
+}
+
+/** A name under an organization's domain, from certificate transparency (migration 0052). */
+export interface SubdomainTable {
+  id: string
+  org_id: string
+  /** The registered domain it is under: "example.com.br". */
+  domain: string
+  host: string
+  /** The product it belongs to; null while found, not assigned. */
+  project_id: string | null
+  /** Set aside: not a product (a mail server, a provider's name). */
+  ignored: ColumnType<boolean, boolean | undefined, boolean>
+  /** Found on its domain's first read: not "new". */
+  baseline: ColumnType<boolean, boolean | undefined, boolean>
+  first_seen_at: Date
+  last_seen_at: Date
+}
+
+/** When each domain's subdomains were last read. */
+export interface SubdomainScanTable {
+  org_id: string
+  domain: string
+  scanned_at: Date
+}
+
+/** A registered domain a product's monitors use, as of its last security run. */
+export interface ProjectDomainTable {
+  project_id: string
+  org_id: string
+  domain: string
 }
 
 export interface PersonDeletionTable {
