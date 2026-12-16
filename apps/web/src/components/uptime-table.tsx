@@ -9,6 +9,7 @@ import {
   PauseIcon,
   SearchIcon,
   TriangleIcon,
+  WrenchIcon,
 } from 'lucide-react'
 import Link from 'next/link'
 import { Fragment, type ReactNode, useState } from 'react'
@@ -32,6 +33,8 @@ export interface StateCell {
   text: string
   /** Checked from several places and some see it down: "Down from Frankfurt". */
   places?: string
+  /** Covered by a maintenance window now: "Maintenance until 03:00". */
+  maintenance?: string
 }
 
 interface Cells {
@@ -344,6 +347,12 @@ function Row({ cells }: { cells: Cells }) {
         {cells.state.places && (
           <span className="block pl-4 text-xs whitespace-nowrap text-muted-foreground">
             {cells.state.places}
+          </span>
+        )}
+        {cells.state.maintenance && (
+          <span className="flex items-center gap-1 pl-4 text-xs whitespace-nowrap text-muted-foreground">
+            <WrenchIcon className="size-3 shrink-0" aria-hidden />
+            {cells.state.maintenance}
           </span>
         )}
       </TableCell>

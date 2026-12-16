@@ -544,7 +544,8 @@ incidents written by a person (from the page or from an emergency) with
 updates, an own domain served at its root, maintenance windows on whole
 products or single monitors. Then email subscribers (double opt-in through
 the owner's email channel, one-click unsubscribe) and daily or weekly
-repeating windows. Next: maintenance shown on the Uptime board.
+repeating windows. Then the window now and the next ones on the Uptime board
+and the TV tiles (done 2026-12-16).
 
 ### Incidents and on-call (beyond step 2)
 

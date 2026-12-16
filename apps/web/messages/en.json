@@ -1634,6 +1634,15 @@
       "up": "No outage",
       "waiting": "Not read yet",
       "watchedIn": "Watched in {product}"
+    },
+    "maintenance": {
+      "label": "Maintenance",
+      "now": "Under maintenance now: {title}, until {time}",
+      "next": "Next maintenance: {title}, {start} to {end}{repeat, select, daily {, every day} weekly {, every week} other {}}",
+      "covers": "Covers {targets}.",
+      "hold": "Emergencies for what a window covers do not open while it lasts; the checks keep running, and the status pages say so.",
+      "manage": "Maintenance windows",
+      "until": "Maintenance until {time}"
     }
   },
   "emergency": {
@@ -2667,7 +2676,9 @@
       "empty": "No payments yet. They show up here as the gateway sends them.",
       "new": "{count, plural, one {New payment} other {# new payments}}: {list}",
       "justNow": "New"
-    }
+    },
+    "maintenanceUntil": "Maintenance until {time}",
+    "maintenanceAt": "Maintenance at {time}"
   },
   "tvDialog": {
     "allProducts": "All products",

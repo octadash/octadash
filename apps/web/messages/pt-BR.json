@@ -1634,6 +1634,15 @@
       "up": "Sem falha",
       "waiting": "Ainda não lido",
       "watchedIn": "Acompanhado em {product}"
+    },
+    "maintenance": {
+      "label": "Manutenção",
+      "now": "Em manutenção agora: {title}, até {time}",
+      "next": "Próxima manutenção: {title}, de {start} a {end}{repeat, select, daily {, todo dia} weekly {, toda semana} other {}}",
+      "covers": "Cobre {targets}.",
+      "hold": "As emergências do que a janela cobre não abrem enquanto ela dura; as checagens continuam, e as páginas de status mostram a manutenção.",
+      "manage": "Janelas de manutenção",
+      "until": "Em manutenção até {time}"
     }
   },
   "emergency": {
@@ -2667,7 +2676,9 @@
       "empty": "Nenhum pagamento ainda. Eles aparecem aqui assim que o gateway avisa.",
       "new": "{count, plural, one {Novo pagamento} other {# pagamentos novos}}: {list}",
       "justNow": "Novo"
-    }
+    },
+    "maintenanceUntil": "Em manutenção até {time}",
+    "maintenanceAt": "Manutenção às {time}"
   },
   "tvDialog": {
     "allProducts": "Todos os produtos",

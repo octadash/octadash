@@ -2441,3 +2441,9 @@ Block C's chart builder, kept to Octadash's own data.
   part "subscription canceled + access kept" stays out: a product with a free
   plan keeps people using it after they cancel, so the same data would cry
   wolf; it needs to know which events are paid features first.
+- **Maintenance on the Uptime board** (frente 48). A note on top lists the
+  windows going on and the ones starting in the next 7 days (at most 3),
+  with what each covers in scope; covered monitors say "Maintenance until"
+  under their state, which stays the real one (a monitor down during the
+  window still reads down). TV tiles show the window now, or one starting in
+  the next 24 hours: a TV is looked at, not read.
