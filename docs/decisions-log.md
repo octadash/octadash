@@ -2844,3 +2844,36 @@ The first Traffic items of the backlog's "high" list.
   "last data" per source reading 30 days of events, errors and logs on each
   area page; bounce rate and time on page (#196) reading the page views of
   both periods again, 9 queries on Traffic instead of 6.
+
+## Fewer queries on the Overview, Traffic and the area pages (2026-12-16)
+
+Measured with the `ci` seed of `tools/perf`; budgets lowered to match.
+
+- **The Overview asks Costs for its totals only.** It showed spend, the
+  previous period, margin, this month and AI, but loaded every table of the
+  Costs page too (AI calls by model, feature, person, session, agent,
+  customer and modality, tools, customers, usage). `loadCosts` takes
+  `summary`, like `lite` but with the previous period. All products went from
+  47 ClickHouse queries to 30, one product from 63 to 43.
+- **Chart hours and days are worked out in code**, not asked of ClickHouse
+  with `WITH FILL` (`bucketTimes`): one query less per chart on the Overview,
+  Uptime, Money and event breakdowns. A test compares it with ClickHouse in
+  zones with daylight saving time, a half-hour zone and one whose clock moves
+  by 30 minutes.
+- **Bounce rate and time on page read the period once.** A `WITH` table used
+  twice is run twice in ClickHouse; the visits and the times were each read
+  two times.
+- **"Last data" of a source reads its last day first**, and the 29 days
+  before only for the products and tables (events, errors, logs) that sent
+  nothing of a kind in that day. A product that sends every day costs a day of
+  rows on the Traffic, Product usage, Logs and Data quality pages, not 30. An
+  event that arrives late with an old time is not taken as the last data when
+  the source also sent in the last day.
+- **Rollups for long ranges: not yet.** An hourly table of page views and
+  visitors per product would make 90 days of Traffic cheap, but: deleting a
+  person's data (LGPD) cannot take a person out of a stored count of
+  visitors; visitors merged from hours can differ by a few from the count of
+  the raw events the Overview and the MCP show; a day in a time zone with a
+  half-hour offset is not made of whole UTC hours; and the lists (pages,
+  sources, countries) would still read the events. Worth it when the volume
+  of an install asks for it, with those four answered first.
