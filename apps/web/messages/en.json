@@ -1692,7 +1692,8 @@
       "thisServer": "this server",
       "downFrom": "{count, plural, =1 {Down from {places} only} other {Down from {places}}} ({count} of {checked} places)"
     },
-    "slaLink": "Monthly report"
+    "slaLink": "Monthly report",
+    "deploysLink": "Deploys"
   },
   "emergency": {
     "trail": "Breadcrumb",
@@ -9142,5 +9143,47 @@
     "unknownIssue": "Error",
     "noRevenue": "No payment with this id. Send the gateway’s customer id.",
     "noCost": "No cost reported for this customer."
+  },
+  "deployHealth": {
+    "title": "Deploys",
+    "intro": "How each product ships: production deploys from GitHub, Vercel, Coolify, sentry-cli and your CI, how many failed, how long until a deploy worked again, rollbacks, and deploys followed by an emergency.",
+    "period": "Period",
+    "days": "{count} days",
+    "back": "Back to Uptime",
+    "unrecovered": "{count, plural, one {# not fixed yet} other {# not fixed yet}}",
+    "recoveryInfoLabel": "About time to fix",
+    "recoveryInfo": "From a failed deploy to the next deploy of the same repository or app that finished. The middle value of the period, so one slow fix does not hide the usual time.",
+    "rollbackInfoLabel": "About rollbacks",
+    "rollbackInfo": "A deploy Coolify marked as a rollback, or one that put live again a commit or version an earlier deploy had (the same one twice in a row is a redeploy, not a rollback).",
+    "emergencyInfoLabel": "About emergencies after a deploy",
+    "emergencyInfo": "Finished deploys followed by an emergency of the same product within 2 hours. When two deploys come before it, the later one counts. The deploy may have caused it; it does not prove it did.",
+    "columns": {
+      "name": "Product",
+      "deploys": "Deploys",
+      "perWeek": "Per week",
+      "failed": "Failed",
+      "recovery": "To fix",
+      "rollbacks": "Rollbacks",
+      "emergency": "Emergency",
+      "last": "Last"
+    },
+    "duration": {
+      "minutes": "{count} min",
+      "hours": "{hours} h {minutes} min",
+      "days": "{count, plural, one {# day} other {# days}}",
+      "wholeHours": "{count} h"
+    },
+    "emergencies": {
+      "title": "Deploys followed by an emergency",
+      "body": "The emergency may have come from the deploy. Open it to see the changes, the errors before and after, and what else happened.",
+      "item": "{product}: {name} went live {at}, emergency {after} later",
+      "open": "Open emergency"
+    },
+    "empty": {
+      "title": "No production deploys in this period",
+      "body": "Connect GitHub or Vercel, read Coolify, or record deploys from your CI, and each production deploy shows here with its failures and rollbacks. Previews and staging are left out.",
+      "action": "Connect deploys"
+    },
+    "footnote": "Production deploys only: previews, staging, dev and test are left out, and so are deploys still running. Times in {zone}."
   }
 }

@@ -1,6 +1,13 @@
 import type { ProductUptimeHistory } from '@octadash/db'
 import { describeTarget, parsePortTarget } from '@octadash/uptime/target'
-import { FileChartColumnIcon, PlusIcon, ServerIcon, TriangleAlertIcon, XIcon } from 'lucide-react'
+import {
+  FileChartColumnIcon,
+  PlusIcon,
+  RocketIcon,
+  ServerIcon,
+  TriangleAlertIcon,
+  XIcon,
+} from 'lucide-react'
 import Link from 'next/link'
 import { getLocale, getTranslations } from 'next-intl/server'
 import { dismissSameServerAction } from '@/actions/monitors'
@@ -313,6 +320,12 @@ export async function UptimeBoardView({
             </Link>
           </Button>
         )}
+        <Button variant="outline" asChild>
+          <Link href={`${base}/uptime/deploys`}>
+            <RocketIcon data-icon="inline-start" />
+            {t('deploysLink')}
+          </Link>
+        </Button>
       </div>
     </div>
   )

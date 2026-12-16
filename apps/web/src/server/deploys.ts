@@ -2,14 +2,18 @@ import { randomBytes, randomUUID } from 'node:crypto'
 import { decryptSecret, encryptSecret } from '@octadash/core'
 import {
   createConnection,
+  DEPLOY_HISTORY_MS,
   type DeployRow,
   type DeployStatus,
   deleteConnection,
   deployAt,
+  deployHealth,
   getConnection,
+  getOrganizationSettings,
   isProductionEnvironment,
   listDeploys,
   listDeployTargets,
+  listIncidentsBetween,
   listProjects,
   markConnection,
   setDeployTargetProduct,
@@ -225,3 +229,57 @@ export function deployOut(d: DeployRow, slugOf: Map<string, string>) {
 }
 
 export const API_STATUSES: DeployStatus[] = ['queued', 'running', 'finished', 'failed', 'cancelled']
+
+/** The periods the deploy health page offers, in days. */
+export const DEPLOY_HEALTH_DAYS = [7, 30, 90] as const
+
+/**
+ * Deploy health of the products in view over the last `days`: deploys per
+ * week, failures, time until a deploy worked, rollbacks and deploys followed by
+ * an emergency. History before the period is read so a rollback to an older
+ * version and a failure fixed later are seen.
+ */
+export async function loadDeployHealth(
+  orgId: string,
+  projectIds: string[] | null,
+  days: number,
+  now = new Date(),
+) {
+  const { db } = services()
+  const to = now
+  const from = new Date(to.getTime() - days * 86_400_000)
+  const [deploys, incidents, projects, settings] = await Promise.all([
+    listDeploys(db, {
+      orgId,
+      projectIds,
+      from: new Date(from.getTime() - DEPLOY_HISTORY_MS),
+      to: new Date(to.getTime() + 60_000),
+      limit: 1000,
+    }),
+    listIncidentsBetween(db, orgId, projectIds, from, to),
+    listProjects(db, orgId),
+    getOrganizationSettings(db, orgId),
+  ])
+  const products = deployHealth(
+    deploys,
+    incidents.map((i) => ({
+      id: i.id,
+      projectId: i.project_id,
+      kind: i.kind,
+      level: i.level,
+      startedAt: i.started_at,
+    })),
+    { from, to },
+  )
+  const byId = new Map(projects.map((p) => [p.id, p]))
+  return {
+    from,
+    to,
+    days,
+    timeZone: settings.timeZone,
+    products: products.flatMap((p) => {
+      const project = byId.get(p.projectId)
+      return project ? [{ ...p, name: project.name, slug: project.slug }] : []
+    }),
+  }
+}

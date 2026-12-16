@@ -142,6 +142,7 @@ ferramentas o assistente vê.
 | `list_source_maps` | Erros: leitura | Os envios de source maps dos builds de um produto (release, maps, arquivos, quando foi enviado e usado) e as variáveis que um build precisa para enviar. |
 | `delete_source_map` | Erros: escrita e apagar | Remove um envio: os erros daquele build deixam de mostrar o código-fonte. |
 | `deploys`          | Erros: leitura | Deploys de toda origem (GitHub, Vercel, Coolify, sentry-cli, `record_deploy`), do mais novo para o mais antigo: status, ambiente, se é produção, versão, commit, mensagem, autor e link; e as conexões do GitHub e da Vercel com o produto de cada repositório ou projeto. |
+| `deploy_health`    | Erros: leitura | Como cada produto publica, por produto e por repositório ou app: deploys em produção por semana, falhas e a taxa de falha, o tempo do meio até um deploy funcionar de novo, rollbacks e deploys seguidos de emergência em até 2 horas (com links). |
 | `record_deploy`    | Erros: escrita | Registra um deploy vindo de um CI ou script (`POST /api/v1/record_deploy`); o mesmo `id` atualiza o mesmo deploy. |
 | `issue_trackers`   | Erros: leitura | Os gerenciadores de issues conectados (GitHub Issues, Linear, Jira) com para onde cada um manda, e as issues já abertas de um erro ou emergência. |
 | `open_tracker_issue` | Erros: escrita (alertas: escrita para emergência) | Abre uma issue em um gerenciador a partir de um erro ou emergência, como **Abrir issue**; escreve título e texto quando não vêm, e guarda o link. |

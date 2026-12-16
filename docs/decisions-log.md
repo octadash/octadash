@@ -2757,3 +2757,29 @@ its budget.
 - **Still left from AI in detail**: margin per AI user (the person id of AI
   calls and the customer id of payments are different keys; per customer
   already exists) and retries (no convention marks a call as a retry).
+
+## Deploy health: frequency, failures, rollbacks (2026-12-16)
+
+Frente 61, on the deploys every source already sends.
+
+- **A page under Uptime** (`/uptime/deploys` for every product, a group or one
+  product), next to the monthly report: shipping is about staying up, and the
+  table reads like the service levels one (product row, then each repository,
+  Vercel project or Coolify app).
+- **Production only, ended only.** Previews, staging, dev and test (the same
+  rule as the chart marks) and deploys still running are left out.
+- **Time to fix** is from a failed deploy to the next deploy of the same target
+  that finished, the median of the period, so one slow fix does not hide the
+  usual time. A failure with no deploy after it shows as "not fixed yet".
+- **Rollback** = Coolify's own mark, or a deploy that puts live again a commit
+  (else a version) an earlier finished deploy of the same target had, other
+  than the one just before it (that is a redeploy). 90 days before the period
+  are read so going back to an older version is seen.
+- **Emergency after** = an emergency of the product (level emergency, not
+  "deploy failed", which is already a failure) starting within 2 hours after a
+  deploy went live. Of two deploys before it, only the later one counts, as
+  "More errors after a deploy" does. The text says "may".
+- **Computed on read**, no table: deploys of a product over 180 days are a few
+  hundred rows. `listDeploys` caps at 1,000 per read; a product that deploys
+  more than that in 180 days loses its oldest history first.
+- MCP `deploy_health` (read on Errors, as `deploys`).
