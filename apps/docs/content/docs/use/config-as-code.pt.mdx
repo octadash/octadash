@@ -1,0 +1,175 @@
+---
+title: Monitoramento como código
+description: Guarde produtos, monitores, regras de alerta e ajustes dos canais em um arquivo no seu repositório, veja o que ele mudaria e aplique da sua máquina ou do CI.
+---
+
+O que o painel configura (produtos, monitores, regras de alerta, ajustes dos
+canais) também pode morar em um arquivo, `octadash.yml`, junto do seu código.
+As mudanças passam por revisão como qualquer outra, o CI confere, e uma
+instalação nova ganha a mesma configuração com um comando.
+
+O arquivo nunca guarda segredo. Os canais (Slack, Telegram, e-mail) são criados
+no painel, onde ficam os tokens deles; o arquivo cita os canais pelo nome e
+liga ou desliga cada um.
+
+## Comece pelo que já existe
+
+```sh
+export OCTADASH_URL=https://octadash.example.com
+export OCTADASH_TOKEN=oct_...
+npx octadash pull
+```
+
+O `pull` escreve o `octadash.yml` com tudo que existe agora: cada produto, os
+monitores dele com os ajustes, as regras de alerta diferentes do padrão (as da
+organização e as próprias de cada produto) e os canais. `--product pagebird`
+escreve só um produto; `--force` sobrescreve o arquivo.
+
+O token é criado em **Configurações do Octadash** > **Apps de IA** > **Token
+manual (avançado)**. Para `pull` e `plan` ele precisa ler produtos, monitores e
+alertas; para `apply`, também alterar (e apagar monitores, para o `--prune`).
+
+## O arquivo
+
+```yaml
+version: 1
+products:
+  - name: Pagebird
+    slo: 99.9
+    monitors:
+      - name: Site
+        kind: site
+        url: https://pagebird.example
+        keyword: Pagebird
+        interval: 60
+      - name: API
+        kind: health
+        url: https://api.pagebird.example/health
+        slo: 99.95
+      - name: Backup noturno
+        kind: heartbeat
+        daily_at: "03:00"
+        grace: 600
+      - name: Redis
+        kind: tcp
+        host: redis.pagebird.example
+        port: 6379
+        payload: PING
+        keyword: PONG
+    rules:
+      monitor_down:
+        level: emergency
+        channels: [Ops]
+rules:
+  error_spike:
+    level: signal
+    params:
+      times: 4
+channels:
+  - name: Ops
+    language: pt-BR
+```
+
+| Parte | O quê |
+| ----- | ----- |
+| `products` | Cada produto pelo nome. O que não existe é criado. `slo` é a disponibilidade que ele promete (veja [Níveis de serviço](/pt/use/uptime#níveis-de-serviço)). |
+| `monitors` | Cada monitor pelo nome, com `kind` e os ajustes do [create_monitor](/pt/use/mcp#ferramentas): `url`, `host` e `port`, `record_type` no DNS, `interval`, `timeout`, `keyword`, `keyword_absent`, `payload`, `daily_at` ou `cron` e `grace` nos heartbeats, `slow_ms`, `runbook`, `source`. Também `slo` e `paused`. |
+| `rules` (dentro do produto) | As regras próprias do produto, por tipo, como em **Configurações do produto** > **Alertas**. Os tipos que ficam de fora seguem a organização. |
+| `rules` | As regras da organização, por tipo: `level` (`emergency`, `signal` ou `off`), `params` (os números da regra, como `times`) e `channels` (nomes; lista vazia é todos os canais). Os tipos e os números estão em [Disponibilidade](/pt/use/uptime#emergências-e-sinais). |
+| `channels` | Canais pelo nome: `enabled` e `language` (`en` ou `pt-BR`). Canal que o painel não tem é erro. |
+
+Campo que fica de fora mantém o valor atual: um arquivo só com a `url` de um
+monitor nunca mexe no intervalo dele. Para tirar uma palavra-chave, um
+payload ou um roteiro, escreva vazio (`keyword: ""`); `slow_ms: 0` tira a linha de
+lento. `provider`, `sip_options` e `source`
+são lidos quando o monitor é criado. Um monitor mantém o tipo: tipo novo é
+monitor novo, com outro nome.
+
+`${NOME}` em qualquer lugar do arquivo vira a variável de ambiente `NOME`, então
+um arquivo serve para uma instalação de teste e uma de produção:
+
+```yaml
+url: https://${SITE_HOST}
+```
+
+O arquivo também pode ser `octadash.yaml` ou `octadash.json`, ou qualquer
+caminho com `--file`.
+
+## Plano
+
+```sh
+npx octadash plan
+```
+
+```text
+~ update monitor Site (Pagebird): interval 60 → 30
++ create monitor API (Pagebird)
+~ update rule error_spike: params.times 5 → 4
+
+3 changes: 1 to create, 2 to update, 0 to delete, 0 to reset.
+```
+
+Nada muda. Erros (canal que não existe, ajuste que o monitor não aceita, nome
+repetido, número que a regra não tem) param o plano, então nada é aplicado pela
+metade por causa de um erro de digitação. Com um token que só lê, o plano avisa
+as mudanças que ele não pode fazer. `--exit-code` termina com 2 quando há
+mudanças, para uma checagem no CI; `--json` mostra a resposta como chega.
+
+## Aplicar
+
+```sh
+npx octadash apply
+```
+
+Mostra o plano e pergunta antes de mudar; `--yes` pula a pergunta (no CI é
+obrigatório). Cada mudança passa pela mesma ferramenta que o painel e o
+[servidor MCP](/pt/use/mcp) usam, então deixa a própria linha no
+[registro de auditoria](/pt/use/team#registro-de-auditoria). Se uma falhar, as
+anteriores ficam feitas e as que faltaram são listadas.
+
+### Prune
+
+Sem `--prune`, nada é apagado: um monitor no Octadash que o arquivo não lista
+fica como está. Com ele, em cada produto do arquivo que tem a lista `monitors`,
+os monitores fora da lista são apagados, e em cada produto com a lista `rules`,
+as regras próprias fora da lista voltam a seguir a organização. Apagar um
+monitor apaga o histórico dele e não tem volta, então o `apply` pergunta antes e
+diz quantos vai apagar. Produtos e canais nunca são apagados por um arquivo.
+
+## No GitHub Actions
+
+Plano em todo pull request, aplicar quando chega na `main`:
+
+```yaml
+name: Octadash
+on:
+  pull_request:
+    paths: [octadash.yml]
+  push:
+    branches: [main]
+    paths: [octadash.yml]
+
+jobs:
+  octadash:
+    runs-on: ubuntu-latest
+    env:
+      OCTADASH_URL: ${{ vars.OCTADASH_URL }}
+      OCTADASH_TOKEN: ${{ secrets.OCTADASH_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npx octadash@latest plan
+      - if: github.event_name == 'push'
+        run: npx octadash@latest apply --yes
+```
+
+Dê ao job do pull request um token que só lê se quiser que os planos das
+branches nunca mudem nada.
+
+## Por um assistente de IA ou pela API
+
+Os mesmos três passos são ferramentas do [servidor MCP](/pt/use/mcp) e da
+[API REST](/pt/use/api): `export_config` devolve o documento, `plan_config` e
+`apply_config` recebem o documento em `config` (com `prune`), em JSON.

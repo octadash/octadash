@@ -2264,3 +2264,31 @@ searches with alerts, trace links and the default masking were already there.
   product stays quiet. A drop in volume is not judged here: Service went quiet
   already covers a service that stops. Checked every 5 minutes, each day read
   as its own one-hour range.
+
+## Monitoring as code (2026-12-16)
+
+- **The server plans and applies, the CLI only reads the file.** `plan_config`
+  and `apply_config` compare and change on the server, through the same tools
+  the panel and MCP use (each change keeps its own audit line). The CLI
+  (`npx octadash`, the unscoped npm name we hold) parses YAML or JSON and calls
+  the REST API, so a new monitor kind or setting works without a new CLI, and
+  an AI assistant can apply a file the same way.
+- **A field left out is not managed.** The file says what it wants to set, not
+  everything there is, so a short file never resets the rest. Clearing is
+  explicit (`keyword: ""`). Names are the keys: products, monitors and channels
+  are matched by name; renaming in a file is a new item.
+- **Deleting only with `--prune`, and never products or channels.** Prune
+  deletes the monitors (and resets the product rules) of the products the file
+  lists with a `monitors` (or `rules`) list; deleting a product or a channel
+  from a file would lose data or secrets by accident.
+- **Channels stay in the panel.** Their tokens and addresses never go in a file;
+  the file names channels, turns them on or off and sets their language. A
+  channel the panel does not have is an error, not a create.
+- **Errors stop the whole plan**, so a typo never applies half a file. A
+  read-only token can still plan (what it may not change comes back as
+  `refused`), so pull requests can be checked without a token that writes.
+- **`${NAME}` in the file reads the environment**, so one file serves staging
+  and production. A missing variable is an error, never an empty value.
+- **First npm publish of `octadash` 0.1.0 needs the owner** (trusted publisher
+  for `publish-cli.yml`, as with the SDKs); until then the docs show
+  `npx octadash`, which is the placeholder 0.0.1.

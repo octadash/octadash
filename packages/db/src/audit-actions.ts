@@ -65,6 +65,8 @@ export const AUDIT_ACTIONS = {
   // Products and their setup
   create_product: ['product', 'create'],
   rename_product: ['product', 'rename'],
+  // A configuration file applied (each change it made has its own line too)
+  apply_config: ['organization', 'change'],
   delete_product: ['product', 'delete'],
   set_area: ['product', 'change'],
   set_browser_address: ['product', 'change'],

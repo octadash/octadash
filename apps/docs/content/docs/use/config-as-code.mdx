@@ -1,0 +1,176 @@
+---
+title: Monitoring as code
+description: Keep products, monitors, alert rules and channel settings in a file in your repository, see what it would change, and apply it from your machine or CI.
+---
+
+What the panel sets up (products, monitors, alert rules, channel settings) can
+also live in a file, `octadash.yml`, next to your code. Changes go through
+review like any other, CI checks them, and a new install gets the same setup in
+one command.
+
+The file never holds a secret. Channels (Slack, Telegram, e-mail) are made in
+the panel, where their tokens are kept; the file names them and turns them on
+or off.
+
+## Start from what exists
+
+```sh
+export OCTADASH_URL=https://octadash.example.com
+export OCTADASH_TOKEN=oct_...
+npx octadash pull
+```
+
+`pull` writes `octadash.yml` with everything there is now: each product, its
+monitors with their settings, the alert rules that differ from the defaults
+(the organization's and each product's own) and the channels. `--product
+pagebird` writes one product only; `--force` overwrites the file.
+
+The token is made in **Octadash settings** > **AI apps** > **Manual token
+(advanced)**. To pull and plan it needs to read products, monitors and alerts;
+to apply, to change them too (and to delete monitors, for `--prune`).
+
+## The file
+
+```yaml
+version: 1
+products:
+  - name: Pagebird
+    slo: 99.9
+    monitors:
+      - name: Site
+        kind: site
+        url: https://pagebird.example
+        keyword: Pagebird
+        interval: 60
+      - name: API
+        kind: health
+        url: https://api.pagebird.example/health
+        slo: 99.95
+      - name: Nightly backup
+        kind: heartbeat
+        daily_at: "03:00"
+        grace: 600
+      - name: Redis
+        kind: tcp
+        host: redis.pagebird.example
+        port: 6379
+        payload: PING
+        keyword: PONG
+    rules:
+      monitor_down:
+        level: emergency
+        channels: [Ops]
+rules:
+  error_spike:
+    level: signal
+    params:
+      times: 4
+channels:
+  - name: Ops
+    language: en
+```
+
+| Part | What |
+| ---- | ---- |
+| `products` | Each product by name. One that does not exist is made. `slo` is the availability it promises (see [Service levels](/use/uptime#service-levels)). |
+| `monitors` | Each monitor by name, with `kind` and the settings of [create_monitor](/use/mcp#tools): `url`, `host` and `port`, `record_type` for DNS, `interval`, `timeout`, `keyword`, `keyword_absent`, `payload`, `daily_at` or `cron` and `grace` for heartbeats, `slow_ms`, `runbook`, `source`. Also `slo` and `paused`. |
+| `rules` (in a product) | That product's own rules, by kind, as in **Product settings** > **Alerts**. The kinds it leaves out follow the organization. |
+| `rules` | The organization's rules, by kind: `level` (`emergency`, `signal` or `off`), `params` (the numbers of the rule, such as `times`) and `channels` (names; an empty list is every channel). The kinds and their numbers are in [Uptime](/use/uptime#emergencies-and-signals). |
+| `channels` | Channels by name: `enabled` and `language` (`en` or `pt-BR`). A channel the panel does not have is an error. |
+
+A field left out keeps its current value: a file with only a monitor's `url`
+never touches its interval. To clear a keyword, a payload or a runbook, write it
+empty (`keyword: ""`); `slow_ms: 0` removes the slow line. `provider`, `sip_options` and `source` are read when a monitor
+is made. A monitor keeps its kind: a new kind is a new monitor, with another
+name.
+
+`${NAME}` anywhere in the file is replaced by the environment variable `NAME`,
+so one file can serve a staging and a production install:
+
+```yaml
+url: https://${SITE_HOST}
+```
+
+The file can also be `octadash.yaml` or `octadash.json`, or any path with
+`--file`.
+
+## Plan
+
+```sh
+npx octadash plan
+```
+
+```text
+~ update monitor Site (Pagebird): interval 60 → 30
++ create monitor API (Pagebird)
+~ update rule error_spike: params.times 5 → 4
+
+3 changes: 1 to create, 2 to update, 0 to delete, 0 to reset.
+```
+
+Nothing changes. Errors (a channel that does not exist, a setting a monitor
+does not take, a name used twice, a rule number a rule does not have) stop the
+plan, so nothing is ever applied halfway because of a typo. With a token that
+can only read, the plan notes the changes it could not make. `--exit-code`
+ends with 2 when there are changes, for a check in CI; `--json` prints the
+answer as it comes.
+
+## Apply
+
+```sh
+npx octadash apply
+```
+
+Shows the plan and asks before making the changes; `--yes` skips the question
+(in CI it is required). Each change goes through the same tool the panel and
+the [MCP server](/use/mcp) use, so it leaves its own line in the
+[audit log](/use/team#audit-log). If one fails, the ones before it stay made
+and the rest are listed.
+
+### Prune
+
+Without `--prune`, nothing is ever deleted: a monitor in Octadash that the file
+does not list is left alone. With it, for each product in the file that has a
+`monitors` list, the monitors not listed are deleted, and for each product with
+a `rules` list, the product's own rules not listed go back to following the
+organization. Deleting a monitor deletes its history and cannot be undone, so
+apply asks first and says how many it will delete. Products and channels are
+never deleted by a file.
+
+## In GitHub Actions
+
+Plan on every pull request, apply when it reaches `main`:
+
+```yaml
+name: Octadash
+on:
+  pull_request:
+    paths: [octadash.yml]
+  push:
+    branches: [main]
+    paths: [octadash.yml]
+
+jobs:
+  octadash:
+    runs-on: ubuntu-latest
+    env:
+      OCTADASH_URL: ${{ vars.OCTADASH_URL }}
+      OCTADASH_TOKEN: ${{ secrets.OCTADASH_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npx octadash@latest plan
+      - if: github.event_name == 'push'
+        run: npx octadash@latest apply --yes
+```
+
+Give the pull request job a token that only reads if you want plans from
+branches never to change anything.
+
+## From an AI assistant or the API
+
+The same three steps are tools of the [MCP server](/use/mcp) and the
+[REST API](/use/api): `export_config` returns the document, `plan_config` and
+`apply_config` take it as `config` (with `prune`), in JSON.
