@@ -183,6 +183,12 @@ the assistant sees.
 | `take_emergencies` | Alerts: write | "I'm on it" on open emergencies, as you. |
 | `add_emergency_note` | Alerts: write | A note on an emergency's timeline, as you. |
 | `close_emergency`  | Alerts: write | "Close anyway", with why. |
+| `on_call` | Alerts: read | Each on-call schedule (rotation, who is on call now and until when, next turns, overrides) and each escalation policy (what it covers, who each step calls, the waits). See [On call](/use/on-call). |
+| `save_schedule` | Alerts: write | Creates or changes a schedule: people in turn order, turn length, handover time and time zone, first day. |
+| `add_override` | Alerts: write | Someone covers part of a schedule, from one moment to another. |
+| `delete_schedule`, `delete_override` | Alerts: write and delete | Deletes a schedule (with its overrides) or one override. |
+| `save_escalation_policy` | Alerts: write | Creates or changes an escalation policy: products and groups it covers, steps (on call, people, channels, minutes to wait) and how many times it runs again. |
+| `delete_escalation_policy` | Alerts: write and delete | Deletes a policy; the emergencies it was escalating stop escalating. |
 | `update_issue`     | Errors: write | Resolve, resolve in next release, ignore (until more events, more people, a day or never), reopen, take or leave an issue. |
 | `list_key_events`, `set_key_event` | Key events: read, write | The key events per product, and which event counts as a sign-up; marks or unmarks one. |
 | `set_signup_event` | Key events: write | Chooses the event that counts as a sign-up in a product, or goes back to the usual names (signed_up, signup...). |
@@ -197,7 +203,7 @@ the assistant sees.
 | `data_kept`        | Products: read | Days each product keeps its events, errors and logs, with the choices. |
 | `set_data_kept`    | Products: write | Changes one of them. A shorter choice deletes the older data, so it also needs Delete on that item (events: traffic and product usage). |
 | `delete_person`    | Products: write and delete | Deletes one person's data from a product when they ask, by the id the app sends for them, as **Product settings** > **A person's data** does. Returns the rows found per table. See [Privacy](/privacy#deleting-a-persons-data). |
-| `panel_page`       | Any | The panel page for what only a person does there: paste a Money or Costs key, add a channel or change its token, members and invitations, the outside watcher, check locations, TV links, AI apps, integrations, the App Store Connect key, the Google Play service account, the source maps token, data export. |
+| `panel_page`       | Any | The panel page for what only a person does there: paste a Money or Costs key, add a channel or change its token, members and invitations, the outside watcher, check locations, TV links, AI apps, integrations, the App Store Connect key, the Google Play service account, the source maps token, data export, on call (where each person makes their calendar link). |
 | `set_item_quota`   | Settings: write (owners) | The organization's monthly item quota; null removes it. |
 | `watcher_status`   | Any | Whether the outside watcher is set and its last ping worked. |
 | `uptime_locations` | Settings: read | The places that check the monitors (this server and each probe), when each last sent a check, and how many must agree. See [Check locations](/self-hosting/check-locations). |
