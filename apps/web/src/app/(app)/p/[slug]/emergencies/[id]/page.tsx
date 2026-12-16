@@ -25,6 +25,8 @@ import { services } from '@/server/context'
 import { loadEmergency, type TimelineEntry } from '@/server/emergency'
 import { canManage, requireOrg } from '@/server/session'
 import { incidentPagesFor } from '@/server/status-page'
+import { emergencyDraft } from '@/server/trackers'
+import { ExternalIssueLinks, OpenIssueButton } from '@/views/external-issues'
 import { duration } from '@/views/overview-parts'
 
 const KINDS = TITLE_KINDS
@@ -435,6 +437,36 @@ export default async function EmergencyPage({
               </div>
             )}
           </header>
+
+          <div className="flex flex-col gap-3">
+            <div>
+              <OpenIssueButton
+                orgId={org.id}
+                projectId={incident.project_id}
+                subject="emergency"
+                subjectId={incident.id}
+                path={`/p/${slug}/emergencies/${incident.id}`}
+                manager={canManage(org.role)}
+                draft={emergencyDraft({
+                  title,
+                  summary,
+                  product: incident.project_name,
+                  startedAt: incident.started_at,
+                  link: `${services().env.OCTADASH_URL.replace(/\/$/, '')}/p/${slug}/emergencies/${incident.id}`,
+                  deploys: emergency.deploys.map((d) =>
+                    [
+                      d.name,
+                      d.version || d.commit.slice(0, 7),
+                      d.status === 'failed' ? '(failed)' : '',
+                    ]
+                      .filter(Boolean)
+                      .join(' '),
+                  ),
+                })}
+              />
+            </div>
+            <ExternalIssueLinks orgId={org.id} subject="emergency" subjectId={incident.id} />
+          </div>
 
           {incident.monitor_id && (
             <EmergencyChart

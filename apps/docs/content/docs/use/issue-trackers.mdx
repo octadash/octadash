@@ -1,0 +1,49 @@
+---
+title: Issue trackers
+description: Open an issue in GitHub Issues, Linear or Jira from an error or an emergency in one step, with the context Octadash already has, and keep the link on it.
+---
+
+An error or an emergency usually ends as work for someone. **Open issue** on
+an error's page or an emergency's page sends it to GitHub Issues, Linear or
+Jira with what Octadash knows, and keeps the link there so everyone sees
+where the work went.
+
+## Connect a tracker
+
+Owners and admins connect trackers in **Octadash settings** >
+**Integrations** > **Issue trackers** > **Connect a tracker**. Each
+connection sends issues to one place; connect again for another repository,
+team or project.
+
+| Tracker | Where issues go | Token |
+| ------- | --------------- | ----- |
+| GitHub Issues | A repository, as `acme/shop` | Fine-grained token with only that repository and **Issues: Read and write** |
+| Linear | A team, by its key (`ENG` in ENG-123) | Personal API key with **Read** and **Create issues** |
+| Jira Cloud | A project, by its key (`SHOP`), on `https://<site>.atlassian.net` | API token of an account that creates issues there, with its e-mail. Issue type `Bug` unless you change it |
+
+Octadash checks the token reaches the place before keeping both, encrypted.
+It only creates issues: it never reads, edits or closes them. Jira Data
+Center and Server are not supported yet.
+
+## Open an issue
+
+**Open issue** shows the title and text Octadash wrote, both editable, and
+the trackers connected, the one this product used last first:
+
+- **From an error:** the error and where it happened, handled or not,
+  events and people in the last 30 days, first and last seen, the release
+  and the top frames of the stack.
+- **From an emergency:** what happened, the product, when it started and the
+  deploys that went live before it.
+
+The text is Markdown and always ends with the link back to Octadash. Any
+member can open an issue. The page then lists **Issues opened**, with who
+opened each and when; an issue opened by an AI app says so.
+
+## Ask an assistant
+
+The [MCP server](/use/mcp) has `issue_trackers` (the trackers and the issues
+already opened from an error or emergency), `open_tracker_issue` (writes the
+same title and text when you give none), `connect_issue_tracker` (answers
+with the page where the token is pasted: a token never goes through the
+chat) and `remove_issue_tracker`.

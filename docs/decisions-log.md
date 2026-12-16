@@ -2109,3 +2109,28 @@ in Slack, Discord and Telegram messages.
   group, one product), CSV at `/api/v1/export/sla`, MCP `service_levels` and
   `set_slo` (and the REST API through them), and the daily summary on the
   first day of each month.
+
+## Open an issue in GitHub, Linear or Jira (2026-12-16)
+
+Second half of the block B line "deploy marks, and an issue opened outside".
+
+- **Create only, by token, one place per connection.** A GitHub fine-grained
+  token with Issues on one repository, a Linear personal key with Read and
+  Create issues, a Jira Cloud API token with its e-mail. Each connection
+  holds one place (repository, team key, project key); several places are
+  several connections. OAuth apps would need a registered app per install, a
+  poor fit for self-hosting; tokens are what Coolify and Sentry self-hosted
+  ask too.
+- **Jira Cloud only** (`*.atlassian.net`): a fixed host keeps a typed address
+  from reaching inside the network. Data Center can come later with the same
+  private-address rule as monitors.
+- **The draft is editable and always links back.** The panel shows the title
+  and text Octadash wrote (error with stack top, or emergency with deploys
+  before it); the link to Octadash is added if the person removed it.
+- **Any member can open; owners and admins connect**, as with taking or
+  resolving issues. The MCP tool needs write on errors, and on alerts too for
+  an emergency; connecting answers with the panel page (a token never goes
+  through the chat).
+- **Links are kept in `external_issue`** and stay when the tracker is
+  removed. No sync back (closing on the tracker does not resolve the error):
+  that needs reading the tracker, left for later.
