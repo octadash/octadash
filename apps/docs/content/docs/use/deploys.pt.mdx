@@ -1,0 +1,106 @@
+---
+title: Deploys
+description: Veja cada deploy de produção como uma marca nos gráficos de Erros, Tráfego e Uso e na linha do tempo do produto, vindo do GitHub, Vercel, Coolify, sentry-cli ou do seu CI, com um sinal quando os erros sobem logo depois de um.
+---
+
+Um gráfico que pula logo depois de um deploy conta quase tudo. O Octadash põe
+cada deploy de produção nos gráficos de Erros, Tráfego e Uso, nas linhas do
+tempo da Visão geral e da página do produto e na página da emergência, e abre
+um sinal quando os erros sobem logo depois de um.
+
+## De onde vêm os deploys
+
+| Origem | Como | Configuração |
+| ------ | ---- | ------------ |
+| GitHub | Webhook com status de deployment (o que ambientes do GitHub Actions, Vercel, Netlify, Render e outros informam ao GitHub) e releases publicadas | **Integrações** > **Código e deploys** |
+| Vercel | Webhook da conta com todo deployment (times Pro e Enterprise; no Hobby, conecte o GitHub) | **Integrações** > **Código e deploys** |
+| Coolify | Lido pela [conexão do Coolify](/pt/use/containers) | Nada a mais |
+| sentry-cli | `sentry-cli deploys new` (e o passo de deploy dos plugins) apontado para o Octadash, como nos [source maps](/pt/send-data/errors) | Nada a mais |
+| Seu CI ou script | `POST /api/v1/record_deploy` com um [token de API](/pt/use/api) com escrita em Erros | Um passo no pipeline |
+
+Só entram os deploys de produção que foram para o ar. Um deploy conta como
+produção a não ser que o ambiente diga preview, staging, dev, test, QA,
+sandbox, homolog, UAT, demo, beta ou alpha. Deploys que falharam aparecem na
+página da emergência, não nos gráficos.
+
+## Conectar o GitHub
+
+1. **Configurações do Octadash** > **Integrações** > **Código e deploys** >
+   **Conectar GitHub ou Vercel**, escolha GitHub. O Octadash cria o endereço do
+   webhook e um secret; a página da conexão mostra os dois para donos e admins.
+2. No GitHub, abra o repositório (ou a sua organização, para cobrir todos os
+   repositórios) > **Settings** > **Webhooks** > **Add webhook**. Cole o
+   endereço e o secret, content type `application/json`.
+3. Escolha **Let me select individual events**, marque **Deployment
+   statuses** e **Releases**, e salve.
+
+O GitHub manda um teste na hora, e o repositório aparece na página da conexão.
+Cada webhook é conferido com o secret (`X-Hub-Signature-256`); um que não bate
+é recusado.
+
+## Conectar a Vercel
+
+1. **Conectar GitHub ou Vercel**, escolha Vercel. O Octadash cria o endereço
+   do webhook.
+2. Na Vercel, abra o seu time > **Settings** > **Webhooks**. Marque
+   **Deployment Created**, **Succeeded**, **Promoted**, **Error** e
+   **Cancelled**, escolha os projetos, cole o endereço e crie.
+3. A Vercel mostra um secret uma vez só. Na página da conexão, **Colar o secret
+   da Vercel**. Até lá o Octadash recusa os webhooks da Vercel, porque não
+   consegue conferir que vieram dela.
+
+A Vercel assina cada webhook com `x-vercel-signature`. Um deploy de preview
+fica guardado, mas não vira marca; um promovido conta como produção.
+
+## Dê a cada repositório ou projeto o produto dele
+
+Cada repositório ou projeto aparece na página da conexão com o primeiro
+webhook. Escolha o produto ali. Os deploys ficam guardados desde o começo, e
+escolher o produto passa para ele os antigos também. Sem produto eles não
+aparecem em lugar nenhum. O Octadash nunca adivinha o produto pelo nome.
+
+## Do CI ou de um script
+
+O que o Octadash não lê (GitLab, Netlify, Railway, Fly.io, um servidor seu)
+pode mandar os próprios deploys:
+
+```sh
+curl -X POST "$OCTADASH_URL/api/v1/record_deploy" \
+  -H "Authorization: Bearer $OCTADASH_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d "{\"product\":\"pagebird\",\"id\":\"$CI_RUN_ID\",\"commit\":\"$GIT_SHA\",\"environment\":\"production\"}"
+```
+
+O status é `finished` quando não vem. Mande `running` no começo e `finished`
+(ou `failed`) com o mesmo `id` no fim, e fica um deploy só. `author` aceita um
+login ou um nome, nunca um e-mail.
+
+## Mais erros depois de um deploy
+
+A regra **Mais erros depois de um deploy** é um sinal que já vem ligado. Ela compara os
+erros do produto nos minutos depois de um deploy de produção entrar no ar com
+os mesmos minutos antes dele:
+
+| Número | Padrão | O que é |
+| ------ | ------ | ------- |
+| Janela | 30 minutos | Minutos comparados depois e antes do deploy |
+| Mínimo | 10 erros | Menos erros depois do deploy nunca abrem o sinal |
+| Salto | 3 vezes | Os erros depois precisam chegar a tantas vezes os de antes |
+
+O sinal diz qual foi o deploy, as contagens e os erros vistos pela primeira vez
+depois dele, e diz que o deploy **pode** ter trazido esses erros. O Octadash
+não tem como saber se causou. Ele termina quando outro deploy de produção
+entra no ar, quando os erros voltam para baixo da regra ou depois de um dia.
+Mude em **Configurações do Octadash** > **Regras de alerta**, para todos os
+produtos ou para um.
+
+Uma emergência de **Pico de erros** também diz quando um deploy de produção
+entrou no ar na hora anterior.
+
+## Pergunte a um assistente
+
+O [servidor MCP](/pt/use/mcp) tem `deploys` (todo deploy de toda origem, com as
+conexões e o produto de cada repositório ou projeto), `record_deploy`,
+`connect_deploys` (cria o webhook e responde com o link da página onde fica o
+secret), `set_deploy_target_product` e `remove_deploy_connection`. Um secret
+nunca passa pelo chat.

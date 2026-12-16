@@ -2,7 +2,14 @@ import { encryptSecret } from '@octadash/core'
 import type { ChannelRow, PendingIncident, PersonTarget } from '@octadash/db'
 import { describe, expect, it } from 'vitest'
 import { alertMessage, duration, failureText } from './alert-text'
-import { channelConfig, isSpike, planDeliveries, serviceQuietAfter, stoppedAfter } from './alerts'
+import {
+  broughtErrors,
+  channelConfig,
+  isSpike,
+  planDeliveries,
+  serviceQuietAfter,
+  stoppedAfter,
+} from './alerts'
 import { personTopicOf, planPersonal } from './person-alerts'
 
 const NOW = new Date('2026-11-28T12:10:00Z')
@@ -478,5 +485,38 @@ describe('personal alerts', () => {
       ['u2', 'open', ['b']],
       ['u1', 'resolve', ['c']],
     ])
+
+describe('deploy and errors', () => {
+  it('needs the errors after a deploy to pass both the floor and the jump', () => {
+    const params = { before: 3, errors: 10 }
+    expect(broughtErrors(0, 12, params)).toBe(true)
+    expect(broughtErrors(2, 9, params)).toBe(false)
+    expect(broughtErrors(5, 12, params)).toBe(false)
+    expect(broughtErrors(5, 15, params)).toBe(true)
+  })
+
+  it('says the deploy may have brought the errors, never that it caused them', () => {
+    const message = alertMessage(
+      [
+        incident({
+          kind: 'deploy_errors',
+          level: 'signal',
+          data: {
+            name: 'web',
+            version: 'v2.3.0',
+            minutes: 30,
+            before: 1,
+            after: 14,
+            newIssues: 2,
+          },
+        }),
+      ],
+      'open',
+      { now: NOW, locale: 'pt-BR', panelUrl: 'https://octa.example.com' },
+    )
+    expect(message.title).toBe('Mais erros depois do deploy de web v2.3.0 em Lumen Notes')
+    expect(message.body).toContain('14 erros nos 30 min depois, 1 nos 30 min antes; 2 erros novos.')
+    expect(message.body).toContain('pode ter trazido')
+    expect(message.body).not.toMatch(/causou|caused/)
   })
 })

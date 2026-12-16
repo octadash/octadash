@@ -259,7 +259,18 @@ export const OPERATION_TOOLS: Tool[] = [
       for (const key of Object.keys(RULE_DEFAULTS[kind].params)) {
         const value = key in given ? given[key] : current?.params[key]
         // A multiple or a minimum of 0 would fire on every error.
-        const min = ['times', 'events', 'expected', 'longest', 'silence'].includes(key) ? 1 : 0
+        const min = [
+          'times',
+          'events',
+          'expected',
+          'longest',
+          'silence',
+          'before',
+          'errors',
+          'watch',
+        ].includes(key)
+          ? 1
+          : 0
         if (!Number.isInteger(value) || (value as number) < min || (value as number) > 1440)
           throw new Error(`${key} must be a whole number from ${min} to 1440.`)
         params[key] = value as number
