@@ -61,7 +61,15 @@ export async function UsageEventView({
   const { breakdown } = data
   const back = usageHref(
     usagePath,
-    { period: state.period, metric: 'active', q: '', show: 25, source: state.source, client: null },
+    {
+      period: state.period,
+      metric: 'active',
+      q: '',
+      show: 25,
+      source: state.source,
+      client: null,
+      segment: null,
+    },
     {},
   )
   const scope = product

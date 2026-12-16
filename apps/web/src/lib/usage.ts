@@ -28,12 +28,19 @@ export interface UsageState {
    * not say, or every client (null). In the address, '-' is "not said".
    */
   client: string | null
+  /** Only the people of this segment of the product (its id), or everyone (null). */
+  segment: string | null
 }
 
 /** `client` in the address: a value as the ingest keeps it, '-' for "not said". */
 export function clientParam(value: string | undefined): string | null {
   if (value === '-') return ''
   return value && /^[a-z0-9][a-z0-9.-]{0,31}$/.test(value) ? value : null
+}
+
+/** A segment id in the address; anything else is everyone. */
+export function segmentParam(value: string | undefined): string | null {
+  return value && /^[0-9a-f-]{36}$/i.test(value) ? value.toLowerCase() : null
 }
 
 const one = (value: string | string[] | undefined) => (Array.isArray(value) ? value[0] : value)
@@ -48,6 +55,7 @@ export function parseUsageState(search: Record<string, string | string[] | undef
     show: Number.isInteger(show) && show > 0 ? Math.min(show, 200) : EVENTS_PAGE,
     source: sourceParam(search.source),
     client: clientParam(one(search.client)),
+    segment: segmentParam(one(search.segment)),
   }
 }
 
@@ -61,6 +69,7 @@ export function usageHref(path: string, state: UsageState, change: Partial<Usage
   if (next.show !== EVENTS_PAGE) params.set('show', String(next.show))
   if (next.source) params.set('source', next.source)
   if (next.client !== null) params.set('client', next.client || '-')
+  if (next.segment) params.set('segment', next.segment)
   const query = params.toString()
   return query ? `${path}?${query}` : path
 }

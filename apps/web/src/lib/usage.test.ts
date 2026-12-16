@@ -12,6 +12,7 @@ describe('usage page state', () => {
       show: 200,
       source: null,
       client: null,
+      segment: null,
     })
     expect(usageHref('/all/usage', state, { period: { id: '7d' }, q: '', show: 25 })).toBe(
       '/all/usage',
@@ -29,6 +30,15 @@ describe('usage page state', () => {
     const state = parseUsageState({})
     expect(usageHref('/all/usage', state, { client: 'web' })).toBe('/all/usage?client=web')
     expect(usageHref('/all/usage', state, { client: '' })).toBe('/all/usage?client=-')
+  })
+
+  it('keeps a segment id in the address and drops anything else', () => {
+    const id = '0193f0a2-7b1c-7cde-8f00-1234567890ab'
+    expect(parseUsageState({ segment: id }).segment).toBe(id)
+    expect(parseUsageState({ segment: 'drop table' }).segment).toBeNull()
+    expect(usageHref('/p/a/usage', parseUsageState({}), { segment: id })).toBe(
+      `/p/a/usage?segment=${id}`,
+    )
   })
 })
 

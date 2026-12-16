@@ -24,6 +24,7 @@ export interface Database {
   funnel: FunnelTable
   log_search: LogSearchTable
   event_alert: EventAlertTable
+  segment: SegmentTable
   metric_alert: MetricAlertTable
   artifact_bundle: ArtifactBundleTable
   artifact_file: ArtifactFileTable
@@ -46,6 +47,7 @@ export interface Database {
   person_deletion: PersonDeletionTable
   audit_event: AuditEventTable
   person_notification: PersonNotificationTable
+  export_destination: ExportDestinationTable
   uptime_location: UptimeLocationTable
   fx_rate: FxRateTable
   cost_share: CostShareTable
@@ -69,6 +71,7 @@ export interface Database {
   incident_event: IncidentEventTable
   issue_comment: IssueCommentTable
   notification: NotificationTable
+  chat_link: ChatLinkTable
   daily_summary: DailySummaryTable
   product_group: ProductGroupTable
   oncall_schedule: OncallScheduleTable
@@ -222,6 +225,19 @@ export interface ArtifactFileTable {
   bytes: number
 }
 
+/** A named group of people of one product, kept as its rule (see segments.ts). */
+export interface SegmentTable {
+  id: string
+  org_id: string
+  project_id: string
+  name: string
+  /** JSON: the SegmentRule. */
+  rule: ColumnType<unknown, string, string>
+  created_by: string | null
+  created_at: CreatedAt
+  updated_at: ColumnType<Date, Date | undefined, Date>
+}
+
 export interface EventAlertTable {
   id: string
   org_id: string
@@ -233,6 +249,8 @@ export interface EventAlertTable {
   filters: ColumnType<unknown, string | undefined, string>
   measure: ColumnType<'count' | 'sum', 'count' | 'sum' | undefined, 'count' | 'sum'>
   measure_property: string | null
+  /** Only the people of this segment (null: everyone). */
+  segment_id: ColumnType<string | null, string | null | undefined, string | null>
   comparison: ColumnType<
     'at_least' | 'fewer_than',
     'at_least' | 'fewer_than' | undefined,
@@ -779,6 +797,12 @@ export interface ProjectTable {
   browser_address: ColumnType<string | null, string | null | undefined, string | null>
   /** The event that counts as a sign-up in this product. Null: the known names (SIGNUP_EVENTS). */
   signup_event: ColumnType<string | null, string | null | undefined, string | null>
+  /** Keeps person profiles: what the app sets about each person, and their timeline. Off by default. */
+  person_profiles: ColumnType<boolean, boolean | undefined, boolean>
+  /** The event that means someone got value from the product. Null: none chosen. */
+  activation_event: ColumnType<string | null, string | null | undefined, string | null>
+  /** Days without any event after which a person counts as inactive (1 to 90). */
+  inactive_days: ColumnType<number, number | undefined, number>
   created_at: CreatedAt
   updated_at: ColumnType<Date, Date | undefined, Date>
 }
@@ -1006,6 +1030,17 @@ export interface NotificationTable {
   sent_at: CreatedAt
 }
 
+/** A chat person linked to a member, for the buttons in chat messages. */
+export interface ChatLinkTable {
+  id: string
+  org_id: string
+  integration: string
+  external_id: string
+  external_name: string
+  user_id: string
+  created_at: CreatedAt
+}
+
 export interface DailySummaryTable {
   org_id: string
   /** The organization's local day the summary was for ("2026-11-28"). */
@@ -1153,6 +1188,35 @@ export interface ProductGroupMemberTable {
 }
 
 /** Another place that checks every monitor of the install (a probe). */
+/** Continuous export: where rows go as they arrive (migration 0062). */
+export interface ExportDestinationTable {
+  id: string
+  org_id: string
+  name: string
+  type: 'webhook' | 's3'
+  /** EXPORT_KINDS names. */
+  kinds: string[]
+  /** Null: every product, those added later too. */
+  project_ids: string[] | null
+  format: Generated<'ndjson' | 'csv'>
+  every_minutes: number
+  /** What is not secret: the webhook address, or the bucket's endpoint, name, region, folder and key id. */
+  config: Json
+  /** Each secret encrypted with OCTADASH_SECRET. */
+  secrets: Json
+  enabled: Generated<boolean>
+  /** Per kind, the `inserted_at` of the last row sent, as ClickHouse writes it. */
+  positions: Json
+  last_run_at: Date | null
+  last_sent_at: Date | null
+  last_error: string | null
+  failing_since: Date | null
+  rows_sent: ColumnType<string, string | number | undefined, string | number>
+  created_by: string | null
+  created_at: CreatedAt
+  updated_at: ColumnType<Date, Date | undefined, Date>
+}
+
 export interface UptimeLocationTable {
   id: string
   name: string

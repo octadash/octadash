@@ -1503,6 +1503,46 @@ and a fourth role, viewer, only reads.
 - **Not yet:** a limit per area (a viewer who sees only Money), per-person
   notifications (block B, later item) and SSO groups mapped to products.
 
+## Continuous export (2026-12-16)
+
+The "next" of block A's API and export item. Owners and admins send the raw
+rows, as Octadash writes them, to a webhook or an S3-compatible bucket.
+
+- **Follows when Octadash wrote the row, not its timestamp.** Every exported
+  table gets `inserted_at`, stamped by the insert functions. A position on
+  `timestamp` would skip a row that arrives late with an old time (an offline
+  phone, a backfill), and `received_at` is set by the ingest before the queue,
+  so a busy queue could still hide rows. Rows wait two minutes before they go,
+  so an insert that is still landing is never passed over.
+- **Default 1970, set by the insert, never `now64()`.** ClickHouse computes the
+  default of an old part on every read, so `DEFAULT now64()` would make every
+  old row look new on each run. Old rows read as 1970: a destination starts
+  when it is made and the one-off export covers the past. A minmax index on
+  the column keeps each run from reading old parts.
+- **A batch never splits an insert.** One insert shares one `inserted_at`, so
+  a position is always an insert's time; a big insert goes as several bodies.
+  The position moves only after delivery: at least once, never zero. Each
+  body has a batch id (and each file a name) that repeats when resent, so the
+  receiver can drop duplicates.
+- **Webhook: 5,000 rows a POST, signed like alert webhooks, no gzip** (most
+  receivers handle plain bodies). **S3: up to 100,000 rows a gzipped file**
+  under folder/kind/day. Every 5 minutes, hour or day per destination; one
+  job every 5 minutes, four destinations at once, four minutes per
+  destination per run.
+- **Payments are versions.** `payments` is a ReplacingMergeTree that a sync
+  rewrites, so a payment goes again each time it is written; the receiver
+  keeps the latest `updated_at` per `connection_id` and `id`.
+- **Addresses and keys only in the panel.** The MCP tools list, change what is
+  sent, test, pause and delete, but cannot add a destination or change its
+  address or keys: a leaked token must not be able to send the data to a new
+  place. Same rule as alert channels. Owners and admins only.
+- **Private addresses refused** unless `OCTADASH_UPTIME_ALLOW_PRIVATE=true`, the
+  install's existing switch for reaching its own network.
+- **Not yet:** BigQuery, Snowflake and ClickHouse Cloud as native destinations
+  (an S3 bucket loads into all of them), a failing export as an emergency
+  (today the list shows "Failing since" with the error), and backfilling a
+  destination from a past date.
+
 ## Security step 2: TLS and one rule per severity (2026-12-16)
 
 - **TLS is read with handshakes a browser could make**, never a scanner's: the
@@ -1714,6 +1754,72 @@ already approved (Better Stack, PagerDuty, Grafana IRM), nothing left open.
 - **Not yet:** layers inside a schedule (weekday hours only, follow the sun),
   phone and SMS calls, acknowledging from the email itself.
 
+## Segments (2026-12-16)
+
+Block C, item 4, built during the backlog sprint the maintainer asked for.
+
+- **Named "segments" in the panel**, not "cohorts": "who comes back" already
+  shows sign-up cohorts by week, and two meanings of one word would confuse.
+- **A segment keeps its rule, not its people**: did an event at least N times
+  in the last D days, did not do it, or a profile property is / contains / is
+  set. Membership is computed in ClickHouse when a query runs, so a segment is
+  never stale and there is no job that rebuilds lists for many products.
+- **One condition for every Product usage query**: the segment is part of the
+  usage scope, next to source and client, so the numbers, events, funnels,
+  retention and per-client split all follow it without a query of their own.
+  Event alerts carry the same condition.
+- **Per product**: people are counted by the hashed `distinct_id`, which
+  differs per product, so a segment of every product would mean nothing.
+  An alert for every product has no segment.
+- **Property rules need person profiles** and read the newest `$set` value
+  (or the first `$set_once`), the same merge the person page shows.
+
+## Activation and inactive people (2026-12-16)
+
+Block C, item 3, built during the backlog sprint the maintainer asked for.
+
+- **Counted by the hashed `distinct_id`**, so activation, adoption and
+  inactive people work without person profiles; with profiles on, the page
+  only adds names (up to 20 each) by looking the hashes up.
+- **One activation event per product**, chosen like the sign-up event, with a
+  fixed 7-day window. Sign-ups of the last 7 days are left out so every person
+  counted had the full window. A per-product window can come later without a
+  new table.
+- **Inactive days are per product** (14 by default, 1 to 90): a daily app and
+  a monthly one cannot share a number. "Went inactive" means the last event
+  fell in the period shifted back by those days and no event came after;
+  "came back" means a gap of at least those days before the first event in the
+  period, looking 180 days back.
+- **"People going inactive" is a signal** (`people_inactive`): once a day, the
+  people who crossed the line in the last 7 days against the weekly average of
+  the 4 weeks before, raised at 50% over with at least 10 people. Same shape
+  as "Sign-ups dropped", so a product with many people going quiet at once is
+  one incident per product, not one per person.
+
+## Person profiles (2026-12-16)
+
+Block C, item 1, built during the backlog sprint the maintainer asked for.
+
+- **Profiles live in ClickHouse, append-only** (`person_updates`), not in
+  Postgres: one row per person per ingest batch, and only when the person sent
+  something new or an hour went by (the ingest remembers the last digest per
+  person). A profile is merged when read: `$set` newest wins, `$set_once`
+  first wins, a set value wins over a set-once one. This keeps the write path
+  as cheap as events at any volume; reads are per person or a capped list.
+- **Their own stream** (`people`), so the worker writes them apart from
+  events, with the product's event retention; shortening that retention trims
+  them too.
+- **The id is kept as sent only when it does not look personal.** An e-mail or
+  a document used as `distinct_id` stays a hash; search still finds it by the
+  exact value, hashed the same way.
+- **Turning profiles off deletes them**, after a confirmation, so "off" means
+  what the product doc promises: nothing about a person but the hash of the id.
+- **Payments in the timeline** are matched by the `$customer` values the
+  person's events carry, and by the person's own id, hashed with each payment
+  account of the product, the way cost per customer already does.
+- PostHog `$set` events and `/engage/` keep going to `received` as they came;
+  with profiles on they are also read into the profile.
+
 ## Notifications per person (2026-12-16)
 
 Block B item "notification per person". Each person chooses what reaches
@@ -1852,6 +1958,43 @@ the organization and reset a member's.
 - **Not done**: requiring it per role, a grace period before the gate, and an
   email to the person when their two-step sign-in is reset.
 
+## Chat buttons and new channels (2026-12-16)
+
+Block B item: Slack, Discord and ntfy channels, and "I'm on it" and "Resolved"
+in Slack, Discord and Telegram messages.
+
+- **A press is the panel's action, by a member.** Anyone in a Slack channel or
+  Telegram group could press, so a chat person must be linked to a member
+  first (`chat_link`, per organization). The first press answers only to that
+  person with a signed link (30 minutes); they sign in, confirm, and the press
+  is done. Read-only members can link but not press; someone who left stops
+  counting at once. Seen in PagerDuty and incident.io; Better Stack does the
+  same with an account connection.
+- **Buttons name the message, not the emergency.** One message can be about
+  ten emergencies, and Telegram allows 64 bytes per button. Each `notification`
+  row now gets its id before sending, and the buttons carry it; a press acts
+  on the open emergencies of that message, and only through the channel that
+  sent it.
+- **One address per channel** (`/api/chat/<chat>/<channel id>`): the channel's
+  own signing secret (Slack), public key (Discord) or a secret derived from
+  `OCTADASH_SECRET` (Telegram's `secret_token`) proves each call. Nothing new
+  is stored.
+- **Slack through an incoming webhook**, not a bot token: it is the simplest
+  app to make, and Slack sends presses on those messages to the app's Request
+  URL; the message is updated through the press's `response_url`.
+- **Discord through a bot for buttons**: a plain channel webhook cannot carry
+  buttons that call back, so it stays as the no-buttons option.
+- **Telegram buttons are a switch, off for existing channels**: Octadash must
+  take the bot's updates (a webhook), which stops "Find it for me" and any
+  other use of that bot. The form says to use a bot made only for Octadash.
+- **"Resolved" closes by hand** with the note "Resolved in Slack", the same
+  as "Close anyway" in the panel; every channel then gets the resolved
+  message.
+- **ntfy** has no buttons that call back with a person, so it gets a link to
+  the panel and priority 5 for emergencies.
+- **Not now:** updating chat messages when someone takes an emergency in the
+  panel, and Microsoft Teams. Linking chat accounts has no MCP tool: like
+  passkeys, it is the person's own sign-in.
 ## Saved charts (2026-12-16)
 
 Block C's chart builder, kept to Octadash's own data.

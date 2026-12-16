@@ -1,4 +1,5 @@
 import type { ClickHouseClient } from '@clickhouse/client'
+import { stamped } from './inserted'
 
 /** One row of `spans`, as the worker writes it. */
 export interface SpanRow {
@@ -43,7 +44,7 @@ export async function insertSpans(client: ClickHouseClient, rows: SpanRow[], tok
   if (rows.length === 0) return
   await client.insert({
     table: 'spans',
-    values: rows,
+    values: stamped(rows),
     format: 'JSONEachRow',
     clickhouse_settings: token ? { insert_deduplication_token: token } : {},
   })
