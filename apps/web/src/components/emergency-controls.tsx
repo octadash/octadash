@@ -3,6 +3,7 @@
 import { TriangleIcon } from 'lucide-react'
 import { useId, useState } from 'react'
 import { addNoteAction, closeEmergencyAction, takeEmergenciesAction } from '@/actions/emergencies'
+import { useCanAct } from '@/components/can-act'
 import { ActionForm } from './action-form'
 import { SubmitButton } from './submit-button'
 import {
@@ -21,7 +22,7 @@ import { Label } from './ui/label'
 import { Textarea } from './ui/textarea'
 
 /** "I'm on it" or "Take over": the viewer takes this emergency. */
-export function TakeButton({ incidentId, label }: { incidentId: string; label: string }) {
+function TakeButtonForm({ incidentId, label }: { incidentId: string; label: string }) {
   return (
     <ActionForm action={takeEmergenciesAction}>
       <input type="hidden" name="incident" value={incidentId} />
@@ -31,7 +32,7 @@ export function TakeButton({ incidentId, label }: { incidentId: string; label: s
 }
 
 /** "Close anyway", with why: the reason goes on the record for everyone. */
-export function CloseDialog({
+function CloseDialogForm({
   incidentId,
   labels,
 }: {
@@ -71,7 +72,7 @@ export function CloseDialog({
 }
 
 /** A team note at the end of "What happened". */
-export function NoteForm({
+function NoteFormForm({
   incidentId,
   labels,
 }: {
@@ -111,7 +112,7 @@ export interface SameTimeItem {
 }
 
 /** Other emergencies open now: tick the ones one fix covers and take them all at once. */
-export function SameTimeForm({
+function SameTimeFormForm({
   items,
   labels,
 }: {
@@ -142,4 +143,28 @@ export function SameTimeForm({
       </SubmitButton>
     </ActionForm>
   )
+}
+
+/** TakeButton, only for people who may act: a viewer sees nothing here. */
+export function TakeButton(props: Parameters<typeof TakeButtonForm>[0]) {
+  const canAct = useCanAct()
+  return canAct ? <TakeButtonForm {...props} /> : null
+}
+
+/** CloseDialog, only for people who may act: a viewer sees nothing here. */
+export function CloseDialog(props: Parameters<typeof CloseDialogForm>[0]) {
+  const canAct = useCanAct()
+  return canAct ? <CloseDialogForm {...props} /> : null
+}
+
+/** NoteForm, only for people who may act: a viewer sees nothing here. */
+export function NoteForm(props: Parameters<typeof NoteFormForm>[0]) {
+  const canAct = useCanAct()
+  return canAct ? <NoteFormForm {...props} /> : null
+}
+
+/** SameTimeForm, only for people who may act: a viewer sees nothing here. */
+export function SameTimeForm(props: Parameters<typeof SameTimeFormForm>[0]) {
+  const canAct = useCanAct()
+  return canAct ? <SameTimeFormForm {...props} /> : null
 }

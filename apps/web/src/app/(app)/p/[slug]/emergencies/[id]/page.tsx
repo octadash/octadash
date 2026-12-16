@@ -6,6 +6,7 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { getLocale, getTranslations } from 'next-intl/server'
 import type { ReactNode } from 'react'
+import { ActOnly } from '@/components/can-act'
 import { EmergencyChart } from '@/components/emergency-chart'
 import { CloseDialog, NoteForm, SameTimeForm, TakeButton } from '@/components/emergency-controls'
 import { InfoTip } from '@/components/info-tip'
@@ -101,10 +102,10 @@ export default async function EmergencyPage({
 }) {
   const { slug, id } = await params
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound()
-  const { org, user } = await requireOrg()
+  const { org, user, access } = await requireOrg()
   const now = new Date()
   const [emergency, settings, t, tu, common, ti, ts, tsp, locale] = await Promise.all([
-    loadEmergency(org.id, id, now),
+    loadEmergency(org.id, id, now, access),
     getOrganizationSettings(services().db, org.id),
     getTranslations('emergency'),
     getTranslations('uptime'),
@@ -394,12 +395,14 @@ export default async function EmergencyPage({
                 </p>
                 <div className="flex flex-wrap justify-end gap-2">
                   {statusPages.length > 0 && (
-                    <StatusIncidentDialog
-                      pages={statusPages}
-                      emergencyId={incident.id}
-                      affects={incident.monitor_id ? [incident.monitor_id] : []}
-                      trigger={tsp('emergencyButton')}
-                    />
+                    <ActOnly>
+                      <StatusIncidentDialog
+                        pages={statusPages}
+                        emergencyId={incident.id}
+                        affects={incident.monitor_id ? [incident.monitor_id] : []}
+                        trigger={tsp('emergencyButton')}
+                      />
+                    </ActOnly>
                   )}
                   {!mine && (
                     <TakeButton

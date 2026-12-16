@@ -1,7 +1,6 @@
 'use server'
 
 import {
-  getProjectBySlug,
   isRetentionArea,
   isRetentionChoice,
   setAreaRetention,
@@ -14,6 +13,7 @@ import { getTranslations } from 'next-intl/server'
 import type { FormState } from '@/components/action-form'
 import { services } from '@/server/context'
 import { requireManager } from '@/server/session'
+import { getProjectBySlug } from '@/server/visible'
 
 /**
  * Product settings › Data kept: how long one area keeps the product's data. A

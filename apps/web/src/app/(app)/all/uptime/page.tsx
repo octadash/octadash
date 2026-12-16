@@ -9,12 +9,12 @@ export default async function AllUptimePage({
 }: {
   searchParams: Promise<{ period?: string; from?: string; to?: string }>
 }) {
-  const { org } = await requireOrg()
+  const { org, access } = await requireOrg()
   const search = await searchParams
   return (
     <UptimeBoardView
       orgId={org.id}
-      projectIds={null}
+      projectIds={access}
       base="/all"
       period={parseChoice(search, UPTIME_DEFAULT)}
       manager={canManage(org.role)}

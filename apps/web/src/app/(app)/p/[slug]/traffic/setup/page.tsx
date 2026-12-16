@@ -1,4 +1,4 @@
-import { getProjectBySlug, lastPageview, listSources } from '@octadash/db'
+import { lastPageview, listSources } from '@octadash/db'
 import { ArrowLeftIcon, CheckIcon, CodeIcon, PlusIcon, ShieldCheckIcon } from 'lucide-react'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
@@ -17,6 +17,7 @@ import { isTrafficPlatform } from '@/lib/traffic-setup'
 import { cn } from '@/lib/utils'
 import { services } from '@/server/context'
 import { canManage, requireOrg } from '@/server/session'
+import { getProjectBySlug } from '@/server/visible'
 
 /**
  * Set up Traffic for one product: its sources (an existing one can start

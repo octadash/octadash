@@ -1,4 +1,13 @@
-import { listChannels, listMembers, listPendingInvitations } from '@octadash/db'
+import {
+  type Access,
+  listChannels,
+  listGroups,
+  listInvitationAccess,
+  listMemberAccess,
+  listMembers,
+  listPendingInvitations,
+  listProjects,
+} from '@octadash/db'
 import { getLocale, getTranslations } from 'next-intl/server'
 import { cancelInvitationAction } from '@/actions/invitations'
 import { CopyButton } from '@/components/copy-button'
@@ -13,8 +22,26 @@ import { canManage, isOwner, requireOrg } from '@/server/session'
 
 function roleOf(role: string | null): Role {
   if (role && isOwner(role)) return 'owner'
-  if (role?.split(',').some((r) => r.trim() === 'admin')) return 'admin'
+  const roles = role?.split(',').map((r) => r.trim()) ?? []
+  if (roles.includes('admin')) return 'admin'
+  if (roles.includes('member')) return 'member'
+  if (roles.includes('viewer')) return 'viewer'
   return 'member'
+}
+
+/** "All products", or the names of the groups and products someone is limited to. */
+function seesText(
+  role: Role,
+  access: Access | undefined,
+  names: Map<string, string>,
+  all: string,
+  none: string,
+) {
+  if (role === 'owner' || role === 'admin' || !access) return all
+  const shown = [...access.groupIds, ...access.projectIds]
+    .map((id) => names.get(id))
+    .filter((name): name is string => !!name)
+  return shown.length > 0 ? shown.join(', ') : none
 }
 
 /** "Now", "2 hr. ago", "yesterday", "12 days ago". */
@@ -36,17 +63,54 @@ function since(locale: string, at: Date, now: Date, nowText: string) {
 export default async function MembersPage() {
   const { org, user } = await requireOrg()
   const { db, env } = services()
-  const [members, invitations, channels, t, common, locale] = await Promise.all([
+  const [
+    members,
+    invitations,
+    channels,
+    t,
+    common,
+    locale,
+    projects,
+    groups,
+    limits,
+    invitationLimits,
+  ] = await Promise.all([
     listMembers(db, org.id),
     listPendingInvitations(db, org.id),
     listChannels(db, org.id),
     getTranslations('members'),
     getTranslations('common'),
     getLocale(),
+    listProjects(db, org.id),
+    listGroups(db, org.id),
+    listMemberAccess(db, org.id),
+    listInvitationAccess(db, org.id),
   ])
   const manager = canManage(org.role)
+  const names = new Map([
+    ...projects.map((p) => [p.id, p.name] as const),
+    ...groups.map((g) => [g.id, g.name] as const),
+  ])
+  const choices = {
+    products: projects.map((p) => ({ id: p.id, name: p.name })),
+    groups: groups.map((g) => ({ id: g.id, name: g.name, count: g.project_ids.length })),
+  }
+  const accessLabels = {
+    legend: t('access.legend'),
+    all: t('access.all'),
+    some: t('access.some'),
+    groups: t('access.groups'),
+    products: t('access.products'),
+    groupCount: { one: t('access.groupCountOne'), other: t('access.groupCountOther') },
+    none: t('access.none'),
+  }
   const now = new Date()
-  const roles = { owner: t('roleOwner'), admin: t('roleAdmin'), member: t('roleMember') }
+  const roles = {
+    owner: t('roleOwner'),
+    admin: t('roleAdmin'),
+    member: t('roleMember'),
+    viewer: t('roleViewer'),
+  }
   const mailer = inviteChannelOf(channels)
   const days = new Intl.RelativeTimeFormat(locale, { numeric: 'auto' })
 
@@ -58,6 +122,7 @@ export default async function MembersPage() {
         action={
           manager && (
             <InviteDialog
+              {...choices}
               labels={{
                 trigger: t('invite'),
                 title: t('inviteTitle', { org: org.name }),
@@ -69,6 +134,8 @@ export default async function MembersPage() {
                 roleHint: t('inviteRoleHint'),
                 admin: roles.admin,
                 member: roles.member,
+                viewer: roles.viewer,
+                access: accessLabels,
                 send: t('sendInvite'),
                 close: common('close'),
               }}
@@ -83,6 +150,17 @@ export default async function MembersPage() {
           name: m.name,
           email: m.email,
           role: roleOf(m.role),
+          sees: seesText(
+            roleOf(m.role),
+            limits.get(m.userId),
+            names,
+            t('access.everyProduct'),
+            t('access.nothing'),
+          ),
+          access: {
+            projectIds: limits.get(m.userId)?.projectIds ?? null,
+            groupIds: limits.get(m.userId)?.groupIds ?? [],
+          },
           you: m.userId === user.id,
           seen:
             m.userId === user.id
@@ -92,6 +170,7 @@ export default async function MembersPage() {
                 : t('never'),
         }))}
         canEdit={manager}
+        {...choices}
         canTouchOwners={isOwner(org.role)}
         labels={{
           search: t('search'),
@@ -105,7 +184,14 @@ export default async function MembersPage() {
             owner: t('roleInfo.owner'),
             admin: t('roleInfo.admin'),
             member: t('roleInfo.member'),
+            viewer: t('roleInfo.viewer'),
           },
+          products: t('access.column'),
+          editAccess: t('access.edit'),
+          accessTitle: t('access.title', { name: '{name}' }),
+          accessIntro: t('access.intro'),
+          access: accessLabels,
+          save: common('save'),
           lastSeen: t('lastSeen'),
           you: t('you'),
           roles,
@@ -143,6 +229,15 @@ export default async function MembersPage() {
                 <li key={inv.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3">
                   <span className="font-medium">{inv.email}</span>
                   <Badge variant="secondary">{roles[roleOf(inv.role)]}</Badge>
+                  <span className="text-sm text-muted-foreground">
+                    {seesText(
+                      roleOf(inv.role),
+                      invitationLimits.get(inv.id),
+                      names,
+                      t('access.everyProduct'),
+                      t('access.nothing'),
+                    )}
+                  </span>
                   <span
                     className={
                       inv.emailError && !inv.emailSentAt

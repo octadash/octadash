@@ -6,6 +6,7 @@ import {
   createStatusPage,
   deleteStatusIncident,
   deleteStatusPage,
+  getIncident,
   STATUS_BODY_MAX,
   STATUS_DOMAIN,
   STATUS_IMPACTS,
@@ -24,7 +25,8 @@ import { redirect } from 'next/navigation'
 import { getTranslations } from 'next-intl/server'
 import type { FormState } from '@/components/action-form'
 import { services } from '@/server/context'
-import { requireManager, requireOrg } from '@/server/session'
+import { requireManager, requireOperator } from '@/server/session'
+import { incidentPagesFor } from '@/server/status-page'
 
 const text = (formData: FormData, name: string) => String(formData.get(name) ?? '').trim()
 const oneOf = <T extends string>(list: readonly T[], value: string): T | null =>
@@ -130,7 +132,7 @@ export async function createStatusIncidentAction(
   formData: FormData,
 ): Promise<FormState> {
   const t = await getTranslations('statusPages.errors')
-  const { org, user } = await requireOrg()
+  const { org, user, access } = await requireOperator()
   const title = text(formData, 'title')
   if (!title || title.length > STATUS_TITLE_MAX) return { error: t('incidentTitle') }
   const impact = oneOf<StatusImpact>(STATUS_IMPACTS, text(formData, 'impact'))
@@ -139,6 +141,15 @@ export async function createStatusIncidentAction(
   if ('error' in parsed) return { error: parsed.error }
   const pageId = text(formData, 'pageId')
   const emergencyId = text(formData, 'emergencyId')
+  // Someone limited to some products writes only from an emergency they see,
+  // on a page that shows that product.
+  if (access !== null) {
+    if (!/^[0-9a-f-]{36}$/.test(emergencyId)) return { error: t('notFound') }
+    const incident = await getIncident(services().db, org.id, emergencyId)
+    if (!incident || !access.includes(incident.project_id)) return { error: t('notFound') }
+    const pages = await incidentPagesFor(org.id, incident.project_id)
+    if (!pages.some((p) => p.id === pageId)) return { error: t('notFound') }
+  }
   const id = await createStatusIncident(
     services().db,
     org.id,
@@ -160,7 +171,9 @@ export async function createStatusIncidentAction(
 
 export async function addStatusUpdateAction(_: FormState, formData: FormData): Promise<FormState> {
   const t = await getTranslations('statusPages.errors')
-  const { org, user } = await requireOrg()
+  const { org, user, access } = await requireOperator()
+  // Updates are written on the status pages' screen, which covers every product.
+  if (access !== null) return { error: t('notFound') }
   const parsed = incidentText(formData, t)
   if ('error' in parsed) return { error: parsed.error }
   const ok = await addStatusUpdate(

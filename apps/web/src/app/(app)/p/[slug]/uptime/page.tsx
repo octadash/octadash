@@ -1,9 +1,9 @@
-import { getProjectBySlug } from '@octadash/db'
 import { notFound } from 'next/navigation'
 import { parseChoice } from '@/lib/period'
 import { UPTIME_DEFAULT } from '@/lib/uptime-board'
 import { services } from '@/server/context'
 import { canManage, requireOrg } from '@/server/session'
+import { getProjectBySlug } from '@/server/visible'
 import { UptimeBoardView } from '@/views/uptime-board'
 
 /** Uptime of one product: the board of every product, filtered to it, its monitors open. */

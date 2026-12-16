@@ -1,11 +1,4 @@
-import {
-  getProjectBySlug,
-  hasPageScript,
-  lastError,
-  listArtifactBundles,
-  listSources,
-  sentryDsn,
-} from '@octadash/db'
+import { hasPageScript, lastError, listArtifactBundles, listSources, sentryDsn } from '@octadash/db'
 import {
   ArrowLeftIcon,
   CheckIcon,
@@ -35,6 +28,7 @@ import { canFeed } from '@/lib/area-setup'
 import { errorPlatformOf } from '@/lib/errors-setup'
 import { services } from '@/server/context'
 import { canManage, requireOrg } from '@/server/session'
+import { getProjectBySlug } from '@/server/visible'
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations('errorsSetup')

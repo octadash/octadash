@@ -1,0 +1,63 @@
+---
+title: Members and roles
+description: Invite people, give each one a role, and choose which products a member or a viewer sees.
+---
+
+Everyone who opens an organization is a member of it with one role. Owners
+and admins see every product. A member or a viewer sees every product too,
+unless an owner or admin chooses only some products or groups for them.
+
+## Roles
+
+| Role   | What they do                                                                                                  |
+| ------ | ------------------------------------------------------------------------------------------------------------- |
+| Owner  | Everything, including deleting the organization and the install's settings. At least one per organization.  |
+| Admin  | Sets up products, areas, channels and rules, invites people and chooses what each member sees.               |
+| Member | Sees their products, presses **I'm on it**, adds notes, closes emergencies and resolves errors. No settings. |
+| Viewer | Sees their products and changes nothing: no **I'm on it**, no resolving errors, no saved searches, no rules. |
+
+A viewer suits someone who follows the numbers (a partner, a client, a person
+from finance) without acting on emergencies. Only owners and admins can have
+AI apps and API tokens, so a member or a viewer reaches Octadash only through
+the panel.
+
+## Invite someone
+
+1. In **Settings › Members**, press **Invite**.
+2. Type the email and pick the role.
+3. For a member or a viewer, choose **Every product, new ones too** or
+   **Only these**, and tick the products and groups they see.
+4. Press **Send invitation**. With an email channel, the link goes out by
+   email; without one, copy it from **Pending invitations** and send it
+   yourself.
+
+The invitation page tells the person which products they will see. The limit
+is in place before they join, so there is no moment where they see more.
+
+## Choose what someone sees
+
+In **Settings › Members**, the **Products** column says what each person sees.
+To change it, open the row's menu, press **Choose products**, and pick
+**Every product, new ones too** or **Only these** with the products and groups.
+
+- **A group counts with the products it has at the time.** Add a product to the
+  group and everyone limited to that group sees it at once.
+- **A deleted product is simply gone from the list.** A person limited to it
+  never ends up seeing every product.
+- **The limit applies everywhere**: the product picker and the menu, every area
+  and the Overview, the emergency strip on top of every screen, TV mode on a
+  signed-in screen, the live updates and the data export. A product outside it
+  answers "not found".
+- **The organization's own settings** (channels, alert rules, integrations,
+  groups, usage and limits) are not shown to a limited person: they cover every
+  product. They still see Members, Data export (of their products) and their
+  own profile.
+- **Owners and admins always see every product.** Making a limited member an
+  admin lifts the limit; making them a member again brings it back.
+
+## Through AI apps and the API
+
+The `organization` tool lists each member with their role and what they see:
+`every product`, or the slugs of the groups and products they are limited to.
+Inviting, changing a role and choosing products are done in the panel
+(`panel_page` with `members` gives the link).

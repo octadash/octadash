@@ -1,4 +1,4 @@
-import { getProjectBySlug, listSources, type Source } from '@octadash/db'
+import { listSources, type Source } from '@octadash/db'
 import type { LucideIcon } from 'lucide-react'
 import { CheckIcon } from 'lucide-react'
 import Link from 'next/link'
@@ -23,6 +23,7 @@ import { type AreaSetup, type AreaSetupState, canFeed } from '@/lib/area-setup'
 import { SOURCE_AREA_PLATFORMS, type SourceArea } from '@/lib/source-areas'
 import { services } from '@/server/context'
 import { canManage, requireOrg } from '@/server/session'
+import { getProjectBySlug } from '@/server/visible'
 
 /**
  * The empty page of an area, as closed in the empty-state canvas: what the

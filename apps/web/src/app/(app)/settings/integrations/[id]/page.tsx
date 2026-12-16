@@ -17,7 +17,7 @@ import { costTagLabel } from '@/server/connection-setup'
 import { services } from '@/server/context'
 import { infraConnection } from '@/server/infra'
 import { playConnection } from '@/server/play'
-import { canManage, requireOrg } from '@/server/session'
+import { canManage, requireWholeOrg } from '@/server/session'
 import { storeConnection } from '@/server/stores'
 import { InfraConnectionView } from '@/views/infra-connection'
 import { MoneyAccountSection } from '@/views/money-account'
@@ -44,7 +44,7 @@ export default async function AccountPage({
 }) {
   const { id } = await params
   const search = await searchParams
-  const { org } = await requireOrg()
+  const { org } = await requireWholeOrg()
   if (!/^[0-9a-f-]{36}$/.test(id)) notFound()
   // A hosting platform (Coolify) has its own page: what it runs and whose each item is.
   const platform = await infraConnection(org.id, id)
