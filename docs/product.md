@@ -789,13 +789,17 @@ Step 3 (built, 2026-12-16): the active checks, only on proved domains (exposed
 ports, never on the server Octadash runs on); vulnerable dependencies from the
 lockfiles of the repositories a read-only GitHub token reaches, each given to
 its product by a person, through OSV.dev; failed logins from the event each
-product picks, with an hourly spike signal. Next: revoked certificates,
-GitLab and Bitbucket repositories.
+product picks, with an hourly spike signal.
+
+Step 4 (built, 2026-12-16): revoked certificates, read from the revocation list
+(CRL) each certificate names, or its OCSP responder when it names none; an
+answer counts only when the authority's signature checks; a revoked
+certificate is a critical finding. Next: GitLab and Bitbucket repositories.
 
 | Item                                                                                                                                                       | Source                                       | Priority                         |
 | ---------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------- | -------------------------------- |
 | Security headers (HSTS, CSP, X-Content-Type-Options, X-Frame-Options or frame-ancestors, Referrer-Policy) and cookies without Secure, HttpOnly or SameSite | one request a day per site and API           | done                             |
-| Full TLS: TLS 1.0 or 1.1 accepted, weak cipher or key, self-signed, incomplete chain, revoked                                                              | one TLS handshake per version                | done (2026-12-16; revoked next)  |
+| Full TLS: TLS 1.0 or 1.1 accepted, weak cipher or key, self-signed, incomplete chain, revoked                                                              | one TLS handshake per version                | done (2026-12-16)                |
 | Domain email: SPF, DMARC                                                                                                                                   | DNS                                          | done                             |
 | Subdomain inventory from certificate transparency; a new subdomain is a signal                                                                             | certificate transparency logs (crt.sh)       | done (2026-12-16)                |
 | Orphan subdomain: a CNAME pointing to a Vercel, Heroku, S3, GitHub Pages or similar resource that no longer exists, which anyone can claim                 | DNS and known provider answers               | done (2026-12-16)                |

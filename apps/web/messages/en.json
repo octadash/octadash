@@ -6956,6 +6956,11 @@
         "meaning": "The server sends its certificate without the intermediate ones that link it to a trusted authority. Desktop browsers often fill the gap, but Android apps, curl, webhooks and other servers fail to connect.",
         "fix": "Serve the full chain: on Nginx, ssl_certificate must point to fullchain.pem, not cert.pem. On other servers, append the intermediate certificates your authority gave you after your own, in order."
       },
+      "tls_revoked": {
+        "title": "TLS: certificate revoked",
+        "meaning": "The authority that issued the certificate took it back, usually because its key leaked or it was issued by mistake. Firefox and many apps and integrations refuse to connect, and whoever holds a leaked key can pose as the site.",
+        "fix": "Issue a new certificate with a new key and install it now: with certbot, run certbot renew --force-renewal --no-reuse-key (Caddy and Traefik get a new one when you delete the stored certificate and restart). If the key leaked, find out how before reusing the server. The finding resolves on the next check after the new certificate is served."
+      },
       "orphan_subdomain": {
         "title": "Orphan subdomain",
         "meaning": "A subdomain still points (CNAME) to a service where the site it served no longer exists: a deleted GitHub Pages site, Heroku app, S3 bucket or Azure app. Whoever creates that name on the service serves their own pages under your domain: phishing with your address, and cookies of your other sites.",

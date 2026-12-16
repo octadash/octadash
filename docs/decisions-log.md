@@ -2655,6 +2655,24 @@ Measured with the `ci` seed of `tools/perf`; budgets lowered to match.
   half-hour offset is not made of whole UTC hours; and the lists (pages,
   sources, countries) would still read the events. Worth it when the volume
   of an install asks for it, with those four answered first.
+### Revoked certificates (2026-12-16)
+
+- **The revocation list first, OCSP only when there is none.** Every public
+  authority must publish lists, and Let's Encrypt stopped OCSP in August 2025,
+  so asking OCSP first would miss most certificates. A list is read at most
+  once every 6 hours (sooner when its next update says so) and shared by every
+  server under it; lists over 20 MB are not read.
+- **An answer counts only with the authority's signature.** The list or the
+  OCSP answer travels over plain http; without checking the signature, anyone
+  on the network path could mark a good certificate revoked and open an
+  emergency. A delegated OCSP responder counts only when the authority signed
+  it for OCSP signing.
+- **Critical, like an expired domain.** Firefox and many apps refuse a revoked
+  certificate, and the usual reason is a leaked key. Nothing is judged when no
+  list or responder answers, so a network failure never opens or closes it.
+- **Written by hand, no new dependency.** The worker bundle only needs to read
+  a certificate's extensions, a CRL and an OCSP answer and to write one OCSP
+  request; a small DER reader does it, tested against files made with openssl.
 ## More alert channels (2026-12-16)
 
 Fourth wave of the 16 Dec push, item 31: Microsoft Teams, Google Chat, Pushover
