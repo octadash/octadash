@@ -1,5 +1,6 @@
+import { formatMoney } from '@octadash/core/money'
 import { getWatcher, listMembers, listOpenIncidents, listResolvedSince } from '@octadash/db'
-import { getTranslations } from 'next-intl/server'
+import { getLocale, getTranslations } from 'next-intl/server'
 import type { StripData, StripItem, StripKind } from '@/lib/emergency-strip'
 import { RESOLVED_SHOW_MS } from '@/lib/emergency-strip'
 import { diskLeft } from '@/lib/incident-title'
@@ -35,6 +36,8 @@ const KINDS: StripKind[] = [
   'email_problems',
   'email_dkim',
   'email_onboarding',
+  'activation_dropped',
+  'churn_involuntary',
   'security_critical',
   'security_high',
   'security_medium',
@@ -67,6 +70,7 @@ export async function loadStrip(
     getTranslations('uptime'),
     getTranslations('emergency'),
   ])
+  const locale = await getLocale()
   const nameOf = (id: string | null) =>
     id ? (members.find((m) => m.userId === id)?.name ?? '?') : null
   const readable = (reason: string) => {
@@ -120,6 +124,15 @@ export async function loadStrip(
         signups: typeof data.signups === 'number' ? data.signups : 0,
         delivered: typeof data.delivered === 'number' ? data.delivered : 0,
         access: data.reason === 'bouncing' ? 'bouncing' : 'missing',
+        usual: typeof data.usual === 'number' ? data.usual : 0,
+        activated: typeof data.activated === 'number' ? data.activated : 0,
+        churned: typeof data.churned === 'number' ? data.churned : 0,
+        share: typeof data.share === 'number' ? data.share : 0,
+        lost: formatMoney(
+          typeof data.lost === 'number' ? data.lost : 0,
+          typeof data.currency === 'string' && data.currency ? data.currency : 'USD',
+          locale,
+        ),
       }
       const checked = data.checked as { controls?: { target: string; ms: number | null }[] }
       return {
@@ -201,9 +214,13 @@ export async function loadStrip(
                                                     ? 'dkimBack'
                                                     : incident.kind === 'email_onboarding'
                                                       ? 'accessBack'
-                                                      : incident.kind.startsWith('security_')
-                                                        ? 'securityHandled'
-                                                        : 'back',
+                                                      : incident.kind === 'activation_dropped'
+                                                        ? 'activationBack'
+                                                        : incident.kind === 'churn_involuntary'
+                                                          ? 'churnBack'
+                                                          : incident.kind.startsWith('security_')
+                                                            ? 'securityHandled'
+                                                            : 'back',
               {
                 product: incident.project_name,
                 name: typeof data.name === 'string' ? data.name : '',

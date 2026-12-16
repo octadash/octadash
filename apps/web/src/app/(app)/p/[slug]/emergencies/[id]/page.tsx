@@ -69,6 +69,8 @@ const AREA_OF: Record<Kind | 'other', string> = {
   email_problems: 'email',
   email_dkim: 'email',
   email_onboarding: 'email',
+  activation_dropped: 'usage',
+  churn_involuntary: 'money',
   security_critical: 'security',
   security_high: 'security',
   security_medium: 'security',
@@ -144,6 +146,12 @@ export default async function EmergencyPage({
   const time = new Intl.DateTimeFormat(locale, { timeStyle: 'short', timeZone })
   const day = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short', timeZone })
   const usd = (cents: number) => formatMoney(cents, 'USD', locale)
+  const cash = (minor: unknown) =>
+    formatMoney(
+      typeof minor === 'number' ? minor : 0,
+      typeof data.currency === 'string' && data.currency ? data.currency : 'USD',
+      locale,
+    )
   const open = incident.resolved_at === null
   const name = typeof data.name === 'string' ? data.name : (incident.monitor_name ?? '')
   const reason = typeof data.reason === 'string' ? data.reason : null
@@ -436,38 +444,58 @@ export default async function EmergencyPage({
                                                     bounced: num(data.bounced),
                                                     emails: num(data.emails),
                                                   })
-                                                : kind === 'email_dkim'
-                                                  ? t('summary.emailDkim', {
-                                                      name:
-                                                        typeof data.name === 'string'
-                                                          ? data.name
+                                                : kind === 'activation_dropped'
+                                                  ? t('summary.activationDropped', {
+                                                      activated: num(data.activated),
+                                                      signups: num(data.signups),
+                                                      event:
+                                                        typeof data.event === 'string'
+                                                          ? data.event
                                                           : '',
-                                                      selector:
-                                                        typeof data.selector === 'string'
-                                                          ? data.selector
-                                                          : '',
-                                                      status:
-                                                        data.status === 'weak' ? 'weak' : 'missing',
+                                                      percent: num(data.percent),
+                                                      usual: num(data.usual),
                                                     })
-                                                  : kind.startsWith('security_')
-                                                    ? t('summary.security', {
-                                                        count: securityFindings.length,
+                                                  : kind === 'churn_involuntary'
+                                                    ? t('summary.churnInvoluntary', {
+                                                        churned: num(data.churned),
+                                                        share: num(data.share),
+                                                        lost: cash(data.lost),
+                                                        usual: cash(data.usual),
                                                       })
-                                                    : kind === 'manual'
-                                                      ? [
-                                                          typeof data.description === 'string'
-                                                            ? data.description
-                                                            : '',
-                                                          t('summary.manual', {
-                                                            by:
-                                                              typeof data.by === 'string'
-                                                                ? data.by
-                                                                : '?',
-                                                          }),
-                                                        ]
-                                                          .filter(Boolean)
-                                                          .join(' ')
-                                                      : t('summary.other')
+                                                    : kind === 'email_dkim'
+                                                      ? t('summary.emailDkim', {
+                                                          name:
+                                                            typeof data.name === 'string'
+                                                              ? data.name
+                                                              : '',
+                                                          selector:
+                                                            typeof data.selector === 'string'
+                                                              ? data.selector
+                                                              : '',
+                                                          status:
+                                                            data.status === 'weak'
+                                                              ? 'weak'
+                                                              : 'missing',
+                                                        })
+                                                      : kind.startsWith('security_')
+                                                        ? t('summary.security', {
+                                                            count: securityFindings.length,
+                                                          })
+                                                        : kind === 'manual'
+                                                          ? [
+                                                              typeof data.description === 'string'
+                                                                ? data.description
+                                                                : '',
+                                                              t('summary.manual', {
+                                                                by:
+                                                                  typeof data.by === 'string'
+                                                                    ? data.by
+                                                                    : '?',
+                                                              }),
+                                                            ]
+                                                              .filter(Boolean)
+                                                              .join(' ')
+                                                          : t('summary.other')
 
   return (
     <div className="flex flex-col gap-6">

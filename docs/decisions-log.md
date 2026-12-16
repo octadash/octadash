@@ -2425,3 +2425,19 @@ Block C's chart builder, kept to Octadash's own data.
   provider's own signal opens once, on the product the monitor lives in, and
   names the other products that use it; their emergencies get one line each
   (frente 40). No signal per product, so ten products read one outage once.
+- **Sign-ups held, activation fell** (`activation_dropped`, a signal). Daily,
+  for products with an activation event: the 7 days of sign-ups before
+  yesterday, each given one day to activate (not the page's 7, so it speaks
+  within two days instead of two weeks), against the 4 weeks before. Sign-ups
+  must hold at 60% of a usual week, so a fall in sign-ups stays with
+  `signups_dropped` and the two never say the same thing. Opens at 30% under
+  the usual share with at least 20 sign-ups in each cohort; closes at three
+  quarters of the fall.
+- **Churn after refused charges** (`churn_involuntary`, a signal). Daily, from
+  the same MRR movements Money shows (the gateway's reason, else a refused
+  charge in the 30 days before the end): at least 3 customers stopped paying
+  in 7 days, half or more of the revenue lost was involuntary, and more than
+  half again a usual week of the 4 before. Per currency, the largest wins. The
+  part "subscription canceled + access kept" stays out: a product with a free
+  plan keeps people using it after they cancel, so the same data would cry
+  wolf; it needs to know which events are paid features first.

@@ -146,6 +146,22 @@ export const RULE_DEFAULTS = {
    */
   email_onboarding: { level: 'signal', params: { signedUp: 5, accessBounce: 10 } },
   /**
+   * A signal crossing sign-ups and activation: a product's sign-ups held (the
+   * last 7 days at least 60% of a usual week, and at least `weekSignups`),
+   * while the share of them that did the activation event within a day fell
+   * `activationFall` percent or more under the 4 weeks before. Onboarding may
+   * be broken. Only products with an activation event. Checked once a day.
+   */
+  activation_dropped: { level: 'signal', params: { weekSignups: 20, activationFall: 30 } },
+  /**
+   * A signal crossing churn and failed charges: in the last 7 days at least
+   * `churned` subscriptions of a product ended, `involuntaryShare` percent or
+   * more of the monthly revenue lost ended after refused charges, and more
+   * than in a usual week of the 4 before. Involuntary churn, which retries or
+   * a reminder can win back. Checked once a day.
+   */
+  churn_involuntary: { level: 'signal', params: { churned: 3, involuntaryShare: 50 } },
+  /**
    * A saved Logs search with Alert on matched a line in a product. Ends after
    * `silence` minutes without a match. Each product gets its own emergency.
    */

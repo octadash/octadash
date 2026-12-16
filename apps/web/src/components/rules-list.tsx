@@ -58,6 +58,8 @@ const RULE_AREA: Record<
   email_problems: 'email',
   email_dkim: 'email',
   email_onboarding: 'email',
+  activation_dropped: 'usage',
+  churn_involuntary: 'money',
   security_critical: 'security',
   security_high: 'security',
   security_medium: 'security',
@@ -133,7 +135,9 @@ export async function RulesList({
                   key === 'drop' ||
                   key === 'rise' ||
                   key === 'bounce' ||
-                  key === 'accessBounce'
+                  key === 'accessBounce' ||
+                  key === 'activationFall' ||
+                  key === 'involuntaryShare'
                 ? `${value}%`
                 : key === 'dollars'
                   ? `US$ ${value}`
@@ -174,6 +178,13 @@ export async function RulesList({
       emails: { label: t('params.emails'), unit: t('params.emailsUnit') },
       signedUp: { label: t('params.signedUp'), unit: t('params.signedUpUnit') },
       accessBounce: { label: t('params.accessBounce'), unit: t('params.accessBounceUnit') },
+      weekSignups: { label: t('params.weekSignups'), unit: t('params.weekSignupsUnit') },
+      activationFall: { label: t('params.activationFall'), unit: t('params.activationFallUnit') },
+      churned: { label: t('params.churned'), unit: t('params.churnedUnit') },
+      involuntaryShare: {
+        label: t('params.involuntaryShare'),
+        unit: t('params.involuntaryShareUnit'),
+      },
     },
     sendTo: t('sendTo'),
     allChannels: t('allChannels'),

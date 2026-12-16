@@ -353,6 +353,8 @@ function kindKey(kind: string) {
     'email_problems',
     'email_dkim',
     'email_onboarding',
+    'activation_dropped',
+    'churn_involuntary',
     'security_critical',
     'security_high',
     'security_medium',

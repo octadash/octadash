@@ -417,7 +417,9 @@
         "people_inactive": "Pessoas ficando inativas",
         "email_problems": "Recusas e spam de e-mail",
         "email_dkim": "Chave DKIM ausente",
-        "email_onboarding": "E-mail travando cadastros"
+        "email_onboarding": "E-mail travando cadastros",
+        "activation_dropped": "Ativação caindo",
+        "churn_involuntary": "Cancelamentos depois de cobrança recusada"
       },
       "more": "{count, plural, one {Mais # na página do produto} other {Mais # na página do produto}}",
       "deploy": "Deploy de {name} entrou no ar às {at}"
@@ -1007,7 +1009,15 @@
       "signedUp": "Pelo menos",
       "signedUpUnit": "cadastros nas mesmas 24 h",
       "accessBounce": "Recusas definitivas",
-      "accessBounceUnit": "% dos e-mails de boas-vindas, senha e convite"
+      "accessBounceUnit": "% dos e-mails de boas-vindas, senha e convite",
+      "weekSignups": "Pelo menos",
+      "weekSignupsUnit": "cadastros nos últimos 7 dias",
+      "activationFall": "Ativação caiu",
+      "activationFallUnit": "% abaixo da fatia normal que ativa em um dia",
+      "churned": "Pelo menos",
+      "churnedUnit": "clientes que pararam de pagar em 7 dias",
+      "involuntaryShare": "Depois de cobrança recusada",
+      "involuntaryShareUnit": "% ou mais da receita perdida"
     },
     "allChannels": "Todos os canais",
     "noChannels": "Nenhum canal ainda. Sem canal, a emergência aparece só no painel.",
@@ -1176,6 +1186,16 @@
         "title": "E-mail travando cadastros",
         "body": "Um sinal, sem mensagem: as pessoas continuam se cadastrando enquanto os e-mails de boas-vindas, confirmação, senha ou convite pararam de chegar ou voltam.",
         "info": "Cruza E-mail e Uso do produto a cada 15 minutos, nas últimas 24 horas: pelo menos os cadastros abaixo, e os e-mails com etiqueta welcome, confirm, verify, password, reset, login, code ou invite sem nenhuma entrega (quando chegou pelo menos um por dia na semana anterior) ou com recusa definitiva no limite. Quem recebe nunca é ligado a uma pessoa, então compara contagens e diz que o e-mail pode ser a causa."
+      },
+      "activation_dropped": {
+        "title": "Cadastros estáveis, ativação caindo",
+        "body": "Um sinal, sem mensagem: as pessoas continuam se cadastrando, mas menos delas fazem o evento de ativação em até um dia do que no normal.",
+        "info": "Cruza cadastros e ativação uma vez por dia, nos produtos com evento de ativação (Uso › Ativação e inativos): as pessoas que se cadastraram nos 7 dias antes de ontem, cada uma com um dia para ativar, contra as 4 semanas anteriores. Os cadastros precisam se manter (pelo menos 60% de uma semana normal), então uma queda de cadastros fica com o sinal dela. Fecha quando a fatia volta a passar de três quartos da queda. Diz que o começo de uso pode estar quebrado, nunca que está."
+      },
+      "churn_involuntary": {
+        "title": "Cancelamentos depois de cobrança recusada",
+        "body": "Um sinal, sem mensagem: a maior parte da receita mensal perdida nesta semana terminou depois de cobranças recusadas, mais do que em uma semana normal.",
+        "info": "Lê Dinheiro uma vez por dia: assinaturas que terminaram nos últimos 7 dias e quais terminaram porque um pagamento falhou (o gateway diz, ou uma cobrança foi recusada nos 30 dias antes do fim e nenhuma foi paga depois), contra as 4 semanas anteriores. Novas tentativas no cartão ou um lembrete podem trazer esses clientes de volta. Fecha quando a fatia fica abaixo de três quartos da marca."
       }
     },
     "legend": "Níveis",
@@ -1671,7 +1691,9 @@
       "people_inactive": "{product} · pessoas ficando inativas",
       "email_problems": "{product} · e-mail recusado ou marcado como spam",
       "email_dkim": "{product} · chave DKIM ausente",
-      "email_onboarding": "{product} · e-mail travando cadastros"
+      "email_onboarding": "{product} · e-mail travando cadastros",
+      "activation_dropped": "{product} · ativação caindo",
+      "churn_involuntary": "{product} · cancelamentos depois de cobrança recusada"
     },
     "httpStatus": "HTTP {code}",
     "summary": {
@@ -1707,6 +1729,8 @@
       "emailProblems": "{bounced, plural, one {# recusa definitiva} other {# recusas definitivas}} ({bounce}%) e {complained, plural, one {# reclamação de spam} other {# reclamações de spam}} ({complaint}%) em {emails} e-mails nas últimas 24 horas. Os provedores suspendem o envio perto de 5% de recusas ou 0,1% de reclamações.",
       "emailDkim": "{status, select, weak {A chave DKIM {selector} de {name} tem menos de 1024 bits} other {{name} não tem chave DKIM {selector} no DNS}}, e o e-mail dele pode ir para o spam ou ser recusado.",
       "emailOnboarding": "{signups, plural, one {# pessoa se cadastrou} other {# pessoas se cadastraram}} nas últimas 24 horas, {reason, select, bouncing {e {bounced} de {emails} e-mails de boas-vindas, confirmação, senha ou convite tiveram recusa definitiva} other {e nenhum e-mail de boas-vindas, confirmação, senha ou convite foi entregue (o normal é cerca de {usual} por dia)}}. O e-mail pode estar impedindo que elas entrem.",
+      "activationDropped": "{activated} de {signups, plural, one {# pessoa} other {# pessoas}} que se cadastraram nos 7 dias antes de ontem fizeram {event} em até um dia: {percent}%, contra {usual}% nas 4 semanas anteriores, com os cadastros estáveis. O começo de uso pode estar quebrado em algum ponto entre os dois.",
+      "churnInvoluntary": "{churned, plural, one {# cliente parou} other {# clientes pararam}} de pagar nos últimos 7 dias, e {lost} por mês do que pagavam terminaram depois de cobranças recusadas: {share}% da receita perdida (cerca de {usual} em uma semana normal). Pode ser cancelamento involuntário: novas tentativas no cartão ou um lembrete podem trazer de volta.",
       "providerShared": "{products} também usam este fornecedor, então pode ser o mesmo incidente lá."
     },
     "onIt": "{name} está cuidando · desde {time}",
@@ -1831,7 +1855,9 @@
       "people_inactive": "{product} · pessoas ficando inativas",
       "email_problems": "{product} · e-mail recusado ou marcado como spam",
       "email_dkim": "{product} · chave DKIM ausente",
-      "email_onboarding": "{product} · e-mail travando cadastros"
+      "email_onboarding": "{product} · e-mail travando cadastros",
+      "activation_dropped": "{product} · ativação caindo",
+      "churn_involuntary": "{product} · cancelamentos depois de cobrança recusada"
     },
     "spike": {
       "title": "Issues por trás do pico",
@@ -1909,7 +1935,9 @@
       "people_inactive": "{product}: pessoas ficando inativas",
       "email_problems": "{product}: e-mail recusado ou marcado como spam",
       "email_dkim": "{product}: {name} sem chave DKIM",
-      "email_onboarding": "{product}: o e-mail pode estar travando cadastros"
+      "email_onboarding": "{product}: o e-mail pode estar travando cadastros",
+      "activation_dropped": "{product}: menos cadastros ativando",
+      "churn_involuntary": "{product}: cancelamentos depois de cobrança recusada"
     },
     "short": {
       "monitor_down": "{product} fora do ar",
@@ -1942,7 +1970,9 @@
       "people_inactive": "{product} pessoas ficando inativas",
       "email_problems": "{product} e-mail recusado",
       "email_dkim": "{product} sem DKIM",
-      "email_onboarding": "{product} e-mails de boas-vindas"
+      "email_onboarding": "{product} e-mails de boas-vindas",
+      "activation_dropped": "{product} ativação",
+      "churn_involuntary": "{product} cobranças recusadas"
     },
     "detail": {
       "monitor_down": "Monitor “{name}”: {reason}",
@@ -1975,7 +2005,9 @@
       "people_inactive": "{count} em 7 dias, o normal é cerca de {expected}",
       "email_problems": "{bounce}% recusas, {complaint}% spam em 24 h",
       "email_dkim": "{name}",
-      "email_onboarding": "{signups} cadastros, {delivered} e-mails de boas-vindas entregues em 24 h"
+      "email_onboarding": "{signups} cadastros, {delivered} e-mails de boas-vindas entregues em 24 h",
+      "activation_dropped": "{percent}% dos cadastros da semana passada ativaram em um dia, {usual}% no normal",
+      "churn_involuntary": "{lost} por mês perdidos em 7 dias, {share}% depois de cobrança recusada"
     },
     "detailNoReason": {
       "monitor_down": "Monitor “{name}” não responde",
@@ -2008,7 +2040,9 @@
       "people_inactive": "{count} em 7 dias, o normal é cerca de {expected}",
       "email_problems": "{bounce}% recusas, {complaint}% spam em 24 h",
       "email_dkim": "{name}",
-      "email_onboarding": "{signups} cadastros, {delivered} e-mails de boas-vindas entregues em 24 h"
+      "email_onboarding": "{signups} cadastros, {delivered} e-mails de boas-vindas entregues em 24 h",
+      "activation_dropped": "{percent}% dos cadastros da semana passada ativaram em um dia, {usual}% no normal",
+      "churn_involuntary": "{lost} por mês perdidos em 7 dias, {share}% depois de cobrança recusada"
     },
     "kind": {
       "monitor_down": "Fora do ar",
@@ -2041,7 +2075,9 @@
       "people_inactive": "Pessoas ficando inativas",
       "email_problems": "Recusas e spam de e-mail",
       "email_dkim": "Chave DKIM ausente",
-      "email_onboarding": "E-mail travando cadastros"
+      "email_onboarding": "E-mail travando cadastros",
+      "activation_dropped": "Ativação caindo",
+      "churn_involuntary": "Cancelamentos depois de cobrança recusada"
     },
     "count": "{count, plural, one {# emergência} other {# emergências}}",
     "countProducts": "{count} emergências em {products} produtos",
@@ -2118,7 +2154,9 @@
     "inactiveBack": "As pessoas ficando inativas voltaram ao normal em {product}",
     "emailBack": "O e-mail de {product} voltou para baixo dos limites de recusa e spam",
     "dkimBack": "{product}: a chave DKIM de {name} voltou a ser publicada",
-    "accessBack": "{product}: os e-mails de boas-vindas e de senha voltaram a chegar"
+    "accessBack": "{product}: os e-mails de boas-vindas e de senha voltaram a chegar",
+    "activationBack": "{product}: a ativação voltou ao normal",
+    "churnBack": "{product}: os cancelamentos depois de cobrança recusada voltaram ao normal"
   },
   "traffic": {
     "title": "Tráfego",

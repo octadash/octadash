@@ -124,6 +124,38 @@ describe('alert text', () => {
     expect(access.body).toContain('may be keeping them')
   })
 
+  it('words the activation and involuntary churn signals as maybes', () => {
+    const activation = alertMessage(
+      [
+        incident({
+          kind: 'activation_dropped',
+          level: 'signal',
+          data: { event: 'project_created', signups: 50, activated: 10, percent: 20, usual: 40 },
+        }),
+      ],
+      'open',
+      { now: NOW, locale: 'en', panelUrl: 'https://octa.example.com' },
+    )
+    expect(activation.title).toContain('20% of last week')
+    expect(activation.body).toContain('10 of 50 people who signed up did project_created')
+    expect(activation.body).toContain('may be broken')
+    const churn = alertMessage(
+      [
+        incident({
+          kind: 'churn_involuntary',
+          level: 'signal',
+          data: { currency: 'BRL', lost: 45_000, churned: 5, share: 75, usual: 9_990 },
+        }),
+      ],
+      'open',
+      { now: NOW, locale: 'pt-BR', panelUrl: 'https://octa.example.com' },
+    )
+    expect(churn.title).toContain('R$\u00a0450,00 por mês')
+    expect(churn.body).toContain('5 clientes pararam de pagar')
+    expect(churn.body).toContain('R$\u00a099,90')
+    expect(churn.body).toContain('Pode ser cancelamento involuntário')
+  })
+
   it('says under an emergency that a provider its product uses is down, once for several', () => {
     const providersDown = new Map([
       ['p1', ['OpenAI']],

@@ -1,6 +1,7 @@
 import { decryptSecret, type Logger, uuidv7 } from '@octadash/core'
 import {
   type ActiveMonitor,
+  activationRates,
   assignMonitoredSubdomains,
   type ChannelRow,
   claimPendingIncidents,
@@ -61,6 +62,7 @@ import {
   metricCrosses,
   metricValues,
   monitorUsers,
+  mrrMovements,
   NOTICE_KINDS,
   openIncident,
   type PageviewNormal,
@@ -112,6 +114,7 @@ import type { LivePublisher, LiveTopic, ServicesHeardStore } from '@octadash/que
 import { fetchHeaders, lookForProof, probeTls } from '@octadash/uptime'
 import type { PgBoss } from 'pg-boss'
 import { type AlertEvent, alertLocale, alertMessage } from './alert-text'
+import { ACTIVATION_WEEKS, activationDropped, churnInvoluntary } from './cross-checks'
 import { accessBlocked, checkDkim, emailInTrouble, emailRates, isMailDomain } from './email-checks'
 import { escalate } from './oncall'
 import { personTopicOf, planPersonal, sendToPerson } from './person-alerts'
@@ -1936,6 +1939,175 @@ export function createAlerts(deps: AlertsDeps) {
   }
 
   /**
+   * Sign-ups held while activation fell, a signal per product with an
+   * activation event: the people who signed up in the 7 days before
+   * yesterday against the 4 weeks before them, each given a day to activate
+   * (see `activationDropped`).
+   */
+  async function checkActivation() {
+    const at = now()
+    const [projects, open] = await Promise.all([
+      deps.db
+        .selectFrom('project')
+        .select(['id', 'org_id', 'activation_event'])
+        .where('activation_event', 'is not', null)
+        .execute(),
+      listOpenIncidentKeys(deps.db, 'activation_dropped'),
+    ])
+    const keyOf = (projectId: string) => `usage:${projectId}:activation`
+    const openKeys = new Set(open.map((row) => row.dedupe_key))
+    const seen = new Set<string>()
+    const changed = new Set<string>()
+    const byOrg = byOrgOf(projects)
+    const day = 86_400_000
+    // The last day has not had its day to activate yet.
+    const end = new Date(at.getTime() - day)
+    const start = new Date(end.getTime() - 7 * day)
+    const first = new Date(start.getTime() - ACTIVATION_WEEKS * 7 * day)
+    for (const [orgId, rows] of byOrg) {
+      const projectIds = rows.map((p) => p.id)
+      const refs = rows.map((p) => ({ projectId: p.id, event: p.activation_event as string }))
+      const signups = await listSignupEvents(deps.db, orgId, projectIds)
+      const [recent, usual] = await Promise.all([
+        activationRates(
+          deps.clickhouse,
+          { orgId, projectIds, from: start, to: end },
+          signups,
+          refs,
+          1,
+        ),
+        activationRates(
+          deps.clickhouse,
+          { orgId, projectIds, from: first, to: start },
+          signups,
+          refs,
+          1,
+        ),
+      ])
+      for (const project of rows) {
+        const key = keyOf(project.id)
+        seen.add(key)
+        const now7 = recent.find((r) => r.projectId === project.id)
+        const before = usual.find((r) => r.projectId === project.id)
+        if (!now7 || !before) continue
+        const rule = await ruleFor(deps.db, orgId, project.id, 'activation_dropped')
+        const isOpen = openKeys.has(key)
+        const check = activationDropped(now7, before, rule.params, isOpen)
+        const dropped = rule.level !== 'off' && check.dropped
+        if (dropped && !isOpen) {
+          const opened = await openIncident(deps.db, {
+            orgId,
+            projectId: project.id,
+            kind: 'activation_dropped',
+            dedupeKey: key,
+            data: {
+              event: project.activation_event,
+              signups: now7.signedUp,
+              activated: now7.activated,
+              percent: check.percent,
+              usual: check.usual,
+            },
+            at,
+          })
+          if (opened) changed.add(orgId)
+        } else if (!dropped && isOpen) {
+          if (await resolveIncident(deps.db, key, at)) changed.add(orgId)
+        }
+      }
+    }
+    // A product that dropped its activation event no longer has the signal.
+    for (const row of open) {
+      if (!seen.has(row.dedupe_key) && (await resolveIncident(deps.db, row.dedupe_key, at)))
+        changed.add(row.org_id)
+    }
+    if (changed.size > 0) {
+      await wake()
+      await tell(changed, 'incidents')
+    }
+  }
+
+  /**
+   * Involuntary churn, a signal per product: the monthly revenue lost in the
+   * last 7 days that ended after refused charges, against the 4 weeks before
+   * (see `churnInvoluntary`). Per currency; the one that lost the most wins.
+   */
+  async function checkChurn() {
+    const at = now()
+    const [projects, open] = await Promise.all([
+      deps.db.selectFrom('project').select(['id', 'org_id']).execute(),
+      listOpenIncidentKeys(deps.db, 'churn_involuntary'),
+    ])
+    const keyOf = (projectId: string) => `money:${projectId}:churn`
+    const openKeys = new Set(open.map((row) => row.dedupe_key))
+    const changed = new Set<string>()
+    const week = 7 * 86_400_000
+    const periods = Array.from({ length: 5 }, (_, i) => ({
+      from: new Date(at.getTime() - (i + 1) * week),
+      to: new Date(at.getTime() - i * week),
+    }))
+    for (const [orgId, rows] of byOrgOf(projects)) {
+      const moves = await mrrMovements(
+        deps.clickhouse,
+        orgId,
+        rows.map((p) => p.id),
+        periods,
+      )
+      for (const project of rows) {
+        const key = keyOf(project.id)
+        const isOpen = openKeys.has(key)
+        const mine = moves.filter((m) => m.projectId === project.id)
+        const currencies = [...new Set(mine.map((m) => m.currency))]
+        const weekOf = (currency: string, from: Date) => {
+          const m = mine.find((r) => r.currency === currency && r.from.getTime() === from.getTime())
+          return {
+            churn: m?.churn ?? 0,
+            involuntary: m?.involuntary ?? 0,
+            churned: m?.customers.churned ?? 0,
+          }
+        }
+        const rule = await ruleFor(deps.db, orgId, project.id, 'churn_involuntary')
+        let found: {
+          currency: string
+          recent: ReturnType<typeof weekOf>
+          usual: number
+          share: number
+        } | null = null
+        for (const currency of currencies) {
+          const [recent, ...before] = periods.map((p) => weekOf(currency, p.from))
+          if (!recent) continue
+          const check = churnInvoluntary(recent, before, rule.params, isOpen)
+          if (check.involuntary && (!found || recent.involuntary > found.recent.involuntary))
+            found = { currency, recent, usual: check.usual, share: check.share }
+        }
+        const firing = rule.level !== 'off' && found !== null
+        if (found && firing && !isOpen) {
+          const opened = await openIncident(deps.db, {
+            orgId,
+            projectId: project.id,
+            kind: 'churn_involuntary',
+            dedupeKey: key,
+            data: {
+              currency: found.currency,
+              lost: found.recent.involuntary,
+              churned: found.recent.churned,
+              share: found.share,
+              usual: found.usual,
+            },
+            at,
+          })
+          if (opened) changed.add(orgId)
+        } else if (!firing && isOpen) {
+          if (await resolveIncident(deps.db, key, at)) changed.add(orgId)
+        }
+      }
+    }
+    if (changed.size > 0) {
+      await wake()
+      await tell(changed, 'incidents')
+    }
+  }
+
+  /**
    * E-mail in trouble, a signal per product: its senders' hard bounces or
    * spam complaints of the last 24 hours at the rule's marks (see
    * `emailInTrouble`). A sender with no product counts for nobody.
@@ -2310,6 +2482,8 @@ export function createAlerts(deps: AlertsDeps) {
     checkSignups,
     checkPageviews,
     checkInactive,
+    checkActivation,
+    checkChurn,
     checkDisks,
     checkEmail,
     checkDkimRecords,
@@ -2387,6 +2561,8 @@ export async function registerAlertJobs(boss: PgBoss, alerts: Alerts, log: Logge
   await boss.schedule(ALERT_QUEUES.inactive, '23 6 * * *')
   await boss.work(ALERT_QUEUES.inactive, async () => {
     await alerts.checkInactive().catch((err) => log.warn({ err }, 'inactive people check failed'))
+    await alerts.checkActivation().catch((err) => log.warn({ err }, 'activation check failed'))
+    await alerts.checkChurn().catch((err) => log.warn({ err }, 'involuntary churn check failed'))
   })
   await boss.createQueue(ALERT_QUEUES.pageviews)
   await boss.schedule(ALERT_QUEUES.pageviews, '13 * * * *')
@@ -2427,6 +2603,13 @@ export function diskFilling(
   const filling =
     trend.current >= full - margin.full || (hoursLeft !== null && hoursLeft <= hours * margin.hours)
   return { filling, hoursLeft }
+}
+
+/** Rows grouped by their organization, in the order first seen. */
+function byOrgOf<T extends { org_id: string }>(rows: T[]): Map<string, T[]> {
+  const out = new Map<string, T[]>()
+  for (const row of rows) out.set(row.org_id, [...(out.get(row.org_id) ?? []), row])
+  return out
 }
 
 /**

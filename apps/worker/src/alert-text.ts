@@ -141,6 +141,12 @@ interface Words {
     emails: number,
   ) => string
   accessBack: (product: string) => string
+  activationDropped: (product: string, percent: number, usual: number) => string
+  activationDetail: (event: string, signups: number, activated: number) => string
+  activationBack: (product: string) => string
+  churnInvoluntary: (product: string, lost: string) => string
+  churnDetail: (churned: number, share: number, usual: string) => string
+  churnBack: (product: string) => string
   pageviewsDropped: (product: string, percent: number) => string
   pageviewsServer: (count: number, expected: number, server: 'spans' | 'logs') => string
   pageviewsBack: (product: string) => string
@@ -308,6 +314,15 @@ const words: Record<AlertLocale, Words> = {
           : `and ${b} of ${e} welcome, confirmation, password or invite e-mails hard-bounced.`
       } The e-mail may be keeping them from getting in.`,
     accessBack: (p) => `${p}: welcome and password e-mails are arriving again`,
+    activationDropped: (p, x, u) =>
+      `${p}: fewer people activate, ${x}% of last week's sign-ups against ${u}% usual`,
+    activationDetail: (e, n, a) =>
+      `${a} of ${n} people who signed up did ${e} within a day, while sign-ups held. Onboarding may be broken somewhere between the two.`,
+    activationBack: (p) => `${p}: activation is back to usual`,
+    churnInvoluntary: (p, l) => `${p}: ${l} a month lost after refused charges this week`,
+    churnDetail: (c, x, u) =>
+      `${c} ${c === 1 ? 'customer' : 'customers'} stopped paying in the last 7 days, ${x}% of the revenue lost after refused charges (about ${u} in a usual week). It may be involuntary churn: card retries or a reminder may win them back.`,
+    churnBack: (p) => `${p}: churn after refused charges is back to usual`,
     pageviewsDropped: (p, x) => `Page views dropped on ${p}: ${x}% under a usual day`,
     pageviewsServer: (c, e, s) =>
       `${c} in the last 24 hours, about ${e} expected, while the server ${s === 'spans' ? 'answered as many requests' : 'logged as much'} as usual. An ad blocker or a broken script, most likely.`,
@@ -508,6 +523,16 @@ const words: Record<AlertLocale, Words> = {
           : `e ${b} de ${e} e-mails de boas-vindas, confirmação, senha ou convite tiveram recusa definitiva.`
       } O e-mail pode estar impedindo que elas entrem.`,
     accessBack: (p) => `${p}: os e-mails de boas-vindas e de senha voltaram a chegar`,
+    activationDropped: (p, x, u) =>
+      `${p}: menos pessoas ativando, ${x}% dos cadastros da semana passada contra ${u}% no normal`,
+    activationDetail: (e, n, a) =>
+      `${a} de ${n} pessoas que se cadastraram fizeram ${e} em até um dia, com os cadastros estáveis. O começo de uso pode estar quebrado em algum ponto entre os dois.`,
+    activationBack: (p) => `${p}: a ativação voltou ao normal`,
+    churnInvoluntary: (p, l) =>
+      `${p}: ${l} por mês perdidos depois de cobranças recusadas nesta semana`,
+    churnDetail: (c, x, u) =>
+      `${c} ${c === 1 ? 'cliente parou' : 'clientes pararam'} de pagar nos últimos 7 dias, ${x}% da receita perdida depois de cobranças recusadas (cerca de ${u} em uma semana normal). Pode ser cancelamento involuntário: novas tentativas no cartão ou um lembrete podem trazer de volta.`,
+    churnBack: (p) => `${p}: os cancelamentos depois de cobrança recusada voltaram ao normal`,
     pageviewsDropped: (p, x) => `Visualizações caíram em ${p}: ${x}% abaixo de um dia normal`,
     pageviewsServer: (c, e, s) =>
       `${c} nas últimas 24 horas, cerca de ${e} esperadas, enquanto o servidor ${s === 'spans' ? 'atendeu as requisições de sempre' : 'registrou os logs de sempre'}. Provavelmente um bloqueador de anúncio ou o script quebrado.`,
@@ -610,6 +635,13 @@ interface IncidentData {
   tags?: string[]
   /** E-mail and onboarding: sign-ups, those e-mails delivered and how many a day is usual. */
   signups?: number
+  /** Activation: sign-ups of the last week that activated within a day. */
+  activated?: number
+  /** Involuntary churn: monthly revenue lost after refused charges, its currency, customers and share. */
+  lost?: number
+  currency?: string
+  churned?: number
+  share?: number
   delivered?: number
   usual?: number
   /** DKIM: the selector looked up and what was found. */
@@ -960,6 +992,23 @@ export function describe(
           ),
         }
   }
+  if (incident.kind === 'activation_dropped') {
+    return event === 'resolve'
+      ? { title: w.activationBack(incident.project_name), detail: '' }
+      : {
+          title: w.activationDropped(incident.project_name, data.percent ?? 0, data.usual ?? 0),
+          detail: w.activationDetail(data.event ?? '', data.signups ?? 0, data.activated ?? 0),
+        }
+  }
+  if (incident.kind === 'churn_involuntary') {
+    const cash = (minor: number) => formatMoney(minor, data.currency ?? 'USD', locale)
+    return event === 'resolve'
+      ? { title: w.churnBack(incident.project_name), detail: '' }
+      : {
+          title: w.churnInvoluntary(incident.project_name, cash(data.lost ?? 0)),
+          detail: w.churnDetail(data.churned ?? 0, data.share ?? 0, cash(data.usual ?? 0)),
+        }
+  }
   if (incident.kind === 'pageviews_dropped') {
     return event === 'resolve'
       ? {
@@ -1102,6 +1151,8 @@ const PRODUCT_KINDS = new Set<string>([
   'email_problems',
   'email_dkim',
   'email_onboarding',
+  'activation_dropped',
+  'churn_involuntary',
   'security_critical',
   'security_high',
   'security_medium',

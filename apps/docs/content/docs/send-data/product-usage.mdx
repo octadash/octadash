@@ -214,6 +214,14 @@ is raised at 50% over, with at least 10 people; both numbers, and turning it
 into an emergency, are in **Alert rules**. The `lifecycle` tool returns the
 same numbers.
 
+The **Sign-ups held, activation fell** signal crosses the two, once a day:
+the people who signed up in the 7 days before yesterday, each given a day to
+do the activation event, against the 4 weeks before. It is raised when at
+least 20 signed up, sign-ups held (at least 60% of a usual week, so a fall in
+sign-ups stays with its own signal) and the share that activated is 30% or
+more under the usual share. It says onboarding may be broken, never that it
+is, and closes when the share climbs back.
+
 ## Segments
 
 A segment is a named group of people of one product, in **Product usage** >

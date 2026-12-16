@@ -868,8 +868,8 @@ causation: the text says "may be", never "caused".
 | Subscription canceled + access kept                                 | wrong permissions                      | revenue + events      |
 | Errors + abandoned checkout                                         | a bug is costing sales                 | errors + ecommerce    |
 | Cancellations + recent errors                                       | churn from a bad experience            | revenue + errors      |
-| Churn + failed charges                                              | involuntary loss                       | revenue               |
-| Stable sign-ups + falling activation                                | onboarding problem                     | events                |
+| Churn + failed charges (done 2026-12-16)                            | involuntary loss                       | revenue               |
+| Stable sign-ups + falling activation (done 2026-12-16)              | onboarding problem                     | events                |
 | AI usage up + revenue flat                                          | usage nobody pays for                  | AI + revenue          |
 | Cost per user above that user's revenue                             | loss-making customer                   | AI + revenue          |
 | More tokens + new prompt version                                    | the prompt got more expensive          | AI                    |

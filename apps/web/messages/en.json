@@ -417,7 +417,9 @@
         "people_inactive": "People going inactive",
         "email_problems": "E-mail bounces and spam",
         "email_dkim": "Missing DKIM key",
-        "email_onboarding": "E-mail blocking sign-ups"
+        "email_onboarding": "E-mail blocking sign-ups",
+        "activation_dropped": "Activation falling",
+        "churn_involuntary": "Churn after refused charges"
       },
       "more": "{count, plural, one {# more on the product page} other {# more on the product page}}",
       "deploy": "Deploy of {name} went live at {at}"
@@ -1007,7 +1009,15 @@
       "signedUp": "At least",
       "signedUpUnit": "sign-ups in the same 24 h",
       "accessBounce": "Hard bounces",
-      "accessBounceUnit": "% of welcome, password and invite e-mails"
+      "accessBounceUnit": "% of welcome, password and invite e-mails",
+      "weekSignups": "At least",
+      "weekSignupsUnit": "sign-ups in the last 7 days",
+      "activationFall": "Activation fell",
+      "activationFallUnit": "% under the usual share that activates in a day",
+      "churned": "At least",
+      "churnedUnit": "customers who stopped paying in 7 days",
+      "involuntaryShare": "After refused charges",
+      "involuntaryShareUnit": "% or more of the revenue lost"
     },
     "allChannels": "All channels",
     "noChannels": "No channels yet. Without one, the emergency shows only in the panel.",
@@ -1176,6 +1186,16 @@
         "title": "E-mail blocking sign-ups",
         "body": "A signal, no message: people keep signing up while the welcome, confirmation, password or invite e-mails stopped arriving or bounce.",
         "info": "Crosses E-mail and Product usage every 15 minutes, over the last 24 hours: at least the sign-ups below, and the e-mails tagged welcome, confirm, verify, password, reset, login, code or invite either none delivered (when at least one a day arrived the week before) or hard-bouncing at the mark. Recipients are never tied to people, so it compares counts and says the e-mail may be the cause."
+      },
+      "activation_dropped": {
+        "title": "Sign-ups held, activation fell",
+        "body": "A signal, no message: people keep signing up, but fewer of them do the activation event within a day than usual.",
+        "info": "Crosses sign-ups and activation once a day, for products with an activation event (Product usage › Activation and inactive people): the people who signed up in the 7 days before yesterday, each given a day to activate, against the 4 weeks before. Sign-ups must hold (at least 60% of a usual week), so a fall in sign-ups stays with its own signal. It closes when the share climbs back past three quarters of the fall. It says onboarding may be broken, never that it is."
+      },
+      "churn_involuntary": {
+        "title": "Churn after refused charges",
+        "body": "A signal, no message: most of the monthly revenue lost this week ended after refused charges, more than in a usual week.",
+        "info": "Reads Money once a day: subscriptions that ended in the last 7 days, and which of them ended because a payment failed (the gateway says so, or a charge was refused in the 30 days before the end and none was paid after), against the 4 weeks before. Card retries or a reminder can win these customers back. It closes when the share falls under three quarters of the mark."
       }
     },
     "legend": "Levels",
@@ -1671,7 +1691,9 @@
       "people_inactive": "{product} · people going inactive",
       "email_problems": "{product} · e-mail bouncing or marked as spam",
       "email_dkim": "{product} · missing DKIM key",
-      "email_onboarding": "{product} · e-mail blocking sign-ups"
+      "email_onboarding": "{product} · e-mail blocking sign-ups",
+      "activation_dropped": "{product} · activation falling",
+      "churn_involuntary": "{product} · churn after refused charges"
     },
     "httpStatus": "HTTP {code}",
     "summary": {
@@ -1707,6 +1729,8 @@
       "emailProblems": "{bounced, plural, one {# hard bounce} other {# hard bounces}} ({bounce}%) and {complained, plural, one {# spam complaint} other {# spam complaints}} ({complaint}%) out of {emails} e-mails in the last 24 hours. Providers suspend sending near 5% bounces or 0.1% complaints.",
       "emailDkim": "{status, select, weak {The DKIM key {selector} of {name} is shorter than 1024 bits} other {{name} has no DKIM key {selector} in DNS}}: its e-mail can go to spam or be refused.",
       "emailOnboarding": "{signups, plural, one {# person} other {# people}} signed up in the last 24 hours, {reason, select, bouncing {and {bounced} of {emails} welcome, confirmation, password or invite e-mails hard-bounced} other {and no welcome, confirmation, password or invite e-mail was delivered (about {usual} a day is usual)}}. The e-mail may be keeping them from getting in.",
+      "activationDropped": "{activated} of {signups, plural, one {# person} other {# people}} who signed up in the 7 days before yesterday did {event} within a day: {percent}%, against {usual}% in the 4 weeks before, while sign-ups held. Onboarding may be broken somewhere between the two.",
+      "churnInvoluntary": "{churned, plural, one {# customer} other {# customers}} stopped paying in the last 7 days, and {lost} a month of what they paid ended after refused charges: {share}% of the revenue lost (about {usual} in a usual week). It may be involuntary churn: card retries or a reminder may win them back.",
       "providerShared": "{products} also use this provider, so it may be the same incident there."
     },
     "onIt": "{name} is on it · since {time}",
@@ -1831,7 +1855,9 @@
       "people_inactive": "{product} · people going inactive",
       "email_problems": "{product} · e-mail bouncing or marked as spam",
       "email_dkim": "{product} · missing DKIM key",
-      "email_onboarding": "{product} · e-mail blocking sign-ups"
+      "email_onboarding": "{product} · e-mail blocking sign-ups",
+      "activation_dropped": "{product} · activation falling",
+      "churn_involuntary": "{product} · churn after refused charges"
     },
     "spike": {
       "title": "Issues behind the spike",
@@ -1909,7 +1935,9 @@
       "people_inactive": "{product}: people going inactive",
       "email_problems": "{product}: e-mail bouncing or marked as spam",
       "email_dkim": "{product}: {name} without a DKIM key",
-      "email_onboarding": "{product}: e-mail may be blocking sign-ups"
+      "email_onboarding": "{product}: e-mail may be blocking sign-ups",
+      "activation_dropped": "{product}: fewer sign-ups activate",
+      "churn_involuntary": "{product}: churn after refused charges"
     },
     "short": {
       "monitor_down": "{product} down",
@@ -1942,7 +1970,9 @@
       "people_inactive": "{product} people going inactive",
       "email_problems": "{product} e-mail bouncing",
       "email_dkim": "{product} DKIM missing",
-      "email_onboarding": "{product} welcome e-mails"
+      "email_onboarding": "{product} welcome e-mails",
+      "activation_dropped": "{product} activation",
+      "churn_involuntary": "{product} refused charges"
     },
     "detail": {
       "monitor_down": "Monitor “{name}”: {reason}",
@@ -1975,7 +2005,9 @@
       "people_inactive": "{count} in 7 days, about {expected} usual",
       "email_problems": "{bounce}% bounces, {complaint}% spam in 24 h",
       "email_dkim": "{name}",
-      "email_onboarding": "{signups} sign-ups, {delivered} welcome e-mails delivered in 24 h"
+      "email_onboarding": "{signups} sign-ups, {delivered} welcome e-mails delivered in 24 h",
+      "activation_dropped": "{percent}% of last week’s sign-ups activated in a day, {usual}% usual",
+      "churn_involuntary": "{lost} a month lost in 7 days, {share}% after refused charges"
     },
     "detailNoReason": {
       "monitor_down": "Monitor “{name}” is not answering",
@@ -2008,7 +2040,9 @@
       "people_inactive": "{count} in 7 days, about {expected} usual",
       "email_problems": "{bounce}% bounces, {complaint}% spam in 24 h",
       "email_dkim": "{name}",
-      "email_onboarding": "{signups} sign-ups, {delivered} welcome e-mails delivered in 24 h"
+      "email_onboarding": "{signups} sign-ups, {delivered} welcome e-mails delivered in 24 h",
+      "activation_dropped": "{percent}% of last week’s sign-ups activated in a day, {usual}% usual",
+      "churn_involuntary": "{lost} a month lost in 7 days, {share}% after refused charges"
     },
     "kind": {
       "monitor_down": "Down",
@@ -2041,7 +2075,9 @@
       "people_inactive": "People going inactive",
       "email_problems": "E-mail bounces and spam",
       "email_dkim": "Missing DKIM key",
-      "email_onboarding": "E-mail blocking sign-ups"
+      "email_onboarding": "E-mail blocking sign-ups",
+      "activation_dropped": "Activation falling",
+      "churn_involuntary": "Churn after refused charges"
     },
     "count": "{count, plural, one {# emergency} other {# emergencies}}",
     "countProducts": "{count} emergencies on {products} products",
@@ -2118,7 +2154,9 @@
     "inactiveBack": "People going inactive are back to usual on {product}",
     "emailBack": "E-mail of {product} is back under the bounce and spam marks",
     "dkimBack": "{product}: the DKIM key of {name} is published again",
-    "accessBack": "{product}: welcome and password e-mails are arriving again"
+    "accessBack": "{product}: welcome and password e-mails are arriving again",
+    "activationBack": "{product}: activation is back to usual",
+    "churnBack": "{product}: churn after refused charges is back to usual"
   },
   "traffic": {
     "title": "Traffic",
