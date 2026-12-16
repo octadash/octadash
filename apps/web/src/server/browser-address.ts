@@ -7,8 +7,7 @@ import {
 import { services } from './context'
 
 export type BrowserAddressResult =
-  | { ok: true; address: string | null }
-  | Extract<BrowserAddressCheck, { ok: false }>
+  { ok: true; address: string | null } | Extract<BrowserAddressCheck, { ok: false }>
 
 /**
  * Sets a product's own address for the browser script after loading the

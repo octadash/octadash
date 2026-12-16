@@ -9,6 +9,7 @@ import {
   CheckIcon,
   ClockIcon,
   GlobeIcon,
+  HandIcon,
   InfoIcon,
   ReceiptIcon,
   RefreshCwIcon,
@@ -95,6 +96,7 @@ const KIND_ICON: Record<StripKind, typeof ActivityIcon> = {
   security_high: ShieldAlertIcon,
   security_medium: ShieldAlertIcon,
   security_low: ShieldAlertIcon,
+  manual: HandIcon,
   other: TriangleAlertIcon,
 }
 

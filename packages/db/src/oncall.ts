@@ -402,9 +402,7 @@ export async function onCallNow(db: Db, orgId: string, at: Date) {
 
 /** Who a step tells: whoever is on call in a schedule, a chosen person, or a channel. */
 export type Target =
-  | { kind: 'oncall'; id: string }
-  | { kind: 'person'; id: string }
-  | { kind: 'channel'; id: string }
+  { kind: 'oncall'; id: string } | { kind: 'person'; id: string } | { kind: 'channel'; id: string }
 
 export interface Step {
   targets: Target[]
