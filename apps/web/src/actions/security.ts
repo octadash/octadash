@@ -14,6 +14,7 @@ import { lookForProof } from '@octadash/uptime/domain-proof'
 import { revalidatePath } from 'next/cache'
 import { getTranslations } from 'next-intl/server'
 import type { FormState } from '@/components/action-form'
+import { audit } from '@/server/audit-panel'
 import { services } from '@/server/context'
 import { isOwner, requireManager } from '@/server/session'
 
@@ -37,6 +38,7 @@ export async function setFindingAcceptedAction(
     userId: user.id,
   })
   if (!changed) return { error: t('accept.notFound') }
+  await audit('accept_finding', { id }, { accepted, reason })
   const path = String(formData.get('path') ?? '')
   if (/^\/(all|p\/[^/]+|g\/[^/]+)\/security$/.test(path)) revalidatePath(path)
   revalidatePath('/', 'layout')
@@ -67,6 +69,7 @@ export async function setSubdomainsAction(_: FormState, formData: FormData): Pro
   } catch {
     return { error: t('subdomains.pickBoth') }
   }
+  await audit('set_subdomains', {}, { subdomains: ids.length, target })
   const path = String(formData.get('path') ?? '')
   if (/^\/(all|p\/[^/]+|g\/[^/]+)\/security$/.test(path)) revalidatePath(path)
   return { done: true }

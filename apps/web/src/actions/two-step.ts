@@ -4,6 +4,7 @@ import { setRequireTwoFactor } from '@octadash/db'
 import { revalidatePath } from 'next/cache'
 import { getTranslations } from 'next-intl/server'
 import type { FormState } from '@/components/action-form'
+import { audit } from '@/server/audit-panel'
 import { services } from '@/server/context'
 import { isOwner, requireWholeOrg } from '@/server/session'
 import { isStrong, signInStrength } from '@/server/two-step'
@@ -22,6 +23,7 @@ export async function requireTwoStepAction(_: FormState, formData: FormData): Pr
     if (!mine || !isStrong(mine)) return { error: t('twoStepYouFirst') }
   }
   await setRequireTwoFactor(services().db, org.id, required)
+  await audit('require_two_factor', { id: org.id, name: org.name }, { required })
   revalidatePath('/', 'layout')
   return { done: true }
 }
@@ -42,9 +44,10 @@ export async function resetTwoStepAction(_: FormState, formData: FormData): Prom
   const { db, pool } = services()
   const member = await db
     .selectFrom('auth_member')
-    .select(['userId'])
-    .where('organizationId', '=', org.id)
-    .where('id', '=', memberId)
+    .leftJoin('auth_user', 'auth_user.id', 'auth_member.userId')
+    .select(['auth_member.userId', 'auth_user.name', 'auth_user.email'])
+    .where('auth_member.organizationId', '=', org.id)
+    .where('auth_member.id', '=', memberId)
     .executeTakeFirst()
   if (!member) return { error: t('notFound') }
   if (member.userId === user.id) return { error: t('notYourself') }
@@ -76,6 +79,10 @@ export async function resetTwoStepAction(_: FormState, formData: FormData): Prom
   } finally {
     client.release()
   }
+  await audit('reset_two_factor', {
+    id: member.userId,
+    name: member.name || member.email || member.userId,
+  })
   revalidatePath('/settings/members')
   return { done: true }
 }

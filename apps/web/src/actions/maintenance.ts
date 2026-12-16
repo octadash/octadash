@@ -12,6 +12,7 @@ import { revalidatePath } from 'next/cache'
 import { getTranslations } from 'next-intl/server'
 import type { FormState } from '@/components/action-form'
 import { localToInstant } from '@/lib/maintenance'
+import { audit } from '@/server/audit-panel'
 import { services } from '@/server/context'
 import { tellLive } from '@/server/live'
 import { requireManager } from '@/server/session'
@@ -50,6 +51,11 @@ export async function saveMaintenanceAction(_: FormState, formData: FormData): P
   const id = text(formData, 'windowId') || undefined
   const saved = await saveMaintenance(db, org.id, input, user.id, id)
   if (!saved) return { error: t(id ? 'notFound' : 'targets') }
+  await audit(
+    'save_maintenance',
+    { id: id ?? null, name: input.title },
+    { startsAt: startsAt.toISOString(), endsAt: endsAt.toISOString(), targets: targets.length },
+  )
   await tellLive(org.id, 'monitors')
   revalidatePath('/settings/maintenance')
   return { done: true }
@@ -59,6 +65,7 @@ export async function saveMaintenanceAction(_: FormState, formData: FormData): P
 export async function endMaintenanceAction(_: FormState, formData: FormData): Promise<FormState> {
   const { org } = await requireManager()
   await endMaintenance(services().db, org.id, text(formData, 'windowId'))
+  await audit('end_maintenance', { id: text(formData, 'windowId') })
   await tellLive(org.id, 'monitors')
   revalidatePath('/settings/maintenance')
   return { done: true }
@@ -70,6 +77,7 @@ export async function deleteMaintenanceAction(
 ): Promise<FormState> {
   const { org } = await requireManager()
   await deleteMaintenance(services().db, org.id, text(formData, 'windowId'))
+  await audit('delete_maintenance', { id: text(formData, 'windowId') })
   await tellLive(org.id, 'monitors')
   revalidatePath('/settings/maintenance')
   return { done: true }

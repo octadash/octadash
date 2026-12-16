@@ -1,22 +1,27 @@
 import { Readable } from 'node:stream'
 import { OCTADASH_VERSION } from '@octadash/core'
 import {
+  AUDIT_ITEMS,
   allows,
   EXPORT_FORMATS,
   EXPORT_KINDS,
   type ExportFormat,
+  exportAudit,
   exportRows,
   findApiToken,
+  isAuditItem,
   isExportKind,
   isOrgManager,
   listProjects,
+  recordAudit,
 } from '@octadash/db'
 import { z } from 'zod'
 import { openApiFor, queryArguments, readsOnly } from '@/lib/rest'
+import { warn } from '@/server/audit'
 import { services } from '@/server/context'
 import { MCP_TOOLS, toolsFor } from '@/server/mcp-tools'
 import { CORS, issuer } from '@/server/oauth'
-import { accessOf, listMemberships, sees } from '@/server/session'
+import { accessOf, canManage, listMemberships, sees } from '@/server/session'
 import { mustTurnOnTwoStep } from '@/server/two-step'
 
 const json = (body: unknown, status = 200, headers: Record<string, string> = {}) =>
@@ -54,6 +59,7 @@ async function caller(request: Request, { session }: { session: boolean }) {
       userId: found.createdBy,
       scopes: found.scopes,
       token: true,
+      tokenId: found.tokenId,
       access: null,
     }
   }
@@ -70,6 +76,8 @@ async function caller(request: Request, { session }: { session: boolean }) {
     userId: viewer.user.id,
     scopes: null,
     token: false,
+    tokenId: null,
+    role: org.role,
     access: await accessOf(org.id, viewer.user.id, org.role),
   }
 }
@@ -112,6 +120,8 @@ export async function serveTool(request: Request, name: string) {
       orgId: who.orgId,
       userId: who.userId,
       scopes: who.scopes,
+      tokenId: who.tokenId ?? undefined,
+      via: 'api',
     })
     return json(result ?? null)
   } catch (err) {
@@ -136,6 +146,7 @@ function parseDate(value: string | null, endOfDay: boolean): Date | null {
  * area; a signed-in member can export everything (the panel's download).
  */
 export async function serveExport(request: Request, kind: string) {
+  if (kind === 'audit') return serveAuditExport(request)
   if (!isExportKind(kind)) {
     return json(
       { error: `Unknown kind: ${kind}. Kinds: ${Object.keys(EXPORT_KINDS).join(', ')}.` },
@@ -182,6 +193,16 @@ export async function serveExport(request: Request, kind: string) {
     )
   }
 
+  await recordAudit(db, {
+    orgId: who.orgId,
+    actorId: who.userId,
+    via: who.token ? 'api' : 'panel',
+    tokenId: who.tokenId,
+    action: 'export_data',
+    targetName: kind,
+    projectId: scoped.length === 1 ? (scoped[0]?.id ?? null) : null,
+    detail: { kind, format, from, to, products: chosen },
+  }).catch((err: unknown) => warn('export_data', err))
   const stream = await exportRows(clickhouse, {
     orgId: who.orgId,
     kind,
@@ -197,6 +218,81 @@ export async function serveExport(request: Request, kind: string) {
   })
   const day = (d: Date) => d.toISOString().slice(0, 10)
   const name = `octadash-${kind}-${day(from)}-${day(new Date(to.getTime() - 1))}.${format === 'csv' ? 'csv' : 'ndjson'}`
+  return new Response(Readable.toWeb(stream) as ReadableStream, {
+    headers: {
+      ...CORS,
+      'content-type': format === 'csv' ? 'text/csv; charset=utf-8' : 'application/x-ndjson',
+      'content-disposition': `attachment; filename="${name}"`,
+      'cache-control': 'no-store',
+    },
+  })
+}
+
+/** The period of an export from its query: the last 7 days when none is given. */
+function periodOf(params: URLSearchParams) {
+  const to = parseDate(params.get('to'), true) ?? new Date()
+  const from = parseDate(params.get('from'), false) ?? new Date(to.getTime() - 7 * DAY)
+  if (params.get('from') && !parseDate(params.get('from'), false)) return null
+  if (params.get('to') && !parseDate(params.get('to'), true)) return null
+  return from < to ? { from, to } : null
+}
+
+/**
+ * `GET /api/v1/export/audit?from=&to=&item=&who=&product=&format=`: the audit
+ * log, oldest first, for owners and admins (in the panel) or a token that
+ * reads settings. Downloading it is itself a line in the log.
+ */
+async function serveAuditExport(request: Request) {
+  const who = await caller(request, { session: true })
+  if (!who) return unauthorized()
+  if (who.scopes && !allows(who.scopes, 'settings', 'read')) {
+    return json({ error: 'This token needs read access to settings.' }, 403)
+  }
+  if (who.access !== null || (!who.token && !canManage(who.role ?? ''))) {
+    return json({ error: 'Only owners and admins read the audit log.' }, 403)
+  }
+  const params = new URL(request.url).searchParams
+  const format = (params.get('format') ?? 'csv') as ExportFormat
+  if (!EXPORT_FORMATS.includes(format)) {
+    return json({ error: `format is ${EXPORT_FORMATS.join(' or ')}.` }, 400)
+  }
+  const period = periodOf(params)
+  if (!period) return json({ error: 'from and to are dates, from before to.' }, 400)
+  const item = params.get('item')
+  if (item && !isAuditItem(item)) {
+    return json({ error: `item is one of ${AUDIT_ITEMS.join(', ')}.` }, 400)
+  }
+  const { db } = services()
+  const products = await listProjects(db, who.orgId)
+  const chosen = params.get('product')?.trim().toLowerCase()
+  const product = chosen
+    ? products.find((p) => p.slug === chosen || p.name.toLowerCase() === chosen)
+    : undefined
+  if (chosen && !product) return json({ error: `Unknown product: ${chosen}.` }, 400)
+  const actor = params.get('who')?.trim() || null
+  if (actor && !/^[0-9a-f-]{36}$/i.test(actor)) return json({ error: 'who is a person id.' }, 400)
+  const filter = {
+    item: item && isAuditItem(item) ? item : null,
+    actorId: actor,
+    projectId: product?.id ?? null,
+    from: period.from,
+    to: period.to,
+  }
+  await recordAudit(db, {
+    orgId: who.orgId,
+    actorId: who.userId,
+    via: who.token ? 'api' : 'panel',
+    tokenId: who.tokenId,
+    action: 'export_audit',
+    targetName: 'audit',
+    detail: { format, ...filter },
+  }).catch((err: unknown) => warn('export_audit', err))
+  const stream = exportAudit(db, who.orgId, filter, {
+    format,
+    products: products.map((p) => ({ id: p.id, slug: p.slug })),
+  })
+  const day = (d: Date) => d.toISOString().slice(0, 10)
+  const name = `octadash-audit-${day(period.from)}-${day(new Date(period.to.getTime() - 1))}.${format}`
   return new Response(Readable.toWeb(stream) as ReadableStream, {
     headers: {
       ...CORS,

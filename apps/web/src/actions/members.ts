@@ -7,6 +7,7 @@ import { getTranslations } from 'next-intl/server'
 import { z } from 'zod'
 import type { FormState } from '@/components/action-form'
 import { accessFrom } from '@/server/access-form'
+import { audit } from '@/server/audit-panel'
 import { services } from '@/server/context'
 import { isOwner, requireManager } from '@/server/session'
 import { errorMessage } from './errors'
@@ -26,6 +27,11 @@ export async function setAccessAction(_: FormState, formData: FormData): Promise
   const access = await accessFrom(org.id, formData)
   if (access === undefined) return { error: t('pickProducts') }
   await setMemberAccess(services().db, org.id, member.userId, access)
+  await audit(
+    'set_member_access',
+    { id: member.userId, name: member.name || member.email },
+    { access },
+  )
   revalidatePath('/', 'layout')
   return { done: true }
 }
@@ -33,9 +39,16 @@ export async function setAccessAction(_: FormState, formData: FormData): Promise
 async function memberOf(orgId: string, memberId: string) {
   return services()
     .db.selectFrom('auth_member')
-    .select(['id', 'role', 'userId'])
-    .where('organizationId', '=', orgId)
-    .where('id', '=', memberId)
+    .leftJoin('auth_user', 'auth_user.id', 'auth_member.userId')
+    .select([
+      'auth_member.id',
+      'auth_member.role',
+      'auth_member.userId',
+      'auth_user.name',
+      'auth_user.email',
+    ])
+    .where('auth_member.organizationId', '=', orgId)
+    .where('auth_member.id', '=', memberId)
     .executeTakeFirst()
 }
 
@@ -68,6 +81,11 @@ export async function changeRoleAction(_: FormState, formData: FormData): Promis
   } catch (error) {
     return { error: errorMessage(error, t('generic')) }
   }
+  await audit(
+    'change_role',
+    { id: member.userId, name: member.name || member.email },
+    { from: member.role, to: parsed.data.role },
+  )
   revalidatePath('/settings/members')
   return { done: true }
 }
@@ -98,6 +116,11 @@ export async function removeMemberAction(_: FormState, formData: FormData): Prom
     .where('org_id', '=', org.id)
     .where('user_id', '=', member.userId)
     .execute()
+  await audit(
+    'remove_member',
+    { id: member.userId, name: member.name || member.email },
+    { role: member.role },
+  )
   revalidatePath('/settings/members')
   return { done: true }
 }
