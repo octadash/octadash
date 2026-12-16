@@ -126,6 +126,7 @@ export const PANEL_ACTIONS: Record<string, Parity> = {
   // export-destinations
   saveExportDestinationAction: SECRET,
   toggleExportDestinationAction: ['update_export'],
+  backfillExportDestinationAction: ['update_export'],
   deleteExportDestinationAction: ['delete_export'],
   testExportDestinationAction: ['test_export'],
   // get-started
