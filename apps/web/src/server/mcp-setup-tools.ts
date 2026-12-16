@@ -41,7 +41,9 @@ import {
   describeTarget,
   isValidSchedule,
   parsePortTarget,
+  partLabel,
   portTarget,
+  readStatusParts,
   STATUS_PROVIDERS,
   sipOptions,
 } from '@octadash/uptime'
@@ -184,6 +186,7 @@ const monitorView = (m: NonNullable<Awaited<ReturnType<typeof getMonitor>>>) => 
     schedule: m.schedule,
     ...(m.payload ? { payload: m.payload } : {}),
     ...(m.keyword ? { keyword: m.keyword, keywordAbsent: m.keyword_absent } : {}),
+    ...(m.kind === 'status' ? { parts: m.status_parts } : {}),
     paused: m.paused,
     ...(m.heartbeat_token ? { heartbeatUrl: `${ingest}/o/v1/hb/${m.heartbeat_token}` } : {}),
   }
@@ -224,6 +227,13 @@ const keywordAbsent = z
   .boolean()
   .optional()
   .describe('Sites and /health: true when the keyword must NOT be on the page ("Maintenance").')
+const statusParts = z
+  .array(z.string().max(200))
+  .max(50)
+  .optional()
+  .describe(
+    '"status" monitors: only an outage of these parts of the page counts ("Group › Name", as check_url lists them in parts); [] watches the whole page.',
+  )
 const timeout = z
   .number()
   .int()
@@ -664,7 +674,7 @@ export const SETUP_TOOLS: Tool[] = [
     needs: [['monitors', 'write']],
     title: 'Create a monitor',
     description:
-      'Watches a product: "site" (a page must answer), "health" (a /health endpoint must answer 2xx), "heartbeat" (a job must call its address on time; the answer has the address to call), "tcp" (a port must accept connections), "udp" (a service must answer the payload sent, such as a SIP OPTIONS) or "status" (a provider the product depends on, read from its status page: give provider, or url for another Statuspage address; its outages are provider_down signals). Sites, /health, TCP and UDP can also require text in the answer (keyword). Returns the existing monitor when the product already watches that address, or has a heartbeat with that name (existed: true).',
+      'Watches a product: "site" (a page must answer), "health" (a /health endpoint must answer 2xx), "heartbeat" (a job must call its address on time; the answer has the address to call), "tcp" (a port must accept connections), "udp" (a service must answer the payload sent, such as a SIP OPTIONS) or "status" (a provider the product depends on, read from its status page: give provider, or url for another Statuspage, incident.io or Datadog status page; its outages are provider_down signals; parts limits them to the parts the product uses, listed by check_url). Sites, /health, TCP and UDP can also require text in the answer (keyword). Returns the existing monitor when the product already watches that address, or has a heartbeat with that name (existed: true).',
     input: z.object({
       product: oneProductInput,
       kind: z.enum(['site', 'health', 'heartbeat', 'tcp', 'udp', 'status']),
@@ -690,6 +700,7 @@ export const SETUP_TOOLS: Tool[] = [
       sip_options: sipOptionsInput,
       keyword,
       keyword_absent: keywordAbsent,
+      parts: statusParts,
       interval,
       timeout,
       grace,
@@ -748,6 +759,7 @@ export const SETUP_TOOLS: Tool[] = [
         payload: checks.payload ?? null,
         keyword: checks.keyword ?? null,
         keywordAbsent: checks.keywordAbsent ?? false,
+        statusParts: kind === 'status' ? ((input.parts as string[] | undefined) ?? []) : [],
       })
       if (!monitor) throw new Error('The product is gone.')
       const usedBy =
@@ -769,7 +781,7 @@ export const SETUP_TOOLS: Tool[] = [
     needs: [['monitors', 'write']],
     title: 'Change a monitor',
     description:
-      'Changes what was given and keeps the rest: name, address (url, or host and port for TCP and UDP), payload, keyword ("" removes it), interval, timeout, grace, the heartbeat schedule (daily_at or cron; every_interval: true goes back to an interval), or pauses it. The kind is fixed.',
+      'Changes what was given and keeps the rest: name, address (url, or host and port for TCP and UDP), payload, keyword ("" removes it), the parts of a status page (parts; [] for the whole page), interval, timeout, grace, the heartbeat schedule (daily_at or cron; every_interval: true goes back to an interval), or pauses it. The kind is fixed.',
     input: z.object({
       monitor: monitorInput,
       product: z.string().optional().describe('Product slug or name, when the name is not unique.'),
@@ -781,6 +793,7 @@ export const SETUP_TOOLS: Tool[] = [
       sip_options: sipOptionsInput,
       keyword,
       keyword_absent: keywordAbsent,
+      parts: statusParts,
       interval,
       timeout,
       grace,
@@ -844,6 +857,7 @@ export const SETUP_TOOLS: Tool[] = [
         schedule,
         paused: input.paused as boolean | undefined,
         ...checks,
+        statusParts: kind === 'status' ? (input.parts as string[] | undefined) : undefined,
       })
       if (!updated) throw new Error('The monitor is gone.')
       const usedBy = Array.isArray(input.used_by)
@@ -923,7 +937,7 @@ export const SETUP_TOOLS: Tool[] = [
     needs: [['monitors', 'write']],
     title: 'Check an address now',
     description:
-      'One real check, as the monitor would do it. Sites and /health: status, response time, certificate days left and whether http goes to https. TCP and UDP (kind "tcp" or "udp" with host and port): whether the port accepts or the service answers the payload, and the start of what it answered. Use it before create_monitor.',
+      'One real check, as the monitor would do it. Status pages: what the provider says, and every part the page lists (for create_monitor\'s parts). Sites and /health: status, response time, certificate days left and whether http goes to https. TCP and UDP (kind "tcp" or "udp" with host and port): whether the port accepts or the service answers the payload, and the start of what it answered. Use it before create_monitor.',
     input: z.object({
       url: z.string().max(2000).optional().describe('Sites and /health: the full address.'),
       kind: z
@@ -938,6 +952,7 @@ export const SETUP_TOOLS: Tool[] = [
       sip_options: sipOptionsInput,
       keyword,
       keyword_absent: keywordAbsent,
+      parts: statusParts,
       timeout,
     }),
     async run(input) {
@@ -970,13 +985,19 @@ export const SETUP_TOOLS: Tool[] = [
       const url = checkedUrl(input.url as string | undefined)
       const checks = answerChecks(kind, url, input)
       if (kind === 'status') {
-        const result = await checkUrl(url, { kind: 'status', timeoutMs, allowPrivate })
+        const chosen = (input.parts as string[] | undefined) ?? []
+        const [result, page] = await Promise.all([
+          checkUrl(url, { kind: 'status', timeoutMs, allowPrivate, statusParts: chosen }),
+          readStatusParts(url, { timeoutMs, allowPrivate }),
+        ])
         return {
           url,
           up: result.up,
           durationMs: result.durationMs,
           error: result.error ?? null,
           provider: result.answer?.body ? safeJson(result.answer.body) : null,
+          // Every part the page lists, to choose from for create_monitor's parts.
+          parts: page?.parts.map((part) => ({ part: partLabel(part), status: part.status })) ?? [],
         }
       }
       const result = await checkUrl(url, {

@@ -131,6 +131,10 @@ interface Words {
   freeTierOver: (product: string, name: string) => string
   freeTierUsed: (used: string, free: string, renews: string) => string
   freeTierRenewed: (name: string) => string
+  budgetNear: (product: string, forecast: string, budget: string) => string
+  budgetOver: (product: string, forecast: string, budget: string) => string
+  budgetSpent: (spent: string, warn: number) => string
+  budgetBack: (product: string) => string
   signupsDropped: (product: string, percent: number) => string
   signupsCount: (count: number, expected: number) => string
   signupsBack: (product: string) => string
@@ -343,6 +347,11 @@ const words: Record<AlertLocale, Words> = {
     freeTierUsed: (u, f, r) =>
       f ? `${u} of ${f} free this period; renews on ${r}.` : `Renews on ${r}.`,
     freeTierRenewed: (n) => `The free tier of ${n} renewed`,
+    budgetNear: (p, f, b) => `${p} heads for ${f} this month, near its budget of ${b}`,
+    budgetOver: (p, f, b) => `${p} heads for ${f} this month, over its budget of ${b}`,
+    budgetSpent: (s, w) =>
+      `${s} spent so far; the forecast adds the last 7 days' pace for the days left. Warns at ${w}% of the budget.`,
+    budgetBack: (p) => `${p} is back within its budget`,
     signupsDropped: (p, x) => `Sign-ups dropped on ${p}: ${x}% under expected`,
     signupsCount: (c, e) => `${c} in the last 24 hours; about ${e} were expected.`,
     signupsBack: (p) => `Sign-ups are back to normal on ${p}`,
@@ -481,6 +490,7 @@ const words: Record<AlertLocale, Words> = {
       unreachable: () => 'The server cannot be reached',
       providerMajor: () => 'Its status page reports a partial outage',
       providerCritical: () => 'Its status page reports a major outage',
+      providerPart: (v) => `Its status page reports an outage of ${v.part ?? ''}`,
       notStatusPage: () => 'Its status page could not be read',
       other: (v) => v.code ?? '',
     },
@@ -606,6 +616,11 @@ const words: Record<AlertLocale, Words> = {
     freeTierUsed: (u, f, r) =>
       f ? `${u} de ${f} grátis neste período; renova em ${r}.` : `Renova em ${r}.`,
     freeTierRenewed: (n) => `A franquia grátis de ${n} renovou`,
+    budgetNear: (p, f, b) => `${p} deve fechar o mês em ${f}, perto do orçamento de ${b}`,
+    budgetOver: (p, f, b) => `${p} deve fechar o mês em ${f}, acima do orçamento de ${b}`,
+    budgetSpent: (s, w) =>
+      `${s} gastos até agora; a previsão soma o ritmo dos últimos 7 dias nos dias que faltam. Avisa em ${w}% do orçamento.`,
+    budgetBack: (p) => `${p} voltou para dentro do orçamento`,
     signupsDropped: (p, x) => `Cadastros caíram em ${p}: ${x}% abaixo do esperado`,
     signupsCount: (c, e) => `${c} nas últimas 24 horas; eram esperados cerca de ${e}.`,
     signupsBack: (p) => `Os cadastros voltaram ao normal em ${p}`,
@@ -748,6 +763,7 @@ const words: Record<AlertLocale, Words> = {
       unreachable: () => 'O servidor não pode ser alcançado',
       providerMajor: () => 'A página de status informa falha parcial',
       providerCritical: () => 'A página de status informa falha geral',
+      providerPart: (v) => `A página de status informa falha em ${v.part ?? ''}`,
       notStatusPage: () => 'Não deu para ler a página de status',
       other: (v) => v.code ?? '',
     },
@@ -853,6 +869,15 @@ interface IncidentData {
   used?: number
   free?: number | null
   renews?: string
+  /**
+   * Budget: this month's forecast and the budget, in minor units of
+   * `currency`, the warn percent and the month ("2026-12"); `spent` is what
+   * the month spent so far, in the same units.
+   */
+  forecast?: number
+  budget?: number
+  warn?: number
+  month?: string
   /** Sign-ups dropped: sign-ups expected in the 24 hours (`count` has the real ones). */
   expected?: number
   /**
@@ -871,7 +896,6 @@ interface IncidentData {
    */
   hit?: number
   usualPercent?: number
-  /** Fewer people activate: the share of the week's sign-ups that activated, and the usual share. */
   /**
    * AI cost growing faster than revenue: the week's AI cost and its usual, in
    * US dollars; revenue in minor units of `currency`; AI's share of it.
@@ -1097,6 +1121,19 @@ export function describe(
           ? w.freeTierOver(incident.project_name, name)
           : w.freeTierNear(incident.project_name, name, Math.round(data.percent ?? 0)),
       detail: w.freeTierUsed(units(data.used ?? 0), data.free ? units(data.free) : '', renews),
+    }
+  }
+  if (incident.kind === 'cost_budget') {
+    if (event === 'resolve') return { title: w.budgetBack(incident.project_name), detail: '' }
+    const money = (minor: number) => formatMoney(minor, data.currency ?? 'USD', locale)
+    const forecast = money(data.forecast ?? 0)
+    const budget = money(data.budget ?? 0)
+    return {
+      title:
+        data.stage === 'over'
+          ? w.budgetOver(incident.project_name, forecast, budget)
+          : w.budgetNear(incident.project_name, forecast, budget),
+      detail: w.budgetSpent(money(data.spent ?? 0), data.warn ?? 80),
     }
   }
   if (incident.kind === 'signups_dropped') {
@@ -1432,6 +1469,7 @@ const PRODUCT_KINDS = new Set<string>([
   'payments_failing',
   'cost_runaway',
   'free_tier',
+  'cost_budget',
   'signups_dropped',
   'pageviews_dropped',
   'people_inactive',

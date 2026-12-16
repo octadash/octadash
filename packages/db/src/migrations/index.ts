@@ -77,6 +77,7 @@ import * as m0075 from './0075_usage_extras'
 import * as m0076 from './0076_login_failures'
 import * as m0077 from './0077_code_repos'
 import * as m0078 from './0078_seo'
+import * as m0079 from './0079_monitor_status_parts'
 import * as m0084 from './0084_provider_users'
 import * as m0085 from './0085_emergency_actions'
 import * as m0086 from './0086_email'
@@ -164,6 +165,7 @@ export const migrations: Record<string, Migration> = {
   '0076_login_failures': m0076,
   '0077_code_repos': m0077,
   '0078_seo': m0078,
+  '0079_monitor_status_parts': m0079,
   '0084_provider_users': m0084,
   '0085_emergency_actions': m0085,
   '0086_email': m0086,

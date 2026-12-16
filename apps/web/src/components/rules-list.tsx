@@ -67,6 +67,7 @@ const RULE_AREA: Record<
   payments_failing: 'money',
   cost_runaway: 'costs',
   free_tier: 'costs',
+  cost_budget: 'costs',
   new_issue: 'errors',
   signups_dropped: 'usage',
   pageviews_dropped: 'traffic',

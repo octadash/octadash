@@ -194,4 +194,48 @@ describe.skipIf(!url)('monitors (needs DATABASE_URL)', () => {
     const active = (await listActiveMonitors(db)).find((m) => m.id === sip?.id)
     expect(active).toMatchObject({ kind: 'udp', payload: expect.stringContaining('OPTIONS') })
   })
+
+  it('keeps the parts of a status page only for status monitors', async () => {
+    const project = await createProject(db, orgA, { name: 'Providers' })
+    const cloud = await createMonitor(db, orgA, project.id, {
+      name: 'Cloudflare',
+      kind: 'status',
+      url: 'https://www.cloudflarestatus.com/api/v2/summary.json',
+      intervalSeconds: 300,
+      graceSeconds: 0,
+      statusParts: [
+        ' Cloudflare Sites and Services › API ',
+        'Cloudflare Sites and Services › API',
+        '',
+      ],
+    })
+    expect(cloud?.status_parts).toEqual(['Cloudflare Sites and Services › API'])
+    const whole = await updateMonitor(db, orgA, cloud?.id ?? '', {
+      name: 'Cloudflare',
+      url: cloud?.url ?? null,
+      intervalSeconds: 300,
+      graceSeconds: 0,
+      statusParts: [],
+    })
+    expect(whole?.status_parts).toEqual([])
+    // Unchanged when not given.
+    const kept = await updateMonitor(db, orgA, cloud?.id ?? '', {
+      name: 'Cloudflare status',
+      url: cloud?.url ?? null,
+      intervalSeconds: 300,
+      graceSeconds: 0,
+    })
+    expect(kept?.status_parts).toEqual([])
+    const site = await createMonitor(db, orgA, project.id, {
+      name: 'Site',
+      kind: 'site',
+      url: 'https://providers.example.com',
+      intervalSeconds: 60,
+      graceSeconds: 0,
+      statusParts: ['API'],
+    })
+    expect(site?.status_parts).toEqual([])
+    const active = (await listActiveMonitors(db)).find((m) => m.id === cloud?.id)
+    expect(active?.status_parts).toEqual([])
+  })
 })

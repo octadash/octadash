@@ -104,6 +104,7 @@ const KIND_ICON: Record<StripKind, typeof ActivityIcon> = {
   payments_failing: WalletIcon,
   cost_runaway: ReceiptIcon,
   free_tier: ReceiptIcon,
+  cost_budget: ReceiptIcon,
   signups_dropped: UserIcon,
   pageviews_dropped: GlobeIcon,
   seo_blocked: SearchXIcon,

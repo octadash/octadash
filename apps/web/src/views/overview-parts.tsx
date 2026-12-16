@@ -353,6 +353,7 @@ function kindKey(kind: string) {
     'payments_failing',
     'cost_runaway',
     'free_tier',
+    'cost_budget',
     'signups_dropped',
     'pageviews_dropped',
     'people_inactive',
