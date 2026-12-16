@@ -485,6 +485,8 @@ describe('personal alerts', () => {
       ['u2', 'open', ['b']],
       ['u1', 'resolve', ['c']],
     ])
+  })
+})
 
 describe('deploy and errors', () => {
   it('needs the errors after a deploy to pass both the floor and the jump', () => {
