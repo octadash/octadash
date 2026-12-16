@@ -180,9 +180,9 @@ export async function loadStrip(
                                             ? 'pageviewsBack'
                                             : incident.kind === 'people_inactive'
                                               ? 'inactiveBack'
-                                            : incident.kind.startsWith('security_')
-                                              ? 'securityHandled'
-                                              : 'back',
+                                              : incident.kind.startsWith('security_')
+                                                ? 'securityHandled'
+                                                : 'back',
               {
                 product: incident.project_name,
                 name: typeof data.name === 'string' ? data.name : '',

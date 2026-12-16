@@ -337,19 +337,21 @@ export default async function EmergencyPage({
                                             days: typeof data.days === 'number' ? data.days : 14,
                                           })
                                         : kind.startsWith('security_')
-                                        ? t('summary.security', { count: securityFindings.length })
-                                        : kind === 'manual'
-                                          ? [
-                                              typeof data.description === 'string'
-                                                ? data.description
-                                                : '',
-                                              t('summary.manual', {
-                                                by: typeof data.by === 'string' ? data.by : '?',
-                                              }),
-                                            ]
-                                              .filter(Boolean)
-                                              .join(' ')
-                                          : t('summary.other')
+                                          ? t('summary.security', {
+                                              count: securityFindings.length,
+                                            })
+                                          : kind === 'manual'
+                                            ? [
+                                                typeof data.description === 'string'
+                                                  ? data.description
+                                                  : '',
+                                                t('summary.manual', {
+                                                  by: typeof data.by === 'string' ? data.by : '?',
+                                                }),
+                                              ]
+                                                .filter(Boolean)
+                                                .join(' ')
+                                            : t('summary.other')
 
   return (
     <div className="flex flex-col gap-6">
