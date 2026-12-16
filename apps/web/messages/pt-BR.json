@@ -1125,7 +1125,7 @@
       "title": "Roteiros",
       "intro": "O que fazer quando cada tipo de emergência abre. O texto aparece na emergência e na primeira mensagem dela, para quem assumir saber os primeiros passos. Um monitor pode ter o seu, que vale no lugar deste.",
       "none": "Nenhum roteiro ainda.",
-      "open": "Roteiro de {name}",
+      "open": ": roteiro de {name}",
       "write": "Escrever",
       "change": "Alterar",
       "dialogTitle": "Roteiro de {name}",

@@ -1125,7 +1125,7 @@
       "title": "Runbooks",
       "intro": "What to do when each kind of emergency opens. The text shows on the emergency and in its first message, so whoever takes it knows the first steps. A monitor can have its own, which wins over the one here.",
       "none": "No runbook yet.",
-      "open": "Runbook for {name}",
+      "open": ": runbook for {name}",
       "write": "Write",
       "change": "Change",
       "dialogTitle": "Runbook for {name}",

@@ -579,7 +579,12 @@ export function MonitorForm({
               hint={labels.runbookHint}
               info={{ label: labels.runbookInfo.label, body: labels.runbookInfo.body }}
             >
-              <Textarea name="runbook" defaultValue={values.runbook} rows={4} maxLength={4000} />
+              <Textarea
+                name="runbook"
+                defaultValue={values.runbook}
+                maxLength={4000}
+                className="min-h-28"
+              />
             </Field>
 
             <div className="flex justify-end gap-2 border-t border-border pt-4">

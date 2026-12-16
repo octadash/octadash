@@ -36,9 +36,10 @@ export function RunbookDialog({
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button variant="outline" size="sm" aria-label={t('open', { name: title })}>
+        <Button variant="outline" size="sm">
           <NotebookPenIcon data-icon="inline-start" aria-hidden />
           {current ? t('change') : t('write')}
+          <span className="sr-only">{t('open', { name: title })}</span>
         </Button>
       </DialogTrigger>
       <DialogContent className="sm:max-w-xl">
@@ -49,7 +50,12 @@ export function RunbookDialog({
         <ActionForm action={saveRunbookAction} onDone={() => setOpen(false)}>
           <input type="hidden" name="kind" value={kind} />
           <Field label={t('label')} hint={t('hint')}>
-            <Textarea name="runbook" defaultValue={current ?? ''} rows={8} maxLength={4000} />
+            <Textarea
+              name="runbook"
+              defaultValue={current ?? ''}
+              maxLength={4000}
+              className="min-h-40"
+            />
           </Field>
           <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
             {current && (
