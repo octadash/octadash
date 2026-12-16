@@ -4348,6 +4348,11 @@
     "introGroup": "Quanto os produtos de {group} custam para rodar e sua margem contra Dinheiro. Em {currency}; outras moedas convertidas pela cotação do dia.",
     "setUp": "Gerenciar custos",
     "incomplete": "Faltam alguns números: o banco de tráfego ou de pagamentos não respondeu.",
+    "waiting": {
+      "title": "Gasto esperando um produto",
+      "body": "Neste mês estas contas gastaram em projetos ou chaves que nenhum produto pega, então isso não entra no custo nem na margem de produto nenhum. Abra cada uma para dar um produto ou dividir o resto.",
+      "account": "{kind}: {name}"
+    },
     "unconverted": "Custos em {currencies} ficam fora dos totais até chegar a cotação de hoje.",
     "tiles": {
       "label": "Totais do período",
@@ -6407,6 +6412,7 @@
     "introGroup": "O que custou algo para os produtos de {group} no mês.",
     "back": "← Custos",
     "new": "Registrar gasto",
+    "exportCsv": "Exportar CSV",
     "newTitle": "Registrar gasto",
     "editTitle": "Editar gasto",
     "dialogIntro": "Uma compra, um parcelamento ou uma assinatura que nenhuma integração lê. Entra em Custos e no Resultado.",
@@ -6499,7 +6505,8 @@
       "shares": "Escolha o produto (ou os produtos) que pagam.",
       "percent": "Cada percentual é maior que 0, e juntos somam 100% ou menos.",
       "product": "Um dos produtos não é desta organização.",
-      "covers": "Os meses de uso vão de 1 a 120 e não valem para assinatura."
+      "covers": "Os meses de uso vão de 1 a 120 e não valem para assinatura.",
+      "duplicate": "Parece o mesmo gasto que “{name}”, comprado em {day}: mesmo valor, moeda e fornecedor ou descrição. Se for outro gasto, salve mesmo assim."
     },
     "form": {
       "pickProduct": "Escolher produto",
@@ -6597,9 +6604,23 @@
       "delete": "Excluir",
       "deleteTitle": "Excluir “{name}”?",
       "deleteBody": "Ele sai de todos os meses em que contou. Não dá para desfazer.",
-      "deleteConfirm": "Excluir gasto"
+      "deleteConfirm": "Excluir gasto",
+      "saveAnyway": "Salvar mesmo assim"
     },
-    "noCharge": "Sem cobrança neste mês"
+    "noCharge": "Sem cobrança neste mês",
+    "csv": {
+      "date": "Data",
+      "description": "Descrição",
+      "vendor": "Fornecedor",
+      "category": "Categoria",
+      "tag": "Etiqueta",
+      "origin": "Origem",
+      "how": "Como paga",
+      "owner": "Quem paga",
+      "amount": "Valor ({currency})",
+      "charge": "Cobrança",
+      "currency": "Moeda da cobrança"
+    }
   },
   "result": {
     "title": "Resultado",
@@ -7343,28 +7364,44 @@
       "title": "Repositórios",
       "infoLabel": "Sobre repositórios",
       "info": "O Octadash lê os lockfiles de cada repositório que você dá a um produto (package-lock.json, pnpm-lock.yaml, yarn.lock, requirements.txt, poetry.lock, uv.lock, Pipfile.lock, Gemfile.lock, composer.lock, Cargo.lock, go.mod) uma vez por dia, no branch padrão, e pergunta ao OSV.dev quais das versões exatas têm vulnerabilidade conhecida. Nada é instalado nem executado, e só nomes de pacote e versões saem deste servidor.",
-      "body": "Os repositórios que um token do GitHub alcança. Dê cada um ao seu produto, e as dependências vulneráveis dele aparecem acima.",
-      "empty": "Nenhum repositório conectado. Conecte o GitHub com um token que só lê código, e o Octadash procura dependências vulneráveis nos repositórios que você der a cada produto.",
-      "connect": "Conectar GitHub",
-      "connectTitle": "Conectar GitHub",
-      "connectBody": "Um token fine-grained que só lê código. O Octadash nunca escreve nos seus repositórios.",
-      "step1": "No GitHub, abra Settings › Developer settings › Fine-grained tokens › Generate new token.",
-      "step2": "Em Repository access, escolha os repositórios dos seus produtos (ou todos). Em Permissions, dê Contents: Read-only. Metadata vem junto. Nada mais.",
-      "step3": "Gere o token, copie e cole abaixo.",
+      "body": "Os repositórios que um token do GitHub, GitLab ou Bitbucket alcança. Dê cada um ao seu produto, e as dependências vulneráveis dele aparecem acima.",
+      "empty": "Nenhum repositório conectado. Conecte o GitHub, o GitLab ou o Bitbucket com um token que só lê código, e o Octadash procura dependências vulneráveis nos repositórios que você der a cada produto.",
+      "connect": "Conectar repositórios",
+      "connectTitle": "Conectar repositórios",
+      "connectBody": "Um token que só lê código. O Octadash nunca escreve nos seus repositórios.",
+      "hostLabel": "Onde está o seu código",
+      "github": {
+        "step1": "No GitHub, abra Settings › Developer settings › Fine-grained tokens › Generate new token.",
+        "step2": "Em Repository access, escolha os repositórios dos seus produtos (ou todos). Em Permissions, dê Contents: Read-only. Metadata vem junto. Nada mais.",
+        "step3": "Gere o token, copie e cole abaixo."
+      },
+      "gitlab": {
+        "step1": "No GitLab, abra seu avatar › Edit profile › Access tokens › Add new token (ou Settings › Access tokens de um grupo, para cobrir só aquele grupo).",
+        "step2": "Dê só o escopo read_api, e uma data de validade.",
+        "step3": "Crie o token, copie e cole abaixo. Em um GitLab próprio, informe também o endereço dele."
+      },
+      "bitbucket": {
+        "step1": "No Bitbucket, abra a engrenagem › Atlassian account settings › Security › Create and manage API tokens › Create API token with scopes, e escolha Bitbucket.",
+        "step2": "Dê só o escopo read:repository:bitbucket (acrescente read:user:bitbucket para a conexão levar o seu nome). Um token de acesso de workspace ou de repositório com Repositories: Read também serve.",
+        "step3": "Crie o token, copie e cole abaixo."
+      },
+      "baseUrl": "Endereço do GitLab",
+      "baseUrlHint": "Só para um GitLab próprio, como https://git.example.com. Deixe vazio para o gitlab.com.",
+      "badAddress": "Informe o endereço do GitLab com https, como você abre no navegador. Um servidor em rede privada precisa de endereços privados liberados nesta instalação.",
       "token": "Token",
       "tokenHint": "Guardado criptografado; aqui só aparecem os 4 últimos caracteres. Quando ele vencer, conecte um novo.",
       "connectSubmit": "Conectar",
-      "badToken": "Cole o token inteiro, como o GitHub mostrou.",
-      "unreachable": "O GitHub não respondeu. Tente de novo em instantes.",
+      "badToken": "Cole o token inteiro, como o serviço mostrou.",
+      "unreachable": "O {host} não respondeu. Tente de novo em instantes.",
       "notFound": "Esta conexão não foi encontrada.",
       "remove": "Remover {name}",
-      "removeTitle": "Remover GitHub · {name}?",
-      "removeBody": "O token e os repositórios dele saem do Octadash, e as dependências vulneráveis deles saem de Segurança na próxima checagem. Revogue o token no GitHub também.",
+      "removeTitle": "Remover {name}?",
+      "removeBody": "O token e os repositórios dele saem do Octadash, e as dependências vulneráveis deles saem de Segurança na próxima checagem. Revogue o token no serviço também.",
       "removeConfirm": "Remover",
       "failing": "Token recusado",
       "synced": "Lido {when}",
       "waiting": "Esperando a primeira leitura",
-      "noRepos": "Este token não alcança nenhum repositório. Dê acesso a alguns no GitHub; a lista é lida de novo uma vez por dia.",
+      "noRepos": "Este token não alcança nenhum repositório. Dê acesso a alguns no serviço; a lista é lida de novo uma vez por dia.",
       "repo": "Repositório",
       "lastRead": "Última leitura",
       "read": "{files, plural, =0 {Nenhum lockfile} one {# lockfile} other {# lockfiles}}, {packages, plural, one {# pacote} other {# pacotes}}, {when}",

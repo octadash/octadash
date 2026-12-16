@@ -632,7 +632,7 @@ export const OPERATION_TOOLS: Tool[] = [
     needs: [['monitors', 'read']],
     title: 'Repositories',
     description:
-      'The GitHub connections (a read-only token each, added only in the panel: Security › Repositories › Connect GitHub; never ask for the token in the chat) and every repository they reach: its product, or not assigned, or set aside, and what the last daily read of its lockfiles found (files, packages, or the error). Only repositories with a product are read; their vulnerable packages are in security_findings as vulnerable_dependency. set_repositories assigns them; remove_code_host removes a connection.',
+      'The code host connections, GitHub, GitLab (gitlab.com or a self-managed one, its address in baseUrl) or Bitbucket (a read-only token each, added only in the panel: Security › Repositories › Connect a code host; never ask for the token in the chat) and every repository they reach: its product, or not assigned, or set aside, and what the last daily read of its lockfiles found (files, packages, or the error). Only repositories with a product are read; their vulnerable packages are in security_findings as vulnerable_dependency. set_repositories assigns them; remove_code_host removes a connection.',
     input: z.object({
       product,
       state: z
@@ -653,6 +653,7 @@ export const OPERATION_TOOLS: Tool[] = [
         connections: hosts.map((h) => ({
           id: h.id,
           host: h.kind,
+          baseUrl: h.baseUrl,
           account: h.name,
           tokenEndsWith: h.keyHint,
           status: h.status,
@@ -716,9 +717,9 @@ export const OPERATION_TOOLS: Tool[] = [
       ['monitors', 'write'],
       ['monitors', 'delete'],
     ],
-    title: 'Remove a GitHub connection',
+    title: 'Remove a code host connection',
     description:
-      'Removes a code host connection (id from repositories) with its token and its repositories; their vulnerable dependencies leave Security on the next check. Cannot be undone: confirm with the person first, and remind them to revoke the token at GitHub.',
+      'Removes a code host connection (id from repositories) with its token and its repositories; their vulnerable dependencies leave Security on the next check. Cannot be undone: confirm with the person first, and remind them to revoke the token at the code host (GitHub, GitLab or Bitbucket).',
     input: z.object({ connection: z.string().describe('The connection id from repositories.') }),
     deletes: true,
     async run(input, { orgId }) {

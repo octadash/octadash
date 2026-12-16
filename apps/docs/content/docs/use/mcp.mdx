@@ -209,9 +209,9 @@ the assistant sees.
 | `accept_finding` | Monitors: write | Accepts the risk of one finding, with the reason, or takes it back (`accepted: false`). |
 | `login_failures` | Monitors: read | Failed logins per product: the event chosen, the last 24 hours and 7 days, and event names that look like a failed login. |
 | `set_login_event` | Monitors: write | Picks the event a product sends when a login fails, or stops counting (`event: null`). |
-| `repositories` | Monitors: read | The GitHub connections and the repositories they reach, with product and last read of the lockfiles. |
+| `repositories` | Monitors: read | The GitHub, GitLab and Bitbucket connections and the repositories they reach, with product and last read of the lockfiles. |
 | `set_repositories` | Monitors: write | Gives repositories to a product, sets them aside or puts them back as not assigned. |
-| `remove_code_host` | Monitors: write and delete | Removes a GitHub connection with its token and repositories. |
+| `remove_code_host` | Monitors: write and delete | Removes a code host connection (GitHub, GitLab or Bitbucket) with its token and repositories. |
 | `seo_findings` | Monitors: read | What the daily [SEO checks](/use/seo) found on the pages the Site monitors watch (robots.txt, sitemap, noindex, canonical, title, Open Graph, structured data, broken links), with severity and state, and the visits from search of the last 7 days against a usual week. |
 | `set_seo_finding_aside` | Monitors: write | Sets one SEO finding aside, with the reason, or brings it back (`aside: false`). |
 | `subdomains` | Monitors: read | The subdomains certificate transparency logs show under the monitored domains, each with its product, not assigned or set aside, and whether it is new. |

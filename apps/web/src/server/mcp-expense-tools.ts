@@ -16,7 +16,13 @@ import {
 } from '@octadash/db'
 import { z } from 'zod'
 import { parseAmount } from '@/lib/costs'
-import { type ExpenseDraft, expenseFromDraft, expenseTouches, monthSpan } from '@/lib/expenses'
+import {
+  type ExpenseDraft,
+  expenseFromDraft,
+  expenseTouches,
+  likelyDuplicate,
+  monthSpan,
+} from '@/lib/expenses'
 import { digitsOf } from '@/lib/money'
 import { dayIn } from '@/lib/period'
 import { services } from './context'
@@ -267,11 +273,27 @@ export const EXPENSE_TOOLS: Tool[] = [
     title: 'Register an expense',
     description:
       'A purchase, installments or a subscription no integration reads ("Register expense"). Say who pays it: one product, chosen products (by percent, equal parts, traffic or revenue), all products, general (the organization’s) or ignore. A tax paid is category tax, usually owner all with split revenue, bought_on in the month it is about: it replaces that month’s estimate in Result. Ask before guessing an owner.',
-    input: z.object(fields),
+    input: z.object({
+      ...fields,
+      allow_duplicate: z
+        .boolean()
+        .optional()
+        .describe(
+          'True to save it although an expense with the same amount, currency and vendor or description was bought within 3 days. Ask the person first.',
+        ),
+    }),
     writes: true,
     async run(input, { orgId, userId }) {
       const draft = await draftOf(orgId, input as Record<string, unknown>)
       const expense = await build(orgId, draft)
+      if (input.allow_duplicate !== true) {
+        const twin = likelyDuplicate(expense, await listExpenses(services().db, orgId))
+        if (twin) {
+          return {
+            error: `Looks like a duplicate of "${twin.description}" bought ${twin.boughtOn} (id ${twin.id}). Not saved: ask the person, then send allow_duplicate true to save it anyway.`,
+          }
+        }
+      }
       const id = await saveExpense(services().db, orgId, expense, { userId })
       const saved = id ? await getExpense(services().db, orgId, id) : null
       const all = await listProjects(services().db, orgId)

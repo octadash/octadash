@@ -13,11 +13,11 @@ import {
 import { PlusIcon, XIcon } from 'lucide-react'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { useLocale, useTranslations } from 'next-intl'
-import { useState } from 'react'
+import { use, useState } from 'react'
 import { deleteExpenseAction, saveExpenseAction } from '@/actions/expenses'
 import { parseAmount } from '@/lib/costs'
 import { digitsOf, formatMoney } from '@/lib/money'
-import { ActionForm } from './action-form'
+import { ActionForm, FormStateContext } from './action-form'
 import { Option, OptionGroup } from './choice'
 import { Field } from './field'
 import { SubmitButton } from './submit-button'
@@ -615,6 +615,7 @@ export function ExpenseForm({
 
         <div className="flex flex-wrap items-center gap-2">
           <SubmitButton>{expense ? t('save') : t('create')}</SubmitButton>
+          <SaveAnyway label={t('saveAnyway')} />
           {expense && (
             <Button type="button" variant="ghost" onClick={() => setConfirmDelete(true)}>
               {t('delete')}
@@ -657,5 +658,16 @@ export function ExpenseForm({
         </Dialog>
       )}
     </>
+  )
+}
+
+/** After "this looks like a duplicate": a second button that saves it anyway. */
+function SaveAnyway({ label }: { label: string }) {
+  const state = use(FormStateContext)
+  if (state?.confirm !== 'duplicate') return null
+  return (
+    <SubmitButton variant="outline" name="duplicateOk" value="1">
+      {label}
+    </SubmitButton>
   )
 }

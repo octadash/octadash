@@ -2922,3 +2922,57 @@ Frente 61, on the deploys every source already sends.
   hundred rows. `listDeploys` caps at 1,000 per read; a product that deploys
   more than that in 180 days loses its oldest history first.
 - MCP `deploy_health` (read on Errors, as `deploys`).
+
+## Expenses: likely duplicates and a CSV of the month (2026-12-16)
+
+- **A duplicate is a question, not a block.** Same amount, currency and way of
+  paying, bought within 3 days, and the same vendor or description (case and
+  spaces ignored): the panel answers with the other expense and a **Save
+  anyway** button; `add_expense` answers with an error naming it and saves
+  only with `allow_duplicate`. Two equal purchases days apart do happen, so
+  nothing is merged or refused for good. Editing never compares an expense
+  with itself.
+- **The CSV is the page.** One line per row of the month shown, for the same
+  scope, built from the same `loadExpenseMonth` as the screen; a member who
+  sees only some products gets only theirs. Amounts are plain decimals with
+  every cent (the spreadsheet adds numbers, not "R$ 1.234,50"), headers in
+  the person's language, a byte order mark so Excel reads the accents, and
+  cells that start with = + - @ quoted against formulas.
+- **Left for later**: a receipt attached to an expense (the S3 storage is
+  there, but upload, size limits and deletion with the expense need their own
+  design) and an inbox of costs from connected accounts with no owner yet.
+
+## Costs: spend waiting for a product (2026-12-16)
+
+- **What**: Costs on All products shows "Spend waiting for a product" at the
+  top when a cost account spent this month on projects or keys that no product
+  takes and nobody shares the rest. Each account links to its page, where the
+  person gives it a product. `list_cost_connections` returns the same as
+  `withoutProductThisMonth`.
+- **Why there**: that spend counts in no product's cost or margin, so every
+  product looks cheaper than it is. Settings › Integrations already had the
+  number in a column, but nobody opens Settings to look at costs.
+- **Who sees it**: only people who see the whole organization. A member limited
+  to some products would otherwise learn about accounts they cannot open.
+- **Not a new list**: it is the "inbox of costs to classify" of the backlog.
+  Rows are accounts, not single charges, because the parts are given per
+  project or key on the account's page; a second place to give them would
+  drift from it.
+### GitLab and Bitbucket repositories (2026-12-16)
+
+- **One dialog, three hosts.** "Connect a code host" picks GitHub, GitLab or
+  Bitbucket; the repositories, their products and the daily read are the same
+  for all. The connection shows its host and, for a self-managed GitLab, its
+  address.
+- **GitLab: `read_api` and member projects.** The narrowest scope that lists
+  projects and reads files; a group or project access token limits it
+  further. A self-managed address must be public unless the install allows
+  private addresses (`OCTADASH_UPTIME_ALLOW_PRIVATE`), the same rule as the
+  monitors.
+- **Bitbucket: a Bearer token only.** API tokens (app passwords stopped in June
+  2026) and workspace or repository access tokens both work as Bearer, so the
+  dialog asks for no email. An access token has no user; the connection is
+  named after its first workspace. Pages are followed only on
+  api.bitbucket.org, so a `next` link can never send the token elsewhere.
+- **Bitbucket lists files five folders deep** (it has no recursive tree); a
+  lockfile deeper than that is not read.
