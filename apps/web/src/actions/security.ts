@@ -1,6 +1,6 @@
 'use server'
 
-import { setFindingAccepted } from '@octadash/db'
+import { setFindingAccepted, setSubdomains } from '@octadash/db'
 import { revalidatePath } from 'next/cache'
 import { getTranslations } from 'next-intl/server'
 import type { FormState } from '@/components/action-form'
@@ -32,5 +32,34 @@ export async function setFindingAcceptedAction(
   const path = String(formData.get('path') ?? '')
   if (/^\/(all|p\/[^/]+|g\/[^/]+)\/security$/.test(path)) revalidatePath(path)
   revalidatePath('/', 'layout')
+  return { done: true }
+}
+
+/**
+ * Assigns the chosen subdomains to a product, sets them aside (`ignore`) or
+ * puts them back as not assigned (`none`). The page that sent it is shown again.
+ */
+export async function setSubdomainsAction(_: FormState, formData: FormData): Promise<FormState> {
+  const t = await getTranslations('security')
+  const { org } = await requireManager()
+  const ids = formData.getAll('ids').map(String)
+  const target = String(formData.get('target') ?? '')
+  if (ids.length === 0 || !target) return { error: t('subdomains.pickBoth') }
+  try {
+    await setSubdomains(
+      services().db,
+      org.id,
+      ids,
+      target === 'ignore'
+        ? { ignored: true }
+        : target === 'none'
+          ? { unassigned: true }
+          : { projectId: target },
+    )
+  } catch {
+    return { error: t('subdomains.pickBoth') }
+  }
+  const path = String(formData.get('path') ?? '')
+  if (/^\/(all|p\/[^/]+|g\/[^/]+)\/security$/.test(path)) revalidatePath(path)
   return { done: true }
 }

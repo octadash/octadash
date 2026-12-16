@@ -10,7 +10,7 @@ it is fixed or someone accepts the risk.
 
 The checks are passive: they make only the requests a visitor would make (one
 page load, a few TLS handshakes, a DNS lookup, a question to the domain's
-registry). They never send
+registry, a read of public certificate logs). They never send
 traffic to your database, never try addresses that were not monitored, and
 never scan ports or look for exposed files.
 
@@ -33,6 +33,8 @@ never scan ports or look for exposed files.
 | Certificate key shorter than 2048 bits (RSA) or 224 bits (elliptic curve) | each server on https | high |
 | Certificate signed by the server itself, not an authority | each server on https | high |
 | Certificate sent without its intermediate certificates (incomplete chain) | each server on https | high |
+| Orphan subdomain: a CNAME to a service where it no longer exists (critical where anyone can claim the name, high where the service sometimes asks for proof) | each subdomain found | critical or high |
+| New subdomain nobody assigned to a product | certificate transparency logs | medium |
 
 A health monitor (an API) is judged only on HSTS and its cookies: it renders
 nothing a browser could frame or run. The domain is the one a person registers
@@ -49,6 +51,30 @@ it. A revoked certificate is not checked yet.
 
 Each finding explains what the problem means for the business and how to fix
 it, step by step, under **How to fix**.
+
+## Subdomains
+
+Every certificate is public: certificate transparency logs list each name a
+certificate was ever issued for. Once a day per domain, Octadash reads them
+through [crt.sh](https://crt.sh) and lists the subdomains anyone can find under
+your domains, old ones included (up to 1000 per domain, the most recent
+certificates first).
+
+Octadash does not guess whose each one is. A subdomain a monitor watches goes
+to that monitor's product; the rest stay **not assigned** until someone ticks
+them under **Subdomains**, on the Security page, and assigns them to a product
+or sets them aside (not a product: a mail server, a provider's name). The
+names found on a domain's first read are the starting point; one that shows up
+later is **new** and is a finding (medium) until it is assigned or set aside.
+
+Each subdomain is then checked for a CNAME to a service where it no longer
+exists: a deleted GitHub Pages site, Heroku app, Vercel or Netlify project, S3
+bucket, Azure app and about twenty more, each recognized by what the service
+answers for a name nobody claims (the list follows
+[can-i-take-over-xyz](https://github.com/EdOverflow/can-i-take-over-xyz)). A
+CNAME into a domain that does not exist at all is one too: whoever registers
+that domain takes the subdomain. Whoever claims an orphan subdomain serves
+their own pages under your domain.
 
 ## When the checks run
 
@@ -106,10 +132,11 @@ whole organization or one product.
 ## From an AI app
 
 The [MCP server](/use/mcp) has `security_findings` (what is open, accepted or
-resolved, per product) and `accept_finding` (accept with a reason, or undo).
+resolved, per product), `accept_finding` (accept with a reason, or undo),
+`subdomains` (what the certificate logs show, assigned or not) and
+`set_subdomains` (assign, set aside or put back).
 
 ## What comes next
 
-Subdomains found in certificate transparency logs, orphan subdomains, revoked
-certificates, and the active checks (exposed `.env` or `.git`, database ports
+Revoked certificates, and the active checks (exposed `.env` or `.git`, database ports
 open to the internet), these only on domains proven to be yours.
