@@ -140,9 +140,7 @@ export async function testChannelAction(_: TestState, formData: FormData): Promi
 }
 
 export type FindChatsState =
-  | { ok: true; chats: TelegramChat[] }
-  | { ok: false; message: string }
-  | undefined
+  { ok: true; chats: TelegramChat[] } | { ok: false; message: string } | undefined
 
 /**
  * "Find it for me": the chats that wrote to the bot lately. Uses the token in
