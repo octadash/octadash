@@ -584,7 +584,7 @@
     },
     "profilePage": {
       "title": "Profile",
-      "intro": "Your name, your email, your password, passkeys, two-step sign-in and where you are signed in. Only you see this.",
+      "intro": "Your name, your email, your password, passkeys, two-step sign-in, chat accounts and where you are signed in. Only you see this.",
       "aboutTitle": "You",
       "name": "Your name",
       "nameHint": "Shown to the other members, in invitations and on who is on an emergency.",

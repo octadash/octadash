@@ -584,7 +584,7 @@
     },
     "profilePage": {
       "title": "Perfil",
-      "intro": "Seu nome, seu e-mail, sua senha, passkeys, login em duas etapas e onde você está conectado. Só você vê isto.",
+      "intro": "Seu nome, seu e-mail, sua senha, passkeys, login em duas etapas, contas de chat e onde você está conectado. Só você vê isto.",
       "aboutTitle": "Você",
       "name": "Seu nome",
       "nameHint": "Aparece para os outros membros, nos convites e em quem está cuidando de uma emergência.",
