@@ -2783,3 +2783,34 @@ Frente 61, on the deploys every source already sends.
   hundred rows. `listDeploys` caps at 1,000 per read; a product that deploys
   more than that in 180 days loses its oldest history first.
 - MCP `deploy_health` (read on Errors, as `deploys`).
+
+## Clicks: most clicked, rage and dead clicks (2026-12-16)
+
+Frente 63 of the mutirão. Per product, off by default, like person profiles.
+
+- **The setting reaches the script through the ingest's answer.** The script
+  is static and cached, and the tag carries no product setting. The answer to
+  a page view (`/o/v1/events`, `/v`) says `clicks: true` where
+  `project.click_capture` is on; the script starts watching only then. No new
+  attribute, nothing to change on the site, and nothing watched where it is
+  off. `data-clicks="off"` on the tag still wins.
+- **PostHog's names** (`$autocapture` with `$event_type: click`, `$rageclick`,
+  `$dead_click`, `$el_text`), so a later reader of PostHog's own clicks finds
+  the same shape. PostHog's own clicks stay in `received` for now: /flags keeps
+  autocapture off, and its `$elements_chain` needs its own reader.
+- **Dead click**: nothing changed for 2.5 s after the click (DOM mutation,
+  scroll, selection, input, focus or a new page), as PostHog does. Fields,
+  labels, editable areas, links that open elsewhere and clicks with a modifier
+  key are left out. **Rage click**: three within a second within 30 px.
+- **Text**: aria-label, else the text of an element with at most 8 children;
+  never a field's value (a submit button's value is its label); left out when
+  it has 4 digits in a row or an `@`. The ingest's personal-data filter runs
+  as on any event. `[data-private]` and `.ph-no-capture` are skipped.
+- **Off keeps what was counted** (clicks are not personal data, unlike
+  profiles). Clicks that arrive while off go to `received` as
+  `octadash.$autocapture` and so on, never thrown away.
+- **Out of event lists**: Product usage events, Data quality, sources' last
+  event, TV and the person timeline leave the three names out, as they do page
+  views and web vitals.
+- The script grew past 15 kB unminified (about 17 kB); the size guard in
+  app.test.ts is now 18 kB.

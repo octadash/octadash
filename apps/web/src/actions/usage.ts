@@ -14,6 +14,7 @@ import {
   saveSegment,
   segmentRuleOf,
   setActivation,
+  setClickCapture,
   setKeyEvent,
   setNorthStar,
   setPersonProfiles,
@@ -210,6 +211,21 @@ export async function setPersonProfilesAction(formData: FormData): Promise<void>
   if (!on) await erasePersonProfiles(clickhouse, found.org.id, found.project.id)
   await audit(
     'set_person_profiles',
+    { id: found.project.id, name: found.project.name, projectId: found.project.id },
+    { on },
+  )
+  revalidatePath(`/p/${found.project.slug}`, 'layout')
+}
+
+/** Click capture on or off in one product. Off stops new clicks; those counted stay. */
+export async function setClickCaptureAction(formData: FormData): Promise<void> {
+  const found = await productOf(String(formData.get('slug') ?? ''))
+  if (!found) return
+  const on = formData.get('on') === 'true'
+  const { db } = services()
+  await setClickCapture(db, found.org.id, found.project.id, on)
+  await audit(
+    'set_click_capture',
     { id: found.project.id, name: found.project.name, projectId: found.project.id },
     { on },
   )

@@ -625,12 +625,12 @@ request comes next.
 | Cohorts and segments (done 2026-12-16)                                 | PostHog, Amplitude           | medium   |
 | User journeys (done 2026-12-16)                                        | Amplitude                    | medium   |
 | North Star metric (done 2026-12-16)                                    | Amplitude                    | medium   |
-| Click autocapture (per product, off by default)                        | PostHog, Heap                | medium   |
+| Click autocapture (per product, off by default) (done 2026-12-16)      | PostHog, Heap                | medium   |
 | Person profiles (per product, off by default; done 2026-12-16)         | PostHog, Mixpanel            | high     |
 | In-app surveys (NPS, CSAT)                                             | Formbricks, PostHog          | medium   |
 | Feedback and bug report widget                                         | Sentry, Userback             | medium   |
 | Session replay (own module after v1: file storage, masking, retention) | PostHog, OpenReplay, Clarity | low      |
-| Heatmaps, rage clicks, dead clicks (per product, off by default)       | Clarity, Hotjar, PostHog     | medium   |
+| Rage and dead clicks (done 2026-12-16); heatmap images (not planned)   | Clarity, Hotjar, PostHog     | medium   |
 | Feature flags                                                          | PostHog, Unleash             | low      |
 | A/B tests                                                              | GrowthBook, PostHog          | low      |
 

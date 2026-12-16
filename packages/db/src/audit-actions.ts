@@ -76,6 +76,7 @@ export const AUDIT_ACTIONS = {
   set_visitor_mode: ['product', 'change'],
   set_signup_event: ['product', 'change'],
   set_person_profiles: ['product', 'change'],
+  set_click_capture: ['product', 'change'],
   set_activation: ['product', 'change'],
   set_login_event: ['security', 'change'],
   add_code_host: ['security', 'change'],

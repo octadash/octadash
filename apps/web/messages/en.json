@@ -3355,6 +3355,7 @@
       "showing": "Showing only the people of {name}: numbers, events, funnels and who comes back."
     },
     "paths": "Paths",
+    "clicks": "Clicks",
     "northStar": {
       "label": "North Star",
       "title": "North Star",
@@ -3595,6 +3596,15 @@
       "offBody": "The profiles kept for this product are deleted, and from now on only a hash of each person's id is kept. Events, errors and payments stay.",
       "keep": "Keep them",
       "turnOff": "Turn off and delete"
+    },
+    "clicks": {
+      "title": "Clicks",
+      "hint": "See what people click on each page, where they click again and again, and what they click that does nothing.",
+      "open": "See clicks",
+      "switch": "Capture clicks",
+      "switchBody": "Off by default. On, the Octadash script on this product's pages sends each click on a link, button or other control with its text and a short selector, plus rage clicks and dead clicks. Never what people type.",
+      "infoLabel": "What click capture keeps",
+      "info": "The script starts capturing after its first page view is answered, so turning this on needs no change to your site. It keeps the element's label or text (left out when it has a number of 4 digits or more or an @), its tag, id and up to two classes, and the page. Nothing inside an element with data-private or the ph-no-capture class, and at most 300 clicks per page load. Off stops new clicks; those already counted stay."
     },
     "activation": {
       "title": "Activation and inactive people",
@@ -8947,6 +8957,65 @@
     "nothing": "(nothing else)",
     "people": "{people, plural, one {# person} other {# people}} · {share}%",
     "shareOf": "Share of people who took this path: {people}"
+  },
+  "clicks": {
+    "title": "Clicks",
+    "back": "Product usage",
+    "infoLabel": "About clicks",
+    "info": "Sent by the Octadash script where the product captures clicks. A click on a link, button or other control counts with its label. A rage click is three clicks within a second in the same spot. A dead click is a click after which nothing changed on the page for 2.5 seconds: no new content, scroll, selection, typing or new page. Bots are left out.",
+    "intro": "What people click on the pages of {product}, where they get stuck clicking, and what does not react.",
+    "off": {
+      "title": "Clicks are off for this product",
+      "body": "Turn on click capture in Set up Product usage. The script already on your pages starts on its own; there is nothing to install.",
+      "bodyViewer": "An owner or admin can turn on click capture in Set up Product usage.",
+      "turnOn": "Turn on clicks"
+    },
+    "offKept": "Click capture is off: these are the clicks counted while it was on.",
+    "page": "Page",
+    "allPages": "All pages",
+    "allPagesAgain": "Show all pages again",
+    "onlyPage": "Show only {page}",
+    "period": "Period",
+    "lastDays": "Last {days} days",
+    "apply": "Apply",
+    "unavailable": "Clicks could not be read right now. Try again in a moment.",
+    "none": "No clicks in the last {days} days yet. They arrive as people visit pages with the Octadash script.",
+    "totals": {
+      "clicks": "Clicks",
+      "rage": "Rage clicks",
+      "dead": "Dead clicks",
+      "visitors": "Visitors who clicked"
+    },
+    "totalsNote": "Every page, last {days} days.",
+    "pages": {
+      "title": "Pages",
+      "body": "The pages with the most clicks. Choose one to see only its elements."
+    },
+    "columns": {
+      "element": "Element",
+      "page": "Page",
+      "clicks": "Clicks",
+      "visitors": "Visitors",
+      "sessions": "Visits",
+      "rage": "Rage",
+      "dead": "Dead"
+    },
+    "noText": "(no text)",
+    "top": {
+      "title": "Most clicked",
+      "body": "Links, buttons and other controls with the most clicks.",
+      "empty": "No clicks on links or buttons in this period."
+    },
+    "rage": {
+      "title": "Rage clicks",
+      "body": "Three clicks or more within a second in the same spot: something people expected to work and did not, or that was slow.",
+      "empty": "No rage clicks in this period."
+    },
+    "dead": {
+      "title": "Dead clicks",
+      "body": "Clicks after which nothing on the page changed for 2.5 seconds: text or images that look clickable, or a button that does nothing.",
+      "empty": "No dead clicks in this period."
+    }
   },
   "chartNotes": {
     "button": "Notes",

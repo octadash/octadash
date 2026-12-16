@@ -1,6 +1,6 @@
 import { brotliDecompressSync, gunzipSync, inflateSync } from 'node:zlib'
 import { OCTADASH_VERSION } from '@octadash/core'
-import type { EventRow, QueuedError, QueuedReceived } from '@octadash/db'
+import { CLICK_EVENTS, type EventRow, type QueuedError, type QueuedReceived } from '@octadash/db'
 import type { EventSink, HeartbeatStore, SaltStore } from '@octadash/queue'
 import type { FileStore } from '@octadash/storage'
 import { type Context, Hono } from 'hono'
@@ -418,10 +418,45 @@ export function createApp(deps: IngestDeps) {
       if (logs.length > 0 && deps.sink.isFull('logs')) return queueFull(c)
       const refused = await admit(c, scope, parsed.data.events.length + logs.length)
       if (refused) return refused
-      const accepted = await acceptEvents(c, scope, parsed.data.events)
+      // Clicks count only where the product turned them on; else they are
+      // kept in `received`, as PostHog's are.
+      const clicks = scope.click_capture
+        ? []
+        : parsed.data.events.filter((e) => CLICK_EVENTS.has(e.event))
+      if (clicks.length > 0) {
+        const received = new Date(now())
+        const rows = await Promise.all(
+          clicks.map((e) => {
+            const json = JSON.stringify(e)
+            return keepReceived(
+              files,
+              scope,
+              {
+                kind: `octadash.${e.event}`,
+                body: { encoding: 'json', value: e },
+                bytes: Buffer.byteLength(json),
+                at: e.timestamp === undefined ? undefined : eventTime(e.timestamp, received),
+              },
+              received,
+            )
+          }),
+        )
+        const failed = await queue(c, 'received', rows)
+        if (failed) return failed
+      }
+      const events = clicks.length
+        ? parsed.data.events.filter((e) => !CLICK_EVENTS.has(e.event))
+        : parsed.data.events
+      const accepted = await acceptEvents(c, scope, events)
       if (typeof accepted !== 'number') return accepted
       const lines = await acceptBrowserLogs(c, scope, logs, parsed.data.session_id ?? '')
-      return typeof lines === 'number' ? c.json({ accepted: accepted + lines }, 202) : lines
+      if (typeof lines !== 'number') return lines
+      const total = accepted + clicks.length + lines
+      // The script starts capturing clicks when the answer says so.
+      return c.json(
+        scope.click_capture ? { accepted: total, clicks: true } : { accepted: total },
+        202,
+      )
     },
   ] as const
   app.post('/o/v1/events', ...octadashEvents)

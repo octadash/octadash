@@ -8,6 +8,7 @@ import { personId } from './privacy'
 const KEY = 'a'.repeat(32)
 const PERSISTENT = 'd'.repeat(32)
 const SERVER = 'e'.repeat(32)
+const CLICKS = 'f'.repeat(32)
 const TOKEN = 'T'.repeat(32)
 const MONITOR = '00000000-0000-4000-8000-0000000000c1'
 const scope = {
@@ -26,6 +27,7 @@ function setup() {
       [KEY]: scope,
       [PERSISTENT]: { ...scope, visitor_mode: 'persistent' },
       [SERVER]: { ...scope, platform: 'node' },
+      [CLICKS]: { ...scope, click_capture: true },
     }),
     heartbeats: {
       resolver: { resolve: async (token) => (token === TOKEN ? MONITOR : null) },
@@ -56,7 +58,7 @@ describe('ingest app', () => {
     expect(res.headers.get('content-type')).toContain('javascript')
     const body = await res.text()
     expect(body).toContain('$pageview')
-    expect(body.length).toBeLessThan(15_000)
+    expect(body.length).toBeLessThan(18_000)
   })
 
   it('serves the script, events and errors at a neutral path of six characters', async () => {
@@ -180,6 +182,38 @@ describe('ingest app', () => {
     expect(invalid).toHaveLength(2)
     expect((await post(JSON.stringify({ events: [{ event: 'ok' }] }))).status).toBe(202)
     expect(invalid).toHaveLength(2)
+  })
+
+  it('counts clicks where the product captures them, keeps them in received elsewhere, and tells the script', async () => {
+    const { sink, post } = setup()
+    const events = [
+      { event: '$pageview', properties: { $current_url: 'https://pagebird.com/' } },
+      { event: '$autocapture', properties: { $el_text: 'Buy', $selector: 'button#buy' } },
+      { event: '$rageclick', properties: { $selector: 'p' } },
+    ]
+    const off = await post({ key: KEY, events })
+    expect(off.status).toBe(202)
+    expect(await off.json()).toEqual({ accepted: 3 })
+    const offRows = sink.batches.flatMap((b) => (b.kind === 'events' ? b.rows : [])) as {
+      event: string
+    }[]
+    expect(offRows.map((r) => r.event)).toEqual(['$pageview'])
+    const kept = sink.batches.flatMap((b) => (b.kind === 'received' ? b.rows : [])) as {
+      kind: string
+    }[]
+    expect(kept.map((r) => r.kind)).toEqual(['octadash.$autocapture', 'octadash.$rageclick'])
+
+    const on = await post({ key: CLICKS, events })
+    expect(await on.json()).toEqual({ accepted: 3, clicks: true })
+    const onRows = sink.batches.flatMap((b) => (b.kind === 'events' ? b.rows : [])) as {
+      event: string
+    }[]
+    expect(onRows.map((r) => r.event)).toEqual([
+      '$pageview',
+      '$pageview',
+      '$autocapture',
+      '$rageclick',
+    ])
   })
 
   it('allows cross-origin calls from SDKs', async () => {

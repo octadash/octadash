@@ -18,6 +18,8 @@ export interface IngestScope {
   ingest_rules?: IngestRules
   /** The product keeps person profiles (`$set`, `$set_once`, a timeline per person). */
   person_profiles?: boolean
+  /** The product captures clicks with the browser script; the answer to a page view tells it. */
+  click_capture?: boolean
 }
 
 export interface KeyResolver {
@@ -92,6 +94,7 @@ export function cachedResolver(
             monthly_quota: found.monthly_quota ?? null,
             ingest_rules: found.ingest_rules ?? {},
             person_profiles: found.person_profiles ?? false,
+            click_capture: found.click_capture ?? false,
           }
         : null
     },

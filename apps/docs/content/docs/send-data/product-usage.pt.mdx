@@ -273,6 +273,42 @@ todo mundo.
   O Uso do produto mostra no topo os últimos 7 dias contra os 7 anteriores, com
   as últimas 8 semanas, e `usage` devolve.
 
+## Cliques [#clicks]
+
+Ligue **Capturar cliques** em **Uso do produto** > **Configurar** > **Cliques**
+(ou `set_click_capture`) para ver, em **Uso do produto** > **Cliques**, no que
+as pessoas clicam em cada página. Desligado por padrão. O
+[script](/pt/send-data/traffic) que já está nas suas páginas começa sozinho
+depois da próxima visualização: nada para instalar ou mudar.
+
+- **Mais clicados**: cliques em links, botões e outros controles, com o rótulo
+  ou o texto que mostram, um seletor curto (tag, id e até duas classes) e, em um
+  link, para onde ele vai.
+- **Cliques de raiva**: três cliques ou mais em até um segundo no mesmo lugar.
+  Algo que as pessoas esperavam que funcionasse não funcionou, ou demorou.
+- **Cliques mortos**: cliques depois dos quais nada mudou na página por 2,5
+  segundos (nenhum conteúdo novo, rolagem, seleção, digitação ou página nova).
+  Texto ou imagem que parece clicável, ou um botão que não faz nada.
+
+Todas as páginas ou uma, nos últimos 7, 30 ou 90 dias, com as páginas que têm
+mais cliques. Pelo MCP: `clicks`.
+
+O que fica guardado, e o que não fica:
+
+- Nunca o que as pessoas digitam: o valor de um campo não é lido. Um rótulo com
+  número de 4 dígitos ou mais ou um `@` fica de fora, e valores que parecem
+  e-mail ou documento são descartados pelo ingest, como em qualquer evento.
+- Nada dentro de um elemento com `data-private` ou com a classe
+  `ph-no-capture`.
+- No máximo 300 cliques por carregamento de página. `data-clicks="off"` na tag
+  do script para os cliques naquele site, seja qual for a configuração.
+- Sem gravação de tela e sem imagem de mapa de calor.
+- Usam os nomes do PostHog (`$autocapture`, `$rageclick`, `$dead_click`) e
+  ficam fora das listas de eventos, das contagens e da linha do tempo da
+  pessoa. Desligar para os cliques novos e mantém os contados. Cliques que
+  chegam com a captura desligada ficam guardados sem leitura, como tudo que o
+  ingest recebe.
+
 ## Notas nos gráficos
 
 **Notas**, ao lado do período no Uso do produto e no Tráfego, adiciona uma nota
@@ -300,5 +336,6 @@ na hora o que for mais antigo.
 ## PostHog
 
 Suas chamadas do PostHog continuam funcionando: `capture` e `identify`.
-Autocapture, gravações e pesquisas ficam desligados. Veja
+Autocapture, gravações e pesquisas ficam desligados; para cliques, ligue
+[Cliques](#clicks), que o script do Octadash captura. Veja
 [Vindo do PostHog](/pt/send-data/migrate#posthog).

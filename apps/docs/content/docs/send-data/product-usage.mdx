@@ -266,6 +266,40 @@ back to watching everyone.
   shows it on top for the last 7 days against the 7 before, with the last 8
   weeks, and `usage` returns it.
 
+## Clicks [#clicks]
+
+Turn on **Capture clicks** in **Product usage** > **Set up** > **Clicks** (or
+`set_click_capture`) to see, in **Product usage** > **Clicks**, what people
+click on each page. Off by default. The [script](/send-data/traffic) already on
+your pages starts on its own after its next page view: nothing to install or
+change.
+
+- **Most clicked**: clicks on links, buttons and other controls, with the
+  label or text they show, a short selector (tag, id and up to two classes)
+  and, for a link, where it goes.
+- **Rage clicks**: three clicks or more within a second in the same spot.
+  Something people expected to work did not, or was slow.
+- **Dead clicks**: clicks after which nothing changed on the page for 2.5
+  seconds (no new content, scroll, selection, typing or new page). Text or an
+  image that looks clickable, or a button that does nothing.
+
+Every page or one, in the last 7, 30 or 90 days, with the pages that have the
+most clicks. Through MCP: `clicks`.
+
+What is kept, and what is not:
+
+- Never what people type: a field's value is not read. A label with a number
+  of 4 digits or more or an `@` is left out, and values that look like an
+  e-mail or a document are dropped by the ingest, as in any event.
+- Nothing inside an element with `data-private` or the `ph-no-capture` class.
+- At most 300 clicks per page load. `data-clicks="off"` on the script tag
+  stops them on that site whatever the setting.
+- No recordings and no heat map images.
+- They use PostHog's names (`$autocapture`, `$rageclick`, `$dead_click`) and
+  stay out of event lists, counts and a person's timeline. Turning it off
+  stops new clicks and keeps those counted. Clicks that arrive while it is off
+  are kept unread, like everything the ingest receives.
+
 ## Notes on the charts
 
 **Notes** next to the period on Product usage and Traffic adds a note at a
@@ -293,4 +327,5 @@ older right away.
 ## PostHog
 
 Your PostHog calls keep working: `capture` and `identify`. Autocapture,
-recordings and surveys stay off. See [Coming from PostHog](/send-data/migrate#posthog).
+recordings and surveys stay off; for clicks, turn on [Clicks](#clicks), which
+the Octadash script captures. See [Coming from PostHog](/send-data/migrate#posthog).

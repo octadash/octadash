@@ -7,6 +7,7 @@ import {
   areaRetention,
   checkEventAlert,
   checkMetricAlert,
+  clickReport,
   closeIncident,
   confirmDomainByOwner,
   deleteArtifactBundle,
@@ -76,6 +77,7 @@ import {
   segmentSize,
   setActivation,
   setAreaRetention,
+  setClickCapture,
   setCodeRepos,
   setFindingAccepted,
   setKeyEvent,
@@ -107,7 +109,15 @@ import { authorOf, mentionIdsOf, noteOnEmergency } from './comments'
 import { services } from './context'
 import { loadLifecycle } from './lifecycle'
 import { tellLive } from './live'
-import { oneProduct, oneProductInput, product, productsOf, slugOf, type Tool } from './mcp-shared'
+import {
+  oneProduct,
+  oneProductInput,
+  panelUrl,
+  product,
+  productsOf,
+  slugOf,
+  type Tool,
+} from './mcp-shared'
 import { loadDataQuality } from './quality'
 import { isOwner } from './session'
 
@@ -1642,6 +1652,67 @@ export const OPERATION_TOOLS: Tool[] = [
       await setPersonProfiles(db, orgId, project.id, on)
       if (!on) await erasePersonProfiles(clickhouse, orgId, project.id)
       return { product: project.slug, personProfiles: on }
+    },
+  },
+  {
+    name: 'set_click_capture',
+    needs: [['usage', 'write']],
+    title: 'Turn click capture on or off',
+    description:
+      "Turns click capture on or off in one product (off by default). On: the Octadash browser script already on the product's pages starts sending, after its next page view, each click on a link, button or other control (its label or text, never a field's value, and a short selector), rage clicks (three within a second in one spot) and dead clicks (nothing changed on the page for 2.5 seconds); clicks reads them. Off stops new clicks and keeps those counted.",
+    input: z.object({ product: oneProductInput, on: z.boolean() }),
+    writes: true,
+    async run(input, { orgId }) {
+      const { db } = services()
+      const project = await oneProduct(orgId, String(input.product))
+      const on = Boolean(input.on)
+      await setClickCapture(db, orgId, project.id, on)
+      return { product: project.slug, clickCapture: on }
+    },
+  },
+  {
+    name: 'clicks',
+    needs: [['usage', 'read']],
+    title: 'Clicks of a product',
+    description:
+      'What people click on the pages of a product that captures clicks (set_click_capture), over the last days (7 by default, up to 90): totals of clicks, rage clicks, dead clicks and visitors who clicked; the pages with the most clicks; and, for every page or the one in page, the most clicked links and buttons, the rage clicks (three or more within a second in one spot: something did not work or was slow) and the dead clicks (nothing changed for 2.5 seconds: looks clickable but is not, or a button that does nothing), each with its text, selector, page, clicks and visitors or visits.',
+    input: z.object({
+      product: oneProductInput,
+      days: z.number().int().min(1).max(90).optional(),
+      page: z.string().max(1000).optional().describe('Only this page, as a path such as /pricing.'),
+      limit: z.number().int().min(1).max(100).optional(),
+    }),
+    async run(input, { orgId }) {
+      const { clickhouse, env } = services()
+      const project = await oneProduct(orgId, String(input.product))
+      const days = Number(input.days ?? 7)
+      const path = input.page ? String(input.page) : null
+      const now = new Date()
+      const report = await clickReport(
+        clickhouse,
+        {
+          orgId,
+          projectIds: [project.id],
+          from: new Date(now.getTime() - days * 86_400_000),
+          to: now,
+          path,
+        },
+        Number(input.limit ?? 20),
+      )
+      const q = new URLSearchParams()
+      if (path) q.set('page', path)
+      if (days === 30 || days === 90) q.set('days', String(days))
+      return {
+        product: project.slug,
+        clickCapture: project.click_capture,
+        days,
+        page: path,
+        ...report,
+        note: project.click_capture
+          ? undefined
+          : 'Click capture is off in this product: set_click_capture turns it on.',
+        panelPage: `${panelUrl(env.OCTADASH_URL)}/p/${project.slug}/usage/clicks${q.size ? `?${q}` : ''}`,
+      }
     },
   },
   {

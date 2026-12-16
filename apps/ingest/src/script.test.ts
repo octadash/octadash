@@ -298,7 +298,7 @@ describe('browser script time on page', () => {
 })
 
 /** A page with history, fetch and listeners the test drives. */
-function page(answer: (url: string) => Promise<unknown>) {
+function page(answer: (url: string) => Promise<unknown>, overrides: Record<string, unknown> = {}) {
   const posts: { url: string; body: string }[] = []
   const listeners: Record<string, (e: unknown) => void> = {}
   const docListeners: Record<string, (e: unknown) => void> = {}
@@ -333,6 +333,7 @@ function page(answer: (url: string) => Promise<unknown>) {
     addEventListener: (name: string, fn: (e: unknown) => void) => {
       listeners[name] = fn
     },
+    ...overrides,
   }
   Object.assign(window, context)
   runInNewContext(BROWSER_SCRIPT, context)
@@ -640,5 +641,157 @@ describe('browser script console', () => {
         level: 'warning',
       }),
     )
+  })
+})
+
+/** An element for click tests: tag, attributes, text and a parent, with closest() for simple selectors. */
+interface FakeElement {
+  tagName: string
+  id: string
+  className: string
+  textContent: string
+  type?: string
+  value?: string
+  href?: string
+  childElementCount: number
+  parentElement: FakeElement | null
+  attrs: Record<string, string>
+  getAttribute(name: string): string | null
+  closest(selector: string): FakeElement | null
+}
+
+function matches(node: FakeElement, selector: string): boolean {
+  return selector.split(',').some((part) => {
+    const m = /^([a-z]*)(?:\[([\w-]+)(?:=(\w+))?\])?(?:\.([\w-]+))?$/.exec(part.trim())
+    if (!m) return false
+    const [, tag, attr, value, cls] = m
+    if (tag && node.tagName.toLowerCase() !== tag) return false
+    if (attr && (value ? node.attrs[attr] !== value : !(attr in node.attrs))) return false
+    if (cls && !node.className.split(' ').includes(cls)) return false
+    return Boolean(tag || attr || cls)
+  })
+}
+
+function el(
+  tagName: string,
+  props: Partial<Omit<FakeElement, 'getAttribute' | 'closest'>> = {},
+): FakeElement {
+  const node: FakeElement = {
+    tagName,
+    id: '',
+    className: '',
+    textContent: '',
+    childElementCount: 0,
+    parentElement: null,
+    attrs: {},
+    ...props,
+    getAttribute(name) {
+      return this.attrs[name] ?? null
+    },
+    closest(selector) {
+      for (let n: FakeElement | null = this; n; n = n.parentElement)
+        if (matches(n, selector)) return n
+      return null
+    },
+  }
+  return node
+}
+
+describe('clicks', () => {
+  const sent = (p: ReturnType<typeof page>) =>
+    p.posts
+      .map((post) => JSON.parse(post.body).events?.[0])
+      .filter((e) => e && /^\$(autocapture|rageclick|dead_click)$/.test(e.event))
+
+  it('starts only when the answer to a page view says so, and keeps the label, never a field', async () => {
+    let on = false
+    const p = page(() =>
+      Promise.resolve({
+        status: 202,
+        ok: true,
+        json: () => Promise.resolve(on ? { accepted: 1, clicks: true } : { accepted: 1 }),
+      }),
+    )
+    await tick()
+    const buy = el('BUTTON', {
+      id: 'buy',
+      className: 'btn primary big',
+      textContent: '  Buy\n now ',
+    })
+    p.docListeners.click?.({ target: buy, clientX: 10, clientY: 10 })
+    expect(sent(p)).toEqual([])
+
+    on = true
+    p.location.href = 'https://pagebird.com/pricing'
+    ;(p.window.history as { pushState(): void }).pushState()
+    await tick()
+    await tick()
+    const icon = el('SPAN', { parentElement: buy })
+    p.docListeners.click?.({ target: icon, clientX: 10, clientY: 10 })
+    const field = el('INPUT', { type: 'text', value: 'my secret', attrs: {} })
+    p.docListeners.click?.({ target: field, clientX: 300, clientY: 300 })
+    const card = el('DIV', { textContent: 'Order 123456' })
+    const link = el('A', {
+      textContent: 'Help',
+      href: 'https://pagebird.com/help?token=x',
+      attrs: { href: '/help?token=x' },
+      parentElement: card,
+    })
+    p.docListeners.click?.({ target: link, clientX: 600, clientY: 600 })
+    const hidden = el('BUTTON', {
+      textContent: 'Hide',
+      parentElement: el('DIV', { attrs: { 'data-private': '' } }),
+    })
+    p.docListeners.click?.({ target: hidden, clientX: 900, clientY: 900 })
+    const events = sent(p)
+    expect(events.map((e) => e.event)).toEqual(['$autocapture', '$autocapture', '$autocapture'])
+    expect(events[0].properties).toMatchObject({
+      $el_text: 'Buy now',
+      $selector: 'button#buy.btn.primary',
+      $tag_name: 'button',
+      $event_type: 'click',
+    })
+    expect(events[1].properties.$el_text).toBe('')
+    expect(JSON.stringify(events[1])).not.toContain('my secret')
+    expect(events[2].properties).toMatchObject({
+      $el_text: 'Help',
+      $href: 'https://pagebird.com/help',
+    })
+  })
+
+  it('sends a rage click for three clicks within a second in one spot, and a dead click when nothing changed', async () => {
+    const timers: (() => void)[] = []
+    const p = page(
+      () =>
+        Promise.resolve({
+          status: 202,
+          ok: true,
+          json: () => Promise.resolve({ accepted: 1, clicks: true }),
+        }),
+      {
+        setTimeout: (fn: () => void) => {
+          timers.push(fn)
+          return timers.length
+        },
+      },
+    )
+    await tick()
+    await tick()
+    const text = el('P', { textContent: 'Free shipping' })
+    for (let i = 0; i < 4; i++)
+      p.docListeners.click?.({ target: text, clientX: 50 + i, clientY: 50 })
+    expect(sent(p).map((e) => e.event)).toEqual(['$rageclick'])
+    for (const run of timers.splice(0)) run()
+    const after = sent(p).map((e) => e.event)
+    expect(after.filter((e) => e === '$dead_click')).toHaveLength(4)
+    expect(sent(p)[0].properties.$el_text).toBe('Free shipping')
+
+    // A change on the page after the click: not dead.
+    const button = el('BUTTON', { textContent: 'Open' })
+    p.docListeners.click?.({ target: button, clientX: 500, clientY: 500 })
+    await new Promise((resolve) => setTimeout(resolve, 5))
+    p.docListeners.scroll?.({})
+    for (const run of timers.splice(0)) run()
+    expect(sent(p).filter((e) => e.event === '$dead_click')).toHaveLength(4)
   })
 })

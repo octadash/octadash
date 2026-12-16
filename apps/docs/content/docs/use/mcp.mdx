@@ -246,6 +246,7 @@ the assistant sees.
 | `data_kept`        | Products: read | Days each product keeps its events, errors and logs, with the choices. |
 | `set_data_kept`    | Products: write | Changes one of them. A shorter choice deletes the older data, so it also needs Delete on that item (events: traffic and product usage). |
 | `set_person_profiles` | Product usage: write | Turns person profiles on or off in a product; off deletes the profiles kept. See [Person profiles](/send-data/product-usage#person-profiles). |
+| `set_click_capture`, `clicks` | Product usage: write, read | Turns [click capture](/send-data/product-usage#clicks) on or off in a product; the most clicked links and buttons, rage clicks and dead clicks of every page or one, with the busiest pages. |
 | `search_people` | Product usage: read | People of a product with profiles on, last seen first; finds an exact id, part of an id or part of a property value. |
 | `person` | Product usage: read | One person: the properties the app set, first and last seen, and their latest events, errors and payments. |
 | `set_activation` | Product usage: write | Chooses a product's activation event and the days without any event that make a person inactive. See [Activation and inactive people](/send-data/product-usage#activation-and-inactive-people). |
