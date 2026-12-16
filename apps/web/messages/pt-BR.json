@@ -4497,7 +4497,7 @@
     "aiDetail": {
       "title": "Chamadas de IA em detalhe",
       "infoLabel": "Sobre as chamadas de IA em detalhe",
-      "info": "As mesmas chamadas de cima, separadas. Quem e o que chamou vem de atributos que o app manda em cada chamada (a função, a pessoa, a conversa, o agente, o cliente); a chamada que não disse entra na linha “não informado”, então cada aba soma o total. Velocidade é por modelo: quanto a resposta levou, quanto até o primeiro token de uma resposta em streaming, tokens por segundo depois disso, a parte da entrada lida do cache, chamadas recusadas por limite de uso e chamadas respondidas por outro modelo que não o pedido. Ferramentas vêm dos traces: spans de ferramenta (execute_tool) e chamadas MCP.",
+      "info": "As mesmas chamadas de cima, separadas. Quem e o que chamou vem de atributos que o app manda em cada chamada (a função, a pessoa, a conversa, o agente, o cliente); a chamada que não disse entra na linha “não informado”, então cada aba soma o total. Velocidade é por modelo: quanto a resposta levou, quanto até o primeiro token de uma resposta em streaming, tokens por segundo depois disso, a parte da entrada lida do cache, chamadas recusadas por limite de uso e chamadas respondidas por outro modelo que não o pedido. Ferramentas vêm dos traces: spans de ferramenta (execute_tool) e chamadas MCP. Versões de prompt compara cada versão de um prompt em cada modelo: custo por chamada, velocidade, falhas e a parte das respostas que as pessoas avaliaram mal. Loops lista os traces em que um agente pode estar andando em círculo.",
       "product": "Produto",
       "calls": "Chamadas",
       "callsCount": "{count, plural, one {# chamada} other {# chamadas}}",
@@ -4567,6 +4567,26 @@
         "mcp": "Servidor MCP",
         "function": "Do próprio app",
         "empty": "Nenhum trace mostra chamada de ferramenta ainda. Spans de ferramenta (gen_ai.operation.name = execute_tool) e chamadas de cliente MCP (mcp.method.name = tools/call) aparecem aqui."
+      },
+      "prompts": {
+        "tab": "Versões de prompt",
+        "version": "Prompt e versão",
+        "perCall": "Por chamada (US$)",
+        "ratings": "Nota ruim",
+        "since": "desde {day}",
+        "errorShare": "{share} falharam",
+        "bad": "{share} ruins",
+        "rated": "{good, plural, one {# boa} other {# boas}}, {bad, plural, one {# ruim} other {# ruins}}",
+        "empty": "Nenhum app diz ainda qual prompt e versão fez cada chamada. Mande octadash.prompt e octadash.prompt_version (ou $ai_prompt_name e $ai_prompt_version nos eventos de IA do PostHog) para comparar custo, velocidade, falhas e notas de uma versão contra a outra."
+      },
+      "loops": {
+        "tab": "Loops",
+        "what": "O que repetiu",
+        "when": "Começou",
+        "tool": "{name} chamada {times} vezes seguidas",
+        "calls": "{times} chamadas de modelo em um trace ({name})",
+        "trace": "Abrir o trace",
+        "empty": "Nenhum trace parece um agente andando em círculo: uma ferramenta chamada {run} vezes ou mais seguidas, ou {calls} chamadas de modelo ou mais em um trace."
       }
     },
     "usage": {
