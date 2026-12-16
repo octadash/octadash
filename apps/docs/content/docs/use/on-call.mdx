@@ -1,0 +1,104 @@
+---
+title: On call and escalation
+description: Who receives emergencies when, and who is called, step by step, when nobody takes one.
+---
+
+Without anything set here, an emergency goes to the channels of its
+[rule](/use/uptime#emergencies-and-signals) and nothing else, which is right for
+one person. A team adds two things in **Octadash settings** > **On call**:
+
+- **Schedules** say who is on call at each moment: people take turns, and anyone
+  can cover a stretch.
+- **Escalation policies** say who is called when an emergency opens, and who
+  next if nobody takes it ("I'm on it") within some minutes.
+
+## Schedules
+
+A schedule is a list of people in turn order, how long each turn lasts (1 day,
+7 days or any number up to 28) and when they hand over (such as 09:00), in a
+time zone. The first turn starts on the day you choose (a day in the past
+works: the turns count from it); after the last person, it starts again from
+the first. Handover times follow the time zone, daylight saving included.
+
+The page shows, for each schedule, who is on call now and until when, the next
+turns, and the overrides to come.
+
+- **Override**: someone covers a stretch (a holiday, a swap), from one moment
+  to another, at most 92 days. Where two overlap, the newest wins. An owner or
+  admin sets one for anyone; a member can put themselves in, and remove an
+  override that is theirs or that they made.
+- Someone who leaves the organization is skipped in the rotation, and their
+  overrides stop counting. A schedule where everyone left has nobody on call
+  and says so.
+
+Several schedules can run side by side, such as Backend and Payments, or
+Weekdays and Weekends.
+
+## Escalation policies
+
+A policy is a list of steps. Each step calls:
+
+- **whoever is on call** in one or more schedules, at that moment,
+- **chosen people**,
+- **channels** (Telegram, a webhook, an email list),
+
+and then waits some minutes for someone to take the emergency. If nobody does,
+the next step runs. After the last step and its wait, the whole list can **run
+again** up to 9 times. Then the calls stop and the emergency's timeline says
+nobody took it; the emergency itself stays open until its cause goes away.
+
+```text
+1. Call whoever is on call in Primary. If nobody takes it in 10 min, go on.
+2. Call Ana and the Ops Telegram. Then wait 15 min before starting again.
+Runs again once when nobody takes it.
+```
+
+- **When it starts**: when the emergency's first message goes out, after the
+  rule's wait ("down for 2 minutes"). An emergency that ends before that calls
+  nobody.
+- **What stops it**: someone taking the emergency (**I'm on it** in the panel,
+  or `take_emergencies`), or the emergency ending.
+- **What it covers**: every product, or chosen products and groups. A product
+  uses the policy that names it, else one that names a group it is in, else the
+  one for every product. A product without a policy works as before.
+- **Signals never call anyone**, and neither do emergencies grouped under a
+  bigger one (one product down because its server is).
+- **Many at once**: a person or channel called for ten emergencies in the same
+  minute gets one message listing them.
+- A policy can be turned off without deleting it. Deleting one stops the
+  emergencies it was escalating.
+
+### How people are called
+
+A person is called by **email**, at their account's address, through the
+organization's first email channel (SMTP or Resend). Without an email channel,
+the page warns you, and the timeline shows the call as not sent. The message
+says why they get it ("Nobody took it in 10 min, so you are being called now")
+and links to the emergency.
+
+Channels in a step get the same message, on top of what the rule's channels
+already got.
+
+## The timeline
+
+Each emergency's page records the escalation in **What happened**: each step,
+who it called (and the schedule that made them on call), whether each call went
+out and why not, who took it, and, when it ran out, that nobody did.
+
+## Your calendar
+
+Under **Your calendar**, each person makes a private link with their own turns,
+from a week back to three months ahead, and subscribes to it in Google Calendar
+("From URL"), Apple Calendar ("New subscription") or Outlook ("Subscribe from
+web"). It updates by itself when the schedule or an override changes. The link
+is shown once; making a new one stops the old, and it stops when the person
+leaves the organization. Anyone with the link sees those turns, so keep it
+private.
+
+## From an assistant or the API
+
+The [MCP server](/use/mcp) and the [REST API](/use/api) do the same:
+`on_call` (who is on call now and next, the schedules and policies),
+`save_schedule`, `delete_schedule`, `add_override`, `delete_override`,
+`save_escalation_policy` and `delete_escalation_policy`, with the token's
+**Alerts** permission.

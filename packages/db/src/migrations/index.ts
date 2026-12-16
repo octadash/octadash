@@ -55,6 +55,7 @@ import * as m0053 from './0053_status_pages'
 import * as m0054 from './0054_domain_proofs'
 import * as m0055 from './0055_member_access'
 import * as m0056 from './0056_audit_events'
+import * as m0057 from './0057_oncall'
 import * as m0059 from './0059_person_profiles'
 
 /**
@@ -118,5 +119,6 @@ export const migrations: Record<string, Migration> = {
   '0054_domain_proofs': m0054,
   '0055_member_access': m0055,
   '0056_audit_events': m0056,
+  '0057_oncall': m0057,
   '0059_person_profiles': m0059,
 }
