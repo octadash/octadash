@@ -4161,6 +4161,11 @@
     "introGroup": "What the products in {group} cost to run and their margin against Money. Shown in {currency}; other currencies converted at the day’s rate.",
     "setUp": "Manage costs",
     "incomplete": "Some numbers are missing: the traffic or payment database did not answer.",
+    "waiting": {
+      "title": "Spend waiting for a product",
+      "body": "This month these accounts spent on projects or keys that no product takes, so it counts in no product's cost or margin. Open each one to give it a product or share the rest.",
+      "account": "{kind}: {name}"
+    },
     "unconverted": "Costs in {currencies} are left out of the totals until today’s exchange rate arrives.",
     "tiles": {
       "label": "Totals for the period",
