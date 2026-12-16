@@ -3,6 +3,7 @@ import { ArrowRightIcon, DiamondIcon, FilterIcon, XIcon } from 'lucide-react'
 import Link from 'next/link'
 import { getLocale, getTranslations } from 'next-intl/server'
 import { AddSourceAction } from '@/components/add-source-action'
+import { ChartNotesDialog } from '@/components/chart-notes-dialog'
 import { GoalDialog } from '@/components/goal-forms'
 import { InfoTip } from '@/components/info-tip'
 import { MetricChart } from '@/components/metric-chart'
@@ -15,6 +16,7 @@ import { type PeriodChoice, percentChange } from '@/lib/period'
 import { flagOf, pageTime, type TrafficMetric, trafficHref, withFilters } from '@/lib/traffic'
 import { cn } from '@/lib/utils'
 import { loadAreaSetup } from '@/server/area-setup'
+import { noteMarks } from '@/server/chart-notes'
 import { deployMarks } from '@/server/deploys'
 import { loadTraffic, TRAFFIC_CARDS } from '@/server/traffic'
 import { AreaProducts, AreaProductsPage } from './area-start'
@@ -64,9 +66,10 @@ export async function TrafficView({
   const percent2 = new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 1 })
   const state = { period: choice, metric, filters }
   const several = data.projects.length > 1
-  const [words, deploys] = await Promise.all([
+  const [words, deploys, notes] = await Promise.all([
     periodWords(data.period, data.timeZone),
     deployMarks(orgId, data.projects, data.period.from, data.period.to, { withProduct: several }),
+    noteMarks(orgId, data.projects, data.period.from, data.period.to, { withProduct: several }),
   ])
   const names = Object.fromEntries(data.projects.map((p) => [p.id, p.name]))
   const origins = Object.fromEntries(data.sources.map((s) => [s.id, s.name]))
@@ -258,6 +261,19 @@ export async function TrafficView({
           href={(period) => trafficHref(path, state, { period })}
           timeZone={data.timeZone}
         />
+        <ChartNotesDialog
+          products={data.projects.map((p) => ({ id: p.id, name: p.name }))}
+          notes={notes.map((n) => ({
+            id: n.id,
+            at: n.at.toISOString(),
+            text: n.text,
+            product: n.projectId
+              ? (data.projects.find((p) => p.id === n.projectId)?.name ?? null)
+              : null,
+          }))}
+          timeZone={data.timeZone}
+          locale={locale}
+        />
         <p className="text-sm text-muted-foreground">
           {t('compared', { period: words.previous })}
           {totals.bots > 0 && ` · ${t('bots', { count: totals.bots })}`}
@@ -402,16 +418,20 @@ export async function TrafficView({
 
       <MetricChart
         metrics={[{ id: metric, label: t(`tiles.${metric}`), unit: 'count', points }]}
-        marks={deploys.marks.map((m) => ({
-          at: m.at.toISOString(),
-          label: m.label,
-          kind: 'deploy' as const,
-        }))}
+        marks={[
+          ...deploys.marks.map((m) => ({
+            at: m.at.toISOString(),
+            label: m.label,
+            kind: 'deploy' as const,
+          })),
+          ...notes.map((n) => ({ at: n.at.toISOString(), label: n.label, kind: 'note' as const })),
+        ]}
         labels={{
           current: t('chart.current'),
           previous: t('chart.previous'),
           emergency: t('chart.emergency'),
           deploy: t('chart.deploy'),
+          note: t('chart.note'),
           marks: t('chart.marks'),
           asTable: t('chart.asTable'),
           time: t('chart.time'),

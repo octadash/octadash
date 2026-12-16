@@ -28,7 +28,7 @@ export interface UsageCounter {
   add(
     orgId: string,
     sourceId: string | null,
-    field: 'items' | RefusalReason | 'dropped' | 'sampled',
+    field: 'items' | RefusalReason | 'dropped' | 'sampled' | 'invalid',
     n: number,
   ): void
   itemsThisMonth(orgId: string): Promise<number>
@@ -39,6 +39,8 @@ export interface Gate {
   admit(scope: IngestScope, items: number): Promise<Refusal | null>
   /** Counts items taken and then left out by the source's rules. */
   leftOut(scope: IngestScope, reason: 'dropped' | 'sampled', items: number): void
+  /** Counts one request refused as invalid (400 or 413) whose key was read. */
+  invalid(scope: IngestScope): void
 }
 
 export interface GateOptions {
@@ -121,8 +123,11 @@ export function createGate(options: GateOptions): Gate {
     leftOut(scope, reason, items) {
       if (items > 0) options.usage?.add(scope.org_id, scope.source_id, reason, items)
     },
+    invalid(scope) {
+      options.usage?.add(scope.org_id, scope.source_id, 'invalid', 1)
+    },
   }
 }
 
 /** No limits and no counts: tests and installs that pass no gate. */
-export const OPEN_GATE: Gate = { admit: async () => null, leftOut: () => {} }
+export const OPEN_GATE: Gate = { admit: async () => null, leftOut: () => {}, invalid: () => {} }
