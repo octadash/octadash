@@ -98,6 +98,7 @@ import { SSO_TOOLS } from './mcp-sso-tools'
 import { STATUS_TOOLS } from './mcp-status-tools'
 import { STORE_TOOLS } from './mcp-store-tools'
 import { TEAM_TOOLS } from './mcp-team-tools'
+import { TRACKER_TOOLS } from './mcp-tracker-tools'
 import { loadMoney } from './money'
 import { loadOverview } from './overview'
 
@@ -1610,6 +1611,7 @@ export const MCP_TOOLS: Tool[] = withAudit([
   ...EXPENSE_TOOLS,
   ...INFRA_TOOLS,
   ...DEPLOY_TOOLS,
+  ...TRACKER_TOOLS,
   ...STORE_TOOLS,
   ...PLAY_TOOLS,
   ...SSO_TOOLS,

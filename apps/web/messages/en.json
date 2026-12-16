@@ -5088,6 +5088,66 @@
       "target": "This repository or project is not on this connection yet."
     }
   },
+  "trackers": {
+    "sectionTitle": "Issue trackers",
+    "sectionIntro": "Where Open issue on an error or an emergency sends it: GitHub Issues, Linear or Jira.",
+    "infoLabel": "About issue trackers",
+    "info": "Octadash only opens issues there, with the title and text you see first, and keeps the link on the error or emergency. It never reads, edits or closes them. Each connection sends to one place: a repository, a team or a project. Any member can open an issue; only owners and admins connect.",
+    "sectionEmpty": "No tracker connected. Connect one to open an issue from an error or an emergency in one step.",
+    "connect": {
+      "button": "Connect a tracker",
+      "title": "Connect a tracker",
+      "body": "Octadash checks the token reaches the place before keeping both, encrypted.",
+      "tracker": "Tracker",
+      "token": "Token",
+      "tokenInfoLabel": "How to make the token",
+      "site": "Jira address",
+      "siteHint": "Your Jira Cloud site, as https://acme.atlassian.net.",
+      "email": "Account e-mail",
+      "emailHint": "The Atlassian account the token belongs to.",
+      "issueType": "Issue type",
+      "issueTypeHint": "Bug when left as is. It must exist in the project.",
+      "name": "Name (optional)",
+      "nameHint": "To tell two places apart, such as two repositories.",
+      "submit": "Check and connect"
+    },
+    "columns": {
+      "tracker": "Tracker",
+      "place": "Where issues go",
+      "state": "State"
+    },
+    "failing": "Last issue failed",
+    "used": "Last issue {time}",
+    "ready": "Ready, no issue yet",
+    "remove": "Remove",
+    "removeLabel": "Remove {name}",
+    "removeTitle": "Remove {name}?",
+    "removeBody": "Open issue stops offering it. The issues already opened stay on the tracker, and their links stay on the errors and emergencies.",
+    "removeConfirm": "Remove tracker",
+    "open": {
+      "button": "Open issue",
+      "title": "Open an issue",
+      "body": "Octadash wrote the title and text with what it knows. Change them as you like; the link back to Octadash is always kept.",
+      "tracker": "Where",
+      "issueTitle": "Title",
+      "issueBody": "Text",
+      "issueBodyHint": "Markdown. GitHub and Linear show it formatted; Jira gets paragraphs and code blocks.",
+      "none": "No tracker is connected yet. Connect GitHub Issues, Linear or Jira in Integrations.",
+      "noneMember": "No tracker is connected yet. Ask an owner or admin to connect one in Integrations.",
+      "connect": "Go to Integrations",
+      "submit": "Open issue",
+      "opened": "Issues opened",
+      "openedBy": "by {name}, {time}"
+    },
+    "errors": {
+      "tracker": "Pick GitHub Issues, Linear or Jira.",
+      "notFound": "This tracker is no longer connected.",
+      "subject": "This error or emergency no longer exists.",
+      "title": "Give a title, up to 250 characters.",
+      "token": "The tracker refused it.",
+      "refused": "The tracker said: {message}"
+    }
+  },
   "accounts": {
     "title": "Integrations",
     "pageTitle": "Account",
@@ -6521,7 +6581,8 @@
       "account": "Own account",
       "status": "Status pages",
       "oncall": "On call",
-      "deploy": "Deploys"
+      "deploy": "Deploys",
+      "tracker": "Issue trackers"
     },
     "verbs": {
       "create": "Created",

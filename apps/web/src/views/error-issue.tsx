@@ -17,8 +17,10 @@ import {
 import { issueTitle, personLabel } from '@/lib/errors'
 import { flagOf } from '@/lib/traffic'
 import type { IssueData } from '@/server/errors'
+import { errorIssueDraft } from '@/server/trackers'
 import { ignoreLabels } from './error-labels'
 import { IssueIcon } from './errors'
+import { ExternalIssueLinks, OpenIssueButton } from './external-issues'
 
 /**
  * One issue, as closed in the Errors canvas: who is on it and the actions,
@@ -29,9 +31,13 @@ export async function ErrorIssueView({
   data,
   userId,
   origin,
+  orgId,
+  manager,
 }: {
   data: IssueData
   userId: string
+  orgId: string
+  manager: boolean
   /** The panel's address, for "Copy link". */
   origin: string
 }) {
@@ -142,6 +148,28 @@ export async function ErrorIssueView({
         {issue.acknowledged_by === userId && (
           <IssueButton issueId={issue.id} kind="leave" label={t('actions.leave')} variant="ghost" />
         )}
+        <OpenIssueButton
+          orgId={orgId}
+          projectId={product.id}
+          subject="issue"
+          subjectId={issue.id}
+          path={`${base}/${issue.id}`}
+          manager={manager}
+          draft={errorIssueDraft({
+            title,
+            culprit: issue.culprit,
+            product: product.name,
+            handled: issue.handled,
+            platform: issue.platform,
+            events: data.stats.events,
+            people: data.stats.people,
+            firstSeen: issue.first_seen,
+            lastSeen: issue.last_seen,
+            release: issue.last_release,
+            frames: event?.exception.at(-1)?.frames ?? [],
+            link,
+          })}
+        />
         <span className="ml-auto">
           <CopyButton value={link} label={t('actions.copyLink')} copiedLabel={tc('copied')} />
         </span>
@@ -155,6 +183,8 @@ export async function ErrorIssueView({
             : t('issue.ignored')}
         </p>
       )}
+
+      <ExternalIssueLinks orgId={orgId} subject="issue" subjectId={issue.id} />
 
       {!data.complete && (
         <p role="status" className="rounded-lg border border-warn/40 bg-warn/10 p-3 text-sm">

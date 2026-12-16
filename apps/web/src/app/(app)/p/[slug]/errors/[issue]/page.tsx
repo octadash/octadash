@@ -2,7 +2,7 @@ import { notFound } from 'next/navigation'
 import { issueTitle } from '@/lib/errors'
 import { services } from '@/server/context'
 import { loadIssue } from '@/server/errors'
-import { requireOrg } from '@/server/session'
+import { canManage, requireOrg } from '@/server/session'
 import { getProjectBySlug } from '@/server/visible'
 import { ErrorIssueView } from '@/views/error-issue'
 
@@ -19,7 +19,7 @@ async function load(params: Params, eventId?: string) {
   if (!project) notFound()
   const data = await loadIssue(org.id, issue, eventId)
   if (!data || data.product.id !== project.id) notFound()
-  return { data, user }
+  return { data, user, org }
 }
 
 export async function generateMetadata({ params }: { params: Params }) {
@@ -36,11 +36,13 @@ export default async function IssuePage({
   searchParams: Promise<{ event?: string }>
 }) {
   const { event } = await searchParams
-  const { data, user } = await load(params, event && EVENT.test(event) ? event : undefined)
+  const { data, user, org } = await load(params, event && EVENT.test(event) ? event : undefined)
   return (
     <ErrorIssueView
       data={data}
       userId={user.id}
+      orgId={org.id}
+      manager={canManage(org.role)}
       origin={services().env.OCTADASH_URL.replace(/\/$/, '')}
     />
   )
