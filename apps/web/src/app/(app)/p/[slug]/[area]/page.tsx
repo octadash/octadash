@@ -1,4 +1,4 @@
-import { getProjectBySlug, isArea } from '@octadash/db'
+import { isArea } from '@octadash/db'
 import { ArrowLeftIcon } from 'lucide-react'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
@@ -6,6 +6,7 @@ import { getTranslations } from 'next-intl/server'
 import { Button } from '@/components/ui/button'
 import { services } from '@/server/context'
 import { requireOrg } from '@/server/session'
+import { getProjectBySlug } from '@/server/visible'
 
 /** One area of one product. Each area fills this page in its own step of the roadmap. */
 export default async function ProductAreaPage({

@@ -2,7 +2,6 @@
 
 import {
   acknowledgeIncidents,
-  getProjectBySlug,
   INCIDENT_KINDS,
   type IncidentKind,
   listChannels,
@@ -16,9 +15,11 @@ import {
 import { revalidatePath } from 'next/cache'
 import { getTranslations } from 'next-intl/server'
 import type { FormState } from '@/components/action-form'
+import { audit, auditIncidents } from '@/server/audit-panel'
 import { services } from '@/server/context'
 import { tellLive } from '@/server/live'
-import { requireManager, requireOrg } from '@/server/session'
+import { requireManager, requireOperator } from '@/server/session'
+import { getProjectBySlug, visibleIncidents } from '@/server/visible'
 
 const LEVELS = ['emergency', 'signal', 'off'] as const
 
@@ -41,6 +42,7 @@ export async function saveRuleAction(_: FormState, formData: FormData): Promise<
 
   if (projectId && formData.get('intent') === 'reset') {
     await resetRule(db, org.id, projectId, kind)
+    await audit('set_alert_rule', { name: kind, projectId }, { kind, reset: true })
     revalidatePath(path)
     return { done: true }
   }
@@ -71,6 +73,11 @@ export async function saveRuleAction(_: FormState, formData: FormData): Promise<
     channelIds: chosen.length > 0 ? chosen : null,
   })
   if (!saved) return { error: t('notFound') }
+  await audit(
+    'set_alert_rule',
+    { name: kind, projectId },
+    { kind, level, params, channels: chosen.length > 0 ? chosen : 'all' },
+  )
   revalidatePath(path)
   return { done: true }
 }
@@ -97,6 +104,7 @@ export async function saveServiceWatchAction(_: FormState, formData: FormData): 
     return { error: t('checkFields') }
   }
   await setServiceWatch(db, org.id, project.id, service, { mode, minutes })
+  await audit('set_service_watch', { name: service, projectId: project.id }, { mode, minutes })
   revalidatePath(`/p/${project.slug}/settings/rules`)
   revalidatePath(`/p/${project.slug}/emergencies`, 'layout')
   return { done: true }
@@ -119,6 +127,15 @@ export async function saveSummaryAction(_: FormState, formData: FormData): Promi
     hour,
     channelIds: chosen.length > 0 ? chosen : null,
   })
+  await audit(
+    'set_daily_summary',
+    {},
+    {
+      enabled: formData.get('enabled') === 'on',
+      hour,
+      channels: chosen.length > 0 ? chosen : 'all',
+    },
+  )
   revalidatePath('/settings/alerts')
   return { done: true }
 }
@@ -126,19 +143,22 @@ export async function saveSummaryAction(_: FormState, formData: FormData): Promi
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 /**
- * "I'm on it": the viewer takes the open emergencies the form lists. Any member
- * can, whoever is on call. Everyone's strip then shows who took them and since
+ * "I'm on it": the person takes the open emergencies the form lists. Any member
+ * can (not a viewer), whoever is on call. Everyone's strip then shows who took them and since
  * when.
  */
 export async function onItAction(_: FormState, formData: FormData): Promise<FormState> {
   const t = await getTranslations('errors')
-  const { org, user } = await requireOrg()
+  const { org, user } = await requireOperator()
   const ids = formData
     .getAll('incident')
     .map(String)
     .filter((id) => UUID.test(id))
   if (ids.length === 0) return { error: t('checkFields') }
-  const taken = await acknowledgeIncidents(services().db, org.id, ids, user.id, new Date())
+  const { db } = services()
+  const mine = await visibleIncidents(db, org.id, ids)
+  const taken = await acknowledgeIncidents(db, org.id, mine, user.id, new Date())
   if (taken.length > 0) await tellLive(org.id, 'incidents')
+  await auditIncidents('take_emergencies', taken)
   return { done: true }
 }

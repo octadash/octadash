@@ -1,12 +1,14 @@
 'use server'
 
-import { checkEventAlert, deleteEventAlert, getProjectBySlug, saveEventAlert } from '@octadash/db'
+import { checkEventAlert, deleteEventAlert, saveEventAlert } from '@octadash/db'
 import { revalidatePath } from 'next/cache'
 import { getTranslations } from 'next-intl/server'
 import type { FormState } from '@/components/action-form'
 import { eventAlertInputOf } from '@/lib/event-alerts'
+import { audit } from '@/server/audit-panel'
 import { services } from '@/server/context'
 import { requireManager } from '@/server/session'
+import { getProjectBySlug } from '@/server/visible'
 
 async function productOf(slug: unknown) {
   const { org, user } = await requireManager()
@@ -52,6 +54,11 @@ export async function saveEventAlertAction(_: FormState, formData: FormData): Pr
   const { db } = services()
   const saved = await saveEventAlert(db, found.org.id, input, found.user.id, id || undefined)
   if (!saved) return { error: t('notFound') }
+  await audit(
+    'save_event_alert',
+    { id: id || null, name: input.name, projectId: input.projectId ?? found.project.id },
+    { ...input },
+  )
   revalidatePath(`/p/${found.project.slug}/usage/setup`)
   return { done: true }
 }
@@ -60,6 +67,8 @@ export async function saveEventAlertAction(_: FormState, formData: FormData): Pr
 export async function deleteEventAlertAction(formData: FormData) {
   const found = await productOf(formData.get('slug'))
   if (!found) return
-  await deleteEventAlert(services().db, found.org.id, String(formData.get('id') ?? ''))
+  const id = String(formData.get('id') ?? '')
+  const gone = await deleteEventAlert(services().db, found.org.id, id)
+  if (gone !== false) await audit('delete_event_alert', { id, projectId: found.project.id })
   revalidatePath(`/p/${found.project.slug}/usage/setup`)
 }

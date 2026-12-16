@@ -1,17 +1,14 @@
 'use server'
 
-import {
-  checkMetricAlert,
-  deleteMetricAlert,
-  getProjectBySlug,
-  saveMetricAlert,
-} from '@octadash/db'
+import { checkMetricAlert, deleteMetricAlert, saveMetricAlert } from '@octadash/db'
 import { revalidatePath } from 'next/cache'
 import { getTranslations } from 'next-intl/server'
 import type { FormState } from '@/components/action-form'
 import { metricAlertInputOf } from '@/lib/metric-alerts'
+import { audit } from '@/server/audit-panel'
 import { services } from '@/server/context'
 import { requireManager } from '@/server/session'
+import { getProjectBySlug } from '@/server/visible'
 
 async function productOf(slug: unknown) {
   const { org, user } = await requireManager()
@@ -59,6 +56,11 @@ export async function saveMetricAlertAction(_: FormState, formData: FormData): P
     id || undefined,
   )
   if (!saved) return { error: t('notFound') }
+  await audit(
+    'save_metric_alert',
+    { id: id || null, name: input.name, projectId: input.projectId ?? found.project.id },
+    { ...input },
+  )
   revalidatePath(`/p/${found.project.slug}/logs/metrics`)
   return { done: true }
 }
@@ -67,6 +69,8 @@ export async function saveMetricAlertAction(_: FormState, formData: FormData): P
 export async function deleteMetricAlertAction(formData: FormData) {
   const found = await productOf(formData.get('slug'))
   if (!found) return
-  await deleteMetricAlert(services().db, found.org.id, String(formData.get('id') ?? ''))
+  const id = String(formData.get('id') ?? '')
+  const gone = await deleteMetricAlert(services().db, found.org.id, id)
+  if (gone !== false) await audit('delete_metric_alert', { id, projectId: found.project.id })
   revalidatePath(`/p/${found.project.slug}/logs/metrics`)
 }

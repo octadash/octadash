@@ -11,12 +11,12 @@ export async function generateMetadata() {
 
 /** Expenses of every product and the organization's own. */
 export default async function AllExpensesPage({ searchParams }: { searchParams: Search }) {
-  const { org } = await requireOrg()
+  const { org, access } = await requireOrg()
   const search = await searchParams
   return (
     <ExpensesView
       orgId={org.id}
-      projectIds={null}
+      projectIds={access}
       path="/all/costs/expenses"
       month={typeof search.month === 'string' ? search.month : null}
       dialog={parseExpenseDialog(search.dialog)}

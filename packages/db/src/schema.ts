@@ -42,6 +42,7 @@ export interface Database {
   project_domain: ProjectDomainTable
   domain_proof: DomainProofTable
   person_deletion: PersonDeletionTable
+  audit_event: AuditEventTable
   uptime_location: UptimeLocationTable
   fx_rate: FxRateTable
   cost_share: CostShareTable
@@ -74,6 +75,8 @@ export interface Database {
   member_seen: MemberSeenTable
   overview_cards: OverviewCardsTable
   invitation_email: InvitationEmailTable
+  member_access: MemberAccessTable
+  invitation_access: InvitationAccessTable
   status_page: StatusPageTable
   status_page_component: StatusPageComponentTable
   status_incident: StatusIncidentTable
@@ -443,6 +446,23 @@ export interface PersonDeletionTable {
   requested_by: string
   requested_at: Generated<Date>
   rows: Json
+}
+
+/** One change someone made; see migration 0052. */
+export interface AuditEventTable {
+  id: string
+  org_id: string
+  at: ColumnType<Date, Date | undefined, never>
+  actor_id: string | null
+  actor_name: string
+  via: string
+  token_id: string | null
+  item: string
+  action: string
+  target_id: string | null
+  target_name: string | null
+  project_id: string | null
+  detail: Json
 }
 
 /** A file delivery of a store report already read. */
@@ -978,6 +998,23 @@ export interface UptimeLocationTable {
   prefix: string
   created_by: string | null
   created_at: CreatedAt
+}
+
+/** The products and groups a member or viewer is limited to. No row: every product. */
+export interface MemberAccessTable {
+  org_id: string
+  user_id: string
+  project_ids: ColumnType<string[], string[] | undefined, string[]>
+  group_ids: ColumnType<string[], string[] | undefined, string[]>
+  updated_at: ColumnType<Date, Date | undefined, Date>
+}
+
+/** The same limit, chosen on an invitation, until the person joins. */
+export interface InvitationAccessTable {
+  invitation_id: string
+  org_id: string
+  project_ids: ColumnType<string[], string[] | undefined, string[]>
+  group_ids: ColumnType<string[], string[] | undefined, string[]>
 }
 
 /** A public status page of one product or one group (see migration 0052). */

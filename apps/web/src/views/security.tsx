@@ -6,7 +6,6 @@ import {
   listDomainProofs,
   listFindings,
   listProjectDomains,
-  listProjects,
   listSubdomains,
   type Subdomain,
 } from '@octadash/db'
@@ -38,6 +37,7 @@ import {
 import { SECURITY_CHECKS } from '@/lib/security-checks'
 import { services } from '@/server/context'
 import { canManage, isOwner, requireOrg } from '@/server/session'
+import { listProjects } from '@/server/visible'
 
 const SEVERITIES: FindingSeverity[] = ['critical', 'high', 'medium', 'low']
 const RANK: Record<FindingSeverity, number> = { critical: 0, high: 1, medium: 2, low: 3 }

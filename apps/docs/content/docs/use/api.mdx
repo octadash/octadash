@@ -59,7 +59,8 @@ table](/use/mcp#tools), and the token sees the same tools there as here.
 **Octadash settings** > **Data export** downloads the raw rows of one kind for
 one period, for one product or all of them, as CSV (with a header, for
 spreadsheets) or NDJSON (one JSON object per line, for warehouses and
-scripts). Every member can use it. The file is streamed, so a year of events
+scripts). Every member can use it, for the products they see
+([Members and roles](/use/members)). The file is streamed, so a year of events
 never waits in memory.
 
 The same download, with a token:
@@ -92,3 +93,12 @@ The first column is the product's slug; the rest are the fields as stored,
 oldest row first. Times are UTC.
 
 An AI assistant gets the same address from the MCP tool `export_data`.
+
+### Audit log
+
+`GET /api/v1/export/audit` downloads the [audit log](/use/team#audit-log),
+oldest line first, with `from`, `to` and `format` as above and three more
+filters: `item` (`monitor`, `channel`, `rule`, `member`, `key` and so on),
+`who` (a person's id) and `product`. It needs a token that reads settings, or
+an owner or admin signed in to the panel. Each download is itself a line in
+the log.

@@ -1,6 +1,13 @@
 import { passkey } from '@better-auth/passkey'
 import { APIError, type BetterAuthOptions, betterAuth } from 'better-auth'
+import { createAccessControl } from 'better-auth/plugins/access'
 import { organization } from 'better-auth/plugins/organization'
+import {
+  adminAc,
+  defaultStatements,
+  memberAc,
+  ownerAc,
+} from 'better-auth/plugins/organization/access'
 import { twoFactor } from 'better-auth/plugins/two-factor'
 import type pg from 'pg'
 import { canSignUp } from './signup-policy'
@@ -47,6 +54,9 @@ export function socialFromEnv(env: {
   const github = pair(env.OCTADASH_GITHUB_CLIENT_ID, env.OCTADASH_GITHUB_CLIENT_SECRET)
   return { ...(google ? { google } : {}), ...(github ? { github } : {}) }
 }
+
+/** The organization roles: Better Auth's three plus `viewer`. */
+const access = createAccessControl(defaultStatements)
 
 /**
  * Accounts and organizations. Tables are prefixed with `auth_` so they stay apart
@@ -108,6 +118,16 @@ export function buildAuthOptions(config: AuthConfig) {
       }),
       organization({
         invitationExpiresIn: 7 * 24 * 60 * 60,
+        // Better Auth only checks who may manage the organization itself. What
+        // each role may do in Octadash (a viewer only reads, a member also
+        // takes emergencies and resolves errors) is checked by the panel.
+        ac: access,
+        roles: {
+          owner: access.newRole(ownerAc.statements),
+          admin: access.newRole(adminAc.statements),
+          member: access.newRole(memberAc.statements),
+          viewer: access.newRole(memberAc.statements),
+        },
         schema: {
           organization: { modelName: 'auth_organization' },
           member: { modelName: 'auth_member' },

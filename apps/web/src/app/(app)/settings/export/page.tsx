@@ -1,10 +1,10 @@
-import { listProjects } from '@octadash/db'
 import Link from 'next/link'
 import { getTranslations } from 'next-intl/server'
 import { DataExportForm, EXPORT_KIND_NAMES } from '@/components/data-export-form'
 import { SettingsCard, SettingsHeader } from '@/components/settings-page'
 import { services } from '@/server/context'
 import { requireOrg } from '@/server/session'
+import { listProjects } from '@/server/visible'
 
 const day = (d: Date) => d.toISOString().slice(0, 10)
 

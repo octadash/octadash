@@ -1,8 +1,9 @@
-import { getTvLink, listGroups, listProjects } from '@octadash/db'
+import { getTvLink } from '@octadash/db'
 import { getTranslations } from 'next-intl/server'
 import { parseTvSettings } from '@/lib/tv'
 import { services } from '@/server/context'
 import { canManage, requireOrg } from '@/server/session'
+import { listGroups, listProjects } from '@/server/visible'
 import { TvDialog } from './tv-dialog'
 
 /** "TV mode" on the Overview, a group and a product: opens the TV settings. */

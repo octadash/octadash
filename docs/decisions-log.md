@@ -1445,6 +1445,44 @@ owner or admin (or given to the `delete_person` MCP tool).
   rest of this block A line), and a public API endpoint, which comes with the
   public REST API.
 
+## Access per product and the viewer role (2026-12-16)
+
+First item of block B. A member can be limited to some products and groups,
+and a fourth role, viewer, only reads.
+
+- **Who is limited.** Only members and viewers. Owners and admins always see
+  every product: they manage channels, rules and accounts that cover every
+  product, and a limited admin would see half of a setting.
+- **The limit is products and groups, kept as arrays** (`member_access`, one row
+  per limited person). No row means every product, so existing members keep
+  what they had. Arrays instead of one row per product, so deleting a product
+  or a group can never empty the list and turn a limited person into one who
+  sees everything: a missing id just matches nothing. A group counts with the
+  products it has at the time.
+- **Invitations carry the limit** (`invitation_access`). It is copied to
+  `member_access` before the person joins, so there is no moment in which they
+  see every product.
+- **One choke point in the panel.** `requireOrg()` returns `access` (the ids
+  the person sees, or `null`). Pages and actions read products and groups
+  through `@/server/visible`, the same calls as `@octadash/db` filtered by it:
+  a product outside it is a 404, "All products" pages pass the list instead
+  of `null`, and a group keeps only the products the person sees. The emergency
+  strip, TV mode on a signed-in screen, the live-update routes and the data
+  export apply it too.
+- **The organization's own settings** (general, groups, integrations, API
+  tokens, usage and limits, channels, alert rules) are hidden from a limited
+  person and redirect to their profile: each covers every product.
+- **The MCP and the REST API are untouched**, because only owners and admins
+  can create tokens or approve AI apps, and a token stops working when its
+  maker is no longer one. The `organization` tool says what each member sees.
+- **The viewer only reads.** Better Auth gets the role through its access
+  control (same organization permissions as a member). The panel checks it:
+  `requireOperator()` refuses taking or closing emergencies, notes, error
+  actions, funnels and saved log searches, and the buttons are not shown
+  (`CanActProvider`).
+- **Not yet:** a limit per area (a viewer who sees only Money), per-person
+  notifications (block B, later item) and SSO groups mapped to products.
+
 ## Security step 2: TLS and one rule per severity (2026-12-16)
 
 - **TLS is read with handshakes a browser could make**, never a scanner's: the
@@ -1546,6 +1584,39 @@ Block B item, built during the backlog sprint the maintainer asked for
 - **Not yet:** email subscribers (needs the owner's email channel and
   unsubscribe links), recurring windows, and maintenance shown on the Uptime
   board.
+
+## Audit log (2026-12-16)
+
+Block B item "audit log". Owners and admins see who changed what, from the
+panel, the MCP server and the REST API.
+
+- **Postgres, not ClickHouse (`audit_event`).** A change is a person's act:
+  a few hundred a day in a busy organization, read by filters and pages. It
+  needs no rollup and must be there right after the change.
+- **One vocabulary for panel and AI.** The action is the MCP tool's name
+  (`create_monitor`, `set_alert_rule`); the panel's own changes get names in
+  the same style (`change_role`, `invite_member`). Each action belongs to one
+  item (monitor, channel, rule, member, key...) and has one verb, listed in
+  `packages/db/src/audit-actions.ts`. The panel shows item and verb in two
+  columns, so no sentence has to agree in gender in Portuguese. A test fails
+  when an MCP tool that writes has no line there.
+- **Every tool that writes is logged by the dispatcher** (`withAudit`), so a
+  new tool cannot forget it; the panel calls `audit()` in each server action.
+  A line that fails to write never undoes the change: it goes to the server
+  log.
+- **Secrets never stored.** `detail` keeps what was sent without keys named
+  like secrets, tokens, passwords or keys, cut to 300 characters per value.
+- **The person's name is copied** on each line, so the log still reads after
+  they leave. AI and API lines name the person behind the token and keep the
+  token's id.
+- **Kept while the organization exists**, deleted with it. No retention
+  setting yet: the volume is small. Exports (`/api/v1/export/audit`, CSV or
+  NDJSON, the same filters) are themselves logged, as are the raw data
+  exports.
+- **Not logged:** sign-ins (Better Auth's sessions), personal view choices
+  that change nothing for others (language, Overview cards in the panel), and
+  what the worker does on its own (emergencies that open and close by
+  themselves are in each emergency's history).
 
 ## Dependency upgrade (2026-12-16)
 

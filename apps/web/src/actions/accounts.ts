@@ -1,13 +1,7 @@
 'use server'
 
 import { encryptSecret } from '@octadash/core'
-import {
-  getConnection,
-  listProjects,
-  markConnection,
-  saveFixedCost,
-  updateConnection,
-} from '@octadash/db'
+import { getConnection, markConnection, saveFixedCost, updateConnection } from '@octadash/db'
 import { costProvider } from '@octadash/integrations'
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
@@ -15,8 +9,10 @@ import { getTranslations } from 'next-intl/server'
 import type { FormState } from '@/components/action-form'
 import { billFrom, partsOf } from '@/lib/accounts'
 import { accountGroup, applyAccountParts, removeAccount } from '@/server/accounts'
+import { audit } from '@/server/audit-panel'
 import { services } from '@/server/context'
 import { requireManager } from '@/server/session'
+import { listProjects } from '@/server/visible'
 
 const text = (value: FormDataEntryValue | null) => (typeof value === 'string' ? value.trim() : '')
 
@@ -42,6 +38,7 @@ export async function saveAccountPartsAction(_: FormState, formData: FormData): 
   const projects = await listProjects(services().db, org.id)
   const { split, shares } = partsOf(formData, new Set(projects.map((p) => p.id)))
   await applyAccountParts(org.id, connection.id, split, shares)
+  await audit('share_cost', { id: connection.id, name: connection.name }, { split, shares })
   revalidatePath('/', 'layout')
   return { done: true }
 }
@@ -54,6 +51,13 @@ export async function renameAccountAction(_: FormState, formData: FormData): Pro
   const name = text(formData.get('name')).slice(0, 80)
   if (!name) return { error: t('errors.name') }
   await updateConnection(services().db, found.org.id, found.connection.id, { name })
+  await audit(
+    accountGroup(found.connection.integration) === 'money'
+      ? 'rename_money_connection'
+      : 'rename_cost_connection',
+    { id: found.connection.id, name },
+    { before: found.connection.name },
+  )
   revalidatePath('/', 'layout')
   return { done: true }
 }
@@ -79,6 +83,7 @@ export async function accountKeyAction(_: FormState, formData: FormData): Promis
     keyHint: key.slice(-4),
   })
   await markConnection(db, found.connection.id, { status: 'importing', lastError: null })
+  await audit('update_cost_key', { id: found.connection.id, name: found.connection.name })
   revalidatePath('/', 'layout')
   return { done: true }
 }
@@ -95,6 +100,12 @@ export async function removeAccountAction(_: FormState, formData: FormData): Pro
   if (text(formData.get('confirm')) !== found.connection.name)
     return { error: t('errors.confirm', { name: found.connection.name }) }
   await removeAccount(found.org.id, found.connection)
+  await audit(
+    accountGroup(found.connection.integration) === 'money'
+      ? 'remove_money_connection'
+      : 'remove_cost_connection',
+    { id: found.connection.id, name: found.connection.name },
+  )
   revalidatePath('/', 'layout')
   redirect('/settings/integrations')
 }
@@ -111,6 +122,11 @@ export async function accountBillAction(_: FormState, formData: FormData): Promi
   if (name && name !== found.connection.name)
     await updateConnection(db, found.org.id, found.connection.id, { name })
   await saveFixedCost(db, found.org.id, { connectionId: found.connection.id, ...bill })
+  await audit(
+    'update_fixed_cost',
+    { id: found.connection.id, name: name || found.connection.name },
+    { ...bill },
+  )
   revalidatePath('/', 'layout')
   return { done: true }
 }

@@ -1,3 +1,4 @@
+import { listGroups, listInvitationAccess, listProjects } from '@octadash/db'
 import Link from 'next/link'
 import { getTranslations } from 'next-intl/server'
 import { signOutAction } from '@/actions/auth'
@@ -22,6 +23,7 @@ async function findInvitation(id: string) {
       'auth_invitation.id',
       'auth_invitation.email',
       'auth_invitation.role',
+      'auth_invitation.organizationId',
       'auth_organization.name as orgName',
       'auth_user.name as inviterName',
     ])
@@ -29,6 +31,22 @@ async function findInvitation(id: string) {
     .where('auth_invitation.status', '=', 'pending')
     .where('auth_invitation.expiresAt', '>', new Date())
     .executeTakeFirst()
+}
+
+/** The names of the products and groups an invitation is limited to, or null for every product. */
+async function limitNames(orgId: string, invitationId: string) {
+  const { db } = services()
+  const [limits, projects, groups] = await Promise.all([
+    listInvitationAccess(db, orgId),
+    listProjects(db, orgId),
+    listGroups(db, orgId),
+  ])
+  const limit = limits.get(invitationId)
+  if (!limit) return null
+  return [
+    ...groups.filter((g) => limit.groupIds.includes(g.id)).map((g) => g.name),
+    ...projects.filter((p) => limit.projectIds.includes(p.id)).map((p) => p.name),
+  ].join(', ')
 }
 
 export default async function InvitePage({ params }: { params: Promise<{ id: string }> }) {
@@ -46,7 +64,14 @@ export default async function InvitePage({ params }: { params: Promise<{ id: str
     )
   }
 
-  const role = t(invitation.role === 'admin' ? 'members.roleAdmin' : 'members.roleMember')
+  const role = t(
+    invitation.role === 'admin'
+      ? 'members.roleAdmin'
+      : invitation.role === 'viewer'
+        ? 'members.roleViewer'
+        : 'members.roleMember',
+  )
+  const sees = await limitNames(invitation.organizationId, invitation.id)
   const viewer = await getViewer()
 
   if (viewer && viewer.user.email.toLowerCase() !== invitation.email.toLowerCase()) {
@@ -96,11 +121,18 @@ export default async function InvitePage({ params }: { params: Promise<{ id: str
           </h1>
         </CardTitle>
         <CardDescription>
-          {t('auth.inviteIntro', {
-            role,
-            org: invitation.orgName,
-            inviter: invitation.inviterName ?? t('auth.someone'),
-          })}
+          {sees
+            ? t('auth.inviteIntroSome', {
+                role,
+                org: invitation.orgName,
+                inviter: invitation.inviterName ?? t('auth.someone'),
+                products: sees,
+              })
+            : t('auth.inviteIntro', {
+                role,
+                org: invitation.orgName,
+                inviter: invitation.inviterName ?? t('auth.someone'),
+              })}
         </CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">

@@ -11,12 +11,12 @@ export async function generateMetadata() {
 
 /** Result of every product, and the organization's general expenses. */
 export default async function AllResultPage({ searchParams }: { searchParams: Search }) {
-  const { org } = await requireOrg()
+  const { org, access } = await requireOrg()
   const search = await searchParams
   return (
     <ResultView
       orgId={org.id}
-      projectIds={null}
+      projectIds={access}
       path="/all/result"
       month={typeof search.month === 'string' ? search.month : null}
       basis={parseBasis(search.basis)}

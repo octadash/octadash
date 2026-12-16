@@ -1,16 +1,13 @@
 'use server'
 
-import {
-  createApiToken,
-  deleteArtifactBundle,
-  getOrganizationSettings,
-  getProjectBySlug,
-} from '@octadash/db'
+import { createApiToken, deleteArtifactBundle, getOrganizationSettings } from '@octadash/db'
 import { revalidatePath } from 'next/cache'
 import { getFormatter, getTranslations } from 'next-intl/server'
 import type { FormState } from '@/components/action-form'
+import { audit } from '@/server/audit-panel'
 import { services } from '@/server/context'
 import { requireManager } from '@/server/session'
+import { getProjectBySlug } from '@/server/visible'
 
 /**
  * A token for the build to upload source maps: write on Errors and nothing
@@ -35,6 +32,7 @@ export async function createSourceMapTokenAction(slug: string): Promise<{ token:
     levels: { errors: 'write' },
     delete: [],
   })
+  await audit('create_source_map_token', { name, projectId: project.id })
   revalidatePath('/settings/api-tokens')
   return { token }
 }
@@ -42,7 +40,9 @@ export async function createSourceMapTokenAction(slug: string): Promise<{ token:
 /** Removes an upload from the list and from the lookups; its files go within the hour. */
 export async function deleteSourceMapAction(_: FormState, formData: FormData): Promise<FormState> {
   const { org } = await requireManager()
-  await deleteArtifactBundle(services().db, org.id, String(formData.get('id') ?? ''))
+  const id = String(formData.get('id') ?? '')
+  await deleteArtifactBundle(services().db, org.id, id)
+  await audit('delete_source_map', { id })
   revalidatePath(`/p/${String(formData.get('slug') ?? '')}/errors/setup`)
   return { done: true }
 }

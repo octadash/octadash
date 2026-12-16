@@ -12,11 +12,11 @@ export async function generateMetadata() {
 
 /** Money of every product. */
 export default async function AllMoneyPage({ searchParams }: { searchParams: Search }) {
-  const { org } = await requireOrg()
+  const { org, access } = await requireOrg()
   return (
     <MoneyView
       orgId={org.id}
-      projectIds={null}
+      projectIds={access}
       path="/all/money"
       scope="all"
       state={parseMoneyState(await searchParams)}

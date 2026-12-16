@@ -7,7 +7,6 @@ import {
   dismissSameServer,
   getMonitor,
   getOrganizationSettings,
-  getProjectBySlug,
   type MonitorKind,
   setProjectArea,
   updateMonitor,
@@ -19,8 +18,10 @@ import { getTranslations } from 'next-intl/server'
 import { z } from 'zod'
 import type { FormState } from '@/components/action-form'
 import { describeFailure } from '@/lib/monitors'
+import { audit } from '@/server/audit-panel'
 import { services } from '@/server/context'
 import { requireManager } from '@/server/session'
+import { getProjectBySlug } from '@/server/visible'
 
 const monitorSchema = z.object({
   name: z.string().trim().min(1).max(80),
@@ -106,6 +107,12 @@ export async function createMonitorAction(_: FormState, formData: FormData): Pro
   const monitor = await createMonitor(db, org.id, project.id, input.value)
   if (!monitor) return { error: t('notFound') }
   await setProjectArea(db, org.id, project.id, 'uptime', 'set_up')
+  const { heartbeatToken: _secret, ...detail } = input.value
+  await audit(
+    'create_monitor',
+    { id: monitor.id, name: monitor.name, projectId: project.id },
+    detail,
+  )
   revalidatePath('/', 'layout')
   // A heartbeat stays in view until its first call arrives.
   redirect(
@@ -128,6 +135,11 @@ export async function updateMonitorAction(_: FormState, formData: FormData): Pro
   if ('error' in input) return { error: input.error }
   const { heartbeatToken: _token, kind: _kind, ...changes } = input.value
   await updateMonitor(db, org.id, current.id, changes)
+  await audit(
+    'update_monitor',
+    { id: current.id, name: changes.name, projectId: current.project_id },
+    changes,
+  )
   revalidatePath('/', 'layout')
   const project = await services()
     .db.selectFrom('project')
@@ -238,6 +250,11 @@ export async function pauseMonitorAction(formData: FormData) {
     graceSeconds: current.grace_seconds,
     paused: formData.get('paused') === 'true',
   })
+  await audit(formData.get('paused') === 'true' ? 'pause_monitor' : 'resume_monitor', {
+    id: current.id,
+    name: current.name,
+    projectId: current.project_id,
+  })
   revalidatePath('/', 'layout')
 }
 
@@ -251,7 +268,16 @@ export async function dismissSameServerAction(formData: FormData) {
 
 export async function deleteMonitorAction(_: FormState, formData: FormData): Promise<FormState> {
   const { org } = await requireManager()
-  await deleteMonitor(services().db, org.id, String(formData.get('monitorId') ?? ''))
+  const { db } = services()
+  const current = await getMonitor(db, org.id, String(formData.get('monitorId') ?? ''))
+  if (current) {
+    await deleteMonitor(db, org.id, current.id)
+    await audit('delete_monitor', {
+      id: current.id,
+      name: current.name,
+      projectId: current.project_id,
+    })
+  }
   revalidatePath('/', 'layout')
   const back = String(formData.get('back') ?? '')
   if (back.startsWith('/') && !back.startsWith('//')) redirect(back)

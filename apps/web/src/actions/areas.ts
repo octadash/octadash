@@ -1,9 +1,11 @@
 'use server'
 
-import { getProjectBySlug, isArea, setProjectArea } from '@octadash/db'
+import { isArea, setProjectArea } from '@octadash/db'
 import { revalidatePath } from 'next/cache'
+import { audit } from '@/server/audit-panel'
 import { services } from '@/server/context'
 import { requireManager } from '@/server/session'
+import { getProjectBySlug } from '@/server/visible'
 
 async function setArea(formData: FormData, state: 'dismissed' | null) {
   const { org } = await requireManager()
@@ -14,6 +16,11 @@ async function setArea(formData: FormData, state: 'dismissed' | null) {
   const project = await getProjectBySlug(db, org.id, slug)
   if (!project) return
   await setProjectArea(db, org.id, project.id, area, state)
+  await audit(
+    'set_area',
+    { id: project.id, name: project.name, projectId: project.id },
+    { area, use: state !== 'dismissed' },
+  )
   revalidatePath(`/p/${project.slug}`, 'layout')
 }
 

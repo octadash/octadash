@@ -1,7 +1,6 @@
 'use server'
 
 import {
-  getProjectBySlug,
   isRetentionArea,
   isRetentionChoice,
   setAreaRetention,
@@ -12,8 +11,10 @@ import {
 import { revalidatePath } from 'next/cache'
 import { getTranslations } from 'next-intl/server'
 import type { FormState } from '@/components/action-form'
+import { audit } from '@/server/audit-panel'
 import { services } from '@/server/context'
 import { requireManager } from '@/server/session'
+import { getProjectBySlug } from '@/server/visible'
 
 /**
  * Product settings › Data kept: how long one area keeps the product's data. A
@@ -35,6 +36,11 @@ export async function saveRetentionAction(_: FormState, formData: FormData): Pro
     const trim = { errors: trimErrors, logs: trimLogs, events: trimEvents }[area]
     await trim(clickhouse, org.id, project.id, days).catch(() => {})
   }
+  await audit(
+    'set_data_kept',
+    { id: project.id, name: project.name, projectId: project.id },
+    { area, days, before },
+  )
   revalidatePath(`/p/${project.slug}`, 'layout')
   for (const path of area === 'events' ? ['traffic', 'usage'] : [area])
     revalidatePath(`/all/${path}`)

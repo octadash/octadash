@@ -54,7 +54,8 @@
     "backToSignIn": "Entrar de novo",
     "passkeySignIn": "Entrar com passkey",
     "passkeyFailed": "Não deu para entrar com a passkey. Tente de novo, ou use seu e-mail e senha.",
-    "passkeyUnknown": "Essa passkey não existe mais neste Octadash. Entre com e-mail e senha e crie uma nova em Configurações › Perfil."
+    "passkeyUnknown": "Essa passkey não existe mais neste Octadash. Entre com e-mail e senha e crie uma nova em Configurações › Perfil.",
+    "inviteIntroSome": "{inviter} convidou você como {role}. Você verá estes produtos de {org}: {products}."
   },
   "projects": {
     "name": "Nome",
@@ -77,7 +78,7 @@
   },
   "members": {
     "title": "Membros",
-    "intro": "Pessoas que podem abrir {org}. Todo membro vê todos os produtos da organização.",
+    "intro": "Pessoas que podem abrir {org}. Donos e admins veem todos os produtos; membro ou leitor vê todos, a não ser que você escolha só alguns.",
     "name": "Nome",
     "invite": "Convidar",
     "inviteTitle": "Convidar para {org}",
@@ -90,7 +91,7 @@
     "you": "você",
     "inviteIntroEmail": "O convite vai por e-mail pelo canal “{channel}”. Você também pode copiar o link na lista.",
     "inviteIntroLink": "Ainda não há canal de e-mail, então o Octadash cria um link para você enviar. Com um canal de e-mail, os convites saem sozinhos.",
-    "inviteRoleHint": "Admins configuram produtos, canais e regras. Membros veem tudo e podem apertar “Estou cuidando”.",
+    "inviteRoleHint": "Admins configuram produtos, canais e regras. Membros veem os produtos deles e podem apertar “Estou cuidando”. Leitores só leem.",
     "email": "E-mail",
     "sendInvite": "Enviar convite",
     "invitedSent": "Convite enviado para {email}.",
@@ -110,7 +111,8 @@
     "roleInfo": {
       "owner": "tudo, inclusive apagar a organização e as configurações da instalação. Pelo menos um por organização.",
       "admin": "configura produtos, áreas, canais e regras, e convida pessoas.",
-      "member": "vê tudo e pode apertar “Estou cuidando”. Não muda configurações."
+      "member": "vê os produtos dele, aperta “Estou cuidando” e resolve erros. Não muda configurações.",
+      "viewer": "vê os produtos dele e não muda nada: sem “Estou cuidando”, sem resolver erros, sem configurações."
     },
     "expiresIn": "vence {when}",
     "emailSent": "E-mail enviado",
@@ -122,7 +124,24 @@
       "body": "{inviter} convidou você para {org} no Octadash, onde o time acompanha disponibilidade, tráfego e emergências dos produtos.\n\nAbra este link para criar sua conta e entrar:\n{link}\n\nO link vale até {date}. Se você não esperava este convite, ignore este e-mail."
     },
     "countOne": "# membro",
-    "countOther": "# membros"
+    "countOther": "# membros",
+    "roleViewer": "Leitor",
+    "access": {
+      "column": "Produtos",
+      "edit": "Escolher produtos",
+      "title": "O que {name} vê",
+      "intro": "Donos e admins sempre veem todos os produtos. Quem tem limite aqui vê só estes produtos, em todas as áreas, na faixa de emergências, no modo TV e na exportação. Um grupo conta com os produtos que ele tiver no momento.",
+      "legend": "Produtos que vê",
+      "all": "Todos os produtos, inclusive os novos",
+      "some": "Só estes",
+      "groups": "Grupos",
+      "products": "Produtos",
+      "groupCountOne": "# produto",
+      "groupCountOther": "# produtos",
+      "none": "Ainda não há produtos nem grupos. Crie um produto primeiro.",
+      "everyProduct": "Todos os produtos",
+      "nothing": "Nenhum produto (os escolhidos foram apagados)"
+    }
   },
   "errors": {
     "generic": "Algo deu errado. Tente de novo.",
@@ -147,7 +166,10 @@
     "noteTooLong": "Use menos de {max} caracteres.",
     "nameMismatch": "O nome não confere.",
     "invalidCode": "Esse código não funcionou. Confira o app e tente de novo, ou use um código reserva.",
-    "codeStepExpired": "Este login demorou demais. Entre de novo com seu e-mail e senha."
+    "codeStepExpired": "Este login demorou demais. Entre de novo com seu e-mail e senha.",
+    "pickProducts": "Marque pelo menos um produto ou grupo, ou escolha todos os produtos.",
+    "accessEveryProduct": "Donos e admins sempre veem todos os produtos.",
+    "viewerOnlyReads": "Aqui você só lê. Peça a um admin para virar membro."
   },
   "areas": {
     "overview": {
@@ -672,7 +694,9 @@
     "maintenance": "Manutenção",
     "maintenanceKeywords": "manutenção janela parada planejada pausar silenciar deploy",
     "statusPages": "Páginas de status",
-    "statusPagesKeywords": "página de status pública incidentes clientes domínio disponibilidade"
+    "statusPagesKeywords": "página de status pública incidentes clientes domínio disponibilidade",
+    "auditLog": "Registro de auditoria",
+    "auditLogKeywords": "auditoria histórico quem mudou registro atividade segurança conformidade exportar"
   },
   "channels": {
     "title": "Canais de alerta",
@@ -6289,6 +6313,94 @@
       "length": "Uma janela dura no máximo 31 dias. Para parar de vigiar algo por mais tempo, pause o monitor.",
       "targets": "Escolha pelo menos um produto ou monitor.",
       "notFound": "Esta manutenção não existe mais."
+    }
+  },
+  "audit": {
+    "title": "Registro de auditoria",
+    "intro": "Quem mudou o quê nesta organização: regras, monitores, canais, membros, chaves e tokens, produtos, emergências pegas ou fechadas, erros resolvidos e dados exportados. O que um app de IA ou a API mudou aparece com a etiqueta. Só donos e admins veem esta página.",
+    "filters": "Filtrar o registro de auditoria",
+    "who": "Quem",
+    "everyone": "Todos",
+    "item": "O quê",
+    "itemInfoLabel": "Sobre o que foi mudado",
+    "itemInfo": "O tipo de coisa mudada. Regras de alerta incluem alertas de evento e de métrica, buscas de log salvas, eventos-chave e funis; chaves incluem tokens de API, apps de IA, links de TV e locais de checagem.",
+    "everything": "Tudo",
+    "product": "Produto",
+    "allProducts": "Todos os produtos",
+    "from": "De",
+    "to": "Até (o dia todo)",
+    "apply": "Filtrar",
+    "clear": "Limpar filtros",
+    "download": "Baixar",
+    "downloadFiltered": "Com estes filtros e dias.",
+    "downloadYear": "Com estes filtros, os últimos 12 meses. Escolha um dia de início para linhas mais antigas.",
+    "emptyTitle": "Nada mudou ainda",
+    "emptyBody": "Toda mudança feita daqui em diante aparece aqui: quem, quando, o quê e por onde. Não é preciso ligar nada.",
+    "noneFiltered": "Nenhuma mudança com esses filtros",
+    "noneFilteredBody": "Tente outra pessoa, outro item ou outro período, ou limpe os filtros.",
+    "caption": "Mudanças, as mais novas primeiro",
+    "when": "Quando",
+    "action": "Ação",
+    "name": "Nome",
+    "details": "Detalhes",
+    "showDetails": "{count, plural, one {# detalhe} other {# detalhes}}",
+    "actionName": "ação",
+    "deletedProduct": "Produto apagado",
+    "pages": "Páginas do registro de auditoria",
+    "older": "Mais antigas",
+    "newest": "Mais novas",
+    "via": {
+      "mcp": "App de IA",
+      "api": "API"
+    },
+    "viaInfo": {
+      "mcp": "Feito pelo servidor MCP, por um app de IA que esta pessoa aprovou ou um token que ela criou.",
+      "api": "Feito pela API REST, com um token que esta pessoa criou."
+    },
+    "items": {
+      "product": "Produto",
+      "group": "Grupo",
+      "source": "Origem",
+      "key": "Chave ou token",
+      "monitor": "Monitor",
+      "channel": "Canal",
+      "rule": "Regra de alerta",
+      "emergency": "Emergência",
+      "issue": "Erro",
+      "comment": "Comentário",
+      "member": "Membro",
+      "organization": "Organização",
+      "money": "Conta de dinheiro",
+      "costs": "Custo ou gasto",
+      "data": "Dados",
+      "security": "Segurança",
+      "account": "Própria conta",
+      "status": "Páginas de status"
+    },
+    "verbs": {
+      "create": "Criou",
+      "change": "Mudou",
+      "rename": "Renomeou",
+      "delete": "Apagou",
+      "test": "Testou",
+      "take": "Pegou",
+      "note": "Escreveu uma nota",
+      "close": "Fechou",
+      "rotate": "Trocou",
+      "stop": "Parou",
+      "connect": "Conectou",
+      "remove": "Removeu",
+      "invite": "Convidou",
+      "join": "Entrou",
+      "cancel": "Cancelou",
+      "export": "Exportou",
+      "accept": "Aceitou o risco",
+      "pause": "Pausou",
+      "resume": "Retomou",
+      "enable": "Ligou",
+      "disable": "Desligou",
+      "revoke": "Revogou",
+      "approve": "Aprovou"
     }
   }
 }

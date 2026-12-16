@@ -4,6 +4,7 @@ import { PencilIcon, PlusIcon } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { useState, useTransition } from 'react'
 import { deleteFunnelAction, saveFunnelAction } from '@/actions/usage'
+import { useCanAct } from '@/components/can-act'
 import { ActionForm } from './action-form'
 import { Field } from './field'
 import { SubmitButton } from './submit-button'
@@ -34,7 +35,7 @@ export interface FunnelValue {
  * days a person has to go from the first to the last. A funnel belongs to one
  * product; with several in view, the form asks which.
  */
-export function FunnelDialog({
+function FunnelDialogForm({
   products,
   events,
   funnel,
@@ -149,4 +150,10 @@ export function FunnelDialog({
       </DialogContent>
     </Dialog>
   )
+}
+
+/** FunnelDialog, only for people who may act: a viewer sees nothing here. */
+export function FunnelDialog(props: Parameters<typeof FunnelDialogForm>[0]) {
+  const canAct = useCanAct()
+  return canAct ? <FunnelDialogForm {...props} /> : null
 }

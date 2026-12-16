@@ -1,23 +1,54 @@
 'use server'
 
-import { countOwners } from '@octadash/db'
+import { countOwners, seesEverything, setMemberAccess } from '@octadash/db'
 import { revalidatePath } from 'next/cache'
 import { headers } from 'next/headers'
 import { getTranslations } from 'next-intl/server'
 import { z } from 'zod'
 import type { FormState } from '@/components/action-form'
+import { accessFrom } from '@/server/access-form'
+import { audit } from '@/server/audit-panel'
 import { services } from '@/server/context'
 import { isOwner, requireManager } from '@/server/session'
 import { errorMessage } from './errors'
 
-const ROLES = ['owner', 'admin', 'member'] as const
+const ROLES = ['owner', 'admin', 'member', 'viewer'] as const
+
+/**
+ * Which products a member or a viewer sees: every product, or only some
+ * products and groups. Owners and admins always see every product.
+ */
+export async function setAccessAction(_: FormState, formData: FormData): Promise<FormState> {
+  const t = await getTranslations('errors')
+  const { org } = await requireManager()
+  const member = await memberOf(org.id, String(formData.get('memberId') ?? ''))
+  if (!member) return { error: t('notFound') }
+  if (seesEverything(member.role)) return { error: t('accessEveryProduct') }
+  const access = await accessFrom(org.id, formData)
+  if (access === undefined) return { error: t('pickProducts') }
+  await setMemberAccess(services().db, org.id, member.userId, access)
+  await audit(
+    'set_member_access',
+    { id: member.userId, name: member.name || member.email },
+    { access },
+  )
+  revalidatePath('/', 'layout')
+  return { done: true }
+}
 
 async function memberOf(orgId: string, memberId: string) {
   return services()
     .db.selectFrom('auth_member')
-    .select(['id', 'role', 'userId'])
-    .where('organizationId', '=', orgId)
-    .where('id', '=', memberId)
+    .leftJoin('auth_user', 'auth_user.id', 'auth_member.userId')
+    .select([
+      'auth_member.id',
+      'auth_member.role',
+      'auth_member.userId',
+      'auth_user.name',
+      'auth_user.email',
+    ])
+    .where('auth_member.organizationId', '=', orgId)
+    .where('auth_member.id', '=', memberId)
     .executeTakeFirst()
 }
 
@@ -50,6 +81,11 @@ export async function changeRoleAction(_: FormState, formData: FormData): Promis
   } catch (error) {
     return { error: errorMessage(error, t('generic')) }
   }
+  await audit(
+    'change_role',
+    { id: member.userId, name: member.name || member.email },
+    { from: member.role, to: parsed.data.role },
+  )
   revalidatePath('/settings/members')
   return { done: true }
 }
@@ -74,11 +110,17 @@ export async function removeMemberAction(_: FormState, formData: FormData): Prom
   } catch (error) {
     return { error: errorMessage(error, t('generic')) }
   }
+  await setMemberAccess(db, org.id, member.userId, null)
   await db
     .deleteFrom('member_seen')
     .where('org_id', '=', org.id)
     .where('user_id', '=', member.userId)
     .execute()
+  await audit(
+    'remove_member',
+    { id: member.userId, name: member.name || member.email },
+    { role: member.role },
+  )
   revalidatePath('/settings/members')
   return { done: true }
 }

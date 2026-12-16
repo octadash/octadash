@@ -1,12 +1,14 @@
 'use server'
 
 import { personId } from '@octadash/core'
-import { erasePerson, getProjectBySlug, recordPersonDeletion } from '@octadash/db'
+import { erasePerson, recordPersonDeletion } from '@octadash/db'
 import { revalidatePath } from 'next/cache'
 import { getTranslations } from 'next-intl/server'
 import type { FormState } from '@/components/action-form'
+import { audit } from '@/server/audit-panel'
 import { services } from '@/server/context'
 import { requireManager } from '@/server/session'
+import { getProjectBySlug } from '@/server/visible'
 
 /**
  * Product settings › Privacy: deletes one person's data from the product, by
@@ -30,6 +32,7 @@ export async function deletePersonAction(_: FormState, formData: FormData): Prom
     requestedBy: user.name || user.email,
     rows,
   })
+  await audit('delete_person', { name: project.name, projectId: project.id }, { rows })
   revalidatePath(`/p/${project.slug}/settings`)
   const found = Object.values(rows).reduce((sum, n) => sum + n, 0)
   return { done: true, notice: { ok: true, text: tp('deleted', { count: found }) } }

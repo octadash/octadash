@@ -3,6 +3,7 @@
 import { createTvLink, stopTvLink } from '@octadash/db'
 import { revalidatePath } from 'next/cache'
 import { parseTvSettings } from '@/lib/tv'
+import { audit } from '@/server/audit-panel'
 import { services } from '@/server/context'
 import { requireManager } from '@/server/session'
 
@@ -19,6 +20,7 @@ export async function createTvLinkAction(input: {
   const { org, user } = await requireManager()
   const settings = parseTvSettings(input)
   const token = await createTvLink(services().db, org.id, user.id, settings)
+  await audit('create_tv_link', { name: 'TV' }, { ...settings })
   revalidatePath('/', 'layout')
   return { token }
 }
@@ -27,5 +29,6 @@ export async function createTvLinkAction(input: {
 export async function stopTvLinkAction() {
   const { org } = await requireManager()
   await stopTvLink(services().db, org.id)
+  await audit('stop_tv_link', { name: 'TV' })
   revalidatePath('/', 'layout')
 }

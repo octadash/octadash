@@ -53,6 +53,8 @@ import * as m0051 from './0051_ingest_limits'
 import * as m0052 from './0052_subdomains'
 import * as m0053 from './0053_status_pages'
 import * as m0054 from './0054_domain_proofs'
+import * as m0055 from './0055_member_access'
+import * as m0056 from './0056_audit_events'
 
 /**
  * Migrations are imported statically (not read from disk) so they survive
@@ -113,4 +115,6 @@ export const migrations: Record<string, Migration> = {
   '0052_subdomains': m0052,
   '0053_status_pages': m0053,
   '0054_domain_proofs': m0054,
+  '0055_member_access': m0055,
+  '0056_audit_events': m0056,
 }

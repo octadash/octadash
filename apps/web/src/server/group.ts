@@ -1,5 +1,5 @@
-import { getGroupBySlug, listProjects } from '@octadash/db'
 import { notFound } from 'next/navigation'
+import { getGroupBySlug, listProjects } from '@/server/visible'
 import { services } from './context'
 import { requireOrg } from './session'
 

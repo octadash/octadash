@@ -6,6 +6,7 @@
   "license": "AGPL-3.0-only",
   "exports": {
     ".": "./src/index.ts",
+    "./audit-actions": "./src/audit-actions.ts",
     "./event-alert-rules": "./src/event-alert-rules.ts",
     "./expense-rules": "./src/expense-rules.ts",
     "./ingest-rules": "./src/ingest-rules.ts",

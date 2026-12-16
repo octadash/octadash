@@ -15,9 +15,11 @@
     "costs",
     "result",
     "usage-limits",
+    "team",
     "mcp",
     "api",
     "install-with-ai",
-    "sign-in"
+    "sign-in",
+    "members"
   ]
 }

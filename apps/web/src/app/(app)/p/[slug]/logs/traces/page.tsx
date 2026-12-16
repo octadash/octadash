@@ -1,10 +1,10 @@
-import { getProjectBySlug } from '@octadash/db'
 import { notFound } from 'next/navigation'
 import { getTranslations } from 'next-intl/server'
 import { parseChoice } from '@/lib/period'
 import { parseTracesState, TRACES_DEFAULT } from '@/lib/traces'
 import { services } from '@/server/context'
 import { requireOrg } from '@/server/session'
+import { getProjectBySlug } from '@/server/visible'
 import { TracesView } from '@/views/traces'
 
 type Search = Promise<Record<string, string | string[] | undefined>>
