@@ -23,6 +23,7 @@ import {
   isOrgManager,
   isOrgOwner,
   isTimeZone,
+  listBackupRuns,
   listChannels,
   listConnectionProjects,
   listConnections,
@@ -67,6 +68,7 @@ import {
 import { usageMonth } from '@octadash/queue'
 import { placesNeeded } from '@octadash/uptime/probe'
 import { z } from 'zod'
+import { runResult } from '@/lib/backups'
 import { parseAmount } from '@/lib/costs'
 import { digitsOf } from '@/lib/money'
 import { dayIn, isDay } from '@/lib/period'
@@ -610,6 +612,38 @@ export const ACCOUNT_TOOLS: Tool[] = [
         status: watcher.watcher_status === 'unknown' ? 'waiting' : watcher.watcher_status,
         lastPingAt: watcher.watcher_checked_at?.toISOString() ?? null,
         ...(watcher.watcher_status === 'failing' ? { error: watcher.watcher_error } : {}),
+      }
+    },
+  },
+  {
+    name: 'backups',
+    needs: [],
+    title: 'Backups',
+    description:
+      'The backups (octadash backup) and checks (octadash verify) this install ran, newest first, as Settings, File storage, Backups shows: kind, backup id, when it started and finished, result (ok, failed, running, or stopped when it never finished), the sizes of a backup (Postgres and ClickHouse bytes, files) and what a check read back (tables), and the error of one that failed. Owners only. The commands run on the server, not from here.',
+    input: z.object({}),
+    async run(_input, { orgId, userId }) {
+      const { db } = services()
+      if (!(await isOrgOwner(db, orgId, userId))) throw new Error('Only an owner sees the backups.')
+      const runs = await listBackupRuns(db, 20)
+      const now = Date.now()
+      return {
+        runs: runs.map((r) => ({
+          kind: r.kind,
+          backup: r.backupId,
+          started: r.startedAt.toISOString(),
+          finished: r.finishedAt?.toISOString() ?? null,
+          result: runResult(r, now),
+          detail: r.detail,
+          ...(r.error ? { error: r.error } : {}),
+          version: r.version,
+        })),
+        ...(runs.length === 0
+          ? {
+              setup:
+                'No backup recorded yet. Run "octadash backup --verify" every night on the worker: https://docs.octadash.com/self-hosting/backups',
+            }
+          : {}),
       }
     },
   },

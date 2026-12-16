@@ -1,9 +1,14 @@
 import {
   containerUsage,
+  databaseUsage,
+  diskTrends,
+  hoursUntilFull,
   listConnectionResources,
   listConnections,
   listProductInfra,
   listProjects,
+  serverUsage,
+  slowQueries,
   usageOf,
 } from '@octadash/db'
 import { infraPlatform } from '@octadash/integrations'
@@ -119,6 +124,116 @@ export const INFRA_TOOLS: Tool[] = [
         }),
         ...(connections.length === 0
           ? { connect: `No platform connected yet: ${page('/settings/integrations')}` }
+          : {}),
+      }
+    },
+  },
+  {
+    name: 'servers',
+    needs: [['monitors', 'read']],
+    title: 'Servers',
+    description:
+      'Each server whose OpenTelemetry Collector sends host metrics (the server-stats collector in the docs), in the last 10 minutes: CPU busy across all cores (0 to 100) and the 1-minute load, memory used (percent and bytes of the total), each disk (mount point, device, percent used, size, bytes used, and hoursUntilFull at the pace of the last three days, null when it is not filling or there are fewer than 6 hours of history), and the network in and out in bytes per second. A server belongs to the product whose key its collector uses. The "disk_filling" alert rule opens an emergency before a disk fills (set_alert_rule changes its hours and full percent). Uptime shows the same under Servers. Empty when no collector sends them: the answer says where the setup is.',
+    input: z.object({
+      product: z.string().optional().describe('Only this product (name or slug).'),
+    }),
+    async run(input, { orgId }) {
+      const { db, clickhouse } = services()
+      const all = await listProjects(db, orgId)
+      const chosen = input.product ? await oneProduct(orgId, String(input.product)) : null
+      const [servers, trends] = await Promise.all([
+        serverUsage(clickhouse, orgId, chosen ? [chosen.id] : null),
+        diskTrends(clickhouse, new Date(), undefined, orgId),
+      ])
+      const left = new Map(trends.map((d) => [`${d.host}\n${d.mountpoint}`, hoursUntilFull(d)]))
+      const round = (n: number | null) => (n === null ? null : Math.round(n * 10) / 10)
+      return {
+        servers: servers.map((s) => ({
+          host: s.host,
+          product: slugOf(all, s.projectId),
+          cpuPercent: round(s.cpu),
+          load1m: round(s.load),
+          memoryPercent: round(s.memory),
+          memoryUsedBytes: s.memoryUsedBytes,
+          memoryTotalBytes: s.memoryTotalBytes,
+          disks: s.disks.map((d) => {
+            const hours = left.get(`${s.host}\n${d.mountpoint}`) ?? null
+            return {
+              mountpoint: d.mountpoint,
+              device: d.device,
+              percent: round(d.percent),
+              sizeBytes: d.sizeBytes,
+              usedBytes: d.usedBytes,
+              hoursUntilFull: hours === null ? null : Math.round(hours),
+            }
+          }),
+          networkInBytesPerSecond: s.networkIn === null ? null : Math.round(s.networkIn),
+          networkOutBytesPerSecond: s.networkOut === null ? null : Math.round(s.networkOut),
+          at: s.at.toISOString(),
+        })),
+        ...(servers.length === 0
+          ? {
+              setup:
+                'No server sends host metrics yet. Run the OpenTelemetry Collector on each server with the server-stats config: https://docs.octadash.com/use/containers#servers',
+            }
+          : {}),
+      }
+    },
+  },
+  {
+    name: 'databases',
+    needs: [['monitors', 'read']],
+    title: 'Databases',
+    description:
+      "Each Postgres database an OpenTelemetry Collector reads with its PostgreSQL receiver (the postgres-stats collector in the docs), in the last 10 minutes: server (the address the collector reads it at), size in bytes and how much it grew in 24 hours, connections open and the server's limit; and the queries that took the most time in the period asked (24 hours by default), from pg_stat_statements: text, database, calls, total and mean milliseconds. A database belongs to the product whose key its collector uses. Uptime shows the same under Databases.",
+    input: z.object({
+      product: z.string().optional().describe('Only this product (name or slug).'),
+      hours: z
+        .number()
+        .int()
+        .min(1)
+        .max(168)
+        .optional()
+        .describe('Hours the slow queries look back on (24 by default, up to 168).'),
+    }),
+    async run(input, { orgId }) {
+      const { db, clickhouse } = services()
+      const all = await listProjects(db, orgId)
+      const chosen = input.product ? await oneProduct(orgId, String(input.product)) : null
+      const ids = chosen ? [chosen.id] : null
+      const [databases, slow] = await Promise.all([
+        databaseUsage(clickhouse, orgId, ids),
+        slowQueries(clickhouse, orgId, ids, {
+          hours: typeof input.hours === 'number' ? input.hours : 24,
+          limit: 20,
+        }),
+      ])
+      const round = (n: number) => Math.round(n * 10) / 10
+      return {
+        databases: databases.map((d) => ({
+          server: d.server,
+          database: d.database,
+          product: slugOf(all, d.projectId),
+          sizeBytes: d.sizeBytes,
+          growthBytes24h: d.growthBytesDay,
+          connections: d.connections,
+          maxConnections: d.maxConnections,
+          at: d.at.toISOString(),
+        })),
+        slowQueries: slow.map((q) => ({
+          server: q.server,
+          database: q.database,
+          product: slugOf(all, q.projectId),
+          query: q.query,
+          calls: q.calls,
+          totalMs: round(q.totalMs),
+          meanMs: round(q.meanMs),
+        })),
+        ...(databases.length === 0 && slow.length === 0
+          ? {
+              setup:
+                'No database sends statistics yet. Run the OpenTelemetry Collector with the postgres-stats config: https://docs.octadash.com/use/containers#databases',
+            }
           : {}),
       }
     },

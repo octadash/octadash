@@ -335,6 +335,7 @@ function kindKey(kind: string) {
     'domain_expiring',
     'container_down',
     'container_restarting',
+    'disk_filling',
     'deploy_failed',
     'deploy_errors',
     'error_spike',

@@ -136,6 +136,7 @@ whole organization or, under **Product settings**, for one product:
 | Container stopped    | a [container](/use/containers) of the product stopped, or its health check fails, for some minutes, outside a deploy | 2 minutes |
 | Container restarting | a [container](/use/containers) restarted some times in 15 minutes, or the platform gave up | 3 restarts |
 | Deploy failed        | a signal: a deploy on the [hosting platform](/use/containers) failed           | signal          |
+| Disk filling up      | a [server](/use/containers#servers) disk is full in some hours at its pace, or holds some percent | 48 hours, 90% |
 | Error spike          | errors in 15 minutes reach some times the normal for that hour, with a minimum | 5 times, 20 errors |
 | More errors after a deploy | a signal: errors in the minutes after a production [deploy](/use/deploys) reach some times those in the same minutes before, with a minimum | 30 minutes, 3 times, 10 errors |
 | Key event stopped    | a key event did not arrive in the time it usually takes, at an hour it came on at least 6 of the last 7 days, with a minimum (a rarer event needs an [event alert](/send-data/product-usage#event-alerts)) | 5 events, 30 minutes |

@@ -1,6 +1,6 @@
 ---
-title: Containers (Coolify)
-description: Connect Coolify with a read-only token and see the state, restarts and deploys of what each product runs, with emergencies when a container stops, keeps restarting or a deploy fails.
+title: Containers and servers
+description: Connect Coolify with a read-only token and see the state, restarts and deploys of what each product runs, the CPU, memory, disks and network of each server and the size, connections and slow queries of each Postgres database, with emergencies when a container stops, keeps restarting, a deploy fails or a disk is filling up.
 ---
 
 Monitors check your products from outside. A hosting platform knows what
@@ -69,12 +69,14 @@ closed until the item runs again.
 ## CPU and memory
 
 Coolify's API does not give CPU or memory per container, so they come from the
-OpenTelemetry Collector reading Docker on each server. Run one collector per
-server (a **Docker Compose** resource in Coolify works), with the key of any
-source: the containers are matched to Coolify's items by name, whatever
-product the key belongs to.
+OpenTelemetry Collector reading Docker on each server. The same collector reads
+the server itself ([Servers](#servers) below). Run one collector per server (a
+**Docker Compose** resource in Coolify works), with the key of a source of the
+product the server belongs to: the containers are matched to Coolify's items by
+name, whatever product the key belongs to, and the server goes to that
+product.
 
-<Snippets area="container-stats" />
+<Snippets area="server-stats" />
 
 It reads the Docker socket (read only), so the collector runs as root inside
 its container. Every 30 seconds it sends `container.cpu.utilization` (percent
@@ -87,9 +89,61 @@ service with several containers adds them up. A
 with **One emergency per** `resource.container.name` warns before a container
 runs out of memory.
 
+## Servers
+
+The collector above also reads the server it runs on (its host metrics
+receiver, with the server's disk mounted read only at `/hostfs` and the host's
+network). Without Coolify it works the same: any server with Docker.
+Every 30 seconds it sends `system.cpu.utilization`,
+`system.cpu.load_average.1m`, `system.memory.utilization` and `.usage`,
+`system.filesystem.utilization` and `.usage` per disk, and `system.network.io`,
+named by the server's host name. **Uptime** then shows a **Servers** table:
+
+| Column  | What it says                                                                 |
+| ------- | ---------------------------------------------------------------------------- |
+| Server  | The host name. With several products, the product too.                       |
+| CPU     | Busy share of all cores, and the load of the last minute.                   |
+| Memory  | Used share, and how much of the total.                                       |
+| Disks   | Each disk with its share used and size, and when it is full at the pace of the last three days (in orange from 85% or a week). |
+| Network | Bytes in and out per second over the last 10 minutes.                        |
+
+The rule **Disk filling up** opens an emergency on the server's product before
+a disk fills: when at its pace over the last three days (a straight line
+through the hourly readings, from 6 hours of history) it is full in 48 hours or
+fewer, or it already holds 90%. Change both in **Alert rules**. It closes once
+the disk has some room again (a little under both, so a disk at the edge does
+not open and close all day). Closed by hand, it waits a day before telling
+again.
+
+## Databases
+
+A Postgres database is read by the collector's PostgreSQL receiver, in a small
+collector of its own next to the database (or added to one already running).
+First give it a user that reads statistics only; slow queries also need the
+`pg_stat_statements` extension (add it to `shared_preload_libraries` and restart
+Postgres once). Set `POSTGRES_ADDRESS` to where the collector reaches the
+database: on Coolify, the database's internal host and port, with the
+collector's resource on the same network.
+
+<Snippets area="postgres-stats" />
+
+Every minute it sends `postgresql.db_size`, `postgresql.backends`,
+`postgresql.connection.max` and the rest of the receiver's metrics, and the 20
+queries that took the most time since the minute before as
+`db.server.top_query` events, kept with the [logs](/send-data/logs) (with their
+plan). **Uptime** then shows **Databases**: each database with its size and
+how much it grew in 24 hours, the connections open against the server's limit
+(in orange from 80%), and the five queries that took the most time in 24 hours
+with their calls and time per call. A
+[metric alert](/send-data/logs#metric-alerts) on `postgresql.backends` warns
+before the connections run out.
+
 ## Ask an assistant
 
 The [MCP server](/use/mcp) has `containers` (what each product runs, its state,
-restarts and last deploy, plus the items with no product yet) and
-`set_container_product` (the same product picker as the connection page).
+restarts and last deploy, plus the items with no product yet),
+`set_container_product` (the same product picker as the connection page) and
+`servers` (CPU, memory, each disk with the hours until it is full, and network
+of each server) and `databases` (size, growth, connections and the slowest
+queries of each Postgres database).
 Connecting stays in the panel, since it takes the token.

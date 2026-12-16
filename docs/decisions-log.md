@@ -2004,3 +2004,31 @@ Stripe or another provider is down, apart from the product's own downtime.
 - **Copy as Markdown** instead of a public page or PDF: it goes to a wiki, an
   issue or a chat as is. Tickets to Linear or Jira come from the emergency's
   "Open issue" (issue trackers), not from here.
+
+## Servers, databases and backups (2026-12-16)
+
+- **One collector per server for the server and its containers.** The Docker
+  stats collector of the Containers table also runs the host metrics receiver
+  (the server's root mounted read only at `/hostfs`, the host's network), so a
+  person installs one thing. The snippet is now `server-stats`. A server
+  belongs to the product whose key its collector uses.
+- **Disk filling up** is an emergency rule (48 hours, or 90% used): a
+  straight line through the hourly means of the last three days, from 6 hours
+  of history. Checked every 30 minutes. It stays open until there is some room
+  (hours × 1.5 and 2 points under the limit), so a disk at the edge does not
+  flap; closed by hand, it waits a day. A disk that stops sending closes.
+- **Postgres through the collector's PostgreSQL receiver**, not a connection
+  from Octadash: Octadash never holds a database password of the products, and
+  the collector already runs next to the database. Slow queries come from
+  `pg_stat_statements` as `db.server.top_query` events, kept with the logs (no
+  new table); the panel adds up their calls and time. A database server is
+  named by the address the collector reads it at (`postgresql.server`), since
+  the collector's own host name is a container id.
+- **Queues**: BullMQ from @octadash/node (frente 19) covers "size, oldest job,
+  failures" for now; pg-boss and others later.
+- **Backups shown from a record the command writes** (`backup_run`), not by
+  listing the bucket from the panel: the web role may not have the backup
+  bucket's keys. A backup leaves the table's rows out of its own dump.
+  `octadash verify` reads the Postgres dump to the end and restores ClickHouse's
+  structure into a scratch database, never the rows: a full second copy could
+  fill the server's disk. The full restore stays in CI on every change.

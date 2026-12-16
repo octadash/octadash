@@ -14,6 +14,7 @@ import {
   currencyDigits,
   type Db,
   deployAt,
+  diskTrends,
   domainProofsDue,
   errorRates,
   errorTotals,
@@ -23,6 +24,7 @@ import {
   freeTierState,
   fxRates,
   getOrganizationSettings,
+  hoursUntilFull,
   type IncidentKind,
   ignoredIssueIds,
   incidentKeyUsed,
@@ -152,6 +154,8 @@ export const ALERT_QUEUES = {
   pageviews: 'alerts-pageviews',
   /** Security checks, every 10 minutes for the products due (once a day each). */
   security: 'alerts-security',
+  /** Disks filling up, every 30 minutes: the line is drawn through hours. */
+  disks: 'alerts-disks',
 } as const
 
 /** The longest quiet spell a Log alert waits for before it closes, in minutes. */
@@ -1851,6 +1855,63 @@ export function createAlerts(deps: AlertsDeps) {
     }
   }
 
+  /**
+   * Disks filling up: each server disk's line over three days (see
+   * `diskFilling`), on the product whose key its collector uses. A disk that
+   * stopped sending for a day, or is clear again, closes.
+   */
+  async function checkDisks() {
+    const at = now()
+    const [trends, open, closedByHand] = await Promise.all([
+      diskTrends(deps.clickhouse, at),
+      listOpenIncidentKeys(deps.db, 'disk_filling'),
+      // Closed by hand: someone knows (or cleaned up); wait a day before telling again.
+      lastClosedByHand(deps.db, 'disk_filling', new Date(at.getTime() - 86_400_000)),
+    ])
+    const openKeys = new Set(open.map((row) => row.dedupe_key))
+    const seen = new Set<string>()
+    const changed = new Set<string>()
+    const keyOf = (projectId: string, host: string, mountpoint: string) =>
+      `infra:${projectId}:disk:${host}:${mountpoint}`
+    for (const trend of trends) {
+      const key = keyOf(trend.projectId, trend.host, trend.mountpoint)
+      seen.add(key)
+      const rule = await ruleFor(deps.db, trend.orgId, trend.projectId, 'disk_filling')
+      const isOpen = openKeys.has(key)
+      const { filling, hoursLeft } = diskFilling(trend, rule.params, isOpen)
+      const tell = rule.level !== 'off' && filling
+      if (tell && !isOpen && !closedByHand.has(key)) {
+        const opened = await openIncident(deps.db, {
+          orgId: trend.orgId,
+          projectId: trend.projectId,
+          kind: 'disk_filling',
+          dedupeKey: key,
+          data: {
+            name: `${trend.host} ${trend.mountpoint}`,
+            host: trend.host,
+            mountpoint: trend.mountpoint,
+            percent: Math.round(trend.current * 1000) / 10,
+            hoursLeft: hoursLeft === null ? null : Math.round(hoursLeft),
+            perDay: Math.round(trend.perHour * 24 * 1000) / 10,
+          },
+          at,
+        })
+        if (opened) changed.add(trend.orgId)
+      } else if (!tell && isOpen) {
+        if (await resolveIncident(deps.db, key, at)) changed.add(trend.orgId)
+      }
+    }
+    // A disk that sent nothing for three days is gone (or its collector is).
+    for (const row of open) {
+      if (!seen.has(row.dedupe_key) && (await resolveIncident(deps.db, row.dedupe_key, at)))
+        changed.add(row.org_id)
+    }
+    if (changed.size > 0) {
+      await wake()
+      await tell(changed, 'incidents')
+    }
+  }
+
   return {
     onTransition,
     notify,
@@ -1869,6 +1930,7 @@ export function createAlerts(deps: AlertsDeps) {
     checkFreeTiers,
     checkSignups,
     checkPageviews,
+    checkDisks,
   }
 }
 
@@ -1944,6 +2006,30 @@ export async function registerAlertJobs(boss: PgBoss, alerts: Alerts, log: Logge
   await boss.work(ALERT_QUEUES.pageviews, async () => {
     await alerts.checkPageviews().catch((err) => log.warn({ err }, 'page views check failed'))
   })
+  await boss.createQueue(ALERT_QUEUES.disks)
+  await boss.schedule(ALERT_QUEUES.disks, '17,47 * * * *')
+  await boss.work(ALERT_QUEUES.disks, async () => {
+    await alerts.checkDisks().catch((err) => log.warn({ err }, 'disk check failed'))
+  })
+}
+
+/**
+ * Whether a disk should be told (it fills in `hours` or fewer, or holds
+ * `full` percent) and, once told, whether it is clear again: a little under
+ * both, so a disk at the edge does not open and close all day.
+ */
+export function diskFilling(
+  trend: { current: number; perHour: number; points: number },
+  params: Record<string, number>,
+  open: boolean,
+): { filling: boolean; hoursLeft: number | null } {
+  const hours = params.hours ?? 48
+  const full = (params.full ?? 90) / 100
+  const hoursLeft = hoursUntilFull(trend)
+  const margin = open ? { hours: 1.5, full: 0.02 } : { hours: 1, full: 0 }
+  const filling =
+    trend.current >= full - margin.full || (hoursLeft !== null && hoursLeft <= hours * margin.hours)
+  return { filling, hoursLeft }
 }
 
 /** Hours of spend "Cost runaway" looks back on for each product's latest hour. */

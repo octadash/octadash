@@ -79,6 +79,7 @@ export interface Database {
   ai_setting: AiSettingTable
   incident_explanation: IncidentExplanationTable
   postmortem: PostmortemTable
+  backup_run: BackupRunTable
   product_group_member: ProductGroupMemberTable
   auth_user: AuthUserTable
   auth_organization: AuthOrganizationTable
@@ -1173,6 +1174,22 @@ export interface PostmortemTable {
   reviewed_at: ColumnType<Date | null, Date | null | undefined, Date | null>
   created_at: CreatedAt
   updated_at: ColumnType<Date, Date | undefined, Date>
+}
+
+export type BackupRunKind = 'backup' | 'verify'
+
+/** One `octadash backup` or `octadash verify`: ok is null while it runs. */
+export interface BackupRunTable {
+  id: string
+  kind: BackupRunKind
+  backup_id: string | null
+  started_at: Date
+  finished_at: ColumnType<Date | null, Date | null | undefined, Date | null>
+  ok: ColumnType<boolean | null, boolean | null | undefined, boolean | null>
+  /** Sizes and counts of a backup; what a check read back. */
+  detail: ColumnType<unknown, string | undefined, string>
+  error: ColumnType<string | null, string | null | undefined, string | null>
+  version: ColumnType<string, string | undefined, string>
 }
 
 export interface ProductGroupTable {

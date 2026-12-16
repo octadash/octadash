@@ -56,6 +56,13 @@ export const RULE_DEFAULTS = {
    */
   container_restarting: { level: 'emergency', params: { restarts: 3 } },
   /**
+   * A server's disk fills up: at its pace over the last three days (the
+   * host metrics a collector sends) it is full in `hours` or fewer, or it
+   * already holds `full` percent. On the product whose key the collector
+   * uses. Ends when it is under both again, with some room.
+   */
+  disk_filling: { level: 'emergency', params: { hours: 48, full: 90 } },
+  /**
    * A signal: a deploy of a product's app failed, so the version before it
    * still runs. Ends when a later deploy of that app finishes.
    */

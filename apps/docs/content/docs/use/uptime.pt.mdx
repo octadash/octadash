@@ -141,6 +141,7 @@ um produto:
 | Container parou       | um [container](/pt/use/containers) do produto parou, ou o health check falha, por alguns minutos, fora de um deploy | 2 minutos |
 | Container reiniciando | um [container](/pt/use/containers) reiniciou algumas vezes em 15 minutos, ou a plataforma desistiu | 3 reinícios |
 | Deploy falhou         | um sinal: um deploy na [plataforma de hospedagem](/pt/use/containers) falhou      | sinal                  |
+| Disco enchendo        | um disco de [servidor](/pt/use/containers#servidores) enche em algumas horas no ritmo dele, ou passa de um percentual | 48 horas, 90% |
 | Pico de erros         | os erros em 15 minutos chegam a algumas vezes o normal daquela hora, com um mínimo | 5 vezes, 20 erros      |
 | Mais erros depois de um deploy | um sinal: os erros nos minutos depois de um [deploy](/pt/use/deploys) de produção chegam a algumas vezes os dos mesmos minutos antes, com um mínimo | 30 minutos, 3 vezes, 10 erros |
 | Evento-chave parou    | um evento-chave não chegou no tempo que costuma levar, em um horário em que veio em pelo menos 6 dos últimos 7 dias, com um mínimo (um evento mais raro precisa de um [alerta de evento](/pt/send-data/product-usage#alertas-de-evento)) | 5 eventos, 30 minutos  |

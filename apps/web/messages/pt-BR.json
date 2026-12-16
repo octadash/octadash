@@ -406,6 +406,7 @@
         "free_tier": "Franquia grátis",
         "container_down": "“{name}” parou",
         "container_restarting": "“{name}” reiniciando",
+        "disk_filling": "disco “{name}” enchendo",
         "deploy_failed": "Deploy de “{name}” falhou",
         "deploy_errors": "Mais erros depois do deploy de “{name}”",
         "security_critical": "Problemas novos de segurança críticos",
@@ -915,7 +916,11 @@
       "errors": "Pelo menos",
       "errorsUnit": "erros depois do deploy",
       "watch": "Observar",
-      "watchUnit": "min depois de cada deploy"
+      "watchUnit": "min depois de cada deploy",
+      "hours": "Avisar",
+      "hoursUnit": "horas antes de encher",
+      "full": "Ou com",
+      "fullUnit": "% usado"
     },
     "allChannels": "Todos os canais",
     "noChannels": "Nenhum canal ainda. Sem canal, a emergência aparece só no painel.",
@@ -1023,6 +1028,11 @@
         "title": "Container reiniciando",
         "body": "Um app, serviço ou banco de um produto reinicia sem parar: pelo menos o número definido em 15 minutos, ou o Coolify desiste de reiniciar.",
         "info": "Os reinícios são os que o Coolify conta (uma queda, um container morto por usar memória demais). Fecha depois de 15 minutos sem reinício, com ele rodando."
+      },
+      "disk_filling": {
+        "title": "Disco enchendo",
+        "body": "Um disco de servidor está enchendo: no ritmo dos últimos três dias fica cheio dentro das horas definidas, ou já passou do percentual definido.",
+        "info": "Lido das métricas do servidor que um coletor instalado nele envia (Containers e servidores, na documentação). Abre no produto cuja chave o coletor usa e fecha quando o disco tiver espaço de novo."
       },
       "deploy_failed": {
         "title": "Deploy falhou",
@@ -1204,7 +1214,7 @@
     "howIntro": "Isso fica no arquivo .env da instalação; depois os serviços reiniciam.",
     "howLimit": "<code>OCTADASH_STORAGE_LIMIT_GB</code> define o espaço máximo dos arquivos (20 GB por padrão, 0 para sem limite).",
     "howExternal": "Para usar S3, R2 ou outro bucket compatível com S3, defina <code>STORAGE_ENDPOINT</code>, <code>STORAGE_BUCKET</code>, <code>STORAGE_REGION</code>, <code>STORAGE_ACCESS_KEY_ID</code> e <code>STORAGE_SECRET_ACCESS_KEY</code>.",
-    "howBackup": "Faça backup dos volumes garage-data e garage-meta junto com os outros volumes.",
+    "howBackup": "O octadash backup copia estes arquivos junto com o Postgres e o ClickHouse (Backups, acima); com o armazenamento embutido, guarde os backups em um bucket em outra máquina.",
     "warning": {
       "offTitle": "Arquivos acima de 1 MB não estão sendo guardados.",
       "offBody": "Nenhum armazenamento de arquivos configurado, então anexos, replays e itens grandes só são contados.",
@@ -1213,6 +1223,36 @@
       "fullTitle": "O armazenamento de arquivos está quase cheio.",
       "fullBody": "No limite, os arquivos do dia mais antigo saem primeiro.",
       "action": "Ver armazenamento de arquivos"
+    },
+    "backups": {
+      "title": "Backups",
+      "none": "Nenhum backup registrado ainda. Rode <code>octadash backup --verify</code> no worker toda noite (cron, ou uma tarefa agendada no Coolify): faz o backup e confere que ele volta.",
+      "how": "Como configurar",
+      "noneGood": "Nenhum backup terminou ainda.",
+      "last": "Último backup {when}",
+      "lastOld": "Último backup {when}: mais de dois dias atrás",
+      "sizes": "Postgres {postgres}, ClickHouse {clickhouse}, {files, plural, one {# arquivo} other {# arquivos}}",
+      "noCheck": "Nenhum backup conferido ainda: <code>octadash verify</code> lê o último de volta sem mexer nos dados.",
+      "checkOk": "Backup {id} conferido {when}: ele volta",
+      "checkFailed": "A última conferência, {when}, falhou: {error}",
+      "checked": "Lido de volta: {postgres} tabelas do Postgres, {clickhouse} tabelas do ClickHouse",
+      "stopped": "parou sem terminar",
+      "columns": {
+        "when": "Início",
+        "kind": "O quê",
+        "result": "Resultado",
+        "detail": "Detalhe"
+      },
+      "kinds": {
+        "backup": "Backup",
+        "verify": "Conferência"
+      },
+      "results": {
+        "ok": "Feito",
+        "failed": "Falhou",
+        "running": "Rodando",
+        "stopped": "Não terminou"
+      }
     }
   },
   "getStarted": {
@@ -1495,6 +1535,7 @@
       "free_tier": "{product} · {name}: {stage, select, over {passou da franquia grátis} other {franquia grátis perto do fim}}",
       "container_down": "{product} · {name} parou",
       "container_restarting": "{product} · {name} não para de reiniciar",
+      "disk_filling": "{product} · disco {name} enchendo",
       "deploy_failed": "{product} · deploy de {name} falhou",
       "deploy_errors": "{product} · mais erros depois do deploy de {name}",
       "security_critical": "{product} · {count, plural, one {# problema novo de segurança crítico} other {# problemas novos de segurança críticos}}",
@@ -1526,6 +1567,7 @@
       "freeTier": "{stage, select, over {{name} esgotou a franquia grátis: {used, number} usados neste período, {free, number} eram grátis. O fornecedor cobra daqui em diante.} other {{name} usou {percent}% da franquia grátis: {used, number} de {free, number} neste período.}} Renova em {renews, date, ::d MMM}.",
       "containerDown": "O {platform} mostra {name} como {state} ({status}). Fecha sozinha quando ele volta a rodar saudável.",
       "containerRestarting": "{name} reiniciou {count, plural, one {# vez} other {# vezes}} em 15 minutos{reason, select, none {} other { (último: {reason})}}. Fecha depois de 15 minutos sem reinício.",
+      "diskFilling": "O disco {name} está {percent}% usado{left, select, hours {, cheio em cerca de {leftHours} h} days {, cheio em cerca de {leftDays} dias} other {}} no ritmo dos últimos três dias. Fecha quando o disco tiver espaço de novo.",
       "containerGaveUp": "O {platform} desistiu de reiniciar {name}: caiu vezes demais. Inicie de novo no {platform} quando a causa estiver resolvida.",
       "deployFailed": "O deploy de {name}{commit, select, none {} other { ({commit})}} falhou; a versão anterior continua rodando. Fecha quando um deploy seguinte terminar.",
       "deployErrors": "{after, plural, one {# erro} other {# erros}} nos {minutes} min depois que o deploy de {name} entrou no ar, {before, number} nos {minutes} min antes{fresh, plural, =0 {} one {; # erro visto pela primeira vez} other {; # erros vistos pela primeira vez}}. O deploy pode ter trazido. Fecha quando os erros voltam, quando outro deploy entra no ar, ou depois de um dia.",
@@ -1641,6 +1683,7 @@
       "free_tier": "{product} · {name}: {stage, select, over {passou da franquia grátis} other {franquia grátis perto do fim}}",
       "container_down": "{product} · {name} parou",
       "container_restarting": "{product} · {name} reiniciou sem parar",
+      "disk_filling": "{product} · disco {name} estava enchendo",
       "deploy_failed": "{product} · deploy de {name} falhou",
       "deploy_errors": "{product} · mais erros depois do deploy de {name}",
       "security_critical": "{product} · problemas novos de segurança críticos resolvidos",
@@ -1699,6 +1742,7 @@
       "free_tier": "{product}: {name} {stage, select, over {passou da franquia grátis} other {em {percent}% da franquia grátis}}",
       "container_down": "{product}: {name} parou",
       "container_restarting": "{product}: {name} não para de reiniciar",
+      "disk_filling": "{product}: disco {name} enchendo",
       "deploy_failed": "{product}: deploy de {name} falhou",
       "deploy_errors": "{product}: mais erros depois do deploy de {name}",
       "security_critical": "{product}: {count, plural, one {# problema novo de segurança crítico} other {# problemas novos de segurança críticos}}",
@@ -1727,6 +1771,7 @@
       "free_tier": "{product} {name} franquia",
       "container_down": "{product} {name} parado",
       "container_restarting": "{product} {name} reiniciando",
+      "disk_filling": "{product} disco {name}",
       "deploy_failed": "{product} deploy falhou",
       "deploy_errors": "{product} erros depois do deploy",
       "security_critical": "{product} segurança",
@@ -1755,6 +1800,7 @@
       "free_tier": "{stage, select, over {Passou da franquia grátis} other {{percent}% da franquia grátis usada}}",
       "container_down": "{name} não está rodando",
       "container_restarting": "{count, plural, one {# reinício} other {# reinícios}} em 15 min",
+      "disk_filling": "{percent}% usado{left, select, hours {, cheio em cerca de {leftHours} h} days {, cheio em cerca de {leftDays} dias} other {}}",
       "deploy_failed": "A versão anterior continua rodando",
       "deploy_errors": "O deploy pode ter trazido",
       "security_critical": "{count, plural, one {# problema crítico} other {# problemas críticos}} achados pelas checagens de segurança",
@@ -1783,6 +1829,7 @@
       "free_tier": "{stage, select, over {Passou da franquia grátis} other {{percent}% da franquia grátis usada}}",
       "container_down": "{name} não está rodando",
       "container_restarting": "{count, plural, one {# reinício} other {# reinícios}} em 15 min",
+      "disk_filling": "{percent}% usado{left, select, hours {, cheio em cerca de {leftHours} h} days {, cheio em cerca de {leftDays} dias} other {}}",
       "deploy_failed": "A versão anterior continua rodando",
       "deploy_errors": "O deploy pode ter trazido",
       "security_critical": "{count, plural, one {# problema crítico} other {# problemas críticos}} achados pelas checagens de segurança",
@@ -1811,6 +1858,7 @@
       "free_tier": "Franquia grátis",
       "container_down": "Container parou",
       "container_restarting": "Container reiniciando",
+      "disk_filling": "Disco enchendo",
       "deploy_failed": "Deploy falhou",
       "deploy_errors": "Erros depois do deploy",
       "security_critical": "Segurança, crítico",
@@ -1887,6 +1935,7 @@
     "pageviewsBack": "As visualizações voltaram ao normal em {product}",
     "freeTierRenewed": "{product}: franquia grátis de {name} renovou",
     "containerBack": "{product}: {name} voltou a rodar",
+    "diskBack": "{product}: disco {name} com espaço de novo",
     "deployBack": "{product}: {name} publicado",
     "deployErrorsBack": "{product}: erros voltaram ao normal depois do deploy de {name}",
     "securityHandled": "{product}: problemas de segurança resolvidos"
@@ -5079,6 +5128,52 @@
       "ofLimit": "{percent}% de {limit}",
       "none": "CPU e memória por container vêm do OpenTelemetry Collector lendo o Docker de cada servidor.",
       "how": "Como enviar"
+    },
+    "servers": {
+      "title": "Servidores",
+      "infoLabel": "Sobre servidores",
+      "info": "Cada servidor cujo coletor envia as métricas da máquina: CPU ocupada somando todos os núcleos e a carga do último minuto, memória, cada disco com quando enche no ritmo dos últimos três dias, e a rede entrando e saindo. Um servidor pertence ao produto cuja chave o coletor usa. A regra “Disco enchendo” abre uma emergência antes de o disco encher.",
+      "none": "CPU, memória, disco e rede de cada servidor vêm do OpenTelemetry Collector rodando nele.",
+      "how": "Como enviar",
+      "anchor": "servidores",
+      "columns": {
+        "product": "Produto",
+        "server": "Servidor",
+        "cpu": "CPU",
+        "memory": "Memória",
+        "disks": "Discos",
+        "network": "Rede"
+      },
+      "load": "carga {value}",
+      "ofTotal": "{used} de {total}",
+      "ofSize": "de {size}",
+      "fullInHours": "cheio em cerca de {hours} h neste ritmo",
+      "fullInDays": "cheio em cerca de {days, plural, one {# dia} other {# dias}} neste ritmo",
+      "perSecond": "{value}/s",
+      "in": "entrada {value}",
+      "out": "saída {value}"
+    },
+    "databases": {
+      "title": "Bancos de dados",
+      "infoLabel": "Sobre bancos de dados",
+      "info": "Cada banco Postgres que um coletor lê: o tamanho e quanto cresceu em um dia, e as conexões abertas contra o limite do servidor (em laranja a partir de 80%). Abaixo, as consultas que mais tomaram tempo nas últimas 24 horas, do pg_stat_statements.",
+      "columns": {
+        "server": "Servidor",
+        "database": "Banco",
+        "size": "Tamanho",
+        "connections": "Conexões",
+        "query": "Consulta",
+        "total": "Tempo em 24 h",
+        "calls": "Execuções",
+        "mean": "Por execução"
+      },
+      "grew": "+{value} em 24 h",
+      "shrank": "−{value} em 24 h",
+      "ofMax": "de {max}",
+      "slowTitle": "Consultas mais lentas em 24 horas",
+      "noSlow": "Nenhuma consulta lenta chegou em 24 horas. Elas precisam da extensão pg_stat_statements no banco.",
+      "ms": "{value} ms",
+      "seconds": "{value} s"
     }
   },
   "deploys": {
