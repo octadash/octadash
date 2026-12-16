@@ -7,6 +7,7 @@ import { redirect } from 'next/navigation'
 import { getTranslations } from 'next-intl/server'
 import { z } from 'zod'
 import type { FormState } from '@/components/action-form'
+import { audit } from '@/server/audit-panel'
 import { services } from '@/server/context'
 import { safeNext } from '@/server/safe-next'
 import { canManage, requireOrg } from '@/server/session'
@@ -50,6 +51,11 @@ export async function saveSsoAction(_: FormState, formData: FormData): Promise<F
   } catch (error) {
     return { error: await ssoMessage(error) }
   }
+  await audit(
+    'set_sso',
+    { name: parsed.data.issuer },
+    { domains: parsed.data.domains, default_role: parsed.data.defaultRole },
+  )
   revalidatePath('/settings/sso')
   return { done: true }
 }
@@ -60,6 +66,7 @@ export async function verifySsoAction(_: FormState, __: FormData): Promise<FormS
   const t = await getTranslations('sso')
   try {
     const result = await verifySso(org.id)
+    await audit('verify_sso_domains', {}, { verified: result.verified })
     revalidatePath('/settings/sso')
     const missing = result.domains.filter((d) => !d.found).map((d) => d.domain)
     return result.verified
@@ -78,6 +85,7 @@ export async function verifySsoAction(_: FormState, __: FormData): Promise<FormS
 export async function deleteSsoAction(_: FormState, __: FormData): Promise<FormState> {
   const { org } = await requireSsoManager()
   await deleteSso(org.id)
+  await audit('delete_sso')
   revalidatePath('/settings/sso')
   return { done: true }
 }

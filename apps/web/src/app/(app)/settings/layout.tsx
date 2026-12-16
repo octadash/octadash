@@ -9,6 +9,7 @@ import { canManage, isOwner, requireOrg } from '@/server/session'
 export default async function SettingsLayout({ children }: { children: ReactNode }) {
   const [{ org, access }, t] = await Promise.all([requireOrg(), getTranslations('settings')])
   const owner = isOwner(org.role)
+  const manager = canManage(org.role)
   // A member limited to some products sees only what is theirs: the members
   // list, the export of their products and their own profile.
   const limited = access !== null
@@ -53,6 +54,17 @@ export default async function SettingsLayout({ children }: { children: ReactNode
                   keywords: t('usageLimitsKeywords'),
                 },
               ]),
+              ...whole(
+                manager
+                  ? [
+                      {
+                        href: '/settings/audit',
+                        label: t('auditLog'),
+                        keywords: t('auditLogKeywords'),
+                      },
+                    ]
+                  : [],
+              ),
             ],
           },
           ...whole([

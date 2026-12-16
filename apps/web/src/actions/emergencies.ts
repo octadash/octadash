@@ -4,6 +4,7 @@ import { addIncidentNote, closeIncident, takeIncidents } from '@octadash/db'
 import { revalidatePath } from 'next/cache'
 import { getTranslations } from 'next-intl/server'
 import type { FormState } from '@/components/action-form'
+import { auditIncidents } from '@/server/audit-panel'
 import { services } from '@/server/context'
 import { tellLive } from '@/server/live'
 import { requireOperator } from '@/server/session'
@@ -29,6 +30,7 @@ export async function takeEmergenciesAction(_: FormState, formData: FormData): P
   if (mine.length === 0) return { error: t('notFound') }
   const taken = await takeIncidents(db, org.id, mine, user.id, new Date())
   if (taken.length > 0) await tellLive(org.id, 'incidents')
+  await auditIncidents('take_emergencies', taken)
   revalidatePath('/', 'layout')
   return { done: true }
 }
@@ -46,6 +48,7 @@ export async function addNoteAction(_: FormState, formData: FormData): Promise<F
   }
   const added = await addIncidentNote(services().db, org.id, id, user.id, body, new Date())
   if (!added) return { error: t('checkFields') }
+  await auditIncidents('add_emergency_note', [id], { note: body })
   await tellLive(org.id, 'incidents')
   revalidatePath('/', 'layout')
   return { done: true }
@@ -62,7 +65,8 @@ export async function closeEmergencyAction(_: FormState, formData: FormData): Pr
   if ((await visibleIncidents(services().db, org.id, [id])).length === 0) {
     return { error: t('notFound') }
   }
-  await closeIncident(services().db, org.id, id, user.id, note, new Date())
+  const closed = await closeIncident(services().db, org.id, id, user.id, note, new Date())
+  if (closed) await auditIncidents('close_emergency', [id], { note })
   await tellLive(org.id, 'incidents')
   revalidatePath('/', 'layout')
   return { done: true }
