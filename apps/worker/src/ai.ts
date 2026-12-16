@@ -1,3 +1,4 @@
+import { personId } from '@octadash/core'
 import type { AiCallRow, EventRow, QueuedSpan } from '@octadash/db'
 import { aiCostMicros, aiPrice } from '@octadash/integrations'
 import { customerOf } from './usage-costs'
@@ -66,6 +67,43 @@ function idOf(value: unknown): string {
   return typeof value === 'string' || typeof value === 'number' ? String(value).slice(0, 200) : ''
 }
 
+const text = (value: unknown, max = 100) =>
+  typeof value === 'string' || typeof value === 'number' ? String(value).trim().slice(0, max) : ''
+
+/** The kind of output: from the output type the span names, or the operation. */
+export function modalityOf(operation: string, outputType = ''): string {
+  const o = `${outputType} ${operation}`.toLowerCase()
+  if (o.includes('embed')) return 'embedding'
+  if (o.includes('image')) return 'image'
+  if (/speech|audio|transcri|voice|realtime/.test(o)) return 'audio'
+  return 'text'
+}
+
+/**
+ * A model other than the one asked for answered: a gateway fell back, or a
+ * router picked. A dated version of the same model (gpt-4o and
+ * gpt-4o-2024-08-06) and an `auto` request are not fallbacks.
+ */
+export function isFallback(requested: string | undefined, answered: string | undefined): boolean {
+  if (!requested || !answered) return false
+  // The model without its provider and without a date or version at the end.
+  const base = (model: string) =>
+    (model.toLowerCase().split('/').pop() ?? '').replace(
+      /[-@:](\d{4}-?\d{2}-?\d{2}|\d{3,}|v\d+(\.\d+)*|latest)$/,
+      '',
+    )
+  const a = base(requested)
+  const b = base(answered)
+  if (!a || !b || a === 'auto' || requested.toLowerCase().endsWith(':auto')) return false
+  return a !== b
+}
+
+/** A provider refusal for a rate limit: HTTP 429 or an error type that says so. */
+export function rateLimited(status: unknown, errorType: unknown): boolean {
+  if (String(status ?? '') === '429') return true
+  return typeof errorType === 'string' && /429|rate.?limit|too.?many/i.test(errorType)
+}
+
 /** UTC with milliseconds: ClickHouse reads `ai_calls.timestamp` at that precision. */
 const millis = (time: string) => time.slice(0, 23)
 
@@ -95,8 +133,20 @@ export function aiCallsFromSpans(spans: QueuedSpan[]): AiCallRow[] {
         ]),
       ),
     }
-    if (tokens.input + tokens.output === 0) continue
-    const cost = priced(model, tokens, sentCost(a))
+    const sent = sentCost(a)
+    // An image or a minute of audio may have no tokens: what it cost still counts.
+    if (tokens.input + tokens.output === 0 && sent === 0) continue
+    const cost = priced(model, tokens, sent)
+    const user = first(a, [
+      'enduser.id',
+      'user.id',
+      'octadash.person',
+      'ai.telemetry.metadata.userId',
+    ])
+    const firstChunkMs = num(a['ai.response.msToFirstChunk'])
+    const firstTokenS = num(
+      first(a, ['gen_ai.response.time_to_first_chunk', 'gen_ai.server.time_to_first_token']),
+    )
     rows.push({
       org_id: span.org_id,
       project_id: span.project_id,
@@ -123,6 +173,25 @@ export function aiCallsFromSpans(spans: QueuedSpan[]): AiCallRow[] {
       customer: customerOf(a['octadash.customer']),
       // OpenRouter Broadcast puts its generation id here; an app may too.
       generation_id: idOf(a['gen_ai.response.id']),
+      person: user ? personId(span.project_id, user) : '',
+      feature: text(first(a, ['octadash.feature', 'ai.telemetry.functionId'])),
+      session: text(
+        first(a, ['gen_ai.conversation.id', 'session.id', 'ai.telemetry.metadata.sessionId']),
+        200,
+      ),
+      agent: text(a['gen_ai.agent.name']),
+      reasoning_tokens: num(
+        first(a, [
+          'gen_ai.usage.reasoning.output_tokens',
+          'gen_ai.usage.reasoning_tokens',
+          'gen_ai.usage.output_tokens.reasoning',
+          'ai.usage.reasoningTokens',
+        ]),
+      ),
+      first_token_ms: Math.round(firstChunkMs || firstTokenS * 1000),
+      modality: modalityOf(operation, a['gen_ai.output.type']),
+      rate_limited: rateLimited(a['http.response.status_code'], a['error.type']) ? 1 : 0,
+      fallback: isFallback(a['gen_ai.request.model'], a['gen_ai.response.model']) ? 1 : 0,
     })
   }
   return rows
@@ -170,6 +239,16 @@ export function aiCallsFromEvents(events: EventRow[]): AiCallRow[] {
       span_id: typeof p.$ai_span_id === 'string' ? p.$ai_span_id : '',
       customer: customerOf(p.$customer),
       generation_id: idOf(p.$ai_response_id ?? p.$ai_generation_id),
+      // The ingest already turned the distinct id into the person hash.
+      person: event.distinct_id,
+      feature: text(p.$ai_span_name ?? p.feature),
+      session: text(p.$ai_session_id ?? event.session_id, 200),
+      agent: text(p.$ai_agent_name),
+      reasoning_tokens: num(p.$ai_reasoning_tokens),
+      first_token_ms: Math.round(num(p.$ai_time_to_first_token) * 1000),
+      modality: event.event === '$ai_embedding' ? 'embedding' : 'text',
+      rate_limited: rateLimited(p.$ai_http_status, p.$ai_error) ? 1 : 0,
+      fallback: 0,
     })
   }
   return rows

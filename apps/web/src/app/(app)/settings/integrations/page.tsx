@@ -20,6 +20,7 @@ import { type AccountGroup, type AccountSummary, loadAccounts } from '@/server/a
 import { canManage, requireWholeOrg } from '@/server/session'
 import { DeployConnections } from '@/views/deploy-connections'
 import { InfraConnections } from '@/views/infra-connections'
+import { SearchConnections } from '@/views/search-connections'
 import { StoreConnections } from '@/views/store-connections'
 import { TrackerConnections } from '@/views/tracker-connections'
 
@@ -219,6 +220,7 @@ export default async function IntegrationsPage() {
       <DeployConnections orgId={org.id} manager={manager} />
       <TrackerConnections orgId={org.id} manager={manager} />
       <StoreConnections orgId={org.id} manager={manager} />
+      <SearchConnections orgId={org.id} manager={manager} />
     </div>
   )
 }

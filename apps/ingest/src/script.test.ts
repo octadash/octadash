@@ -169,11 +169,13 @@ describe('browser script errors', () => {
 })
 
 /** The script on a page with localStorage, returning its API and what it sent and stored. */
-function consentPage(attributes: Record<string, string>) {
+function consentPage(attributes: Record<string, string> = {}) {
   const bodies: string[] = []
   const stored = new Map<string, string>()
   const attrs: Record<string, string> = { 'data-key': 'k', ...attributes }
   const window: Record<string, unknown> = {}
+  const clock = { now: 1_000_000 }
+  const listeners: [string, () => void][] = []
   const context = {
     window,
     document: {
@@ -185,7 +187,7 @@ function consentPage(attributes: Record<string, string>) {
       title: 'Home',
       referrer: '',
       visibilityState: 'visible',
-      addEventListener: () => {},
+      addEventListener: (name: string, run: () => void) => listeners.push([name, run]),
       removeEventListener: () => {},
     },
     location: { hostname: 'pagebird.com', href: 'https://pagebird.com/', protocol: 'https:' },
@@ -202,6 +204,7 @@ function consentPage(attributes: Record<string, string>) {
       bodies.push(init.body)
       return Promise.resolve()
     },
+    Date: { now: () => clock.now },
     URL,
     addEventListener: () => {},
   }
@@ -217,7 +220,15 @@ function consentPage(attributes: Record<string, string>) {
         (JSON.parse(b) as { events: { event: string; properties: Record<string, unknown> }[] })
           .events,
     )
-  return { octadash, events, stored }
+  const hide = (visible: boolean) => {
+    context.document.visibilityState = visible ? 'visible' : 'hidden'
+    for (const [name, run] of listeners) if (name === 'visibilitychange') run()
+  }
+  const navigate = (href: string) => {
+    context.location.href = href
+    context.history.pushState()
+  }
+  return { octadash, events, stored, hide, navigate, clock }
 }
 
 describe('browser script consent', () => {
@@ -258,6 +269,31 @@ describe('browser script consent', () => {
     const { events, stored } = consentPage({ 'data-visitor': 'persistent' })
     expect(events()[0]?.properties.$visitor_id).toBe('ab'.repeat(16))
     expect(stored.get('octadash_vid')).toBe('ab'.repeat(16))
+  })
+})
+
+describe('browser script time on page', () => {
+  it('sends a page leave with the visible time when the tab hides and on the next page', () => {
+    const { events, hide, navigate, clock } = consentPage()
+    const view = events()[0]?.properties.$view_id
+    expect(typeof view).toBe('string')
+    clock.now += 4_000
+    hide(false)
+    const left = events()[1]
+    expect(left?.event).toBe('$pageleave')
+    expect(left?.properties.$view_id).toBe(view)
+    expect(left?.properties.$duration_ms).toBe(4_000)
+    clock.now += 60_000
+    hide(true)
+    clock.now += 2_000
+    navigate('https://pagebird.com/pricing')
+    const [, , again, next] = events()
+    expect(again?.event).toBe('$pageleave')
+    // The minute hidden does not count.
+    expect(again?.properties.$duration_ms).toBe(6_000)
+    expect(again?.properties.$current_url).toBe('https://pagebird.com/')
+    expect(next?.event).toBe('$pageview')
+    expect(next?.properties.$view_id).not.toBe(view)
   })
 })
 

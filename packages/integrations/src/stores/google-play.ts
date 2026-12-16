@@ -168,7 +168,8 @@ export function googleAssertion(account: ServiceAccount, scope: string, now = Da
 /** One access token per account and scope, used until five minutes before it ends. */
 const tokens = new Map<string, { token: string; until: number }>()
 
-async function accessToken(
+/** An OAuth access token for the service account and scope, kept until shortly before it expires. */
+export async function googleAccessToken(
   account: ServiceAccount,
   scope: string,
   ctx: IntegrationContext,
@@ -246,7 +247,7 @@ async function call<T>(
     throw new StoreApiError('unexpected address', 0)
   const account = serviceAccountOf(config.serviceAccount)
   if (!account) throw new StoreApiError('the JSON file is not a service account key', 0)
-  const token = await accessToken(account, SCOPES[scope], ctx)
+  const token = await googleAccessToken(account, SCOPES[scope], ctx)
   const response = await ctx.fetch(url, {
     method: init.method ?? 'GET',
     headers: {
@@ -521,7 +522,7 @@ export const googlePlay = {
     const account = serviceAccountOf(config.serviceAccount)
     if (!account) return { ok: false, signedIn: false, message: 'not a service account key' }
     try {
-      await accessToken(account, SCOPES.storage, ctx)
+      await googleAccessToken(account, SCOPES.storage, ctx)
     } catch (err) {
       return { ok: false, signedIn: false, message: (err as Error).message }
     }
@@ -621,7 +622,7 @@ export const googlePlay = {
   async download(config: PlayConfig, ctx: IntegrationContext, file: PlayFile): Promise<StoreRow[]> {
     const account = serviceAccountOf(config.serviceAccount)
     if (!account) throw new StoreApiError('the JSON file is not a service account key', 0)
-    const token = await accessToken(account, SCOPES.storage, ctx)
+    const token = await googleAccessToken(account, SCOPES.storage, ctx)
     const response = await ctx.fetch(
       `${STORAGE}/b/${encodeURIComponent(config.bucket)}/o/${encodeURIComponent(file.name)}?alt=media&generation=${encodeURIComponent(file.generation)}`,
       { headers: { authorization: `Bearer ${token}` }, signal: ctx.signal },

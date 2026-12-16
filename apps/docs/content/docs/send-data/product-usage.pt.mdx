@@ -243,6 +243,31 @@ atualizado. As pessoas são contadas pelo id que o seu app manda como
 segmento. Apagar um segmento faz os alertas que usavam ele voltarem a olhar
 todo mundo.
 
+## Frequência de uso, caminhos e Estrela do Norte
+
+- **Frequência de uso**, em **Ativação e inativos**: DAU/MAU (média de pessoas
+  por dia sobre as pessoas do período inteiro) e WAU/MAU. Perto de 100% quer
+  dizer que as pessoas vêm todo dia; perto de 3%, cerca de uma vez por mês.
+- **Caminhos**, em **Uso do produto** > **Caminhos**: a partir da primeira vez
+  que cada pessoa fez um evento no período, as 3 coisas diferentes que ela fez
+  depois, ou as 3 que levaram a ele, com quantas pessoas fizeram cada caminho.
+  Visualizações de página aparecem com o endereço (`$pageview /welcome`). A
+  ferramenta `paths` devolve o mesmo.
+- **Estrela do Norte**, em **Uso do produto** > **Configurar** > **Estrela do
+  Norte** (ou `set_north_star`): o evento que melhor mostra que as pessoas veem
+  valor, contado a cada semana como pessoas que fizeram ou vezes que aconteceu.
+  O Uso do produto mostra no topo os últimos 7 dias contra os 7 anteriores, com
+  as últimas 8 semanas, e `usage` devolve.
+
+## Notas nos gráficos
+
+**Notas**, ao lado do período no Uso do produto e no Tráfego, adiciona uma nota
+em um momento ("lançamos a página de preços nova") para um produto ou para
+todos. Ela aparece como uma linha pontilhada nos gráficos desse produto e em
+**Mostrar como tabela**, para a mudança nos números ter o motivo ao lado. A hora
+é lida no fuso da organização. Uma nota para todos os produtos precisa de acesso
+a todos os produtos. No servidor MCP: `add_chart_note`, `list_chart_notes`,
+`delete_chart_note`.
 ## Clientes [#customers]
 
 Quando o app vende para empresas, nomeie o cliente nos eventos: `$customer`

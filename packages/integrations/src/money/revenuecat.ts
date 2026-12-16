@@ -189,6 +189,10 @@ function subscriptionOf(
     // RevenueCat for the real start when it can.
     startedAt: new Date(e.purchased_at_ms ?? e.event_timestamp_ms ?? 0),
     canceledAt,
+    // A trial period's end; other events leave the one Money kept.
+    ...(e.period_type === 'TRIAL' && e.expiration_at_ms
+      ? { trialEnd: new Date(e.expiration_at_ms) }
+      : {}),
     products: productsOf(e.product_id),
     tag: e.subscriber_attributes?.product?.value ?? '',
     app: e.app_id ?? '',
