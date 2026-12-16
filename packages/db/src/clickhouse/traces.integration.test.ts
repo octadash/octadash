@@ -25,9 +25,9 @@ describe.skipIf(!chUrl)('traces (needs CLICKHOUSE_URL)', () => {
   const client = chUrl ? createClickHouse(chUrl) : (undefined as never)
   // A new product each run: ClickHouse drops a block it already took.
   const project = crypto.randomUUID()
-  const slow = 'a'.repeat(31) + '1'
-  const fast = 'b'.repeat(31) + '2'
-  const health = 'c'.repeat(31) + '3'
+  const slow = `${'a'.repeat(31)}1`
+  const fast = `${'b'.repeat(31)}2`
+  const health = `${'c'.repeat(31)}3`
   const scope = {
     orgId: org,
     projectIds: [project],

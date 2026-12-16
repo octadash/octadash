@@ -54,13 +54,7 @@ export interface UsagePriceInput {
 }
 
 export type UsagePriceProblem =
-  | 'provider'
-  | 'currency'
-  | 'nothing'
-  | 'resetDay'
-  | 'warn'
-  | 'number'
-  | 'conflict'
+  'provider' | 'currency' | 'nothing' | 'resetDay' | 'warn' | 'number' | 'conflict'
 
 const norm = (text: string) => text.trim().toLowerCase()
 

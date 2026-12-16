@@ -1,14 +1,21 @@
 'use server'
 
-import { closeIncident, takeIncidents } from '@octadash/db'
+import {
+  closeIncident,
+  MANUAL_DESCRIPTION_MAX,
+  MANUAL_TITLE_MAX,
+  openManualIncident,
+  takeIncidents,
+} from '@octadash/db'
 import { revalidatePath } from 'next/cache'
+import { redirect } from 'next/navigation'
 import { getTranslations } from 'next-intl/server'
 import type { FormState } from '@/components/action-form'
 import { auditIncidents } from '@/server/audit-panel'
 import { noteOnEmergency } from '@/server/comments'
 import { services } from '@/server/context'
 import { tellLive } from '@/server/live'
-import { requireOperator } from '@/server/session'
+import { requireOperator, sees } from '@/server/session'
 import { visibleIncidents } from '@/server/visible'
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
@@ -83,4 +90,46 @@ export async function closeEmergencyAction(_: FormState, formData: FormData): Pr
   await tellLive(org.id, 'incidents')
   revalidatePath('/', 'layout')
   return { done: true }
+}
+
+/**
+ * "Open an incident": something no check sees, opened by hand on one product.
+ * Any member can. It is told on the channels and escalates like any
+ * emergency, unless the person takes it; then the page shows it.
+ */
+export async function openIncidentAction(_: FormState, formData: FormData): Promise<FormState> {
+  const t = await getTranslations('incidents.open.errors')
+  const { org, user, access } = await requireOperator()
+  const projectId = String(formData.get('product') ?? '')
+  const title = String(formData.get('title') ?? '').trim()
+  const description = String(formData.get('description') ?? '').trim()
+  const level = formData.get('level') === 'signal' ? 'signal' : 'emergency'
+  if (!UUID.test(projectId) || !sees(access, projectId)) return { error: t('product') }
+  if (!title) return { error: t('title') }
+  if (title.length > MANUAL_TITLE_MAX)
+    return { error: t('titleTooLong', { max: MANUAL_TITLE_MAX }) }
+  if (description.length > MANUAL_DESCRIPTION_MAX) {
+    return { error: t('descriptionTooLong', { max: MANUAL_DESCRIPTION_MAX }) }
+  }
+  const { db } = services()
+  const opened = await openManualIncident(db, {
+    orgId: org.id,
+    projectId,
+    userId: user.id,
+    userName: user.name,
+    title,
+    description,
+    level,
+    take: formData.get('take') === 'on',
+    at: new Date(),
+  })
+  if (!opened) return { error: t('product') }
+  const project = await db
+    .selectFrom('project')
+    .select('slug')
+    .where('id', '=', opened.project_id)
+    .executeTakeFirstOrThrow()
+  await tellLive(org.id, 'incidents')
+  revalidatePath('/', 'layout')
+  redirect(`/p/${project.slug}/emergencies/${opened.id}`)
 }

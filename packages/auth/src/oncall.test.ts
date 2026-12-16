@@ -8,16 +8,20 @@ import {
   findCalendarFeed,
   listOverrides,
   listPolicies,
+  listResponseRows,
   listSchedules,
   onCallNow,
   openIncident,
+  openManualIncident,
   peopleOf,
+  responseStats,
   rotateCalendarFeed,
   savePolicy,
   saveSchedule,
   setEscalation,
   startEscalation,
   stopCalendarFeed,
+  takeIncidents,
 } from '@octadash/db'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { migrateAll } from './migrate'
@@ -200,5 +204,87 @@ describe.skipIf(!url)('on call (needs DATABASE_URL)', () => {
     await stopCalendarFeed(db, org, users.Ana as string)
     expect(await findCalendarFeed(db, second)).toBeNull()
     expect(await findCalendarFeed(db, 'nope')).toBeNull()
+  })
+
+  it('a person opens an incident, and MTTA and MTTR count it', async () => {
+    const project = await createProject(db, org, { name: 'By hand' })
+    const at = new Date('2026-12-02T12:00:00Z')
+    const elsewhere = await openManualIncident(db, {
+      orgId: other,
+      projectId: project.id,
+      userId: users.Ana as string,
+      userName: 'Ana',
+      title: 'Not mine',
+      description: '',
+      level: 'emergency',
+      take: false,
+      at,
+    })
+    expect(elsewhere).toBeNull()
+    const opened = await openManualIncident(db, {
+      orgId: org,
+      projectId: project.id,
+      userId: users.Ana as string,
+      userName: 'Ana',
+      title: 'Checkout is charging twice',
+      description: 'A customer wrote in',
+      level: 'emergency',
+      take: false,
+      at,
+    })
+    expect(opened).toMatchObject({ kind: 'manual', acknowledged_by: null })
+    expect(opened?.data).toMatchObject({ name: 'Checkout is charging twice', by: 'Ana' })
+    const events = await db
+      .selectFrom('incident_event')
+      .select(['kind', 'user_id'])
+      .where('incident_id', '=', opened?.id as string)
+      .execute()
+    expect(events).toEqual([{ kind: 'opened', user_id: users.Ana }])
+
+    const taken = new Date(+at + 6 * 60_000)
+    await takeIncidents(db, org, [opened?.id as string], users.Bruno as string, taken)
+    await takeIncidents(
+      db,
+      org,
+      [opened?.id as string],
+      users.Ana as string,
+      new Date(+taken + 1000),
+    )
+    await db
+      .updateTable('incident')
+      .set({ resolved_at: new Date(+at + 30 * 60_000) })
+      .where('id', '=', opened?.id as string)
+      .execute()
+    const mine = await openManualIncident(db, {
+      orgId: org,
+      projectId: project.id,
+      userId: users.Bruno as string,
+      userName: 'Bruno',
+      title: 'Partner API is down',
+      description: '',
+      level: 'signal',
+      take: true,
+      at: new Date(+at + 60_000),
+    })
+    expect(mine).toMatchObject({ level: 'signal', acknowledged_by: users.Bruno })
+
+    const rows = await listResponseRows(
+      db,
+      org,
+      [project.id],
+      new Date(+at - 1000),
+      new Date(+at + 3_600_000),
+    )
+    expect(rows.map((r) => r.took_by)).toEqual([users.Bruno, users.Bruno])
+    expect(responseStats(rows)).toMatchObject({
+      count: 2,
+      taken: 2,
+      resolved: 1,
+      open: 1,
+      // 6 minutes and 1 ms (taken right after opening), halved.
+      mttaMs: 3 * 60_000 + 1,
+      mttrMs: 30 * 60_000,
+    })
+    expect(await listResponseRows(db, org, [], at, at)).toEqual([])
   })
 })

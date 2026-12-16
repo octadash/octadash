@@ -20,8 +20,7 @@ import { services } from './context'
 export type InfraError = 'platform' | 'url' | 'blocked' | 'noKey' | 'key' | 'notFound' | 'product'
 
 export type InfraResult<T = object> =
-  | ({ ok: true } & T)
-  | { ok: false; error: InfraError; message?: string }
+  ({ ok: true } & T) | { ok: false; error: InfraError; message?: string }
 
 /** What each failure means, for a person or an AI app. */
 export const INFRA_ERRORS: Record<InfraError, string> = {
