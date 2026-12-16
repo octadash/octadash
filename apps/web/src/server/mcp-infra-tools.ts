@@ -1,8 +1,10 @@
 import {
+  containerUsage,
   listConnectionResources,
   listConnections,
   listProductInfra,
   listProjects,
+  usageOf,
 } from '@octadash/db'
 import { infraPlatform } from '@octadash/integrations'
 import { z } from 'zod'
@@ -47,15 +49,16 @@ export const INFRA_TOOLS: Tool[] = [
     needs: [['monitors', 'read']],
     title: 'Containers',
     description:
-      'What the products run on the hosting platforms connected (Coolify): each app, service and database with its state (running, starting, restarting, degraded, stopped, unknown), health check, the platform status words, since when, restarts counted in the last 24 hours, whether the platform gave up restarting it, and its last deploy (status, commit, message, when). Read every minute. With a product, only its items; without one, every item of every connection, those with no product included (product null), so you can give each one its product with set_container_product. Uptime shows the same under Containers.',
+      'What the products run on the hosting platforms connected (Coolify): each app, service and database with its state (running, starting, restarting, degraded, stopped, unknown), health check, the platform status words, since when, restarts counted in the last 24 hours, whether the platform gave up restarting it, its last deploy (status, commit, message, when), and its CPU (percent of one core) and memory when the OpenTelemetry Collector sends Docker stats (null otherwise). Read every minute. With a product, only its items; without one, every item of every connection, those with no product included (product null), so you can give each one its product with set_container_product. Uptime shows the same under Containers.',
     input: z.object({
       product: z.string().optional().describe('Only this product (name or slug).'),
     }),
     async run(input, { orgId }) {
-      const { db } = services()
-      const [connections, all] = await Promise.all([
+      const { db, clickhouse } = services()
+      const [connections, all, usage] = await Promise.all([
         platformConnections(orgId),
         listProjects(db, orgId),
+        containerUsage(clickhouse, orgId).catch(() => new Map()),
       ])
       const chosen = input.product ? await oneProduct(orgId, String(input.product)) : null
       const infra = await listProductInfra(db, orgId, chosen ? [chosen.id] : all.map((p) => p.id))
@@ -81,6 +84,7 @@ export const INFRA_TOOLS: Tool[] = [
         })),
         items: items.map((r) => {
           const d = withDeploy.get(`${r.connectionId}|${r.id}`)?.lastDeploy ?? null
+          const u = usageOf(usage, r.id)
           return {
             connection: r.connectionId,
             id: r.id,
@@ -94,6 +98,10 @@ export const INFRA_TOOLS: Tool[] = [
             since: r.stateSince.toISOString(),
             restartsLastDay: r.restartsDay,
             restartsCounted: r.restarts,
+            cpuPercent: u?.cpu ?? null,
+            memoryBytes: u?.memoryBytes ?? null,
+            memoryLimitBytes: u?.memoryLimitBytes ?? null,
+            containers: u?.containers ?? null,
             gaveUp: r.gaveUp,
             url: r.url,
             link: r.link,

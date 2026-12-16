@@ -1,6 +1,7 @@
 export * from './ai'
 export * from './buckets'
 export * from './client'
+export * from './containers'
 export * from './errors'
 export * from './event-alerts'
 export * from './event-breakdown'

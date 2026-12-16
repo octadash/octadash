@@ -5002,6 +5002,8 @@
       "resources": "What it runs",
       "productName": "Product",
       "restartsDay": "Restarts (24 h)",
+      "cpu": "CPU",
+      "memory": "Memory",
       "deploy": "Last deploy"
     },
     "kinds": {
@@ -5048,7 +5050,7 @@
       "product": "That product does not exist."
     },
     "boardTitle": "Containers",
-    "boardInfo": "The apps, services and databases of these products on the hosting platforms you connected, read every minute. Restarts are the ones counted in the last 24 hours. A container that stops, keeps restarting or whose deploy fails opens an emergency or a signal (Settings, Alert rules).",
+    "boardInfo": "The apps, services and databases of these products on the hosting platforms you connected, read every minute. Restarts are the ones counted in the last 24 hours. A container that stops, keeps restarting or whose deploy fails opens an emergency or a signal (Settings, Alert rules). CPU (percent of one core) and memory come from Docker stats sent in the last 10 minutes.",
     "boardNone": "Containers on Coolify can show here, with their restarts and deploys.",
     "boardNoProduct": "A platform is connected, but none of its apps has this product yet.",
     "boardLink": "Pick the products",
@@ -5059,6 +5061,13 @@
       "failed": "Failed",
       "cancelled": "Cancelled",
       "none": "No deploy read yet"
+    },
+    "usage": {
+      "anchor": "cpu-and-memory",
+      "containers": "{count, plural, one {# container} other {# containers}}",
+      "ofLimit": "{percent}% of {limit}",
+      "none": "CPU and memory per container come from the OpenTelemetry Collector reading Docker on each server.",
+      "how": "How to send them"
     }
   },
   "deploys": {

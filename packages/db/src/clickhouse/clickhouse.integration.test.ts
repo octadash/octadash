@@ -1,6 +1,7 @@
 import { afterAll, describe, expect, it } from 'vitest'
 import { bucketStarts } from './buckets'
 import { createClickHouse, parseClickHouseUrl } from './client'
+import { containerUsage, usageOf } from './containers'
 import { insertEvents, toClickHouseTime } from './events'
 import { insertLogs } from './logs'
 import { insertMetrics } from './metrics'
@@ -812,5 +813,52 @@ describe.skipIf(!url)('clickhouse (needs CLICKHOUSE_URL)', () => {
       new Date(at.getTime() - 8 * 86_400_000),
     )
     expect(listed.map((s) => s.service)[0]).toBe('worker')
+  })
+  it('reads the latest CPU and memory of each container', async () => {
+    const now = Date.now()
+    const point = (name: string, container: string, minutesAgo: number, value: number) => ({
+      org_id: org,
+      project_id: '00000000-0000-4000-8000-0000000000d1',
+      source_id: '00000000-0000-4000-8000-0000000000d2',
+      timestamp: toClickHouseTime(new Date(now - minutesAgo * 60_000)),
+      start_timestamp: toClickHouseTime(new Date(now - minutesAgo * 60_000)),
+      name,
+      description: '',
+      unit: name.endsWith('utilization') ? '1' : 'By',
+      type: name.endsWith('utilization') ? 'gauge' : 'sum',
+      temporality: name.endsWith('utilization') ? '' : 'cumulative',
+      is_monotonic: 0,
+      service: 'otelcol-contrib',
+      scope: '',
+      attributes: {},
+      resource: { 'container.name': container },
+      value,
+      count: 0,
+      sum: null,
+      min: null,
+      max: null,
+      bucket_counts: [],
+      explicit_bounds: [],
+      extra: '',
+      flags: 0,
+      masked: 0,
+      retention_days: 3650,
+    })
+    await insertMetrics(client, [
+      point('container.cpu.utilization', 'web-qwer1234tyui5678', 3, 10),
+      point('container.cpu.utilization', 'web-qwer1234tyui5678', 1, 42.5),
+      point('container.memory.usage.total', 'web-qwer1234tyui5678', 1, 268_435_456),
+      point('container.memory.usage.limit', 'web-qwer1234tyui5678', 1, 1_073_741_824),
+      // Too old: not running any more as far as Octadash knows.
+      point('container.cpu.utilization', 'old-qwer1234tyui5678', 60, 99),
+    ])
+    const usage = await containerUsage(client, org)
+    expect(usage.has('old-qwer1234tyui5678')).toBe(false)
+    expect(usageOf(usage, 'qwer1234tyui5678')).toMatchObject({
+      cpu: 42.5,
+      memoryBytes: 268_435_456,
+      memoryLimitBytes: 1_073_741_824,
+      containers: 1,
+    })
   })
 })

@@ -68,9 +68,24 @@ closed until the item runs again.
 
 ## CPU and memory
 
-Coolify's API does not give CPU or memory per container. They will come with
-the OpenTelemetry Collector's Docker stats, sent to Octadash like any other
-[metric](/send-data/logs).
+Coolify's API does not give CPU or memory per container, so they come from the
+OpenTelemetry Collector reading Docker on each server. Run one collector per
+server (a **Docker Compose** resource in Coolify works), with the key of any
+source: the containers are matched to Coolify's items by name, whatever
+product the key belongs to.
+
+<Snippets area="container-stats" />
+
+It reads the Docker socket (read only), so the collector runs as root inside
+its container. Every 30 seconds it sends `container.cpu.utilization` (percent
+of one core: 250% is two and a half cores), `container.memory.usage.total` and
+`.limit`, network and disk, as [metrics](/send-data/logs#metrics) of that
+product. The **Containers** table then shows **CPU** and **Memory** (with the
+share of the limit, in orange from 90%) from the last 10 minutes; a Coolify
+service with several containers adds them up. A
+[metric alert](/send-data/logs#metric-alerts) on `container.memory.percent`
+with **One emergency per** `resource.container.name` warns before a container
+runs out of memory.
 
 ## Ask an assistant
 

@@ -5002,6 +5002,8 @@
       "resources": "O que roda",
       "productName": "Produto",
       "restartsDay": "Reinícios (24 h)",
+      "cpu": "CPU",
+      "memory": "Memória",
       "deploy": "Último deploy"
     },
     "kinds": {
@@ -5048,7 +5050,7 @@
       "product": "Esse produto não existe."
     },
     "boardTitle": "Containers",
-    "boardInfo": "Os apps, serviços e bancos destes produtos nas plataformas de hospedagem que você conectou, lidos a cada minuto. Reinícios são os contados nas últimas 24 horas. Um container que para, não para de reiniciar ou tem um deploy que falha abre uma emergência ou um sinal (Configurações, Regras de alerta).",
+    "boardInfo": "Os apps, serviços e bancos destes produtos nas plataformas de hospedagem que você conectou, lidos a cada minuto. Reinícios são os contados nas últimas 24 horas. Um container que para, não para de reiniciar ou tem um deploy que falha abre uma emergência ou um sinal (Configurações, Regras de alerta). CPU (percentual de um núcleo) e memória vêm do Docker stats enviado nos últimos 10 minutos.",
     "boardNone": "Containers do Coolify podem aparecer aqui, com reinícios e deploys.",
     "boardNoProduct": "Há uma plataforma conectada, mas nenhum app dela tem este produto ainda.",
     "boardLink": "Escolher os produtos",
@@ -5059,6 +5061,13 @@
       "failed": "Falhou",
       "cancelled": "Cancelado",
       "none": "Nenhum deploy lido ainda"
+    },
+    "usage": {
+      "anchor": "cpu-e-memória",
+      "containers": "{count, plural, one {# container} other {# containers}}",
+      "ofLimit": "{percent}% de {limit}",
+      "none": "CPU e memória por container vêm do OpenTelemetry Collector lendo o Docker de cada servidor.",
+      "how": "Como enviar"
     }
   },
   "deploys": {

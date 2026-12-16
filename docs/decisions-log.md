@@ -1942,3 +1942,18 @@ Stripe or another provider is down, apart from the product's own downtime.
   product aggregate (dot, uptime %, response, history bars, daily summary) needs
   a filter in each ClickHouse query; a product of its own keeps them apart
   today. Read from this server only: probes in other places skip them.
+
+## CPU and memory per container (2026-12-16)
+
+- **From Docker stats, not from Coolify**: Coolify's API has no usage numbers.
+  One OpenTelemetry Collector per server (`docker_stats` receiver, image
+  pinned in `packages/snippets/src/container-stats.ts`) sends them as ordinary
+  metrics, so they are kept, charted and alerted on like any other.
+- **Matched by name across the organization**: a server runs containers of
+  several products, but the collector sends with one source key. The
+  Containers table reads the org's metrics of the last 10 minutes and gives a
+  Coolify item every container whose `container.name` holds its id (Coolify
+  names containers after the resource uuid), adding up a service's containers.
+- **CPU is percent of one core** (Docker's own reading), memory in bytes with the
+  share of the limit. No new alert rule: a metric alert on
+  `container.memory.percent` per `resource.container.name` does it.

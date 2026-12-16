@@ -1,6 +1,8 @@
 import {
+  CONTAINER_STATS_WAYS,
   COST_TABS,
   type CostTab,
+  containerStatsSnippet,
   costSnippet,
   ERROR_PLATFORMS,
   ERROR_PLATFORMS_BY_RUNTIME,
@@ -204,6 +206,22 @@ function blocks(
           },
         ],
       }))
+    case 'container-stats':
+      return CONTAINER_STATS_WAYS.map((w) => {
+        const s = containerStatsSnippet(w, { ingestUrl: INGEST, publicKey: KEY })
+        return {
+          id: w,
+          name:
+            w === 'compose'
+              ? lang === 'pt'
+                ? 'Collector próprio (Docker Compose)'
+                : 'Its own collector (Docker Compose)'
+              : lang === 'pt'
+                ? 'Collector que já roda'
+                : 'A collector already running',
+          blocks: [{ file: s.file, code: s.code, lang: 'yaml' }],
+        }
+      })
     case 'probe':
       return PROBE_WAYS.map((w) => {
         const s = probeSnippet(w, INGEST)
@@ -333,6 +351,7 @@ interface Props {
     | 'usage'
     | 'proxy'
     | 'probe'
+    | 'container-stats'
     | 'costs'
     | 'source-maps'
     | 'source-map-env'
