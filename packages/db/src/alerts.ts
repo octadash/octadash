@@ -159,6 +159,36 @@ export const RULE_DEFAULTS = {
    */
   free_tier: { level: 'signal', params: {} },
   /**
+   * A signal crossing Money and Product usage: in the last 7 days (each charge
+   * given a day) at least `unseenCustomers` new customers paid for the first
+   * time and the product has not named them since (`$customer` on an event,
+   * AI call or cost), `unseenShare` percent or more of the new customers, in a
+   * product that names at least half again as many of them in the 4 weeks
+   * before. They may have paid and not got in. Only products that send
+   * `$customer` with the gateway's customer id. Checked every 6 hours.
+   */
+  paid_not_seen: { level: 'signal', params: { unseenCustomers: 2, unseenShare: 50 } },
+  /**
+   * A signal crossing Errors and Money: in the last 6 hours errors hit at
+   * least `checkoutPeople` people on pages of the buying path (checkout, pay,
+   * billing, plans, cart... in the address), while the product's paid charges
+   * in those hours fell `salesDrop` percent or more under the same hours of
+   * the 4 weeks before, with at least `usualSales` usual. May be stopping
+   * purchases. Checked every 15 minutes.
+   */
+  checkout_errors: {
+    level: 'signal',
+    params: { checkoutPeople: 3, salesDrop: 50, usualSales: 3 },
+  },
+  /**
+   * A signal crossing Costs and Money: paying customers whose costs in the
+   * last 30 days (AI calls and usage costs sent with `$customer`) reached
+   * `costShare` percent of what they pay a month (their subscriptions now,
+   * else what they paid in 30 days), and at least `minCost` in the
+   * organization's currency. Checked once a day.
+   */
+  customer_unprofitable: { level: 'signal', params: { costShare: 100, minCost: 5 } },
+  /**
    * A notice, not an emergency: a message for each issue seen for the first
    * time, off by default. It never reaches the strip or the timeline; it
    * closes itself, silently, once its message went out. Several new issues in

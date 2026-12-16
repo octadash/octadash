@@ -12,6 +12,7 @@ import { describe, expect, it } from 'vitest'
 const DIRECT_READS: Record<string, number> = {
   'ai.ts': 3, // aiCallsOnce itself (rows with and without an id) and aiCallPaths (counts paths)
   'money-health.ts': 1, // which customers the product named, no cost
+  'money-signals.ts': 1, // which new customers the product named, no cost
   'usage-costs.ts': 1, // customer names, no cost
 }
 

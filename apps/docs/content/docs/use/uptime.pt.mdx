@@ -193,6 +193,9 @@ um produto:
 | Alerta de evento      | um [alerta de evento](/send-data/product-usage#alertas-de-evento) passou do limite (cada alerta diz se é emergência ou sinal) | os seus alertas |
 | Alerta de métrica     | um [alerta de métrica](/send-data/logs#alertas-de-métrica) passou do limite (cada alerta diz se é emergência ou sinal) | os seus alertas |
 | Pagamentos falhando   | uma parte das cobranças em 15 minutos falhou, com um mínimo                        | 20%, 10 cobranças      |
+| Pagou e não apareceu | um sinal: clientes novos dos últimos 7 dias que pagaram e que nenhum evento, chamada de IA ou custo citou com `$customer` depois, em um produto que costuma citá-los ([Dinheiro](/pt/use/money#sinais-que-cruzam-áreas)) | 2 clientes, 50% |
+| Erros nas páginas de compra | um sinal: erros em páginas de checkout, pagamento, cobrança, planos ou carrinho atingiram algumas pessoas em 6 horas enquanto as cobranças pagas dessas horas caíram abaixo das mesmas horas das 4 semanas anteriores ([Dinheiro](/pt/use/money#sinais-que-cruzam-áreas)) | 3 pessoas, 50% abaixo, 3 vendas no normal |
+| Clientes que custam mais do que pagam | um sinal: clientes pagantes cujos custos em 30 dias chegaram a uma parte do que pagam por mês, com um mínimo ([Dinheiro](/pt/use/money#sinais-que-cruzam-áreas)) | 100%, 5 na sua moeda |
 | Custo disparado       | uma hora custou algumas vezes a hora normal, com um mínimo                         | 3 vezes, US$ 5         |
 | Franquia grátis       | um sinal: uma [franquia grátis](/pt/send-data/costs#prices-and-free-tiers) chegou à porcentagem de aviso neste período, ou acabou | a porcentagem de cada preço |
 | Erro novo             | um erro aparece pela primeira vez (um aviso, desligado por padrão)                 | desligado              |

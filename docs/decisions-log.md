@@ -1510,6 +1510,37 @@ owner or admin (or given to the `delete_person` MCP tool).
 - **Runway counts from the day of the balance** at the burn of the closed
   months; without burn it does not run out.
 
+## Diagnoses crossing Money: paid and not seen, buying pages, unprofitable customers (2026-12-16)
+
+- **Paid and not seen** is the "payment approved + account not activated"
+  diagnosis. "Activated" is read as "the product named the customer after
+  paying" (any event, AI call or cost with `$customer`), the same reading as
+  the Money card: the activation event is per person (distinct_id) and the
+  payment is per gateway customer, and most products do not tie the two on
+  the activation event. It only fires in a product whose 4 weeks before show
+  it usually names its new customers (at least 3, under half the mark
+  unseen); a product that sends `$customer` on some events only would
+  otherwise be a false alarm every week. Every 6 hours: it scans 5 weeks of
+  events with `$customer`.
+- **Errors on the buying pages** is "errors + abandoned checkout". Octadash has
+  no checkout concept, so the buying path is read from the page address (a
+  list of English and Portuguese words as a path segment), and "abandoned" is
+  read as paid charges of the last 6 hours under half of the same hours over
+  the 4 weeks before. Both must hold: errors alone are the error rules' job,
+  fewer sales alone are normal noise. Products that sell under 3 in those
+  hours are left out. Every 15 minutes; sales are read only for products with
+  errors on those pages.
+- **Customers who cost more than they pay** counts costs as Costs does (list
+  price, units without an amount at the price set) and what they pay a month
+  as their subscriptions now (so an annual plan paid 11 months ago still
+  counts), else what they paid in 30 days. Free users are out: costing money
+  without paying is a pricing question, not this signal. One signal per
+  product naming the 5 worst. Once a day.
+- **"Subscription canceled + access kept" stays out** (decided earlier): a
+  product with a free plan keeps access on purpose.
+- Rule numbers have their own names (`unseenCustomers`, `checkoutPeople`,
+  `costShare`...) because the panel labels a number by its name across rules.
+
 ## Credits used and left (2026-12-16)
 
 - **The app reports credits on its own events**: `$credits_used`,

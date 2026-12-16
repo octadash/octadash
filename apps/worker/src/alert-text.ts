@@ -119,6 +119,15 @@ interface Words {
   inactiveRose: (product: string, percent: number) => string
   inactiveCount: (count: number, expected: number, days: number) => string
   inactiveBack: (product: string) => string
+  unseenPaid: (product: string, count: number) => string
+  unseenShare: (count: number, total: number, usual: number) => string
+  unseenBack: (product: string) => string
+  checkoutErrors: (product: string, people: number) => string
+  checkoutSales: (sales: number, expected: number, hours: number) => string
+  checkoutBack: (product: string) => string
+  unprofitable: (product: string, count: number) => string
+  unprofitableTotals: (cost: string, revenue: string) => string
+  unprofitableBack: (product: string) => string
   pageviewsDropped: (product: string, percent: number) => string
   pageviewsServer: (count: number, expected: number, server: 'spans' | 'logs') => string
   pageviewsBack: (product: string) => string
@@ -258,6 +267,21 @@ const words: Record<AlertLocale, Words> = {
     inactiveCount: (c, e, d) =>
       `${c} went ${d} days without using it in the last 7 days; about ${e} a week is usual.`,
     inactiveBack: (p) => `People going inactive are back to usual on ${p}`,
+    unseenPaid: (p, c) =>
+      `${c} new customers paid for ${p} and were not seen in it after; they may not have got in`,
+    unseenShare: (c, t, u) =>
+      `${c} of ${t} new customers in the last 7 days; usually ${u}% are not seen.`,
+    unseenBack: (p) => `New customers of ${p} are seen in it again after paying`,
+    checkoutErrors: (p, n) =>
+      `Errors on the buying pages of ${p} hit ${n} people while sales fell; they may be stopping purchases`,
+    checkoutSales: (s, e, h) => `${s} paid charges in the last ${h} h; about ${e} usual.`,
+    checkoutBack: (p) => `The buying pages of ${p} are back to usual`,
+    unprofitable: (p, c) =>
+      c === 1
+        ? `A paying customer of ${p} costs more than they pay`
+        : `${c} paying customers of ${p} cost more than they pay`,
+    unprofitableTotals: (c, r) => `Costs of ${c} in 30 days against ${r} a month.`,
+    unprofitableBack: (p) => `Every paying customer of ${p} costs less than they pay again`,
     pageviewsDropped: (p, x) => `Page views dropped on ${p}: ${x}% under a usual day`,
     pageviewsServer: (c, e, s) =>
       `${c} in the last 24 hours, about ${e} expected, while the server ${s === 'spans' ? 'answered as many requests' : 'logged as much'} as usual. An ad blocker or a broken script, most likely.`,
@@ -426,6 +450,22 @@ const words: Record<AlertLocale, Words> = {
     inactiveCount: (c, e, d) =>
       `${c} ficaram ${d} dias sem usar nos últimos 7 dias; o normal é cerca de ${e} por semana.`,
     inactiveBack: (p) => `As pessoas ficando inativas voltaram ao normal em ${p}`,
+    unseenPaid: (p, c) =>
+      `${c} clientes novos pagaram ${p} e não apareceram no produto depois; pode ser que não tenham conseguido entrar`,
+    unseenShare: (c, t, u) =>
+      `${c} de ${t} clientes novos nos últimos 7 dias; o normal é ${u}% não aparecerem.`,
+    unseenBack: (p) => `Os clientes novos de ${p} voltaram a aparecer depois de pagar`,
+    checkoutErrors: (p, n) =>
+      `Erros nas páginas de compra de ${p} atingiram ${n} pessoas enquanto as vendas caíram; podem estar impedindo compras`,
+    checkoutSales: (s, e, h) =>
+      `${s} cobranças pagas nas últimas ${h} h; o normal é cerca de ${e}.`,
+    checkoutBack: (p) => `As páginas de compra de ${p} voltaram ao normal`,
+    unprofitable: (p, c) =>
+      c === 1
+        ? `Um cliente pagante de ${p} custa mais do que paga`
+        : `${c} clientes pagantes de ${p} custam mais do que pagam`,
+    unprofitableTotals: (c, r) => `Custos de ${c} em 30 dias contra ${r} por mês.`,
+    unprofitableBack: (p) => `Todo cliente pagante de ${p} voltou a custar menos do que paga`,
     pageviewsDropped: (p, x) => `Visualizações caíram em ${p}: ${x}% abaixo de um dia normal`,
     pageviewsServer: (c, e, s) =>
       `${c} nas últimas 24 horas, cerca de ${e} esperadas, enquanto o servidor ${s === 'spans' ? 'atendeu as requisições de sempre' : 'registrou os logs de sempre'}. Provavelmente um bloqueador de anúncio ou o script quebrado.`,
@@ -579,6 +619,14 @@ interface IncidentData {
   renews?: string
   /** Sign-ups dropped: sign-ups expected in the 24 hours (`count` has the real ones). */
   expected?: number
+  /** Paid and not seen: the usual percent not seen in the 4 weeks before. */
+  usual?: number
+  /** Errors on the buying path: the window in hours (`count` people, `total` sales). */
+  hours?: number
+  /** Customers who cost more than they pay: totals in minor units of `currency`. */
+  currency?: string
+  cost?: number
+  revenue?: number
   /** Page views dropped: which server signal they were compared with. */
   server?: 'spans' | 'logs'
   /** Monitor down, checked from more than one place: the places that saw it down, and how many checked. */
@@ -811,6 +859,31 @@ export function describe(
           detail: w.inactiveCount(data.count ?? 0, data.expected ?? 0, data.days ?? 14),
         }
   }
+  if (incident.kind === 'paid_not_seen') {
+    return event === 'resolve'
+      ? { title: w.unseenBack(incident.project_name), detail: '' }
+      : {
+          title: w.unseenPaid(incident.project_name, data.count ?? 0),
+          detail: w.unseenShare(data.count ?? 0, data.total ?? 0, data.usual ?? 0),
+        }
+  }
+  if (incident.kind === 'checkout_errors') {
+    return event === 'resolve'
+      ? { title: w.checkoutBack(incident.project_name), detail: '' }
+      : {
+          title: w.checkoutErrors(incident.project_name, data.count ?? 0),
+          detail: w.checkoutSales(data.total ?? 0, data.expected ?? 0, data.hours ?? 6),
+        }
+  }
+  if (incident.kind === 'customer_unprofitable') {
+    const money = (minor: number) => formatMoney(minor, data.currency ?? 'USD', locale)
+    return event === 'resolve'
+      ? { title: w.unprofitableBack(incident.project_name), detail: '' }
+      : {
+          title: w.unprofitable(incident.project_name, data.count ?? 0),
+          detail: w.unprofitableTotals(money(data.cost ?? 0), money(data.revenue ?? 0)),
+        }
+  }
   if (incident.kind === 'pageviews_dropped') {
     return event === 'resolve'
       ? {
@@ -946,6 +1019,9 @@ const PRODUCT_KINDS = new Set<string>([
   'signups_dropped',
   'pageviews_dropped',
   'people_inactive',
+  'paid_not_seen',
+  'checkout_errors',
+  'customer_unprofitable',
   'security_critical',
   'security_high',
   'security_medium',

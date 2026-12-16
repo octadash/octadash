@@ -256,6 +256,29 @@ Todo valor aparece na moeda da organização (**Configurações do Octadash** >
 **Geral**); outras moedas são convertidas pela cotação do dia. A margem, contra
 quanto o produto custa, fica em [Custos](/pt/use/costs).
 
+### Sinais que cruzam áreas
+
+Três [sinais](/pt/use/uptime#emergências-e-sinais) leem Dinheiro junto com outra
+área. Eles dizem o que pode estar acontecendo, nunca a causa, e cada um pode
+virar emergência ou ser desligado em **Regras de alerta**:
+
+- **Pagou e não apareceu**: clientes novos dos últimos 7 dias que pagaram e que
+  o produto não citou depois (a mesma leitura de "Pagaram e não apareceram no
+  produto"), pelo menos 2 e metade dos clientes novos, em um produto em que as 4
+  semanas anteriores mostram que eles costumam aparecer. Pode ser que tenham
+  pago e não conseguido entrar. Checado a cada 6 horas.
+- **Erros nas páginas de compra**: erros em páginas cujo endereço tem uma
+  palavra de compra (checkout, pagamento, pagar, assinar, assinatura, planos,
+  carrinho, comprar, pedido, e o mesmo em inglês) atingiram pelo menos 3
+  pessoas em 6 horas, enquanto as cobranças pagas dessas horas ficaram na
+  metade ou menos das mesmas horas nas 4 semanas anteriores. Checado a cada 15
+  minutos.
+- **Clientes que custam mais do que pagam**: clientes pagantes cujos custos nos
+  últimos 30 dias (chamadas de IA e custos de uso mandados com `$customer`,
+  como [Custos](/pt/send-data/costs) conta) chegaram ao que eles pagam por mês
+  (as assinaturas deles agora, senão o que pagaram em 30 dias), com pelo menos
+  5 na sua moeda. Quem usa de graça fica de fora. Checado uma vez por dia.
+
 ## Pergunte à sua IA
 
 Com um token que lê Dinheiro, o [servidor MCP](/pt/use/mcp) responde `money`:

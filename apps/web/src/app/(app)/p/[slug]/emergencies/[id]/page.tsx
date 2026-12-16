@@ -18,6 +18,7 @@ import { Badge } from '@/components/ui/badge'
 import { issueTitle } from '@/lib/errors'
 import { diskLeft, TITLE_KINDS, titleValues } from '@/lib/incident-title'
 import { infraWord } from '@/lib/infra'
+import { moneySignalSummary } from '@/lib/money-signals'
 import { describeFailure } from '@/lib/monitors'
 import { SECURITY_CHECKS } from '@/lib/security-checks'
 import { statusCodeOf } from '@/lib/uptime-board'
@@ -29,6 +30,7 @@ import { canManage, canOperate, requireOrg } from '@/server/session'
 import { incidentPagesFor } from '@/server/status-page'
 import { emergencyDraft } from '@/server/trackers'
 import { ExternalIssueLinks, OpenIssueButton } from '@/views/external-issues'
+import { MoneySignalDetails } from '@/views/money-signal-details'
 import { duration } from '@/views/overview-parts'
 
 const KINDS = TITLE_KINDS
@@ -56,6 +58,9 @@ const AREA_OF: Record<Kind | 'other', string> = {
   signups_dropped: 'usage',
   pageviews_dropped: 'traffic',
   people_inactive: 'usage',
+  paid_not_seen: 'money',
+  checkout_errors: 'money',
+  customer_unprofitable: 'costs',
   security_critical: 'security',
   security_high: 'security',
   security_medium: 'security',
@@ -425,7 +430,16 @@ export default async function EmergencyPage({
                 </span>
               </div>
               <h1 className="font-display text-3xl font-semibold">{title}</h1>
-              <p className="text-sm text-muted-foreground">{summary}</p>
+              <p className="text-sm text-muted-foreground">
+                {(open &&
+                  moneySignalSummary(
+                    kind,
+                    data,
+                    (key, values) => t(key as never, values as never),
+                    locale,
+                  )) ||
+                  summary}
+              </p>
             </div>
             {open && (
               <div className="flex flex-col items-end gap-2">
@@ -586,6 +600,8 @@ export default async function EmergencyPage({
               </Link>
             </section>
           )}
+
+          <MoneySignalDetails kind={kind} data={data} slug={slug} locale={locale} />
 
           {kind.startsWith('security_') && securityFindings.length > 0 && (
             <section

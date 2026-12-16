@@ -414,7 +414,10 @@
         "security_medium": "Problemas novos de segurança médios",
         "security_low": "Problemas novos de segurança baixos",
         "manual": "Aberto à mão: “{name}”",
-        "people_inactive": "Pessoas ficando inativas"
+        "people_inactive": "Pessoas ficando inativas",
+        "paid_not_seen": "Pagou e não apareceu",
+        "checkout_errors": "Erros nas páginas de compra",
+        "customer_unprofitable": "Clientes que custam mais do que pagam"
       },
       "more": "{count, plural, one {Mais # na página do produto} other {Mais # na página do produto}}",
       "deploy": "Deploy de {name} entrou no ar às {at}"
@@ -994,7 +997,21 @@
       "rise": "Acima do normal",
       "riseUnit": "% acima da média semanal das 4 semanas anteriores",
       "people": "Pelo menos",
-      "peopleUnit": "pessoas ficando inativas em 7 dias"
+      "peopleUnit": "pessoas ficando inativas em 7 dias",
+      "unseenCustomers": "Pelo menos",
+      "unseenCustomersUnit": "clientes novos sem aparecer em 7 dias",
+      "unseenShare": "Pelo menos",
+      "unseenShareUnit": "% dos clientes novos",
+      "checkoutPeople": "Pelo menos",
+      "checkoutPeopleUnit": "pessoas com erro em páginas de compra em 6 h",
+      "salesDrop": "Vendas abaixo do normal",
+      "salesDropUnit": "% abaixo das mesmas horas das 4 semanas anteriores",
+      "usualSales": "Pelo menos",
+      "usualSalesUnit": "cobranças pagas normais nessas 6 h",
+      "costShare": "Custos em",
+      "costShareUnit": "% do que o cliente paga por mês",
+      "minCost": "Pelo menos",
+      "minCostUnit": "em custos em 30 dias, na sua moeda"
     },
     "allChannels": "Todos os canais",
     "noChannels": "Nenhum canal ainda. Sem canal, a emergência aparece só no painel.",
@@ -1147,6 +1164,21 @@
         "title": "Pessoas ficando inativas",
         "body": "Um sinal, sem mensagem: mais pessoas de um produto ficaram inativas nos últimos 7 dias do que em uma semana normal.",
         "info": "Uma pessoa fica inativa depois dos dias de inatividade do produto (14 por padrão, na configuração do Uso do produto) sem nenhum evento. Compara os últimos 7 dias com a média semanal das 4 semanas anteriores, e só contam pessoas que o seu app identifica com distinct_id. Checado uma vez por dia; fecha quando a semana volta ao normal. Transforme em emergência para receber mensagem."
+      },
+      "paid_not_seen": {
+        "title": "Pagou e não apareceu",
+        "body": "Um sinal, sem mensagem: clientes novos pagaram e o produto não os viu depois, mais do que o normal. Pode ser que não tenham conseguido entrar.",
+        "info": "Conta clientes cuja primeira cobrança foi paga nos últimos 7 dias (com um dia de folga) e que nenhum evento, chamada de IA ou custo citou com $customer depois de pagar. Só para produtos que mandam $customer com o id do cliente no gateway, e só quando as 4 semanas anteriores mostram que eles costumam aparecer. Checado a cada 6 horas; fecha quando a parcela volta ao normal. Transforme em emergência para receber mensagem."
+      },
+      "checkout_errors": {
+        "title": "Erros nas páginas de compra",
+        "body": "Um sinal, sem mensagem: erros em páginas de checkout, pagamento, cobrança, planos ou carrinho enquanto as vendas caíram. Podem estar impedindo compras.",
+        "info": "Lê os erros das últimas 6 horas em páginas cujo endereço tem uma palavra de compra (checkout, pagamento, pagar, assinar, assinatura, planos, carrinho, comprar, pedido, e o mesmo em inglês) e compara as cobranças pagas dessas 6 horas com as mesmas horas das 4 semanas anteriores. Checado a cada 15 minutos; fecha quando os erros param ou as vendas voltam."
+      },
+      "customer_unprofitable": {
+        "title": "Clientes que custam mais do que pagam",
+        "body": "Um sinal, sem mensagem: clientes pagantes cujos custos em 30 dias chegaram ao que eles pagam por mês.",
+        "info": "Custos são as chamadas de IA e os custos de uso que o seu app manda com $customer, como Custos conta. O que o cliente paga por mês são as assinaturas dele agora, senão o que ele pagou nos últimos 30 dias. Quem usa de graça fica de fora. Checado uma vez por dia; fecha quando nenhum cliente pagante passa."
       }
     },
     "legend": "Níveis",
@@ -1623,7 +1655,10 @@
       "security_medium": "{product} · {count, plural, one {# problema novo de segurança médio} other {# problemas novos de segurança médios}}",
       "security_low": "{product} · {count, plural, one {# problema novo de segurança baixo} other {# problemas novos de segurança baixos}}",
       "manual": "{product} · {name}",
-      "people_inactive": "{product} · pessoas ficando inativas"
+      "people_inactive": "{product} · pessoas ficando inativas",
+      "paid_not_seen": "{product} · pagou e não apareceu",
+      "checkout_errors": "{product} · erros nas páginas de compra",
+      "customer_unprofitable": "{product} · clientes que custam mais do que pagam"
     },
     "httpStatus": "HTTP {code}",
     "summary": {
@@ -1655,7 +1690,10 @@
       "serviceSilentFixed": "Nada de {service} desde {time}: nenhum log, trace ou métrica, e ele está ajustado para avisar depois de {minutes} min sem dados. Fecha sozinha quando ele voltar a enviar.",
       "security": "As checagens diárias acharam {count, plural, one {este problema} other {estes problemas}}. Fecha sozinho quando cada um for corrigido (a próxima checagem vê) ou aceito como risco em Segurança.",
       "manual": "{by} abriu à mão. Só acaba quando alguém encerrar.",
-      "peopleInactive": "{count} pessoas ficaram {days} dias sem usar o produto nos últimos 7 dias; o normal é cerca de {expected} por semana."
+      "peopleInactive": "{count} pessoas ficaram {days} dias sem usar o produto nos últimos 7 dias; o normal é cerca de {expected} por semana.",
+      "paidNotSeen": "{count} de {total} clientes novos que pagaram nos últimos 7 dias não apareceram no produto depois de pagar; o normal é {usual}% não aparecerem. Pode ser que tenham pago e não conseguido entrar.",
+      "checkoutErrors": "Erros nas páginas de compra atingiram {people} pessoas nas últimas {hours} h, e {sales} cobranças foram pagas contra cerca de {expected} no normal. Podem estar impedindo compras.",
+      "customerUnprofitable": "{count, plural, one {# cliente pagante custou} other {# clientes pagantes custaram}} {cost} em 30 dias e {count, plural, one {paga} other {pagam}} {revenue} por mês."
     },
     "onIt": "{name} está cuidando · desde {time}",
     "nobody": "Ninguém cuidando ainda",
@@ -1774,7 +1812,10 @@
       "security_medium": "{product} · problemas novos de segurança médios resolvidos",
       "security_low": "{product} · problemas novos de segurança baixos resolvidos",
       "manual": "{product} · {name}",
-      "people_inactive": "{product} · pessoas ficando inativas"
+      "people_inactive": "{product} · pessoas ficando inativas",
+      "paid_not_seen": "{product} · pagou e não apareceu",
+      "checkout_errors": "{product} · erros nas páginas de compra",
+      "customer_unprofitable": "{product} · clientes que custam mais do que pagam"
     },
     "spike": {
       "title": "Issues por trás do pico",
@@ -1802,6 +1843,24 @@
     "findings": {
       "title": "O que as checagens acharam",
       "all": "Todos os achados de segurança de {product}"
+    },
+    "moneySignal": {
+      "paid_not_seen": {
+        "title": "Quem pagou e não apareceu",
+        "hint": "Dinheiro lista cada cobrança em \"Pagaram e não apareceram no produto\", com o id dela no gateway. Confira se o acesso é liberado depois do pagamento (webhook, e-mail, criação da conta).",
+        "link": "Ver em Dinheiro"
+      },
+      "checkout_errors": {
+        "title": "Páginas de compra com erro",
+        "hint": "As páginas com mais erros. Abra Erros para ver o que falhou e desde qual versão.",
+        "link": "Ver os erros"
+      },
+      "customer_unprofitable": {
+        "title": "Clientes acima",
+        "hint": "Custos dos últimos 30 dias contra o que cada um paga por mês. Um limite no plano ou um preço maior pode caber.",
+        "link": "Ver custos por cliente",
+        "line": "{cost} em custos · paga {revenue} por mês"
+      }
     }
   },
   "strip": {
@@ -1834,7 +1893,10 @@
       "security_medium": "{product}: {count, plural, one {# problema novo de segurança médio} other {# problemas novos de segurança médios}}",
       "security_low": "{product}: {count, plural, one {# problema novo de segurança baixo} other {# problemas novos de segurança baixos}}",
       "manual": "{product}: {name}",
-      "people_inactive": "{product}: pessoas ficando inativas"
+      "people_inactive": "{product}: pessoas ficando inativas",
+      "paid_not_seen": "{product}: pagou e não apareceu",
+      "checkout_errors": "{product}: erros nas páginas de compra",
+      "customer_unprofitable": "{product}: clientes custam mais do que pagam"
     },
     "short": {
       "monitor_down": "{product} fora do ar",
@@ -1864,7 +1926,10 @@
       "security_medium": "{product} segurança",
       "security_low": "{product} segurança",
       "manual": "{product} {name}",
-      "people_inactive": "{product} pessoas ficando inativas"
+      "people_inactive": "{product} pessoas ficando inativas",
+      "paid_not_seen": "{product} pagou e não apareceu",
+      "checkout_errors": "{product} páginas de compra",
+      "customer_unprofitable": "{product} clientes acima do custo"
     },
     "detail": {
       "monitor_down": "Monitor “{name}”: {reason}",
@@ -1894,7 +1959,10 @@
       "security_medium": "{count, plural, one {# problema médio} other {# problemas médios}} achados pelas checagens de segurança",
       "security_low": "{count, plural, one {# problema baixo} other {# problemas baixos}} achados pelas checagens de segurança",
       "manual": "Aberto por {by}",
-      "people_inactive": "{count} em 7 dias, o normal é cerca de {expected}"
+      "people_inactive": "{count} em 7 dias, o normal é cerca de {expected}",
+      "paid_not_seen": "{count} de {total} clientes novos em 7 dias",
+      "checkout_errors": "{count} pessoas atingidas, {total} vendas contra cerca de {expected}",
+      "customer_unprofitable": "{count} clientes pagantes"
     },
     "detailNoReason": {
       "monitor_down": "Monitor “{name}” não responde",
@@ -1924,7 +1992,10 @@
       "security_medium": "{count, plural, one {# problema médio} other {# problemas médios}} achados pelas checagens de segurança",
       "security_low": "{count, plural, one {# problema baixo} other {# problemas baixos}} achados pelas checagens de segurança",
       "manual": "Aberto por {by}",
-      "people_inactive": "{count} em 7 dias, o normal é cerca de {expected}"
+      "people_inactive": "{count} em 7 dias, o normal é cerca de {expected}",
+      "paid_not_seen": "{count} de {total} clientes novos em 7 dias",
+      "checkout_errors": "{count} pessoas atingidas, {total} vendas contra cerca de {expected}",
+      "customer_unprofitable": "{count} clientes pagantes"
     },
     "kind": {
       "monitor_down": "Fora do ar",
@@ -1954,7 +2025,10 @@
       "security_medium": "Segurança, médio",
       "security_low": "Segurança, baixo",
       "manual": "Aberto à mão",
-      "people_inactive": "Pessoas ficando inativas"
+      "people_inactive": "Pessoas ficando inativas",
+      "paid_not_seen": "Pagou e não apareceu",
+      "checkout_errors": "Erros nas páginas de compra",
+      "customer_unprofitable": "Clientes que custam mais do que pagam"
     },
     "count": "{count, plural, one {# emergência} other {# emergências}}",
     "countProducts": "{count} emergências em {products} produtos",
