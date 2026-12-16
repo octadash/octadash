@@ -96,6 +96,33 @@ settings** > **Alert rules**, for every product or one.
 An **Error spike** emergency also says when a production deploy went live in
 the hour before it.
 
+## Fewer sign-ups after a deploy
+
+The **Fewer sign-ups after a deploy** rule is a signal that comes on by
+default for products with [sign-ups](/send-data/product-usage#your-sign-up-event). Once
+the hours it watches after a production deploy are over, it compares the
+sign-ups in them with the same hours on each of the 7 days before:
+
+| Number | Seed | Meaning |
+| ------ | ---- | ------- |
+| Watch | 2 hours | Hours after each deploy |
+| Below usual | 60% | Sign-ups in those hours fell this much under the average of the days before |
+| At least | 5 sign-ups | Fewer usually in those hours and it is not judged, so 2 becoming 0 says nothing |
+
+Only the last of two deploys inside those hours is judged. It says the deploy
+**may** have broken sign-up, and ends when sign-ups come back, when a later
+production deploy goes live, or after a day.
+
+## New security finding after a deploy
+
+The **New security finding after a deploy** rule is a signal that comes on by
+default. A critical or high [security finding](/use/security) first seen
+within a day after a production deploy of its product went live raises it,
+naming the deploy and the findings, and saying the deploy **may** have exposed
+them. A product checked for less than a day before the deploy is left out, so
+its first check never blames a deploy. One signal per deploy; it ends when its
+findings are fixed or accepted as a risk.
+
 ## Ask an assistant
 
 The [MCP server](/use/mcp) has `deploys` (every deploy from every source, with

@@ -4,8 +4,10 @@ import { migrateToLatest } from './migrate'
 import { createMonitor } from './monitors'
 import { createProject } from './projects'
 import {
+  countOpenFindings,
   listFindings,
   markSecurityRun,
+  newSevereFindings,
   productsDueForSecurity,
   recordFindings,
   securityKey,
@@ -196,5 +198,39 @@ describe.skipIf(!url)('security findings (needs DATABASE_URL)', () => {
     expect(
       await syncSecurityIncidents(db, { orgId: org, projectId: shop, at: day(13), fresh }),
     ).toBe(false)
+  })
+
+  it('lists new severe findings with when the product was first checked', async () => {
+    const shop = (await createProject(db, org, { name: 'Deploy Shop' })).id
+    await createMonitor(db, org, shop, {
+      kind: 'site',
+      name: 'Site',
+      url: 'https://deploy.example.com',
+      intervalSeconds: 60,
+      graceSeconds: 0,
+    })
+    await recordFindings(db, {
+      orgId: org,
+      projectId: shop,
+      at: day(20),
+      assets: ['https://deploy.example.com'],
+      ran: [{ check: 'hsts', asset: 'https://deploy.example.com' }],
+      found: [
+        { check: 'hsts', asset: 'https://deploy.example.com', severity: 'high', monitorId: null },
+      ],
+    })
+    const found = (await newSevereFindings(db, day(19))).filter((f) => f.projectId === shop)
+    expect(found).toHaveLength(1)
+    expect(found[0]).toMatchObject({ check: 'hsts', severity: 'high', firstSeenAt: day(20) })
+    expect(found[0]?.checkedSince).toBeInstanceOf(Date)
+    expect(await newSevereFindings(db, day(21))).toEqual([])
+    const ids = found.map((f) => f.id)
+    expect(await countOpenFindings(db, ids)).toBe(1)
+    await setFindingAccepted(db, org, ids[0] as string, {
+      accepted: true,
+      reason: 'Behind a proxy',
+    })
+    expect(await countOpenFindings(db, ids)).toBe(0)
+    expect(await countOpenFindings(db, [])).toBe(0)
   })
 })

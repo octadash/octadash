@@ -12,6 +12,7 @@ import {
   compileLogQuery,
   convertMinor,
   costTotalsByTag,
+  countOpenFindings,
   type createClickHouse,
   crosses,
   currencyDigits,
@@ -67,6 +68,7 @@ import {
   metricCrosses,
   metricValues,
   NOTICE_KINDS,
+  newSevereFindings,
   openChatMessages,
   openIncident,
   type PageviewNormal,
@@ -97,6 +99,8 @@ import {
   setChatState,
   setProjectDomains,
   signupNormals,
+  signupsAround,
+  signupTraffic,
   startEscalation,
   stopChatMessage,
   subdomainScanDue,
@@ -1498,6 +1502,270 @@ export function createAlerts(deps: AlertsDeps) {
     }
   }
 
+  /** What a deploy said about itself, for a diagnosis to name it. */
+  function deployData(d: Awaited<ReturnType<typeof listDeploys>>[number]) {
+    return {
+      deploy: d.id,
+      name: d.name,
+      source: d.source,
+      version: d.version,
+      commit: d.commit,
+      message: d.message.slice(0, 300),
+      author: d.author,
+      link: d.url,
+      live: deployAt(d).toISOString(),
+    }
+  }
+
+  /**
+   * "Deploy and fewer sign-ups": each production deploy, once its `after` hours
+   * are over, has its sign-ups in them compared with the same hours of the 7 days
+   * before. Like "Deploy brought errors", only the last deploy of a product in
+   * the window is judged, and the text says the deploy may have broken
+   * sign-up, never that it did.
+   */
+  async function checkDeploySignups() {
+    const at = now()
+    const deploys = (
+      await listDeploys(deps.db, {
+        orgId: null,
+        projectIds: null,
+        from: new Date(at.getTime() - DEPLOY_SIGNAL_MAX_MS - DEPLOY_LOOK_GRACE_MS),
+        to: at,
+        statuses: ['finished'],
+        limit: 1000,
+      })
+    ).filter((d) => isProductionEnvironment(d.environment))
+    const changed = new Set<string>()
+    const signups = deploys.length > 0 ? await listSignupEvents(deps.db, null) : null
+    for (const d of deploys) {
+      if (!signups) break
+      const rule = await ruleFor(deps.db, d.orgId, d.projectId, 'deploy_signups')
+      if (rule.level === 'off') continue
+      const windowMs = signupHours(rule.params) * 3_600_000
+      const live = deployAt(d)
+      const end = live.getTime() + windowMs
+      if (end > at.getTime() || end < at.getTime() - DEPLOY_LOOK_GRACE_MS) continue
+      if (
+        deploys.some(
+          (o) =>
+            o.projectId === d.projectId &&
+            o.id !== d.id &&
+            deployAt(o).getTime() > live.getTime() &&
+            deployAt(o).getTime() < end,
+        )
+      )
+        continue
+      const key = `deploy:${d.id}:signups`
+      if (await incidentKeyUsed(deps.db, key)) continue
+      const around = await signupsAround(
+        deps.clickhouse,
+        { orgId: d.orgId, projectId: d.projectId },
+        { from: live, to: new Date(end) },
+        signups,
+      )
+      const judged = signupsFell(around, rule.params)
+      if (!judged.fell) continue
+      const incident = await openIncident(deps.db, {
+        orgId: d.orgId,
+        projectId: d.projectId,
+        kind: 'deploy_signups',
+        dedupeKey: key,
+        data: {
+          ...deployData(d),
+          hours: windowMs / 3_600_000,
+          count: around.now,
+          expected: Math.round(judged.expected * 10) / 10,
+          percent: judged.percent,
+        },
+        at,
+      })
+      if (incident) changed.add(d.orgId)
+    }
+
+    // What ended: sign-ups back within the rule, a later deploy, or a day.
+    for (const open of await listOpenIncidentData(deps.db, 'deploy_signups')) {
+      const data = (open.data ?? {}) as { live?: string; hours?: number }
+      const live = data.live ? new Date(data.live) : open.started_at
+      const windowMs = (data.hours ?? 2) * 3_600_000
+      const rule = await ruleFor(deps.db, open.org_id, open.project_id, 'deploy_signups')
+      const later = await listDeploys(deps.db, {
+        orgId: open.org_id,
+        projectIds: [open.project_id],
+        from: new Date(live.getTime() + 1),
+        to: at,
+        statuses: ['finished'],
+        limit: 5,
+      })
+      let over = at.getTime() - open.started_at.getTime() > DEPLOY_SIGNAL_MAX_MS
+      over ||= later.some((d) => isProductionEnvironment(d.environment))
+      if (!over) {
+        const recent = await signupsAround(
+          deps.clickhouse,
+          { orgId: open.org_id, projectId: open.project_id },
+          { from: new Date(at.getTime() - windowMs), to: at },
+          await listSignupEvents(deps.db, open.org_id, [open.project_id]),
+        )
+        over = !signupsFell(recent, rule.params).fell
+      }
+      if (over && (await resolveIncident(deps.db, open.dedupe_key, at))) changed.add(open.org_id)
+    }
+    if (changed.size > 0) {
+      await wake()
+      await tell(changed, 'incidents')
+    }
+  }
+
+  /**
+   * "Deploy and a new security finding": critical and high findings first
+   * seen within a day after a production deploy of their product went live,
+   * on a product whose checks ran before it (its oldest site or health monitor
+   * is older than the deploy by a day), so a product's first check does not
+   * blame a deploy. One signal per deploy, naming its findings; it ends when
+   * none of them is still open.
+   */
+  async function checkDeploySecurity() {
+    const at = now()
+    const findings = await newSevereFindings(
+      deps.db,
+      new Date(at.getTime() - 2 * DEPLOY_SIGNAL_MAX_MS),
+    )
+    const changed = new Set<string>()
+    const byDeploy = new Map<
+      string,
+      { deploy: Awaited<ReturnType<typeof listDeploys>>[number]; found: typeof findings }
+    >()
+    for (const f of findings) {
+      const deploys = (
+        await listDeploys(deps.db, {
+          orgId: f.orgId,
+          projectIds: [f.projectId],
+          from: new Date(f.firstSeenAt.getTime() - DEPLOY_SIGNAL_MAX_MS),
+          to: f.firstSeenAt,
+          statuses: ['finished'],
+          limit: 20,
+        })
+      ).filter(
+        (d) =>
+          isProductionEnvironment(d.environment) &&
+          deployAt(d).getTime() < f.firstSeenAt.getTime() &&
+          f.checkedSince !== null &&
+          f.checkedSince.getTime() <= deployAt(d).getTime() - DEPLOY_SIGNAL_MAX_MS,
+      )
+      // The newest deploy before it: the one that may have exposed it.
+      const d = deploys.sort((a, b) => deployAt(b).getTime() - deployAt(a).getTime())[0]
+      if (!d) continue
+      const entry = byDeploy.get(d.id) ?? { deploy: d, found: [] }
+      entry.found.push(f)
+      byDeploy.set(d.id, entry)
+    }
+    for (const { deploy: d, found } of byDeploy.values()) {
+      const rule = await ruleFor(deps.db, d.orgId, d.projectId, 'deploy_security')
+      if (rule.level === 'off') continue
+      const key = `deploy:${d.id}:security`
+      if (await incidentKeyUsed(deps.db, key)) continue
+      const incident = await openIncident(deps.db, {
+        orgId: d.orgId,
+        projectId: d.projectId,
+        kind: 'deploy_security',
+        dedupeKey: key,
+        data: {
+          ...deployData(d),
+          count: found.length,
+          critical: found.filter((f) => f.severity === 'critical').length,
+          findingIds: found.map((f) => f.id),
+          findings: found.slice(0, 5).map((f) => ({
+            check: f.check,
+            asset: f.asset.slice(0, 300),
+            severity: f.severity,
+          })),
+        },
+        at,
+      })
+      if (incident) changed.add(d.orgId)
+    }
+    for (const open of await listOpenIncidentData(deps.db, 'deploy_security')) {
+      const ids = ((open.data ?? {}) as { findingIds?: string[] }).findingIds ?? []
+      if (
+        (await countOpenFindings(deps.db, ids)) === 0 &&
+        (await resolveIncident(deps.db, open.dedupe_key, at))
+      )
+        changed.add(open.org_id)
+    }
+    if (changed.size > 0) {
+      await wake()
+      await tell(changed, 'incidents')
+    }
+  }
+
+  /**
+   * "Visits but no sign-ups": no sign-up in the last `span` hours while page
+   * views kept their pace (see `quietSignups`). Each span in use is read once
+   * for every product.
+   */
+  async function checkSignupTraffic() {
+    const at = now()
+    const [signups, open, saved] = await Promise.all([
+      listSignupEvents(deps.db, null),
+      listOpenIncidentKeys(deps.db, 'traffic_no_signups'),
+      deps.db
+        .selectFrom('alert_rule')
+        .select('params')
+        .where('kind', '=', 'traffic_no_signups')
+        .execute(),
+    ])
+    const spans = new Set<number>([RULE_SPAN_DEFAULT])
+    for (const row of saved) {
+      const span = (row.params as Record<string, number> | null)?.span
+      if (typeof span === 'number') spans.add(signupSpan({ span }))
+    }
+    const bySpan = new Map<number, Awaited<ReturnType<typeof signupTraffic>>>()
+    for (const span of spans)
+      bySpan.set(span, await signupTraffic(deps.clickhouse, at, span, signups))
+    const keyOf = (projectId: string) => `usage:${projectId}:signups:traffic`
+    const openKeys = new Set(open.map((row) => row.dedupe_key))
+    const products = new Map<string, string>()
+    for (const rows of bySpan.values()) for (const r of rows) products.set(r.projectId, r.orgId)
+    const changed = new Set<string>()
+    const seen = new Set<string>()
+    for (const [projectId, orgId] of products) {
+      const key = keyOf(projectId)
+      const rule = await ruleFor(deps.db, orgId, projectId, 'traffic_no_signups')
+      const span = signupSpan(rule.params)
+      const row = bySpan.get(span)?.find((r) => r.projectId === projectId)
+      if (!row) continue
+      seen.add(key)
+      const judged = quietSignups(row, rule.params)
+      const quiet = rule.level !== 'off' && judged.quiet
+      if (quiet && !openKeys.has(key)) {
+        const opened = await openIncident(deps.db, {
+          orgId,
+          projectId,
+          kind: 'traffic_no_signups',
+          dedupeKey: key,
+          data: {
+            hours: span,
+            views: row.views,
+            usualViews: Math.round(judged.usualViews),
+            expected: Math.round(judged.expected * 10) / 10,
+          },
+          at,
+        })
+        if (opened) changed.add(orgId)
+      } else if (!quiet && openKeys.has(key)) {
+        if (await resolveIncident(deps.db, key, at)) changed.add(orgId)
+      }
+    }
+    for (const row of open) {
+      if (!seen.has(row.dedupe_key) && (await resolveIncident(deps.db, row.dedupe_key, at)))
+        changed.add(row.org_id)
+    }
+    if (changed.size > 0) {
+      await wake()
+      await tell(changed, 'incidents')
+    }
+  }
+
   /**
    * "New issue": one notice per issue seen for the first time, for products
    * whose rule sends it (off by default). The notice goes out with the next
@@ -2587,6 +2855,9 @@ export function createAlerts(deps: AlertsDeps) {
     checkSeo,
     checkErrorSpikes,
     checkDeployErrors,
+    checkDeploySignups,
+    checkDeploySecurity,
+    checkSignupTraffic,
     checkKeyEvents,
     checkServices,
     checkLogAlerts,
@@ -2616,6 +2887,9 @@ export async function registerAlertJobs(boss: PgBoss, alerts: Alerts, log: Logge
   await boss.schedule(ALERT_QUEUES.security, '*/10 * * * *')
   await boss.work(ALERT_QUEUES.security, async () => {
     await alerts.checkSecurity().catch((err) => log.warn({ err }, 'security checks failed'))
+    await alerts
+      .checkDeploySecurity()
+      .catch((err) => log.warn({ err }, 'deploy security check failed'))
   })
   await boss.createQueue(ALERT_QUEUES.seo)
   await boss.schedule(ALERT_QUEUES.seo, '5-59/10 * * * *')
@@ -2632,6 +2906,9 @@ export async function registerAlertJobs(boss: PgBoss, alerts: Alerts, log: Logge
   await boss.work(ALERT_QUEUES.errors, async () => {
     await alerts.checkErrorSpikes().catch((err) => log.warn({ err }, 'error spike check failed'))
     await alerts.checkDeployErrors().catch((err) => log.warn({ err }, 'deploy errors check failed'))
+    await alerts
+      .checkDeploySignups()
+      .catch((err) => log.warn({ err }, 'deploy sign-ups check failed'))
   })
   await boss.createQueue(ALERT_QUEUES.usage)
   await boss.schedule(ALERT_QUEUES.usage, '* * * * *')
@@ -2675,6 +2952,9 @@ export async function registerAlertJobs(boss: PgBoss, alerts: Alerts, log: Logge
   await boss.schedule(ALERT_QUEUES.signups, '7 * * * *')
   await boss.work(ALERT_QUEUES.signups, async () => {
     await alerts.checkSignups().catch((err) => log.warn({ err }, 'sign-ups check failed'))
+    await alerts
+      .checkSignupTraffic()
+      .catch((err) => log.warn({ err }, 'visits without sign-ups check failed'))
   })
   await boss.createQueue(ALERT_QUEUES.logins)
   await boss.schedule(ALERT_QUEUES.logins, '7 * * * *')
@@ -2873,6 +3153,54 @@ export async function inBatches<T, R>(
     results.push(...(await Promise.all(items.slice(i, i + size).map(work))))
   }
   return results
+}
+
+/** The hours "Deploy and fewer sign-ups" watches: 1 to 24. */
+export function signupHours(params: Record<string, number>) {
+  return Math.min(24, Math.max(1, Math.round(params.after ?? 2)))
+}
+
+/** The span "Visits but no sign-ups" reads: 1 to 24 hours. */
+export function signupSpan(params: Record<string, number>) {
+  return Math.min(24, Math.max(1, Math.round(params.span ?? RULE_SPAN_DEFAULT)))
+}
+
+const RULE_SPAN_DEFAULT = 6
+
+/**
+ * True when the sign-ups of a window fell `fall` percent or more under the
+ * average of the same window on the days before, with at least `expect` of
+ * them expected (so a product going from 2 to 0 is not judged).
+ */
+export function signupsFell(
+  around: { now: number; before: number[] },
+  params: Record<string, number>,
+): { fell: boolean; expected: number; percent: number } {
+  const expected =
+    around.before.length > 0 ? around.before.reduce((a, b) => a + b, 0) / around.before.length : 0
+  const fall = params.fall ?? 60
+  const percent = expected > 0 ? Math.round(((expected - around.now) / expected) * 100) : 0
+  const fell = expected >= (params.expect ?? 5) && around.now <= expected * (1 - fall / 100)
+  return { fell, expected, percent }
+}
+
+/**
+ * True when a product had no sign-up in its span while page views kept at
+ * least `traffic` percent of the same hours on the 7 days before, and at
+ * least `expect` sign-ups were expected in them.
+ */
+export function quietSignups(
+  row: { signups: number; views: number; signupsBefore: number; viewsBefore: number },
+  params: Record<string, number>,
+): { quiet: boolean; expected: number; usualViews: number } {
+  const expected = row.signupsBefore / 7
+  const usualViews = row.viewsBefore / 7
+  const quiet =
+    row.signups === 0 &&
+    expected >= (params.expect ?? 3) &&
+    usualViews > 0 &&
+    row.views >= usualViews * ((params.traffic ?? 70) / 100)
+  return { quiet, expected, usualViews }
 }
 
 /** GitHub's REST API as the worker's code host. */

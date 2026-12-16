@@ -101,6 +101,20 @@ cadastros esperados, para um produto pequeno que vai de 2 para 1 não virar
 "−50%". Os dois números, e transformar em emergência que manda mensagem, ficam
 em **Regras de alerta**.
 
+## Visitas sem cadastro
+
+As pessoas continuam chegando e ninguém se cadastra: costuma ser formulário,
+botão ou API de cadastro quebrados, e aparece horas antes de **Cadastros
+caíram**. A cada hora o Octadash compara as últimas 6 horas com as mesmas horas
+dos 7 dias anteriores. Sem nenhum cadastro nelas, com as visualizações em 70% ou
+mais do normal e pelo menos 3 cadastros normalmente nessas horas, ele abre um
+sinal que diz que o cadastro **pode** estar quebrado. Termina no próximo
+cadastro, ou quando as visualizações também caem. As horas, a parte do tráfego
+e o mínimo ficam em **Regras de alerta**.
+
+Um [deploy](/pt/use/deploys#menos-cadastros-depois-de-um-deploy) de produção
+seguido de menos cadastros tem um sinal próprio.
+
 ## Um evento de perto
 
 Abra um evento da lista de **Uso do produto** para vê-lo sozinho: quantas vezes
