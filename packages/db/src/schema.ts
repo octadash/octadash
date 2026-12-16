@@ -303,10 +303,13 @@ export interface SurveyTable {
   id: string
   org_id: string
   project_id: string
-  kind: 'nps' | 'csat' | 'feedback'
+  kind: 'nps' | 'csat' | 'feedback' | 'choice'
   question: string
   after_days: ColumnType<number, number | undefined, number>
   active: ColumnType<boolean, boolean | undefined, boolean>
+  options: ColumnType<string[], string[] | undefined, string[]>
+  page: string | null
+  segment_id: string | null
   created_by: string | null
   created_at: CreatedAt
   updated_at: ColumnType<Date, Date | undefined, Date>

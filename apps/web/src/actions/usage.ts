@@ -325,8 +325,9 @@ export async function saveNorthStarAction(_: FormState, formData: FormData): Pro
 }
 
 /**
- * "New survey" and "Edit": its kind, the question and, for NPS and CSAT, the
- * days after someone's first visit before it is asked. Owners and admins:
+ * "New survey" and "Edit": its kind, the question, the options of a multiple
+ * choice, the page and segment it is limited to and, for all but the feedback
+ * button, the days after someone's first visit before it is asked. Owners and admins:
  * a survey shows on the product's own site.
  */
 export async function saveSurveyAction(_: FormState, formData: FormData): Promise<FormState> {
@@ -338,6 +339,9 @@ export async function saveSurveyAction(_: FormState, formData: FormData): Promis
   const question = String(formData.get('question') ?? '')
   const afterDays = Number(formData.get('afterDays') ?? 0)
   const active = formData.get('active') === 'on'
+  const options = String(formData.get('options') ?? '').split('\n')
+  const page = String(formData.get('page') ?? '')
+  const segmentId = String(formData.get('segment') ?? '') || null
   const { db } = services()
   const id = String(formData.get('id') ?? '') || undefined
   if (id) {
@@ -349,20 +353,24 @@ export async function saveSurveyAction(_: FormState, formData: FormData): Promis
       db,
       found.org.id,
       found.project.id,
-      { kind, question, afterDays, active },
+      { kind, question, afterDays, active, options, page, segmentId },
       found.user.id,
       id,
     )
   } catch (err) {
     if (err instanceof SurveyError) {
-      return { error: err.code === 'too_many' ? t('tooMany') : t('checkFields') }
+      if (err.code === 'too_many') return { error: t('tooMany') }
+      if (err.code === 'options' || err.code === 'page' || err.code === 'segment') {
+        return { error: t(`errors.${err.code}`) }
+      }
+      return { error: t('checkFields') }
     }
     throw err
   }
   await audit(
     'save_survey',
     { id: id ?? null, name: question.slice(0, 80), projectId: found.project.id },
-    { kind, afterDays, active },
+    { kind, afterDays, active, page: page.trim() || null, segmentId },
   )
   revalidatePath(`/p/${found.project.slug}/usage`, 'layout')
   return { done: true }

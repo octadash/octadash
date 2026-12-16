@@ -4,7 +4,7 @@ import { createClickHouse } from './client'
 import { eventAlertValues } from './event-alerts'
 import { migrateClickHouse } from './migrate'
 import { insertPersonUpdates } from './people'
-import { segmentSize } from './segments'
+import { segmentMembers, segmentSize } from './segments'
 import { funnelSteps, usageTotals } from './usage'
 
 const chUrl = process.env.CLICKHOUSE_URL
@@ -95,6 +95,13 @@ describe.skipIf(!chUrl)('segments (needs CLICKHOUSE_URL)', () => {
         projectId: project,
       }),
     ).toBe(1)
+  })
+
+  it('lists the hashes of the people, for surveys shown to a segment', async () => {
+    expect((await segmentMembers(client, org, did(1))).sort()).toEqual(
+      [who('ana'), who('bia')].sort(),
+    )
+    expect(await segmentMembers(client, org, did(1), new Date(), 1)).toHaveLength(1)
   })
 
   it('reads the newest value of a profile property', async () => {

@@ -11,10 +11,16 @@
  *   only where storing is allowed: always without `data-consent`, after
  *   `consent(true)` with `required` or `storage`. A score opens an optional
  *   comment box.
+ * - Choice: one of the survey's options, shown like NPS and CSAT.
  * - Feedback: a "Feedback" button in the corner of every page opens a text
  *   box; the page goes with the text. `data-feedback-button="off"` hides the
  *   button and the site opens the box from its own menu with
  *   `window.octadash.feedback()`.
+ *
+ * Which surveys apply comes with every answer of the ingest (`q.surveys`, a
+ * survey limited to a page or to a segment's people only where and to whom it
+ * applies), and `q.update()` runs again after each: a single-page app moving
+ * to another path, or a person identified, can bring or take a survey.
  *
  * It sends `survey shown`, `survey dismissed` and `survey sent` through the
  * browser script (same session, person and consent), with PostHog's property
@@ -59,6 +65,7 @@ const SOURCE = `(function () {
     'fieldset{border:0;margin:0;padding:0;min-width:0}legend,.l{font-weight:600;padding:0 24px 8px 0}' +
     '.s{display:flex;flex-wrap:wrap;gap:4px}.s label{flex:1 0 26px;position:relative}' +
     '.s input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}' +
+    '.o label{display:flex;gap:8px;align-items:center;padding:6px 8px;border:1px solid #c9c9cf;border-radius:6px;margin-top:4px;cursor:pointer}.o input{margin:0}.o input:focus-visible{outline:3px solid #2563eb;outline-offset:2px}' +
     '.s span{display:block;text-align:center;padding:6px 0;border:1px solid #c9c9cf;border-radius:6px}' +
     '.s input:checked+span{background:#1d1d1f;color:#fff;border-color:#1d1d1f}' +
     '.s input:focus-visible+span,button:focus-visible,textarea:focus-visible{outline:3px solid #2563eb;outline-offset:2px}' +
@@ -68,7 +75,7 @@ const SOURCE = `(function () {
     '.go{font:inherit;font-weight:600;padding:6px 14px;border-radius:6px;border:0;background:#1d1d1f;color:#fff;cursor:pointer}' +
     '.x{position:absolute;top:8px;right:8px;width:32px;height:32px;font:20px/1 system-ui,sans-serif;border:0;background:none;color:inherit;cursor:pointer;border-radius:6px}' +
     '.h{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}' +
-    '@media (prefers-color-scheme:dark){.p,.b{color:#f2f2f5;background:#1f1f23;border-color:#4a4a52}.s span,textarea{border-color:#4a4a52}.e{color:#b4b4bc}.s input:checked+span,.go{background:#f2f2f5;color:#1f1f23}}';
+    '@media (prefers-color-scheme:dark){.p,.b{color:#f2f2f5;background:#1f1f23;border-color:#4a4a52}.s span,.o label,textarea{border-color:#4a4a52}.e{color:#b4b4bc}.s input:checked+span,.go{background:#f2f2f5;color:#1f1f23}}';
 
   var host = document.createElement('div');
   host.setAttribute('data-private', '');
@@ -105,10 +112,27 @@ const SOURCE = `(function () {
     panel = make('div', { class: 'p', role: 'dialog', 'aria-labelledby': id });
     var form = make('form', { novalidate: '' });
     panel.appendChild(form);
-    var score = survey.kind === 'feedback' ? null : survey.kind === 'nps' ? [0, 10, T.low, T.high] : [1, 5, T.bad, T.good];
+    var choice = survey.kind === 'choice';
+    var score = survey.kind === 'feedback' || choice ? null : survey.kind === 'nps' ? [0, 10, T.low, T.high] : [1, 5, T.bad, T.good];
     var box;
     var picked = null;
-    if (score) {
+    if (choice) {
+      var list = make('fieldset');
+      list.appendChild(make('legend', { id: id }, survey.question));
+      var opts = make('div', { class: 'o' });
+      (survey.options || []).forEach(function (text) {
+        var label = make('label');
+        var input = make('input', { type: 'radio', name: 'v', value: text });
+        label.appendChild(input);
+        label.appendChild(make('span', {}, text));
+        opts.appendChild(label);
+      });
+      list.appendChild(opts);
+      form.appendChild(list);
+      opts.addEventListener('change', function (e) {
+        picked = e.target.value;
+      });
+    } else if (score) {
       var set = make('fieldset', { 'aria-describedby': id + 'e' });
       set.appendChild(make('legend', { id: id }, survey.question));
       var row = make('div', { class: 's' });
@@ -153,16 +177,16 @@ const SOURCE = `(function () {
     });
     form.addEventListener('submit', function (e) {
       e.preventDefault();
-      var text = box.value.trim();
-      if (score && picked === null) {
+      var text = box ? box.value.trim() : '';
+      if ((score || choice) && picked === null) {
         form.querySelector('input').focus();
         return;
       }
-      if (!score && !text) {
+      if (!score && !choice && !text) {
         box.focus();
         return;
       }
-      var props = { $survey_id: survey.id, $survey_response: score ? picked : text };
+      var props = { $survey_id: survey.id, $survey_response: score || choice ? picked : text };
       if (score && text) props.$survey_response_1 = text;
       q.send('survey sent', props);
       var done = make('p', { role: 'status', tabindex: '-1' }, T.thanks);
@@ -189,31 +213,48 @@ const SOURCE = `(function () {
   }
 
   var feedback = null;
-  var due = null;
-  var now = Date.now();
-  q.surveys.forEach(function (s) {
-    if (s.kind === 'feedback') feedback = s;
-    else if (!due && canAsk && !state.d[s.id] && now - state.f >= s.after_days * 86400000) due = s;
-  });
-  if (feedback) {
-    q.open = function () {
-      show(feedback, true);
-    };
-    if (q.button) {
+  var timer = 0;
+  q.open = function () {
+    if (feedback) show(feedback, true);
+  };
+  function applies(survey) {
+    return (q.surveys || []).some(function (s) {
+      return s.id === survey.id;
+    });
+  }
+  q.update = function () {
+    feedback = null;
+    var due = null;
+    var now = Date.now();
+    (q.surveys || []).forEach(function (s) {
+      if (s.kind === 'feedback') feedback = feedback || s;
+      else if (!due && canAsk && !state.d[s.id] && now - state.f >= s.after_days * 86400000) due = s;
+    });
+    if (feedback && q.button && !button) {
       button = make('button', { type: 'button', class: 'b' }, T.feedback);
       button.addEventListener('click', q.open);
       root.appendChild(button);
+      if (panel) button.hidden = true;
+    } else if (!feedback && button) {
+      root.removeChild(button);
+      button = null;
     }
-    if (q.wanted) q.open();
-  }
-  if (due) {
-    setTimeout(function () {
-      if (panel || document.visibilityState === 'hidden') return;
-      state.d[due.id] = 1;
-      keep();
-      show(due, false);
-    }, 3000);
-  }
+    if (feedback && q.wanted) {
+      q.wanted = false;
+      q.open();
+    }
+    if (due && !timer) {
+      timer = setTimeout(function () {
+        timer = 0;
+        // Gone when the person moved to a page it is not for.
+        if (panel || document.visibilityState === 'hidden' || !applies(due)) return;
+        state.d[due.id] = 1;
+        keep();
+        show(due, false);
+      }, 3000);
+    }
+  };
+  q.update();
 })();
 `
 

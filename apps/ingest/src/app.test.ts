@@ -1,5 +1,5 @@
 import { gzipSync } from 'node:zlib'
-import { MemoryHeartbeats, MemorySalts, MemorySink } from '@octadash/queue'
+import { MemoryHeartbeats, MemorySalts, MemorySink, MemorySurveyAudience } from '@octadash/queue'
 import { describe, expect, it } from 'vitest'
 import { createApp, MAX_BODY_BYTES } from './app'
 import { staticResolver } from './keys'
@@ -15,7 +15,20 @@ const NPS = {
   kind: 'nps' as const,
   question: 'How likely are you to recommend us?',
   after_days: 7,
+  options: [],
+  page: null,
 }
+const PRICING = {
+  ...NPS,
+  id: '00000000-0000-4000-8000-0000000000e2',
+  kind: 'choice' as const,
+  question: 'What stopped you?',
+  options: ['Price', 'Features'],
+  page: '/pricing*',
+}
+const PAYING = { ...NPS, id: '00000000-0000-4000-8000-0000000000e3', segment: 'seg-1' }
+const TARGETED = '8'.repeat(32)
+const PRICING_ONLY = '7'.repeat(32)
 const TOKEN = 'T'.repeat(32)
 const MONITOR = '00000000-0000-4000-8000-0000000000c1'
 const scope = {
@@ -28,6 +41,8 @@ const scope = {
 function setup() {
   const sink = new MemorySink()
   const pings = new MemoryHeartbeats()
+  const audience = new MemorySurveyAudience()
+  audience.lists.set(PAYING.id, new Set([personId(scope.project_id, 'user-42')]))
   const app = createApp({
     sink,
     keys: staticResolver({
@@ -36,12 +51,15 @@ function setup() {
       [SERVER]: { ...scope, platform: 'node' },
       [CLICKS]: { ...scope, click_capture: true },
       [SURVEYS]: { ...scope, surveys: [NPS] },
+      [TARGETED]: { ...scope, surveys: [NPS, PRICING, PAYING] },
+      [PRICING_ONLY]: { ...scope, surveys: [PRICING] },
     }),
     heartbeats: {
       resolver: { resolve: async (token) => (token === TOKEN ? MONITOR : null) },
       store: pings,
     },
     salts: new MemorySalts(),
+    surveyAudience: audience,
     now: () => 1_795_000_000_000,
   })
   const post = (body: unknown, headers: Record<string, string> = {}) =>
@@ -259,6 +277,36 @@ describe('ingest app', () => {
       $survey_response: 4,
       $survey_response_1: 'Write me at [email]',
     })
+  })
+
+  it('answers only the surveys for the page and the segments the person is in', async () => {
+    const { post } = setup()
+    const at = (path: string, distinct_id?: string) => ({
+      key: TARGETED,
+      events: [
+        {
+          event: '$pageview',
+          distinct_id,
+          properties: { $current_url: `https://pagebird.com${path}` },
+        },
+      ],
+    })
+    const ids = async (body: unknown) =>
+      ((await (await post(body)).json()) as { surveys: { id: string }[] }).surveys.map((s) => s.id)
+    expect(await ids(at('/'))).toEqual([NPS.id])
+    expect(await ids(at('/pricing/team'))).toEqual([NPS.id, PRICING.id])
+    expect(await ids(at('/', 'user-7'))).toEqual([NPS.id])
+    expect(await ids(at('/', 'user-42'))).toEqual([NPS.id, PAYING.id])
+    // The segment id never reaches the page.
+    const answer = (await (await post(at('/', 'user-42'))).json()) as { surveys: object[] }
+    expect(answer.surveys.every((s) => !('segment' in s))).toBe(true)
+    // Without a page address, the page does not narrow the list.
+    expect(await ids({ key: TARGETED, events: [{ event: 'signup' }] })).toEqual([
+      NPS.id,
+      PRICING.id,
+    ])
+    // A page with none of them still gets a list, so the script puts away the last page's.
+    expect(await ids({ ...at('/'), key: PRICING_ONLY })).toEqual([])
   })
 
   it('allows cross-origin calls from SDKs', async () => {

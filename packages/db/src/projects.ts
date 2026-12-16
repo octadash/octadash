@@ -175,7 +175,8 @@ export function findIngestKey(db: Db, publicKey: string) {
         // The product's active surveys, for the browser script.
         sql<ScriptSurvey[] | null>`(
           select json_agg(json_build_object('id', s.id, 'kind', s.kind,
-            'question', s.question, 'after_days', s.after_days) order by s.created_at)
+            'question', s.question, 'after_days', s.after_days, 'options', s.options,
+            'page', s.page, 'segment', s.segment_id) order by s.created_at)
           from survey s where s.project_id = source_key.project_id and s.active)`.as('surveys'),
       ])
       .where('source_key.public_key', '=', publicKey)

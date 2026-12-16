@@ -2,10 +2,12 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { createDb } from './client'
 import { migrateToLatest } from './migrate'
 import { createProject, findIngestKey } from './projects'
+import { deleteSegment, saveSegment } from './segments'
 import { createSource } from './sources'
 import {
   deleteSurvey,
   getSurvey,
+  listSegmentedSurveys,
   listSurveys,
   MAX_SURVEYS,
   SurveyError,
@@ -57,7 +59,15 @@ describe.skipIf(!url)('surveys (needs DATABASE_URL)', () => {
       null,
     )
     expect((await findIngestKey(db, key))?.surveys).toEqual([
-      { id: box, kind: 'feedback', question: 'Ideas?', after_days: 0 },
+      {
+        id: box,
+        kind: 'feedback',
+        question: 'Ideas?',
+        after_days: 0,
+        options: [],
+        page: null,
+        segment: null,
+      },
     ])
     expect(await setSurveyActive(db, other, nps ?? '', true)).toBe(false)
     expect(await setSurveyActive(db, org, nps ?? '', true)).toBe(true)
@@ -80,6 +90,52 @@ describe.skipIf(!url)('surveys (needs DATABASE_URL)', () => {
     await expect(
       saveSurvey(db, org, shop.id, { kind: 'nps', question: 'One more' }, null),
     ).rejects.toBeInstanceOf(SurveyError)
+
+    // A page and a segment of the same product; deleting the segment turns the survey off.
+    const paying = await saveSegment(
+      db,
+      org,
+      shop.id,
+      { name: 'Paying', rule: { kind: 'did', event: 'paid', days: 30, times: 1 } },
+      null,
+    )
+    const elsewhere = await createProject(db, org, { name: 'Elsewhere' })
+    const theirs = await saveSegment(
+      db,
+      org,
+      elsewhere.id,
+      { name: 'Theirs', rule: { kind: 'did', event: 'paid', days: 30, times: 1 } },
+      null,
+    )
+    const choice = {
+      kind: 'choice' as const,
+      question: 'What stopped you?',
+      options: ['Price', 'Features'],
+      page: '/pricing*',
+      active: true,
+    }
+    await expect(
+      saveSurvey(db, org, shop.id, { ...choice, segmentId: theirs ?? '' }, null, nps ?? ''),
+    ).rejects.toBeInstanceOf(SurveyError)
+    await saveSurvey(db, org, shop.id, { ...choice, segmentId: paying }, null, nps ?? '')
+    expect((await findIngestKey(db, key))?.surveys?.[0]).toEqual({
+      id: nps,
+      kind: 'choice',
+      question: 'What stopped you?',
+      after_days: 0,
+      options: ['Price', 'Features'],
+      page: '/pricing*',
+      segment: paying,
+    })
+    expect((await listSegmentedSurveys(db)).filter((s) => s.orgId === org)).toEqual([
+      {
+        id: nps,
+        orgId: org,
+        segment: { kind: 'did', event: 'paid', days: 30, times: 1, projectId: shop.id },
+      },
+    ])
+    expect(await deleteSegment(db, org, paying ?? '')).toBe(true)
+    expect(await getSurvey(db, org, nps ?? '')).toMatchObject({ active: false, segmentId: null })
 
     expect(await deleteSurvey(db, other, box ?? '')).toBe(false)
     expect(await deleteSurvey(db, org, box ?? '')).toBe(true)

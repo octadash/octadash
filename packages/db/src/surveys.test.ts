@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { csatOf, npsOf } from './clickhouse/surveys'
-import { SurveyError, surveyInputOf } from './surveys'
+import { SurveyError, surveyInputOf, surveyPageMatches } from './surveys'
 
 describe('surveyInputOf', () => {
   it('trims the question and drops the days of a feedback button', () => {
@@ -9,10 +9,42 @@ describe('surveyInputOf', () => {
       question: 'Recommend us?',
       afterDays: 7,
       active: false,
+      options: [],
+      page: null,
+      segmentId: null,
     })
     expect(
       surveyInputOf({ kind: 'feedback', question: 'Ideas?', afterDays: 30, active: true }),
-    ).toEqual({ kind: 'feedback', question: 'Ideas?', afterDays: 0, active: true })
+    ).toMatchObject({ kind: 'feedback', question: 'Ideas?', afterDays: 0, active: true })
+  })
+
+  it('keeps the options of a multiple choice question, and only there', () => {
+    const choice = { kind: 'choice' as const, question: 'Why?' }
+    expect(surveyInputOf({ ...choice, options: [' Price ', 'Features', ''] }).options).toEqual([
+      'Price',
+      'Features',
+    ])
+    expect(surveyInputOf({ kind: 'nps', question: 'Ok?', options: ['A', 'B'] }).options).toEqual([])
+    expect(() => surveyInputOf({ ...choice, options: ['Only one'] })).toThrow(SurveyError)
+    expect(() => surveyInputOf({ ...choice, options: ['Same', 'same'] })).toThrow(SurveyError)
+    expect(() => surveyInputOf({ ...choice, options: 'abcdefg'.split('') })).toThrow(SurveyError)
+    expect(() => surveyInputOf({ ...choice, options: ['A', 'x'.repeat(81)] })).toThrow(SurveyError)
+  })
+
+  it('takes a page as a path, with * for any part', () => {
+    const nps = { kind: 'nps' as const, question: 'Ok?' }
+    expect(surveyInputOf({ ...nps, page: ' /pricing* ' }).page).toBe('/pricing*')
+    expect(surveyInputOf({ ...nps, page: '' }).page).toBeNull()
+    expect(surveyInputOf({ ...nps, page: '/' }).page).toBe('/')
+    for (const page of ['pricing', '/a b', '/*', `/${'x'.repeat(200)}`]) {
+      expect(() => surveyInputOf({ ...nps, page })).toThrow(SurveyError)
+    }
+    expect(surveyPageMatches('/pricing*', '/pricing')).toBe(true)
+    expect(surveyPageMatches('/pricing*', '/pricing/team')).toBe(true)
+    expect(surveyPageMatches('/blog/*/edit', '/blog/a/b/edit')).toBe(true)
+    expect(surveyPageMatches('/pricing', '/pricing/team')).toBe(false)
+    expect(surveyPageMatches('/a.b', '/axb')).toBe(false)
+    expect(surveyPageMatches(null, '/anything')).toBe(true)
   })
 
   it('refuses what makes no sense', () => {

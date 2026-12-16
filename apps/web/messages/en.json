@@ -9829,7 +9829,7 @@
     "title": "Surveys",
     "back": "Product usage",
     "infoLabel": "About surveys",
-    "info": "The Octadash script shows them on the product's site. NPS asks how likely people are to recommend the product (0 to 10); CSAT asks how satisfied they are (1 to 5). Each is asked once per person, some days after their first visit, and only where the site may store that it asked (always, unless the script waits for consent). The feedback button opens a text box on every page. Answers are events of the product, so they stay when a survey is deleted.",
+    "info": "The Octadash script shows them on the product's site. NPS asks how likely people are to recommend the product (0 to 10); CSAT asks how satisfied they are (1 to 5). Each is asked once per person, some days after their first visit, and only where the site may store that it asked (always, unless the script waits for consent). Multiple choice asks one of a few options the same way. The feedback button opens a text box on every page. Any of them can be limited to one page or to the people of a segment. Answers are events of the product, so they stay when a survey is deleted.",
     "intro": "Ask the people who use {product} what they think, without another tool.",
     "new": "New survey",
     "newTitle": "New survey",
@@ -9840,19 +9840,22 @@
     "kinds": {
       "nps": "NPS (0 to 10)",
       "csat": "CSAT (1 to 5)",
-      "feedback": "Feedback button"
+      "feedback": "Feedback button",
+      "choice": "Multiple choice"
     },
     "kindHints": {
       "nps": "Net Promoter Score: % of 9 and 10 minus % of 0 to 6. After a score, people may add a comment.",
       "csat": "Satisfaction: the average and the share of 4 and 5. After a score, people may add a comment.",
-      "feedback": "A Feedback button on every page opens a text box; the page goes with the message. The site can also open it from its own menu with window.octadash.feedback()."
+      "feedback": "A Feedback button on every page opens a text box; the page goes with the message. The site can also open it from its own menu with window.octadash.feedback().",
+      "choice": "One of 2 to 6 options, asked like NPS and CSAT. Results count each option."
     },
     "question": "Question",
     "questionHint": "What people read, up to 200 characters.",
     "placeholders": {
       "nps": "How likely are you to recommend us to a friend?",
       "csat": "How satisfied are you with the product?",
-      "feedback": "What could we do better?"
+      "feedback": "What could we do better?",
+      "choice": "What almost stopped you from signing up?"
     },
     "afterDays": "Days after the first visit",
     "afterDaysHint": "0 asks on the first visit. Each person is asked once.",
@@ -9864,7 +9867,10 @@
     },
     "rule": {
       "score": "Asked once per person, {days, plural, =0 {on the first visit} one {# day after the first visit} other {# days after the first visit}}.",
-      "feedback": "Feedback button on every page."
+      "feedback": "Feedback button on every page.",
+      "page": "Only on {page}.",
+      "segment": "Only for {segment}.",
+      "segmentGone": "Only for a deleted segment."
     },
     "save": "Save",
     "create": "Create",
@@ -9884,7 +9890,8 @@
       "satisfied": "Satisfied (4 and 5)",
       "messages": "Messages",
       "shown": "Times shown",
-      "rate": "Answer rate"
+      "rate": "Answer rate",
+      "options": "Answers by option"
     },
     "figuresNote": "In the last {days} days. NPS goes from -100 to 100.",
     "comments": {
@@ -9902,6 +9909,27 @@
       "body": "Create an NPS or CSAT question, or a feedback button. It shows on the product's site through the Octadash script once it is on.",
       "bodyViewer": "An owner or admin creates surveys. They show on the product's site through the Octadash script."
     },
-    "install": "Surveys need the Octadash browser script on the site (Traffic or Product usage). A site can hide them with data-surveys=\"off\" on the script tag, or hide only the feedback button with data-feedback-button=\"off\"."
+    "install": "Surveys need the Octadash browser script on the site (Traffic or Product usage). A site can hide them with data-surveys=\"off\" on the script tag, or hide only the feedback button with data-feedback-button=\"off\".",
+    "options": "Options",
+    "optionsHint": "One per line, 2 to 6, up to 80 characters each.",
+    "page": "Only on the page",
+    "pageHint": "Leave empty for every page. A path such as /pricing; * stands for any part, as in /docs/*. A single-page app counts each path it moves to.",
+    "segment": "Only for people in",
+    "segmentHint": "Segments count people the app identified. The list of who is in it is refreshed every 10 minutes. Deleting the segment turns the survey off.",
+    "everyone": "Everyone",
+    "noSegments": "No segments yet. Create one in Product usage › Segments.",
+    "errors": {
+      "options": "A multiple choice question needs 2 to 6 different options of up to 80 characters.",
+      "page": "A page starts with / (such as /pricing or /docs/*), with no spaces, up to 200 characters.",
+      "segment": "Choose a segment of this product."
+    },
+    "optionShare": "{count, plural, one {# answer} other {# answers}} ({share}%)",
+    "weekly": {
+      "title": "NPS by week",
+      "week": "Week of",
+      "nps": "NPS",
+      "answers": "Answers",
+      "few": "The line appears with answers in two weeks or more."
+    }
   }
 }

@@ -25,6 +25,7 @@ import {
   listActiveMonitors,
   listDismissedAreas,
   listProjects,
+  listSegmentedSurveys,
   listUptimeLocations,
   logRetention,
   orgsWithBundles,
@@ -35,6 +36,7 @@ import {
   recordWatcherPing,
   saveArtifactBundle,
   saveDeploy,
+  segmentMembers,
   setMonitorStatus,
   staleArtifactBundles,
   touchArtifactBundles,
@@ -47,6 +49,7 @@ import {
   ValkeyProbes,
   ValkeyServicesHeard,
   ValkeyStorageStatus,
+  ValkeySurveyAudience,
 } from '@octadash/queue'
 import { storageFromEnv } from '@octadash/storage'
 import { checkPort, checkUrl, diagnose } from '@octadash/uptime'
@@ -66,6 +69,7 @@ import { createRdap } from './security-checks'
 import { createReleaseKeeper, createSymbolicator, registerSourceMapJobs } from './source-maps'
 import { createStores, registerStoreJobs } from './stores'
 import { createSummaries, registerSummaryJob } from './summary'
+import { registerSurveyJobs } from './survey-audience'
 import { startUptime, UptimeScheduler } from './uptime'
 import { pingUrl, startWatcher, Watcher } from './watcher'
 import { startWriters } from './writers'
@@ -143,6 +147,13 @@ await registerCostJobs(boss, createCosts({ db, secret: env.OCTADASH_SECRET, log 
 await registerInfraJobs(boss, createInfra({ db, secret: env.OCTADASH_SECRET, log, boss, live }))
 await registerStoreJobs(boss, createStores({ db, clickhouse, secret: env.OCTADASH_SECRET, log }))
 await registerPlayJobs(boss, createPlay({ db, clickhouse, secret: env.OCTADASH_SECRET, log }))
+const surveyAudience = new ValkeySurveyAudience(valkey)
+await registerSurveyJobs(boss, {
+  listSurveys: () => listSegmentedSurveys(db),
+  members: (survey) => segmentMembers(clickhouse, survey.orgId, survey.segment),
+  write: (id, people) => surveyAudience.write(id, people),
+  log,
+})
 await registerSearchConsoleJobs(
   boss,
   createSearchConsole({ db, clickhouse, secret: env.OCTADASH_SECRET, log }),

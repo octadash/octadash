@@ -9829,7 +9829,7 @@
     "title": "Pesquisas",
     "back": "Uso do produto",
     "infoLabel": "Sobre as pesquisas",
-    "info": "O script do Octadash mostra as pesquisas no site do produto. O NPS pergunta o quanto a pessoa recomendaria o produto (0 a 10); o CSAT pergunta o quanto ela está satisfeita (1 a 5). Cada uma é feita uma vez por pessoa, alguns dias depois da primeira visita, e só onde o site pode guardar que já perguntou (sempre, a não ser que o script espere o consentimento). O botão de feedback abre uma caixa de texto em toda página. As respostas são eventos do produto, então ficam mesmo se a pesquisa for apagada.",
+    "info": "O script do Octadash mostra as pesquisas no site do produto. O NPS pergunta o quanto a pessoa recomendaria o produto (0 a 10); o CSAT pergunta o quanto ela está satisfeita (1 a 5). Cada uma é feita uma vez por pessoa, alguns dias depois da primeira visita, e só onde o site pode guardar que já perguntou (sempre, a não ser que o script espere o consentimento). A múltipla escolha pergunta uma entre poucas opções do mesmo jeito. O botão de feedback abre uma caixa de texto em toda página. Qualquer uma pode valer só para uma página ou para as pessoas de um segmento. As respostas são eventos do produto, então ficam mesmo se a pesquisa for apagada.",
     "intro": "Pergunte a quem usa {product} o que acha, sem outra ferramenta.",
     "new": "Nova pesquisa",
     "newTitle": "Nova pesquisa",
@@ -9840,19 +9840,22 @@
     "kinds": {
       "nps": "NPS (0 a 10)",
       "csat": "CSAT (1 a 5)",
-      "feedback": "Botão de feedback"
+      "feedback": "Botão de feedback",
+      "choice": "Múltipla escolha"
     },
     "kindHints": {
       "nps": "Net Promoter Score: % de notas 9 e 10 menos % de 0 a 6. Depois da nota, a pessoa pode deixar um comentário.",
       "csat": "Satisfação: a média e a parte de notas 4 e 5. Depois da nota, a pessoa pode deixar um comentário.",
-      "feedback": "Um botão Feedback em toda página abre uma caixa de texto; a página vai junto com a mensagem. O site também pode abrir pelo próprio menu com window.octadash.feedback()."
+      "feedback": "Um botão Feedback em toda página abre uma caixa de texto; a página vai junto com a mensagem. O site também pode abrir pelo próprio menu com window.octadash.feedback().",
+      "choice": "Uma de 2 a 6 opções, perguntada como NPS e CSAT. O resultado conta cada opção."
     },
     "question": "Pergunta",
     "questionHint": "O que a pessoa lê, até 200 caracteres.",
     "placeholders": {
       "nps": "Qual a chance de você nos recomendar a um amigo?",
       "csat": "Quanto você está satisfeito com o produto?",
-      "feedback": "O que podemos melhorar?"
+      "feedback": "O que podemos melhorar?",
+      "choice": "O que quase impediu você de se cadastrar?"
     },
     "afterDays": "Dias depois da primeira visita",
     "afterDaysHint": "0 pergunta já na primeira visita. Cada pessoa responde uma vez.",
@@ -9864,7 +9867,10 @@
     },
     "rule": {
       "score": "Feita uma vez por pessoa, {days, plural, =0 {na primeira visita} one {# dia depois da primeira visita} other {# dias depois da primeira visita}}.",
-      "feedback": "Botão de feedback em toda página."
+      "feedback": "Botão de feedback em toda página.",
+      "page": "Só em {page}.",
+      "segment": "Só para {segment}.",
+      "segmentGone": "Só para um segmento apagado."
     },
     "save": "Salvar",
     "create": "Criar",
@@ -9884,7 +9890,8 @@
       "satisfied": "Satisfeitos (4 e 5)",
       "messages": "Mensagens",
       "shown": "Vezes mostrada",
-      "rate": "Taxa de resposta"
+      "rate": "Taxa de resposta",
+      "options": "Respostas por opção"
     },
     "figuresNote": "Nos últimos {days} dias. O NPS vai de -100 a 100.",
     "comments": {
@@ -9902,6 +9909,27 @@
       "body": "Crie uma pergunta de NPS ou CSAT, ou um botão de feedback. Ela aparece no site do produto pelo script do Octadash assim que for ligada.",
       "bodyViewer": "Um dono ou admin cria as pesquisas. Elas aparecem no site do produto pelo script do Octadash."
     },
-    "install": "As pesquisas precisam do script do Octadash no site (Tráfego ou Uso do produto). Um site esconde todas com data-surveys=\"off\" na tag do script, ou só o botão de feedback com data-feedback-button=\"off\"."
+    "install": "As pesquisas precisam do script do Octadash no site (Tráfego ou Uso do produto). Um site esconde todas com data-surveys=\"off\" na tag do script, ou só o botão de feedback com data-feedback-button=\"off\".",
+    "options": "Opções",
+    "optionsHint": "Uma por linha, de 2 a 6, até 80 caracteres cada.",
+    "page": "Só na página",
+    "pageHint": "Vazio vale para todas as páginas. Um caminho como /precos; * vale qualquer parte, como em /docs/*. Em app de página única, vale cada caminho para onde a pessoa vai.",
+    "segment": "Só para quem está em",
+    "segmentHint": "Segmentos contam pessoas que o app identificou. A lista de quem está nele é refeita a cada 10 minutos. Apagar o segmento desliga a pesquisa.",
+    "everyone": "Todo mundo",
+    "noSegments": "Nenhum segmento ainda. Crie um em Uso › Segmentos.",
+    "errors": {
+      "options": "Uma pergunta de múltipla escolha precisa de 2 a 6 opções diferentes de até 80 caracteres.",
+      "page": "Uma página começa com / (como /precos ou /docs/*), sem espaços, até 200 caracteres.",
+      "segment": "Escolha um segmento deste produto."
+    },
+    "optionShare": "{count, plural, one {# resposta} other {# respostas}} ({share}%)",
+    "weekly": {
+      "title": "NPS por semana",
+      "week": "Semana de",
+      "nps": "NPS",
+      "answers": "Respostas",
+      "few": "A linha aparece com respostas em duas semanas ou mais."
+    }
   }
 }
