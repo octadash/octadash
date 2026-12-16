@@ -2,6 +2,7 @@
   "title": "Use Octadash",
   "pages": [
     "overview",
+    "charts",
     "uptime",
     "incidents",
     "maintenance",

@@ -1,0 +1,54 @@
+---
+title: Gráficos salvos
+description: Salve uma linha, barras ou um número sobre os eventos ou métricas de um produto, guardado na página de Uso dele e, se quiser, na Visão geral e na TV.
+---
+
+Alguns números você olha todo dia: compras por plano, pessoas que usaram um
+recurso, o tamanho da fila de um worker. Salve uma vez como gráfico e ele fica
+na página **Uso do produto**, e na Visão geral e na TV se você marcar.
+
+Um gráfico salvo lê só o que o Octadash já tem, um evento ou uma métrica de um
+produto. Não existe consulta livre nem painel montado à mão; para o resto,
+abra o evento ou a métrica.
+
+## Salvar um gráfico
+
+1. Abra um evento em **Uso do produto** (veja
+   [Um evento de perto](/pt/send-data/product-usage#um-evento-de-perto)) ou uma
+   métrica em **Logs** > **Métricas** (veja [Métricas](/pt/send-data/logs#métricas)),
+   em um produto.
+2. Escolha a quebra e as condições que quer manter. O gráfico guarda as duas.
+3. **Salvar como gráfico** e escolha:
+
+| Campo | O que faz |
+| ----- | --------- |
+| Nome | O que o card mostra, até 80 caracteres. |
+| Medida | Para um evento, **Quantidade** (eventos), **Pessoas** (cada pessoa uma vez por hora ou dia no gráfico, e uma vez no total) ou **Soma de uma propriedade** (um número que o app manda, como `amount` ou `duration_ms`). Para uma métrica, as mesmas leituras da página de Métricas (média, máximo, aumento, por segundo...). |
+| Desenho | **Linha**, **Barras** (empilhadas quando há quebra; uma por dia acima de dois dias) ou **Um número** (o total do período). |
+| Período | Hoje, últimas 24 horas, últimos 7 ou 30 dias, ou este mês. O gráfico sempre mostra o próprio período até agora, seja qual for o período da página. |
+| Mostrar na Visão geral | Também abaixo dos primeiros passos na Visão geral, para todos que veem o produto. |
+| Mostrar na TV | Também abaixo dos totais em toda tela de TV que mostra o produto. |
+
+A quebra desenha uma linha por valor (os 8 mais comuns e depois "outros"),
+igual à página do evento. Um produto guarda até 30 gráficos.
+
+## Onde aparecem
+
+- **Uso do produto** > **Gráficos salvos**: todos os gráficos do produto, na
+  ordem dele. As setas sobem ou descem um; o lápis muda ou apaga. O link
+  abaixo do nome abre o evento ou a métrica com a mesma quebra e as mesmas
+  condições.
+- **Visão geral**: os marcados para ela, dos produtos do seletor (todos, um
+  grupo ou um).
+- **TV**: os marcados para ela, dos produtos da tela.
+
+Quem vê o produto vê os gráficos dele. Leitores não salvam, mudam, movem nem
+apagam. Salvar, mudar, mover e apagar ficam no
+[registro de auditoria](/pt/use/team#registro-de-auditoria) em **Gráficos salvos**.
+
+## Pelo MCP e pela API
+
+`charts` lê os gráficos com os dados de agora; `save_chart`, `move_chart` e
+`delete_chart` fazem o mesmo que o painel (Uso do produto: leitura, escrita,
+apagar). As mesmas ferramentas respondem em `/api/v1` (veja
+[API e exportação](/pt/use/api)).

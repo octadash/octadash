@@ -640,6 +640,20 @@ safe), so upgrades are "pull the new image and restart".
   read as sum over count. Metric alerts (`metric_alert` table) run the same
   query over their window every minute, one value per product and group.
 
+### Saved charts
+
+- `saved_chart` (Postgres) keeps one chart of one product: what it reads
+  (`source` event or metric, `subject`), the `measure`, the number `property`
+  a sum adds up, `filters` and `by` in the same shapes as the event page and
+  the Metrics page, `display`, its own `period` and whether it shows on the
+  Overview and the TV. Rules shared by the panel and the MCP live in
+  `packages/db/src/chart-rules.ts`.
+- Event charts read with `eventChart` (`clickhouse/event-breakdown.ts`), the
+  same scope, filters and split as the event page (8 lines, then "other");
+  metric charts reuse `metricSeries` and `metricValues`. The panel reads
+  them on each page load (`apps/web/src/server/charts.ts`), one query per
+  chart, each failing on its own.
+
 ### Uptime facts and heartbeat output
 
 - Each check row keeps what the check learned besides up or down: the address

@@ -2904,6 +2904,88 @@
     "other": "Outros",
     "byClient": "Separar por client"
   },
+  "charts": {
+    "title": "Gráficos salvos",
+    "none": "Nenhum gráfico salvo ainda. Abra um evento abaixo, ou uma métrica em Logs › Métricas, e toque em Salvar como gráfico. Ele aparece aqui, e na Visão geral e na TV se você pedir.",
+    "overviewTitle": "Gráficos",
+    "saveAs": "Salvar como gráfico",
+    "edit": "Editar o gráfico {name}",
+    "newTitle": "Salvar como gráfico",
+    "editTitle": "Editar gráfico",
+    "intro": "Um gráfico dos dados deste produto, guardado aqui e na página de Uso dele. Ele sempre mostra o próprio período até agora.",
+    "reads": "Lê",
+    "name": "Nome",
+    "namePlaceholder": "Compras por dia",
+    "measure": "Medida",
+    "measureInfoLabel": "Sobre a medida",
+    "measureInfo": {
+      "event": "Quantidade soma os eventos, Pessoas conta cada pessoa uma vez (por hora ou por dia no gráfico) e Soma de soma uma propriedade numérica que o app manda, como um valor ou uma duração.",
+      "metric": "A leitura da métrica, igual à da página de Métricas. Média ou máximo para valores que sobem e descem, aumento ou taxa para contadores."
+    },
+    "measures": {
+      "count": "Quantidade",
+      "people": "Pessoas",
+      "sum": "Soma de uma propriedade",
+      "avg": "Média",
+      "min": "Mínimo",
+      "max": "Máximo",
+      "last": "Último valor",
+      "increase": "Aumento",
+      "rate": "Por segundo",
+      "dist_avg": "Média medida"
+    },
+    "sumOf": "Soma de {property}",
+    "property": "Propriedade",
+    "propertyHint": "Um número que o app manda com o evento.",
+    "display": "Desenho",
+    "displays": {
+      "line": "Linha",
+      "bar": "Barras",
+      "number": "Um número"
+    },
+    "period": "Período",
+    "periodInfoLabel": "Sobre o período",
+    "periodInfo": "Um gráfico salvo sempre mostra o próprio trecho até agora, seja qual for o período da página. Um número é o total do período.",
+    "periods": {
+      "today": "Hoje",
+      "24h": "Últimas 24 horas",
+      "7d": "Últimos 7 dias",
+      "30d": "Últimos 30 dias",
+      "month": "Este mês"
+    },
+    "onOverview": "Mostrar na Visão geral",
+    "onOverviewHint": "Abaixo do gráfico principal, para todos que veem este produto.",
+    "onTv": "Mostrar na TV",
+    "onTvHint": "Abaixo dos totais de toda tela de TV que mostra este produto.",
+    "delete": "Apagar",
+    "cancel": "Cancelar",
+    "save": "Salvar",
+    "create": "Salvar gráfico",
+    "moveUp": "Subir {name}",
+    "moveDown": "Descer {name}",
+    "and": " e ",
+    "where": "onde {filters}",
+    "by": "por {by}",
+    "other": "Outros",
+    "missing": "sem valor",
+    "empty": "(vazio)",
+    "open": "Abrir onde foi feito",
+    "failed": "Não deu para ler este gráfico agora. Tente de novo em instantes.",
+    "nothing": "Nada neste período ainda.",
+    "asChart": "Ver como gráfico",
+    "asTable": "Ver como tabela",
+    "time": "Hora",
+    "defaultNameBy": "{event} por {by}",
+    "errors": {
+      "name": "Dê um nome ao gráfico.",
+      "subject": "Falta o evento ou a métrica.",
+      "measure": "Essa medida não serve para este gráfico.",
+      "property": "Diga qual propriedade numérica somar.",
+      "filter": "Um filtro \"maior que\" ou \"menor que\" precisa de um número.",
+      "notFound": "Gráfico ou produto não encontrado.",
+      "tooMany": "Este produto já tem 30 gráficos. Apague um antes."
+    }
+  },
   "usageSetup": {
     "title": "Configurar Uso do produto",
     "intro": "Envie o que as pessoas fazem (cadastrou, pagou, convidou alguém) e o Octadash mostra o normal de cada evento, funis e quem volta.",
@@ -6548,7 +6630,8 @@
       "account": "Própria conta",
       "status": "Páginas de status",
       "oncall": "Plantão",
-      "deploy": "Deploys"
+      "deploy": "Deploys",
+      "chart": "Gráficos salvos"
     },
     "verbs": {
       "create": "Criou",

@@ -204,6 +204,8 @@ the assistant sees.
 | `set_signup_event` | Key events: write | Chooses the event that counts as a sign-up in a product, or goes back to the usual names (signed_up, signup...). |
 | `list_funnels`, `save_funnel` | Product usage: read, write | The funnels; creates or changes one (2 to 8 steps, 1 to 90 days). |
 | `delete_funnel`    | Product usage: write and delete | Deletes a funnel. The events stay. |
+| `charts`, `save_chart`, `move_chart` | Product usage: read, write | The [saved charts](/use/charts) with their data now (a line per value with points per hour or day, and the total); saves or changes one over one event (count, people, sum of a property) or one metric, with split, conditions, display, period and whether it shows on the Overview and the TV; moves one up or down. |
+| `delete_chart`     | Product usage: write and delete | Deletes a saved chart. The events and metrics stay. |
 | `list_event_alerts`, `save_event_alert` | Alerts: read, write | The event alerts; creates or changes one (event, filters, at least or fewer than a number in a window, one product or every product). |
 | `delete_event_alert` | Alerts: write and delete | Deletes an event alert; its open emergencies close quietly. The events stay. |
 | `list_metric_alerts`, `save_metric_alert` | Alerts: read, write | The metric alerts; creates or changes one (metric, reading, filters, above or below a number over a window, one per group, one product or every product). |

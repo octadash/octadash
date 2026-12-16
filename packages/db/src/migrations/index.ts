@@ -60,6 +60,7 @@ import * as m0058 from './0058_deploys'
 import * as m0059 from './0059_require_two_factor'
 import * as m0060 from './0060_person_notifications'
 import * as m0061 from './0061_comments'
+import * as m0063 from './0063_saved_charts'
 
 /**
  * Migrations are imported statically (not read from disk) so they survive
@@ -127,4 +128,5 @@ export const migrations: Record<string, Migration> = {
   '0059_require_two_factor': m0059,
   '0060_person_notifications': m0060,
   '0061_comments': m0061,
+  '0063_saved_charts': m0063,
 }

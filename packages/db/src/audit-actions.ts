@@ -23,6 +23,7 @@ export const AUDIT_ITEMS = [
   'data',
   'security',
   'status',
+  'chart',
   'deploy',
   'account',
   'oncall',
@@ -202,6 +203,10 @@ export const AUDIT_ACTIONS = {
   update_deploy_secret: ['deploy', 'change'],
   set_deploy_target_product: ['deploy', 'change'],
   remove_deploy_connection: ['deploy', 'remove'],
+  // Saved charts
+  save_chart: ['chart', 'change'],
+  move_chart: ['chart', 'change'],
+  delete_chart: ['chart', 'delete'],
   // Data
   delete_person: ['data', 'delete'],
   export_data: ['data', 'export'],
