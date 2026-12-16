@@ -6190,6 +6190,7 @@
     "introGroup": "What cost the products of {group} something this month.",
     "back": "← Costs",
     "new": "Register expense",
+    "exportCsv": "Export CSV",
     "newTitle": "Register expense",
     "editTitle": "Edit expense",
     "dialogIntro": "A purchase, installments or a subscription no integration reads. It enters Costs and Result.",
@@ -6282,7 +6283,8 @@
       "shares": "Choose the product (or products) that pay it.",
       "percent": "Each percent is above 0, and together they are 100% or less.",
       "product": "One of the products is not in this organization.",
-      "covers": "Months of use go from 1 to 120, and not on a subscription."
+      "covers": "Months of use go from 1 to 120, and not on a subscription.",
+      "duplicate": "This looks like “{name}”, bought {day}: same amount, currency and vendor or description. If it is another expense, save it anyway."
     },
     "form": {
       "pickProduct": "Choose product",
@@ -6380,9 +6382,23 @@
       "delete": "Delete",
       "deleteTitle": "Delete “{name}”?",
       "deleteBody": "It leaves every month it counted in. This cannot be undone.",
-      "deleteConfirm": "Delete expense"
+      "deleteConfirm": "Delete expense",
+      "saveAnyway": "Save anyway"
     },
-    "noCharge": "No charge this month"
+    "noCharge": "No charge this month",
+    "csv": {
+      "date": "Date",
+      "description": "Description",
+      "vendor": "Vendor",
+      "category": "Category",
+      "tag": "Tag",
+      "origin": "Origin",
+      "how": "How it is paid",
+      "owner": "Who pays",
+      "amount": "Amount ({currency})",
+      "charge": "Charge",
+      "currency": "Charge currency"
+    }
   },
   "result": {
     "title": "Result",
