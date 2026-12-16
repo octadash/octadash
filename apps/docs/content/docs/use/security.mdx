@@ -35,6 +35,7 @@ not yours.
 | Certificate key shorter than 2048 bits (RSA) or 224 bits (elliptic curve) | each server on https | high |
 | Certificate signed by the server itself, not an authority | each server on https | high |
 | Certificate sent without its intermediate certificates (incomplete chain) | each server on https | high |
+| Certificate its authority revoked | the authority's revocation list (CRL), or its OCSP responder | critical |
 | Orphan subdomain: a CNAME to a service where it no longer exists (critical where anyone can claim the name, high where the service sometimes asks for proof) | each subdomain found | critical or high |
 | New subdomain nobody assigned to a product | certificate transparency logs | medium |
 | Package with a known vulnerability, at the version a lockfile pins | the repositories you gave the product, through OSV.dev ([below](#vulnerable-dependencies)) | the advisory's |
@@ -71,7 +72,19 @@ browser makes, one per old version, one offering only anonymous ciphers and,
 when the server has no TLS 1.3, one offering only ciphers with forward secrecy.
 Whatever this server's own TLS library cannot offer is not judged. An expired
 certificate, or one for another name, is left to Uptime, which already fails on
-it. A revoked certificate is not checked yet.
+it.
+
+A revoked certificate is read from the revocation list (CRL) the certificate
+points to, the way every public authority publishes them (Let's Encrypt only
+publishes lists since 2025). When the certificate names no list, its OCSP
+responder is asked. An answer counts only when the authority's signature on it
+checks, and a list is read at most once every 6 hours for all servers that
+share it. When the server sends no intermediate certificate, the authority's
+certificate is fetched from the address the certificate gives. If nothing
+answers (no list, a list over 20 MB, the network), nothing is judged. A revoked
+certificate is critical: Firefox and many apps refuse the site, and the
+authority usually revokes because the key leaked or the certificate was issued
+by mistake.
 
 Each finding explains what the problem means for the business and how to fix
 it, step by step, under **How to fix**.
@@ -242,4 +255,4 @@ The token itself is added only in the panel.
 
 ## What comes next
 
-Revoked certificates, and GitLab and Bitbucket repositories.
+GitLab and Bitbucket repositories.
