@@ -6,6 +6,6 @@ import type { ClickHouseMigration } from '../migrate'
  * time) so a backup that runs ten minutes never reads as a slow site.
  */
 export const migration: ClickHouseMigration = {
-  name: '0024_heartbeat_runs',
+  name: '0026_heartbeat_runs',
   statements: [`ALTER TABLE uptime_checks ADD COLUMN IF NOT EXISTS run_ms Nullable(UInt32)`],
 }

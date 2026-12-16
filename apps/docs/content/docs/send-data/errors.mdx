@@ -66,7 +66,9 @@ release (older tools) are matched by release, `dist` and the file's address.
   upload no error used for 90 days is removed; **Remove** in the list removes one
   at once. Errors already received keep what they show.
 - **Releases and deploys.** `sentry-cli releases` and the plugins' release
-  steps are answered and kept, so the build does not fail.
+  steps are answered and kept, so the build does not fail. A
+  `sentry-cli releases deploys new` becomes a [deploy](/use/deploys) of each
+  product it names, marked on the charts.
 - **No file storage.** Without `STORAGE_*` the upload is refused with a message;
   the compose always sets the bundled storage.
 

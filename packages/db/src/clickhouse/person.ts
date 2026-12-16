@@ -8,6 +8,7 @@ import type { ClickHouseClient } from './client'
  * id's hash with the product, so both are looked for:
  *
  * - events: `distinct_id` is the hash.
+ * - person_updates (the profile, when the product keeps one): `person` is the hash.
  * - errors: `person` is the id, or `h:` and the hash when the id looked like
  *   an e-mail or a document.
  * - received (everything kept as it came): the hash anywhere in the payload,
@@ -32,6 +33,7 @@ const PERSON_ATTRIBUTE = '(?i)(^|[._])(enduser|user|person|customer|distinct|acc
 /** Where a person shows up, per table, and whether the row goes or only loses the id. */
 const PLACES = [
   { table: 'events', action: 'delete', where: 'distinct_id = {hash:String}' },
+  { table: 'person_updates', action: 'delete', where: 'person = {hash:String}' },
   {
     table: 'errors',
     action: 'delete',

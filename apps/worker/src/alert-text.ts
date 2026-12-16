@@ -1,6 +1,6 @@
 import { formatMoney } from '@octadash/core/money'
 import type { PendingIncident } from '@octadash/db'
-import { type AlertMessage, coolifyStatus } from '@octadash/integrations'
+import { type AlertMessage, type ChatButtonLabels, coolifyStatus } from '@octadash/integrations'
 import { type FailureKey, failureOf } from '@octadash/uptime/failure'
 
 /**
@@ -67,6 +67,10 @@ interface Words {
   deployFailed: (product: string, name: string) => string
   deployFailedDetail: (commit: string) => string
   deployBack: (product: string, name: string) => string
+  deployErrors: (product: string, what: string) => string
+  spikeAfterDeploy: (what: string, minutes: number) => string
+  deployErrorsDetail: (after: number, before: number, minutes: number, fresh: number) => string
+  deployErrorsOver: (product: string, what: string) => string
   logAlert: (product: string, search: string) => string
   logAlertLines: (count: number, minutes: number) => string
   logAlertOver: (product: string, search: string) => string
@@ -107,6 +111,9 @@ interface Words {
   signupsCount: (count: number, expected: number) => string
   signupsBack: (product: string) => string
   signupsLasted: (duration: string) => string
+  inactiveRose: (product: string, percent: number) => string
+  inactiveCount: (count: number, expected: number, days: number) => string
+  inactiveBack: (product: string) => string
   pageviewsDropped: (product: string, percent: number) => string
   pageviewsServer: (count: number, expected: number, server: 'spans' | 'logs') => string
   pageviewsBack: (product: string) => string
@@ -140,6 +147,8 @@ interface Words {
   minutes: (n: number) => string
   hours: (h: number, m: number) => string
   days: (d: number, h: number) => string
+  /** The buttons a chat draws under the message. */
+  buttons: ChatButtonLabels
 }
 
 const words: Record<AlertLocale, Words> = {
@@ -198,6 +207,11 @@ const words: Record<AlertLocale, Words> = {
     deployFailed: (p, n) => `Deploy of ${n} failed on ${p}`,
     deployFailedDetail: (c) => `${c ? `Commit ${c}. ` : ''}The version before keeps running.`,
     deployBack: (p, n) => `${n} deployed on ${p}`,
+    deployErrors: (p, w) => `More errors after the deploy of ${w} on ${p}`,
+    spikeAfterDeploy: (w, m) => `A deploy of ${w} went live ${m} min before; it may be related.`,
+    deployErrorsDetail: (a, b, m, f) =>
+      `${a} ${a === 1 ? 'error' : 'errors'} in the ${m} min after it, ${b} in the ${m} min before${f > 0 ? `; ${f} new ${f === 1 ? 'issue' : 'issues'}` : ''}. The deploy may have brought them.`,
+    deployErrorsOver: (p, w) => `Errors back to normal after the deploy of ${w} on ${p}`,
     logAlert: (p, s) => `Log alert on ${p}: ${s}`,
     logAlertLines: (n, m) => `${n} matching ${n === 1 ? 'line' : 'lines'} in the last ${m} min.`,
     logAlertOver: (p, s) => `${s} is quiet again on ${p}`,
@@ -230,6 +244,10 @@ const words: Record<AlertLocale, Words> = {
     signupsCount: (c, e) => `${c} in the last 24 hours; about ${e} were expected.`,
     signupsBack: (p) => `Sign-ups are back to normal on ${p}`,
     signupsLasted: (d) => `They were low for ${d}.`,
+    inactiveRose: (p, x) => `More people going inactive on ${p}: ${x}% over usual`,
+    inactiveCount: (c, e, d) =>
+      `${c} went ${d} days without using it in the last 7 days; about ${e} a week is usual.`,
+    inactiveBack: (p) => `People going inactive are back to usual on ${p}`,
     pageviewsDropped: (p, x) => `Page views dropped on ${p}: ${x}% under a usual day`,
     pageviewsServer: (c, e, s) =>
       `${c} in the last 24 hours, about ${e} expected, while the server ${s === 'spans' ? 'answered as many requests' : 'logged as much'} as usual. An ad blocker or a broken script, most likely.`,
@@ -295,6 +313,7 @@ const words: Record<AlertLocale, Words> = {
     minutes: (n) => `${n} min`,
     hours: (h, m) => (m ? `${h} h ${m} min` : `${h} h`),
     days: (d, h) => (h ? `${d} d ${h} h` : `${d} d`),
+    buttons: { take: "I'm on it", resolve: 'Resolved', open: 'Open in Octadash' },
   },
   'pt-BR': {
     down: (m) => `${m} está fora do ar`,
@@ -347,6 +366,11 @@ const words: Record<AlertLocale, Words> = {
     deployFailed: (p, n) => `Deploy de ${n} falhou em ${p}`,
     deployFailedDetail: (c) => `${c ? `Commit ${c}. ` : ''}A versão anterior continua rodando.`,
     deployBack: (p, n) => `${n} publicado em ${p}`,
+    deployErrors: (p, w) => `Mais erros depois do deploy de ${w} em ${p}`,
+    spikeAfterDeploy: (w, m) => `Um deploy de ${w} entrou no ar ${m} min antes; pode ter relação.`,
+    deployErrorsDetail: (a, b, m, f) =>
+      `${a} ${a === 1 ? 'erro' : 'erros'} nos ${m} min depois, ${b} nos ${m} min antes${f > 0 ? `; ${f} ${f === 1 ? 'erro novo' : 'erros novos'}` : ''}. O deploy pode ter trazido.`,
+    deployErrorsOver: (p, w) => `Erros voltaram ao normal depois do deploy de ${w} em ${p}`,
     logAlert: (p, s) => `Alerta de log em ${p}: ${s}`,
     logAlertLines: (n, m) =>
       `${n} ${n === 1 ? 'linha encontrada' : 'linhas encontradas'} nos últimos ${m} min.`,
@@ -380,6 +404,10 @@ const words: Record<AlertLocale, Words> = {
     signupsCount: (c, e) => `${c} nas últimas 24 horas; eram esperados cerca de ${e}.`,
     signupsBack: (p) => `Os cadastros voltaram ao normal em ${p}`,
     signupsLasted: (d) => `Ficaram baixos por ${d}.`,
+    inactiveRose: (p, x) => `Mais pessoas ficando inativas em ${p}: ${x}% acima do normal`,
+    inactiveCount: (c, e, d) =>
+      `${c} ficaram ${d} dias sem usar nos últimos 7 dias; o normal é cerca de ${e} por semana.`,
+    inactiveBack: (p) => `As pessoas ficando inativas voltaram ao normal em ${p}`,
     pageviewsDropped: (p, x) => `Visualizações caíram em ${p}: ${x}% abaixo de um dia normal`,
     pageviewsServer: (c, e, s) =>
       `${c} nas últimas 24 horas, cerca de ${e} esperadas, enquanto o servidor ${s === 'spans' ? 'atendeu as requisições de sempre' : 'registrou os logs de sempre'}. Provavelmente um bloqueador de anúncio ou o script quebrado.`,
@@ -448,6 +476,7 @@ const words: Record<AlertLocale, Words> = {
     minutes: (n) => `${n} min`,
     hours: (h, m) => (m ? `${h} h ${m} min` : `${h} h`),
     days: (d, h) => (h ? `${d} d ${h} h` : `${d} d`),
+    buttons: { take: 'Estou cuidando', resolve: 'Resolvido', open: 'Abrir no Octadash' },
   },
 }
 
@@ -494,6 +523,13 @@ interface IncidentData {
   gaveUp?: boolean
   why?: string | null
   commit?: string
+  /** Deploy brought errors: the deploy's version, errors before and after it, issues first seen after. */
+  version?: string
+  before?: number
+  after?: number
+  newIssues?: number
+  /** Error spike: the production deploy that went live in the hour before it, when there was one. */
+  deploy?: { name?: string; version?: string; commit?: string; live: string }
   /** Log alert: the saved search's name and the minutes its count covers. */
   search?: string
   window?: number
@@ -580,6 +616,14 @@ export function describe(
       detail: [
         w.spikeNormal(Math.round(data.normal ?? 0)),
         issue ? w.spikeTop(issue, top?.count ?? 0) : '',
+        data.deploy
+          ? w.spikeAfterDeploy(
+              [data.deploy.name, data.deploy.version || (data.deploy.commit ?? '').slice(0, 7)]
+                .filter(Boolean)
+                .join(' '),
+              Math.max(0, Math.round((started - new Date(data.deploy.live).getTime()) / 60_000)),
+            )
+          : '',
       ]
         .filter(Boolean)
         .join(' '),
@@ -735,6 +779,14 @@ export function describe(
           detail: w.signupsCount(data.count ?? 0, data.expected ?? 0),
         }
   }
+  if (incident.kind === 'people_inactive') {
+    return event === 'resolve'
+      ? { title: w.inactiveBack(incident.project_name), detail: '' }
+      : {
+          title: w.inactiveRose(incident.project_name, data.percent ?? 0),
+          detail: w.inactiveCount(data.count ?? 0, data.expected ?? 0, data.days ?? 14),
+        }
+  }
   if (incident.kind === 'pageviews_dropped') {
     return event === 'resolve'
       ? {
@@ -794,6 +846,20 @@ export function describe(
       detail: shown.join('; '),
     }
   }
+  if (incident.kind === 'deploy_errors') {
+    const what = [name, data.version || (data.commit ?? '').slice(0, 7)].filter(Boolean).join(' ')
+    return event === 'resolve'
+      ? { title: w.deployErrorsOver(incident.project_name, what), detail: '' }
+      : {
+          title: w.deployErrors(incident.project_name, what),
+          detail: w.deployErrorsDetail(
+            data.after ?? 0,
+            data.before ?? 0,
+            data.minutes ?? 30,
+            data.newIssues ?? 0,
+          ),
+        }
+  }
   if (incident.kind === 'domain_expiring') {
     return event === 'open'
       ? { title: w.domain(incident.project_name, name, data.days ?? 0), detail: '' }
@@ -829,6 +895,7 @@ const PRODUCT_KINDS = new Set<string>([
   'container_down',
   'container_restarting',
   'deploy_failed',
+  'deploy_errors',
   'error_spike',
   'key_event_stopped',
   'service_silent',
@@ -840,6 +907,7 @@ const PRODUCT_KINDS = new Set<string>([
   'free_tier',
   'signups_dropped',
   'pageviews_dropped',
+  'people_inactive',
   'security_critical',
   'security_high',
   'security_medium',
@@ -883,6 +951,7 @@ export function alertMessage(
             ? `${base}/p/${first.project_slug}/emergencies/${first.id}`
             : `${base}/p/${first.project_slug}/uptime`,
       occurredAt: now,
+      buttons: { ...w.buttons },
     }
   }
 
@@ -912,6 +981,7 @@ export function alertMessage(
     body: lines.join('\n'),
     url: notices ? `${base}/all/errors` : monitorsOnly ? `${base}/all/uptime` : `${base}/all`,
     occurredAt: now,
+    buttons: { ...w.buttons },
   }
 }
 

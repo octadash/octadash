@@ -13,6 +13,7 @@ import { type PeriodChoice, percentChange } from '@/lib/period'
 import { flagOf, type TrafficMetric, trafficHref, withFilters } from '@/lib/traffic'
 import { cn } from '@/lib/utils'
 import { loadAreaSetup } from '@/server/area-setup'
+import { deployMarks } from '@/server/deploys'
 import { loadTraffic, TRAFFIC_CARDS } from '@/server/traffic'
 import { AreaProducts, AreaProductsPage } from './area-start'
 import { TrafficStartView } from './area-start-views'
@@ -58,10 +59,13 @@ export async function TrafficView({
   const decimal = new Intl.NumberFormat(locale, { maximumFractionDigits: 2 })
   const percent = new Intl.NumberFormat(locale, { style: 'percent' })
   const state = { period: choice, metric, filters }
-  const words = await periodWords(data.period, data.timeZone)
+  const several = data.projects.length > 1
+  const [words, deploys] = await Promise.all([
+    periodWords(data.period, data.timeZone),
+    deployMarks(orgId, data.projects, data.period.from, data.period.to, { withProduct: several }),
+  ])
   const names = Object.fromEntries(data.projects.map((p) => [p.id, p.name]))
   const origins = Object.fromEntries(data.sources.map((s) => [s.id, s.name]))
-  const several = data.projects.length > 1
   const { totals, previous } = data
   const perVisitor = (s: { pageviews: number; visitors: number }) =>
     s.visitors > 0 ? s.pageviews / s.visitors : 0
@@ -351,11 +355,17 @@ export async function TrafficView({
 
       <MetricChart
         metrics={[{ id: metric, label: t(`tiles.${metric}`), unit: 'count', points }]}
-        marks={[]}
+        marks={deploys.marks.map((m) => ({
+          at: m.at.toISOString(),
+          label: m.label,
+          kind: 'deploy' as const,
+        }))}
         labels={{
           current: t('chart.current'),
           previous: t('chart.previous'),
           emergency: t('chart.emergency'),
+          deploy: t('chart.deploy'),
+          marks: t('chart.marks'),
           asTable: t('chart.asTable'),
           time: t('chart.time'),
         }}

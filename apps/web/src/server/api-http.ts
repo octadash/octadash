@@ -23,6 +23,7 @@ import { MCP_TOOLS, toolsFor } from '@/server/mcp-tools'
 import { CORS, issuer } from '@/server/oauth'
 import { accessOf, canManage, listMemberships, sees } from '@/server/session'
 import { slaCsv, slaReport } from '@/server/sla'
+import { mustTurnOnTwoStep } from '@/server/two-step'
 
 const json = (body: unknown, status = 200, headers: Record<string, string> = {}) =>
   Response.json(body, { status, headers: { ...CORS, ...headers } })
@@ -48,7 +49,12 @@ async function caller(request: Request, { session }: { session: boolean }) {
   const { db, auth } = services()
   if (token) {
     const found = await findApiToken(db, token)
-    if (!found?.createdBy || !(await isOrgManager(db, found.orgId, found.createdBy))) return null
+    if (
+      !found?.createdBy ||
+      !(await isOrgManager(db, found.orgId, found.createdBy)) ||
+      (await mustTurnOnTwoStep(found.orgId, found.createdBy))
+    )
+      return null
     return {
       orgId: found.orgId,
       userId: found.createdBy,
@@ -63,7 +69,7 @@ async function caller(request: Request, { session }: { session: boolean }) {
   if (!viewer) return null
   const orgs = await listMemberships(viewer.user.id)
   const org = orgs.find((o) => o.id === viewer.session.activeOrganizationId) ?? orgs[0]
-  if (!org) return null
+  if (!org || (await mustTurnOnTwoStep(org.id, viewer.user.id))) return null
   // Members see every area in the panel already: they can export all of it,
   // within the products they see.
   return {

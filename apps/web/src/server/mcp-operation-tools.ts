@@ -2,7 +2,6 @@ import { promises as dnsPromises } from 'node:dns'
 import { personId } from '@octadash/core'
 import {
   AREA_RETENTION,
-  addIncidentNote,
   allows,
   areaRetention,
   checkEventAlert,
@@ -14,9 +13,12 @@ import {
   deleteFunnel,
   deleteLogSearch,
   deleteMetricAlert,
+  deleteSegment,
   erasePerson,
+  erasePersonProfiles,
   getIncident,
   getIssue,
+  getSegment,
   getSummarySettings,
   INCIDENT_KINDS,
   type IncidentKind,
@@ -34,11 +36,14 @@ import {
   listMetricAlerts,
   listProjectDomains,
   listRules,
+  listSegments,
   listServiceWatches,
   listSignupEvents,
   listSubdomains,
   METRIC_AGGS,
   NOTICE_KINDS,
+  personProfile,
+  personTimeline,
   productServices,
   RETENTION_AREAS,
   type RetentionArea,
@@ -53,10 +58,16 @@ import {
   saveLogSearch,
   saveMetricAlert,
   saveRule,
+  saveSegment,
   saveSummarySettings,
+  searchPeople,
+  segmentRuleOf,
+  segmentSize,
+  setActivation,
   setAreaRetention,
   setFindingAccepted,
   setKeyEvent,
+  setPersonProfiles,
   setProjectArea,
   setServiceWatch,
   setSignupEvent,
@@ -75,7 +86,10 @@ import { z } from 'zod'
 import { ALERT_WINDOWS, eventAlertInputOf } from '@/lib/event-alerts'
 import { metricAlertInputOf } from '@/lib/metric-alerts'
 import { parseSteps } from '@/lib/usage'
+import { buttonsAddress, hasButtons } from './chat-actions'
+import { authorOf, mentionIdsOf, noteOnEmergency } from './comments'
 import { services } from './context'
+import { loadLifecycle } from './lifecycle'
 import { tellLive } from './live'
 import { oneProduct, oneProductInput, product, productsOf, slugOf, type Tool } from './mcp-shared'
 import { isOwner } from './session'
@@ -170,17 +184,30 @@ export const OPERATION_TOOLS: Tool[] = [
     needs: [['alerts', 'read']],
     title: 'Alert channels',
     description:
-      'The channels alerts and the daily summary can go to (e-mail, Telegram, Slack, webhook...): name, kind and whether it is on. Never their secrets.',
+      'The channels alerts and the daily summary can go to (e-mail, Telegram, Slack, Discord, ntfy, webhook): name, kind, whether it is on, and whether its messages carry the "I\'m on it" and "Resolved" buttons. For Slack and Discord with buttons, buttons_address is what to paste in the chat app (Slack: Interactivity Request URL; Discord: Interactions Endpoint URL). Never their secrets.',
     input: z.object({}),
     async run(_input, { orgId }) {
-      const all = await listChannels(services().db, orgId)
+      const { db, env } = services()
+      const all = await listChannels(db, orgId)
       return {
-        channels: all.map((c) => ({
-          id: c.id,
-          name: c.name,
-          kind: c.integration,
-          enabled: c.enabled,
-        })),
+        channels: all.map((c) => {
+          const config = (c.config as Record<string, unknown>) ?? {}
+          const buttons = hasButtons(
+            c.integration,
+            config,
+            Object.keys((c.secrets as object) ?? {}),
+          )
+          return {
+            id: c.id,
+            name: c.name,
+            kind: c.integration,
+            enabled: c.enabled,
+            buttons,
+            ...(buttons && c.integration !== 'telegram'
+              ? { buttons_address: buttonsAddress(env.OCTADASH_URL, c.integration, c.id) }
+              : {}),
+          }
+        }),
       }
     },
   },
@@ -259,7 +286,18 @@ export const OPERATION_TOOLS: Tool[] = [
       for (const key of Object.keys(RULE_DEFAULTS[kind].params)) {
         const value = key in given ? given[key] : current?.params[key]
         // A multiple or a minimum of 0 would fire on every error.
-        const min = ['times', 'events', 'expected', 'longest', 'silence'].includes(key) ? 1 : 0
+        const min = [
+          'times',
+          'events',
+          'expected',
+          'longest',
+          'silence',
+          'before',
+          'errors',
+          'watch',
+        ].includes(key)
+          ? 1
+          : 0
         if (!Number.isInteger(value) || (value as number) < min || (value as number) > 1440)
           throw new Error(`${key} must be a whole number from ${min} to 1440.`)
         params[key] = value as number
@@ -593,19 +631,27 @@ export const OPERATION_TOOLS: Tool[] = [
     name: 'add_emergency_note',
     needs: [['alerts', 'write']],
     title: 'Add a note to an emergency',
-    description: "A team note on the emergency's timeline, as the person who approved this app.",
+    description:
+      'A team note on the emergency\'s timeline, as the person who approved this app. `mention` names members (name or e-mail, from `organization`) who should hear about it; "@Ana" in the note works too. They get it as they chose in Notifications, by e-mail by default.',
     input: z.object({
       emergency: z.string().describe('The emergency id, from open_emergencies.'),
       note: z.string().max(NOTE_MAX),
+      mention: z.array(z.string()).optional().describe('Members to tell: names or e-mails.'),
     }),
     writes: true,
     async run(input, { orgId, userId }) {
       const id = uuidOf(input.emergency, 'emergency')
       const note = noteOf(input.note, 'the note')
-      const added = await addIncidentNote(services().db, orgId, id, userId, note, new Date())
+      const added = await noteOnEmergency({
+        orgId,
+        author: await authorOf(userId),
+        incidentId: id,
+        body: note,
+        mentionIds: await mentionIdsOf(orgId, input.mention as string[] | undefined),
+      })
       if (!added) throw new Error('No such emergency.')
       await tellLive(orgId, 'incidents')
-      return { emergency: id, noted: true }
+      return { emergency: id, noted: true, mentioned: added.mentioned.map((m) => m.name) }
     },
   },
   {
@@ -864,6 +910,7 @@ export const OPERATION_TOOLS: Tool[] = [
         windowMinutes: a.windowMinutes,
         level: a.level,
         enabled: a.enabled,
+        segment: a.segmentId ?? null,
       }))
     },
   },
@@ -898,11 +945,24 @@ export const OPERATION_TOOLS: Tool[] = [
       windowMinutes: z.number().int().min(1).max(1440),
       level: z.enum(['emergency', 'signal']).optional().describe('Default emergency.'),
       enabled: z.boolean().optional().describe('Default true.'),
+      segment: z
+        .string()
+        .optional()
+        .describe(
+          "Only the people of this segment of the alert's product (its id, from list_segments). Needs product.",
+        ),
     }),
     writes: true,
     async run(input, { orgId, userId }) {
       const { db } = services()
       const project = input.product ? await oneProduct(orgId, String(input.product)) : null
+      if (input.segment) {
+        const segment = await getSegment(db, orgId, uuidOf(input.segment, 'segment'))
+        if (!project || segment?.projectId !== project.id)
+          throw new Error(
+            "No such segment in this product; list_segments names the product's segments.",
+          )
+      }
       const alert = eventAlertInputOf(
         {
           ...input,
@@ -1233,7 +1293,7 @@ export const OPERATION_TOOLS: Tool[] = [
     ],
     title: "Delete a person's data",
     description:
-      'Deletes everything one product keeps about one person who asked for it (LGPD, GDPR): their events, errors, kept payloads, and logs, traces and metrics whose person attribute (enduser.id, user.id, customer...) holds the id; costs keep the amount and lose the id. id is the value the app sends for the person (user id, distinct_id, or the e-mail when used as id). Rows go within minutes and cannot come back, so the person must confirm first. Returns the rows found per table; the request is recorded with the person only as a hash, as in Product settings. The app must stop sending the id, and backups keep old data until replaced.',
+      'Deletes everything one product keeps about one person who asked for it (LGPD, GDPR): their events, person profile, errors, kept payloads, and logs, traces and metrics whose person attribute (enduser.id, user.id, customer...) holds the id; costs keep the amount and lose the id. id is the value the app sends for the person (user id, distinct_id, or the e-mail when used as id). Rows go within minutes and cannot come back, so the person must confirm first. Returns the rows found per table; the request is recorded with the person only as a hash, as in Product settings. The app must stop sending the id, and backups keep old data until replaced.',
     input: z.object({
       product: oneProductInput,
       id: z.string().describe('The id the app sends for the person.'),
@@ -1263,6 +1323,240 @@ export const OPERATION_TOOLS: Tool[] = [
         rows,
         note: 'Rows are deleted in the background within minutes.',
       }
+    },
+  },
+  {
+    name: 'set_person_profiles',
+    needs: [['usage', 'write']],
+    title: 'Turn person profiles on or off',
+    description:
+      "Turns person profiles on or off in one product (off by default). On: the product keeps the id the app sends for each person (unless it looks like an e-mail or a document) and the properties set with $set (newest wins) and $set_once (first wins), and shows each person's timeline; e-mail, phone, CPF, CNPJ, password and address are still dropped. Off deletes the profiles kept and cannot be undone, so confirm with the person first.",
+    input: z.object({ product: oneProductInput, on: z.boolean() }),
+    writes: true,
+    async run(input, { orgId }) {
+      const { db, clickhouse } = services()
+      const project = await oneProduct(orgId, String(input.product))
+      const on = Boolean(input.on)
+      await setPersonProfiles(db, orgId, project.id, on)
+      if (!on) await erasePersonProfiles(clickhouse, orgId, project.id)
+      return { product: project.slug, personProfiles: on }
+    },
+  },
+  {
+    name: 'search_people',
+    needs: [['usage', 'read']],
+    title: 'People of a product',
+    description:
+      "The people of a product that keeps person profiles, last seen first: Octadash's id for them (person), the id the app uses (null when it looked like an e-mail or a document), the name property and when they were first and last seen. query finds an exact app id (even when only its hash was kept), part of an id, or part of a property value.",
+    input: z.object({
+      product: oneProductInput,
+      query: z
+        .string()
+        .max(200)
+        .optional()
+        .describe('Id, part of one, or part of a property value.'),
+      limit: z.number().int().min(1).max(200).optional(),
+    }),
+    async run(input, { orgId }) {
+      const project = await oneProduct(orgId, String(input.product))
+      if (!project.person_profiles)
+        return { product: project.slug, personProfiles: false, people: [] }
+      const people = await searchPeople(
+        services().clickhouse,
+        orgId,
+        project.id,
+        String(input.query ?? ''),
+        Number(input.limit ?? 50),
+      )
+      return { product: project.slug, personProfiles: true, people }
+    },
+  },
+  {
+    name: 'person',
+    needs: [['usage', 'read']],
+    title: 'One person',
+    description:
+      "One person of a product that keeps person profiles, by the app's id or the person value search_people returns: the properties the app set, when they were first and last seen, and their latest events, errors and payments (payments matched by the $customer their events name, or by their id), newest first.",
+    input: z.object({
+      product: oneProductInput,
+      id: z
+        .string()
+        .max(200)
+        .describe("The app's id for the person, or person from search_people."),
+    }),
+    async run(input, { orgId }) {
+      const { clickhouse } = services()
+      const project = await oneProduct(orgId, String(input.product))
+      if (!project.person_profiles)
+        throw new Error('This product keeps no person profiles; set_person_profiles turns them on.')
+      const profile = await personProfile(clickhouse, orgId, project.id, String(input.id ?? ''))
+      if (!profile) throw new Error('No person with that id in this product.')
+      const timeline = await personTimeline(clickhouse, orgId, project.id, {
+        hash: profile.person,
+        appId: profile.appId,
+      })
+      return { product: project.slug, ...profile, timeline }
+    },
+  },
+  {
+    name: 'set_activation',
+    needs: [['usage', 'write']],
+    title: 'Choose the activation event and inactive days',
+    description:
+      'Chooses, in one product, the event that means a new person got value (activation: share of sign-ups who do it within 7 days, and how long it takes) and how many days without any event make a person inactive (1 to 90, 14 by default). Leave event empty to clear it; leave inactiveDays out to keep it. The lifecycle tool and the "People going inactive" signal read them.',
+    input: z.object({
+      product: oneProductInput,
+      event: z
+        .string()
+        .max(200)
+        .optional()
+        .describe(
+          'The event name exactly as the app sends it, or empty for none. Leave out to keep it.',
+        ),
+      inactiveDays: z.number().int().min(1).max(90).optional(),
+    }),
+    writes: true,
+    async run(input, { orgId }) {
+      const { db } = services()
+      const project = await oneProduct(orgId, String(input.product))
+      const event = input.event === undefined ? undefined : String(input.event).trim()
+      if (event && !EVENT_NAME.test(event))
+        throw new Error('An event name, without a leading space.')
+      const days = input.inactiveDays === undefined ? undefined : Number(input.inactiveDays)
+      await setActivation(db, orgId, project.id, {
+        ...(event === undefined ? {} : { event: event || null }),
+        ...(days === undefined ? {} : { inactiveDays: days }),
+      })
+      return {
+        product: project.slug,
+        activationEvent: event === undefined ? project.activation_event : event || null,
+        inactiveDays: days ?? project.inactive_days,
+      }
+    },
+  },
+  {
+    name: 'lifecycle',
+    needs: [['usage', 'read']],
+    title: 'Activation, adoption and inactive people',
+    description:
+      "One product's activation (of the people who signed up in the period, up to 7 days ago, how many did the activation event within 7 days and the median time), key event adoption (share of active people who did each key event), and how many people went inactive (no event for inactiveDays, not back) or came back after that long. With person profiles on, it also names up to 20 of each.",
+    input: z.object({
+      product: oneProductInput,
+      days: z
+        .number()
+        .int()
+        .min(1)
+        .max(180)
+        .optional()
+        .describe('The period in days, 30 by default.'),
+    }),
+    async run(input, { orgId }) {
+      const project = await oneProduct(orgId, String(input.product))
+      const data = await loadLifecycle(orgId, project, Number(input.days ?? 30))
+      const { inactivePeople, reactivatedPeople, ...counts } = data.lifecycle
+      return {
+        product: project.slug,
+        ...data,
+        lifecycle: counts,
+        inactivePeople: project.person_profiles ? data.inactivePeople : undefined,
+        reactivatedPeople: project.person_profiles ? data.reactivatedPeople : undefined,
+        personProfiles: project.person_profiles,
+      }
+    },
+  },
+  {
+    name: 'list_segments',
+    needs: [['usage', 'read']],
+    title: 'Segments',
+    description:
+      "The segments of a product (named groups of people by what they did or by a profile property), each with its rule and how many people it holds now. Give a segment's id to usage, or to save_event_alert, to look only at its people.",
+    input: z.object({ product: oneProductInput }),
+    async run(input, { orgId }) {
+      const { db, clickhouse } = services()
+      const project = await oneProduct(orgId, String(input.product))
+      const segments = await listSegments(db, orgId, [project.id])
+      const sizes = await Promise.all(
+        segments.map((s) =>
+          segmentSize(clickhouse, orgId, { ...s.rule, projectId: project.id }).catch(() => null),
+        ),
+      )
+      return {
+        product: project.slug,
+        personProfiles: project.person_profiles,
+        segments: segments.map((s, i) => ({
+          id: s.id,
+          name: s.name,
+          rule: s.rule,
+          people: sizes[i],
+        })),
+      }
+    },
+  },
+  {
+    name: 'save_segment',
+    needs: [['usage', 'write']],
+    title: 'Create or change a segment',
+    description:
+      'Creates a segment of a product, or changes one with id. Rules: {kind: "did", event, days (1 to 180), times (default 1)} is people who did the event at least that many times in the last days; {kind: "did_not", event, days} is people seen in the product who did not; {kind: "property", property, op: "is" | "contains" | "set", value} reads their profile and needs person profiles on (set_person_profiles). People are counted by the id the app sends, so visitors never identified are in no segment. Product usage, funnels, retention and event alerts can then be filtered to it.',
+    input: z.object({
+      product: oneProductInput,
+      id: z.string().optional().describe('To change one: its id, from list_segments.'),
+      name: z.string().trim().min(1).max(80),
+      rule: z.object({
+        kind: z.enum(['did', 'did_not', 'property']),
+        event: z.string().max(200).optional(),
+        days: z.number().int().min(1).max(180).optional(),
+        times: z.number().int().min(1).max(10000).optional(),
+        property: z.string().max(200).optional(),
+        op: z.enum(['is', 'contains', 'set']).optional(),
+        value: z.string().max(200).optional(),
+      }),
+    }),
+    writes: true,
+    async run(input, { orgId, userId }) {
+      const { db } = services()
+      const project = await oneProduct(orgId, String(input.product))
+      const rule = segmentRuleOf(input.rule)
+      if (!rule)
+        throw new Error(
+          'Check the rule: did and did_not need event and days; property needs property, op and (unless op is set) value.',
+        )
+      if (rule.kind === 'property' && !project.person_profiles)
+        throw new Error(
+          'Property segments read person profiles; set_person_profiles turns them on.',
+        )
+      const id = input.id ? uuidOf(input.id, 'segment') : undefined
+      if (id) {
+        const own = await getSegment(db, orgId, id)
+        if (own?.projectId !== project.id) throw new Error('No such segment in this product.')
+      }
+      const saved = await saveSegment(
+        db,
+        orgId,
+        project.id,
+        { name: String(input.name), rule },
+        userId,
+        id,
+      )
+      if (!saved) throw new Error('No such segment in this product.')
+      return { id: saved, product: project.slug, name: String(input.name).trim(), rule }
+    },
+  },
+  {
+    name: 'delete_segment',
+    needs: [
+      ['usage', 'write'],
+      ['usage', 'delete'],
+    ],
+    title: 'Delete a segment',
+    description:
+      'Deletes a segment. Event alerts filtered to it go back to watching everyone. Cannot be undone, so confirm with the person first.',
+    input: z.object({ id: z.string().describe('The segment id, from list_segments.') }),
+    deletes: true,
+    async run(input, { orgId }) {
+      const gone = await deleteSegment(services().db, orgId, uuidOf(input.id, 'segment'))
+      if (!gone) throw new Error('No such segment.')
+      return { deleted: true }
     },
   },
 ]

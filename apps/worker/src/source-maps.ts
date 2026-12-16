@@ -16,6 +16,7 @@ import {
   CHUNKS_PREFIX,
   cleanFilename,
   culpritOf,
+  type DeployInput,
   defaultGrouping,
   type ErrorException,
   type ErrorFrame,
@@ -130,7 +131,45 @@ export interface UploadDeps {
   }): Promise<string>
   /** Keeps a release call in `received`, once per product it names (every product when none is known). */
   keepRelease(job: Extract<UploadJob, { type: 'release' }>, projectIds: string[]): Promise<void>
+  /** Saves the deploy a `sentry-cli deploys new` call told, for its charts. */
+  saveDeploy?(input: DeployInput): Promise<unknown>
   log: Logger
+}
+
+/**
+ * The deploy in a sentry-cli `deploys new` call, for one product it named:
+ * finished, in its environment, at the time it gave (or when it arrived).
+ */
+export function sentryDeploy(
+  job: Extract<UploadJob, { type: 'release' }>,
+  projectId: string,
+): DeployInput | null {
+  if (job.kind !== 'sentry.deploy') return null
+  const body = (job.body ?? {}) as Record<string, unknown>
+  const text = (v: unknown) => (typeof v === 'string' ? v.trim() : '')
+  const date = (v: unknown) => {
+    const d = typeof v === 'string' ? new Date(v) : null
+    return d && !Number.isNaN(d.getTime()) ? d : null
+  }
+  const version = text(body.version)
+  const environment = text(body.environment) || 'production'
+  const finished = date(body.dateFinished) ?? new Date(job.at)
+  const started = date(body.dateStarted) ?? finished
+  return {
+    orgId: job.orgId,
+    projectId,
+    connectionId: null,
+    source: 'sentry',
+    key: `${projectId}:${version}:${environment}:${finished.toISOString()}`,
+    environment,
+    status: 'finished',
+    version,
+    message: text(body.name),
+    url: /^https?:\/\//.test(text(body.url)) ? text(body.url) : null,
+    startedAt: started,
+    finishedAt: finished,
+    data: { via: 'sentry-cli' },
+  }
 }
 
 const writeState = (store: FileStore, orgId: string, checksum: string, state: BundleState) =>
@@ -147,7 +186,13 @@ const writeState = (store: FileStore, orgId: string, checksum: string, state: Bu
  */
 export async function runUpload(job: UploadJob, deps: UploadDeps) {
   if (job.type === 'release') {
-    await deps.keepRelease(job, await deps.projectIdsBySlug(job.orgId, job.projects))
+    const named = await deps.projectIdsBySlug(job.orgId, job.projects)
+    await deps.keepRelease(job, named)
+    // A deploy names its products; one that names none Octadash knows marks no chart.
+    for (const projectId of named) {
+      const deploy = sentryDeploy(job, projectId)
+      if (deploy && deps.saveDeploy) await deps.saveDeploy(deploy)
+    }
     return
   }
   const { store } = deps

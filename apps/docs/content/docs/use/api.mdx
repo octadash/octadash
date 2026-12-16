@@ -90,7 +90,11 @@ curl -H "Authorization: Bearer oct_..." -o events.csv \
 | `payments`      | Payments, refunds and subscription changes.                | Money                   |
 
 The first column is the product's slug; the rest are the fields as stored,
-oldest row first. Times are UTC.
+oldest row first. Times are UTC; `inserted_at` is when Octadash wrote the row
+(1970 for rows written before December 16, 2026).
+
+To get new rows on their own as they arrive, in a webhook or a bucket, use
+[continuous export](/use/continuous-export).
 
 An AI assistant gets the same address from the MCP tool `export_data`.
 

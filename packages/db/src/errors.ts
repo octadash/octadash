@@ -305,6 +305,29 @@ export async function countNewIssues(
   return Number(row?.n ?? 0)
 }
 
+/** Issues of a product first seen in a period, newest first: what a deploy may have brought. */
+export async function issuesFirstSeen(db: Db, projectId: string, from: Date, to: Date, limit = 5) {
+  const [rows, total] = await Promise.all([
+    db
+      .selectFrom('error_issue')
+      .select(['id', 'type', 'value', 'culprit'])
+      .where('project_id', '=', projectId)
+      .where('first_seen', '>=', from)
+      .where('first_seen', '<', to)
+      .orderBy('first_seen', 'desc')
+      .limit(limit)
+      .execute(),
+    db
+      .selectFrom('error_issue')
+      .select((eb) => eb.fn.countAll<string>().as('n'))
+      .where('project_id', '=', projectId)
+      .where('first_seen', '>=', from)
+      .where('first_seen', '<', to)
+      .executeTakeFirst(),
+  ])
+  return { count: Number(total?.n ?? 0), issues: rows }
+}
+
 /** Issues first seen in the period, per product (products with none are left out). */
 export async function newIssuesByProduct(
   db: Db,

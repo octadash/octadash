@@ -38,6 +38,7 @@ import {
 import { usageEventHref } from '@/lib/usage-event'
 import { cn } from '@/lib/utils'
 import { loadAreaSetup } from '@/server/area-setup'
+import { deployMarks } from '@/server/deploys'
 import { type FunnelResult, loadUsage, type UsageEvent } from '@/server/usage'
 import { AreaProducts, AreaProductsPage } from './area-start'
 import { UsageStartView } from './area-start-views'
@@ -84,7 +85,10 @@ export async function UsageView({
   const percent = new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 0 })
   const now = new Date()
   const several = data.projects.length > 1
-  const words = await periodWords(data.period, data.timeZone)
+  const [words, deploys] = await Promise.all([
+    periodWords(data.period, data.timeZone),
+    deployMarks(orgId, data.projects, data.period.from, data.period.to, { withProduct: several }),
+  ])
 
   const setup = await loadAreaSetup(orgId, data.projects, 'usage')
   if (!data.anyEvent && !setup.some((s) => s.state === 'sending')) {
@@ -205,6 +209,16 @@ export async function UsageView({
           {product && (
             <Button asChild variant="outline" size="sm">
               <Link href={`/p/${product.slug}/usage/setup`}>{t('setUp')}</Link>
+            </Button>
+          )}
+          {product && (
+            <Button asChild variant="outline" size="sm">
+              <Link href={`/p/${product.slug}/usage/people`}>{t('people')}</Link>
+            </Button>
+          )}
+          {product && (
+            <Button asChild variant="outline" size="sm">
+              <Link href={`/p/${product.slug}/usage/lifecycle`}>{t('lifecycle')}</Link>
             </Button>
           )}
           <PeriodNav
@@ -362,6 +376,64 @@ export async function UsageView({
         }}
       />
 
+      {product && (
+        <section
+          aria-label={t('segments.label')}
+          className="flex flex-col gap-2 rounded-xl border border-border bg-card p-4"
+        >
+          <h2 className="flex items-center gap-1 text-sm font-semibold">
+            {t('segments.title')}
+            <InfoTip label={t('segments.infoLabel')} title={t('segments.title')}>
+              {t('segments.info')}
+            </InfoTip>
+          </h2>
+          {data.segments.length === 0 ? (
+            <p className="text-sm text-muted-foreground">
+              {t('segments.none')}{' '}
+              <Link
+                href={`/p/${product.slug}/usage/segments`}
+                className="text-brand underline underline-offset-2"
+              >
+                {t('segments.create')}
+              </Link>
+            </p>
+          ) : (
+            <ul className="flex flex-wrap items-center gap-2">
+              {[{ id: null, name: t('segments.everyone') }, ...data.segments].map((s) => {
+                const on = (data.segment?.id ?? null) === s.id
+                return (
+                  <li key={s.id ?? '*'}>
+                    <Link
+                      href={usageHref(path, state, { segment: s.id })}
+                      aria-current={on ? 'true' : undefined}
+                      className={cn(
+                        'inline-flex items-center rounded-full border px-3 py-1 text-sm hover:border-brand focus-visible:border-brand',
+                        on ? 'border-brand bg-brand/10 font-medium' : 'border-border',
+                      )}
+                    >
+                      {s.name}
+                    </Link>
+                  </li>
+                )
+              })}
+              <li>
+                <Link
+                  href={`/p/${product.slug}/usage/segments`}
+                  className="text-sm text-brand underline underline-offset-2"
+                >
+                  {t('segments.manage')}
+                </Link>
+              </li>
+            </ul>
+          )}
+          {data.segment && (
+            <p role="status" className="text-sm text-muted-foreground">
+              {t('segments.showing', { name: data.segment.name })}
+            </p>
+          )}
+        </section>
+      )}
+
       <MetricChart
         metrics={[
           {
@@ -371,11 +443,17 @@ export async function UsageView({
             points: chartPoints,
           },
         ]}
-        marks={[]}
+        marks={deploys.marks.map((m) => ({
+          at: m.at.toISOString(),
+          label: m.label,
+          kind: 'deploy' as const,
+        }))}
         labels={{
           current: t('chart.current'),
           previous: t('chart.previous'),
           emergency: t('chart.emergency'),
+          deploy: t('chart.deploy'),
+          marks: t('chart.marks'),
           asTable: t('chart.asTable'),
           time: t('chart.time'),
         }}

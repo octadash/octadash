@@ -38,6 +38,7 @@ const RULE_AREA: Record<
   container_down: 'uptime',
   container_restarting: 'uptime',
   deploy_failed: 'uptime',
+  deploy_errors: 'errors',
   error_spike: 'errors',
   key_event_stopped: 'usage',
   service_silent: 'logs',
@@ -50,6 +51,7 @@ const RULE_AREA: Record<
   new_issue: 'errors',
   signups_dropped: 'usage',
   pageviews_dropped: 'traffic',
+  people_inactive: 'usage',
   security_critical: 'security',
   security_high: 'security',
   security_medium: 'security',
@@ -117,11 +119,11 @@ export async function RulesList({
       for (const [key, value] of Object.entries(override.params)) {
         if (base && base.params[key] === value) continue
         parts.push(
-          key === 'days' || key === 'minutes' || key === 'silence'
+          key === 'days' || key === 'minutes' || key === 'silence' || key === 'watch'
             ? unit(value, key === 'days' ? 'day' : 'minute')
-            : key === 'times' || key === 'longest'
+            : key === 'times' || key === 'longest' || key === 'before'
               ? `${value}×`
-              : key === 'percent' || key === 'drop'
+              : key === 'percent' || key === 'drop' || key === 'rise'
                 ? `${value}%`
                 : key === 'dollars'
                   ? `US$ ${value}`
@@ -149,6 +151,11 @@ export async function RulesList({
       drop: { label: t('params.drop'), unit: t('params.dropUnit') },
       signups: { label: t('params.signups'), unit: t('params.signupsUnit') },
       views: { label: t('params.views'), unit: t('params.viewsUnit') },
+      before: { label: t('params.before'), unit: t('params.beforeUnit') },
+      errors: { label: t('params.errors'), unit: t('params.errorsUnit') },
+      watch: { label: t('params.watch'), unit: t('params.watchUnit') },
+      rise: { label: t('params.rise'), unit: t('params.riseUnit') },
+      people: { label: t('params.people'), unit: t('params.peopleUnit') },
     },
     sendTo: t('sendTo'),
     allChannels: t('allChannels'),
