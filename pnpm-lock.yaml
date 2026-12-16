@@ -328,6 +328,9 @@ importers:
 
   packages/integrations:
     dependencies:
+      '@octadash/storage':
+        specifier: workspace:*
+        version: link:../storage
       nodemailer:
         specifier: ^10.6.7
         version: 10.6.7

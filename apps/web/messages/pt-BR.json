@@ -142,7 +142,16 @@
       "none": "Ainda não há produtos nem grupos. Crie um produto primeiro.",
       "everyProduct": "Todos os produtos",
       "nothing": "Nenhum produto (os escolhidos foram apagados)"
-    }
+    },
+    "twoStepColumn": "Duas etapas",
+    "twoStepOff": "Desligado",
+    "twoStepApp": "Código do app",
+    "twoStepPasskey": "Passkey",
+    "twoStepBoth": "Passkey e código do app",
+    "twoStepSocial": "Google ou GitHub",
+    "resetTwoStep": "Zerar login em duas etapas",
+    "resetTwoStepTitle": "Zerar o login em duas etapas de {name}?",
+    "resetTwoStepBody": "Para celular ou passkey perdidos. O app autenticador e as passkeys saem da conta; a pessoa entra com a senha e configura de novo. Se o login em duas etapas for exigido, ela vê só isso até configurar."
   },
   "errors": {
     "generic": "Algo deu errado. Tente de novo.",
@@ -170,7 +179,9 @@
     "codeStepExpired": "Este login demorou demais. Entre de novo com seu e-mail e senha.",
     "pickProducts": "Marque pelo menos um produto ou grupo, ou escolha todos os produtos.",
     "accessEveryProduct": "Donos e admins sempre veem todos os produtos.",
-    "viewerOnlyReads": "Aqui você só lê. Peça a um admin para virar membro."
+    "viewerOnlyReads": "Aqui você só lê. Peça a um admin para virar membro.",
+    "twoStepYouFirst": "Ative o login em duas etapas para você primeiro (Configurações › Perfil), para não ficar trancado do lado de fora.",
+    "twoStepOtherOrgs": "Esta pessoa também está em uma organização que não é sua, então o login dela não pode ser zerado daqui."
   },
   "areas": {
     "overview": {
@@ -338,6 +349,8 @@
       "visitors": "Visitantes",
       "previous": "Período anterior",
       "emergency": "Emergência",
+      "deploy": "Deploy",
+      "marks": "Marcas",
       "asTable": "Ver como tabela",
       "time": "Horário",
       "response": "Tempo de resposta",
@@ -393,13 +406,15 @@
         "container_down": "“{name}” parou",
         "container_restarting": "“{name}” reiniciando",
         "deploy_failed": "Deploy de “{name}” falhou",
+        "deploy_errors": "Mais erros depois do deploy de “{name}”",
         "security_critical": "Problemas novos de segurança críticos",
         "security_high": "Problemas novos de segurança altos",
         "security_medium": "Problemas novos de segurança médios",
         "security_low": "Problemas novos de segurança baixos",
         "manual": "Aberto à mão: “{name}”"
       },
-      "more": "{count, plural, one {Mais # na página do produto} other {Mais # na página do produto}}"
+      "more": "{count, plural, one {Mais # na página do produto} other {Mais # na página do produto}}",
+      "deploy": "Deploy de {name} entrou no ar às {at}"
     }
   },
   "overviewCards": {
@@ -538,7 +553,15 @@
       "delete": "Excluir organização",
       "deleteTitle": "Excluir {name}?",
       "typeName": "Digite {name} para confirmar",
-      "ownersOnly": "Só donos veem isto."
+      "ownersOnly": "Só donos veem isto.",
+      "twoStepTitle": "Login em duas etapas",
+      "twoStepInfoLabel": "Sobre exigir login em duas etapas",
+      "twoStepInfo": "Quando é exigido, quem não tem passkey, código de app autenticador ou login com Google ou GitHub vê só como ativar um deles até ativar, e os apps de IA e tokens da API dessa pessoa param de responder. O dono ativa depois que o próprio login já cumpre a regra.",
+      "twoStepOn": "Exigido para todo mundo desta organização.",
+      "twoStepOff": "Não exigido: cada pessoa escolhe.",
+      "twoStepEveryone": "Todo mundo aqui já entra com duas etapas.",
+      "twoStepWithout": "{count, plural, one {# pessoa entra só com senha: {names}.} other {# pessoas entram só com senha: {names}.}}",
+      "twoStepLabel": "Exigir login em duas etapas"
     },
     "groupsPage": {
       "title": "Grupos",
@@ -701,6 +724,8 @@
     "auditLogKeywords": "auditoria histórico quem mudou registro atividade segurança conformidade exportar",
     "onCall": "Plantão",
     "onCallKeywords": "escala rodízio escalonamento chamada substituição agenda on call",
+    "notifications": "Notificações",
+    "notificationsKeywords": "avisos alertas e-mail telegram pessoal menção plantão",
     "sso": "Login único (SSO)",
     "ssoKeywords": "sso saml oidc okta entra azure google workspace keycloak login provedor identidade",
     "ai": "IA",
@@ -880,7 +905,13 @@
       "views": "No mínimo",
       "viewsUnit": "visualizações por dia, normalmente",
       "restarts": "Pelo menos",
-      "restartsUnit": "reinícios em 15 min"
+      "restartsUnit": "reinícios em 15 min",
+      "before": "Vezes o antes",
+      "beforeUnit": "× os erros antes do deploy",
+      "errors": "Pelo menos",
+      "errorsUnit": "erros depois do deploy",
+      "watch": "Observar",
+      "watchUnit": "min depois de cada deploy"
     },
     "allChannels": "Todos os canais",
     "noChannels": "Nenhum canal ainda. Sem canal, a emergência aparece só no painel.",
@@ -988,6 +1019,11 @@
         "body": "Um deploy de um app do produto falha no Coolify, e a versão anterior continua rodando.",
         "info": "Um sinal por padrão: nada caiu, mas a versão nova não saiu. Fecha quando um deploy seguinte desse app termina.",
         "note": "Lido da plataforma a cada minuto; nada para ajustar."
+      },
+      "deploy_errors": {
+        "title": "Mais erros depois de um deploy",
+        "body": "Nos minutos depois de um deploy de produção de um produto entrar no ar, os erros chegam a um múltiplo dos erros nos mesmos minutos antes dele, com um mínimo.",
+        "info": "Um sinal por padrão. Cada deploy de produção é avaliado uma vez, quando o tempo de observação acaba; de dois deploys nesse tempo, só o último. Os deploys vêm do GitHub, Vercel, Coolify, sentry-cli e da API (Configurações, Integrações). O deploy pode ter trazido os erros; o Octadash nunca diz que ele causou. Fecha quando os erros voltam, quando outro deploy entra no ar, ou depois de um dia."
       },
       "security_critical": {
         "title": "Segurança: problemas novos críticos",
@@ -1439,6 +1475,7 @@
       "container_down": "{product} · {name} parou",
       "container_restarting": "{product} · {name} não para de reiniciar",
       "deploy_failed": "{product} · deploy de {name} falhou",
+      "deploy_errors": "{product} · mais erros depois do deploy de {name}",
       "security_critical": "{product} · {count, plural, one {# problema novo de segurança crítico} other {# problemas novos de segurança críticos}}",
       "security_high": "{product} · {count, plural, one {# problema novo de segurança alto} other {# problemas novos de segurança altos}}",
       "security_medium": "{product} · {count, plural, one {# problema novo de segurança médio} other {# problemas novos de segurança médios}}",
@@ -1469,6 +1506,7 @@
       "containerRestarting": "{name} reiniciou {count, plural, one {# vez} other {# vezes}} em 15 minutos{reason, select, none {} other { (último: {reason})}}. Fecha depois de 15 minutos sem reinício.",
       "containerGaveUp": "O {platform} desistiu de reiniciar {name}: caiu vezes demais. Inicie de novo no {platform} quando a causa estiver resolvida.",
       "deployFailed": "O deploy de {name}{commit, select, none {} other { ({commit})}} falhou; a versão anterior continua rodando. Fecha quando um deploy seguinte terminar.",
+      "deployErrors": "{after, plural, one {# erro} other {# erros}} nos {minutes} min depois que o deploy de {name} entrou no ar, {before, number} nos {minutes} min antes{fresh, plural, =0 {} one {; # erro visto pela primeira vez} other {; # erros vistos pela primeira vez}}. O deploy pode ter trazido. Fecha quando os erros voltam, quando outro deploy entra no ar, ou depois de um dia.",
       "serviceSilentFixed": "Nada de {service} desde {time}: nenhum log, trace ou métrica, e ele está ajustado para avisar depois de {minutes} min sem dados. Fecha sozinha quando ele voltar a enviar.",
       "security": "As checagens diárias acharam {count, plural, one {este problema} other {estes problemas}}. Fecha sozinho quando cada um for corrigido (a próxima checagem vê) ou aceito como risco em Segurança.",
       "manual": "{by} abriu à mão. Só acaba quando alguém encerrar."
@@ -1519,7 +1557,8 @@
       "pagedNobody": "O passo {step} não achou ninguém para chamar: ninguém de plantão e mais ninguém nele",
       "onCallIn": "{name} (de plantão em {schedule})",
       "noEmailChannel": "sem canal de e-mail para avisar pessoas",
-      "escalated": "Ninguém assumiu depois de {rounds, plural, one {uma rodada} other {# rodadas}} de {policy}. As chamadas pararam; a emergência continua aberta."
+      "escalated": "Ninguém assumiu depois de {rounds, plural, one {uma rodada} other {# rodadas}} de {policy}. As chamadas pararam; a emergência continua aberta.",
+      "mentioned": "Avisados: {names}"
     },
     "notePlaceholder": "Escreva uma nota para o time…",
     "addNote": "Adicionar nota",
@@ -1580,6 +1619,7 @@
       "container_down": "{product} · {name} parou",
       "container_restarting": "{product} · {name} reiniciou sem parar",
       "deploy_failed": "{product} · deploy de {name} falhou",
+      "deploy_errors": "{product} · mais erros depois do deploy de {name}",
       "security_critical": "{product} · problemas novos de segurança críticos resolvidos",
       "security_high": "{product} · problemas novos de segurança altos resolvidos",
       "security_medium": "{product} · problemas novos de segurança médios resolvidos",
@@ -1590,6 +1630,20 @@
       "title": "Issues por trás do pico",
       "events": "{count, plural, one {# evento} other {# eventos}} em {minutes} min",
       "all": "Ver todos os erros de {product}"
+    },
+    "deploys": {
+      "title": "Deploys antes dela",
+      "body": "Deploys de produção deste produto nas 2 horas antes de começar. Um deles pode ter relação; o Octadash não sabe se causou.",
+      "when": "{minutes, plural, =0 {no mesmo minuto} one {# min antes} other {# min antes}} ({time})",
+      "failed": "Falhou",
+      "freshTitle": "Erros vistos pela primeira vez depois do deploy",
+      "source": {
+        "github": "GitHub",
+        "vercel": "Vercel",
+        "coolify": "Coolify",
+        "api": "API",
+        "sentry": "sentry-cli"
+      }
     },
     "watch": {
       "title": "Como {service} é vigiado",
@@ -1622,6 +1676,7 @@
       "container_down": "{product}: {name} parou",
       "container_restarting": "{product}: {name} não para de reiniciar",
       "deploy_failed": "{product}: deploy de {name} falhou",
+      "deploy_errors": "{product}: mais erros depois do deploy de {name}",
       "security_critical": "{product}: {count, plural, one {# problema novo de segurança crítico} other {# problemas novos de segurança críticos}}",
       "security_high": "{product}: {count, plural, one {# problema novo de segurança alto} other {# problemas novos de segurança altos}}",
       "security_medium": "{product}: {count, plural, one {# problema novo de segurança médio} other {# problemas novos de segurança médios}}",
@@ -1648,6 +1703,7 @@
       "container_down": "{product} {name} parado",
       "container_restarting": "{product} {name} reiniciando",
       "deploy_failed": "{product} deploy falhou",
+      "deploy_errors": "{product} erros depois do deploy",
       "security_critical": "{product} segurança",
       "security_high": "{product} segurança",
       "security_medium": "{product} segurança",
@@ -1674,6 +1730,7 @@
       "container_down": "{name} não está rodando",
       "container_restarting": "{count, plural, one {# reinício} other {# reinícios}} em 15 min",
       "deploy_failed": "A versão anterior continua rodando",
+      "deploy_errors": "O deploy pode ter trazido",
       "security_critical": "{count, plural, one {# problema crítico} other {# problemas críticos}} achados pelas checagens de segurança",
       "security_high": "{count, plural, one {# problema alto} other {# problemas altos}} achados pelas checagens de segurança",
       "security_medium": "{count, plural, one {# problema médio} other {# problemas médios}} achados pelas checagens de segurança",
@@ -1700,6 +1757,7 @@
       "container_down": "{name} não está rodando",
       "container_restarting": "{count, plural, one {# reinício} other {# reinícios}} em 15 min",
       "deploy_failed": "A versão anterior continua rodando",
+      "deploy_errors": "O deploy pode ter trazido",
       "security_critical": "{count, plural, one {# problema crítico} other {# problemas críticos}} achados pelas checagens de segurança",
       "security_high": "{count, plural, one {# problema alto} other {# problemas altos}} achados pelas checagens de segurança",
       "security_medium": "{count, plural, one {# problema médio} other {# problemas médios}} achados pelas checagens de segurança",
@@ -1726,6 +1784,7 @@
       "container_down": "Container parou",
       "container_restarting": "Container reiniciando",
       "deploy_failed": "Deploy falhou",
+      "deploy_errors": "Erros depois do deploy",
       "security_critical": "Segurança, crítico",
       "security_high": "Segurança, alto",
       "security_medium": "Segurança, médio",
@@ -1801,6 +1860,7 @@
     "freeTierRenewed": "{product}: franquia grátis de {name} renovou",
     "containerBack": "{product}: {name} voltou a rodar",
     "deployBack": "{product}: {name} publicado",
+    "deployErrorsBack": "{product}: erros voltaram ao normal depois do deploy de {name}",
     "securityHandled": "{product}: problemas de segurança resolvidos"
   },
   "traffic": {
@@ -1933,6 +1993,8 @@
       "current": "Este período",
       "previous": "Período anterior",
       "emergency": "Emergência",
+      "deploy": "Deploy",
+      "marks": "Marcas",
       "asTable": "Mostrar como tabela",
       "time": "Hora"
     },
@@ -2357,6 +2419,8 @@
       "current": "Este período",
       "previous": "Período anterior",
       "emergency": "Emergência",
+      "deploy": "Deploy",
+      "marks": "Marcas",
       "asTable": "Mostrar como tabela",
       "time": "Hora"
     },
@@ -2681,6 +2745,8 @@
       "current": "Este período",
       "previous": "Período anterior",
       "emergency": "Emergência",
+      "deploy": "Deploy",
+      "marks": "Marcas",
       "asTable": "Mostrar como tabela",
       "time": "Horário"
     },
@@ -4967,6 +5033,85 @@
       "none": "Nenhum deploy lido ainda"
     }
   },
+  "deploys": {
+    "sectionTitle": "Código e deploys",
+    "sectionIntro": "GitHub e Vercel avisam o Octadash quando um deploy entra no ar, e os gráficos, a linha do tempo e as emergências mostram isso.",
+    "infoLabel": "Sobre deploys",
+    "info": "Cada deploy de produção vira uma marca nos gráficos de Erros, Tráfego e Uso e na linha do tempo do produto. Quando os erros sobem logo depois de um, o Octadash diz que o deploy pode ter relação. Deploys do Coolify vêm da conexão dele; um CI ou o sentry-cli também podem mandar pela API.",
+    "docs": "Como funcionam os deploys",
+    "sectionEmpty": "Nenhum GitHub ou Vercel conectado. Conecte um para ver cada deploy nos gráficos.",
+    "platformHints": {
+      "github": "Status de deployment (ambientes do GitHub Actions, Vercel, Netlify, Render e outros informam) e releases publicadas. Funciona em qualquer plano do GitHub.",
+      "vercel": "Todo deployment da Vercel, por webhook da conta. Precisa de time Pro ou Enterprise; no Hobby, conecte o GitHub."
+    },
+    "connect": {
+      "button": "Conectar GitHub ou Vercel",
+      "title": "Conectar GitHub ou Vercel",
+      "body": "O Octadash cria um endereço de webhook para você. A próxima página diz onde colar.",
+      "platform": "Plataforma",
+      "name": "Nome (opcional)",
+      "nameHint": "Para diferenciar duas conexões, como duas organizações do GitHub.",
+      "submit": "Criar o webhook"
+    },
+    "columns": {
+      "connection": "Conexão",
+      "state": "Último webhook",
+      "targets": "Repositórios e projetos",
+      "target": "Nome",
+      "deploys": "Deploys",
+      "last": "Último deploy",
+      "product": "Produto"
+    },
+    "noSecret": "Esperando o secret",
+    "failing": "Com falha",
+    "heard": "Último webhook {time}",
+    "waiting": "Nenhum webhook recebido ainda",
+    "targetsCount": "{count, plural, =0 {Nenhum ainda} one {# visto, {owned} com produto} other {# vistos, {owned} com produto}}",
+    "back": "Integrações",
+    "pageIntro": "{platform} manda cada deploy para cá. Dê a cada {word} o produto dele para os deploys aparecerem nesse produto.",
+    "secret": {
+      "paste": "Colar o secret da Vercel",
+      "change": "Trocar secret",
+      "title": "Secret do webhook da Vercel",
+      "body": "A Vercel mostra uma vez só, logo depois de criar o webhook. O Octadash usa para conferir que cada webhook veio da Vercel.",
+      "label": "Secret",
+      "hint": "Guardado criptografado. Não aparece de novo aqui.",
+      "submit": "Salvar secret",
+      "infoLabel": "Sobre o secret",
+      "githubInfo": "O GitHub assina cada webhook com este secret, e assim o Octadash sabe que veio do GitHub. Cole no campo Secret do webhook. Só donos e admins veem.",
+      "why": "Enquanto não for salvo, o Octadash recusa os webhooks da Vercel, porque não consegue conferir que vieram dela."
+    },
+    "remove": "Remover",
+    "removeTitle": "Remover {name}?",
+    "removeBody": "O endereço do webhook para de funcionar e os deploys que ele trouxe saem dos gráficos. Apague o webhook na plataforma também.",
+    "removeConfirm": "Remover conexão",
+    "setupTitle": "Como criar o webhook em {platform}",
+    "guideLink": "Ver o guia de {platform}",
+    "hookUrl": "Endereço do webhook",
+    "targetsTitle": "O que ele publica",
+    "targetsEmptyTitle": "Nenhum {word} ainda",
+    "targetsEmptyBody": "Cada {word} aparece aqui com o primeiro webhook. O GitHub manda um teste (ping) assim que o webhook é salvo.",
+    "productsHint": "Deploys de um {word} sem produto ficam guardados, mas não aparecem em lugar nenhum. Escolher o produto também passa para ele os deploys antigos.",
+    "productLabel": "Produto de {name}",
+    "noProduct": "Sem produto",
+    "recentTitle": "Últimos deploys",
+    "noEnvironment": "sem ambiente",
+    "statuses": {
+      "queued": "Na fila",
+      "running": "Rodando",
+      "finished": "No ar",
+      "failed": "Falhou",
+      "cancelled": "Cancelado"
+    },
+    "open": "Abrir",
+    "errors": {
+      "platform": "Escolha GitHub ou Vercel.",
+      "notFound": "Esta conexão não existe mais.",
+      "product": "Produto não encontrado.",
+      "secret": "Cole o secret inteiro que a Vercel mostrou (pelo menos 16 caracteres, sem espaços).",
+      "target": "Este repositório ou projeto ainda não está nesta conexão."
+    }
+  },
   "accounts": {
     "title": "Integrações",
     "pageTitle": "Conta",
@@ -6009,6 +6154,107 @@
     "apiText": "O mesmo download fica em /api/v1/export/events (ou errors, logs e os outros tipos), com um token de <tokens>Apps de IA</tokens> (Token manual) que possa ler a área. Todas as ferramentas do servidor MCP também estão na API REST.",
     "apiDocs": "Os tipos, os parâmetros e a API estão na <docs>documentação</docs>."
   },
+  "exportDestinations": {
+    "title": "Exportação contínua",
+    "about": "Sobre {label}",
+    "info": "O Octadash envia as linhas que grava, a cada poucos minutos, para um webhook ou um bucket seu, e assim um data warehouse, um data lake ou um backup recebe cada evento, erro, linha de log ou pagamento sem ninguém baixar nada. Cada destino começa com os dados gravados depois que ele é criado; o passado você baixa acima. O que for apagado depois no Octadash (dados de uma pessoa, retenção menor) continua onde já foi entregue.",
+    "intro": "Envie os dados brutos sozinhos, conforme chegam, para um webhook ou um bucket compatível com S3 (AWS S3, Cloudflare R2, Backblaze B2, MinIO).",
+    "new": "Novo destino",
+    "newTitle": "Novo destino de exportação",
+    "editTitle": "Editar destino de exportação",
+    "dialogIntro": "As linhas gravadas a partir de agora saem a cada poucos minutos. Uma entrega que falha é enviada de novo na próxima rodada, então nada fica para trás.",
+    "type": "Enviar para",
+    "types": {
+      "webhook": "Webhook",
+      "s3": "Bucket S3"
+    },
+    "typeHelp": {
+      "webhook": "Um POST para cada lote de até 5.000 linhas, com o tipo em X-Octadash-Kind e um id do lote em X-Octadash-Batch que se repete quando o lote é reenviado.",
+      "s3": "Um arquivo gzip para cada lote de até 100.000 linhas, em pasta/tipo/dia/ (logs/2026-12-16/, por exemplo). Funciona com qualquer armazenamento compatível com S3."
+    },
+    "name": "Nome",
+    "namePlaceholder": {
+      "webhook": "Entrada do warehouse",
+      "s3": "Data lake"
+    },
+    "optional": "{label} (opcional)",
+    "secretSaved": "Salvo. Deixe em branco para manter.",
+    "fields": {
+      "url": "URL do webhook",
+      "secret": "Segredo de assinatura",
+      "endpoint": "Endpoint",
+      "bucket": "Bucket",
+      "region": "Região",
+      "prefix": "Pasta",
+      "accessKeyId": "ID da chave de acesso",
+      "secretAccessKey": "Chave secreta"
+    },
+    "placeholders": {
+      "url": "https://example.com/octadash",
+      "secret": "Pelo menos 16 caracteres",
+      "endpoint": "https://s3.us-east-1.amazonaws.com",
+      "bucket": "meu-export-octadash",
+      "region": "us-east-1",
+      "prefix": "octadash",
+      "accessKeyId": "AKIA...",
+      "secretAccessKey": "Chave secreta"
+    },
+    "fieldInfo": {
+      "url": "Para onde cada lote é enviado. Precisa responder 2xx em até 30 segundos; qualquer outra resposta, redirecionamento incluído, conta como falha e o lote é enviado de novo na próxima rodada.",
+      "secret": "Com um segredo, cada corpo é assinado com HMAC SHA-256 no cabeçalho X-Octadash-Signature (sha256=...), como nos webhooks de alerta, e o seu endpoint confere que as linhas vieram deste Octadash.",
+      "endpoint": "O endereço S3 do seu armazenamento: https://s3.REGIÃO.amazonaws.com na AWS, https://CONTA.r2.cloudflarestorage.com no R2, o endereço do seu MinIO no MinIO.",
+      "bucket": "O bucket que recebe os arquivos. Crie antes no seu armazenamento; o Octadash não cria.",
+      "region": "A região do bucket. us-east-1 quando fica em branco; no R2 use auto.",
+      "prefix": "Uma pasta dentro do bucket para os arquivos, como octadash. Em branco, a raiz do bucket.",
+      "accessKeyId": "Uma chave que consiga gravar no bucket. Basta uma chave que só grava (sem ler nem apagar).",
+      "secretAccessKey": "O segredo dessa chave. Fica criptografado e nunca volta para o navegador."
+    },
+    "kinds": "O que enviar",
+    "kindsNote": "Um tipo incluído depois começa a partir do momento em que entra.",
+    "products": "Produtos",
+    "allProducts": "Todos os produtos, inclusive os novos",
+    "chosenProducts": "Só alguns",
+    "every": "Enviar a cada",
+    "intervals": {
+      "5": "5 minutos",
+      "60": "hora",
+      "1440": "dia"
+    },
+    "everyShort": "a cada {interval}",
+    "format": "Formato",
+    "formats": {
+      "ndjson": "NDJSON",
+      "csv": "CSV"
+    },
+    "test": "Enviar teste",
+    "testWebhookOk": "O webhook respondeu 2xx a um POST de teste.",
+    "testS3Ok": "Gravou octadash-test.txt no bucket. Pode apagar.",
+    "cancel": "Cancelar",
+    "create": "Criar",
+    "save": "Salvar",
+    "edit": "Editar",
+    "pause": "Pausar",
+    "resume": "Retomar",
+    "delete": "Apagar",
+    "deleteTitle": "Apagar {name}?",
+    "deleteBody": "Nada mais vai para ele. O que já foi enviado continua onde está.",
+    "emptyTitle": "Nenhum destino ainda",
+    "emptyBody": "Adicione um webhook ou um bucket e cada linha que o Octadash gravar a partir daí vai para lá sozinha: os eventos, erros e logs que você escolher, para um warehouse, um data lake ou uma cópia sua.",
+    "waiting": "Esperando a primeira rodada (no máximo 5 minutos).",
+    "paused": "Pausado. O que for gravado enquanto isso sai quando retomar.",
+    "sending": "Enviando. {rows, plural, =0 {Nenhuma linha ainda} one {# linha enviada} other {# linhas enviadas}}, a última {when}.",
+    "never": "nunca",
+    "failing": "Falhando desde {since}: {error} Tenta de novo a cada rodada, de onde parou.",
+    "errors": {
+      "notFound": "Este destino não existe mais.",
+      "name": "Dê um nome de até 80 caracteres.",
+      "kinds": "Escolha pelo menos um tipo de dado.",
+      "interval": "Escolha de quanto em quanto tempo enviar.",
+      "type": "Escolha para onde enviar.",
+      "products": "Escolha pelo menos um produto, ou todos.",
+      "fields": "Confira estes campos: {fields}."
+    }
+  },
   "ingestLimits": {
     "title": "Uso e limites",
     "intro": "O que o ingest recebeu para esta organização neste mês, o que recusou e os limites que protegem a instalação: uma taxa por origem, para um app descontrolado não afogar os outros, e uma cota mensal opcional.",
@@ -6338,6 +6584,11 @@
       "notFound": "Esta manutenção não existe mais."
     }
   },
+  "twoStepGate": {
+    "title": "Ative o login em duas etapas",
+    "intro": "{org} pede que todo mundo entre com duas etapas. Adicione uma passkey ou ative o código de um app autenticador aqui embaixo; o painel abre assim que um deles estiver ativo.",
+    "signOut": "Sair"
+  },
   "audit": {
     "title": "Registro de auditoria",
     "intro": "Quem mudou o quê nesta organização: regras, monitores, canais, membros, chaves e tokens, produtos, emergências pegas ou fechadas, erros resolvidos e dados exportados. O que um app de IA ou a API mudou aparece com a etiqueta. Só donos e admins veem esta página.",
@@ -6399,7 +6650,8 @@
       "security": "Segurança",
       "account": "Própria conta",
       "status": "Páginas de status",
-      "oncall": "Plantão"
+      "oncall": "Plantão",
+      "deploy": "Deploys"
     },
     "verbs": {
       "create": "Criou",
@@ -6591,6 +6843,82 @@
       "once": "Copie agora: ele aparece uma vez só.",
       "link": "Link da agenda",
       "how": "No app de agenda, adicione uma agenda \"Por URL\" (Google), \"Nova assinatura\" (Apple) ou \"Assinar da web\" (Outlook) e cole. Quem tiver o link vê os seus turnos, então guarde com você."
+    }
+  },
+  "notifications": {
+    "title": "Notificações",
+    "intro": "O que chega até você, e por onde. Os canais da equipe continuam recebendo o que as regras de alerta mandam; isto vem além disso, só para você.",
+    "whatTitle": "O que chega até você",
+    "caption": "Assuntos por destino: marque por onde cada assunto chega até você.",
+    "topic": "Assunto",
+    "by": "{topic} por {destination}",
+    "yourEmail": "E-mail ({email})",
+    "about": "Sobre {name}",
+    "topics": {
+      "emergency": {
+        "label": "Emergências",
+        "hint": "Site fora do ar, pico de erros, pagamentos falhando.",
+        "info": "Os alertas vermelhos: algo quebrou agora e precisa de alguém. Marque para receber você mesmo, mesmo com o canal da equipe silenciado no celular."
+      },
+      "signal": {
+        "label": "Sinais",
+        "hint": "Vale olhar hoje, sem urgência.",
+        "info": "Alertas amarelos, como certificado perto de vencer ou cadastros abaixo do normal. A maioria deixa isso para o canal da equipe."
+      },
+      "notice": {
+        "label": "Erros novos",
+        "hint": "Um erro nunca visto antes.",
+        "info": "Chega uma vez por grupo de erro novo. Útil para quem cuida do código de alguns produtos."
+      },
+      "summary": {
+        "label": "Resumo diário",
+        "hint": "O dia anterior por produto, no horário da organização.",
+        "info": "O mesmo resumo da equipe, só com os produtos escolhidos abaixo. Sai no horário definido em Regras de alerta, mesmo com o resumo da equipe desligado."
+      },
+      "mention": {
+        "label": "Menções",
+        "hint": "Alguém citou você em um comentário.",
+        "info": "Quando alguém da equipe escreve @seu nome em um erro ou emergência, para você saber que precisam de você. Ligado por e-mail, a não ser que você desligue."
+      },
+      "page": {
+        "label": "Chamados do plantão",
+        "hint": "A escala de plantão chama você.",
+        "info": "Quando você está de plantão e chega uma emergência, ou quando ela é escalada para você. Ligado por e-mail, a não ser que você mude; adicione um chat do Telegram para ser acordado mais rápido. Com tudo desmarcado, ainda vai para o seu e-mail."
+      }
+    },
+    "scope": "Produtos",
+    "every": "Todos os produtos",
+    "some": "Só alguns",
+    "pickProducts": "Produtos que você acompanha",
+    "save": "Salvar",
+    "saved": "Salvo.",
+    "noMailer": "O e-mail ainda não é enviado porque a organização não tem canal de e-mail. Um dono ou admin pode adicionar em <link>Canais</link>.",
+    "channelsTitle": "Seus canais",
+    "channelIntro": "Um canal só seu. Ele recebe só o que você marcar acima, nunca os alertas da equipe.",
+    "addChannel": "Adicionar canal seu",
+    "emptyTitle": "Nenhum canal seu",
+    "emptyBody": "Seu e-mail já funciona. Adicione seu chat do Telegram ou um webhook para receber alertas lá, separado dos canais da equipe.",
+    "deleteBody": "Nada mais vai para ele. Os assuntos que usavam ele mantêm suas outras escolhas."
+  },
+  "comments": {
+    "title": "{count, plural, =0 {Comentários} one {# comentário} other {# comentários}}",
+    "empty": "Nenhum comentário ainda. Escreva o que você achou ou quem deve olhar, e cite a pessoa para ela saber.",
+    "placeholder": "Escreva um comentário. @Nome cita alguém.",
+    "add": "Comentar",
+    "delete": "Apagar",
+    "mentioned": "Avisados: {names}",
+    "write": "Escreva o comentário.",
+    "tooLong": "Use menos de {max} caracteres.",
+    "gone": "Este comentário ou erro não existe mais.",
+    "mention": {
+      "trigger": "Avisar",
+      "picked": "Avisar (#)",
+      "heading": "Quem fica sabendo",
+      "hint": "Do jeito que cada pessoa escolheu em Notificações; por e-mail por padrão."
+    },
+    "mail": {
+      "title": "{author} citou você em {where}",
+      "body": "{author} escreveu:\n\n{body}"
     }
   },
   "incidents": {

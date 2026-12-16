@@ -1,7 +1,6 @@
 'use server'
 
 import {
-  addIncidentNote,
   closeIncident,
   MANUAL_DESCRIPTION_MAX,
   MANUAL_TITLE_MAX,
@@ -13,6 +12,7 @@ import { redirect } from 'next/navigation'
 import { getTranslations } from 'next-intl/server'
 import type { FormState } from '@/components/action-form'
 import { auditIncidents } from '@/server/audit-panel'
+import { noteOnEmergency } from '@/server/comments'
 import { services } from '@/server/context'
 import { tellLive } from '@/server/live'
 import { requireOperator, sees } from '@/server/session'
@@ -54,9 +54,21 @@ export async function addNoteAction(_: FormState, formData: FormData): Promise<F
   if ((await visibleIncidents(services().db, org.id, [id])).length === 0) {
     return { error: t('notFound') }
   }
-  const added = await addIncidentNote(services().db, org.id, id, user.id, body, new Date())
+  const added = await noteOnEmergency({
+    orgId: org.id,
+    author: { id: user.id, name: user.name?.trim() || user.email },
+    incidentId: id,
+    body,
+    mentionIds: formData
+      .getAll('mention')
+      .map(String)
+      .filter((m) => UUID.test(m)),
+  })
   if (!added) return { error: t('checkFields') }
-  await auditIncidents('add_emergency_note', [id], { note: body })
+  await auditIncidents('add_emergency_note', [id], {
+    note: body,
+    ...(added.mentioned.length > 0 ? { mentioned: added.mentioned.map((m) => m.name) } : {}),
+  })
   await tellLive(org.id, 'incidents')
   revalidatePath('/', 'layout')
   return { done: true }

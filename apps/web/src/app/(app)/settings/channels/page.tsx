@@ -1,24 +1,13 @@
 import { lastNotifications, listChannels, listRules } from '@octadash/db'
 import {
-  builtinIntegrations,
-  formFields,
-  type NotificationIntegration,
-} from '@octadash/integrations'
-import {
   CircleCheckIcon,
-  MailIcon,
   MessageCircleIcon,
   PlusIcon,
   SendIcon,
   TriangleAlertIcon,
-  WebhookIcon,
 } from 'lucide-react'
-import { getFormatter, getLocale, getTranslations } from 'next-intl/server'
-import {
-  ChannelDialog,
-  type ChannelDialogLabels,
-  type ChannelType,
-} from '@/components/channel-dialog'
+import { getFormatter, getTranslations } from 'next-intl/server'
+import { ChannelDialog } from '@/components/channel-dialog'
 import { DeleteChannelDialog } from '@/components/delete-channel-dialog'
 import { InfoTip } from '@/components/info-tip'
 import { SettingsHeader } from '@/components/settings-page'
@@ -33,107 +22,27 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from '@/components/ui/empty'
+import { CHANNEL_ICON, CHANNEL_KIND, channelDialogProps } from '@/server/channel-dialog-props'
 import { services } from '@/server/context'
 import { inviteChannelOf } from '@/server/invitations'
 import { canManage, requireWholeOrg } from '@/server/session'
-
-const notifiers = builtinIntegrations.filter(
-  (i): i is NotificationIntegration => i.kind === 'notification',
-)
-
-const KIND_OF: Record<string, 'email' | 'telegram' | 'webhook'> = {
-  smtp: 'email',
-  resend: 'email',
-  telegram: 'telegram',
-  webhook: 'webhook',
-}
-
-const ICON = {
-  email: MailIcon,
-  telegram: SendIcon,
-  webhook: WebhookIcon,
-}
 
 /** Settings › Channels: where emergencies go, with each channel's last result. */
 export default async function ChannelsPage() {
   const { org } = await requireWholeOrg()
   const { db } = services()
-  const [channels, last, rules, t, format, locale] = await Promise.all([
-    listChannels(db, org.id),
-    lastNotifications(db, org.id),
-    listRules(db, org.id, null),
-    getTranslations('channels'),
-    getFormatter(),
-    getLocale(),
-  ])
-  const manager = canManage(org.role)
-  const uiLocale = locale === 'pt-BR' ? 'pt-BR' : 'en'
-  const sending = rules.filter((rule) => rule.level === 'emergency').length
-
-  const types: ChannelType[] = notifiers.map((integration) => ({
-    id: integration.id,
-    name: integration.name,
-    description: integration.description[uiLocale],
-    docsUrl: integration.docsUrl,
-    fields: formFields(integration).map((field) => {
-      const base = `fields.${integration.id}.${field.key}`
-      const has = (key: string) => t.has(key as never)
-      return {
-        ...field,
-        label: t(base as never),
-        hint: has(`${base}Hint`) ? t(`${base}Hint` as never) : undefined,
-        placeholder: has(`${base}Placeholder`) ? t(`${base}Placeholder` as never) : undefined,
-        info: has(`${base}Info`)
-          ? {
-              title: t(`${base}InfoTitle` as never),
-              body: t(`${base}Info` as never),
-              label: t('about', { field: t(base as never) }),
-            }
-          : undefined,
-      }
-    }),
-  }))
-
-  const labels = (editing: boolean): ChannelDialogLabels => ({
-    title: editing ? t('editTitle') : t('addTitle'),
-    intro: t('dialogIntro'),
-    type: t('type'),
-    kinds: {
-      email: t('kinds.email'),
-      telegram: t('kinds.telegram'),
-      webhook: t('kinds.webhook'),
-      whatsapp: t('kinds.whatsapp'),
-    },
-    later: t('later'),
-    sendThrough: t('sendThrough'),
-    name: t('name'),
-    namePlaceholder: {
-      email: t('namePlaceholders.email'),
-      telegram: t('namePlaceholders.telegram'),
-      webhook: t('namePlaceholders.webhook'),
-    },
-    locale: t('locale'),
-    locales: [
-      { value: 'en', label: 'English' },
-      { value: 'pt-BR', label: 'Português' },
+  const [channels, last, rules, t, format, { types, labels, target, uiLocale }] = await Promise.all(
+    [
+      listChannels(db, org.id),
+      lastNotifications(db, org.id),
+      listRules(db, org.id, null),
+      getTranslations('channels'),
+      getFormatter(),
+      channelDialogProps(),
     ],
-    secretSaved: t('secretSaved'),
-    docs: t('docs'),
-    cancel: t('cancel'),
-    test: t('sendTest'),
-    submit: editing ? t('save') : t('add'),
-    find: {
-      trigger: t('find.trigger'),
-      searching: t('find.searching'),
-      pick: t('find.pick'),
-      topic: t('find.topic'),
-      kinds: {
-        private: t('find.kinds.private'),
-        group: t('find.kinds.group'),
-        channel: t('find.kinds.channel'),
-      },
-    },
-  })
+  )
+  const manager = canManage(org.role)
+  const sending = rules.filter((rule) => rule.level === 'emergency').length
 
   const addButton = (
     <ChannelDialog
@@ -148,25 +57,6 @@ export default async function ChannelsPage() {
       labels={labels(false)}
     />
   )
-
-  /** Where a channel sends, in a line: addresses, chat or URL. */
-  const target = (integration: string, config: Record<string, unknown>) => {
-    switch (integration) {
-      case 'smtp':
-        return t('target.smtp', { to: String(config.to ?? ''), host: String(config.host ?? '') })
-      case 'resend':
-        return t('target.resend', { to: String(config.to ?? '') })
-      case 'telegram':
-        return config.threadId
-          ? t('target.telegramTopic', {
-              chat: String(config.chatId ?? ''),
-              topic: String(config.threadId),
-            })
-          : t('target.telegram', { chat: String(config.chatId ?? '') })
-      default:
-        return String(config.url ?? '')
-    }
-  }
 
   const mailer = inviteChannelOf(channels)
   return (
@@ -208,8 +98,8 @@ export default async function ChannelsPage() {
           <ul className="divide-y divide-border">
             {channels.map((channel) => {
               const sent = last.get(channel.id)
-              const kind = KIND_OF[channel.integration] ?? 'webhook'
-              const Icon = ICON[kind]
+              const kind = CHANNEL_KIND[channel.integration] ?? 'webhook'
+              const Icon = CHANNEL_ICON[kind]
               const config = (channel.config as Record<string, unknown>) ?? {}
               const signed = Boolean((channel.secrets as Record<string, string>)?.secret)
               return (

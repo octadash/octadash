@@ -1503,6 +1503,46 @@ and a fourth role, viewer, only reads.
 - **Not yet:** a limit per area (a viewer who sees only Money), per-person
   notifications (block B, later item) and SSO groups mapped to products.
 
+## Continuous export (2026-12-16)
+
+The "next" of block A's API and export item. Owners and admins send the raw
+rows, as Octadash writes them, to a webhook or an S3-compatible bucket.
+
+- **Follows when Octadash wrote the row, not its timestamp.** Every exported
+  table gets `inserted_at`, stamped by the insert functions. A position on
+  `timestamp` would skip a row that arrives late with an old time (an offline
+  phone, a backfill), and `received_at` is set by the ingest before the queue,
+  so a busy queue could still hide rows. Rows wait two minutes before they go,
+  so an insert that is still landing is never passed over.
+- **Default 1970, set by the insert, never `now64()`.** ClickHouse computes the
+  default of an old part on every read, so `DEFAULT now64()` would make every
+  old row look new on each run. Old rows read as 1970: a destination starts
+  when it is made and the one-off export covers the past. A minmax index on
+  the column keeps each run from reading old parts.
+- **A batch never splits an insert.** One insert shares one `inserted_at`, so
+  a position is always an insert's time; a big insert goes as several bodies.
+  The position moves only after delivery: at least once, never zero. Each
+  body has a batch id (and each file a name) that repeats when resent, so the
+  receiver can drop duplicates.
+- **Webhook: 5,000 rows a POST, signed like alert webhooks, no gzip** (most
+  receivers handle plain bodies). **S3: up to 100,000 rows a gzipped file**
+  under folder/kind/day. Every 5 minutes, hour or day per destination; one
+  job every 5 minutes, four destinations at once, four minutes per
+  destination per run.
+- **Payments are versions.** `payments` is a ReplacingMergeTree that a sync
+  rewrites, so a payment goes again each time it is written; the receiver
+  keeps the latest `updated_at` per `connection_id` and `id`.
+- **Addresses and keys only in the panel.** The MCP tools list, change what is
+  sent, test, pause and delete, but cannot add a destination or change its
+  address or keys: a leaked token must not be able to send the data to a new
+  place. Same rule as alert channels. Owners and admins only.
+- **Private addresses refused** unless `OCTADASH_UPTIME_ALLOW_PRIVATE=true`, the
+  install's existing switch for reaching its own network.
+- **Not yet:** BigQuery, Snowflake and ClickHouse Cloud as native destinations
+  (an S3 bucket loads into all of them), a failing export as an emergency
+  (today the list shows "Failing since" with the error), and backfilling a
+  destination from a past date.
+
 ## Security step 2: TLS and one rule per severity (2026-12-16)
 
 - **TLS is read with handshakes a browser could make**, never a scanner's: the
@@ -1525,6 +1565,50 @@ and a fourth role, viewer, only reads.
   never alerts after the deploy), later findings of that severity join it, and
   it ends when every one it names was fixed or accepted (accepting ends it at
   once, without waiting for the next run). Domain expiry keeps its own rule.
+
+## Deploy marks and "more errors after a deploy" (2026-12-16)
+
+Part of block B (teams and incidents). Every production deploy becomes a mark
+on the Errors, Traffic and Usage charts, on the Overview and product page
+timelines and on the emergency page.
+
+- **One reading for every source.** GitHub, Vercel, the API and sentry-cli go
+  to a new `deploy` table; Coolify's stay in `infra_event` and are read with
+  them (`listDeploys` merges both). A restart that built nothing is not a
+  deploy.
+- **GitHub and Vercel by signed webhook, per organization.** A `connection`
+  like the other integrations, with its own address
+  (`/hooks/deploys/<platform>/<token>`). GitHub: Octadash makes the secret and
+  shows it only on the connection's page, to owners and admins (the MCP
+  answers with that page, never the secret). Vercel shows its own secret
+  once, so the person pastes it; until then its webhooks are refused (401).
+  GitHub reads deployment statuses and published releases, which also covers
+  Vercel Hobby, Netlify and Render through their GitHub integration. Vercel's
+  account webhooks need Pro or Enterprise.
+- **Product per repository or project, never guessed.** Like Coolify
+  resources: each target shows up with its first webhook and a person picks
+  its product. Deploys are kept from the start without a product and move
+  with it when one is picked.
+- **Events that are not deploys are answered 202 and not kept.** The setup
+  asks only for deploy events; a push someone ticked too says nothing about
+  deploys, and keeping every push of every repository would fill the table.
+  Every deploy event keeps the whole body in `data`.
+- **Production only on the charts.** Everything counts as production except
+  preview, staging, dev, test, QA, sandbox, homolog, UAT, demo, beta and alpha,
+  so a custom name ("prod-eu") still shows. Failed deploys show on the
+  emergency page, not on charts.
+- **Recording from a CI lives with Errors** (`record_deploy`, write on
+  Errors), as sentry-cli's releases do; connecting lives with Settings.
+- **"More errors after a deploy" is a signal, on by default.** The errors in
+  the window after a production deploy (30 min) against the same window
+  before: at least 10 and 3 times as many. Judged once per deploy when the
+  window ends; of two deploys inside one window only the last is. The text
+  says the deploy "may have brought" the errors, never "caused" (diagnosis
+  rule). It closes on a later production deploy, when errors fall back, or
+  after a day. Its numbers are called `before`, `errors` and `watch` because
+  `minutes` already means "notify after" for every rule.
+- **Error spike says the deploy too.** An error spike with a production
+  deploy in the hour before names it, with the same "may be related".
 
 ## Security step 2: subdomains (2026-12-16)
 
@@ -1670,6 +1754,43 @@ already approved (Better Stack, PagerDuty, Grafana IRM), nothing left open.
 - **Not yet:** layers inside a schedule (weekday hours only, follow the sun),
   phone and SMS calls, acknowledging from the email itself.
 
+## Notifications per person (2026-12-16)
+
+Block B item "notification per person". Each person chooses what reaches
+them and where, on top of the team's channels.
+
+- Topics: emergency, signal, notice (new issue), daily summary, mention, page
+  (on-call). Destinations: the account's e-mail, or the person's own channels.
+- Defaults keep today's behavior: emergencies, signals, notices and the
+  summary go to the team's channels only; mentions and on-call calls go by
+  e-mail, because they name one person and nobody else would see them.
+- Own channels are rows of `channel` with `user_id` set. Every team list
+  (alert rules, summary, invitations, the Channels page, the MCP) leaves them
+  out, so the team never sends to a person's private chat by accident.
+- Personal e-mail goes through the organization's first e-mail channel (SMTP
+  or Resend), to the account's address. No second mailer setting.
+- The summary goes to people who chose it even when the team summary is off,
+  at the organization's hour, with only their products.
+- Each personal attempt is a `notification` row with `user_id`, so the
+  emergency timeline and each channel's "last sent" work as for the team.
+- The MCP reads and sets one's own choices; adding an own channel needs a
+  secret, so the tool answers with the panel link.
+
+## Comments and mentions (2026-12-16)
+
+Block B item "comments with mentions".
+
+- Error issues get `issue_comment`; emergencies keep their notes
+  (`incident_event` kind `note`), which now carry `mentions`. One timeline per
+  emergency, no second thread beside it.
+- A mention is a member id, from the **Notify** picker or from "@word" in the
+  text (first name, whole name without spaces, or the e-mail before the "@",
+  accents ignored). The author never mentions themselves.
+- Mentions go through the person's Notifications choices (topic `mention`, by
+  e-mail by default), sent after the answer (`after()`), each attempt a
+  `notification` row with `user_id` and event `mention`.
+- A comment is deleted by its author or an owner or admin, kept hidden in the
+  database so the audit log line still points somewhere.
 ## Incidents by hand, MTTA and MTTR (2026-12-16)
 
 Last items of the incident tools in block B, same push.
@@ -1772,3 +1893,28 @@ Better Auth's SSO plugin (`@better-auth/sso`) signs people in.
   Octadash's own spend without a new screen.
 - **Later**: metric series in the evidence, the post-mortem draft, the fix as
   a pull request.
+
+## Requiring two-step sign-in and resetting it (2026-12-16)
+
+The rest of block B's access work: an owner can require two-step sign-in for
+the organization and reset a member's.
+
+- **What counts as two steps**: a TOTP app code, a passkey, or an account that
+  signs in only with Google or GitHub (those providers have their own second
+  step, and Octadash can't add one to them). A password-only account does not.
+- **Required means a gate, not a lockout.** `organization_settings.require_two_factor`;
+  `requireOrg()` returns `needsTwoStep` and the panel layout shows only the
+  passkey and app-code cards (the same component as the profile) with a sign-out
+  button. Server actions and route handlers refuse through `requireTwoStepDone()`
+  and `signedInOrg()`; the MCP and the REST API refuse that person's tokens, so a
+  token made before the rule can't skip it.
+- **The owner goes first.** The switch refuses while the owner's own sign-in is
+  password-only, so turning it on can't lock out the only person who can turn
+  it off.
+- **Reset is for a lost phone or passkey**: it deletes the person's
+  `auth_two_factor` row and passkeys and sets `twoFactorEnabled` to false, in one
+  transaction. Only an owner, never on themselves, and only when the requester
+  owns every organization the person is in: a user's sign-in is shared by all
+  their organizations, so the owner of one can't weaken another's.
+- **Not done**: requiring it per role, a grace period before the gate, and an
+  email to the person when their two-step sign-in is reset.

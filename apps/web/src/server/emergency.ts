@@ -1,7 +1,10 @@
 import {
   type CheckPoint,
+  type DeployRow,
   getIncident,
   type IncidentDetail,
+  isProductionEnvironment,
+  listDeploys,
   listIncidentEvents,
   listIncidentNotifications,
   listMembers,
@@ -16,6 +19,8 @@ import { services } from './context'
 /** How much of the monitor's history the chart shows around the failure. */
 const BEFORE_MS = 45 * 60_000
 const AFTER_MS = 15 * 60_000
+/** Deploys this long before an emergency are named on it: one may be related. */
+const DEPLOYS_BEFORE_MS = 2 * 60 * 60_000
 /** Other emergencies this close in time are "at the same time". */
 const SAME_TIME_MS = 60 * 60_000
 
@@ -30,7 +35,7 @@ export type TimelineEntry =
       channels: { name: string; ok: boolean; error: string | null }[]
     }
   | { kind: 'took'; at: Date; name: string; first: boolean }
-  | { kind: 'note'; at: Date; name: string; body: string }
+  | { kind: 'note'; at: Date; name: string; body: string; mentioned: string[] }
   | { kind: 'closed'; at: Date; name: string; body: string }
   | { kind: 'resolved'; at: Date }
   | {
@@ -70,7 +75,14 @@ export interface Emergency {
   window: { from: Date; to: Date }
   timeline: TimelineEntry[]
   sameTime: SameTime[]
+  /** Everyone in the organization, for mentions. */
+  members: { id: string; name: string }[]
   previous: { id: string; startedAt: Date; minutes: number } | null
+  /**
+   * The product's production deploys that went live in the 2 hours before it
+   * began, newest first, and failed ones too: one may be related.
+   */
+  deploys: DeployRow[]
   /** ClickHouse did not answer: no chart, the rest is there. */
   complete: boolean
 }
@@ -104,7 +116,7 @@ export async function loadEmergency(
   }
 
   let complete = true
-  const [events, notifications, previous, open, members, checks] = await Promise.all([
+  const [events, notifications, previous, open, members, checks, deploys] = await Promise.all([
     listIncidentEvents(db, orgId, id),
     listIncidentNotifications(db, orgId, id),
     previousIncident(db, orgId, incident.dedupe_key, incident.started_at),
@@ -116,6 +128,16 @@ export async function loadEmergency(
           return [] as CheckPoint[]
         })
       : Promise.resolve([] as CheckPoint[]),
+    listDeploys(db, {
+      orgId,
+      projectIds: [incident.project_id],
+      from: new Date(incident.started_at.getTime() - DEPLOYS_BEFORE_MS),
+      to: new Date(incident.started_at.getTime() + 60_000),
+      statuses: ['finished', 'failed'],
+      limit: 10,
+    })
+      .then((rows) => rows.filter((d) => isProductionEnvironment(d.environment)).slice(0, 5))
+      .catch(() => [] as DeployRow[]),
   ])
 
   // A monitor younger than the window: start the chart at its first check.
@@ -186,12 +208,15 @@ export async function loadEmergency(
   }
   const told = new Map<string, TimelineEntry & { kind: 'told' }>()
   for (const n of notifications) {
-    // A daily summary names no incident, so it never shows here.
-    if (n.event === 'summary') continue
+    // A daily summary names no incident; mentions and calls show as their own lines.
+    if (n.event !== 'open' && n.event !== 'resolve') continue
     // One line per round of messages: the channels told within the same minute.
     const key = `${n.event}:${Math.floor(n.sent_at.getTime() / 60_000)}`
     const entry = told.get(key) ?? { kind: 'told', at: n.sent_at, event: n.event, channels: [] }
-    entry.channels.push({ name: n.channel_name ?? '?', ok: n.ok, error: n.error })
+    const name = n.user_name
+      ? `${n.user_name}: ${n.channel_name ?? 'e-mail'}`
+      : (n.channel_name ?? '?')
+    entry.channels.push({ name, ok: n.ok, error: n.error })
     told.set(key, entry)
   }
   timeline.push(...told.values())
@@ -202,7 +227,15 @@ export async function loadEmergency(
       timeline.push({ kind: 'took', at: e.at, name, first: firstTake })
       firstTake = false
     } else if (e.kind === 'note') {
-      timeline.push({ kind: 'note', at: e.at, name, body: e.body ?? '' })
+      timeline.push({
+        kind: 'note',
+        at: e.at,
+        name,
+        body: e.body ?? '',
+        mentioned: (e.mentions ?? []).map(
+          (uid) => members.find((m) => m.userId === uid)?.name ?? '?',
+        ),
+      })
     } else if (e.kind === 'closed') {
       timeline.push({ kind: 'closed', at: e.at, name, body: e.body ?? '' })
     } else if (e.kind === 'paged') {
@@ -257,6 +290,7 @@ export async function loadEmergency(
     window,
     timeline,
     sameTime,
+    members: members.map((m) => ({ id: m.userId, name: m.name || m.email })),
     previous: previous
       ? {
           id: previous.id,
@@ -269,6 +303,7 @@ export async function loadEmergency(
           ),
         }
       : null,
+    deploys,
     complete,
   }
 }

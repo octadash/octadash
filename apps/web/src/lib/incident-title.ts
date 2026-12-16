@@ -10,6 +10,7 @@ export const TITLE_KINDS = [
   'container_down',
   'container_restarting',
   'deploy_failed',
+  'deploy_errors',
   'error_spike',
   'key_event_stopped',
   'service_silent',

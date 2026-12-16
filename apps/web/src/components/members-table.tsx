@@ -4,6 +4,7 @@ import { EllipsisIcon, SearchIcon } from 'lucide-react'
 import { useLocale } from 'next-intl'
 import { use, useEffect, useRef, useState } from 'react'
 import { changeRoleAction, removeMemberAction, setAccessAction } from '@/actions/members'
+import { resetTwoStepAction } from '@/actions/two-step'
 import { type AccessChoice, AccessFields, type AccessLabels } from './access-fields'
 import { ActionForm, FormStateContext } from './action-form'
 import { FormNotice } from './form-notice'
@@ -48,6 +49,10 @@ export interface MemberLine {
   sees: string
   /** Their limit; `projectIds` null for every product. */
   access: AccessChoice
+  /** How they sign in with two steps, in words: "Passkey", "App code", "Off". */
+  twoStep: string
+  /** An owner may reset their two-step sign-in (lost phone or passkey). */
+  canReset: boolean
   you: boolean
   /** "Now", "2 h ago", "Never". */
   seen: string
@@ -69,6 +74,10 @@ export interface MembersLabels {
     viewer: string
   }
   products: string
+  twoStep: string
+  resetTwoStep: string
+  resetTitle: string
+  resetBody: string
   editAccess: string
   accessTitle: string
   accessIntro: string
@@ -109,6 +118,7 @@ export function MembersTable({
   const [query, setQuery] = useState('')
   const [removing, setRemoving] = useState<MemberLine | null>(null)
   const [limiting, setLimiting] = useState<MemberLine | null>(null)
+  const [resetting, setResetting] = useState<MemberLine | null>(null)
   const q = query.trim().toLowerCase()
   const shown = q
     ? members.filter((m) => m.name.toLowerCase().includes(q) || m.email.toLowerCase().includes(q))
@@ -171,6 +181,7 @@ export function MembersTable({
                 </span>
               </TableHead>
               <TableHead>{labels.products}</TableHead>
+              <TableHead>{labels.twoStep}</TableHead>
               <TableHead>{labels.lastSeen}</TableHead>
               {canEdit && (
                 <TableHead className="w-12 pr-4">
@@ -183,7 +194,7 @@ export function MembersTable({
             {shown.length === 0 && (
               <TableRow>
                 <TableCell
-                  colSpan={canEdit ? 6 : 5}
+                  colSpan={canEdit ? 7 : 6}
                   className="py-6 text-center text-muted-foreground"
                 >
                   {labels.nobody}
@@ -229,10 +240,11 @@ export function MembersTable({
                   <TableCell className="max-w-56 truncate text-muted-foreground" title={m.sees}>
                     {m.sees}
                   </TableCell>
+                  <TableCell className="text-muted-foreground">{m.twoStep}</TableCell>
                   <TableCell className="text-muted-foreground">{m.seen}</TableCell>
                   {canEdit && (
                     <TableCell className="pr-4 text-right">
-                      {!m.you && !locked && (
+                      {!m.you && (!locked || m.canReset) && (
                         <DropdownMenu>
                           <DropdownMenuTrigger asChild>
                             <Button
@@ -244,14 +256,24 @@ export function MembersTable({
                             </Button>
                           </DropdownMenuTrigger>
                           <DropdownMenuContent align="end">
-                            {(m.role === 'member' || m.role === 'viewer') && (
+                            {m.canReset && (
+                              <DropdownMenuItem onSelect={() => setResetting(m)}>
+                                {labels.resetTwoStep}
+                              </DropdownMenuItem>
+                            )}
+                            {!locked && (m.role === 'member' || m.role === 'viewer') && (
                               <DropdownMenuItem onSelect={() => setLimiting(m)}>
                                 {labels.editAccess}
                               </DropdownMenuItem>
                             )}
-                            <DropdownMenuItem variant="destructive" onSelect={() => setRemoving(m)}>
-                              {labels.remove}
-                            </DropdownMenuItem>
+                            {!locked && (
+                              <DropdownMenuItem
+                                variant="destructive"
+                                onSelect={() => setRemoving(m)}
+                              >
+                                {labels.remove}
+                              </DropdownMenuItem>
+                            )}
                           </DropdownMenuContent>
                         </DropdownMenu>
                       )}
@@ -292,6 +314,24 @@ export function MembersTable({
           )}
         </DialogContent>
       </Dialog>
+
+      <AlertDialog open={resetting !== null} onOpenChange={(open) => !open && setResetting(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              {labels.resetTitle.replace('{name}', resetting?.name ?? '')}
+            </AlertDialogTitle>
+            <AlertDialogDescription>{labels.resetBody}</AlertDialogDescription>
+          </AlertDialogHeader>
+          <ActionForm action={resetTwoStepAction} onDone={() => setResetting(null)}>
+            <input type="hidden" name="memberId" value={resetting?.id ?? ''} />
+            <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+              <AlertDialogCancel>{labels.cancel}</AlertDialogCancel>
+              <SubmitButton variant="destructive">{labels.resetTwoStep}</SubmitButton>
+            </div>
+          </ActionForm>
+        </AlertDialogContent>
+      </AlertDialog>
 
       <AlertDialog open={removing !== null} onOpenChange={(open) => !open && setRemoving(null)}>
         <AlertDialogContent>

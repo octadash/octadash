@@ -79,6 +79,7 @@ import { services } from './context'
 import { APP_CALLS, loadCosts } from './costs'
 import { ACCOUNT_TOOLS } from './mcp-account-tools'
 import { AI_TOOLS } from './mcp-ai-tools'
+import { DEPLOY_TOOLS } from './mcp-deploy-tools'
 import { EXPENSE_TOOLS } from './mcp-expense-tools'
 import { INFRA_TOOLS } from './mcp-infra-tools'
 import { ONCALL_TOOLS } from './mcp-oncall-tools'
@@ -1610,6 +1611,7 @@ export const MCP_TOOLS: Tool[] = withAudit([
   ...ACCOUNT_TOOLS,
   ...EXPENSE_TOOLS,
   ...INFRA_TOOLS,
+  ...DEPLOY_TOOLS,
   ...STORE_TOOLS,
   ...PLAY_TOOLS,
   ...SSO_TOOLS,

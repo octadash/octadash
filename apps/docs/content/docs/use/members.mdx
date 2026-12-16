@@ -55,9 +55,17 @@ To change it, open the row's menu, press **Choose products**, and pick
 - **Owners and admins always see every product.** Making a limited member an
   admin lifts the limit; making them a member again brings it back.
 
+## Two-step sign-in
+
+The **Two-step** column says how each person signs in: passkey, app code,
+Google or GitHub, or **Off**. An owner can require it for everyone and reset a
+person's two-step sign-in from the row's menu when they lose their phone; see
+[Signing in](/use/sign-in#require-it-for-everyone).
+
 ## Through AI apps and the API
 
-The `organization` tool lists each member with their role and what they see:
-`every product`, or the slugs of the groups and products they are limited to.
+The `organization` tool lists each member with their role, what they see
+(`every product`, or the slugs of the groups and products they are limited to)
+and how they sign in, and says whether two-step sign-in is required.
 Inviting, changing a role and choosing products are done in the panel
 (`panel_page` with `members` gives the link).

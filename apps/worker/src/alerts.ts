@@ -13,8 +13,10 @@ import {
   crosses,
   currencyDigits,
   type Db,
+  deployAt,
   domainProofsDue,
   errorRates,
+  errorTotals,
   eventAlertValues,
   existingProducts,
   FEWER_THAN_SEEN_DAYS,
@@ -23,7 +25,10 @@ import {
   getOrganizationSettings,
   type IncidentKind,
   ignoredIssueIds,
+  incidentKeyUsed,
+  isProductionEnvironment,
   issueHeads,
+  issuesFirstSeen,
   keyEventRates,
   lastClosedByHand,
   latestCertDays,
@@ -31,11 +36,13 @@ import {
   listAllConnections,
   listCostHours,
   listCostShares,
+  listDeploys,
   listEnabledChannels,
   listEventAlerts,
   listKeyEvents,
   listLogSearches,
   listMetricAlerts,
+  listOpenIncidentData,
   listOpenIncidentKeys,
   listProjects,
   listServiceWatches,
@@ -56,6 +63,7 @@ import {
   parseLogQuery,
   paymentRates,
   periodOf,
+  personTargets,
   priceUsage,
   productsDueForSecurity,
   productsWithEvent,
@@ -93,6 +101,7 @@ import { fetchHeaders, lookForProof, probeTls } from '@octadash/uptime'
 import type { PgBoss } from 'pg-boss'
 import { type AlertEvent, alertLocale, alertMessage } from './alert-text'
 import { escalate } from './oncall'
+import { personTopicOf, planPersonal, sendToPerson } from './person-alerts'
 import {
   type CheckRun,
   emailFindings,
@@ -150,6 +159,22 @@ const LONGEST_LOG_SILENCE = 60
 
 /** The Error spike rule looks at this many minutes. */
 export const SPIKE_WINDOW_MINUTES = 15
+
+/** Deploys are judged this long after they went live, at most: a late look is a stale one. */
+const DEPLOY_LOOK_GRACE_MS = 10 * 60_000
+/** A "Deploy brought errors" signal ends by itself after this long. */
+const DEPLOY_SIGNAL_MAX_MS = 86_400_000
+
+/**
+ * True when the errors after a deploy reach its rule: at least `errors`, and
+ * `before` times those of the same minutes before it (a quiet product counts
+ * one before, so a handful of new errors is not "infinitely more").
+ */
+export function broughtErrors(before: number, after: number, params: Record<string, number>) {
+  const times = params.before ?? 3
+  const least = params.errors ?? 10
+  return after >= least && after >= times * Math.max(before, 1)
+}
 
 /** A spike: at least `events` errors and `times` the normal. */
 export function isSpike(count: number, normal: number, params: Record<string, number>) {
@@ -440,6 +465,7 @@ export function createAlerts(deps: AlertsDeps) {
       const channels = await listEnabledChannels(trx, orgIds)
       const deliveries = planDeliveries(pending, channels)
       await Promise.all(deliveries.map((delivery) => send(trx, delivery, at)))
+      await sendPersonal(trx, pending, orgIds, at)
       // Marked even when a channel failed: retrying would repeat the message on
       // the channels that worked. The failure shows on the channel's settings.
       const opened = pending.filter((i) => !i.resolved_at).map((i) => i.id)
@@ -472,6 +498,30 @@ export function createAlerts(deps: AlertsDeps) {
     }
     // After the commit, so a screen that reloads sees what changed.
     await tell(changed, 'incidents')
+  }
+
+  /** What each person chose to hear about, on their e-mail and their own channels. */
+  async function sendPersonal(db: Db, pending: PendingIncident[], orgIds: string[], at: Date) {
+    const topics = [...new Set(pending.map(personTopicOf))]
+    const targets = Object.fromEntries(
+      await Promise.all(
+        topics.map(async (topic) => [topic, await personTargets(db, orgIds, topic)] as const),
+      ),
+    )
+    const mailers = new Map()
+    await Promise.all(
+      planPersonal(pending, targets).map(({ target, event, incidents }) =>
+        sendToPerson(
+          { db, secret: deps.secret, log: deps.log, fetch: fetchFn },
+          target,
+          (locale) => alertMessage(incidents, event, { now: at, locale, panelUrl: deps.panelUrl }),
+          { event, incidentIds: incidents.map((incident) => incident.id) },
+          mailers,
+        ).catch((err: unknown) => {
+          deps.log.warn({ err, user: target.userId }, 'personal alert failed')
+        }),
+      ),
+    )
   }
 
   async function send(db: Db, { channel, event, incidents }: Delivery, at: Date) {
@@ -756,6 +806,33 @@ export function createAlerts(deps: AlertsDeps) {
   }
 
   /**
+   * The production deploy of a product that went live in the hour before a
+   * moment, for an emergency to name: it may be related, never "the cause".
+   */
+  async function lastDeployBefore(orgId: string, projectId: string, at: Date) {
+    const found = await listDeploys(deps.db, {
+      orgId,
+      projectIds: [projectId],
+      from: new Date(at.getTime() - 60 * 60_000),
+      to: at,
+      statuses: ['finished'],
+      limit: 10,
+    }).catch(() => [])
+    const d = found.find((row) => isProductionEnvironment(row.environment))
+    return d
+      ? {
+          id: d.id,
+          name: d.name,
+          source: d.source,
+          version: d.version,
+          commit: d.commit,
+          link: d.url,
+          live: deployAt(d).toISOString(),
+        }
+      : null
+  }
+
+  /**
    * Opens an Error spike for each product whose errors in the last 15 minutes
    * reach its rule, and closes the ones back under it. Only products with a
    * recent error, or an open spike, are read.
@@ -787,12 +864,14 @@ export function createAlerts(deps: AlertsDeps) {
           deps.db,
           rate.top.map((t) => t.issueId),
         )
+        const deploy = await lastDeployBefore(rate.orgId, rate.projectId, at)
         const incident = await openIncident(deps.db, {
           orgId: rate.orgId,
           projectId: rate.projectId,
           kind: 'error_spike',
           dedupeKey: key,
           data: {
+            ...(deploy ? { deploy } : {}),
             count: rate.count,
             normal: Math.round(rate.normal * 10) / 10,
             minutes: SPIKE_WINDOW_MINUTES,
@@ -813,6 +892,125 @@ export function createAlerts(deps: AlertsDeps) {
       } else if (!spike && openKeys.has(key)) {
         if (await resolveIncident(deps.db, key, at)) changed.add(rate.orgId)
       }
+    }
+    if (changed.size > 0) {
+      await wake()
+      await tell(changed, 'incidents')
+    }
+  }
+
+  /**
+   * "Deploy brought errors": each production deploy, once its watch window
+   * is over, has its errors after compared with the same minutes before. Only
+   * the last deploy of a product in a window is judged, so two quick deploys
+   * are not both blamed. The signal names the deploy and the issues first
+   * seen after it, and says the deploy may have brought them.
+   */
+  async function checkDeployErrors() {
+    const at = now()
+    const defaultMinutes = 30
+    // The widest watch a rule allows (1440 min), read once; each deploy then uses its own rule.
+    const widest = 24 * 60 * 60_000
+    const deploys = (
+      await listDeploys(deps.db, {
+        orgId: null,
+        projectIds: null,
+        from: new Date(at.getTime() - widest - DEPLOY_LOOK_GRACE_MS),
+        to: at,
+        statuses: ['finished'],
+        limit: 1000,
+      })
+    ).filter((d) => isProductionEnvironment(d.environment))
+    const changed = new Set<string>()
+    for (const d of deploys) {
+      const rule = await ruleFor(deps.db, d.orgId, d.projectId, 'deploy_errors')
+      if (rule.level === 'off') continue
+      const windowMs = (rule.params.watch ?? defaultMinutes) * 60_000
+      const live = deployAt(d)
+      const end = live.getTime() + windowMs
+      // Its window is over, and not long ago.
+      if (end > at.getTime() || end < at.getTime() - DEPLOY_LOOK_GRACE_MS) continue
+      // A later deploy of the product inside the window: that one is judged instead.
+      if (
+        deploys.some(
+          (o) =>
+            o.projectId === d.projectId &&
+            o.id !== d.id &&
+            deployAt(o).getTime() > live.getTime() &&
+            deployAt(o).getTime() < end,
+        )
+      )
+        continue
+      const key = `deploy:${d.id}:errors`
+      if (await incidentKeyUsed(deps.db, key)) continue
+      const scope = { orgId: d.orgId, projectIds: [d.projectId] }
+      const [before, after] = await Promise.all([
+        errorTotals(deps.clickhouse, {
+          ...scope,
+          from: new Date(live.getTime() - windowMs),
+          to: live,
+        }),
+        errorTotals(deps.clickhouse, { ...scope, from: live, to: new Date(end) }),
+      ])
+      if (!broughtErrors(before.events, after.events, rule.params)) continue
+      const fresh = await issuesFirstSeen(deps.db, d.projectId, live, new Date(end), 3)
+      const incident = await openIncident(deps.db, {
+        orgId: d.orgId,
+        projectId: d.projectId,
+        kind: 'deploy_errors',
+        dedupeKey: key,
+        data: {
+          deploy: d.id,
+          name: d.name,
+          source: d.source,
+          version: d.version,
+          commit: d.commit,
+          message: d.message.slice(0, 300),
+          author: d.author,
+          link: d.url,
+          live: live.toISOString(),
+          minutes: windowMs / 60_000,
+          before: before.events,
+          after: after.events,
+          newIssues: fresh.count,
+          issues: fresh.issues.map((i) => ({
+            id: i.id,
+            type: i.type.slice(0, 200),
+            value: i.value.slice(0, 300),
+            culprit: i.culprit.slice(0, 200),
+          })),
+        },
+        at,
+      })
+      if (incident) changed.add(d.orgId)
+    }
+
+    // What ended: errors back under the rule, a later deploy, or a day.
+    for (const open of await listOpenIncidentData(deps.db, 'deploy_errors')) {
+      const data = (open.data ?? {}) as { live?: string; before?: number; minutes?: number }
+      const live = data.live ? new Date(data.live) : open.started_at
+      const windowMs = (data.minutes ?? defaultMinutes) * 60_000
+      const rule = await ruleFor(deps.db, open.org_id, open.project_id, 'deploy_errors')
+      const later = await listDeploys(deps.db, {
+        orgId: open.org_id,
+        projectIds: [open.project_id],
+        from: new Date(live.getTime() + 1),
+        to: at,
+        statuses: ['finished'],
+        limit: 5,
+      })
+      let over = at.getTime() - open.started_at.getTime() > DEPLOY_SIGNAL_MAX_MS
+      over ||= later.some((d) => isProductionEnvironment(d.environment))
+      if (!over) {
+        const recent = await errorTotals(deps.clickhouse, {
+          orgId: open.org_id,
+          projectIds: [open.project_id],
+          from: new Date(at.getTime() - windowMs),
+          to: at,
+        })
+        over = !broughtErrors(data.before ?? 0, recent.events, rule.params)
+      }
+      if (over && (await resolveIncident(deps.db, open.dedupe_key, at))) changed.add(open.org_id)
     }
     if (changed.size > 0) {
       await wake()
@@ -1651,6 +1849,7 @@ export function createAlerts(deps: AlertsDeps) {
     checkCerts,
     checkSecurity,
     checkErrorSpikes,
+    checkDeployErrors,
     checkKeyEvents,
     checkServices,
     checkLogAlerts,
@@ -1686,6 +1885,7 @@ export async function registerAlertJobs(boss: PgBoss, alerts: Alerts, log: Logge
   await boss.schedule(ALERT_QUEUES.errors, '* * * * *')
   await boss.work(ALERT_QUEUES.errors, async () => {
     await alerts.checkErrorSpikes().catch((err) => log.warn({ err }, 'error spike check failed'))
+    await alerts.checkDeployErrors().catch((err) => log.warn({ err }, 'deploy errors check failed'))
   })
   await boss.createQueue(ALERT_QUEUES.usage)
   await boss.schedule(ALERT_QUEUES.usage, '* * * * *')

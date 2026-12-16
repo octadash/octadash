@@ -1,11 +1,29 @@
-import { AUDIT_ITEMS, auditActors, isAuditItem, listAudit, listProjects } from '@octadash/db'
+import {
+  AUDIT_ITEMS,
+  auditActors,
+  COMMENT_MAX,
+  deleteIssueComment,
+  EMAIL,
+  findEmailChannel,
+  getPersonSettings,
+  isAuditItem,
+  listAudit,
+  listIssueComments,
+  listPersonalChannels,
+  listProjects,
+  PERSON_TOPICS,
+  type PersonTopic,
+  savePersonSettings,
+} from '@octadash/db'
 import { z } from 'zod'
+import { authorOf, commentOnIssue, mentionIdsOf } from './comments'
 import { services } from './context'
 import { panelUrl, slugOf, type Tool } from './mcp-shared'
 
 /**
- * Working as a team: the audit log (who changed what). Reading it takes
- * settings, as the panel shows it to owners and admins only.
+ * Working as a team: the audit log (who changed what), and what reaches each
+ * person. Reading the log takes settings, as the panel shows it to owners and
+ * admins only; notifications are the token owner's own.
  */
 
 const page = (path: string) => `${panelUrl(services().env.OCTADASH_URL)}${path}`
@@ -95,6 +113,170 @@ export const TEAM_TOOLS: Tool[] = [
         next,
         panel: page('/settings/audit'),
       }
+    },
+  },
+  {
+    name: 'my_notifications',
+    needs: [['settings', 'read']],
+    title: 'My notifications',
+    description:
+      "What reaches the person who owns this token, and where, on top of the team's channels: per topic (emergency, signal, notice = new issue, summary = daily summary, mention = someone mentioned them in a comment, page = the on-call schedule called them), the destinations: `email` (their account's address, sent through the organization's e-mail channel) or the names of their own channels. Also which products (null: all). Their own channels are listed with their ids.",
+    input: z.object({}),
+    async run(_input, { orgId, userId }) {
+      const { db } = services()
+      const [settings, channels, products, mailer] = await Promise.all([
+        getPersonSettings(db, orgId, userId),
+        listPersonalChannels(db, orgId, userId),
+        listProjects(db, orgId),
+        findEmailChannel(db, orgId),
+      ])
+      const nameOf = (d: string) =>
+        d === EMAIL ? EMAIL : (channels.find((c) => c.id === d)?.name ?? d)
+      return {
+        topics: Object.fromEntries(
+          PERSON_TOPICS.map((topic) => [topic, settings.routes[topic].map(nameOf)]),
+        ),
+        products: settings.projectIds?.map((id) => slugOf(products, id)) ?? null,
+        channels: channels.map((c) => ({
+          id: c.id,
+          name: c.name,
+          integration: c.integration,
+          enabled: c.enabled,
+        })),
+        emailWorks: mailer !== null,
+        ...(mailer
+          ? {}
+          : { emailNote: 'No e-mail channel in the organization: e-mail is not sent.' }),
+        panel: page('/settings/notifications'),
+      }
+    },
+  },
+  {
+    name: 'set_my_notifications',
+    needs: [['settings', 'write']],
+    writes: true,
+    title: 'Set my notifications',
+    description:
+      'Chooses what reaches the person who owns this token, and where. `topics` maps a topic (emergency, signal, notice, summary, mention, page) to destinations: `email` or the name or id of one of their own channels (from my_notifications); an empty list turns the topic off for them. Topics left out keep their choice. `products` limits it to some products (slugs), or `all`. Adding an own channel (a Telegram chat, a webhook) needs a secret, so it is done in the panel: answer with the `panel` link from my_notifications.',
+    input: z.object({
+      topics: z
+        .record(z.enum(PERSON_TOPICS), z.array(z.string()))
+        .optional()
+        .describe('Topic to destinations, for example {"emergency": ["email", "My Telegram"]}.'),
+      products: z
+        .union([z.literal('all'), z.array(z.string())])
+        .optional()
+        .describe('Product slugs or names, or "all".'),
+    }),
+    async run(input, { orgId, userId }) {
+      const { db } = services()
+      const [settings, channels, products] = await Promise.all([
+        getPersonSettings(db, orgId, userId),
+        listPersonalChannels(db, orgId, userId),
+        listProjects(db, orgId),
+      ])
+      const topics = (input.topics ?? {}) as Partial<Record<PersonTopic, string[]>>
+      for (const [topic, destinations] of Object.entries(topics) as [PersonTopic, string[]][]) {
+        settings.routes[topic] = destinations.map((d) => {
+          const wanted = d.trim().toLowerCase()
+          if (wanted === EMAIL || wanted === 'e-mail') return EMAIL
+          const found = channels.find((c) => c.id === d.trim() || c.name.toLowerCase() === wanted)
+          if (!found) {
+            throw new Error(
+              `No channel of yours named "${d}". Yours: ${channels.map((c) => c.name).join(', ') || 'none yet'}. Add one at ${page('/settings/notifications')}.`,
+            )
+          }
+          return found.id
+        })
+      }
+      if (input.products === 'all') settings.projectIds = null
+      else if (Array.isArray(input.products)) {
+        settings.projectIds = input.products.map((name) => {
+          const wanted = String(name).trim().toLowerCase()
+          const found = products.find((p) => p.slug === wanted || p.name.toLowerCase() === wanted)
+          if (!found) throw new Error(`No product "${name}".`)
+          return found.id
+        })
+      }
+      await savePersonSettings(db, orgId, userId, settings)
+      return { saved: true, panel: page('/settings/notifications') }
+    },
+  },
+  {
+    name: 'list_comments',
+    needs: [['errors', 'read']],
+    title: 'Comments on an error issue',
+    description:
+      'The comments on an error issue, oldest first: who wrote each, when, the text and whom it mentioned.',
+    input: z.object({ issue: z.string().uuid().describe('The issue id, from list_issues.') }),
+    async run(input, { orgId }) {
+      const comments = await listIssueComments(services().db, orgId, String(input.issue))
+      return {
+        comments: comments.map((c) => ({
+          id: c.id,
+          at: c.at.toISOString(),
+          who: c.authorName,
+          text: c.body,
+          mentioned: c.mentions.map((m) => m.name),
+        })),
+      }
+    },
+  },
+  {
+    name: 'add_comment',
+    needs: [['errors', 'write']],
+    writes: true,
+    title: 'Comment on an error issue',
+    description:
+      'Adds a comment to an error issue, as the person who approved this app. `mention` names members (name or e-mail, from `organization`) who should hear about it; "@Ana" in the text works too. They get it as they chose in Notifications, by e-mail by default.',
+    input: z.object({
+      issue: z.string().uuid().describe('The issue id, from list_issues.'),
+      comment: z.string().min(1).max(COMMENT_MAX),
+      mention: z.array(z.string()).optional().describe('Members to tell: names or e-mails.'),
+    }),
+    async run(input, { orgId, userId }) {
+      const body = String(input.comment).trim()
+      if (!body) throw new Error('Write the comment.')
+      const added = await commentOnIssue({
+        orgId,
+        author: await authorOf(userId),
+        issueId: String(input.issue),
+        body,
+        mentionIds: await mentionIdsOf(orgId, input.mention as string[] | undefined),
+      })
+      if (!added) throw new Error('No such issue.')
+      return {
+        id: added.comment.id,
+        mentioned: added.mentioned.map((m) => m.name),
+        panel: added.product ? page(`/p/${added.product.slug}/errors/${input.issue}`) : null,
+      }
+    },
+  },
+  {
+    name: 'delete_comment',
+    needs: [
+      ['errors', 'write'],
+      ['errors', 'delete'],
+    ],
+    deletes: true,
+    title: 'Delete a comment',
+    description:
+      'Deletes a comment from an error issue: one the person who approved this app wrote, or any comment when they are an owner or admin.',
+    input: z.object({ comment: z.string().uuid().describe('The comment id, from list_comments.') }),
+    async run(input, { orgId, userId }) {
+      const { db } = services()
+      const member = await db
+        .selectFrom('auth_member')
+        .select('role')
+        .where('organizationId', '=', orgId)
+        .where('userId', '=', userId)
+        .executeTakeFirst()
+      const manager = (member?.role ?? '')
+        .split(',')
+        .some((r) => ['owner', 'admin'].includes(r.trim()))
+      const gone = await deleteIssueComment(db, orgId, String(input.comment), userId, manager)
+      if (!gone) throw new Error('No such comment of yours.')
+      return { id: gone.id, deleted: true }
     },
   },
 ]
