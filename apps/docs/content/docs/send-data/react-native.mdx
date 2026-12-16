@@ -133,6 +133,16 @@ Native crashes (Swift, Kotlin, a library's native code) do not reach
 JavaScript. For those, add the Sentry React Native SDK with the source's DSN as
 well: Octadash takes both.
 
+### Crash-free sessions
+
+**Errors** shows, for products with an app, the share of the period's app
+sessions that did not end in a crash (a fatal error the app did not handle),
+overall and by app version (`appVersion`), so a release that crashes more
+stands out; under 99% shows in orange. A session starts when the app opens and
+again after 30 minutes in the background (`sessionTimeout`). Only this SDK's
+sessions count: a native crash the Sentry SDK reports is listed in Errors but
+has no session here. Through MCP: `crash_free_sessions`.
+
 ## How it sends
 
 - Calls never throw and never wait. Events go in batches every 10 seconds or

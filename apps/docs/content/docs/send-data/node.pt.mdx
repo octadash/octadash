@@ -56,6 +56,33 @@ Quanto custou um uso, como evento `$cost`, para [Custos de uso](/pt/send-data/co
 `customer` com o id do cliente no gateway de pagamento coloca a receita dele ao
 lado do custo. Desde a 0.2.0.
 
+## Filas
+
+```ts
+import { Queue } from 'bullmq'
+
+const email = new Queue('email', { connection })
+const billing = new Queue('billing', { connection })
+octadash.watchQueues([email, billing])
+```
+
+A cada 30 segundos (`every`), quantos jobs cada fila tem esperando, rodando,
+adiados, priorizados, falhos e pausados, como o gauge `queue.jobs` com os
+atributos `queue` e `state`, e há quanto tempo o job mais antigo espera, como
+`queue.oldest_waiting_seconds`. São [métricas](/pt/send-data/logs#métricas) do
+serviço `OTEL_SERVICE_NAME` (`queues` quando não definido; `service` muda),
+então **Logs** > **Métricas** desenha e um
+[alerta de métrica](/pt/send-data/logs#alertas-de-métrica) vigia, por exemplo:
+
+- `queue.oldest_waiting_seconds`, máximo acima de 300 em 10 minutos, uma
+  emergência por `queue`: os jobs pararam de andar.
+- `queue.jobs` filtrado em `state` = `failed`, último valor acima de 50 em 15
+  minutos: jobs falhando sem parar.
+
+Rode em um processo por app (não em cada worker), para cada fila ser contada
+uma vez. Qualquer fila com o `getJobCounts` do BullMQ serve; `getJobs` dá a
+espera mais antiga. Devolve uma função que para. Desde a 0.4.0.
+
 ## Erros
 
 ```ts

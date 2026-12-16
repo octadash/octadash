@@ -212,3 +212,55 @@ describe('version', () => {
     expect(VERSION).toBe(pkg.version)
   })
 })
+
+describe('watchQueues', () => {
+  it('sends job counts and the oldest wait as OTLP gauges', async () => {
+    const { calls, send } = fakeFetch()
+    const now = Date.now()
+    const queue = {
+      name: 'email',
+      getJobCounts: async (...states: string[]) =>
+        Object.fromEntries(states.map((s) => [s, s === 'wait' ? 12 : s === 'failed' ? 2 : 0])),
+      getJobs: async () => [{ timestamp: now - 90_000 }],
+    }
+    const broken = {
+      name: 'broken',
+      getJobCounts: async () => {
+        throw new Error('redis down')
+      },
+    }
+    const stop = client(send).watchQueues([queue, broken], { service: 'worker' })
+    await vi.waitFor(() => expect(calls).toHaveLength(1))
+    stop()
+    const call = calls[0] as Call
+    expect(call.url).toBe('https://ingest.example.com/otlp/v1/metrics')
+    expect(call.headers['x-octadash-key']).toBe('pk_test')
+    type Point = {
+      asInt?: string
+      asDouble?: number
+      attributes: { value: { stringValue: string } }[]
+    }
+    const body = call.body as {
+      resourceMetrics: {
+        resource: { attributes: { value: { stringValue: string } }[] }
+        scopeMetrics: { metrics: { name: string; gauge: { dataPoints: Point[] } }[] }[]
+      }[]
+    }
+    const resource = body.resourceMetrics[0]
+    expect(resource?.resource.attributes[0]?.value.stringValue).toBe('worker')
+    const [jobs, oldest] = resource?.scopeMetrics[0]?.metrics ?? []
+    expect(jobs?.name).toBe('queue.jobs')
+    const byState = Object.fromEntries(
+      (jobs?.gauge.dataPoints ?? []).map((p) => [p.attributes[1]?.value.stringValue, p.asInt]),
+    )
+    expect(byState).toMatchObject({ waiting: '12', failed: '2', active: '0' })
+    expect(oldest?.name).toBe('queue.oldest_waiting_seconds')
+    expect(oldest?.gauge.dataPoints[0]?.asDouble).toBeGreaterThanOrEqual(90)
+  })
+
+  it('does nothing without a key', () => {
+    const { calls, send } = fakeFetch()
+    client(send, '').watchQueues([{ name: 'q', getJobCounts: async () => ({}) }])()
+    expect(calls).toHaveLength(0)
+  })
+})

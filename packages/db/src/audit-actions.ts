@@ -54,6 +54,8 @@ export const AUDIT_VERBS = [
   'disable',
   'revoke',
   'approve',
+  'explain',
+  'draft',
 ] as const
 export type AuditVerb = (typeof AUDIT_VERBS)[number]
 
@@ -130,6 +132,15 @@ export const AUDIT_ACTIONS = {
   add_emergency_note: ['emergency', 'note'],
   close_emergency: ['emergency', 'close'],
   open_incident: ['emergency', 'create'],
+  explain_emergency: ['emergency', 'explain'],
+  // Post-incident reviews
+  save_postmortem: ['emergency', 'change'],
+  draft_postmortem: ['emergency', 'draft'],
+  // The organization's own AI key, for explaining emergencies
+  save_ai_settings: ['key', 'change'],
+  delete_ai_settings: ['key', 'delete'],
+  test_ai_settings: ['key', 'test'],
+  set_ai_settings: ['key', 'change'],
   // On call
   save_schedule: ['oncall', 'change'],
   delete_schedule: ['oncall', 'delete'],

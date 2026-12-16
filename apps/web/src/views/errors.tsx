@@ -31,6 +31,7 @@ import { cn } from '@/lib/utils'
 import { deployMarks } from '@/server/deploys'
 import { type IssueRow, loadErrors } from '@/server/errors'
 import { AreaProducts } from './area-start'
+import { CrashFreeSessions } from './crash-free'
 import { ignoreLabels } from './error-labels'
 import { ErrorsQuiet, ErrorsStartView } from './errors-empty'
 import { PeriodNav, periodWords } from './period-nav'
@@ -361,6 +362,13 @@ export async function ErrorsView({
         timeZone={data.timeZone}
         bucket={data.period.bucket}
         span={data.period.span}
+      />
+
+      <CrashFreeSessions
+        orgId={orgId}
+        projectIds={data.projects.map((p) => p.id)}
+        from={data.period.from}
+        to={data.period.to}
       />
 
       <section aria-labelledby="issues-title" className="flex flex-col gap-3">
