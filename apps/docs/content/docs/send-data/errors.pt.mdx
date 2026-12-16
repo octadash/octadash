@@ -105,8 +105,11 @@ com o evento mostrado.
 - **O script** guarda as últimas 30 coisas que aconteceram na página:
   navegação (o endereço sem a query), cliques (tag, id e classes do elemento,
   nunca o texto), chamadas `fetch` e XHR que falharam ou responderam 400 ou
-  mais, os seus eventos de `octadash.track` e o que você acrescenta com
-  `octadash.addBreadcrumb({ category, message, data, level })`.
+  mais, os seus eventos de `octadash.track`, `console.error` e `console.warn`,
+  e o que você acrescenta com
+  `octadash.addBreadcrumb({ category, message, data, level })`. Cada erro
+  também leva a sessão da aba na tag `session_id`, a mesma das suas
+  [linhas de console](/pt/send-data/logs#browser-console).
 - **React Native** (`@octadash/react-native` 0.2.0) acrescenta telas e eventos
   sozinho, e `octadash.addBreadcrumb(...)` acrescenta os seus.
 - **Node** (`@octadash/node` 0.4.0) recebe por erro, porque um servidor atende

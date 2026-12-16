@@ -2379,6 +2379,42 @@
       "label": "Out of normal",
       "pageviewsDropped": "Page views dropped on {product}: {count} in the last 24 hours, {percent}% under the {expected} of a usual day, while the server kept its pace.",
       "see": "See why"
+    },
+    "vitals": {
+      "title": "Speed",
+      "infoLabel": "About speed",
+      "info": "Google's Core Web Vitals, measured in your visitors' browsers by the Octadash script (and by posthog-js, if you use it). Each number is the 75th percentile of page views: three in four views were at least this fast, which is how Google judges a page. LCP, FCP and TTFB count once per page load; INP and CLS for every page, client-side ones included. Filters above apply here too.",
+      "intro": "{count, plural, one {# page view measured} other {# page views measured}} in this period, by the 75th percentile.",
+      "empty": "No page sent its speed in this period yet. The Octadash script measures it on its own as people visit; there is nothing to set up. Browsers without these measures (older Safari) send nothing.",
+      "names": {
+        "LCP": "Loading",
+        "INP": "Responsiveness",
+        "CLS": "Visual stability",
+        "FCP": "First paint",
+        "TTFB": "Server response"
+      },
+      "about": {
+        "LCP": "Largest Contentful Paint: when the largest image or block of text appeared.",
+        "INP": "Interaction to Next Paint: how long the page took to answer a click, tap or key, the slowest of the visit.",
+        "CLS": "Cumulative Layout Shift: how much the page moved under the visitor's eyes while loading.",
+        "FCP": "First Contentful Paint: when the first text or image appeared.",
+        "TTFB": "Time to First Byte: how long the server took to start answering."
+      },
+      "vitalInfoLabel": "About {name}",
+      "limits": "Good up to {good}, poor above {poor}.",
+      "rating": {
+        "good": "Good",
+        "improve": "Needs improvement",
+        "poor": "Poor"
+      },
+      "notMeasured": "Not measured",
+      "shares": "{good} good, {poor} poor, of {count, plural, one {# view} other {# views}}",
+      "seconds": "{value} s",
+      "ms": "{value} ms",
+      "pagesCaption": "Speed of the pages with the most measured views",
+      "page": "Page",
+      "views": "Views",
+      "filterPage": "Filter Traffic to {page}"
     }
   },
   "trafficSetup": {

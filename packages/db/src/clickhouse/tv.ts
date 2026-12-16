@@ -114,7 +114,7 @@ export async function tvActivity(
           SELECT toString(project_id) AS product,
             countIf(event IN ('$pageview', '$screen') AND is_bot = 0
               AND timestamp >= {day:DateTime64(3, 'UTC')}) AS pageviews,
-            countIf(event NOT IN ('$pageview', '$pageleave', '$screen')
+            countIf(event NOT IN ('$pageview', '$pageleave', '$screen', '$web_vitals')
               AND timestamp >= {day:DateTime64(3, 'UTC')}) AS events,
             uniqIf(${VISITOR}, event IN ('$pageview', '$screen') AND is_bot = 0
               AND timestamp >= {recent:DateTime64(3, 'UTC')}) AS online

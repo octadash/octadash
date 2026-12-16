@@ -61,9 +61,29 @@ export const NEUTRAL_PREFIX = '{[a-z][a-z0-9]{5}}'
  * day, with nothing stored. `consent(false)` also removes a stored id. The
  * banner calls it on every page load with the choice it keeps.
  *
+ * Every page view, event, error and console line carries a session id: a
+ * random id the script makes when the page loads and keeps only in memory,
+ * so it lasts while the tab stays on the site (client-side navigation
+ * included) and a full page load starts another. No cookie, nothing stored.
+ *
+ * Core Web Vitals: LCP, INP, CLS, FCP and TTFB of each page view, measured the
+ * way Google's web-vitals library does, go as one `$web_vitals` event (PostHog's
+ * name and properties, `$web_vitals_LCP_value` and so on) when the tab hides
+ * and when the next page opens, again only if a value changed. LCP, FCP and
+ * TTFB belong to the page that loaded; INP and CLS to each page view, client-side
+ * ones included. `data-vitals="off"` stops them.
+ *
+ * Console: `console.error` and `console.warn` go to Logs as lines of the
+ * service `browser`, with the session id, the page's path (no query string)
+ * and the page view, at most 100 per page load and the same message 5 times.
+ * They are sent every 5 seconds, 20 at a time, and when the tab hides, and the
+ * ingest masks e-mails, documents, cards and keys in them as in any log line.
+ * They also join the breadcrumbs of the next error. `data-console="off"`
+ * stops them.
+ *
  * Kept as plain ES2017 in a string so the ingest bundle serves it as is, with
- * the indentation and the comment lines taken out: under 9 KB before gzip
- * (about 3.2 KB gzipped).
+ * the indentation and the comment lines taken out: about 14 KB before gzip
+ * (5 KB gzipped).
  */
 const SOURCE = `(function () {
   'use strict';
@@ -99,6 +119,18 @@ const SOURCE = `(function () {
     }
   }
   if (persistent && granted) visitor();
+  function hex(n) {
+    var out = '';
+    try {
+      var bytes = crypto.getRandomValues(new Uint8Array(n));
+      for (var i = 0; i < n; i++) out += (bytes[i] < 16 ? '0' : '') + bytes[i].toString(16);
+    } catch (e) {
+      while (out.length < n * 2) out += Math.random().toString(16).slice(2);
+    }
+    return out.slice(0, n * 2);
+  }
+  // This tab's session, in memory only: no cookie, nothing stored.
+  var sid = hex(16);
 
   // fetch first: blockers drop every third-party beacon (type ping).
   // What failed (offline, or the ingest answered 429 or 5xx) waits in memory
@@ -200,8 +232,8 @@ const SOURCE = `(function () {
     props.client = /-extension:$/.test(location.protocol) ? 'extension' : 'web';
     for (var k in properties) props[k] = properties[k];
     // Page views, page leaves and identify are the script's own: the navigation crumb already tells.
-    if (name !== '$pageview' && name !== '$pageleave' && name !== '$identify') crumb('event', name);
-    var event = { event: name, timestamp: Date.now(), properties: props };
+    if (name !== '$pageview' && name !== '$pageleave' && name !== '$identify' && name !== '$web_vitals') crumb('event', name);
+    var event = { event: name, timestamp: Date.now(), session_id: sid, properties: props };
     if (uid) event.distinct_id = uid;
     var body = JSON.stringify({ key: key, events: [event] });
     post(api, body);
@@ -220,24 +252,196 @@ const SOURCE = `(function () {
     var ms = visible + (since ? Date.now() - since : 0);
     if (ms > 0) send('$pageleave', { $view_id: view, $duration_ms: ms, $current_url: last });
   }
+
+  // Core Web Vitals, as Google's web-vitals library measures them. LCP, FCP
+  // and TTFB belong to the page that loaded (its first view); INP and CLS to
+  // each view. Sent as $web_vitals (PostHog's names) when the tab hides and
+  // when the next page opens, again only if something changed.
+  var perf = window.performance;
+  var Observer = window.PerformanceObserver;
+  var vitalsOn = tag.getAttribute('data-vitals') !== 'off' && perf && Observer;
+  var loaded = '';
+  var hiddenAt = document.visibilityState === 'hidden' ? 0 : Infinity;
+  var lcp, fcp, ttfb, cls, gap, inp, sentVitals;
+  function newView() {
+    cls = 0;
+    gap = { value: 0, first: 0, last: 0 };
+    inp = { count: 0, seen: {}, top: [] };
+    sentVitals = '';
+  }
+  newView();
+  function observe(type, each, options) {
+    try {
+      if ((Observer.supportedEntryTypes || []).indexOf(type) < 0) return;
+      options = options || {};
+      options.type = type;
+      options.buffered = true;
+      new Observer(function (list) {
+        list.getEntries().forEach(each);
+      }).observe(options);
+    } catch (e) {}
+  }
+  if (vitalsOn) {
+    var nav = perf.getEntriesByType && perf.getEntriesByType('navigation')[0];
+    var activated = (nav && nav.activationStart) || 0;
+    if (nav && nav.responseStart > 0) ttfb = Math.max(nav.responseStart - activated, 0);
+    var lcpDone = false;
+    var done = function () {
+      lcpDone = true;
+    };
+    ['keydown', 'click'].forEach(function (type) {
+      window.addEventListener(type, done, { once: true, capture: true });
+    });
+    observe('paint', function (e) {
+      if (e.name === 'first-contentful-paint' && e.startTime < hiddenAt) fcp = Math.max(e.startTime - activated, 0);
+    });
+    observe('largest-contentful-paint', function (e) {
+      if (!lcpDone && e.startTime < hiddenAt) lcp = Math.max(e.startTime - activated, 0);
+    });
+    // CLS: the largest burst of shifts (under 1 s apart, 5 s at most) not caused by input.
+    observe('layout-shift', function (e) {
+      if (e.hadRecentInput) return;
+      if (gap.value && e.startTime - gap.last < 1000 && e.startTime - gap.first < 5000) {
+        gap.value += e.value;
+        gap.last = e.startTime;
+      } else {
+        gap = { value: e.value, first: e.startTime, last: e.startTime };
+      }
+      if (gap.value > cls) cls = gap.value;
+    });
+    // INP: the slowest interaction, one in 50 left out (the 98th percentile).
+    var interaction = function (e) {
+      var id = e.interactionId;
+      if (!id) return;
+      if (!inp.seen[id]) {
+        inp.seen[id] = 1;
+        inp.count++;
+      }
+      var top = inp.top;
+      for (var i = 0; i < top.length; i++) {
+        if (top[i].id === id) {
+          if (e.duration > top[i].d) top[i].d = e.duration;
+          top.sort(function (a, b) { return b.d - a.d; });
+          return;
+        }
+      }
+      top.push({ id: id, d: e.duration });
+      top.sort(function (a, b) { return b.d - a.d; });
+      if (top.length > 10) top.pop();
+    };
+    observe('event', interaction, { durationThreshold: 16 });
+    observe('first-input', interaction);
+  }
+  function vitalsOut() {
+    if (!vitalsOn || !view) return;
+    var props = {};
+    var any = false;
+    function put(name, value, digits) {
+      if (value === undefined || value === null || !isFinite(value)) return;
+      props['$web_vitals_' + name + '_value'] = digits ? Math.round(value * 10000) / 10000 : Math.round(value);
+      any = true;
+    }
+    if (view === loaded) {
+      put('LCP', lcp);
+      put('FCP', fcp);
+      put('TTFB', ttfb);
+    }
+    if (inp.top.length) put('INP', inp.top[Math.min(inp.top.length - 1, Math.floor(inp.count / 50))].d);
+    put('CLS', cls, true);
+    if (!any) return;
+    var sign = JSON.stringify(props);
+    if (sign === sentVitals) return;
+    sentVitals = sign;
+    props.$view_id = view;
+    props.$current_url = last;
+    send('$web_vitals', props);
+  }
+
+  // console.error and console.warn as log lines of this session.
+  var lines = [];
+  var logged = 0;
+  var said = {};
+  var flushTimer = 0;
+  function textOf(value) {
+    if (typeof value === 'string') return value;
+    if (value && typeof value.message === 'string' && typeof value.stack === 'string') {
+      var head = (value.name || 'Error') + ': ' + value.message;
+      var stack = value.stack.split('\\n').slice(0, 10).join('\\n');
+      return stack.indexOf(head) === 0 ? stack : head + '\\n' + stack;
+    }
+    if (value && value.nodeType) return '<' + String(value.nodeName || '').toLowerCase() + '>';
+    try {
+      var json = JSON.stringify(value);
+      if (json !== undefined) return json.slice(0, 1000);
+    } catch (e) {}
+    return String(value);
+  }
+  function flushLogs() {
+    if (!lines.length) return;
+    clearTimeout(flushTimer);
+    flushTimer = 0;
+    var body = JSON.stringify({ key: key, session_id: sid, logs: lines });
+    lines = [];
+    post(api, body);
+  }
+  function line(level, args) {
+    if (off || logged >= 100) return;
+    var parts = [];
+    for (var i = 0; i < args.length && i < 10; i++) parts.push(textOf(args[i]));
+    var message = parts.join(' ').slice(0, 4000);
+    if (!message) return;
+    said[message] = (said[message] || 0) + 1;
+    if (said[message] > 5) return;
+    logged++;
+    crumb('console', message.slice(0, 200), undefined, level === 'warn' ? 'warning' : 'error');
+    lines.push({ timestamp: Date.now(), level: level, message: message, attributes: { 'url.path': location.pathname || '/', 'octadash.view_id': view } });
+    if (lines.length >= 20) flushLogs();
+    else if (!flushTimer) flushTimer = setTimeout(flushLogs, 5000);
+  }
+  var con = window.console;
+  if (con && tag.getAttribute('data-console') !== 'off') {
+    ['error', 'warn'].forEach(function (level) {
+      var original = con[level];
+      if (typeof original !== 'function') return;
+      con[level] = function () {
+        try {
+          line(level, arguments);
+        } catch (e) {}
+        return original.apply(this, arguments);
+      };
+    });
+  }
+
+  function hidden() {
+    if (perf && perf.now && perf.now() < hiddenAt) hiddenAt = perf.now();
+    vitalsOut();
+    flushLogs();
+  }
   document.addEventListener('visibilitychange', function () {
     if (shown()) {
       if (!since) since = Date.now();
-    } else if (since) {
-      visible += Date.now() - since;
-      since = 0;
-      leave();
+    } else {
+      if (since) {
+        visible += Date.now() - since;
+        since = 0;
+        leave();
+      }
+      hidden();
     }
   });
+  window.addEventListener('pagehide', hidden);
 
   function page() {
     var url = location.href;
     if (url === last) return;
     leave();
+    vitalsOut();
+    newView();
     var referrer = last === null ? document.referrer : last;
     if (last !== null) crumb('navigation', '', { from: bare(last), to: bare(url) });
     last = url;
     view = Math.random().toString(36).slice(2, 12);
+    if (!loaded) loaded = view;
     visible = 0;
     since = shown() ? Date.now() : 0;
     send('$pageview', { $referrer: referrer, $view_id: view });
@@ -290,6 +494,7 @@ const SOURCE = `(function () {
       sdk: { name: 'octadash.browser' },
       request: { url: location.href },
       user: uid ? { id: uid } : undefined,
+      tags: { session_id: sid },
       exception: { values: [{ type: type, value: value, mechanism: { type: mechanism, handled: handled }, stacktrace: { frames: frames(error && error.stack) } }] },
       breadcrumbs: { values: crumbs.slice() },
     };

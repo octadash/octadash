@@ -10,6 +10,25 @@ quase toda linguagem tem. A chave vai no cabeçalho `x-octadash-key`.
 
 <Snippets area="logs" />
 
+## Console do navegador [#browser-console]
+
+O [script da página](/pt/send-data/traffic) manda para cá, sozinho, o
+`console.error` e o `console.warn` da página, como linhas do serviço `browser`
+(`service:browser` na busca). Não há nada para configurar; `data-console="off"`
+na tag desliga.
+
+- Cada linha leva a sessão da aba (`session.id`), o caminho da página sem a
+  query (`url.path`), o navegador, o sistema e o dispositivo. Busque
+  `session.id:<id>` para ver tudo o que uma aba escreveu; um erro da mesma aba
+  tem o mesmo id na tag `session_id`.
+- Objetos viram JSON e erros vêm com a pilha. E-mails, documentos, cartões e
+  chaves são mascarados antes de guardar, como em qualquer linha de log.
+- No máximo 100 linhas por carregamento e a mesma mensagem 5 vezes; vão a cada
+  5 segundos, 20 por vez, e quando a aba some. Também entram nos
+  [breadcrumbs](/pt/send-data/errors#breadcrumbs) do próximo erro da página.
+- Elas aparecem quando alguém encontra um problema, não em um ritmo, então a
+  regra Serviço parou de enviar (abaixo) nunca acompanha o `browser`.
+
 ## Lendo a página
 
 No topo de **Logs**, as linhas do período por nível: erros, avisos e as

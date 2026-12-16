@@ -47,6 +47,7 @@ import {
   type PlaceCheck,
   parseLogQuery,
   placesNow,
+  rateWebVital,
   releaseIssueCounts,
   releaseIssueIds,
   releaseStats,
@@ -61,6 +62,7 @@ import {
   sourcesLastData,
   type TokenScopes,
   type TrafficEngagement,
+  type TrafficFilter,
   type TrafficRow,
   traceEndpoints,
   trafficEngagement,
@@ -69,6 +71,10 @@ import {
   usageClients,
   usageEvents,
   usageTotals,
+  WEB_VITAL_LIMITS,
+  WEB_VITALS,
+  type WebVital,
+  webVitals,
 } from '@octadash/db'
 import { AI_PRICES_DATE } from '@octadash/integrations'
 import {
@@ -570,6 +576,79 @@ const READ_AND_ADD_TOOLS: Tool[] = [
               comparedWith: d.server === 'logs' ? 'server log lines' : 'server requests',
             }
           }),
+      }
+    },
+  },
+  {
+    name: 'web_vitals',
+    needs: [['traffic', 'read']],
+    title: 'Web vitals',
+    description:
+      "Page speed as visitors' browsers measured it (Google's Core Web Vitals, from the Octadash browser script or posthog-js): for each vital the 75th percentile of page views (how Google judges a page), how many views measured it, and how many were good, needed improvement or poor by Google's limits. LCP (loading), INP (responsiveness), FCP (first paint) and TTFB (server response) in milliseconds, CLS (visual stability) without a unit. pages lists the pages with the most measured views with their own 75th percentiles. Give device (desktop, mobile, tablet) or page to narrow it. Bots are left out.",
+    input: z.object({
+      product,
+      days: z
+        .number()
+        .int()
+        .min(1)
+        .max(90)
+        .default(7)
+        .describe('How many days back, 7 by default.'),
+      top: z.number().int().min(1).max(50).default(10).describe('Pages listed, 10 by default.'),
+      device: z
+        .enum(['desktop', 'mobile', 'tablet'])
+        .optional()
+        .describe('Only views on this kind of device.'),
+      page: z.string().max(1000).optional().describe('Only this page, as a path ("/pricing").'),
+    }),
+    async run(input, { orgId }) {
+      const { clickhouse } = services()
+      const { all, scope: chosen } = await productsOf(orgId, input.product as string | undefined)
+      const days = Number(input.days)
+      const to = new Date()
+      const from = new Date(to.getTime() - days * 86_400_000)
+      const filters: TrafficFilter[] = [
+        ...(input.device ? [{ dimension: 'device' as const, value: String(input.device) }] : []),
+        ...(input.page ? [{ dimension: 'page' as const, value: String(input.page) }] : []),
+      ]
+      const found = await webVitals(
+        clickhouse,
+        { orgId, projectIds: chosen.map((p) => p.id), from, to, filters },
+        Number(input.top),
+      )
+      const round = (n: number | null, vital: WebVital) =>
+        n === null ? null : vital === 'CLS' ? Math.round(n * 10000) / 10000 : Math.round(n)
+      return {
+        period: { from, to, days },
+        measuredViews: found.views,
+        limits: Object.fromEntries(
+          WEB_VITALS.map((v) => [
+            v,
+            { goodUpTo: WEB_VITAL_LIMITS[v][0], poorAbove: WEB_VITAL_LIMITS[v][1] },
+          ]),
+        ),
+        vitals: Object.fromEntries(
+          WEB_VITALS.map((v) => {
+            const x = found.vitals[v]
+            return [
+              v,
+              {
+                p75: round(x.p75, v),
+                rating: x.p75 === null ? null : rateWebVital(v, x.p75),
+                views: x.samples,
+                good: x.good,
+                needsImprovement: x.improve,
+                poor: x.poor,
+              },
+            ]
+          }),
+        ),
+        pages: found.pages.map((p) => ({
+          page: p.path || '/',
+          ...(chosen.length > 1 ? { product: slugOf(all, p.product) } : {}),
+          views: p.views,
+          p75: Object.fromEntries(WEB_VITALS.map((v) => [v, round(p.p75[v], v)])),
+        })),
       }
     },
   },

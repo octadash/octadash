@@ -56,7 +56,7 @@ describe('ingest app', () => {
     expect(res.headers.get('content-type')).toContain('javascript')
     const body = await res.text()
     expect(body).toContain('$pageview')
-    expect(body.length).toBeLessThan(9000)
+    expect(body.length).toBeLessThan(15_000)
   })
 
   it('serves the script, events and errors at a neutral path of six characters', async () => {
@@ -82,6 +82,68 @@ describe('ingest app', () => {
     })
     expect(errors.status).toBe(200)
     expect(await errors.json()).toEqual({ accepted: 1 })
+  })
+
+  it("takes the browser script's console lines as masked log lines of its session", async () => {
+    const { app, sink } = setup()
+    const res = await app.request('/k3x9qa/v', {
+      method: 'POST',
+      headers: {
+        'content-type': 'text/plain',
+        origin: 'https://pagebird.com',
+        'user-agent':
+          'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0 Safari/537.36',
+      },
+      body: JSON.stringify({
+        key: KEY,
+        session_id: 'ab'.repeat(16),
+        logs: [
+          {
+            timestamp: 1_795_000_000_000,
+            level: 'error',
+            message: 'Payment failed for ana@pagebird.com',
+            attributes: { 'url.path': '/checkout', 'octadash.view_id': 'v1' },
+          },
+          { level: 'warn', message: 'Slow answer' },
+        ],
+      }),
+    })
+    expect(res.status).toBe(202)
+    expect(await res.json()).toEqual({ accepted: 2 })
+    expect(sink.batches.map((b) => b.kind)).toEqual(['logs'])
+    const [error, warning] = (sink.batches[0]?.rows ?? []) as {
+      level: string
+      service: string
+      scope: string
+      body: string
+      timestamp: string
+      attributes: Record<string, string>
+    }[]
+    expect(error).toMatchObject({
+      level: 'error',
+      service: 'browser',
+      scope: 'octadash.browser.console',
+      timestamp: '2026-11-18 11:06:40.000000000',
+    })
+    expect(error?.body).not.toContain('ana@pagebird.com')
+    expect(error?.attributes).toMatchObject({
+      'session.id': 'ab'.repeat(16),
+      'url.path': '/checkout',
+      'octadash.view_id': 'v1',
+      'browser.name': 'Chrome',
+      'os.name': 'Windows',
+    })
+    expect(error?.attributes['octadash.visitor']).toMatch(/\w{8,}/)
+    expect(warning?.level).toBe('warn')
+    // Events and lines may come apart; a body with neither is refused.
+    expect(
+      (
+        await app.request('/o/v1/events', {
+          method: 'POST',
+          body: JSON.stringify({ key: KEY, logs: [] }),
+        })
+      ).status,
+    ).toBe(400)
   })
 
   it('counts a request refused as invalid for its source once its key was read', async () => {
@@ -547,6 +609,26 @@ describe('PostHog SDKs', () => {
       plan: 'pro',
       ...extra,
     },
+  })
+
+  it("reads PostHog's web vitals as traffic events", async () => {
+    const { app, sink } = setup()
+    const res = await app.request('/e/', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', origin: 'https://shop.example' },
+      body: JSON.stringify([
+        posthogEvent('$web_vitals', { $web_vitals_LCP_value: 1800, $web_vitals_CLS_value: 0.02 }),
+      ]),
+    })
+    expect(res.status).toBe(200)
+    expect(sink.batches.map((batch) => batch.kind)).toEqual(['events'])
+    const [row] = (sink.batches[0]?.rows ?? []) as {
+      event: string
+      path: string
+      properties: string
+    }[]
+    expect(row).toMatchObject({ event: '$web_vitals', path: '/pricing' })
+    expect(JSON.parse(row?.properties ?? '{}')).toMatchObject({ $web_vitals_LCP_value: 1800 })
   })
 
   it('takes posthog-js batches, gzipped, and keeps the rest apart in received', async () => {

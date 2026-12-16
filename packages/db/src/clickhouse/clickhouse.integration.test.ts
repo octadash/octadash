@@ -27,6 +27,7 @@ import {
   trafficSeriesByProduct,
   trafficSummary,
   trafficTotalsAndSeries,
+  webVitals,
 } from './traffic'
 import { TV_SLOTS, tvActivity } from './tv'
 import {
@@ -447,6 +448,66 @@ describe.skipIf(!url)('clickhouse (needs CLICKHOUSE_URL)', () => {
     expect(
       await trafficSummary(client, { ...scope, filters: [{ dimension: 'exit', value: '/' }] }),
     ).toMatchObject({ pageviews: 1, visitors: 1 })
+  })
+
+  it('reads web vitals per page view, from the script and from PostHog', async () => {
+    const siteOrg = crypto.randomUUID()
+    const site = crypto.randomUUID()
+    const day = new Date('2026-11-22T00:00:00Z')
+    const at = (minutes: number) => toClickHouseTime(new Date(day.getTime() + minutes * 60_000))
+    const row = (path: string, minutes: number, props: Record<string, unknown>, device = '') => ({
+      org_id: siteOrg,
+      project_id: site,
+      source_id: crypto.randomUUID(),
+      uuid: crypto.randomUUID(),
+      timestamp: at(minutes),
+      received_at: at(minutes),
+      event: '$web_vitals',
+      distinct_id: '',
+      session_id: 's1',
+      properties: JSON.stringify(props),
+      visitor_id: 'a',
+      path,
+      device,
+      is_bot: 0,
+    })
+    await insertEvents(client, [
+      // One view sent twice: the second has a larger INP; it counts once.
+      row('/', 1, { $view_id: 'v1', $web_vitals_LCP_value: 1200, $web_vitals_INP_value: 80 }),
+      row('/', 2, { $view_id: 'v1', $web_vitals_LCP_value: 1200, $web_vitals_INP_value: 300 }),
+      row('/', 3, { $view_id: 'v2', $web_vitals_LCP_value: 5000, $web_vitals_CLS_value: 0.3 }),
+      row('/pricing', 4, { $view_id: 'v3', $web_vitals_LCP_value: 3000 }, 'mobile'),
+      // PostHog's: no view id, each event its own sample.
+      row('/pricing', 5, { $web_vitals_LCP_value: 2000, $web_vitals_FCP_value: 900 }),
+      { ...row('/', 6, { $view_id: 'v9', $web_vitals_LCP_value: 9000 }), is_bot: 1 },
+    ])
+    const scope = {
+      orgId: siteOrg,
+      projectIds: [site],
+      from: day,
+      to: new Date(day.getTime() + 86_400_000),
+    }
+    const vitals = await webVitals(client, scope)
+    expect(vitals.views).toBe(4)
+    expect(vitals.vitals.LCP).toMatchObject({ samples: 4, good: 2, improve: 1, poor: 1 })
+    expect(vitals.vitals.INP).toMatchObject({ p75: 300, samples: 1, improve: 1 })
+    expect(vitals.vitals.CLS).toMatchObject({ samples: 1, poor: 1 })
+    expect(vitals.vitals.TTFB).toEqual({ p75: null, samples: 0, good: 0, improve: 0, poor: 0 })
+    expect(vitals.pages.map((p) => [p.path, p.views])).toEqual([
+      ['/', 2],
+      ['/pricing', 2],
+    ])
+    expect(vitals.pages[0]?.product).toBe(site)
+    const mobile = await webVitals(client, {
+      ...scope,
+      filters: [{ dimension: 'device', value: 'mobile' }],
+    })
+    expect(mobile.views).toBe(1)
+    expect(mobile.vitals.LCP.p75).toBe(3000)
+    expect(await webVitals(client, { ...scope, projectIds: [crypto.randomUUID()] })).toMatchObject({
+      views: 0,
+      pages: [],
+    })
   })
 
   it('counts traffic for all products, a list or one, without bots', async () => {

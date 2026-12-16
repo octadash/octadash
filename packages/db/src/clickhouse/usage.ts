@@ -34,7 +34,7 @@ export interface UsageScope {
 export type KeyEventRef = { projectId: string; event: string }
 
 const PERSON = `if(distinct_id != '', distinct_id, visitor_id)`
-const PRODUCT_EVENT = `event NOT IN ('$pageview', '$pageleave', '$screen') AND is_bot = 0`
+const PRODUCT_EVENT = `event NOT IN ('$pageview', '$pageleave', '$screen', '$web_vitals') AND is_bot = 0`
 /** `client`, the property every product uses for where the person did the action. */
 export const CLIENT_OF = `JSONExtractString(properties, 'client')`
 const ANY_CLIENT = '*'
@@ -1117,7 +1117,7 @@ export async function userPaths(
           arrayMap(x -> x.2, arraySort(x -> x.1, groupArray((timestamp, ${step}, event)))) AS names,
           arrayMap(x -> x.3, arraySort(x -> x.1, groupArray((timestamp, ${step}, event)))) AS raw
         FROM events
-        WHERE ${IN_SCOPE} AND is_bot = 0 AND event != '$pageleave'
+        WHERE ${IN_SCOPE} AND is_bot = 0 AND event NOT IN ('$pageleave', '$web_vitals')
         GROUP BY project_id, p
         HAVING p != '' AND has(raw, {event:String})
       ),

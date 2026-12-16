@@ -609,7 +609,7 @@ request comes next.
 | Outbound clicks and downloads                           | Plausible, Umami      | medium   |
 | Scroll depth                                            | Plausible, PostHog    | medium   |
 | Site search terms                                       | GA, Matomo            | medium   |
-| Real-user Core Web Vitals                               | Vercel, Sentry        | medium   |
+| Real-user Core Web Vitals (done 2026-12-16)             | Vercel, Sentry        | medium   |
 | Public dashboard or share link                          | Plausible, Umami      | medium   |
 | Chart annotations ("launched here") (done 2026-12-16)   | GA, PostHog           | medium   |
 | Cross-domain journeys                                   | GA                    | low      |
