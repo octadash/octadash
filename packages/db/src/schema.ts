@@ -31,6 +31,8 @@ export interface Database {
   connection_project: ConnectionProjectTable
   infra_resource: InfraResourceTable
   infra_event: InfraEventTable
+  deploy: DeployTable
+  deploy_target: DeployTargetTable
   store_app: StoreAppTable
   store_import: StoreImportTable
   store_day: StoreDayTable
@@ -421,6 +423,47 @@ export interface InfraEventTable {
   key: Generated<string>
   at: Date
   data: Json
+}
+
+/** A deploy from GitHub, Vercel, the API or sentry-cli (Coolify's are in infra_event). */
+export interface DeployTable {
+  id: string
+  org_id: string
+  /** Null while its target has no product. */
+  project_id: string | null
+  connection_id: string | null
+  /** github, vercel, api or sentry. */
+  source: string
+  /** The repository or project deployed; '' when the sender named the product. */
+  target: Generated<string>
+  /** The sender's id, unique per organization and source. */
+  key: string
+  environment: Generated<string>
+  /** queued, running, finished, failed or cancelled. */
+  status: string
+  version: Generated<string>
+  commit: Generated<string>
+  message: Generated<string>
+  ref: Generated<string>
+  author: Generated<string>
+  url: string | null
+  started_at: Date
+  finished_at: Date | null
+  data: Json
+  created_at: CreatedAt
+  updated_at: Generated<Date>
+}
+
+/** A repository or project a deploy connection has sent, and its product. */
+export interface DeployTargetTable {
+  connection_id: string
+  target: string
+  org_id: string
+  project_id: string | null
+  name: string
+  link: string | null
+  seen_at: Generated<Date>
+  created_at: CreatedAt
 }
 
 export interface ConnectionProjectTable {

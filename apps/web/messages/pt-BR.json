@@ -315,6 +315,8 @@
       "visitors": "Visitantes",
       "previous": "Período anterior",
       "emergency": "Emergência",
+      "deploy": "Deploy",
+      "marks": "Marcas",
       "asTable": "Ver como tabela",
       "time": "Horário",
       "response": "Tempo de resposta",
@@ -370,12 +372,14 @@
         "container_down": "“{name}” parou",
         "container_restarting": "“{name}” reiniciando",
         "deploy_failed": "Deploy de “{name}” falhou",
+        "deploy_errors": "Mais erros depois do deploy de “{name}”",
         "security_critical": "Problemas novos de segurança críticos",
         "security_high": "Problemas novos de segurança altos",
         "security_medium": "Problemas novos de segurança médios",
         "security_low": "Problemas novos de segurança baixos"
       },
-      "more": "{count, plural, one {Mais # na página do produto} other {Mais # na página do produto}}"
+      "more": "{count, plural, one {Mais # na página do produto} other {Mais # na página do produto}}",
+      "deploy": "Deploy de {name} entrou no ar às {at}"
     }
   },
   "overviewCards": {
@@ -843,7 +847,13 @@
       "views": "No mínimo",
       "viewsUnit": "visualizações por dia, normalmente",
       "restarts": "Pelo menos",
-      "restartsUnit": "reinícios em 15 min"
+      "restartsUnit": "reinícios em 15 min",
+      "before": "Vezes o antes",
+      "beforeUnit": "× os erros antes do deploy",
+      "errors": "Pelo menos",
+      "errorsUnit": "erros depois do deploy",
+      "watch": "Observar",
+      "watchUnit": "min depois de cada deploy"
     },
     "allChannels": "Todos os canais",
     "noChannels": "Nenhum canal ainda. Sem canal, a emergência aparece só no painel.",
@@ -951,6 +961,11 @@
         "body": "Um deploy de um app do produto falha no Coolify, e a versão anterior continua rodando.",
         "info": "Um sinal por padrão: nada caiu, mas a versão nova não saiu. Fecha quando um deploy seguinte desse app termina.",
         "note": "Lido da plataforma a cada minuto; nada para ajustar."
+      },
+      "deploy_errors": {
+        "title": "Mais erros depois de um deploy",
+        "body": "Nos minutos depois de um deploy de produção de um produto entrar no ar, os erros chegam a um múltiplo dos erros nos mesmos minutos antes dele, com um mínimo.",
+        "info": "Um sinal por padrão. Cada deploy de produção é avaliado uma vez, quando o tempo de observação acaba; de dois deploys nesse tempo, só o último. Os deploys vêm do GitHub, Vercel, Coolify, sentry-cli e da API (Configurações, Integrações). O deploy pode ter trazido os erros; o Octadash nunca diz que ele causou. Fecha quando os erros voltam, quando outro deploy entra no ar, ou depois de um dia."
       },
       "security_critical": {
         "title": "Segurança: problemas novos críticos",
@@ -1401,6 +1416,7 @@
       "container_down": "{product} · {name} parou",
       "container_restarting": "{product} · {name} não para de reiniciar",
       "deploy_failed": "{product} · deploy de {name} falhou",
+      "deploy_errors": "{product} · mais erros depois do deploy de {name}",
       "security_critical": "{product} · {count, plural, one {# problema novo de segurança crítico} other {# problemas novos de segurança críticos}}",
       "security_high": "{product} · {count, plural, one {# problema novo de segurança alto} other {# problemas novos de segurança altos}}",
       "security_medium": "{product} · {count, plural, one {# problema novo de segurança médio} other {# problemas novos de segurança médios}}",
@@ -1430,6 +1446,7 @@
       "containerRestarting": "{name} reiniciou {count, plural, one {# vez} other {# vezes}} em 15 minutos{reason, select, none {} other { (último: {reason})}}. Fecha depois de 15 minutos sem reinício.",
       "containerGaveUp": "O {platform} desistiu de reiniciar {name}: caiu vezes demais. Inicie de novo no {platform} quando a causa estiver resolvida.",
       "deployFailed": "O deploy de {name}{commit, select, none {} other { ({commit})}} falhou; a versão anterior continua rodando. Fecha quando um deploy seguinte terminar.",
+      "deployErrors": "{after, plural, one {# erro} other {# erros}} nos {minutes} min depois que o deploy de {name} entrou no ar, {before, number} nos {minutes} min antes{fresh, plural, =0 {} one {; # erro visto pela primeira vez} other {; # erros vistos pela primeira vez}}. O deploy pode ter trazido. Fecha quando os erros voltam, quando outro deploy entra no ar, ou depois de um dia.",
       "serviceSilentFixed": "Nada de {service} desde {time}: nenhum log, trace ou métrica, e ele está ajustado para avisar depois de {minutes} min sem dados. Fecha sozinha quando ele voltar a enviar.",
       "security": "As checagens diárias acharam {count, plural, one {este problema} other {estes problemas}}. Fecha sozinho quando cada um for corrigido (a próxima checagem vê) ou aceito como risco em Segurança."
     },
@@ -1534,6 +1551,7 @@
       "container_down": "{product} · {name} parou",
       "container_restarting": "{product} · {name} reiniciou sem parar",
       "deploy_failed": "{product} · deploy de {name} falhou",
+      "deploy_errors": "{product} · mais erros depois do deploy de {name}",
       "security_critical": "{product} · problemas novos de segurança críticos resolvidos",
       "security_high": "{product} · problemas novos de segurança altos resolvidos",
       "security_medium": "{product} · problemas novos de segurança médios resolvidos",
@@ -1543,6 +1561,20 @@
       "title": "Issues por trás do pico",
       "events": "{count, plural, one {# evento} other {# eventos}} em {minutes} min",
       "all": "Ver todos os erros de {product}"
+    },
+    "deploys": {
+      "title": "Deploys antes dela",
+      "body": "Deploys de produção deste produto nas 2 horas antes de começar. Um deles pode ter relação; o Octadash não sabe se causou.",
+      "when": "{minutes, plural, =0 {no mesmo minuto} one {# min antes} other {# min antes}} ({time})",
+      "failed": "Falhou",
+      "freshTitle": "Erros vistos pela primeira vez depois do deploy",
+      "source": {
+        "github": "GitHub",
+        "vercel": "Vercel",
+        "coolify": "Coolify",
+        "api": "API",
+        "sentry": "sentry-cli"
+      }
     },
     "watch": {
       "title": "Como {service} é vigiado",
@@ -1575,6 +1607,7 @@
       "container_down": "{product}: {name} parou",
       "container_restarting": "{product}: {name} não para de reiniciar",
       "deploy_failed": "{product}: deploy de {name} falhou",
+      "deploy_errors": "{product}: mais erros depois do deploy de {name}",
       "security_critical": "{product}: {count, plural, one {# problema novo de segurança crítico} other {# problemas novos de segurança críticos}}",
       "security_high": "{product}: {count, plural, one {# problema novo de segurança alto} other {# problemas novos de segurança altos}}",
       "security_medium": "{product}: {count, plural, one {# problema novo de segurança médio} other {# problemas novos de segurança médios}}",
@@ -1600,6 +1633,7 @@
       "container_down": "{product} {name} parado",
       "container_restarting": "{product} {name} reiniciando",
       "deploy_failed": "{product} deploy falhou",
+      "deploy_errors": "{product} erros depois do deploy",
       "security_critical": "{product} segurança",
       "security_high": "{product} segurança",
       "security_medium": "{product} segurança",
@@ -1625,6 +1659,7 @@
       "container_down": "{name} não está rodando",
       "container_restarting": "{count, plural, one {# reinício} other {# reinícios}} em 15 min",
       "deploy_failed": "A versão anterior continua rodando",
+      "deploy_errors": "O deploy pode ter trazido",
       "security_critical": "{count, plural, one {# problema crítico} other {# problemas críticos}} achados pelas checagens de segurança",
       "security_high": "{count, plural, one {# problema alto} other {# problemas altos}} achados pelas checagens de segurança",
       "security_medium": "{count, plural, one {# problema médio} other {# problemas médios}} achados pelas checagens de segurança",
@@ -1650,6 +1685,7 @@
       "container_down": "{name} não está rodando",
       "container_restarting": "{count, plural, one {# reinício} other {# reinícios}} em 15 min",
       "deploy_failed": "A versão anterior continua rodando",
+      "deploy_errors": "O deploy pode ter trazido",
       "security_critical": "{count, plural, one {# problema crítico} other {# problemas críticos}} achados pelas checagens de segurança",
       "security_high": "{count, plural, one {# problema alto} other {# problemas altos}} achados pelas checagens de segurança",
       "security_medium": "{count, plural, one {# problema médio} other {# problemas médios}} achados pelas checagens de segurança",
@@ -1675,6 +1711,7 @@
       "container_down": "Container parou",
       "container_restarting": "Container reiniciando",
       "deploy_failed": "Deploy falhou",
+      "deploy_errors": "Erros depois do deploy",
       "security_critical": "Segurança, crítico",
       "security_high": "Segurança, alto",
       "security_medium": "Segurança, médio",
@@ -1749,6 +1786,7 @@
     "freeTierRenewed": "{product}: franquia grátis de {name} renovou",
     "containerBack": "{product}: {name} voltou a rodar",
     "deployBack": "{product}: {name} publicado",
+    "deployErrorsBack": "{product}: erros voltaram ao normal depois do deploy de {name}",
     "securityHandled": "{product}: problemas de segurança resolvidos"
   },
   "traffic": {
@@ -1881,6 +1919,8 @@
       "current": "Este período",
       "previous": "Período anterior",
       "emergency": "Emergência",
+      "deploy": "Deploy",
+      "marks": "Marcas",
       "asTable": "Mostrar como tabela",
       "time": "Hora"
     },
@@ -2305,6 +2345,8 @@
       "current": "Este período",
       "previous": "Período anterior",
       "emergency": "Emergência",
+      "deploy": "Deploy",
+      "marks": "Marcas",
       "asTable": "Mostrar como tabela",
       "time": "Hora"
     },
@@ -2629,6 +2671,8 @@
       "current": "Este período",
       "previous": "Período anterior",
       "emergency": "Emergência",
+      "deploy": "Deploy",
+      "marks": "Marcas",
       "asTable": "Mostrar como tabela",
       "time": "Horário"
     },
@@ -4913,6 +4957,85 @@
       "failed": "Falhou",
       "cancelled": "Cancelado",
       "none": "Nenhum deploy lido ainda"
+    }
+  },
+  "deploys": {
+    "sectionTitle": "Código e deploys",
+    "sectionIntro": "GitHub e Vercel avisam o Octadash quando um deploy entra no ar, e os gráficos, a linha do tempo e as emergências mostram isso.",
+    "infoLabel": "Sobre deploys",
+    "info": "Cada deploy de produção vira uma marca nos gráficos de Erros, Tráfego e Uso e na linha do tempo do produto. Quando os erros sobem logo depois de um, o Octadash diz que o deploy pode ter relação. Deploys do Coolify vêm da conexão dele; um CI ou o sentry-cli também podem mandar pela API.",
+    "docs": "Como funcionam os deploys",
+    "sectionEmpty": "Nenhum GitHub ou Vercel conectado. Conecte um para ver cada deploy nos gráficos.",
+    "platformHints": {
+      "github": "Status de deployment (ambientes do GitHub Actions, Vercel, Netlify, Render e outros informam) e releases publicadas. Funciona em qualquer plano do GitHub.",
+      "vercel": "Todo deployment da Vercel, por webhook da conta. Precisa de time Pro ou Enterprise; no Hobby, conecte o GitHub."
+    },
+    "connect": {
+      "button": "Conectar GitHub ou Vercel",
+      "title": "Conectar GitHub ou Vercel",
+      "body": "O Octadash cria um endereço de webhook para você. A próxima página diz onde colar.",
+      "platform": "Plataforma",
+      "name": "Nome (opcional)",
+      "nameHint": "Para diferenciar duas conexões, como duas organizações do GitHub.",
+      "submit": "Criar o webhook"
+    },
+    "columns": {
+      "connection": "Conexão",
+      "state": "Último webhook",
+      "targets": "Repositórios e projetos",
+      "target": "Nome",
+      "deploys": "Deploys",
+      "last": "Último deploy",
+      "product": "Produto"
+    },
+    "noSecret": "Esperando o secret",
+    "failing": "Com falha",
+    "heard": "Último webhook {time}",
+    "waiting": "Nenhum webhook recebido ainda",
+    "targetsCount": "{count, plural, =0 {Nenhum ainda} one {# visto, {owned} com produto} other {# vistos, {owned} com produto}}",
+    "back": "Integrações",
+    "pageIntro": "{platform} manda cada deploy para cá. Dê a cada {word} o produto dele para os deploys aparecerem nesse produto.",
+    "secret": {
+      "paste": "Colar o secret da Vercel",
+      "change": "Trocar secret",
+      "title": "Secret do webhook da Vercel",
+      "body": "A Vercel mostra uma vez só, logo depois de criar o webhook. O Octadash usa para conferir que cada webhook veio da Vercel.",
+      "label": "Secret",
+      "hint": "Guardado criptografado. Não aparece de novo aqui.",
+      "submit": "Salvar secret",
+      "infoLabel": "Sobre o secret",
+      "githubInfo": "O GitHub assina cada webhook com este secret, e assim o Octadash sabe que veio do GitHub. Cole no campo Secret do webhook. Só donos e admins veem.",
+      "why": "Enquanto não for salvo, o Octadash recusa os webhooks da Vercel, porque não consegue conferir que vieram dela."
+    },
+    "remove": "Remover",
+    "removeTitle": "Remover {name}?",
+    "removeBody": "O endereço do webhook para de funcionar e os deploys que ele trouxe saem dos gráficos. Apague o webhook na plataforma também.",
+    "removeConfirm": "Remover conexão",
+    "setupTitle": "Como criar o webhook em {platform}",
+    "guideLink": "Ver o guia de {platform}",
+    "hookUrl": "Endereço do webhook",
+    "targetsTitle": "O que ele publica",
+    "targetsEmptyTitle": "Nenhum {word} ainda",
+    "targetsEmptyBody": "Cada {word} aparece aqui com o primeiro webhook. O GitHub manda um teste (ping) assim que o webhook é salvo.",
+    "productsHint": "Deploys de um {word} sem produto ficam guardados, mas não aparecem em lugar nenhum. Escolher o produto também passa para ele os deploys antigos.",
+    "productLabel": "Produto de {name}",
+    "noProduct": "Sem produto",
+    "recentTitle": "Últimos deploys",
+    "noEnvironment": "sem ambiente",
+    "statuses": {
+      "queued": "Na fila",
+      "running": "Rodando",
+      "finished": "No ar",
+      "failed": "Falhou",
+      "cancelled": "Cancelado"
+    },
+    "open": "Abrir",
+    "errors": {
+      "platform": "Escolha GitHub ou Vercel.",
+      "notFound": "Esta conexão não existe mais.",
+      "product": "Produto não encontrado.",
+      "secret": "Cole o secret inteiro que a Vercel mostrou (pelo menos 16 caracteres, sem espaços).",
+      "target": "Este repositório ou projeto ainda não está nesta conexão."
     }
   },
   "accounts": {

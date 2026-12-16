@@ -1467,3 +1467,47 @@ owner or admin (or given to the `delete_person` MCP tool).
   never alerts after the deploy), later findings of that severity join it, and
   it ends when every one it names was fixed or accepted (accepting ends it at
   once, without waiting for the next run). Domain expiry keeps its own rule.
+
+## Deploy marks and "more errors after a deploy" (2026-12-16)
+
+Part of block B (teams and incidents). Every production deploy becomes a mark
+on the Errors, Traffic and Usage charts, on the Overview and product page
+timelines and on the emergency page.
+
+- **One reading for every source.** GitHub, Vercel, the API and sentry-cli go
+  to a new `deploy` table; Coolify's stay in `infra_event` and are read with
+  them (`listDeploys` merges both). A restart that built nothing is not a
+  deploy.
+- **GitHub and Vercel by signed webhook, per organization.** A `connection`
+  like the other integrations, with its own address
+  (`/hooks/deploys/<platform>/<token>`). GitHub: Octadash makes the secret and
+  shows it only on the connection's page, to owners and admins (the MCP
+  answers with that page, never the secret). Vercel shows its own secret
+  once, so the person pastes it; until then its webhooks are refused (401).
+  GitHub reads deployment statuses and published releases, which also covers
+  Vercel Hobby, Netlify and Render through their GitHub integration. Vercel's
+  account webhooks need Pro or Enterprise.
+- **Product per repository or project, never guessed.** Like Coolify
+  resources: each target shows up with its first webhook and a person picks
+  its product. Deploys are kept from the start without a product and move
+  with it when one is picked.
+- **Events that are not deploys are answered 202 and not kept.** The setup
+  asks only for deploy events; a push someone ticked too says nothing about
+  deploys, and keeping every push of every repository would fill the table.
+  Every deploy event keeps the whole body in `data`.
+- **Production only on the charts.** Everything counts as production except
+  preview, staging, dev, test, QA, sandbox, homolog, UAT, demo, beta and alpha,
+  so a custom name ("prod-eu") still shows. Failed deploys show on the
+  emergency page, not on charts.
+- **Recording from a CI lives with Errors** (`record_deploy`, write on
+  Errors), as sentry-cli's releases do; connecting lives with Settings.
+- **"More errors after a deploy" is a signal, on by default.** The errors in
+  the window after a production deploy (30 min) against the same window
+  before: at least 10 and 3 times as many. Judged once per deploy when the
+  window ends; of two deploys inside one window only the last is. The text
+  says the deploy "may have brought" the errors, never "caused" (diagnosis
+  rule). It closes on a later production deploy, when errors fall back, or
+  after a day. Its numbers are called `before`, `errors` and `watch` because
+  `minutes` already means "notify after" for every rule.
+- **Error spike says the deploy too.** An error spike with a production
+  deploy in the hour before names it, with the same "may be related".

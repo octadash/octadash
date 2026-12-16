@@ -1,7 +1,10 @@
 import {
   type CheckPoint,
+  type DeployRow,
   getIncident,
   type IncidentDetail,
+  isProductionEnvironment,
+  listDeploys,
   listIncidentEvents,
   listIncidentNotifications,
   listMembers,
@@ -16,6 +19,8 @@ import { services } from './context'
 /** How much of the monitor's history the chart shows around the failure. */
 const BEFORE_MS = 45 * 60_000
 const AFTER_MS = 15 * 60_000
+/** Deploys this long before an emergency are named on it: one may be related. */
+const DEPLOYS_BEFORE_MS = 2 * 60 * 60_000
 /** Other emergencies this close in time are "at the same time". */
 const SAME_TIME_MS = 60 * 60_000
 
@@ -55,6 +60,11 @@ export interface Emergency {
   timeline: TimelineEntry[]
   sameTime: SameTime[]
   previous: { id: string; startedAt: Date; minutes: number } | null
+  /**
+   * The product's production deploys that went live in the 2 hours before it
+   * began, newest first, and failed ones too: one may be related.
+   */
+  deploys: DeployRow[]
   /** ClickHouse did not answer: no chart, the rest is there. */
   complete: boolean
 }
@@ -75,7 +85,7 @@ export async function loadEmergency(
   }
 
   let complete = true
-  const [events, notifications, previous, open, members, checks] = await Promise.all([
+  const [events, notifications, previous, open, members, checks, deploys] = await Promise.all([
     listIncidentEvents(db, orgId, id),
     listIncidentNotifications(db, orgId, id),
     previousIncident(db, orgId, incident.dedupe_key, incident.started_at),
@@ -87,6 +97,16 @@ export async function loadEmergency(
           return [] as CheckPoint[]
         })
       : Promise.resolve([] as CheckPoint[]),
+    listDeploys(db, {
+      orgId,
+      projectIds: [incident.project_id],
+      from: new Date(incident.started_at.getTime() - DEPLOYS_BEFORE_MS),
+      to: new Date(incident.started_at.getTime() + 60_000),
+      statuses: ['finished', 'failed'],
+      limit: 10,
+    })
+      .then((rows) => rows.filter((d) => isProductionEnvironment(d.environment)).slice(0, 5))
+      .catch(() => [] as DeployRow[]),
   ])
 
   // A monitor younger than the window: start the chart at its first check.
@@ -204,6 +224,7 @@ export async function loadEmergency(
           ),
         }
       : null,
+    deploys,
     complete,
   }
 }

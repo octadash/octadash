@@ -79,6 +79,7 @@ const KIND_ICON: Record<StripKind, typeof ActivityIcon> = {
   container_down: ServerCrashIcon,
   container_restarting: RefreshCwIcon,
   deploy_failed: RocketIcon,
+  deploy_errors: RocketIcon,
   error_spike: BugIcon,
   key_event_stopped: UserIcon,
   service_silent: UnplugIcon,

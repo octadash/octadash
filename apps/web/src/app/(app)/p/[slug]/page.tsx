@@ -90,11 +90,22 @@ export default async function ProductPage({
   const toSetUp = inUse.filter((area) => !states.has(area.id)).length
   const base = `/p/${project.slug}`
 
-  // The product page's timeline is by monitor: one row each.
+  // The product page's timeline is by monitor: one row each. A deploy is a
+  // moment for the whole product, so its tick crosses every row.
   const byMonitor = new Map<string, TimelineItem[]>()
-  for (const item of overview.timeline[0]?.items ?? []) {
+  const allItems = overview.timeline[0]?.items ?? []
+  const deployItems = allItems.filter((item) => item.kind === 'deploy')
+  for (const item of allItems) {
+    if (item.kind === 'deploy') continue
     const name = item.name ?? project.name
     byMonitor.set(name, [...(byMonitor.get(name) ?? []), item])
+  }
+  if (byMonitor.size === 0 && deployItems.length > 0) byMonitor.set(project.name, [])
+  for (const [name, items] of byMonitor) {
+    byMonitor.set(
+      name,
+      [...items, ...deployItems].sort((x, y) => x.from.getTime() - y.from.getTime()),
+    )
   }
 
   const metrics = []
@@ -220,7 +231,11 @@ export default async function ProductPage({
       {metrics.length > 0 && (
         <MetricChart
           metrics={metrics}
-          marks={overview.marks.map((m) => ({ at: m.at.toISOString(), label: project.name }))}
+          marks={overview.marks.map((m) => ({
+            at: m.at.toISOString(),
+            kind: m.kind,
+            label: m.kind === 'deploy' ? m.label : project.name,
+          }))}
           labels={chartLabels(tOverview, words.title)}
           locale={locale}
           timeZone={timeZone}
