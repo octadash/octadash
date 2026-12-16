@@ -198,6 +198,7 @@ export const AUDIT_ACTIONS = {
   delete_status_page: ['status', 'delete'],
   post_status_update: ['status', 'note'],
   delete_status_incident: ['status', 'delete'],
+  delete_status_subscriber: ['status', 'delete'],
   save_maintenance: ['status', 'change'],
   end_maintenance: ['status', 'stop'],
   delete_maintenance: ['status', 'delete'],

@@ -1,5 +1,5 @@
 import type { Logger } from '@octadash/core'
-import { type Db, sweepOauth } from '@octadash/db'
+import { type Db, sweepOauth, sweepStatusSubscriptions } from '@octadash/db'
 import type { PgBoss } from 'pg-boss'
 
 export const QUEUES = {
@@ -25,5 +25,9 @@ export async function registerJobs(boss: PgBoss, db: Db, log: Logger): Promise<v
     log.debug('maintenance tick')
     // OAuth codes past their minute, and apps that registered but were never approved.
     await sweepOauth(db).catch((err: unknown) => log.warn({ err }, 'oauth sweep failed'))
+    // Status page addresses never confirmed, and e-mails sent long ago.
+    await sweepStatusSubscriptions(db).catch((err: unknown) =>
+      log.warn({ err }, 'status subscription sweep failed'),
+    )
   })
 }
