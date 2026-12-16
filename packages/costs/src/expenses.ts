@@ -194,3 +194,35 @@ export function expenseFromDraft(
   const wrong = checkExpense(input)
   return wrong ? { error: wrong } : { input }
 }
+
+/** Days between two "YYYY-MM-DD" days, either way. */
+const daysApart = (a: string, b: string) =>
+  Math.abs(Date.parse(`${a}T00:00:00Z`) - Date.parse(`${b}T00:00:00Z`)) / 86_400_000
+
+const sameText = (a: string, b: string) => {
+  const norm = (s: string) => s.trim().toLowerCase().replace(/\s+/g, ' ')
+  return norm(a) !== '' && norm(a) === norm(b)
+}
+
+/**
+ * An expense already typed in that this one likely repeats: same amount,
+ * currency and way of paying, bought within 3 days, and the same vendor or
+ * description. `id` is the expense being edited, never its own duplicate.
+ */
+export function likelyDuplicate(
+  input: Pick<ExpenseInput, 'amount' | 'currency' | 'kind' | 'boughtOn' | 'vendor' | 'description'>,
+  existing: Expense[],
+  id?: string,
+): Expense | null {
+  return (
+    existing.find(
+      (e) =>
+        e.id !== id &&
+        e.amount === input.amount &&
+        e.currency.toUpperCase() === input.currency.toUpperCase() &&
+        e.kind === input.kind &&
+        daysApart(e.boughtOn, input.boughtOn) <= 3 &&
+        (sameText(e.vendor, input.vendor) || sameText(e.description, input.description)),
+    ) ?? null
+  )
+}

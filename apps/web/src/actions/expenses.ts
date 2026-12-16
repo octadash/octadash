@@ -1,11 +1,11 @@
 'use server'
 
-import { deleteExpense, saveExpense, setTaxRate } from '@octadash/db'
+import { deleteExpense, listExpenses, saveExpense, setTaxRate } from '@octadash/db'
 import { revalidatePath } from 'next/cache'
-import { getTranslations } from 'next-intl/server'
+import { getLocale, getTranslations } from 'next-intl/server'
 import type { FormState } from '@/components/action-form'
 import { parseAmount } from '@/lib/costs'
-import { type ExpenseDraft, expenseFromDraft } from '@/lib/expenses'
+import { type ExpenseDraft, expenseFromDraft, likelyDuplicate } from '@/lib/expenses'
 import { digitsOf } from '@/lib/money'
 import { audit } from '@/server/audit-panel'
 import { services } from '@/server/context'
@@ -68,6 +68,17 @@ export async function saveExpenseAction(_: FormState, formData: FormData): Promi
   const built = expenseFromDraft(draft, new Set(projects.map((p) => p.id)))
   if ('error' in built) return { error: t(built.error) }
   const id = text(formData.get('id')) || undefined
+  if (text(formData.get('duplicateOk')) !== '1') {
+    const twin = likelyDuplicate(built.input, await listExpenses(db, org.id), id)
+    if (twin) {
+      const day = new Intl.DateTimeFormat(await getLocale(), {
+        day: 'numeric',
+        month: 'short',
+        timeZone: 'UTC',
+      }).format(new Date(`${twin.boughtOn}T12:00:00Z`))
+      return { error: t('duplicate', { name: twin.description, day }), confirm: 'duplicate' }
+    }
+  }
   const saved = await saveExpense(db, org.id, built.input, { id, userId: user.id })
   if (!saved) return { error: t('notFound') }
   await audit(

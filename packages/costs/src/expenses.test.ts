@@ -1,6 +1,13 @@
 import type { Expense } from '@octadash/db/expense-rules'
 import { describe, expect, it } from 'vitest'
-import { expenseLedger, expenseTouches, monthSpan, monthsBetween, shiftMonth } from './expenses'
+import {
+  expenseLedger,
+  expenseTouches,
+  likelyDuplicate,
+  monthSpan,
+  monthsBetween,
+  shiftMonth,
+} from './expenses'
 
 const A = '00000000-0000-4000-8000-00000000000a'
 const B = '00000000-0000-4000-8000-00000000000b'
@@ -105,5 +112,54 @@ describe('months', () => {
     ])
     expect(monthSpan('2027-02')).toEqual({ from: '2027-02-01', to: '2027-02-28' })
     expect(shiftMonth('2026-01', -1)).toBe('2025-12')
+  })
+})
+
+describe('likely duplicate', () => {
+  const base = {
+    id: 'a',
+    orgId: 'o',
+    createdBy: null,
+    createdAt: '',
+    updatedAt: '',
+    description: 'Domain renewal',
+    vendor: 'Registrar',
+    category: 'infra',
+    tag: '',
+    amount: 4_990,
+    currency: 'BRL',
+    kind: 'once',
+    boughtOn: '2026-12-10',
+    firstPaymentOn: '2026-12-10',
+    installments: 1,
+    every: 'month',
+    endsOn: null,
+    coversMonths: null,
+    owner: 'all',
+    split: 'equal',
+    shares: [],
+  } satisfies Expense
+  const typed = {
+    amount: 4_990,
+    currency: 'brl',
+    kind: 'once' as const,
+    boughtOn: '2026-12-12',
+    vendor: ' registrar ',
+    description: 'Something else',
+  }
+
+  it('finds the same amount, currency and vendor bought within 3 days', () => {
+    expect(likelyDuplicate(typed, [base])?.id).toBe('a')
+    expect(
+      likelyDuplicate({ ...typed, vendor: '', description: 'domain  RENEWAL' }, [base])?.id,
+    ).toBe('a')
+  })
+
+  it('leaves out other amounts, days far apart, another way of paying and the one being edited', () => {
+    expect(likelyDuplicate({ ...typed, amount: 4_991 }, [base])).toBeNull()
+    expect(likelyDuplicate({ ...typed, boughtOn: '2026-12-14' }, [base])).toBeNull()
+    expect(likelyDuplicate({ ...typed, kind: 'recurring' }, [base])).toBeNull()
+    expect(likelyDuplicate({ ...typed, vendor: '', description: '' }, [base])).toBeNull()
+    expect(likelyDuplicate(typed, [base], 'a')).toBeNull()
   })
 })
