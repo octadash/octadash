@@ -11,6 +11,7 @@
     "costs",
     "node",
     "react-native",
-    "migrate"
+    "migrate",
+    "endpoints"
   ]
 }
