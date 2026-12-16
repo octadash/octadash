@@ -1,4 +1,4 @@
-import { decryptSecret, type Logger } from '@octadash/core'
+import { decryptSecret, type Logger, uuidv7 } from '@octadash/core'
 import {
   type ActiveMonitor,
   assignMonitoredSubdomains,
@@ -25,6 +25,7 @@ import {
   getOrganizationSettings,
   type IncidentKind,
   ignoredIssueIds,
+  inactiveWeeks,
   incidentKeyUsed,
   isProductionEnvironment,
   issueHeads,
@@ -150,6 +151,8 @@ export const ALERT_QUEUES = {
   signups: 'alerts-signups',
   /** Page views against the server, every hour: it compares whole days. */
   pageviews: 'alerts-pageviews',
+  /** People going inactive, once a day: it compares whole weeks. */
+  inactive: 'alerts-inactive',
   /** Security checks, every 10 minutes for the products due (once a day each). */
   security: 'alerts-security',
 } as const
@@ -280,6 +283,14 @@ export function planDeliveries(incidents: PendingIncident[], channels: ChannelRo
     }
   }
   return [...byKey.values()]
+}
+
+/** Whether a message can carry "I'm on it" and "Resolved": emergencies that opened, not notices. */
+export function actionable(event: AlertEvent, incidents: PendingIncident[]) {
+  return (
+    event === 'open' &&
+    incidents.some((incident) => !NOTICE_KINDS.includes(incident.kind as IncidentKind))
+  )
 }
 
 /** The channel's settings with its secrets decrypted, ready for the integration. */
@@ -526,6 +537,7 @@ export function createAlerts(deps: AlertsDeps) {
 
   async function send(db: Db, { channel, event, incidents }: Delivery, at: Date) {
     const integration = notifiers.get(channel.integration)
+    const id = uuidv7(at.getTime())
     let error: string | null = null
     try {
       if (!integration) throw new Error(`unknown integration ${channel.integration}`)
@@ -535,6 +547,9 @@ export function createAlerts(deps: AlertsDeps) {
         locale: alertLocale(channel.locale),
         panelUrl: deps.panelUrl,
       })
+      // An emergency that opened can be taken or closed from the message:
+      // its buttons name this message, which records the emergencies it is about.
+      if (message.buttons && actionable(event, incidents)) message.buttons.ref = id
       await integration.send(message, config, {
         fetch: fetchFn,
         signal: AbortSignal.timeout(SEND_TIMEOUT_MS),
@@ -544,6 +559,7 @@ export function createAlerts(deps: AlertsDeps) {
       deps.log.warn({ channel: channel.id, error }, 'alert not delivered')
     }
     await recordNotification(db, {
+      id,
       orgId: channel.org_id,
       channelId: channel.id,
       incidentIds: incidents.map((incident) => incident.id),
@@ -1791,6 +1807,54 @@ export function createAlerts(deps: AlertsDeps) {
   }
 
   /**
+   * People going inactive, a signal: each product's people who went inactive
+   * in the last 7 days against the 4 weeks before (see `inactiveRose`).
+   */
+  async function checkInactive() {
+    const at = now()
+    const [projects, open] = await Promise.all([
+      deps.db.selectFrom('project').select(['id', 'org_id', 'inactive_days']).execute(),
+      listOpenIncidentKeys(deps.db, 'people_inactive'),
+    ])
+    const rows = await inactiveWeeks(
+      deps.clickhouse,
+      projects.map((p) => ({ orgId: p.org_id, projectId: p.id, inactiveDays: p.inactive_days })),
+      at,
+    )
+    const keyOf = (projectId: string) => `usage:${projectId}:people:inactive`
+    const openKeys = new Set(open.map((row) => row.dedupe_key))
+    const changed = new Set<string>()
+    for (const row of rows) {
+      const key = keyOf(row.projectId)
+      const rule = await ruleFor(deps.db, row.orgId, row.projectId, 'people_inactive')
+      const check = inactiveRose(row.weeks, rule.params)
+      const rose = rule.level !== 'off' && check.rose
+      if (rose && !openKeys.has(key)) {
+        const opened = await openIncident(deps.db, {
+          orgId: row.orgId,
+          projectId: row.projectId,
+          kind: 'people_inactive',
+          dedupeKey: key,
+          data: {
+            count: row.weeks[0] ?? 0,
+            expected: Math.round(check.expected),
+            percent: check.percent,
+            days: row.inactiveDays,
+          },
+          at,
+        })
+        if (opened) changed.add(row.orgId)
+      } else if (!rose && openKeys.has(key)) {
+        if (await resolveIncident(deps.db, key, at)) changed.add(row.orgId)
+      }
+    }
+    if (changed.size > 0) {
+      await wake()
+      await tell(changed, 'incidents')
+    }
+  }
+
+  /**
    * Page views dropped, a signal: each product's page views in the last 24
    * hours against its week, while its server kept its pace (see
    * `pageviewsDropped`). Back within, learning or the rule off closes it.
@@ -1860,6 +1924,7 @@ export function createAlerts(deps: AlertsDeps) {
     checkFreeTiers,
     checkSignups,
     checkPageviews,
+    checkInactive,
   }
 }
 
@@ -1930,11 +1995,35 @@ export async function registerAlertJobs(boss: PgBoss, alerts: Alerts, log: Logge
   await boss.work(ALERT_QUEUES.signups, async () => {
     await alerts.checkSignups().catch((err) => log.warn({ err }, 'sign-ups check failed'))
   })
+  await boss.createQueue(ALERT_QUEUES.inactive)
+  await boss.schedule(ALERT_QUEUES.inactive, '23 6 * * *')
+  await boss.work(ALERT_QUEUES.inactive, async () => {
+    await alerts.checkInactive().catch((err) => log.warn({ err }, 'inactive people check failed'))
+  })
   await boss.createQueue(ALERT_QUEUES.pageviews)
   await boss.schedule(ALERT_QUEUES.pageviews, '13 * * * *')
   await boss.work(ALERT_QUEUES.pageviews, async () => {
     await alerts.checkPageviews().catch((err) => log.warn({ err }, 'page views check failed'))
   })
+}
+
+/**
+ * True when this week's people going inactive (`weeks[0]`) are at least
+ * `people` and `rise` percent over the average of the 4 weeks before. With
+ * fewer than 4 weeks of history the average counts the weeks it has.
+ */
+export function inactiveRose(
+  weeks: number[],
+  params: Record<string, number>,
+): { rose: boolean; expected: number; percent: number } {
+  const [now = 0, ...before] = weeks
+  const expected = before.length ? before.reduce((a, b) => a + b, 0) / before.length : 0
+  const percent = expected > 0 ? Math.round(((now - expected) / expected) * 100) : 0
+  const rose =
+    now >= (params.people ?? 10) &&
+    expected > 0 &&
+    now >= expected * (1 + (params.rise ?? 50) / 100)
+  return { rose, expected, percent }
 }
 
 /** Hours of spend "Cost runaway" looks back on for each product's latest hour. */

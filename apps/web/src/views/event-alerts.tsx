@@ -1,4 +1,4 @@
-import { listEventAlerts, listOpenIncidents } from '@octadash/db'
+import { listEventAlerts, listOpenIncidents, listSegments } from '@octadash/db'
 import Link from 'next/link'
 import { getTranslations } from 'next-intl/server'
 import { EventAlertDialog } from '@/components/event-alert-dialog'
@@ -25,11 +25,14 @@ export async function EventAlertsCard({
   events: string[]
 }) {
   const { db } = services()
-  const [alerts, open, t] = await Promise.all([
+  const [alerts, open, t, segmentRows] = await Promise.all([
     listEventAlerts(db, orgId, project.id),
     listOpenIncidents(db, orgId),
     getTranslations('eventAlerts'),
+    listSegments(db, orgId, [project.id]),
   ])
+  const segments = segmentRows.map((s) => ({ id: s.id, name: s.name }))
+  const segmentName = new Map(segments.map((s) => [s.id, s.name]))
   const crossing = new Map(
     open
       .filter((i) => i.kind === 'event_alert' && i.project_id === project.id)
@@ -51,7 +54,12 @@ export async function EventAlertsCard({
             </h2>
           </CardTitle>
           {manager && (
-            <EventAlertDialog slug={project.slug} product={project.name} events={events} />
+            <EventAlertDialog
+              slug={project.slug}
+              product={project.name}
+              events={events}
+              segments={segments}
+            />
           )}
         </div>
         <p className="text-sm text-muted-foreground">{t('hint')}</p>
@@ -79,6 +87,11 @@ export async function EventAlertsCard({
                       {alert.name}
                       {alert.projectId === null && (
                         <Badge variant="secondary">{t('everyProduct')}</Badge>
+                      )}
+                      {alert.segmentId && segmentName.has(alert.segmentId) && (
+                        <Badge variant="outline">
+                          {t('onlySegment', { name: segmentName.get(alert.segmentId) ?? '' })}
+                        </Badge>
                       )}
                       {alert.level === 'signal' && <Badge variant="warn">{t('signal')}</Badge>}
                       {!alert.enabled && <Badge variant="outline">{t('off')}</Badge>}
@@ -108,6 +121,7 @@ export async function EventAlertsCard({
                       slug={project.slug}
                       product={project.name}
                       events={events}
+                      segments={segments}
                       alert={formValueOf(alert)}
                     />
                   )}

@@ -10,6 +10,7 @@ import { requestContext } from './context'
 import { type EnvelopeItem, parseEnvelope, sentryKey, toErrorRow } from './errors'
 import {
   batchSchema,
+  eventTime,
   type IncomingEvent,
   MAX_EVENTS_PER_REQUEST,
   PropertiesTooLargeError,
@@ -23,6 +24,7 @@ import { MAX_POINTS_PER_REQUEST, toMetricRows } from './metrics'
 import { decodeLogsJson, decodeLogsProtobuf, exportAnswer, type OtlpLog } from './otlp'
 import { decodeMetricsJson, decodeMetricsProtobuf, type OtlpPoint } from './otlp-metrics'
 import { decodeTracesJson, decodeTracesProtobuf, type OtlpSpan } from './otlp-traces'
+import { type PersonSeen, personRows, personSeenIn, RecentPeople } from './people'
 import {
   exceptionAsSentryEvent,
   POSTHOG_ASSETS,
@@ -91,6 +93,7 @@ export function createApp(deps: IngestDeps) {
   const app = new Hono()
   const now = deps.now ?? Date.now
   const files = deps.files && { store: deps.files, onError: deps.onError }
+  const recentPeople = new RecentPeople()
 
   // SDKs call ingest from browsers on other domains.
   app.use(
@@ -246,7 +249,7 @@ export function createApp(deps: IngestDeps) {
   /** Queues rows on a stream; a Response when the queue cannot take them. */
   const queue = async (
     c: Context,
-    kind: 'events' | 'errors' | 'received' | 'spans' | 'logs',
+    kind: 'events' | 'errors' | 'received' | 'spans' | 'logs' | 'people',
     rows: readonly unknown[],
   ): Promise<Response | null> => {
     if (rows.length === 0) return null
@@ -267,9 +270,29 @@ export function createApp(deps: IngestDeps) {
     c: Context,
     scope: IngestScope,
     events: IncomingEvent[],
+    people: PersonSeen[] = [],
   ): Promise<Response | number> => {
-    if (events.length === 0) return 0
     const received = new Date(now())
+    const seen = scope.person_profiles
+      ? [
+          ...people,
+          ...events.flatMap((e): PersonSeen[] =>
+            e.distinct_id
+              ? [
+                  {
+                    distinctId: e.distinct_id,
+                    at: eventTime(e.timestamp, received),
+                    set: e.properties?.$set,
+                    setOnce: e.properties?.$set_once,
+                  },
+                ]
+              : [],
+          ),
+        ]
+      : []
+    const failed = await queue(c, 'people', personRows(scope, seen, recentPeople, now()))
+    if (failed) return failed
+    if (events.length === 0) return 0
     let rows: EventRow[]
     try {
       rows = await toEventRows(scope, events, senderOf(c, scope.project_id, received), received)
@@ -387,7 +410,13 @@ export function createApp(deps: IngestDeps) {
     for (const entry of batch.other) await keep(`posthog.${entry.name}`, entry)
     const failed = (await queue(c, 'errors', errorRows)) ?? (await queue(c, 'received', others))
     if (failed) return failed
-    const accepted = await acceptEvents(c, scope, batch.events)
+    // `$set` (posthog.setPersonProperties) is kept as it came and, where the
+    // product keeps profiles, also read into the person's profile.
+    const people = batch.other
+      .filter((entry) => entry.name === '$set')
+      .map((entry) => personSeenIn(entry.item, entry.at ?? received))
+      .filter((p) => p !== null)
+    const accepted = await acceptEvents(c, scope, batch.events, people)
     return typeof accepted === 'number' ? c.json({ status: 1 }) : accepted
   }
   const posthogLimit = bodyLimit({
@@ -443,7 +472,16 @@ export function createApp(deps: IngestDeps) {
         received,
       ),
     )
-    return (await queue(c, 'received', rows)) ?? c.json({ status: 1 })
+    const people = scope.person_profiles
+      ? items
+          .map((item) => personSeenIn(item, timeOf(item.$time ?? item.timestamp) ?? received))
+          .filter((p) => p !== null)
+      : []
+    return (
+      (await queue(c, 'received', rows)) ??
+      (await queue(c, 'people', personRows(scope, people, recentPeople, now()))) ??
+      c.json({ status: 1 })
+    )
   }
   for (const path of ['/engage', '/engage/']) app.post(path, posthogLimit, engage)
   for (const path of ['/flags', '/flags/', '/decide', '/decide/']) {
