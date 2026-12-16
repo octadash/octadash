@@ -17,6 +17,7 @@ import { CodeTabs } from './code-tabs'
 import { CopyField } from './copy-field'
 import { Field } from './field'
 import { HealthSnippets, heartbeatSnippets } from './health-snippets'
+import { StatusParts, type StatusPartsLabels } from './status-parts'
 import { SubmitButton } from './submit-button'
 import { Button } from './ui/button'
 import { Card, CardContent } from './ui/card'
@@ -52,6 +53,8 @@ export interface MonitorFormValues {
   token: string
   /** The product's source this monitor checks ("Docs"), or null. */
   sourceId: string | null
+  /** Status pages: the parts the product uses; empty for the whole page. */
+  statusParts: string[]
 }
 
 export interface MonitorFormLabels {
@@ -66,6 +69,7 @@ export interface MonitorFormLabels {
   provider: string
   providerHint: string
   providerOther: string
+  parts: StatusPartsLabels
   protocol: string
   host: string
   hostHint: string
@@ -179,8 +183,13 @@ export function MonitorForm({
   const home = kind === 'site' && isHomePage(url)
   const choice = choiceOf(kind)
   const portKind = kind === 'tcp' || kind === 'udp'
-  const checkNow = () => {
+  const checkNow = (event: React.MouseEvent<HTMLButtonElement>) => {
     const data = new FormData()
+    // The status parts chosen, as the form will send them.
+    for (const input of event.currentTarget.form?.querySelectorAll<HTMLInputElement>(
+      'input[name="statusPart"]',
+    ) ?? [])
+      data.append('statusPart', input.value)
     data.set('kind', kind)
     data.set('timeout', timeout)
     data.set('url', url)
@@ -401,6 +410,12 @@ export function MonitorForm({
                     ) : (
                       <input type="hidden" name="url" value={url} />
                     )}
+                    <StatusParts
+                      key={provider}
+                      url={url}
+                      initial={provider === knownProvider(values.url) ? values.statusParts : []}
+                      labels={labels.parts}
+                    />
                   </>
                 ) : (
                   <Field label={labels.url} hint={labels.urlHint[kind]}>

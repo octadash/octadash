@@ -53,6 +53,7 @@ export async function MonitorFormPage({
     schedule: values.schedule ?? null,
     token,
     sourceId: values.sourceId ?? null,
+    statusParts: values.statusParts ?? [],
   }
   const duration = (seconds: number) => durationLabel(seconds, (key, v) => tu(key, v))
   const wait = (rules.find((r) => r.kind === 'monitor_down')?.params.minutes as number) ?? 2
@@ -80,6 +81,26 @@ export async function MonitorFormPage({
     provider: t('provider'),
     providerHint: t('providerHint'),
     providerOther: t('providerOther'),
+    parts: {
+      legend: t('parts.legend'),
+      whole: t('parts.whole'),
+      wholeHint: t('parts.wholeHint'),
+      some: t('parts.some'),
+      someHint: t('parts.someHint'),
+      search: t('parts.search'),
+      loading: t('parts.loading'),
+      chosenNone: t('parts.chosenNone'),
+      chosenOne: t('parts.chosenOne'),
+      chosenMany: t('parts.chosenMany', { count: '{count}' }),
+      noMatch: t('parts.noMatch'),
+      gone: t('parts.gone'),
+      states: {
+        degraded_performance: t('parts.states.degraded_performance'),
+        partial_outage: t('parts.states.partial_outage'),
+        major_outage: t('parts.states.major_outage'),
+        under_maintenance: t('parts.states.under_maintenance'),
+      },
+    },
     protocol: t('protocol'),
     host: t('host'),
     hostHint: t('hostHint'),

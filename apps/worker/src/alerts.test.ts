@@ -176,6 +176,26 @@ describe('alert text', () => {
     expect(message.body).toContain('$0.12 spent in one hour; a normal hour is $0.003.')
   })
 
+  it('says where the month lands against the budget, with cents', () => {
+    const data = {
+      stage: 'over',
+      forecast: 52_349,
+      budget: 50_000,
+      spent: 31_007,
+      warn: 80,
+      currency: 'BRL',
+    }
+    const message = alertMessage(
+      [incident({ kind: 'cost_budget', project_name: 'Lumen', data } as never)],
+      'open',
+      { now: NOW, locale: 'pt-BR', panelUrl: 'https://octa.example.com' },
+    )
+    expect(message.title).toContain(
+      'Lumen deve fechar o mês em R$\u00a0523,49, acima do orçamento de R$\u00a0500,00',
+    )
+    expect(message.body).toContain('R$\u00a0310,07 gastos até agora')
+  })
+
   it('says how long it was down when it comes back', () => {
     const message = alertMessage(
       [incident({ resolved_at: new Date('2026-11-28T13:33:00Z') })],

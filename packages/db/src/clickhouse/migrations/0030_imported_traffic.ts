@@ -11,7 +11,7 @@ import type { ClickHouseMigration } from '../migrate'
  * import deletes its rows.
  */
 export const migration: ClickHouseMigration = {
-  name: '0029_imported_traffic',
+  name: '0030_imported_traffic',
   statements: [
     `CREATE TABLE IF NOT EXISTS imported_traffic (
       org_id UUID,

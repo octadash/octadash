@@ -58,7 +58,7 @@ leitura escolhe o sentido:
 **Uma emergência por** (opcional) recebe uma chave como `queue` ou `host.name`:
 cada valor ganha a sua emergência, até 50. **Todos os produtos** vigia cada
 produto sozinho. Cada alerta abre uma emergência ou um sinal pela regra Alerta
-de métrica ([Disponibilidade](/use/uptime#emergências-e-sinais)). Ele espera uma janela
+de métrica ([Disponibilidade](/pt/use/uptime#emergências-e-sinais)). Ele espera uma janela
 inteira depois de ligado ou mudado, e fecha quando o valor volta ao limite ou
 quando nenhum ponto chega na janela. Pelo MCP: `metrics`, `list_metric_alerts`,
 `save_metric_alert` e `delete_metric_alert`.
@@ -99,7 +99,7 @@ inteiro).
 Cada `service.name` de um produto (seus logs, traces e métricas juntos) é
 acompanhado sozinho. Quando um serviço fica calado por muito mais tempo do que
 jamais ficou naquele horário, o Octadash abre uma emergência pela regra Serviço
-parou de enviar ([Disponibilidade](/use/uptime#emergências-e-sinais)), com o
+parou de enviar ([Disponibilidade](/pt/use/uptime#emergências-e-sinais)), com o
 nome do serviço.
 
 - A espera vem dos últimos 7 dias, cada um lido de 90 minutos antes a 90 minutos
@@ -111,7 +111,7 @@ nome do serviço.
   Uma API que só registra as requisições que recebe tem intervalos de meia hora
   em um dia normal, então espera uma hora ou mais, e um intervalo desses não abre
   nada. Um que fica calado por mais de 90 minutos em um dia normal neste horário
-  não é avaliado: vigie com uma [checagem de saúde](/use/uptime).
+  não é avaliado: vigie com uma [checagem de saúde](/pt/use/uptime).
 - Um serviço só é avaliado nos horários em que enviou em pelo menos 6 dos
   últimos 7 dias. Um app web que só registra quando sobe ou quando falha nunca é
   avaliado: o silêncio dele quer dizer que nada deu errado, não que caiu. Um que
