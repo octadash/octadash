@@ -1,4 +1,5 @@
 import type { ClickHouseClient } from '@clickhouse/client'
+import { stamped } from './inserted'
 import { trimRetention } from './trim'
 
 /** One row of the `events` table, as the ingest queues it and the worker writes it. */
@@ -49,7 +50,7 @@ export async function insertEvents(client: ClickHouseClient, rows: EventRow[], t
   if (rows.length === 0) return
   await client.insert({
     table: 'events',
-    values: rows,
+    values: stamped(rows),
     format: 'JSONEachRow',
     clickhouse_settings: token ? { insert_deduplication_token: token } : {},
   })

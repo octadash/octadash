@@ -9,15 +9,18 @@ import {
   createConnection,
   deleteChannel,
   deleteConnectionData,
+  deleteExportDestination,
   deleteUptimeLocation,
   deleteUsagePrice,
   EXPORT_KINDS,
   getChannel,
+  getExportDestination,
   getItemQuota,
   getOrganizationSettings,
   getRequireTwoFactor,
   getWatcher,
   isCurrency,
+  isOrgManager,
   isOrgOwner,
   isTimeZone,
   listChannels,
@@ -25,6 +28,7 @@ import {
   listConnections,
   listCostBudgets,
   listCostShares,
+  listExportDestinations,
   listFixedCosts,
   listGroups,
   listMemberAccess,
@@ -38,6 +42,7 @@ import {
   recordCostSplit,
   removeConnectionProject,
   removeCostShare,
+  saveExportDestination,
   saveFixedCost,
   saveOrganizationSettings,
   saveUsagePrice,
@@ -69,6 +74,14 @@ import { usagePriceInputOf } from '@/lib/usage-prices'
 import { applyAccountParts, loadAccountParts, removeAccount } from './accounts'
 import { services } from './context'
 import { tagsByConnection } from './cost-tags'
+import {
+  ALL_EXPORT_KINDS,
+  destinationState,
+  destinationTarget,
+  readDraft,
+  savedConfig,
+  testDestination,
+} from './export-destinations'
 import { readIngestUsage } from './live'
 import { done, oneProduct, oneProductInput, panelUrl, slugOf, type Tool } from './mcp-shared'
 import { moneyChoices } from './money-choices'
@@ -181,7 +194,8 @@ const PANEL_PAGES = {
     'Check locations (owners): add another place that checks every monitor; it shows the command to run there, with its token, once.',
   tv: 'TV mode: the TV button on the Overview makes or stops the private link for a screen.',
   ai_apps: 'AI apps: connected apps and manual tokens (also the token for the REST API).',
-  data_export: 'Data export: download raw events, errors, logs and more as CSV or NDJSON.',
+  data_export:
+    'Data export: download raw events, errors, logs and more as CSV or NDJSON, and (owners and admins) add a continuous export destination: a webhook or an S3-compatible bucket that gets new rows every few minutes. Its address and keys are typed there, never in the chat.',
   on_call:
     "On call: schedules, overrides and escalation policies (also through on_call and the save_ tools), and each person's private calendar link of their turns, which only they make (shown once).",
   app_store_keys:
@@ -195,7 +209,172 @@ const PANEL_PAGES = {
   sso: "Single sign-on (owners and admins): set up, change or turn off the organization's OpenID Connect identity provider (issuer, client ID and secret, email domains, role for new people). It creates accounts, so only a person does it; sso shows its state and the DNS record, verify_sso_domains checks it.",
 } as const
 
+/** One continuous export destination by id or name. */
+async function oneDestination(orgId: string, chosen: unknown) {
+  const all = await listExportDestinations(services().db, orgId)
+  const wanted = String(chosen ?? '')
+    .trim()
+    .toLowerCase()
+  const found = all.find((d) => d.id === wanted || d.name.toLowerCase() === wanted)
+  if (!found)
+    throw new Error(
+      `No export destination "${String(chosen)}". Destinations: ${all.map((d) => d.name).join(', ') || 'none yet'}.`,
+    )
+  const full = await getExportDestination(services().db, orgId, found.id)
+  if (!full) throw new Error('No such export destination.')
+  return full
+}
+
+async function requireManagerOf(orgId: string, userId: string) {
+  if (!(await isOrgManager(services().db, orgId, userId)))
+    throw new Error('Only owners and admins manage continuous export.')
+}
+
+const EXPORT_TOOLS: Tool[] = [
+  {
+    name: 'list_exports',
+    needs: [['settings', 'read']],
+    title: 'Continuous export destinations',
+    description:
+      "Where the organization's raw rows go on their own, every few minutes: each webhook or S3-compatible bucket, what it sends (kinds and products), how often, its state (sending, failing with the error, paused, waiting for its first run) and the rows sent. Adding one, or changing its address or keys, is done in the panel (panel_page data_export): a token must never be able to send the data to a new place.",
+    input: z.object({}),
+    async run(_input, { orgId }) {
+      const { db } = services()
+      const [destinations, products] = await Promise.all([
+        listExportDestinations(db, orgId),
+        listProjects(db, orgId),
+      ])
+      return {
+        destinations: destinations.map((d) => ({
+          id: d.id,
+          name: d.name,
+          type: d.type,
+          target: destinationTarget(d),
+          kinds: d.kinds,
+          products: d.projectIds ? d.projectIds.map((id) => slugOf(products, id)) : 'all',
+          format: d.format,
+          everyMinutes: d.everyMinutes,
+          state: destinationState(d),
+          rowsSent: d.rowsSent,
+          lastSentAt: d.lastSentAt?.toISOString() ?? null,
+          lastRunAt: d.lastRunAt?.toISOString() ?? null,
+          error: d.lastError,
+          failingSince: d.failingSince?.toISOString() ?? null,
+        })),
+        kinds: ALL_EXPORT_KINDS,
+        add: page('/settings/export'),
+      }
+    },
+  },
+  {
+    name: 'update_export',
+    needs: [['settings', 'write']],
+    title: 'Change a continuous export destination',
+    description:
+      'Changes what a destination sends (kinds, products), how often (5, 60 or 1440 minutes), the format, its name, or pauses and resumes it. A kind added starts from now; rows written while paused go out when it resumes. Its address and keys stay; to change those, panel_page data_export.',
+    input: z.object({
+      destination: z.string().describe('Destination name or id, from list_exports.'),
+      name: z.string().trim().min(1).max(80).optional(),
+      kinds: z
+        .array(z.enum(ALL_EXPORT_KINDS as [string, ...string[]]))
+        .min(1)
+        .optional(),
+      products: z
+        .union([z.literal('all'), z.array(z.string()).min(1)])
+        .optional()
+        .describe('"all" (new products too) or product slugs, from list_products.'),
+      everyMinutes: z.union([z.literal(5), z.literal(60), z.literal(1440)]).optional(),
+      format: z.enum(['ndjson', 'csv']).optional(),
+      enabled: z.boolean().optional(),
+    }),
+    writes: true,
+    async run(input, { orgId, userId }) {
+      await requireManagerOf(orgId, userId)
+      const { db } = services()
+      const current = await oneDestination(orgId, input.destination)
+      const products = await listProjects(db, orgId)
+      const chosen = input.products as 'all' | string[] | undefined
+      const read = await readDraft(
+        orgId,
+        {
+          name: (input.name as string | undefined) ?? current.name,
+          type: current.type,
+          kinds: (input.kinds as string[] | undefined) ?? current.kinds,
+          products:
+            chosen === undefined
+              ? (current.projectIds ?? []).map((id) => slugOf(products, id))
+              : chosen === 'all'
+                ? []
+                : chosen,
+          format: (input.format as 'ndjson' | 'csv' | undefined) ?? current.format,
+          everyMinutes: (input.everyMinutes as number | undefined) ?? current.everyMinutes,
+          fields: {},
+          enabled: (input.enabled as boolean | undefined) ?? current.enabled,
+        },
+        { ...current, config: current.config },
+      )
+      if (!read.ok) {
+        throw new Error(
+          read.problem === 'product'
+            ? `No product "${read.value}". Products: ${products.map((p) => p.slug).join(', ')}.`
+            : `Check ${read.problem === 'fields' ? read.fields.join(', ') : read.problem}.`,
+        )
+      }
+      // The saved address and keys stay as they are.
+      await saveExportDestination(
+        db,
+        orgId,
+        { ...read.input, config: current.config, secrets: {} },
+        { id: current.id },
+      )
+      return done('Export destination changed.', { destination: read.input.name })
+    },
+  },
+  {
+    name: 'test_export',
+    needs: [['settings', 'write']],
+    title: 'Test a continuous export destination',
+    description:
+      'Sends a test to a saved destination (a POST to the webhook, a small octadash-test.txt file in the bucket) and says whether it went through, with the error when not.',
+    input: z.object({
+      destination: z.string().describe('Destination name or id, from list_exports.'),
+    }),
+    writes: true,
+    async run(input, { orgId, userId }) {
+      await requireManagerOf(orgId, userId)
+      const destination = await oneDestination(orgId, input.destination)
+      const failed = await testDestination(destination.type, savedConfig(destination))
+      return {
+        destination: destination.name,
+        delivered: failed === null,
+        ...(failed ? { error: failed } : {}),
+      }
+    },
+  },
+  {
+    name: 'delete_export',
+    needs: [
+      ['settings', 'write'],
+      ['settings', 'delete'],
+    ],
+    title: 'Delete a continuous export destination',
+    description:
+      'Stops a destination for good: nothing more is sent to it. What it already received stays there. This cannot be undone; to stop for a while, update_export with enabled false.',
+    input: z.object({
+      destination: z.string().describe('Destination name or id, from list_exports.'),
+    }),
+    deletes: true,
+    async run(input, { orgId, userId }) {
+      await requireManagerOf(orgId, userId)
+      const destination = await oneDestination(orgId, input.destination)
+      await deleteExportDestination(services().db, orgId, destination.id)
+      return { deleted: destination.name }
+    },
+  },
+]
+
 export const ACCOUNT_TOOLS: Tool[] = [
+  ...EXPORT_TOOLS,
   {
     name: 'panel_page',
     needs: [],

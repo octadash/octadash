@@ -221,6 +221,10 @@ the assistant sees.
 | `uptime_locations` | Settings: read | The places that check the monitors (this server and each probe), when each last sent a check, and how many must agree. See [Check locations](/self-hosting/check-locations). |
 | `delete_uptime_location` | Settings: write and delete | Removes a check location (owners only). Its past checks stay. |
 | `export_data`      | Read access to the kind's area | The address that downloads the raw rows of one kind (events, errors, logs, spans, metrics, uptime checks, AI calls, usage costs, payments) for one period as CSV or NDJSON, fetched with the same token, and the panel page that downloads it in the browser. See [API and data export](/use/api). |
+| `list_exports`     | Settings: read | The continuous export destinations (webhooks and S3 buckets): what each sends, how often, its state and error, rows sent. See [Continuous export](/use/continuous-export). |
+| `update_export`    | Settings: write (owners and admins) | Changes what a destination sends (kinds, products), how often, the format or its name, or pauses and resumes it. Its address and keys change only in the panel. |
+| `test_export`      | Settings: write (owners and admins) | Sends a test to a saved destination and says whether it went through. |
+| `delete_export`    | Settings: write and delete (owners and admins) | Removes a destination. What it received stays there. |
 | `list_money_connections` | Money: read | The payment accounts connected, the key's last 4 characters, status, and which products take payments from each, by which rule. |
 | `money_account_choices` | Money: read | What a product can pick on a payment account: the gateway's products and, for RevenueCat, the project's apps, with the ids the rule takes. |
 | `use_money_connection` | Money: write | Makes a product take payments from an account by a rule (all, these gateway products, these RevenueCat apps, metadata, or its customers), or changes its rule. |
