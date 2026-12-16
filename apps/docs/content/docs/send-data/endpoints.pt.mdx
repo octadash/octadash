@@ -33,6 +33,8 @@ Assinado com a chave pública da fonte, que pode ficar no navegador.
 | --- | --- |
 | `GET /o/v1/script.js` | Entrega o script. |
 | `GET /:prefix/l.js` | Entrega o script no caminho próprio da fonte. |
+| `GET /o/v1/survey.js` | Entrega o script das pesquisas no app; o script do navegador só carrega quando o produto tem pesquisa ativa. |
+| `GET /:prefix/q.js` | O mesmo, no caminho próprio da fonte. |
 | `POST /o/v1/events` | Visualizações, eventos e as linhas do console da página (guardadas como logs da sessão). |
 | `POST /:prefix/v` | O mesmo, no caminho próprio da fonte. |
 | `POST /o/v1/errors` | Erros do navegador. |
