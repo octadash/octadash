@@ -8,15 +8,18 @@ import { Button } from './ui/button'
 /** Sends a test message and shows the answer next to the button. */
 export function TestChannelButton({
   channelId,
+  personal = false,
   labels,
 }: {
   channelId: string
+  personal?: boolean
   labels: { trigger: string; sending: string; ok: string }
 }) {
   const [state, action, pending] = useActionState(testChannelAction, undefined)
   return (
     <form action={action} className="flex items-center gap-2">
       <input type="hidden" name="channelId" value={channelId} />
+      {personal && <input type="hidden" name="personal" value="1" />}
       {state && !pending && (
         <span
           role="status"

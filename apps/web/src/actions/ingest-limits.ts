@@ -12,7 +12,7 @@ import { getTranslations } from 'next-intl/server'
 import type { FormState } from '@/components/action-form'
 import { audit } from '@/server/audit-panel'
 import { services } from '@/server/context'
-import { isOwner, requireManager, requireOrg } from '@/server/session'
+import { isOwner, requireManager, requireTwoStepDone } from '@/server/session'
 
 /** Empty: none. Otherwise a whole number, spaces and separators ignored. */
 function wholeNumber(value: FormDataEntryValue | null): number | null | 'bad' {
@@ -24,7 +24,7 @@ function wholeNumber(value: FormDataEntryValue | null): number | null | 'bad' {
 /** Owners: the items a month the organization takes; empty for no quota. */
 export async function setItemQuotaAction(_: FormState, formData: FormData): Promise<FormState> {
   const t = await getTranslations('ingestLimits.errors')
-  const { org } = await requireOrg()
+  const { org } = await requireTwoStepDone()
   if (!isOwner(org.role)) return { error: t('ownersOnly') }
   const quota = wholeNumber(formData.get('quota'))
   if (quota === 'bad' || quota === 0 || (quota !== null && !Number.isSafeInteger(quota))) {

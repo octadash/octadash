@@ -3,14 +3,17 @@
   "pages": [
     "overview",
     "uptime",
+    "incidents",
     "maintenance",
     "status-pages",
     "containers",
+    "deploys",
     "security",
     "app-store",
     "google-play",
     "alert-channels",
     "daily-summary",
+    "on-call",
     "tv-mode",
     "money",
     "costs",
@@ -21,6 +24,7 @@
     "api",
     "install-with-ai",
     "sign-in",
+    "sso",
     "members"
   ]
 }

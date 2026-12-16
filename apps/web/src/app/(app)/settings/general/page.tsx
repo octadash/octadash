@@ -1,4 +1,4 @@
-import { getOrganizationSettings } from '@octadash/db'
+import { getOrganizationSettings, getRequireTwoFactor, listMembers } from '@octadash/db'
 import { getLocale, getTranslations } from 'next-intl/server'
 import { renameOrgAction, saveRegionAction } from '@/actions/organization'
 import { ActionForm } from '@/components/action-form'
@@ -8,24 +8,33 @@ import { InfoTip } from '@/components/info-tip'
 import { RegionFields } from '@/components/region-fields'
 import { SettingsCard, SettingsHeader } from '@/components/settings-page'
 import { SubmitButton } from '@/components/submit-button'
+import { TwoStepRequired } from '@/components/two-step-required'
 import { Input } from '@/components/ui/input'
 import { currencyChoices, timeZoneGroups } from '@/lib/region'
 import { services } from '@/server/context'
 import { canManage, isOwner, requireWholeOrg } from '@/server/session'
+import { isStrong, signInStrength } from '@/server/two-step'
 import { listProjects } from '@/server/visible'
 
 /** Settings › General: the organization's name, its money and time, and deleting it. */
 export default async function GeneralPage() {
   const { org } = await requireWholeOrg()
   const { db } = services()
-  const [t, tCommon, locale, settings, products] = await Promise.all([
+  const [t, tCommon, locale, settings, products, required, members] = await Promise.all([
     getTranslations('settings.generalPage'),
     getTranslations('common'),
     getLocale(),
     getOrganizationSettings(db, org.id),
     listProjects(db, org.id),
+    getRequireTwoFactor(db, org.id),
+    listMembers(db, org.id),
   ])
   const manager = canManage(org.role)
+  const strength = await signInStrength(members.map((m) => m.userId))
+  const without = members.filter((m) => {
+    const s = strength.get(m.userId)
+    return !s || !isStrong(s)
+  })
   return (
     <div className="flex max-w-3xl flex-col gap-6">
       <SettingsHeader title={t('title')} intro={t('intro')} />
@@ -66,6 +75,33 @@ export default async function GeneralPage() {
           </fieldset>
           {manager && <SubmitButton className="self-start">{t('save')}</SubmitButton>}
         </ActionForm>
+      </SettingsCard>
+
+      <SettingsCard
+        title={t('twoStepTitle')}
+        info={
+          <InfoTip label={t('twoStepInfoLabel')} title={t('twoStepTitle')}>
+            {t('twoStepInfo')}
+          </InfoTip>
+        }
+      >
+        <p className="text-sm">{required ? t('twoStepOn') : t('twoStepOff')}</p>
+        <p className="text-sm text-muted-foreground">
+          {without.length === 0
+            ? t('twoStepEveryone')
+            : t('twoStepWithout', {
+                count: without.length,
+                names: without.map((m) => m.name).join(', '),
+              })}
+        </p>
+        {isOwner(org.role) ? (
+          <TwoStepRequired
+            required={required}
+            labels={{ label: t('twoStepLabel'), save: t('save'), saved: t('saved') }}
+          />
+        ) : (
+          <p className="text-xs text-muted-foreground">{t('ownersOnly')}</p>
+        )}
       </SettingsCard>
 
       {isOwner(org.role) && (

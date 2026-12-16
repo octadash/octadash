@@ -216,6 +216,39 @@ versions and passwords generated at install. Each has one job.
   `acknowledged_at`; the first person keeps it. The incident stays open (the
   strip stays red) until its cause is resolved. Reminders, when they come, skip
   incidents someone took.
+- On call (`oncall_schedule`, `oncall_override`, `escalation_policy`):
+  who is on call is computed, never stored. A schedule is people in turn
+  order, a turn length in days and a local handover time in a time zone;
+  the turn at an instant comes from the local day and time of that instant
+  (daylight saving included), and the newest override covering it wins.
+  The panel, the tools, the calendar feed and the worker share the same pure
+  functions (`onCallAt`, `shiftsBetween`). People who left are skipped.
+- Escalation: when the `alerts-notify` job marks an emergency's opening as
+  told, it picks the product's policy (the one naming the product, else one
+  of its groups, else the one for every product) and sets
+  `escalate_at = now`. The same job then claims due incidents
+  (`FOR UPDATE SKIP LOCKED`, not taken, not resolved), resolves each step's
+  targets at that moment, sends one message per person and per channel for
+  all their emergencies, writes a `paged` event per incident and moves
+  `escalate_at` by the step's minutes. One past the last step means the
+  wait ran out: an `escalated` event, and it stops. Taking the incident
+  stops it because the claim skips taken ones. Signals, notices and grouped
+  incidents never escalate. A person is reached through `reachPerson`
+  (their account email through the organization's email channel today;
+  per-person routes plug in there).
+- Calendar feed: `/api/calendar/<token>` serves a person's turns as
+  iCalendar. The token (`calendar_feed`, one per person and organization) is
+  stored as a hash, shown once, and stops when the person leaves.
+- Incidents opened by hand: kind `manual`, one product, `dedupe_key`
+  `manual:<id>` (never shared), `notify_after` = now, so the next
+  `alerts-notify` pass tells every channel and escalation starts as for any
+  emergency, unless the person took it on opening. No check resolves it; only
+  closing it by hand does. An `opened` event names who opened it.
+- MTTA and MTTR (`listResponseRows`, `responseStats`): top-level incidents
+  that started in the period, notices left out, with the first `took` event.
+  MTTA counts from `max(started_at, notify_after)` (when people were told) to
+  that event, never below zero; MTTR from `started_at` to `resolved_at`. Both
+  are means over the incidents that have the value.
 - Live updates: whoever changes incidents, monitors or the outside watcher
   publishes a small event on Valkey (`octadash:live:org:<id>`, or
   `octadash:live:instance` for the whole install). Each panel process holds one
@@ -464,6 +497,20 @@ per channel (`/api/chat/<chat>/<channel id>`); a press names the `notification`
 row of its message, never an emergency, so it can only reach what that channel
 was told. The chat person must be linked to a member (`chat_link`) and the
 press runs the panel's own take or close, as that member.
+
+### Deploys
+
+Deploys come from five places and are read as one list (`listDeploys` in
+`packages/db/src/deploys.ts`): GitHub and Vercel by signed webhook on an
+organization connection (`apps/web/src/app/hooks/deploys`, parsers in
+`packages/integrations/src/deploys`), a CI through `record_deploy`, and
+`sentry-cli releases deploys new` (the worker turns the queued release call
+into a deploy) all write to `deploy`; Coolify's stay in `infra_event` and are
+merged in on read. Each GitHub repository or Vercel project is a
+`deploy_target` that a person gives a product, as Coolify resources are.
+Production deploys that went live are marked on the charts and timelines; the
+worker's `checkDeployErrors` (errors queue) compares errors before and after
+each one for the "More errors after a deploy" signal.
 
 ### Areas can be switched off
 

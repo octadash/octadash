@@ -31,6 +31,8 @@ export interface Database {
   connection_project: ConnectionProjectTable
   infra_resource: InfraResourceTable
   infra_event: InfraEventTable
+  deploy: DeployTable
+  deploy_target: DeployTargetTable
   store_app: StoreAppTable
   store_import: StoreImportTable
   store_day: StoreDayTable
@@ -43,6 +45,7 @@ export interface Database {
   domain_proof: DomainProofTable
   person_deletion: PersonDeletionTable
   audit_event: AuditEventTable
+  person_notification: PersonNotificationTable
   uptime_location: UptimeLocationTable
   fx_rate: FxRateTable
   cost_share: CostShareTable
@@ -64,10 +67,15 @@ export interface Database {
   alert_rule: AlertRuleTable
   incident: IncidentTable
   incident_event: IncidentEventTable
+  issue_comment: IssueCommentTable
   notification: NotificationTable
   chat_link: ChatLinkTable
   daily_summary: DailySummaryTable
   product_group: ProductGroupTable
+  oncall_schedule: OncallScheduleTable
+  oncall_override: OncallOverrideTable
+  escalation_policy: EscalationPolicyTable
+  calendar_feed: CalendarFeedTable
   product_group_member: ProductGroupMemberTable
   auth_user: AuthUserTable
   auth_organization: AuthOrganizationTable
@@ -501,6 +509,47 @@ export interface InfraEventTable {
   data: Json
 }
 
+/** A deploy from GitHub, Vercel, the API or sentry-cli (Coolify's are in infra_event). */
+export interface DeployTable {
+  id: string
+  org_id: string
+  /** Null while its target has no product. */
+  project_id: string | null
+  connection_id: string | null
+  /** github, vercel, api or sentry. */
+  source: string
+  /** The repository or project deployed; '' when the sender named the product. */
+  target: Generated<string>
+  /** The sender's id, unique per organization and source. */
+  key: string
+  environment: Generated<string>
+  /** queued, running, finished, failed or cancelled. */
+  status: string
+  version: Generated<string>
+  commit: Generated<string>
+  message: Generated<string>
+  ref: Generated<string>
+  author: Generated<string>
+  url: string | null
+  started_at: Date
+  finished_at: Date | null
+  data: Json
+  created_at: CreatedAt
+  updated_at: Generated<Date>
+}
+
+/** A repository or project a deploy connection has sent, and its product. */
+export interface DeployTargetTable {
+  connection_id: string
+  target: string
+  org_id: string
+  project_id: string | null
+  name: string
+  link: string | null
+  seen_at: Generated<Date>
+  created_at: CreatedAt
+}
+
 export interface ConnectionProjectTable {
   connection_id: string
   project_id: string
@@ -748,6 +797,8 @@ export interface OrganizationSettingsTable {
   summary_channel_ids: ColumnType<string[] | null, string[] | null | undefined, string[] | null>
   /** Items a month the ingest takes for the organization; null: no quota. */
   monthly_item_quota: ColumnType<string | null, number | null | undefined, number | null>
+  /** Everyone must sign in with two steps (an authenticator code or a passkey). */
+  require_two_factor: ColumnType<boolean, boolean | undefined, boolean>
   updated_at: ColumnType<Date, Date | undefined, Date>
 }
 
@@ -856,6 +907,17 @@ export interface ChannelTable {
   enabled: Generated<boolean>
   created_at: CreatedAt
   updated_at: ColumnType<Date, Date | undefined, Date>
+  /** Someone's own channel; null for the team's. See migration 0053. */
+  user_id: Generated<string | null>
+}
+
+/** What one person hears about, and where; see migration 0053. */
+export interface PersonNotificationTable {
+  org_id: string
+  user_id: string
+  project_ids: string[] | null
+  routes: Json
+  updated_at: ColumnType<Date, Date | undefined, Date>
 }
 
 export interface AlertRuleTable {
@@ -889,9 +951,22 @@ export interface IncidentTable {
   acknowledged_by: string | null
   notified_open_at: Date | null
   notified_resolve_at: Date | null
+  /** The escalation policy running on it, set when its opening is told. */
+  escalation_policy_id: ColumnType<string | null, string | null | undefined, string | null>
+  /** The step due next (0 is the first). */
+  escalation_step: ColumnType<number | null, number | null | undefined, number | null>
+  /** How many times the whole policy ran again. */
+  escalation_round: ColumnType<number, number | undefined, number>
+  /** When the next step runs; null once someone took it or the policy ran out. */
+  escalate_at: ColumnType<Date | null, Date | null | undefined, Date | null>
 }
 
-export type IncidentEventKind = 'took' | 'note' | 'closed'
+/**
+ * `opened`: a person opened it by hand. `paged`: an escalation step told
+ * people and channels (body: JSON of who). `escalated`: the policy ran out
+ * with nobody on it.
+ */
+export type IncidentEventKind = 'took' | 'note' | 'closed' | 'opened' | 'paged' | 'escalated'
 
 export interface IncidentEventTable {
   id: string
@@ -900,7 +975,21 @@ export interface IncidentEventTable {
   user_id: string | null
   kind: IncidentEventKind
   body: string | null
+  /** Members a note mentions. */
+  mentions: ColumnType<string[] | null, string[] | null | undefined, string[] | null>
   at: ColumnType<Date, Date | undefined, never>
+}
+
+export interface IssueCommentTable {
+  id: string
+  org_id: string
+  project_id: string
+  issue_id: string
+  author_id: string | null
+  body: string
+  mentions: ColumnType<string[], string[] | undefined, string[]>
+  created_at: ColumnType<Date, Date | undefined, never>
+  deleted_at: Date | null
 }
 
 export interface NotificationTable {
@@ -909,7 +998,9 @@ export interface NotificationTable {
   channel_id: string | null
   /** Empty for a daily summary. */
   incident_ids: string[]
-  event: 'open' | 'resolve' | 'summary'
+  event: 'open' | 'resolve' | 'summary' | 'mention' | 'page'
+  /** Who it was for, when it reached one person. */
+  user_id: Generated<string | null>
   ok: boolean
   error: string | null
   sent_at: CreatedAt
@@ -985,6 +1076,56 @@ export interface InvitationEmailTable {
   sent_at: Date | null
   /** Why it did not go out, as the provider said. */
   error: string | null
+}
+
+export interface OncallScheduleTable {
+  id: string
+  org_id: string
+  name: string
+  time_zone: string
+  /** User ids, in the order they take turns. */
+  members: ColumnType<string[], string[] | undefined, string[]>
+  shift_days: ColumnType<number, number | undefined, number>
+  /** The first turn's local day ("2026-12-16"). */
+  starts_on: ColumnType<string, string, string>
+  /** Local time of each handover ("09:00"). */
+  handoff_time: ColumnType<string, string | undefined, string>
+  created_at: CreatedAt
+  updated_at: ColumnType<Date, Date | undefined, Date>
+}
+
+export interface OncallOverrideTable {
+  id: string
+  org_id: string
+  schedule_id: string
+  user_id: string
+  starts_at: Date
+  ends_at: Date
+  note: string | null
+  created_by: string | null
+  created_at: CreatedAt
+}
+
+export interface EscalationPolicyTable {
+  id: string
+  org_id: string
+  name: string
+  project_ids: ColumnType<string[], string[] | undefined, string[]>
+  group_ids: ColumnType<string[], string[] | undefined, string[]>
+  steps: Json
+  repeat: ColumnType<number, number | undefined, number>
+  enabled: ColumnType<boolean, boolean | undefined, boolean>
+  created_at: CreatedAt
+  updated_at: ColumnType<Date, Date | undefined, Date>
+}
+
+export interface CalendarFeedTable {
+  id: string
+  org_id: string
+  user_id: string
+  token_hash: string
+  created_at: CreatedAt
+  last_used_at: Date | null
 }
 
 export interface ProductGroupTable {

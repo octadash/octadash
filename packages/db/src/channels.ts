@@ -2,6 +2,8 @@ import { uuidv7 } from '@octadash/core'
 import type { Db } from './client'
 
 export interface ChannelInput {
+  /** Someone's own channel; left out for the team's. */
+  userId?: string | null
   integration: string
   name: string
   locale: string
@@ -11,16 +13,18 @@ export interface ChannelInput {
   enabled: boolean
 }
 
+/** The team's channels; someone's own channels are left out. */
 export function listChannels(db: Db, orgId: string) {
   return db
     .selectFrom('channel')
     .selectAll()
     .where('org_id', '=', orgId)
+    .where('user_id', 'is', null)
     .orderBy('created_at')
     .execute()
 }
 
-/** Channels that may receive alerts, for several organizations at once. */
+/** Team channels that may receive alerts, for several organizations at once. */
 export function listEnabledChannels(db: Db, orgIds: string[]) {
   if (orgIds.length === 0) return Promise.resolve([])
   return db
@@ -28,19 +32,44 @@ export function listEnabledChannels(db: Db, orgIds: string[]) {
     .selectAll()
     .where('org_id', 'in', orgIds)
     .where('enabled', '=', true)
+    .where('user_id', 'is', null)
     .orderBy('created_at')
     .execute()
 }
 
 export type ChannelRow = Awaited<ReturnType<typeof listEnabledChannels>>[number]
 
+/** A team channel. */
 export function getChannel(db: Db, orgId: string, channelId: string) {
   return db
     .selectFrom('channel')
     .selectAll()
     .where('org_id', '=', orgId)
     .where('id', '=', channelId)
+    .where('user_id', 'is', null)
     .executeTakeFirst()
+}
+
+/** A team channel, or one of this person's own. */
+export function getChannelFor(db: Db, orgId: string, userId: string, channelId: string) {
+  return db
+    .selectFrom('channel')
+    .selectAll()
+    .where('org_id', '=', orgId)
+    .where('id', '=', channelId)
+    .where((eb) => eb.or([eb('user_id', 'is', null), eb('user_id', '=', userId)]))
+    .executeTakeFirst()
+}
+
+/** This person's own channels, in the order they were added. */
+export function listPersonalChannels(db: Db, orgId: string, userId: string) {
+  return db
+    .selectFrom('channel')
+    .selectAll()
+    .where('org_id', '=', orgId)
+    .where('user_id', '=', userId)
+    .orderBy('created_at')
+    .execute()
 }
 
 export async function createChannel(
@@ -56,6 +85,7 @@ export async function createChannel(
     .values({
       id: input.id ?? uuidv7(),
       org_id: orgId,
+      user_id: input.userId ?? null,
       integration: input.integration,
       name: input.name.trim(),
       locale: input.locale,

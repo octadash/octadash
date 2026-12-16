@@ -1,0 +1,58 @@
+---
+title: Incidents
+description: Every emergency and signal in a period, how fast someone took it (MTTA) and how long it lasted (MTTR), and incidents opened by hand.
+---
+
+**Incidents**, in the menu right after Uptime, lists every emergency and signal
+that started in the period, for every product, a group or one product (the
+picker at the top decides). It opens on the last 30 days; the period buttons
+below the title change it.
+
+Incidents grouped under a bigger one (one product down because its server is)
+and the notices of new errors are left out, so each problem counts once.
+
+## The numbers
+
+- **Incidents**: how many started, emergencies and signals apart.
+- **Time to take (MTTA)**: the mean time from the moment people were told
+  (after the rule's wait) to the first "I'm on it", from the panel, a button in
+  a chat message or the [MCP server](/use/mcp). Only incidents someone took
+  count. Taking it before the message went out counts as zero.
+- **Time to end (MTTR)**: the mean time from the start to the end, when the
+  check passed again or someone closed it. Only incidents that ended count; the
+  open ones are counted beside it.
+- **Nobody took it**: incidents that ended, or are still open, without an
+  "I'm on it". At night, [escalation policies](/use/on-call) keep this low.
+
+Each number is also split **by product**, **by group** (with every product),
+**by who took it first** and **by severity**, and the latest 50 incidents are
+listed with who took each one, after how long, and how long it lasted. Each
+links to its emergency page.
+
+## Open an incident by hand
+
+Some problems no check sees: a customer reports that checkout charges twice, a
+partner's API is down, data went somewhere it should not. **Open an incident**
+(on this page, also when it is empty) records it on one product:
+
+- **What is happening**: a short title, like a headline.
+- **Details** (optional): what you know so far. It goes in the message.
+- **Severity**: an **emergency** shows on everyone's strip, is told on every
+  channel right away and is escalated by the on-call policy until someone takes
+  it; a **signal** is only recorded and counted here.
+- **I'm on it** (ticked by default): you take it at once, so nobody is called.
+  Untick it to call whoever is on call.
+
+Anyone but a viewer can open one. Someone limited to some products sees, and
+opens incidents on, only those.
+
+The incident then opens on its page, where the team writes notes as for any
+emergency. No check closes it: it ends when someone presses **Close anyway**
+and says why. Its timeline shows who opened it.
+
+## Ask an assistant
+
+With the [MCP server](/use/mcp), an assistant can answer "how fast did we react
+to emergencies this month?" with the `incidents` tool, and open one with
+`open_incident` ("open an emergency on the shop: customers cannot pay by
+card").

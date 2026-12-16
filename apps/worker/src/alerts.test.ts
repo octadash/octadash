@@ -1,15 +1,17 @@
 import { encryptSecret } from '@octadash/core'
-import type { ChannelRow, PendingIncident } from '@octadash/db'
+import type { ChannelRow, PendingIncident, PersonTarget } from '@octadash/db'
 import { describe, expect, it } from 'vitest'
 import { alertMessage, duration, failureText } from './alert-text'
 import {
   actionable,
+  broughtErrors,
   channelConfig,
   isSpike,
   planDeliveries,
   serviceQuietAfter,
   stoppedAfter,
 } from './alerts'
+import { personTopicOf, planPersonal } from './person-alerts'
 
 const NOW = new Date('2026-11-28T12:10:00Z')
 const SECRET = 'a'.repeat(40)
@@ -43,6 +45,7 @@ function channel(overrides: Partial<ChannelRow> = {}): ChannelRow {
     config: { chatId: '42' },
     secrets: {},
     enabled: true,
+    user_id: null,
     created_at: NOW,
     updated_at: NOW,
     ...overrides,
@@ -467,5 +470,77 @@ describe('deliveries', () => {
       SECRET,
     )
     expect(config).toEqual({ chatId: '42', botToken: '123:abc' })
+  })
+})
+
+describe('personal alerts', () => {
+  const person = (overrides: Partial<PersonTarget> = {}): PersonTarget => ({
+    orgId: 'o1',
+    userId: 'u1',
+    name: 'Ana',
+    email: 'ana@example.com',
+    channels: [],
+    projectIds: null,
+    ...overrides,
+  })
+
+  it('files each incident under its topic', () => {
+    expect(personTopicOf(incident())).toBe('emergency')
+    expect(personTopicOf(incident({ level: 'signal' }))).toBe('signal')
+    expect(personTopicOf(incident({ kind: 'new_issue', level: 'signal' }))).toBe('notice')
+  })
+
+  it('sends a person one message per event, only for their products and organization', () => {
+    const plan = planPersonal(
+      [
+        incident({ id: 'a' }),
+        incident({ id: 'b', project_id: 'p2' }),
+        incident({ id: 'c', resolved_at: NOW }),
+        incident({ id: 'd', org_id: 'o2' }),
+        incident({ id: 'e', level: 'signal' }),
+      ],
+      { emergency: [person(), person({ userId: 'u2', projectIds: ['p2'] })] },
+    )
+    const summary = plan.map((d) => [d.target.userId, d.event, d.incidents.map((i) => i.id)])
+    expect(summary).toEqual([
+      ['u1', 'open', ['a', 'b']],
+      ['u2', 'open', ['b']],
+      ['u1', 'resolve', ['c']],
+    ])
+  })
+})
+
+describe('deploy and errors', () => {
+  it('needs the errors after a deploy to pass both the floor and the jump', () => {
+    const params = { before: 3, errors: 10 }
+    expect(broughtErrors(0, 12, params)).toBe(true)
+    expect(broughtErrors(2, 9, params)).toBe(false)
+    expect(broughtErrors(5, 12, params)).toBe(false)
+    expect(broughtErrors(5, 15, params)).toBe(true)
+  })
+
+  it('says the deploy may have brought the errors, never that it caused them', () => {
+    const message = alertMessage(
+      [
+        incident({
+          kind: 'deploy_errors',
+          level: 'signal',
+          data: {
+            name: 'web',
+            version: 'v2.3.0',
+            minutes: 30,
+            before: 1,
+            after: 14,
+            newIssues: 2,
+          },
+        }),
+      ],
+      'open',
+      { now: NOW, locale: 'pt-BR', panelUrl: 'https://octa.example.com' },
+    )
+    expect(message.title).toBe('Mais erros depois do deploy de web v2.3.0 em Lumen Notes')
+    expect(message.body).toContain('14 erros nos 30 min depois, 1 nos 30 min antes; 2 erros novos.')
+    expect(message.body).toContain('pode ter trazido')
+    expect(message.body).not.toMatch(/causou|caused/)
   })
 })

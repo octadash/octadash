@@ -2,7 +2,6 @@ import { promises as dnsPromises } from 'node:dns'
 import { personId } from '@octadash/core'
 import {
   AREA_RETENTION,
-  addIncidentNote,
   allows,
   areaRetention,
   checkEventAlert,
@@ -76,6 +75,7 @@ import { ALERT_WINDOWS, eventAlertInputOf } from '@/lib/event-alerts'
 import { metricAlertInputOf } from '@/lib/metric-alerts'
 import { parseSteps } from '@/lib/usage'
 import { buttonsAddress, hasButtons } from './chat-actions'
+import { authorOf, mentionIdsOf, noteOnEmergency } from './comments'
 import { services } from './context'
 import { tellLive } from './live'
 import { oneProduct, oneProductInput, product, productsOf, slugOf, type Tool } from './mcp-shared'
@@ -273,7 +273,18 @@ export const OPERATION_TOOLS: Tool[] = [
       for (const key of Object.keys(RULE_DEFAULTS[kind].params)) {
         const value = key in given ? given[key] : current?.params[key]
         // A multiple or a minimum of 0 would fire on every error.
-        const min = ['times', 'events', 'expected', 'longest', 'silence'].includes(key) ? 1 : 0
+        const min = [
+          'times',
+          'events',
+          'expected',
+          'longest',
+          'silence',
+          'before',
+          'errors',
+          'watch',
+        ].includes(key)
+          ? 1
+          : 0
         if (!Number.isInteger(value) || (value as number) < min || (value as number) > 1440)
           throw new Error(`${key} must be a whole number from ${min} to 1440.`)
         params[key] = value as number
@@ -607,19 +618,27 @@ export const OPERATION_TOOLS: Tool[] = [
     name: 'add_emergency_note',
     needs: [['alerts', 'write']],
     title: 'Add a note to an emergency',
-    description: "A team note on the emergency's timeline, as the person who approved this app.",
+    description:
+      'A team note on the emergency\'s timeline, as the person who approved this app. `mention` names members (name or e-mail, from `organization`) who should hear about it; "@Ana" in the note works too. They get it as they chose in Notifications, by e-mail by default.',
     input: z.object({
       emergency: z.string().describe('The emergency id, from open_emergencies.'),
       note: z.string().max(NOTE_MAX),
+      mention: z.array(z.string()).optional().describe('Members to tell: names or e-mails.'),
     }),
     writes: true,
     async run(input, { orgId, userId }) {
       const id = uuidOf(input.emergency, 'emergency')
       const note = noteOf(input.note, 'the note')
-      const added = await addIncidentNote(services().db, orgId, id, userId, note, new Date())
+      const added = await noteOnEmergency({
+        orgId,
+        author: await authorOf(userId),
+        incidentId: id,
+        body: note,
+        mentionIds: await mentionIdsOf(orgId, input.mention as string[] | undefined),
+      })
       if (!added) throw new Error('No such emergency.')
       await tellLive(orgId, 'incidents')
-      return { emergency: id, noted: true }
+      return { emergency: id, noted: true, mentioned: added.mentioned.map((m) => m.name) }
     },
   },
   {

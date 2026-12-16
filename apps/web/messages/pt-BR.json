@@ -55,7 +55,8 @@
     "passkeySignIn": "Entrar com passkey",
     "passkeyFailed": "Não deu para entrar com a passkey. Tente de novo, ou use seu e-mail e senha.",
     "passkeyUnknown": "Essa passkey não existe mais neste Octadash. Entre com e-mail e senha e crie uma nova em Configurações › Perfil.",
-    "inviteIntroSome": "{inviter} convidou você como {role}. Você verá estes produtos de {org}: {products}."
+    "inviteIntroSome": "{inviter} convidou você como {role}. Você verá estes produtos de {org}: {products}.",
+    "continueWithSso": "Continuar com SSO"
   },
   "projects": {
     "name": "Nome",
@@ -141,7 +142,16 @@
       "none": "Ainda não há produtos nem grupos. Crie um produto primeiro.",
       "everyProduct": "Todos os produtos",
       "nothing": "Nenhum produto (os escolhidos foram apagados)"
-    }
+    },
+    "twoStepColumn": "Duas etapas",
+    "twoStepOff": "Desligado",
+    "twoStepApp": "Código do app",
+    "twoStepPasskey": "Passkey",
+    "twoStepBoth": "Passkey e código do app",
+    "twoStepSocial": "Google ou GitHub",
+    "resetTwoStep": "Zerar login em duas etapas",
+    "resetTwoStepTitle": "Zerar o login em duas etapas de {name}?",
+    "resetTwoStepBody": "Para celular ou passkey perdidos. O app autenticador e as passkeys saem da conta; a pessoa entra com a senha e configura de novo. Se o login em duas etapas for exigido, ela vê só isso até configurar."
   },
   "errors": {
     "generic": "Algo deu errado. Tente de novo.",
@@ -169,7 +179,9 @@
     "codeStepExpired": "Este login demorou demais. Entre de novo com seu e-mail e senha.",
     "pickProducts": "Marque pelo menos um produto ou grupo, ou escolha todos os produtos.",
     "accessEveryProduct": "Donos e admins sempre veem todos os produtos.",
-    "viewerOnlyReads": "Aqui você só lê. Peça a um admin para virar membro."
+    "viewerOnlyReads": "Aqui você só lê. Peça a um admin para virar membro.",
+    "twoStepYouFirst": "Ative o login em duas etapas para você primeiro (Configurações › Perfil), para não ficar trancado do lado de fora.",
+    "twoStepOtherOrgs": "Esta pessoa também está em uma organização que não é sua, então o login dela não pode ser zerado daqui."
   },
   "areas": {
     "overview": {
@@ -337,6 +349,8 @@
       "visitors": "Visitantes",
       "previous": "Período anterior",
       "emergency": "Emergência",
+      "deploy": "Deploy",
+      "marks": "Marcas",
       "asTable": "Ver como tabela",
       "time": "Horário",
       "response": "Tempo de resposta",
@@ -392,12 +406,15 @@
         "container_down": "“{name}” parou",
         "container_restarting": "“{name}” reiniciando",
         "deploy_failed": "Deploy de “{name}” falhou",
+        "deploy_errors": "Mais erros depois do deploy de “{name}”",
         "security_critical": "Problemas novos de segurança críticos",
         "security_high": "Problemas novos de segurança altos",
         "security_medium": "Problemas novos de segurança médios",
-        "security_low": "Problemas novos de segurança baixos"
+        "security_low": "Problemas novos de segurança baixos",
+        "manual": "Aberto à mão: “{name}”"
       },
-      "more": "{count, plural, one {Mais # na página do produto} other {Mais # na página do produto}}"
+      "more": "{count, plural, one {Mais # na página do produto} other {Mais # na página do produto}}",
+      "deploy": "Deploy de {name} entrou no ar às {at}"
     }
   },
   "overviewCards": {
@@ -536,7 +553,15 @@
       "delete": "Excluir organização",
       "deleteTitle": "Excluir {name}?",
       "typeName": "Digite {name} para confirmar",
-      "ownersOnly": "Só donos veem isto."
+      "ownersOnly": "Só donos veem isto.",
+      "twoStepTitle": "Login em duas etapas",
+      "twoStepInfoLabel": "Sobre exigir login em duas etapas",
+      "twoStepInfo": "Quando é exigido, quem não tem passkey, código de app autenticador ou login com Google ou GitHub vê só como ativar um deles até ativar, e os apps de IA e tokens da API dessa pessoa param de responder. O dono ativa depois que o próprio login já cumpre a regra.",
+      "twoStepOn": "Exigido para todo mundo desta organização.",
+      "twoStepOff": "Não exigido: cada pessoa escolhe.",
+      "twoStepEveryone": "Todo mundo aqui já entra com duas etapas.",
+      "twoStepWithout": "{count, plural, one {# pessoa entra só com senha: {names}.} other {# pessoas entram só com senha: {names}.}}",
+      "twoStepLabel": "Exigir login em duas etapas"
     },
     "groupsPage": {
       "title": "Grupos",
@@ -702,7 +727,13 @@
     "statusPages": "Páginas de status",
     "statusPagesKeywords": "página de status pública incidentes clientes domínio disponibilidade",
     "auditLog": "Registro de auditoria",
-    "auditLogKeywords": "auditoria histórico quem mudou registro atividade segurança conformidade exportar"
+    "auditLogKeywords": "auditoria histórico quem mudou registro atividade segurança conformidade exportar",
+    "onCall": "Plantão",
+    "onCallKeywords": "escala rodízio escalonamento chamada substituição agenda on call",
+    "notifications": "Notificações",
+    "notificationsKeywords": "avisos alertas e-mail telegram pessoal menção plantão",
+    "sso": "Login único (SSO)",
+    "ssoKeywords": "sso saml oidc okta entra azure google workspace keycloak login provedor identidade"
   },
   "channels": {
     "title": "Canais de alerta",
@@ -939,7 +970,13 @@
       "views": "No mínimo",
       "viewsUnit": "visualizações por dia, normalmente",
       "restarts": "Pelo menos",
-      "restartsUnit": "reinícios em 15 min"
+      "restartsUnit": "reinícios em 15 min",
+      "before": "Vezes o antes",
+      "beforeUnit": "× os erros antes do deploy",
+      "errors": "Pelo menos",
+      "errorsUnit": "erros depois do deploy",
+      "watch": "Observar",
+      "watchUnit": "min depois de cada deploy"
     },
     "allChannels": "Todos os canais",
     "noChannels": "Nenhum canal ainda. Sem canal, a emergência aparece só no painel.",
@@ -1047,6 +1084,11 @@
         "body": "Um deploy de um app do produto falha no Coolify, e a versão anterior continua rodando.",
         "info": "Um sinal por padrão: nada caiu, mas a versão nova não saiu. Fecha quando um deploy seguinte desse app termina.",
         "note": "Lido da plataforma a cada minuto; nada para ajustar."
+      },
+      "deploy_errors": {
+        "title": "Mais erros depois de um deploy",
+        "body": "Nos minutos depois de um deploy de produção de um produto entrar no ar, os erros chegam a um múltiplo dos erros nos mesmos minutos antes dele, com um mínimo.",
+        "info": "Um sinal por padrão. Cada deploy de produção é avaliado uma vez, quando o tempo de observação acaba; de dois deploys nesse tempo, só o último. Os deploys vêm do GitHub, Vercel, Coolify, sentry-cli e da API (Configurações, Integrações). O deploy pode ter trazido os erros; o Octadash nunca diz que ele causou. Fecha quando os erros voltam, quando outro deploy entra no ar, ou depois de um dia."
       },
       "security_critical": {
         "title": "Segurança: problemas novos críticos",
@@ -1474,7 +1516,8 @@
       "traffic": "Tráfego",
       "money": "Dinheiro",
       "costs": "Custos",
-      "security": "Segurança"
+      "security": "Segurança",
+      "manual": "Aberto à mão"
     },
     "started": "Começou às {time} · {duration}",
     "titles": {
@@ -1497,10 +1540,12 @@
       "container_down": "{product} · {name} parou",
       "container_restarting": "{product} · {name} não para de reiniciar",
       "deploy_failed": "{product} · deploy de {name} falhou",
+      "deploy_errors": "{product} · mais erros depois do deploy de {name}",
       "security_critical": "{product} · {count, plural, one {# problema novo de segurança crítico} other {# problemas novos de segurança críticos}}",
       "security_high": "{product} · {count, plural, one {# problema novo de segurança alto} other {# problemas novos de segurança altos}}",
       "security_medium": "{product} · {count, plural, one {# problema novo de segurança médio} other {# problemas novos de segurança médios}}",
-      "security_low": "{product} · {count, plural, one {# problema novo de segurança baixo} other {# problemas novos de segurança baixos}}"
+      "security_low": "{product} · {count, plural, one {# problema novo de segurança baixo} other {# problemas novos de segurança baixos}}",
+      "manual": "{product} · {name}"
     },
     "httpStatus": "HTTP {code}",
     "summary": {
@@ -1526,8 +1571,10 @@
       "containerRestarting": "{name} reiniciou {count, plural, one {# vez} other {# vezes}} em 15 minutos{reason, select, none {} other { (último: {reason})}}. Fecha depois de 15 minutos sem reinício.",
       "containerGaveUp": "O {platform} desistiu de reiniciar {name}: caiu vezes demais. Inicie de novo no {platform} quando a causa estiver resolvida.",
       "deployFailed": "O deploy de {name}{commit, select, none {} other { ({commit})}} falhou; a versão anterior continua rodando. Fecha quando um deploy seguinte terminar.",
+      "deployErrors": "{after, plural, one {# erro} other {# erros}} nos {minutes} min depois que o deploy de {name} entrou no ar, {before, number} nos {minutes} min antes{fresh, plural, =0 {} one {; # erro visto pela primeira vez} other {; # erros vistos pela primeira vez}}. O deploy pode ter trazido. Fecha quando os erros voltam, quando outro deploy entra no ar, ou depois de um dia.",
       "serviceSilentFixed": "Nada de {service} desde {time}: nenhum log, trace ou métrica, e ele está ajustado para avisar depois de {minutes} min sem dados. Fecha sozinha quando ele voltar a enviar.",
-      "security": "As checagens diárias acharam {count, plural, one {este problema} other {estes problemas}}. Fecha sozinho quando cada um for corrigido (a próxima checagem vê) ou aceito como risco em Segurança."
+      "security": "As checagens diárias acharam {count, plural, one {este problema} other {estes problemas}}. Fecha sozinho quando cada um for corrigido (a próxima checagem vê) ou aceito como risco em Segurança.",
+      "manual": "{by} abriu à mão. Só acaba quando alguém encerrar."
     },
     "onIt": "{name} está cuidando · desde {time}",
     "nobody": "Ninguém cuidando ainda",
@@ -1568,9 +1615,16 @@
       "took": "{name} apertou “Estou cuidando”",
       "tookHint": "Repetições pararam. Todos veem ao vivo.",
       "tookOver": "{name} assumiu",
-      "via": "pelo {chat}",
       "closed": "{name} encerrou:",
-      "resolved": "Uma checagem passou: emergência encerrada"
+      "resolved": "Uma checagem passou: emergência encerrada",
+      "openedBy": "{name} abriu à mão",
+      "paged": "Ninguém tinha assumido: o passo {step} chamou{round, select, 1 {} other { (rodada {round})}}",
+      "pagedNobody": "O passo {step} não achou ninguém para chamar: ninguém de plantão e mais ninguém nele",
+      "onCallIn": "{name} (de plantão em {schedule})",
+      "noEmailChannel": "sem canal de e-mail para avisar pessoas",
+      "escalated": "Ninguém assumiu depois de {rounds, plural, one {uma rodada} other {# rodadas}} de {policy}. As chamadas pararam; a emergência continua aberta.",
+      "mentioned": "Avisados: {names}",
+      "via": "pelo {chat}"
     },
     "notePlaceholder": "Escreva uma nota para o time…",
     "addNote": "Adicionar nota",
@@ -1631,15 +1685,31 @@
       "container_down": "{product} · {name} parou",
       "container_restarting": "{product} · {name} reiniciou sem parar",
       "deploy_failed": "{product} · deploy de {name} falhou",
+      "deploy_errors": "{product} · mais erros depois do deploy de {name}",
       "security_critical": "{product} · problemas novos de segurança críticos resolvidos",
       "security_high": "{product} · problemas novos de segurança altos resolvidos",
       "security_medium": "{product} · problemas novos de segurança médios resolvidos",
-      "security_low": "{product} · problemas novos de segurança baixos resolvidos"
+      "security_low": "{product} · problemas novos de segurança baixos resolvidos",
+      "manual": "{product} · {name}"
     },
     "spike": {
       "title": "Issues por trás do pico",
       "events": "{count, plural, one {# evento} other {# eventos}} em {minutes} min",
       "all": "Ver todos os erros de {product}"
+    },
+    "deploys": {
+      "title": "Deploys antes dela",
+      "body": "Deploys de produção deste produto nas 2 horas antes de começar. Um deles pode ter relação; o Octadash não sabe se causou.",
+      "when": "{minutes, plural, =0 {no mesmo minuto} one {# min antes} other {# min antes}} ({time})",
+      "failed": "Falhou",
+      "freshTitle": "Erros vistos pela primeira vez depois do deploy",
+      "source": {
+        "github": "GitHub",
+        "vercel": "Vercel",
+        "coolify": "Coolify",
+        "api": "API",
+        "sentry": "sentry-cli"
+      }
     },
     "watch": {
       "title": "Como {service} é vigiado",
@@ -1672,10 +1742,12 @@
       "container_down": "{product}: {name} parou",
       "container_restarting": "{product}: {name} não para de reiniciar",
       "deploy_failed": "{product}: deploy de {name} falhou",
+      "deploy_errors": "{product}: mais erros depois do deploy de {name}",
       "security_critical": "{product}: {count, plural, one {# problema novo de segurança crítico} other {# problemas novos de segurança críticos}}",
       "security_high": "{product}: {count, plural, one {# problema novo de segurança alto} other {# problemas novos de segurança altos}}",
       "security_medium": "{product}: {count, plural, one {# problema novo de segurança médio} other {# problemas novos de segurança médios}}",
-      "security_low": "{product}: {count, plural, one {# problema novo de segurança baixo} other {# problemas novos de segurança baixos}}"
+      "security_low": "{product}: {count, plural, one {# problema novo de segurança baixo} other {# problemas novos de segurança baixos}}",
+      "manual": "{product}: {name}"
     },
     "short": {
       "monitor_down": "{product} fora do ar",
@@ -1697,10 +1769,12 @@
       "container_down": "{product} {name} parado",
       "container_restarting": "{product} {name} reiniciando",
       "deploy_failed": "{product} deploy falhou",
+      "deploy_errors": "{product} erros depois do deploy",
       "security_critical": "{product} segurança",
       "security_high": "{product} segurança",
       "security_medium": "{product} segurança",
-      "security_low": "{product} segurança"
+      "security_low": "{product} segurança",
+      "manual": "{product} {name}"
     },
     "detail": {
       "monitor_down": "Monitor “{name}”: {reason}",
@@ -1722,10 +1796,12 @@
       "container_down": "{name} não está rodando",
       "container_restarting": "{count, plural, one {# reinício} other {# reinícios}} em 15 min",
       "deploy_failed": "A versão anterior continua rodando",
+      "deploy_errors": "O deploy pode ter trazido",
       "security_critical": "{count, plural, one {# problema crítico} other {# problemas críticos}} achados pelas checagens de segurança",
       "security_high": "{count, plural, one {# problema alto} other {# problemas altos}} achados pelas checagens de segurança",
       "security_medium": "{count, plural, one {# problema médio} other {# problemas médios}} achados pelas checagens de segurança",
-      "security_low": "{count, plural, one {# problema baixo} other {# problemas baixos}} achados pelas checagens de segurança"
+      "security_low": "{count, plural, one {# problema baixo} other {# problemas baixos}} achados pelas checagens de segurança",
+      "manual": "Aberto por {by}"
     },
     "detailNoReason": {
       "monitor_down": "Monitor “{name}” não responde",
@@ -1747,10 +1823,12 @@
       "container_down": "{name} não está rodando",
       "container_restarting": "{count, plural, one {# reinício} other {# reinícios}} em 15 min",
       "deploy_failed": "A versão anterior continua rodando",
+      "deploy_errors": "O deploy pode ter trazido",
       "security_critical": "{count, plural, one {# problema crítico} other {# problemas críticos}} achados pelas checagens de segurança",
       "security_high": "{count, plural, one {# problema alto} other {# problemas altos}} achados pelas checagens de segurança",
       "security_medium": "{count, plural, one {# problema médio} other {# problemas médios}} achados pelas checagens de segurança",
-      "security_low": "{count, plural, one {# problema baixo} other {# problemas baixos}} achados pelas checagens de segurança"
+      "security_low": "{count, plural, one {# problema baixo} other {# problemas baixos}} achados pelas checagens de segurança",
+      "manual": "Aberto por {by}"
     },
     "kind": {
       "monitor_down": "Fora do ar",
@@ -1772,10 +1850,12 @@
       "container_down": "Container parou",
       "container_restarting": "Container reiniciando",
       "deploy_failed": "Deploy falhou",
+      "deploy_errors": "Erros depois do deploy",
       "security_critical": "Segurança, crítico",
       "security_high": "Segurança, alto",
       "security_medium": "Segurança, médio",
-      "security_low": "Segurança, baixo"
+      "security_low": "Segurança, baixo",
+      "manual": "Aberto à mão"
     },
     "count": "{count, plural, one {# emergência} other {# emergências}}",
     "countProducts": "{count} emergências em {products} produtos",
@@ -1846,6 +1926,7 @@
     "freeTierRenewed": "{product}: franquia grátis de {name} renovou",
     "containerBack": "{product}: {name} voltou a rodar",
     "deployBack": "{product}: {name} publicado",
+    "deployErrorsBack": "{product}: erros voltaram ao normal depois do deploy de {name}",
     "securityHandled": "{product}: problemas de segurança resolvidos"
   },
   "traffic": {
@@ -1978,6 +2059,8 @@
       "current": "Este período",
       "previous": "Período anterior",
       "emergency": "Emergência",
+      "deploy": "Deploy",
+      "marks": "Marcas",
       "asTable": "Mostrar como tabela",
       "time": "Hora"
     },
@@ -2054,12 +2137,12 @@
     "exampleVisitors": "Visitantes",
     "examplePageviews": "Visualizações",
     "private": "Privado por padrão",
-    "privateItems": [
-      "Sem cookies e nada guardado no navegador.",
-      "O IP serve para achar o país e depois é descartado.",
-      "Um visitante é um hash que muda todo dia.",
-      "Bots são reconhecidos e contados à parte."
-    ],
+    "privateItems": {
+      "0": "Sem cookies e nada guardado no navegador.",
+      "1": "O IP serve para achar o país e depois é descartado.",
+      "2": "Um visitante é um hash que muda todo dia.",
+      "3": "Bots são reconhecidos e contados à parte."
+    },
     "noSource": "Ainda não há origem para Tráfego. Adicione uma para ver o código.",
     "cancel": "Cancelar",
     "empty": "Este produto ainda não tem origem. Adicione uma: ela ganha código e chave próprios.",
@@ -2402,6 +2485,8 @@
       "current": "Este período",
       "previous": "Período anterior",
       "emergency": "Emergência",
+      "deploy": "Deploy",
+      "marks": "Marcas",
       "asTable": "Mostrar como tabela",
       "time": "Hora"
     },
@@ -2625,28 +2710,28 @@
     "wontUse": "Não vou usar Erros neste produto",
     "example": "Como vai ficar",
     "exampleBadge": "Números inventados",
-    "exampleIssues": [
-      {
+    "exampleIssues": {
+      "0": {
         "title": "TypeError: Cannot read properties of undefined (reading ‘price’)",
         "meta": "CartTotal em app/checkout/page.tsx · 412 pessoas · desde a v2.14"
       },
-      {
+      "1": {
         "title": "ChunkLoadError: Loading chunk 512 failed",
         "meta": "webpack runtime · 201 pessoas · 12 dias"
       },
-      {
+      "2": {
         "title": "TimeoutError: database did not answer in 5 s",
         "meta": "OrdersController.Create · 61 pessoas · voltou na v3.2"
       }
-    ],
+    },
     "exampleNote": "Cada erro mostra a linha do código, o navegador, a release e quantas pessoas atingiu.",
     "private": "O que fica guardado",
-    "privateItems": [
-      "A pessoa é o usuário que seu app envia; sem ele, o hash diário do visitante.",
-      "O endereço IP nunca é guardado.",
-      "Um e-mail enviado como usuário fica só como hash; um id de usuário fica como veio.",
-      "Os erros ficam guardados por 90 dias."
-    ],
+    "privateItems": {
+      "0": "A pessoa é o usuário que seu app envia; sem ele, o hash diário do visitante.",
+      "1": "O endereço IP nunca é guardado.",
+      "2": "Um e-mail enviado como usuário fica só como hash; um id de usuário fica como veio.",
+      "3": "Os erros ficam guardados por 90 dias."
+    },
     "noSource": "Nenhuma origem envia erros ainda. Um dono ou administrador adiciona aqui.",
     "cancel": "Cancelar",
     "empty": "Este produto ainda não tem origem. Adicione uma: ela ganha um DSN próprio.",
@@ -2726,6 +2811,8 @@
       "current": "Este período",
       "previous": "Período anterior",
       "emergency": "Emergência",
+      "deploy": "Deploy",
+      "marks": "Marcas",
       "asTable": "Mostrar como tabela",
       "time": "Horário"
     },
@@ -2942,12 +3029,12 @@
     "wontUse": "Não vou usar Uso do produto neste produto",
     "noSource": "Nenhuma fonte envia eventos ainda. Um dono ou admin adiciona aqui.",
     "private": "Privado por padrão",
-    "privateItems": [
-      "Sem cookies, a menos que você ligue visitantes recorrentes.",
-      "Ids de pessoas ficam guardados como hash.",
-      "Propriedades que parecem e-mails ou documentos são descartadas na entrada.",
-      "O endereço IP nunca é guardado."
-    ],
+    "privateItems": {
+      "0": "Sem cookies, a menos que você ligue visitantes recorrentes.",
+      "1": "Ids de pessoas ficam guardados como hash.",
+      "2": "Propriedades que parecem e-mails ou documentos são descartadas na entrada.",
+      "3": "O endereço IP nunca é guardado."
+    },
     "funnelsTitle": "Funis e retenção",
     "funnelsBody": "Quando os eventos chegarem, monte um funil com quaisquer eventos em ordem (visitou → carrinho → pagou) e veja quem volta pela semana em que se cadastrou. Os dois funcionam por produto ou para um grupo.",
     "cancel": "Cancelar",
@@ -3754,60 +3841,60 @@
         "title": "Saiba do erro antes do cliente reclamar",
         "body": "Os erros do navegador e do servidor viram issues: o mesmo erro no mesmo lugar conta uma vez, com quantas pessoas ele atingiu e em qual versão começou. Leva uns 2 minutos.",
         "where": "Onde o código roda?",
-        "exampleTiles": [
-          {
+        "exampleTiles": {
+          "0": {
             "label": "Erros · 24h",
             "value": "214",
             "note": "↑ 38% vs ontem"
           },
-          {
+          "1": {
             "label": "Issues",
             "value": "12",
             "note": "2 novas"
           },
-          {
+          "2": {
             "label": "Pessoas",
             "value": "48",
             "note": "de 3.120 hoje"
           }
-        ],
-        "exampleIssues": [
-          {
+        },
+        "exampleIssues": {
+          "0": {
             "badge": "Nova",
             "title": "TypeError: Cannot read properties of undefined (reading ‘price’)",
             "meta": "CartTotal em app/checkout/page.tsx · 412 pessoas · desde a v2.14"
           },
-          {
+          "1": {
             "badge": "Voltou",
             "title": "TimeoutError: database did not answer in 5 s",
             "meta": "OrdersController.Create · 61 pessoas · voltou na v3.2"
           },
-          {
+          "2": {
             "badge": "",
             "title": "ChunkLoadError: Loading chunk 512 failed",
             "meta": "webpack runtime · 201 pessoas · há 12 dias"
           }
-        ],
+        },
         "exampleFile": "app/checkout/page.tsx:42",
-        "exampleCode": [
-          "41 │ const items = cart.items",
-          "42 │ const total = items.price * qty",
-          "43 │ return <Total value={total} />"
-        ],
-        "features": [
-          {
+        "exampleCode": {
+          "0": "41 │ const items = cart.items",
+          "1": "42 │ const total = items.price * qty",
+          "2": "43 │ return <Total value={total} />"
+        },
+        "features": {
+          "0": {
             "title": "Agrupado, não repetido",
             "body": "Mil vezes o mesmo erro é uma issue só, ordenada por quantas pessoas ele atinge."
           },
-          {
+          "1": {
             "title": "Aviso no seu canal",
             "body": "Pico de erros vira emergência. Issue nova pode mandar mensagem também, se você ligar."
           },
-          {
+          "2": {
             "title": "Privado por padrão",
             "body": "O IP nunca é guardado. E-mail vira hash. Erros ficam 90 dias."
           }
-        ],
+        },
         "name": "Erros",
         "what": "erros",
         "notes": {
@@ -3837,57 +3924,57 @@
         "canUse": "{source} já envia {areas}. A chave dela envia visitas também: adicione o script com ela.",
         "canUseScript": "",
         "example": {
-          "tiles": [
-            {
+          "tiles": {
+            "0": {
               "label": "Visitantes · 7d",
               "value": "3.120",
               "note": "↑ 12% vs semana passada"
             },
-            {
+            "1": {
               "label": "Visualizações",
               "value": "9.480",
               "note": "3,0 por visitante"
             },
-            {
+            "2": {
               "label": "Agora",
               "value": "14",
               "note": "nos últimos 5 minutos"
             }
-          ],
+          },
           "rowsTitle": "De onde vieram",
-          "rows": [
-            {
+          "rows": {
+            "0": {
               "label": "google",
               "value": "1.204"
             },
-            {
+            "1": {
               "label": "direto",
               "value": "860"
             },
-            {
+            "2": {
               "label": "instagram",
               "value": "312"
             },
-            {
+            "3": {
               "label": "newsletter (utm)",
               "value": "145"
             }
-          ]
+          }
         },
-        "features": [
-          {
+        "features": {
+          "0": {
             "title": "Privado por padrão",
             "body": "Sem cookie e nada guardado no navegador. O IP dá o país e é descartado."
           },
-          {
+          "1": {
             "title": "De onde veio cada visita",
             "body": "Busca, redes sociais, campanhas com UTM e a página que trouxe, por produto ou todos juntos."
           },
-          {
+          "2": {
             "title": "Robôs à parte",
             "body": "Robôs são reconhecidos e contados à parte, então os números são de pessoas."
           }
-        ],
+        },
         "waitingStatus": "Configurado · esperando a primeira visita",
         "waitingAction": "Abrir o código",
         "productsTitle": "Nenhum produto envia visitas ainda",
@@ -3909,53 +3996,53 @@
         "canUse": "{source} já envia {areas}. A chave dela envia eventos também, com uma chamada onde acontece.",
         "canUseScript": "{source} já tem o script do Octadash na página. Adicione uma chamada onde algo acontece, sem chave nova.",
         "example": {
-          "tiles": [
-            {
+          "tiles": {
+            "0": {
               "label": "Cadastros · 7d",
               "value": "214",
               "note": "normal para a semana"
             },
-            {
+            "1": {
               "label": "Pagaram",
               "value": "38",
               "note": "18% dos cadastros"
             },
-            {
+            "2": {
               "label": "Voltaram na semana 2",
               "value": "41%",
               "note": "dos cadastros do mês passado"
             }
-          ],
+          },
           "rowsTitle": "Funil",
-          "rows": [
-            {
+          "rows": {
+            "0": {
               "label": "Visitou",
               "value": "3.120"
             },
-            {
+            "1": {
               "label": "Cadastrou",
               "value": "214"
             },
-            {
+            "2": {
               "label": "Pagou",
               "value": "38"
             }
-          ]
+          }
         },
-        "features": [
-          {
+        "features": {
+          "0": {
             "title": "O normal de cada hora",
             "body": "Cada evento importante aprende o seu normal; se ele parar, vira emergência."
           },
-          {
+          "1": {
             "title": "Funis e retenção",
             "body": "Quaisquer eventos em ordem, e quem volta pela semana em que se cadastrou."
           },
-          {
+          "2": {
             "title": "Sem dado pessoal",
             "body": "Ids de pessoas ficam como hash. Propriedades que parecem e-mail são descartadas na entrada."
           }
-        ],
+        },
         "waitingStatus": "Configurado · esperando o primeiro evento",
         "waitingAction": "Abrir o código",
         "productsTitle": "Nenhum produto envia eventos ainda",
@@ -3976,53 +4063,53 @@
         "canUse": "{source} já envia {areas}. A chave dela envia linhas de log também.",
         "canUseScript": "",
         "example": {
-          "tiles": [
-            {
+          "tiles": {
+            "0": {
               "label": "Linhas · 24h",
               "value": "48.210",
               "note": "uns 120 MB por dia"
             },
-            {
+            "1": {
               "label": "Erros",
               "value": "37",
               "note": "12 ligados a uma issue"
             },
-            {
+            "2": {
               "label": "Serviços",
               "value": "3",
               "note": "api, worker, site"
             }
-          ],
+          },
           "rowsTitle": "Últimas linhas",
-          "rows": [
-            {
+          "rows": {
+            "0": {
               "label": "ERRO api",
               "value": "payment declined"
             },
-            {
+            "1": {
               "label": "AVISO worker",
               "value": "retry 2 of 5"
             },
-            {
+            "2": {
               "label": "INFO api",
               "value": "POST /orders 201"
             }
-          ]
+          }
         },
-        "features": [
-          {
+        "features": {
+          "0": {
             "title": "Busca como no Seq",
             "body": "Filtre por serviço, nível e qualquer campo, e salve as buscas que repete."
           },
-          {
+          "1": {
             "title": "Ligado aos erros",
             "body": "Uma linha com trace id abre o erro e a requisição a que pertence."
           },
-          {
+          "2": {
             "title": "Mascarado antes de guardar",
             "body": "Valores que parecem cartão, e-mail e chave são mascarados. Você escolhe quantos dias guardar."
           }
-        ],
+        },
         "waitingStatus": "Configurado · esperando a primeira linha",
         "waitingAction": "Abrir o código",
         "productsTitle": "Nenhum produto envia logs ainda",
@@ -4045,57 +4132,57 @@
         "noneAction": "Conectar",
         "options": "Ver contas e regras",
         "example": {
-          "tiles": [
-            {
+          "tiles": {
+            "0": {
               "label": "Receita · 30d",
               "value": "R$ 18,2 mil",
               "note": "↑ 9% vs mês passado"
             },
-            {
+            "1": {
               "label": "MRR",
               "value": "R$ 9.870",
               "note": "142 assinaturas"
             },
-            {
+            "2": {
               "label": "Falhas",
               "value": "3",
               "note": "R$ 297 para recuperar"
             }
-          ],
+          },
           "rowsTitle": "Últimos pagamentos",
-          "rows": [
-            {
+          "rows": {
+            "0": {
               "label": "Plano Pro · mensal",
               "value": "R$ 69"
             },
-            {
+            "1": {
               "label": "Pacote de 500 créditos",
               "value": "R$ 149"
             },
-            {
+            "2": {
               "label": "Plano Time · anual",
               "value": "R$ 1.490"
             },
-            {
+            "3": {
               "label": "Plano Pro · cartão recusado",
               "value": "R$ 69"
             }
-          ]
+          }
         },
-        "features": [
-          {
+        "features": {
+          "0": {
             "title": "Assinatura e venda avulsa",
             "body": "MRR e churn para assinaturas; receita e pacotes de créditos para vendas avulsas. O Octadash percebe sozinho qual é o caso."
           },
-          {
+          "1": {
             "title": "Uma conta, vários produtos",
             "body": "Uma conta Stripe pode servir vários produtos. Você diz quais pagamentos são de cada um."
           },
-          {
+          "2": {
             "title": "Só leitura",
             "body": "Usa chave restrita de leitura quando o gateway tem. Nada é cobrado ou estornado por aqui."
           }
-        ],
+        },
         "productsTitle": "Nenhum produto tem gateway conectado ainda",
         "productsBody": "Quando conectar, esta página soma a receita de todos na moeda da organização, e você compara os produtos lado a lado.",
         "more": "{count, plural, one {Mais # produto pode conectar um gateway} other {Mais # produtos podem conectar um gateway}}"
@@ -4126,57 +4213,57 @@
         "noneAction": "Conectar",
         "options": "Ver contas, divisões e orçamento",
         "example": {
-          "tiles": [
-            {
+          "tiles": {
+            "0": {
               "label": "Este mês",
               "value": "R$ 1.980",
               "note": "previsão R$ 2.160"
             },
-            {
+            "1": {
               "label": "IA hoje",
               "value": "R$ 64",
               "note": "1,1× a média"
             },
-            {
+            "2": {
               "label": "Margem",
               "value": "78%",
               "note": "contra Dinheiro"
             }
-          ],
+          },
           "rowsTitle": "Onde o dinheiro vai",
-          "rows": [
-            {
+          "rows": {
+            "0": {
               "label": "OpenAI",
               "value": "R$ 1.120"
             },
-            {
+            "1": {
               "label": "Anthropic",
               "value": "R$ 540"
             },
-            {
+            "2": {
               "label": "Servidor (conta fixa)",
               "value": "R$ 250"
             },
-            {
+            "3": {
               "label": "Domínio (anual, por mês)",
               "value": "R$ 70"
             }
-          ]
+          }
         },
-        "features": [
-          {
+        "features": {
+          "0": {
             "title": "Por produto",
             "body": "Uma conta de IA ou um servidor dividido entre produtos por projeto, por partes iguais ou por porcentagem."
           },
-          {
+          "1": {
             "title": "Orçamento do mês",
             "body": "A previsão do mês contra o orçamento de cada produto, para ver antes de passar."
           },
-          {
+          "2": {
             "title": "Margem",
             "body": "Custo contra a receita de Dinheiro: quanto sobra de cada produto."
           }
-        ],
+        },
         "productsTitle": "Nenhum produto tem custo conectado ainda",
         "productsBody": "Quando conectar, esta página soma o custo de todos e mostra a margem de cada produto contra Dinheiro.",
         "more": "{count, plural, one {Mais # produto pode conectar custos} other {Mais # produtos podem conectar custos}}",
@@ -4197,53 +4284,53 @@
         "noneRow": "Nenhum monitor",
         "noneAction": "Começar",
         "example": {
-          "tiles": [
-            {
+          "tiles": {
+            "0": {
               "label": "Últimos 30 dias",
               "value": "99,98%",
               "note": "9 min fora do ar"
             },
-            {
+            "1": {
               "label": "Resposta",
               "value": "182 ms",
               "note": "mediana"
             },
-            {
+            "2": {
               "label": "Certificado",
               "value": "64 dias",
               "note": "aviso antes de vencer"
             }
-          ],
+          },
           "rowsTitle": "Monitores",
-          "rows": [
-            {
+          "rows": {
+            "0": {
               "label": "Site · pagebird.com",
               "value": "No ar"
             },
-            {
+            "1": {
               "label": "API · /health",
               "value": "No ar"
             },
-            {
+            "2": {
               "label": "Backup noturno (heartbeat)",
               "value": "Chamou às 3:00"
             }
-          ]
+          }
         },
-        "features": [
-          {
+        "features": {
+          "0": {
             "title": "De fora e sem custo de banco",
             "body": "A checagem não acorda o banco do seu produto. Use um /health que responde sem consulta."
           },
-          {
+          "1": {
             "title": "Aviso que chega",
             "body": "Telegram, e-mail ou webhook. Uma emergência abre só depois de alguns minutos fora do ar, sem alarme por uma falha só."
           },
-          {
+          "2": {
             "title": "Tarefas agendadas",
             "body": "Heartbeat avisa quando um backup ou uma rotina não rodou no horário."
           }
-        ],
+        },
         "productsTitle": "Nenhum produto tem monitor ainda",
         "productsBody": "Comece pelo endereço do site de cada produto: leva um minuto. Depois adicione /health e heartbeats.",
         "more": "{count, plural, one {Mais # produto sem monitor} other {Mais # produtos sem monitor}}"
@@ -5010,6 +5097,85 @@
       "failed": "Falhou",
       "cancelled": "Cancelado",
       "none": "Nenhum deploy lido ainda"
+    }
+  },
+  "deploys": {
+    "sectionTitle": "Código e deploys",
+    "sectionIntro": "GitHub e Vercel avisam o Octadash quando um deploy entra no ar, e os gráficos, a linha do tempo e as emergências mostram isso.",
+    "infoLabel": "Sobre deploys",
+    "info": "Cada deploy de produção vira uma marca nos gráficos de Erros, Tráfego e Uso e na linha do tempo do produto. Quando os erros sobem logo depois de um, o Octadash diz que o deploy pode ter relação. Deploys do Coolify vêm da conexão dele; um CI ou o sentry-cli também podem mandar pela API.",
+    "docs": "Como funcionam os deploys",
+    "sectionEmpty": "Nenhum GitHub ou Vercel conectado. Conecte um para ver cada deploy nos gráficos.",
+    "platformHints": {
+      "github": "Status de deployment (ambientes do GitHub Actions, Vercel, Netlify, Render e outros informam) e releases publicadas. Funciona em qualquer plano do GitHub.",
+      "vercel": "Todo deployment da Vercel, por webhook da conta. Precisa de time Pro ou Enterprise; no Hobby, conecte o GitHub."
+    },
+    "connect": {
+      "button": "Conectar GitHub ou Vercel",
+      "title": "Conectar GitHub ou Vercel",
+      "body": "O Octadash cria um endereço de webhook para você. A próxima página diz onde colar.",
+      "platform": "Plataforma",
+      "name": "Nome (opcional)",
+      "nameHint": "Para diferenciar duas conexões, como duas organizações do GitHub.",
+      "submit": "Criar o webhook"
+    },
+    "columns": {
+      "connection": "Conexão",
+      "state": "Último webhook",
+      "targets": "Repositórios e projetos",
+      "target": "Nome",
+      "deploys": "Deploys",
+      "last": "Último deploy",
+      "product": "Produto"
+    },
+    "noSecret": "Esperando o secret",
+    "failing": "Com falha",
+    "heard": "Último webhook {time}",
+    "waiting": "Nenhum webhook recebido ainda",
+    "targetsCount": "{count, plural, =0 {Nenhum ainda} one {# visto, {owned} com produto} other {# vistos, {owned} com produto}}",
+    "back": "Integrações",
+    "pageIntro": "{platform} manda cada deploy para cá. Dê a cada {word} o produto dele para os deploys aparecerem nesse produto.",
+    "secret": {
+      "paste": "Colar o secret da Vercel",
+      "change": "Trocar secret",
+      "title": "Secret do webhook da Vercel",
+      "body": "A Vercel mostra uma vez só, logo depois de criar o webhook. O Octadash usa para conferir que cada webhook veio da Vercel.",
+      "label": "Secret",
+      "hint": "Guardado criptografado. Não aparece de novo aqui.",
+      "submit": "Salvar secret",
+      "infoLabel": "Sobre o secret",
+      "githubInfo": "O GitHub assina cada webhook com este secret, e assim o Octadash sabe que veio do GitHub. Cole no campo Secret do webhook. Só donos e admins veem.",
+      "why": "Enquanto não for salvo, o Octadash recusa os webhooks da Vercel, porque não consegue conferir que vieram dela."
+    },
+    "remove": "Remover",
+    "removeTitle": "Remover {name}?",
+    "removeBody": "O endereço do webhook para de funcionar e os deploys que ele trouxe saem dos gráficos. Apague o webhook na plataforma também.",
+    "removeConfirm": "Remover conexão",
+    "setupTitle": "Como criar o webhook em {platform}",
+    "guideLink": "Ver o guia de {platform}",
+    "hookUrl": "Endereço do webhook",
+    "targetsTitle": "O que ele publica",
+    "targetsEmptyTitle": "Nenhum {word} ainda",
+    "targetsEmptyBody": "Cada {word} aparece aqui com o primeiro webhook. O GitHub manda um teste (ping) assim que o webhook é salvo.",
+    "productsHint": "Deploys de um {word} sem produto ficam guardados, mas não aparecem em lugar nenhum. Escolher o produto também passa para ele os deploys antigos.",
+    "productLabel": "Produto de {name}",
+    "noProduct": "Sem produto",
+    "recentTitle": "Últimos deploys",
+    "noEnvironment": "sem ambiente",
+    "statuses": {
+      "queued": "Na fila",
+      "running": "Rodando",
+      "finished": "No ar",
+      "failed": "Falhou",
+      "cancelled": "Cancelado"
+    },
+    "open": "Abrir",
+    "errors": {
+      "platform": "Escolha GitHub ou Vercel.",
+      "notFound": "Esta conexão não existe mais.",
+      "product": "Produto não encontrado.",
+      "secret": "Cole o secret inteiro que a Vercel mostrou (pelo menos 16 caracteres, sem espaços).",
+      "target": "Este repositório ou projeto ainda não está nesta conexão."
     }
   },
   "accounts": {
@@ -6383,6 +6549,11 @@
       "notFound": "Esta manutenção não existe mais."
     }
   },
+  "twoStepGate": {
+    "title": "Ative o login em duas etapas",
+    "intro": "{org} pede que todo mundo entre com duas etapas. Adicione uma passkey ou ative o código de um app autenticador aqui embaixo; o painel abre assim que um deles estiver ativo.",
+    "signOut": "Sair"
+  },
   "audit": {
     "title": "Registro de auditoria",
     "intro": "Quem mudou o quê nesta organização: regras, monitores, canais, membros, chaves e tokens, produtos, emergências pegas ou fechadas, erros resolvidos e dados exportados. O que um app de IA ou a API mudou aparece com a etiqueta. Só donos e admins veem esta página.",
@@ -6391,7 +6562,7 @@
     "everyone": "Todos",
     "item": "O quê",
     "itemInfoLabel": "Sobre o que foi mudado",
-    "itemInfo": "O tipo de coisa mudada. Regras de alerta incluem alertas de evento e de métrica, buscas de log salvas, eventos-chave e funis; chaves incluem tokens de API, apps de IA, links de TV e locais de checagem.",
+    "itemInfo": "O tipo de coisa mudada. Regras de alerta incluem alertas de evento e de métrica, buscas de log salvas, eventos-chave e funis; chaves incluem tokens de API, apps de IA, links de TV e locais de checagem. Plantão inclui escalas, substituições e políticas de escalonamento.",
     "everything": "Tudo",
     "product": "Produto",
     "allProducts": "Todos os produtos",
@@ -6443,7 +6614,9 @@
       "data": "Dados",
       "security": "Segurança",
       "account": "Própria conta",
-      "status": "Páginas de status"
+      "status": "Páginas de status",
+      "oncall": "Plantão",
+      "deploy": "Deploys"
     },
     "verbs": {
       "create": "Criou",
@@ -6469,6 +6642,417 @@
       "disable": "Desligou",
       "revoke": "Revogou",
       "approve": "Aprovou"
+    }
+  },
+  "onCall": {
+    "title": "Plantão",
+    "intro": "Quem recebe as emergências e quando, e quem é chamado, passo a passo, quando ninguém assume. Sem política, as emergências vão só para os canais das regras.",
+    "errors": {
+      "name": "Dê um nome de até 80 caracteres.",
+      "timeZone": "Escolha um fuso horário da lista.",
+      "members": "Coloque pelo menos uma pessoa no rodízio.",
+      "notMember": "Todos precisam ser membros desta organização.",
+      "shiftDays": "Um turno dura de 1 a 28 dias.",
+      "startsOn": "Escolha o dia em que começa o primeiro turno.",
+      "handoffTime": "Escreva o horário da troca como HH:MM.",
+      "notFound": "Foi apagado enquanto isso. Recarregue a página.",
+      "onlyYou": "Membros só podem colocar a si mesmos. Dono ou admin pode fazer por outras pessoas.",
+      "when": "Escolha quando começa e quando termina.",
+      "order": "O fim precisa vir depois do começo.",
+      "tooLong": "Uma substituição dura no máximo 92 dias. Para mais tempo, mude o rodízio.",
+      "tooManySteps": "Uma política tem no máximo 10 passos.",
+      "noSteps": "Coloque pelo menos um passo.",
+      "emptyStep": "Cada passo precisa chamar alguém: plantão, pessoa ou canal.",
+      "unknownTarget": "Uma escala, pessoa ou canal de um passo não existe mais. Recarregue a página.",
+      "repeat": "Repetir de 0 a 9 vezes.",
+      "noScope": "Escolha pelo menos um produto ou grupo, ou marque todos os produtos."
+    },
+    "schedules": {
+      "title": "Escalas",
+      "new": "Nova escala",
+      "emptyTitle": "Nenhuma escala ainda",
+      "empty": "Uma escala diz quem está de plantão em cada dia ou semana: as pessoas revezam, trocam em um horário fixo e qualquer um pode cobrir um trecho. As políticas abaixo chamam quem está de plantão.",
+      "emptyMember": "Um dono ou admin pode criar uma escala: as pessoas revezam o plantão e as políticas chamam quem está de plantão.",
+      "rule": "Turnos de {days, plural, one {# dia} other {# dias}}, troca às {time} ({zone})",
+      "edit": "Editar",
+      "editLabel": "Editar escala {name}",
+      "now": "De plantão agora: {name}, até {until}.",
+      "nowCovering": "De plantão agora: {name}, cobrindo até {until}.",
+      "nobodyInRotation": "Ninguém de plantão: todos do rodízio saíram da organização. Edite para colocar pessoas.",
+      "notStarted": "Ninguém ainda: o primeiro turno começa em {date} às {time}.",
+      "order": "Rodízio",
+      "left": "saiu",
+      "next": "Próximos",
+      "noNext": "Mais nada nas próximas 4 semanas.",
+      "covering": "cobrindo",
+      "overrides": "Substituições",
+      "override": "{name}, de {from} a {to}"
+    },
+    "schedule": {
+      "newTitle": "Nova escala",
+      "editTitle": "Editar {name}",
+      "intro": "As pessoas revezam nesta ordem. Quem está no turno é chamado pelas políticas que usam esta escala.",
+      "name": "Nome",
+      "nameHint": "Como Principal, Backend ou Fins de semana.",
+      "members": "Pessoas, na ordem do rodízio",
+      "membersHint": "A primeira pessoa pega o primeiro turno. Quem sai da organização é pulado.",
+      "membersEmpty": "Ninguém ainda. Coloque pessoas abaixo.",
+      "leftPerson": "Alguém que saiu",
+      "moveUp": "Subir {name}",
+      "moveDown": "Descer {name}",
+      "remove": "Tirar {name}",
+      "addPerson": "Colocar",
+      "choosePerson": "Escolha uma pessoa",
+      "shiftDays": "Cada turno dura (dias)",
+      "shiftDaysHint": "1 para diário, 7 para semanal.",
+      "shiftDaysInfoLabel": "Sobre turnos",
+      "shiftDaysInfo": "Quando um turno acaba, a próxima pessoa da lista assume, e depois da última volta para a primeira. Para trocar um dia ou cobrir férias, use uma substituição em vez de mudar a ordem.",
+      "handoffTime": "Troca às",
+      "handoffTimeHint": "No fuso da escala, em todo turno.",
+      "startsOn": "Primeiro turno começa em",
+      "startsOnHint": "Um dia no passado também serve: os turnos contam a partir dele.",
+      "timeZone": "Fuso horário",
+      "timeZoneHint": "Os horários de troca seguem este fuso, horário de verão incluído.",
+      "save": "Salvar",
+      "create": "Criar escala"
+    },
+    "override": {
+      "trigger": "Substituir",
+      "label": "Colocar uma substituição em {name}",
+      "title": "Cobrir parte de {name}",
+      "intro": "Esta pessoa fica de plantão neste trecho no lugar de quem está no turno. Horários em {zone}.",
+      "who": "Quem cobre",
+      "onlyYou": "Você ficará de plantão neste trecho.",
+      "from": "De",
+      "to": "Até",
+      "note": "Observação",
+      "noteHint": "Opcional, como \"Troca com o Bruno\".",
+      "save": "Colocar substituição"
+    },
+    "delete": {
+      "schedule": {
+        "trigger": "Apagar",
+        "label": "Apagar escala {name}",
+        "title": "Apagar {name}?",
+        "body": "Os turnos e substituições somem. Passos de política que chamam quem está de plantão aqui deixam de chamar alguém dela."
+      },
+      "policy": {
+        "trigger": "Apagar",
+        "label": "Apagar política {name}",
+        "title": "Apagar {name}?",
+        "body": "As emergências que ela está escalando param de escalar. Os canais continuam recebendo as mensagens das regras."
+      },
+      "override": {
+        "trigger": "Tirar",
+        "label": "Tirar a substituição de {name}",
+        "title": "Tirar a substituição de {name}?",
+        "body": "O turno volta para quem é dele."
+      }
+    },
+    "policies": {
+      "title": "Políticas de escalonamento",
+      "intro": "Quando uma emergência abre e a mensagem dela sai, a política do produto chama pessoas passo a passo até alguém assumir (\"Estou cuidando\"). Sinais nunca chamam ninguém.",
+      "new": "Nova política",
+      "noEmail": "As pessoas são chamadas por e-mail, pelo canal de e-mail da organização, e ainda não há nenhum. <link>Crie um canal de e-mail</link> para as chamadas chegarem.",
+      "emptyTitle": "Nenhuma política de escalonamento",
+      "empty": "Sem política, as emergências vão só para os canais das regras, como hoje. Uma política chama quem está de plantão, depois outra pessoa se ninguém assumir em alguns minutos, e pode repetir.",
+      "off": "Desligada",
+      "coversAll": "Todos os produtos",
+      "coversSome": "Vale para: {list}",
+      "edit": "Editar",
+      "editLabel": "Editar política {name}",
+      "step": "{n}. Chamar {who}{last, select, yes {. Depois esperar {minutes} min antes de desistir ou recomeçar.} other {. Se ninguém assumir em {minutes} min, seguir.}}",
+      "onCallIn": "quem está de plantão em {name}",
+      "repeats": "Roda de novo {count, plural, one {uma vez} other {# vezes}} quando ninguém assume."
+    },
+    "policy": {
+      "newTitle": "Nova política de escalonamento",
+      "editTitle": "Editar {name}",
+      "intro": "Cada passo chama pessoas e canais e espera alguém assumir a emergência antes do próximo passo. Assumir para as chamadas.",
+      "name": "Nome",
+      "nameHint": "Como Padrão ou Pagamentos.",
+      "covers": "Vale para",
+      "coversAll": "Todos os produtos",
+      "coversSome": "Produtos e grupos escolhidos",
+      "groups": "Grupos",
+      "products": "Produtos",
+      "coversHint": "Um produto usa a política que o escolhe, senão a de um grupo em que ele está, senão a de todos os produtos.",
+      "steps": "Passos",
+      "firstStep": "Primeiro, assim que a emergência for avisada",
+      "nextStep": "Passo {n}",
+      "removeStep": "Tirar passo",
+      "oncallIn": "Quem está de plantão em",
+      "people": "Pessoas",
+      "channels": "Canais",
+      "wait": "Se ninguém assumir em",
+      "waitLast": "Depois do último passo, esperar",
+      "minutes": "minutos",
+      "addStep": "Colocar passo",
+      "repeat": "Rodar de novo",
+      "repeatHint": "Quantas vezes a lista inteira roda de novo enquanto ninguém assume.",
+      "repeatInfoLabel": "Sobre rodar de novo",
+      "repeatInfo": "Depois do último passo e da espera dele, a política recomeça do primeiro passo, este número de vezes. Depois para e a linha do tempo da emergência diz que ninguém assumiu. A emergência continua aberta em qualquer caso.",
+      "enabled": "Ligada",
+      "save": "Salvar",
+      "create": "Criar política"
+    },
+    "calendar": {
+      "title": "Sua agenda",
+      "intro": "Assine os seus turnos no Google Agenda, no Calendário da Apple ou no Outlook. Eles se atualizam sozinhos quando a escala muda.",
+      "none": "Nenhum link ainda.",
+      "active": "Seu link funciona. Crie um novo se o perdeu: o antigo para.",
+      "make": "Criar o link da minha agenda",
+      "newLink": "Criar um link novo",
+      "stop": "Parar o link",
+      "once": "Copie agora: ele aparece uma vez só.",
+      "link": "Link da agenda",
+      "how": "No app de agenda, adicione uma agenda \"Por URL\" (Google), \"Nova assinatura\" (Apple) ou \"Assinar da web\" (Outlook) e cole. Quem tiver o link vê os seus turnos, então guarde com você."
+    }
+  },
+  "notifications": {
+    "title": "Notificações",
+    "intro": "O que chega até você, e por onde. Os canais da equipe continuam recebendo o que as regras de alerta mandam; isto vem além disso, só para você.",
+    "whatTitle": "O que chega até você",
+    "caption": "Assuntos por destino: marque por onde cada assunto chega até você.",
+    "topic": "Assunto",
+    "by": "{topic} por {destination}",
+    "yourEmail": "E-mail ({email})",
+    "about": "Sobre {name}",
+    "topics": {
+      "emergency": {
+        "label": "Emergências",
+        "hint": "Site fora do ar, pico de erros, pagamentos falhando.",
+        "info": "Os alertas vermelhos: algo quebrou agora e precisa de alguém. Marque para receber você mesmo, mesmo com o canal da equipe silenciado no celular."
+      },
+      "signal": {
+        "label": "Sinais",
+        "hint": "Vale olhar hoje, sem urgência.",
+        "info": "Alertas amarelos, como certificado perto de vencer ou cadastros abaixo do normal. A maioria deixa isso para o canal da equipe."
+      },
+      "notice": {
+        "label": "Erros novos",
+        "hint": "Um erro nunca visto antes.",
+        "info": "Chega uma vez por grupo de erro novo. Útil para quem cuida do código de alguns produtos."
+      },
+      "summary": {
+        "label": "Resumo diário",
+        "hint": "O dia anterior por produto, no horário da organização.",
+        "info": "O mesmo resumo da equipe, só com os produtos escolhidos abaixo. Sai no horário definido em Regras de alerta, mesmo com o resumo da equipe desligado."
+      },
+      "mention": {
+        "label": "Menções",
+        "hint": "Alguém citou você em um comentário.",
+        "info": "Quando alguém da equipe escreve @seu nome em um erro ou emergência, para você saber que precisam de você. Ligado por e-mail, a não ser que você desligue."
+      },
+      "page": {
+        "label": "Chamados do plantão",
+        "hint": "A escala de plantão chama você.",
+        "info": "Quando você está de plantão e chega uma emergência, ou quando ela é escalada para você. Ligado por e-mail, a não ser que você mude; adicione um chat do Telegram para ser acordado mais rápido. Com tudo desmarcado, ainda vai para o seu e-mail."
+      }
+    },
+    "scope": "Produtos",
+    "every": "Todos os produtos",
+    "some": "Só alguns",
+    "pickProducts": "Produtos que você acompanha",
+    "save": "Salvar",
+    "saved": "Salvo.",
+    "noMailer": "O e-mail ainda não é enviado porque a organização não tem canal de e-mail. Um dono ou admin pode adicionar em <link>Canais</link>.",
+    "channelsTitle": "Seus canais",
+    "channelIntro": "Um canal só seu. Ele recebe só o que você marcar acima, nunca os alertas da equipe.",
+    "addChannel": "Adicionar canal seu",
+    "emptyTitle": "Nenhum canal seu",
+    "emptyBody": "Seu e-mail já funciona. Adicione seu chat do Telegram ou um webhook para receber alertas lá, separado dos canais da equipe.",
+    "deleteBody": "Nada mais vai para ele. Os assuntos que usavam ele mantêm suas outras escolhas."
+  },
+  "comments": {
+    "title": "{count, plural, =0 {Comentários} one {# comentário} other {# comentários}}",
+    "empty": "Nenhum comentário ainda. Escreva o que você achou ou quem deve olhar, e cite a pessoa para ela saber.",
+    "placeholder": "Escreva um comentário. @Nome cita alguém.",
+    "add": "Comentar",
+    "delete": "Apagar",
+    "mentioned": "Avisados: {names}",
+    "write": "Escreva o comentário.",
+    "tooLong": "Use menos de {max} caracteres.",
+    "gone": "Este comentário ou erro não existe mais.",
+    "mention": {
+      "trigger": "Avisar",
+      "picked": "Avisar (#)",
+      "heading": "Quem fica sabendo",
+      "hint": "Do jeito que cada pessoa escolheu em Notificações; por e-mail por padrão."
+    },
+    "mail": {
+      "title": "{author} citou você em {where}",
+      "body": "{author} escreveu:\n\n{body}"
+    }
+  },
+  "incidents": {
+    "title": "Incidentes",
+    "intro": "Toda emergência e todo sinal de todos os produtos que começaram no período, quanto tempo levou até alguém assumir e quanto durou. Abra um à mão para o que nenhuma checagem vê.",
+    "introGroup": "Toda emergência e todo sinal de {group} que começaram no período, quanto tempo levou até alguém assumir e quanto durou. Abra um à mão para o que nenhuma checagem vê.",
+    "introOne": "Toda emergência e todo sinal de {product} que começaram no período, quanto tempo levou até alguém assumir e quanto durou. Abra um à mão para o que nenhuma checagem vê.",
+    "numbers": "Números {period}",
+    "infoLabel": "O que significa",
+    "tiles": {
+      "count": "Incidentes",
+      "countNote": "{emergencies, plural, one {# emergência} other {# emergências}}, {signals, plural, one {# sinal} other {# sinais}}",
+      "mtta": "Tempo até assumir (MTTA)",
+      "mttaNote": "Média dos {taken} de {count} que alguém assumiu",
+      "mttaInfo": "Tempo médio até reconhecer. Conta do momento em que o time foi avisado (depois da espera da regra) até o primeiro “Estou cuidando”, pelo painel, por um botão no chat ou pelo MCP. Só entram os incidentes que alguém assumiu. Quanto menor, mais rápido o time reage; as políticas de escalonamento em Configurações › Plantão ajudam à noite.",
+      "mttr": "Tempo até acabar (MTTR)",
+      "mttrNote": "{resolved} encerrados, {open} ainda abertos",
+      "mttrInfo": "Tempo médio até resolver. Conta do início do incidente até o fim, quando a checagem voltou a passar ou alguém encerrou. Só entram os que acabaram; os abertos aparecem ao lado.",
+      "nobody": "Ninguém assumiu",
+      "nobodyNote": "Acabaram ou seguem abertos sem um “Estou cuidando”"
+    },
+    "by": {
+      "product": "Por produto",
+      "group": "Por grupo",
+      "person": "Por quem assumiu primeiro",
+      "level": "Por gravidade"
+    },
+    "columns": {
+      "product": "Produto",
+      "group": "Grupo",
+      "person": "Pessoa",
+      "level": "Gravidade",
+      "count": "Incidentes",
+      "taken": "Assumidos",
+      "mtta": "MTTA",
+      "mttr": "MTTR",
+      "started": "Começou",
+      "what": "O quê",
+      "tookIt": "Quem assumiu",
+      "lasted": "Durou"
+    },
+    "levels": {
+      "emergency": "Emergência",
+      "signal": "Sinal"
+    },
+    "nobody": "Ninguém",
+    "someoneWhoLeft": "Alguém que saiu",
+    "tookAfter": "{name}, depois de {after}",
+    "stillOpen": "Ainda aberto",
+    "list": {
+      "title": "Incidentes do período",
+      "latest": "Os {shown} mais recentes de {count}."
+    },
+    "empty": {
+      "title": "Nenhum incidente {period}",
+      "body": "As emergências e os sinais que as checagens levantam aparecem aqui, com quanto tempo levou até alguém assumir e quanto duraram. Quando algo dá errado e nenhuma checagem vê, como um cliente avisando de um problema, abra um incidente à mão. O time é avisado nos canais e o escalonamento roda como em qualquer emergência."
+    },
+    "open": {
+      "button": "Abrir incidente",
+      "title": "Abrir um incidente",
+      "intro": "Para o que nenhuma checagem vê, como um cliente avisando de um problema, um parceiro fora do ar ou um pagamento que deu errado. O time é avisado nos canais na hora, e ele só acaba quando alguém encerra.",
+      "product": "Produto",
+      "pickProduct": "Escolha um produto",
+      "what": "O que está acontecendo",
+      "whatHint": "Curto, como uma manchete: “Checkout cobrando duas vezes”.",
+      "details": "Detalhes",
+      "detailsHint": "Opcional. O que você sabe até agora; vai junto na mensagem.",
+      "level": "Gravidade",
+      "levels": {
+        "emergency": "Emergência",
+        "signal": "Sinal"
+      },
+      "levelsHint": {
+        "emergency": "Aparece na faixa para todos, avisa nos canais e escala pela política de plantão até alguém assumir.",
+        "signal": "Fica registrado e aparece aqui, sem faixa nem mensagens."
+      },
+      "take": "Estou cuidando",
+      "takeHint": "Você assume agora e ninguém é chamado. Desmarque para chamar quem está de plantão.",
+      "submit": "Abrir incidente",
+      "errors": {
+        "product": "Escolha um dos seus produtos.",
+        "title": "Escreva o que está acontecendo.",
+        "titleTooLong": "Use até {max} caracteres no título.",
+        "descriptionTooLong": "Use até {max} caracteres nos detalhes."
+      }
+    }
+  },
+  "sso": {
+    "title": "Login único (SSO)",
+    "intro": "Quem tem e-mail nos domínios de {org} entra com o provedor de identidade da empresa (OpenID Connect): Okta, Microsoft Entra ID, Google Workspace, Keycloak, Authentik e outros.",
+    "emptyTitle": "Sem login único ainda",
+    "emptyBody": "Com o login único, o provedor de identidade da empresa decide quem entra. Quem tem e-mail nos seus domínios entra com a conta de trabalho, quem é novo entra na organização sozinho e quem sai da empresa perde o acesso quando o provedor fecha a conta.",
+    "steps": {
+      "app": "No provedor de identidade, crie um app OpenID Connect (web, authorization code) com o endereço de retorno mostrado no próximo passo.",
+      "form": "Cole aqui o endereço do emissor, o client ID, o client secret e os domínios de e-mail que ele cobre.",
+      "dns": "Prove cada domínio com um registro TXT no DNS. O login único começa assim que o registro é encontrado."
+    },
+    "setUp": "Configurar login único",
+    "setUpTitle": "Configurar login único",
+    "editTitle": "Alterar login único",
+    "edit": "Alterar",
+    "dialogIntro": "Crie antes o app no provedor de identidade, com este endereço de retorno, e depois preencha o que ele mostrar.",
+    "callback": "Endereço de retorno",
+    "callbackHint": "Informe ao provedor de identidade como redirect URI (retorno do login).",
+    "issuer": "Endereço do emissor",
+    "issuerHint": "O Octadash lê a configuração neste endereço seguido de /.well-known/openid-configuration.",
+    "issuerInfoLabel": "Sobre o endereço do emissor",
+    "issuerInfo": "O endereço que identifica o provedor de identidade, mostrado na página do app como Issuer, Authority ou OpenID configuration. Okta: https://sua-empresa.okta.com. Microsoft Entra ID: https://login.microsoftonline.com/<id do tenant>/v2.0. Google: https://accounts.google.com. Keycloak: https://<host>/realms/<realm>.",
+    "clientId": "Client ID",
+    "clientSecret": "Client secret",
+    "clientSecretKeep": "Deixe vazio para manter o segredo salvo. Ele nunca aparece de novo.",
+    "domains": "Domínios de e-mail",
+    "domainsHint": "Separe vários com vírgula. Subdomínios entram junto.",
+    "domainsInfoLabel": "Sobre os domínios de e-mail",
+    "domainsInfo": "Quem tem e-mail nesses domínios entra por este provedor. Cada domínio é de uma organização só e precisa ser provado com um registro no DNS, para ninguém tomar endereços que não são seus. Serviços de e-mail compartilhados, como gmail.com, não podem ser usados.",
+    "role": "Papel de quem é novo",
+    "roleInfoLabel": "Sobre o papel de quem é novo",
+    "roleInfo": "Quem entra pela primeira vez passa a fazer parte desta organização com este papel. Quem já está na organização mantém o seu, e um dono pode mudar o papel de qualquer pessoa em Membros.",
+    "save": "Salvar",
+    "providerTitle": "Provedor de identidade",
+    "state": "Situação",
+    "statusOn": "Ligado",
+    "statusWaiting": "Esperando o registro no DNS",
+    "dnsTitle": "Provar os domínios de e-mail",
+    "dnsInfoLabel": "Por que um registro no DNS",
+    "dnsInfo": "Só quem controla um domínio consegue criar um registro nele. É essa prova que deixa o login único criar contas para os endereços do domínio e chegar às contas que já usam esses endereços.",
+    "dnsBody": "Crie este registro no DNS {count, plural, one {do domínio} other {de cada domínio}}, onde os registros do seu domínio são gerenciados. Pode levar alguns minutos para aparecer. Ninguém entra pelo login único antes de ele ser encontrado.",
+    "dnsType": "Tipo",
+    "dnsName": "{count, plural, one {Nome} other {Nomes}}",
+    "dnsValue": "Valor",
+    "check": "Conferir DNS",
+    "verifiedNow": "Encontrado. O login único está ligado.",
+    "notFound": "O registro ainda não aparece em {domains}. Confira o nome e o valor, espere alguns minutos e tente de novo.",
+    "howTitle": "Como as pessoas entram",
+    "how": {
+      "button": "A tela de login mostra Continuar com SSO. A pessoa digita o e-mail de trabalho e vai para o provedor de identidade.",
+      "new": "Quem tem e-mail nos seus domínios e entra pela primeira vez ganha uma conta e passa a fazer parte desta organização como {role}.",
+      "existing": "Quem já tem conta com o mesmo e-mail chega nessa conta, com o papel que já tem.",
+      "secondStep": "O provedor de identidade pede a senha e a segunda etapa dele. O código de duas etapas do Octadash vale para o login com senha."
+    },
+    "offTitle": "Desligar",
+    "off": "Desligar o login único",
+    "offConfirm": "Desligar o login único?",
+    "offBody": "As pessoas mantêm a conta e o lugar na organização, mas não entram mais pelo provedor de identidade. Quem nunca criou senha precisa de uma passkey, do Google, do GitHub ou de um convite novo para entrar.",
+    "errors": {
+      "generic": "Não deu para salvar. Tente de novo.",
+      "invalid_domain": "“{detail}” não é um domínio de e-mail.",
+      "shared_domain": "{detail} é um serviço de e-mail compartilhado: os endereços são de muita gente.",
+      "domain_taken": "{detail} já entra por outra organização.",
+      "invalid_issuer": "O emissor precisa ser um endereço https, e o client ID é obrigatório.",
+      "private_issuer": "{detail} está em uma rede privada. Para usar um provedor de identidade dentro da sua rede, inclua o endereço em OCTADASH_SSO_TRUSTED_ORIGINS.",
+      "discovery_failed": "Não deu para ler a configuração OpenID de {detail}. Confira o endereço do emissor.",
+      "secret_required": "Informe o client secret.",
+      "not_found": "Esta organização ainda não tem login único."
+    },
+    "signIn": {
+      "title": "Entrar com SSO",
+      "intro": "O provedor de identidade da sua empresa confirma quem você é.",
+      "email": "E-mail de trabalho",
+      "emailHint": "O domínio dele decide onde você entra.",
+      "continue": "Continuar",
+      "back": "Entrar de outro jeito",
+      "checkEmail": "Digite seu e-mail de trabalho.",
+      "noProvider": "Não há login único para o domínio deste e-mail. Entre de outro jeito.",
+      "errors": {
+        "generic": "O provedor de identidade não concluiu o login. Tente de novo ou entre de outro jeito.",
+        "sso_email_outside_domain": "O provedor de identidade respondeu com um e-mail fora dos domínios do login único.",
+        "sso_account_unconfirmed": "Existe uma conta com este e-mail que nunca foi confirmada, então o login único não pode chegar nela. Entre com a senha dela.",
+        "signup_disabled": "Este provedor de identidade não pode criar contas novas."
+      }
     }
   },
   "chatButtons": {

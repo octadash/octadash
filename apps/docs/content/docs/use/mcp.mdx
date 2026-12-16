@@ -132,6 +132,8 @@ the assistant sees.
 | `issue_details`    | Errors: read | One issue with its newest event: exception chain and stack trace, the last breadcrumbs, tags, release and browser. |
 | `list_source_maps` | Errors: read | The source map uploads of a product's builds (release, maps, files, uploaded, last used) and the variables a build needs to upload. |
 | `delete_source_map` | Errors: write and delete | Removes one upload: errors from that build stop showing the source. |
+| `deploys`          | Errors: read | Deploys from every source (GitHub, Vercel, Coolify, sentry-cli, `record_deploy`), newest first: status, environment, whether it is production, version, commit, message, author and link; plus the GitHub and Vercel connections with the product of each repository or project. |
+| `record_deploy`    | Errors: write | Records a deploy from a CI or a script (`POST /api/v1/record_deploy`); the same `id` moves the same deploy. |
 | `money`            | Money: read | Revenue, MRR, new subscriptions, churn and failed charges for a period (or `from` and `to` days) against the one before, per product, with the latest payments, and how MRR moved (`mrrMovements`, churn voluntary and involuntary). |
 | `costs`            | Costs: read | Spend, revenue and margin for a period (or `from` and `to` days) against the one before, the month's forecast against budgets, AI today, per product and provider. |
 | `ai_usage`         | Costs: read | Model calls the products reported (OpenTelemetry `gen_ai`, PostHog AI events): calls, tokens and cost per product and model over the last days. |
@@ -159,6 +161,9 @@ the assistant sees.
 | `set_container_product` | Monitors: write | Gives apps, services or databases of a platform their product (or none), as the picker on the connection page. |
 | `set_store_app_product` | Traffic: write | Gives App Store Connect apps their product (or none), as the picker on the account page, and asks Apple for their reports. |
 | `set_play_app_product` | Traffic: write | Gives Google Play apps their product (or none), as the picker on the account page; they are read at the next read. |
+| `connect_deploys`  | Settings: write | Makes the webhook address GitHub or Vercel sends deploys to and answers with the connection's page, where the secret is shown or pasted. |
+| `set_deploy_target_product` | Settings: write | Gives a GitHub repository or a Vercel project its product (or none), with its past deploys, as the picker on the connection page. |
+| `remove_deploy_connection` | Settings: write and delete | Removes a GitHub or Vercel connection with the deploys it brought. |
 | `delete_monitor`   | Monitors: write and delete | Stops and deletes a monitor. |
 | `list_status_pages` | Monitors: read | The public status pages: what each covers (a product or a group), address, own domain, published or draft, the systems shown (each a monitor under a public name) and open incidents; with `page`, its incidents of the last 90 days with every update. |
 | `save_status_page` | Monitors: write | Creates a status page for a product or a group (a draft with every monitor) or changes one: title, text under the title, language, address, own domain, published, and the systems shown with their public names and sections. |
@@ -181,9 +186,20 @@ the assistant sees.
 | `set_service_watch` | Alerts: write | How Service went quiet watches one service of a product: `auto`, `off` (it logs only when it starts or fails) or `fixed` minutes. |
 | `set_daily_summary` | Alerts: write | Turns the daily summary on or off, its hour and its channels. |
 | `take_emergencies` | Alerts: write | "I'm on it" on open emergencies, as you. |
-| `add_emergency_note` | Alerts: write | A note on an emergency's timeline, as you. |
+| `add_emergency_note` | Alerts: write | A note on an emergency's timeline, as you; `mention` tells members (see [Comments and mentions](/use/team#comments-and-mentions)). |
 | `close_emergency`  | Alerts: write | "Close anyway", with why. |
+| `on_call` | Alerts: read | Each on-call schedule (rotation, who is on call now and until when, next turns, overrides) and each escalation policy (what it covers, who each step calls, the waits). See [On call](/use/on-call). |
+| `save_schedule` | Alerts: write | Creates or changes a schedule: people in turn order, turn length, handover time and time zone, first day. |
+| `add_override` | Alerts: write | Someone covers part of a schedule, from one moment to another. |
+| `delete_schedule`, `delete_override` | Alerts: write and delete | Deletes a schedule (with its overrides) or one override. |
+| `save_escalation_policy` | Alerts: write | Creates or changes an escalation policy: products and groups it covers, steps (on call, people, channels, minutes to wait) and how many times it runs again. |
+| `delete_escalation_policy` | Alerts: write and delete | Deletes a policy; the emergencies it was escalating stop escalating. |
+| `incidents` | Alerts: read | Every emergency and signal of a period with MTTA and MTTR, overall and by product, group, person who took it first and severity, and the latest ones. |
+| `open_incident` | Alerts: write | Opens an incident by hand on a product (emergency or signal), told and escalated like any emergency unless you take it. |
 | `update_issue`     | Errors: write | Resolve, resolve in next release, ignore (until more events, more people, a day or never), reopen, take or leave an issue. |
+| `list_comments`    | Errors: read | The comments on an error issue: who, when, the text and whom it mentioned. |
+| `add_comment`      | Errors: write | Comments on an error issue as you; `mention` tells members as they chose in Notifications. |
+| `delete_comment`   | Errors: write and delete | Deletes a comment of yours, or anyone's if you are an owner or admin. |
 | `list_key_events`, `set_key_event` | Key events: read, write | The key events per product, and which event counts as a sign-up; marks or unmarks one. |
 | `set_signup_event` | Key events: write | Chooses the event that counts as a sign-up in a product, or goes back to the usual names (signed_up, signup...). |
 | `list_funnels`, `save_funnel` | Product usage: read, write | The funnels; creates or changes one (2 to 8 steps, 1 to 90 days). |
@@ -197,7 +213,9 @@ the assistant sees.
 | `data_kept`        | Products: read | Days each product keeps its events, errors and logs, with the choices. |
 | `set_data_kept`    | Products: write | Changes one of them. A shorter choice deletes the older data, so it also needs Delete on that item (events: traffic and product usage). |
 | `delete_person`    | Products: write and delete | Deletes one person's data from a product when they ask, by the id the app sends for them, as **Product settings** > **A person's data** does. Returns the rows found per table. See [Privacy](/privacy#deleting-a-persons-data). |
-| `panel_page`       | Any | The panel page for what only a person does there: paste a Money or Costs key, add a channel or change its token, members and invitations, the outside watcher, check locations, TV links, AI apps, integrations, the App Store Connect key, the Google Play service account, the source maps token, data export. |
+| `panel_page`       | Any | The panel page for what only a person does there: paste a Money or Costs key, add a channel or change its token, members and invitations, the outside watcher, check locations, TV links, AI apps, integrations, the App Store Connect key, the Google Play service account, the source maps token, data export, on call (where each person makes their calendar link), single sign-on. |
+| `sso`              | Settings: read (owners and admins) | The organization's single sign-on: whether it is on, the issuer and client ID (never the secret), the email domains, the role for new people, the callback address and the DNS record that proves the domains. See [Single sign-on](/use/sso). |
+| `verify_sso_domains` | Settings: write (owners and admins) | Looks for the DNS record on each domain; found on all, single sign-on is on. |
 | `set_item_quota`   | Settings: write (owners) | The organization's monthly item quota; null removes it. |
 | `watcher_status`   | Any | Whether the outside watcher is set and its last ping worked. |
 | `uptime_locations` | Settings: read | The places that check the monitors (this server and each probe), when each last sent a check, and how many must agree. See [Check locations](/self-hosting/check-locations). |
@@ -227,8 +245,10 @@ the assistant sees.
 | `set_tax_rate` | Costs: write | The percent of revenue paid in tax, the organization's or a product's, for the estimate until the tax paid is registered. |
 | `update_channel`, `test_channel` | Alerts: write | Renames a channel, changes its language, turns it off or on; sends a test message. |
 | `delete_channel`   | Alerts: write and delete | Deletes a channel. |
-| `organization`     | Settings: read | Name, currency, time zone and the members with their roles and the products each one sees. |
+| `organization`     | Settings: read | Name, currency, time zone, whether two-step sign-in is required, and the members with their roles, the products each one sees and how they sign in. |
 | `audit_log`        | Settings: read | [Audit log](/use/team#audit-log): who changed what, newest first, filtered by item, person, product or days. |
+| `my_notifications` | Settings: read | [Your notifications](/use/team#your-notifications): what reaches you (the token's owner) per topic and where, your own channels, and whether e-mail can be sent. |
+| `set_my_notifications` | Settings: write | Chooses, per topic, your e-mail or your own channels, and which products. Adding a channel of your own answers with the panel link (it needs a secret). |
 | `set_overview_cards` | Settings: write | Which cards show at the top of the Overview, and in what order, for the person who approved the app; empty shows every card again. |
 | `rename_organization`, `set_region` | Settings: write | Renames the organization; sets its currency and time zone. |
 

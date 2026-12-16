@@ -1,7 +1,14 @@
 'use server'
 
 import { decryptSecret, encryptSecret, uuidv7 } from '@octadash/core'
-import { createChannel, deleteChannel, getChannel, updateChannel } from '@octadash/db'
+import {
+  createChannel,
+  type Db,
+  deleteChannel,
+  getChannel,
+  getChannelFor,
+  updateChannel,
+} from '@octadash/db'
 import {
   builtinIntegrations,
   deleteTelegramWebhook,
@@ -18,7 +25,7 @@ import type { FormState } from '@/components/action-form'
 import { audit } from '@/server/audit-panel'
 import { buttonsAddress, telegramSecret } from '@/server/chat-actions'
 import { services } from '@/server/context'
-import { requireManager } from '@/server/session'
+import { requireManager, requireOrg } from '@/server/session'
 
 const LOCALES = ['en', 'pt-BR']
 
@@ -53,6 +60,35 @@ function readFields(
   return values
 }
 
+/** Own channels reach one person; e-mail reaches them through their account's address instead. */
+const PERSONAL_EXCLUDED = ['smtp', 'resend']
+
+/**
+ * Who is changing channels: a manager for the team's channels, anyone for
+ * their own (the form says `personal`). `userId` is set for one's own.
+ */
+async function channelScope(personal: boolean) {
+  if (personal) {
+    const { org, user } = await requireOrg()
+    return { org, userId: user.id as string }
+  }
+  const { org } = await requireManager()
+  return { org, userId: null }
+}
+
+/** A team channel, or one of this person's own, never someone else's. */
+async function findChannel(db: Db, orgId: string, userId: string | null, id: string) {
+  if (!id) return undefined
+  if (!userId) return getChannel(db, orgId, id)
+  const channel = await getChannelFor(db, orgId, userId, id)
+  return channel?.user_id === userId ? channel : undefined
+}
+
+function revalidateChannels() {
+  revalidatePath('/settings/channels')
+  revalidatePath('/settings/notifications')
+}
+
 function recipients(config: Record<string, unknown>) {
   return String(config.to ?? '')
     .split(',')
@@ -62,14 +98,15 @@ function recipients(config: Record<string, unknown>) {
 
 export async function saveChannelAction(_: FormState, formData: FormData): Promise<FormState> {
   const t = await getTranslations('channels.errors')
-  const { org } = await requireManager()
+  const { org, userId } = await channelScope(formData.get('personal') === '1')
   const { db, env } = services()
   const channelId = String(formData.get('channelId') ?? '')
-  const current = channelId ? await getChannel(db, org.id, channelId) : undefined
+  const current = channelId ? await findChannel(db, org.id, userId, channelId) : undefined
   if (channelId && !current) return { error: t('notFound') }
 
   const integration = notifier(current?.integration ?? String(formData.get('integration') ?? ''))
   if (!integration) return { error: t('pickType') }
+  if (userId && PERSONAL_EXCLUDED.includes(integration.id)) return { error: t('pickType') }
   const name = String(formData.get('name') ?? '').trim()
   if (!name || name.length > 80) return { error: t('name') }
   const locale = String(formData.get('locale') ?? '')
@@ -123,15 +160,20 @@ export async function saveChannelAction(_: FormState, formData: FormData): Promi
     Object.entries(secrets).map(([key, value]) => [key, encryptSecret(value, env.OCTADASH_SECRET)]),
   )
   const input = { name, locale, config: plain, secrets: encrypted, enabled: true }
-  const detail = { integration: integration.id, locale, ...plain }
+  const detail = { integration: integration.id, locale, ...plain, ...(userId ? { own: true } : {}) }
   if (current) {
     await updateChannel(db, org.id, current.id, input)
     await audit('update_channel', { id: current.id, name }, detail)
   } else {
-    const created = await createChannel(db, org.id, { ...input, id, integration: integration.id })
+    const created = await createChannel(db, org.id, {
+      ...input,
+      id,
+      integration: integration.id,
+      userId: userId ?? undefined,
+    })
     await audit('create_channel', { id: created.id, name }, detail)
   }
-  revalidatePath('/settings/channels')
+  revalidateChannels()
   return { done: true }
 }
 
@@ -163,14 +205,18 @@ async function pointTelegram(
 }
 
 export async function deleteChannelAction(_: FormState, formData: FormData): Promise<FormState> {
-  const { org } = await requireManager()
+  const { org, userId } = await channelScope(formData.get('personal') === '1')
   const { db } = services()
-  const channel = await getChannel(db, org.id, String(formData.get('channelId') ?? ''))
+  const channel = await findChannel(db, org.id, userId, String(formData.get('channelId') ?? ''))
   if (channel) {
     await deleteChannel(db, org.id, channel.id)
-    await audit('delete_channel', { id: channel.id, name: channel.name })
+    await audit(
+      'delete_channel',
+      { id: channel.id, name: channel.name },
+      userId ? { own: true } : undefined,
+    )
   }
-  revalidatePath('/settings/channels')
+  revalidateChannels()
   return { done: true }
 }
 
@@ -179,9 +225,9 @@ export type TestState = { ok: boolean; message?: string } | undefined
 /** Sends a test message through a saved channel and says what happened. */
 export async function testChannelAction(_: TestState, formData: FormData): Promise<TestState> {
   const t = await getTranslations('channels.errors')
-  const { org } = await requireManager()
+  const { org, userId } = await channelScope(formData.get('personal') === '1')
   const { db, env } = services()
-  const channel = await getChannel(db, org.id, String(formData.get('channelId') ?? ''))
+  const channel = await findChannel(db, org.id, userId, String(formData.get('channelId') ?? ''))
   const integration = channel && notifier(channel.integration)
   if (!channel || !integration) return { ok: false, message: t('notFound') }
   const config: Record<string, unknown> = { ...(channel.config as Record<string, unknown>) }
@@ -207,13 +253,14 @@ export type FindChatsState =
 export async function findTelegramChatsAction(
   botToken: string,
   channelId?: string,
+  personal = false,
 ): Promise<FindChatsState> {
   const t = await getTranslations('channels.find')
-  const { org } = await requireManager()
+  const { org, userId } = await channelScope(personal)
   const { db, env } = services()
   let token = botToken.trim()
   if (!token && channelId) {
-    const channel = await getChannel(db, org.id, channelId)
+    const channel = await findChannel(db, org.id, userId, channelId)
     const saved = (channel?.secrets as Record<string, string> | undefined)?.botToken
     if (saved) token = decryptSecret(saved, env.OCTADASH_SECRET)
   }

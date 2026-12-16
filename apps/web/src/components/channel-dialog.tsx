@@ -107,17 +107,23 @@ const kindOf = (integration: string) =>
 /** Fields the form fills by itself (SMTP's TLS mode comes from the port). */
 const HIDDEN = new Set(['smtp.secure'])
 
-/** Adds an alert channel, or edits one when `values.id` is set (the type is then fixed). */
+/**
+ * Adds an alert channel, or edits one when `values.id` is set (the type is then
+ * fixed). `personal` makes it the signed-in person's own channel, which only
+ * gets what they chose in Notifications; kinds without a type are left out.
+ */
 export function ChannelDialog({
   trigger,
   types,
   values,
   labels,
+  personal = false,
 }: {
   trigger: ReactNode
   types: ChannelType[]
   values: ChannelValues
   labels: ChannelDialogLabels
+  personal?: boolean
 }) {
   const [open, setOpen] = useState(false)
   const [typeId, setTypeId] = useState(values.integration)
@@ -146,11 +152,16 @@ export function ChannelDialog({
           className="flex flex-col gap-5"
         >
           {values.id && <input type="hidden" name="channelId" value={values.id} />}
+          {personal && <input type="hidden" name="personal" value="1" />}
           <input type="hidden" name="integration" value={typeId} />
 
           {!editing && (
             <OptionGroup legend={labels.type}>
-              {KINDS.map((option) => (
+              {KINDS.filter(
+                (option) =>
+                  option.integrations.length === 0 ||
+                  option.integrations.some((id) => types.some((t) => t.id === id)),
+              ).map((option) => (
                 <Option
                   key={option.id}
                   name="kind"
@@ -231,7 +242,7 @@ export function ChannelDialog({
                   savedLabel={labels.secretSaved}
                   extra={
                     type.id === 'telegram' && field.key === 'chatId' ? (
-                      <FindChat channelId={values.id} labels={labels.find} />
+                      <FindChat channelId={values.id} personal={personal} labels={labels.find} />
                     ) : undefined
                   }
                 />
@@ -318,9 +329,11 @@ function ChannelInput({
  */
 function FindChat({
   channelId,
+  personal,
   labels,
 }: {
   channelId?: string
+  personal: boolean
   labels: ChannelDialogLabels['find']
 }) {
   const [state, setState] = useState<FindChatsState>(undefined)
@@ -341,7 +354,9 @@ function FindChat({
           const form = event.currentTarget.form
           const token = form?.elements.namedItem('field.botToken')
           const value = token instanceof HTMLInputElement ? token.value : ''
-          startTransition(async () => setState(await findTelegramChatsAction(value, channelId)))
+          startTransition(async () =>
+            setState(await findTelegramChatsAction(value, channelId, personal)),
+          )
         }}
       >
         {pending ? labels.searching : labels.trigger}

@@ -55,7 +55,12 @@ import * as m0053 from './0053_status_pages'
 import * as m0054 from './0054_domain_proofs'
 import * as m0055 from './0055_member_access'
 import * as m0056 from './0056_audit_events'
-import * as m0057 from './0057_chat_links'
+import * as m0057 from './0057_oncall'
+import * as m0058 from './0058_deploys'
+import * as m0059 from './0059_require_two_factor'
+import * as m0060 from './0060_person_notifications'
+import * as m0061 from './0061_comments'
+import * as m0062 from './0062_chat_links'
 
 /**
  * Migrations are imported statically (not read from disk) so they survive
@@ -118,5 +123,10 @@ export const migrations: Record<string, Migration> = {
   '0054_domain_proofs': m0054,
   '0055_member_access': m0055,
   '0056_audit_events': m0056,
-  '0057_chat_links': m0057,
+  '0057_oncall': m0057,
+  '0058_deploys': m0058,
+  '0059_require_two_factor': m0059,
+  '0060_person_notifications': m0060,
+  '0061_comments': m0061,
+  '0062_chat_links': m0062,
 }

@@ -1,60 +1,23 @@
-import { getAuthenticatorName } from '@octadash/auth'
 import { listChatLinks } from '@octadash/db'
-import { headers } from 'next/headers'
 import { getTranslations } from 'next-intl/server'
 import { unlinkChatAction } from '@/actions/chat-links'
 import { changePasswordAction, renameMeAction } from '@/actions/organization'
 import { ActionForm } from '@/components/action-form'
 import { Field } from '@/components/field'
 import { InfoTip } from '@/components/info-tip'
-import { type PasskeyRow, PasskeysCard } from '@/components/passkeys-card'
 import { SettingsCard, SettingsHeader } from '@/components/settings-page'
+import { SignInSecurity } from '@/components/sign-in-security'
 import { SubmitButton } from '@/components/submit-button'
-import { TwoFactorCard } from '@/components/two-factor-card'
 import { Input } from '@/components/ui/input'
 import { CHAT_NAMES } from '@/server/chat-actions'
 import { services } from '@/server/context'
 import { requireOrg } from '@/server/session'
 
-const PROVIDER_NAMES: Record<string, string> = { google: 'Google', github: 'GitHub' }
-
-/** How this person signs in: with a password, and with which providers. */
-async function signInMethods(userId: string) {
-  // auth_account belongs to Better Auth and is not in the Kysely schema.
-  const { rows } = await services().pool.query<{ providerId: string }>(
-    'select "providerId" from auth_account where "userId" = $1',
-    [userId],
-  )
-  const ids = rows.map((row) => row.providerId)
-  return {
-    password: ids.includes('credential'),
-    providers: ids.filter((id) => id !== 'credential').map((id) => PROVIDER_NAMES[id] ?? id),
-  }
-}
-
-/** Your passkeys, newest first. */
-async function myPasskeys(fallbackName: string): Promise<PasskeyRow[]> {
-  const list = await services().auth.api.listPasskeys({ headers: await headers() })
-  return list
-    .map((passkey) => {
-      const keeper = getAuthenticatorName(passkey.aaguid ?? undefined)
-      return {
-        id: passkey.id,
-        name: passkey.name || keeper || fallbackName,
-        keeper: passkey.name ? keeper : undefined,
-        createdAt: new Date(passkey.createdAt ?? Date.now()).toISOString(),
-      }
-    })
-    .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
-}
-
 /** Settings › Profile: your name, your email, your password, passkeys, two-step sign-in and chat accounts. */
 export default async function ProfilePage() {
   const { user, org } = await requireOrg()
   const t = await getTranslations('settings.profilePage')
-  const methods = await signInMethods(user.id)
   const chats = await listChatLinks(services().db, org.id, user.id)
-  const passkeys = await myPasskeys(t('passkeyDefaultName'))
   const twoFactorOn = (user as { twoFactorEnabled?: boolean | null }).twoFactorEnabled === true
   return (
     <div className="flex max-w-3xl flex-col gap-6">
@@ -87,63 +50,7 @@ export default async function ProfilePage() {
           <SubmitButton className="self-start">{t('change')}</SubmitButton>
         </ActionForm>
       </SettingsCard>
-      <SettingsCard
-        title={t('passkeysTitle')}
-        info={
-          <InfoTip label={t('passkeysInfoLabel')} title={t('passkeysTitle')}>
-            {t('passkeysInfo')}
-          </InfoTip>
-        }
-      >
-        <PasskeysCard passkeys={passkeys} />
-      </SettingsCard>
-      <SettingsCard
-        title={t('twoFactorTitle')}
-        info={
-          <InfoTip label={t('twoFactorInfoLabel')} title={t('twoFactorTitle')}>
-            {t('twoFactorInfo')}
-          </InfoTip>
-        }
-      >
-        {methods.password ? (
-          <TwoFactorCard
-            enabled={twoFactorOn}
-            labels={{
-              on: t('twoFactorOn'),
-              off: t('twoFactorOff'),
-              onText: t('twoFactorOnText'),
-              offText: t('twoFactorOffText'),
-              turnOn: t('turnOn'),
-              turnOff: t('turnOff'),
-              newCodes: t('newCodes'),
-              password: t('passwordCheck'),
-              passwordHint: t('passwordCheckHint'),
-              next: t('nextStep'),
-              cancel: t('cancel'),
-              done: t('done'),
-              scanTitle: t('scanTitle'),
-              scanText: t('scanText'),
-              qrAlt: t('qrAlt'),
-              secret: t('secret'),
-              codesTitle: t('codesTitle'),
-              codesText: t('codesText'),
-              code: t('confirmCode'),
-              codeHint: t('confirmCodeHint'),
-              confirm: t('confirm'),
-              turnOffTitle: t('turnOffTitle'),
-              turnOffText: t('turnOffText'),
-              newCodesTitle: t('newCodesTitle'),
-              newCodesText: t('newCodesText'),
-              copy: t('copy'),
-              copied: t('copied'),
-            }}
-          />
-        ) : (
-          <p className="text-sm text-muted-foreground">
-            {t('twoFactorSocialOnly', { providers: methods.providers.join(', ') })}
-          </p>
-        )}
-      </SettingsCard>
+      <SignInSecurity userId={user.id} twoFactorOn={twoFactorOn} />
       <SettingsCard
         title={t('chatsTitle')}
         info={
