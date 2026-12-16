@@ -2877,3 +2877,67 @@ Measured with the `ci` seed of `tools/perf`; budgets lowered to match.
   half-hour offset is not made of whole UTC hours; and the lists (pages,
   sources, countries) would still read the events. Worth it when the volume
   of an install asks for it, with those four answered first.
+
+### Revoked certificates (2026-12-16)
+
+- **The revocation list first, OCSP only when there is none.** Every public
+  authority must publish lists, and Let's Encrypt stopped OCSP in August 2025,
+  so asking OCSP first would miss most certificates. A list is read at most
+  once every 6 hours (sooner when its next update says so) and shared by every
+  server under it; lists over 20 MB are not read.
+- **An answer counts only with the authority's signature.** The list or the
+  OCSP answer travels over plain http; without checking the signature, anyone
+  on the network path could mark a good certificate revoked and open an
+  emergency. A delegated OCSP responder counts only when the authority signed
+  it for OCSP signing.
+- **Critical, like an expired domain.** Firefox and many apps refuse a revoked
+  certificate, and the usual reason is a leaked key. Nothing is judged when no
+  list or responder answers, so a network failure never opens or closes it.
+- **Written by hand, no new dependency.** The worker bundle only needs to read
+  a certificate's extensions, a CRL and an OCSP answer and to write one OCSP
+  request; a small DER reader does it, tested against files made with openssl.
+
+## Scripts on the panel's pages only with a nonce (2026-12-16)
+
+The panel's pages now carry `script-src 'self' 'nonce-…' 'strict-dynamic'`
+with a fresh nonce from `proxy.ts` on every response (`lib/csp.ts`), plus
+`object-src 'none'`, `base-uri 'self'` and `frame-ancestors 'none'`.
+
+- **No page got slower.** The worry was that a nonce makes every page dynamic.
+  Every panel page already was (they read the session; the build lists none
+  as static), so nothing that was cached stopped being cached.
+- **Scripts only.** Styles stay open: the panel and its charts set inline
+  styles, which a nonce cannot cover (only `'unsafe-hashes'` per value), and a
+  style cannot run code. Images, fonts and connections stay open too; the
+  gain there is small next to the risk of breaking a screen.
+- **No `form-action`.** Signing in with Google, GitHub or SSO and the approval
+  screen of AI apps post a form that redirects to another site, which
+  `form-action 'self'` would block in Chrome.
+- **Not on the API, hooks, files or link prefetches**, which carry no HTML.
+- **Proxies that add scripts** (Cloudflare Rocket Loader, Web Analytics, email
+  obfuscation) are blocked on the panel; the self-hosting page says to turn
+  them off for its address.
+- **Docs and the site stay as they are**: static pages, nothing signed in,
+  so a nonce would cost their cache for little.
+
+## Budget alert through the channels (2026-12-16)
+
+The Budget signal (`cost_budget`) tells the alert channels what Costs already
+showed: this month's forecast reached a product's warning percent, or passed
+its budget.
+
+- **The worker reads the same code as the page.** The Costs loader, its pure
+  helpers, expenses and periods moved to `packages/costs` (`loadCostsWith`
+  takes the database clients); the panel's old paths re-export it. Copying
+  the forecast into the worker would have let the two numbers drift, and
+  "every number matches" is a rule.
+- **Like the free tier**: one incident per stage and month, "near" gives way
+  quietly to "over", and "over" closes with a message when the forecast falls
+  back under (budget raised, costs revised) or the month turns. A signal by
+  default; the warning percent is the budget's own.
+- **Hourly**, at minute 27: the forecast moves with the day's costs, which
+  arrive every few minutes at best; reading the whole Costs summary every 10
+  minutes for every organization would cost more than it tells.
+- **Still left from AI in detail**: margin per AI user (the person id of AI
+  calls and the customer id of payments are different keys; per customer
+  already exists) and retries (no convention marks a call as a retry).

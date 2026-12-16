@@ -259,6 +259,13 @@ export const RULE_DEFAULTS = {
    */
   free_tier: { level: 'signal', params: {} },
   /**
+   * A product's monthly budget set in Costs: this month's forecast reached the
+   * budget's warn percent, or passed the budget. A signal by default: one per
+   * stage and month. The one past the budget ends when the forecast falls back
+   * under or the month turns.
+   */
+  cost_budget: { level: 'signal', params: {} },
+  /**
    * A notice, not an emergency: a message for each issue seen for the first
    * time, off by default. It never reaches the strip or the timeline; it
    * closes itself, silently, once its message went out. Several new issues in

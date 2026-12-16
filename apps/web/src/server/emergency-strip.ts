@@ -1,5 +1,6 @@
+import { formatMoney } from '@octadash/core/money'
 import { getWatcher, listMembers, listOpenIncidents, listResolvedSince } from '@octadash/db'
-import { getTranslations } from 'next-intl/server'
+import { getLocale, getTranslations } from 'next-intl/server'
 import type { StripData, StripItem, StripKind } from '@/lib/emergency-strip'
 import { RESOLVED_SHOW_MS } from '@/lib/emergency-strip'
 import { diskLeft } from '@/lib/incident-title'
@@ -36,6 +37,7 @@ const KINDS: StripKind[] = [
   'payments_failing',
   'cost_runaway',
   'free_tier',
+  'cost_budget',
   'signups_dropped',
   'pageviews_dropped',
   'people_inactive',
@@ -66,7 +68,7 @@ export async function loadStrip(
   access: string[] | null = null,
 ): Promise<StripData> {
   const { db } = services()
-  const [open, ended, members, watcher, storage, t, tu, te] = await Promise.all([
+  const [open, ended, members, watcher, storage, t, tu, te, locale] = await Promise.all([
     listOpenIncidents(db, orgId),
     listResolvedSince(db, orgId, new Date(now.getTime() - RESOLVED_SHOW_MS)),
     listMembers(db, orgId),
@@ -75,6 +77,7 @@ export async function loadStrip(
     getTranslations('strip'),
     getTranslations('uptime'),
     getTranslations('emergency'),
+    getLocale(),
   ])
   const nameOf = (id: string | null) =>
     id ? (members.find((m) => m.userId === id)?.name ?? '?') : null
@@ -126,6 +129,16 @@ export async function loadStrip(
         ms: typeof data.ms === 'number' ? data.ms : 0,
         hours: typeof data.hours === 'number' ? data.hours : 0,
         hit: typeof data.hit === 'number' ? data.hit : 0,
+        forecast: formatMoney(
+          typeof data.forecast === 'number' ? data.forecast : 0,
+          typeof data.currency === 'string' ? data.currency : 'USD',
+          locale,
+        ),
+        budget: formatMoney(
+          typeof data.budget === 'number' ? data.budget : 0,
+          typeof data.currency === 'string' ? data.currency : 'USD',
+          locale,
+        ),
       }
       const checked = data.checked as { controls?: { target: string; ms: number | null }[] }
       return {
@@ -221,6 +234,7 @@ const BACK_KEYS: Record<string, string> = {
   payments_failing: 'paymentsBack',
   cost_runaway: 'runawayOver',
   free_tier: 'freeTierRenewed',
+  cost_budget: 'budgetBack',
   signups_dropped: 'signupsBack',
   pageviews_dropped: 'pageviewsBack',
   people_inactive: 'inactiveBack',
