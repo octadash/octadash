@@ -182,7 +182,8 @@
     "viewerOnlyReads": "Aqui você só lê. Peça a um admin para virar membro.",
     "twoStepYouFirst": "Ative o login em duas etapas para você primeiro (Configurações › Perfil), para não ficar trancado do lado de fora.",
     "twoStepOtherOrgs": "Esta pessoa também está em uma organização que não é sua, então o login dela não pode ser zerado daqui.",
-    "runbookLong": "O roteiro tem até 4.000 caracteres."
+    "runbookLong": "O roteiro tem até 4.000 caracteres.",
+    "invalidDnsName": "Digite um domínio, como pagebird.com, e um tipo de registro."
   },
   "areas": {
     "overview": {
@@ -499,7 +500,10 @@
       "noReply": "Não respondeu à mensagem enviada",
       "closed": "Fechou a conexão sem responder",
       "unreachable": "O servidor não pode ser alcançado",
-      "other": "{code}"
+      "other": "{code}",
+      "noRecords": "Nenhum registro desse tipo",
+      "servfail": "O servidor de nomes falhou ao responder ({code})",
+      "answerMissing": "Nenhum registro tem o valor esperado"
     },
     "statusUp": "No ar",
     "statusDown": "Fora do ar",
@@ -1064,6 +1068,12 @@
         "body": "Um monitor de site ou /health respondeu mais devagar que o limite de lentidão várias checagens seguidas.",
         "info": "Cada monitor pode ter o seu limite (Lento acima de, no formulário dele). Sem limite nada é aberto, e o quadro continua marcando um monitor bem mais lento que o normal. Acaba na primeira resposta abaixo do limite, e sem aviso quando o monitor cai, porque isso já é uma emergência própria.",
         "note": "O limite fica em cada monitor."
+      },
+      "dns_changed": {
+        "title": "Resposta de DNS mudou",
+        "body": "Uma mensagem quando os registros de um monitor de DNS mudam: outro endereço, servidor de e-mail ou registro TXT.",
+        "info": "Só manda mensagem: nunca abre emergência nem deixa a faixa vermelha. A mudança conta quando os registros novos voltam duas vezes seguidas, então uma resposta velha de cache não diz nada. A mensagem traz os registros antigos e os novos. Ligado por padrão: uma mudança que ninguém fez é como um domínio sequestrado ou uma edição errada aparece primeiro.",
+        "note": "Só para monitores de DNS."
       }
     },
     "legend": "Níveis",
@@ -1285,6 +1295,10 @@
       "port": {
         "label": "Porta TCP ou UDP",
         "hint": "Conecta em uma porta, ou envia uma mensagem e espera a resposta."
+      },
+      "dns": {
+        "label": "Registro de DNS",
+        "hint": "Pergunta os registros de um nome. Avisa quando mudam."
       }
     },
     "name": "Nome",
@@ -1395,7 +1409,15 @@
     "slowMs": "{count} ms",
     "slowSeconds": "{count, plural, one {# segundo} other {# segundos}}",
     "slowInfoLabel": "Sobre o limite de lentidão",
-    "slowInfo": "Uma resposta que demora mais conta como lenta. Várias seguidas abrem \"Monitor lento\" (um sinal, ajustado em Regras de alerta), e o quadro marca o monitor. Sem limite, o quadro só marca um monitor bem mais lento que o normal."
+    "slowInfo": "Uma resposta que demora mais conta como lenta. Várias seguidas abrem \"Monitor lento\" (um sinal, ajustado em Regras de alerta), e o quadro marca o monitor. Sem limite, o quadro só marca um monitor bem mais lento que o normal.",
+    "recordType": "Registro",
+    "dnsName": "Domínio",
+    "dnsNameHint": "O domínio ou subdomínio a consultar, como pagebird.com ou mail.pagebird.com.",
+    "dnsExpected": "Precisa conter (opcional)",
+    "dnsExpectedHint": "Fora do ar quando nenhum registro tem esse texto: um IP, um servidor de e-mail, parte de um registro TXT.",
+    "dnsInfoLabel": "Sobre monitores de DNS",
+    "dnsInfo": "Cada checagem pergunta aos servidores de nomes que este servidor usa. Fica fora do ar quando o nome não resolve, não tem registro desse tipo ou nenhum tem o texto esperado. Quando os registros mudam e continuam mudados por duas checagens seguidas, sai o aviso Resposta de DNS mudou com os registros antigos e os novos. Um nome que troca de endereço a cada resposta fica melhor com um valor esperado e esse aviso desligado em Alertas.",
+    "checkDnsOk": "Respondeu em {ms} ms: {records}"
   },
   "uptimeBoard": {
     "intro": "Todos os monitores, problemas primeiro. Checados deste servidor, cada um no seu intervalo.",
@@ -1422,7 +1444,8 @@
       "health": "API",
       "heartbeat": "Heartbeat",
       "tcp": "TCP",
-      "udp": "UDP"
+      "udp": "UDP",
+      "dns": "DNS"
     },
     "tiles": {
       "upNow": "No ar agora",

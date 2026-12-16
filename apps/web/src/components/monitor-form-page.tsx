@@ -46,6 +46,7 @@ export async function MonitorFormPage({
     url: values.url ?? '',
     host: values.host ?? '',
     port: values.port ?? '',
+    recordType: values.recordType ?? 'A',
     payload: values.payload ?? '',
     keyword: values.keyword ?? '',
     keywordAbsent: values.keywordAbsent ?? false,
@@ -60,7 +61,7 @@ export async function MonitorFormPage({
   }
   const duration = (seconds: number) => durationLabel(seconds, (key, v) => tu(key, v))
   const wait = (rules.find((r) => r.kind === 'monitor_down')?.params.minutes as number) ?? 2
-  const kindLabel = (k: 'site' | 'health' | 'heartbeat' | 'port') => ({
+  const kindLabel = (k: 'site' | 'health' | 'heartbeat' | 'port' | 'dns') => ({
     label: t(`kinds.${k}.label`),
     hint: t(`kinds.${k}.hint`),
   })
@@ -71,6 +72,7 @@ export async function MonitorFormPage({
       health: kindLabel('health'),
       heartbeat: kindLabel('heartbeat'),
       port: kindLabel('port'),
+      dns: kindLabel('dns'),
     },
     name: t('name'),
     nameHint: t('nameHint', { product: project.name, name: '{name}' }),
@@ -80,6 +82,12 @@ export async function MonitorFormPage({
     host: t('host'),
     hostHint: t('hostHint'),
     portNumber: t('portNumber'),
+    recordType: t('recordType'),
+    dnsName: t('dnsName'),
+    dnsNameHint: t('dnsNameHint'),
+    dnsExpected: t('dnsExpected'),
+    dnsExpectedHint: t('dnsExpectedHint'),
+    dnsInfo: { label: t('dnsInfoLabel'), body: t('dnsInfo') },
     payload: t('payload'),
     payloadHint: { tcp: t('payloadHintTcp'), udp: t('payloadHintUdp') },
     payloadInfo: { label: t('payloadInfoLabel'), body: t('payloadInfo') },

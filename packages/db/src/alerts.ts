@@ -149,6 +149,13 @@ export const RULE_DEFAULTS = {
    * the same minute go out as one message per channel.
    */
   new_issue: { level: 'off', params: {} },
+  /**
+   * A notice: a DNS monitor's answer changed (another address, mail server or
+   * TXT record) and stayed changed for two checks in a row. On by default: a
+   * change nobody made is how a hijacked domain or a wrong edit shows first.
+   * Closes itself once its message went out, like "New issue".
+   */
+  dns_changed: { level: 'emergency', params: {} },
 } as const satisfies Record<string, { level: AlertLevel | 'off'; params: Record<string, number> }>
 
 export type IncidentKind = keyof typeof RULE_DEFAULTS
@@ -159,7 +166,7 @@ export const INCIDENT_KINDS = Object.keys(RULE_DEFAULTS) as IncidentKind[]
  * channels and its record work as for emergencies, but left out of every
  * list of emergencies, and closed once sent.
  */
-export const NOTICE_KINDS: IncidentKind[] = ['new_issue']
+export const NOTICE_KINDS: IncidentKind[] = ['new_issue', 'dns_changed']
 
 export interface Rule {
   kind: string

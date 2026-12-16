@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import { decryptSecret, type Logger } from '@octadash/core'
 import {
   type ActiveMonitor,
@@ -77,6 +78,7 @@ import {
   SERVICE_WINDOW_MINUTES,
   type SignupNormal,
   serviceNormals,
+  setDnsAnswer,
   setProjectDomains,
   signupNormals,
   startEscalation,
@@ -123,7 +125,7 @@ import {
   type PageReader,
   subdomainFindings,
 } from './subdomains'
-import type { SlowEvent, Transition } from './uptime'
+import type { DnsEvent, SlowEvent, Transition } from './uptime'
 
 export const ALERT_QUEUES = {
   /** Sends what is due. Woken when an incident opens or closes, and every minute as a safety net. */
@@ -460,6 +462,30 @@ export function createAlerts(deps: AlertsDeps) {
       if (!event.failed) await wake()
       await tell([monitor.org_id], 'incidents')
     }
+  }
+
+  /**
+   * A DNS monitor's answer changed (seen twice in a row): the new answer is
+   * kept, and a "DNS answer changed" notice goes out when its rule sends it.
+   * The first answer of a monitor is only kept.
+   */
+  async function onDnsAnswer(event: DnsEvent) {
+    const { monitor, at, before, after } = event
+    await setDnsAnswer(deps.db, monitor.id, after)
+    if (!before) return
+    const rule = await ruleFor(deps.db, monitor.org_id, monitor.project_id, 'dns_changed')
+    if (rule.level !== 'emergency') return
+    const answer = createHash('sha256').update(after.join('\n')).digest('hex').slice(0, 16)
+    const incident = await openIncident(deps.db, {
+      orgId: monitor.org_id,
+      projectId: monitor.project_id,
+      monitorId: monitor.id,
+      kind: 'dns_changed',
+      dedupeKey: `monitor:${monitor.id}:dns:${answer}`,
+      data: { name: monitor.name, url: monitor.url, dnsBefore: before, dnsAfter: after },
+      at,
+    })
+    if (incident) await wake()
   }
 
   /**
@@ -1883,6 +1909,7 @@ export function createAlerts(deps: AlertsDeps) {
   return {
     onTransition,
     onSlow,
+    onDnsAnswer,
     notify,
     onNewIssues,
     checkCerts,

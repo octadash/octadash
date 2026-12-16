@@ -1,5 +1,5 @@
 import { formatMoney } from '@octadash/core/money'
-import type { PendingIncident } from '@octadash/db'
+import { type IncidentKind, NOTICE_KINDS, type PendingIncident } from '@octadash/db'
 import { type AlertMessage, coolifyStatus } from '@octadash/integrations'
 import { type FailureKey, failureOf } from '@octadash/uptime/failure'
 
@@ -40,6 +40,8 @@ interface Words {
   slow: (monitor: string) => string
   slowDetail: (ms: string, line: string, checks: number) => string
   fast: (monitor: string) => string
+  dnsChanged: (monitor: string) => string
+  dnsChangedDetail: (before: string, after: string) => string
   domain: (product: string, domain: string, days: number) => string
   domainRenewed: (product: string, domain: string) => string
   spike: (product: string, count: number, minutes: number) => string
@@ -165,6 +167,8 @@ const words: Record<AlertLocale, Words> = {
     slowDetail: (ms, line, n) =>
       `Answered in ${ms} ms, over its line of ${line} ms, ${n} checks in a row.`,
     fast: (m) => `${m} is fast again`,
+    dnsChanged: (m) => `The DNS answer of ${m} changed`,
+    dnsChangedDetail: (b, a) => `Was: ${b}. Now: ${a}.`,
     domain: (p, d, days) =>
       days <= 0
         ? `The domain ${d} of ${p} has expired`
@@ -310,6 +314,9 @@ const words: Record<AlertLocale, Words> = {
       noReply: () => 'No reply to the message sent',
       closed: () => 'Closed the connection without answering',
       unreachable: () => 'The server cannot be reached',
+      noRecords: () => 'No record of this type',
+      servfail: (v) => `The name server failed to answer (${v.code})`,
+      answerMissing: () => 'No record has the expected value',
       other: (v) => v.code ?? '',
     },
     minutes: (n) => `${n} min`,
@@ -327,6 +334,8 @@ const words: Record<AlertLocale, Words> = {
     slowDetail: (ms, line, n) =>
       `Respondeu em ${ms} ms, acima do limite de ${line} ms, ${n} checagens seguidas.`,
     fast: (m) => `${m} voltou a responder rápido`,
+    dnsChanged: (m) => `A resposta de DNS de ${m} mudou`,
+    dnsChangedDetail: (b, a) => `Antes: ${b}. Agora: ${a}.`,
     domain: (p, d, days) =>
       days <= 0 ? `O domínio ${d} de ${p} venceu` : `O domínio ${d} de ${p} vence em ${days} dias`,
     domainRenewed: (p, d) => `O domínio ${d} de ${p} foi renovado`,
@@ -474,6 +483,9 @@ const words: Record<AlertLocale, Words> = {
       noReply: () => 'Não respondeu à mensagem enviada',
       closed: () => 'Fechou a conexão sem responder',
       unreachable: () => 'O servidor não pode ser alcançado',
+      noRecords: () => 'Nenhum registro desse tipo',
+      servfail: (v) => `O servidor de nomes falhou ao responder (${v.code})`,
+      answerMissing: () => 'Nenhum registro tem o valor esperado',
       other: (v) => v.code ?? '',
     },
     minutes: (n) => `${n} min`,
@@ -493,6 +505,9 @@ export function duration(ms: number, locale: AlertLocale): string {
 
 interface IncidentData {
   name?: string
+  /** DNS answer changed: the records before and after, sorted. */
+  dnsBefore?: string[]
+  dnsAfter?: string[]
   /** Opened by hand: what the person wrote and their name. */
   description?: string
   by?: string
@@ -867,6 +882,13 @@ export function describe(
       ? { title: w.domain(incident.project_name, name, data.days ?? 0), detail: '' }
       : { title: w.domainRenewed(incident.project_name, name), detail: '' }
   }
+  if (incident.kind === 'dns_changed') {
+    const list = (records?: string[]) => (records ?? []).join(', ').slice(0, 300) || '-'
+    return {
+      title: w.dnsChanged(name),
+      detail: w.dnsChangedDetail(list(data.dnsBefore), list(data.dnsAfter)),
+    }
+  }
   if (incident.kind === 'monitor_slow') {
     const digits = new Intl.NumberFormat(locale)
     return event === 'open'
@@ -948,7 +970,8 @@ export function alertMessage(
   const base = panelUrl.replace(/\/+$/, '')
   const [first] = incidents
   if (!first) throw new Error('alertMessage needs at least one incident')
-  const notices = incidents.every((i) => i.kind === 'new_issue')
+  const notices = incidents.every((i) => NOTICE_KINDS.includes(i.kind as IncidentKind))
+  const newIssues = incidents.every((i) => i.kind === 'new_issue')
   const severity = event === 'open' ? (notices ? 'info' : 'critical') : 'resolved'
 
   if (incidents.length === 1) {
@@ -979,7 +1002,7 @@ export function alertMessage(
   const monitorsOnly = incidents.every(
     (i) => i.kind === 'monitor_down' || i.kind === 'heartbeat_missed',
   )
-  const title = notices
+  const title = newIssues
     ? w.newIssues(incidents.length)
     : monitorsOnly
       ? event === 'open'
@@ -1000,7 +1023,7 @@ export function alertMessage(
     severity,
     title,
     body: lines.join('\n'),
-    url: notices ? `${base}/all/errors` : monitorsOnly ? `${base}/all/uptime` : `${base}/all`,
+    url: newIssues ? `${base}/all/errors` : monitorsOnly ? `${base}/all/uptime` : `${base}/all`,
     occurredAt: now,
   }
 }

@@ -285,6 +285,36 @@ describe('alert text', () => {
     expect(many.url).toBe('https://x.dev/all/errors')
   })
 
+  it('says a DNS answer change as a notice with before and after', () => {
+    const changed = incident({
+      kind: 'dns_changed',
+      data: {
+        name: 'Pagebird MX',
+        url: 'dns://pagebird.com/MX',
+        dnsBefore: ['10 mx.pagebird.com'],
+        dnsAfter: ['10 mx.elsewhere.example'],
+      },
+    })
+    const one = alertMessage([changed], 'open', {
+      now: NOW,
+      locale: 'en',
+      panelUrl: 'https://x.dev',
+    })
+    expect(one.severity).toBe('info')
+    expect(one.title).toBe('The DNS answer of Pagebird MX changed')
+    expect(one.body).toBe('Was: 10 mx.pagebird.com. Now: 10 mx.elsewhere.example.')
+    expect(one.url).toBe('https://x.dev/p/lumen/uptime')
+    const pt = alertMessage([changed, { ...changed, id: 'i2' }], 'open', {
+      now: NOW,
+      locale: 'pt-BR',
+      panelUrl: 'https://x.dev',
+    })
+    expect(pt.severity).toBe('info')
+    expect(pt.body.split('\n')[0]).toBe(
+      '• Lumen Notes: A resposta de DNS de Pagebird MX mudou. Antes: 10 mx.pagebird.com. Agora: 10 mx.elsewhere.example.',
+    )
+  })
+
   it('needs both the minimum and the multiple of normal for a spike', () => {
     const rule = { times: 5, events: 20 }
     expect(isSpike(19, 0, rule)).toBe(false)

@@ -1,6 +1,6 @@
 'use client'
 
-import { sipOptions } from '@octadash/uptime/target'
+import { DNS_TYPES, sipOptions } from '@octadash/uptime/target'
 import { ChevronDownIcon, CircleCheckIcon, TriangleAlertIcon } from 'lucide-react'
 import Link from 'next/link'
 import { startTransition, useActionState, useState } from 'react'
@@ -24,9 +24,9 @@ import { Input } from './ui/input'
 import { NativeSelect, NativeSelectOption } from './ui/native-select'
 import { Textarea } from './ui/textarea'
 
-export type MonitorKind = 'site' | 'health' | 'heartbeat' | 'tcp' | 'udp'
+export type MonitorKind = 'site' | 'health' | 'heartbeat' | 'tcp' | 'udp' | 'dns'
 /** The choices shown: TCP and UDP are one choice, with the protocol under it. */
-type Choice = 'site' | 'health' | 'heartbeat' | 'port'
+type Choice = 'site' | 'health' | 'heartbeat' | 'port' | 'dns'
 const choiceOf = (kind: MonitorKind): Choice => (kind === 'tcp' || kind === 'udp' ? 'port' : kind)
 type Expect = 'interval' | 'daily' | 'cron'
 
@@ -38,6 +38,8 @@ export interface MonitorFormValues {
   /** TCP and UDP: where to connect. */
   host: string
   port: string
+  /** DNS: the record type asked for (the name is `host`). */
+  recordType: string
   /** TCP and UDP: what is sent. */
   payload: string
   /** Text the answer must contain, or with `keywordAbsent` must not. */
@@ -69,6 +71,12 @@ export interface MonitorFormLabels {
   host: string
   hostHint: string
   portNumber: string
+  recordType: string
+  dnsName: string
+  dnsNameHint: string
+  dnsExpected: string
+  dnsExpectedHint: string
+  dnsInfo: { label: string; body: string }
   payload: string
   payloadHint: Record<'tcp' | 'udp', string>
   payloadInfo: { label: string; body: string }
@@ -165,6 +173,7 @@ export function MonitorForm({
   const [url, setUrl] = useState(values.url)
   const [host, setHost] = useState(values.host)
   const [port, setPort] = useState(values.port)
+  const [recordType, setRecordType] = useState(values.recordType)
   const [payload, setPayload] = useState(values.payload)
   const [keyword, setKeyword] = useState(values.keyword)
   const [keywordAbsent, setKeywordAbsent] = useState(values.keywordAbsent)
@@ -188,12 +197,17 @@ export function MonitorForm({
     data.set('url', url)
     data.set('host', host)
     data.set('port', port)
+    data.set('recordType', recordType)
     data.set('payload', payload)
     data.set('keyword', keyword)
     data.set('keywordMode', keywordAbsent ? 'absent' : 'contains')
     startTransition(() => checkAction(data))
   }
-  const ready = portKind ? Boolean(host.trim() && port.trim()) : Boolean(url.trim())
+  const ready = portKind
+    ? Boolean(host.trim() && port.trim())
+    : kind === 'dns'
+      ? Boolean(host.trim())
+      : Boolean(url.trim())
 
   return (
     <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
@@ -208,7 +222,7 @@ export function MonitorForm({
             <input type="hidden" name="token" value={values.token} />
 
             <OptionGroup legend={labels.what}>
-              {(['site', 'health', 'heartbeat', 'port'] as const).map((option) => (
+              {(['site', 'health', 'heartbeat', 'port', 'dns'] as const).map((option) => (
                 <Option
                   key={option}
                   name="choice"
@@ -268,7 +282,58 @@ export function MonitorForm({
 
             {kind !== 'heartbeat' ? (
               <>
-                {portKind ? (
+                {kind === 'dns' ? (
+                  <>
+                    <div className="flex flex-wrap items-start gap-4">
+                      <Field
+                        label={labels.dnsName}
+                        hint={labels.dnsNameHint}
+                        className="min-w-56 flex-1"
+                        info={{
+                          label: labels.dnsInfo.label,
+                          title: labels.kinds.dns.label,
+                          body: labels.dnsInfo.body,
+                        }}
+                      >
+                        <Input
+                          name="host"
+                          value={host}
+                          onChange={(event) => setHost(event.target.value)}
+                          placeholder="pagebird.com"
+                          autoComplete="off"
+                          spellCheck={false}
+                          required
+                        />
+                      </Field>
+                      <Field label={labels.recordType}>
+                        <NativeSelect
+                          name="recordType"
+                          value={recordType}
+                          onChange={(event) => setRecordType(event.target.value)}
+                          className="w-28"
+                        >
+                          {DNS_TYPES.map((type) => (
+                            <NativeSelectOption key={type} value={type}>
+                              {type}
+                            </NativeSelectOption>
+                          ))}
+                        </NativeSelect>
+                      </Field>
+                    </div>
+                    <Field label={labels.dnsExpected} hint={labels.dnsExpectedHint}>
+                      <Input
+                        name="keyword"
+                        value={keyword}
+                        onChange={(event) => setKeyword(event.target.value)}
+                        placeholder={recordType === 'MX' ? 'mx1.pagebird.com' : '203.0.113.10'}
+                        maxLength={200}
+                        autoComplete="off"
+                        spellCheck={false}
+                        className="font-mono"
+                      />
+                    </Field>
+                  </>
+                ) : portKind ? (
                   <>
                     <div className="flex flex-wrap items-start gap-4">
                       <Field label={labels.protocol}>
@@ -369,7 +434,7 @@ export function MonitorForm({
                   </Field>
                 )}
 
-                {!portKind && (
+                {!portKind && kind !== 'dns' && (
                   <fieldset className="flex flex-col gap-1.5">
                     <legend className="mb-1.5 text-sm font-medium">{labels.pageText}</legend>
                     <div className="flex flex-wrap items-center gap-2">

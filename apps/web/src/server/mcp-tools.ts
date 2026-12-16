@@ -310,7 +310,7 @@ const READ_AND_ADD_TOOLS: Tool[] = [
     needs: [['monitors', 'read']],
     title: 'Uptime',
     description:
-      'Every monitor (website, health endpoint, heartbeat) with its state now, uptime and median response time over the last 24 hours and 30 days, where that time goes (DNS, connection, TLS, first byte), and days left on the certificate. With check locations (uptime_locations), what each place saw last: a monitor is down only when enough places agree.',
+      'Every monitor (website, health endpoint, heartbeat, port, DNS record) with its state now, uptime and median response time over the last 24 hours and 30 days, where that time goes (DNS, connection, TLS, first byte), days left on the certificate, and for DNS monitors the records answered now. With check locations (uptime_locations), what each place saw last: a monitor is down only when enough places agree.',
     input: z.object({ product }),
     async run(input, { orgId }) {
       const { db, clickhouse } = services()
@@ -353,6 +353,8 @@ const READ_AND_ADD_TOOLS: Tool[] = [
           ...(m.kind === 'site' || m.kind === 'health'
             ? { stagesMs24h: day.get(m.id)?.stages ?? null }
             : {}),
+          // DNS: the records it answers now (seen twice in a row).
+          ...(m.kind === 'dns' ? { dnsAnswer: m.dns_answer } : {}),
           certificateDaysLeft: month.get(m.id)?.certDays ?? null,
           ...(locations.length > 0 && m.kind !== 'heartbeat' ? { places: placesOf(m.id) } : {}),
         })),

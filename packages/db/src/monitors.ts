@@ -16,7 +16,7 @@ export interface MonitorInput {
   timeoutSeconds?: number
   /** TCP and UDP: what is sent (see the monitor table). */
   payload?: string | null
-  /** Sites, /health, TCP and UDP: text the answer must contain. */
+  /** Sites, /health, TCP and UDP: text the answer must contain. DNS: a record must contain it. */
   keyword?: string | null
   /** Sites and /health: the keyword must not be in the page. */
   keywordAbsent?: boolean
@@ -137,9 +137,7 @@ export async function createMonitor(db: Db, orgId: string, projectId: string, in
           eb.val(sourceId).as('source_id'),
           eb.val(portKind(input.kind) ? (input.payload ?? null) : null).as('payload'),
           eb.val(heartbeat ? null : (input.keyword ?? null)).as('keyword'),
-          eb
-            .val(!heartbeat && !portKind(input.kind) && (input.keywordAbsent ?? false))
-            .as('keyword_absent'),
+          eb.val(slowKind(input.kind) && (input.keywordAbsent ?? false)).as('keyword_absent'),
           eb.val(input.runbook ?? null).as('runbook'),
           eb.val(slowKind(input.kind) ? (input.slowMs ?? null) : null).as('slow_ms'),
         ])
@@ -184,8 +182,7 @@ export async function updateMonitor(
       ...(input.keywordAbsent === undefined
         ? {}
         : {
-            keyword_absent:
-              current.kind !== 'heartbeat' && !portKind(current.kind) && input.keywordAbsent,
+            keyword_absent: slowKind(current.kind) && input.keywordAbsent,
           }),
       ...(input.paused === undefined ? {} : { paused: input.paused }),
       ...(input.runbook === undefined ? {} : { runbook: input.runbook }),
@@ -193,6 +190,8 @@ export async function updateMonitor(
         ? {}
         : { slow_ms: slowKind(current.kind) ? input.slowMs : null }),
       ...(sourceId === undefined ? {} : { source_id: sourceId }),
+      // Another name or record type: its old answer says nothing about the new one.
+      ...(current.kind === 'dns' && input.url !== current.url ? { dns_answer: null } : {}),
       updated_at: new Date(),
     })
     .where('org_id', '=', orgId)
@@ -253,6 +252,7 @@ export function listActiveMonitors(db: Db) {
       'monitor.keyword',
       'monitor.keyword_absent',
       'monitor.slow_ms',
+      'monitor.dns_answer',
       'monitor.status',
       'monitor.status_since',
       'monitor.updated_at',
@@ -282,6 +282,19 @@ export async function setMonitorStatus(
     .where('status', '=', from)
     .executeTakeFirst()
   return result.numUpdatedRows > 0n
+}
+
+/**
+ * Keeps the answer a DNS monitor saw twice in a row, the one later answers are
+ * compared with. Null forgets it (the next answer becomes the new reference).
+ */
+export async function setDnsAnswer(db: Db, monitorId: string, records: string[] | null) {
+  await db
+    .updateTable('monitor')
+    .set({ dns_answer: records })
+    .where('id', '=', monitorId)
+    .where('kind', '=', 'dns')
+    .execute()
 }
 
 /** Only pages and /health answers have a response time worth a line. */

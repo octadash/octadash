@@ -182,7 +182,8 @@
     "viewerOnlyReads": "You can only read here. Ask an admin to make you a member.",
     "twoStepYouFirst": "Turn on two-step sign-in for yourself first (Settings › Profile), so requiring it doesn’t lock you out.",
     "twoStepOtherOrgs": "This person is also in an organization you don’t own, so their sign-in can’t be reset from here.",
-    "runbookLong": "The runbook has up to 4,000 characters."
+    "runbookLong": "The runbook has up to 4,000 characters.",
+    "invalidDnsName": "Enter a domain name, like pagebird.com, and a record type."
   },
   "areas": {
     "overview": {
@@ -499,7 +500,10 @@
       "noReply": "No reply to the message sent",
       "closed": "Closed the connection without answering",
       "unreachable": "The server cannot be reached",
-      "other": "{code}"
+      "other": "{code}",
+      "noRecords": "No record of this type",
+      "servfail": "The name server failed to answer ({code})",
+      "answerMissing": "No record has the expected value"
     },
     "statusUp": "Up",
     "statusDown": "Down",
@@ -1064,6 +1068,12 @@
         "body": "A site or /health monitor answered slower than its slow line several checks in a row.",
         "info": "Each monitor can have its own line (Slow above, in its form). Without a line nothing is raised, and the board still marks a monitor much slower than usual. It ends at the first answer under the line, and quietly when the monitor goes down, since that is its own emergency.",
         "note": "The line is set on each monitor."
+      },
+      "dns_changed": {
+        "title": "DNS answer changed",
+        "body": "A message when a DNS monitor's records change: another address, mail server or TXT record.",
+        "info": "It sends only a message: it never opens an emergency or turns the strip red. A change counts once the new records came back twice in a row, so one stale answer says nothing. The message has the old and the new records. On by default: a change nobody made is how a hijacked domain or a wrong edit shows first.",
+        "note": "Only for DNS monitors."
       }
     },
     "legend": "Levels",
@@ -1285,6 +1295,10 @@
       "port": {
         "label": "TCP or UDP port",
         "hint": "Connects to a port, or sends a message and waits for the answer."
+      },
+      "dns": {
+        "label": "DNS record",
+        "hint": "Asks a name for its records. Tells when they change."
       }
     },
     "name": "Name",
@@ -1395,7 +1409,15 @@
     "slowMs": "{count} ms",
     "slowSeconds": "{count, plural, one {# second} other {# seconds}}",
     "slowInfoLabel": "About the slow line",
-    "slowInfo": "An answer that takes longer counts as slow. Several in a row raise \"Monitor slow\" (a signal, set in Alert rules), and the board marks it. Without a line the board only marks a monitor much slower than usual."
+    "slowInfo": "An answer that takes longer counts as slow. Several in a row raise \"Monitor slow\" (a signal, set in Alert rules), and the board marks it. Without a line the board only marks a monitor much slower than usual.",
+    "recordType": "Record",
+    "dnsName": "Domain",
+    "dnsNameHint": "The domain or subdomain to look up, like pagebird.com or mail.pagebird.com.",
+    "dnsExpected": "Must contain (optional)",
+    "dnsExpectedHint": "Down when no record has this text: an IP address, a mail server, part of a TXT record.",
+    "dnsInfoLabel": "About DNS monitors",
+    "dnsInfo": "Each check asks the name servers this server uses. Down when the name does not resolve, has no record of this type or none has the expected text. When the records change and stay changed for two checks in a row, a DNS answer changed notice goes out with the old and the new records. A name that rotates its addresses on every answer is better checked with an expected value, with that notice off in Alerts.",
+    "checkDnsOk": "Answered in {ms} ms: {records}"
   },
   "uptimeBoard": {
     "intro": "Every monitor, problems first. Checked from this server, each on its own interval.",
@@ -1422,7 +1444,8 @@
       "health": "API",
       "heartbeat": "Heartbeat",
       "tcp": "TCP",
-      "udp": "UDP"
+      "udp": "UDP",
+      "dns": "DNS"
     },
     "tiles": {
       "upNow": "Up now",

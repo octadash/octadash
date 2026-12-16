@@ -1,6 +1,7 @@
 export * from './browser-address'
 export * from './check'
 export * from './diagnose'
+export * from './dns'
 export * from './domain-proof'
 export * from './heartbeat'
 export { BlockedAddressError, isPrivateAddress } from './net'

@@ -2,7 +2,7 @@ import { createLogger } from '@octadash/core'
 import type { ActiveMonitor, MonitorStatus, UptimeCheckRow } from '@octadash/db'
 import type { CheckResult } from '@octadash/uptime'
 import { describe, expect, it } from 'vitest'
-import { type SlowEvent, type Transition, UptimeScheduler } from './uptime'
+import { type DnsEvent, type SlowEvent, type Transition, UptimeScheduler } from './uptime'
 
 const T0 = Date.parse('2026-11-28T12:00:00Z')
 
@@ -23,6 +23,7 @@ function monitor(overrides: Partial<ActiveMonitor> = {}): ActiveMonitor {
     keyword: null,
     keyword_absent: false,
     slow_ms: null,
+    dns_answer: null,
     time_zone: 'UTC',
     status: 'unknown',
     status_since: null,
@@ -67,6 +68,9 @@ function setup(
   const targets: string[] = []
   const durations: number[] = []
   const slow: SlowEvent[] = []
+  const dnsAnswers: (string[] | null)[] = []
+  const dnsEvents: DnsEvent[] = []
+  const dnsChecks: { target: string; expected?: string | null }[] = []
   let cursor: string | null = '0'
   const scheduler = new UptimeScheduler({
     loadLocations: async () => locations,
@@ -114,6 +118,17 @@ function setup(
     onSlow: async (event) => {
       slow.push(event)
     },
+    checkDns: async (target, options) => {
+      dnsChecks.push({ target, expected: options.expected })
+      const records = dnsAnswers.shift() ?? ['203.0.113.7']
+      return {
+        ...result(records !== null, { status: null, error: records ? null : 'ENOTFOUND' }),
+        records: records ?? [],
+      }
+    },
+    onDnsAnswer: async (event) => {
+      dnsEvents.push(event)
+    },
     isOnline: async () => online.value,
     now: () => now,
     log: createLogger('test', 'silent'),
@@ -133,6 +148,9 @@ function setup(
     rows,
     durations,
     slow,
+    dnsAnswers,
+    dnsEvents,
+    dnsChecks,
     transitions,
     statuses,
     pings,
@@ -227,6 +245,45 @@ describe('UptimeScheduler', () => {
     ).toEqual(['slow 1500 x1', 'slow 2200 x2', 'back failed=false'])
     // A failure after a fast answer says nothing: no run was going on.
     expect(t.slow).toHaveLength(3)
+  })
+
+  it('tells a DNS answer change only once the same new answer came twice', async () => {
+    const t = setup([
+      monitor({
+        kind: 'dns',
+        url: 'dns://pagebird.com/A',
+        keyword: '203.0.113',
+        status: 'up',
+        dns_answer: ['203.0.113.7'],
+      }),
+    ])
+    t.dnsAnswers.push(
+      ['203.0.113.7'],
+      ['198.51.100.2'], // once: maybe a stale cache
+      ['203.0.113.7'],
+      ['198.51.100.2'],
+      null, // a failure forgets the candidate
+      ['198.51.100.2'],
+      ['198.51.100.2'],
+      ['198.51.100.2'],
+    )
+    await t.scheduler.reload()
+    await t.advance(11_000)
+    await t.advance(60_000 * 7)
+    expect(t.dnsChecks[0]).toEqual({ target: 'dns://pagebird.com/A', expected: '203.0.113' })
+    expect(t.dnsEvents.map((e) => `${e.before?.join()}>${e.after.join()}`)).toEqual([
+      '203.0.113.7>198.51.100.2',
+    ])
+    expect(t.checks).toEqual([])
+    expect(t.rows[0]).toMatchObject({ dns_ms: 4 })
+  })
+
+  it('keeps the first DNS answer without telling a change', async () => {
+    const t = setup([monitor({ kind: 'dns', url: 'dns://pagebird.com/MX', status: 'up' })])
+    t.dnsAnswers.push(['10 mx.pagebird.com'], ['10 mx.pagebird.com'])
+    await t.scheduler.reload()
+    await t.advance(80_000)
+    expect(t.dnsEvents.map((e) => [e.before, e.after])).toEqual([[null, ['10 mx.pagebird.com']]])
   })
 
   it('without a slow line, says nothing about speed', async () => {

@@ -855,7 +855,7 @@ export interface ProjectAreaTable {
   retention_days: ColumnType<number | null, number | null | undefined, number | null>
 }
 
-export type MonitorKind = 'site' | 'health' | 'heartbeat' | 'tcp' | 'udp'
+export type MonitorKind = 'site' | 'health' | 'heartbeat' | 'tcp' | 'udp' | 'dns'
 export type MonitorStatus = 'unknown' | 'up' | 'down'
 
 export interface MonitorTable {
@@ -887,6 +887,8 @@ export interface MonitorTable {
   runbook: ColumnType<string | null, string | null | undefined, string | null>
   /** Sites and /health: an answer slower than this counts as slow; null: no line. */
   slow_ms: ColumnType<number | null, number | null | undefined, number | null>
+  /** DNS monitors: the last answer seen twice in a row, sorted. */
+  dns_answer: ColumnType<string[] | null, string[] | null | undefined, string[] | null>
   created_at: CreatedAt
   updated_at: ColumnType<Date, Date | undefined, Date>
 }

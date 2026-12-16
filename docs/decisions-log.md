@@ -1943,3 +1943,30 @@ What to do when an emergency opens, written once and shown where it is needed.
   left open. Pausing a monitor or removing its line closes it quietly.
 - **Not done**: stages from the probes in other places, and per-stage lines
   (a DNS line, a first-byte line); the total is what a visitor feels.
+
+## DNS monitors and the DNS answer changed notice (2026-12-16)
+
+- **A monitor kind, not a security check.** `dns` joins site, health,
+  heartbeat, TCP and UDP: target `dns://host/TYPE` in `url` (A, AAAA, CNAME,
+  MX, NS, TXT), so every list, export and API that reads `url` keeps working.
+  It goes through the same up/down pipeline, rule `monitor_down` included. The
+  value it must answer reuses `keyword` (case ignored, a record contains it).
+- **Resolved by the server's own resolver, once, no cache of ours.** Node's
+  `Resolver` with one try and the monitor's timeout. Custom name servers
+  (asking 1.1.1.1 or the domain's own NS) are left for later: what matters
+  first is what the server, and so the visitors near it, get.
+- **A change needs two looks.** Records are sorted and cleaned (lower-case
+  names, no final dot) and compared as a set. A new answer must come back on
+  the next check before it counts, so one stale cache answer says nothing; a
+  failed check forgets the candidate. The kept answer lives in
+  `monitor.dns_answer`, so a restart does not re-alert, and it is cleared when
+  the name or record type is edited (the first answer of a target is only
+  kept, never told).
+- **The change is a notice, on by default.** `dns_changed` joins
+  `NOTICE_KINDS`: one message with the old and new records, never on the strip
+  or the timeline, closed once sent. On, because a change nobody made is how a
+  hijack or a wrong registrar edit shows first; a rotating pool is better
+  watched with an expected value and the notice off.
+- **Not from probes.** DNS monitors are left out of the probes' list: a probe
+  of an older version would read `dns://` as a page and call it down from its
+  place.

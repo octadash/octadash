@@ -14,7 +14,14 @@ import {
   slowKind,
   updateMonitor,
 } from '@octadash/db'
-import { checkPort, checkUrl, isValidSchedule, portTarget } from '@octadash/uptime'
+import {
+  checkDns,
+  checkPort,
+  checkUrl,
+  dnsTarget,
+  isValidSchedule,
+  portTarget,
+} from '@octadash/uptime'
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { getTranslations } from 'next-intl/server'
@@ -28,11 +35,13 @@ import { getProjectBySlug } from '@/server/visible'
 
 const monitorSchema = z.object({
   name: z.string().trim().min(1).max(80),
-  kind: z.enum(['site', 'health', 'heartbeat', 'tcp', 'udp']),
+  kind: z.enum(['site', 'health', 'heartbeat', 'tcp', 'udp', 'dns']),
   url: z.string().trim().max(2000).optional().default(''),
   /** TCP and UDP. */
   host: z.string().trim().max(260).optional().default(''),
   port: z.string().trim().max(5).optional().default(''),
+  /** DNS: the record type asked for. */
+  recordType: z.string().trim().max(10).optional().default('A'),
   payload: z.string().max(2000).optional().default(''),
   /** Text the answer must contain, or with keywordMode "absent" must not. */
   keyword: z.string().max(200).optional().default(''),
@@ -55,6 +64,16 @@ const monitorSchema = z.object({
   slow: z.string().optional().default(''),
 })
 
+/** "https://pagebird.com/x" pasted in a DNS name field reads as "pagebird.com". */
+function hostOf(value: string): string {
+  const trimmed = value.trim()
+  try {
+    return /^[a-z]+:\/\//i.test(trimmed) ? new URL(trimmed).hostname : trimmed
+  } catch {
+    return trimmed
+  }
+}
+
 async function parse(formData: FormData, timeZone: string) {
   const t = await getTranslations('errors')
   const parsed = monitorSchema.safeParse(Object.fromEntries(formData))
@@ -68,6 +87,9 @@ async function parse(formData: FormData, timeZone: string) {
   if (port) {
     url = portTarget(kind, parsed.data.host, Number(parsed.data.port))
     if (!url) return { error: t('invalidPort') } as const
+  } else if (kind === 'dns') {
+    url = dnsTarget(hostOf(parsed.data.host), parsed.data.recordType)
+    if (!url) return { error: t('invalidDnsName') } as const
   } else if (kind !== 'heartbeat') {
     url = normalizeUrl(parsed.data.url)
     if (!url || !/^https?:\/\//.test(url)) return { error: t('invalidUrl') } as const
@@ -175,6 +197,30 @@ export async function checkNowAction(_: CheckNowState, formData: FormData): Prom
   const kind = String(formData.get('kind') ?? '')
   const timeout = Math.min(30, Math.max(1, Number(formData.get('timeout')) || 10))
   const keyword = String(formData.get('keyword') ?? '').trim()
+  if (kind === 'dns') {
+    const target = dnsTarget(
+      hostOf(String(formData.get('host') ?? '')),
+      String(formData.get('recordType') ?? 'A'),
+    )
+    if (!target) return { ok: false, text: (await getTranslations('errors'))('invalidDnsName') }
+    const result = await checkDns(target, { timeoutMs: timeout * 1000, expected: keyword || null })
+    const records = result.records.slice(0, 5).join(', ').slice(0, 200)
+    return {
+      ok: result.up,
+      text: result.up
+        ? t('checkDnsOk', { ms: result.durationMs ?? 0, records })
+        : [
+            t('checkFailed', {
+              reason: describeFailure(result.error ?? 'unknown', (key, values) =>
+                tu(`failure.${key}`, values),
+              ),
+            }),
+            records,
+          ]
+            .filter(Boolean)
+            .join(' · '),
+    }
+  }
   if (kind === 'tcp' || kind === 'udp') {
     const target = portTarget(
       kind,

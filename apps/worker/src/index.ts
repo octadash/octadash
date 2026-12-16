@@ -48,7 +48,7 @@ import {
   ValkeyStorageStatus,
 } from '@octadash/queue'
 import { storageFromEnv } from '@octadash/storage'
-import { checkPort, checkUrl, diagnose } from '@octadash/uptime'
+import { checkDns, checkPort, checkUrl, diagnose } from '@octadash/uptime'
 import { assertPublicUrl } from '@octadash/uptime/net'
 import { PgBoss } from 'pg-boss'
 import { createAlerts, registerAlertJobs } from './alerts'
@@ -272,6 +272,8 @@ const uptime = startUptime(
     setStatus: (id, from, to, at) => setMonitorStatus(db, id, from, to, at),
     onTransition: (transition) => alerts.onTransition(transition),
     onSlow: (event) => alerts.onSlow(event),
+    checkDns,
+    onDnsAnswer: (event) => alerts.onDnsAnswer(event),
     isOnline: () => reachesAny(env.OCTADASH_UPTIME_REFERENCE_URLS),
     now: Date.now,
     log,

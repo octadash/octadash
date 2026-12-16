@@ -1,5 +1,5 @@
 import type { ProductUptimeHistory } from '@octadash/db'
-import { describeTarget, parsePortTarget } from '@octadash/uptime/target'
+import { describeTarget, parseDnsTarget, parsePortTarget } from '@octadash/uptime/target'
 import { PlusIcon, ServerIcon, TriangleAlertIcon, XIcon } from 'lucide-react'
 import Link from 'next/link'
 import { getLocale, getTranslations } from 'next-intl/server'
@@ -178,6 +178,7 @@ export async function UptimeBoardView({
     heartbeat: t('kind.heartbeat'),
     tcp: t('kind.tcp'),
     udp: t('kind.udp'),
+    dns: t('kind.dns'),
   }
 
   const sortByState = (a: { state: MonitorState }, b: { state: MonitorState }) =>
@@ -208,6 +209,7 @@ export async function UptimeBoardView({
           kindLabel[m.monitor.kind],
           m.monitor.url,
           sourceLabel(m.monitor.source_id),
+          m.monitor.dns_answer,
         ),
         paused: m.monitor.paused,
         editHref: manager ? `/p/${p.project.slug}/uptime/${m.monitor.id}/edit` : null,
@@ -562,9 +564,20 @@ function Tile({
  * a heartbeat, which has none), so two monitors of one product never look the
  * same, and the source it is linked to: "docs.example.com · source Docs".
  */
-function monitorDetail(kind: string, url: string | null, source: string | null): string {
+function monitorDetail(
+  kind: string,
+  url: string | null,
+  source: string | null,
+  answer: string[] | null = null,
+): string {
   let where = kind
-  if (parsePortTarget(url)) {
+  if (parseDnsTarget(url)) {
+    // "pagebird.com (MX) → 10 mx.pagebird.com": the records it answers now.
+    const records = (answer ?? []).slice(0, 2).join(', ')
+    where = describeTarget(url)
+    if (records)
+      where += ` → ${records.length > 60 ? `${records.slice(0, 59)}…` : records}${(answer?.length ?? 0) > 2 ? ' …' : ''}`
+  } else if (parsePortTarget(url)) {
     where = describeTarget(url)
   } else if (url) {
     try {

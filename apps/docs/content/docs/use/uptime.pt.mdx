@@ -17,6 +17,7 @@ monitor** pede um nome, um tipo e um endereço:
 | API ou `/health` | Faz GET no endpoint e espera resposta 2xx que não seja uma página HTML.            |
 | Heartbeat   | Espera seu job (cron, backup, worker) chamar o Octadash. Silêncio é queda.              |
 | Porta TCP ou UDP | Conecta em uma porta TCP, ou envia uma mensagem UDP e espera a resposta.      |
+| Registro de DNS | Pergunta os registros de um nome e avisa quando eles mudam.                   |
 
 As checagens vão de cada 30 segundos até uma vez por dia. Depois de uma falha, a
 próxima checagem vem cerca de 20 segundos depois, e um monitor de site ou health
@@ -87,6 +88,28 @@ As quebras de linha da mensagem saem como CRLF, como os protocolos de texto
 esperam. O monitor mostra o tempo até a resposta e, quando falha, o começo do
 que o servidor respondeu. Endereços privados são recusados, como nos sites.
 
+## Registros de DNS
+
+Para saber se um nome ainda resolve, e para onde: informe um nome
+(`pagebird.com`, `mail.pagebird.com`) e um tipo de registro, **A**, **AAAA**,
+**CNAME**, **MX**, **NS** ou **TXT**. Cada checagem pergunta aos servidores de
+nomes que o servidor do Octadash usa, sem cache próprio.
+
+- O monitor fica fora do ar quando o nome não existe, não tem registro desse
+  tipo ou o servidor de nomes falha. Com **Precisa conter**, também fica fora
+  do ar quando nenhum registro tem esse texto: o IP para onde o site deve
+  apontar, o seu servidor de e-mail, o começo de um registro TXT de SPF ou de
+  verificação.
+- Quando os registros mudam, e os novos voltam em duas checagens seguidas (uma
+  resposta velha de cache não diz nada), sai o aviso **Resposta de DNS mudou**
+  com os registros antigos e os novos. Uma mudança que ninguém fez é como um
+  domínio sequestrado ou uma edição errada no registrador aparece primeiro. O
+  quadro mostra os registros que o nome responde agora.
+
+Um nome que troca de endereço a cada resposta (alguns balanceadores fazem isso)
+fica melhor com **Precisa conter** e o aviso desligado. Monitores de DNS rodam
+só do servidor do Octadash, não dos [locais de checagem](/pt/self-hosting/check-locations).
+
 ## Heartbeats
 
 Um heartbeat espera uma chamada a cada intervalo ou em uma agenda cron
@@ -149,6 +172,7 @@ um produto:
 | Custo disparado       | uma hora custou algumas vezes a hora normal, com um mínimo                         | 3 vezes, US$ 5         |
 | Franquia grátis       | um sinal: uma [franquia grátis](/pt/send-data/costs#prices-and-free-tiers) chegou à porcentagem de aviso neste período, ou acabou | a porcentagem de cada preço |
 | Erro novo             | um erro aparece pela primeira vez (um aviso, desligado por padrão)                 | desligado              |
+| Resposta de DNS mudou | os registros de um [monitor de DNS](#registros-de-dns) mudaram e continuaram mudados por duas checagens (um aviso) | ligado |
 | Segurança, uma por gravidade | as [checagens de segurança](/pt/use/security#alertas) diárias acharam um problema novo dessa gravidade, ou um voltou | crítica: emergência; alta e média: sinal; baixa: desligada |
 
 Cada emergência acaba sozinha quando a causa some: o site responde, o job chama

@@ -496,7 +496,7 @@ replay is out: the maintainer does not need it.
 | Maintenance windows                                                                                                                              | Better Stack                            | done     |
 | Octadash watching its own health (outside watcher, step 2)                                                                                       | all                                     | high     |
 | Full-screen TV mode for the "All products" tab                                                                                                   | Grafana, Geckoboard                     | high     |
-| DNS resolution and DNS changes                                                                                                                   | UptimeRobot                             | medium   |
+| DNS resolution and DNS changes                                                                                                                   | UptimeRobot                             | done     |
 | TCP and UDP ports, with a message to send and text the answer must contain                                                                       | UptimeRobot, Uptime Kuma                | done     |
 | Ping (ICMP)                                                                                                                                      | UptimeRobot, Uptime Kuma                | medium   |
 | SLA and SLO reports                                                                                                                              | Better Stack                            | medium   |

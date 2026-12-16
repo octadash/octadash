@@ -50,6 +50,7 @@ const RULE_AREA: Record<
   cost_runaway: 'costs',
   free_tier: 'costs',
   new_issue: 'errors',
+  dns_changed: 'uptime',
   signups_dropped: 'usage',
   pageviews_dropped: 'traffic',
   security_critical: 'security',
