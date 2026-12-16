@@ -5,11 +5,13 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { getLocale, getTranslations } from 'next-intl/server'
 import type { ReactNode } from 'react'
+import { ActOnly } from '@/components/can-act'
 import { EmergencyChart } from '@/components/emergency-chart'
 import { CloseDialog, NoteForm, SameTimeForm, TakeButton } from '@/components/emergency-controls'
 import { InfoTip } from '@/components/info-tip'
 import { ServiceWatchForm } from '@/components/service-watch-form'
 import { serviceWatchLabels, serviceWatchOf } from '@/components/service-watches'
+import { StatusIncidentDialog } from '@/components/status-page-forms'
 import { Badge } from '@/components/ui/badge'
 import { issueTitle } from '@/lib/errors'
 import { infraWord } from '@/lib/infra'
@@ -20,6 +22,7 @@ import { cn } from '@/lib/utils'
 import { services } from '@/server/context'
 import { loadEmergency, type TimelineEntry } from '@/server/emergency'
 import { canManage, requireOrg } from '@/server/session'
+import { incidentPagesFor } from '@/server/status-page'
 import { duration } from '@/views/overview-parts'
 
 const KINDS = [
@@ -100,7 +103,7 @@ export default async function EmergencyPage({
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound()
   const { org, user, access } = await requireOrg()
   const now = new Date()
-  const [emergency, settings, t, tu, common, ti, ts, locale] = await Promise.all([
+  const [emergency, settings, t, tu, common, ti, ts, tsp, locale] = await Promise.all([
     loadEmergency(org.id, id, now, access),
     getOrganizationSettings(services().db, org.id),
     getTranslations('emergency'),
@@ -108,9 +111,12 @@ export default async function EmergencyPage({
     getTranslations('common'),
     getTranslations('infra'),
     getTranslations('security'),
+    getTranslations('statusPages'),
     getLocale(),
   ])
   if (!emergency || emergency.incident.project_slug !== slug) notFound()
+  // Customers learn about it only when a person writes it on a status page.
+  const statusPages = await incidentPagesFor(org.id, emergency.incident.project_id)
   const { incident, data, checked } = emergency
   const timeZone = settings.timeZone
   const time = new Intl.DateTimeFormat(locale, { timeStyle: 'short', timeZone })
@@ -388,6 +394,16 @@ export default async function EmergencyPage({
                     : t('nobody')}
                 </p>
                 <div className="flex flex-wrap justify-end gap-2">
+                  {statusPages.length > 0 && (
+                    <ActOnly>
+                      <StatusIncidentDialog
+                        pages={statusPages}
+                        emergencyId={incident.id}
+                        affects={incident.monitor_id ? [incident.monitor_id] : []}
+                        trigger={tsp('emergencyButton')}
+                      />
+                    </ActOnly>
+                  )}
                   {!mine && (
                     <TakeButton
                       incidentId={incident.id}

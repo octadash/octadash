@@ -160,6 +160,15 @@ the assistant sees.
 | `set_store_app_product` | Traffic: write | Gives App Store Connect apps their product (or none), as the picker on the account page, and asks Apple for their reports. |
 | `set_play_app_product` | Traffic: write | Gives Google Play apps their product (or none), as the picker on the account page; they are read at the next read. |
 | `delete_monitor`   | Monitors: write and delete | Stops and deletes a monitor. |
+| `list_status_pages` | Monitors: read | The public status pages: what each covers (a product or a group), address, own domain, published or draft, the systems shown (each a monitor under a public name) and open incidents; with `page`, its incidents of the last 90 days with every update. |
+| `save_status_page` | Monitors: write | Creates a status page for a product or a group (a draft with every monitor) or changes one: title, text under the title, language, address, own domain, published, and the systems shown with their public names and sections. |
+| `delete_status_page` | Monitors: write and delete | Deletes a status page and its incidents; the address stops working. |
+| `post_status_update` | Alerts: write | Writes an incident on a status page (title, impact, state, message, systems affected, the emergency it comes from) or an update to one; resolved ends it. |
+| `delete_status_incident` | Alerts: write and delete | Removes an incident from every status page, history included. |
+| `list_maintenance` | Monitors: read | Maintenance windows on now, scheduled and ended in the last 30 days, with what each covers and its note. |
+| `save_maintenance` | Monitors: write | Schedules a maintenance window or changes one: title, start and end, note, and whole products or single monitors it covers. |
+| `end_maintenance` | Monitors: write | Ends a window that is on, or calls off one that has not started. |
+| `delete_maintenance` | Monitors: write and delete | Removes a window from the list and the status pages. |
 | `list_channels`    | Alerts: read | The alert channels: name, kind and whether each is on. Never their secrets. |
 | `list_alert_rules` | Alerts: read | The rules (level, numbers, channels) of the organization or of one product (with its services and how each is watched), and the daily summary. |
 | `set_alert_rule`   | Alerts: write | Changes one rule's level, numbers and channels, for every product or one; `reset` makes a product follow the organization again. |
