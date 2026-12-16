@@ -111,6 +111,18 @@ export const PANEL_ACTIONS: Record<string, Parity> = {
   saveExpenseAction: ['add_expense', 'update_expense'],
   deleteExpenseAction: ['delete_expense'],
   saveTaxRatesAction: ['set_tax_rate'],
+  saveCardAction: ['save_card'],
+  deleteCardAction: ['delete_card'],
+  // email (Resend, Postmark, SES)
+  connectEmailAction: ['connect_email'],
+  setEmailSecretAction: SECRET,
+  setEmailProductAction: ['set_email_sender'],
+  setEmailSelectorAction: ['set_email_sender'],
+  removeEmailAction: ['remove_email_connection'],
+  // emergency actions
+  saveActionFormAction: ['save_action'],
+  deleteActionFormAction: ['delete_action'],
+  runActionFormAction: ['run_action'],
   // export-destinations
   saveExportDestinationAction: SECRET,
   toggleExportDestinationAction: ['update_export'],
@@ -264,6 +276,9 @@ export const PANEL_ACTIONS: Record<string, Parity> = {
   addTrafficSourceAction: ['create_source'],
   addTrafficToSourceAction: ['use_source_for_area'],
   setVisitorModeAction: ['set_visitor_mode'],
+  saveGoalAction: ['save_goal'],
+  deleteGoalAction: ['delete_goal'],
+  deleteTrafficImportAction: ['delete_traffic_import'],
   // tv
   createTvLinkAction: { panel: 'A TV link is a secret address: panel_page gives the page.' },
   stopTvLinkAction: { panel: 'Goes with the TV link, on the same page.' },
@@ -296,6 +311,10 @@ export const PANEL_ACTIONS: Record<string, Parity> = {
   saveSegmentAction: ['save_segment'],
   deleteSegmentAction: ['delete_segment'],
   saveNorthStarAction: ['set_north_star'],
+  setClickCaptureAction: ['set_click_capture'],
+  saveSurveyAction: ['save_survey'],
+  setSurveyActiveAction: ['save_survey'],
+  deleteSurveyAction: ['delete_survey'],
   // watcher
   saveWatcherAction: SECRET,
   removeWatcherAction: { panel: 'Goes with the watcher, on the same page.' },
