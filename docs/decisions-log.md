@@ -1777,3 +1777,39 @@ approved (Statuspage, Better Stack, Instatus), nothing left open.
   (daylight saving kept). Skip moves on; End now copies what happened and
   keeps the series. A window must be shorter than its period. Monthly and
   cron-like rules stay out until someone asks.
+
+## Single sign-on with SAML (2026-12-16)
+
+Next step of the SSO item, on the OpenID Connect base. Decided by the pattern
+already approved (Okta, Entra ID and Google Workspace apps; the SAML2Int
+profile), nothing left open.
+
+- **Same provider slot, a protocol choice.** An organization still has one
+  identity provider; the form chooses OpenID Connect or SAML 2.0. The domains,
+  their DNS proof, the role for new people and `resolveUser` are shared.
+  Switching protocol, or a new IdP entity ID, forgets the links (another
+  subject space); the domains stay proven.
+- **Metadata in, by address or file.** The address is read with the issuer's
+  rules (https, public host or `OCTADASH_SSO_TRUSTED_ORIGINS`, no redirects,
+  100 KB) and again on every save, so a rotated certificate is one click; a
+  pasted or uploaded file wins over the address. Metadata with a DOCTYPE, no
+  HTTP-Redirect sign-in address or no signing certificate is refused.
+- **Octadash's entity ID is its metadata address**
+  (`/api/auth/sso/saml2/sp/metadata?providerId=sso-<org>`), the ACS is the
+  plugin's (`/api/auth/sso/saml2/sp/acs/sso-<org>`): both fixed per
+  organization, known before saving.
+- **Strict answers:** signed assertions required (`wantAssertionsSigned`),
+  NameID asked as the email, only answers to a request Octadash sent
+  (`InResponseTo`, IdP-initiated off), timestamps required, each assertion
+  used once (the plugin's replay check), audience and recipient checked.
+  Signed AuthnRequests are not offered: metadata that asks for them is
+  refused with a message, since the provider's signature is what protects
+  the sign-in.
+- **Certificate end shown**, with a warning 30 days before; the panel and
+  `sso` tool report it.
+- **Single logout and encrypted assertions left out** until someone asks:
+  sessions end in Octadash, and the answer travels over https to the ACS.
+- **Tested** with a SAML identity provider made inside the test (samlify,
+  a throwaway key and certificate from `openssl`): sign-in, a new person, an
+  existing account, an address outside the domains, a forged signer, an
+  unsolicited answer and an edit that changes the provider.

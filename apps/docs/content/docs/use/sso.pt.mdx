@@ -1,6 +1,6 @@
 ---
 title: Login único (SSO)
-description: Deixe quem tem e-mail nos domínios da sua empresa entrar com o provedor de identidade dela (OpenID Connect), entrar na organização sozinho e perder o acesso ao sair.
+description: Deixe quem tem e-mail nos domínios da sua empresa entrar com o provedor de identidade dela (OpenID Connect ou SAML), entrar na organização sozinho e perder o acesso ao sair.
 ---
 
 Com o login único, o provedor de identidade da sua empresa decide quem entra
@@ -11,11 +11,15 @@ a conta.
 
 O Octadash fala **OpenID Connect**, que Okta, Microsoft Entra ID (Azure AD),
 Google Workspace, Keycloak, Authentik, Auth0, JumpCloud, OneLogin e a maioria
-dos provedores oferecem. Cada organização tem um provedor de identidade.
+dos provedores oferecem, e **SAML 2.0**, para empresas que pedem ou provedores
+que só têm ele (Active Directory Federation Services, alguns provedores de
+governo e de universidade). Cada organização tem um provedor de identidade.
+Escolha o protocolo no formulário; quando os dois existem, o OpenID Connect é
+o mais simples.
 
 Donos e admins configuram em **Configurações › Login único (SSO)**.
 
-## Configurar
+## Configurar com OpenID Connect
 
 1. Em **Configurações › Login único (SSO)**, aperte **Configurar login único**
    e copie o **Endereço de retorno**. Ele tem a forma
@@ -54,6 +58,39 @@ Onde achar o emissor nos provedores mais comuns:
 | Keycloak             | `https://<host>/realms/<realm>`                            |
 | Authentik            | `https://<host>/application/o/<slug do app>/`              |
 
+## Configurar com SAML
+
+1. Em **Configurações › Login único (SSO)**, aperte **Configurar login único**
+   e escolha **SAML 2.0** como protocolo. O formulário mostra o que informar
+   ao provedor:
+   - **Endereço ACS**: `<OCTADASH_URL>/api/auth/sso/saml2/sp/acs/sso-<organização>`
+     (ACS URL, Reply URL ou Single sign-on URL no provedor).
+   - **Entity ID do Octadash**: `<OCTADASH_URL>/api/auth/sso/saml2/sp/metadata?providerId=sso-<organização>`
+     (Entity ID, Identifier ou Audience). Também é o endereço dos metadados do
+     Octadash, para provedores que leem.
+2. No provedor de identidade, crie um app **SAML** com esses dois endereços.
+   Use o e-mail da pessoa como **NameID** (formato `emailAddress`), mantenha
+   as **asserções assinadas** (o padrão no Okta, no Entra ID e no Google
+   Workspace) e atribua as pessoas ou grupos que podem usar o Octadash. Deixe
+   as requisições assinadas desligadas: o Octadash confere as respostas
+   assinadas do provedor, não o contrário.
+3. De volta ao Octadash, informe os metadados do provedor: o **endereço dos
+   metadados** (o Octadash lê agora e de novo cada vez que você salvar) ou o
+   **arquivo de metadados** que o provedor baixa. Depois os **domínios de
+   e-mail** e o **papel de quem é novo**, como acima.
+4. **Prove cada domínio** com o registro no DNS, como acima.
+
+A página passa a mostrar o entity ID do provedor, o endereço de login e até
+quando o certificado de assinatura vale. Trinta dias antes de vencer, a página
+avisa: quando o provedor tiver um certificado novo, salve de novo (com o
+endereço, é só apertar **Salvar**; com arquivo, envie o novo), senão ninguém
+entra depois dessa data.
+
+O Octadash só aceita uma resposta SAML de um login que ele mesmo começou (sem
+login empurrado só pelo provedor), com assinatura válida do certificado do
+provedor, endereçada ao Octadash, dentro dos horários de validade e usada uma
+vez só.
+
 ## Como as pessoas entram
 
 - A tela de login mostra **Continuar com SSO**. A pessoa digita o e-mail de
@@ -84,9 +121,11 @@ usam, sem ninguém tomar endereços que não são seus. Pelo mesmo motivo:
 
 ## Alterar ou desligar
 
-**Alterar** abre o mesmo formulário. Trocar o emissor aponta a organização para
-outro provedor (outro conjunto de pessoas), então os vínculos com o antigo são
+**Alterar** abre o mesmo formulário. Trocar o emissor (ou o entity ID do
+SAML), ou mudar entre OpenID Connect e SAML, aponta a organização para outro
+provedor (outro conjunto de pessoas), então os vínculos com o antigo são
 esquecidos e cada pessoa é reconhecida de novo pelo e-mail no próximo login.
+Os domínios continuam provados.
 
 **Desligar o login único** remove o provedor. As pessoas mantêm a conta e o
 lugar na organização, mas não entram mais por ele. Quem nunca criou senha
@@ -108,13 +147,14 @@ Várias origens vão separadas por vírgula. Veja
 ## Por um assistente de IA ou pela API
 
 O [servidor MCP](/pt/use/mcp) e a [API](/pt/use/api) têm `sso` (a situação,
-os domínios, o endereço de retorno e o registro no DNS) e `verify_sso_domains`
-(confere o registro). Configurar, alterar e desligar pedem o client secret e
-deixam um provedor criar contas, então ficam no painel: `panel_page` com `sso`
+o protocolo, os domínios, o que informar ao provedor, o vencimento do
+certificado SAML e o registro no DNS) e `verify_sso_domains` (confere o
+registro). Configurar, alterar e desligar pedem um client secret ou o
+certificado de um provedor e deixam ele criar contas, então ficam no painel: `panel_page` com `sso`
 devolve o link.
 
 ## Próximos passos
 
-SAML e o cadastro automático por SCIM (adicionar e remover pessoas pelo
-diretório do provedor antes do primeiro login) são os próximos passos do
+O cadastro automático por SCIM (adicionar e remover pessoas pelo diretório do
+provedor antes do primeiro login) é o próximo passo do
 [roteiro](https://octadash.com/pt).

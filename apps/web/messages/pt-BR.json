@@ -6756,12 +6756,12 @@
   },
   "sso": {
     "title": "Login único (SSO)",
-    "intro": "Quem tem e-mail nos domínios de {org} entra com o provedor de identidade da empresa (OpenID Connect): Okta, Microsoft Entra ID, Google Workspace, Keycloak, Authentik e outros.",
+    "intro": "Quem tem e-mail nos domínios de {org} entra com o provedor de identidade da empresa (OpenID Connect ou SAML): Okta, Microsoft Entra ID, Google Workspace, Keycloak, Authentik e outros.",
     "emptyTitle": "Sem login único ainda",
     "emptyBody": "Com o login único, o provedor de identidade da empresa decide quem entra. Quem tem e-mail nos seus domínios entra com a conta de trabalho, quem é novo entra na organização sozinho e quem sai da empresa perde o acesso quando o provedor fecha a conta.",
     "steps": {
-      "app": "No provedor de identidade, crie um app OpenID Connect (web, authorization code) com o endereço de retorno mostrado no próximo passo.",
-      "form": "Cole aqui o endereço do emissor, o client ID, o client secret e os domínios de e-mail que ele cobre.",
+      "app": "No provedor de identidade, crie um app OpenID Connect (web, authorization code) ou um app SAML com os endereços mostrados no próximo passo.",
+      "form": "Preencha o que o provedor mostrar: emissor, client ID e client secret no OpenID Connect, ou os metadados no SAML, e os domínios de e-mail que ele cobre.",
       "dns": "Prove cada domínio com um registro TXT no DNS. O login único começa assim que o registro é encontrado."
     },
     "setUp": "Configurar login único",
@@ -6820,7 +6820,9 @@
       "private_issuer": "{detail} está em uma rede privada. Para usar um provedor de identidade dentro da sua rede, inclua o endereço em OCTADASH_SSO_TRUSTED_ORIGINS.",
       "discovery_failed": "Não deu para ler a configuração OpenID de {detail}. Confira o endereço do emissor.",
       "secret_required": "Informe o client secret.",
-      "not_found": "Esta organização ainda não tem login único."
+      "not_found": "Esta organização ainda não tem login único.",
+      "invalid_metadata": "Os metadados SAML não servem. Confira se são os metadados do provedor de identidade, com o endereço de login (HTTP-Redirect) e o certificado de assinatura.",
+      "metadata_failed": "Não deu para ler os metadados em {detail}. Confira o endereço ou envie o arquivo."
     },
     "signIn": {
       "title": "Entrar com SSO",
@@ -6837,6 +6839,31 @@
         "sso_account_unconfirmed": "Existe uma conta com este e-mail que nunca foi confirmada, então o login único não pode chegar nela. Entre com a senha dela.",
         "signup_disabled": "Este provedor de identidade não pode criar contas novas."
       }
-    }
+    },
+    "protocol": "Protocolo",
+    "protocolInfoLabel": "Sobre o protocolo",
+    "protocolInfo": "OpenID Connect é o mais simples e o que a maioria dos provedores sugere para apps novos. Escolha SAML quando a empresa pedir ou o provedor só oferecer SAML (Active Directory mais antigo, alguns provedores de governo e de universidade).",
+    "protocols": {
+      "oidc": "OpenID Connect",
+      "saml": "SAML 2.0"
+    },
+    "samlIntro": "Crie antes um app SAML no provedor de identidade com os endereços abaixo e depois informe aqui os metadados do provedor.",
+    "acs": "Endereço ACS",
+    "acsHint": "Informe ao provedor como ACS URL, Reply URL ou Single sign-on URL.",
+    "entityId": "Entity ID do Octadash",
+    "entityIdHint": "Informe ao provedor como Entity ID, Identifier ou Audience.",
+    "spMetadata": "Metadados do Octadash",
+    "spMetadataHint": "Provedores que leem metadados usam este endereço e preenchem os dois campos acima.",
+    "metadataUrl": "Endereço dos metadados do provedor",
+    "metadataUrlHint": "O Octadash lê agora e de novo cada vez que você salvar. Deixe vazio quando enviar o arquivo.",
+    "metadataXml": "Ou os metadados do provedor",
+    "metadataXmlHint": "Cole o XML ou escolha o arquivo que o provedor baixa. Ele vale mais que o endereço. Ao alterar, deixe os dois vazios para manter o que foi lido.",
+    "metadataFile": "Arquivo de metadados",
+    "idpEntityId": "Entity ID do provedor",
+    "ssoUrl": "Endereço de login",
+    "certificate": "Certificado de assinatura",
+    "certificateUntil": "Vale até {date}",
+    "certificateUnknown": "Os metadados não dizem até quando vale",
+    "certificateSoon": "Vence logo. Quando o provedor tiver um certificado novo, salve de novo com os metadados novos, senão ninguém entra depois dessa data."
   }
 }
