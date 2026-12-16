@@ -154,7 +154,7 @@ export function buildAuthOptions(config: AuthConfig) {
           invitation: { modelName: 'auth_invitation' },
         },
       }),
-      // Single sign-on with OpenID Connect, one provider per organization.
+      // Single sign-on with OpenID Connect or SAML, one provider per organization.
       sso({
         schema: {
           ssoProvider: {
@@ -176,6 +176,13 @@ export function buildAuthOptions(config: AuthConfig) {
         domainVerification: { enabled: true },
         // Registration goes through sso.ts, not the plugin's endpoint.
         providersLimit: 0,
+        // SAML answers only to a sign-in Octadash started (no IdP-initiated
+        // logins, the known attack path), each answered once, with times.
+        saml: {
+          enableInResponseToValidation: true,
+          allowIdpInitiated: false,
+          requireTimestamps: true,
+        },
         organizationProvisioning: {
           defaultRole: 'member',
           getRole: async ({ provider }) => {

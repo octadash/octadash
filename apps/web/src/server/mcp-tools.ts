@@ -102,6 +102,7 @@ import { STORE_TOOLS } from './mcp-store-tools'
 import { TEAM_TOOLS } from './mcp-team-tools'
 import { loadMoney } from './money'
 import { loadOverview } from './overview'
+import { levelLine, slaReport } from './sla'
 
 /**
  * The tools of Octadash's MCP server, one set per area. Each reading tool
@@ -311,7 +312,7 @@ const READ_AND_ADD_TOOLS: Tool[] = [
     needs: [['monitors', 'read']],
     title: 'Uptime',
     description:
-      'Every monitor (website, health endpoint, heartbeat) with its state now, uptime and median response time over the last 24 hours and 30 days, and days left on the certificate. With check locations (uptime_locations), what each place saw last: a monitor is down only when enough places agree.',
+      'Every monitor (website, health endpoint, heartbeat) with its state now, uptime and median response time over the last 24 hours and 30 days, and days left on the certificate. Heartbeats whose job calls /start also give how long the last run took and the median run over 30 days. With check locations (uptime_locations), what each place saw last: a monitor is down only when enough places agree.',
     input: z.object({ product }),
     async run(input, { orgId }) {
       const { db, clickhouse } = services()
@@ -351,7 +352,54 @@ const READ_AND_ADD_TOOLS: Tool[] = [
           uptime30dPercent: pct(month.get(m.id)?.uptime ?? null),
           medianMs24h: day.get(m.id)?.medianMs ?? null,
           certificateDaysLeft: month.get(m.id)?.certDays ?? null,
+          ...(m.kind === 'heartbeat'
+            ? {
+                medianRunMs30d: month.get(m.id)?.medianRunMs ?? null,
+                lastRunMs: month.get(m.id)?.lastRunMs ?? null,
+              }
+            : {}),
           ...(locations.length > 0 && m.kind !== 'heartbeat' ? { places: placesOf(m.id) } : {}),
+        })),
+      }
+    },
+  },
+  {
+    name: 'service_levels',
+    needs: [['monitors', 'read']],
+    title: 'Service levels (SLA)',
+    description:
+      'Availability of each product and monitor over a calendar month in the organization time zone (month "2026-11"; default the current month, counted up to now), measured in time down, not in checks, leaving out maintenance windows. With a target (SLO, set_slo): whether it was met and how much downtime the target still allows (budgetLeftSeconds, negative when over). A product is down while any of its monitors is. Monitors deleted since are not counted.',
+    input: z.object({
+      product,
+      month: z
+        .string()
+        .regex(/^\d{4}-(0[1-9]|1[0-2])$/)
+        .optional()
+        .describe('Calendar month, "2026-11". Default: this month.'),
+    }),
+    async run(input, { orgId }) {
+      const { scope } = await productsOf(orgId, input.product as string | undefined)
+      const report = await slaReport(
+        orgId,
+        scope.map((p) => p.id),
+        input.month as string | undefined,
+      )
+      return {
+        month: report.month,
+        timeZone: report.timeZone,
+        from: report.from,
+        to: report.to,
+        partial: report.partial,
+        products: report.products.map((p) => ({
+          product: p.slug,
+          ...levelLine(p.target, p.level, p.met),
+          monitors: p.monitors.map((m) => ({
+            name: m.name,
+            kind: m.kind,
+            ...(m.paused ? { paused: true } : {}),
+            ...levelLine(m.target, m.level, m.met),
+            targetFrom: m.ownTarget !== null ? 'monitor' : m.target !== null ? 'product' : null,
+          })),
         })),
       }
     },

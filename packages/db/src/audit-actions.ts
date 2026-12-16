@@ -108,6 +108,7 @@ export const AUDIT_ACTIONS = {
   pause_monitor: ['monitor', 'pause'],
   resume_monitor: ['monitor', 'resume'],
   delete_monitor: ['monitor', 'delete'],
+  set_slo: ['monitor', 'change'],
   // Channels
   create_channel: ['channel', 'create'],
   update_channel: ['channel', 'change'],
@@ -204,6 +205,7 @@ export const AUDIT_ACTIONS = {
   delete_status_page: ['status', 'delete'],
   post_status_update: ['status', 'note'],
   delete_status_incident: ['status', 'delete'],
+  delete_status_subscriber: ['status', 'delete'],
   save_maintenance: ['status', 'change'],
   end_maintenance: ['status', 'stop'],
   delete_maintenance: ['status', 'delete'],

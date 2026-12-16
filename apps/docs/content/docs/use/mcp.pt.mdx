@@ -120,6 +120,7 @@ ferramentas o assistente vê.
 | `list_products`    | Produtos: leitura | Os produtos (slug e nome) e os grupos salvos.                                                         |
 | `overview`         | Produtos: leitura | Os números do topo da Visão geral em um período contra o anterior: disponibilidade, emergências, tempo de resposta, problemas de segurança, visitantes, visualizações, cadastros, usuários ativos, erros, erros nos logs, receita, MRR que entrou e saiu, cancelamentos, custos, custos de IA e o resultado do mês. Só as áreas que o token pode ler. |
 | `uptime_status`    | Monitores: leitura | Cada monitor: estado agora, disponibilidade e tempo de resposta mediano em 24 horas e 30 dias, dias restantes do certificado e, com locais de checagem, o que cada lugar viu por último. |
+| `service_levels`   | Monitores: leitura | Disponibilidade por produto e monitor em um mês do calendário, em tempo fora do ar e sem as janelas de manutenção, contra as metas: cumprida ou não e o tempo fora do ar que ainda cabe. |
 | `containers`       | Monitores: leitura | O que os produtos rodam nas plataformas de hospedagem conectadas (Coolify): estado, health check, desde quando, reinícios em 24 horas, se a plataforma desistiu, último deploy. Sem produto, também os itens ainda sem produto. |
 | `open_emergencies` | Alertas: leitura | O que está aberto agora: emergências e sinais, desde quando e se alguém está cuidando.                |
 | `traffic`          | Tráfego: leitura | Visitantes e páginas vistas nos últimos dias (7 por padrão, até 90) contra os dias anteriores, com as principais páginas, origens, canais e países, e qualquer sinal "Visualizações caíram" aberto. |
@@ -161,6 +162,7 @@ ferramentas o assistente vê.
 | `check_url`        | Monitores: escrita | Uma checagem real, igual a **Checar agora** no painel: status, tempo, certificado e http para https de um endereço; se uma porta TCP ou UDP responde, e o que respondeu. |
 | `create_monitor`   | Monitores: escrita | Vigia um site, um endpoint `/health`, um heartbeat (a cada intervalo, todo dia em um horário, ou um cron) ou uma porta TCP ou UDP (com mensagem, `sip_options` para SIP e um texto que a resposta deve conter). Devolve o endereço do heartbeat. Mesmo produto e endereço devolve o que já existe. |
 | `update_monitor`   | Monitores: escrita | Muda nome, endereço, mensagem, texto esperado, intervalo, tempo limite, tolerância ou agenda de um monitor, ou pausa. |
+| `set_slo`          | Monitores: escrita | Define ou remove a meta mensal de disponibilidade (SLO) de um produto ou de um monitor dele. |
 | `set_container_product` | Monitores: escrita | Dá a apps, serviços ou bancos de uma plataforma o seu produto (ou nenhum), como a escolha da página da conexão. |
 | `set_store_app_product` | Tráfego: escrita | Dá a apps do App Store Connect o seu produto (ou nenhum), como a escolha da página da conta, e pede os relatórios à Apple. |
 | `set_play_app_product` | Tráfego: escrita | Dá a apps do Google Play o seu produto (ou nenhum), como a escolha da página da conta; eles são lidos na próxima leitura. |
@@ -168,14 +170,16 @@ ferramentas o assistente vê.
 | `set_deploy_target_product` | Configurações: escrita | Dá a um repositório do GitHub ou projeto da Vercel o seu produto (ou nenhum), com os deploys antigos, como a escolha da página da conexão. |
 | `remove_deploy_connection` | Configurações: escrita e apagar | Remove uma conexão do GitHub ou da Vercel com os deploys que ela trouxe. |
 | `delete_monitor`   | Monitores: escrita e apagar | Para e apaga um monitor. |
-| `list_status_pages` | Monitores: leitura | As páginas de status públicas: o que cada uma cobre (um produto ou um grupo), endereço, domínio próprio, publicada ou rascunho, os sistemas mostrados (cada um é um monitor com nome público) e os incidentes abertos; com `page`, os incidentes dela dos últimos 90 dias com todas as atualizações. |
-| `save_status_page` | Monitores: escrita | Cria uma página de status de um produto ou grupo (um rascunho com todos os monitores) ou muda uma: título, texto abaixo do título, idioma, endereço, domínio próprio, publicada, e os sistemas mostrados com nomes públicos e seções. |
+| `list_status_pages` | Monitores: leitura | As páginas de status públicas: o que cada uma cobre (um produto ou um grupo), endereço, domínio próprio, publicada ou rascunho, os sistemas mostrados (cada um é um monitor com nome público) os incidentes abertos e os avisos por e-mail (canal, contagem de assinantes); com `page`, os incidentes dela dos últimos 90 dias com todas as atualizações. |
+| `save_status_page` | Monitores: escrita | Cria uma página de status de um produto ou grupo (um rascunho com todos os monitores) ou muda uma: título, texto abaixo do título, idioma, endereço, domínio próprio, publicada, os sistemas mostrados com nomes públicos e seções, e `emailChannel` para as inscrições por e-mail. |
 | `delete_status_page` | Monitores: escrita e apagar | Apaga uma página de status e os incidentes dela; o endereço deixa de funcionar. |
+| `list_status_subscribers` | Monitores: leitura | Quem assinou uma página de status por e-mail: confirmado ou esperando, e os sistemas que cada um segue. |
+| `delete_status_subscriber` | Monitores: escrita e apagar | Remove um assinante por e-mail de uma página de status. |
 | `post_status_update` | Alertas: escrita | Escreve um incidente em uma página de status (título, impacto, estado, mensagem, sistemas afetados, a emergência de origem) ou uma atualização dele; resolvido encerra. |
 | `delete_status_incident` | Alertas: escrita e apagar | Tira um incidente de todas as páginas de status, histórico incluído. |
-| `list_maintenance` | Monitores: leitura | Janelas de manutenção em andamento, programadas e encerradas nos últimos 30 dias, com o que cada uma cobre e o aviso. |
-| `save_maintenance` | Monitores: escrita | Programa uma janela de manutenção ou muda uma: título, começo e fim, aviso, e os produtos inteiros ou monitores que ela cobre. |
-| `end_maintenance` | Monitores: escrita | Encerra uma janela em andamento, ou cancela uma que não começou. |
+| `list_maintenance` | Monitores: leitura | Janelas de manutenção em andamento, programadas e encerradas nos últimos 30 dias, com o que cada uma cobre, o aviso e se repete. |
+| `save_maintenance` | Monitores: escrita | Programa uma janela de manutenção ou muda uma: título, começo e fim, aviso, os produtos inteiros ou monitores que ela cobre, e `repeat` (todo dia ou toda semana, até uma data). |
+| `end_maintenance` | Monitores: escrita | Encerra uma janela em andamento, ou cancela uma que não começou (em uma que repete, pula a próxima e mantém as outras). |
 | `delete_maintenance` | Monitores: escrita e apagar | Tira uma janela da lista e das páginas de status. |
 | `list_channels`    | Alertas: leitura | Os canais de alerta: nome, tipo e se cada um está ligado. Nunca os segredos. |
 | `list_alert_rules` | Alertas: leitura | As regras (nível, números, canais) da organização ou de um produto (com os serviços dele e como cada um é vigiado), e o resumo diário. |
@@ -235,7 +239,7 @@ ferramentas o assistente vê.
 | `delete_chart_note` | Uso do produto: escrita e apagar | Apaga uma nota dos gráficos. |
 | `delete_person`    | Produtos: escrita e apagar | Apaga os dados de uma pessoa em um produto quando ela pede, pelo id que o app envia para ela, como **Configurações do produto** > **Dados de uma pessoa** faz. Devolve as linhas encontradas por tabela. Veja [Privacidade](/pt/privacy#apagar-os-dados-de-uma-pessoa). |
 | `panel_page`       | Qualquer | A página do painel para o que só uma pessoa faz lá: colar uma chave de Dinheiro ou Custos, adicionar um canal ou trocar o token dele, membros e convites, o vigia externo, locais de checagem, links de TV, apps de IA, integrações, a chave do App Store Connect, a conta de serviço do Google Play, o token dos source maps, exportar dados, plantão (onde cada pessoa cria o link da agenda), login único. |
-| `sso`              | Configurações: leitura (donos e admins) | O login único da organização: se está ligado, o emissor e o client ID (nunca o segredo), os domínios de e-mail, o papel de quem é novo, o endereço de retorno e o registro no DNS que prova os domínios. Veja [Login único (SSO)](/pt/use/sso). |
+| `sso`              | Configurações: leitura (donos e admins) | O login único da organização (OpenID Connect ou SAML): se está ligado, o protocolo, o emissor e o client ID (nunca o segredo) ou o entity ID, o endereço de login e o vencimento do certificado do provedor SAML, os domínios de e-mail, o papel de quem é novo, o que informar ao provedor e o registro no DNS que prova os domínios. Veja [Login único (SSO)](/pt/use/sso). |
 | `verify_sso_domains` | Configurações: escrita (donos e admins) | Procura o registro no DNS de cada domínio; encontrado em todos, o login único liga. |
 | `set_item_quota`   | Configurações: escrita (donos) | A cota mensal de itens da organização; null remove. |
 | `watcher_status`   | Qualquer | Se o vigia externo está configurado e se o último ping funcionou. |

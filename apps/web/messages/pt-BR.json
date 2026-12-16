@@ -506,7 +506,9 @@
     "statusUnknown": "Esperando a primeira verificação",
     "statusPaused": "Pausado",
     "ofSource": "origem {source}",
-    "sameServerDismiss": "Fechar este aviso. Um ícone pequeno ao lado do título guarda o aviso."
+    "sameServerDismiss": "Fechar este aviso. Um ícone pequeno ao lado do título guarda o aviso.",
+    "runSeconds": "{count} s de execução",
+    "runMinutes": "{count} min de execução"
   },
   "settings": {
     "members": "Membros",
@@ -1513,7 +1515,8 @@
     "places": {
       "thisServer": "este servidor",
       "downFrom": "{count, plural, =1 {Fora do ar só de {places}} other {Fora do ar de {places}}} ({count} de {checked} locais)"
-    }
+    },
+    "slaLink": "Relatório mensal"
   },
   "emergency": {
     "trail": "Caminho",
@@ -2174,12 +2177,12 @@
     "exampleVisitors": "Visitantes",
     "examplePageviews": "Visualizações",
     "private": "Privado por padrão",
-    "privateItems": {
-      "0": "Sem cookies e nada guardado no navegador.",
-      "1": "O IP serve para achar o país e depois é descartado.",
-      "2": "Um visitante é um hash que muda todo dia.",
-      "3": "Bots são reconhecidos e contados à parte."
-    },
+    "privateItems": [
+      "Sem cookies e nada guardado no navegador.",
+      "O IP serve para achar o país e depois é descartado.",
+      "Um visitante é um hash que muda todo dia.",
+      "Bots são reconhecidos e contados à parte."
+    ],
     "noSource": "Ainda não há origem para Tráfego. Adicione uma para ver o código.",
     "cancel": "Cancelar",
     "empty": "Este produto ainda não tem origem. Adicione uma: ela ganha código e chave próprios.",
@@ -2747,28 +2750,28 @@
     "wontUse": "Não vou usar Erros neste produto",
     "example": "Como vai ficar",
     "exampleBadge": "Números inventados",
-    "exampleIssues": {
-      "0": {
+    "exampleIssues": [
+      {
         "title": "TypeError: Cannot read properties of undefined (reading ‘price’)",
         "meta": "CartTotal em app/checkout/page.tsx · 412 pessoas · desde a v2.14"
       },
-      "1": {
+      {
         "title": "ChunkLoadError: Loading chunk 512 failed",
         "meta": "webpack runtime · 201 pessoas · 12 dias"
       },
-      "2": {
+      {
         "title": "TimeoutError: database did not answer in 5 s",
         "meta": "OrdersController.Create · 61 pessoas · voltou na v3.2"
       }
-    },
+    ],
     "exampleNote": "Cada erro mostra a linha do código, o navegador, a release e quantas pessoas atingiu.",
     "private": "O que fica guardado",
-    "privateItems": {
-      "0": "A pessoa é o usuário que seu app envia; sem ele, o hash diário do visitante.",
-      "1": "O endereço IP nunca é guardado.",
-      "2": "Um e-mail enviado como usuário fica só como hash; um id de usuário fica como veio.",
-      "3": "Os erros ficam guardados por 90 dias."
-    },
+    "privateItems": [
+      "A pessoa é o usuário que seu app envia; sem ele, o hash diário do visitante.",
+      "O endereço IP nunca é guardado.",
+      "Um e-mail enviado como usuário fica só como hash; um id de usuário fica como veio.",
+      "Os erros ficam guardados por 90 dias."
+    ],
     "noSource": "Nenhuma origem envia erros ainda. Um dono ou administrador adiciona aqui.",
     "cancel": "Cancelar",
     "empty": "Este produto ainda não tem origem. Adicione uma: ela ganha um DSN próprio.",
@@ -3092,12 +3095,12 @@
     "wontUse": "Não vou usar Uso do produto neste produto",
     "noSource": "Nenhuma fonte envia eventos ainda. Um dono ou admin adiciona aqui.",
     "private": "Privado por padrão",
-    "privateItems": {
-      "0": "Sem cookies, a menos que você ligue visitantes recorrentes.",
-      "1": "Ids de pessoas ficam guardados como hash.",
-      "2": "Propriedades que parecem e-mails ou documentos são descartadas na entrada.",
-      "3": "O endereço IP nunca é guardado."
-    },
+    "privateItems": [
+      "Sem cookies, a menos que você ligue visitantes recorrentes.",
+      "Ids de pessoas ficam guardados como hash.",
+      "Propriedades que parecem e-mails ou documentos são descartadas na entrada.",
+      "O endereço IP nunca é guardado."
+    ],
     "funnelsTitle": "Funis e retenção",
     "funnelsBody": "Quando os eventos chegarem, monte um funil com quaisquer eventos em ordem (visitou → carrinho → pagou) e veja quem volta pela semana em que se cadastrou. Os dois funcionam por produto ou para um grupo.",
     "cancel": "Cancelar",
@@ -3954,60 +3957,60 @@
         "title": "Saiba do erro antes do cliente reclamar",
         "body": "Os erros do navegador e do servidor viram issues: o mesmo erro no mesmo lugar conta uma vez, com quantas pessoas ele atingiu e em qual versão começou. Leva uns 2 minutos.",
         "where": "Onde o código roda?",
-        "exampleTiles": {
-          "0": {
+        "exampleTiles": [
+          {
             "label": "Erros · 24h",
             "value": "214",
             "note": "↑ 38% vs ontem"
           },
-          "1": {
+          {
             "label": "Issues",
             "value": "12",
             "note": "2 novas"
           },
-          "2": {
+          {
             "label": "Pessoas",
             "value": "48",
             "note": "de 3.120 hoje"
           }
-        },
-        "exampleIssues": {
-          "0": {
+        ],
+        "exampleIssues": [
+          {
             "badge": "Nova",
             "title": "TypeError: Cannot read properties of undefined (reading ‘price’)",
             "meta": "CartTotal em app/checkout/page.tsx · 412 pessoas · desde a v2.14"
           },
-          "1": {
+          {
             "badge": "Voltou",
             "title": "TimeoutError: database did not answer in 5 s",
             "meta": "OrdersController.Create · 61 pessoas · voltou na v3.2"
           },
-          "2": {
+          {
             "badge": "",
             "title": "ChunkLoadError: Loading chunk 512 failed",
             "meta": "webpack runtime · 201 pessoas · há 12 dias"
           }
-        },
+        ],
         "exampleFile": "app/checkout/page.tsx:42",
-        "exampleCode": {
-          "0": "41 │ const items = cart.items",
-          "1": "42 │ const total = items.price * qty",
-          "2": "43 │ return <Total value={total} />"
-        },
-        "features": {
-          "0": {
+        "exampleCode": [
+          "41 │ const items = cart.items",
+          "42 │ const total = items.price * qty",
+          "43 │ return <Total value={total} />"
+        ],
+        "features": [
+          {
             "title": "Agrupado, não repetido",
             "body": "Mil vezes o mesmo erro é uma issue só, ordenada por quantas pessoas ele atinge."
           },
-          "1": {
+          {
             "title": "Aviso no seu canal",
             "body": "Pico de erros vira emergência. Issue nova pode mandar mensagem também, se você ligar."
           },
-          "2": {
+          {
             "title": "Privado por padrão",
             "body": "O IP nunca é guardado. E-mail vira hash. Erros ficam 90 dias."
           }
-        },
+        ],
         "name": "Erros",
         "what": "erros",
         "notes": {
@@ -4037,57 +4040,57 @@
         "canUse": "{source} já envia {areas}. A chave dela envia visitas também: adicione o script com ela.",
         "canUseScript": "",
         "example": {
-          "tiles": {
-            "0": {
+          "tiles": [
+            {
               "label": "Visitantes · 7d",
               "value": "3.120",
               "note": "↑ 12% vs semana passada"
             },
-            "1": {
+            {
               "label": "Visualizações",
               "value": "9.480",
               "note": "3,0 por visitante"
             },
-            "2": {
+            {
               "label": "Agora",
               "value": "14",
               "note": "nos últimos 5 minutos"
             }
-          },
+          ],
           "rowsTitle": "De onde vieram",
-          "rows": {
-            "0": {
+          "rows": [
+            {
               "label": "google",
               "value": "1.204"
             },
-            "1": {
+            {
               "label": "direto",
               "value": "860"
             },
-            "2": {
+            {
               "label": "instagram",
               "value": "312"
             },
-            "3": {
+            {
               "label": "newsletter (utm)",
               "value": "145"
             }
-          }
+          ]
         },
-        "features": {
-          "0": {
+        "features": [
+          {
             "title": "Privado por padrão",
             "body": "Sem cookie e nada guardado no navegador. O IP dá o país e é descartado."
           },
-          "1": {
+          {
             "title": "De onde veio cada visita",
             "body": "Busca, redes sociais, campanhas com UTM e a página que trouxe, por produto ou todos juntos."
           },
-          "2": {
+          {
             "title": "Robôs à parte",
             "body": "Robôs são reconhecidos e contados à parte, então os números são de pessoas."
           }
-        },
+        ],
         "waitingStatus": "Configurado · esperando a primeira visita",
         "waitingAction": "Abrir o código",
         "productsTitle": "Nenhum produto envia visitas ainda",
@@ -4109,53 +4112,53 @@
         "canUse": "{source} já envia {areas}. A chave dela envia eventos também, com uma chamada onde acontece.",
         "canUseScript": "{source} já tem o script do Octadash na página. Adicione uma chamada onde algo acontece, sem chave nova.",
         "example": {
-          "tiles": {
-            "0": {
+          "tiles": [
+            {
               "label": "Cadastros · 7d",
               "value": "214",
               "note": "normal para a semana"
             },
-            "1": {
+            {
               "label": "Pagaram",
               "value": "38",
               "note": "18% dos cadastros"
             },
-            "2": {
+            {
               "label": "Voltaram na semana 2",
               "value": "41%",
               "note": "dos cadastros do mês passado"
             }
-          },
+          ],
           "rowsTitle": "Funil",
-          "rows": {
-            "0": {
+          "rows": [
+            {
               "label": "Visitou",
               "value": "3.120"
             },
-            "1": {
+            {
               "label": "Cadastrou",
               "value": "214"
             },
-            "2": {
+            {
               "label": "Pagou",
               "value": "38"
             }
-          }
+          ]
         },
-        "features": {
-          "0": {
+        "features": [
+          {
             "title": "O normal de cada hora",
             "body": "Cada evento importante aprende o seu normal; se ele parar, vira emergência."
           },
-          "1": {
+          {
             "title": "Funis e retenção",
             "body": "Quaisquer eventos em ordem, e quem volta pela semana em que se cadastrou."
           },
-          "2": {
+          {
             "title": "Sem dado pessoal",
             "body": "Ids de pessoas ficam como hash. Propriedades que parecem e-mail são descartadas na entrada."
           }
-        },
+        ],
         "waitingStatus": "Configurado · esperando o primeiro evento",
         "waitingAction": "Abrir o código",
         "productsTitle": "Nenhum produto envia eventos ainda",
@@ -4176,53 +4179,53 @@
         "canUse": "{source} já envia {areas}. A chave dela envia linhas de log também.",
         "canUseScript": "",
         "example": {
-          "tiles": {
-            "0": {
+          "tiles": [
+            {
               "label": "Linhas · 24h",
               "value": "48.210",
               "note": "uns 120 MB por dia"
             },
-            "1": {
+            {
               "label": "Erros",
               "value": "37",
               "note": "12 ligados a uma issue"
             },
-            "2": {
+            {
               "label": "Serviços",
               "value": "3",
               "note": "api, worker, site"
             }
-          },
+          ],
           "rowsTitle": "Últimas linhas",
-          "rows": {
-            "0": {
+          "rows": [
+            {
               "label": "ERRO api",
               "value": "payment declined"
             },
-            "1": {
+            {
               "label": "AVISO worker",
               "value": "retry 2 of 5"
             },
-            "2": {
+            {
               "label": "INFO api",
               "value": "POST /orders 201"
             }
-          }
+          ]
         },
-        "features": {
-          "0": {
+        "features": [
+          {
             "title": "Busca como no Seq",
             "body": "Filtre por serviço, nível e qualquer campo, e salve as buscas que repete."
           },
-          "1": {
+          {
             "title": "Ligado aos erros",
             "body": "Uma linha com trace id abre o erro e a requisição a que pertence."
           },
-          "2": {
+          {
             "title": "Mascarado antes de guardar",
             "body": "Valores que parecem cartão, e-mail e chave são mascarados. Você escolhe quantos dias guardar."
           }
-        },
+        ],
         "waitingStatus": "Configurado · esperando a primeira linha",
         "waitingAction": "Abrir o código",
         "productsTitle": "Nenhum produto envia logs ainda",
@@ -4245,57 +4248,57 @@
         "noneAction": "Conectar",
         "options": "Ver contas e regras",
         "example": {
-          "tiles": {
-            "0": {
+          "tiles": [
+            {
               "label": "Receita · 30d",
               "value": "R$ 18,2 mil",
               "note": "↑ 9% vs mês passado"
             },
-            "1": {
+            {
               "label": "MRR",
               "value": "R$ 9.870",
               "note": "142 assinaturas"
             },
-            "2": {
+            {
               "label": "Falhas",
               "value": "3",
               "note": "R$ 297 para recuperar"
             }
-          },
+          ],
           "rowsTitle": "Últimos pagamentos",
-          "rows": {
-            "0": {
+          "rows": [
+            {
               "label": "Plano Pro · mensal",
               "value": "R$ 69"
             },
-            "1": {
+            {
               "label": "Pacote de 500 créditos",
               "value": "R$ 149"
             },
-            "2": {
+            {
               "label": "Plano Time · anual",
               "value": "R$ 1.490"
             },
-            "3": {
+            {
               "label": "Plano Pro · cartão recusado",
               "value": "R$ 69"
             }
-          }
+          ]
         },
-        "features": {
-          "0": {
+        "features": [
+          {
             "title": "Assinatura e venda avulsa",
             "body": "MRR e churn para assinaturas; receita e pacotes de créditos para vendas avulsas. O Octadash percebe sozinho qual é o caso."
           },
-          "1": {
+          {
             "title": "Uma conta, vários produtos",
             "body": "Uma conta Stripe pode servir vários produtos. Você diz quais pagamentos são de cada um."
           },
-          "2": {
+          {
             "title": "Só leitura",
             "body": "Usa chave restrita de leitura quando o gateway tem. Nada é cobrado ou estornado por aqui."
           }
-        },
+        ],
         "productsTitle": "Nenhum produto tem gateway conectado ainda",
         "productsBody": "Quando conectar, esta página soma a receita de todos na moeda da organização, e você compara os produtos lado a lado.",
         "more": "{count, plural, one {Mais # produto pode conectar um gateway} other {Mais # produtos podem conectar um gateway}}"
@@ -4326,57 +4329,57 @@
         "noneAction": "Conectar",
         "options": "Ver contas, divisões e orçamento",
         "example": {
-          "tiles": {
-            "0": {
+          "tiles": [
+            {
               "label": "Este mês",
               "value": "R$ 1.980",
               "note": "previsão R$ 2.160"
             },
-            "1": {
+            {
               "label": "IA hoje",
               "value": "R$ 64",
               "note": "1,1× a média"
             },
-            "2": {
+            {
               "label": "Margem",
               "value": "78%",
               "note": "contra Dinheiro"
             }
-          },
+          ],
           "rowsTitle": "Onde o dinheiro vai",
-          "rows": {
-            "0": {
+          "rows": [
+            {
               "label": "OpenAI",
               "value": "R$ 1.120"
             },
-            "1": {
+            {
               "label": "Anthropic",
               "value": "R$ 540"
             },
-            "2": {
+            {
               "label": "Servidor (conta fixa)",
               "value": "R$ 250"
             },
-            "3": {
+            {
               "label": "Domínio (anual, por mês)",
               "value": "R$ 70"
             }
-          }
+          ]
         },
-        "features": {
-          "0": {
+        "features": [
+          {
             "title": "Por produto",
             "body": "Uma conta de IA ou um servidor dividido entre produtos por projeto, por partes iguais ou por porcentagem."
           },
-          "1": {
+          {
             "title": "Orçamento do mês",
             "body": "A previsão do mês contra o orçamento de cada produto, para ver antes de passar."
           },
-          "2": {
+          {
             "title": "Margem",
             "body": "Custo contra a receita de Dinheiro: quanto sobra de cada produto."
           }
-        },
+        ],
         "productsTitle": "Nenhum produto tem custo conectado ainda",
         "productsBody": "Quando conectar, esta página soma o custo de todos e mostra a margem de cada produto contra Dinheiro.",
         "more": "{count, plural, one {Mais # produto pode conectar custos} other {Mais # produtos podem conectar custos}}",
@@ -4397,53 +4400,53 @@
         "noneRow": "Nenhum monitor",
         "noneAction": "Começar",
         "example": {
-          "tiles": {
-            "0": {
+          "tiles": [
+            {
               "label": "Últimos 30 dias",
               "value": "99,98%",
               "note": "9 min fora do ar"
             },
-            "1": {
+            {
               "label": "Resposta",
               "value": "182 ms",
               "note": "mediana"
             },
-            "2": {
+            {
               "label": "Certificado",
               "value": "64 dias",
               "note": "aviso antes de vencer"
             }
-          },
+          ],
           "rowsTitle": "Monitores",
-          "rows": {
-            "0": {
+          "rows": [
+            {
               "label": "Site · pagebird.com",
               "value": "No ar"
             },
-            "1": {
+            {
               "label": "API · /health",
               "value": "No ar"
             },
-            "2": {
+            {
               "label": "Backup noturno (heartbeat)",
               "value": "Chamou às 3:00"
             }
-          }
+          ]
         },
-        "features": {
-          "0": {
+        "features": [
+          {
             "title": "De fora e sem custo de banco",
             "body": "A checagem não acorda o banco do seu produto. Use um /health que responde sem consulta."
           },
-          "1": {
+          {
             "title": "Aviso que chega",
             "body": "Telegram, e-mail ou webhook. Uma emergência abre só depois de alguns minutos fora do ar, sem alarme por uma falha só."
           },
-          "2": {
+          {
             "title": "Tarefas agendadas",
             "body": "Heartbeat avisa quando um backup ou uma rotina não rodou no horário."
           }
-        },
+        ],
         "productsTitle": "Nenhum produto tem monitor ainda",
         "productsBody": "Comece pelo endereço do site de cada produto: leva um minuto. Depois adicione /health e heartbeats.",
         "more": "{count, plural, one {Mais # produto sem monitor} other {Mais # produtos sem monitor}}"
@@ -6270,7 +6273,7 @@
     "domains": {
       "heading": "Domínios",
       "count": "{proved} de {total} provados",
-      "intro": "Os domínios que os seus monitores usam. As checagens passivas rodam em qualquer um deles. As checagens ativas (.env, .git e cópias do banco expostos, mapas de código públicos, portas de banco abertas para a internet) mandam mais do que um visitante mandaria, então só rodam em domínios provados como seus, com um registro DNS.",
+      "intro": "Os domínios que os seus monitores usam. Toda checagem acima é passiva e roda em qualquer um deles. As próximas checagens (arquivos .env ou .git expostos, portas de banco abertas para a internet) mandam mais do que um visitante mandaria, então só vão rodar em domínios provados como seus, com um registro DNS. Provar agora já deixa pronto.",
       "domain": "Domínio",
       "state": "Prova",
       "states": {
@@ -6698,7 +6701,46 @@
     },
     "since": "Desde {when}",
     "lasted": "De {from} até {to}",
-    "poweredBy": "Página de status feita com Octadash"
+    "poweredBy": "Página de status feita com Octadash",
+    "repeat": {
+      "daily": "Repete todo dia",
+      "weekly": "Repete toda semana"
+    },
+    "subscribe": {
+      "title": "Receber atualizações por e-mail",
+      "intro": "Um e-mail quando um incidente é atualizado ou uma manutenção é programada. Dá para sair com um clique em qualquer um deles.",
+      "email": "Seu e-mail",
+      "placeholder": "voce@exemplo.com.br",
+      "every": "Todos os sistemas",
+      "some": "Só alguns sistemas",
+      "systems": "Quais sistemas",
+      "submit": "Assinar",
+      "sent": "Confira sua caixa de entrada, enviamos um link para confirmar. Nada mais chega antes de você confirmar.",
+      "errors": {
+        "email": "Escreva um endereço de e-mail válido.",
+        "systems": "Escolha pelo menos um sistema, ou todos.",
+        "tooMany": "Muitas tentativas. Espere um pouco e tente de novo.",
+        "send": "Não deu para enviar o e-mail de confirmação. Tente mais tarde."
+      }
+    },
+    "mail": {
+      "subject": "Confirme sua inscrição em {title}",
+      "body": "Alguém (esperamos que você) pediu para receber as atualizações de {title} por e-mail.\n\nPara confirmar, abra este link e aperte Confirmar:\n{link}\n\nSe não foi você, ignore este e-mail, nada vai chegar."
+    },
+    "subscription": {
+      "pendingTitle": "Confirme sua inscrição",
+      "pending": "{email} vai receber as atualizações de {title} por e-mail depois que você confirmar.",
+      "activeTitle": "Sua inscrição",
+      "confirmedTitle": "Inscrição confirmada",
+      "active": "{email} recebe as atualizações de {title} por e-mail.",
+      "leftTitle": "Você saiu",
+      "left": "Este endereço não recebe mais e-mails desta página de status.",
+      "missingTitle": "Link não encontrado",
+      "missing": "Esta inscrição não existe mais. Ela foi removida, ou não foi confirmada em 7 dias.",
+      "confirm": "Confirmar",
+      "leave": "Cancelar inscrição",
+      "back": "Voltar para a página de status"
+    }
   },
   "statusPages": {
     "title": "Páginas de status",
@@ -6809,7 +6851,28 @@
       "incidentTitle": "Escreva um título de até 200 caracteres.",
       "impact": "Escolha o impacto.",
       "state": "Escolha o estado.",
-      "body": "Escreva uma mensagem de até 5.000 caracteres."
+      "body": "Escreva uma mensagem de até 5.000 caracteres.",
+      "channel": "Escolha um canal de e-mail (SMTP ou Resend) desta organização."
+    },
+    "subscribers": {
+      "title": "Assinantes por e-mail",
+      "intro": "Os visitantes podem assinar na página para receber um e-mail quando um incidente é atualizado ou uma manutenção é programada. Eles confirmam por e-mail antes e saem com um clique.",
+      "noChannel": "As inscrições precisam de um canal de e-mail (SMTP ou Resend), que envia pela sua própria conta.",
+      "addChannel": "Adicione um em Canais.",
+      "channel": "Enviar com",
+      "channelHint": "Seu canal de e-mail. A conta e o remetente dele escrevem aos assinantes.",
+      "channelInfoLabel": "Sobre o envio aos assinantes",
+      "channelInfo": "Os e-mails saem do remetente do canal, no idioma da página, com link para cancelar e o cabeçalho de um clique que os apps de e-mail usam. Desligado, a página não mostra o formulário e não envia nada.",
+      "off": "Desligado, sem inscrições",
+      "save": "Salvar",
+      "saved": "Salvo.",
+      "count": "{confirmed, plural, =0 {Nenhum assinante confirmado} one {# assinante confirmado} other {# assinantes confirmados}}{pending, plural, =0 {} other {, # esperando confirmação}}",
+      "empty": "Ninguém assinou ainda. O formulário fica no fim da página publicada.",
+      "emptyOff": "Escolha um canal de e-mail para mostrar o formulário na página.",
+      "confirmed": "Confirmado",
+      "pending": "Esperando",
+      "allSystems": "Todos os sistemas",
+      "remove": "Remover {email}"
     }
   },
   "maintenance": {
@@ -6858,6 +6921,7 @@
     "howMonitor": "Um monitor sozinho. Só a emergência de fora do ar dele espera.",
     "howEnd": "Quando a janela acaba, um monitor ainda fora do ar abre a emergência dele, e as outras checagens abrem as delas na próxima rodada se o problema continuar.",
     "howStatus": "As páginas de status mostram a janela antes e durante, e deixam esse período fora do percentual de disponibilidade.",
+    "howRepeat": "Uma janela que repete volta no mesmo horário do fuso dela. Cada uma que acaba fica no histórico, e Pular esta passa para a próxima. Os assinantes das páginas de status recebem um e-mail quando uma janela é programada.",
     "errors": {
       "times": "Escolha quando começa e quando termina.",
       "title": "Escreva um título de até 200 caracteres.",
@@ -6865,8 +6929,26 @@
       "order": "Precisa terminar depois de começar.",
       "length": "Uma janela dura no máximo 31 dias. Para parar de vigiar algo por mais tempo, pause o monitor.",
       "targets": "Escolha pelo menos um produto ou monitor.",
-      "notFound": "Esta manutenção não existe mais."
-    }
+      "notFound": "Esta manutenção não existe mais.",
+      "repeat": "Escolha uma vez, todo dia ou toda semana.",
+      "repeatLength": "Uma janela que se repete precisa ser mais curta que o intervalo entre duas delas.",
+      "repeatUntil": "O último dia precisa ser depois do primeiro começo."
+    },
+    "repeat": "Repete",
+    "repeatHint": "Mesmo horário e duração, no fuso da organização.",
+    "repeatInfoLabel": "Sobre janelas que se repetem",
+    "repeatInfo": "Para um backup toda noite ou um deploy toda semana. Cada vez que uma acaba, a próxima fica programada; as passadas continuam na lista e no histórico das páginas de status. Uma janela que se repete precisa ser mais curta que um dia (todo dia) ou uma semana (toda semana).",
+    "repeatNone": "Uma vez",
+    "repeatDaily": "Todo dia",
+    "repeatWeekly": "Toda semana",
+    "repeatUntil": "Até",
+    "repeatUntilHint": "Opcional. O último dia em que uma pode começar.",
+    "skip": "Pular esta",
+    "every": {
+      "daily": "Todo dia",
+      "weekly": "Toda semana"
+    },
+    "repeatsUntil": "{every} até {until}"
   },
   "twoStepGate": {
     "title": "Ative o login em duas etapas",
@@ -7291,12 +7373,12 @@
   },
   "sso": {
     "title": "Login único (SSO)",
-    "intro": "Quem tem e-mail nos domínios de {org} entra com o provedor de identidade da empresa (OpenID Connect): Okta, Microsoft Entra ID, Google Workspace, Keycloak, Authentik e outros.",
+    "intro": "Quem tem e-mail nos domínios de {org} entra com o provedor de identidade da empresa (OpenID Connect ou SAML): Okta, Microsoft Entra ID, Google Workspace, Keycloak, Authentik e outros.",
     "emptyTitle": "Sem login único ainda",
     "emptyBody": "Com o login único, o provedor de identidade da empresa decide quem entra. Quem tem e-mail nos seus domínios entra com a conta de trabalho, quem é novo entra na organização sozinho e quem sai da empresa perde o acesso quando o provedor fecha a conta.",
     "steps": {
-      "app": "No provedor de identidade, crie um app OpenID Connect (web, authorization code) com o endereço de retorno mostrado no próximo passo.",
-      "form": "Cole aqui o endereço do emissor, o client ID, o client secret e os domínios de e-mail que ele cobre.",
+      "app": "No provedor de identidade, crie um app OpenID Connect (web, authorization code) ou um app SAML com os endereços mostrados no próximo passo.",
+      "form": "Preencha o que o provedor mostrar: emissor, client ID e client secret no OpenID Connect, ou os metadados no SAML, e os domínios de e-mail que ele cobre.",
       "dns": "Prove cada domínio com um registro TXT no DNS. O login único começa assim que o registro é encontrado."
     },
     "setUp": "Configurar login único",
@@ -7355,7 +7437,9 @@
       "private_issuer": "{detail} está em uma rede privada. Para usar um provedor de identidade dentro da sua rede, inclua o endereço em OCTADASH_SSO_TRUSTED_ORIGINS.",
       "discovery_failed": "Não deu para ler a configuração OpenID de {detail}. Confira o endereço do emissor.",
       "secret_required": "Informe o client secret.",
-      "not_found": "Esta organização ainda não tem login único."
+      "not_found": "Esta organização ainda não tem login único.",
+      "invalid_metadata": "Os metadados SAML não servem. Confira se são os metadados do provedor de identidade, com o endereço de login (HTTP-Redirect) e o certificado de assinatura.",
+      "metadata_failed": "Não deu para ler os metadados em {detail}. Confira o endereço ou envie o arquivo."
     },
     "signIn": {
       "title": "Entrar com SSO",
@@ -7372,7 +7456,32 @@
         "sso_account_unconfirmed": "Existe uma conta com este e-mail que nunca foi confirmada, então o login único não pode chegar nela. Entre com a senha dela.",
         "signup_disabled": "Este provedor de identidade não pode criar contas novas."
       }
-    }
+    },
+    "protocol": "Protocolo",
+    "protocolInfoLabel": "Sobre o protocolo",
+    "protocolInfo": "OpenID Connect é o mais simples e o que a maioria dos provedores sugere para apps novos. Escolha SAML quando a empresa pedir ou o provedor só oferecer SAML (Active Directory mais antigo, alguns provedores de governo e de universidade).",
+    "protocols": {
+      "oidc": "OpenID Connect",
+      "saml": "SAML 2.0"
+    },
+    "samlIntro": "Crie antes um app SAML no provedor de identidade com os endereços abaixo e depois informe aqui os metadados do provedor.",
+    "acs": "Endereço ACS",
+    "acsHint": "Informe ao provedor como ACS URL, Reply URL ou Single sign-on URL.",
+    "entityId": "Entity ID do Octadash",
+    "entityIdHint": "Informe ao provedor como Entity ID, Identifier ou Audience.",
+    "spMetadata": "Metadados do Octadash",
+    "spMetadataHint": "Provedores que leem metadados usam este endereço e preenchem os dois campos acima.",
+    "metadataUrl": "Endereço dos metadados do provedor",
+    "metadataUrlHint": "O Octadash lê agora e de novo cada vez que você salvar. Deixe vazio quando enviar o arquivo.",
+    "metadataXml": "Ou os metadados do provedor",
+    "metadataXmlHint": "Cole o XML ou escolha o arquivo que o provedor baixa. Ele vale mais que o endereço. Ao alterar, deixe os dois vazios para manter o que foi lido.",
+    "metadataFile": "Arquivo de metadados",
+    "idpEntityId": "Entity ID do provedor",
+    "ssoUrl": "Endereço de login",
+    "certificate": "Certificado de assinatura",
+    "certificateUntil": "Vale até {date}",
+    "certificateUnknown": "Os metadados não dizem até quando vale",
+    "certificateSoon": "Vence logo. Quando o provedor tiver um certificado novo, salve de novo com os metadados novos, senão ninguém entra depois dessa data."
   },
   "chatButtons": {
     "take": "Estou cuidando",
@@ -7578,6 +7687,60 @@
     "checkFields": "Confira o nome e a regra.",
     "profilesOff": "Segmentos por propriedade do perfil precisam do perfil de pessoa ligado.",
     "profilesTurnOn": "Ligar perfil de pessoa"
+  },
+  "sla": {
+    "title": "Níveis de serviço",
+    "intro": "Disponibilidade por mês do calendário, medida em tempo fora do ar e não em checagens, sem as janelas de manutenção. Um produto está fora do ar enquanto qualquer monitor dele estiver. Defina uma meta para ver se ela foi cumprida.",
+    "months": "Mês",
+    "previous": "Mês anterior",
+    "next": "Próximo mês",
+    "soFar": "{month}, até agora",
+    "csv": "Baixar CSV",
+    "back": "Voltar para Disponibilidade",
+    "met": "Cumprida",
+    "missed": "Não cumprida",
+    "paused": "Pausado",
+    "left": "restam {time}",
+    "over": "passou {time}",
+    "fromProduct": "A meta do produto",
+    "targetInfoLabel": "Sobre as metas",
+    "targetInfo": "A disponibilidade prometida no mês (SLO). 99,9% permite cerca de 43 minutos fora do ar em 30 dias. Um monitor sem meta própria segue a do produto, mostrada em cinza.",
+    "footnote": "Os meses começam à meia-noite em {zone}. Monitores apagados não entram na conta.",
+    "duration": {
+      "seconds": "{count} s",
+      "minutes": "{count} min",
+      "hours": "{hours} h {minutes} min"
+    },
+    "columns": {
+      "name": "Produto e monitor",
+      "availability": "Disponibilidade",
+      "target": "Meta",
+      "downtime": "Fora do ar",
+      "outages": "Quedas",
+      "longest": "Maior queda",
+      "budget": "Tempo permitido",
+      "actions": "Meta"
+    },
+    "empty": {
+      "title": "Nenhum monitor ainda",
+      "body": "Os níveis de serviço vêm dos monitores de Disponibilidade. Crie um lá e o mês dele aparece aqui."
+    },
+    "dialog": {
+      "open": "Meta de {name}",
+      "set": "Definir meta",
+      "change": "Alterar",
+      "title": "Meta de {name}",
+      "bodyProduct": "A disponibilidade que este produto promete a cada mês. Os monitores dele sem meta própria seguem esta.",
+      "bodyMonitor": "A disponibilidade que este monitor promete a cada mês, no lugar da meta do produto.",
+      "label": "Disponibilidade, em porcentagem",
+      "hint": "Entre 0 e 100, com até 3 casas decimais: 99,9 ou 99,95.",
+      "inherited": "Vazio, segue os {target}% do produto.",
+      "infoLabel": "Sobre a meta",
+      "info": "99% permite 7 h 12 min fora do ar em 30 dias, 99,9% cerca de 43 minutos, 99,99% cerca de 4 minutos. As janelas de manutenção não contam.",
+      "invalid": "Informe uma porcentagem entre 0 e 100 com até 3 casas decimais, como 99,9.",
+      "remove": "Remover meta",
+      "save": "Salvar"
+    }
   },
   "paths": {
     "title": "Caminhos",

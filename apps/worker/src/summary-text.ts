@@ -26,6 +26,8 @@ interface Words {
   allQuiet: string
   noProducts: string
   incomplete: string
+  levels: (month: string) => string
+  target: (target: string, met: boolean | null) => string
 }
 
 const words: Record<AlertLocale, Words> = {
@@ -47,6 +49,8 @@ const words: Record<AlertLocale, Words> = {
     allQuiet: 'A quiet day: nothing received from any product.',
     noProducts: 'No products yet.',
     incomplete: 'Some numbers are missing: ClickHouse did not answer.',
+    levels: (month) => `Service levels of ${month}:`,
+    target: (target, met) => `target ${target}${met === null ? '' : met ? ', met' : ', missed'}`,
   },
   'pt-BR': {
     title: (day) => `Resumo de ${day}`,
@@ -66,6 +70,9 @@ const words: Record<AlertLocale, Words> = {
     allQuiet: 'Dia tranquilo: nada recebido de nenhum produto.',
     noProducts: 'Nenhum produto ainda.',
     incomplete: 'Faltam alguns números: o ClickHouse não respondeu.',
+    levels: (month) => `Níveis de serviço de ${month}:`,
+    target: (target, met) =>
+      `meta ${target}${met === null ? '' : met ? ', cumprida' : ', não cumprida'}`,
   },
 }
 
@@ -149,6 +156,22 @@ export function summaryMessage(
   else if (quiet.length === data.products.length) blocks.push(w.allQuiet)
   else if (quiet.length > 0)
     blocks.push(w.quiet(new Intl.ListFormat(locale, { type: 'conjunction' }).format(quiet)))
+  if (data.month) {
+    const monthName = new Intl.DateTimeFormat(locale, {
+      month: 'long',
+      year: 'numeric',
+      timeZone: 'UTC',
+    }).format(new Date(`${data.month.month}-15T12:00:00Z`))
+    // Truncated, never rounded up: 99.996% must not read as 100%.
+    const pct = (value: number) =>
+      `${new Intl.NumberFormat(locale, { maximumFractionDigits: 3 }).format(Math.floor(value * 1000) / 1000)}%`
+    const lines = data.month.products.map((p) => {
+      const value = p.availability === null ? '–' : pct(p.availability)
+      const target = p.target === null ? '' : ` (${w.target(pct(p.target), p.met)})`
+      return `• ${p.name} ${value}${target}`
+    })
+    blocks.push([w.levels(monthName), ...lines].join('\n'))
+  }
   if (!data.complete) blocks.push(w.incomplete)
 
   return {

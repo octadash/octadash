@@ -21,6 +21,7 @@ import {
   paymentDays,
   personTargets,
   recordNotification,
+  serviceLevels,
   signupsByProduct,
   trafficBreakdown,
   uptimeHistory,
@@ -131,6 +132,19 @@ export interface SummaryData {
   open: PendingIncident[]
   /** False when ClickHouse did not answer: some numbers are missing. */
   complete: boolean
+  /** On the last day of a month: its service levels, per product with monitors. */
+  month?: SummaryMonth | null
+}
+
+export interface SummaryMonth {
+  /** `2026-11`. */
+  month: string
+  products: {
+    name: string
+    availability: number | null
+    target: number | null
+    met: boolean | null
+  }[]
 }
 
 const compare = (now: number | undefined, before: number | undefined): SummaryCompare | null =>
@@ -232,7 +246,29 @@ export async function collectSummary(
       ai: compare(spent(aiNow, p.id), spent(aiBefore, p.id)),
     }
   })
-  return { day, currency, products, open, complete }
+  // The summary of a month's last day closes the month: its service levels.
+  const nextDay = addDays(day, 1)
+  let month: SummaryMonth | null = null
+  if (nextDay.slice(0, 7) !== day.slice(0, 7)) {
+    const levels = await serviceLevels(db, orgId, {
+      from: midnight(`${day.slice(0, 7)}-01`, timeZone),
+      to,
+      projectIds: ids,
+    }).catch(() => null)
+    const shown = (levels ?? []).filter((p) => p.monitors.length > 0)
+    if (shown.length > 0) {
+      month = {
+        month: day.slice(0, 7),
+        products: shown.map((p) => ({
+          name: p.name,
+          availability: p.level.availability,
+          target: p.target,
+          met: p.met,
+        })),
+      }
+    }
+  }
+  return { day, currency, products, open, complete, month }
 }
 
 export interface SummaryDeps {

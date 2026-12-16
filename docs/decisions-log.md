@@ -1954,6 +1954,74 @@ Better Auth's SSO plugin (`@better-auth/sso`) signs people in.
 - **Next:** SAML (the plugin has it) and SCIM provisioning; an option to make
   SSO the only way in for the organization's domains.
 
+## Status page subscribers and repeating maintenance (2026-12-16)
+
+The two "next" items of the status page line, decided by the pattern already
+approved (Statuspage, Better Stack, Instatus), nothing left open.
+
+- **Subscriptions need an email channel of the owner**, chosen per page.
+  Mail goes from their own account and sender; no channel, no form. The
+  install never sends from an address of its own.
+- **Double opt-in.** Nothing but the confirmation reaches an address until
+  its owner presses Confirm on the page the link opens (a button, not the
+  link, so mail scanners cannot confirm or unsubscribe). Not confirmed in 7
+  days: deleted.
+- **Same answer for every address** (new, waiting, confirmed), a hidden field
+  for bots and a limit per visitor and per page, so the form cannot reveal
+  who subscribed or flood an inbox.
+- **What sends mail:** each incident update, to those following a system it
+  affects (the whole page when it names none), and each new maintenance
+  window still to come, to those following a system it covers. Editing a
+  window sends nothing. Systems are sent by position on the page, never by
+  monitor id.
+- **One-click unsubscribe** (RFC 8058 header and a link in every mail).
+- **Outbox in Postgres** (`status_notification`, `status_delivery`): the
+  write that triggers mail adds one row in its transaction; the worker's
+  notify loop expands it per subscriber and sends up to 100 a minute, three
+  tries each. Ten incidents on eight products is rows, not a burst.
+- **Repeating windows: daily or weekly, optionally until a day.** The row
+  holds the next occurrence; when one ends, the worker copies it into the
+  history and moves the row on at the same wall-clock time in its time zone
+  (daylight saving kept). Skip moves on; End now copies what happened and
+  keeps the series. A window must be shorter than its period. Monthly and
+  cron-like rules stay out until someone asks.
+
+## Single sign-on with SAML (2026-12-16)
+
+Next step of the SSO item, on the OpenID Connect base. Decided by the pattern
+already approved (Okta, Entra ID and Google Workspace apps; the SAML2Int
+profile), nothing left open.
+
+- **Same provider slot, a protocol choice.** An organization still has one
+  identity provider; the form chooses OpenID Connect or SAML 2.0. The domains,
+  their DNS proof, the role for new people and `resolveUser` are shared.
+  Switching protocol, or a new IdP entity ID, forgets the links (another
+  subject space); the domains stay proven.
+- **Metadata in, by address or file.** The address is read with the issuer's
+  rules (https, public host or `OCTADASH_SSO_TRUSTED_ORIGINS`, no redirects,
+  100 KB) and again on every save, so a rotated certificate is one click; a
+  pasted or uploaded file wins over the address. Metadata with a DOCTYPE, no
+  HTTP-Redirect sign-in address or no signing certificate is refused.
+- **Octadash's entity ID is its metadata address**
+  (`/api/auth/sso/saml2/sp/metadata?providerId=sso-<org>`), the ACS is the
+  plugin's (`/api/auth/sso/saml2/sp/acs/sso-<org>`): both fixed per
+  organization, known before saving.
+- **Strict answers:** signed assertions required (`wantAssertionsSigned`),
+  NameID asked as the email, only answers to a request Octadash sent
+  (`InResponseTo`, IdP-initiated off), timestamps required, each assertion
+  used once (the plugin's replay check), audience and recipient checked.
+  Signed AuthnRequests are not offered: metadata that asks for them is
+  refused with a message, since the provider's signature is what protects
+  the sign-in.
+- **Certificate end shown**, with a warning 30 days before; the panel and
+  `sso` tool report it.
+- **Single logout and encrypted assertions left out** until someone asks:
+  sessions end in Octadash, and the answer travels over https to the ACS.
+- **Tested** with a SAML identity provider made inside the test (samlify,
+  a throwaway key and certificate from `openssl`): sign-in, a new person, an
+  existing account, an address outside the domains, a forged signer, an
+  unsolicited answer and an edit that changes the provider.
+
 ## Requiring two-step sign-in and resetting it (2026-12-16)
 
 The rest of block B's access work: an owner can require two-step sign-in for
@@ -2016,6 +2084,52 @@ in Slack, Discord and Telegram messages.
 - **Not now:** updating chat messages when someone takes an emergency in the
   panel, and Microsoft Teams. Linking chat accounts has no MCP tool: like
   passkeys, it is the person's own sign-in.
+
+## Heartbeat run time and exit codes (2026-12-16)
+
+- **`/start` marks a run, never counts as a ping.** A job that starts and
+  hangs is still late once its time and grace pass, as before. The start is
+  kept in Valkey (`octadash:hbs:`, 3 days), like pings.
+- **Run time lives in its own column (`run_ms`)** of `uptime_checks`, not in
+  `duration_ms`, so a backup that takes 40 minutes never moves the response
+  time medians of the Overview and the product page.
+- **A start belongs to a run only when it came after the previous ping or
+  failure**, and a run longer than two days is not timed: a forgotten
+  `/start` never gives a ping a made-up duration.
+- **`/<exit code>`** lets a shell script send `$?` as is: 0 is a ping, 1 to 255
+  a failure whose output starts with `[exit code N]`; anything else is a 400.
+  Same shape as Healthchecks.io, so scripts written for it need only the URL.
+- No new "run too long" alert yet: the grace already bounds a hung run. A
+  limit on the run time itself waits for someone who needs it.
+
+## Service levels: SLA and SLO (2026-12-16)
+
+- **Measured in time, not in checks.** A new table, `monitor_outage`, keeps
+  each stretch a monitor was down. It is written in the same transaction as
+  the monitor's state (`setMonitorStatus`), so the report and the board never
+  disagree, and a check every minute weighs the same as one every hour. The
+  worker's notify loop (`syncOutages`) ends the outage of a paused monitor and
+  opens one for a monitor watched again while still down.
+- **Past months come from the down emergencies** already kept (opened and
+  resolved times). Outages inside a maintenance window opened no emergency, so
+  they are missing from the backfill, which is right: windows do not count.
+- **Maintenance leaves out both the outage and the time.** A window on a
+  monitor counts for that monitor only; a window on the whole product counts
+  for the product and all its monitors.
+- **A product is down while any of its monitors is down**, the union counted
+  once. Monitors weigh the same; no weights or "critical" monitors yet.
+- **Calendar months in the organization's time zone**, the current one up to
+  now. Time before a monitor existed does not count; monitors deleted since
+  leave the report (their outages go with them).
+- **Targets are optional**, on the product and on a monitor (a monitor without
+  its own answers to the product's), stored as a percent with up to three
+  decimals. The report says met or missed and the downtime the target still
+  allows (the error budget). No alert on burning the budget yet: the
+  emergencies already tell when something is down.
+- **Where it shows:** a Monthly report page under Uptime (every product, a
+  group, one product), CSV at `/api/v1/export/sla`, MCP `service_levels` and
+  `set_slo` (and the REST API through them), and the daily summary on the
+  first day of each month.
 
 ## Security step 3: active checks, dependencies, failed logins (2026-12-16)
 

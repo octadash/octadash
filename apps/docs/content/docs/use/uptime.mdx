@@ -83,6 +83,46 @@ GET and POST both work. A POST body is kept as the job's output (the last
 100,000 characters, with personal data masked), so
 `curl --data-binary @backup.log` tells you why a backup failed.
 
+Two more addresses help with long jobs and shell scripts:
+
+```sh
+# when the job starts: the ping that ends it gives the run time
+curl -fsS https://ingest.example.com/o/v1/hb/<token>/start
+
+# the exit code: 0 is a ping, 1 to 255 is a failure
+./backup.sh; curl -fsS https://ingest.example.com/o/v1/hb/<token>/$?
+```
+
+`/start` never counts as a ping, so a job that starts and hangs is still
+called down once its time and grace pass. With it, the **Response** column
+shows the median run time of the heartbeat, and the MCP tool `uptime_status`
+gives the last run and the median over 30 days. A start older than two days,
+or one from before the previous ping, is not used.
+
+## Service levels
+
+**Monthly report** on Uptime (for every product, a group or one product) shows
+each calendar month, in the organization's time zone: availability, time down,
+number of outages, the longest one and, with a target, whether it was met and
+how much downtime the target still allows. The current month counts up to
+now. **Download CSV** gives the same numbers, one row per product and per
+monitor.
+
+Availability is measured in time, not in checks: an outage runs from when a
+monitor was called down to when it came back, so a check every minute and a
+check every hour weigh the same. Maintenance windows leave both the outage and
+the month's time out. A product is down while any of its monitors is down,
+counted once when several fail together. Time before a monitor existed does not
+count; a paused monitor is not down; monitors deleted since are not in the
+report.
+
+A target (SLO) is a percent with up to three decimals: 99.9 allows about 43
+minutes down in 30 days, 99.99 about 4 minutes. Set it with **Set target** on
+the report, for the product or for one monitor; a monitor without its own
+answers to its product's. On the first day of each month the
+[daily summary](/use/daily-summary) lists the month that ended, product by product,
+against its target.
+
 ## Same server
 
 When a monitor's address points to the server Octadash runs on, Uptime warns:
@@ -154,6 +194,6 @@ A rule sends to the channels it names, or to every channel when it names none.
 
 ## Ask an assistant
 
-The `uptime_status` and `open_emergencies` tools of the
+The `uptime_status`, `service_levels` and `open_emergencies` tools of the
 [MCP server](/use/mcp) answer "is everything up?" and "what is open right now?"
 from Claude or any assistant that speaks MCP.

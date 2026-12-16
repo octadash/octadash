@@ -68,6 +68,7 @@ export interface Database {
   source_key: SourceKeyTable
   project_area: ProjectAreaTable
   monitor: MonitorTable
+  monitor_outage: MonitorOutageTable
   channel: ChannelTable
   alert_rule: AlertRuleTable
   incident: IncidentTable
@@ -97,6 +98,9 @@ export interface Database {
   status_incident_monitor: StatusIncidentMonitorTable
   status_incident_update: StatusIncidentUpdateTable
   maintenance_window: MaintenanceWindowTable
+  status_subscriber: StatusSubscriberTable
+  status_notification: StatusNotificationTable
+  status_delivery: StatusDeliveryTable
   maintenance_target: MaintenanceTargetTable
 }
 
@@ -861,6 +865,8 @@ export interface ProjectTable {
     'people' | 'count' | undefined,
     'people' | 'count'
   >
+  /** Availability promised for the whole product, in percent (99.9); null: none. */
+  slo_target: ColumnType<number | null, number | null | undefined, number | null>
   created_at: CreatedAt
   updated_at: ColumnType<Date, Date | undefined, Date>
 }
@@ -965,8 +971,20 @@ export interface MonitorTable {
   source_id: ColumnType<string | null, string | null | undefined, string | null>
   /** When someone closed the "same server as Octadash" notice for this monitor. */
   same_server_dismissed_at: ColumnType<Date | null, Date | null | undefined, Date | null>
+  /** Availability promised, in percent (99.9); null: none, the product's counts. */
+  slo_target: ColumnType<number | null, number | null | undefined, number | null>
   created_at: CreatedAt
   updated_at: ColumnType<Date, Date | undefined, Date>
+}
+
+/** A stretch a monitor was down; `ended_at` null while it still is. */
+export interface MonitorOutageTable {
+  id: Generated<string>
+  org_id: string
+  project_id: string
+  monitor_id: string
+  started_at: Date
+  ended_at: ColumnType<Date | null, Date | null | undefined, Date | null>
 }
 
 export type AlertLevel = 'emergency' | 'signal'
@@ -1295,8 +1313,43 @@ export interface StatusPageTable {
   /** The owner's own domain (`status.example.com`); null: only the path. */
   domain: ColumnType<string | null, string | null | undefined, string | null>
   published: ColumnType<boolean, boolean | undefined, boolean>
+  /** The email channel that writes to subscribers; null: no subscriptions. */
+  email_channel_id: ColumnType<string | null, string | null | undefined, string | null>
   created_at: CreatedAt
   updated_at: ColumnType<Date, Date | undefined, Date>
+}
+
+/** One address subscribed to a status page. */
+export interface StatusSubscriberTable {
+  id: string
+  page_id: string
+  email: string
+  /** The systems (monitors) it follows; null: every system of the page. */
+  monitor_ids: ColumnType<string[] | null, string[] | null | undefined, string[] | null>
+  /** The address's own link to confirm or leave. */
+  token: string
+  confirmed_at: ColumnType<Date | null, Date | null | undefined, Date | null>
+  created_at: CreatedAt
+}
+
+/** Something subscribers hear about: an incident update or a new maintenance window. */
+export interface StatusNotificationTable {
+  id: string
+  org_id: string
+  incident_update_id: ColumnType<string | null, string | null | undefined, string | null>
+  maintenance_window_id: ColumnType<string | null, string | null | undefined, string | null>
+  created_at: CreatedAt
+  /** When its deliveries were made. */
+  expanded_at: ColumnType<Date | null, Date | null | undefined, Date | null>
+}
+
+export interface StatusDeliveryTable {
+  notification_id: string
+  subscriber_id: string
+  page_id: string
+  sent_at: ColumnType<Date | null, Date | null | undefined, Date | null>
+  attempts: ColumnType<number, number | undefined, number>
+  error: ColumnType<string | null, string | null | undefined, string | null>
 }
 
 export type StatusPageLocale = 'en' | 'pt-BR'
@@ -1358,7 +1411,20 @@ export interface MaintenanceWindowTable {
   updated_at: ColumnType<Date, Date | undefined, Date>
   /** When the worker opened the emergencies of monitors still down at the end. */
   ended_checked_at: ColumnType<Date | null, Date | null | undefined, Date | null>
+  /** Repeats every day or week from this occurrence, in `time_zone`; null: once. */
+  repeat: ColumnType<
+    MaintenanceRepeat | null,
+    MaintenanceRepeat | null | undefined,
+    MaintenanceRepeat | null
+  >
+  /** No occurrence starts after this. */
+  repeat_until: ColumnType<Date | null, Date | null | undefined, Date | null>
+  time_zone: ColumnType<string | null, string | null | undefined, string | null>
+  /** A past occurrence of a repeating window points to it. */
+  series_id: ColumnType<string | null, string | null | undefined, string | null>
 }
+
+export type MaintenanceRepeat = 'daily' | 'weekly'
 
 /** What a window covers: one monitor, or a whole product when `monitor_id` is null. */
 export interface MaintenanceTargetTable {

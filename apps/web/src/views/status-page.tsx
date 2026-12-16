@@ -6,6 +6,7 @@ import {
   XCircleIcon,
 } from 'lucide-react'
 import { getTranslations } from 'next-intl/server'
+import { StatusSubscribe } from '@/components/status-subscribe'
 import type { ComponentState, DayState, OverallState } from '@/lib/status-page'
 import { cn } from '@/lib/utils'
 import type { PublicStatus } from '@/server/status-page'
@@ -130,6 +131,7 @@ export async function StatusPageView({ status }: { status: PublicStatus }) {
                     from: dateTime.format(m.startsAt),
                     to: dateTime.format(m.endsAt),
                   })}
+                  {m.repeat && ` · ${t(`repeat.${m.repeat}`)}`}
                 </p>
                 {m.body && <p className="whitespace-pre-line text-sm">{m.body}</p>}
                 <p className="text-xs text-muted-foreground">
@@ -283,6 +285,24 @@ export async function StatusPageView({ status }: { status: PublicStatus }) {
             </>
           )}
         </section>
+
+        {status.subscribe && (
+          <StatusSubscribe
+            slug={status.slug}
+            systems={status.subscribe.systems}
+            labels={{
+              title: t('subscribe.title'),
+              intro: t('subscribe.intro'),
+              email: t('subscribe.email'),
+              placeholder: t('subscribe.placeholder'),
+              every: t('subscribe.every'),
+              some: t('subscribe.some'),
+              systems: t('subscribe.systems'),
+              submit: t('subscribe.submit'),
+              sent: t('subscribe.sent'),
+            }}
+          />
+        )}
 
         <footer className="border-t border-border pt-4 text-xs text-muted-foreground">
           <a
