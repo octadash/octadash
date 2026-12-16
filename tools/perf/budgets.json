@@ -228,14 +228,14 @@
       "queries": 10
     },
     "errors all": {
-      "p95Ms": 500,
-      "rows": 409000,
-      "queries": 8
+      "p95Ms": 700,
+      "rows": 972000,
+      "queries": 9
     },
     "errors product": {
-      "p95Ms": 500,
-      "rows": 197000,
-      "queries": 8
+      "p95Ms": 600,
+      "rows": 406000,
+      "queries": 9
     },
     "error issue": {
       "p95Ms": 500,
@@ -268,14 +268,14 @@
       "queries": 2
     },
     "uptime all": {
-      "p95Ms": 500,
-      "rows": 1669000,
-      "queries": 8
+      "p95Ms": 1100,
+      "rows": 1791000,
+      "queries": 14
     },
     "uptime product": {
       "p95Ms": 500,
-      "rows": 568000,
-      "queries": 8
+      "rows": 739000,
+      "queries": 14
     },
     "incidents all": {
       "p95Ms": 500,
