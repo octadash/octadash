@@ -15,6 +15,7 @@
     "./target": "./src/target.ts",
     "./probe": "./src/probe.ts",
     "./tls": "./src/tls.ts",
+    "./status-page": "./src/status-page.ts",
     "./domain-proof": "./src/domain-proof.ts",
     "./icmp": "./src/icmp.ts"
   },

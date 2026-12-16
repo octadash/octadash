@@ -42,6 +42,8 @@ import { type BoardMonitorData, loadUptimeBoard } from '@/server/uptime-board'
 import { formatUptime } from '@/server/uptime-view'
 import { AccountProducts, UptimeStartView } from './area-start-accounts'
 import { InfraContainers } from './infra-containers'
+import { InfraDatabases } from './infra-databases'
+import { InfraServers } from './infra-servers'
 import { duration } from './overview-parts'
 import { PeriodNav, periodWords } from './period-nav'
 /**
@@ -190,6 +192,7 @@ export async function UptimeBoardView({
     heartbeat: t('kind.heartbeat'),
     tcp: t('kind.tcp'),
     udp: t('kind.udp'),
+    status: t('kind.status'),
     dns: t('kind.dns'),
     ping: t('kind.ping'),
   }
@@ -358,7 +361,11 @@ export async function UptimeBoardView({
     const [first] = setup
     // Containers show even before the first monitor: a product can be on Coolify first.
     const containers = (
-      <InfraContainers orgId={orgId} projectIds={projectIds} manager={manager} hint={false} />
+      <>
+        <InfraContainers orgId={orgId} projectIds={projectIds} manager={manager} hint={false} />
+        <InfraServers orgId={orgId} projectIds={projectIds} manager={manager} hint={false} />
+        <InfraDatabases orgId={orgId} projectIds={projectIds} />
+      </>
     )
     if (single && first)
       return (
@@ -545,6 +552,8 @@ export async function UptimeBoardView({
       />
 
       <InfraContainers orgId={orgId} projectIds={projectIds} manager={manager} />
+      <InfraServers orgId={orgId} projectIds={projectIds} manager={manager} />
+      <InfraDatabases orgId={orgId} projectIds={projectIds} />
     </>
   )
 }

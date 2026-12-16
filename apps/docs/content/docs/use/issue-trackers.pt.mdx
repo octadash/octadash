@@ -1,0 +1,50 @@
+---
+title: Gerenciadores de issues
+description: Abra uma issue no GitHub Issues, Linear ou Jira a partir de um erro ou emergência em um passo, com o contexto que o Octadash já tem, e guarde o link nele.
+---
+
+Um erro ou uma emergência costuma terminar como trabalho para alguém. **Abrir
+issue** na página de um erro ou de uma emergência manda para o GitHub Issues,
+o Linear ou o Jira com o que o Octadash sabe, e guarda o link ali para todo
+mundo ver para onde o trabalho foi.
+
+## Conecte um gerenciador
+
+Donos e admins conectam em **Configurações do Octadash** > **Integrações** >
+**Gerenciadores de issues** > **Conectar gerenciador**. Cada conexão manda
+issues para um lugar; conecte de novo para outro repositório, time ou
+projeto.
+
+| Gerenciador | Para onde vão as issues | Token |
+| ----------- | ----------------------- | ----- |
+| GitHub Issues | Um repositório, como `acme/shop` | Token fine-grained só com esse repositório e **Issues: Read and write** |
+| Linear | Um time, pela chave (`ENG` em ENG-123) | Chave pessoal de API com **Read** e **Create issues** |
+| Jira Cloud | Um projeto, pela chave (`SHOP`), em `https://<site>.atlassian.net` | Token de API de uma conta que cria issues lá, com o e-mail dela. Tipo de issue `Bug`, a não ser que você mude |
+
+O Octadash confere se o token chega ao lugar antes de guardar os dois,
+criptografados. Ele só cria issues: nunca lê, edita nem fecha. Jira Data
+Center e Server ainda não funcionam.
+
+## Abra uma issue
+
+**Abrir issue** mostra o título e o texto que o Octadash escreveu, os dois
+editáveis, e os gerenciadores conectados, com o último usado neste produto
+primeiro:
+
+- **De um erro:** o erro e onde aconteceu, se foi tratado, eventos e pessoas
+  nos últimos 30 dias, primeira e última vez visto, a release e o topo do
+  stack.
+- **De uma emergência:** o que aconteceu, o produto, quando começou e os
+  deploys que entraram no ar antes dela.
+
+O texto é Markdown e sempre termina com o link de volta para o Octadash.
+Qualquer membro abre issue. A página passa a listar **Issues abertas**, com
+quem abriu cada uma e quando; uma issue aberta por um app de IA diz isso.
+
+## Pergunte a um assistente
+
+O [servidor MCP](/pt/use/mcp) tem `issue_trackers` (os gerenciadores e as
+issues já abertas de um erro ou emergência), `open_tracker_issue` (escreve o
+mesmo título e texto quando você não manda), `connect_issue_tracker` (responde
+com a página onde o token é colado: um token nunca passa pelo chat) e
+`remove_issue_tracker`.

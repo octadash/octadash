@@ -30,6 +30,7 @@ const GATEWAYS = { stripe: 'Stripe', asaas: 'Asaas', paddle: 'Paddle', revenueca
 
 import { AreaProductsPage } from './area-start'
 import { AccountProducts, MoneyStartView } from './area-start-accounts'
+import { MoneyHealthCards, UnseenPaymentsCard } from './money-health'
 import { MoneySources } from './money-sources'
 import { PeriodNav } from './period-nav'
 /**
@@ -335,6 +336,22 @@ export async function MoneyView({
       {data.movements && (data.movements.start > 0 || data.movements.end > 0) && (
         <MrrMovements movements={data.movements} money={money} locale={locale} />
       )}
+
+      <MoneyHealthCards
+        health={data.health}
+        money={money}
+        locale={locale}
+        timeZone={data.timeZone}
+      />
+
+      <UnseenPaymentsCard
+        unseen={data.unseen}
+        money={(minor, currency) => formatMoney(minor, currency, locale)}
+        locale={locale}
+        timeZone={data.timeZone}
+        several={several}
+        gateways={GATEWAYS}
+      />
 
       <div className={cn('grid gap-6', several && 'lg:grid-cols-[minmax(0,1fr)_24rem]')}>
         {several && (

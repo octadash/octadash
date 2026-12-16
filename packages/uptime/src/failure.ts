@@ -21,6 +21,9 @@ export type FailureKey =
   | 'noReply'
   | 'closed'
   | 'unreachable'
+  | 'providerMajor'
+  | 'providerCritical'
+  | 'notStatusPage'
   | 'noRecords'
   | 'servfail'
   | 'answerMissing'
@@ -53,6 +56,9 @@ export function failureOf(code: string): Failure {
   if (code === 'ping unavailable') return { key: 'pingUnavailable' }
   if (code === 'not permitted') return { key: 'pingNotPermitted' }
   if (code === 'EHOSTUNREACH' || code === 'ENETUNREACH') return { key: 'unreachable' }
+  if (code === 'provider major') return { key: 'providerMajor' }
+  if (code === 'provider critical') return { key: 'providerCritical' }
+  if (code === 'not a status page') return { key: 'notStatusPage' }
   if (code.includes('private address')) return { key: 'private' }
   const http = /^HTTP (\d{3})$/.exec(code)
   if (http) return { key: 'http', values: { status: http[1] ?? '' } }

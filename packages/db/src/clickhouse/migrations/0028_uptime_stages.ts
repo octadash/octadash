@@ -6,7 +6,7 @@ import type { ClickHouseMigration } from '../migrate'
  * happen (an IP address, plain http) or was not measured (a probe, a port).
  */
 export const migration: ClickHouseMigration = {
-  name: '0027_uptime_stages',
+  name: '0028_uptime_stages',
   statements: [
     `ALTER TABLE uptime_checks ADD COLUMN IF NOT EXISTS dns_ms Nullable(UInt32)`,
     `ALTER TABLE uptime_checks ADD COLUMN IF NOT EXISTS connect_ms Nullable(UInt32)`,

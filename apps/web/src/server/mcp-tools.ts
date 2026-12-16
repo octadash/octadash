@@ -5,6 +5,8 @@ import {
   aiModelUse,
   allows,
   compileLogQuery,
+  crashFreeRate,
+  crashFreeSessions,
   createProject,
   createSource,
   currencyDigits,
@@ -17,6 +19,7 @@ import {
   getOverviewCards,
   getTrace,
   hasPageScript,
+  issueAccounts,
   issueEvent,
   issueStats,
   isTraceId,
@@ -42,6 +45,9 @@ import {
   type PlaceCheck,
   parseLogQuery,
   placesNow,
+  releaseIssueCounts,
+  releaseIssueIds,
+  releaseStats,
   requestIdOf,
   SCRIPT_PLATFORMS,
   SOURCE_AREAS,
@@ -83,14 +89,19 @@ import { waterfall } from '@/lib/traces'
 import { withAudit } from './audit'
 import { services } from './context'
 import { APP_CALLS, loadCosts } from './costs'
+import { payingCustomers } from './customers'
 import { ACCOUNT_TOOLS } from './mcp-account-tools'
+import { AI_TOOLS } from './mcp-ai-tools'
+import { CHART_TOOLS } from './mcp-chart-tools'
 import { CONFIG_TOOLS } from './mcp-config-tools'
+import { CUSTOMER_TOOLS } from './mcp-customer-tools'
 import { DEPLOY_TOOLS } from './mcp-deploy-tools'
 import { EXPENSE_TOOLS } from './mcp-expense-tools'
 import { INFRA_TOOLS } from './mcp-infra-tools'
 import { ONCALL_TOOLS } from './mcp-oncall-tools'
 import { OPERATION_TOOLS } from './mcp-operation-tools'
 import { PLAY_TOOLS } from './mcp-play-tools'
+import { POSTMORTEM_TOOLS } from './mcp-postmortem-tools'
 import { SETUP_TOOLS } from './mcp-setup-tools'
 import {
   type McpContext,
@@ -105,6 +116,7 @@ import { SSO_TOOLS } from './mcp-sso-tools'
 import { STATUS_TOOLS } from './mcp-status-tools'
 import { STORE_TOOLS } from './mcp-store-tools'
 import { TEAM_TOOLS } from './mcp-team-tools'
+import { TRACKER_TOOLS } from './mcp-tracker-tools'
 import { loadMoney } from './money'
 import { loadMoneyDepth } from './money-depth'
 import { loadOverview } from './overview'
@@ -1141,25 +1153,61 @@ const READ_AND_ADD_TOOLS: Tool[] = [
         .default(24)
         .describe('The period for event counts (and for "new"), in hours. 24 by default.'),
       limit: z.number().int().min(1).max(100).default(25).describe('Most issues, 25 by default.'),
+      release: z
+        .string()
+        .max(200)
+        .optional()
+        .describe('Only the issues with events in this release, in the period.'),
+      sort: z
+        .enum(['recent', 'paying'])
+        .default('recent')
+        .describe(
+          'recent (last seen first) by default; paying = the issues that hit the most paying customers first (needs Money: read).',
+        ),
     }),
-    async run(input, { orgId }) {
+    async run(input, { orgId, scopes }) {
       const { db, clickhouse, env } = services()
       const { all, scope } = await productsOf(orgId, input.product as string | undefined)
       const to = new Date()
       const from = new Date(to.getTime() - Number(input.hours) * 3_600_000)
       const projectIds = scope.map((p) => p.id)
-      const [issues, stats] = await Promise.all([
+      const money = allows(scopes, 'money', 'read')
+      const release = input.release ? String(input.release) : null
+      const byPaying = input.sort === 'paying' && money
+      const window = { orgId, projectIds, from, to }
+      const [records, stats, hit, paid, inRelease] = await Promise.all([
         listIssues(db, orgId, {
           projectIds,
           tab: input.status as 'unresolved',
           since: from,
           userId: '',
-          limit: Number(input.limit),
+          // Filtered or sorted here, so read them all first.
+          limit: release || byPaying ? 500 : Number(input.limit),
         }),
-        issueStats(clickhouse, { orgId, projectIds, from, to }, 1).catch(
+        issueStats(clickhouse, window, 1).catch(
           () => new Map<string, { events: number; people: number }>(),
         ),
+        issueAccounts(clickhouse, window).catch(() => []),
+        money ? payingCustomers(orgId, projectIds, to).catch(() => () => false) : () => false,
+        release
+          ? releaseIssueIds(clickhouse, window, release).catch(() => new Set<string>())
+          : null,
       ])
+      const customersOf = new Map<string, { customers: number; paying: number }>()
+      for (const h of hit) {
+        const entry = customersOf.get(h.issueId) ?? { customers: 0, paying: 0 }
+        entry.customers += 1
+        if (paid(h.projectId, h.account)) entry.paying += 1
+        customersOf.set(h.issueId, entry)
+      }
+      let issues = inRelease ? records.filter((i) => inRelease.has(i.id)) : records
+      if (byPaying)
+        issues = [...issues].sort(
+          (a, b) =>
+            (customersOf.get(b.id)?.paying ?? 0) - (customersOf.get(a.id)?.paying ?? 0) ||
+            b.last_seen.getTime() - a.last_seen.getTime(),
+        )
+      issues = issues.slice(0, Number(input.limit))
       return {
         period: { from, to },
         issues: issues.map((issue) => {
@@ -1178,11 +1226,93 @@ const READ_AND_ADD_TOOLS: Tool[] = [
             timesSeen: issue.times_seen,
             eventsInPeriod: stats.get(issue.id)?.events ?? 0,
             peopleInPeriod: stats.get(issue.id)?.people ?? 0,
+            customersInPeriod: customersOf.get(issue.id)?.customers ?? 0,
+            ...(money ? { payingCustomersInPeriod: customersOf.get(issue.id)?.paying ?? 0 } : {}),
             ...(issue.regressed_at ? { regressedAt: issue.regressed_at } : {}),
             ...(issue.last_release ? { lastRelease: issue.last_release } : {}),
             url: `${panelUrl(env.OCTADASH_URL)}/p/${slug}/errors/${issue.id}`,
           }
         }),
+      }
+    },
+  },
+  {
+    name: 'releases',
+    needs: [['errors', 'read']],
+    title: 'Errors per release',
+    description:
+      'Errors per release in the period, the newest release first: events, people and issues seen in it, issues that started in it and unresolved issues that came back in it. Releases come from the SDK release or data-release on the script. list_issues with release lists the issues of one.',
+    input: z.object({
+      product,
+      hours: z
+        .number()
+        .int()
+        .min(1)
+        .max(2160)
+        .default(168)
+        .describe('The period, in hours. 168 (7 days) by default.'),
+    }),
+    async run(input, { orgId }) {
+      const { db, clickhouse } = services()
+      const { all, scope } = await productsOf(orgId, input.product as string | undefined)
+      const to = new Date()
+      const from = new Date(to.getTime() - Number(input.hours) * 3_600_000)
+      const projectIds = scope.map((p) => p.id)
+      const rows = await releaseStats(clickhouse, { orgId, projectIds, from, to })
+      const counts = await releaseIssueCounts(db, orgId, projectIds, [
+        ...new Set(rows.map((r) => r.release)),
+      ])
+      return {
+        period: { from, to },
+        releases: rows.map((r) => {
+          const c = counts.get(`${r.projectId}:${r.release}`)
+          return {
+            product: slugOf(all, r.projectId),
+            release: r.release,
+            firstError: r.firstSeen,
+            lastError: r.lastSeen,
+            events: r.events,
+            people: r.people,
+            issues: r.issues,
+            started: c?.started ?? 0,
+            cameBack: c?.back ?? 0,
+          }
+        }),
+      }
+    },
+  },
+  {
+    name: 'crash_free_sessions',
+    needs: [['errors', 'read']],
+    title: 'Crash-free sessions',
+    description:
+      'For apps sending with the React Native SDK: how many app sessions the period had, how many ended in a crash (a fatal error the app did not handle) and the crash-free share, overall and for the app versions with most sessions. Errors shows the same.',
+    input: z.object({
+      product,
+      hours: z
+        .number()
+        .int()
+        .min(1)
+        .max(2160)
+        .default(168)
+        .describe('The period, in hours. 168 (7 days) by default.'),
+    }),
+    async run(input, { orgId }) {
+      const { clickhouse } = services()
+      const { scope } = await productsOf(orgId, input.product as string | undefined)
+      const to = new Date()
+      const from = new Date(to.getTime() - Number(input.hours) * 3_600_000)
+      const data = await crashFreeSessions(
+        clickhouse,
+        { orgId, projectIds: scope.map((p) => p.id), from, to },
+        10,
+      )
+      return {
+        period: { from, to },
+        sessions: data.sessions,
+        crashed: data.crashed,
+        crashFree: crashFreeRate(data),
+        versions: data.versions.map((v) => ({ ...v, crashFree: crashFreeRate(v) })),
       }
     },
   },
@@ -1195,12 +1325,26 @@ const READ_AND_ADD_TOOLS: Tool[] = [
     input: z.object({
       issue: z.string().uuid().describe('The issue id, from list_issues.'),
     }),
-    async run(input, { orgId }) {
+    async run(input, { orgId, scopes }) {
       const { db, clickhouse, env } = services()
       const issue = await getIssue(db, orgId, String(input.issue))
       if (!issue) throw new Error('No such issue in this organization.')
       const { all } = await productsOf(orgId, undefined)
-      const event = await issueEvent(clickhouse, orgId, issue.id)
+      const to = new Date()
+      const window = {
+        orgId,
+        projectIds: [issue.project_id],
+        from: new Date(to.getTime() - 30 * 86_400_000),
+        to,
+      }
+      const money = allows(scopes, 'money', 'read')
+      const [event, hit, paid] = await Promise.all([
+        issueEvent(clickhouse, orgId, issue.id),
+        issueAccounts(clickhouse, window, [issue.id], 50).catch(() => []),
+        money
+          ? payingCustomers(orgId, [issue.project_id], to).catch(() => () => false)
+          : () => false,
+      ])
       const slug = slugOf(all, issue.project_id)
       return {
         id: issue.id,
@@ -1217,6 +1361,12 @@ const READ_AND_ADD_TOOLS: Tool[] = [
         firstRelease: issue.first_release,
         lastRelease: issue.last_release,
         url: `${panelUrl(env.OCTADASH_URL)}/p/${slug}/errors/${issue.id}`,
+        // The customers it hit in the last 30 days (the customer tag), the most hit first.
+        customers: hit.map((h) => ({
+          id: h.account,
+          events: h.events,
+          ...(money ? { paying: paid(h.projectId, h.account) } : {}),
+        })),
         latestEvent: event && {
           id: event.event_id,
           at: event.timestamp,
@@ -1266,7 +1416,7 @@ const READ_AND_ADD_TOOLS: Tool[] = [
     needs: [['money', 'read']],
     title: 'Money',
     description:
-      'Revenue, MRR, new subscriptions, churn and failed charges for a period, against the period before, per product and with the latest payments. mrrMovements says how MRR moved per customer (start + new + reactivation + expansion - contraction - churn = end), with churn split into voluntary and involuntary (lost to failed payments). Amounts are in the organization currency, converted at each day rate.',
+      'Revenue, MRR, new subscriptions, churn and failed charges for a period, against the period before, per product and with the latest payments. mrrMovements says how MRR moved per customer (start + new + reactivation + expansion - contraction - churn = end), with churn split into voluntary and involuntary (lost to failed payments). problems: charges overdue and pending now (up to a year old) and refused in the period by the gateway reason. refunds and chargebacks (open, won, lost) of the charges made in the period, with rates; open and lost chargebacks are already out of revenue. trials: started, ended, converted (a paid charge from a day before the trial ended) and in a trial now; absent when no subscription had a trial. paidNotSeen: first charges of customers the product has not named with $customer since paying (a customer who paid and may not get in), for products that send $customer with the gateway customer id; productsChecked 0 means none does. Amounts are in the organization currency, converted at each day rate.',
     input: z.object({
       product,
       period: z
@@ -1323,6 +1473,69 @@ const READ_AND_ADD_TOOLS: Tool[] = [
               },
             }
           : {}),
+        problems: {
+          overdue: {
+            count: data.health.overdue.count,
+            amount: major(data.health.overdue.amount),
+            oldest: data.health.overdue.oldest,
+          },
+          pending: {
+            count: data.health.pending.count,
+            amount: major(data.health.pending.amount),
+            oldest: data.health.pending.oldest,
+          },
+          refused: {
+            count: data.health.declined.count,
+            amount: major(data.health.declined.amount),
+            byReason: data.health.declined.reasons.map((r) => ({
+              reason: r.reason || null,
+              count: r.count,
+              amount: major(r.amount),
+            })),
+          },
+        },
+        refunds: {
+          count: data.health.refunds.count,
+          amount: major(data.health.refunds.amount),
+          percentOfPaid: share(data.health.refunds.rate),
+        },
+        chargebacks: {
+          open: {
+            ...data.health.chargebacks.open,
+            amount: major(data.health.chargebacks.open.amount),
+          },
+          won: {
+            ...data.health.chargebacks.won,
+            amount: major(data.health.chargebacks.won.amount),
+          },
+          lost: {
+            ...data.health.chargebacks.lost,
+            amount: major(data.health.chargebacks.lost.amount),
+          },
+          percentOfCharges: share(data.health.chargebacks.rate),
+        },
+        ...(data.health.trials
+          ? {
+              trials: {
+                started: data.health.trials.started,
+                ended: data.health.trials.ended,
+                converted: data.health.trials.converted,
+                conversionPercent: share(data.health.trials.rate),
+                inTrial: data.health.trials.inTrial,
+              },
+            }
+          : {}),
+        paidNotSeen: {
+          productsChecked: data.unseen.watching,
+          charges: data.unseen.items.map((p) => ({
+            product: p.product.slug,
+            gateway: p.gateway,
+            charge: p.id,
+            paidAt: p.at,
+            amount: p.amount / 10 ** currencyDigits(p.currency),
+            currency: p.currency,
+          })),
+        },
         byProduct: data.byProduct.map((p) => ({
           product: p.project.slug,
           gateway: p.connected,
@@ -1871,12 +2084,17 @@ export const MCP_TOOLS: Tool[] = withAudit([
   ...SETUP_TOOLS,
   ...OPERATION_TOOLS,
   ...ONCALL_TOOLS,
+  ...AI_TOOLS,
+  ...POSTMORTEM_TOOLS,
   ...ACCOUNT_TOOLS,
   ...EXPENSE_TOOLS,
   ...INFRA_TOOLS,
   ...DEPLOY_TOOLS,
+  ...TRACKER_TOOLS,
+  ...CHART_TOOLS,
   ...STORE_TOOLS,
   ...PLAY_TOOLS,
+  ...CUSTOMER_TOOLS,
   ...SSO_TOOLS,
   ...TEAM_TOOLS,
   ...STATUS_TOOLS,

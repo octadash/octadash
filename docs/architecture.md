@@ -512,6 +512,14 @@ Production deploys that went live are marked on the charts and timelines; the
 worker's `checkDeployErrors` (errors queue) compares errors before and after
 each one for the "More errors after a deploy" signal.
 
+### Issue trackers
+
+"Open issue" on an error or an emergency creates an issue in GitHub Issues,
+Linear or Jira Cloud (`packages/integrations/src/trackers`, create only) with
+an organization connection's token and place, and keeps the key and link in
+`external_issue`. The panel and the MCP write the same draft
+(`apps/web/src/server/trackers.ts`).
+
 ### Areas can be switched off
 
 Each area (traffic, errors, money and so on) declares a manifest: its id, the
@@ -655,6 +663,20 @@ safe), so upgrades are "pull the new image and restart".
   read as sum over count. Metric alerts (`metric_alert` table) run the same
   query over their window every minute, one value per product and group.
 
+### Saved charts
+
+- `saved_chart` (Postgres) keeps one chart of one product: what it reads
+  (`source` event or metric, `subject`), the `measure`, the number `property`
+  a sum adds up, `filters` and `by` in the same shapes as the event page and
+  the Metrics page, `display`, its own `period` and whether it shows on the
+  Overview and the TV. Rules shared by the panel and the MCP live in
+  `packages/db/src/chart-rules.ts`.
+- Event charts read with `eventChart` (`clickhouse/event-breakdown.ts`), the
+  same scope, filters and split as the event page (8 lines, then "other");
+  metric charts reuse `metricSeries` and `metricValues`. The panel reads
+  them on each page load (`apps/web/src/server/charts.ts`), one query per
+  chart, each failing on its own.
+
 ### Uptime facts and heartbeat output
 
 - Each check row keeps what the check learned besides up or down: the address
@@ -687,6 +709,28 @@ safe), so upgrades are "pull the new image and restart".
   job expands it into `status_delivery` rows per confirmed subscriber and
   sends them through the page's email channel, 100 a minute. An hourly sweep
   deletes unconfirmed subscribers after 7 days and notifications after 30.
+
+### Explain with AI
+
+- The organization brings its own AI provider (`ai_setting`: OpenAI,
+  Anthropic or OpenRouter, model, key encrypted with `OCTADASH_SECRET`, off by
+  default). Octadash has no AI account and no SDK: `packages/integrations/src/ai`
+  makes one plain HTTP call per explanation with a JSON schema for the answer
+  (Responses API, Messages API with structured output, OpenRouter chat with
+  `response_format`).
+- Explain runs in the web process: the action records an
+  `incident_explanation` row (`running`), returns, and the call finishes in
+  `after()`; the page updates through the `incidents` live topic. A row still
+  running after 5 minutes reads as failed (the server restarted). An advisory
+  lock keeps one running per emergency, so two clicks never pay twice. The MCP
+  tool waits for the answer.
+- The evidence is gathered by `apps/web/src/server/ai-explain.ts` from what is
+  already stored (Postgres and ClickHouse), with each area that fails named
+  as missing. People's names stay out.
+- Its cost is written to `ai_calls` with `origin = 'octadash'` and operation
+  `explain_emergency` under the emergency's product, so Costs counts it like
+  any reported call, and a connected bill of that provider takes over its day
+  without counting it twice.
 
 ### Nothing received is thrown away
 

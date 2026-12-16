@@ -392,6 +392,7 @@
       "kinds": {
         "monitor_down": "“{name}” down",
         "heartbeat_missed": "Heartbeat “{name}” missed",
+        "provider_down": "“{name}” reported an outage",
         "cert_expiring": "Certificate of “{name}” about to expire",
         "domain_expiring": "Domain “{name}” about to expire",
         "other": "Emergency",
@@ -408,6 +409,7 @@
         "free_tier": "Free tier",
         "container_down": "“{name}” stopped",
         "container_restarting": "“{name}” restarting",
+        "disk_filling": "disk “{name}” filling up",
         "deploy_failed": "Deploy of “{name}” failed",
         "deploy_errors": "More errors after the deploy of “{name}”",
         "security_critical": "New critical security problems",
@@ -508,7 +510,10 @@
       "servfail": "The name server failed to answer ({code})",
       "answerMissing": "No record has the expected value",
       "pingUnavailable": "Ping is not installed on the Octadash server",
-      "pingNotPermitted": "The Octadash server is not allowed to ping"
+      "pingNotPermitted": "The Octadash server is not allowed to ping",
+      "providerMajor": "Its status page reports a partial outage",
+      "providerCritical": "Its status page reports a major outage",
+      "notStatusPage": "Its status page could not be read"
     },
     "statusUp": "Up",
     "statusDown": "Down",
@@ -754,7 +759,9 @@
     "notifications": "Notifications",
     "notificationsKeywords": "notify me alerts e-mail telegram personal mention on-call",
     "sso": "Single sign-on",
-    "ssoKeywords": "sso saml oidc okta entra azure google workspace keycloak login identity provider"
+    "ssoKeywords": "sso saml oidc okta entra azure google workspace keycloak login identity provider",
+    "ai": "AI",
+    "aiKeywords": "ai openai anthropic openrouter key explain"
   },
   "channels": {
     "title": "Alert channels",
@@ -998,6 +1005,10 @@
       "errorsUnit": "errors after the deploy",
       "watch": "Watch",
       "watchUnit": "min after each deploy",
+      "hours": "Tell",
+      "hoursUnit": "hours before it is full",
+      "full": "Or at",
+      "fullUnit": "% used",
       "rise": "Above usual",
       "riseUnit": "% over the weekly average of the 4 weeks before",
       "people": "At least",
@@ -1027,6 +1038,12 @@
         "body": "A cron job, backup or worker did not check in within its interval plus grace.",
         "info": "Each heartbeat has its own interval and grace. When both pass without a check-in, the job is late and this rule decides what happens.",
         "note": "Grace is set on each heartbeat."
+      },
+      "provider_down": {
+        "title": "Provider outage",
+        "body": "A provider your product depends on (OpenAI, Vercel, GitHub…) reports a partial or full outage on its status page.",
+        "info": "Read by the provider status monitors in Uptime. It is not your product's fault, so it is a signal by default: turn it into an emergency if your product stops without that provider.",
+        "note": "Add a provider in Uptime › New monitor › Provider status."
       },
       "cert_expiring": {
         "title": "Certificate expiring",
@@ -1111,6 +1128,11 @@
         "title": "Container restarting",
         "body": "An app, service or database of a product restarts again and again: at least the number set in 15 minutes, or Coolify gives up restarting it.",
         "info": "Restarts are the ones Coolify counts (a crash, a container killed for using too much memory). It closes after 15 minutes without a restart, with it running."
+      },
+      "disk_filling": {
+        "title": "Disk filling up",
+        "body": "A server disk fills up: at its pace over the last three days it is full within the hours set, or it already holds the percent set.",
+        "info": "Read from the host metrics a collector on the server sends (Containers and servers in the docs). It opens on the product whose key the collector uses and closes once the disk has room again."
       },
       "deploy_failed": {
         "title": "Deploy failed",
@@ -1328,7 +1350,7 @@
     "howIntro": "These are set in the install’s .env file, then the services restart.",
     "howLimit": "<code>OCTADASH_STORAGE_LIMIT_GB</code> sets the most space files may use (20 GB by default, 0 for no limit).",
     "howExternal": "To use S3, R2 or another S3-compatible bucket instead, set <code>STORAGE_ENDPOINT</code>, <code>STORAGE_BUCKET</code>, <code>STORAGE_REGION</code>, <code>STORAGE_ACCESS_KEY_ID</code> and <code>STORAGE_SECRET_ACCESS_KEY</code>.",
-    "howBackup": "Back up the garage-data and garage-meta volumes together with the other volumes.",
+    "howBackup": "octadash backup copies these files together with Postgres and ClickHouse (Backups, above); with the bundled storage, keep the backups in a bucket on another machine.",
     "warning": {
       "offTitle": "Files over 1 MB are not being kept.",
       "offBody": "No file storage is set, so attachments, replays and big items are only counted.",
@@ -1337,6 +1359,36 @@
       "fullTitle": "File storage is almost full.",
       "fullBody": "At the limit, the files of the oldest day are removed first.",
       "action": "See file storage"
+    },
+    "backups": {
+      "title": "Backups",
+      "none": "No backup recorded yet. Run <code>octadash backup --verify</code> on the worker every night (cron, or a scheduled task in Coolify): it backs up and checks the backup reads back.",
+      "how": "How to set it up",
+      "noneGood": "No backup finished yet.",
+      "last": "Last backup {when}",
+      "lastOld": "Last backup {when}: more than two days ago",
+      "sizes": "Postgres {postgres}, ClickHouse {clickhouse}, {files, plural, one {# file} other {# files}}",
+      "noCheck": "No backup checked yet: <code>octadash verify</code> reads the latest one back without touching the data.",
+      "checkOk": "Backup {id} checked {when}: it reads back",
+      "checkFailed": "The last check, {when}, failed: {error}",
+      "checked": "Read back: {postgres} Postgres tables, {clickhouse} ClickHouse tables",
+      "stopped": "it stopped without finishing",
+      "columns": {
+        "when": "Started",
+        "kind": "What",
+        "result": "Result",
+        "detail": "Detail"
+      },
+      "kinds": {
+        "backup": "Backup",
+        "verify": "Check"
+      },
+      "results": {
+        "ok": "Done",
+        "failed": "Failed",
+        "running": "Running",
+        "stopped": "Did not finish"
+      }
     }
   },
   "getStarted": {
@@ -1397,14 +1449,22 @@
       "ping": {
         "label": "Ping",
         "hint": "Sends ICMP echoes to a server. A reply is enough."
+      },
+      "status": {
+        "label": "Provider status",
+        "hint": "Reads a provider's status page (OpenAI, Vercel, GitHub…). Down while it reports an outage."
       }
     },
     "name": "Name",
     "nameHint": "Shown in alerts: “{product} · {name} is down”.",
     "url": "Address",
+    "provider": "Provider",
+    "providerHint": "Its outages open a signal on this product and count in its uptime. To keep them apart, add providers to a product of their own.",
+    "providerOther": "Another status page",
     "urlHint": {
       "site": "The page to open. Redirects are followed, up to 5.",
-      "health": "The endpoint to call. Redirects are followed, up to 5."
+      "health": "The endpoint to call. Redirects are followed, up to 5.",
+      "status": "A Statuspage address, ending in /api/v2/summary.json."
     },
     "homeTitle": "Home page: if it reads the database, every check wakes it.",
     "homeBody": "On Neon and other serverless databases that keeps billing on all day. Check a /health that answers without the database, or check the home page every 5 minutes.",
@@ -1417,6 +1477,7 @@
     "timeoutValue": "{count} seconds",
     "checkNow": "Check now",
     "checkOk": "{status} in {ms} ms",
+    "checkStatusOk": "The status page reads fine ({ms} ms)",
     "checkFailed": "Failed: {reason}",
     "certValid": "certificate valid for {days, plural, one {# day} other {# days}}",
     "certUntrusted": "certificate not trusted",
@@ -1548,7 +1609,8 @@
       "tcp": "TCP",
       "udp": "UDP",
       "dns": "DNS",
-      "ping": "Ping"
+      "ping": "Ping",
+      "status": "Provider"
     },
     "tiles": {
       "upNow": "Up now",
@@ -1625,6 +1687,7 @@
     "titles": {
       "monitor_down": "{product} · {name} is down",
       "heartbeat_missed": "{product} · {name} did not run",
+      "provider_down": "{product} · {name} reports an outage",
       "cert_expiring": "{product} · certificate expires in {days} days",
       "domain_expiring": "{product} · domain {name} expires in {days} days",
       "other": "{product} · {name}",
@@ -1641,6 +1704,7 @@
       "free_tier": "{product} · {name}: {stage, select, over {past the free tier} other {free tier near the end}}",
       "container_down": "{product} · {name} stopped",
       "container_restarting": "{product} · {name} keeps restarting",
+      "disk_filling": "{product} · disk {name} filling up",
       "deploy_failed": "{product} · deploy of {name} failed",
       "deploy_errors": "{product} · more errors after the deploy of {name}",
       "security_critical": "{product} · {count, plural, one {# new critical security problem} other {# new critical security problems}}",
@@ -1656,6 +1720,7 @@
     "summary": {
       "down": "{reason} on the last {count, plural, one {check} other {# checks}}. It closes on its own when a check passes again.",
       "heartbeat": "{reason}. It closes on its own when the job calls again.",
+      "provider": "{reason}. Octadash only reads what the provider says. It closes on its own when the provider reports it is back.",
       "other": "It closes on its own when the check passes again.",
       "closed": "Over at {time}, after {duration}.",
       "spike": "{count, plural, one {# error} other {# errors}} in the last {minutes} min, where about {normal} is normal at this time. It closes on its own when errors fall back under the rule.",
@@ -1674,6 +1739,7 @@
       "freeTier": "{stage, select, over {{name} ran out of its free tier: {used, number} used this period, {free, number} were free. The provider charges from here on.} other {{name} used {percent}% of its free tier: {used, number} of {free, number} this period.}} It renews on {renews, date, ::d MMM}.",
       "containerDown": "{platform} shows {name} as {state} ({status}). It closes on its own when it runs healthy again.",
       "containerRestarting": "{name} restarted {count, plural, one {# time} other {# times}} in 15 minutes{reason, select, none {} other { (last: {reason})}}. It closes after 15 minutes without a restart.",
+      "diskFilling": "Disk {name} is {percent}% used{left, select, hours {, full in about {leftHours} h} days {, full in about {leftDays} days} other {}} at the pace of the last three days. It closes once the disk has room again.",
       "containerGaveUp": "{platform} gave up restarting {name}: it crashed too many times. Start it again in {platform} once the cause is fixed.",
       "deployFailed": "The deploy of {name}{commit, select, none {} other { ({commit})}} failed; the version before keeps running. It closes when a later deploy finishes.",
       "deployErrors": "{after, plural, one {# error} other {# errors}} in the {minutes} min after the deploy of {name} went live, {before, number} in the {minutes} min before{fresh, plural, =0 {} one {; # issue seen for the first time} other {; # issues seen for the first time}}. The deploy may have brought them. It closes when errors fall back, when a later deploy goes live, or after a day.",
@@ -1779,6 +1845,7 @@
     "titlesOver": {
       "monitor_down": "{product} · {name} was down",
       "heartbeat_missed": "{product} · {name} did not run",
+      "provider_down": "{product} · {name} reported an outage",
       "cert_expiring": "{product} · certificate was close to expiring",
       "domain_expiring": "{product} · domain {name} was close to expiring",
       "other": "{product} · {name}",
@@ -1795,6 +1862,7 @@
       "free_tier": "{product} · {name}: {stage, select, over {past the free tier} other {free tier near the end}}",
       "container_down": "{product} · {name} stopped",
       "container_restarting": "{product} · {name} kept restarting",
+      "disk_filling": "{product} · disk {name} was filling up",
       "deploy_failed": "{product} · deploy of {name} failed",
       "deploy_errors": "{product} · more errors after the deploy of {name}",
       "security_critical": "{product} · new critical security problems handled",
@@ -1874,6 +1942,7 @@
     "title": {
       "monitor_down": "{product} is down",
       "heartbeat_missed": "{product}: “{name}” did not run",
+      "provider_down": "{product}: “{name}” reports an outage",
       "cert_expiring": "{product}: certificate expires in {days, plural, one {# day} other {# days}}",
       "domain_expiring": "{product}: domain {name} expires in {days, plural, one {# day} other {# days}}",
       "other": "{product}: {name}",
@@ -1890,6 +1959,7 @@
       "free_tier": "{product}: {name} {stage, select, over {past the free tier} other {at {percent}% of the free tier}}",
       "container_down": "{product}: {name} stopped",
       "container_restarting": "{product}: {name} keeps restarting",
+      "disk_filling": "{product}: disk {name} filling up",
       "deploy_failed": "{product}: deploy of {name} failed",
       "deploy_errors": "{product}: more errors after the deploy of {name}",
       "security_critical": "{product}: {count, plural, one {# new critical security problem} other {# new critical security problems}}",
@@ -1904,6 +1974,7 @@
     "short": {
       "monitor_down": "{product} down",
       "heartbeat_missed": "{product} heartbeat missed",
+      "provider_down": "{product}: provider outage",
       "cert_expiring": "{product} certificate expiring",
       "domain_expiring": "{product} domain expiring",
       "other": "{product} {name}",
@@ -1920,6 +1991,7 @@
       "free_tier": "{product} {name} free tier",
       "container_down": "{product} {name} stopped",
       "container_restarting": "{product} {name} restarting",
+      "disk_filling": "{product} disk {name}",
       "deploy_failed": "{product} deploy failed",
       "deploy_errors": "{product} errors after deploy",
       "security_critical": "{product} security",
@@ -1934,6 +2006,7 @@
     "detail": {
       "monitor_down": "Monitor “{name}”: {reason}",
       "heartbeat_missed": "“{name}”: {reason}",
+      "provider_down": "“{name}”: {reason}",
       "cert_expiring": "Monitor “{name}”: the certificate expires in {days, plural, one {# day} other {# days}}",
       "domain_expiring": "Domain {name}: the registration expires in {days, plural, one {# day} other {# days}}",
       "other": "{name}: {reason}",
@@ -1950,6 +2023,7 @@
       "free_tier": "{stage, select, over {Past the free tier} other {{percent}% of the free tier used}}",
       "container_down": "{name} is not running",
       "container_restarting": "{count, plural, one {# restart} other {# restarts}} in 15 min",
+      "disk_filling": "{percent}% used{left, select, hours {, full in about {leftHours} h} days {, full in about {leftDays} days} other {}}",
       "deploy_failed": "The version before keeps running",
       "deploy_errors": "The deploy may have brought them",
       "security_critical": "{count, plural, one {# critical problem} other {# critical problems}} found by the security checks",
@@ -1964,6 +2038,7 @@
     "detailNoReason": {
       "monitor_down": "Monitor “{name}” is not answering",
       "heartbeat_missed": "“{name}” did not check in on time",
+      "provider_down": "“{name}” reports an outage on its status page",
       "cert_expiring": "Monitor “{name}”: the certificate expires in {days, plural, one {# day} other {# days}}",
       "domain_expiring": "Domain {name}: the registration expires in {days, plural, one {# day} other {# days}}",
       "other": "{name}",
@@ -1980,6 +2055,7 @@
       "free_tier": "{stage, select, over {Past the free tier} other {{percent}% of the free tier used}}",
       "container_down": "{name} is not running",
       "container_restarting": "{count, plural, one {# restart} other {# restarts}} in 15 min",
+      "disk_filling": "{percent}% used{left, select, hours {, full in about {leftHours} h} days {, full in about {leftDays} days} other {}}",
       "deploy_failed": "The version before keeps running",
       "deploy_errors": "The deploy may have brought them",
       "security_critical": "{count, plural, one {# critical problem} other {# critical problems}} found by the security checks",
@@ -1994,6 +2070,7 @@
     "kind": {
       "monitor_down": "Down",
       "heartbeat_missed": "Heartbeat missed",
+      "provider_down": "Provider outage",
       "cert_expiring": "Certificate expiring",
       "domain_expiring": "Domain expiring",
       "other": "Emergency",
@@ -2010,6 +2087,7 @@
       "free_tier": "Free tier",
       "container_down": "Container stopped",
       "container_restarting": "Container restarting",
+      "disk_filling": "Disk filling up",
       "deploy_failed": "Deploy failed",
       "deploy_errors": "Errors after deploy",
       "security_critical": "Security, critical",
@@ -2089,6 +2167,7 @@
     "pageviewsBack": "Page views are back to normal on {product}",
     "freeTierRenewed": "{product}: {name} free tier renewed",
     "containerBack": "{product}: {name} is running again",
+    "diskBack": "{product}: disk {name} has room again",
     "deployBack": "{product}: {name} deployed",
     "deployErrorsBack": "{product}: errors back to normal after the deploy of {name}",
     "securityHandled": "{product}: security problems handled",
@@ -2672,7 +2751,8 @@
       "people": "Most people hit",
       "events": "Most events",
       "newest": "Newest",
-      "recent": "Last seen"
+      "recent": "Last seen",
+      "paying": "Paying customers"
     },
     "empty": {
       "unresolved": "No unresolved issues. New errors show up here as they arrive.",
@@ -2693,7 +2773,8 @@
     },
     "badges": {
       "new": "New",
-      "regressed": "Regressed"
+      "regressed": "Regressed",
+      "paying": "{count, plural, one {# paying customer} other {# paying customers}}"
     },
     "when": {
       "backIn": "came back in {release}, {ago}",
@@ -2791,7 +2872,14 @@
       "received": "Received",
       "previous": "← Previous event",
       "newest": "Newest event",
-      "built": "From the build: {where}"
+      "built": "From the build: {where}",
+      "customers": "Customers",
+      "customersInfoLabel": "About customers hit",
+      "customersInfo": "The customers this error hit in the last 30 days, read from the customer tag your app sets on errors (or from $customer). A card marks the ones who paid in the last 90 days.",
+      "noCustomers": "No customer tag on these errors.",
+      "paying": "paying",
+      "customerEvents": "{count, plural, one {# event} other {# events}}",
+      "moreCustomers": "and {count} more"
     },
     "spike": "Spike",
     "setUp": "Sources and code",
@@ -2819,7 +2907,33 @@
     },
     "addSourceTo": "Add a source to",
     "source": "Source",
-    "allSources": "All sources"
+    "allSources": "All sources",
+    "crashFree": {
+      "title": "Crash-free sessions",
+      "infoLabel": "What crash-free sessions are",
+      "info": "Of the app sessions in this period (the React Native SDK starts one when the app opens, and a new one after 30 minutes in the background), the share that did not end in a crash: a fatal error the app did not handle. By version, the one the person had, so a release that crashes more stands out. Under 99% shows in orange.",
+      "summary": "{crashed} of {sessions} sessions crashed",
+      "version": "Version",
+      "sessions": "Sessions",
+      "crashed": "Crashed",
+      "rate": "Crash-free",
+      "noVersion": "No version"
+    },
+    "customersHit": "{count, plural, one {# customer} other {# customers}}",
+    "releases": {
+      "title": "Releases",
+      "infoLabel": "About releases",
+      "info": "Errors per release in the period, the newest first. Started counts the issues that began in the release; Came back, the unresolved ones that returned in it. Set the release in your SDK or with data-release on the script.",
+      "release": "Release",
+      "product": "Product",
+      "firstError": "First error",
+      "issues": "Issues",
+      "started": "Started",
+      "back": "Came back",
+      "show": "Show the issues of {release}",
+      "filtered": "Only issues seen in this release.",
+      "clear": "Show every release"
+    }
   },
   "errorsSetup": {
     "title": "Set up Errors",
@@ -3102,7 +3216,8 @@
       "manage": "Manage segments",
       "showing": "Showing only the people of {name}: numbers, events, funnels and who comes back."
     },
-    "sales": "Sales"
+    "sales": "Sales",
+    "customers": "Customers"
   },
   "usageEvent": {
     "back": "Product usage",
@@ -3152,6 +3267,88 @@
     "empty": "(empty)",
     "other": "Other",
     "byClient": "Split by client"
+  },
+  "charts": {
+    "title": "Saved charts",
+    "none": "No saved charts yet. Open an event below, or a metric in Logs › Metrics, and press Save as chart: it shows here, and on the Overview and the TV if you ask.",
+    "overviewTitle": "Charts",
+    "saveAs": "Save as chart",
+    "edit": "Edit chart {name}",
+    "newTitle": "Save as chart",
+    "editTitle": "Edit chart",
+    "intro": "A chart of this product's own data, kept here and on its Product usage page. It always shows its period up to now.",
+    "reads": "Reads",
+    "name": "Name",
+    "namePlaceholder": "Purchases per day",
+    "measure": "Measure",
+    "measureInfoLabel": "About the measure",
+    "measureInfo": {
+      "event": "Count adds up the events, People counts each person once (per hour or day on the chart), and Sum of adds up a number property the app sends, such as an amount or a duration.",
+      "metric": "The reading of the metric, the same as on the Metrics page: an average or the maximum for values that go up and down, the increase or the rate for counters."
+    },
+    "measures": {
+      "count": "Count",
+      "people": "People",
+      "sum": "Sum of a property",
+      "avg": "Average",
+      "min": "Minimum",
+      "max": "Maximum",
+      "last": "Last value",
+      "increase": "Increase",
+      "rate": "Per second",
+      "dist_avg": "Average measured"
+    },
+    "sumOf": "Sum of {property}",
+    "property": "Property",
+    "propertyHint": "A number the app sends with the event.",
+    "display": "Drawn as",
+    "displays": {
+      "line": "Line",
+      "bar": "Bars",
+      "number": "One number"
+    },
+    "period": "Period",
+    "periodInfoLabel": "About the period",
+    "periodInfo": "A saved chart always shows its own stretch up to now, whatever period the page is on. One number is the total of the period.",
+    "periods": {
+      "today": "Today",
+      "24h": "Last 24 hours",
+      "7d": "Last 7 days",
+      "30d": "Last 30 days",
+      "month": "This month"
+    },
+    "onOverview": "Show on the Overview",
+    "onOverviewHint": "Under the main chart, for everyone who sees this product.",
+    "onTv": "Show on the TV",
+    "onTvHint": "Under the totals of every TV screen that shows this product.",
+    "delete": "Delete",
+    "cancel": "Cancel",
+    "save": "Save",
+    "create": "Save chart",
+    "moveUp": "Move {name} up",
+    "moveDown": "Move {name} down",
+    "and": " and ",
+    "where": "where {filters}",
+    "by": "by {by}",
+    "other": "Other",
+    "missing": "no value",
+    "empty": "(empty)",
+    "open": "Open where it was made",
+    "failed": "This chart could not be read now. Try again in a moment.",
+    "nothing": "Nothing in this period yet.",
+    "asChart": "Show as a chart",
+    "asTable": "Show as a table",
+    "time": "Time",
+    "defaultNameBy": "{event} by {by}",
+    "errors": {
+      "name": "Give the chart a name.",
+      "subject": "The event or the metric is missing.",
+      "measure": "That measure does not fit this chart.",
+      "property": "Name the number property to add up.",
+      "filter": "A \"more than\" or \"less than\" filter needs a number.",
+      "notFound": "This chart or product was not found.",
+      "tooMany": "This product already has 30 charts. Delete one first."
+    }
   },
   "usageSetup": {
     "title": "Set up Product usage",
@@ -3538,6 +3735,74 @@
       "churnSplit": "{voluntary} voluntary · {involuntary} payment failed",
       "end": "MRR at the end",
       "customers": "{count, plural, one {# customer} other {{n} customers}}"
+    },
+    "health": {
+      "label": "What went wrong with the money",
+      "charges": "{count, plural, one {# charge} other {{n} charges}}",
+      "problems": {
+        "title": "Payment problems",
+        "infoLabel": "What counts as a payment problem",
+        "info": "Overdue: bills past their due date and not paid yet (a boleto, a Pix, an invoice). Pending: charges waiting for the customer or the bank. Both count whatever the period, up to a year old. Refused: charges the bank or the gateway declined in the period, with the reason the gateway gave. A charge paid on a later try counts as a new paid charge; the refused one stays here.",
+        "empty": "No charge is overdue or pending, and none was refused in this period.",
+        "overdue": "Overdue",
+        "oldest": "oldest from {date}",
+        "pending": "Pending",
+        "declined": "Refused in the period"
+      },
+      "reasons": {
+        "card_declined": "Card declined",
+        "generic_decline": "Declined by the bank",
+        "insufficient_funds": "Insufficient funds",
+        "expired_card": "Expired card",
+        "incorrect_cvc": "Wrong security code",
+        "incorrect_number": "Wrong card number",
+        "processing_error": "Processing error",
+        "do_not_honor": "Bank refused (do not honor)",
+        "fraudulent": "Blocked as fraud",
+        "lost_card": "Card reported lost",
+        "stolen_card": "Card reported stolen",
+        "authentication_required": "Needed 3D Secure",
+        "billing_issue": "Store could not charge",
+        "declined": "Declined",
+        "past_due": "Not paid by its date",
+        "PAYMENT_CREDIT_CARD_CAPTURE_REFUSED": "Card capture refused",
+        "other": "Other reasons",
+        "none": "No reason given"
+      },
+      "refunds": {
+        "title": "Refunds and chargebacks",
+        "infoLabel": "How refunds and chargebacks are counted",
+        "info": "By when the charge was made. Refunds: money you gave back, in full or in part. Chargebacks: a customer disputed the charge with their bank. Open: the bank is deciding and the money is held. Lost: it went back to the customer. Won: it came back to you. Open and lost ones are already taken out of revenue; for Stripe, give the key Read on Disputes to tell them apart, or every disputed charge counts as open.",
+        "empty": "No refund or chargeback on the charges of this period.",
+        "refunds": "Refunds",
+        "rate": "{rate} of the money paid",
+        "chargebacks": "Chargebacks",
+        "chargebackRate": "{rate} of the charges paid",
+        "open": "Open",
+        "lost": "Lost",
+        "won": "Won"
+      },
+      "trials": {
+        "title": "Trial conversion",
+        "infoLabel": "How trial conversion is counted",
+        "info": "Trials that ended in the period and became paying: the subscription had a paid charge from a day before the trial ended onwards. One canceled during the trial, or whose first charge never went through, did not convert. From Stripe, Paddle and RevenueCat; Asaas has no trials.",
+        "converted": "{converted} of {ended} trials that ended became paying",
+        "noneEnded": "No trial ended in this period.",
+        "started": "Trials started in the period",
+        "inTrial": "In a trial now"
+      },
+      "unseen": {
+        "title": "Paid, not seen in the product",
+        "infoLabel": "How paid and not seen is found",
+        "info": "Customers who paid for the first time in the period and that the product has not named since: no event, cost or AI call with their $customer after the charge. A customer who paid and cannot get in looks like this. Only for products that send $customer with the gateway's customer id, only first charges (not renewals), and only a day after the charge. Look the charge up in the gateway by its id.",
+        "off": "To check that everyone who pays gets in, send $customer with the gateway's customer id on the product's events (once the customer is signed in is enough). Then customers who paid and never showed up in the product are listed here.",
+        "empty": "Everyone who paid for the first time in this period showed up in the product after paying.",
+        "intro": "{count, plural, one {# first charge} other {# first charges}} whose customer the product has not named since paying.",
+        "paidOn": "Paid on",
+        "product": "Product",
+        "charge": "Charge",
+        "amount": "Amount"
+      }
     }
   },
   "moneyDepth": {
@@ -5387,6 +5652,8 @@
       "resources": "What it runs",
       "productName": "Product",
       "restartsDay": "Restarts (24 h)",
+      "cpu": "CPU",
+      "memory": "Memory",
       "deploy": "Last deploy"
     },
     "kinds": {
@@ -5433,7 +5700,7 @@
       "product": "That product does not exist."
     },
     "boardTitle": "Containers",
-    "boardInfo": "The apps, services and databases of these products on the hosting platforms you connected, read every minute. Restarts are the ones counted in the last 24 hours. A container that stops, keeps restarting or whose deploy fails opens an emergency or a signal (Settings, Alert rules).",
+    "boardInfo": "The apps, services and databases of these products on the hosting platforms you connected, read every minute. Restarts are the ones counted in the last 24 hours. A container that stops, keeps restarting or whose deploy fails opens an emergency or a signal (Settings, Alert rules). CPU (percent of one core) and memory come from Docker stats sent in the last 10 minutes.",
     "boardNone": "Containers on Coolify can show here, with their restarts and deploys.",
     "boardNoProduct": "A platform is connected, but none of its apps has this product yet.",
     "boardLink": "Pick the products",
@@ -5444,6 +5711,59 @@
       "failed": "Failed",
       "cancelled": "Cancelled",
       "none": "No deploy read yet"
+    },
+    "usage": {
+      "anchor": "cpu-and-memory",
+      "containers": "{count, plural, one {# container} other {# containers}}",
+      "ofLimit": "{percent}% of {limit}",
+      "none": "CPU and memory per container come from the OpenTelemetry Collector reading Docker on each server.",
+      "how": "How to send them"
+    },
+    "servers": {
+      "title": "Servers",
+      "infoLabel": "About servers",
+      "info": "Each server whose collector sends its host metrics: CPU busy across all cores and the load of the last minute, memory, each disk with when it is full at the pace of the last three days, and the network in and out. A server belongs to the product whose key its collector uses. The rule “Disk filling up” opens an emergency before a disk fills.",
+      "none": "CPU, memory, disk and network of each server come from the OpenTelemetry Collector running on it.",
+      "how": "How to send them",
+      "anchor": "servers",
+      "columns": {
+        "product": "Product",
+        "server": "Server",
+        "cpu": "CPU",
+        "memory": "Memory",
+        "disks": "Disks",
+        "network": "Network"
+      },
+      "load": "load {value}",
+      "ofTotal": "{used} of {total}",
+      "ofSize": "of {size}",
+      "fullInHours": "full in about {hours} h at this pace",
+      "fullInDays": "full in about {days, plural, one {# day} other {# days}} at this pace",
+      "perSecond": "{value}/s",
+      "in": "in {value}",
+      "out": "out {value}"
+    },
+    "databases": {
+      "title": "Databases",
+      "infoLabel": "About databases",
+      "info": "Each Postgres database a collector reads: its size and how much it grew in a day, and the connections open against the server's limit (in orange from 80%). Below, the queries that took the most time in the last 24 hours, from pg_stat_statements.",
+      "columns": {
+        "server": "Server",
+        "database": "Database",
+        "size": "Size",
+        "connections": "Connections",
+        "query": "Query",
+        "total": "Time in 24 h",
+        "calls": "Calls",
+        "mean": "Per call"
+      },
+      "grew": "+{value} in 24 h",
+      "shrank": "−{value} in 24 h",
+      "ofMax": "of {max}",
+      "slowTitle": "Slowest queries in 24 hours",
+      "noSlow": "No slow queries arrived in 24 hours. They need the pg_stat_statements extension in the database.",
+      "ms": "{value} ms",
+      "seconds": "{value} s"
     }
   },
   "deploys": {
@@ -5523,6 +5843,66 @@
       "product": "No such product.",
       "secret": "Paste the whole secret Vercel showed (at least 16 characters, no spaces).",
       "target": "This repository or project is not on this connection yet."
+    }
+  },
+  "trackers": {
+    "sectionTitle": "Issue trackers",
+    "sectionIntro": "Where Open issue on an error or an emergency sends it: GitHub Issues, Linear or Jira.",
+    "infoLabel": "About issue trackers",
+    "info": "Octadash only opens issues there, with the title and text you see first, and keeps the link on the error or emergency. It never reads, edits or closes them. Each connection sends to one place: a repository, a team or a project. Any member can open an issue; only owners and admins connect.",
+    "sectionEmpty": "No tracker connected. Connect one to open an issue from an error or an emergency in one step.",
+    "connect": {
+      "button": "Connect a tracker",
+      "title": "Connect a tracker",
+      "body": "Octadash checks the token reaches the place before keeping both, encrypted.",
+      "tracker": "Tracker",
+      "token": "Token",
+      "tokenInfoLabel": "How to make the token",
+      "site": "Jira address",
+      "siteHint": "Your Jira Cloud site, as https://acme.atlassian.net.",
+      "email": "Account e-mail",
+      "emailHint": "The Atlassian account the token belongs to.",
+      "issueType": "Issue type",
+      "issueTypeHint": "Bug when left as is. It must exist in the project.",
+      "name": "Name (optional)",
+      "nameHint": "To tell two places apart, such as two repositories.",
+      "submit": "Check and connect"
+    },
+    "columns": {
+      "tracker": "Tracker",
+      "place": "Where issues go",
+      "state": "State"
+    },
+    "failing": "Last issue failed",
+    "used": "Last issue {time}",
+    "ready": "Ready, no issue yet",
+    "remove": "Remove",
+    "removeLabel": "Remove {name}",
+    "removeTitle": "Remove {name}?",
+    "removeBody": "Open issue stops offering it. The issues already opened stay on the tracker, and their links stay on the errors and emergencies.",
+    "removeConfirm": "Remove tracker",
+    "open": {
+      "button": "Open issue",
+      "title": "Open an issue",
+      "body": "Octadash wrote the title and text with what it knows. Change them as you like; the link back to Octadash is always kept.",
+      "tracker": "Where",
+      "issueTitle": "Title",
+      "issueBody": "Text",
+      "issueBodyHint": "Markdown. GitHub and Linear show it formatted; Jira gets paragraphs and code blocks.",
+      "none": "No tracker is connected yet. Connect GitHub Issues, Linear or Jira in Integrations.",
+      "noneMember": "No tracker is connected yet. Ask an owner or admin to connect one in Integrations.",
+      "connect": "Go to Integrations",
+      "submit": "Open issue",
+      "opened": "Issues opened",
+      "openedBy": "by {name}, {time}"
+    },
+    "errors": {
+      "tracker": "Pick GitHub Issues, Linear or Jira.",
+      "notFound": "This tracker is no longer connected.",
+      "subject": "This error or emergency no longer exists.",
+      "title": "Give a title, up to 250 characters.",
+      "token": "The tracker refused it.",
+      "refused": "The tracker said: {message}"
     }
   },
   "accounts": {
@@ -7107,7 +7487,7 @@
     "everyone": "Everyone",
     "item": "What",
     "itemInfoLabel": "About what was changed",
-    "itemInfo": "The kind of thing changed. Alert rules include event and metric alerts, saved log searches, key events and funnels; keys include API tokens, AI apps, TV links and check locations. On call covers schedules, overrides and escalation policies.",
+    "itemInfo": "The kind of thing changed. Alert rules include event and metric alerts, saved log searches, key events and funnels; keys include API tokens, AI apps, the AI provider key, TV links and check locations. On call covers schedules, overrides and escalation policies.",
     "everything": "Everything",
     "product": "Product",
     "allProducts": "All products",
@@ -7161,7 +7541,9 @@
       "account": "Own account",
       "status": "Status pages",
       "oncall": "On call",
-      "deploy": "Deploys"
+      "deploy": "Deploys",
+      "tracker": "Issue trackers",
+      "chart": "Saved charts"
     },
     "verbs": {
       "create": "Created",
@@ -7186,7 +7568,9 @@
       "enable": "Turned on",
       "disable": "Turned off",
       "revoke": "Revoked",
-      "approve": "Approved"
+      "approve": "Approved",
+      "explain": "Asked AI to explain",
+      "draft": "Asked AI to draft"
     }
   },
   "onCall": {
@@ -7467,7 +7851,8 @@
       "started": "Started",
       "what": "What",
       "tookIt": "Who took it",
-      "lasted": "Lasted"
+      "lasted": "Lasted",
+      "postmortem": "Post-mortem"
     },
     "levels": {
       "emergency": "Emergency",
@@ -7513,6 +7898,95 @@
         "titleTooLong": "Keep the title under {max} characters.",
         "descriptionTooLong": "Keep the details under {max} characters."
       }
+    }
+  },
+  "postmortem": {
+    "title": "Post-mortem",
+    "trail": "Where you are",
+    "intro": "What happened, why, and what changes so it does not happen again. The team writes it after the incident; the timeline below is the incident's own record and cannot be changed.",
+    "stillOpen": "This incident is still open. You can start writing now; the timeline keeps growing until it ends.",
+    "status": {
+      "draft": "Draft",
+      "review": "In review",
+      "done": "Reviewed"
+    },
+    "statusLabel": "State of the post-mortem",
+    "statusInfo": "Draft while people write. In review when it is ready for someone to read and correct. Reviewed once someone agreed with it; it keeps who and when. Anyone who can act on emergencies can move it.",
+    "infoLabel": "About {part}",
+    "facts": {
+      "title": "In numbers",
+      "started": "Started",
+      "told": "Took it after",
+      "lasted": "Lasted",
+      "tookBy": "Taken by",
+      "nobody": "Nobody took it",
+      "ongoing": "Still open"
+    },
+    "fields": {
+      "summary": "Summary",
+      "summaryInfo": "What happened from start to end, in a few sentences a person who was not there understands.",
+      "summaryPlaceholder": "E.g. the checkout returned errors for 20 minutes after a deploy…",
+      "impact": "Impact",
+      "impactInfo": "Who and what was affected, and for how long: customers who could not pay, requests that failed, data that was late.",
+      "impactPlaceholder": "E.g. customers could not finish a purchase between 10:02 and 10:22…",
+      "cause": "Cause",
+      "causeInfo": "Why it happened. When nobody confirmed it yet, say so: a likely cause written as certain leads the team the wrong way.",
+      "causePlaceholder": "E.g. the new version opened more database connections than the pool allows…",
+      "resolution": "What fixed it",
+      "resolutionInfo": "What ended it: a rollback, a restart, a change in a provider, or that it ended on its own.",
+      "resolutionPlaceholder": "E.g. the deploy was rolled back at 10:20 and errors stopped two minutes later…"
+    },
+    "actions": {
+      "title": "Actions",
+      "info": "Small, concrete things to do so it does not happen again or is found sooner. Mark each one done when it is. To track one in GitHub, Linear or Jira, open an issue from the emergency.",
+      "add": "Add",
+      "new": "New action",
+      "placeholder": "E.g. alert when the pool is 80% full",
+      "remove": "Remove “{text}”",
+      "done": "Done: {text}",
+      "none": "No actions yet."
+    },
+    "save": "Save",
+    "saved": "Saved.",
+    "toReview": "Send for review",
+    "markDone": "Mark as reviewed",
+    "backToDraft": "Back to draft",
+    "reviewedBy": "Reviewed by {name}, {time}",
+    "updatedBy": "Last saved by {name}, {time}",
+    "someone": "someone",
+    "unsaved": "Not saved yet.",
+    "changedElsewhere": "Someone else saved this post-mortem while you were writing. Copy what you wrote and reload the page to see their version.",
+    "readOnly": "Only people who can act on emergencies write the post-mortem.",
+    "copy": "Copy as Markdown",
+    "copied": "Copied as Markdown.",
+    "timeline": "Timeline",
+    "timelineInfo": "The incident's record, as it happened: what fired, who was told, who took it, the notes and how it ended. It is the same as on the emergency.",
+    "back": "Back to the emergency",
+    "ai": {
+      "title": "Draft with AI",
+      "info": "Your organization's AI reads what Octadash recorded around the incident, the notes and the last explanation, and writes only the parts still empty. It never replaces what a person wrote. What it writes is a starting point: read and correct it before sending for review.",
+      "button": "Draft the empty parts with AI",
+      "running": "The AI is writing the empty parts. The page updates when it is done.",
+      "filled": "The AI wrote: {parts}. Read and correct before sending for review.",
+      "filledNone": "Every part was already written, so the AI changed nothing.",
+      "failed": "The AI could not write the draft. {reason}",
+      "footer": "{model}, {time}, {cost}",
+      "offManager": "Turn on AI in Settings to draft the empty parts from the incident's record.",
+      "off": "An owner or admin can turn on AI to draft the empty parts.",
+      "turnOn": "Turn on AI"
+    },
+    "card": {
+      "title": "Post-mortem",
+      "info": "After an incident, the team writes what happened, why, and what changes. It starts from this emergency's timeline.",
+      "none": "No post-mortem yet. Write it while the details are fresh.",
+      "noneOpen": "When it is over, write what happened and what changes.",
+      "write": "Write the post-mortem",
+      "open": "Open the post-mortem",
+      "actions": "{done} of {count} actions done"
+    },
+    "errors": {
+      "notFound": "This incident does not exist, or you cannot see its product.",
+      "changed": "Someone else saved it meanwhile. Reload the page to see their version."
     }
   },
   "sso": {
@@ -7626,6 +8100,102 @@
     "certificateUntil": "Valid until {date}",
     "certificateUnknown": "Validity not shown in the metadata",
     "certificateSoon": "Ends soon. When the provider has a new certificate, save again with the new metadata, or nobody signs in after that date."
+  },
+  "ai": {
+    "title": "AI",
+    "intro": "Your own AI provider, used to explain an emergency: it reads what Octadash saw at that moment and suggests what may have caused it. Octadash has no AI account of its own, so it uses your key and your provider bills you.",
+    "emptyTitle": "No AI provider yet",
+    "emptyBody": "Connect OpenAI, Anthropic or OpenRouter with a key of your own. Then every emergency gets an Explain button.",
+    "setUp": "Connect a provider",
+    "setUpTitle": "Connect an AI provider",
+    "editTitle": "Change the AI provider",
+    "edit": "Change",
+    "dialogIntro": "Paste the key here, never in a chat. It is kept encrypted and never shown again.",
+    "provider": "Provider",
+    "providers": {
+      "anthropic": "Anthropic",
+      "openai": "OpenAI",
+      "openrouter": "OpenRouter"
+    },
+    "model": "Model",
+    "modelHint": "Leave it blank for the suggested model.",
+    "modelInfoLabel": "About the model",
+    "modelInfo": "The model's name as the provider writes it, such as claude-opus-5-5, gpt-6.2-sol or anthropic/claude-opus-5.5 on OpenRouter. A stronger model reads the evidence better and costs more per explanation; each one shows what it cost.",
+    "key": "Key",
+    "keyHint": {
+      "anthropic": "Create one in the Claude Console, under API keys.",
+      "openai": "Create one in the OpenAI dashboard, under API keys.",
+      "openrouter": "Create one on openrouter.ai, under Keys."
+    },
+    "keyKeep": "Leave it blank to keep the saved key.",
+    "keyInfoLabel": "About the key",
+    "keyInfo": "An API key of your provider account. Octadash keeps it encrypted with this install's secret, sends it only to that provider and never shows it again. A key with a spending limit keeps the cost in check.",
+    "enabled": "Turn on Explain",
+    "enabledHint": "Off, nothing is sent to the provider. On, anyone who can act on emergencies can ask for an explanation.",
+    "save": "Save",
+    "providerTitle": "Provider",
+    "state": "State",
+    "statusOn": "On",
+    "statusOff": "Off",
+    "keySaved": "Saved, encrypted",
+    "month": "This month",
+    "monthValue": "{count, plural, =0 {No explanations} one {# explanation} other {# explanations}}, {cost}",
+    "onBody": "Every emergency has an Explain button. Each explanation shows its model and cost, and the calls also appear in Costs under the emergency's product.",
+    "offBody": "Explain is off: nothing is sent to the provider. Change it to turn it on.",
+    "test": "Test the key",
+    "testOk": "{model} answered.",
+    "rulesTitle": "What it does and does not do",
+    "rules": {
+      "evidence": "It reads only what Octadash recorded around the emergency: the checks, deploys, errors, log lines, requests, other emergencies and the notes people wrote.",
+      "sent": "That evidence goes to your provider with each explanation. People's names stay out.",
+      "never": "It suggests what may be the cause, with the facts behind each idea. It never acts, closes or changes anything.",
+      "cost": "Your provider bills each explanation. Octadash shows what each one cost."
+    },
+    "remove": "Remove the key",
+    "removeTitle": "Remove the AI key?",
+    "removeBody": "The key is deleted and Explain disappears from emergencies. Explanations already written stay on their emergencies.",
+    "errors": {
+      "provider": "Choose OpenAI, Anthropic or OpenRouter.",
+      "model": "Write the model's name as the provider does, without spaces.",
+      "key": "That does not look like an API key. Paste it again, without spaces.",
+      "needKey": "Paste a key to connect the provider.",
+      "newProviderKey": "A key belongs to one provider: paste a key of the new provider."
+    },
+    "failed": {
+      "key": "The provider did not accept the key. Check it, or paste a new one.",
+      "model": "The provider does not know this model. Check its name.",
+      "limit": "The provider refused for now: no credit left, or too many requests. Try again later.",
+      "refused": "The model declined to answer.",
+      "timeout": "The provider took too long to answer. Try again.",
+      "provider": "The provider could not be reached or answered with an error. Try again.",
+      "answer": "The model answered in a form Octadash could not read. Try again or choose another model.",
+      "lost": "This explanation never came back: the server restarted while it ran. Ask again."
+    },
+    "explain": {
+      "title": "Explain with AI",
+      "infoLabel": "About Explain with AI",
+      "info": "It sends what Octadash saw around this emergency (checks, deploys, errors, log lines, requests and notes, without people's names) to your organization's own AI, which suggests what may have caused it. Each idea comes with its evidence. It can be wrong and it never acts.",
+      "intro": "Ask your AI what may have caused this, from what Octadash saw at that moment.",
+      "explain": "Explain",
+      "again": "Explain again",
+      "running": "Reading what Octadash saw at that moment…",
+      "off": "Explain with AI is off. An owner or admin can turn it on in Settings, AI.",
+      "offManager": "Connect your AI provider to get a first idea of the cause.",
+      "turnOn": "Turn it on",
+      "evidence": "Evidence",
+      "check": "Check:",
+      "likelihood": {
+        "high": "Most likely",
+        "medium": "Possible",
+        "low": "Less likely"
+      },
+      "noHypotheses": "The evidence was too thin for a hypothesis.",
+      "missing": "Would have helped: {list}",
+      "footer": "{model} · {time} · {cost} · it may be wrong; check before acting",
+      "earlier": "{count, plural, one {# earlier explanation} other {# earlier explanations}}",
+      "notFound": "This emergency was not found.",
+      "alreadyRunning": "An explanation of this emergency is already running."
+    }
   },
   "chatButtons": {
     "take": "I’m on it",
@@ -7968,5 +8538,55 @@
       "revenue": "Revenue",
       "discount": "Discount"
     }
+  },
+  "customers": {
+    "back": "Product usage",
+    "backToList": "Customers",
+    "title": "Customers",
+    "infoLabel": "About customers",
+    "info": "Each customer (an account, a company, a workspace) your app names with $customer on its events, or with PostHog groups. Send the gateway’s customer id (Stripe cus_…, Asaas cus_…) to see revenue, cost and margin too, the same numbers as Costs. A customer seen in the last {window} days and quiet for the last {days} is inactive.",
+    "intro": "The customers {product} names: what each did, what broke for it and what it paid and cost, in {currency}.",
+    "show": "Which customers",
+    "all": "All ({count})",
+    "inactiveTab": "Inactive ({count})",
+    "incomplete": "Some numbers could not be read. They may be short; try again in a moment.",
+    "emptyTitle": "No customers named yet",
+    "emptyBody": "Add $customer (the customer’s id, ideally the gateway’s) and $customer_name to the events your app sends, or keep using PostHog groups: each customer gets its page with its events, its errors, and its revenue, cost and margin.",
+    "emptyDocs": "How to name customers",
+    "noInactive": "No inactive customers: every customer seen in the last {days} days is still active.",
+    "listTitle": "Customers, the busiest first",
+    "inactiveTitle": "Inactive customers",
+    "account": "Customer",
+    "events": "Events",
+    "people": "People",
+    "errors": "Errors",
+    "lastSeen": "Last seen",
+    "revenue": "Revenue",
+    "cost": "Cost",
+    "margin": "Margin",
+    "inactive": "Inactive",
+    "loss": "Costs more than it pays",
+    "idLine": "{id} · {product}",
+    "lastSeenLine": "last seen {when}",
+    "neverSeen": "no events in the last {window} days",
+    "inactiveNote": "This customer has sent nothing for {days} days or more. It may be time to reach out.",
+    "quietPeriod": "Nothing from this customer in this period. Pick a longer period above.",
+    "byDay": "Events and errors by day",
+    "asChart": "Show as a chart",
+    "asTable": "Show as a table",
+    "day": "Day",
+    "eventsTitle": "Events",
+    "noEvents": "No events from this customer in this period.",
+    "event": "Event",
+    "count": "Count",
+    "last": "Last",
+    "issuesTitle": "Errors that hit this customer",
+    "issuesInfoLabel": "About errors per customer",
+    "issuesInfo": "Errors tagged with the customer: the tag customer (or octadash.customer) in the Sentry SDK, or $customer and $groups on a PostHog exception.",
+    "noIssues": "No errors for this customer in this period.",
+    "issue": "Error",
+    "unknownIssue": "Error",
+    "noRevenue": "No payment with this id. Send the gateway’s customer id.",
+    "noCost": "No cost reported for this customer."
   }
 }

@@ -21,6 +21,7 @@ import {
   MAX_DROP_RULES,
   MAX_MASK_RULES,
   MAX_RATE_LIMIT,
+  type MonitorKind,
   RULE_KINDS,
   RULE_OPS,
   renameSource,
@@ -51,6 +52,7 @@ import {
   parsePortTarget,
   pingTarget,
   portTarget,
+  STATUS_PROVIDERS,
   sipOptions,
 } from '@octadash/uptime'
 import { z } from 'zod'
@@ -136,6 +138,14 @@ function checkedTarget(kind: 'tcp' | 'udp', host: string | undefined, port: numb
  * the current one, "" removes it. sip_options fills a SIP OPTIONS for the
  * target and, without a keyword, expects "SIP/2.0" back.
  */
+function safeJson(text: string): unknown {
+  try {
+    return JSON.parse(text)
+  } catch {
+    return text
+  }
+}
+
 function answerChecks(
   kind: string,
   url: string | null,
@@ -154,6 +164,7 @@ function answerChecks(
   }
   if (input.keyword !== undefined) {
     if (kind === 'heartbeat' || kind === 'ping') throw new Error(`A ${kind} has no answer to read.`)
+    if (kind === 'status') throw new Error('A status page is read whole: no keyword.')
     out.keyword = String(input.keyword).trim() || null
   }
   if (input.keyword_absent !== undefined) {
@@ -738,17 +749,26 @@ export const SETUP_TOOLS: Tool[] = [
     needs: [['monitors', 'write']],
     title: 'Create a monitor',
     description:
-      'Watches a product: "site" (a page must answer), "health" (a /health endpoint must answer 2xx), "heartbeat" (a job must call its address on time; the answer has the address to call), "tcp" (a port must accept connections), "udp" (a service must answer the payload sent, such as a SIP OPTIONS), "dns" (a name must resolve, host and record_type; a "DNS answer changed" notice goes out when its records change) or "ping" (a host must answer ICMP echo, host only). Sites, /health, TCP, UDP and DNS can also require text in the answer (keyword). Returns the existing monitor when the product already watches that address, or has a heartbeat with that name (existed: true).',
+      'Watches a product: "site" (a page must answer), "health" (a /health endpoint must answer 2xx), "heartbeat" (a job must call its address on time; the answer has the address to call), "tcp" (a port must accept connections), "udp" (a service must answer the payload sent, such as a SIP OPTIONS), "dns" (a name must resolve, host and record_type; a "DNS answer changed" notice goes out when its records change), "ping" (a host must answer ICMP echo, host only) or "status" (a provider the product depends on, read from its status page: give provider, or url for another Statuspage address; its outages are provider_down signals). Sites, /health, TCP, UDP and DNS can also require text in the answer (keyword). Returns the existing monitor when the product already watches that address, or has a heartbeat with that name (existed: true).',
     input: z.object({
       product: oneProductInput,
-      kind: z.enum(['site', 'health', 'heartbeat', 'tcp', 'udp', 'dns', 'ping']),
+      kind: z.enum(['site', 'health', 'heartbeat', 'tcp', 'udp', 'status', 'dns', 'ping']),
+      provider: z
+        .enum(STATUS_PROVIDERS.map((p) => p.key) as [string, ...string[]])
+        .optional()
+        .describe('"status" monitors: a known provider; its address and name are filled in.'),
       name: z
         .string()
         .trim()
         .min(1)
         .max(80)
-        .describe('Short, such as "Site", "API" or "Nightly backup".'),
-      url: z.string().max(2000).optional().describe('Sites and /health: the full address.'),
+        .optional()
+        .describe('Short, such as "Site", "API" or "Nightly backup". Required but for providers.'),
+      url: z
+        .string()
+        .max(2000)
+        .optional()
+        .describe('Sites, /health and other status pages: the full address.'),
       host,
       port,
       record_type: recordType,
@@ -769,9 +789,11 @@ export const SETUP_TOOLS: Tool[] = [
     async run(input, { orgId }) {
       const { db } = services()
       const project = await oneProduct(orgId, String(input.product))
-      const kind = input.kind as 'site' | 'health' | 'heartbeat' | 'tcp' | 'udp' | 'dns' | 'ping'
+      const kind = input.kind as MonitorKind
       const heartbeat = kind === 'heartbeat'
       const port = kind === 'tcp' || kind === 'udp'
+      const provider = STATUS_PROVIDERS.find((p) => p.key === input.provider)
+      if (provider && kind !== 'status') throw new Error('provider is for "status" monitors.')
       const url = heartbeat
         ? null
         : kind === 'ping'
@@ -784,9 +806,10 @@ export const SETUP_TOOLS: Tool[] = [
                   input.host as string | undefined,
                   input.port as number | undefined,
                 )
-              : checkedUrl(input.url as string | undefined)
+              : (provider?.url ?? checkedUrl(input.url as string | undefined))
       const checks = answerChecks(kind, url, input)
-      const name = String(input.name).trim()
+      const name = String(input.name ?? provider?.name ?? '').trim()
+      if (!name) throw new Error('Give the monitor a name.')
       const existing = (await listOrgMonitors(db, orgId)).find(
         (m) =>
           m.project_id === project.id &&
@@ -804,7 +827,9 @@ export const SETUP_TOOLS: Tool[] = [
         name,
         kind,
         url,
-        intervalSeconds: schedule ? 86_400 : ((input.interval as number | undefined) ?? 60),
+        intervalSeconds: schedule
+          ? 86_400
+          : ((input.interval as number | undefined) ?? (kind === 'status' ? 300 : 60)),
         graceSeconds: heartbeat ? ((input.grace as number | undefined) ?? 1800) : 0,
         timeoutSeconds: (input.timeout as number | undefined) ?? 10,
         schedule,
@@ -991,9 +1016,11 @@ export const SETUP_TOOLS: Tool[] = [
     input: z.object({
       url: z.string().max(2000).optional().describe('Sites and /health: the full address.'),
       kind: z
-        .enum(['site', 'health', 'tcp', 'udp', 'dns', 'ping'])
+        .enum(['site', 'health', 'tcp', 'udp', 'status', 'dns', 'ping'])
         .optional()
-        .describe('"health" expects a 2xx from a /health endpoint. "site" by default.'),
+        .describe(
+          '"health" expects a 2xx from a /health endpoint; "status" reads a provider\'s status page. "site" by default.',
+        ),
       host,
       port,
       record_type: recordType,
@@ -1005,7 +1032,8 @@ export const SETUP_TOOLS: Tool[] = [
     }),
     async run(input) {
       const kind =
-        (input.kind as 'site' | 'health' | 'tcp' | 'udp' | 'dns' | 'ping' | undefined) ?? 'site'
+        (input.kind as 'site' | 'health' | 'tcp' | 'udp' | 'status' | 'dns' | 'ping' | undefined) ??
+        'site'
       const timeoutMs = ((input.timeout as number | undefined) ?? 10) * 1000
       const allowPrivate = services().env.OCTADASH_UPTIME_ALLOW_PRIVATE
       if (kind === 'ping') {
@@ -1060,6 +1088,16 @@ export const SETUP_TOOLS: Tool[] = [
       }
       const url = checkedUrl(input.url as string | undefined)
       const checks = answerChecks(kind, url, input)
+      if (kind === 'status') {
+        const result = await checkUrl(url, { kind: 'status', timeoutMs, allowPrivate })
+        return {
+          url,
+          up: result.up,
+          durationMs: result.durationMs,
+          error: result.error ?? null,
+          provider: result.answer?.body ? safeJson(result.answer.body) : null,
+        }
+      }
       const result = await checkUrl(url, {
         kind: kind === 'health' ? 'health' : 'site',
         timeoutMs,

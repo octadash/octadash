@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { asaasPayment } from './asaas'
 import {
   asaas,
   matchProject,
@@ -9,6 +10,7 @@ import {
   toMinor,
   WebhookSignatureError,
 } from './index'
+import { paddleSubscription } from './paddle'
 import { hmacHex } from './shared'
 
 type Route = (url: URL, init?: RequestInit) => unknown
@@ -240,6 +242,79 @@ describe('stripe', () => {
         { fetch },
       ),
     ).rejects.toThrow('too old')
+  })
+
+  it('counts a chargeback open or lost as money taken back, and a won one as paid', async () => {
+    const disputed = { ...charge, id: 'ch_9', disputed: true }
+    const disputes: Record<string, string> = { ch_9: 'needs_response' }
+    const { fetch } = fakeFetch({
+      '/v1/charges': { data: [disputed], has_more: false },
+      '/v1/disputes': (url: URL) => ({
+        data: [{ charge: url.searchParams.get('charge'), amount: 8400, status: disputes.ch_9 }],
+        has_more: false,
+      }),
+    })
+    const read = async () =>
+      (await collect(stripe.payments({ key: 'rk_test_1' }, { fetch }, new Date(0))))[0]
+    expect(await read()).toMatchObject({ status: 'refunded', refunded: 8400, dispute: 'open' })
+    disputes.ch_9 = 'lost'
+    expect(await read()).toMatchObject({ status: 'refunded', refunded: 8400, dispute: 'lost' })
+    disputes.ch_9 = 'won'
+    expect(await read()).toMatchObject({ status: 'paid', refunded: 0, dispute: 'won' })
+    // A charge never disputed asks nothing more.
+    const plain = fakeFetch({ '/v1/charges': { data: [charge], has_more: false } })
+    const [one] = await collect(stripe.payments({ key: 'rk_test_1' }, plain, new Date(0)))
+    expect(one?.dispute).toBeUndefined()
+    expect(plain.calls).toHaveLength(1)
+  })
+
+  it('treats a dispute it cannot read (an older key) as open', async () => {
+    const { fetch } = fakeFetch({
+      '/v1/charges': {
+        data: [{ ...charge, disputed: true, amount_refunded: 1000 }],
+        has_more: false,
+      },
+    })
+    const [one] = await collect(stripe.payments({ key: 'rk_test_1' }, { fetch }, new Date(0)))
+    expect(one).toMatchObject({ status: 'refunded', refunded: 8400, dispute: 'open' })
+  })
+
+  it('reads the charge of a dispute event with its state', async () => {
+    const body = JSON.stringify({
+      type: 'charge.dispute.closed',
+      data: { object: { id: 'dp_1', charge: 'ch_1', amount: 3000, status: 'lost' } },
+    })
+    const now = new Date(1_764_300_000_000)
+    const t = Math.floor(now.getTime() / 1000)
+    const signature = `t=${t},v1=${hmacHex('whsec_1', `${t}.${body}`)}`
+    const { fetch } = fakeFetch({ '/v1/charges/ch_1': { ...charge, disputed: true } })
+    const result = await stripe.webhook(
+      { body, headers: new Headers({ 'stripe-signature': signature }), received: now },
+      { key: 'rk_test_1', webhookSecret: 'whsec_1' },
+      { fetch },
+    )
+    // A partial chargeback: 30.00 of 84.00 went back.
+    expect(result.payments[0]).toMatchObject({
+      id: 'ch_1',
+      status: 'paid',
+      refunded: 3000,
+      dispute: 'lost',
+    })
+  })
+
+  it('keeps when a trial ends', async () => {
+    const { fetch } = fakeFetch({
+      '/v1/subscriptions': {
+        data: [
+          { ...subscription, status: 'trialing', trial_end: 1_765_000_000 },
+          { ...subscription, id: 'sub_4', trial_end: null },
+        ],
+        has_more: false,
+      },
+    })
+    const subs = await collect(stripe.subscriptions({ key: 'rk_test_1' }, { fetch }))
+    expect(subs[0]).toMatchObject({ status: 'trialing', trialEnd: new Date(1_765_000_000_000) })
+    expect(subs[1]?.trialEnd).toBeNull()
   })
 })
 
@@ -482,6 +557,52 @@ describe('paddle', () => {
         { fetch: fakeFetch({}).fetch },
       ),
     ).rejects.toBeInstanceOf(WebhookSignatureError)
+  })
+})
+
+describe('chargebacks and trials', () => {
+  it('marks an Asaas chargeback, still counted as given back until it is reversed', () => {
+    const base = {
+      id: 'pay_1',
+      customer: 'cus_1',
+      value: 129.9,
+      billingType: 'CREDIT_CARD',
+      dateCreated: '2026-11-27',
+    }
+    expect(asaasPayment({ ...base, status: 'CHARGEBACK_REQUESTED' })).toMatchObject({
+      status: 'refunded',
+      refunded: 12990,
+      dispute: 'open',
+    })
+    expect(asaasPayment({ ...base, status: 'AWAITING_CHARGEBACK_REVERSAL' })).toMatchObject({
+      status: 'refunded',
+      dispute: 'won',
+    })
+    expect(asaasPayment({ ...base, status: 'RECEIVED' }).dispute).toBeUndefined()
+  })
+
+  it('reads a Paddle trial from its items', () => {
+    const sub = {
+      id: 'sub_1',
+      status: 'trialing',
+      customer_id: 'ctm_1',
+      currency_code: 'USD',
+      started_at: '2026-11-01T00:00:00Z',
+      created_at: '2026-11-01T00:00:00Z',
+      canceled_at: null,
+      items: [
+        {
+          quantity: 1,
+          price: { product_id: 'pro_1', unit_price: { amount: '2900' } },
+          trial_dates: { starts_at: '2026-11-01T00:00:00Z', ends_at: '2026-11-15T00:00:00Z' },
+        },
+      ],
+    }
+    expect(paddleSubscription(sub as never).trialEnd).toEqual(new Date('2026-11-15T00:00:00Z'))
+    expect(
+      paddleSubscription({ ...sub, items: [{ ...sub.items[0], trial_dates: null }] } as never)
+        .trialEnd,
+    ).toBeNull()
   })
 })
 

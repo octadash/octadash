@@ -37,7 +37,7 @@ import { getProjectBySlug } from '@/server/visible'
 
 const monitorSchema = z.object({
   name: z.string().trim().min(1).max(80),
-  kind: z.enum(['site', 'health', 'heartbeat', 'tcp', 'udp', 'dns', 'ping']),
+  kind: z.enum(['site', 'health', 'heartbeat', 'tcp', 'udp', 'status', 'dns', 'ping']),
   url: z.string().trim().max(2000).optional().default(''),
   /** TCP and UDP. */
   host: z.string().trim().max(260).optional().default(''),
@@ -99,7 +99,9 @@ async function parse(formData: FormData, timeZone: string) {
     url = normalizeUrl(parsed.data.url)
     if (!url || !/^https?:\/\//.test(url)) return { error: t('invalidUrl') } as const
   }
-  const keyword = kind === 'heartbeat' || kind === 'ping' ? '' : parsed.data.keyword.trim()
+  // A status page is read whole; there is no text to look for.
+  const keyword =
+    kind === 'heartbeat' || kind === 'status' || kind === 'ping' ? '' : parsed.data.keyword.trim()
   let schedule: string | null = null
   if (kind === 'heartbeat' && expect === 'daily') {
     if (!parsed.data.at) return { error: t('checkFields') } as const
@@ -278,6 +280,28 @@ export async function checkNowAction(_: CheckNowState, formData: FormData): Prom
   if (!url || !/^https?:\/\//.test(url)) {
     return { ok: false, text: (await getTranslations('errors'))('invalidUrl') }
   }
+  if (kind === 'status') {
+    const result = await checkUrl(url, {
+      kind: 'status',
+      timeoutMs: timeout * 1000,
+      allowPrivate: env.OCTADASH_UPTIME_ALLOW_PRIVATE,
+    })
+    const said = providerSaid(result.answer?.body)
+    const reason = describeFailure(result.error ?? 'unknown', (key, values) =>
+      tu(`failure.${key}`, values),
+    )
+    return {
+      ok: result.up,
+      text: [
+        result.up
+          ? t('checkStatusOk', { ms: result.durationMs ?? 0 })
+          : t('checkFailed', { reason }),
+        said,
+      ]
+        .filter(Boolean)
+        .join(' · '),
+    }
+  }
   const result = await checkUrl(url, {
     kind: kind === 'health' ? 'health' : 'site',
     timeoutMs: timeout * 1000,
@@ -306,6 +330,17 @@ export async function checkNowAction(_: CheckNowState, formData: FormData): Prom
     parts.push(result.httpsRedirect ? t('httpsRedirect') : t('noHttpsRedirect'))
   }
   return { ok: result.up, text: parts.join(' · ') }
+}
+
+/** What a provider's status page said when it was not all good: its own words. */
+function providerSaid(body: string | undefined) {
+  if (!body) return null
+  try {
+    const read = JSON.parse(body) as { description?: unknown }
+    return typeof read.description === 'string' && read.description ? read.description : null
+  } catch {
+    return null
+  }
 }
 
 /** "200 OK", "301 Moved Permanently": the code with its usual name when known. */

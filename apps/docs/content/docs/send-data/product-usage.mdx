@@ -119,6 +119,9 @@ in one product, a group or every product.
 The address keeps all of it, so a link shows the same view. Through MCP:
 `event_breakdown`.
 
+**Save as chart** keeps the view on the product's Product usage page, and on
+the Overview or the TV if you want (see [Saved charts](/use/charts)).
+
 ## Event alerts
 
 A fixed limit on one event, filtered by its properties: "at least 1
@@ -234,6 +237,15 @@ A segment keeps its rule, not a list of people, so it is always current. People
 are counted by the id your app sends as `distinct_id`; visitors your app never
 identified are in no segment. Deleting a segment puts the alerts that used it
 back to watching everyone.
+
+## Customers [#customers]
+
+When the app sells to companies, name the customer on its events: `$customer`
+with the customer's id (the payment gateway's, `cus_…`, to see what it paid)
+and, if you like, `$customer_name`. PostHog's `$groups` works too. Each customer
+gets its page in **Product usage** > **Customers**, with its events, errors,
+revenue, cost and margin, and the ones gone quiet. See
+[Customers](/use/customers).
 
 ## How long events are kept
 

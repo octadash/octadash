@@ -9,7 +9,7 @@ import { sourceParam } from './source-scope'
 
 export const ERROR_DEFAULT: Preset = '24h'
 
-export const ERROR_SORTS = ['people', 'events', 'newest', 'recent'] as const
+export const ERROR_SORTS = ['people', 'events', 'paying', 'newest', 'recent'] as const
 export type ErrorSort = (typeof ERROR_SORTS)[number]
 
 export const ERROR_METRICS = ['events', 'issues', 'people'] as const
@@ -26,6 +26,8 @@ export interface ErrorsState {
   show: number
   /** One source of the scope, or every source (null). */
   source: string | null
+  /** Only the issues seen in this release; null, every issue. */
+  release: string | null
 }
 
 const one = (value: string | string[] | undefined) => (Array.isArray(value) ? value[0] : value)
@@ -44,7 +46,13 @@ export function parseErrorsState(
     metric: ERROR_METRICS.find((m) => m === metric) ?? 'events',
     show: Number.isInteger(show) && show > 0 ? Math.min(show, 500) : ISSUES_PAGE,
     source: sourceParam(search.source),
+    release: releaseParam(one(search.release)),
   }
+}
+
+function releaseParam(value: string | undefined): string | null {
+  const release = value?.trim()
+  return release ? release.slice(0, 200) : null
 }
 
 /** The address of the list with some of its state changed; defaults stay out of it. */
@@ -57,6 +65,7 @@ export function errorsHref(path: string, state: ErrorsState, change: Partial<Err
   if (next.metric !== 'events') params.set('metric', next.metric)
   if (next.show !== ISSUES_PAGE) params.set('show', String(next.show))
   if (next.source) params.set('source', next.source)
+  if (next.release) params.set('release', next.release)
   const query = params.toString()
   return query ? `${path}?${query}` : path
 }
@@ -64,6 +73,8 @@ export function errorsHref(path: string, state: ErrorsState, change: Partial<Err
 export interface SortableIssue {
   events: number
   people: number
+  /** Paying customers it hit; left out, none. */
+  paying?: number
   first_seen: Date
   last_seen: Date
 }
@@ -72,6 +83,7 @@ export function sortIssues<T extends SortableIssue>(issues: T[], sort: ErrorSort
   const by: Record<ErrorSort, (a: T, b: T) => number> = {
     people: (a, b) => b.people - a.people || b.events - a.events,
     events: (a, b) => b.events - a.events || b.people - a.people,
+    paying: (a, b) => (b.paying ?? 0) - (a.paying ?? 0) || b.people - a.people,
     newest: (a, b) => b.first_seen.getTime() - a.first_seen.getTime(),
     recent: (a, b) => b.last_seen.getTime() - a.last_seen.getTime(),
   }
@@ -94,4 +106,27 @@ export function personLabel(person: string): { anonymous: boolean; label: string
     return { anonymous: true, label: person.slice(2, 6) }
   }
   return { anonymous: false, label: person }
+}
+
+/** A breadcrumb in one line: Sentry's navigation and HTTP shapes read as words, the rest as sent. */
+export function breadcrumbText(crumb: { message: string; data?: Record<string, unknown> }): string {
+  const data = crumb.data ?? {}
+  const path = (url: unknown) => {
+    if (typeof url !== 'string') return ''
+    try {
+      const u = new URL(url, 'http://x')
+      return u.pathname + u.search
+    } catch {
+      return url
+    }
+  }
+  if (!crumb.message && (data.from || data.to)) return `${path(data.from)} → ${path(data.to)}`
+  const status = data.status_code
+  const method = typeof data.method === 'string' ? data.method : ''
+  const url = typeof data.url === 'string' ? data.url : ''
+  const base = crumb.message || [method, url].filter(Boolean).join(' ')
+  if (typeof status === 'number') return `${base} · ${status}`
+  if (data.failed === true) return `${base} · failed`
+  if (base) return base
+  return Object.keys(data).length > 0 ? JSON.stringify(data) : ''
 }

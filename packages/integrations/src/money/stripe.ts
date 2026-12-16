@@ -5,6 +5,7 @@ import {
   type MoneyGateway,
   type MoneyPayment,
   type MoneySubscription,
+  type PaymentDispute,
   type PaymentStatus,
   type SubscriptionStatus,
   WebhookSignatureError,
@@ -34,6 +35,8 @@ export interface StripeCharge {
   currency: string
   status: 'succeeded' | 'pending' | 'failed'
   refunded: boolean
+  /** A chargeback was opened on it (won or not). */
+  disputed?: boolean
   created: number
   customer: string | null
   failure_code?: string | null
@@ -50,6 +53,7 @@ export interface StripeSubscription {
   customer: string
   start_date: number
   canceled_at: number | null
+  trial_end?: number | null
   ended_at?: number | null
   /** reason: cancellation_requested, payment_failed or payment_disputed. */
   cancellation_details?: { reason?: string | null } | null
@@ -75,20 +79,50 @@ const headers = (config: MoneyConfig) => ({
 const get = <T>(config: MoneyConfig, ctx: IntegrationContext, path: string) =>
   getJson<T>(ctx, `${API}${path}`, headers(config))
 
-function chargeStatus(c: StripeCharge): PaymentStatus {
-  if (c.status === 'failed') return 'failed'
-  if (c.status === 'pending') return 'pending'
-  return c.refunded ? 'refunded' : 'paid'
+/** A chargeback as Stripe gives it (`charge.dispute.*` events, `/disputes`). */
+export interface StripeDispute {
+  charge: string
+  amount: number
+  status: string
 }
 
-export function stripePayment(c: StripeCharge): MoneyPayment {
+/**
+ * Won when the money came back (or an inquiry closed without a chargeback),
+ * lost when it did not, open otherwise.
+ */
+export function disputeState(status: string): PaymentDispute {
+  if (status === 'won' || status === 'warning_closed' || status === 'prevented') return 'won'
+  if (status === 'lost') return 'lost'
+  return 'open'
+}
+
+/**
+ * A charge in Money's shape. A chargeback open or lost counts as money given
+ * back, as Stripe takes it from the balance when the dispute opens: the
+ * disputed amount (or the whole charge, when the dispute is not known) is
+ * refunded, so revenue never counts money the bank took back. A dispute won
+ * gives it back.
+ */
+export function stripePayment(c: StripeCharge, dispute?: StripeDispute | null): MoneyPayment {
   const invoice = typeof c.invoice === 'object' && c.invoice ? c.invoice : null
   const balance = typeof c.balance_transaction === 'object' ? c.balance_transaction : null
+  const state = dispute ? disputeState(dispute.status) : c.disputed ? 'open' : undefined
+  const takenBack =
+    state === 'open' || state === 'lost' ? Math.min(c.amount, dispute?.amount ?? c.amount) : 0
+  const refunded = Math.min(c.amount, (c.amount_refunded ?? 0) + takenBack)
+  const status: PaymentStatus =
+    c.status === 'failed'
+      ? 'failed'
+      : c.status === 'pending'
+        ? 'pending'
+        : c.refunded || refunded >= c.amount
+          ? 'refunded'
+          : 'paid'
   return {
     id: c.id,
-    status: chargeStatus(c),
+    status,
     amount: c.amount,
-    refunded: c.amount_refunded ?? 0,
+    refunded,
     fee: balance ? balance.fee : null,
     currency: c.currency.toUpperCase(),
     method: c.payment_method_details?.type ?? '',
@@ -102,6 +136,7 @@ export function stripePayment(c: StripeCharge): MoneyPayment {
       ),
     ],
     tag: c.metadata?.product ?? '',
+    ...(state ? { dispute: state } : {}),
   }
 }
 
@@ -148,10 +183,37 @@ export function stripeSubscription(s: StripeSubscription): MoneySubscription | n
     canceledAt:
       status === 'canceled' ? new Date((s.ended_at ?? s.canceled_at ?? s.start_date) * 1000) : null,
     ...stripeEndReason(s),
+    trialEnd: s.trial_end ? new Date(s.trial_end * 1000) : null,
     products: [...new Set(items.map((i) => i.price.product))],
     tag: s.metadata?.product ?? '',
   }
 }
+
+/**
+ * The chargeback on a disputed charge, or null when the key cannot read
+ * disputes (keys made before Octadash asked for it): the charge then counts as
+ * an open dispute, the safe side for revenue.
+ */
+async function disputeOf(
+  config: MoneyConfig,
+  ctx: IntegrationContext,
+  charge: StripeCharge,
+): Promise<StripeDispute | null> {
+  if (!charge.disputed) return null
+  try {
+    const list = await get<StripeList<StripeDispute>>(
+      config,
+      ctx,
+      `/disputes?charge=${encodeURIComponent(charge.id)}&limit=1`,
+    )
+    return list.data[0] ?? null
+  } catch {
+    return null
+  }
+}
+
+const withDispute = async (config: MoneyConfig, ctx: IntegrationContext, c: StripeCharge) =>
+  stripePayment(c, await disputeOf(config, ctx, c))
 
 const CHARGE_EXPAND = 'expand[]=data.invoice&expand[]=data.balance_transaction'
 
@@ -178,9 +240,9 @@ export const stripe: MoneyGateway = {
   name: 'Stripe',
   keyPlaceholder: 'rk_live_...',
   keyHelp: {
-    en: 'Octadash only reads: charges, invoices, subscriptions, products and balance (for fees and what the account holds). It can’t charge, refund or change anything. Create it in Stripe › Developers › API keys › Create restricted key, with Read on those five, and nothing else. The key is stored encrypted and never comes back to the browser.',
+    en: 'Octadash only reads: charges, disputes (chargebacks), invoices, subscriptions, products and balance (for fees and what the account holds). It can’t charge, refund or change anything. Create it in Stripe › Developers › API keys › Create restricted key, with Read on those six, and nothing else. The key is stored encrypted and never comes back to the browser.',
     'pt-BR':
-      'O Octadash só lê: cobranças (charges), faturas (invoices), assinaturas, produtos e saldo (para as taxas e o que a conta tem). Ele não cobra, não estorna e não muda nada. Crie em Stripe › Desenvolvedores › Chaves de API › Criar chave restrita, com Leitura nesses cinco e mais nada. A chave fica guardada criptografada e nunca volta para o navegador.',
+      'O Octadash só lê: cobranças (charges), contestações (disputes), faturas (invoices), assinaturas, produtos e saldo (para as taxas e o que a conta tem). Ele não cobra, não estorna e não muda nada. Crie em Stripe › Desenvolvedores › Chaves de API › Criar chave restrita, com Leitura nesses seis e mais nada. A chave fica guardada criptografada e nunca volta para o navegador.',
   },
   keyGuide: {
     url: 'https://dashboard.stripe.com/apikeys',
@@ -190,9 +252,9 @@ export const stripe: MoneyGateway = {
         'pt-BR': 'Abra Stripe › Desenvolvedores › Chaves de API e clique em Criar chave restrita.',
       },
       {
-        en: 'Name it Octadash and set Read on Charges, Invoices, Subscriptions, Products and Balance. Leave everything else at None.',
+        en: 'Name it Octadash and set Read on Charges, Disputes, Invoices, Subscriptions, Products and Balance. Leave everything else at None.',
         'pt-BR':
-          'Dê o nome Octadash e marque Leitura em Cobranças (Charges), Faturas (Invoices), Assinaturas, Produtos e Saldo (Balance). Deixe o resto em Nenhum.',
+          'Dê o nome Octadash e marque Leitura em Cobranças (Charges), Contestações (Disputes), Faturas (Invoices), Assinaturas, Produtos e Saldo (Balance). Deixe o resto em Nenhum.',
       },
       {
         en: 'Create it and copy the key, which starts with rk_live_.',
@@ -270,7 +332,8 @@ export const stripe: MoneyGateway = {
         ctx,
         `/charges?limit=100&created[gte]=${Math.floor(since.getTime() / 1000)}&${CHARGE_EXPAND}${after ? `&starting_after=${after}` : ''}`,
       )
-      if (list.data.length > 0) yield list.data.map(stripePayment)
+      if (list.data.length > 0)
+        yield await Promise.all(list.data.map((c) => withDispute(config, ctx, c)))
       if (!list.has_more || list.data.length === 0) return
       after = list.data[list.data.length - 1]?.id ?? ''
     }
@@ -300,14 +363,21 @@ export const stripe: MoneyGateway = {
       input.received,
     )
     const event = JSON.parse(input.body) as { type: string; data: { object: { id: string } } }
-    if (event.type.startsWith('charge.') && !event.type.startsWith('charge.dispute')) {
-      // The event's charge is not expanded: read it again for its invoice and fee.
-      const charge = await get<StripeCharge>(
+    // The event's charge is not expanded: read it again for its invoice and fee.
+    const chargeOf = (id: string) =>
+      get<StripeCharge>(
         config,
         ctx,
-        `/charges/${event.data.object.id}?expand[]=invoice&expand[]=balance_transaction`,
+        `/charges/${encodeURIComponent(id)}?expand[]=invoice&expand[]=balance_transaction`,
       )
-      return { payments: [stripePayment(charge)], subscriptions: [] }
+    if (event.type.startsWith('charge.dispute.')) {
+      const dispute = event.data.object as unknown as StripeDispute
+      const charge = await chargeOf(dispute.charge)
+      return { payments: [stripePayment(charge, dispute)], subscriptions: [] }
+    }
+    if (event.type.startsWith('charge.')) {
+      const charge = await chargeOf(event.data.object.id)
+      return { payments: [await withDispute(config, ctx, charge)], subscriptions: [] }
     }
     if (event.type.startsWith('customer.subscription.')) {
       const subscription = stripeSubscription(event.data.object as StripeSubscription)

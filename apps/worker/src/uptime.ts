@@ -237,7 +237,15 @@ export class UptimeScheduler {
     const targets: ProbeTarget[] = monitors
       // DNS and ping monitors are checked from here only: a probe of an older
       // version would read them as pages and call them down from its place.
-      .filter((m) => m.kind !== 'heartbeat' && m.kind !== 'dns' && m.kind !== 'ping' && m.url)
+      // A provider's status page says the same from everywhere: only this server reads it.
+      .filter(
+        (m) =>
+          m.kind !== 'heartbeat' &&
+          m.kind !== 'dns' &&
+          m.kind !== 'ping' &&
+          m.kind !== 'status' &&
+          m.url,
+      )
       .map((m) => ({
         id: m.id,
         kind: m.kind as ProbeTarget['kind'],
@@ -493,7 +501,8 @@ export class UptimeScheduler {
                 allowPrivate: this.deps.allowPrivate,
               })
             : await this.deps.check(monitor.url ?? '', {
-                kind: monitor.kind === 'health' ? 'health' : 'site',
+                kind:
+                  monitor.kind === 'health' || monitor.kind === 'status' ? monitor.kind : 'site',
                 deep,
                 allowPrivate: this.deps.allowPrivate,
                 timeoutMs,
