@@ -141,7 +141,16 @@
       "none": "No products or groups yet. Create a product first.",
       "everyProduct": "All products",
       "nothing": "No product (the ones chosen were deleted)"
-    }
+    },
+    "twoStepColumn": "Two-step",
+    "twoStepOff": "Off",
+    "twoStepApp": "App code",
+    "twoStepPasskey": "Passkey",
+    "twoStepBoth": "Passkey and app code",
+    "twoStepSocial": "Google or GitHub",
+    "resetTwoStep": "Reset two-step sign-in",
+    "resetTwoStepTitle": "Reset two-step sign-in for {name}?",
+    "resetTwoStepBody": "For a lost phone or passkey. Their authenticator app and passkeys are removed from their account; they sign in with the password and set them up again. If two-step sign-in is required, they see only that until they do."
   },
   "errors": {
     "generic": "Something went wrong. Try again.",
@@ -169,7 +178,9 @@
     "codeStepExpired": "This sign-in took too long. Sign in again with your email and password.",
     "pickProducts": "Tick at least one product or group, or choose every product.",
     "accessEveryProduct": "Owners and admins always see every product.",
-    "viewerOnlyReads": "You can only read here. Ask an admin to make you a member."
+    "viewerOnlyReads": "You can only read here. Ask an admin to make you a member.",
+    "twoStepYouFirst": "Turn on two-step sign-in for yourself first (Settings › Profile), so requiring it doesn’t lock you out.",
+    "twoStepOtherOrgs": "This person is also in an organization you don’t own, so their sign-in can’t be reset from here."
   },
   "areas": {
     "overview": {
@@ -536,7 +547,15 @@
       "delete": "Delete organization",
       "deleteTitle": "Delete {name}?",
       "typeName": "Type {name} to confirm",
-      "ownersOnly": "Only owners see this."
+      "ownersOnly": "Only owners see this.",
+      "twoStepTitle": "Two-step sign-in",
+      "twoStepInfoLabel": "About requiring two-step sign-in",
+      "twoStepInfo": "When it is required, anyone without a passkey, an authenticator app code or a Google or GitHub sign-in sees only how to turn one on until they do, and their AI apps and API tokens stop answering. Owners turn it on after their own sign-in meets it.",
+      "twoStepOn": "Required for everyone in this organization.",
+      "twoStepOff": "Not required: each person chooses.",
+      "twoStepEveryone": "Everyone here already signs in with two steps.",
+      "twoStepWithout": "{count, plural, one {# person signs in with only a password: {names}.} other {# people sign in with only a password: {names}.}}",
+      "twoStepLabel": "Require two-step sign-in"
     },
     "groupsPage": {
       "title": "Groups",
@@ -6312,5 +6331,10 @@
       "targets": "Choose at least one product or monitor.",
       "notFound": "This maintenance no longer exists."
     }
+  },
+  "twoStepGate": {
+    "title": "Turn on two-step sign-in",
+    "intro": "{org} asks everyone to sign in with two steps. Add a passkey or turn on a code from an authenticator app below; the panel opens as soon as one of them is on.",
+    "signOut": "Sign out"
   }
 }
