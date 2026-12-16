@@ -2427,4 +2427,5 @@ The first Traffic items of the backlog's "high" list.
   where Traffic of all products over 90 days still takes 8 to 16 s on 20
   million events; Overview in fewer queries (39 for all products, 54 for one);
   "last data" per source reading 30 days of events, errors and logs on each
-  area page.
+  area page; bounce rate and time on page (#196) reading the page views of
+  both periods again, 9 queries on Traffic instead of 6.

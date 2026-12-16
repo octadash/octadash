@@ -188,29 +188,29 @@
       "queries": 39
     },
     "overview product": {
-      "p95Ms": 1000,
-      "rows": 3363000,
-      "queries": 54
+      "p95Ms": 800,
+      "rows": 3568000,
+      "queries": 55
     },
     "traffic all": {
-      "p95Ms": 2200,
-      "rows": 10240000,
-      "queries": 6
+      "p95Ms": 2500,
+      "rows": 21270000,
+      "queries": 9
     },
     "traffic all 30 days": {
-      "p95Ms": 2100,
-      "rows": 10240000,
-      "queries": 6
+      "p95Ms": 2700,
+      "rows": 21270000,
+      "queries": 9
     },
     "traffic all 90 days": {
-      "p95Ms": 6000,
-      "rows": 12821000,
-      "queries": 6
+      "p95Ms": 6200,
+      "rows": 25050000,
+      "queries": 9
     },
     "traffic product": {
-      "p95Ms": 1300,
-      "rows": 3823000,
-      "queries": 6
+      "p95Ms": 1700,
+      "rows": 8066000,
+      "queries": 9
     },
     "usage all": {
       "p95Ms": 2000,
@@ -308,9 +308,9 @@
       "queries": 39
     },
     "mcp traffic": {
-      "p95Ms": 1400,
-      "rows": 6567000,
-      "queries": 4
+      "p95Ms": 2000,
+      "rows": 17589000,
+      "queries": 7
     },
     "mcp usage": {
       "p95Ms": 700,
