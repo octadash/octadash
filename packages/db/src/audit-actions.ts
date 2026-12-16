@@ -1,0 +1,210 @@
+/**
+ * The audit log: who changed what in an organization, from the panel, the MCP
+ * server or the REST API. Every change has an action name; each action belongs
+ * to one item (what was changed) and says what was done to it, so the panel
+ * filters by item and shows both in the person's language. A new change adds
+ * its line here; nothing in the database changes.
+ */
+export const AUDIT_ITEMS = [
+  'product',
+  'group',
+  'source',
+  'key',
+  'monitor',
+  'channel',
+  'rule',
+  'emergency',
+  'issue',
+  'comment',
+  'member',
+  'organization',
+  'money',
+  'costs',
+  'data',
+  'security',
+  'status',
+  'account',
+] as const
+export type AuditItem = (typeof AUDIT_ITEMS)[number]
+
+export const AUDIT_VERBS = [
+  'create',
+  'change',
+  'rename',
+  'delete',
+  'test',
+  'take',
+  'note',
+  'close',
+  'rotate',
+  'stop',
+  'connect',
+  'remove',
+  'invite',
+  'join',
+  'cancel',
+  'export',
+  'accept',
+  'pause',
+  'resume',
+  'enable',
+  'disable',
+  'revoke',
+  'approve',
+] as const
+export type AuditVerb = (typeof AUDIT_VERBS)[number]
+
+/**
+ * Every change the log knows, by action name: the MCP tools that change
+ * something keep their own name, so the panel and an AI app doing the same
+ * thing read the same line.
+ */
+export const AUDIT_ACTIONS = {
+  // Products and their setup
+  create_product: ['product', 'create'],
+  rename_product: ['product', 'rename'],
+  delete_product: ['product', 'delete'],
+  set_area: ['product', 'change'],
+  set_browser_address: ['product', 'change'],
+  set_visitor_mode: ['product', 'change'],
+  set_signup_event: ['product', 'change'],
+  set_data_kept: ['product', 'change'],
+  set_overview_cards: ['account', 'change'],
+  // Groups
+  create_group: ['group', 'create'],
+  update_group: ['group', 'change'],
+  delete_group: ['group', 'delete'],
+  // Sources and ingest limits
+  create_source: ['source', 'create'],
+  update_source: ['source', 'change'],
+  delete_source: ['source', 'delete'],
+  use_source_for_area: ['source', 'change'],
+  set_source_rate_limit: ['source', 'change'],
+  set_source_rules: ['source', 'change'],
+  // Keys, tokens and links
+  rotate_key: ['key', 'rotate'],
+  stop_old_key: ['key', 'stop'],
+  create_source_map_token: ['key', 'create'],
+  delete_source_map: ['key', 'delete'],
+  create_api_token: ['key', 'create'],
+  revoke_api_token: ['key', 'revoke'],
+  approve_app: ['key', 'approve'],
+  create_tv_link: ['key', 'create'],
+  stop_tv_link: ['key', 'stop'],
+  create_uptime_location: ['key', 'create'],
+  delete_uptime_location: ['key', 'delete'],
+  // Monitors
+  create_monitor: ['monitor', 'create'],
+  update_monitor: ['monitor', 'change'],
+  pause_monitor: ['monitor', 'pause'],
+  resume_monitor: ['monitor', 'resume'],
+  delete_monitor: ['monitor', 'delete'],
+  // Channels
+  create_channel: ['channel', 'create'],
+  update_channel: ['channel', 'change'],
+  delete_channel: ['channel', 'delete'],
+  test_channel: ['channel', 'test'],
+  // Rules: what alerts and when
+  set_alert_rule: ['rule', 'change'],
+  set_service_watch: ['rule', 'change'],
+  set_daily_summary: ['rule', 'change'],
+  save_event_alert: ['rule', 'change'],
+  delete_event_alert: ['rule', 'delete'],
+  save_metric_alert: ['rule', 'change'],
+  delete_metric_alert: ['rule', 'delete'],
+  save_log_search: ['rule', 'change'],
+  delete_log_search: ['rule', 'delete'],
+  set_key_event: ['rule', 'change'],
+  save_funnel: ['rule', 'change'],
+  delete_funnel: ['rule', 'delete'],
+  // Emergencies and errors
+  take_emergencies: ['emergency', 'take'],
+  add_emergency_note: ['emergency', 'note'],
+  close_emergency: ['emergency', 'close'],
+  update_issue: ['issue', 'change'],
+  add_comment: ['comment', 'create'],
+  delete_comment: ['comment', 'delete'],
+  // People
+  change_role: ['member', 'change'],
+  set_member_access: ['member', 'change'],
+  remove_member: ['member', 'remove'],
+  invite_member: ['member', 'invite'],
+  cancel_invitation: ['member', 'cancel'],
+  join_organization: ['member', 'join'],
+  // The organization
+  rename_organization: ['organization', 'rename'],
+  set_region: ['organization', 'change'],
+  set_item_quota: ['organization', 'change'],
+  set_watcher: ['organization', 'change'],
+  remove_watcher: ['organization', 'remove'],
+  // Money
+  connect_money: ['money', 'connect'],
+  rename_money_connection: ['money', 'rename'],
+  update_money_keys: ['money', 'change'],
+  stop_money_connection: ['money', 'stop'],
+  remove_money_connection: ['money', 'remove'],
+  use_money_connection: ['money', 'change'],
+  set_account_parts: ['money', 'change'],
+  add_money_webhook: ['money', 'create'],
+  // Costs, expenses and stores
+  connect_cost: ['costs', 'connect'],
+  rename_cost_connection: ['costs', 'rename'],
+  update_cost_key: ['costs', 'change'],
+  stop_cost_connection: ['costs', 'stop'],
+  remove_cost_connection: ['costs', 'remove'],
+  share_cost: ['costs', 'change'],
+  set_cost_budget: ['costs', 'change'],
+  add_fixed_cost: ['costs', 'create'],
+  update_fixed_cost: ['costs', 'change'],
+  add_expense: ['costs', 'create'],
+  update_expense: ['costs', 'change'],
+  delete_expense: ['costs', 'delete'],
+  set_tax_rate: ['costs', 'change'],
+  set_usage_price: ['costs', 'change'],
+  delete_usage_price: ['costs', 'delete'],
+  connect_infra: ['costs', 'connect'],
+  update_infra_key: ['costs', 'change'],
+  set_container_product: ['costs', 'change'],
+  remove_infra: ['costs', 'remove'],
+  connect_store: ['costs', 'connect'],
+  update_store_key: ['costs', 'change'],
+  set_store_app_product: ['costs', 'change'],
+  set_play_app_product: ['costs', 'change'],
+  remove_store: ['costs', 'remove'],
+  // Status pages and maintenance windows
+  save_status_page: ['status', 'change'],
+  delete_status_page: ['status', 'delete'],
+  post_status_update: ['status', 'note'],
+  delete_status_incident: ['status', 'delete'],
+  save_maintenance: ['status', 'change'],
+  end_maintenance: ['status', 'stop'],
+  delete_maintenance: ['status', 'delete'],
+  // Data
+  delete_person: ['data', 'delete'],
+  export_data: ['data', 'export'],
+  export_audit: ['data', 'export'],
+  create_export: ['data', 'create'],
+  update_export: ['data', 'change'],
+  test_export: ['data', 'test'],
+  delete_export: ['data', 'delete'],
+  // Security
+  accept_finding: ['security', 'accept'],
+  set_subdomains: ['security', 'change'],
+  prove_domain: ['security', 'change'],
+  // The person's own account
+  enable_two_factor: ['account', 'enable'],
+  disable_two_factor: ['account', 'disable'],
+  new_backup_codes: ['account', 'create'],
+  delete_passkey: ['account', 'delete'],
+  change_password: ['account', 'change'],
+} as const satisfies Record<string, readonly [AuditItem, AuditVerb]>
+
+export type AuditAction = keyof typeof AUDIT_ACTIONS
+
+export function isAuditAction(value: string): value is AuditAction {
+  return Object.hasOwn(AUDIT_ACTIONS, value)
+}
+
+export function isAuditItem(value: string): value is AuditItem {
+  return (AUDIT_ITEMS as readonly string[]).includes(value)
+}

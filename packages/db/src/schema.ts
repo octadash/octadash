@@ -42,6 +42,7 @@ export interface Database {
   project_domain: ProjectDomainTable
   domain_proof: DomainProofTable
   person_deletion: PersonDeletionTable
+  audit_event: AuditEventTable
   export_destination: ExportDestinationTable
   uptime_location: UptimeLocationTable
   fx_rate: FxRateTable
@@ -446,6 +447,23 @@ export interface PersonDeletionTable {
   requested_by: string
   requested_at: Generated<Date>
   rows: Json
+}
+
+/** One change someone made; see migration 0052. */
+export interface AuditEventTable {
+  id: string
+  org_id: string
+  at: ColumnType<Date, Date | undefined, never>
+  actor_id: string | null
+  actor_name: string
+  via: string
+  token_id: string | null
+  item: string
+  action: string
+  target_id: string | null
+  target_name: string | null
+  project_id: string | null
+  detail: Json
 }
 
 /** A file delivery of a store report already read. */
@@ -973,7 +991,7 @@ export interface ProductGroupMemberTable {
 }
 
 /** Another place that checks every monitor of the install (a probe). */
-/** Continuous export: where rows go as they arrive (migration 0056). */
+/** Continuous export: where rows go as they arrive (migration 0057). */
 export interface ExportDestinationTable {
   id: string
   org_id: string

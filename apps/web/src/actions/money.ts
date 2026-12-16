@@ -20,6 +20,7 @@ import { redirect } from 'next/navigation'
 import { getTranslations } from 'next-intl/server'
 import type { FormState } from '@/components/action-form'
 import { isWebhookToken } from '@/lib/money'
+import { audit } from '@/server/audit-panel'
 import { services } from '@/server/context'
 import { requireManager } from '@/server/session'
 import { getProjectBySlug, listProjects } from '@/server/visible'
@@ -213,6 +214,11 @@ export async function connectMoneyAction(_: FormState, formData: FormData): Prom
       })
     : null
   const query = webhook ? `?${webhookQuery(webhook)}` : ''
+  await audit(
+    'connect_money',
+    { id: connection.id, name, projectId: found?.project.id ?? null },
+    { integration: gateway.id, keyHint: key.slice(-4) },
+  )
   revalidatePath('/', 'layout')
   if (!found || !rule) redirect(`/settings/integrations/${connection.id}${query}`)
   await setConnectionProject(db, org.id, connection.id, found.project.id, rule)
@@ -280,6 +286,7 @@ export async function addMoneyWebhookAction(_: FormState, formData: FormData): P
   if (!result.ok) return { error: t('webhookFailed', { message: result.message }) }
   secrets.webhookSecret = encryptSecret(secret, env.OCTADASH_SECRET)
   await updateConnection(db, org.id, connection.id, { secrets: JSON.stringify(secrets) })
+  await audit('add_money_webhook', { id: connection.id, name: connection.name })
   revalidatePath('/', 'layout')
   return { done: true }
 }
@@ -314,6 +321,11 @@ export async function serveMoneyAction(_: FormState, formData: FormData): Promis
   await setConnectionProject(db, found.org.id, connection.id, found.project.id, rule)
   await readAgain(found.org.id, connection.id, !reuse)
   await setProjectArea(db, found.org.id, found.project.id, 'money', 'set_up')
+  await audit(
+    'use_money_connection',
+    { id: connection.id, name: connection.name, projectId: found.project.id },
+    { rule },
+  )
   revalidatePath('/', 'layout')
   if (intent === 'reuse') redirect(`/p/${found.project.slug}/money/setup`)
   return { done: true }
@@ -342,6 +354,7 @@ export async function updateMoneyKeysAction(_: FormState, formData: FormData): P
   })
   // A failing connection is read again in the next minute instead of waiting.
   if (key) await markConnection(db, connection.id, { status: 'importing', lastError: null })
+  await audit('update_money_keys', { id: connection.id, name: connection.name })
   revalidatePath('/', 'layout')
   return { done: true }
 }
@@ -364,6 +377,11 @@ export async function stopMoneyAction(_: FormState, formData: FormData): Promise
   const all = await listConnectionProjects(db, found.org.id)
   if (!all.some((p) => p.projectId === found.project.id))
     await setProjectArea(db, found.org.id, found.project.id, 'money', null)
+  await audit('stop_money_connection', {
+    id: connection.id,
+    name: connection.name,
+    projectId: found.project.id,
+  })
   revalidatePath('/', 'layout')
   return { done: true }
 }

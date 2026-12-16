@@ -10,6 +10,7 @@ import type { ExportDestinationType } from '@octadash/integrations'
 import { revalidatePath } from 'next/cache'
 import { getTranslations } from 'next-intl/server'
 import type { FormState } from '@/components/action-form'
+import { audit } from '@/server/audit-panel'
 import { services } from '@/server/context'
 import { readDraft, savedConfig, testDestination } from '@/server/export-destinations'
 import { requireManager } from '@/server/session'
@@ -81,10 +82,15 @@ export async function saveExportDestinationAction(
     }
   }
 
-  await saveExportDestination(db, org.id, read.input, {
+  const savedId = await saveExportDestination(db, org.id, read.input, {
     id: current?.id,
     createdBy: user.id,
   })
+  await audit(
+    current ? 'update_export' : 'create_export',
+    { id: savedId, name: read.input.name },
+    { type: read.input.type, kinds: read.input.kinds, everyMinutes: read.input.everyMinutes },
+  )
   revalidatePath(PAGE)
   return { done: true }
 }
@@ -94,12 +100,12 @@ export async function toggleExportDestinationAction(
   formData: FormData,
 ): Promise<FormState> {
   const { org } = await requireManager()
-  await setExportDestinationEnabled(
-    services().db,
-    org.id,
-    String(formData.get('id') ?? ''),
-    formData.get('enabled') === 'true',
-  )
+  const { db } = services()
+  const id = String(formData.get('id') ?? '')
+  const enabled = formData.get('enabled') === 'true'
+  const destination = await getExportDestination(db, org.id, id)
+  if (destination && (await setExportDestinationEnabled(db, org.id, id, enabled)))
+    await audit('update_export', { id, name: destination.name }, { enabled })
   revalidatePath(PAGE)
   return { done: true }
 }
@@ -109,7 +115,11 @@ export async function deleteExportDestinationAction(
   formData: FormData,
 ): Promise<FormState> {
   const { org } = await requireManager()
-  await deleteExportDestination(services().db, org.id, String(formData.get('id') ?? ''))
+  const { db } = services()
+  const id = String(formData.get('id') ?? '')
+  const destination = await getExportDestination(db, org.id, id)
+  if (destination && (await deleteExportDestination(db, org.id, id)))
+    await audit('delete_export', { id, name: destination.name })
   revalidatePath(PAGE)
   return { done: true }
 }
@@ -128,6 +138,7 @@ export async function testExportDestinationAction(
   )
   if (!destination) return { error: t('errors.notFound') }
   const failed = await testDestination(destination.type, savedConfig(destination))
+  await audit('test_export', { id: destination.id, name: destination.name }, { ok: !failed })
   return {
     notice: failed
       ? { ok: false, text: failed }

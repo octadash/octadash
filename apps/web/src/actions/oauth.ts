@@ -1,6 +1,6 @@
 'use server'
 
-import { cleanScopes, createCode, isEmptyScopes, type TokenScopes } from '@octadash/db'
+import { cleanScopes, createCode, isEmptyScopes, recordAudit, type TokenScopes } from '@octadash/db'
 import { services } from '@/server/context'
 import { backTo, checkAuthorize } from '@/server/oauth'
 import { canManage, getViewer, listMemberships } from '@/server/session'
@@ -37,6 +37,16 @@ export async function approveAppAction(
     codeChallenge: request.codeChallenge,
     scopes: clean,
   })
+  await recordAudit(services().db, {
+    orgId: org.id,
+    actorId: viewer.user.id,
+    actorName: viewer.user.name || viewer.user.email,
+    via: 'panel',
+    action: 'approve_app',
+    targetId: request.client.id,
+    targetName: request.client.name,
+    detail: { scopes: clean },
+  }).catch(() => {})
   return { url: backTo(request.redirectUri, { code, state: request.state }) }
 }
 
