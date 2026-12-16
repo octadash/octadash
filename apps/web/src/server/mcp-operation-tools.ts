@@ -271,6 +271,7 @@ export const OPERATION_TOOLS: Tool[] = [
           'before',
           'errors',
           'watch',
+          'checks',
         ].includes(key)
           ? 1
           : 0

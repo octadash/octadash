@@ -400,4 +400,65 @@ describe.skipIf(!url)('alerts (needs DATABASE_URL)', () => {
     expect((kept.data as { runbook?: string }).runbook).toBe('Check the provider status page.')
     await setRuleRunbook(db, org, 'monitor_down', null)
   })
+
+  it('keeps a slow line only on pages and /health, and ends "slow" quietly when the line goes', async () => {
+    const project = await createProject(db, org, { name: 'Slow' })
+    const job = await createMonitor(db, org, project.id, {
+      name: 'Backup',
+      kind: 'heartbeat',
+      url: null,
+      intervalSeconds: 3600,
+      graceSeconds: 60,
+      slowMs: 500,
+    })
+    expect(job?.slow_ms).toBeNull()
+    const api = await createMonitor(db, org, project.id, {
+      name: 'API',
+      kind: 'health',
+      url: 'https://api.example.com/health',
+      intervalSeconds: 60,
+      graceSeconds: 0,
+      slowMs: 800,
+    })
+    if (!api) throw new Error('monitor not created')
+    expect(api.slow_ms).toBe(800)
+    expect((await listRules(db, org, null)).find((r) => r.kind === 'monitor_slow')).toMatchObject({
+      level: 'signal',
+      params: { checks: 5 },
+    })
+    const dedupeKey = `monitor:${api.id}:slow`
+    const opened = await openIncident(db, {
+      orgId: org,
+      projectId: project.id,
+      monitorId: api.id,
+      kind: 'monitor_slow',
+      dedupeKey,
+      data: { name: 'API', ms: 1200, threshold: 800, checks: 5 },
+      at: T0,
+    })
+    expect(opened?.level).toBe('signal')
+    // It still has its line: stays open.
+    await closeStaleMonitorIncidents(db, T0)
+    const open = await db
+      .selectFrom('incident')
+      .select('resolved_at')
+      .where('dedupe_key', '=', dedupeKey)
+      .executeTakeFirstOrThrow()
+    expect(open.resolved_at).toBeNull()
+    await updateMonitor(db, org, api.id, {
+      name: 'API',
+      url: api.url,
+      intervalSeconds: 60,
+      graceSeconds: 0,
+      slowMs: null,
+    })
+    expect(await closeStaleMonitorIncidents(db, T0)).toEqual([org])
+    const row = await db
+      .selectFrom('incident')
+      .select(['resolved_at', 'notified_resolve_at'])
+      .where('dedupe_key', '=', dedupeKey)
+      .executeTakeFirstOrThrow()
+    expect(row.resolved_at).not.toBeNull()
+    expect(row.notified_resolve_at).not.toBeNull()
+  })
 })

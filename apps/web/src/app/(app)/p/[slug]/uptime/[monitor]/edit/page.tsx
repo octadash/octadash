@@ -70,6 +70,7 @@ export default async function EditMonitorPage({
           token: monitor.heartbeat_token ?? undefined,
           sourceId: monitor.source_id,
           runbook: monitor.runbook ?? '',
+          slowMs: monitor.slow_ms,
         }}
       >
         {monitor.kind === 'heartbeat' && (

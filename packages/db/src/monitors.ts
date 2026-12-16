@@ -22,6 +22,8 @@ export interface MonitorInput {
   keywordAbsent?: boolean
   /** What to do when it goes down; null removes it, undefined keeps it. */
   runbook?: string | null
+  /** Sites and /health: slower answers count as slow; null removes it, undefined keeps it. */
+  slowMs?: number | null
   /** Heartbeats only: the token already shown to the owner before saving. */
   heartbeatToken?: string
   /** The source of the same product it checks; null unlinks, undefined keeps it. */
@@ -107,6 +109,7 @@ export async function createMonitor(db: Db, orgId: string, projectId: string, in
       'keyword',
       'keyword_absent',
       'runbook',
+      'slow_ms',
     ])
     .expression((eb) =>
       eb
@@ -138,6 +141,7 @@ export async function createMonitor(db: Db, orgId: string, projectId: string, in
             .val(!heartbeat && !portKind(input.kind) && (input.keywordAbsent ?? false))
             .as('keyword_absent'),
           eb.val(input.runbook ?? null).as('runbook'),
+          eb.val(slowKind(input.kind) ? (input.slowMs ?? null) : null).as('slow_ms'),
         ])
         .where('org_id', '=', orgId)
         .where('id', '=', projectId),
@@ -185,6 +189,9 @@ export async function updateMonitor(
           }),
       ...(input.paused === undefined ? {} : { paused: input.paused }),
       ...(input.runbook === undefined ? {} : { runbook: input.runbook }),
+      ...(input.slowMs === undefined
+        ? {}
+        : { slow_ms: slowKind(current.kind) ? input.slowMs : null }),
       ...(sourceId === undefined ? {} : { source_id: sourceId }),
       updated_at: new Date(),
     })
@@ -245,6 +252,7 @@ export function listActiveMonitors(db: Db) {
       'monitor.payload',
       'monitor.keyword',
       'monitor.keyword_absent',
+      'monitor.slow_ms',
       'monitor.status',
       'monitor.status_since',
       'monitor.updated_at',
@@ -274,4 +282,14 @@ export async function setMonitorStatus(
     .where('status', '=', from)
     .executeTakeFirst()
   return result.numUpdatedRows > 0n
+}
+
+/** Only pages and /health answers have a response time worth a line. */
+export function slowKind(kind: string): boolean {
+  return kind === 'site' || kind === 'health'
+}
+
+/** A slow line in milliseconds: 100 ms to 60 s. */
+export function isSlowMs(value: unknown): value is number {
+  return typeof value === 'number' && Number.isInteger(value) && value >= 100 && value <= 60_000
 }

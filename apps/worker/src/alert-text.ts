@@ -37,6 +37,9 @@ interface Words {
   missed: (monitor: string) => string
   cert: (monitor: string, days: number) => string
   certRenewed: (monitor: string) => string
+  slow: (monitor: string) => string
+  slowDetail: (ms: string, line: string, checks: number) => string
+  fast: (monitor: string) => string
   domain: (product: string, domain: string, days: number) => string
   domainRenewed: (product: string, domain: string) => string
   spike: (product: string, count: number, minutes: number) => string
@@ -158,6 +161,10 @@ const words: Record<AlertLocale, Words> = {
         ? `The certificate of ${m} has expired`
         : `The certificate of ${m} expires in ${d} days`,
     certRenewed: (m) => `The certificate of ${m} was renewed`,
+    slow: (m) => `${m} is slow`,
+    slowDetail: (ms, line, n) =>
+      `Answered in ${ms} ms, over its line of ${line} ms, ${n} checks in a row.`,
+    fast: (m) => `${m} is fast again`,
     domain: (p, d, days) =>
       days <= 0
         ? `The domain ${d} of ${p} has expired`
@@ -316,6 +323,10 @@ const words: Record<AlertLocale, Words> = {
     cert: (m, d) =>
       d <= 0 ? `O certificado de ${m} venceu` : `O certificado de ${m} vence em ${d} dias`,
     certRenewed: (m) => `O certificado de ${m} foi renovado`,
+    slow: (m) => `${m} está lento`,
+    slowDetail: (ms, line, n) =>
+      `Respondeu em ${ms} ms, acima do limite de ${line} ms, ${n} checagens seguidas.`,
+    fast: (m) => `${m} voltou a responder rápido`,
     domain: (p, d, days) =>
       days <= 0 ? `O domínio ${d} de ${p} venceu` : `O domínio ${d} de ${p} vence em ${days} dias`,
     domainRenewed: (p, d) => `O domínio ${d} de ${p} foi renovado`,
@@ -531,6 +542,9 @@ interface IncidentData {
   metric?: string
   group?: string
   threshold?: number
+  /** Monitor slow: the answer that opened it and how many in a row were over the line. */
+  ms?: number
+  checks?: number
   /** Payments failing: charges in the window and how many failed. */
   failed?: number
   total?: number
@@ -852,6 +866,19 @@ export function describe(
     return event === 'open'
       ? { title: w.domain(incident.project_name, name, data.days ?? 0), detail: '' }
       : { title: w.domainRenewed(incident.project_name, name), detail: '' }
+  }
+  if (incident.kind === 'monitor_slow') {
+    const digits = new Intl.NumberFormat(locale)
+    return event === 'open'
+      ? {
+          title: w.slow(name),
+          detail: w.slowDetail(
+            digits.format(data.ms ?? 0),
+            digits.format(data.threshold ?? 0),
+            data.checks ?? 0,
+          ),
+        }
+      : { title: w.fast(name), detail: data.url ?? '' }
   }
   if (incident.kind === 'cert_expiring') {
     return event === 'open'

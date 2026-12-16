@@ -329,6 +329,7 @@ export function Timeline({
 function kindKey(kind: string) {
   return [
     'monitor_down',
+    'monitor_slow',
     'heartbeat_missed',
     'cert_expiring',
     'domain_expiring',

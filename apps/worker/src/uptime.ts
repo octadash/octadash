@@ -70,6 +70,11 @@ export interface UptimeDeps {
   setStatus(monitorId: string, from: MonitorStatus, to: MonitorStatus, at: Date): Promise<boolean>
   onTransition(transition: Transition): Promise<void>
   /**
+   * A site or /health check against its slow line: each check over it (with
+   * how many in a row), and the first one back under it, or that failed.
+   */
+  onSlow?(event: SlowEvent): Promise<void>
+  /**
    * Can this server reach the internet? Asked before calling anything down, so
    * a network failure on Octadash's side does not read as every product down.
    */
@@ -83,6 +88,11 @@ export interface UptimeDeps {
   /** The other places, by id; reloaded with the monitors. */
   loadLocations?(): Promise<{ id: string; name: string }[]>
 }
+
+export type SlowEvent =
+  | { monitor: ActiveMonitor; at: Date; slow: true; ms: number; inARow: number }
+  /** Back under the line, or `failed` (down is its own emergency, so this ends quietly). */
+  | { monitor: ActiveMonitor; at: Date; slow: false; failed: boolean }
 
 /** What one other place last saw of a monitor. */
 interface PlaceState {
@@ -109,6 +119,11 @@ interface Slot {
   lastError: { error: string; status: number | null; ip: string | null } | null
   /** The other places, by location id. */
   places: Map<string, PlaceState>
+  /**
+   * Checks in a row over the monitor's slow line; -1 until the first check,
+   * so a "slow" left open by a restart still ends at the first fast answer.
+   */
+  slowRun: number
 }
 
 /**
@@ -166,6 +181,7 @@ export class UptimeScheduler {
           checkedAt: 0,
           lastError: null,
           places: new Map(),
+          slowRun: -1,
         })
         continue
       }
@@ -336,6 +352,23 @@ export class UptimeScheduler {
     }
   }
 
+  /** Over the slow line counts; the first answer under it, or a failure, ends the run. */
+  private async judgeSpeed(slot: Slot, result: CheckResult, at: Date) {
+    const line = slot.monitor.slow_ms
+    if (!this.deps.onSlow || !line) {
+      slot.slowRun = 0
+      return
+    }
+    const ms = result.durationMs
+    if (result.up && ms !== null && ms >= line) {
+      slot.slowRun = Math.max(slot.slowRun, 0) + 1
+      await this.deps.onSlow({ monitor: slot.monitor, at, slow: true, ms, inARow: slot.slowRun })
+    } else if (slot.slowRun !== 0) {
+      slot.slowRun = 0
+      await this.deps.onSlow({ monitor: slot.monitor, at, slow: false, failed: !result.up })
+    }
+  }
+
   /** Starts the checks that are due. Heartbeats are compared with their last ping. */
   async tick(): Promise<void> {
     const now = this.deps.now()
@@ -431,6 +464,10 @@ export class UptimeScheduler {
         tls_issuer: result.tls?.issuer ?? '',
         tls_trusted: result.tls ? (result.tls.trusted ? 1 : 0) : null,
         detail: result.answer ? JSON.stringify(result.answer) : '',
+        dns_ms: result.stages.dnsMs,
+        connect_ms: result.stages.connectMs,
+        tls_ms: result.stages.tlsMs,
+        first_byte_ms: result.stages.firstByteMs,
       })
       slot.checkedAt = started
       if (result.up) {
@@ -447,6 +484,7 @@ export class UptimeScheduler {
         slot.nextAt = started + Math.min(RETRY_AFTER_FAILURE_MS, monitor.interval_seconds * 1000)
       }
       await this.judge(slot, at)
+      await this.judgeSpeed(slot, result, at)
     } catch (err) {
       this.deps.log.error({ err, monitor: monitor.id }, 'uptime check crashed')
       slot.nextAt = started + monitor.interval_seconds * 1000

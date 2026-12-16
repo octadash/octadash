@@ -8,6 +8,8 @@ import { MonitorForm, type MonitorFormLabels, type MonitorFormValues } from './m
 import { Card, CardContent } from './ui/card'
 
 const TIMEOUTS = [5, 10, 20, 30] as const
+/** "Slow above" choices, in milliseconds; 0 is no line. */
+const SLOWS = [0, 300, 500, 1000, 2000, 3000, 5000, 10_000] as const
 
 /**
  * The add and edit monitor page: the form on the left, and on the right an
@@ -54,6 +56,7 @@ export async function MonitorFormPage({
     token,
     sourceId: values.sourceId ?? null,
     runbook: values.runbook ?? '',
+    slowMs: values.slowMs ?? null,
   }
   const duration = (seconds: number) => durationLabel(seconds, (key, v) => tu(key, v))
   const wait = (rules.find((r) => r.kind === 'monitor_down')?.params.minutes as number) ?? 2
@@ -119,6 +122,8 @@ export async function MonitorFormPage({
     runbook: t('runbook'),
     runbookHint: t('runbookHint'),
     runbookInfo: { label: t('runbookInfoLabel'), body: t('runbookInfo') },
+    slow: t('slow'),
+    slowInfo: { label: t('slowInfoLabel'), body: t('slowInfo') },
     submit: editing ? t('submitSave') : t('submitAdd'),
     cancel: common('cancel'),
     copy: common('copy'),
@@ -198,6 +203,17 @@ export async function MonitorFormPage({
       values={full}
       intervals={INTERVALS.map((value) => ({ value, label: duration(value) }))}
       timeouts={TIMEOUTS.map((value) => ({ value, label: t('timeoutValue', { count: value }) }))}
+      slows={[...new Set<number>([...SLOWS, full.slowMs ?? 0])]
+        .sort((a, b) => a - b)
+        .map((value) => ({
+          value,
+          label:
+            value === 0
+              ? t('slowOff')
+              : value < 1000
+                ? t('slowMs', { count: value })
+                : t('slowSeconds', { count: value / 1000 }),
+        }))}
       graces={GRACES.map((value) => ({
         value,
         label: value === 0 ? tu('none') : duration(value),

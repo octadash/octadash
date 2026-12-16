@@ -8,6 +8,7 @@ import {
   ChartLineIcon,
   CheckIcon,
   ClockIcon,
+  GaugeIcon,
   GlobeIcon,
   HandIcon,
   InfoIcon,
@@ -75,6 +76,7 @@ const ON = 'data-[state=on]:border-brand data-[state=on]:text-brand'
 
 const KIND_ICON: Record<StripKind, typeof ActivityIcon> = {
   monitor_down: ActivityIcon,
+  monitor_slow: GaugeIcon,
   heartbeat_missed: ClockIcon,
   cert_expiring: ShieldAlertIcon,
   domain_expiring: GlobeIcon,

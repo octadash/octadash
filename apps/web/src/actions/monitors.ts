@@ -8,8 +8,10 @@ import {
   dismissSameServer,
   getMonitor,
   getOrganizationSettings,
+  isSlowMs,
   type MonitorKind,
   setProjectArea,
+  slowKind,
   updateMonitor,
 } from '@octadash/db'
 import { checkPort, checkUrl, isValidSchedule, portTarget } from '@octadash/uptime'
@@ -50,6 +52,7 @@ const monitorSchema = z.object({
   source: z.string().optional().default(''),
   /** What to do when it goes down. */
   runbook: z.string().max(5000).optional().default(''),
+  slow: z.string().optional().default(''),
 })
 
 async function parse(formData: FormData, timeZone: string) {
@@ -97,6 +100,9 @@ async function parse(formData: FormData, timeZone: string) {
       heartbeatToken: parsed.data.token,
       sourceId: parsed.data.source || null,
       runbook,
+      // Empty: no slow line. Only pages and /health have one.
+      slowMs:
+        slowKind(kind) && isSlowMs(Number(parsed.data.slow)) ? Number(parsed.data.slow) : null,
     },
   } as const
 }

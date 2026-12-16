@@ -47,6 +47,22 @@ A site or `/health` monitor can also read the answer: **Must contain** a text
 answers 200 with "Maintenance" is down). Octadash reads the first 64 KB of the
 answer.
 
+### Time per stage and slow
+
+Each check of a site or `/health` monitor times where the answer's time goes,
+redirects added up: the **DNS lookup**, the **connection**, the **TLS
+handshake** and the **wait for the first byte** after the request was sent.
+Every check opens a new connection, so the numbers are what a first visitor
+pays. On the board, the response time of a monitor opens the median of each
+stage over the period: a slow DNS, a far server and a slow app look different.
+
+A monitor is marked **Slow** when its last hour is much slower than usual (at
+least 2 seconds and twice its median). To decide what slow means, set **Slow
+above** in its form (300 ms to 10 seconds; the [MCP](/use/mcp) and the API take
+any value from 100 ms to 60 s). With a line, the board uses it, and answers
+over it several checks in a row raise **Monitor slow**, a signal by default. It
+ends at the first answer under the line, and quietly when the monitor goes down.
+
 ## TCP and UDP ports
 
 For what is not a web address: a SIP server, a LiveKit or TURN port, a
@@ -106,6 +122,7 @@ whole organization or, under **Product settings**, for one product:
 | Rule                 | Raised when                                                                     | Seed            |
 | -------------------- | ------------------------------------------------------------------------------- | --------------- |
 | Monitor down         | a site, health or port monitor is down for some minutes                         | 2 minutes       |
+| Monitor slow         | a signal: a site or health monitor answered over its slow line some checks in a row | 5 checks |
 | Heartbeat missed     | a job did not call in time, or called `/fail`                                   | no extra wait   |
 | Certificate expiring | the certificate expires in some days or fewer                                   | 7 days          |
 | Domain expiring      | the registration of a domain the monitors use expires in some days or fewer ([Security](/use/security)) | 14 days |

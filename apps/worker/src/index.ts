@@ -271,6 +271,7 @@ const uptime = startUptime(
     writeRows: (rows) => insertUptimeChecks(clickhouse, rows),
     setStatus: (id, from, to, at) => setMonitorStatus(db, id, from, to, at),
     onTransition: (transition) => alerts.onTransition(transition),
+    onSlow: (event) => alerts.onSlow(event),
     isOnline: () => reachesAny(env.OCTADASH_UPTIME_REFERENCE_URLS),
     now: Date.now,
     log,

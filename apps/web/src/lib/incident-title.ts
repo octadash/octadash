@@ -4,6 +4,7 @@
  */
 export const TITLE_KINDS = [
   'monitor_down',
+  'monitor_slow',
   'heartbeat_missed',
   'cert_expiring',
   'domain_expiring',

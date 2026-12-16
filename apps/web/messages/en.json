@@ -412,7 +412,8 @@
         "security_high": "New high security problems",
         "security_medium": "New medium security problems",
         "security_low": "New low security problems",
-        "manual": "Opened by hand: “{name}”"
+        "manual": "Opened by hand: “{name}”",
+        "monitor_slow": "“{name}” slow"
       },
       "more": "{count, plural, one {# more on the product page} other {# more on the product page}}",
       "deploy": "Deploy of {name} went live at {at}"
@@ -505,7 +506,15 @@
     "statusUnknown": "Waiting for the first check",
     "statusPaused": "Paused",
     "ofSource": "source {source}",
-    "sameServerDismiss": "Close this notice. A small icon next to the title keeps it."
+    "sameServerDismiss": "Close this notice. A small icon next to the title keeps it.",
+    "stages": {
+      "title": "Median {time}, by stage",
+      "dns": "DNS lookup",
+      "connect": "Connection",
+      "tls": "TLS handshake",
+      "firstByte": "Wait for the first byte",
+      "open": "time per stage"
+    }
   },
   "settings": {
     "members": "Members",
@@ -910,7 +919,9 @@
       "errors": "At least",
       "errorsUnit": "errors after the deploy",
       "watch": "Watch",
-      "watchUnit": "min after each deploy"
+      "watchUnit": "min after each deploy",
+      "checks": "Slow",
+      "checksUnit": "checks in a row over the line"
     },
     "allChannels": "All channels",
     "noChannels": "No channels yet. Without one, the emergency shows only in the panel.",
@@ -1047,6 +1058,12 @@
         "body": "The daily security checks found a low problem on a product, or one came back after it was fixed. Off by default.",
         "info": "One rule per severity. Low problems are things like no nosniff, a cookie without SameSite. Only new problems, and ones that came back, open it; problems found before stay in Security without a message. While it is open, more problems of this severity join it. It ends when all of them were fixed or accepted as a risk. Domain expiry has its own rule, under Uptime.",
         "note": "Nothing to set: the checks run once a day, and each finding's severity is fixed by the check."
+      },
+      "monitor_slow": {
+        "title": "Monitor slow",
+        "body": "A site or /health monitor answered slower than its slow line several checks in a row.",
+        "info": "Each monitor can have its own line (Slow above, in its form). Without a line nothing is raised, and the board still marks a monitor much slower than usual. It ends at the first answer under the line, and quietly when the monitor goes down, since that is its own emergency.",
+        "note": "The line is set on each monitor."
       }
     },
     "legend": "Levels",
@@ -1372,7 +1389,13 @@
     "runbook": "What to do when it goes down",
     "runbookHint": "Optional. Shown on its emergency and in the first message: who to call, where the logs are, how to restart.",
     "runbookInfoLabel": "About the runbook",
-    "runbookInfo": "Plain text, up to 4,000 characters. Without one, the emergency shows the rule's runbook for this kind of emergency, if the rules have one."
+    "runbookInfo": "Plain text, up to 4,000 characters. Without one, the emergency shows the rule's runbook for this kind of emergency, if the rules have one.",
+    "slow": "Slow above",
+    "slowOff": "No line",
+    "slowMs": "{count} ms",
+    "slowSeconds": "{count, plural, one {# second} other {# seconds}}",
+    "slowInfoLabel": "About the slow line",
+    "slowInfo": "An answer that takes longer counts as slow. Several in a row raise \"Monitor slow\" (a signal, set in Alert rules), and the board marks it. Without a line the board only marks a monitor much slower than usual."
   },
   "uptimeBoard": {
     "intro": "Every monitor, problems first. Checked from this server, each on its own interval.",
@@ -1497,7 +1520,8 @@
       "security_high": "{product} · {count, plural, one {# new high security problem} other {# new high security problems}}",
       "security_medium": "{product} · {count, plural, one {# new medium security problem} other {# new medium security problems}}",
       "security_low": "{product} · {count, plural, one {# new low security problem} other {# new low security problems}}",
-      "manual": "{product} · {name}"
+      "manual": "{product} · {name}",
+      "monitor_slow": "{product} · {name} is slow"
     },
     "httpStatus": "HTTP {code}",
     "summary": {
@@ -1526,7 +1550,8 @@
       "deployErrors": "{after, plural, one {# error} other {# errors}} in the {minutes} min after the deploy of {name} went live, {before, number} in the {minutes} min before{fresh, plural, =0 {} one {; # issue seen for the first time} other {; # issues seen for the first time}}. The deploy may have brought them. It closes when errors fall back, when a later deploy goes live, or after a day.",
       "serviceSilentFixed": "Nothing from {service} since {time}: no log, trace or metric, and it is set to tell after {minutes} min without data. It closes on its own when it sends again.",
       "security": "The daily checks found {count, plural, one {this problem} other {these problems}}. It closes on its own when each one is fixed (the next check sees it) or accepted as a risk in Security.",
-      "manual": "{by} opened it by hand. It only ends when someone closes it."
+      "manual": "{by} opened it by hand. It only ends when someone closes it.",
+      "slow": "Answered in {ms} ms, over its line of {threshold} ms, {checks} checks in a row. It ends on its own at the first answer under the line."
     },
     "onIt": "{name} is on it · since {time}",
     "nobody": "Nobody on it yet",
@@ -1641,7 +1666,8 @@
       "security_high": "{product} · new high security problems handled",
       "security_medium": "{product} · new medium security problems handled",
       "security_low": "{product} · new low security problems handled",
-      "manual": "{product} · {name}"
+      "manual": "{product} · {name}",
+      "monitor_slow": "{product} · {name} was slow"
     },
     "spike": {
       "title": "Issues behind the spike",
@@ -1706,7 +1732,8 @@
       "security_high": "{product}: {count, plural, one {# new high security problem} other {# new high security problems}}",
       "security_medium": "{product}: {count, plural, one {# new medium security problem} other {# new medium security problems}}",
       "security_low": "{product}: {count, plural, one {# new low security problem} other {# new low security problems}}",
-      "manual": "{product}: {name}"
+      "manual": "{product}: {name}",
+      "monitor_slow": "{product} is slow"
     },
     "short": {
       "monitor_down": "{product} down",
@@ -1733,7 +1760,8 @@
       "security_high": "{product} security",
       "security_medium": "{product} security",
       "security_low": "{product} security",
-      "manual": "{product} {name}"
+      "manual": "{product} {name}",
+      "monitor_slow": "{product} slow"
     },
     "detail": {
       "monitor_down": "Monitor “{name}”: {reason}",
@@ -1760,7 +1788,8 @@
       "security_high": "{count, plural, one {# high problem} other {# high problems}} found by the security checks",
       "security_medium": "{count, plural, one {# medium problem} other {# medium problems}} found by the security checks",
       "security_low": "{count, plural, one {# low problem} other {# low problems}} found by the security checks",
-      "manual": "Opened by {by}"
+      "manual": "Opened by {by}",
+      "monitor_slow": "Monitor “{name}”: {ms} ms, over its line of {threshold} ms"
     },
     "detailNoReason": {
       "monitor_down": "Monitor “{name}” is not answering",
@@ -1787,7 +1816,8 @@
       "security_high": "{count, plural, one {# high problem} other {# high problems}} found by the security checks",
       "security_medium": "{count, plural, one {# medium problem} other {# medium problems}} found by the security checks",
       "security_low": "{count, plural, one {# low problem} other {# low problems}} found by the security checks",
-      "manual": "Opened by {by}"
+      "manual": "Opened by {by}",
+      "monitor_slow": "Monitor “{name}”: {ms} ms, over its line of {threshold} ms"
     },
     "kind": {
       "monitor_down": "Down",
@@ -1814,7 +1844,8 @@
       "security_high": "Security, high",
       "security_medium": "Security, medium",
       "security_low": "Security, low",
-      "manual": "Opened by hand"
+      "manual": "Opened by hand",
+      "monitor_slow": "Slow"
     },
     "count": "{count, plural, one {# emergency} other {# emergencies}}",
     "countProducts": "{count} emergencies on {products} products",
@@ -1886,7 +1917,8 @@
     "containerBack": "{product}: {name} is running again",
     "deployBack": "{product}: {name} deployed",
     "deployErrorsBack": "{product}: errors back to normal after the deploy of {name}",
-    "securityHandled": "{product}: security problems handled"
+    "securityHandled": "{product}: security problems handled",
+    "fastAgain": "{product} is fast again"
   },
   "traffic": {
     "title": "Traffic",

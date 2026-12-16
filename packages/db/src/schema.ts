@@ -885,6 +885,8 @@ export interface MonitorTable {
   same_server_dismissed_at: ColumnType<Date | null, Date | null | undefined, Date | null>
   /** What to do when it goes down, shown on its emergency; null: the rule's. */
   runbook: ColumnType<string | null, string | null | undefined, string | null>
+  /** Sites and /health: an answer slower than this counts as slow; null: no line. */
+  slow_ms: ColumnType<number | null, number | null | undefined, number | null>
   created_at: CreatedAt
   updated_at: ColumnType<Date, Date | undefined, Date>
 }

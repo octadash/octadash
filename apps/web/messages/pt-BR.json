@@ -412,7 +412,8 @@
         "security_high": "Problemas novos de segurança altos",
         "security_medium": "Problemas novos de segurança médios",
         "security_low": "Problemas novos de segurança baixos",
-        "manual": "Aberto à mão: “{name}”"
+        "manual": "Aberto à mão: “{name}”",
+        "monitor_slow": "“{name}” lento"
       },
       "more": "{count, plural, one {Mais # na página do produto} other {Mais # na página do produto}}",
       "deploy": "Deploy de {name} entrou no ar às {at}"
@@ -505,7 +506,15 @@
     "statusUnknown": "Esperando a primeira verificação",
     "statusPaused": "Pausado",
     "ofSource": "origem {source}",
-    "sameServerDismiss": "Fechar este aviso. Um ícone pequeno ao lado do título guarda o aviso."
+    "sameServerDismiss": "Fechar este aviso. Um ícone pequeno ao lado do título guarda o aviso.",
+    "stages": {
+      "title": "Mediana de {time}, por etapa",
+      "dns": "Consulta DNS",
+      "connect": "Conexão",
+      "tls": "Negociação TLS",
+      "firstByte": "Espera pelo primeiro byte",
+      "open": "tempo por etapa"
+    }
   },
   "settings": {
     "members": "Membros",
@@ -910,7 +919,9 @@
       "errors": "Pelo menos",
       "errorsUnit": "erros depois do deploy",
       "watch": "Observar",
-      "watchUnit": "min depois de cada deploy"
+      "watchUnit": "min depois de cada deploy",
+      "checks": "Lento",
+      "checksUnit": "checagens seguidas acima do limite"
     },
     "allChannels": "Todos os canais",
     "noChannels": "Nenhum canal ainda. Sem canal, a emergência aparece só no painel.",
@@ -1047,6 +1058,12 @@
         "body": "As checagens diárias de segurança acharam um problema baixo em um produto, ou um voltou depois de corrigido. Desligada por padrão.",
         "info": "Uma regra por gravidade. Problemas de gravidade baixo são coisas como sem nosniff, um cookie sem SameSite. Só problemas novos, e os que voltaram, abrem a regra; os achados antes continuam em Segurança sem mensagem. Enquanto está aberta, outros problemas dessa gravidade entram nela. Ela termina quando todos foram corrigidos ou aceitos como risco. O vencimento de domínio tem regra própria, em Disponibilidade.",
         "note": "Nada para ajustar: as checagens rodam uma vez por dia e a gravidade de cada achado é definida pela checagem."
+      },
+      "monitor_slow": {
+        "title": "Monitor lento",
+        "body": "Um monitor de site ou /health respondeu mais devagar que o limite de lentidão várias checagens seguidas.",
+        "info": "Cada monitor pode ter o seu limite (Lento acima de, no formulário dele). Sem limite nada é aberto, e o quadro continua marcando um monitor bem mais lento que o normal. Acaba na primeira resposta abaixo do limite, e sem aviso quando o monitor cai, porque isso já é uma emergência própria.",
+        "note": "O limite fica em cada monitor."
       }
     },
     "legend": "Níveis",
@@ -1372,7 +1389,13 @@
     "runbook": "O que fazer quando cair",
     "runbookHint": "Opcional. Aparece na emergência e na primeira mensagem: quem chamar, onde estão os logs, como reiniciar.",
     "runbookInfoLabel": "Sobre o roteiro",
-    "runbookInfo": "Texto simples, até 4.000 caracteres. Sem ele, a emergência mostra o roteiro da regra desse tipo de emergência, se as regras tiverem um."
+    "runbookInfo": "Texto simples, até 4.000 caracteres. Sem ele, a emergência mostra o roteiro da regra desse tipo de emergência, se as regras tiverem um.",
+    "slow": "Lento acima de",
+    "slowOff": "Sem limite",
+    "slowMs": "{count} ms",
+    "slowSeconds": "{count, plural, one {# segundo} other {# segundos}}",
+    "slowInfoLabel": "Sobre o limite de lentidão",
+    "slowInfo": "Uma resposta que demora mais conta como lenta. Várias seguidas abrem \"Monitor lento\" (um sinal, ajustado em Regras de alerta), e o quadro marca o monitor. Sem limite, o quadro só marca um monitor bem mais lento que o normal."
   },
   "uptimeBoard": {
     "intro": "Todos os monitores, problemas primeiro. Checados deste servidor, cada um no seu intervalo.",
@@ -1497,7 +1520,8 @@
       "security_high": "{product} · {count, plural, one {# problema novo de segurança alto} other {# problemas novos de segurança altos}}",
       "security_medium": "{product} · {count, plural, one {# problema novo de segurança médio} other {# problemas novos de segurança médios}}",
       "security_low": "{product} · {count, plural, one {# problema novo de segurança baixo} other {# problemas novos de segurança baixos}}",
-      "manual": "{product} · {name}"
+      "manual": "{product} · {name}",
+      "monitor_slow": "{product} · {name} está lento"
     },
     "httpStatus": "HTTP {code}",
     "summary": {
@@ -1526,7 +1550,8 @@
       "deployErrors": "{after, plural, one {# erro} other {# erros}} nos {minutes} min depois que o deploy de {name} entrou no ar, {before, number} nos {minutes} min antes{fresh, plural, =0 {} one {; # erro visto pela primeira vez} other {; # erros vistos pela primeira vez}}. O deploy pode ter trazido. Fecha quando os erros voltam, quando outro deploy entra no ar, ou depois de um dia.",
       "serviceSilentFixed": "Nada de {service} desde {time}: nenhum log, trace ou métrica, e ele está ajustado para avisar depois de {minutes} min sem dados. Fecha sozinha quando ele voltar a enviar.",
       "security": "As checagens diárias acharam {count, plural, one {este problema} other {estes problemas}}. Fecha sozinho quando cada um for corrigido (a próxima checagem vê) ou aceito como risco em Segurança.",
-      "manual": "{by} abriu à mão. Só acaba quando alguém encerrar."
+      "manual": "{by} abriu à mão. Só acaba quando alguém encerrar.",
+      "slow": "Respondeu em {ms} ms, acima do limite de {threshold} ms, {checks} checagens seguidas. Acaba sozinho na primeira resposta abaixo do limite."
     },
     "onIt": "{name} está cuidando · desde {time}",
     "nobody": "Ninguém cuidando ainda",
@@ -1641,7 +1666,8 @@
       "security_high": "{product} · problemas novos de segurança altos resolvidos",
       "security_medium": "{product} · problemas novos de segurança médios resolvidos",
       "security_low": "{product} · problemas novos de segurança baixos resolvidos",
-      "manual": "{product} · {name}"
+      "manual": "{product} · {name}",
+      "monitor_slow": "{product} · {name} estava lento"
     },
     "spike": {
       "title": "Issues por trás do pico",
@@ -1706,7 +1732,8 @@
       "security_high": "{product}: {count, plural, one {# problema novo de segurança alto} other {# problemas novos de segurança altos}}",
       "security_medium": "{product}: {count, plural, one {# problema novo de segurança médio} other {# problemas novos de segurança médios}}",
       "security_low": "{product}: {count, plural, one {# problema novo de segurança baixo} other {# problemas novos de segurança baixos}}",
-      "manual": "{product}: {name}"
+      "manual": "{product}: {name}",
+      "monitor_slow": "{product} está lento"
     },
     "short": {
       "monitor_down": "{product} fora do ar",
@@ -1733,7 +1760,8 @@
       "security_high": "{product} segurança",
       "security_medium": "{product} segurança",
       "security_low": "{product} segurança",
-      "manual": "{product} {name}"
+      "manual": "{product} {name}",
+      "monitor_slow": "{product} lento"
     },
     "detail": {
       "monitor_down": "Monitor “{name}”: {reason}",
@@ -1760,7 +1788,8 @@
       "security_high": "{count, plural, one {# problema alto} other {# problemas altos}} achados pelas checagens de segurança",
       "security_medium": "{count, plural, one {# problema médio} other {# problemas médios}} achados pelas checagens de segurança",
       "security_low": "{count, plural, one {# problema baixo} other {# problemas baixos}} achados pelas checagens de segurança",
-      "manual": "Aberto por {by}"
+      "manual": "Aberto por {by}",
+      "monitor_slow": "Monitor “{name}”: {ms} ms, acima do limite de {threshold} ms"
     },
     "detailNoReason": {
       "monitor_down": "Monitor “{name}” não responde",
@@ -1787,7 +1816,8 @@
       "security_high": "{count, plural, one {# problema alto} other {# problemas altos}} achados pelas checagens de segurança",
       "security_medium": "{count, plural, one {# problema médio} other {# problemas médios}} achados pelas checagens de segurança",
       "security_low": "{count, plural, one {# problema baixo} other {# problemas baixos}} achados pelas checagens de segurança",
-      "manual": "Aberto por {by}"
+      "manual": "Aberto por {by}",
+      "monitor_slow": "Monitor “{name}”: {ms} ms, acima do limite de {threshold} ms"
     },
     "kind": {
       "monitor_down": "Fora do ar",
@@ -1814,7 +1844,8 @@
       "security_high": "Segurança, alto",
       "security_medium": "Segurança, médio",
       "security_low": "Segurança, baixo",
-      "manual": "Aberto à mão"
+      "manual": "Aberto à mão",
+      "monitor_slow": "Lento"
     },
     "count": "{count, plural, one {# emergência} other {# emergências}}",
     "countProducts": "{count} emergências em {products} produtos",
@@ -1886,7 +1917,8 @@
     "containerBack": "{product}: {name} voltou a rodar",
     "deployBack": "{product}: {name} publicado",
     "deployErrorsBack": "{product}: erros voltaram ao normal depois do deploy de {name}",
-    "securityHandled": "{product}: problemas de segurança resolvidos"
+    "securityHandled": "{product}: problemas de segurança resolvidos",
+    "fastAgain": "{product} voltou a responder rápido"
   },
   "traffic": {
     "title": "Tráfego",

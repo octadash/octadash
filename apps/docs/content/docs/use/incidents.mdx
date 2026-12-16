@@ -62,7 +62,8 @@ at 3 a.m. starts from the right place.
   **Runbooks** has one per kind ("Site or API down", "Error spike"...), shown
   on every product's emergencies of that kind.
 - **Per monitor**: the monitor's form has **What to do when it goes down**. It
-  wins over the rule's runbook for that monitor's emergencies.
+  wins over the rule's runbook when that monitor goes down (or, for a
+  heartbeat, misses its time).
 
 Runbooks are plain text, up to 4,000 characters; web addresses become links.
 Changing one changes what open emergencies show right away. Only owners and

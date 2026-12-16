@@ -32,6 +32,7 @@ const RULE_AREA: Record<
   'uptime' | 'security' | 'traffic' | 'errors' | 'usage' | 'logs' | 'money' | 'costs'
 > = {
   monitor_down: 'uptime',
+  monitor_slow: 'uptime',
   heartbeat_missed: 'uptime',
   cert_expiring: 'uptime',
   domain_expiring: 'uptime',

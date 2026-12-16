@@ -13,6 +13,12 @@ import type { AlertLevel } from './schema'
 export const RULE_DEFAULTS = {
   /** A site or health monitor is down. `minutes`: how long before telling anyone. */
   monitor_down: { level: 'emergency', params: { minutes: 2 } },
+  /**
+   * A signal: a site or /health monitor with a slow line answered slower than
+   * it `checks` times in a row. Ends at the first answer under the line, or
+   * quietly when it goes down (that is its own emergency).
+   */
+  monitor_slow: { level: 'signal', params: { checks: 5 } },
   /** A heartbeat stopped: a cron job, backup or worker did not run. */
   heartbeat_missed: { level: 'emergency', params: {} },
   /** A certificate expires in `days` or fewer. */
@@ -376,9 +382,12 @@ export async function openIncident(db: Db, input: OpenIncidentInput) {
   return row ?? null
 }
 
-/** The monitor's runbook, else the rule's. */
+/** A monitor's runbook says what to do when it goes down: only those kinds use it. */
+const DOWN_KINDS: string[] = ['monitor_down', 'heartbeat_missed']
+
+/** The monitor's runbook for a down emergency, else the rule's. */
 async function runbookOf(db: Db, monitorId: string | null, rule: Rule) {
-  if (monitorId) {
+  if (monitorId && DOWN_KINDS.includes(rule.kind)) {
     const monitor = await db
       .selectFrom('monitor')
       .select('runbook')
@@ -404,7 +413,7 @@ export async function currentRunbook(
     incident.project_id,
     incident.kind as IncidentKind,
   )
-  if (incident.monitor_id) {
+  if (incident.monitor_id && DOWN_KINDS.includes(incident.kind)) {
     const monitor = await db
       .selectFrom('monitor')
       .select('runbook')
@@ -787,7 +796,18 @@ export async function closeStaleMonitorIncidents(db: Db, at: Date) {
     .where((eb) => eb.or([eb('monitor.paused', '=', true), eb('monitor.status', '<>', 'down')]))
     .returning('incident.org_id')
     .execute()
-  return rows.map((row) => row.org_id)
+  // "Slow" ends quietly too when its monitor is paused or lost its slow line.
+  const slow = await db
+    .updateTable('incident')
+    .set({ resolved_at: at, notified_resolve_at: at })
+    .from('monitor')
+    .whereRef('monitor.id', '=', 'incident.monitor_id')
+    .where('incident.kind', '=', 'monitor_slow')
+    .where('incident.resolved_at', 'is', null)
+    .where((eb) => eb.or([eb('monitor.paused', '=', true), eb('monitor.slow_ms', 'is', null)]))
+    .returning('incident.org_id')
+    .execute()
+  return [...rows, ...slow].map((row) => row.org_id)
 }
 
 /** The products that changed a rule of the organization, with their own setting, by name. */

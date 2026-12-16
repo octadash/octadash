@@ -1899,7 +1899,9 @@ What to do when an emergency opens, written once and shown where it is needed.
 - **Two places, one answer.** A runbook per kind of emergency for the whole
   organization (Settings > Alert rules > Runbooks, the `alert_rule.runbook`
   column) and one per monitor (`monitor.runbook`, in the monitor form). The
-  monitor's wins: it knows the exact service. A product's own rule can carry one
+  monitor's wins when it goes down (or a heartbeat misses): it knows the exact
+  service. Its other emergencies (certificate, slow) use the rule's, since the
+  monitor's text is about it being down. A product's own rule can carry one
   too (through `set_alert_rule` with a product); without it the organization's
   applies. No per-product screen yet: nobody asked, and the rule row already
   holds it.
@@ -1914,3 +1916,30 @@ What to do when an emergency opens, written once and shown where it is needed.
 - **Notices have none.** "New issue" is a notice, not something to act on.
 - **Not done**: a safe action button on the emergency (a webhook run on a
   person's click) stays in the backlog as its own item.
+
+## Time per stage and a slow line per monitor (2026-12-16)
+
+- **Measured on our own connections.** A site or `/health` check now goes
+  through undici's `fetch` with one agent per check and a connector of ours:
+  it connects to the address the SSRF check already resolved (no second lookup,
+  so the server checked is the server reached), and times the TCP connection
+  and the TLS handshake. DNS is the time of that lookup; the first byte is the
+  rest until the headers. Redirect hops add up. No connection is reused, so the
+  numbers are what a first visitor pays, every check.
+- **Stored, not shown everywhere.** Four nullable columns on `uptime_checks`
+  (`dns_ms`, `connect_ms`, `tls_ms`, `first_byte_ms`). Null means the stage did
+  not happen (an IP, plain http) or was not measured (TCP/UDP, probes in other
+  places, which still send the total only). The board shows the medians in a
+  popover on the response time; `uptime_status` returns them.
+- **Slow has two meanings, kept apart.** Without a line the board keeps its
+  guess (last hour ≥ 2 s and ≥ 2× usual) and nothing alerts: a guess must not
+  wake anyone. With `monitor.slow_ms` (100 ms to 60 s), the board uses it and
+  the new rule `monitor_slow` (a signal, 5 checks in a row by default) opens
+  "Monitor slow". It ends at the first answer under the line, and silently when
+  the check fails, because down is its own emergency and "fast again" would be
+  false.
+- **A restart does not strand it.** The scheduler starts each monitor's run at
+  "unknown", so the first fast answer after a restart still closes a "slow"
+  left open. Pausing a monitor or removing its line closes it quietly.
+- **Not done**: stages from the probes in other places, and per-stage lines
+  (a DNS line, a first-byte line); the total is what a visitor feels.

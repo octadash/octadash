@@ -53,6 +53,8 @@ export interface MonitorFormValues {
   sourceId: string | null
   /** What to do when it goes down, shown on its emergency. */
   runbook: string
+  /** Sites and /health: answers slower than this (ms) count as slow; null: no line. */
+  slowMs: number | null
 }
 
 export interface MonitorFormLabels {
@@ -105,6 +107,8 @@ export interface MonitorFormLabels {
   runbook: string
   runbookHint: string
   runbookInfo: { label: string; body: string }
+  slow: string
+  slowInfo: { label: string; body: string }
   submit: string
   cancel: string
   copy: string
@@ -129,6 +133,7 @@ export function MonitorForm({
   values,
   intervals,
   timeouts,
+  slows,
   graces,
   heartbeatUrl,
   cancelHref,
@@ -141,6 +146,8 @@ export function MonitorForm({
   values: MonitorFormValues
   intervals: { value: number; label: string }[]
   timeouts: { value: number; label: string }[]
+  /** "Slow above" choices in milliseconds; 0 is "No line". */
+  slows: { value: number; label: string }[]
   graces: { value: number; label: string }[]
   heartbeatUrl: string
   cancelHref: string
@@ -454,6 +461,24 @@ export function MonitorForm({
                       ))}
                     </NativeSelect>
                   </Field>
+                  {(kind === 'site' || kind === 'health') && (
+                    <Field
+                      label={labels.slow}
+                      info={{ label: labels.slowInfo.label, body: labels.slowInfo.body }}
+                    >
+                      <NativeSelect
+                        name="slow"
+                        defaultValue={String(values.slowMs ?? 0)}
+                        className="w-36"
+                      >
+                        {slows.map((option) => (
+                          <NativeSelectOption key={option.value} value={String(option.value)}>
+                            {option.label}
+                          </NativeSelectOption>
+                        ))}
+                      </NativeSelect>
+                    </Field>
+                  )}
                   <Button
                     type="button"
                     variant="outline"

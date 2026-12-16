@@ -98,6 +98,31 @@ describe('alert text', () => {
     expect(over.body).not.toContain('What to do')
   })
 
+  it('says a monitor is slow with its line, and fast again', () => {
+    const data = {
+      name: 'API',
+      url: 'https://api.example.com/health',
+      ms: 2350,
+      threshold: 1000,
+      checks: 5,
+    }
+    const open = alertMessage([incident({ kind: 'monitor_slow', level: 'signal', data })], 'open', {
+      now: NOW,
+      locale: 'pt-BR',
+      panelUrl: 'https://octa.example.com',
+    })
+    expect(open.title).toBe('API está lento')
+    expect(open.body).toBe(
+      'Respondeu em 2.350 ms, acima do limite de 1.000 ms, 5 checagens seguidas.',
+    )
+    const back = alertMessage(
+      [incident({ kind: 'monitor_slow', level: 'signal', data, resolved_at: NOW })],
+      'resolve',
+      { now: NOW, locale: 'en', panelUrl: 'https://octa.example.com' },
+    )
+    expect(back.title).toBe('API is fast again')
+  })
+
   it('says what a runaway AI hour cost without rounding a cent away', () => {
     const message = alertMessage(
       [incident({ kind: 'cost_runaway', data: { spent: 12, normal: 0.3, times: 40 } })],

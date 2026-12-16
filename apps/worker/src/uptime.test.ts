@@ -2,7 +2,7 @@ import { createLogger } from '@octadash/core'
 import type { ActiveMonitor, MonitorStatus, UptimeCheckRow } from '@octadash/db'
 import type { CheckResult } from '@octadash/uptime'
 import { describe, expect, it } from 'vitest'
-import { type Transition, UptimeScheduler } from './uptime'
+import { type SlowEvent, type Transition, UptimeScheduler } from './uptime'
 
 const T0 = Date.parse('2026-11-28T12:00:00Z')
 
@@ -22,6 +22,7 @@ function monitor(overrides: Partial<ActiveMonitor> = {}): ActiveMonitor {
     payload: null,
     keyword: null,
     keyword_absent: false,
+    slow_ms: null,
     time_zone: 'UTC',
     status: 'unknown',
     status_since: null,
@@ -36,6 +37,7 @@ function result(up: boolean, overrides: Partial<CheckResult> = {}): CheckResult 
     up,
     status: up ? 200 : 503,
     durationMs: 120,
+    stages: { dnsMs: 4, connectMs: 20, tlsMs: 30, firstByteMs: 60 },
     error: up ? null : 'HTTP 503',
     ip: '203.0.113.7',
     finalUrl: 'https://example.com/',
@@ -63,6 +65,8 @@ function setup(
   const ports: { target: string; payload?: string | null; keyword?: string | null }[] = []
   const stream: { id: string; location: string; results: string }[] = []
   const targets: string[] = []
+  const durations: number[] = []
+  const slow: SlowEvent[] = []
   let cursor: string | null = '0'
   const scheduler = new UptimeScheduler({
     loadLocations: async () => locations,
@@ -83,10 +87,12 @@ function setup(
     },
     check: async (url, options) => {
       checks.push({ url, deep: options.deep, keyword: options.keyword })
-      return result(
-        answers.shift() ?? true,
-        options.deep ? { tls: { validTo: '', daysLeft: 20, issuer: null, trusted: true } } : {},
-      )
+      return result(answers.shift() ?? true, {
+        durationMs: durations.shift() ?? 120,
+        ...(options.deep
+          ? { tls: { validTo: '', daysLeft: 20, issuer: null, trusted: true } }
+          : {}),
+      })
     },
     readPings: async (ids) =>
       new Map(ids.flatMap((id) => (pings.has(id) ? [[id, pings.get(id) as number] as const] : []))),
@@ -105,6 +111,9 @@ function setup(
     onTransition: async (t) => {
       transitions.push(t)
     },
+    onSlow: async (event) => {
+      slow.push(event)
+    },
     isOnline: async () => online.value,
     now: () => now,
     log: createLogger('test', 'silent'),
@@ -122,6 +131,8 @@ function setup(
   return {
     scheduler,
     rows,
+    durations,
+    slow,
     transitions,
     statuses,
     pings,
@@ -161,7 +172,16 @@ describe('UptimeScheduler', () => {
     expect(t.rows.length).toBe(3)
     expect(t.checks[0]?.deep).toBe(true)
     expect(t.checks.slice(1).every((c) => !c.deep)).toBe(true)
-    expect(t.rows[0]).toMatchObject({ monitor_id: 'm1', up: 1, status_code: 200, cert_days: 20 })
+    expect(t.rows[0]).toMatchObject({
+      monitor_id: 'm1',
+      up: 1,
+      status_code: 200,
+      cert_days: 20,
+      dns_ms: 4,
+      connect_ms: 20,
+      tls_ms: 30,
+      first_byte_ms: 60,
+    })
     expect(t.transitions.map((x) => `${x.from}>${x.to}`)).toEqual(['unknown>up'])
   })
 
@@ -194,6 +214,27 @@ describe('UptimeScheduler', () => {
       'm1 down',
       'm2 down',
     ])
+  })
+
+  it('counts answers over the slow line in a row, and ends the run at a fast or failed one', async () => {
+    const t = setup([monitor({ status: 'up', slow_ms: 1000 })], [true, true, true, false])
+    t.durations.push(1500, 2200, 400)
+    await t.scheduler.reload()
+    await t.advance(11_000)
+    await t.advance(120_000)
+    expect(
+      t.slow.map((e) => (e.slow ? `slow ${e.ms} x${e.inARow}` : `back failed=${e.failed}`)),
+    ).toEqual(['slow 1500 x1', 'slow 2200 x2', 'back failed=false'])
+    // A failure after a fast answer says nothing: no run was going on.
+    expect(t.slow).toHaveLength(3)
+  })
+
+  it('without a slow line, says nothing about speed', async () => {
+    const t = setup([monitor({ status: 'up' })])
+    t.durations.push(9000, 9000)
+    await t.scheduler.reload()
+    await t.advance(130_000)
+    expect(t.slow).toEqual([])
   })
 
   it('does not go down on one or two failures', async () => {

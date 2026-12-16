@@ -15,6 +15,7 @@ import {
 import {
   type MonitorLine,
   type ProductLine,
+  type StagesDetail,
   type StateCell,
   UptimeTable,
 } from '@/components/uptime-table'
@@ -144,6 +145,32 @@ export async function UptimeBoardView({
     }
   }
   const ms = (value: number | null) => (value === null ? '–' : `${number.format(value)} ms`)
+  const stagesOf = (
+    stages: {
+      dnsMs: number | null
+      connectMs: number | null
+      tlsMs: number | null
+      firstByteMs: number | null
+    },
+    medianMs: number,
+  ): StagesDetail | undefined => {
+    const parts = (
+      [
+        ['dns', stages.dnsMs],
+        ['connect', stages.connectMs],
+        ['tls', stages.tlsMs],
+        ['firstByte', stages.firstByteMs],
+      ] as const
+    )
+      .filter(([, value]) => value !== null)
+      .map(([key, value]) => ({ label: tu(`stages.${key}`), value: ms(value) }))
+    if (parts.length === 0) return undefined
+    return {
+      title: tu('stages.title', { time: ms(medianMs) }),
+      parts,
+      open: tu('stages.open'),
+    }
+  }
   const certText = (days: number | null) => (days === null ? '–' : tu('certDays', { count: days }))
   const kindLabel = {
     site: t('kind.site'),
@@ -191,6 +218,10 @@ export async function UptimeBoardView({
           m.monitor.kind === 'heartbeat' || m.state.state === 'down'
             ? '–'
             : ms(m.stats?.medianMs ?? null),
+        stages:
+          m.state.state === 'down' || m.stats?.medianMs == null
+            ? undefined
+            : stagesOf(m.stats.stages, m.stats.medianMs),
         cert: m.monitor.kind === 'heartbeat' ? '' : certText(m.stats?.certDays ?? null),
         certWarn: (m.stats?.certDays ?? Number.POSITIVE_INFINITY) <= CERT_WARN_DAYS,
       }))

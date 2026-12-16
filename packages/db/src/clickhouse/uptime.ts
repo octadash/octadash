@@ -29,6 +29,19 @@ export interface UptimeCheckRow {
   detail?: string
   /** Where the check ran: empty for this server, an `uptime_location` id for a probe. */
   location?: string
+  /** Where its time went (see `Stages` in @octadash/uptime); null when not measured. */
+  dns_ms?: number | null
+  connect_ms?: number | null
+  tls_ms?: number | null
+  first_byte_ms?: number | null
+}
+
+/** Median time of each stage over the checks that were up, in milliseconds. */
+export interface StageMedians {
+  dnsMs: number | null
+  connectMs: number | null
+  tlsMs: number | null
+  firstByteMs: number | null
 }
 
 export async function insertUptimeChecks(client: ClickHouseClient, rows: UptimeCheckRow[]) {
@@ -48,6 +61,7 @@ export interface MonitorStats {
   lastError: string | null
   /** Days until the certificate expires, from the latest deep check. */
   certDays: number | null
+  stages: StageMedians
 }
 
 interface StatsRow {
@@ -60,7 +74,14 @@ interface StatsRow {
   last_up: number | null
   last_error: string | null
   cert_days: number | null
+  dns_ms: number | null
+  connect_ms: number | null
+  tls_ms: number | null
+  first_byte_ms: number | null
 }
+
+const median = (value: number | null) =>
+  value === null || Number.isNaN(value) ? null : Math.round(value)
 
 /**
  * Uptime, response time and the last state of each monitor over the last
@@ -87,7 +108,11 @@ export async function monitorStats(
         max(timestamp) AS last_at,
         argMax(up, timestamp) AS last_up,
         argMax(error, timestamp) AS last_error,
-        argMaxIf(cert_days, timestamp, cert_days IS NOT NULL) AS cert_days
+        argMaxIf(cert_days, timestamp, cert_days IS NOT NULL) AS cert_days,
+        quantileIf(0.5)(dns_ms, up = 1 AND dns_ms IS NOT NULL) AS dns_ms,
+        quantileIf(0.5)(connect_ms, up = 1 AND connect_ms IS NOT NULL) AS connect_ms,
+        quantileIf(0.5)(tls_ms, up = 1 AND tls_ms IS NOT NULL) AS tls_ms,
+        quantileIf(0.5)(first_byte_ms, up = 1 AND first_byte_ms IS NOT NULL) AS first_byte_ms
       FROM uptime_checks
       WHERE org_id = {org:UUID}
         AND location = ''
@@ -115,6 +140,12 @@ export async function monitorStats(
       lastUp: row.last_up === null ? null : row.last_up === 1,
       lastError: row.last_error || null,
       certDays: row.cert_days,
+      stages: {
+        dnsMs: median(row.dns_ms),
+        connectMs: median(row.connect_ms),
+        tlsMs: median(row.tls_ms),
+        firstByteMs: median(row.first_byte_ms),
+      },
     })
   }
   return stats

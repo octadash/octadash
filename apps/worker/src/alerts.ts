@@ -123,7 +123,7 @@ import {
   type PageReader,
   subdomainFindings,
 } from './subdomains'
-import type { Transition } from './uptime'
+import type { SlowEvent, Transition } from './uptime'
 
 export const ALERT_QUEUES = {
   /** Sends what is due. Woken when an incident opens or closes, and every minute as a safety net. */
@@ -422,6 +422,44 @@ export function createAlerts(deps: AlertsDeps) {
       }
     }
     await tell([monitor.org_id], 'monitors')
+  }
+
+  /**
+   * The uptime scheduler calls this for each answer over a monitor's slow
+   * line, and for the first one back under it (or that failed).
+   */
+  async function onSlow(event: SlowEvent) {
+    const { monitor, at } = event
+    const dedupeKey = `monitor:${monitor.id}:slow`
+    if (event.slow) {
+      const rule = await ruleFor(deps.db, monitor.org_id, monitor.project_id, 'monitor_slow')
+      if (rule.level === 'off' || event.inARow < Math.max(1, rule.params.checks ?? 5)) return
+      const incident = await openIncident(deps.db, {
+        orgId: monitor.org_id,
+        projectId: monitor.project_id,
+        monitorId: monitor.id,
+        kind: 'monitor_slow',
+        dedupeKey,
+        data: {
+          name: monitor.name,
+          url: monitor.url,
+          ms: event.ms,
+          threshold: monitor.slow_ms,
+          checks: event.inARow,
+        },
+        at,
+      })
+      if (incident) {
+        await wake(incident.notify_after)
+        await tell([monitor.org_id], 'incidents')
+      }
+      return
+    }
+    // Down is its own emergency: "fast again" would be false, so it ends quietly.
+    if (await resolveIncident(deps.db, dedupeKey, at, { silent: event.failed })) {
+      if (!event.failed) await wake()
+      await tell([monitor.org_id], 'incidents')
+    }
   }
 
   /**
@@ -1844,6 +1882,7 @@ export function createAlerts(deps: AlertsDeps) {
 
   return {
     onTransition,
+    onSlow,
     notify,
     onNewIssues,
     checkCerts,

@@ -11,6 +11,7 @@ import {
   deleteSource,
   getMonitor,
   getOrganizationSettings,
+  isSlowMs,
   listGroups,
   listOrgMonitors,
   listProjects,
@@ -26,6 +27,7 @@ import {
   setSourceRateLimit,
   setSourceRules,
   setSourceVisitorMode,
+  slowKind,
   stopOldKey,
   updateGroup,
   updateMonitor,
@@ -172,6 +174,7 @@ const monitorView = (m: NonNullable<Awaited<ReturnType<typeof getMonitor>>>) => 
     ...(m.keyword ? { keyword: m.keyword, keywordAbsent: m.keyword_absent } : {}),
     paused: m.paused,
     ...(m.runbook ? { runbook: m.runbook } : {}),
+    ...(m.slow_ms ? { slowMs: m.slow_ms } : {}),
     ...(m.heartbeat_token ? { heartbeatUrl: `${ingest}/o/v1/hb/${m.heartbeat_token}` } : {}),
   }
 }
@@ -225,6 +228,15 @@ const grace = z
   .max(86_400)
   .optional()
   .describe('Heartbeats: seconds of delay allowed before it counts as late. 1800 by default.')
+const slowMs = z
+  .number()
+  .int()
+  .min(0)
+  .max(60_000)
+  .optional()
+  .describe(
+    'Sites and /health: answers slower than this many milliseconds (100 to 60000) count as slow; several in a row raise "Monitor slow" (rule monitor_slow). 0 removes the line.',
+  )
 const runbook = z
   .string()
   .max(4000)
@@ -232,6 +244,14 @@ const runbook = z
   .describe(
     'What to do when it goes down: shown on its emergency and in the first message, over the rule\'s runbook. Plain text. "" removes it.',
   )
+/** The slow line as given: undefined keeps it, 0 removes it. */
+function slowOf(value: unknown, kind: string): number | null | undefined {
+  if (value === undefined) return undefined
+  if (value === 0) return null
+  if (!slowKind(kind)) throw new Error('Only sites and /health monitors have a slow line.')
+  if (!isSlowMs(value)) throw new Error('slow_ms is 0 or from 100 to 60000 milliseconds.')
+  return value
+}
 /** The runbook as given: undefined keeps it, "" removes it. */
 function runbookOf(value: unknown): string | null | undefined {
   if (value === undefined) return undefined
@@ -689,6 +709,7 @@ export const SETUP_TOOLS: Tool[] = [
       cron,
       source: z.string().optional().describe('Optional: the source of this product it checks.'),
       runbook,
+      slow_ms: slowMs,
     }),
     writes: true,
     async run(input, { orgId }) {
@@ -730,6 +751,7 @@ export const SETUP_TOOLS: Tool[] = [
         keyword: checks.keyword ?? null,
         keywordAbsent: checks.keywordAbsent ?? false,
         runbook: runbookOf(input.runbook) ?? null,
+        slowMs: slowOf(input.slow_ms, kind) ?? null,
       })
       if (!monitor) throw new Error('The product is gone.')
       await setProjectArea(db, orgId, project.id, 'uptime', 'set_up')
@@ -746,7 +768,7 @@ export const SETUP_TOOLS: Tool[] = [
     needs: [['monitors', 'write']],
     title: 'Change a monitor',
     description:
-      'Changes what was given and keeps the rest: name, address (url, or host and port for TCP and UDP), payload, keyword ("" removes it), interval, timeout, grace, the heartbeat schedule (daily_at or cron; every_interval: true goes back to an interval), the runbook ("" removes it), or pauses it. The kind is fixed.',
+      'Changes what was given and keeps the rest: name, address (url, or host and port for TCP and UDP), payload, keyword ("" removes it), interval, timeout, grace, the heartbeat schedule (daily_at or cron; every_interval: true goes back to an interval), the runbook ("" removes it), the slow line (slow_ms; 0 removes it), or pauses it. The kind is fixed.',
     input: z.object({
       monitor: monitorInput,
       product: z.string().optional().describe('Product slug or name, when the name is not unique.'),
@@ -769,6 +791,7 @@ export const SETUP_TOOLS: Tool[] = [
         .describe('Heartbeats: drop the schedule, expect a beat every interval.'),
       paused: z.boolean().optional().describe('true pauses the checks, false resumes them.'),
       runbook,
+      slow_ms: slowMs,
     }),
     writes: true,
     async run(input, { orgId }) {
@@ -815,6 +838,7 @@ export const SETUP_TOOLS: Tool[] = [
         schedule,
         paused: input.paused as boolean | undefined,
         runbook: runbookOf(input.runbook),
+        slowMs: slowOf(input.slow_ms, kind),
         ...checks,
       })
       if (!updated) throw new Error('The monitor is gone.')

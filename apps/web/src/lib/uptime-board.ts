@@ -58,6 +58,8 @@ export interface BoardMonitor {
   grace_seconds: number
   schedule: string | null
   updated_at: Date
+  /** The monitor's own slow line in ms; without one, "slow" is a guess from its usual time. */
+  slow_ms?: number | null
 }
 
 export interface MonitorNumbers {
@@ -101,10 +103,12 @@ export function monitorState(
   }
   if (monitor.status === 'unknown' || numbers.lastAt === null) return { state: 'waiting' }
   const { recentMedianMs: recent, periodMedianMs: usual } = numbers
+  const line = monitor.slow_ms ?? null
   if (
     recent !== null &&
-    recent >= SLOW_MIN_MS &&
-    (usual === null || recent >= usual * SLOW_FACTOR)
+    (line !== null
+      ? recent >= line
+      : recent >= SLOW_MIN_MS && (usual === null || recent >= usual * SLOW_FACTOR))
   ) {
     return { state: 'slow', medianMs: recent }
   }
