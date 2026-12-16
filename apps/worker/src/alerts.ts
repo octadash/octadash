@@ -1,8 +1,10 @@
 import { decryptSecret, type Logger, uuidv7 } from '@octadash/core'
 import {
   type ActiveMonitor,
+  aiDayCosts,
   assignMonitoredSubdomains,
   type ChannelRow,
+  chargeTraffic,
   claimPendingIncidents,
   closeNotices,
   closeStaleMonitorIncidents,
@@ -13,10 +15,13 @@ import {
   type createClickHouse,
   crosses,
   currencyDigits,
+  customerHash,
+  customerRevenueDays,
   type Db,
   deployAt,
   diskTrends,
   domainProofsDue,
+  endedSubscriptions,
   errorRates,
   errorTotals,
   eventAlertValues,
@@ -31,6 +36,7 @@ import {
   inactiveWeeks,
   incidentKeyUsed,
   isProductionEnvironment,
+  issueAccounts,
   issueHeads,
   issuesFirstSeen,
   keyEventRates,
@@ -66,6 +72,7 @@ import {
   PROOF_PREFIX,
   pageviewNormals,
   parseLogQuery,
+  paymentDays,
   paymentRates,
   periodOf,
   personTargets,
@@ -108,6 +115,15 @@ import type { LivePublisher, LiveTopic, ServicesHeardStore } from '@octadash/que
 import { fetchHeaders, lookForProof, probeTls } from '@octadash/uptime'
 import type { PgBoss } from 'pg-boss'
 import { type AlertEvent, alertLocale, alertMessage } from './alert-text'
+import {
+  addDays,
+  aiOutgrowsRevenue,
+  CHARGE_SPAN_DEFAULT,
+  chargeSpan,
+  churnAfterErrors,
+  quietCharges,
+  weekOf,
+} from './money-signals'
 import { escalate } from './oncall'
 import { personTopicOf, planPersonal, sendToPerson } from './person-alerts'
 import {
@@ -1328,6 +1344,318 @@ export function createAlerts(deps: AlertsDeps) {
   }
 
   /**
+   * "Visits but no charges": no charge at all in the last `quiet` hours while
+   * page views kept their pace (see `quietCharges`). Each span in use is read
+   * once for every product.
+   */
+  async function checkChargeTraffic() {
+    const at = now()
+    const [open, saved] = await Promise.all([
+      listOpenIncidentKeys(deps.db, 'traffic_no_charges'),
+      deps.db
+        .selectFrom('alert_rule')
+        .select('params')
+        .where('kind', '=', 'traffic_no_charges')
+        .execute(),
+    ])
+    const spans = new Set<number>([CHARGE_SPAN_DEFAULT])
+    for (const row of saved) {
+      const quiet = (row.params as Record<string, number> | null)?.quiet
+      if (typeof quiet === 'number') spans.add(chargeSpan({ quiet }))
+    }
+    const bySpan = new Map<number, Awaited<ReturnType<typeof chargeTraffic>>>()
+    for (const span of spans) bySpan.set(span, await chargeTraffic(deps.clickhouse, at, span))
+    const keyOf = (projectId: string) => `money:${projectId}:charges:traffic`
+    const openKeys = new Set(open.map((row) => row.dedupe_key))
+    const products = new Map<string, string>()
+    for (const rows of bySpan.values()) for (const r of rows) products.set(r.projectId, r.orgId)
+    const changed = new Set<string>()
+    const seen = new Set<string>()
+    for (const [projectId, orgId] of products) {
+      const key = keyOf(projectId)
+      const rule = await ruleFor(deps.db, orgId, projectId, 'traffic_no_charges')
+      const span = chargeSpan(rule.params)
+      const row = bySpan.get(span)?.find((r) => r.projectId === projectId)
+      if (!row) continue
+      seen.add(key)
+      const judged = quietCharges(row, rule.params)
+      const quiet = rule.level !== 'off' && judged.quiet
+      if (quiet && !openKeys.has(key)) {
+        const opened = await openIncident(deps.db, {
+          orgId,
+          projectId,
+          kind: 'traffic_no_charges',
+          dedupeKey: key,
+          data: {
+            hours: span,
+            views: row.views,
+            usualViews: Math.round(judged.usualViews),
+            expected: Math.round(judged.expected * 10) / 10,
+          },
+          at,
+        })
+        if (opened) changed.add(orgId)
+      } else if (!quiet && openKeys.has(key)) {
+        if (await resolveIncident(deps.db, key, at)) changed.add(orgId)
+      }
+    }
+    for (const row of open) {
+      if (!seen.has(row.dedupe_key) && (await resolveIncident(deps.db, row.dedupe_key, at)))
+        changed.add(row.org_id)
+    }
+    if (changed.size > 0) {
+      await wake()
+      await tell(changed, 'incidents')
+    }
+  }
+
+  /** Every product, by organization, for the daily diagnoses. */
+  async function productsByOrg() {
+    const rows = await deps.db.selectFrom('project').select(['id', 'org_id']).execute()
+    const byOrg = new Map<string, string[]>()
+    for (const r of rows) byOrg.set(r.org_id, [...(byOrg.get(r.org_id) ?? []), r.id])
+    return byOrg
+  }
+
+  /**
+   * "Cancellations after errors": the paid subscriptions that ended in the
+   * last 7 days, against the customers the product's errors hit in the last
+   * 4 weeks (the `customer` tag, matched to the gateway's customer the way
+   * Errors marks paying customers). See `churnAfterErrors`. Daily.
+   */
+  async function checkChurnAfterErrors() {
+    const at = now()
+    const day = 86_400_000
+    const [byOrg, open] = await Promise.all([
+      productsByOrg(),
+      listOpenIncidentKeys(deps.db, 'churn_after_errors'),
+    ])
+    const keyOf = (projectId: string) => `money:${projectId}:churn:errors`
+    const openKeys = new Set(open.map((row) => row.dedupe_key))
+    const changed = new Set<string>()
+    const seen = new Set<string>()
+    for (const [orgId, projectIds] of byOrg) {
+      const ended = await endedSubscriptions(deps.clickhouse, {
+        orgId,
+        projectIds,
+        from: new Date(at.getTime() - 7 * day),
+        to: at,
+      })
+      const leaving = [...new Set(ended.map((e) => e.projectId))]
+      if (leaving.length === 0) continue
+      const [hits, revenue] = await Promise.all([
+        issueAccounts(
+          deps.clickhouse,
+          { orgId, projectIds: leaving, from: new Date(at.getTime() - 28 * day), to: at },
+          null,
+          1000,
+        ),
+        customerRevenueDays(
+          deps.clickhouse,
+          { orgId, projectIds: leaving, from: new Date(at.getTime() - 90 * day), to: at },
+          'UTC',
+        ),
+      ])
+      for (const projectId of leaving) {
+        const key = keyOf(projectId)
+        seen.add(key)
+        const rule = await ruleFor(deps.db, orgId, projectId, 'churn_after_errors')
+        const gone = ended.filter((e) => e.projectId === projectId)
+        const connections = new Set(gone.map((e) => e.connectionId))
+        const paying = new Set<string>()
+        for (const r of revenue)
+          if (r.projectId === projectId && r.amount > 0) {
+            paying.add(r.customer)
+            connections.add(r.connectionId)
+          }
+        // Each customer the errors hit, hashed as each gateway keeps it, and its issues.
+        const issuesOf = new Map<string, Set<string>>()
+        for (const h of hits) {
+          if (h.projectId !== projectId) continue
+          for (const connectionId of connections) {
+            const hash = customerHash(connectionId, h.account)
+            const set = issuesOf.get(hash) ?? new Set<string>()
+            set.add(h.issueId)
+            issuesOf.set(hash, set)
+          }
+        }
+        const customers = new Set(gone.map((e) => e.customer))
+        const hitGone = [...customers].filter((c) => issuesOf.has(c))
+        const judged = churnAfterErrors(
+          {
+            ended: customers.size,
+            endedHit: hitGone.length,
+            paying: paying.size,
+            payingHit: [...paying].filter((c) => issuesOf.has(c)).length,
+          },
+          rule.params,
+        )
+        const churned = rule.level !== 'off' && judged.churned
+        if (churned && !openKeys.has(key)) {
+          // The issues that hit the most of those who left, first.
+          const count = new Map<string, number>()
+          for (const c of hitGone)
+            for (const issue of issuesOf.get(c) ?? []) count.set(issue, (count.get(issue) ?? 0) + 1)
+          const top = [...count].sort((a, b) => b[1] - a[1]).slice(0, 3)
+          const named = top.length
+            ? await deps.db
+                .selectFrom('error_issue')
+                .select(['id', 'type', 'value'])
+                .where(
+                  'id',
+                  'in',
+                  top.map(([id]) => id),
+                )
+                .execute()
+            : []
+          const opened = await openIncident(deps.db, {
+            orgId,
+            projectId,
+            kind: 'churn_after_errors',
+            dedupeKey: key,
+            data: {
+              count: customers.size,
+              hit: hitGone.length,
+              percent: judged.percent,
+              usualPercent: judged.usualPercent,
+              issues: top.map(([id, customers]) => {
+                const issue = named.find((n) => n.id === id)
+                return {
+                  id,
+                  type: issue?.type ?? '',
+                  value: (issue?.value ?? '').slice(0, 200),
+                  count: customers,
+                }
+              }),
+            },
+            at,
+          })
+          if (opened) changed.add(orgId)
+        } else if (!churned && openKeys.has(key)) {
+          if (await resolveIncident(deps.db, key, at)) changed.add(orgId)
+        }
+      }
+    }
+    for (const row of open) {
+      if (!seen.has(row.dedupe_key) && (await resolveIncident(deps.db, row.dedupe_key, at)))
+        changed.add(row.org_id)
+    }
+    if (changed.size > 0) {
+      await wake()
+      await tell(changed, 'incidents')
+    }
+  }
+
+  /**
+   * "AI cost growing faster than revenue": each product's AI calls (what the
+   * app reported, priced) and revenue (paid less refunded, in the
+   * organization's currency) of the last 7 whole days against the weekly
+   * average of the 4 weeks before. See `aiOutgrowsRevenue`. Daily.
+   */
+  async function checkAiRevenue() {
+    const at = now()
+    const [byOrg, open] = await Promise.all([
+      productsByOrg(),
+      listOpenIncidentKeys(deps.db, 'ai_outgrows_revenue'),
+    ])
+    const keyOf = (projectId: string) => `money:${projectId}:ai:revenue`
+    const openKeys = new Set(open.map((row) => row.dedupe_key))
+    const changed = new Set<string>()
+    const seen = new Set<string>()
+    for (const [orgId, projectIds] of byOrg) {
+      const settings = await getOrganizationSettings(deps.db, orgId)
+      const today = dayIn(at, settings.timeZone)
+      const first = addDays(today, -35)
+      // A day early: the rows are days in the organization's time zone.
+      const scope = {
+        orgId,
+        projectIds,
+        from: new Date(Date.parse(`${first}T00:00:00Z`) - 86_400_000),
+        to: at,
+      }
+      const ai = await aiDayCosts(deps.clickhouse, scope, settings.timeZone)
+      if (ai.length === 0) continue
+      const withAi = [...new Set(ai.map((r) => r.projectId))]
+      const [payments, rates] = await Promise.all([
+        paymentDays(deps.clickhouse, { ...scope, projectIds: withAi }, settings.timeZone),
+        fxRates(deps.db, first, today),
+      ])
+      const weeks = new Map<
+        string,
+        { ai: number; aiBefore: number; revenue: number; revenueBefore: number }
+      >()
+      const of = (projectId: string) => {
+        const w = weeks.get(projectId) ?? { ai: 0, aiBefore: 0, revenue: 0, revenueBefore: 0 }
+        weeks.set(projectId, w)
+        return w
+      }
+      for (const r of ai) {
+        const which = weekOf(r.day, today)
+        if (which === 'week') of(r.projectId).ai += r.cost
+        else if (which === 'before') of(r.projectId).aiBefore += r.cost
+      }
+      for (const p of payments) {
+        const which = weekOf(p.day, today)
+        if (!which) continue
+        const net =
+          convertMinor(p.paid - p.refunded, p.currency, settings.currency, p.day, rates, true) ?? 0
+        if (which === 'week') of(p.projectId).revenue += net
+        else of(p.projectId).revenueBefore += net
+      }
+      for (const [projectId, week] of weeks) {
+        const key = keyOf(projectId)
+        seen.add(key)
+        const rule = await ruleFor(deps.db, orgId, projectId, 'ai_outgrows_revenue')
+        const judged = aiOutgrowsRevenue(week, rule.params)
+        const outgrows = rule.level !== 'off' && judged.outgrows
+        if (outgrows && !openKeys.has(key)) {
+          // The week's AI cost in the organization's currency, for its share of revenue.
+          const aiMinor = convertMinor(
+            Math.round(week.ai * 10 ** currencyDigits('USD')),
+            'USD',
+            settings.currency,
+            today,
+            rates,
+            true,
+          )
+          const opened = await openIncident(deps.db, {
+            orgId,
+            projectId,
+            kind: 'ai_outgrows_revenue',
+            dedupeKey: key,
+            data: {
+              // US dollars as they are: never rounded.
+              aiWeek: week.ai,
+              aiUsual: judged.aiUsual,
+              percent: judged.aiRise,
+              revenueRise: judged.revenueRise,
+              revenue: Math.round(week.revenue),
+              revenueUsual: Math.round(judged.revenueUsual),
+              currency: settings.currency,
+              share:
+                aiMinor !== null && week.revenue > 0
+                  ? Math.round((aiMinor / week.revenue) * 1000) / 10
+                  : null,
+            },
+            at,
+          })
+          if (opened) changed.add(orgId)
+        } else if (!outgrows && openKeys.has(key)) {
+          if (await resolveIncident(deps.db, key, at)) changed.add(orgId)
+        }
+      }
+    }
+    for (const row of open) {
+      if (!seen.has(row.dedupe_key) && (await resolveIncident(deps.db, row.dedupe_key, at)))
+        changed.add(row.org_id)
+    }
+    if (changed.size > 0) {
+      await wake()
+      await tell(changed, 'incidents')
+    }
+  }
+
+  /**
    * "New issue": one notice per issue seen for the first time, for products
    * whose rule sends it (off by default). The notice goes out with the next
    * message run and closes itself.
@@ -2267,6 +2595,9 @@ export function createAlerts(deps: AlertsDeps) {
     checkDeploySignups,
     checkDeploySecurity,
     checkSignupTraffic,
+    checkChargeTraffic,
+    checkChurnAfterErrors,
+    checkAiRevenue,
     checkKeyEvents,
     checkServices,
     checkLogAlerts,
@@ -2362,11 +2693,20 @@ export async function registerAlertJobs(boss: PgBoss, alerts: Alerts, log: Logge
   await boss.schedule(ALERT_QUEUES.inactive, '23 6 * * *')
   await boss.work(ALERT_QUEUES.inactive, async () => {
     await alerts.checkInactive().catch((err) => log.warn({ err }, 'inactive people check failed'))
+    await alerts
+      .checkChurnAfterErrors()
+      .catch((err) => log.warn({ err }, 'cancellations after errors check failed'))
+    await alerts
+      .checkAiRevenue()
+      .catch((err) => log.warn({ err }, 'AI cost against revenue check failed'))
   })
   await boss.createQueue(ALERT_QUEUES.pageviews)
   await boss.schedule(ALERT_QUEUES.pageviews, '13 * * * *')
   await boss.work(ALERT_QUEUES.pageviews, async () => {
     await alerts.checkPageviews().catch((err) => log.warn({ err }, 'page views check failed'))
+    await alerts
+      .checkChargeTraffic()
+      .catch((err) => log.warn({ err }, 'visits without charges check failed'))
   })
   await boss.createQueue(ALERT_QUEUES.disks)
   await boss.schedule(ALERT_QUEUES.disks, '17,47 * * * *')

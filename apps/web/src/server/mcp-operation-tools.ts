@@ -300,6 +300,11 @@ export const OPERATION_TOOLS: Tool[] = [
           'after',
           'span',
           'traffic',
+          'quiet',
+          'usual',
+          'cancels',
+          'hit',
+          'weekly',
         ].includes(key)
           ? 1
           : 0

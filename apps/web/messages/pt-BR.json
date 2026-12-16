@@ -412,6 +412,9 @@
         "deploy_signups": "Menos cadastros depois do deploy de “{name}”",
         "deploy_security": "Achados de segurança novos depois do deploy de “{name}”",
         "traffic_no_signups": "Visitas sem cadastro",
+        "traffic_no_charges": "Visitas sem cobrança",
+        "churn_after_errors": "Cancelamentos depois de erros",
+        "ai_outgrows_revenue": "Custo de IA crescendo mais que a receita",
         "security_critical": "Problemas novos de segurança críticos",
         "security_high": "Problemas novos de segurança altos",
         "security_medium": "Problemas novos de segurança médios",
@@ -1007,7 +1010,17 @@
       "span": "Horas",
       "spanUnit": "horas sem cadastro",
       "traffic": "Tráfego pelo menos",
-      "trafficUnit": "% das visualizações normais"
+      "trafficUnit": "% das visualizações normais",
+      "quiet": "Horas",
+      "quietUnit": "horas sem cobrança",
+      "usual": "Pelo menos",
+      "usualUnit": "cobranças normalmente nessas horas",
+      "cancels": "Pelo menos",
+      "cancelsUnit": "assinaturas pagas terminadas em 7 dias",
+      "hit": "Com erros",
+      "hitUnit": "% delas, e o dobro da parte dos clientes pagantes",
+      "weekly": "Pelo menos",
+      "weeklyUnit": "dólares de IA em 7 dias"
     },
     "allChannels": "Todos os canais",
     "noChannels": "Nenhum canal ainda. Sem canal, a emergência aparece só no painel.",
@@ -1099,6 +1112,21 @@
         "title": "Visitas sem cadastro",
         "body": "Nenhum cadastro em um produto nas últimas horas enquanto as visualizações seguiram no ritmo de sempre.",
         "info": "Sinal por padrão. Lido a cada hora: o normal é as mesmas horas dos 7 dias anteriores. Produtos com poucos cadastros nessas horas ficam de fora. Tráfego normal com zero cadastro costuma ser formulário, botão ou API de cadastro quebrados, então pode chegar antes de Cadastros caíram. Acaba com o primeiro cadastro, ou quando o tráfego também cai."
+      },
+      "traffic_no_charges": {
+        "title": "Visitas sem cobrança",
+        "body": "Nenhuma cobrança em um produto nas últimas horas, nem uma que falhou, enquanto as visualizações seguiram no ritmo normal.",
+        "info": "Um sinal por padrão. Lido a cada hora: o normal são as mesmas horas dos 7 dias anteriores, e produtos com poucas cobranças nessas horas ficam de fora. Pessoas chegam e ninguém alcança o gateway, então o checkout, o botão dele ou a conexão de pagamento podem estar quebrados; cobranças que falham têm a própria emergência, Pagamentos falhando. Renovações também contam, então um produto vendido só por assinatura precisa de renovações suficientes nessas horas. Termina com a próxima cobrança, ou quando o tráfego também cai."
+      },
+      "churn_after_errors": {
+        "title": "Cancelamentos depois de erros",
+        "body": "A maior parte das assinaturas pagas que terminaram nesta semana era de clientes atingidos pelos erros do produto, muito mais que os clientes pagantes em geral.",
+        "info": "Um sinal por padrão, lido uma vez por dia. Precisa que o app diga o cliente nos erros (a tag customer, o mesmo id que o gateway usa), como Erros faz para marcar clientes pagantes. Olha as assinaturas que terminaram nos últimos 7 dias por escolha do cliente (pagamento que falhou fica de fora) e os erros das últimas 4 semanas. Só abre quando essa parte também é pelo menos o dobro da parte dos clientes pagantes atingidos, porque erros que atingem todo mundo não dizem nada. Os erros podem ter feito eles saírem; o Octadash nunca diz que fizeram. Mostra os erros que mais atingiram quem saiu e termina quando deixa de valer."
+      },
+      "ai_outgrows_revenue": {
+        "title": "Custo de IA crescendo mais que a receita",
+        "body": "As chamadas de IA de um produto custaram muito mais nesta semana que em uma semana normal, enquanto a receita cresceu menos da metade disso, ou caiu.",
+        "info": "Um sinal por padrão, lido uma vez por dia. O custo de IA é o que o app informou das chamadas de modelo (Custos), em dólares; a receita é o que Dinheiro recebeu menos reembolsos, na sua moeda. Os dois comparam os últimos 7 dias inteiros com a média semanal das 4 semanas anteriores, e só entram produtos com os dois nessas semanas. A margem pode estar encolhendo: um prompt, um modelo ou um recurso que chama mais vezes pode estar por trás. Termina quando deixa de valer."
       },
       "pageviews_dropped": {
         "title": "Visualizações caíram",
@@ -1650,6 +1678,9 @@
       "deploy_signups": "{product} · menos cadastros depois do deploy de {name}",
       "deploy_security": "{product} · achados de segurança novos depois do deploy de {name}",
       "traffic_no_signups": "{product} · visitas sem cadastro",
+      "traffic_no_charges": "{product} · visitas sem cobrança",
+      "churn_after_errors": "{product} · cancelamentos depois de erros",
+      "ai_outgrows_revenue": "{product} · custo de IA crescendo mais que a receita",
       "security_critical": "{product} · {count, plural, one {# problema novo de segurança crítico} other {# problemas novos de segurança críticos}}",
       "security_high": "{product} · {count, plural, one {# problema novo de segurança alto} other {# problemas novos de segurança altos}}",
       "security_medium": "{product} · {count, plural, one {# problema novo de segurança médio} other {# problemas novos de segurança médios}}",
@@ -1687,6 +1718,9 @@
       "deploySignups": "{count, plural, one {# cadastro} other {# cadastros}} {hours, plural, one {na hora} other {nas # horas}} depois que o deploy de {name} entrou no ar; cerca de {expected, number} nas mesmas horas dos 7 dias anteriores. O deploy pode ter quebrado o cadastro. Fecha quando os cadastros voltam, quando outro deploy entra no ar, ou depois de um dia.",
       "deploySecurity": "{count, plural, one {# achado crítico ou alto visto} other {# achados críticos ou altos vistos}} pela primeira vez até um dia depois que o deploy de {name} entrou no ar. O deploy pode ter exposto. Fecha quando forem corrigidos ou aceitos como risco.",
       "trafficNoSignups": "Nenhum cadastro {hours, plural, one {na última hora} other {nas últimas # horas}}, com {views, number} visualizações (o normal é cerca de {usual, number}). Eram esperados cerca de {expected, number} cadastros. O cadastro pode estar quebrado: teste o formulário, o botão e a API dele. Acaba no próximo cadastro.",
+      "trafficNoCharges": "Nenhuma cobrança {hours, plural, one {na última hora} other {nas últimas # horas}}, nem uma que falhou, com {views, number} visualizações (o normal é cerca de {usual, number}). Eram esperadas cerca de {expected, number} cobranças. O checkout ou a conexão de pagamento pode estar quebrado: teste uma compra e confira a conexão do gateway em Dinheiro. Termina com a próxima cobrança.",
+      "churnErrors": "{hit, number} {count, plural, one {do # cliente} other {dos # clientes}} cuja assinatura paga terminou nos últimos 7 dias ({percent}%) tiveram erros do produto nas 4 semanas anteriores; entre os clientes pagantes, {usual}%. Os erros podem ter feito eles saírem. Termina quando deixa de valer.",
+      "aiRevenue": "As chamadas de IA custaram {ai} nos últimos 7 dias, {usual} em uma semana normal ({rise}% a mais), enquanto a receita variou {revenueRise}% em relação a uma semana normal{share, select, none {} other {; a IA é {share}% dela}}. A margem pode estar encolhendo: veja em Custos o modelo ou recurso por trás. Termina quando deixa de valer.",
       "serviceSilentFixed": "Nada de {service} desde {time}: nenhum log, trace ou métrica, e ele está ajustado para avisar depois de {minutes} min sem dados. Fecha sozinha quando ele voltar a enviar.",
       "security": "As checagens diárias acharam {count, plural, one {este problema} other {estes problemas}}. Fecha sozinho quando cada um for corrigido (a próxima checagem vê) ou aceito como risco em Segurança.",
       "manual": "{by} abriu à mão. Só acaba quando alguém encerrar.",
@@ -1807,6 +1841,9 @@
       "deploy_signups": "{product} · menos cadastros depois do deploy de {name}",
       "deploy_security": "{product} · achados de segurança novos depois do deploy de {name}",
       "traffic_no_signups": "{product} · visitas sem cadastro",
+      "traffic_no_charges": "{product} · visitas sem cobrança",
+      "churn_after_errors": "{product} · cancelamentos depois de erros",
+      "ai_outgrows_revenue": "{product} · custo de IA crescendo mais que a receita",
       "security_critical": "{product} · problemas novos de segurança críticos resolvidos",
       "security_high": "{product} · problemas novos de segurança altos resolvidos",
       "security_medium": "{product} · problemas novos de segurança médios resolvidos",
@@ -1840,6 +1877,10 @@
     "findings": {
       "title": "O que as checagens acharam",
       "all": "Todos os achados de segurança de {product}"
+    },
+    "churn": {
+      "title": "Erros que atingiram quem saiu",
+      "customers": "{count, plural, one {# cliente que saiu} other {# clientes que saíram}}"
     }
   },
   "strip": {
@@ -1870,6 +1911,9 @@
       "deploy_signups": "{product}: menos cadastros depois do deploy de {name}",
       "deploy_security": "{product}: achados de segurança novos depois do deploy de {name}",
       "traffic_no_signups": "{product}: visitas sem cadastro",
+      "traffic_no_charges": "{product}: visitas sem cobrança",
+      "churn_after_errors": "{product}: cancelamentos depois de erros",
+      "ai_outgrows_revenue": "{product}: custo de IA crescendo mais que a receita",
       "security_critical": "{product}: {count, plural, one {# problema novo de segurança crítico} other {# problemas novos de segurança críticos}}",
       "security_high": "{product}: {count, plural, one {# problema novo de segurança alto} other {# problemas novos de segurança altos}}",
       "security_medium": "{product}: {count, plural, one {# problema novo de segurança médio} other {# problemas novos de segurança médios}}",
@@ -1903,6 +1947,9 @@
       "deploy_signups": "{product} cadastros depois do deploy",
       "deploy_security": "{product} achados depois do deploy",
       "traffic_no_signups": "{product} sem cadastro",
+      "traffic_no_charges": "{product} sem cobrança",
+      "churn_after_errors": "{product} cancelamentos",
+      "ai_outgrows_revenue": "{product} custo de IA",
       "security_critical": "{product} segurança",
       "security_high": "{product} segurança",
       "security_medium": "{product} segurança",
@@ -1936,6 +1983,9 @@
       "deploy_signups": "O deploy pode ter quebrado o cadastro",
       "deploy_security": "O deploy pode ter exposto",
       "traffic_no_signups": "Nenhum cadastro em {hours} h, tráfego normal",
+      "traffic_no_charges": "Nenhuma cobrança em {hours} h, tráfego normal",
+      "churn_after_errors": "{hit} de {count} que saíram tiveram erros",
+      "ai_outgrows_revenue": "IA subiu {percent}%, receita não",
       "security_critical": "{count, plural, one {# problema crítico} other {# problemas críticos}} achados pelas checagens de segurança",
       "security_high": "{count, plural, one {# problema alto} other {# problemas altos}} achados pelas checagens de segurança",
       "security_medium": "{count, plural, one {# problema médio} other {# problemas médios}} achados pelas checagens de segurança",
@@ -1969,6 +2019,9 @@
       "deploy_signups": "O deploy pode ter quebrado o cadastro",
       "deploy_security": "O deploy pode ter exposto",
       "traffic_no_signups": "Nenhum cadastro em {hours} h, tráfego normal",
+      "traffic_no_charges": "Nenhuma cobrança em {hours} h, tráfego normal",
+      "churn_after_errors": "{hit} de {count} que saíram tiveram erros",
+      "ai_outgrows_revenue": "IA subiu {percent}%, receita não",
       "security_critical": "{count, plural, one {# problema crítico} other {# problemas críticos}} achados pelas checagens de segurança",
       "security_high": "{count, plural, one {# problema alto} other {# problemas altos}} achados pelas checagens de segurança",
       "security_medium": "{count, plural, one {# problema médio} other {# problemas médios}} achados pelas checagens de segurança",
@@ -2002,6 +2055,9 @@
       "deploy_signups": "Cadastros depois do deploy",
       "deploy_security": "Achados depois do deploy",
       "traffic_no_signups": "Visitas sem cadastro",
+      "traffic_no_charges": "Visitas sem cobrança",
+      "churn_after_errors": "Cancelamentos depois de erros",
+      "ai_outgrows_revenue": "Custo de IA e receita",
       "security_critical": "Segurança, crítico",
       "security_high": "Segurança, alto",
       "security_medium": "Segurança, médio",
@@ -2082,6 +2138,9 @@
     "deployErrorsBack": "{product}: erros voltaram ao normal depois do deploy de {name}",
     "deploySignupsBack": "{product}: cadastros voltaram ao normal depois do deploy de {name}",
     "deploySecurityBack": "{product}: achados depois do deploy de {name} tratados",
+    "chargesBack": "As cobranças voltaram a chegar em {product}",
+    "churnErrorsBack": "{product}: os cancelamentos não acompanham mais os erros",
+    "aiRevenueBack": "{product}: custo de IA voltou a acompanhar a receita",
     "securityHandled": "{product}: problemas de segurança resolvidos",
     "inactiveBack": "As pessoas ficando inativas voltaram ao normal em {product}"
   },

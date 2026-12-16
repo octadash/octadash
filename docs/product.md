@@ -862,15 +862,16 @@ causation: the text says "may be", never "caused".
 | Deploy + more errors (done 2026-12-16)                   | the new version broke something        | infra + errors        |
 | Deploy + fewer sign-ups (done 2026-12-16)                | sign-up is broken                      | infra + events        |
 | Normal traffic + zero sign-ups (done 2026-12-16)         | form or collection is broken           | web + events          |
+| Normal traffic + zero charges (done 2026-12-16)          | checkout or the gateway is broken      | web + revenue         |
 | Uptime fine + synthetic test failing                     | site is up, but the flow does not work | base                  |
 | Payment approved + account not activated                 | customer paid and got no access        | revenue + events      |
 | Payment approved + webhook missing                       | gateway integration stopped            | revenue + webhooks    |
 | Subscription canceled + access kept                      | wrong permissions                      | revenue + events      |
 | Errors + abandoned checkout                              | a bug is costing sales                 | errors + ecommerce    |
-| Cancellations + recent errors                            | churn from a bad experience            | revenue + errors      |
+| Cancellations + recent errors (done 2026-12-16)          | churn from a bad experience            | revenue + errors      |
 | Churn + failed charges                                   | involuntary loss                       | revenue               |
 | Stable sign-ups + falling activation                     | onboarding problem                     | events                |
-| AI usage up + revenue flat                               | usage nobody pays for                  | AI + revenue          |
+| AI usage up + revenue flat (done 2026-12-16)             | usage nobody pays for                  | AI + revenue          |
 | Cost per user above that user's revenue                  | loss-making customer                   | AI + revenue          |
 | More tokens + new prompt version                         | the prompt got more expensive          | AI                    |
 | Paid traffic up + revenue flat                           | inefficient campaign                   | marketing + revenue   |
