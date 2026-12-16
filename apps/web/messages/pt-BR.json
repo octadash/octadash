@@ -4131,6 +4131,11 @@
     "introGroup": "Quanto os produtos de {group} custam para rodar e sua margem contra Dinheiro. Em {currency}; outras moedas convertidas pela cotação do dia.",
     "setUp": "Gerenciar custos",
     "incomplete": "Faltam alguns números: o banco de tráfego ou de pagamentos não respondeu.",
+    "waiting": {
+      "title": "Gasto esperando um produto",
+      "body": "Neste mês estas contas gastaram em projetos ou chaves que nenhum produto pega, então isso não entra no custo nem na margem de produto nenhum. Abra cada uma para dar um produto ou dividir o resto.",
+      "account": "{kind}: {name}"
+    },
     "unconverted": "Custos em {currencies} ficam fora dos totais até chegar a cotação de hoje.",
     "tiles": {
       "label": "Totais do período",

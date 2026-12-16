@@ -110,6 +110,13 @@ chave** (testada antes de salvar), **Mudar conta** para uma conta fixa e
 **Remover conta**. Em **Configurações do produto** > **Áreas** > Custos abre
 **Adicionar custo**.
 
+Gasto sem produto não entra no custo nem na margem de produto nenhum, então
+todo produto parece mais barato do que é. Até alguém dar um produto a ele,
+**Custos** em Todos os produtos mostra **Gasto esperando um produto** no topo:
+cada conta com o valor do mês e o link para a página dela. Quem só vê alguns
+produtos não vê esse aviso. A sua IA lê o mesmo em `withoutProductThisMonth` de
+`list_cost_connections`.
+
 ## O que mostra
 
 - **Gasto** no período (hoje, 7 ou 30 dias, este mês ou qualquer intervalo de
