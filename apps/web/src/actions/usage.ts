@@ -19,6 +19,7 @@ import { z } from 'zod'
 import type { FormState } from '@/components/action-form'
 import { parseSteps } from '@/lib/usage'
 import { USAGE_SOURCE_PLATFORMS } from '@/lib/usage-setup'
+import { audit } from '@/server/audit-panel'
 import { services } from '@/server/context'
 import { requireManager, requireOperator } from '@/server/session'
 import { getProjectBySlug } from '@/server/visible'
@@ -56,6 +57,11 @@ export async function addUsageSourceAction(_: FormState, formData: FormData): Pr
   })
   if (!source) return { error: t('notFound') }
   await setProjectArea(db, found.org.id, found.project.id, 'usage', 'set_up')
+  await audit(
+    'create_source',
+    { id: source.id, name: parsed.data.name, projectId: found.project.id },
+    { platform: parsed.data.platform, area: 'usage' },
+  )
   revalidatePath(`/p/${found.project.slug}`, 'layout')
   redirect(`/p/${found.project.slug}/usage/setup?source=${source.id}`)
 }
@@ -70,6 +76,7 @@ export async function addUsageToSourceAction(formData: FormData) {
   if (!sources.some((s) => s.id === id)) return
   await addSourceArea(db, found.org.id, id, 'usage')
   await setProjectArea(db, found.org.id, found.project.id, 'usage', 'set_up')
+  await audit('use_source_for_area', { id, projectId: found.project.id }, { area: 'usage' })
   revalidatePath(`/p/${found.project.slug}`, 'layout')
   redirect(`/p/${found.project.slug}/usage/setup?source=${id}`)
 }
@@ -96,6 +103,7 @@ export async function saveKeyEventsAction(_: FormState, formData: FormData): Pro
     const key = checked.has(event)
     if (key === current.some((k) => k.event === event)) continue
     await setKeyEvent(db, found.org.id, found.project.id, event, key, found.user.id)
+    await audit('set_key_event', { name: event, projectId: found.project.id }, { key })
   }
   await setProjectArea(db, found.org.id, found.project.id, 'usage', 'set_up')
   revalidatePath(`/p/${found.project.slug}`, 'layout')
@@ -113,6 +121,11 @@ export async function saveSignupEventAction(_: FormState, formData: FormData): P
   if (event && !EVENT_NAME.test(event)) return { error: t('checkFields') }
   const { db } = services()
   await setSignupEvent(db, found.org.id, found.project.id, event || null)
+  await audit(
+    'set_signup_event',
+    { id: found.project.id, name: found.project.name, projectId: found.project.id },
+    { event: event || null },
+  )
   revalidatePath(`/p/${found.project.slug}`, 'layout')
   revalidatePath('/all', 'layout')
   return { done: true }
@@ -152,6 +165,11 @@ export async function saveFunnelAction(_: FormState, formData: FormData): Promis
     found.user.id,
     parsed.data.id,
   )
+  await audit(
+    'save_funnel',
+    { id: parsed.data.id ?? null, name: parsed.data.name, projectId: found.project.id },
+    { steps, windowDays: parsed.data.windowDays },
+  )
   revalidatePath(`/p/${found.project.slug}/usage`)
   revalidatePath('/all/usage')
   return { done: true }
@@ -160,7 +178,12 @@ export async function saveFunnelAction(_: FormState, formData: FormData): Promis
 export async function deleteFunnelAction(formData: FormData) {
   const found = await productOf(String(formData.get('slug') ?? ''), false)
   if (!found) return
-  await deleteFunnel(services().db, found.org.id, String(formData.get('id') ?? ''))
+  const id = String(formData.get('id') ?? '')
+  const funnel = (await listFunnels(services().db, found.org.id, [found.project.id])).find(
+    (f) => f.id === id,
+  )
+  await deleteFunnel(services().db, found.org.id, id)
+  if (funnel) await audit('delete_funnel', { id, name: funnel.name, projectId: found.project.id })
   revalidatePath(`/p/${found.project.slug}/usage`)
   revalidatePath('/all/usage')
 }

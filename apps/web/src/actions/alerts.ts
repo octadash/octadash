@@ -15,6 +15,7 @@ import {
 import { revalidatePath } from 'next/cache'
 import { getTranslations } from 'next-intl/server'
 import type { FormState } from '@/components/action-form'
+import { audit, auditIncidents } from '@/server/audit-panel'
 import { services } from '@/server/context'
 import { tellLive } from '@/server/live'
 import { requireManager, requireOperator } from '@/server/session'
@@ -41,6 +42,7 @@ export async function saveRuleAction(_: FormState, formData: FormData): Promise<
 
   if (projectId && formData.get('intent') === 'reset') {
     await resetRule(db, org.id, projectId, kind)
+    await audit('set_alert_rule', { name: kind, projectId }, { kind, reset: true })
     revalidatePath(path)
     return { done: true }
   }
@@ -82,6 +84,11 @@ export async function saveRuleAction(_: FormState, formData: FormData): Promise<
     channelIds: chosen.length > 0 ? chosen : null,
   })
   if (!saved) return { error: t('notFound') }
+  await audit(
+    'set_alert_rule',
+    { name: kind, projectId },
+    { kind, level, params, channels: chosen.length > 0 ? chosen : 'all' },
+  )
   revalidatePath(path)
   return { done: true }
 }
@@ -108,6 +115,7 @@ export async function saveServiceWatchAction(_: FormState, formData: FormData): 
     return { error: t('checkFields') }
   }
   await setServiceWatch(db, org.id, project.id, service, { mode, minutes })
+  await audit('set_service_watch', { name: service, projectId: project.id }, { mode, minutes })
   revalidatePath(`/p/${project.slug}/settings/rules`)
   revalidatePath(`/p/${project.slug}/emergencies`, 'layout')
   return { done: true }
@@ -130,6 +138,15 @@ export async function saveSummaryAction(_: FormState, formData: FormData): Promi
     hour,
     channelIds: chosen.length > 0 ? chosen : null,
   })
+  await audit(
+    'set_daily_summary',
+    {},
+    {
+      enabled: formData.get('enabled') === 'on',
+      hour,
+      channels: chosen.length > 0 ? chosen : 'all',
+    },
+  )
   revalidatePath('/settings/alerts')
   return { done: true }
 }
@@ -153,5 +170,6 @@ export async function onItAction(_: FormState, formData: FormData): Promise<Form
   const mine = await visibleIncidents(db, org.id, ids)
   const taken = await acknowledgeIncidents(db, org.id, mine, user.id, new Date())
   if (taken.length > 0) await tellLive(org.id, 'incidents')
+  await auditIncidents('take_emergencies', taken)
   return { done: true }
 }

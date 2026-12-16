@@ -1,0 +1,54 @@
+---
+title: Trabalhar em equipe
+description: O registro de auditoria de quem mudou o quê, os avisos que cada pessoa escolhe receber e os comentários com menção em erros e emergências.
+---
+
+O Octadash foi feito para mais de uma pessoa cuidar dos mesmos produtos. Esta
+página mostra o que ajuda uma equipe a trabalhar junto.
+
+## Registro de auditoria
+
+**Configurações do Octadash** > **Registro de auditoria** lista quem mudou o
+quê na organização, do mais novo para o mais antigo. Só donos e admins veem.
+
+Cada linha diz:
+
+- **Quando** a mudança foi feita.
+- **Quem** fez. Uma mudança feita por um app de IA (pelo [servidor
+  MCP](/pt/use/mcp)) ou por um script (pela [API](/pt/use/api)) aparece com
+  uma etiqueta e continua com o nome da pessoa que aprovou o app ou criou o
+  token.
+- **O quê**: o tipo de coisa mudada (monitor, canal, regra de alerta, membro,
+  chave ou token, produto, origem, emergência, erro, conta de dinheiro ou de
+  custo, dados, segurança, a organização).
+- **Ação**: criou, mudou, apagou, pegou, fechou, trocou, convidou, exportou e
+  assim por diante.
+- **Nome** e **Produto** do que mudou.
+- **Detalhes**: o que foi enviado com a mudança. Segredos (senhas, chaves,
+  tokens) nunca são guardados.
+
+O que fica registrado:
+
+| O quê | Mudanças |
+| ----- | -------- |
+| Monitores | Criados, mudados, pausados, retomados, apagados. |
+| Canais | Criados, mudados, testados, apagados. |
+| Regras de alerta | Regras por produto ou da organização, o resumo diário, como cada serviço é vigiado, alertas de evento e de métrica, buscas de log salvas, eventos-chave e funis. |
+| Emergências | Pegas ("Estou cuidando"), nota escrita, fechadas à mão. |
+| Erros | Resolvidos, ignorados, reabertos, pegos ou largados. |
+| Membros | Convidados, convite cancelado, entrada, papel mudado, removidos. |
+| Chaves e tokens | Chaves de origem trocadas e chaves antigas paradas, tokens de API criados e revogados, apps de IA aprovados, tokens de source map, links de TV, locais de checagem. |
+| Produtos e origens | Criados, renomeados, apagados, áreas usadas ou não, dados guardados, endereço do navegador, limites e regras do ingest. |
+| Dinheiro e custos | Contas conectadas, renomeadas, chaves trocadas, paradas ou removidas, divisões, orçamentos, gastos, preços e impostos. |
+| Dados | Exportações de dados e os downloads do próprio registro, dados de uma pessoa apagados. |
+| Deploys | Código e deploys conectados, secret trocado, repositório ou projeto ligado a um produto, conexão removida, deploy enviado pelo MCP ou pela API. |
+| Própria conta | Login em duas etapas ligado ou desligado, códigos de reserva novos, chave de acesso removida, senha trocada. |
+
+Filtre por pessoa, pelo quê, por produto e por dias. **Baixar** salva as
+linhas do filtro em CSV ou NDJSON, a partir do primeiro dia escolhido (ou dos
+últimos 12 meses). O mesmo arquivo sai de `GET /api/v1/export/audit` (veja
+[API e exportação de dados](/pt/use/api#registro-de-auditoria)), e um app de IA
+lê o registro pela ferramenta `audit_log` do MCP.
+
+O registro fica guardado enquanto a organização existir. Quem sai continua com
+o nome nas suas linhas.

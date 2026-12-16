@@ -14,6 +14,7 @@ import { redirect } from 'next/navigation'
 import { getTranslations } from 'next-intl/server'
 import { z } from 'zod'
 import type { FormState } from '@/components/action-form'
+import { audit } from '@/server/audit-panel'
 import { services } from '@/server/context'
 import { isOwner, requireManager, requireOrg } from '@/server/session'
 import { errorMessage } from './errors'
@@ -33,6 +34,7 @@ export async function renameOrgAction(_: FormState, formData: FormData): Promise
   } catch (error) {
     return { error: errorMessage(error, t('generic')) }
   }
+  await audit('rename_organization', { id: org.id, name: name.data }, { before: org.name })
   revalidatePath('/', 'layout')
   return { done: true }
 }
@@ -48,6 +50,7 @@ export async function saveRegionAction(_: FormState, formData: FormData): Promis
   const parsed = regionSchema.safeParse(Object.fromEntries(formData))
   if (!parsed.success) return { error: t('checkFields') }
   await saveOrganizationSettings(services().db, org.id, parsed.data)
+  await audit('set_region', { id: org.id, name: org.name }, parsed.data)
   revalidatePath('/', 'layout')
   return { done: true }
 }
@@ -132,5 +135,6 @@ export async function changePasswordAction(_: FormState, formData: FormData): Pr
   } catch {
     return { error: t('wrongPassword') }
   }
+  await audit('change_password')
   return { done: true }
 }

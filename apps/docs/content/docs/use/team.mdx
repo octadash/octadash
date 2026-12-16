@@ -1,0 +1,53 @@
+---
+title: Working as a team
+description: The audit log of who changed what, the alerts each person chooses to get, and comments with mentions on errors and emergencies.
+---
+
+Octadash is built for more than one person watching the same products. This
+page covers what helps a team work together.
+
+## Audit log
+
+**Octadash settings** > **Audit log** lists who changed what in the
+organization, newest first. Only owners and admins see it.
+
+Each line says:
+
+- **When** the change was made.
+- **Who** made it. A change made by an AI app (through the [MCP
+  server](/use/mcp)) or by a script (through the [API](/use/api)) shows a
+  badge, and still names the person who approved the app or made the token.
+- **What**: the kind of thing changed (a monitor, a channel, an alert rule, a
+  member, a key or token, a product, a source, an emergency, an error, a
+  money or cost account, data, security, the organization).
+- **Action**: created, changed, deleted, took, closed, rotated, invited,
+  exported and so on.
+- **Name** and **Product** of what changed.
+- **Details**: what was sent with the change. Secrets (passwords, keys,
+  tokens) are never kept.
+
+What is recorded:
+
+| What | Changes |
+| ---- | ------- |
+| Monitors | Created, changed, paused, resumed, deleted. |
+| Channels | Created, changed, tested, deleted. |
+| Alert rules | Rules per product or for the organization, the daily summary, how each service is watched, event and metric alerts, saved log searches, key events and funnels. |
+| Emergencies | Taken ("I'm on it"), a note written, closed by hand. |
+| Errors | Resolved, ignored, reopened, taken or left. |
+| Members | Invited, invitation canceled, joined, role changed, removed. |
+| Keys and tokens | Source keys rotated and old keys stopped, API tokens made and revoked, AI apps approved, source map tokens, TV links, check locations. |
+| Products and sources | Created, renamed, deleted, areas used or not, data kept, browser address, ingest limits and rules. |
+| Money and costs | Accounts connected, renamed, keys changed, stopped or removed, shares, budgets, expenses, prices and tax rates. |
+| Data | Data exports and the audit log's own downloads, a person's data deleted. |
+| Deploys | Code and deploys connected, a secret changed, a repository or project given its product, a connection removed, a deploy sent through the MCP or the API. |
+| Own account | Two-step sign-in turned on or off, new backup codes, a passkey removed, the password changed. |
+
+Filter by person, by what, by product and by days. **Download** saves the
+lines that match as CSV or NDJSON, from the first day picked (or the last 12
+months). The same file comes from `GET /api/v1/export/audit` (see [API and
+data export](/use/api#audit-log)), and an AI app reads the log with the MCP
+tool `audit_log`.
+
+The log is kept as long as the organization exists. A person who leaves stays
+named on their lines.
