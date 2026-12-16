@@ -129,15 +129,24 @@ A product often stops because a provider it depends on stopped: the AI API,
 the host, the payment gateway. **New monitor** > **Provider status** watches
 one of them without any code:
 
-- Pick OpenAI, Anthropic, Vercel, Cloudflare, GitHub, Supabase, Asaas,
-  RevenueCat or Stripe, or **Another status page** and paste its Statuspage
-  address (it ends in `/api/v2/summary.json`; Atlassian Statuspage and
-  incident.io pages serve it).
+- Pick one of the list: payments (Stripe, Asaas, Mercado Pago, Pagar.me,
+  RevenueCat), AI (OpenAI, Anthropic, OpenRouter), hosting and data (Vercel,
+  Netlify, Render, Fly.io, DigitalOcean, Cloudflare, Supabase, Upstash) and
+  tools (GitHub, Clerk, Resend, Twilio, Expo, Sentry). Or **Another status
+  page** and paste the address of its JSON: `/api/v2/summary.json` for
+  Atlassian Statuspage and incident.io pages, `/config.json` for Datadog
+  status pages.
 - Octadash reads the page every 5 minutes. The monitor is down while the
   provider reports a partial or major outage; a degraded service or planned
   work keeps it up, with the provider's words in the check.
-- Stripe serves no status page Octadash can read, so its API answering is what
-  counts.
+- **What the product uses**: the whole page by default. **Only some parts**
+  lists every part of the page (Cloudflare has hundreds, one per city) to tick
+  the ones your product uses, with a search past 12. Then only an outage of
+  those parts counts, so a region or a service you do not use stays quiet. A
+  part the provider renames shows as "no longer on the page" until you untick
+  it.
+- Stripe monitors made before Stripe was read from its status page keep
+  checking that its API answers.
 - A provider's outage opens a **Provider outage** signal on the product, not an
   emergency: it is not your product's fault. Turn the rule into an emergency if
   your product stops without that provider.
@@ -198,6 +207,7 @@ whole organization or, under **Product settings**, for one product:
 | Cost runaway         | one hour cost some times the normal hour, with a minimum                       | 3 times, US$ 5  |
 | AI cost growing faster than revenue | a signal: AI calls of the last 7 days cost well over a usual week while revenue grew less than half as much ([more](/use/costs#ai-cost-against-revenue)) | 50% over, US$ 10 a week |
 | Free tier            | a signal: a [free tier](/send-data/costs#prices-and-free-tiers) reached its warn percent this period, or ran out | each price's percent |
+| Budget               | a signal: where the month lands reached the warning percent of a product's [budget](/use/costs), or passed it; read every hour | each budget's percent |
 | New issue            | an error is seen for the first time (a notice, off by default)                 | off             |
 | Security, one per severity | the daily [security checks](/use/security#alerts) found a new problem of that severity, or one came back | critical: emergency; high and medium: signal; low: off |
 | Site hidden from search | a signal: the daily [SEO checks](/use/seo#alerts) found a site meant to be found shut to search engines (robots.txt failing or closed, `noindex`) | signal |

@@ -2137,6 +2137,24 @@ in Slack, Discord and Telegram messages.
   panel, and Microsoft Teams. Linking chat accounts has no MCP tool: like
   passkeys, it is the person's own sign-in.
 
+## End-to-end tests and accessibility checks in CI (2026-12-16)
+
+- **Playwright against the built panel, inside the check job**, after
+  `pnpm build`, on a database of its own (`octadash_e2e`): the unit and
+  database tests leave rows behind, and the first flow sets up an empty
+  install. Same services, no second build.
+- **Flows people depend on, one file each, in order**: first run and products,
+  a viewer limited to one product, an emergency opened by hand (take, note,
+  close), required two-step sign-in. What a browser can't do quickly (a TOTP
+  code) is set in the database, and the file says so.
+- **axe on every main screen, WCAG 2.1 A and AA, zero violations.** A new
+  screen goes in the list. The first run found a production bug (every list in
+  the message files had become an object, so empty areas failed to render) and
+  two AA issues (the product picker's name hid the product, links told apart
+  only by colour).
+- Not yet: the ingest and the worker in the browser flows (data arriving,
+  an emergency opened by a monitor), and checks of the screens with data.
+
 ## Heartbeat run time and exit codes (2026-12-16)
 
 - **`/start` marks a run, never counts as a ping.** A job that starts and
@@ -2299,6 +2317,26 @@ Stripe or another provider is down, apart from the product's own downtime.
   product aggregate (dot, uptime %, response, history bars, daily summary) needs
   a filter in each ClickHouse query; a product of its own keeps them apart
   today. Read from this server only: probes in other places skip them.
+
+## Provider status: Datadog pages, Stripe's page and chosen parts (2026-12-16)
+
+- **Stripe is read from its status page.** `www.stripestatus.com/api/v2/summary.json`
+  is live (updated the same day, with incidents of the day before), so the
+  earlier "stale since 2024" did not hold. Monitors made with
+  `api.stripe.com/healthcheck` keep checking the API; new ones read the page.
+- **Datadog status pages are read too** (`/config.json`, OpenRouter's): groups
+  of components and no overall indicator, so the page's state is its worst
+  part (major outage is critical, partial outage is major, degraded is minor).
+- **22 known providers**, all read live on 2026-12-16: payments, AI, hosting
+  and data, tools. Anthropic's page moved to `status.claude.com`.
+- **Parts, by name** (`monitor.status_parts`, "Group › Name"): with some
+  chosen, only a partial or major outage of those parts is down, and the page's
+  overall indicator is ignored. Cloudflare lists 479 parts, one per city, and
+  Twilio 229: the whole page would raise a provider's outage for a city the
+  product never uses. Parts are kept by name, not id, because Statuspage and
+  Datadog ids are not stable across their exports and a name is what a person
+  and an AI app can read; a renamed part shows as "no longer on the page"
+  instead of silently matching something else.
 
 ## CPU and memory per container (2026-12-16)
 
@@ -2655,6 +2693,7 @@ Measured with the `ci` seed of `tools/perf`; budgets lowered to match.
   half-hour offset is not made of whole UTC hours; and the lists (pages,
   sources, countries) would still read the events. Worth it when the volume
   of an install asks for it, with those four answered first.
+
 ### Revoked certificates (2026-12-16)
 
 - **The revocation list first, OCSP only when there is none.** Every public
@@ -2673,3 +2712,48 @@ Measured with the `ci` seed of `tools/perf`; budgets lowered to match.
 - **Written by hand, no new dependency.** The worker bundle only needs to read
   a certificate's extensions, a CRL and an OCSP answer and to write one OCSP
   request; a small DER reader does it, tested against files made with openssl.
+
+## Scripts on the panel's pages only with a nonce (2026-12-16)
+
+The panel's pages now carry `script-src 'self' 'nonce-…' 'strict-dynamic'`
+with a fresh nonce from `proxy.ts` on every response (`lib/csp.ts`), plus
+`object-src 'none'`, `base-uri 'self'` and `frame-ancestors 'none'`.
+
+- **No page got slower.** The worry was that a nonce makes every page dynamic.
+  Every panel page already was (they read the session; the build lists none
+  as static), so nothing that was cached stopped being cached.
+- **Scripts only.** Styles stay open: the panel and its charts set inline
+  styles, which a nonce cannot cover (only `'unsafe-hashes'` per value), and a
+  style cannot run code. Images, fonts and connections stay open too; the
+  gain there is small next to the risk of breaking a screen.
+- **No `form-action`.** Signing in with Google, GitHub or SSO and the approval
+  screen of AI apps post a form that redirects to another site, which
+  `form-action 'self'` would block in Chrome.
+- **Not on the API, hooks, files or link prefetches**, which carry no HTML.
+- **Proxies that add scripts** (Cloudflare Rocket Loader, Web Analytics, email
+  obfuscation) are blocked on the panel; the self-hosting page says to turn
+  them off for its address.
+- **Docs and the site stay as they are**: static pages, nothing signed in,
+  so a nonce would cost their cache for little.
+
+## Budget alert through the channels (2026-12-16)
+
+The Budget signal (`cost_budget`) tells the alert channels what Costs already
+showed: this month's forecast reached a product's warning percent, or passed
+its budget.
+
+- **The worker reads the same code as the page.** The Costs loader, its pure
+  helpers, expenses and periods moved to `packages/costs` (`loadCostsWith`
+  takes the database clients); the panel's old paths re-export it. Copying
+  the forecast into the worker would have let the two numbers drift, and
+  "every number matches" is a rule.
+- **Like the free tier**: one incident per stage and month, "near" gives way
+  quietly to "over", and "over" closes with a message when the forecast falls
+  back under (budget raised, costs revised) or the month turns. A signal by
+  default; the warning percent is the budget's own.
+- **Hourly**, at minute 27: the forecast moves with the day's costs, which
+  arrive every few minutes at best; reading the whole Costs summary every 10
+  minutes for every organization would cost more than it tells.
+- **Still left from AI in detail**: margin per AI user (the person id of AI
+  calls and the customer id of payments are different keys; per customer
+  already exists) and retries (no convention marks a call as a retry).

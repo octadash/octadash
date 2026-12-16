@@ -1,0 +1,24 @@
+{
+  "name": "@octadash/costs",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "license": "AGPL-3.0-only",
+  "exports": {
+    "./costs": "./src/costs.ts",
+    "./expenses": "./src/expenses.ts",
+    "./load": "./src/load.ts",
+    "./period": "./src/period.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@octadash/db": "workspace:*",
+    "@octadash/integrations": "workspace:*"
+  },
+  "devDependencies": {
+    "vitest": "^5.1.2"
+  }
+}
