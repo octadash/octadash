@@ -2,13 +2,17 @@ import {
   convertMinor,
   customerRevenueDays,
   type FxRates,
+  failedSubscriptions,
   fxRates,
   getOrganizationSettings,
+  listConnectionProjects,
+  listConnections,
   listProjects,
   methodDays,
   mrrAt,
   mrrMovements,
   paymentKinds,
+  RECOVERY_DAYS,
   revenueCohorts,
 } from '@octadash/db'
 import { type MoneyModel, type MoneyState, modelOf } from '@/lib/money'
@@ -20,12 +24,15 @@ import {
   concentrationOf,
   type MethodRow,
   methodRows,
+  type Recovery,
   type Retention,
+  recoveryOf,
   retentionOf,
 } from '@/lib/money-depth'
 import { dayIn, dayStart } from '@/lib/period'
 import { type TrafficPeriod, trafficPeriod } from '@/lib/traffic'
 import { services } from './context'
+import { type AccountBalance, moneyBalances } from './money-choices'
 
 const DAY = 86_400_000
 /** Months in the cohort table, this one included. */
@@ -41,6 +48,10 @@ export interface MoneyDepthData {
   methods: MethodRow[]
   concentration: Concentration
   cohorts: CohortRow[]
+  /** Subscriptions whose charge failed in the period and what became of them. */
+  recovery: Recovery
+  /** What each payment account serving these products holds at the gateway now. */
+  balances: AccountBalance[]
   /** Currencies with payments but no exchange rate yet: left out. */
   unconverted: string[]
   complete: boolean
@@ -61,9 +72,11 @@ export async function loadMoneyDepth(
   now = new Date(),
 ): Promise<MoneyDepthData> {
   const { db, clickhouse } = services()
-  const [settings, allProjects] = await Promise.all([
+  const [settings, allProjects, links, connections] = await Promise.all([
     getOrganizationSettings(db, orgId),
     listProjects(db, orgId),
+    listConnectionProjects(db, orgId),
+    listConnections(db, orgId),
   ])
   const { timeZone, currency } = settings
   const period = trafficPeriod(state.period, now, timeZone)
@@ -82,15 +95,19 @@ export async function loadMoneyDepth(
       return fallback
     })
   const scope = { orgId, projectIds: ids, from: period.from, to: period.to }
-  const [rates, kinds, moved, mrr, methods, customers, cells] = await Promise.all([
-    fxRates(db, `${firstCohort}-01`, dayIn(now, timeZone)),
-    safe(() => paymentKinds(clickhouse, orgId, ids, new Date(now.getTime() - 365 * DAY)), []),
-    safe(() => mrrMovements(clickhouse, orgId, ids, [{ from: period.from, to: end }]), []),
-    safe(() => mrrAt(clickhouse, orgId, ids, [period.from, end]), []),
-    safe(() => methodDays(clickhouse, scope, timeZone), []),
-    safe(() => customerRevenueDays(clickhouse, scope, timeZone), []),
-    safe(() => revenueCohorts(clickhouse, orgId, ids, cohortSince, timeZone), []),
-  ])
+  const serving = new Set(links.filter((l) => ids.includes(l.projectId)).map((l) => l.connectionId))
+  const [rates, kinds, moved, mrr, methods, customers, cells, failing, balances] =
+    await Promise.all([
+      fxRates(db, `${firstCohort}-01`, dayIn(now, timeZone)),
+      safe(() => paymentKinds(clickhouse, orgId, ids, new Date(now.getTime() - 365 * DAY)), []),
+      safe(() => mrrMovements(clickhouse, orgId, ids, [{ from: period.from, to: end }]), []),
+      safe(() => mrrAt(clickhouse, orgId, ids, [period.from, end]), []),
+      safe(() => methodDays(clickhouse, scope, timeZone), []),
+      safe(() => customerRevenueDays(clickhouse, scope, timeZone), []),
+      safe(() => revenueCohorts(clickhouse, orgId, ids, cohortSince, timeZone), []),
+      safe(() => failedSubscriptions(clickhouse, scope), []),
+      moneyBalances(connections.filter((c) => serving.has(c.id))),
+    ])
 
   const today = dayIn(now, timeZone)
   const unconverted = new Set<string>()
@@ -156,6 +173,19 @@ export async function loadMoneyDepth(
       cohorts,
       thisMonth,
     ),
+    recovery: recoveryOf(
+      failing.map((f) => ({
+        failedAt: f.failedAt,
+        recoveredAt: f.recoveredAt,
+        amount: convert(f.amount, f.currency, dayIn(f.failedAt, timeZone)),
+        recovered: f.recoveredAt
+          ? convert(f.recovered, f.currency, dayIn(f.recoveredAt, timeZone))
+          : 0,
+      })),
+      now,
+      RECOVERY_DAYS,
+    ),
+    balances,
     unconverted: [...unconverted],
     complete,
   }

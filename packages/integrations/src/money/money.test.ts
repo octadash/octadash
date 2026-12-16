@@ -484,3 +484,36 @@ describe('paddle', () => {
     ).rejects.toBeInstanceOf(WebhookSignatureError)
   })
 })
+
+describe('balance', () => {
+  it('reads what Stripe holds, available and pending', async () => {
+    const { fetch } = fakeFetch({
+      '/v1/balance': {
+        available: [{ amount: 12345, currency: 'brl' }],
+        pending: [
+          { amount: 500, currency: 'brl' },
+          { amount: 99, currency: 'usd' },
+        ],
+      },
+    })
+    expect(await stripe.balance?.({ key: 'rk_live_1' }, { fetch })).toEqual({
+      available: [{ currency: 'BRL', amount: 12345 }],
+      incoming: [
+        { currency: 'BRL', amount: 500 },
+        { currency: 'USD', amount: 99 },
+      ],
+    })
+  })
+
+  it('reads the Asaas balance and the card payments waiting to be credited', async () => {
+    const { fetch, calls } = fakeFetch({
+      '/v3/finance/balance': { balance: 1520.37 },
+      '/v3/finance/payment/statistics': { quantity: 3, value: 300, netValue: 288.03 },
+    })
+    expect(await asaas.balance?.({ key: '$aact_prod_1' }, { fetch })).toEqual({
+      available: [{ currency: 'BRL', amount: 152037 }],
+      incoming: [{ currency: 'BRL', amount: 28803, count: 3 }],
+    })
+    expect(calls.some((c) => c.url.includes('status=CONFIRMED'))).toBe(true)
+  })
+})

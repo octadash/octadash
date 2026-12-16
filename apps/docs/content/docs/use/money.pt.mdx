@@ -187,6 +187,19 @@ depois, o que os mesmos clientes pagaram como fatia do primeiro mês. Sempre os
 câmbio não pareça cliente pagando mais ou menos. Um cliente é o cliente do
 gateway; quem pagou antes dos 12 meses nunca aparece como novo.
 
+**Cobranças recuperadas**: assinaturas cuja cobrança falhou no período, uma
+vez cada por mais que o gateway tenha tentado de novo, separadas em recuperadas
+(uma cobrança paga na mesma assinatura em até 30 dias: nova tentativa, cartão
+novo, boleto pago atrasado), ainda em aberto (falhou há menos de 30 dias) e
+perdidas. O Octadash nunca cobra nem escreve para os seus clientes; isto mostra
+como as novas tentativas do gateway estão indo.
+
+**Saldo nos gateways**: quanto cada conta Stripe ou Asaas que atende estes
+produtos tem agora, lido direto com a chave dela: disponível para saque, e a
+caminho (o saldo pendente do Stripe; as cobranças de cartão do Asaas
+confirmadas e esperando o crédito, já sem a taxa). Uma conta que atende vários
+produtos tem um saldo só para todos. Paddle e RevenueCat não informam.
+
 CAC e payback esperam o custo de trazer um cliente, que o Octadash ainda não lê.
 
 ## Pergunte à sua IA
@@ -196,4 +209,4 @@ os mesmos totais de um período contra o anterior, por produto, com os últimos
 pagamentos, e `mrrMovements`: como o MRR mudou, com os cancelamentos divididos em
 `churnVoluntary` e `churnInvoluntary`. `money_depth` responde Dinheiro em detalhe:
 `retention` (NRR, GRR, ARPU, cancelamento por mês, LTV), `paymentMethods`,
-`concentration` e `cohorts`.
+`concentration`, `cohorts`, `recoveredCharges` e `balances`.

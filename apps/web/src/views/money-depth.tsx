@@ -12,6 +12,7 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import { formatMoney, type MoneyState, moneyHref } from '@/lib/money'
+import { cn } from '@/lib/utils'
 import { loadMoneyDepth } from '@/server/money-depth'
 import { PeriodNav, periodWords } from './period-nav'
 
@@ -84,6 +85,7 @@ export async function MoneyDepthView({
       ] as const)
     : []
   const c = data.concentration
+  const rec = data.recovery
   const maxMonths = Math.max(1, ...data.cohorts.map((row) => row.months.length))
   const hasCohorts = data.cohorts.some((row) => row.customers > 0)
 
@@ -161,7 +163,116 @@ export async function MoneyDepthView({
         </section>
       )}
 
-      <div className="grid gap-6 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+      <div className="grid gap-6 lg:grid-cols-2">
+        <Card className="min-w-0">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-1">
+              <h2 className="text-base font-semibold">{t('recovery.title')}</h2>
+              <InfoTip
+                label={t('infoLabel', { what: t('recovery.title') })}
+                title={t('recovery.title')}
+              >
+                {t('recovery.info')}
+              </InfoTip>
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            {rec.failing === 0 ? (
+              <p className="text-sm text-muted-foreground">{t('recovery.empty')}</p>
+            ) : (
+              <dl className="grid grid-cols-[minmax(0,1fr)_auto_auto] gap-x-6 gap-y-2 text-sm">
+                <dt className="text-muted-foreground">{t('recovery.failing')}</dt>
+                <dd className="text-right tabular-nums">{count(rec.failing)}</dd>
+                <dd />
+                <dt>{t('recovery.recovered')}</dt>
+                <dd className="text-right tabular-nums">{count(rec.recovered)}</dd>
+                <dd className={cn('text-right tabular-nums', rec.recoveredAmount > 0 && 'text-ok')}>
+                  {money(rec.recoveredAmount)}
+                </dd>
+                <dt>{t('recovery.open')}</dt>
+                <dd className="text-right tabular-nums">{count(rec.open)}</dd>
+                <dd className="text-right tabular-nums">{money(rec.openAmount)}</dd>
+                <dt>{t('recovery.lost')}</dt>
+                <dd className="text-right tabular-nums">{count(rec.lost)}</dd>
+                <dd className={cn('text-right tabular-nums', rec.lostAmount > 0 && 'text-error')}>
+                  {money(rec.lostAmount)}
+                </dd>
+                <dt className="border-t border-border pt-2 font-medium">{t('recovery.rate')}</dt>
+                <dd className="col-span-2 border-t border-border pt-2 text-right font-semibold tabular-nums">
+                  {pct(rec.rate, 0)}
+                </dd>
+                {rec.medianDays !== null && (
+                  <>
+                    <dt className="text-muted-foreground">{t('recovery.median')}</dt>
+                    <dd className="col-span-2 text-right tabular-nums">
+                      {t('recovery.days', {
+                        n: new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(
+                          rec.medianDays,
+                        ),
+                      })}
+                    </dd>
+                  </>
+                )}
+              </dl>
+            )}
+          </CardContent>
+        </Card>
+
+        <Card className="min-w-0">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-1">
+              <h2 className="text-base font-semibold">{t('balance.title')}</h2>
+              <InfoTip
+                label={t('infoLabel', { what: t('balance.title') })}
+                title={t('balance.title')}
+              >
+                {t('balance.info')}
+              </InfoTip>
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            {data.balances.length === 0 ? (
+              <p className="text-sm text-muted-foreground">{t('balance.none')}</p>
+            ) : (
+              <ul className="flex flex-col gap-4 text-sm">
+                {data.balances.map((b) => (
+                  <li key={b.connection.id} className="flex flex-col gap-1">
+                    <span className="font-medium">{b.connection.name}</span>
+                    {b.balance === null ? (
+                      <span className="text-muted-foreground">{t('balance.unread')}</span>
+                    ) : (
+                      <dl className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-6 gap-y-1">
+                        {b.balance.available.map((x) => (
+                          <div key={`a${x.currency}`} className="contents">
+                            <dt className="text-muted-foreground">{t('balance.available')}</dt>
+                            <dd className="text-right tabular-nums">
+                              {formatMoney(x.amount, x.currency, locale)}
+                            </dd>
+                          </div>
+                        ))}
+                        {b.balance.incoming.map((x) => (
+                          <div key={`i${x.currency}`} className="contents">
+                            <dt className="text-muted-foreground">
+                              {x.count === undefined
+                                ? t('balance.incoming')
+                                : t('balance.incomingCount', { count: x.count })}
+                            </dt>
+                            <dd className="text-right tabular-nums">
+                              {formatMoney(x.amount, x.currency, locale)}
+                            </dd>
+                          </div>
+                        ))}
+                      </dl>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </CardContent>
+        </Card>
+      </div>
+
+      <div className="grid gap-6 2xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <Card className="min-w-0">
           <CardHeader>
             <CardTitle className="flex items-center gap-1">

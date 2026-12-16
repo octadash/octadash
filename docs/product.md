@@ -650,25 +650,25 @@ it comes after them.
 
 ### Revenue and payments (beyond step 6)
 
-| Item                                                            | Seen in                   | Priority |
-| --------------------------------------------------------------- | ------------------------- | -------- |
-| MRR movements (done: new, expansion, contraction, reactivation) | Baremetrics, ChartMogul   | high     |
-| Voluntary and involuntary churn (done)                          | Baremetrics               | high     |
-| Trial conversion                                                | Baremetrics               | high     |
-| Pending, overdue and declined payments                          | Asaas, Stripe             | high     |
-| Refunds and chargebacks                                         | Stripe, Asaas             | high     |
-| Reconciliation between gateway and product (paid, no access)    | none                      | high     |
-| GRR and NRR (done 2026-12-16, Money > In depth)                 | ChartMogul                | medium   |
-| ARPU, LTV (done 2026-12-16), CAC, payback                       | Baremetrics, ProfitWell   | medium   |
-| Revenue by plan, country, channel and cohort (cohort done)      | ChartMogul                | medium   |
-| Revenue concentration (done 2026-12-16)                         | ChartMogul                | medium   |
-| Fees per payment method (card, Pix, boleto) (done 2026-12-16)   | Asaas                     | medium   |
-| Balance, receivables and payout delay                           | Asaas, Stripe             | medium   |
-| Dunning and recovered payments                                  | Baremetrics, Churnkey     | medium   |
-| Cancellation reasons                                            | Baremetrics, Churnkey     | medium   |
-| Margin, break-even, burn and runway                             | spreadsheets, Baremetrics | medium   |
-| Credits used and left (credit packs), from a usage event        | none                      | medium   |
-| Revenue goals and forecast                                      | Baremetrics               | low      |
+| Item                                                                                         | Seen in                   | Priority |
+| -------------------------------------------------------------------------------------------- | ------------------------- | -------- |
+| MRR movements (done: new, expansion, contraction, reactivation)                              | Baremetrics, ChartMogul   | high     |
+| Voluntary and involuntary churn (done)                                                       | Baremetrics               | high     |
+| Trial conversion                                                                             | Baremetrics               | high     |
+| Pending, overdue and declined payments                                                       | Asaas, Stripe             | high     |
+| Refunds and chargebacks                                                                      | Stripe, Asaas             | high     |
+| Reconciliation between gateway and product (paid, no access)                                 | none                      | high     |
+| GRR and NRR (done 2026-12-16, Money > In depth)                                              | ChartMogul                | medium   |
+| ARPU, LTV (done 2026-12-16), CAC, payback                                                    | Baremetrics, ProfitWell   | medium   |
+| Revenue by plan, country, channel and cohort (cohort done)                                   | ChartMogul                | medium   |
+| Revenue concentration (done 2026-12-16)                                                      | ChartMogul                | medium   |
+| Fees per payment method (card, Pix, boleto) (done 2026-12-16)                                | Asaas                     | medium   |
+| Balance, receivables (done 2026-12-16, Stripe and Asaas), payout delay                       | Asaas, Stripe             | medium   |
+| Dunning and recovered payments (recovered done 2026-12-16; Octadash never e-mails customers) | Baremetrics, Churnkey     | medium   |
+| Cancellation reasons                                                                         | Baremetrics, Churnkey     | medium   |
+| Margin, break-even, burn and runway                                                          | spreadsheets, Baremetrics | medium   |
+| Credits used and left (credit packs), from a usage event                                     | none                      | medium   |
+| Revenue goals and forecast                                                                   | Baremetrics               | low      |
 
 ### AI (beyond step 7)
 

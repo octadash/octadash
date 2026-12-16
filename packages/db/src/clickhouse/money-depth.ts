@@ -150,3 +150,82 @@ export async function revenueCohorts(
     amount: Number(r.amount),
   }))
 }
+
+/** How long a failed subscription charge has to be paid before it counts as lost. */
+export const RECOVERY_DAYS = 30
+
+/** A subscription whose charge failed in the period, and whether a later charge paid it. */
+export interface FailedSubscription {
+  currency: string
+  /** The first failure in the period. */
+  failedAt: Date
+  /** What that failed charge asked for, minor units. */
+  amount: number
+  /** The first charge paid on the subscription after it, within RECOVERY_DAYS; null when none. */
+  recoveredAt: Date | null
+  /** What that charge paid. */
+  recovered: number
+}
+
+/**
+ * Subscriptions whose charge failed in the period and what became of them:
+ * paid by a later charge (a retry, a new card, a boleto paid late) within 30
+ * days, or not. One row per subscription, however many retries failed, so a
+ * gateway that retries four times counts once.
+ */
+export async function failedSubscriptions(
+  client: ClickHouseClient,
+  scope: MoneyScope,
+): Promise<FailedSubscription[]> {
+  if (scope.projectIds.length === 0) return []
+  const result = await client.query({
+    query: `
+      SELECT
+        any(currency) AS currency,
+        toUnixTimestamp64Milli(any(failed_at)) AS failed_ms,
+        any(amount) AS amount,
+        minIf(toUnixTimestamp64Milli(paid_at), ok) AS recovered_ms,
+        argMinIf(paid_amount, paid_at, ok) AS recovered,
+        countIf(ok) AS recoveries
+      FROM (
+        SELECT f.connection_id AS connection_id, f.subscription_id AS subscription_id,
+          f.currency AS currency, f.failed_at AS failed_at, f.amount AS amount,
+          p.paid_at AS paid_at, p.paid_amount AS paid_amount,
+          p.paid_at > f.failed_at
+            AND p.paid_at <= f.failed_at + INTERVAL ${RECOVERY_DAYS} DAY AS ok
+        FROM (
+          SELECT connection_id, subscription_id,
+            min(at) AS failed_at, argMin(currency, at) AS currency, argMin(amount, at) AS amount
+          FROM payments FINAL
+          WHERE ${IN_SCOPE} AND status = 'failed' AND subscription_id != ''
+            AND at >= {from:DateTime64(3, 'UTC')} AND at < {to:DateTime64(3, 'UTC')}
+          GROUP BY connection_id, subscription_id
+        ) AS f
+        LEFT JOIN (
+          SELECT connection_id, subscription_id, at AS paid_at, amount AS paid_amount
+          FROM payments FINAL
+          WHERE ${IN_SCOPE} AND status IN ('paid', 'refunded') AND subscription_id != ''
+            AND at >= {from:DateTime64(3, 'UTC')}
+        ) AS p ON f.connection_id = p.connection_id AND f.subscription_id = p.subscription_id
+      )
+      GROUP BY connection_id, subscription_id`,
+    query_params: {
+      org: scope.orgId,
+      projects: scope.projectIds,
+      from: toClickHouseTime(scope.from),
+      to: toClickHouseTime(scope.to),
+    },
+    format: 'JSONEachRow',
+  })
+  const rows = await result.json<Record<string, string>>()
+  return rows.map((r) => {
+    const recovered = Number(r.recoveries) > 0
+    return {
+      currency: String(r.currency),
+      failedAt: new Date(Number(r.failed_ms)),
+      amount: Number(r.amount),
+      recoveredAt: recovered ? new Date(Number(r.recovered_ms)) : null,
+      recovered: recovered ? Number(r.recovered) : 0,
+    }
+  })
+}

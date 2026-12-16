@@ -3566,6 +3566,27 @@
       "empty": "Não havia MRR no começo do período, então ainda não há o que reter. Estes números aparecem quando há assinaturas pagando no começo de um período.",
       "noChurn": "Nenhum cliente parou de pagar no período, então ainda não dá para estimar o LTV."
     },
+    "recovery": {
+      "title": "Cobranças recuperadas",
+      "info": "Assinaturas cuja cobrança falhou no período, contadas uma vez por mais que o gateway tenha tentado de novo, e o que aconteceu com elas: pagas por uma cobrança depois, em até 30 dias (nova tentativa, cartão novo, boleto pago atrasado), ainda em aberto (falhou há menos de 30 dias) ou perdidas. O Octadash nunca cobra nem escreve para os seus clientes; isto só mostra como as novas tentativas do gateway estão indo.",
+      "failing": "Assinaturas com cobrança recusada",
+      "recovered": "Recuperadas",
+      "open": "Ainda em aberto",
+      "lost": "Perdidas depois de 30 dias",
+      "rate": "Recuperadas entre as já decididas",
+      "median": "Tempo comum até recuperar",
+      "days": "{n} dias",
+      "empty": "Nenhuma cobrança de assinatura falhou no período."
+    },
+    "balance": {
+      "title": "Saldo nos gateways",
+      "info": "Quanto cada conta de pagamento tem agora, lido direto do gateway: disponível para saque, e pago mas ainda a caminho (cobranças de cartão esperando o crédito). Uma conta que atende vários produtos tem um saldo só para todos. Stripe e Asaas informam; Paddle e RevenueCat não.",
+      "available": "Disponível",
+      "incoming": "A caminho",
+      "incomingCount": "{count, plural, one {A caminho (# cobrança)} other {A caminho (# cobranças)}}",
+      "unread": "O gateway não respondeu, ou a chave não lê o saldo. No Stripe, dê à chave Leitura em Saldo (Balance).",
+      "none": "Nenhuma conta aqui mostra o saldo. Stripe e Asaas mostram; Paddle e RevenueCat não informam."
+    },
     "methods": {
       "title": "Taxas por meio de pagamento",
       "info": "Quanto foi pago com cada meio no período e a taxa que o gateway ficou. A fatia da taxa é sobre as cobranças cuja taxa o gateway informou (Stripe, Asaas e Paddle por cobrança, RevenueCat a comissão da loja); uma cobrança sem ela fica fora da fatia e aparece anotada no seu meio.",

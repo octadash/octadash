@@ -178,9 +178,9 @@ export const stripe: MoneyGateway = {
   name: 'Stripe',
   keyPlaceholder: 'rk_live_...',
   keyHelp: {
-    en: 'Octadash only reads: charges, invoices, subscriptions, products and balance (for fees). It can’t charge, refund or change anything. Create it in Stripe › Developers › API keys › Create restricted key, with Read on those five, and nothing else. The key is stored encrypted and never comes back to the browser.',
+    en: 'Octadash only reads: charges, invoices, subscriptions, products and balance (for fees and what the account holds). It can’t charge, refund or change anything. Create it in Stripe › Developers › API keys › Create restricted key, with Read on those five, and nothing else. The key is stored encrypted and never comes back to the browser.',
     'pt-BR':
-      'O Octadash só lê: cobranças (charges), faturas (invoices), assinaturas, produtos e saldo (para as taxas). Ele não cobra, não estorna e não muda nada. Crie em Stripe › Desenvolvedores › Chaves de API › Criar chave restrita, com Leitura nesses cinco e mais nada. A chave fica guardada criptografada e nunca volta para o navegador.',
+      'O Octadash só lê: cobranças (charges), faturas (invoices), assinaturas, produtos e saldo (para as taxas e o que a conta tem). Ele não cobra, não estorna e não muda nada. Crie em Stripe › Desenvolvedores › Chaves de API › Criar chave restrita, com Leitura nesses cinco e mais nada. A chave fica guardada criptografada e nunca volta para o navegador.',
   },
   keyGuide: {
     url: 'https://dashboard.stripe.com/apikeys',
@@ -250,6 +250,16 @@ export const stripe: MoneyGateway = {
       after = list.data[list.data.length - 1]?.id ?? ''
     }
     return out
+  },
+
+  async balance(config, ctx) {
+    const b = await get<{
+      available: { amount: number; currency: string }[]
+      pending: { amount: number; currency: string }[]
+    }>(config, ctx, '/balance')
+    const of = (list: { amount: number; currency: string }[]) =>
+      list.map((x) => ({ currency: x.currency.toUpperCase(), amount: x.amount }))
+    return { available: of(b.available ?? []), incoming: of(b.pending ?? []) }
   },
 
   async *payments(config, ctx, since) {

@@ -2334,8 +2334,19 @@ searches with alerts, trace links and the default masking were already there.
   first payment is the first ever, so an old customer never shows as new.
   Converting every month at one rate keeps exchange moves out of the shares;
   the period on top does not change cohorts.
+- **Recovered charges per subscription, not per charge.** A gateway retries a
+  failed renewal several times; counting charges would make one late payer look
+  like four failures. A subscription whose charge failed in the period is
+  recovered when a charge on it is paid within 30 days of the first failure,
+  open while those 30 days run, lost after. Octadash only reads: dunning
+  e-mails stay with the gateway.
+- **Balance read live from the gateway, not stored.** Stripe's `/balance`
+  (available and pending) and Asaas's `/finance/balance` plus the card payments
+  confirmed and waiting to be credited (`/finance/payment/statistics?status=
+  CONFIRMED`, net). Shown per account in its own currency, never converted or
+  summed with revenue; an account serving several products shows its whole
+  balance. Paddle and RevenueCat have no balance to read.
 - **Not done here**: revenue by plan, country and channel (payments do not keep
-  the plan or the customer's country yet), balance, receivables and payout
-  delay, dunning and recovered payments, cancellation reasons, margin and
-  runway (Result already has margin; runway needs the cash balance), credits
-  left from a usage event. They stay in the backlog.
+  the plan or the customer's country yet), payout delay, cancellation reasons,
+  burn and runway (Result already has margin; runway needs a cash figure beyond
+  the gateways), credits left from a usage event. They stay in the backlog.

@@ -177,3 +177,66 @@ export function cohortRows(
     return { cohort, customers: first.customers, months }
   })
 }
+
+export interface Recovery {
+  /** Subscriptions whose charge failed in the period. */
+  failing: number
+  /** Paid by a later charge within 30 days, and what those charges paid. */
+  recovered: number
+  recoveredAmount: number
+  /** Not paid yet, failed less than 30 days ago: the gateway may still retry. */
+  open: number
+  openAmount: number
+  /** Not paid 30 days after failing. */
+  lost: number
+  lostAmount: number
+  /** Recovered of those already decided (recovered + lost). */
+  rate: number | null
+  /** Median days from the first failure to the charge that paid it. */
+  medianDays: number | null
+}
+
+/** Failed subscriptions, amounts already converted, sorted into recovered, still open and lost. */
+export function recoveryOf(
+  rows: { failedAt: Date; amount: number; recoveredAt: Date | null; recovered: number }[],
+  now: Date,
+  windowDays: number,
+): Recovery {
+  const out: Recovery = {
+    failing: rows.length,
+    recovered: 0,
+    recoveredAmount: 0,
+    open: 0,
+    openAmount: 0,
+    lost: 0,
+    lostAmount: 0,
+    rate: null,
+    medianDays: null,
+  }
+  const days: number[] = []
+  for (const r of rows) {
+    if (r.recoveredAt) {
+      out.recovered++
+      out.recoveredAmount += r.recovered
+      days.push((r.recoveredAt.getTime() - r.failedAt.getTime()) / DAY)
+    } else if (now.getTime() - r.failedAt.getTime() < windowDays * DAY) {
+      out.open++
+      out.openAmount += r.amount
+    } else {
+      out.lost++
+      out.lostAmount += r.amount
+    }
+  }
+  const decided = out.recovered + out.lost
+  out.rate = decided > 0 ? (out.recovered / decided) * 100 : null
+  if (days.length > 0) {
+    days.sort((a, b) => a - b)
+    const mid = Math.floor(days.length / 2)
+    const median =
+      days.length % 2 === 1
+        ? (days[mid] as number)
+        : ((days[mid - 1] as number) + (days[mid] as number)) / 2
+    out.medianDays = Math.round(median * 10) / 10
+  }
+  return out
+}

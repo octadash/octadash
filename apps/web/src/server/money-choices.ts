@@ -1,6 +1,6 @@
 import { decryptSecret } from '@octadash/core'
 import type { ConnectionRow } from '@octadash/db'
-import { type GatewayProduct, moneyGateway } from '@octadash/integrations'
+import { type GatewayBalance, type GatewayProduct, moneyGateway } from '@octadash/integrations'
 import { services } from './context'
 
 export interface MoneyChoices {
@@ -52,4 +52,41 @@ export function withChosenApps(
   if (!apps) return null
   const known = new Set(apps.map((a) => a.id))
   return [...apps, ...chosen.filter((id) => !known.has(id)).map((id) => ({ id, name: id }))]
+}
+
+export interface AccountBalance {
+  connection: { id: string; name: string; gateway: string }
+  /** null when the gateway did not answer in time or the key cannot read it. */
+  balance: GatewayBalance | null
+}
+
+/**
+ * What each payment account holds at the gateway now, read live with its key,
+ * for the gateways that can say (Stripe, Asaas). An account serving several
+ * products has one balance for all of them.
+ */
+export async function moneyBalances(rows: ConnectionRow[]): Promise<AccountBalance[]> {
+  return Promise.all(
+    rows
+      .filter((row) => moneyGateway(row.integration)?.balance)
+      .map(async (row) => {
+        const gateway = moneyGateway(row.integration)
+        const connection = { id: row.id, name: row.name, gateway: row.integration }
+        let key = ''
+        try {
+          const stored = JSON.parse(row.secrets) as Record<string, string>
+          if (stored.key) key = decryptSecret(stored.key, services().env.OCTADASH_SECRET)
+        } catch {}
+        if (!key || !gateway?.balance) return { connection, balance: null }
+        try {
+          const balance = await gateway.balance(
+            { key },
+            { fetch, signal: AbortSignal.timeout(8_000) },
+          )
+          return { connection, balance }
+        } catch {
+          return { connection, balance: null }
+        }
+      }),
+  )
 }

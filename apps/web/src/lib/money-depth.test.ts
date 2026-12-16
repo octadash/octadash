@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { addMonths, cohortRows, concentrationOf, methodRows, retentionOf } from './money-depth'
+import {
+  addMonths,
+  cohortRows,
+  concentrationOf,
+  methodRows,
+  recoveryOf,
+  retentionOf,
+} from './money-depth'
 
 describe('retentionOf', () => {
   const base = {
@@ -100,5 +107,33 @@ describe('cohortRows', () => {
       months: [{ amount: 0, share: null }, { amount: 0 }],
     })
     expect(rows[2]?.months).toHaveLength(1)
+  })
+})
+
+describe('recoveryOf', () => {
+  const at = (day: number) => new Date(Date.UTC(2026, 10, day))
+  it('sorts failing subscriptions into recovered, still open and lost', () => {
+    const r = recoveryOf(
+      [
+        { failedAt: at(1), amount: 1000, recoveredAt: at(3), recovered: 1000 },
+        { failedAt: at(2), amount: 2000, recoveredAt: at(10), recovered: 1900 },
+        { failedAt: at(2), amount: 500, recoveredAt: null, recovered: 0 },
+        { failedAt: at(25), amount: 700, recoveredAt: null, recovered: 0 },
+      ],
+      at(30),
+      15,
+    )
+    expect(r).toMatchObject({
+      failing: 4,
+      recovered: 2,
+      recoveredAmount: 2900,
+      open: 1,
+      openAmount: 700,
+      lost: 1,
+      lostAmount: 500,
+      medianDays: 5,
+    })
+    expect(r.rate).toBeCloseTo(66.67, 1)
+    expect(recoveryOf([], at(30), 30)).toMatchObject({ failing: 0, rate: null, medianDays: null })
   })
 })

@@ -4,7 +4,7 @@ import { createClickHouse } from './client'
 import { toClickHouseTime } from './events'
 import { migrateClickHouse } from './migrate'
 import { insertPayments, type PaymentRow } from './money'
-import { methodDays, revenueCohorts } from './money-depth'
+import { failedSubscriptions, methodDays, revenueCohorts } from './money-depth'
 
 const chUrl = process.env.CLICKHOUSE_URL
 const org = randomUUID()
@@ -121,5 +121,53 @@ describe.skipIf(!chUrl)('money in depth', () => {
     expect(cell('2026-10', '2026-11')).toBeUndefined()
     expect(cells.some((c) => c.cohort === '2026-06')).toBe(false)
     expect(cells.reduce((s, c) => s + c.amount, 0)).toBe(6500)
+  })
+})
+
+describe.skipIf(!chUrl)('recovered payments', () => {
+  const client = createClickHouse(chUrl ?? '')
+  const org2 = randomUUID()
+  const p2 = randomUUID()
+  const pay = (p: Partial<PaymentRow> & { at: string }) => ({
+    ...payment(p),
+    org_id: org2,
+    project_id: p2,
+  })
+  beforeAll(async () => {
+    await migrateClickHouse(chUrl ?? '')
+    await insertPayments(client, [
+      // Recovered after three retries: counts once.
+      pay({ at: '2026-11-03T10:00:00Z', subscription_id: 'sub_a', status: 'failed', amount: 4990 }),
+      pay({ at: '2026-11-05T10:00:00Z', subscription_id: 'sub_a', status: 'failed', amount: 4990 }),
+      pay({ at: '2026-11-07T10:00:00Z', subscription_id: 'sub_a', status: 'failed', amount: 4990 }),
+      pay({ at: '2026-11-08T10:00:00Z', subscription_id: 'sub_a', amount: 4990 }),
+      // Paid before the failure only: not recovered.
+      pay({ at: '2026-10-10T10:00:00Z', subscription_id: 'sub_b', amount: 2990 }),
+      pay({ at: '2026-11-10T10:00:00Z', subscription_id: 'sub_b', status: 'failed', amount: 2990 }),
+      // Paid too late: not recovered.
+      pay({ at: '2026-11-01T10:00:00Z', subscription_id: 'sub_c', status: 'failed', amount: 990 }),
+      pay({ at: '2026-12-15T10:00:00Z', subscription_id: 'sub_c', amount: 990 }),
+      // One-off failure: no subscription, left out.
+      pay({ at: '2026-11-11T10:00:00Z', status: 'failed', amount: 100 }),
+    ])
+  })
+  afterAll(async () => {
+    await client.close()
+  })
+
+  it('follows each failing subscription to the charge that paid it, once', async () => {
+    const rows = await failedSubscriptions(client, {
+      orgId: org2,
+      projectIds: [p2],
+      from: new Date('2026-11-01T00:00:00Z'),
+      to: new Date('2026-12-01T00:00:00Z'),
+    })
+    expect(rows).toHaveLength(3)
+    const a = rows.find((r) => r.amount === 4990)
+    expect(a?.failedAt.toISOString()).toBe('2026-11-03T10:00:00.000Z')
+    expect(a?.recoveredAt?.toISOString()).toBe('2026-11-08T10:00:00.000Z')
+    expect(a?.recovered).toBe(4990)
+    expect(rows.find((r) => r.amount === 2990)?.recoveredAt).toBeNull()
+    expect(rows.find((r) => r.amount === 990)?.recoveredAt).toBeNull()
   })
 })

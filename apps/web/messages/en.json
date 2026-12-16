@@ -3566,6 +3566,27 @@
       "empty": "No MRR when the period began, so there is nothing to retain yet. These numbers appear once subscriptions were paying at the start of a period.",
       "noChurn": "No customer stopped paying in the period, so LTV cannot be estimated yet."
     },
+    "recovery": {
+      "title": "Failed charges recovered",
+      "info": "Subscriptions whose charge failed in the period, counted once however many times the gateway retried, and what became of them: paid by a later charge within 30 days (a retry, a new card, a late boleto), still open (failed less than 30 days ago) or lost. Octadash never charges or writes to your customers; this only shows how the gateway's retries are doing.",
+      "failing": "Subscriptions with a failed charge",
+      "recovered": "Recovered",
+      "open": "Still open",
+      "lost": "Lost after 30 days",
+      "rate": "Recovered of those decided",
+      "median": "Typical time to recover",
+      "days": "{n} days",
+      "empty": "No subscription charge failed in the period."
+    },
+    "balance": {
+      "title": "Balance at the gateways",
+      "info": "What each payment account holds now, read live from the gateway: available to pay out, and paid but still on its way (card charges waiting to be credited). An account serving several products has one balance for all of them. Stripe and Asaas say it; Paddle and RevenueCat do not.",
+      "available": "Available",
+      "incoming": "On its way",
+      "incomingCount": "{count, plural, one {On its way (# charge)} other {On its way (# charges)}}",
+      "unread": "The gateway did not answer, or the key cannot read the balance. For Stripe, give the key Read on Balance.",
+      "none": "No account here can show its balance. Stripe and Asaas can; Paddle and RevenueCat do not say it."
+    },
     "methods": {
       "title": "Fees per payment method",
       "info": "What was paid with each method in the period and the fee the gateway kept. The fee share is over the charges whose fee the gateway reported (Stripe, Asaas and Paddle per charge, RevenueCat the store's commission); a charge without it is left out of the share and noted under its method.",

@@ -182,6 +182,19 @@ converted at today's rate so an exchange move never reads as customers paying
 more or less. A customer is the gateway's customer; one who paid before the 12
 months never shows up as new.
 
+**Failed charges recovered**: subscriptions whose charge failed in the period,
+once each however many times the gateway retried, sorted into recovered (a
+charge paid on the same subscription within 30 days: a retry, a new card, a
+late boleto), still open (failed less than 30 days ago) and lost. Octadash
+never charges or writes to your customers; this shows how the gateway's
+retries are doing.
+
+**Balance at the gateways**: what each Stripe or Asaas account serving these
+products holds now, read live with its key: available to pay out, and on its
+way (Stripe's pending balance; Asaas's card charges confirmed and waiting to be
+credited, net of its fee). An account serving several products has one balance
+for all of them. Paddle and RevenueCat do not say it.
+
 CAC and payback wait for what acquiring a customer costs, which Octadash does
 not read yet.
 
@@ -192,4 +205,4 @@ same totals for a period against the one before, per product, with the latest
 payments, and `mrrMovements`: how MRR moved, with churn split into
 `churnVoluntary` and `churnInvoluntary`. `money_depth` answers Money in depth:
 `retention` (NRR, GRR, ARPU, churn per month, LTV), `paymentMethods`,
-`concentration` and `cohorts`.
+`concentration`, `cohorts`, `recoveredCharges` and `balances`.

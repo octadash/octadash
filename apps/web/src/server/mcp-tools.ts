@@ -1354,7 +1354,7 @@ const READ_AND_ADD_TOOLS: Tool[] = [
     needs: [['money', 'read']],
     title: 'Money in depth',
     description:
-      'The Money in depth page: retention (NRR and GRR in percent from the MRR movements of the customers paying when the period began; ARPU = MRR per paying customer at the end; churnPerMonthPercent = customers lost, scaled to 30 days; LTV = ARPU / monthly churn, null with no churn; absent with one-off sales only), fees per payment method (charges, paid, fees and the fee share over the charges whose fee the gateway reported), revenue concentration (customers who paid, revenue less refunds, share from the biggest and the 10 biggest, how many make half) and revenue cohorts by month of first payment for the last 12 months (customers, first month revenue and each month after with its share of the first). Amounts are in the organization currency, converted at each day rate.',
+      'The Money in depth page: retention (NRR and GRR in percent from the MRR movements of the customers paying when the period began; ARPU = MRR per paying customer at the end; churnPerMonthPercent = customers lost, scaled to 30 days; LTV = ARPU / monthly churn, null with no churn; absent with one-off sales only), fees per payment method (charges, paid, fees and the fee share over the charges whose fee the gateway reported), revenue concentration (customers who paid, revenue less refunds, share from the biggest and the 10 biggest, how many make half) and revenue cohorts by month of first payment for the last 12 months (customers, first month revenue and each month after with its share of the first), recoveredCharges (subscriptions whose charge failed in the period, once each: recovered by a later paid charge within 30 days, still open, lost) and balances (what each Stripe or Asaas account serving these products holds now, read live: available and on its way, in the account currency). Amounts are in the organization currency, converted at each day rate.',
     input: z.object({
       product,
       period: z
@@ -1416,6 +1416,34 @@ const READ_AND_ADD_TOOLS: Tool[] = [
               percentOfFirst: share(m.share),
             })),
           })),
+        recoveredCharges: {
+          failingSubscriptions: data.recovery.failing,
+          recovered: data.recovery.recovered,
+          recoveredAmount: major(data.recovery.recoveredAmount),
+          open: data.recovery.open,
+          openAmount: major(data.recovery.openAmount),
+          lost: data.recovery.lost,
+          lostAmount: major(data.recovery.lostAmount),
+          recoveredPercent: share(data.recovery.rate),
+          medianDaysToRecover: data.recovery.medianDays,
+        },
+        balances: data.balances.map((b) => ({
+          account: b.connection.name,
+          gateway: b.connection.gateway,
+          ...(b.balance
+            ? {
+                available: b.balance.available.map((x) => ({
+                  currency: x.currency,
+                  amount: x.amount / 10 ** currencyDigits(x.currency),
+                })),
+                onItsWay: b.balance.incoming.map((x) => ({
+                  currency: x.currency,
+                  amount: x.amount / 10 ** currencyDigits(x.currency),
+                  ...(x.count === undefined ? {} : { charges: x.count }),
+                })),
+              }
+            : { unread: 'the gateway did not answer or the key cannot read the balance' }),
+        })),
         ...(data.unconverted.length > 0 ? { leftOutCurrencies: data.unconverted } : {}),
         ...(data.complete ? {} : { incomplete: true }),
       }
