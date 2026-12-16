@@ -24,7 +24,7 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import { services } from '@/server/context'
-import { requireOrg } from '@/server/session'
+import { canManage, requireOrg } from '@/server/session'
 import { getProjectBySlug } from '@/server/visible'
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -146,9 +146,11 @@ export default async function SegmentsPage({ params }: { params: Promise<{ slug:
       {!project.person_profiles && (
         <p className="text-sm text-muted-foreground">
           {t('profilesOff')}{' '}
-          <Link href={`${base}/setup#people`} className="underline underline-offset-4">
-            {t('profilesTurnOn')}
-          </Link>
+          {canManage(org.role) && (
+            <Link href={`${base}/setup#people`} className="underline underline-offset-4">
+              {t('profilesTurnOn')}
+            </Link>
+          )}
         </p>
       )}
     </div>

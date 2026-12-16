@@ -166,6 +166,11 @@ export function canManage(role: string): boolean {
   return role.split(',').some((r) => r.trim() === 'owner' || r.trim() === 'admin')
 }
 
+/** Whether the signed-in person manages this organization (sources, integrations, product setup). */
+export async function managesOrg(): Promise<boolean> {
+  return canManage((await requireOrg()).org.role)
+}
+
 /** Everyone but a viewer acts on emergencies and errors. */
 export function canOperate(role: string): boolean {
   return !isViewer(role)
