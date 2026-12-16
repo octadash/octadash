@@ -390,3 +390,28 @@ export async function saveTrafficImport(
 export async function deleteTrafficImport(db: Db, orgId: string, id: string) {
   await db.deleteFrom('traffic_import').where('org_id', '=', orgId).where('id', '=', id).execute()
 }
+
+/**
+ * True when an import of these products (null: all) has days between `from`
+ * and `to`: the pages that add imported history ask first, so ClickHouse reads
+ * the imported rows only where some exist. A day of margin each side covers
+ * every time zone.
+ */
+export async function hasTrafficImports(
+  db: Db,
+  orgId: string,
+  projectIds: string[] | null,
+  from: Date,
+  to: Date,
+): Promise<boolean> {
+  if (projectIds?.length === 0) return false
+  const day = 86_400_000
+  let query = db
+    .selectFrom('traffic_import')
+    .select('id')
+    .where('org_id', '=', orgId)
+    .where('first_day', '<=', new Date(to.getTime() + day).toISOString().slice(0, 10))
+    .where('last_day', '>=', new Date(from.getTime() - day).toISOString().slice(0, 10))
+  if (projectIds) query = query.where('project_id', 'in', projectIds)
+  return (await query.limit(1).executeTakeFirst()) !== undefined
+}

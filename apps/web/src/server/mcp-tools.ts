@@ -23,6 +23,7 @@ import {
   getOverviewCards,
   getTrace,
   hasPageScript,
+  hasTrafficImports,
   issueAccounts,
   issueEvent,
   issueStats,
@@ -514,7 +515,7 @@ const READ_AND_ADD_TOOLS: Tool[] = [
         from,
         to,
         goals,
-        imported: true,
+        imported: await hasTrafficImports(services().db, orgId, ids, before, to).catch(() => false),
         filters: input.goal ? [{ dimension: 'goal' as const, value: String(input.goal) }] : [],
       }
       const [now, previous, engaged, engagedBefore, lists, incidents] = await Promise.all([
