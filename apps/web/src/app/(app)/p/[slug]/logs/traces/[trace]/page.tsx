@@ -1,4 +1,4 @@
-import { getProjectBySlug, isTraceId } from '@octadash/db'
+import { isTraceId } from '@octadash/db'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { getTranslations } from 'next-intl/server'
@@ -6,6 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { services } from '@/server/context'
 import { requireOrg } from '@/server/session'
 import { loadTrace } from '@/server/traces'
+import { getProjectBySlug } from '@/server/visible'
 import { TraceView } from '@/views/trace'
 
 type Search = Promise<Record<string, string | string[] | undefined>>

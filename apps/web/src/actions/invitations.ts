@@ -1,17 +1,19 @@
 'use server'
 
+import { claimInvitationAccess, setInvitationAccess } from '@octadash/db'
 import { revalidatePath } from 'next/cache'
 import { headers } from 'next/headers'
 import { redirect } from 'next/navigation'
 import { getTranslations } from 'next-intl/server'
 import { z } from 'zod'
 import type { FormState } from '@/components/action-form'
+import { accessFrom } from '@/server/access-form'
 import { services } from '@/server/context'
 import { emailInvitation } from '@/server/invitations'
-import { requireManager } from '@/server/session'
+import { getViewer, requireManager } from '@/server/session'
 import { errorMessage } from './errors'
 
-const inviteSchema = z.object({ email: z.email(), role: z.enum(['member', 'admin']) })
+const inviteSchema = z.object({ email: z.email(), role: z.enum(['member', 'viewer', 'admin']) })
 
 /**
  * Invites someone. The link goes out by email when the organization has an
@@ -28,6 +30,8 @@ export async function inviteAction(_: FormState, formData: FormData): Promise<Fo
     role: formData.get('role'),
   })
   if (!parsed.success) return { error: t('checkFields') }
+  const access = parsed.data.role === 'admin' ? null : await accessFrom(org.id, formData)
+  if (access === undefined) return { error: t('pickProducts') }
   let invitation: { id: string; expiresAt: Date }
   try {
     invitation = await services().auth.api.createInvitation({
@@ -37,6 +41,7 @@ export async function inviteAction(_: FormState, formData: FormData): Promise<Fo
   } catch (error) {
     return { error: errorMessage(error, t('generic')) }
   }
+  await setInvitationAccess(services().db, org.id, invitation.id, access)
   const emailed = await emailInvitation({
     orgId: org.id,
     orgName: org.name,
@@ -66,6 +71,13 @@ export async function cancelInvitationAction(formData: FormData) {
     headers: await headers(),
   })
   revalidatePath('/settings/members')
+}
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
+/** The role an invitation gives; anything unexpected joins as a member. */
+function roleOfInvitation(role: string | null): 'admin' | 'member' | 'viewer' {
+  return role === 'admin' || role === 'viewer' ? role : 'member'
 }
 
 const joinSchema = z.object({
@@ -104,11 +116,13 @@ export async function signUpInvitedAction(_: FormState, formData: FormData): Pro
     return { error: errorMessage(error, t('generic')) }
   }
   try {
+    // The limit first, so the person never sees every product by mistake.
+    await claimInvitationAccess(db, invitation.organizationId, parsed.data.invitationId, userId)
     await auth.api.addMember({
       body: {
         userId,
         organizationId: invitation.organizationId,
-        role: invitation.role === 'admin' ? 'admin' : 'member',
+        role: roleOfInvitation(invitation.role),
       },
     })
     await db
@@ -125,7 +139,19 @@ export async function signUpInvitedAction(_: FormState, formData: FormData): Pro
 export async function acceptInvitationAction(_: FormState, formData: FormData): Promise<FormState> {
   const t = await getTranslations('errors')
   const invitationId = String(formData.get('invitationId') ?? '')
+  if (!UUID.test(invitationId)) return { error: t('invitationInvalid') }
+  const viewer = await getViewer()
+  const { db } = services()
+  const invitation = await db
+    .selectFrom('auth_invitation')
+    .select('organizationId')
+    .where('id', '=', invitationId)
+    .where('status', '=', 'pending')
+    .executeTakeFirst()
+  if (!viewer || !invitation) return { error: t('invitationInvalid') }
   try {
+    // The limit first, so the person never sees every product by mistake.
+    await claimInvitationAccess(db, invitation.organizationId, invitationId, viewer.user.id)
     const result = await services().auth.api.acceptInvitation({
       body: { invitationId },
       headers: await headers(),

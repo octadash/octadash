@@ -70,6 +70,8 @@ export interface Database {
   member_seen: MemberSeenTable
   overview_cards: OverviewCardsTable
   invitation_email: InvitationEmailTable
+  member_access: MemberAccessTable
+  invitation_access: InvitationAccessTable
 }
 
 type CreatedAt = ColumnType<Date, Date | undefined, never>
@@ -921,4 +923,21 @@ export interface UptimeLocationTable {
   prefix: string
   created_by: string | null
   created_at: CreatedAt
+}
+
+/** The products and groups a member or viewer is limited to. No row: every product. */
+export interface MemberAccessTable {
+  org_id: string
+  user_id: string
+  project_ids: ColumnType<string[], string[] | undefined, string[]>
+  group_ids: ColumnType<string[], string[] | undefined, string[]>
+  updated_at: ColumnType<Date, Date | undefined, Date>
+}
+
+/** The same limit, chosen on an invitation, until the person joins. */
+export interface InvitationAccessTable {
+  invitation_id: string
+  org_id: string
+  project_ids: ColumnType<string[], string[] | undefined, string[]>
+  group_ids: ColumnType<string[], string[] | undefined, string[]>
 }

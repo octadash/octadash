@@ -26,6 +26,7 @@ import Link from 'next/link'
 import { useLocale, useTranslations } from 'next-intl'
 import { type ReactNode, useEffect, useId, useRef, useState, useTransition } from 'react'
 import { takeEmergenciesAction } from '@/actions/emergencies'
+import { useCanAct } from '@/components/can-act'
 import { duration } from '@/lib/duration'
 import {
   controlsSeen,
@@ -336,6 +337,8 @@ function Taker({ children, className }: { children: ReactNode; className?: strin
 
 function TakeOne({ id, label }: { id: string; label: string }) {
   const { take, pending, error } = useTake()
+  const canAct = useCanAct()
+  if (!canAct) return null
   return (
     <>
       <Button size="sm" className={OUTLINE} disabled={pending} onClick={() => take([id])}>
@@ -362,6 +365,7 @@ function SeeAll({ data, items, now }: { data: StripData; items: StripItem[]; now
   const [expanded, setExpanded] = useState(false)
   const [picked, setPicked] = useState<string[]>([])
   const { take, pending, error } = useTake()
+  const canAct = useCanAct()
   const since = (at: number) => duration(locale, now - at)
 
   const summary = stripSummary(items)
@@ -481,12 +485,14 @@ function SeeAll({ data, items, now }: { data: StripData; items: StripItem[]; now
                       checked && 'bg-primary/5',
                     )}
                   >
-                    <Checkbox
-                      id={`${base}-${item.id}`}
-                      checked={checked}
-                      onCheckedChange={(on) => toggle(item.id, on === true)}
-                      aria-label={tl('select', { product: item.product, kind })}
-                    />
+                    {canAct && (
+                      <Checkbox
+                        id={`${base}-${item.id}`}
+                        checked={checked}
+                        onCheckedChange={(on) => toggle(item.id, on === true)}
+                        aria-label={tl('select', { product: item.product, kind })}
+                      />
+                    )}
                     <TriangleIcon className="size-3 shrink-0 fill-current text-error" aria-hidden />
                     <div className="flex min-w-48 flex-1 flex-col">
                       <span className="flex flex-wrap items-center gap-x-2 text-sm">
@@ -513,7 +519,7 @@ function SeeAll({ data, items, now }: { data: StripData; items: StripItem[]; now
                                 duration: since(item.taker.at),
                               })}
                         </span>
-                      ) : (
+                      ) : canAct ? (
                         <Button
                           size="sm"
                           variant="outline"
@@ -522,7 +528,7 @@ function SeeAll({ data, items, now }: { data: StripData; items: StripItem[]; now
                         >
                           {t('imOnIt')}
                         </Button>
-                      )}
+                      ) : null}
                       <Button asChild size="icon-sm" variant="ghost">
                         <Link
                           href={item.href}
@@ -557,7 +563,7 @@ function SeeAll({ data, items, now }: { data: StripData; items: StripItem[]; now
             {error}
           </p>
         )}
-        <div className="flex flex-wrap items-center gap-3 text-sm">
+        <div className={canAct ? 'flex flex-wrap items-center gap-3 text-sm' : 'hidden'}>
           <span aria-live="polite" className="font-medium">
             {tl('selected', { count: selected.length })}
           </span>

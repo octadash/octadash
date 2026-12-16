@@ -12,11 +12,11 @@ export async function generateMetadata() {
 
 /** Product usage of every product. */
 export default async function AllUsagePage({ searchParams }: { searchParams: Search }) {
-  const { org } = await requireOrg()
+  const { org, access } = await requireOrg()
   return (
     <UsageView
       orgId={org.id}
-      projectIds={null}
+      projectIds={access}
       path="/all/usage"
       state={parseUsageState(await searchParams)}
     />

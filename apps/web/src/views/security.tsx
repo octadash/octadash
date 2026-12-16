@@ -4,7 +4,6 @@ import {
   type FindingSeverity,
   lastSecurityRuns,
   listFindings,
-  listProjects,
 } from '@octadash/db'
 import { ShieldCheckIcon } from 'lucide-react'
 import Link from 'next/link'
@@ -31,6 +30,7 @@ import {
 } from '@/components/ui/table'
 import { services } from '@/server/context'
 import { canManage, requireOrg } from '@/server/session'
+import { listProjects } from '@/server/visible'
 
 const SEVERITIES: FindingSeverity[] = ['critical', 'high', 'medium', 'low']
 const RANK: Record<FindingSeverity, number> = { critical: 0, high: 1, medium: 2, low: 3 }

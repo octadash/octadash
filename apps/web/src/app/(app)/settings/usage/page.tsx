@@ -1,4 +1,4 @@
-import { getItemQuota, listOrgSources, listProjects } from '@octadash/db'
+import { getItemQuota, listOrgSources } from '@octadash/db'
 import { usageMonth } from '@octadash/queue'
 import { getFormatter, getTranslations } from 'next-intl/server'
 import { setItemQuotaAction } from '@/actions/ingest-limits'
@@ -21,7 +21,8 @@ import {
 } from '@/components/ui/table'
 import { services } from '@/server/context'
 import { readIngestUsage } from '@/server/live'
-import { canManage, isOwner, requireOrg } from '@/server/session'
+import { canManage, isOwner, requireWholeOrg } from '@/server/session'
+import { listProjects } from '@/server/visible'
 
 /**
  * Settings › Usage and limits: what the ingest took this month for the
@@ -29,7 +30,7 @@ import { canManage, isOwner, requireOrg } from '@/server/session'
  * over its quota), the monthly quota (owners) and each source's own rate.
  */
 export default async function UsageLimitsPage() {
-  const { org } = await requireOrg()
+  const { org } = await requireWholeOrg()
   const { db } = services()
   const month = usageMonth(new Date())
   const [t, format, usage, quota, sources, products] = await Promise.all([

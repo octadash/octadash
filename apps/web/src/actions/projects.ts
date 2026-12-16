@@ -1,6 +1,6 @@
 'use server'
 
-import { createProject, deleteProject, listProjects, updateProject } from '@octadash/db'
+import { createProject, deleteProject, updateProject } from '@octadash/db'
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { getTranslations } from 'next-intl/server'
@@ -8,6 +8,7 @@ import { z } from 'zod'
 import type { FormState } from '@/components/action-form'
 import { services } from '@/server/context'
 import { requireManager } from '@/server/session'
+import { listProjects } from '@/server/visible'
 
 /** A product is created with its name only; platforms are chosen inside each area. */
 const projectSchema = z.object({

@@ -31,7 +31,8 @@ const KINDS: StripKind[] = [
 
 /**
  * Every open emergency of the organization, whatever the product picker
- * shows, plus the ones that just ended. Signals never reach the strip.
+ * shows, plus the ones that just ended. Signals never reach the strip. A
+ * person limited to some products (`access`) sees only theirs.
  */
 export async function loadStrip(
   orgId: string,
@@ -40,6 +41,7 @@ export async function loadStrip(
   now = new Date(),
   /** TV mode shows signals too, on their products' tiles. */
   withSignals = false,
+  access: string[] | null = null,
 ): Promise<StripData> {
   const { db } = services()
   const [open, ended, members, watcher, storage, t, tu, te] = await Promise.all([
@@ -61,7 +63,9 @@ export async function loadStrip(
       : describeFailure(reason, (key, values) => tu(`failure.${key}`, values))
   }
 
+  const mine = (projectId: string) => access === null || access.includes(projectId)
   const items: StripItem[] = open
+    .filter((i) => mine(i.project_id))
     .filter((i) => i.level === 'emergency' || (withSignals && i.level === 'signal'))
     .map((incident) => {
       const data = (incident.data ?? {}) as Record<string, unknown>
@@ -123,6 +127,7 @@ export async function loadStrip(
 
   // A blip that ended before its wait never showed: nothing to turn green.
   const resolved = ended
+    .filter((incident) => mine(incident.project_id))
     .filter((incident) => (incident.resolved_at as Date) >= incident.notify_after)
     .map((incident) => {
       const data = (incident.data ?? {}) as Record<string, unknown>

@@ -1444,3 +1444,41 @@ owner or admin (or given to the `delete_person` MCP tool).
 - **Not yet:** the data processing agreement and consent in the script (the
   rest of this block A line), and a public API endpoint, which comes with the
   public REST API.
+
+## Access per product and the viewer role (2026-12-16)
+
+First item of block B. A member can be limited to some products and groups,
+and a fourth role, viewer, only reads.
+
+- **Who is limited.** Only members and viewers. Owners and admins always see
+  every product: they manage channels, rules and accounts that cover every
+  product, and a limited admin would see half of a setting.
+- **The limit is products and groups, kept as arrays** (`member_access`, one row
+  per limited person). No row means every product, so existing members keep
+  what they had. Arrays instead of one row per product, so deleting a product
+  or a group can never empty the list and turn a limited person into one who
+  sees everything: a missing id just matches nothing. A group counts with the
+  products it has at the time.
+- **Invitations carry the limit** (`invitation_access`). It is copied to
+  `member_access` before the person joins, so there is no moment in which they
+  see every product.
+- **One choke point in the panel.** `requireOrg()` returns `access` (the ids
+  the person sees, or `null`). Pages and actions read products and groups
+  through `@/server/visible`, the same calls as `@octadash/db` filtered by it:
+  a product outside it is a 404, "All products" pages pass the list instead
+  of `null`, and a group keeps only the products the person sees. The emergency
+  strip, TV mode on a signed-in screen, the live-update routes and the data
+  export apply it too.
+- **The organization's own settings** (general, groups, integrations, API
+  tokens, usage and limits, channels, alert rules) are hidden from a limited
+  person and redirect to their profile: each covers every product.
+- **The MCP and the REST API are untouched**, because only owners and admins
+  can create tokens or approve AI apps, and a token stops working when its
+  maker is no longer one. The `organization` tool says what each member sees.
+- **The viewer only reads.** Better Auth gets the role through its access
+  control (same organization permissions as a member). The panel checks it:
+  `requireOperator()` refuses taking or closing emergencies, notes, error
+  actions, funnels and saved log searches, and the buttons are not shown
+  (`CanActProvider`).
+- **Not yet:** a limit per area (a viewer who sees only Money), per-person
+  notifications (block B, later item) and SSO groups mapped to products.
