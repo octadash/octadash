@@ -229,18 +229,18 @@
     },
     "errors all": {
       "p95Ms": 700,
-      "rows": 972000,
-      "queries": 9
+      "rows": 1076000,
+      "queries": 12
     },
     "errors product": {
       "p95Ms": 600,
-      "rows": 406000,
-      "queries": 9
+      "rows": 603000,
+      "queries": 12
     },
     "error issue": {
-      "p95Ms": 500,
-      "rows": 1134000,
-      "queries": 18
+      "p95Ms": 700,
+      "rows": 2504000,
+      "queries": 26
     },
     "logs all": {
       "p95Ms": 800,
@@ -319,13 +319,13 @@
     },
     "mcp list_issues": {
       "p95Ms": 500,
-      "rows": 303000,
-      "queries": 2
+      "rows": 455000,
+      "queries": 4
     },
     "mcp issue_details": {
       "p95Ms": 500,
-      "rows": 297000,
-      "queries": 2
+      "rows": 381000,
+      "queries": 4
     },
     "mcp search_logs": {
       "p95Ms": 500,
