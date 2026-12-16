@@ -15,6 +15,7 @@ import {
   ValkeyProbes,
   ValkeySalts,
   ValkeySink,
+  ValkeySurveyAudience,
 } from '@octadash/queue'
 import { storageFromEnv } from '@octadash/storage'
 import { createApp } from './app'
@@ -65,6 +66,7 @@ const app = createApp({
     targets: () => probes.readTargets(),
     push: (location, results) => probes.push(location, results),
   },
+  surveyAudience: new ValkeySurveyAudience(valkey),
   gate: createGate({ defaultRate: env.OCTADASH_INGEST_RATE_LIMIT, usage }),
   onError: (err) => log.error({ err }, 'request failed'),
 })

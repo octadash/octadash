@@ -328,21 +328,40 @@ desligada até você ligar. No máximo 10 por produto.
   notas 9 e 10 menos a % de 0 a 6, de -100 a 100.
 - **CSAT**: "quanto você está satisfeito", de 1 a 5: a média e a parte de
   notas 4 e 5.
+- **Múltipla escolha**: uma de 2 a 6 opções que você escreve ("O que quase
+  impediu você?"), perguntada como NPS e CSAT. O resultado conta cada opção.
 - **Botão de feedback**: um botão **Feedback** no canto de toda página abre uma
   caixa de texto; a página vai junto com a mensagem. O seu site pode abrir a
   mesma caixa pelo próprio menu com `window.octadash.feedback()`, e esconder o
   botão com `data-feedback-button="off"` na tag do script.
 
-Uma pergunta de NPS ou CSAT aparece em uma caixa pequena no canto, três
+Uma pergunta de NPS, CSAT ou múltipla escolha aparece em uma caixa pequena no canto, três
 segundos depois que a página carrega, uma vez por pessoa e só depois dos dias
 que você escolher desde a primeira visita (0 pergunta já na primeira). Depois
 da nota, a pessoa pode deixar um comentário. Quando várias estão na vez, a mais
 antiga vai primeiro, uma por carregamento de página. Os botões seguem o idioma
 da página (português para `pt`, senão inglês); a pergunta é a sua.
 
+Qualquer pesquisa pode valer só para:
+
+- **Uma página**: um caminho como `/precos`, com `*` para qualquer parte
+  (`/precos*` pega também `/precos/equipe`, `/docs/*` toda página dentro de
+  `/docs`). Em app de página única, ela segue o caminho para onde a pessoa vai:
+  uma pesquisa de `/precos` aparece quando ela chega lá, e uma que ia aparecer
+  é descartada quando ela sai. Vazio vale para todas as páginas.
+- **Um segmento**: só as pessoas de um dos [segmentos](#segmentos) do produto.
+  Segmentos têm pessoas que o app identificou, então quem nunca entrou na conta
+  não vê essas pesquisas. O Octadash refaz a lista de quem está em cada
+  segmento a cada 10 minutos; apagar o segmento desliga a pesquisa.
+
+O ingest decide os dois a cada visualização e manda para a página só as
+pesquisas que valem para ela; o segmento em si nunca chega ao navegador.
+
 A página mostra, para cada pesquisa nos últimos 30, 90 ou 365 dias, quantas
-vezes apareceu, as respostas, o NPS ou o CSAT e a taxa de resposta, e os
-últimos comentários com a página. Pelo MCP: `surveys`, `save_survey`,
+vezes apareceu, as respostas, o NPS (com uma linha do NPS por semana), o CSAT
+ou a contagem de cada opção, a taxa de resposta, e os últimos comentários com a
+página. Apps React Native recebem as mesmas pesquisas pelo
+[SDK](/pt/send-data/react-native#surveys). Pelo MCP: `surveys`, `save_survey`,
 `delete_survey`. O sinal [NPS caiu](/pt/use/uptime#emergências-e-sinais) avisa quando o NPS
 de um produto nos últimos 30 dias cai 10 pontos ou mais em relação aos 30
 anteriores.

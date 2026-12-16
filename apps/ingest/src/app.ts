@@ -6,8 +6,9 @@ import {
   type QueuedError,
   type QueuedReceived,
   type ScriptSurvey,
+  surveyPageMatches,
 } from '@octadash/db'
-import type { EventSink, HeartbeatStore, SaltStore } from '@octadash/queue'
+import type { EventSink, HeartbeatStore, SaltStore, SurveyAudience } from '@octadash/queue'
 import type { FileStore } from '@octadash/storage'
 import { type Context, Hono } from 'hono'
 import { bodyLimit } from 'hono/body-limit'
@@ -40,6 +41,7 @@ import {
   readPostHogBatch,
   UnsupportedCompression,
 } from './posthog'
+import { personId } from './privacy'
 import { NO_PROBES, type ProbeDeps, probeRoutes } from './probe'
 import { bodyOf, droppedRow, keepReceived, receivedRow, timeOf } from './received'
 import { redact } from './redact'
@@ -65,6 +67,16 @@ const MAX_ERRORS_PER_REQUEST = 100
 /** Seconds an SDK should wait when the queue is full. */
 const RETRY_AFTER_SECONDS = 30
 
+/** The path of a page address, or null when it is none. */
+function pathOf(url: unknown): string | null {
+  if (typeof url !== 'string') return null
+  try {
+    return new URL(url).pathname
+  } catch {
+    return null
+  }
+}
+
 export interface IngestDeps {
   sink: EventSink
   keys: KeyResolver
@@ -79,6 +91,8 @@ export interface IngestDeps {
   gate?: Gate
   /** Probes that check the monitors from other places. */
   probes?: ProbeDeps
+  /** Who is in the segment of each survey shown to one; none: those surveys are never shown. */
+  surveyAudience?: SurveyAudience
   now?: () => number
   onError?: (err: unknown) => void
 }
@@ -398,6 +412,35 @@ export function createApp(deps: IngestDeps) {
     return (await queue(c, 'logs', kept)) ?? (await queue(c, 'received', leftOut)) ?? rows.length
   }
 
+  /**
+   * The surveys this page view may show: those for its page, and those for a
+   * segment the person is in. An empty list tells the script to put away what
+   * it showed for the last page.
+   */
+  const surveysFor = async (
+    scope: IngestScope,
+    events: readonly IncomingEvent[],
+  ): Promise<ScriptSurvey[]> => {
+    const last = events.findLast((e) => typeof e.properties?.$current_url === 'string')
+    const path = pathOf(last?.properties?.$current_url)
+    const onPage = (scope.surveys ?? []).filter(
+      (s) => path === null || surveyPageMatches(s.page, path),
+    )
+    const segmented = onPage.filter((s) => s.segment).map((s) => s.id)
+    let holding = new Set<string>()
+    const id = events.findLast((e) => e.distinct_id)?.distinct_id
+    if (segmented.length > 0 && id && deps.surveyAudience) {
+      try {
+        holding = await deps.surveyAudience.holding(segmented, personId(scope.project_id, id))
+      } catch (err) {
+        deps.onError?.(err)
+      }
+    }
+    return onPage
+      .filter((s) => !s.segment || holding.has(s.id))
+      .map(({ segment: _, ...survey }) => survey)
+  }
+
   const octadashEvents = [
     bodyLimit({
       maxSize: MAX_BODY_BYTES,
@@ -474,7 +517,7 @@ export function createApp(deps: IngestDeps) {
         accepted: total,
       }
       if (scope.click_capture) answer.clicks = true
-      if (scope.surveys?.length) answer.surveys = scope.surveys
+      if (scope.surveys?.length) answer.surveys = await surveysFor(scope, parsed.data.events)
       return c.json(answer, 202)
     },
   ] as const

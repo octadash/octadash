@@ -1,7 +1,7 @@
 import { debugIdsOf, parseStack } from './stack'
 
 /** This package's version, sent with each event and error; a test keeps it equal to package.json. */
-export const VERSION = '0.2.0'
+export const VERSION = '0.3.0'
 
 /** Where the queue and the ids are kept between launches: AsyncStorage, MMKV, expo-secure-store... */
 export interface OctadashStorage {
@@ -83,6 +83,24 @@ export interface Breadcrumb {
   level?: 'fatal' | 'error' | 'warning' | 'info' | 'debug'
 }
 
+/**
+ * An in-app survey made in the panel (Product usage › Surveys). The SDK draws
+ * nothing: your app shows it its own way and reports what happened with
+ * `surveyShown`, `surveyDismissed` and `surveySent`.
+ */
+export interface OctadashSurvey {
+  id: string
+  /** nps: 0 to 10. csat: 1 to 5. choice: one of `options`. feedback: free text, any time. */
+  kind: 'nps' | 'csat' | 'choice' | 'feedback'
+  question: string
+  /** The options of a choice, in order. */
+  options: string[]
+  /** Only on this screen, such as /settings or /settings/* (* is any part); null for every screen. */
+  page: string | null
+  /** Asked only this many days after the app's first launch. */
+  afterDays: number
+}
+
 /** Breadcrumbs kept for the next error. */
 const MAX_BREADCRUMBS = 30
 
@@ -133,7 +151,47 @@ const STORE = {
   person: '@octadash:person',
   version: '@octadash:app-version',
   queue: '@octadash:queue',
+  surveys: '@octadash:surveys',
 } as const
+
+/** What the surveys need between launches: the first launch, the surveys asked, the last list. */
+interface SurveyState {
+  first: number
+  asked: string[]
+  list: OctadashSurvey[]
+}
+
+/** Whether a survey's page matches a screen: the whole name, `*` for any part, a / in front. */
+export function surveyPageMatches(page: string | null, screen: string): boolean {
+  if (!page) return true
+  const path = screen.startsWith('/') ? screen : `/${screen}`
+  const pattern = page
+    .split('*')
+    .map((part) => part.replace(/[.+?^${}()|[\]\\]/g, '\\$&'))
+    .join('.*')
+  return new RegExp(`^${pattern}$`, 'i').test(path)
+}
+
+/** The surveys of an ingest answer, as the app sees them; null when it holds none. */
+function surveysOf(answer: unknown): OctadashSurvey[] | null {
+  const list = (answer as { surveys?: unknown } | null)?.surveys
+  if (!Array.isArray(list)) return null
+  return list.flatMap((raw): OctadashSurvey[] => {
+    const s = raw as Record<string, unknown>
+    if (typeof s?.id !== 'string' || typeof s.question !== 'string') return []
+    if (!['nps', 'csat', 'choice', 'feedback'].includes(String(s.kind))) return []
+    return [
+      {
+        id: s.id,
+        kind: s.kind as OctadashSurvey['kind'],
+        question: s.question,
+        options: Array.isArray(s.options) ? s.options.map(String) : [],
+        page: typeof s.page === 'string' ? s.page : null,
+        afterDays: Number(s.after_days ?? s.afterDays ?? 0) || 0,
+      },
+    ]
+  })
+}
 
 /** 32 hex characters, from the device's random source when there is one. */
 export function randomId(): string {
@@ -183,6 +241,8 @@ export class OctadashClient {
   private crumbs: (Breadcrumb & { timestamp: number })[] = []
   private readonly startedAt = new Date()
   private saveTimer: ReturnType<typeof setTimeout> | undefined
+  private surveyState: SurveyState = { first: Date.now(), asked: [], list: [] }
+  private readonly surveyListeners = new Set<() => void>()
   /** Resolves when the ids and the waiting queue were read from storage. */
   readonly loaded: Promise<void>
 
@@ -366,6 +426,83 @@ export class OctadashClient {
   }
 
   /** Sends what is queued, waiting at most `timeoutMs`. */
+  /**
+   * The surveys made in the panel that apply on this screen (the last one sent
+   * with `screen` by default) and to this person, as the ingest last listed
+   * them: the list comes back with each batch of events.
+   */
+  surveys(screen: string = this.lastScreen): OctadashSurvey[] {
+    return this.surveyState.list.filter((s) => surveyPageMatches(s.page, screen || '/'))
+  }
+
+  /**
+   * The survey to ask now, or null: an NPS, CSAT or choice for this screen,
+   * never asked on this install, past its days after the first launch. Call it
+   * when a screen opens; show it, then call `surveyShown`.
+   */
+  dueSurvey(screen: string = this.lastScreen): OctadashSurvey | null {
+    const { first, asked } = this.surveyState
+    const now = Date.now()
+    return (
+      this.surveys(screen).find(
+        (s) =>
+          s.kind !== 'feedback' && !asked.includes(s.id) && now - first >= s.afterDays * 86_400_000,
+      ) ?? null
+    )
+  }
+
+  /** Calls back when the list of surveys changes; returns the function that stops it. */
+  onSurveys(listener: () => void): () => void {
+    this.surveyListeners.add(listener)
+    return () => this.surveyListeners.delete(listener)
+  }
+
+  /** You showed a survey: it counts as asked on this install, and `survey shown` is sent. */
+  surveyShown(survey: Pick<OctadashSurvey, 'id' | 'kind'>): void {
+    if (!this.enabled) return
+    if (survey.kind !== 'feedback' && !this.surveyState.asked.includes(survey.id)) {
+      this.surveyState.asked.push(survey.id)
+      void this.saveSurveys()
+    }
+    this.track('survey shown', { properties: { $survey_id: survey.id } })
+  }
+
+  /** The person closed it without answering. */
+  surveyDismissed(survey: Pick<OctadashSurvey, 'id'>): void {
+    this.track('survey dismissed', { properties: { $survey_id: survey.id } })
+  }
+
+  /**
+   * The answer: the score (nps, csat), the option chosen (choice) or the text
+   * (feedback), and for a score an optional comment.
+   */
+  surveySent(
+    survey: Pick<OctadashSurvey, 'id'>,
+    response: number | string,
+    comment?: string,
+  ): void {
+    const properties: Record<string, unknown> = {
+      $survey_id: survey.id,
+      $survey_response: response,
+    }
+    if (comment?.trim()) properties.$survey_response_1 = comment.trim()
+    this.track('survey sent', { properties })
+  }
+
+  private surveysAnswered(answer: unknown) {
+    const list = surveysOf(answer)
+    if (!list) return
+    const before = JSON.stringify(this.surveyState.list)
+    if (JSON.stringify(list) === before) return
+    this.surveyState.list = list
+    void this.saveSurveys()
+    for (const listener of this.surveyListeners) safe(listener, undefined)
+  }
+
+  private saveSurveys() {
+    return this.write(STORE.surveys, JSON.stringify(this.surveyState))
+  }
+
   async flush(timeoutMs = 10_000): Promise<void> {
     if (!this.enabled) return
     let timer: ReturnType<typeof setTimeout> | undefined
@@ -480,13 +617,14 @@ export class OctadashClient {
     }
     const reading = (async () => {
       if (!this.storage) return null
-      const [visitor, person, version, queued] = await Promise.all([
+      const [visitor, person, version, queued, surveys] = await Promise.all([
         read(STORE.visitor),
         read(STORE.person),
         read(STORE.version),
         read(STORE.queue),
+        read(STORE.surveys),
       ])
-      return { visitor, person, version, queued }
+      return { visitor, person, version, queued, surveys }
     })()
     const stored = await Promise.race([
       reading,
@@ -503,6 +641,18 @@ export class OctadashClient {
         // A queue that does not parse is lost, never the app.
       }
     }
+    if (stored?.surveys) {
+      try {
+        const kept = JSON.parse(stored.surveys) as Partial<SurveyState>
+        this.surveyState = {
+          first: Number(kept.first) || this.surveyState.first,
+          asked: Array.isArray(kept.asked) ? kept.asked.map(String) : [],
+          list: surveysOf({ surveys: kept.list }) ?? [],
+        }
+      } catch {
+        // Unreadable: surveys start over, nothing else does.
+      }
+    } else void this.saveSurveys()
     this.ready = true
     if (firstLaunch) void this.write(STORE.visitor, this.visitorId)
     const version = this.options.appVersion ?? ''
@@ -570,7 +720,11 @@ export class OctadashClient {
       const events = this.take('event', BATCH)
       const errors = this.take('error', ERRORS_PER_REQUEST)
       const [eventsOk, errorsOk] = await Promise.all([
-        events.length > 0 ? this.post('/o/v1/events', { events: events.map((i) => i.body) }) : true,
+        events.length > 0
+          ? this.post('/o/v1/events', { events: events.map((i) => i.body) }, (answer) =>
+              this.surveysAnswered(answer),
+            )
+          : true,
         errors.length > 0
           ? this.post('/o/v1/errors', { key: this.key, events: errors.map((i) => i.body) })
           : true,
@@ -604,7 +758,11 @@ export class OctadashClient {
   }
 
   /** true when done with the batch: sent, or refused for good (a bad key, a bad body). */
-  private async post(path: string, body: unknown): Promise<boolean> {
+  private async post(
+    path: string,
+    body: unknown,
+    answered?: (answer: unknown) => void,
+  ): Promise<boolean> {
     const controller = typeof AbortController === 'function' ? new AbortController() : undefined
     const timer = setTimeout(() => controller?.abort(), TIMEOUT_MS)
     try {
@@ -614,6 +772,7 @@ export class OctadashClient {
         body: JSON.stringify(body),
         signal: controller?.signal,
       })
+      if (answered && response.ok) answered(await response.json().catch(() => null))
       return !(response.status === 429 || response.status >= 500)
     } catch {
       return false

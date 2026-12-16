@@ -77,3 +77,35 @@ export async function segmentSize(
   const [row] = await result.json<{ n: string }>()
   return Number(row?.n ?? 0)
 }
+
+/** The most people a survey shown to a segment reaches; past it, the first ones found. */
+export const MAX_SEGMENT_MEMBERS = 200_000
+
+/**
+ * The hashes of a segment's people seen in the product in the last 90 days,
+ * at most `limit`: who a survey for that segment may be shown to.
+ */
+export async function segmentMembers(
+  client: ClickHouseClient,
+  orgId: string,
+  segment: SegmentFilter,
+  now = new Date(),
+  limit = MAX_SEGMENT_MEMBERS,
+): Promise<string[]> {
+  const since = new Date(now.getTime() - 90 * 86_400_000)
+  const result = await client.query({
+    query: `SELECT DISTINCT distinct_id AS id FROM events
+      WHERE org_id = {org:UUID} AND project_id = {segProject:UUID}
+        AND timestamp >= {since:DateTime64(3, 'UTC')} AND distinct_id != '' AND is_bot = 0
+        AND ${IN_SEGMENT}
+      LIMIT {limit:UInt32}`,
+    query_params: {
+      org: orgId,
+      since: toClickHouseTime(since),
+      limit,
+      ...segmentParams(segment, now),
+    },
+    format: 'JSONEachRow',
+  })
+  return (await result.json<{ id: string }>()).map((row) => row.id)
+}

@@ -155,6 +155,44 @@ has no session here. Through MCP: `crash_free_sessions`.
 - Without a key every call does nothing: pass no key in development to send
   nothing.
 
+## Surveys [#surveys]
+
+The [surveys](/send-data/product-usage#surveys) made in the panel come back
+with each batch of events the app sends, for the screen and the person: one
+limited to a [segment](/send-data/product-usage#segments) arrives only for its
+people (after `identify`). The SDK draws nothing, so the survey looks like the
+rest of your app.
+
+```ts
+// When a screen opens: an NPS, CSAT or multiple choice due on this screen
+const survey = octadash.dueSurvey()
+if (survey) {
+  showMySurvey(survey) // survey.kind, survey.question, survey.options
+  octadash.surveyShown(survey) // counts it as asked on this install
+}
+
+// With what the person did
+octadash.surveySent(survey, 9, 'Fast and simple') // nps 0 to 10, csat 1 to 5, optional comment
+octadash.surveySent(survey, 'Price') // choice: the option, as written
+octadash.surveyDismissed(survey)
+
+// A feedback survey, for your own "Send feedback" menu item
+const box = octadash.surveys().find((s) => s.kind === 'feedback')
+if (box) octadash.surveySent(box, text)
+
+// Called when the list changes
+const stop = octadash.onSurveys(() => setSurvey(octadash.dueSurvey()))
+```
+
+- `dueSurvey` gives a survey never asked on this install, once its days after
+  the app's first launch have passed. What was asked and the last list are
+  kept in `storage`.
+- A survey's page is compared to the screen name with a `/` in front, ignoring
+  case: `/settings` matches the screen `Settings`, `/settings/*` the Expo
+  Router path `/settings/profile`. Without a page it shows on every screen.
+- The list arrives with the first batch, a few seconds after launch;
+  `await octadash.flush()` sends what is waiting and brings it sooner.
+
 ## What is stored
 
 - The install id is a random id kept on the phone. Octadash stores only a hash

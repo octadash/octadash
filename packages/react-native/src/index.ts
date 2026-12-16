@@ -20,10 +20,11 @@ export type {
   DeviceInfo,
   OctadashOptions,
   OctadashStorage,
+  OctadashSurvey,
   Runtime,
   TrackOptions,
 } from './client'
-export { OctadashClient, randomId, VERSION } from './client'
+export { OctadashClient, randomId, surveyPageMatches, VERSION } from './client'
 export { bundlePath, debugIdsOf, parseStack } from './stack'
 
 type Handler = (error: unknown, isFatal?: boolean) => void
