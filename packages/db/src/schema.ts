@@ -25,6 +25,7 @@ export interface Database {
   log_search: LogSearchTable
   event_alert: EventAlertTable
   segment: SegmentTable
+  survey: SurveyTable
   chart_note: ChartNoteTable
   metric_alert: MetricAlertTable
   artifact_bundle: ArtifactBundleTable
@@ -258,6 +259,20 @@ export interface SegmentTable {
   name: string
   /** JSON: the SegmentRule. */
   rule: ColumnType<unknown, string, string>
+  created_by: string | null
+  created_at: CreatedAt
+  updated_at: ColumnType<Date, Date | undefined, Date>
+}
+
+/** An in-app survey of a product (see surveys.ts). */
+export interface SurveyTable {
+  id: string
+  org_id: string
+  project_id: string
+  kind: 'nps' | 'csat' | 'feedback'
+  question: string
+  after_days: ColumnType<number, number | undefined, number>
+  active: ColumnType<boolean, boolean | undefined, boolean>
   created_by: string | null
   created_at: CreatedAt
   updated_at: ColumnType<Date, Date | undefined, Date>

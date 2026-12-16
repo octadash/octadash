@@ -79,6 +79,7 @@ import * as m0077 from './0077_code_repos'
 import * as m0078 from './0078_seo'
 import * as m0079 from './0079_monitor_status_parts'
 import * as m0090 from './0090_click_capture'
+import * as m0091 from './0091_surveys'
 
 /**
  * Migrations are imported statically (not read from disk) so they survive
@@ -165,4 +166,5 @@ export const migrations: Record<string, Migration> = {
   '0078_seo': m0078,
   '0079_monitor_status_parts': m0079,
   '0090_click_capture': m0090,
+  '0091_surveys': m0091,
 }

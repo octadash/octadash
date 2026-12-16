@@ -142,6 +142,9 @@ interface Words {
   inactiveRose: (product: string, percent: number) => string
   inactiveCount: (count: number, expected: number, days: number) => string
   inactiveBack: (product: string) => string
+  npsDropped: (product: string, now: number, before: number) => string
+  npsAnswers: (answers: number) => string
+  npsBack: (product: string) => string
   loginsSpiked: (product: string, count: number) => string
   loginsCount: (event: string, expected: number) => string
   loginsBack: (product: string) => string
@@ -329,6 +332,9 @@ const words: Record<AlertLocale, Words> = {
     inactiveCount: (c, e, d) =>
       `${c} went ${d} days without using it in the last 7 days; about ${e} a week is usual.`,
     inactiveBack: (p) => `People going inactive are back to usual on ${p}`,
+    npsDropped: (p, n, b) => `NPS dropped on ${p}: ${n}, from ${b} in the 30 days before`,
+    npsAnswers: (a) => `${a} answers in the last 30 days.`,
+    npsBack: (p) => `NPS is back on ${p}`,
     loginsSpiked: (p, c) => `Spike of failed logins on ${p}: ${c} in the last hour`,
     loginsCount: (e, x) =>
       `Counted by the ${e} event; about ${x} an hour is usual. Someone may be trying passwords, or the login may be broken.`,
@@ -557,6 +563,9 @@ const words: Record<AlertLocale, Words> = {
     inactiveCount: (c, e, d) =>
       `${c} ficaram ${d} dias sem usar nos últimos 7 dias; o normal é cerca de ${e} por semana.`,
     inactiveBack: (p) => `As pessoas ficando inativas voltaram ao normal em ${p}`,
+    npsDropped: (p, n, b) => `O NPS caiu em ${p}: ${n}, eram ${b} nos 30 dias antes`,
+    npsAnswers: (a) => `${a} respostas nos últimos 30 dias.`,
+    npsBack: (p) => `O NPS voltou em ${p}`,
     loginsSpiked: (p, c) => `Pico de login falho em ${p}: ${c} na última hora`,
     loginsCount: (e, x) =>
       `Contado pelo evento ${e}; o normal é cerca de ${x} por hora. Pode ser alguém tentando senhas, ou o login quebrado.`,
@@ -1020,6 +1029,18 @@ export function describe(
           detail: w.inactiveCount(data.count ?? 0, data.expected ?? 0, data.days ?? 14),
         }
   }
+  if (incident.kind === 'nps_dropped') {
+    return event === 'resolve'
+      ? { title: w.npsBack(incident.project_name), detail: '' }
+      : {
+          title: w.npsDropped(
+            incident.project_name,
+            Number(data.value ?? 0),
+            Number(data.expected ?? 0),
+          ),
+          detail: w.npsAnswers(data.count ?? 0),
+        }
+  }
   if (incident.kind === 'products_quiet') {
     const names = (data.products ?? []).map((p) => p.name).filter(Boolean)
     return event === 'resolve'
@@ -1273,6 +1294,7 @@ const PRODUCT_KINDS = new Set<string>([
   'signups_dropped',
   'pageviews_dropped',
   'people_inactive',
+  'nps_dropped',
   'login_failures',
   'products_quiet',
   'security_critical',

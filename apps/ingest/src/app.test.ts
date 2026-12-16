@@ -9,6 +9,13 @@ const KEY = 'a'.repeat(32)
 const PERSISTENT = 'd'.repeat(32)
 const SERVER = 'e'.repeat(32)
 const CLICKS = 'f'.repeat(32)
+const SURVEYS = '9'.repeat(32)
+const NPS = {
+  id: '00000000-0000-4000-8000-0000000000e1',
+  kind: 'nps' as const,
+  question: 'How likely are you to recommend us?',
+  after_days: 7,
+}
 const TOKEN = 'T'.repeat(32)
 const MONITOR = '00000000-0000-4000-8000-0000000000c1'
 const scope = {
@@ -28,6 +35,7 @@ function setup() {
       [PERSISTENT]: { ...scope, visitor_mode: 'persistent' },
       [SERVER]: { ...scope, platform: 'node' },
       [CLICKS]: { ...scope, click_capture: true },
+      [SURVEYS]: { ...scope, surveys: [NPS] },
     }),
     heartbeats: {
       resolver: { resolve: async (token) => (token === TOKEN ? MONITOR : null) },
@@ -214,6 +222,43 @@ describe('ingest app', () => {
       '$autocapture',
       '$rageclick',
     ])
+  })
+
+  it('lists active surveys in the answer, serves the survey script and masks what people typed', async () => {
+    const { app, sink, post } = setup()
+    const page = [{ event: '$pageview', properties: { $current_url: 'https://pagebird.com/' } }]
+    expect(await (await post({ key: KEY, events: page })).json()).toEqual({ accepted: 1 })
+    expect(await (await post({ key: SURVEYS, events: page })).json()).toEqual({
+      accepted: 1,
+      surveys: [NPS],
+    })
+    for (const path of ['/o/v1/survey.js', '/k3x9qa/q.js']) {
+      const res = await app.request(path)
+      expect(res.status).toBe(200)
+      expect(res.headers.get('content-type')).toContain('javascript')
+      expect(await res.text()).toContain('survey sent')
+    }
+    await post({
+      key: SURVEYS,
+      events: [
+        {
+          event: 'survey sent',
+          properties: {
+            $survey_id: NPS.id,
+            $survey_response: 4,
+            $survey_response_1: 'Write me at ana@pagebird.com',
+          },
+        },
+      ],
+    })
+    const sent = sink.batches
+      .flatMap((b) => (b.kind === 'events' ? b.rows : []))
+      .find((r) => (r as { event: string }).event === 'survey sent') as { properties: string }
+    expect(JSON.parse(sent.properties)).toMatchObject({
+      $survey_id: NPS.id,
+      $survey_response: 4,
+      $survey_response_1: 'Write me at [email]',
+    })
   })
 
   it('allows cross-origin calls from SDKs', async () => {

@@ -2832,3 +2832,37 @@ Frente 63 of the mutirão. Per product, off by default, like person profiles.
 - **Left for later**: a receipt attached to an expense (the S3 storage is
   there, but upload, size limits and deletion with the expense need their own
   design) and an inbox of costs from connected accounts with no owner yet.
+
+## Surveys: NPS, CSAT and a feedback button (2026-12-16)
+
+- **Through the script already on the page.** The answer to a page view lists
+  the product's active surveys (cached with the key, a minute at most), and
+  only then the script loads a second one, `survey.js` (`q.js` at the neutral
+  path). Sites without surveys never download it, and the main script grew
+  under 1 kB.
+- **Answers are events with PostHog's names** (`survey shown`, `survey
+  dismissed`, `survey sent`, `$survey_id`, `$survey_response`,
+  `$survey_response_1`). Nothing about people goes to Postgres; results read
+  ClickHouse. A product that used PostHog surveys keeps its history, and
+  deleting a survey keeps the answers. Free text is masked like a log line
+  (the event's other personal-data rules still apply) and cut at 2,000
+  characters.
+- **Once per person needs storage.** NPS and CSAT keep the first visit and
+  the surveys shown in localStorage (`octadash_s`), so they show only where
+  the script may store (always without `data-consent`, after `consent(true)`
+  with it). Without storage they would ask on every page load. A survey counts
+  as asked when it shows, not when answered: closing the tab does not bring it
+  back. The feedback button needs no storage.
+- **One at a time**: the oldest due NPS or CSAT, three seconds after a visible
+  page load. The newest active feedback survey owns the button.
+- **Accessibility**: a labelled dialog in a shadow root (site styles do not
+  reach it), radio inputs for the scale (arrow keys), Esc closes. A box the
+  person opened takes the focus and gives it back; one that appeared on its
+  own does not steal focus, a polite status reads the question.
+- **Owners and admins** create and switch them: a survey shows on the
+  product's own site. Members and viewers see the results.
+- **NPS dropped** is a daily signal: the last 30 days against the 30 before,
+  10 points, at least 20 answers in each. CSAT has no signal yet: fewer
+  answers and a scale people read differently.
+- **Left for later**: targeting by page or segment, several questions in one
+  survey, a bug report with a screenshot, mobile SDKs.

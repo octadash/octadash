@@ -65,6 +65,7 @@ describe.skipIf(!url)('sources (needs DATABASE_URL)', () => {
       person_profiles: false,
       click_capture: false,
       monthly_quota: null,
+      surveys: null,
     })
     expect(await setSourceVisitorMode(db, other, site?.id ?? '', 'persistent')).toBe(false)
     expect(await setSourceVisitorMode(db, org, site?.id ?? '', 'persistent')).toBe(true)

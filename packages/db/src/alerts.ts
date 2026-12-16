@@ -163,6 +163,12 @@ export const RULE_DEFAULTS = {
    */
   people_inactive: { level: 'signal', params: { rise: 50, people: 10 } },
   /**
+   * A signal, not an emergency: a product's NPS (its NPS surveys' answers) of
+   * the last 30 days is `points` or more under the 30 days before, with at
+   * least `answers` answers in each. Checked once a day; ends when it is back.
+   */
+  nps_dropped: { level: 'signal', params: { points: 10, answers: 20 } },
+  /**
    * A signal, not an emergency: a spike of failed logins in a product (its
    * failed-login event, picked in Security): in the last hour, at least
    * `failures` of them and `times` its hourly normal of the week before.

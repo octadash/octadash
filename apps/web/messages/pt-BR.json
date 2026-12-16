@@ -422,6 +422,7 @@
         "security_low": "Problemas novos de segurança baixos",
         "manual": "Aberto à mão: “{name}”",
         "people_inactive": "Pessoas ficando inativas",
+        "nps_dropped": "NPS caiu",
         "seo_blocked": "Site escondido da busca",
         "organic_dropped": "Visitas da busca caíram",
         "login_failures": "Logins falhos",
@@ -1007,6 +1008,10 @@
       "riseUnit": "% acima da média semanal das 4 semanas anteriores",
       "people": "Pelo menos",
       "peopleUnit": "pessoas ficando inativas em 7 dias",
+      "points": "Pontos abaixo",
+      "pointsUnit": "pontos de NPS abaixo dos 30 dias anteriores",
+      "answers": "Pelo menos",
+      "answersUnit": "respostas em cada 30 dias",
       "fall": "Abaixo do normal",
       "fallUnit": "% abaixo das mesmas horas dos dias anteriores",
       "expect": "Pelo menos",
@@ -1226,6 +1231,11 @@
         "title": "Pessoas ficando inativas",
         "body": "Um sinal, sem mensagem: mais pessoas de um produto ficaram inativas nos últimos 7 dias do que em uma semana normal.",
         "info": "Uma pessoa fica inativa depois dos dias de inatividade do produto (14 por padrão, na configuração do Uso do produto) sem nenhum evento. Compara os últimos 7 dias com a média semanal das 4 semanas anteriores, e só contam pessoas que o seu app identifica com distinct_id. Checado uma vez por dia; fecha quando a semana volta ao normal. Transforme em emergência para receber mensagem."
+      },
+      "nps_dropped": {
+        "title": "NPS caiu",
+        "body": "Um sinal, sem mensagem: o NPS de um produto nos últimos 30 dias ficou bem abaixo dos 30 dias anteriores.",
+        "info": "Lê as respostas das pesquisas de NPS do produto (Uso do produto › Pesquisas). Compara os últimos 30 dias com os 30 anteriores, só quando cada um tem respostas suficientes. Conferido uma vez por dia; fecha quando o NPS volta. Transforme em emergência para receber mensagem."
       },
       "seo_blocked": {
         "title": "Site escondido da busca",
@@ -1756,6 +1766,7 @@
       "security_low": "{product} · {count, plural, one {# problema novo de segurança baixo} other {# problemas novos de segurança baixos}}",
       "manual": "{product} · {name}",
       "people_inactive": "{product} · pessoas ficando inativas",
+      "nps_dropped": "{product} · NPS caiu",
       "seo_blocked": "{product} · escondido da busca",
       "organic_dropped": "{product} · visitas da busca caíram",
       "login_failures": "{product} · logins falhos",
@@ -1799,6 +1810,7 @@
       "security": "As checagens diárias acharam {count, plural, one {este problema} other {estes problemas}}. Fecha sozinho quando cada um for corrigido (a próxima checagem vê) ou aceito como risco em Segurança.",
       "manual": "{by} abriu à mão. Só acaba quando alguém encerrar.",
       "peopleInactive": "{count} pessoas ficaram {days} dias sem usar o produto nos últimos 7 dias; o normal é cerca de {expected} por semana.",
+      "npsDropped": "NPS {value} nos últimos 30 dias, eram {expected} nos 30 anteriores, com {count} respostas.",
       "seoBlocked": "As checagens diárias de SEO acharam {count, plural, one {esta página} other {estas páginas}} dizendo aos buscadores para não entrar: {checks}. Fecha sozinho quando cada uma for corrigida (a próxima checagem vê) ou deixada de lado em SEO.",
       "organicDropped": "{count} visitas da busca nos últimos 7 dias, {percent}% abaixo das {expected} de uma semana normal. Nenhum problema de SEO está aberto; veja no Google Search Console se há ação manual ou mudança de ranking.",
       "organicDroppedMaybe": "{count} visitas da busca nos últimos 7 dias, {percent}% abaixo das {expected} de uma semana normal. {found, plural, one {# problema de SEO está aberto e pode ter relação} other {# problemas de SEO estão abertos e podem ter relação}}; veja em SEO.",
@@ -1931,6 +1943,7 @@
       "security_low": "{product} · problemas novos de segurança baixos resolvidos",
       "manual": "{product} · {name}",
       "people_inactive": "{product} · pessoas ficando inativas",
+      "nps_dropped": "{product} · NPS caiu",
       "seo_blocked": "{product} · os buscadores podem ler de novo",
       "organic_dropped": "{product} · visitas da busca de volta ao normal",
       "login_failures": "{product} · logins falhos",
@@ -2006,6 +2019,7 @@
       "security_low": "{product}: {count, plural, one {# problema novo de segurança baixo} other {# problemas novos de segurança baixos}}",
       "manual": "{product}: {name}",
       "people_inactive": "{product}: pessoas ficando inativas",
+      "nps_dropped": "{product}: NPS caiu",
       "seo_blocked": "{product}: escondido da busca",
       "organic_dropped": "{product}: visitas da busca caíram",
       "login_failures": "{product}: pico de login falho",
@@ -2047,6 +2061,7 @@
       "security_low": "{product} segurança",
       "manual": "{product} {name}",
       "people_inactive": "{product} pessoas ficando inativas",
+      "nps_dropped": "{product} NPS caiu",
       "seo_blocked": "{product} escondido da busca",
       "organic_dropped": "{product} visitas da busca caíram",
       "login_failures": "{product} logins falhos",
@@ -2088,6 +2103,7 @@
       "security_low": "{count, plural, one {# problema baixo} other {# problemas baixos}} achados pelas checagens de segurança",
       "manual": "Aberto por {by}",
       "people_inactive": "{count} em 7 dias, o normal é cerca de {expected}",
+      "nps_dropped": "NPS {value}, eram {expected}",
       "seo_blocked": "robots.txt ou noindex diz aos buscadores para não entrar",
       "organic_dropped": "{count} em 7 dias, {percent}% abaixo das {expected} de uma semana normal",
       "login_failures": "{count} na última hora, cerca de {expected} no normal",
@@ -2129,6 +2145,7 @@
       "security_low": "{count, plural, one {# problema baixo} other {# problemas baixos}} achados pelas checagens de segurança",
       "manual": "Aberto por {by}",
       "people_inactive": "{count} em 7 dias, o normal é cerca de {expected}",
+      "nps_dropped": "NPS {value}, eram {expected}",
       "seo_blocked": "robots.txt ou noindex diz aos buscadores para não entrar",
       "organic_dropped": "{count} em 7 dias, {percent}% abaixo das {expected} de uma semana normal",
       "login_failures": "{count} na última hora, cerca de {expected} no normal",
@@ -2170,6 +2187,7 @@
       "security_low": "Segurança, baixo",
       "manual": "Aberto à mão",
       "people_inactive": "Pessoas ficando inativas",
+      "nps_dropped": "NPS caiu",
       "seo_blocked": "Escondido da busca",
       "organic_dropped": "Visitas da busca caíram",
       "login_failures": "Logins falhos",
@@ -2254,6 +2272,7 @@
     "aiRevenueBack": "{product}: custo de IA voltou a acompanhar a receita",
     "securityHandled": "{product}: problemas de segurança resolvidos",
     "inactiveBack": "As pessoas ficando inativas voltaram ao normal em {product}",
+    "npsBack": "O NPS voltou em {product}",
     "seoBack": "Os buscadores podem ler {product} de novo",
     "organicBack": "As visitas da busca voltaram ao normal em {product}",
     "loginsBack": "Os logins falhos voltaram ao normal em {product}",
@@ -3342,6 +3361,7 @@
       "inferred": "{count} descobertos"
     },
     "people": "Pessoas",
+    "surveys": "Pesquisas",
     "lifecycle": "Ativação e inativos",
     "segments": {
       "label": "Segmento",
@@ -9270,5 +9290,84 @@
       "action": "Conectar deploys"
     },
     "footnote": "Só deploys em produção: previews, staging, dev e test ficam de fora, e também deploys ainda rodando. Horários em {zone}."
+  },
+  "surveys": {
+    "title": "Pesquisas",
+    "back": "Uso do produto",
+    "infoLabel": "Sobre as pesquisas",
+    "info": "O script do Octadash mostra as pesquisas no site do produto. O NPS pergunta o quanto a pessoa recomendaria o produto (0 a 10); o CSAT pergunta o quanto ela está satisfeita (1 a 5). Cada uma é feita uma vez por pessoa, alguns dias depois da primeira visita, e só onde o site pode guardar que já perguntou (sempre, a não ser que o script espere o consentimento). O botão de feedback abre uma caixa de texto em toda página. As respostas são eventos do produto, então ficam mesmo se a pesquisa for apagada.",
+    "intro": "Pergunte a quem usa {product} o que acha, sem outra ferramenta.",
+    "new": "Nova pesquisa",
+    "newTitle": "Nova pesquisa",
+    "editTitle": "Editar pesquisa",
+    "edit": "Editar a pesquisa “{question}”",
+    "dialogIntro": "A pergunta aparece em uma caixa pequena no canto das páginas do produto, com os botões no idioma da página. Nada aparece até a pesquisa ser ligada.",
+    "kind": "Tipo",
+    "kinds": {
+      "nps": "NPS (0 a 10)",
+      "csat": "CSAT (1 a 5)",
+      "feedback": "Botão de feedback"
+    },
+    "kindHints": {
+      "nps": "Net Promoter Score: % de notas 9 e 10 menos % de 0 a 6. Depois da nota, a pessoa pode deixar um comentário.",
+      "csat": "Satisfação: a média e a parte de notas 4 e 5. Depois da nota, a pessoa pode deixar um comentário.",
+      "feedback": "Um botão Feedback em toda página abre uma caixa de texto; a página vai junto com a mensagem. O site também pode abrir pelo próprio menu com window.octadash.feedback()."
+    },
+    "question": "Pergunta",
+    "questionHint": "O que a pessoa lê, até 200 caracteres.",
+    "placeholders": {
+      "nps": "Qual a chance de você nos recomendar a um amigo?",
+      "csat": "Quanto você está satisfeito com o produto?",
+      "feedback": "O que podemos melhorar?"
+    },
+    "afterDays": "Dias depois da primeira visita",
+    "afterDaysHint": "0 pergunta já na primeira visita. Cada pessoa responde uma vez.",
+    "activeNow": "Mostrar no site agora",
+    "active": "No site",
+    "state": {
+      "on": "Ligada",
+      "off": "Desligada"
+    },
+    "rule": {
+      "score": "Feita uma vez por pessoa, {days, plural, =0 {na primeira visita} one {# dia depois da primeira visita} other {# dias depois da primeira visita}}.",
+      "feedback": "Botão de feedback em toda página."
+    },
+    "save": "Salvar",
+    "create": "Criar",
+    "cancel": "Cancelar",
+    "delete": "Apagar",
+    "notFound": "Pesquisa ou produto não encontrado.",
+    "checkFields": "Confira os campos: uma pergunta de até 200 caracteres e de 0 a 365 dias.",
+    "tooMany": "Um produto tem no máximo 10 pesquisas. Apague uma que não usa mais.",
+    "period": "Período",
+    "lastDays": "Últimos {days} dias",
+    "apply": "Aplicar",
+    "unavailable": "Os resultados não estão disponíveis agora. Tente de novo em um minuto.",
+    "figures": {
+      "nps": "NPS",
+      "answers": "Respostas",
+      "average": "Média",
+      "satisfied": "Satisfeitos (4 e 5)",
+      "messages": "Mensagens",
+      "shown": "Vezes mostrada",
+      "rate": "Taxa de resposta"
+    },
+    "figuresNote": "Nos últimos {days} dias. O NPS vai de -100 a 100.",
+    "comments": {
+      "title": "Últimos comentários",
+      "body": "O que as pessoas escreveram, do mais novo ao mais antigo: mensagens de feedback e comentários enviados com uma nota. E-mails, documentos e cartões neles ficam mascarados.",
+      "empty": "Nenhum comentário nos últimos {days} dias.",
+      "when": "Quando",
+      "text": "Comentário",
+      "score": "Nota",
+      "page": "Página",
+      "deleted": "Pesquisa apagada"
+    },
+    "empty": {
+      "title": "Nenhuma pesquisa ainda",
+      "body": "Crie uma pergunta de NPS ou CSAT, ou um botão de feedback. Ela aparece no site do produto pelo script do Octadash assim que for ligada.",
+      "bodyViewer": "Um dono ou admin cria as pesquisas. Elas aparecem no site do produto pelo script do Octadash."
+    },
+    "install": "As pesquisas precisam do script do Octadash no site (Tráfego ou Uso do produto). Um site esconde todas com data-surveys=\"off\" na tag do script, ou só o botão de feedback com data-feedback-button=\"off\"."
   }
 }

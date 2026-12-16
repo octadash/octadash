@@ -357,6 +357,7 @@ function kindKey(kind: string) {
     'signups_dropped',
     'pageviews_dropped',
     'people_inactive',
+    'nps_dropped',
     'login_failures',
     'products_quiet',
     'security_critical',

@@ -795,3 +795,63 @@ describe('clicks', () => {
     expect(sent(p).filter((e) => e.event === '$dead_click')).toHaveLength(4)
   })
 })
+
+describe('surveys', () => {
+  function withDocument(answer: unknown, attrs: Record<string, string> = {}) {
+    const added: { src: string; async: boolean }[] = []
+    const p = page(
+      () => Promise.resolve({ status: 202, ok: true, json: () => Promise.resolve(answer) }),
+      {
+        document: {
+          currentScript: {
+            src: 'https://e.pagebird.com/k3x9qa/l.js',
+            getAttribute: (name: string) => (name === 'data-key' ? 'k' : (attrs[name] ?? null)),
+            hasAttribute: (name: string) => name in attrs,
+          },
+          title: '',
+          referrer: '',
+          visibilityState: 'visible',
+          addEventListener: () => {},
+          createElement: () => ({ src: '', async: false }),
+          head: { appendChild: (el: { src: string; async: boolean }) => added.push(el) },
+        },
+      },
+    )
+    return { p, added }
+  }
+  const nps = { id: 's1', kind: 'nps', question: 'Recommend us?', after_days: 0 }
+
+  it('loads the survey script beside its own only when the answer lists a survey', async () => {
+    const none = withDocument({ accepted: 1 })
+    await tick()
+    await tick()
+    expect(none.added).toEqual([])
+
+    const one = withDocument({ accepted: 1, surveys: [nps] })
+    await tick()
+    await tick()
+    expect(one.added).toEqual([{ src: 'https://e.pagebird.com/k3x9qa/q.js', async: true }])
+    const octadash = one.p.window.octadash as {
+      _q(): { surveys: unknown[]; button: boolean; wanted: boolean; stored(): boolean }
+      feedback(): void
+    }
+    octadash.feedback()
+    expect(octadash._q()).toMatchObject({ surveys: [nps], button: true, wanted: true })
+    expect(octadash._q().stored()).toBe(true)
+
+    const off = withDocument({ accepted: 1, surveys: [nps] }, { 'data-surveys': 'off' })
+    await tick()
+    await tick()
+    expect(off.added).toEqual([])
+  })
+
+  it('stores nothing for a survey until consent where the site asks for it', async () => {
+    const { p } = withDocument({ accepted: 1, surveys: [nps] }, { 'data-consent': 'storage' })
+    await tick()
+    await tick()
+    const octadash = p.window.octadash as { _q(): { stored(): boolean }; consent(y: boolean): void }
+    expect(octadash._q().stored()).toBe(false)
+    octadash.consent(true)
+    expect(octadash._q().stored()).toBe(true)
+  })
+})

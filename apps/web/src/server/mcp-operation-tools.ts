@@ -10,6 +10,7 @@ import {
   clickReport,
   closeIncident,
   confirmDomainByOwner,
+  csatOf,
   deleteArtifactBundle,
   deleteChartNote,
   deleteEventAlert,
@@ -17,6 +18,7 @@ import {
   deleteLogSearch,
   deleteMetricAlert,
   deleteSegment,
+  deleteSurvey,
   erasePerson,
   erasePersonProfiles,
   getChartNote,
@@ -25,6 +27,7 @@ import {
   getOrganizationSettings,
   getSegment,
   getSummarySettings,
+  getSurvey,
   INCIDENT_KINDS,
   type IncidentKind,
   type IssueAction,
@@ -48,10 +51,12 @@ import {
   listServiceWatches,
   listSignupEvents,
   listSubdomains,
+  listSurveys,
   loginEventCandidates,
   loginFailureTotals,
   METRIC_AGGS,
   NOTICE_KINDS,
+  npsOf,
   personProfile,
   personTimeline,
   productServices,
@@ -64,6 +69,7 @@ import {
   removeDomainProof,
   resetRule,
   SIGNUP_EVENTS,
+  type SurveyKind,
   saveEventAlert,
   saveFunnel,
   saveLogSearch,
@@ -71,6 +77,7 @@ import {
   saveRule,
   saveSegment,
   saveSummarySettings,
+  saveSurvey,
   searchPeople,
   searchVisits,
   segmentRuleOf,
@@ -89,6 +96,7 @@ import {
   setSignupEvent,
   setSubdomains,
   startDomainProof,
+  surveyResults,
   type TokenResource,
   takeIncidents,
   trimErrors,
@@ -1713,6 +1721,113 @@ export const OPERATION_TOOLS: Tool[] = [
           : 'Click capture is off in this product: set_click_capture turns it on.',
         panelPage: `${panelUrl(env.OCTADASH_URL)}/p/${project.slug}/usage/clicks${q.size ? `?${q}` : ''}`,
       }
+    },
+  },
+  {
+    name: 'surveys',
+    needs: [['usage', 'read']],
+    title: 'Surveys of a product',
+    description:
+      'The in-app surveys of a product and their results over the last days (30 by default, up to 365): for each survey its id, kind (nps, csat or feedback), question, days after the first visit, whether it shows on the site, how many times it was shown, dismissed and answered, the answers by score, the NPS (% of 9 and 10 minus % of 0 to 6) or the CSAT average and % of 4 and 5; and the latest comments (feedback messages and comments sent with a score, masked) with their page.',
+    input: z.object({
+      product: oneProductInput,
+      days: z.number().int().min(1).max(365).optional(),
+    }),
+    async run(input, { orgId }) {
+      const { db, clickhouse, env } = services()
+      const project = await oneProduct(orgId, String(input.product))
+      const days = Number(input.days ?? 30)
+      const surveys = await listSurveys(db, orgId, [project.id])
+      const now = new Date()
+      const results = await surveyResults(clickhouse, {
+        orgId,
+        projectIds: [project.id],
+        surveyIds: surveys.map((s) => s.id),
+        from: new Date(now.getTime() - days * 86_400_000),
+        to: now,
+      })
+      return {
+        product: project.slug,
+        days,
+        surveys: surveys.map((s) => {
+          const stats = results.stats.find((r) => r.surveyId === s.id)
+          const scores = stats?.scores ?? {}
+          return {
+            id: s.id,
+            kind: s.kind,
+            question: s.question,
+            afterDays: s.kind === 'feedback' ? null : s.afterDays,
+            active: s.active,
+            shown: stats?.shown ?? 0,
+            dismissed: stats?.dismissed ?? 0,
+            sent: stats?.sent ?? 0,
+            scores,
+            ...(s.kind === 'nps' ? { nps: npsOf(scores).nps } : {}),
+            ...(s.kind === 'csat' ? csatOf(scores) : {}),
+          }
+        }),
+        comments: results.comments,
+        panelPage: `${panelUrl(env.OCTADASH_URL)}/p/${project.slug}/usage/surveys${days === 90 || days === 365 ? `?days=${days}` : ''}`,
+      }
+    },
+  },
+  {
+    name: 'save_survey',
+    needs: [['usage', 'write']],
+    title: 'Create or change a survey',
+    description:
+      "Creates an in-app survey of a product, or changes one with id. kind nps asks how likely people are to recommend the product (0 to 10), csat how satisfied they are (1 to 5): each once per person, after_days days after their first visit (0 on the first), with an optional comment after the score. kind feedback puts a Feedback button on every page that opens a text box (the site can also call window.octadash.feedback()). active true shows it on the product's site through the Octadash browser script; a new survey starts off unless active is true. At most 10 per product.",
+    input: z.object({
+      product: oneProductInput,
+      id: z.string().optional().describe('To change one: its id, from surveys.'),
+      kind: z.enum(['nps', 'csat', 'feedback']),
+      question: z.string().trim().min(1).max(200),
+      after_days: z.number().int().min(0).max(365).optional(),
+      active: z.boolean().optional(),
+    }),
+    writes: true,
+    async run(input, { orgId, userId }) {
+      const { db } = services()
+      const project = await oneProduct(orgId, String(input.product))
+      const id = input.id ? uuidOf(input.id, 'survey') : undefined
+      let active = input.active
+      if (id) {
+        const own = await getSurvey(db, orgId, id)
+        if (own?.projectId !== project.id) throw new Error('No such survey in this product.')
+        active ??= own.active
+      }
+      const saved = await saveSurvey(
+        db,
+        orgId,
+        project.id,
+        {
+          kind: input.kind as SurveyKind,
+          question: String(input.question),
+          afterDays: input.after_days === undefined ? undefined : Number(input.after_days),
+          active: Boolean(active),
+        },
+        userId,
+        id,
+      )
+      if (!saved) throw new Error('No such survey in this product.')
+      return { id: saved, product: project.slug, active: Boolean(active) }
+    },
+  },
+  {
+    name: 'delete_survey',
+    needs: [
+      ['usage', 'write'],
+      ['usage', 'delete'],
+    ],
+    title: 'Delete a survey',
+    description:
+      'Deletes a survey: it stops showing on the site. Its answers stay among the product events. Cannot be undone, so confirm with the person first.',
+    input: z.object({ id: z.string().describe('The survey id, from surveys.') }),
+    deletes: true,
+    async run(input, { orgId }) {
+      const gone = await deleteSurvey(services().db, orgId, uuidOf(input.id, 'survey'))
+      if (!gone) throw new Error('No such survey.')
+      return { deleted: true }
     },
   },
   {

@@ -422,6 +422,7 @@
         "security_low": "New low security problems",
         "manual": "Opened by hand: “{name}”",
         "people_inactive": "People going inactive",
+        "nps_dropped": "NPS dropped",
         "seo_blocked": "Site hidden from search",
         "organic_dropped": "Visits from search fell",
         "login_failures": "Failed logins",
@@ -1007,6 +1008,10 @@
       "riseUnit": "% over the weekly average of the 4 weeks before",
       "people": "At least",
       "peopleUnit": "people going inactive in 7 days",
+      "points": "Points under",
+      "pointsUnit": "NPS points under the 30 days before",
+      "answers": "At least",
+      "answersUnit": "answers in each 30 days",
       "fall": "Below usual",
       "fallUnit": "% under the same hours of the days before",
       "expect": "At least",
@@ -1226,6 +1231,11 @@
         "title": "People going inactive",
         "body": "A signal, no message: more people of a product went inactive in the last 7 days than in a usual week.",
         "info": "A person goes inactive after the product's inactive days (14 by default, in Product usage setup) without any event. Compares the last 7 days with the weekly average of the 4 weeks before, and only people your app identifies with distinct_id count. Checked once a day; it closes when the week falls back within. Turn it into an emergency to get a message."
+      },
+      "nps_dropped": {
+        "title": "NPS dropped",
+        "body": "A signal, no message: a product's NPS of the last 30 days fell well under the 30 days before.",
+        "info": "Reads the answers to the product's NPS surveys (Product usage › Surveys). Compares the last 30 days with the 30 before, only when each has enough answers. Checked once a day; it closes when the NPS is back within. Turn it into an emergency to get a message."
       },
       "seo_blocked": {
         "title": "Site hidden from search",
@@ -1756,6 +1766,7 @@
       "security_low": "{product} · {count, plural, one {# new low security problem} other {# new low security problems}}",
       "manual": "{product} · {name}",
       "people_inactive": "{product} · people going inactive",
+      "nps_dropped": "{product} · NPS dropped",
       "seo_blocked": "{product} · hidden from search",
       "organic_dropped": "{product} · visits from search fell",
       "login_failures": "{product} · failed logins",
@@ -1799,6 +1810,7 @@
       "security": "The daily checks found {count, plural, one {this problem} other {these problems}}. It closes on its own when each one is fixed (the next check sees it) or accepted as a risk in Security.",
       "manual": "{by} opened it by hand. It only ends when someone closes it.",
       "peopleInactive": "{count} people went {days} days without using the product in the last 7 days; about {expected} a week is usual.",
+      "npsDropped": "NPS {value} in the last 30 days, from {expected} in the 30 before, with {count} answers.",
       "seoBlocked": "The daily SEO checks found {count, plural, one {this page} other {these pages}} telling search engines to stay out: {checks}. It closes on its own when each one is fixed (the next check sees it) or set aside in SEO.",
       "organicDropped": "{count} visits from search in the last 7 days, {percent}% under the {expected} of a usual week. No SEO problem is open: look at Google Search Console for a manual action or a ranking change.",
       "organicDroppedMaybe": "{count} visits from search in the last 7 days, {percent}% under the {expected} of a usual week. {found, plural, one {# SEO problem is} other {# SEO problems are}} open and may be related: see SEO.",
@@ -1931,6 +1943,7 @@
       "security_low": "{product} · new low security problems handled",
       "manual": "{product} · {name}",
       "people_inactive": "{product} · people going inactive",
+      "nps_dropped": "{product} · NPS dropped",
       "seo_blocked": "{product} · search engines can read it again",
       "organic_dropped": "{product} · visits from search back to usual",
       "login_failures": "{product} · failed logins",
@@ -2006,6 +2019,7 @@
       "security_low": "{product}: {count, plural, one {# new low security problem} other {# new low security problems}}",
       "manual": "{product}: {name}",
       "people_inactive": "{product}: people going inactive",
+      "nps_dropped": "{product}: NPS dropped",
       "seo_blocked": "{product}: hidden from search",
       "organic_dropped": "{product}: visits from search fell",
       "login_failures": "{product}: spike of failed logins",
@@ -2047,6 +2061,7 @@
       "security_low": "{product} security",
       "manual": "{product} {name}",
       "people_inactive": "{product} people going inactive",
+      "nps_dropped": "{product} NPS dropped",
       "seo_blocked": "{product} hidden from search",
       "organic_dropped": "{product} search visits fell",
       "login_failures": "{product} failed logins",
@@ -2088,6 +2103,7 @@
       "security_low": "{count, plural, one {# low problem} other {# low problems}} found by the security checks",
       "manual": "Opened by {by}",
       "people_inactive": "{count} in 7 days, about {expected} usual",
+      "nps_dropped": "NPS {value}, was {expected}",
       "seo_blocked": "robots.txt or noindex tells search engines to stay out",
       "organic_dropped": "{count} in 7 days, {percent}% under the {expected} of a usual week",
       "login_failures": "{count} in the last hour, about {expected} usual",
@@ -2129,6 +2145,7 @@
       "security_low": "{count, plural, one {# low problem} other {# low problems}} found by the security checks",
       "manual": "Opened by {by}",
       "people_inactive": "{count} in 7 days, about {expected} usual",
+      "nps_dropped": "NPS {value}, was {expected}",
       "seo_blocked": "robots.txt or noindex tells search engines to stay out",
       "organic_dropped": "{count} in 7 days, {percent}% under the {expected} of a usual week",
       "login_failures": "{count} in the last hour, about {expected} usual",
@@ -2170,6 +2187,7 @@
       "security_low": "Security, low",
       "manual": "Opened by hand",
       "people_inactive": "People going inactive",
+      "nps_dropped": "NPS dropped",
       "seo_blocked": "Hidden from search",
       "organic_dropped": "Visits from search fell",
       "login_failures": "Failed logins",
@@ -2254,6 +2272,7 @@
     "aiRevenueBack": "{product}: AI cost back in step with revenue",
     "securityHandled": "{product}: security problems handled",
     "inactiveBack": "People going inactive are back to usual on {product}",
+    "npsBack": "NPS is back on {product}",
     "seoBack": "Search engines can read {product} again",
     "organicBack": "Visits from search are back to usual on {product}",
     "loginsBack": "Failed logins are back to usual on {product}",
@@ -3342,6 +3361,7 @@
       "inferred": "{count} worked out"
     },
     "people": "People",
+    "surveys": "Surveys",
     "lifecycle": "Activation and inactive",
     "segments": {
       "label": "Segment",
@@ -9270,5 +9290,84 @@
       "action": "Connect deploys"
     },
     "footnote": "Production deploys only: previews, staging, dev and test are left out, and so are deploys still running. Times in {zone}."
+  },
+  "surveys": {
+    "title": "Surveys",
+    "back": "Product usage",
+    "infoLabel": "About surveys",
+    "info": "The Octadash script shows them on the product's site. NPS asks how likely people are to recommend the product (0 to 10); CSAT asks how satisfied they are (1 to 5). Each is asked once per person, some days after their first visit, and only where the site may store that it asked (always, unless the script waits for consent). The feedback button opens a text box on every page. Answers are events of the product, so they stay when a survey is deleted.",
+    "intro": "Ask the people who use {product} what they think, without another tool.",
+    "new": "New survey",
+    "newTitle": "New survey",
+    "editTitle": "Edit survey",
+    "edit": "Edit survey “{question}”",
+    "dialogIntro": "The question shows in a small box in the corner of the product's pages, in the page's language for the buttons. Nothing shows until the survey is on.",
+    "kind": "Kind",
+    "kinds": {
+      "nps": "NPS (0 to 10)",
+      "csat": "CSAT (1 to 5)",
+      "feedback": "Feedback button"
+    },
+    "kindHints": {
+      "nps": "Net Promoter Score: % of 9 and 10 minus % of 0 to 6. After a score, people may add a comment.",
+      "csat": "Satisfaction: the average and the share of 4 and 5. After a score, people may add a comment.",
+      "feedback": "A Feedback button on every page opens a text box; the page goes with the message. The site can also open it from its own menu with window.octadash.feedback()."
+    },
+    "question": "Question",
+    "questionHint": "What people read, up to 200 characters.",
+    "placeholders": {
+      "nps": "How likely are you to recommend us to a friend?",
+      "csat": "How satisfied are you with the product?",
+      "feedback": "What could we do better?"
+    },
+    "afterDays": "Days after the first visit",
+    "afterDaysHint": "0 asks on the first visit. Each person is asked once.",
+    "activeNow": "Show on the site now",
+    "active": "On the site",
+    "state": {
+      "on": "On",
+      "off": "Off"
+    },
+    "rule": {
+      "score": "Asked once per person, {days, plural, =0 {on the first visit} one {# day after the first visit} other {# days after the first visit}}.",
+      "feedback": "Feedback button on every page."
+    },
+    "save": "Save",
+    "create": "Create",
+    "cancel": "Cancel",
+    "delete": "Delete",
+    "notFound": "Survey or product not found.",
+    "checkFields": "Check the fields: a question of up to 200 characters and 0 to 365 days.",
+    "tooMany": "A product has at most 10 surveys. Delete one you no longer use.",
+    "period": "Period",
+    "lastDays": "Last {days} days",
+    "apply": "Apply",
+    "unavailable": "Results are unavailable right now. Try again in a minute.",
+    "figures": {
+      "nps": "NPS",
+      "answers": "Answers",
+      "average": "Average",
+      "satisfied": "Satisfied (4 and 5)",
+      "messages": "Messages",
+      "shown": "Times shown",
+      "rate": "Answer rate"
+    },
+    "figuresNote": "In the last {days} days. NPS goes from -100 to 100.",
+    "comments": {
+      "title": "Latest comments",
+      "body": "What people wrote, newest first: feedback messages and the comments sent with a score. E-mails, documents and cards in them are masked.",
+      "empty": "No comments in the last {days} days.",
+      "when": "When",
+      "text": "Comment",
+      "score": "Score",
+      "page": "Page",
+      "deleted": "Deleted survey"
+    },
+    "empty": {
+      "title": "No surveys yet",
+      "body": "Create an NPS or CSAT question, or a feedback button. It shows on the product's site through the Octadash script once it is on.",
+      "bodyViewer": "An owner or admin creates surveys. They show on the product's site through the Octadash script."
+    },
+    "install": "Surveys need the Octadash browser script on the site (Traffic or Product usage). A site can hide them with data-surveys=\"off\" on the script tag, or hide only the feedback button with data-feedback-button=\"off\"."
   }
 }

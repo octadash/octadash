@@ -627,8 +627,8 @@ request comes next.
 | North Star metric (done 2026-12-16)                                    | Amplitude                    | medium   |
 | Click autocapture (per product, off by default) (done 2026-12-16)      | PostHog, Heap                | medium   |
 | Person profiles (per product, off by default; done 2026-12-16)         | PostHog, Mixpanel            | high     |
-| In-app surveys (NPS, CSAT)                                             | Formbricks, PostHog          | medium   |
-| Feedback and bug report widget                                         | Sentry, Userback             | medium   |
+| In-app surveys (NPS, CSAT) (done 2026-12-16)                           | Formbricks, PostHog          | medium   |
+| Feedback widget (done 2026-12-16); bug report with screenshot (later)  | Sentry, Userback             | medium   |
 | Session replay (own module after v1: file storage, masking, retention) | PostHog, OpenReplay, Clarity | low      |
 | Rage and dead clicks (done 2026-12-16); heatmap images (not planned)   | Clarity, Hotjar, PostHog     | medium   |
 | Feature flags                                                          | PostHog, Unleash             | low      |

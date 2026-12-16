@@ -76,6 +76,8 @@ import {
   metricValues,
   NOTICE_KINDS,
   newSevereFindings,
+  npsOf,
+  npsWindows,
   openIncident,
   type PageviewNormal,
   type PendingIncident,
@@ -3026,6 +3028,66 @@ export function createAlerts(deps: AlertsDeps) {
   }
 
   /**
+   * NPS dropped, a signal: each product with an NPS survey, the answers of the
+   * last 30 days against the 30 before (see `npsDropped`). Answers of a
+   * survey turned off still count; a deleted survey's do not.
+   */
+  async function checkNps() {
+    const at = now()
+    const [surveys, open] = await Promise.all([
+      deps.db
+        .selectFrom('survey')
+        .select(['id', 'org_id', 'project_id'])
+        .where('kind', '=', 'nps')
+        .execute(),
+      listOpenIncidentKeys(deps.db, 'nps_dropped'),
+    ])
+    const byOrg = new Map<string, { projects: Set<string>; surveys: string[] }>()
+    for (const s of surveys) {
+      const org = byOrg.get(s.org_id) ?? { projects: new Set<string>(), surveys: [] }
+      org.projects.add(s.project_id)
+      org.surveys.push(s.id)
+      byOrg.set(s.org_id, org)
+    }
+    const keyOf = (projectId: string) => `usage:${projectId}:nps:dropped`
+    const openKeys = new Set(open.map((row) => row.dedupe_key))
+    const seen = new Set<string>()
+    const changed = new Set<string>()
+    for (const [orgId, org] of byOrg) {
+      const rows = await npsWindows(deps.clickhouse, orgId, [...org.projects], org.surveys, at)
+      for (const row of rows) {
+        const key = keyOf(row.projectId)
+        seen.add(key)
+        const rule = await ruleFor(deps.db, orgId, row.projectId, 'nps_dropped')
+        const check = npsDropped(row, rule.params)
+        const dropped = rule.level !== 'off' && check.dropped
+        if (dropped && !openKeys.has(key)) {
+          const opened = await openIncident(deps.db, {
+            orgId,
+            projectId: row.projectId,
+            kind: 'nps_dropped',
+            dedupeKey: key,
+            data: { value: check.now, expected: check.before, count: check.answers },
+            at,
+          })
+          if (opened) changed.add(orgId)
+        } else if (!dropped && openKeys.has(key)) {
+          if (await resolveIncident(deps.db, key, at)) changed.add(orgId)
+        }
+      }
+    }
+    // No NPS answers any more (or the survey deleted): nothing left to flag.
+    for (const row of open) {
+      if (!seen.has(row.dedupe_key) && (await resolveIncident(deps.db, row.dedupe_key, at)))
+        changed.add(row.org_id)
+    }
+    if (changed.size > 0) {
+      await wake()
+      await tell(changed, 'incidents')
+    }
+  }
+
+  /**
    * Failed logins, a signal: each product that picked its failed-login event,
    * the last hour against its hourly normal of the week before (see
    * `loginsSpiked`). An hour back under the rule, or the rule off, closes it.
@@ -3225,6 +3287,7 @@ export function createAlerts(deps: AlertsDeps) {
     checkSignups,
     checkPageviews,
     checkInactive,
+    checkNps,
     checkLogins,
     checkQuietProducts,
     checkDisks,
@@ -3333,6 +3396,7 @@ export async function registerAlertJobs(boss: PgBoss, alerts: Alerts, log: Logge
   await boss.schedule(ALERT_QUEUES.inactive, '23 6 * * *')
   await boss.work(ALERT_QUEUES.inactive, async () => {
     await alerts.checkInactive().catch((err) => log.warn({ err }, 'inactive people check failed'))
+    await alerts.checkNps().catch((err) => log.warn({ err }, 'NPS check failed'))
     await alerts
       .checkChurnAfterErrors()
       .catch((err) => log.warn({ err }, 'cancellations after errors check failed'))
@@ -3408,6 +3472,26 @@ export function inactiveRose(
     expected > 0 &&
     now >= expected * (1 + (params.rise ?? 50) / 100)
   return { rose, expected, percent }
+}
+
+/**
+ * True when a product's NPS of the last 30 days is at least `points` under the
+ * 30 days before, with at least `answers` answers in each: fewer say little.
+ */
+export function npsDropped(
+  windows: { recent: Record<number, number>; before: Record<number, number> },
+  params: Record<string, number>,
+): { dropped: boolean; now: number | null; before: number | null; answers: number } {
+  const recent = npsOf(windows.recent)
+  const before = npsOf(windows.before)
+  const enough = params.answers ?? 20
+  const dropped =
+    recent.nps !== null &&
+    before.nps !== null &&
+    recent.answers >= enough &&
+    before.answers >= enough &&
+    before.nps - recent.nps >= (params.points ?? 10)
+  return { dropped, now: recent.nps, before: before.nps, answers: recent.answers }
 }
 
 /** Hours of spend "Cost runaway" looks back on for each product's latest hour. */

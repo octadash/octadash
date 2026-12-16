@@ -228,6 +228,11 @@ export async function UsageView({
           )}
           {product && (
             <Button asChild variant="outline" size="sm">
+              <Link href={`/p/${product.slug}/usage/surveys`}>{t('surveys')}</Link>
+            </Button>
+          )}
+          {product && (
+            <Button asChild variant="outline" size="sm">
               <Link href={`/p/${product.slug}/usage/people`}>{t('people')}</Link>
             </Button>
           )}

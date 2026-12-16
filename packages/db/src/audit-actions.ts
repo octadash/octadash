@@ -77,6 +77,8 @@ export const AUDIT_ACTIONS = {
   set_signup_event: ['product', 'change'],
   set_person_profiles: ['product', 'change'],
   set_click_capture: ['product', 'change'],
+  save_survey: ['product', 'change'],
+  delete_survey: ['product', 'delete'],
   set_activation: ['product', 'change'],
   set_login_event: ['security', 'change'],
   add_code_host: ['security', 'change'],

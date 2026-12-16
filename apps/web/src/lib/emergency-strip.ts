@@ -36,6 +36,7 @@ export type StripKind =
   | 'seo_blocked'
   | 'organic_dropped'
   | 'people_inactive'
+  | 'nps_dropped'
   | 'login_failures'
   | 'products_quiet'
   | 'security_critical'

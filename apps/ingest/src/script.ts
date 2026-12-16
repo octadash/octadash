@@ -81,6 +81,12 @@ export const NEUTRAL_PREFIX = '{[a-z][a-z0-9]{5}}'
  * They also join the breadcrumbs of the next error. `data-console="off"`
  * stops them.
  *
+ * Surveys: where the product has an active NPS, CSAT or feedback survey, the
+ * answer to a page view lists it and the script loads the survey script
+ * beside it (`survey.js`, or `q.js` beside `l.js`; see survey-script.ts).
+ * `window.octadash.feedback()` opens the feedback box from the site's own
+ * menu. `data-surveys="off"` stops them.
+ *
  * Kept as plain ES2017 in a string so the ingest bundle serves it as is, with
  * the indentation and the comment lines taken out: about 14 KB before gzip
  * (5 KB gzipped).
@@ -274,6 +280,28 @@ const SOURCE = `(function () {
     ['scroll', 'selectionchange', 'input', 'change', 'focusin'].forEach(function (type) {
       document.addEventListener(type, noted, true);
     });
+  }
+  // Surveys, only where the product has an active one: the answer to a page
+  // view lists them and the survey script loads then, beside this one.
+  // data-surveys="off" stops it.
+  var asked = null;
+  var wanted = false;
+  function answered(answer) {
+    startClicks(answer);
+    if (asked || !answer || !answer.surveys || !answer.surveys.length || tag.getAttribute('data-surveys') === 'off') return;
+    asked = {
+      surveys: answer.surveys,
+      send: send,
+      stored: function () {
+        return granted;
+      },
+      button: tag.getAttribute('data-feedback-button') !== 'off',
+      wanted: wanted,
+    };
+    var s = document.createElement('script');
+    s.src = dir + (neutral ? 'q.js' : 'survey.js');
+    s.async = true;
+    (document.head || document.documentElement).appendChild(s);
   }
   function elText(el) {
     var kind = el.tagName.toLowerCase();
@@ -521,7 +549,7 @@ const SOURCE = `(function () {
     if (!loaded) loaded = view;
     visible = 0;
     since = shown() ? Date.now() : 0;
-    send('$pageview', { $referrer: referrer, $view_id: view }, clicksOn ? null : startClicks);
+    send('$pageview', { $referrer: referrer, $view_id: view }, clicksOn && asked ? null : answered);
   }
 
   ['pushState', 'replaceState'].forEach(function (name) {
@@ -613,6 +641,14 @@ const SOURCE = `(function () {
     },
     reset: function () {
       uid = '';
+    },
+    feedback: function () {
+      if (asked && asked.open) asked.open();
+      else if (asked) asked.wanted = true;
+      else wanted = true;
+    },
+    _q: function () {
+      return asked;
     },
     consent: function (yes) {
       if (yes) {

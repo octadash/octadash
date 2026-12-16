@@ -16,6 +16,8 @@ export const ROUTES: Record<string, string> = {
   'GET /health': 'no data: answers the health check',
   'GET /o/v1/script.js': 'no data: serves the browser script',
   'GET /:prefix{[a-z][a-z0-9]{5}}/l.js': 'no data: serves the browser script at a neutral path',
+  'GET /o/v1/survey.js': 'no data: serves the survey script',
+  'GET /:prefix{[a-z][a-z0-9]{5}}/q.js': 'no data: serves the survey script at a neutral path',
   'GET /hb/:token':
     'heartbeat ping (Valkey), then a row in uptime_checks; a POST body is its output',
   'POST /hb/:token': 'heartbeat ping (Valkey), then a row in uptime_checks',

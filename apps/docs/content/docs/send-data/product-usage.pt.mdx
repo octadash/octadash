@@ -309,6 +309,55 @@ O que fica guardado, e o que não fica:
   chegam com a captura desligada ficam guardados sem leitura, como tudo que o
   ingest recebe.
 
+## Pesquisas [#surveys]
+
+**Uso do produto** > **Pesquisas** pergunta a quem usa um produto o que acha,
+pelo [script](/pt/send-data/traffic) que já está nas páginas: nada para
+instalar. Donos e admins criam (ou `save_survey`); uma pesquisa nova fica
+desligada até você ligar. No máximo 10 por produto.
+
+- **NPS**: "qual a chance de você nos recomendar", de 0 a 10. O NPS é a % de
+  notas 9 e 10 menos a % de 0 a 6, de -100 a 100.
+- **CSAT**: "quanto você está satisfeito", de 1 a 5: a média e a parte de
+  notas 4 e 5.
+- **Botão de feedback**: um botão **Feedback** no canto de toda página abre uma
+  caixa de texto; a página vai junto com a mensagem. O seu site pode abrir a
+  mesma caixa pelo próprio menu com `window.octadash.feedback()`, e esconder o
+  botão com `data-feedback-button="off"` na tag do script.
+
+Uma pergunta de NPS ou CSAT aparece em uma caixa pequena no canto, três
+segundos depois que a página carrega, uma vez por pessoa e só depois dos dias
+que você escolher desde a primeira visita (0 pergunta já na primeira). Depois
+da nota, a pessoa pode deixar um comentário. Quando várias estão na vez, a mais
+antiga vai primeiro, uma por carregamento de página. Os botões seguem o idioma
+da página (português para `pt`, senão inglês); a pergunta é a sua.
+
+A página mostra, para cada pesquisa nos últimos 30, 90 ou 365 dias, quantas
+vezes apareceu, as respostas, o NPS ou o CSAT e a taxa de resposta, e os
+últimos comentários com a página. Pelo MCP: `surveys`, `save_survey`,
+`delete_survey`. O sinal [NPS caiu](/pt/use/uptime#emergências-e-sinais) avisa quando o NPS
+de um produto nos últimos 30 dias cai 10 pontos ou mais em relação aos 30
+anteriores.
+
+Como funciona, e o que fica guardado:
+
+- O script carrega um segundo script, pequeno (`survey.js`, ou `q.js` ao lado
+  de um `l.js` neutro), só quando o produto tem uma pesquisa ligada.
+- Para perguntar uma vez, ele guarda a primeira visita e as pesquisas já
+  mostradas no localStorage do site (`octadash_s`), então NPS e CSAT aparecem
+  só onde o site pode guardar: sempre sem `data-consent`, e depois de
+  `consent(true)` com ele. O botão de feedback não precisa guardar nada.
+- As respostas são eventos com os nomes do PostHog (`survey shown`,
+  `survey dismissed`, `survey sent` com `$survey_id`, `$survey_response` e
+  `$survey_response_1`), então um produto que usava as pesquisas do PostHog
+  continua lendo o histórico. O que a pessoa digita é mascarado como uma linha
+  de log (e-mails, documentos, cartões, chaves) e cortado em 2.000 caracteres.
+  Apagar uma pesquisa mantém as respostas.
+- A caixa funciona pelo teclado (Tab, setas na escala, Esc fecha) e com leitor
+  de tela; a caixa que a pessoa abriu recebe o foco e devolve ao fechar.
+- `data-surveys="off"` na tag do script esconde todas as pesquisas naquele
+  site.
+
 ## Notas nos gráficos
 
 **Notas**, ao lado do período no Uso do produto e no Tráfego, adiciona uma nota

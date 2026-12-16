@@ -23,6 +23,7 @@ describe('cachedResolver', () => {
       ingest_rules: {},
       person_profiles: false,
       click_capture: false,
+      surveys: [],
     })
     expect(lookup).toHaveBeenCalledTimes(1)
     now = 1_001

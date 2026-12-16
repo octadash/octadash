@@ -1,6 +1,12 @@
 import { brotliDecompressSync, gunzipSync, inflateSync } from 'node:zlib'
 import { OCTADASH_VERSION } from '@octadash/core'
-import { CLICK_EVENTS, type EventRow, type QueuedError, type QueuedReceived } from '@octadash/db'
+import {
+  CLICK_EVENTS,
+  type EventRow,
+  type QueuedError,
+  type QueuedReceived,
+  type ScriptSurvey,
+} from '@octadash/db'
 import type { EventSink, HeartbeatStore, SaltStore } from '@octadash/queue'
 import type { FileStore } from '@octadash/storage'
 import { type Context, Hono } from 'hono'
@@ -42,6 +48,7 @@ import { BROWSER_SCRIPT, NEUTRAL_PREFIX } from './script'
 import { sentryApi } from './sentry-api'
 import { sentryLogs, standaloneSpan, transactionSpans } from './sentry-traces'
 import { MAX_SPANS_PER_REQUEST, toSpanRows } from './spans'
+import { SURVEY_SCRIPT } from './survey-script'
 import { visitorHash } from './visitor'
 
 /** Requests bigger than this are refused before they are read. */
@@ -144,6 +151,15 @@ export function createApp(deps: IngestDeps) {
     })
   app.get('/o/v1/script.js', script)
   app.get(`/:prefix${NEUTRAL_PREFIX}/l.js`, script)
+  // The survey script, loaded by the browser script only when the product has
+  // an active survey (`survey.js` beside `script.js`, `q.js` beside `l.js`).
+  const survey = (c: Context) =>
+    c.body(SURVEY_SCRIPT, 200, {
+      'content-type': 'application/javascript; charset=utf-8',
+      'cache-control': 'public, max-age=3600',
+    })
+  app.get('/o/v1/survey.js', survey)
+  app.get(`/:prefix${NEUTRAL_PREFIX}/q.js`, survey)
 
   // A cron job or backup reports that it ran. The token is the secret; the
   // ping is kept in Valkey and the worker compares it with the monitor's interval.
@@ -452,11 +468,14 @@ export function createApp(deps: IngestDeps) {
       const lines = await acceptBrowserLogs(c, scope, logs, parsed.data.session_id ?? '')
       if (typeof lines !== 'number') return lines
       const total = accepted + clicks.length + lines
-      // The script starts capturing clicks when the answer says so.
-      return c.json(
-        scope.click_capture ? { accepted: total, clicks: true } : { accepted: total },
-        202,
-      )
+      // The script starts capturing clicks, and loads the survey script, when
+      // the answer says so.
+      const answer: { accepted: number; clicks?: true; surveys?: ScriptSurvey[] } = {
+        accepted: total,
+      }
+      if (scope.click_capture) answer.clicks = true
+      if (scope.surveys?.length) answer.surveys = scope.surveys
+      return c.json(answer, 202)
     },
   ] as const
   app.post('/o/v1/events', ...octadashEvents)
