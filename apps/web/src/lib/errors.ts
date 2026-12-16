@@ -107,3 +107,26 @@ export function personLabel(person: string): { anonymous: boolean; label: string
   }
   return { anonymous: false, label: person }
 }
+
+/** A breadcrumb in one line: Sentry's navigation and HTTP shapes read as words, the rest as sent. */
+export function breadcrumbText(crumb: { message: string; data?: Record<string, unknown> }): string {
+  const data = crumb.data ?? {}
+  const path = (url: unknown) => {
+    if (typeof url !== 'string') return ''
+    try {
+      const u = new URL(url, 'http://x')
+      return u.pathname + u.search
+    } catch {
+      return url
+    }
+  }
+  if (!crumb.message && (data.from || data.to)) return `${path(data.from)} → ${path(data.to)}`
+  const status = data.status_code
+  const method = typeof data.method === 'string' ? data.method : ''
+  const url = typeof data.url === 'string' ? data.url : ''
+  const base = crumb.message || [method, url].filter(Boolean).join(' ')
+  if (typeof status === 'number') return `${base} · ${status}`
+  if (data.failed === true) return `${base} · failed`
+  if (base) return base
+  return Object.keys(data).length > 0 ? JSON.stringify(data) : ''
+}

@@ -2598,15 +2598,15 @@
     "releases": {
       "title": "Versões",
       "infoLabel": "Sobre versões",
-      "info": "Erros por versão no período, a mais nova primeiro. Começaram conta os erros que surgiram na versão; Voltaram, os não resolvidos que voltaram nela. Informe a versão no SDK ou com data-release no script.",
+      "info": "Erros por versão no período, a mais nova primeiro. Começaram conta as issues que surgiram na versão; Voltaram, as não resolvidas que voltaram nela. Informe a versão no SDK ou com data-release no script.",
       "release": "Versão",
       "product": "Produto",
       "firstError": "Primeiro erro",
-      "issues": "Erros",
+      "issues": "Issues",
       "started": "Começaram",
       "back": "Voltaram",
-      "show": "Mostrar os erros da versão {release}",
-      "filtered": "Só os erros vistos nesta versão.",
+      "show": "Mostrar as issues da versão {release}",
+      "filtered": "Só as issues vistas nesta versão.",
       "clear": "Mostrar todas as versões"
     }
   },

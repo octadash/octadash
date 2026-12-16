@@ -18,7 +18,7 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import { customerHref } from '@/lib/customers'
-import { issueTitle, personLabel } from '@/lib/errors'
+import { breadcrumbText, issueTitle, personLabel } from '@/lib/errors'
 import { flagOf } from '@/lib/traffic'
 import { services } from '@/server/context'
 import type { IssueData } from '@/server/errors'
@@ -332,8 +332,11 @@ export async function ErrorIssueView({
                               : '—'}
                           </TableCell>
                           <TableCell className="text-sm">{crumb.category || crumb.type}</TableCell>
-                          <TableCell className="max-w-0 truncate font-mono text-xs">
-                            {crumb.message || (crumb.data ? JSON.stringify(crumb.data) : '')}
+                          <TableCell
+                            className="max-w-0 truncate font-mono text-xs"
+                            title={breadcrumbText(crumb)}
+                          >
+                            {breadcrumbText(crumb)}
                           </TableCell>
                         </TableRow>
                       ))}

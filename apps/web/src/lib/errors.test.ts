@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { errorsHref, issueTitle, parseErrorsState, personLabel, sortIssues } from './errors'
+import {
+  breadcrumbText,
+  errorsHref,
+  issueTitle,
+  parseErrorsState,
+  personLabel,
+  sortIssues,
+} from './errors'
 
 describe('errors list state', () => {
   it('reads the address and keeps defaults out of links', () => {
@@ -33,6 +40,23 @@ describe('errors list state', () => {
     expect(parseErrorsState({ release: '' }).release).toBeNull()
     expect(errorsHref('/all/errors', state, {})).toBe('/all/errors?release=1.4.0')
     expect(errorsHref('/all/errors', state, { release: null })).toBe('/all/errors')
+  })
+
+  it('writes breadcrumbs in one line', () => {
+    expect(
+      breadcrumbText({
+        message: '',
+        data: { from: 'https://a.test/', to: 'https://a.test/cart?x=1' },
+      }),
+    ).toBe('/ → /cart?x=1')
+    expect(breadcrumbText({ message: 'POST https://a.test/api', data: { status_code: 500 } })).toBe(
+      'POST https://a.test/api · 500',
+    )
+    expect(
+      breadcrumbText({ message: '', data: { method: 'GET', url: '/api', status_code: 404 } }),
+    ).toBe('GET /api · 404')
+    expect(breadcrumbText({ message: 'clicked' })).toBe('clicked')
+    expect(breadcrumbText({ message: '', data: { a: 1 } })).toBe('{"a":1}')
   })
 
   it('sorts by paying customers, then people', () => {
