@@ -98,10 +98,10 @@ export default async function EmergencyPage({
 }) {
   const { slug, id } = await params
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound()
-  const { org, user } = await requireOrg()
+  const { org, user, access } = await requireOrg()
   const now = new Date()
   const [emergency, settings, t, tu, common, ti, ts, locale] = await Promise.all([
-    loadEmergency(org.id, id, now),
+    loadEmergency(org.id, id, now, access),
     getOrganizationSettings(services().db, org.id),
     getTranslations('emergency'),
     getTranslations('uptime'),
