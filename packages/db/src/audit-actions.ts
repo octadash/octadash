@@ -220,6 +220,7 @@ export const AUDIT_ACTIONS = {
   new_backup_codes: ['account', 'create'],
   delete_passkey: ['account', 'delete'],
   change_password: ['account', 'change'],
+  set_my_notifications: ['account', 'change'],
 } as const satisfies Record<string, readonly [AuditItem, AuditVerb]>
 
 export type AuditAction = keyof typeof AUDIT_ACTIONS

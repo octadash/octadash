@@ -15,6 +15,7 @@ import {
   onCallAt,
   type Policy,
   peopleOf,
+  personTargets,
   type Schedule,
   setEscalation,
 } from '@octadash/db'
@@ -22,6 +23,7 @@ import {
   type AlertMessage,
   isEmailIntegration,
   type NotificationIntegration,
+  reachPeople,
   sendDirectEmail,
 } from '@octadash/integrations'
 import { alertLocale, pageMessage } from './alert-text'
@@ -257,6 +259,56 @@ export async function escalate(deps: EscalationDeps): Promise<Set<string>> {
       }
     }
 
+    /**
+     * Calls one person where they chose for on-call calls in Notifications
+     * (their e-mail, their own channels). With every destination turned off,
+     * the call still goes to their e-mail: being on call means being reached.
+     */
+    const pagePerson = async (
+      orgId: string,
+      person: Person,
+      message: AlertMessage,
+      email: { integration: string; config: Record<string, unknown> } | null,
+      ctx: { fetch: typeof fetch; signal: AbortSignal },
+    ): Promise<Reach> => {
+      const [target] = await personTargets(deps.db, [orgId], 'page', [person.id])
+      if (!target || (!target.email && target.channels.length === 0)) {
+        return reachPerson(person, message, email, ctx)
+      }
+      const tries = await reachPeople(
+        [
+          {
+            userId: person.id,
+            email: target.email,
+            channels: target.channels.map((c) => ({
+              id: c.id,
+              integration: c.integration,
+              config: deps.configOf(c),
+            })),
+          },
+        ],
+        message,
+        {
+          emailChannel: email ? { id: '', ...email } : null,
+          fetch: ctx.fetch,
+          timeoutMs: deps.sendTimeoutMs,
+        },
+      )
+      const via = tries
+        .map((t) =>
+          t.channelId === null
+            ? 'email'
+            : (target.channels.find((c) => c.id === t.channelId)?.integration ?? 'channel'),
+        )
+        .join(', ')
+      const ok = tries.some((t) => t.ok)
+      const error = tries
+        .filter((t) => !t.ok)
+        .map((t) => t.error)
+        .join('; ')
+      return { ok, via: via || null, error: error || null }
+    }
+
     const results = new Map<string, Reach>()
     await Promise.all(
       [...batches.entries()].map(async ([key, { recipient, incidents, waitedMs }]) => {
@@ -274,7 +326,7 @@ export async function escalate(deps: EscalationDeps): Promise<Set<string>> {
               panelUrl: deps.panelUrl,
               waitedMs,
             })
-            results.set(key, await reachPerson(recipient, message, email, ctx))
+            results.set(key, await pagePerson(orgId, recipient, message, email, ctx))
           } else {
             const integration = deps.notifiers.get(recipient.channel.integration)
             if (!integration)

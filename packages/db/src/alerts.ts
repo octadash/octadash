@@ -596,11 +596,14 @@ export async function recordNotification(
   db: Db,
   input: {
     orgId: string
-    channelId: string
+    /** Null for a personal e-mail, sent through the organization's e-mail channel. */
+    channelId: string | null
     incidentIds: string[]
-    event: 'open' | 'resolve' | 'summary'
+    event: 'open' | 'resolve' | 'summary' | 'mention' | 'page'
     ok: boolean
     error?: string | null
+    /** The person it was for, when it was personal. */
+    userId?: string | null
   },
 ) {
   await db
@@ -608,6 +611,7 @@ export async function recordNotification(
     .values({
       id: uuidv7(),
       org_id: input.orgId,
+      user_id: input.userId ?? null,
       channel_id: input.channelId,
       incident_ids: input.incidentIds,
       event: input.event,
