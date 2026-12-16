@@ -297,6 +297,7 @@ ferramentas o assistente vê.
 | `delete_usage_price` | Custos: escrita e apagar | Apaga um preço e franquia com o histórico. Os usos continuam. |
 | `list_expenses` | Custos: leitura | Os [gastos](/pt/use/result) registrados (à vista, parcelado, recorrente) e quem paga cada um; com um mês, as cobranças dele. |
 | `add_expense`, `update_expense` | Custos: escrita | Registra ou muda um gasto: valor, como paga, quando cai a primeira cobrança, os meses de uso que ele paga (`covers_months`) e quem paga (um produto, produtos escolhidos por percentual, partes iguais, tráfego ou receita, todos, geral, ignorar). |
+| `attach_receipt`, `remove_receipt` | Custos: escrita | Anexa um comprovante a um gasto (um PDF ou uma foto de até 10 MB, em base64), trocando o que ele tinha, ou tira. `list_expenses` mostra nome, tipo e tamanho. |
 | `delete_expense` | Custos: escrita e apagar | Exclui um gasto de todos os meses em que contou. |
 | `result` | Dinheiro: leitura, Custos: leitura | [Resultado](/pt/use/result): receita bruta, taxas do gateway, imposto, receita líquida, custos e resultado por produto, no mês, no ano e desde o início; por mês de uso (padrão) ou quando paga. |
 | `set_tax_rate` | Custos: escrita | O percentual da receita pago em imposto, da organização ou de um produto, para a estimativa até o imposto pago ser registrado. |

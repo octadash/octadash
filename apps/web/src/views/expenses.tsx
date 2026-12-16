@@ -1,8 +1,16 @@
 import { type Expense, expenseCharges, getOrganizationSettings, listExpenses } from '@octadash/db'
-import { ChevronLeftIcon, ChevronRightIcon, DownloadIcon, PencilIcon, PlusIcon } from 'lucide-react'
+import {
+  ChevronLeftIcon,
+  ChevronRightIcon,
+  DownloadIcon,
+  PaperclipIcon,
+  PencilIcon,
+  PlusIcon,
+} from 'lucide-react'
 import Link from 'next/link'
 import { getLocale, getTranslations } from 'next-intl/server'
 import { ExpenseForm } from '@/components/expense-form'
+import { ExpenseReceipt } from '@/components/expense-receipt'
 import { InfoTip } from '@/components/info-tip'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -23,6 +31,17 @@ import { services } from '@/server/context'
 import { APP_CALLS, APP_USAGE, EXPENSES, loadCosts } from '@/server/costs'
 import { canManage, requireOrg } from '@/server/session'
 import { listProjects } from '@/server/visible'
+
+/** A file's size as people read it: "820 kB", "2.4 MB". */
+function sizeOf(bytes: number, locale: string) {
+  const mb = bytes >= 1024 * 1024
+  return new Intl.NumberFormat(locale, {
+    style: 'unit',
+    unit: mb ? 'megabyte' : 'kilobyte',
+    unitDisplay: 'short',
+    maximumFractionDigits: mb ? 1 : 0,
+  }).format(mb ? bytes / (1024 * 1024) : Math.max(1, Math.round(bytes / 1024)))
+}
 
 /** `?dialog=` of the Expenses page: a new expense, or one to edit. */
 export type ExpenseDialog = 'expense' | `expense:${string}`
@@ -336,7 +355,20 @@ export async function ExpensesView({
                       </TableCell>
                       <TableCell className="min-w-40 whitespace-normal">
                         <span className="flex flex-col">
-                          <span className="font-medium">{e.description}</span>
+                          <span className="inline-flex items-center gap-1.5 font-medium">
+                            {e.description}
+                            {e.receipt && (
+                              <a
+                                href={`/api/expenses/${e.id}/receipt`}
+                                download
+                                className="text-muted-foreground hover:text-foreground"
+                                aria-label={t('receipt.listLabel', { name: e.description })}
+                                title={e.receipt.name}
+                              >
+                                <PaperclipIcon aria-hidden className="size-3.5" />
+                              </a>
+                            )}
+                          </span>
                           <span className="text-xs text-muted-foreground">
                             {[e.vendor, t(`category.${e.category}`), e.tag]
                               .filter(Boolean)
@@ -452,6 +484,35 @@ export async function ExpensesView({
             today={today}
             product={product ? { id: product.id, name: product.name } : undefined}
           />
+          {editing && (
+            <ExpenseReceipt
+              expenseId={editing.id}
+              receipt={
+                editing.receipt
+                  ? { name: editing.receipt.name, size: sizeOf(editing.receipt.bytes, locale) }
+                  : null
+              }
+              storage={services().files !== undefined}
+              labels={{
+                title: t('receipt.title'),
+                info: t('receipt.info'),
+                download: t('receipt.download'),
+                remove: t('receipt.remove'),
+                attach: t('receipt.attach'),
+                replace: t('receipt.replace'),
+                file: t('receipt.file'),
+                noStorage: t('receipt.noStorage'),
+                errors: {
+                  notFound: t('receipt.errors.notFound'),
+                  type: t('receipt.errors.type'),
+                  size: t('receipt.errors.size'),
+                  empty: t('receipt.errors.empty'),
+                  noStorage: t('receipt.errors.noStorage'),
+                  failed: t('receipt.errors.failed'),
+                },
+              }}
+            />
+          )}
         </UrlDialog>
       )}
     </div>

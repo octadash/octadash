@@ -202,6 +202,8 @@ export const AUDIT_ACTIONS = {
   add_expense: ['costs', 'create'],
   update_expense: ['costs', 'change'],
   delete_expense: ['costs', 'delete'],
+  attach_receipt: ['costs', 'change'],
+  remove_receipt: ['costs', 'change'],
   set_tax_rate: ['costs', 'change'],
   set_usage_price: ['costs', 'change'],
   delete_usage_price: ['costs', 'delete'],

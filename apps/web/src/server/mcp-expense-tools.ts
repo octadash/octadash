@@ -25,8 +25,10 @@ import {
 } from '@/lib/expenses'
 import { digitsOf } from '@/lib/money'
 import { dayIn } from '@/lib/period'
+import { RECEIPT_MAX_BYTES } from '@/lib/receipts'
 import { services } from './context'
 import { oneProduct, type Project, panelUrl, productsOf, slugOf, type Tool } from './mcp-shared'
+import { attachReceipt, dropReceiptFile, removeReceipt } from './receipts'
 import { loadResult, type ResultTotals } from './result'
 
 /**
@@ -174,6 +176,15 @@ async function build(orgId: string, draft: ExpenseDraft) {
   return built.input
 }
 
+const RECEIPT_ERRORS = {
+  notFound: 'No expense with this id. See list_expenses.',
+  type: 'Only a PDF or a photo (PNG, JPEG, WebP, HEIC) can be a receipt.',
+  size: 'The receipt is over 10 MB.',
+  empty: 'The file is empty.',
+  noStorage:
+    'This Octadash has no file storage set (STORAGE_* on the panel), so it cannot keep receipts.',
+} as const
+
 function expenseOut(e: Expense, all: Project[], month?: string) {
   const major = (minor: number) => minor / 10 ** digitsOf(e.currency)
   const span = month ? monthSpan(month) : null
@@ -195,6 +206,7 @@ function expenseOut(e: Expense, all: Project[], month?: string) {
     ...(e.kind === 'installments' ? { installments: e.installments } : {}),
     ...(e.kind === 'recurring' ? { every: e.every, ends_on: e.endsOn } : {}),
     ...(e.coversMonths ? { covers_months: e.coversMonths } : {}),
+    ...(e.receipt ? { receipt: e.receipt } : {}),
     owner: e.owner,
     ...(e.owner === 'products' || e.owner === 'all' ? { split: e.split } : {}),
     shares: e.shares.map((s) => ({
@@ -337,7 +349,43 @@ export const EXPENSE_TOOLS: Tool[] = [
     async run(input, { orgId }) {
       const deleted = await deleteExpense(services().db, orgId, String(input.id))
       if (!deleted) throw new Error('No expense with this id. See list_expenses.')
+      await dropReceiptFile(deleted.receiptKey)
       return { deleted: true }
+    },
+  },
+  {
+    name: 'attach_receipt',
+    needs: [['costs', 'write']],
+    title: 'Attach a receipt',
+    description:
+      'Attaches a receipt to an expense ("Attach receipt"), replacing the one it had: a PDF or a photo (PNG, JPEG, WebP, HEIC) up to 10 MB, sent as base64. The kind is read from the file itself. People download it on the Expenses page.',
+    input: z.object({
+      id: z.string().uuid().describe('From list_expenses.'),
+      name: z.string().max(200).describe('The file name, such as "invoice-2026-12.pdf".'),
+      file_base64: z
+        .string()
+        .max(Math.ceil((RECEIPT_MAX_BYTES * 4) / 3) + 4)
+        .describe('The file, base64-encoded.'),
+    }),
+    writes: true,
+    async run(input, { orgId }) {
+      const bytes = new Uint8Array(Buffer.from(String(input.file_base64), 'base64'))
+      const result = await attachReceipt(orgId, String(input.id), String(input.name), bytes)
+      if (result === 'attached') return { attached: true }
+      throw new Error(RECEIPT_ERRORS[result])
+    },
+  },
+  {
+    name: 'remove_receipt',
+    needs: [['costs', 'write']],
+    title: 'Remove a receipt',
+    description: 'Takes the receipt away from an expense; the expense stays. The file is deleted.',
+    input: z.object({ id: z.string().uuid().describe('From list_expenses.') }),
+    writes: true,
+    async run(input, { orgId }) {
+      if (!(await removeReceipt(orgId, String(input.id))))
+        throw new Error('No expense with this id. See list_expenses.')
+      return { removed: true }
     },
   },
   {

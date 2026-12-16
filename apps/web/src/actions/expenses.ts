@@ -9,6 +9,7 @@ import { type ExpenseDraft, expenseFromDraft, likelyDuplicate } from '@/lib/expe
 import { digitsOf } from '@/lib/money'
 import { audit } from '@/server/audit-panel'
 import { services } from '@/server/context'
+import { dropReceiptFile } from '@/server/receipts'
 import { requireManager } from '@/server/session'
 import { listProjects } from '@/server/visible'
 
@@ -98,6 +99,7 @@ export async function deleteExpenseAction(_: FormState, formData: FormData): Pro
   const { org } = await requireManager()
   const deleted = await deleteExpense(services().db, org.id, text(formData.get('id')))
   if (!deleted) return { error: t('notFound') }
+  await dropReceiptFile(deleted.receiptKey)
   await audit('delete_expense', { id: text(formData.get('id')) })
   revalidatePath('/', 'layout')
   return { done: true }

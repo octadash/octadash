@@ -2819,3 +2819,29 @@ Frente 61, on the deploys every source already sends.
   Rows are accounts, not single charges, because the parts are given per
   project or key on the account's page; a second place to give them would
   drift from it.
+
+## Expenses: a receipt attached (2026-12-16)
+
+- **What**: the Edit expense dialog attaches one receipt per expense (PDF,
+  PNG, JPEG, WebP, HEIC, up to 10 MB). A clip next to the description downloads
+  it. MCP: `attach_receipt` (base64) and `remove_receipt`; `list_expenses`
+  shows name, type and size. Migration `expense_receipts` adds four columns.
+- **Where the file lives**: the same S3 storage as received files, under
+  `receipts/<org>/<expense>/<id>`, outside `files/`, so the retention and the
+  space limit never delete a receipt. Replacing, removing or deleting the
+  expense deletes the old file; a failed delete leaves a stray file, never a
+  broken expense.
+- **Upload through a route, not the form's action**: Next limits a server
+  action's body to 1 MB and raising it would raise it for every action. The
+  route `/api/expenses/<id>/receipt` takes the file; the dialog sends it
+  after the expense exists, which is why a new expense gets its receipt from
+  the pencil.
+- **Safety**: the kind is read from the first bytes, not from the name or the
+  type the browser sends; anything else is refused (415). The download is
+  always an attachment with `nosniff`, so a file never runs as a page of the
+  panel. Only owners and admins attach or remove; whoever sees the expense
+  downloads (a limited member only for their products' expenses).
+- **The panel now needs `STORAGE_*`** like the ingest and the worker. Without
+  them the dialog says receipts are off; nothing else changes.
+- **Left for later**: several receipts per expense, reading the amount from
+  the receipt, receipts in the CSV.

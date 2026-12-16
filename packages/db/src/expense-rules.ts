@@ -84,12 +84,21 @@ export interface ExpenseInput {
   shares: ExpenseShare[]
 }
 
+/** A receipt attached to an expense; the file itself is in the file storage. */
+export interface ExpenseReceipt {
+  name: string
+  type: string
+  bytes: number
+}
+
 export interface Expense extends ExpenseInput {
   id: string
   orgId: string
   createdBy: string | null
   createdAt: string
   updatedAt: string
+  /** Left out where it does not matter (the cost math). */
+  receipt?: ExpenseReceipt | null
 }
 
 const DAY_RE = /^\d{4}-\d{2}-\d{2}$/

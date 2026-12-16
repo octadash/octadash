@@ -5,9 +5,11 @@ import {
   deleteExpense,
   type ExpenseInput,
   getExpense,
+  getExpenseReceipt,
   listExpenses,
   listTaxRates,
   saveExpense,
+  setExpenseReceipt,
   setTaxRate,
 } from './expenses'
 import { migrateToLatest } from './migrate'
@@ -86,8 +88,23 @@ describe.skipIf(!url)('expenses in Postgres', () => {
 
     expect(await saveExpense(db, other, input, { id: id ?? '' })).toBeNull()
     expect(await listExpenses(db, other)).toEqual([])
+    const receipt = { key: 'receipts/x/1', name: 'nota.pdf', type: 'application/pdf', bytes: 900 }
+    expect(await setExpenseReceipt(db, other, id ?? '', receipt)).toBe(false)
+    expect(await setExpenseReceipt(db, orgId, id ?? '', receipt)).toEqual({ replaced: null })
+    expect((await getExpense(db, orgId, id ?? ''))?.receipt).toEqual({
+      name: 'nota.pdf',
+      type: 'application/pdf',
+      bytes: 900,
+    })
+    expect(await getExpenseReceipt(db, other, id ?? '')).toBeNull()
+    expect(
+      await setExpenseReceipt(db, orgId, id ?? '', { ...receipt, key: 'receipts/x/2' }),
+    ).toEqual({ replaced: 'receipts/x/1' })
+    expect((await getExpenseReceipt(db, orgId, id ?? ''))?.key).toBe('receipts/x/2')
+
     expect(await deleteExpense(db, other, id ?? '')).toBe(false)
-    expect(await deleteExpense(db, orgId, id ?? '')).toBe(true)
+    // Deleting tells which file to delete from storage.
+    expect(await deleteExpense(db, orgId, id ?? '')).toEqual({ receiptKey: 'receipts/x/2' })
     expect(await listExpenses(db, orgId)).toEqual([])
   })
 

@@ -746,6 +746,11 @@ export interface ExpenseTable {
   updated_by: string | null
   created_at: Generated<Date>
   updated_at: ColumnType<Date, Date | undefined, Date>
+  /** The attached receipt in the file storage (migration 0091); null: none. */
+  receipt_key: ColumnType<string | null, string | null | undefined, string | null>
+  receipt_name: ColumnType<string | null, string | null | undefined, string | null>
+  receipt_type: ColumnType<string | null, string | null | undefined, string | null>
+  receipt_bytes: ColumnType<number | null, number | null | undefined, number | null>
 }
 
 export interface ExpenseShareTable {

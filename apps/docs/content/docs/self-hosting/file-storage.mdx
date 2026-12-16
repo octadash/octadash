@@ -19,7 +19,9 @@ much space it uses.
 | `GARAGE_RPC_SECRET`         | generated            | Internal secret of the bundled Garage                                            |
 
 Files are kept as long as `OCTADASH_RECEIVED_RETENTION_DAYS` (30 days by
-default).
+default). Receipts attached to [expenses](/use/result) are kept under
+`receipts/` until the receipt or the expense is deleted: neither the retention
+nor the space limit removes them.
 
 **External bucket.** To keep files in S3, R2 or another S3-compatible store,
 create a bucket and a key that can read, write, list and delete in it, and set
@@ -27,4 +29,4 @@ the five `STORAGE_*` values in `.env` (for R2: `STORAGE_ENDPOINT=https://<accoun
 id>.r2.cloudflarestorage.com`, `STORAGE_REGION=auto`). Restart. Files already in
 Garage stay there; copy them over with `rclone` if you need them. You may then
 remove the `garage` service from your compose. On Coolify, set the same values
-in the `ingest` and `worker` environment.
+in the `web`, `ingest` and `worker` environment.

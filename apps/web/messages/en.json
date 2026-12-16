@@ -6196,6 +6196,25 @@
     "back": "← Costs",
     "new": "Register expense",
     "exportCsv": "Export CSV",
+    "receipt": {
+      "title": "Receipt",
+      "info": "The invoice or the photo of the purchase, kept with the expense: a PDF or a photo (PNG, JPEG, WebP, HEIC) up to 10 MB. Deleting the expense deletes it too.",
+      "download": "Download receipt",
+      "remove": "Remove receipt",
+      "attach": "Attach receipt",
+      "replace": "Replace receipt",
+      "file": "File",
+      "noStorage": "This Octadash has no file storage set for the panel, so it cannot keep receipts. Ask whoever runs it to set STORAGE_* on the panel too.",
+      "listLabel": "Receipt of {name}",
+      "errors": {
+        "notFound": "This expense no longer exists.",
+        "type": "Only a PDF or a photo (PNG, JPEG, WebP, HEIC) can be a receipt.",
+        "size": "The file is over 10 MB.",
+        "empty": "Choose a file first.",
+        "noStorage": "This Octadash has no file storage set for the panel.",
+        "failed": "The receipt was not saved. Try again in a moment."
+      }
+    },
     "newTitle": "Register expense",
     "editTitle": "Edit expense",
     "dialogIntro": "A purchase, installments or a subscription no integration reads. It enters Costs and Result.",

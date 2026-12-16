@@ -6196,6 +6196,25 @@
     "back": "← Custos",
     "new": "Registrar gasto",
     "exportCsv": "Exportar CSV",
+    "receipt": {
+      "title": "Comprovante",
+      "info": "A nota ou a foto da compra, guardada com o gasto: um PDF ou uma foto (PNG, JPEG, WebP, HEIC) de até 10 MB. Apagar o gasto apaga o comprovante junto.",
+      "download": "Baixar comprovante",
+      "remove": "Tirar comprovante",
+      "attach": "Anexar comprovante",
+      "replace": "Trocar comprovante",
+      "file": "Arquivo",
+      "noStorage": "Este Octadash não tem armazenamento de arquivos ligado no painel, então não guarda comprovantes. Peça a quem cuida dele para pôr as variáveis STORAGE_* também no painel.",
+      "listLabel": "Comprovante de {name}",
+      "errors": {
+        "notFound": "Este gasto não existe mais.",
+        "type": "Só um PDF ou uma foto (PNG, JPEG, WebP, HEIC) serve de comprovante.",
+        "size": "O arquivo passa de 10 MB.",
+        "empty": "Escolha um arquivo antes.",
+        "noStorage": "Este Octadash não tem armazenamento de arquivos ligado no painel.",
+        "failed": "O comprovante não foi salvo. Tente de novo daqui a pouco."
+      }
+    },
     "newTitle": "Registrar gasto",
     "editTitle": "Editar gasto",
     "dialogIntro": "Uma compra, um parcelamento ou uma assinatura que nenhuma integração lê. Entra em Custos e no Resultado.",

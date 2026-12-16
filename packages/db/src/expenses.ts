@@ -11,6 +11,7 @@ import {
   type ExpenseInput,
   type ExpenseKind,
   type ExpenseOwner,
+  type ExpenseReceipt,
   type ExpenseShare,
   type ExpenseSplit,
   type TaxRate,
@@ -97,13 +98,75 @@ export async function saveExpense(
   })
 }
 
-export async function deleteExpense(db: Db, orgId: string, id: string): Promise<boolean> {
+/** False when `id` is not this organization's; else the receipt's key to delete from storage. */
+export async function deleteExpense(
+  db: Db,
+  orgId: string,
+  id: string,
+): Promise<false | { receiptKey: string | null }> {
   const deleted = await db
     .deleteFrom('expense')
     .where('org_id', '=', orgId)
     .where('id', '=', id)
+    .returning('receipt_key')
     .executeTakeFirst()
-  return Number(deleted.numDeletedRows) > 0
+  return deleted ? { receiptKey: deleted.receipt_key } : false
+}
+
+/**
+ * Attaches a receipt to an expense (null takes it away). Returns the key of the
+ * receipt it replaced, to delete from storage, or false when `id` is not this
+ * organization's.
+ */
+export async function setExpenseReceipt(
+  db: Db,
+  orgId: string,
+  id: string,
+  receipt: (ExpenseReceipt & { key: string }) | null,
+): Promise<false | { replaced: string | null }> {
+  return db.transaction().execute(async (trx) => {
+    const before = await trx
+      .selectFrom('expense')
+      .select('receipt_key')
+      .where('org_id', '=', orgId)
+      .where('id', '=', id)
+      .forUpdate()
+      .executeTakeFirst()
+    if (!before) return false
+    await trx
+      .updateTable('expense')
+      .set({
+        receipt_key: receipt?.key ?? null,
+        receipt_name: receipt?.name ?? null,
+        receipt_type: receipt?.type ?? null,
+        receipt_bytes: receipt?.bytes ?? null,
+      })
+      .where('org_id', '=', orgId)
+      .where('id', '=', id)
+      .execute()
+    return { replaced: before.receipt_key }
+  })
+}
+
+/** Where an expense's receipt is in the file storage, with its name and type. */
+export async function getExpenseReceipt(
+  db: Db,
+  orgId: string,
+  id: string,
+): Promise<(ExpenseReceipt & { key: string }) | null> {
+  const row = await db
+    .selectFrom('expense')
+    .select(['receipt_key', 'receipt_name', 'receipt_type', 'receipt_bytes'])
+    .where('org_id', '=', orgId)
+    .where('id', '=', id)
+    .executeTakeFirst()
+  if (!row?.receipt_key) return null
+  return {
+    key: row.receipt_key,
+    name: row.receipt_name ?? 'receipt',
+    type: row.receipt_type ?? 'application/octet-stream',
+    bytes: Number(row.receipt_bytes ?? 0),
+  }
 }
 
 const asKind = (v: string): ExpenseKind =>
@@ -144,6 +207,9 @@ export async function listExpenses(
       'created_by',
       'created_at',
       'updated_at',
+      'receipt_name',
+      'receipt_type',
+      'receipt_bytes',
     ])
     .where('org_id', '=', orgId)
   let shares = db
@@ -186,6 +252,14 @@ export async function listExpenses(
     createdBy: r.created_by,
     createdAt: new Date(r.created_at).toISOString(),
     updatedAt: new Date(r.updated_at).toISOString(),
+    receipt:
+      r.receipt_name === null
+        ? null
+        : {
+            name: r.receipt_name,
+            type: r.receipt_type ?? 'application/octet-stream',
+            bytes: Number(r.receipt_bytes ?? 0),
+          },
   }))
 }
 
