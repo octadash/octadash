@@ -497,7 +497,7 @@ replay is out: the maintainer does not need it.
 
 | Item                                                                                                                                             | Seen in                                 | Priority |
 | ------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------- | -------- |
-| Heartbeats for cron jobs, workers, backups                                                                                                       | Healthchecks.io, Better Stack           | high     |
+| Heartbeats for cron jobs, workers, backups (with run time from `/start` and exit codes)                                                          | Healthchecks.io, Better Stack           | done     |
 | Content check (200 but broken page): text the page must or must not contain                                                                      | UptimeRobot                             | done     |
 | Domain expiry                                                                                                                                    | UptimeRobot                             | done     |
 | Public status page (see [Status page](#status-page))                                                                                             | Better Stack, Uptime Kuma               | done     |
@@ -507,7 +507,7 @@ replay is out: the maintainer does not need it.
 | DNS resolution and DNS changes                                                                                                                   | UptimeRobot                             | medium   |
 | TCP and UDP ports, with a message to send and text the answer must contain                                                                       | UptimeRobot, Uptime Kuma                | done     |
 | Ping (ICMP)                                                                                                                                      | UptimeRobot, Uptime Kuma                | medium   |
-| SLA and SLO reports                                                                                                                              | Better Stack                            | medium   |
+| SLA and SLO reports (monthly, per product and monitor, CSV, MCP `service_levels`)                                                                | Better Stack                            | done     |
 | Vendor status (Stripe, Vercel, OpenAI down)                                                                                                      | Better Stack                            | medium   |
 | Synthetic tests with Playwright                                                                                                                  | Checkly                                 | medium   |
 | Time per stage (DNS, connect, TLS, first byte) and a "slow" state with its own threshold                                                         | Better Stack, Checkly                   | medium   |
