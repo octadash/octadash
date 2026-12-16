@@ -5,8 +5,12 @@ import {
   HashIcon,
   MailIcon,
   MessageCircleIcon,
+  MessageSquareIcon,
   MessagesSquareIcon,
   SendIcon,
+  SirenIcon,
+  SmartphoneIcon,
+  UsersIcon,
   WebhookIcon,
 } from 'lucide-react'
 import { type ReactNode, useId, useState, useTransition } from 'react'
@@ -88,7 +92,18 @@ export interface ChannelDialogLabels {
   }
 }
 
-export type Kind = 'email' | 'telegram' | 'slack' | 'discord' | 'ntfy' | 'webhook' | 'whatsapp'
+export type Kind =
+  | 'email'
+  | 'telegram'
+  | 'slack'
+  | 'discord'
+  | 'teams'
+  | 'googleChat'
+  | 'ntfy'
+  | 'pushover'
+  | 'pagerduty'
+  | 'webhook'
+  | 'whatsapp'
 
 /** The types people choose from. Email is one type; SMTP and Resend are how it is sent. */
 const KINDS: { id: Kind; integrations: string[]; icon: ReactNode }[] = [
@@ -96,7 +111,15 @@ const KINDS: { id: Kind; integrations: string[]; icon: ReactNode }[] = [
   { id: 'telegram', integrations: ['telegram'], icon: <SendIcon className="size-4" /> },
   { id: 'slack', integrations: ['slack'], icon: <HashIcon className="size-4" /> },
   { id: 'discord', integrations: ['discord'], icon: <MessagesSquareIcon className="size-4" /> },
+  { id: 'teams', integrations: ['teams'], icon: <UsersIcon className="size-4" /> },
+  {
+    id: 'googleChat',
+    integrations: ['google-chat'],
+    icon: <MessageSquareIcon className="size-4" />,
+  },
   { id: 'ntfy', integrations: ['ntfy'], icon: <BellRingIcon className="size-4" /> },
+  { id: 'pushover', integrations: ['pushover'], icon: <SmartphoneIcon className="size-4" /> },
+  { id: 'pagerduty', integrations: ['pagerduty'], icon: <SirenIcon className="size-4" /> },
   { id: 'webhook', integrations: ['webhook'], icon: <WebhookIcon className="size-4" /> },
   { id: 'whatsapp', integrations: [], icon: <MessageCircleIcon className="size-4" /> },
 ]

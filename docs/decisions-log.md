@@ -1995,3 +1995,22 @@ in Slack, Discord and Telegram messages.
 - **Not now:** updating chat messages when someone takes an emergency in the
   panel, and Microsoft Teams. Linking chat accounts has no MCP tool: like
   passkeys, it is the person's own sign-in.
+
+## More alert channels (2026-12-16)
+
+Fourth wave of the 16 Dec push, item 31: Microsoft Teams, Google Chat, Pushover
+and PagerDuty, all with the owner's own accounts and nothing paid by Octadash.
+
+- **Teams through a workflow.** Office 365 connectors are retired; the
+  "Post to a channel when a webhook request is received" workflow is what Teams
+  offers now. The URL is a secret (anyone with it can post).
+- **PagerDuty keyed per emergency.** Messages now carry `items`: each emergency
+  with its id. PagerDuty gets one event per emergency, `dedup_key`
+  `octadash-<id>`, so it opens and resolves each one with Octadash even when a
+  message groups ten. Notices and the daily summary are not sent there: they
+  are not something to page someone for.
+- **Pushover repeat is a switch.** Priority 2 (repeat until acknowledged) can
+  wake someone every minute for an hour, so it is off by default; emergencies
+  use priority 1 (through quiet hours) otherwise.
+- **No region picker yet for PagerDuty**: an "EU region" switch, because the
+  channel form has no select; two regions do not need one.

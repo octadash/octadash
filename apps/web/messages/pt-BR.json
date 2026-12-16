@@ -855,6 +855,36 @@
         "topicInfo": "No ntfy.sh qualquer pessoa que saiba o nome do tópico consegue ler. Use um nome longo e aleatório, ou um tópico protegido com token de acesso. Emergências chegam com a prioridade mais alta, que toca mesmo no modo Não perturbe na maioria dos celulares.",
         "token": "Token de acesso",
         "tokenHint": "Opcional. Para um tópico protegido ou o seu próprio servidor."
+      },
+      "teams": {
+        "webhookUrl": "URL do fluxo",
+        "webhookUrlPlaceholder": "https://…powerplatform.com/…",
+        "webhookUrlHint": "De um fluxo do Teams feito do modelo “Post to a channel when a webhook request is received”.",
+        "webhookUrlInfoTitle": "Um fluxo no Teams",
+        "webhookUrlInfo": "No canal, abra ••• › Fluxos de trabalho, escolha “Post to a channel when a webhook request is received”, a equipe e o canal, e copie a URL que aparece no fim. Quem tem a URL pode publicar no canal, por isso ela é guardada criptografada."
+      },
+      "google-chat": {
+        "webhookUrl": "URL do webhook",
+        "webhookUrlPlaceholder": "https://chat.googleapis.com/v1/spaces/…",
+        "webhookUrlHint": "No espaço › Apps e integrações › Webhooks › Adicionar webhook.",
+        "webhookUrlInfoTitle": "Um webhook no espaço",
+        "webhookUrlInfo": "Abra o espaço no Google Chat, vá em Apps e integrações, adicione um webhook com qualquer nome e copie a URL. Webhooks precisam de uma conta do Google Workspace. A URL é guardada criptografada."
+      },
+      "pushover": {
+        "appToken": "Token do aplicativo",
+        "appTokenHint": "Crie um aplicativo chamado Octadash em pushover.net e copie o token da API.",
+        "userKey": "Chave de usuário ou grupo",
+        "userKeyHint": "Sua chave de usuário no painel do Pushover, ou a chave de um grupo de entrega para avisar várias pessoas.",
+        "repeat": "Repetir emergências até alguém confirmar",
+        "repeatHint": "O Pushover repete o alerta a cada minuto, por até uma hora, até alguém confirmar no app."
+      },
+      "pagerduty": {
+        "routingKey": "Chave de integração",
+        "routingKeyHint": "No serviço do PagerDuty › Integrations › Events API V2.",
+        "routingKeyInfoTitle": "O PagerDuty assume daqui",
+        "routingKeyInfo": "Cada emergência abre um incidente próprio no PagerDuty e é resolvida quando o Octadash resolve, então as escalas e escalonamentos do PagerDuty decidem quem é chamado. Avisos e o resumo diário não vão. A chave é guardada criptografada.",
+        "eu": "Conta na região da UE",
+        "euHint": "Ligue quando o endereço do seu PagerDuty termina em .eu.pagerduty.com."
       }
     },
     "kinds": {
@@ -864,7 +894,11 @@
       "whatsapp": "WhatsApp",
       "slack": "Slack",
       "discord": "Discord",
-      "ntfy": "ntfy"
+      "ntfy": "ntfy",
+      "teams": "Microsoft Teams",
+      "googleChat": "Google Chat",
+      "pushover": "Pushover",
+      "pagerduty": "PagerDuty"
     },
     "later": "Em breve",
     "sendThrough": "Enviar por",
@@ -884,7 +918,12 @@
       "slack": "Canal do Slack do incoming webhook",
       "discord": "Canal do Discord {channel}",
       "discordWebhook": "Webhook de canal do Discord",
-      "ntfy": "Tópico {topic} em {server}"
+      "ntfy": "Tópico {topic} em {server}",
+      "teams": "Canal do Teams do fluxo",
+      "googleChat": "Espaço do Google Chat do webhook",
+      "pushover": "Usuário ou grupo do Pushover",
+      "pagerduty": "Serviço do PagerDuty",
+      "pagerdutyEu": "Serviço do PagerDuty (região da UE)"
     },
     "signed": "assinado",
     "neverSent": "Nada enviado ainda. Envie um teste para conferir.",
@@ -912,7 +951,11 @@
       "webhook": "Automação",
       "slack": "Slack do time",
       "discord": "Discord #alertas",
-      "ntfy": "Meu celular"
+      "ntfy": "Meu celular",
+      "teams": "Canal da equipe no Teams",
+      "googleChat": "Espaço de alertas",
+      "pushover": "Meu celular (Pushover)",
+      "pagerduty": "Plantão no PagerDuty"
     },
     "sendsInvites": "Também envia convites",
     "buttons": {

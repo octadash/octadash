@@ -71,6 +71,16 @@ describe('chat buttons', () => {
       open: 'Abrir no Octadash',
     })
   })
+
+  it('lists each emergency with a key that stays the same until it resolves', () => {
+    const both = [incident(), incident({ id: 'i2' })]
+    const options = { now: NOW, locale: 'en' as const, panelUrl: 'https://octa.example.com' }
+    const opened = alertMessage(both, 'open', options).items ?? []
+    const resolved = alertMessage(both, 'resolve', options).items ?? []
+    expect(opened.map((item) => item.key)).toEqual(['i1', 'i2'])
+    expect(resolved.map((item) => item.key)).toEqual(['i1', 'i2'])
+    expect(opened[0]).toMatchObject({ title: 'Site is down', product: 'Lumen Notes' })
+  })
 })
 
 describe('alert text', () => {

@@ -1,6 +1,6 @@
 ---
 title: Canais de alerta
-description: Para onde vão as emergências (e-mail, Telegram, Slack, Discord, ntfy, webhook) e os botões "Estou cuidando" e "Resolvido" nas mensagens de chat.
+description: Para onde vão as emergências (e-mail, Telegram, Slack, Discord, Teams, Google Chat, ntfy, Pushover, PagerDuty, webhook) e os botões "Estou cuidando" e "Resolvido" nas mensagens de chat.
 ---
 
 Um canal de alerta é para onde vai a mensagem de uma emergência. O Octadash
@@ -15,7 +15,11 @@ escolhido usa todos. O idioma da mensagem é por canal.
 | Telegram | o token de um bot e o ID do chat                                 | sim    |
 | Slack    | um incoming webhook do seu próprio app do Slack                  | sim    |
 | Discord  | um webhook de canal, ou o seu próprio bot                        | bot    |
+| Teams    | um fluxo feito do modelo "Post to a channel when a webhook request is received" | não |
+| Google Chat | um webhook do espaço (Google Workspace)                       | não    |
 | ntfy     | um tópico no ntfy.sh ou no seu próprio servidor                  | não    |
+| Pushover | o token do aplicativo e a sua chave de usuário ou grupo          | não    |
+| PagerDuty | a chave de integração da Events API V2                          | não    |
 | Webhook  | qualquer URL; o corpo é JSON, assinado com HMAC SHA-256 se quiser | não    |
 
 ## "Estou cuidando" e "Resolvido" no chat
@@ -95,6 +99,43 @@ Dois jeitos:
    funcionar para esse bot (o Telegram não guarda mensagens enquanto as
    atualizações vão para outro lugar): digite o ID do chat, ou desligue os
    botões, encontre e ligue de novo.
+
+## Microsoft Teams
+
+O Teams recebe mensagens de fora por um fluxo de trabalho (os antigos
+conectores do Office 365 foram aposentados). No canal, abra **••• › Fluxos de
+trabalho**, escolha **Post to a channel when a webhook request is received**,
+a equipe e o canal, e cole a URL que aparece no fim em **URL do fluxo**. As
+mensagens chegam como um cartão com o título, o produto, os detalhes e um link
+para o painel.
+
+## Google Chat
+
+No espaço, abra **Apps e integrações › Webhooks**, adicione um webhook com
+qualquer nome e copie a URL. Webhooks precisam de uma conta do Google
+Workspace. As mensagens chegam com o título em negrito, o produto, os detalhes
+e um link para o painel.
+
+## Pushover
+
+O [Pushover](https://pushover.net) manda notificação para o seu celular. Crie
+um aplicativo chamado Octadash na sua conta do Pushover e copie o token da
+API; a chave de usuário fica no seu painel, ou use a chave de um grupo de
+entrega para avisar várias pessoas. Emergências tocam mesmo no horário
+silencioso (prioridade 1). Ligue **Repetir emergências até alguém confirmar**
+para elas repetirem a cada minuto, por até uma hora, até alguém confirmar no
+app (prioridade 2).
+
+## PagerDuty
+
+Para times cujo plantão já mora no PagerDuty. No serviço do PagerDuty,
+adicione uma integração **Events API V2** e copie a chave de integração. Cada
+emergência abre um incidente próprio no PagerDuty e é resolvida quando o
+Octadash resolve, então as escalas e escalonamentos do PagerDuty decidem quem
+é chamado. Avisos (um erro novo, por exemplo) e o resumo diário não vão. Ligue
+**Conta na região da UE** quando o endereço do seu PagerDuty termina em
+`.eu.pagerduty.com`. **Enviar teste** abre um incidente em "info" e o resolve
+na hora.
 
 ## ntfy
 

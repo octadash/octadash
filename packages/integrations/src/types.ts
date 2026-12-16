@@ -73,6 +73,19 @@ export interface AlertMessage {
    * back, and Octadash finds the emergencies the message was about.
    */
   buttons?: ChatButtonLabels & { ref?: string }
+  /**
+   * Each emergency the message is about, with a key that stays the same from
+   * the message that opens it to the one that resolves it, for tools that
+   * track each one (PagerDuty).
+   */
+  items?: AlertItem[]
+}
+
+export interface AlertItem {
+  /** Stable for the emergency's whole life: its id. */
+  key: string
+  title: string
+  product?: string
 }
 
 export interface ChatButtonLabels {

@@ -855,6 +855,36 @@
         "topicInfo": "On ntfy.sh anyone who knows a topic can read it. Use a long, random name, or a protected topic with an access token. Emergencies arrive with the highest priority, which rings through Do Not Disturb on most phones.",
         "token": "Access token",
         "tokenHint": "Optional. For a protected topic or your own server."
+      },
+      "teams": {
+        "webhookUrl": "Workflow URL",
+        "webhookUrlPlaceholder": "https://…powerplatform.com/…",
+        "webhookUrlHint": "From a Teams workflow made from “Post to a channel when a webhook request is received”.",
+        "webhookUrlInfoTitle": "A workflow in Teams",
+        "webhookUrlInfo": "In the channel, open ••• › Workflows, pick “Post to a channel when a webhook request is received”, choose the team and channel, and copy the URL it gives at the end. Anyone with the URL can post to that channel, so it is stored encrypted."
+      },
+      "google-chat": {
+        "webhookUrl": "Webhook URL",
+        "webhookUrlPlaceholder": "https://chat.googleapis.com/v1/spaces/…",
+        "webhookUrlHint": "From the space › Apps & integrations › Webhooks › Add webhook.",
+        "webhookUrlInfoTitle": "A webhook in the space",
+        "webhookUrlInfo": "Open the space in Google Chat, go to Apps & integrations, add a webhook with any name and copy its URL. Webhooks need a Google Workspace account. The URL is stored encrypted."
+      },
+      "pushover": {
+        "appToken": "Application token",
+        "appTokenHint": "Create an application named Octadash at pushover.net and copy its API token.",
+        "userKey": "User or group key",
+        "userKeyHint": "Your user key from the Pushover dashboard, or a delivery group’s key to reach several people.",
+        "repeat": "Repeat emergencies until someone acknowledges",
+        "repeatHint": "Pushover repeats the alert every minute, for up to an hour, until it is acknowledged in the app."
+      },
+      "pagerduty": {
+        "routingKey": "Integration key",
+        "routingKeyHint": "From the PagerDuty service › Integrations › Events API V2.",
+        "routingKeyInfoTitle": "PagerDuty takes it from here",
+        "routingKeyInfo": "Each emergency opens its own PagerDuty incident and is resolved when Octadash resolves it, so PagerDuty’s schedules and escalations decide who gets called. Notices and the daily summary are not sent. The key is stored encrypted.",
+        "eu": "Account in the EU region",
+        "euHint": "Turn on when your PagerDuty address ends in .eu.pagerduty.com."
       }
     },
     "kinds": {
@@ -864,7 +894,11 @@
       "whatsapp": "WhatsApp",
       "slack": "Slack",
       "discord": "Discord",
-      "ntfy": "ntfy"
+      "ntfy": "ntfy",
+      "teams": "Microsoft Teams",
+      "googleChat": "Google Chat",
+      "pushover": "Pushover",
+      "pagerduty": "PagerDuty"
     },
     "later": "Later",
     "sendThrough": "Send through",
@@ -884,7 +918,12 @@
       "slack": "Slack channel of the incoming webhook",
       "discord": "Discord channel {channel}",
       "discordWebhook": "Discord channel webhook",
-      "ntfy": "Topic {topic} on {server}"
+      "ntfy": "Topic {topic} on {server}",
+      "teams": "Teams channel of the workflow",
+      "googleChat": "Google Chat space of the webhook",
+      "pushover": "Pushover user or group",
+      "pagerduty": "PagerDuty service",
+      "pagerdutyEu": "PagerDuty service (EU region)"
     },
     "signed": "signed",
     "neverSent": "Nothing sent yet. Send a test to check it.",
@@ -912,7 +951,11 @@
       "webhook": "Automation",
       "slack": "Team Slack",
       "discord": "Discord #alerts",
-      "ntfy": "My phone"
+      "ntfy": "My phone",
+      "teams": "Team channel in Teams",
+      "googleChat": "Alerts space",
+      "pushover": "My phone (Pushover)",
+      "pagerduty": "PagerDuty on-call"
     },
     "sendsInvites": "Also sends invites",
     "buttons": {

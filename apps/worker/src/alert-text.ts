@@ -937,6 +937,12 @@ export function alertMessage(
   const notices = incidents.every((i) => i.kind === 'new_issue')
   const severity = event === 'open' ? (notices ? 'info' : 'critical') : 'resolved'
 
+  const items = incidents.map((incident) => ({
+    key: incident.id,
+    title: describe(incident, event, now, locale).title,
+    product: incident.project_name,
+  }))
+
   if (incidents.length === 1) {
     const line = describe(first, event, now, locale)
     return {
@@ -952,6 +958,7 @@ export function alertMessage(
             : `${base}/p/${first.project_slug}/uptime`,
       occurredAt: now,
       buttons: { ...w.buttons },
+      items,
     }
   }
 
@@ -982,6 +989,7 @@ export function alertMessage(
     url: notices ? `${base}/all/errors` : monitorsOnly ? `${base}/all/uptime` : `${base}/all`,
     occurredAt: now,
     buttons: { ...w.buttons },
+    items,
   }
 }
 

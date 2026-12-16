@@ -300,15 +300,19 @@ in Coolify, with a "Send test" button. Octadash has no account of its own that
 sends anything. Rules choose the channels: for example, emergencies to Telegram
 and email, the daily summary only by email.
 
-| Channel  | Setup                                                                                                                                            | When    |
-| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------ | ------- |
-| Email    | SMTP (any server: Gmail, Zoho, SES...) or the Resend API. Also sends invites and password resets.                                                | step 2  |
-| Telegram | bot token and chat id; optional "I'm on it" and "Resolved" buttons (the bot's updates come to Octadash)                                          | built   |
-| Slack    | an incoming webhook of the owner's Slack app; with its signing secret, "I'm on it" and "Resolved" buttons                                        | built   |
-| Discord  | a channel webhook, or the owner's bot (bot token, channel id, public key) for the buttons                                                        | built   |
-| ntfy     | a topic on ntfy.sh or the owner's server, optional access token; emergencies at priority 5                                                       | built   |
-| Webhook  | URL and an optional secret (covers n8n and anything else)                                                                                        | built   |
-| WhatsApp | official Cloud API (a separate sender number, an approved "utility" template, about R$ 0.035 per message in Brazil) or the owner's Evolution API | backlog |
+| Channel     | Setup                                                                                                                                            | When    |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------ | ------- |
+| Email       | SMTP (any server: Gmail, Zoho, SES...) or the Resend API. Also sends invites and password resets.                                                | step 2  |
+| Telegram    | bot token and chat id; optional "I'm on it" and "Resolved" buttons (the bot's updates come to Octadash)                                          | built   |
+| Slack       | an incoming webhook of the owner's Slack app; with its signing secret, "I'm on it" and "Resolved" buttons                                        | built   |
+| Discord     | a channel webhook, or the owner's bot (bot token, channel id, public key) for the buttons                                                        | built   |
+| ntfy        | a topic on ntfy.sh or the owner's server, optional access token; emergencies at priority 5                                                       | built   |
+| Teams       | a Teams workflow URL ("Post to a channel when a webhook request is received"); an Adaptive Card per message                                      | built   |
+| Google Chat | a space webhook (Google Workspace)                                                                                                               | built   |
+| Pushover    | the owner's application token and user or group key; emergencies at priority 1, or 2 (repeat until acknowledged)                                 | built   |
+| PagerDuty   | an Events API v2 integration key; one PagerDuty incident per emergency, resolved with it                                                         | built   |
+| Webhook     | URL and an optional secret (covers n8n and anything else)                                                                                        | built   |
+| WhatsApp    | official Cloud API (a separate sender number, an approved "utility" template, about R$ 0.035 per message in Brazil) or the owner's Evolution API | backlog |
 
 ## Uptime
 
@@ -822,18 +826,18 @@ Every connector uses the contract in `packages/integrations`: a form generated
 from its schema, encrypted secrets and a "Test" button. Read-only access
 whenever the service allows it.
 
-| Category               | Feeds                 | Planned                                                                      | Backlog                                                                                          |
-| ---------------------- | --------------------- | ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
-| Alert channels         | alerts, daily summary | email (SMTP and Resend), Telegram, Slack, Discord, ntfy, webhook (all built) | WhatsApp, Microsoft Teams, Google Chat, mobile push, PagerDuty, Pushover, SMS, phone call        |
-| Payments               | revenue               | Stripe, Asaas, Paddle, RevenueCat                                            | Mercado Pago, Pagar.me, Iugu, Hotmart, Kiwify, Eduzz, Lemon Squeezy, App Store, Google Play      |
-| AI providers           | AI cost               | OpenAI, Anthropic, OpenRouter, OTel `gen_ai`, PostHog `$ai_generation`       | Google Gemini, Groq, Mistral, ElevenLabs, Replicate, fal, Vercel AI Gateway                      |
-| Hosting and databases  | infra cost            | infra providers (generic)                                                    | Vercel, Neon, Supabase, Coolify, Railway, Fly.io, Hetzner, DigitalOcean, Cloudflare, AWS         |
-| Code and deploys       | deploys, releases     | none                                                                         | GitHub (deploys, releases, issues, Dependabot), GitLab, Vercel and Coolify deploys, Linear, Jira |
-| Compatible ingest      | errors, events, logs  | Sentry SDK, PostHog capture, OTLP                                            | Vercel Analytics drain, Plausible and Umami APIs (history import), Segment                       |
-| Transactional email    | email                 | none                                                                         | Resend, Postmark, Amazon SES, SendGrid, Brevo                                                    |
-| Search and ads         | SEO, marketing        | none                                                                         | Google Search Console, Meta Ads, Google Ads, TikTok Ads                                          |
-| Support and reputation | customers             | none                                                                         | Chatwoot, Intercom, Crisp, App Store and Google Play reviews                                     |
-| Vendor status          | base                  | none                                                                         | public status pages (Statuspage, Better Stack, instatus)                                         |
+| Category               | Feeds                 | Planned                                                                                                               | Backlog                                                                                          |
+| ---------------------- | --------------------- | --------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| Alert channels         | alerts, daily summary | email (SMTP and Resend), Telegram, Slack, Discord, Teams, Google Chat, ntfy, Pushover, PagerDuty, webhook (all built) | WhatsApp, mobile push, SMS, phone call                                                           |
+| Payments               | revenue               | Stripe, Asaas, Paddle, RevenueCat                                                                                     | Mercado Pago, Pagar.me, Iugu, Hotmart, Kiwify, Eduzz, Lemon Squeezy, App Store, Google Play      |
+| AI providers           | AI cost               | OpenAI, Anthropic, OpenRouter, OTel `gen_ai`, PostHog `$ai_generation`                                                | Google Gemini, Groq, Mistral, ElevenLabs, Replicate, fal, Vercel AI Gateway                      |
+| Hosting and databases  | infra cost            | infra providers (generic)                                                                                             | Vercel, Neon, Supabase, Coolify, Railway, Fly.io, Hetzner, DigitalOcean, Cloudflare, AWS         |
+| Code and deploys       | deploys, releases     | none                                                                                                                  | GitHub (deploys, releases, issues, Dependabot), GitLab, Vercel and Coolify deploys, Linear, Jira |
+| Compatible ingest      | errors, events, logs  | Sentry SDK, PostHog capture, OTLP                                                                                     | Vercel Analytics drain, Plausible and Umami APIs (history import), Segment                       |
+| Transactional email    | email                 | none                                                                                                                  | Resend, Postmark, Amazon SES, SendGrid, Brevo                                                    |
+| Search and ads         | SEO, marketing        | none                                                                                                                  | Google Search Console, Meta Ads, Google Ads, TikTok Ads                                          |
+| Support and reputation | customers             | none                                                                                                                  | Chatwoot, Intercom, Crisp, App Store and Google Play reviews                                     |
+| Vendor status          | base                  | none                                                                                                                  | public status pages (Statuspage, Better Stack, instatus)                                         |
 
 Asaas and Pix set Octadash apart from other open source panels
 (Umami, Plausible, Uptime Kuma).

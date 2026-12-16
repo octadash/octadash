@@ -1,6 +1,6 @@
 ---
 title: Alert channels
-description: Where emergencies go (e-mail, Telegram, Slack, Discord, ntfy, webhook) and the "I'm on it" and "Resolved" buttons in chat messages.
+description: Where emergencies go (e-mail, Telegram, Slack, Discord, Teams, Google Chat, ntfy, Pushover, PagerDuty, webhook) and the "I'm on it" and "Resolved" buttons in chat messages.
 ---
 
 An alert channel is where an emergency message goes. Octadash sends through
@@ -15,7 +15,11 @@ channel. The message language is per channel.
 | Telegram | a bot token and the chat ID                                     | yes     |
 | Slack    | an incoming webhook of your own Slack app                       | yes     |
 | Discord  | a channel webhook, or your own bot                              | bot     |
+| Teams    | a workflow made from "Post to a channel when a webhook request is received" | no |
+| Google Chat | a space webhook (Google Workspace)                          | no      |
 | ntfy     | a topic on ntfy.sh or on your own server                        | no      |
+| Pushover | an application token and your user or group key                | no      |
+| PagerDuty | an Events API V2 integration key                               | no      |
 | Webhook  | any URL; the body is JSON, optionally signed with HMAC SHA-256  | no      |
 
 ## "I'm on it" and "Resolved" in the chat
@@ -96,6 +100,42 @@ Two ways:
    buttons on, **Find it for me** no longer works for that bot (Telegram keeps
    no messages while updates go elsewhere): type the chat ID, or turn the
    buttons off, find it and turn them on again.
+
+## Microsoft Teams
+
+Teams takes messages from outside through a workflow (the old Office 365
+connectors are retired). In the channel, open **••• › Workflows**, pick
+**Post to a channel when a webhook request is received**, choose the team and
+channel, and copy the URL it shows at the end into **Workflow URL**. Messages
+arrive as a card with the title, the product, the details and a link to the
+panel.
+
+## Google Chat
+
+In the space, open **Apps & integrations › Webhooks**, add a webhook with any
+name and copy its URL. Webhooks need a Google Workspace account. Messages
+arrive with the title in bold, the product, the details and a link to the
+panel.
+
+## Pushover
+
+[Pushover](https://pushover.net) sends push notifications to your phone.
+Create an application named Octadash in your Pushover account and copy its API
+token; the user key is on your dashboard, or use a delivery group's key to
+reach several people. Emergencies ring through quiet hours (priority 1). Turn
+on **Repeat emergencies until someone acknowledges** to make them repeat every
+minute, for up to an hour, until someone acknowledges in the app (priority 2).
+
+## PagerDuty
+
+For teams whose on-call already lives in PagerDuty. In the PagerDuty service,
+add an **Events API V2** integration and copy its integration key. Each
+emergency opens its own PagerDuty incident and resolves when Octadash resolves
+it, so PagerDuty's schedules and escalations decide who gets called. Notices
+(a new error, for example) and the daily summary are not sent. Turn on
+**Account in the EU region** when your PagerDuty address ends in
+`.eu.pagerduty.com`. **Send test** opens an incident at "info" and resolves it
+at once.
 
 ## ntfy
 
