@@ -85,6 +85,16 @@ interface Words {
   trafficNoSignups: (product: string, hours: number) => string
   trafficNoSignupsDetail: (views: number, usual: number, expected: number) => string
   trafficNoSignupsOver: (product: string) => string
+  trafficNoCharges: (product: string, hours: number) => string
+  trafficNoChargesDetail: (views: number, usual: number, expected: number) => string
+  trafficNoChargesOver: (product: string) => string
+  chargesLasted: (duration: string) => string
+  churnErrors: (product: string, hit: number, count: number) => string
+  churnErrorsDetail: (percent: number, usual: number, issues: string) => string
+  churnErrorsOver: (product: string) => string
+  aiRevenue: (product: string, rise: number) => string
+  aiRevenueDetail: (ai: string, usual: string, revenueRise: number, share: number | null) => string
+  aiRevenueOver: (product: string) => string
   logAlert: (product: string, search: string) => string
   logAlertLines: (count: number, minutes: number) => string
   logAlertOver: (product: string, search: string) => string
@@ -264,6 +274,20 @@ const words: Record<AlertLocale, Words> = {
     trafficNoSignupsDetail: (v, u, e) =>
       `${v} page views, about ${u} usual; about ${e} sign-ups were expected. Sign-up may be broken.`,
     trafficNoSignupsOver: (p) => `Sign-ups are coming in again on ${p}`,
+    trafficNoCharges: (p, h) =>
+      `Visits but no charge on ${p} in ${h} ${h === 1 ? 'hour' : 'hours'}`,
+    trafficNoChargesDetail: (v, u, e) =>
+      `${v} page views, about ${u} usual; about ${e} charges were expected. Checkout or the payment connection may be broken.`,
+    trafficNoChargesOver: (p) => `Charges are coming in again on ${p}`,
+    chargesLasted: (d) => `None came for ${d}.`,
+    churnErrors: (p, h, c) => `${h} of ${c} customers who left ${p} this week were hit by errors`,
+    churnErrorsDetail: (pc, u, i) =>
+      `${pc}% of those who left, against ${u}% of paying customers. The errors may have made them leave${i ? `: ${i}` : ''}.`,
+    churnErrorsOver: (p) => `Cancellations on ${p} no longer follow the errors`,
+    aiRevenue: (p, r) => `AI cost on ${p} up ${r}% while revenue is not`,
+    aiRevenueDetail: (a, u, rr, sh) =>
+      `${a} of AI calls in 7 days, ${u} in a usual week; revenue ${rr >= 0 ? `up ${rr}%` : `down ${-rr}%`}${sh !== null ? `; AI is ${sh}% of it` : ''}. Margins may be shrinking.`,
+    aiRevenueOver: (p) => `AI cost on ${p} is back in step with revenue`,
     logAlert: (p, s) => `Log alert on ${p}: ${s}`,
     logAlertLines: (n, m) => `${n} matching ${n === 1 ? 'line' : 'lines'} in the last ${m} min.`,
     logAlertOver: (p, s) => `${s} is quiet again on ${p}`,
@@ -475,6 +499,20 @@ const words: Record<AlertLocale, Words> = {
     trafficNoSignupsDetail: (v, u, e) =>
       `${v} visualizações, o normal é cerca de ${u}; eram esperados cerca de ${e} cadastros. O cadastro pode estar quebrado.`,
     trafficNoSignupsOver: (p) => `Os cadastros voltaram a chegar em ${p}`,
+    trafficNoCharges: (p, h) =>
+      `Visitas sem nenhuma cobrança em ${p} ${h === 1 ? 'na última hora' : `nas últimas ${h} horas`}`,
+    trafficNoChargesDetail: (v, u, e) =>
+      `${v} visualizações, o normal é cerca de ${u}; eram esperadas cerca de ${e} cobranças. O checkout ou a conexão de pagamento pode estar quebrado.`,
+    trafficNoChargesOver: (p) => `As cobranças voltaram a chegar em ${p}`,
+    chargesLasted: (d) => `Nenhuma chegou por ${d}.`,
+    churnErrors: (p, h, c) => `${h} de ${c} clientes que saíram de ${p} esta semana tiveram erros`,
+    churnErrorsDetail: (pc, u, i) =>
+      `${pc}% de quem saiu, contra ${u}% dos clientes pagantes. Os erros podem ter feito eles saírem${i ? `: ${i}` : ''}.`,
+    churnErrorsOver: (p) => `Os cancelamentos em ${p} não acompanham mais os erros`,
+    aiRevenue: (p, r) => `Custo de IA em ${p} subiu ${r}% e a receita não`,
+    aiRevenueDetail: (a, u, rr, sh) =>
+      `${a} em chamadas de IA em 7 dias, ${u} em uma semana normal; receita ${rr >= 0 ? `subiu ${rr}%` : `caiu ${-rr}%`}${sh !== null ? `; a IA é ${sh}% dela` : ''}. A margem pode estar encolhendo.`,
+    aiRevenueOver: (p) => `O custo de IA em ${p} voltou a acompanhar a receita`,
     logAlert: (p, s) => `Alerta de log em ${p}: ${s}`,
     logAlertLines: (n, m) =>
       `${n} ${n === 1 ? 'linha encontrada' : 'linhas encontradas'} nos últimos ${m} min.`,
@@ -642,7 +680,7 @@ interface IncidentData {
   count?: number
   normal?: number
   minutes?: number
-  issues?: { type?: string; value?: string; count?: number }[]
+  issues?: { id?: string; type?: string; value?: string; count?: number }[]
   /** Key event stopped: the event, when it last came and its normal per hour. */
   event?: string
   last?: string
@@ -705,6 +743,25 @@ interface IncidentData {
   usualViews?: number
   /** Page views dropped: which server signal they were compared with. */
   server?: 'spans' | 'logs'
+  /**
+   * Cancellations after errors: the customers who left that the errors hit
+   * (`count` has all who left), their share and the share of paying
+   * customers hit; `issues` has those that hit the most of them.
+   */
+  hit?: number
+  usualPercent?: number
+  /** Fewer people activate: the share of the week's sign-ups that activated, and the usual share. */
+  /**
+   * AI cost growing faster than revenue: the week's AI cost and its usual, in
+   * US dollars; revenue in minor units of `currency`; AI's share of it.
+   */
+  aiWeek?: number
+  aiUsual?: number
+  revenueRise?: number
+  revenue?: number
+  revenueUsual?: number
+  currency?: string
+  share?: number | null
   /** Monitor down, checked from more than one place: the places that saw it down, and how many checked. */
   places?: { down: string[]; checked: number }
   /** Products stopped together: the products, and whether they are every steady one. */
@@ -1094,6 +1151,42 @@ export function describe(
           ),
         }
   }
+  if (incident.kind === 'traffic_no_charges') {
+    return event === 'resolve'
+      ? {
+          title: w.trafficNoChargesOver(incident.project_name),
+          detail: w.chargesLasted(duration(ended - started, locale)),
+        }
+      : {
+          title: w.trafficNoCharges(incident.project_name, data.hours ?? 12),
+          detail: w.trafficNoChargesDetail(
+            data.views ?? 0,
+            data.usualViews ?? 0,
+            data.expected ?? 0,
+          ),
+        }
+  }
+  if (incident.kind === 'churn_after_errors') {
+    if (event === 'resolve') return { title: w.churnErrorsOver(incident.project_name), detail: '' }
+    const issues = (data.issues ?? []).map((i) => [i.type, i.value].filter(Boolean).join(': '))
+    return {
+      title: w.churnErrors(incident.project_name, data.hit ?? 0, data.count ?? 0),
+      detail: w.churnErrorsDetail(data.percent ?? 0, data.usualPercent ?? 0, issues.join('; ')),
+    }
+  }
+  if (incident.kind === 'ai_outgrows_revenue') {
+    if (event === 'resolve') return { title: w.aiRevenueOver(incident.project_name), detail: '' }
+    const usd = (dollars: number) => formatMoney(dollars * 100, 'USD', locale)
+    return {
+      title: w.aiRevenue(incident.project_name, data.percent ?? 0),
+      detail: w.aiRevenueDetail(
+        usd(data.aiWeek ?? 0),
+        usd(data.aiUsual ?? 0),
+        data.revenueRise ?? 0,
+        data.share ?? null,
+      ),
+    }
+  }
   if (incident.kind === 'domain_expiring') {
     return event === 'open'
       ? { title: w.domain(incident.project_name, name, data.days ?? 0), detail: '' }
@@ -1139,6 +1232,9 @@ const PRODUCT_KINDS = new Set<string>([
   'deploy_signups',
   'deploy_security',
   'traffic_no_signups',
+  'traffic_no_charges',
+  'churn_after_errors',
+  'ai_outgrows_revenue',
   'error_spike',
   'key_event_stopped',
   'service_silent',

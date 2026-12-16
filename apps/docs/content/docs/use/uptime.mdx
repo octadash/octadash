@@ -193,7 +193,10 @@ whole organization or, under **Product settings**, for one product:
 | Event alert          | an [event alert](/send-data/product-usage#event-alerts) crossed its limit (each alert says emergency or signal) | your alerts     |
 | Metric alert         | a [metric alert](/send-data/logs#metric-alerts) crossed its limit (each alert says emergency or signal) | your alerts     |
 | Payments failing     | a share of the charges in 15 minutes failed, with a minimum                    | 20%, 10 charges |
+| Visits but no charges | a signal: no charge at all, not even a failed one, in the last hours while page views kept at least a share of the same hours of the 7 days before, with a minimum ([more](/use/money#signals-across-areas)) | 12 hours, 70% of traffic, 5 expected |
+| Cancellations after errors | a signal: most paid subscriptions that ended in 7 days belonged to customers the errors hit, at least twice the share of paying customers hit ([more](/use/money#signals-across-areas)) | 3 ended, 50% hit |
 | Cost runaway         | one hour cost some times the normal hour, with a minimum                       | 3 times, US$ 5  |
+| AI cost growing faster than revenue | a signal: AI calls of the last 7 days cost well over a usual week while revenue grew less than half as much ([more](/use/costs#ai-cost-against-revenue)) | 50% over, US$ 10 a week |
 | Free tier            | a signal: a [free tier](/send-data/costs#prices-and-free-tiers) reached its warn percent this period, or ran out | each price's percent |
 | New issue            | an error is seen for the first time (a notice, off by default)                 | off             |
 | Security, one per severity | the daily [security checks](/use/security#alerts) found a new problem of that severity, or one came back | critical: emergency; high and medium: signal; low: off |
