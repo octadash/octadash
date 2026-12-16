@@ -115,6 +115,7 @@ export const DEPLOY_TOOLS: Tool[] = [
   },
   {
     name: 'record_deploy',
+    writes: true,
     needs: [['errors', 'write']],
     title: 'Record a deploy',
     description:
@@ -183,6 +184,7 @@ export const DEPLOY_TOOLS: Tool[] = [
   },
   {
     name: 'connect_deploys',
+    writes: true,
     needs: [['settings', 'write']],
     title: 'Connect GitHub or Vercel deploys',
     description:
@@ -215,6 +217,7 @@ export const DEPLOY_TOOLS: Tool[] = [
   },
   {
     name: 'set_deploy_target_product',
+    writes: true,
     needs: [['settings', 'write']],
     title: 'Give a repository or project its product',
     description:
