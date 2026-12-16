@@ -25,6 +25,7 @@ export interface Database {
   log_search: LogSearchTable
   event_alert: EventAlertTable
   segment: SegmentTable
+  chart_note: ChartNoteTable
   metric_alert: MetricAlertTable
   artifact_bundle: ArtifactBundleTable
   artifact_file: ArtifactFileTable
@@ -222,6 +223,17 @@ export interface ArtifactFileTable {
   sourcemap: string
   storage_key: string
   bytes: number
+}
+
+/** A note on the charts at a moment ("launched here"); no product: every product. */
+export interface ChartNoteTable {
+  id: string
+  org_id: string
+  project_id: string | null
+  at: Date
+  text: string
+  created_by: string | null
+  created_at: CreatedAt
 }
 
 /** A named group of people of one product, kept as its rule (see segments.ts). */
@@ -802,6 +814,14 @@ export interface ProjectTable {
   activation_event: ColumnType<string | null, string | null | undefined, string | null>
   /** Days without any event after which a person counts as inactive (1 to 90). */
   inactive_days: ColumnType<number, number | undefined, number>
+  /** The product's North Star: one event, counted per week (null: none chosen). */
+  north_star_event: ColumnType<string | null, string | null | undefined, string | null>
+  /** People who did it, or how many times. */
+  north_star_measure: ColumnType<
+    'people' | 'count',
+    'people' | 'count' | undefined,
+    'people' | 'count'
+  >
   created_at: CreatedAt
   updated_at: ColumnType<Date, Date | undefined, Date>
 }

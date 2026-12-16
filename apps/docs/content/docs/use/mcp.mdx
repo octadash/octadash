@@ -220,6 +220,11 @@ the assistant sees.
 | `list_segments` | Product usage: read | The segments of a product, each with its rule and how many people it holds now. |
 | `save_segment` | Product usage: write | Creates or changes a segment: people who did an event some times in the last days, who did not, or with a profile property. See [Segments](/send-data/product-usage#segments). |
 | `delete_segment` | Product usage: write and delete | Deletes a segment; alerts that used it watch everyone again. |
+| `set_north_star` | Product usage: write | Chooses a product's North Star: one event, counted each week as people or as times. |
+| `paths` | Product usage: read | What people did after (or before) an event, the most taken paths first. |
+| `list_chart_notes` | Product usage: read | The notes on the Product usage and Traffic charts in a period. |
+| `add_chart_note` | Product usage: write | Adds a note at a moment on the charts of a product or of every product. See [Notes on the charts](/send-data/product-usage#notes-on-the-charts). |
+| `delete_chart_note` | Product usage: write and delete | Deletes a chart note. |
 | `delete_person`    | Products: write and delete | Deletes one person's data from a product when they ask, by the id the app sends for them, as **Product settings** > **A person's data** does. Returns the rows found per table. See [Privacy](/privacy#deleting-a-persons-data). |
 | `panel_page`       | Any | The panel page for what only a person does there: paste a Money or Costs key, add a channel or change its token, members and invitations, the outside watcher, check locations, TV links, AI apps, integrations, the App Store Connect key, the Google Play service account, the source maps token, data export, on call (where each person makes their calendar link), single sign-on. |
 | `sso`              | Settings: read (owners and admins) | The organization's single sign-on: whether it is on, the issuer and client ID (never the secret), the email domains, the role for new people, the callback address and the DNS record that proves the domains. See [Single sign-on](/use/sso). |

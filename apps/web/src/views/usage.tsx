@@ -11,6 +11,7 @@ import {
 import Link from 'next/link'
 import { getFormatter, getLocale, getTranslations } from 'next-intl/server'
 import { AddSourceAction } from '@/components/add-source-action'
+import { ChartNotesDialog } from '@/components/chart-notes-dialog'
 import { FunnelDialog } from '@/components/funnel-dialog'
 import { InfoTip } from '@/components/info-tip'
 import { MetricChart } from '@/components/metric-chart'
@@ -38,6 +39,7 @@ import {
 import { usageEventHref } from '@/lib/usage-event'
 import { cn } from '@/lib/utils'
 import { loadAreaSetup } from '@/server/area-setup'
+import { noteMarks } from '@/server/chart-notes'
 import { deployMarks } from '@/server/deploys'
 import { type FunnelResult, loadUsage, type UsageEvent } from '@/server/usage'
 import { AreaProducts, AreaProductsPage } from './area-start'
@@ -85,9 +87,10 @@ export async function UsageView({
   const percent = new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 0 })
   const now = new Date()
   const several = data.projects.length > 1
-  const [words, deploys] = await Promise.all([
+  const [words, deploys, notes] = await Promise.all([
     periodWords(data.period, data.timeZone),
     deployMarks(orgId, data.projects, data.period.from, data.period.to, { withProduct: several }),
+    noteMarks(orgId, data.projects, data.period.from, data.period.to, { withProduct: several }),
   ])
 
   const setup = await loadAreaSetup(orgId, data.projects, 'usage')
@@ -221,12 +224,31 @@ export async function UsageView({
               <Link href={`/p/${product.slug}/usage/lifecycle`}>{t('lifecycle')}</Link>
             </Button>
           )}
+          {product && (
+            <Button asChild variant="outline" size="sm">
+              <Link href={`/p/${product.slug}/usage/paths`}>{t('paths')}</Link>
+            </Button>
+          )}
           <PeriodNav
             choice={state.period}
             href={(period) => usageHref(path, state, { period })}
             timeZone={data.timeZone}
             kept={{ area: 'events', projectIds: data.projects.map((p) => p.id) }}
           />
+          <ChartNotesDialog
+            products={data.projects.map((p) => ({ id: p.id, name: p.name }))}
+            notes={notes.map((n) => ({
+              id: n.id,
+              at: n.at.toISOString(),
+              text: n.text,
+              product: n.projectId
+                ? (data.projects.find((p) => p.id === n.projectId)?.name ?? null)
+                : null,
+            }))}
+            timeZone={data.timeZone}
+            locale={locale}
+          />
+
           <SourceFilter
             label={t('source')}
             all={t('allSources')}
@@ -356,6 +378,45 @@ export async function UsageView({
         })}
       </section>
 
+      {data.northStar && product && (
+        <section
+          aria-label={t('northStar.label')}
+          className="flex flex-col gap-2 rounded-xl border border-brand/40 bg-brand/5 p-4"
+        >
+          <h2 className="flex items-center gap-1 text-sm font-semibold">
+            {t('northStar.title')}
+            <InfoTip label={t('northStar.infoLabel')} title={t('northStar.title')}>
+              {t('northStar.info')}
+            </InfoTip>
+          </h2>
+          <p className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+            <span className="font-display text-3xl font-semibold tabular-nums">
+              {number.format(data.northStar.weeks.at(-1) ?? 0)}
+            </span>
+            <span className="text-sm text-muted-foreground">
+              {t(`northStar.${data.northStar.measure}`, { event: data.northStar.event })}
+            </span>
+            {(() => {
+              const now = data.northStar.weeks.at(-1) ?? 0
+              const before = data.northStar.weeks.at(-2) ?? 0
+              const change = percentChange(now, before)
+              return (
+                <span className="text-sm tabular-nums">
+                  {change === null
+                    ? t('northStar.noBefore')
+                    : t('northStar.change', { change: `${change > 0 ? '+' : ''}${change}%` })}
+                </span>
+              )
+            })()}
+          </p>
+          <p className="text-xs text-muted-foreground tabular-nums">
+            {t('northStar.weeks', {
+              weeks: data.northStar.weeks.map((n) => number.format(n)).join(' · '),
+            })}
+          </p>
+        </section>
+      )}
+
       <ClientSplit
         clients={data.clients}
         chosen={state.client}
@@ -443,16 +504,20 @@ export async function UsageView({
             points: chartPoints,
           },
         ]}
-        marks={deploys.marks.map((m) => ({
-          at: m.at.toISOString(),
-          label: m.label,
-          kind: 'deploy' as const,
-        }))}
+        marks={[
+          ...deploys.marks.map((m) => ({
+            at: m.at.toISOString(),
+            label: m.label,
+            kind: 'deploy' as const,
+          })),
+          ...notes.map((n) => ({ at: n.at.toISOString(), label: n.label, kind: 'note' as const })),
+        ]}
         labels={{
           current: t('chart.current'),
           previous: t('chart.previous'),
           emergency: t('chart.emergency'),
           deploy: t('chart.deploy'),
+          note: t('chart.note'),
           marks: t('chart.marks'),
           asTable: t('chart.asTable'),
           time: t('chart.time'),

@@ -35,6 +35,7 @@ import {
   metricSeries,
   metricStep,
   monitorStats,
+  northStarWeeks,
   type PlaceCheck,
   parseLogQuery,
   placesNow,
@@ -464,7 +465,7 @@ const READ_AND_ADD_TOOLS: Tool[] = [
     needs: [['usage', 'read']],
     title: 'Product usage',
     description:
-      'What people do in the product over the last days, against the days before: active people, sign-ups and key events, the top events with how many people did each, where the actions came from (byClient: the client property, web, ios, android, extension, mcp, api; "(not said)" for events without it), and any open "Sign-ups dropped" signal (sign-ups in the last 24 hours well under what is expected). Give client to count only the actions of one client, and segment (with one product) to count only the people of one of its segments (list_segments). Page views and bots are left out.',
+      'What people do in the product over the last days, against the days before: active people, sign-ups and key events, the top events with how many people did each, where the actions came from (byClient: the client property, web, ios, android, extension, mcp, api; "(not said)" for events without it), and any open "Sign-ups dropped" signal (sign-ups in the last 24 hours well under what is expected). With one product that chose a North Star, northStar has it week by week (8 weeks of 7 days, oldest first). Give client to count only the actions of one client, and segment (with one product) to count only the people of one of its segments (list_segments). Page views and bots are left out.',
     input: z.object({
       product,
       days: z
@@ -528,8 +529,22 @@ const READ_AND_ADD_TOOLS: Tool[] = [
         usageClients(clickhouse, scope),
       ])
       const isKey = new Set(keys.map((k) => `${k.projectId}:${k.event}`))
+      const star = chosen.length === 1 ? chosen[0] : undefined
+      const northStar = star?.north_star_event
+        ? {
+            event: star.north_star_event,
+            measure: star.north_star_measure,
+            weeks: await northStarWeeks(
+              clickhouse,
+              scope,
+              star.north_star_event,
+              star.north_star_measure,
+            ),
+          }
+        : undefined
       return {
         period: { from, to, days },
+        ...(northStar ? { northStar } : {}),
         ...(client !== null ? { client: client || '(not said)' } : {}),
         ...(segment ? { segment: segment.name } : {}),
         activePeople: now.active,

@@ -2,6 +2,7 @@ import { promises as dnsPromises } from 'node:dns'
 import { personId } from '@octadash/core'
 import {
   AREA_RETENTION,
+  addChartNote,
   allows,
   areaRetention,
   checkEventAlert,
@@ -9,6 +10,7 @@ import {
   closeIncident,
   confirmDomainByOwner,
   deleteArtifactBundle,
+  deleteChartNote,
   deleteEventAlert,
   deleteFunnel,
   deleteLogSearch,
@@ -16,8 +18,10 @@ import {
   deleteSegment,
   erasePerson,
   erasePersonProfiles,
+  getChartNote,
   getIncident,
   getIssue,
+  getOrganizationSettings,
   getSegment,
   getSummarySettings,
   INCIDENT_KINDS,
@@ -26,6 +30,7 @@ import {
   lastSecurityRuns,
   listArtifactBundles,
   listChannels,
+  listChartNotes,
   listDomainProofs,
   listEventAlerts,
   listFindings,
@@ -67,6 +72,7 @@ import {
   setAreaRetention,
   setFindingAccepted,
   setKeyEvent,
+  setNorthStar,
   setPersonProfiles,
   setProjectArea,
   setServiceWatch,
@@ -79,6 +85,8 @@ import {
   trimEvents,
   trimLogs,
   updateIssue,
+  userPaths,
+  zonedInstant,
 } from '@octadash/db'
 import { sourceMapEnv } from '@octadash/snippets'
 import { lookForProof } from '@octadash/uptime/domain-proof'
@@ -1556,6 +1564,156 @@ export const OPERATION_TOOLS: Tool[] = [
     async run(input, { orgId }) {
       const gone = await deleteSegment(services().db, orgId, uuidOf(input.id, 'segment'))
       if (!gone) throw new Error('No such segment.')
+      return { deleted: true }
+    },
+  },
+  {
+    name: 'set_north_star',
+    needs: [['usage', 'write']],
+    title: 'Choose the North Star',
+    description:
+      "Chooses a product's North Star: the one event that best says people get value, counted each week as the people who did it (measure people) or the times it happened (measure count). Product usage shows it on top; usage returns it. Leave event empty to clear it.",
+    input: z.object({
+      product: oneProductInput,
+      event: z
+        .string()
+        .max(200)
+        .describe('The event name exactly as the app sends it, or empty for none.'),
+      measure: z.enum(['people', 'count']).optional().describe('Default people.'),
+    }),
+    writes: true,
+    async run(input, { orgId }) {
+      const project = await oneProduct(orgId, String(input.product))
+      const event = String(input.event ?? '').trim()
+      if (event && !EVENT_NAME.test(event))
+        throw new Error('An event name, without a leading space.')
+      const measure = input.measure === 'count' ? 'count' : 'people'
+      await setNorthStar(services().db, orgId, project.id, { event: event || null, measure })
+      return { product: project.slug, northStar: event || null, measure }
+    },
+  },
+  {
+    name: 'paths',
+    needs: [['usage', 'read']],
+    title: 'User paths',
+    description:
+      'User journeys in one product: from each person\'s first time doing event in the period, the next different events they did (or, with before, the ones that led to it), and how many people took each path, the most taken first. Page views show as "$pageview /address". People are counted by the id the app sends.',
+    input: z.object({
+      product: oneProductInput,
+      event: z.string().max(200),
+      before: z.boolean().optional().describe('The events that led to it instead of those after.'),
+      depth: z.number().int().min(1).max(5).optional().describe('Steps per path, 3 by default.'),
+      days: z
+        .number()
+        .int()
+        .min(1)
+        .max(90)
+        .optional()
+        .describe('The period in days, 30 by default.'),
+    }),
+    async run(input, { orgId }) {
+      const project = await oneProduct(orgId, String(input.product))
+      const to = new Date()
+      const days = Number(input.days ?? 30)
+      const result = await userPaths(
+        services().clickhouse,
+        { orgId, projectIds: [project.id], from: new Date(to.getTime() - days * 86_400_000), to },
+        String(input.event),
+        { before: Boolean(input.before), depth: Number(input.depth ?? 3) },
+      )
+      return {
+        product: project.slug,
+        event: input.event,
+        before: Boolean(input.before),
+        days,
+        ...result,
+      }
+    },
+  },
+  {
+    name: 'list_chart_notes',
+    needs: [['usage', 'read']],
+    title: 'Chart notes',
+    description:
+      'The notes on the Product usage and Traffic charts ("launched the new plan") in a period: their time, text and product (null for every product).',
+    input: z.object({
+      product: z.string().optional().describe('Product slug or name; leave out for every product.'),
+      days: z
+        .number()
+        .int()
+        .min(1)
+        .max(400)
+        .optional()
+        .describe('How many days back, 30 by default.'),
+    }),
+    async run(input, { orgId }) {
+      const { all, scope } = await productsOf(orgId, input.product as string | undefined)
+      const to = new Date()
+      const from = new Date(to.getTime() - Number(input.days ?? 30) * 86_400_000)
+      const notes = await listChartNotes(
+        services().db,
+        orgId,
+        scope.map((p) => p.id),
+        from,
+        new Date(to.getTime() + 366 * 86_400_000),
+      )
+      return notes.map((n) => ({
+        id: n.id,
+        at: n.at,
+        text: n.text,
+        product: n.projectId ? slugOf(all, n.projectId) : null,
+      }))
+    },
+  },
+  {
+    name: 'add_chart_note',
+    needs: [['usage', 'write']],
+    title: 'Add a chart note',
+    description:
+      'Adds a note at a moment on the Product usage and Traffic charts of a product (or of every product when product is left out), like "launched the new pricing page", so a change in the numbers has its reason beside it. at is an ISO time; without a zone it is read in the organization\'s time zone.',
+    input: z.object({
+      product: z.string().optional().describe('Product slug or name; leave out for every product.'),
+      at: z.string().max(40).describe('When, as an ISO time (2026-12-10T14:00 or with a zone).'),
+      text: z.string().trim().min(1).max(140),
+    }),
+    writes: true,
+    async run(input, { orgId, userId }) {
+      const { db } = services()
+      const project = input.product ? await oneProduct(orgId, String(input.product)) : null
+      const raw = String(input.at ?? '').trim()
+      const local = /^(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2})(:\d{2})?$/.exec(raw)
+      const at = local
+        ? zonedInstant(
+            local[1] as string,
+            local[2] as string,
+            (await getOrganizationSettings(db, orgId)).timeZone,
+          )
+        : new Date(raw)
+      if (Number.isNaN(at.getTime())) throw new Error('Give at as an ISO time.')
+      const id = await addChartNote(
+        db,
+        orgId,
+        { projectId: project?.id ?? null, at, text: String(input.text) },
+        userId,
+      )
+      return { id, at, text: String(input.text).trim(), product: project?.slug ?? null }
+    },
+  },
+  {
+    name: 'delete_chart_note',
+    needs: [
+      ['usage', 'write'],
+      ['usage', 'delete'],
+    ],
+    title: 'Delete a chart note',
+    description: 'Deletes a chart note. Cannot be undone, so confirm with the person first.',
+    input: z.object({ id: z.string().describe('The note id, from list_chart_notes.') }),
+    deletes: true,
+    async run(input, { orgId }) {
+      const { db } = services()
+      const note = await getChartNote(db, orgId, uuidOf(input.id, 'note'))
+      if (!note) throw new Error('No such note.')
+      await deleteChartNote(db, orgId, note.id)
       return { deleted: true }
     },
   },

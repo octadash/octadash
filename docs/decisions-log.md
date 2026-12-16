@@ -1754,6 +1754,27 @@ already approved (Better Stack, PagerDuty, Grafana IRM), nothing left open.
 - **Not yet:** layers inside a schedule (weekday hours only, follow the sun),
   phone and SMS calls, acknowledging from the email itself.
 
+## Stickiness, paths, North Star and chart notes (2026-12-16)
+
+The medium Product usage items, built during the backlog sprint.
+
+- **Stickiness is two ratios, not a chart**: DAU/MAU and WAU/MAU over the
+  page's period, on Activation and inactive, counted by the hashed id like the
+  rest of that page. Days with no one count as 0, so a quiet weekend lowers it
+  as it should.
+- **Paths start at each person's first time doing the event** in the period
+  and take the next 3 different events (repeats in a row count once), or the 3
+  before. One query with arrays per person; a page view carries its address so
+  "/welcome" and "/pricing" are different steps. Kept to 20 paths: a full
+  Sankey of every branch is noise at this size.
+- **One North Star per product**, an event counted as people or as times, in
+  weeks of 7 days up to now whatever period the page shows, so the number
+  never changes meaning with the period picker.
+- **Chart notes are their own table**, per product or for every product, shown
+  on the Product usage and Traffic charts with deploys and emergencies, and in
+  the table view for screen readers. Times are typed in the organization's
+  zone, the one the charts use.
+
 ## Segments (2026-12-16)
 
 Block C, item 4, built during the backlog sprint the maintainer asked for.

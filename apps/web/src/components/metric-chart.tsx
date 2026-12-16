@@ -28,6 +28,8 @@ export interface MetricChartLabels {
   emergency: string
   /** The legend and table word for a deploy mark; needed when marks hold deploys. */
   deploy?: string
+  /** The legend and table word for a note; needed when marks hold notes. */
+  note?: string
   /** The table column that lists the marks of each row. */
   marks?: string
   asTable: string
@@ -77,7 +79,8 @@ export function MetricChart({
   const first = metrics[0]
   if (!first) return null
   const deploys = marks.filter((m) => m.kind === 'deploy')
-  const emergencies = marks.filter((m) => m.kind !== 'deploy')
+  const notes = marks.filter((m) => m.kind === 'note')
+  const emergencies = marks.filter((m) => m.kind !== 'deploy' && m.kind !== 'note')
   // The marks of each row of the table: those at or after its start and before the next.
   const marksIn = (metric: Metric, i: number) => {
     const from = new Date(metric.points[i]?.at ?? 0).getTime()
@@ -88,7 +91,10 @@ export function MetricChart({
         const at = new Date(m.at).getTime()
         return at >= from && at < to
       })
-      .map((m) => `${m.kind === 'deploy' ? (labels.deploy ?? '') : labels.emergency}: ${m.label}`)
+      .map(
+        (m) =>
+          `${m.kind === 'deploy' ? (labels.deploy ?? '') : m.kind === 'note' ? (labels.note ?? '') : labels.emergency}: ${m.label}`,
+      )
       .join('; ')
   }
 
@@ -153,6 +159,12 @@ export function MetricChart({
         <li className="flex items-center gap-2">
           <span aria-hidden className="h-3 w-0 border-l border-dashed border-error" />
           {labels.emergency}
+        </li>
+      )}
+      {notes.length > 0 && labels.note && (
+        <li className="flex items-center gap-2">
+          <span aria-hidden className="h-3 w-0 border-l-2 border-dotted border-brand" />
+          {labels.note}
         </li>
       )}
       {deploys.length > 0 && labels.deploy && (

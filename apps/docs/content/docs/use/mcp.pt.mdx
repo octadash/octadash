@@ -223,6 +223,11 @@ ferramentas o assistente vê.
 | `list_segments` | Uso do produto: leitura | Os segmentos de um produto, cada um com a regra e quantas pessoas tem agora. |
 | `save_segment` | Uso do produto: escrita | Cria ou muda um segmento: pessoas que fizeram um evento algumas vezes nos últimos dias, que não fizeram, ou com uma propriedade no perfil. Veja [Segmentos](/pt/send-data/product-usage#segmentos). |
 | `delete_segment` | Uso do produto: escrita e apagar | Apaga um segmento; os alertas que usavam ele voltam a olhar todo mundo. |
+| `set_north_star` | Uso do produto: escrita | Escolhe a Estrela do Norte de um produto: um evento, contado a cada semana como pessoas ou vezes. |
+| `paths` | Uso do produto: leitura | O que as pessoas fizeram depois (ou antes) de um evento, os caminhos mais comuns primeiro. |
+| `list_chart_notes` | Uso do produto: leitura | As notas nos gráficos do Uso do produto e do Tráfego em um período. |
+| `add_chart_note` | Uso do produto: escrita | Adiciona uma nota em um momento nos gráficos de um produto ou de todos. Veja [Notas nos gráficos](/pt/send-data/product-usage#notas-nos-gráficos). |
+| `delete_chart_note` | Uso do produto: escrita e apagar | Apaga uma nota dos gráficos. |
 | `delete_person`    | Produtos: escrita e apagar | Apaga os dados de uma pessoa em um produto quando ela pede, pelo id que o app envia para ela, como **Configurações do produto** > **Dados de uma pessoa** faz. Devolve as linhas encontradas por tabela. Veja [Privacidade](/pt/privacy#apagar-os-dados-de-uma-pessoa). |
 | `panel_page`       | Qualquer | A página do painel para o que só uma pessoa faz lá: colar uma chave de Dinheiro ou Custos, adicionar um canal ou trocar o token dele, membros e convites, o vigia externo, locais de checagem, links de TV, apps de IA, integrações, a chave do App Store Connect, a conta de serviço do Google Play, o token dos source maps, exportar dados, plantão (onde cada pessoa cria o link da agenda), login único. |
 | `sso`              | Configurações: leitura (donos e admins) | O login único da organização: se está ligado, o emissor e o client ID (nunca o segredo), os domínios de e-mail, o papel de quem é novo, o endereço de retorno e o registro no DNS que prova os domínios. Veja [Login único (SSO)](/pt/use/sso). |

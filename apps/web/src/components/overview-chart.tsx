@@ -20,8 +20,8 @@ export interface ChartMark {
   /** ISO time. */
   at: string
   label: string
-  /** An emergency when left out. */
-  kind?: 'emergency' | 'deploy'
+  /** An emergency when left out; a note is one a person wrote ("launched here"). */
+  kind?: 'emergency' | 'deploy' | 'note'
 }
 
 export interface ChartLabels {
@@ -98,19 +98,21 @@ export function OverviewChart({
     .map(([key, names]) => {
       const x = xOf(key)
       const deploy = key.startsWith('deploy|')
+      const note = key.startsWith('note|')
       const i = index.get(x) ?? 0
       const labelled = i - lastLabelled >= gap
       if (labelled) lastLabelled = i
       // Near the right edge the label goes to the left of its line; deploys label at the bottom.
       const right = i > points.length * 0.7
-      const side = deploy
-        ? right
-          ? 'insideBottomRight'
-          : 'insideBottomLeft'
-        : right
-          ? 'insideTopRight'
-          : 'insideTopLeft'
-      return { key, x, deploy, label: labelled ? [...names].join(', ') : '', side } as const
+      const side =
+        deploy || note
+          ? right
+            ? 'insideBottomRight'
+            : 'insideBottomLeft'
+          : right
+            ? 'insideTopRight'
+            : 'insideTopLeft'
+      return { key, x, deploy, note, label: labelled ? [...names].join(', ') : '', side } as const
     })
 
   return (
@@ -152,22 +154,20 @@ export function OverviewChart({
           strokeWidth={1.5}
           isAnimationActive={false}
         />
-        {grouped.map(({ key, x, deploy, label, side }) => (
-          <ReferenceLine
-            key={key}
-            x={x}
-            stroke={deploy ? 'var(--foreground)' : 'var(--color-error)'}
-            strokeOpacity={deploy ? 0.55 : 1}
-            strokeDasharray={deploy ? undefined : '3 3'}
-            strokeWidth={deploy ? 1.5 : 1}
-            label={{
-              value: label,
-              position: side,
-              fill: deploy ? 'var(--foreground)' : 'var(--color-error)',
-              fontSize: 12,
-            }}
-          />
-        ))}
+        {grouped.map(({ key, x, deploy, note, label, side }) => {
+          const color = note ? 'var(--brand)' : deploy ? 'var(--foreground)' : 'var(--color-error)'
+          return (
+            <ReferenceLine
+              key={key}
+              x={x}
+              stroke={color}
+              strokeOpacity={deploy ? 0.55 : 1}
+              strokeDasharray={deploy ? undefined : note ? '1 3' : '3 3'}
+              strokeWidth={deploy || note ? 1.5 : 1}
+              label={{ value: label, position: side, fill: color, fontSize: 12 }}
+            />
+          )
+        })}
       </ComposedChart>
     </ChartContainer>
   )
