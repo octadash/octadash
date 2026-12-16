@@ -1,0 +1,120 @@
+---
+title: Login único (SSO)
+description: Deixe quem tem e-mail nos domínios da sua empresa entrar com o provedor de identidade dela (OpenID Connect), entrar na organização sozinho e perder o acesso ao sair.
+---
+
+Com o login único, o provedor de identidade da sua empresa decide quem entra
+em uma organização. Quem tem e-mail nos seus domínios entra com a conta de
+trabalho, quem é novo passa a fazer parte da organização sozinho com o papel
+que você escolheu, e quem sai da empresa perde o acesso quando o provedor fecha
+a conta.
+
+O Octadash fala **OpenID Connect**, que Okta, Microsoft Entra ID (Azure AD),
+Google Workspace, Keycloak, Authentik, Auth0, JumpCloud, OneLogin e a maioria
+dos provedores oferecem. Cada organização tem um provedor de identidade.
+
+Donos e admins configuram em **Configurações › Login único (SSO)**.
+
+## Configurar
+
+1. Em **Configurações › Login único (SSO)**, aperte **Configurar login único**
+   e copie o **Endereço de retorno**. Ele tem a forma
+   `<OCTADASH_URL>/api/auth/sso/callback/sso-<organização>` e não muda.
+2. No provedor de identidade, crie um app **OpenID Connect** do tipo **web**
+   (fluxo authorization code) com esse endereço como redirect URI. Dê a ele os
+   escopos `openid`, `email` e `profile` e atribua as pessoas ou grupos que
+   podem usar o Octadash.
+3. De volta ao Octadash, preencha:
+   - **Endereço do emissor**: o issuer do provedor. O Octadash lê
+     `<issuer>/.well-known/openid-configuration`, então um endereço errado
+     falha na hora.
+   - **Client ID** e **Client secret** do app. O segredo nunca aparece de
+     novo; para mudar outros campos depois, deixe-o vazio.
+   - **Domínios de e-mail**: os domínios que o provedor cobre, separados por
+     vírgula (`exemplo.com, exemplo.com.br`). Subdomínios entram junto.
+   - **Papel de quem é novo**: Leitor (só lê), Membro ou Admin.
+4. **Prove cada domínio.** A página mostra um registro **TXT** para criar no
+   DNS de cada domínio:
+
+   | Tipo | Nome                     | Valor                        |
+   | ---- | ------------------------ | ---------------------------- |
+   | TXT  | `_octadash.exemplo.com`  | `octadash-verify=<token>`    |
+
+   Depois aperte **Conferir DNS**. Um registro novo pode levar alguns minutos
+   para aparecer. Quando ele é encontrado em todos os domínios, o login único
+   liga.
+
+Onde achar o emissor nos provedores mais comuns:
+
+| Provedor             | Endereço do emissor                                        |
+| -------------------- | ---------------------------------------------------------- |
+| Okta                 | `https://<sua-empresa>.okta.com` (ou o issuer do authorization server) |
+| Microsoft Entra ID   | `https://login.microsoftonline.com/<id do tenant>/v2.0`    |
+| Google Workspace     | `https://accounts.google.com`                              |
+| Keycloak             | `https://<host>/realms/<realm>`                            |
+| Authentik            | `https://<host>/application/o/<slug do app>/`              |
+
+## Como as pessoas entram
+
+- A tela de login mostra **Continuar com SSO**. A pessoa digita o e-mail de
+  trabalho; o domínio escolhe o provedor da organização, que pede a senha e a
+  segunda etapa dele.
+- Quem tem e-mail nos seus domínios e entra pela primeira vez ganha uma conta
+  e passa a fazer parte da organização com o **papel de quem é novo**. Não
+  precisa de convite.
+- Quem já tem conta com o mesmo e-mail chega nessa conta, com o papel que já
+  tem. Senha, passkeys e login com Google ou GitHub continuam valendo.
+- O provedor só faz login de endereços dos domínios da própria organização:
+  uma resposta com outro endereço é recusada.
+- O [código de duas etapas](/pt/use/sign-in#login-em-duas-etapas) do Octadash
+  vale para o login com senha. No login único, vale a segunda etapa do
+  provedor.
+
+## Por que o registro no DNS
+
+Só quem controla um domínio consegue criar um registro nele. Até todos os
+domínios estarem provados, ninguém entra pelo provedor. É essa prova que deixa
+o login único criar contas para esses endereços e chegar às contas que já os
+usam, sem ninguém tomar endereços que não são seus. Pelo mesmo motivo:
+
+- um domínio é de uma organização só na instalação;
+- serviços de e-mail compartilhados (gmail.com, outlook.com, yahoo.com e
+  parecidos) não podem ser usados;
+- um domínio adicionado depois pede o registro de novo.
+
+## Alterar ou desligar
+
+**Alterar** abre o mesmo formulário. Trocar o emissor aponta a organização para
+outro provedor (outro conjunto de pessoas), então os vínculos com o antigo são
+esquecidos e cada pessoa é reconhecida de novo pelo e-mail no próximo login.
+
+**Desligar o login único** remove o provedor. As pessoas mantêm a conta e o
+lugar na organização, mas não entram mais por ele. Quem nunca criou senha
+precisa de uma passkey, do Google, do GitHub ou de um convite novo para entrar.
+
+## Provedor de identidade dentro da sua rede
+
+O Octadash só lê provedores em endereços `https` públicos. Para um provedor
+em rede privada (um Keycloak interno, por exemplo), coloque a origem dele no
+ambiente do painel e reinicie:
+
+```bash
+OCTADASH_SSO_TRUSTED_ORIGINS=https://sso.interno.exemplo.com:8443
+```
+
+Várias origens vão separadas por vírgula. Veja
+[Variáveis de ambiente](/pt/self-hosting/environment).
+
+## Por um assistente de IA ou pela API
+
+O [servidor MCP](/pt/use/mcp) e a [API](/pt/use/api) têm `sso` (a situação,
+os domínios, o endereço de retorno e o registro no DNS) e `verify_sso_domains`
+(confere o registro). Configurar, alterar e desligar pedem o client secret e
+deixam um provedor criar contas, então ficam no painel: `panel_page` com `sso`
+devolve o link.
+
+## Próximos passos
+
+SAML e o cadastro automático por SCIM (adicionar e remover pessoas pelo
+diretório do provedor antes do primeiro login) são os próximos passos do
+[roteiro](https://octadash.com/pt).
