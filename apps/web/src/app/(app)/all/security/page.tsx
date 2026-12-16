@@ -9,8 +9,13 @@ export async function generateMetadata() {
 
 /** Security of every product. */
 export default async function AllSecurityPage() {
-  const { org } = await requireOrg()
+  const { org, access } = await requireOrg()
   return (
-    <SecurityView orgId={org.id} projectIds={null} path="/all/security" uptimePath="/all/uptime" />
+    <SecurityView
+      orgId={org.id}
+      projectIds={access}
+      path="/all/security"
+      uptimePath="/all/uptime"
+    />
   )
 }

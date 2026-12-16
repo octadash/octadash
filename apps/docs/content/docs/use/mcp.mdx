@@ -176,6 +176,8 @@ the assistant sees.
 | `accept_finding` | Monitors: write | Accepts the risk of one finding, with the reason, or takes it back (`accepted: false`). |
 | `subdomains` | Monitors: read | The subdomains certificate transparency logs show under the monitored domains, each with its product, not assigned or set aside, and whether it is new. |
 | `set_subdomains` | Monitors: write | Assigns subdomains to a product, sets them aside (not a product) or puts them back as not assigned. |
+| `domains` | Monitors: read | The domains the monitors use, each with its proof (DNS, owner, pending or none) and the TXT record to add. |
+| `prove_domain` | Monitors: write | Starts proving a domain (gives the TXT record), checks the record now, confirms as the owner (installs without open sign-up) or forgets the proof. |
 | `set_service_watch` | Alerts: write | How Service went quiet watches one service of a product: `auto`, `off` (it logs only when it starts or fails) or `fixed` minutes. |
 | `set_daily_summary` | Alerts: write | Turns the daily summary on or off, its hour and its channels. |
 | `take_emergencies` | Alerts: write | "I'm on it" on open emergencies, as you. |
@@ -231,7 +233,7 @@ the assistant sees.
 | `set_tax_rate` | Costs: write | The percent of revenue paid in tax, the organization's or a product's, for the estimate until the tax paid is registered. |
 | `update_channel`, `test_channel` | Alerts: write | Renames a channel, changes its language, turns it off or on; sends a test message. |
 | `delete_channel`   | Alerts: write and delete | Deletes a channel. |
-| `organization`     | Settings: read | Name, currency, time zone and the members with their roles. |
+| `organization`     | Settings: read | Name, currency, time zone and the members with their roles and the products each one sees. |
 | `set_overview_cards` | Settings: write | Which cards show at the top of the Overview, and in what order, for the person who approved the app; empty shows every card again. |
 | `rename_organization`, `set_region` | Settings: write | Renames the organization; sets its currency and time zone. |
 

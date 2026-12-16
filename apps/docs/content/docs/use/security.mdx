@@ -76,6 +76,27 @@ CNAME into a domain that does not exist at all is one too: whoever registers
 that domain takes the subdomain. Whoever claims an orphan subdomain serves
 their own pages under your domain.
 
+## Proving a domain is yours
+
+Every check on this page is passive and runs on any domain a monitor uses. The
+checks that come next (exposed `.env` or `.git` files, database ports open to
+the internet) send more than a visitor would, so they will run only on domains
+proved to be yours. Without that rule, Octadash would be a tool to scan other
+people's sites.
+
+Under **Domains** on the Security page, **Prove** gives a TXT record to add at
+your DNS provider:
+
+| Name | Value |
+| ---- | ----- |
+| `_octadash.example.com` | `octadash-verify=` followed by a code of its own |
+
+Octadash looks for it every 10 minutes for two weeks (or at once with **Check
+now**), then once a day: taking the record away undoes the proof. It changes
+nothing on your site or email. On an install without open sign-up, where every
+account is the owner's or invited, the owner may **Confirm it is mine**
+instead. **Forget this proof** removes it.
+
 ## When the checks run
 
 Each product is checked once a day, spread over the day. A product gets its
@@ -134,7 +155,9 @@ whole organization or one product.
 The [MCP server](/use/mcp) has `security_findings` (what is open, accepted or
 resolved, per product), `accept_finding` (accept with a reason, or undo),
 `subdomains` (what the certificate logs show, assigned or not) and
-`set_subdomains` (assign, set aside or put back).
+`set_subdomains` (assign, set aside or put back), `domains` (each domain with
+its proof and the record to add) and `prove_domain` (start, check, confirm or
+forget).
 
 ## What comes next
 

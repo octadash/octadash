@@ -1,4 +1,4 @@
-import { listConnectionProjects, listConnections, listProjects } from '@octadash/db'
+import { listConnectionProjects, listConnections } from '@octadash/db'
 import { moneyGateway } from '@octadash/integrations'
 import { TriangleAlertIcon } from 'lucide-react'
 import Link from 'next/link'
@@ -9,6 +9,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { accountLabel } from '@/server/accounts'
 import { services } from '@/server/context'
 import { canManage, requireOrg } from '@/server/session'
+import { listProjects } from '@/server/visible'
 
 /**
  * "Where Lumen's revenue comes from": each payment account this product

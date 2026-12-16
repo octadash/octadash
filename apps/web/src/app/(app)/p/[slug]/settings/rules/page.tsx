@@ -1,9 +1,9 @@
-import { getProjectBySlug } from '@octadash/db'
 import { notFound } from 'next/navigation'
 import { getTranslations } from 'next-intl/server'
 import { RulesList } from '@/components/rules-list'
 import { services } from '@/server/context'
 import { canManage, requireOrg } from '@/server/session'
+import { getProjectBySlug } from '@/server/visible'
 
 /** Product settings › Alert rules: the organization's rules, each changeable for this product. */
 export default async function ProductRulesPage({ params }: { params: Promise<{ slug: string }> }) {

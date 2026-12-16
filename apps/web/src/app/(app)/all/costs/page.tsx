@@ -12,11 +12,11 @@ export async function generateMetadata() {
 
 /** Costs of every product. */
 export default async function AllCostsPage({ searchParams }: { searchParams: Search }) {
-  const { org } = await requireOrg()
+  const { org, access } = await requireOrg()
   return (
     <CostsView
       orgId={org.id}
-      projectIds={null}
+      projectIds={access}
       path="/all/costs"
       state={parseCostsState(await searchParams)}
     />

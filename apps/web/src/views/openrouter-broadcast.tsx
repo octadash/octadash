@@ -1,9 +1,10 @@
-import { getProjectBySlug, listSources } from '@octadash/db'
+import { listSources } from '@octadash/db'
 import { openrouterBroadcast } from '@octadash/snippets'
 import Link from 'next/link'
 import { getLocale, getTranslations } from 'next-intl/server'
 import { OpenRouterBroadcastFields } from '@/components/openrouter-broadcast'
 import { services } from '@/server/context'
+import { getProjectBySlug } from '@/server/visible'
 
 /**
  * AI cost with no code, for apps that call models through OpenRouter: what to

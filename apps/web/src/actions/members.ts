@@ -1,16 +1,34 @@
 'use server'
 
-import { countOwners } from '@octadash/db'
+import { countOwners, seesEverything, setMemberAccess } from '@octadash/db'
 import { revalidatePath } from 'next/cache'
 import { headers } from 'next/headers'
 import { getTranslations } from 'next-intl/server'
 import { z } from 'zod'
 import type { FormState } from '@/components/action-form'
+import { accessFrom } from '@/server/access-form'
 import { services } from '@/server/context'
 import { isOwner, requireManager } from '@/server/session'
 import { errorMessage } from './errors'
 
-const ROLES = ['owner', 'admin', 'member'] as const
+const ROLES = ['owner', 'admin', 'member', 'viewer'] as const
+
+/**
+ * Which products a member or a viewer sees: every product, or only some
+ * products and groups. Owners and admins always see every product.
+ */
+export async function setAccessAction(_: FormState, formData: FormData): Promise<FormState> {
+  const t = await getTranslations('errors')
+  const { org } = await requireManager()
+  const member = await memberOf(org.id, String(formData.get('memberId') ?? ''))
+  if (!member) return { error: t('notFound') }
+  if (seesEverything(member.role)) return { error: t('accessEveryProduct') }
+  const access = await accessFrom(org.id, formData)
+  if (access === undefined) return { error: t('pickProducts') }
+  await setMemberAccess(services().db, org.id, member.userId, access)
+  revalidatePath('/', 'layout')
+  return { done: true }
+}
 
 async function memberOf(orgId: string, memberId: string) {
   return services()
@@ -74,6 +92,7 @@ export async function removeMemberAction(_: FormState, formData: FormData): Prom
   } catch (error) {
     return { error: errorMessage(error, t('generic')) }
   }
+  await setMemberAccess(db, org.id, member.userId, null)
   await db
     .deleteFrom('member_seen')
     .where('org_id', '=', org.id)

@@ -18,7 +18,7 @@ import { localValue } from '@/lib/oncall'
 import { timeZoneGroups } from '@/lib/region'
 import { services } from '@/server/context'
 import { loadOnCall } from '@/server/oncall'
-import { canManage, requireOrg } from '@/server/session'
+import { canManage, canOperate, requireWholeOrg } from '@/server/session'
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations('onCall')
@@ -32,7 +32,7 @@ export async function generateMetadata(): Promise<Metadata> {
  * schedule and no policy, emergencies go to the channels only, as before.
  */
 export default async function OnCallPage() {
-  const { org, user } = await requireOrg()
+  const { org, user } = await requireWholeOrg()
   const { db } = services()
   const now = new Date()
   const [data, settings, feed, t, locale] = await Promise.all([
@@ -43,6 +43,8 @@ export default async function OnCallPage() {
     getLocale(),
   ])
   const manage = canManage(org.role)
+  // A viewer only reads: no override of their own either.
+  const operate = canOperate(org.role)
   const zones = timeZoneGroups(now)
   const people = data.members.map((m) => ({ id: m.id, name: m.name }))
   const when = (at: Date, timeZone: string) =>
@@ -110,16 +112,18 @@ export default async function OnCallPage() {
                     </p>
                   </div>
                   <div className="flex flex-wrap gap-1">
-                    <OverrideDialog
-                      schedule={s}
-                      people={people}
-                      me={user.id}
-                      manage={manage}
-                      defaults={{
-                        from: localValue(hourAhead, s.timeZone),
-                        to: localValue(new Date(hourAhead.getTime() + 86_400_000), s.timeZone),
-                      }}
-                    />
+                    {operate && (
+                      <OverrideDialog
+                        schedule={s}
+                        people={people}
+                        me={user.id}
+                        manage={manage}
+                        defaults={{
+                          from: localValue(hourAhead, s.timeZone),
+                          to: localValue(new Date(hourAhead.getTime() + 86_400_000), s.timeZone),
+                        }}
+                      />
+                    )}
                     {manage && (
                       <>
                         <ScheduleDialog
@@ -218,7 +222,8 @@ export default async function OnCallPage() {
                             })}
                             {o.note && <span className="text-muted-foreground"> · {o.note}</span>}
                           </span>
-                          {(manage || o.userId === user.id || o.createdBy === user.id) && (
+                          {(manage ||
+                            (operate && (o.userId === user.id || o.createdBy === user.id))) && (
                             <DeleteButton id={o.id} name={o.name} kind="override" />
                           )}
                         </li>

@@ -1,5 +1,12 @@
 import { needsSetup } from '@octadash/auth'
-import { markSeen } from '@octadash/db'
+import {
+  getMemberAccess,
+  listGroups,
+  listProjects,
+  markSeen,
+  seesEverything,
+  visibleProjectIds,
+} from '@octadash/db'
 import { headers } from 'next/headers'
 import { redirect } from 'next/navigation'
 import { cache } from 'react'
@@ -33,6 +40,20 @@ export async function listMemberships(userId: string): Promise<OrgSummary[]> {
     .execute()
 }
 
+/**
+ * For route handlers, which answer with a status instead of a redirect: the
+ * signed-in person, their organization and the products they see, or the
+ * response to send (401 signed out, 403 in no organization).
+ */
+export async function signedInOrg() {
+  const viewer = await getViewer()
+  if (!viewer) return new Response(null, { status: 401 })
+  const orgs = await listMemberships(viewer.user.id)
+  const org = orgs.find((o) => o.id === viewer.session.activeOrganizationId) ?? orgs[0]
+  if (!org) return new Response(null, { status: 403 })
+  return { viewer, org, access: await accessOf(org.id, viewer.user.id, org.role) }
+}
+
 /** Sends the visitor to setup (no account yet) or sign-in (not signed in). */
 export async function requireViewer() {
   const viewer = await getViewer()
@@ -48,8 +69,32 @@ export const requireOrg = cache(async () => {
   const org = orgs.find((o) => o.id === active) ?? orgs[0]
   if (!org) redirect('/no-organization')
   noteSeen(org.id, viewer.user.id)
-  return { ...viewer, org, orgs }
+  const access = await accessOf(org.id, viewer.user.id, org.role)
+  return { ...viewer, org, orgs, access }
 })
+
+/**
+ * The ids of the products this person may see, or `null` for every product.
+ * Owners and admins see every product; a member or a viewer sees every product
+ * unless an owner or admin limited them to some products and groups.
+ */
+export async function accessOf(
+  orgId: string,
+  userId: string,
+  role: string,
+): Promise<string[] | null> {
+  if (seesEverything(role)) return null
+  const { db } = services()
+  const limit = await getMemberAccess(db, orgId, userId)
+  if (!limit) return null
+  const [projects, groups] = await Promise.all([listProjects(db, orgId), listGroups(db, orgId)])
+  return visibleProjectIds(limit, projects, groups)
+}
+
+/** Whether `projectId` is one of the products in `access` (`null`: every product). */
+export function sees(access: string[] | null, projectId: string): boolean {
+  return access === null || access.includes(projectId)
+}
 
 /** How often "Last seen" is written for the same person: at most every 5 minutes. */
 const SEEN_EVERY = 5 * 60_000
@@ -65,9 +110,40 @@ function noteSeen(orgId: string, userId: string) {
   markSeen(services().db, orgId, userId).catch(() => seen.delete(key))
 }
 
-/** Owners and admins manage products and members; members only read. */
+/**
+ * Owners and admins manage products and members; members read and act on what
+ * happens (take an emergency, resolve an error); viewers only read.
+ */
 export function canManage(role: string): boolean {
   return role.split(',').some((r) => r.trim() === 'owner' || r.trim() === 'admin')
+}
+
+/** Everyone but a viewer acts on emergencies and errors. */
+export function canOperate(role: string): boolean {
+  return !isViewer(role)
+}
+
+/** A viewer only reads: no button changes anything. */
+export function isViewer(role: string): boolean {
+  const roles = role.split(',').map((r) => r.trim())
+  return roles.includes('viewer') && !roles.some((r) => ['owner', 'admin', 'member'].includes(r))
+}
+
+/** Like requireOrg, for actions a viewer may not take. */
+export async function requireOperator() {
+  const context = await requireOrg()
+  if (!canOperate(context.org.role)) throw new Error('A viewer only reads.')
+  return context
+}
+
+/**
+ * Like requireOrg, for the organization's own settings (channels, rules,
+ * integrations, usage): a member limited to some products goes to their profile.
+ */
+export async function requireWholeOrg() {
+  const context = await requireOrg()
+  if (context.access !== null) redirect('/settings/profile')
+  return context
 }
 
 /** Like requireOrg, but sends plain members back to the overview. */

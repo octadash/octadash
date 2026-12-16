@@ -25,6 +25,8 @@ import {
   listCostBudgets,
   listCostShares,
   listFixedCosts,
+  listGroups,
+  listMemberAccess,
   listMembers,
   listOrgSources,
   listProjects,
@@ -38,6 +40,7 @@ import {
   saveFixedCost,
   saveOrganizationSettings,
   saveUsagePrice,
+  seesEverything,
   setConnectionProject,
   setConnectionSplit,
   setCostBudget,
@@ -169,7 +172,8 @@ const PANEL_PAGES = {
   cost_keys:
     'Costs: connect OpenAI, Anthropic, OpenRouter or another provider with a read-only key. One account serves many products. To change a key, the account page in integrations.',
   channels: 'Alert channels: add one (e-mail, Telegram, Slack, webhook) or change its token.',
-  members: 'Members and invitations: invite someone, change a role, remove someone.',
+  members:
+    'Members and invitations: invite someone, change a role (owner, admin, member, viewer), choose which products a member or a viewer sees, remove someone.',
   watcher: 'The outside watcher: the address that is pinged while Octadash is up.',
   locations:
     'Check locations (owners): add another place that checks every monitor; it shows the command to run there, with its token, once.',
@@ -1231,11 +1235,11 @@ export const ACCOUNT_TOOLS: Tool[] = [
     needs: [['settings', 'read']],
     title: 'The organization',
     description:
-      "The organization's name, currency and time zone (used by Money, Costs, schedules and the daily summary), and its members with their roles.",
+      "The organization's name, currency and time zone (used by Money, Costs, schedules and the daily summary), and its members with their roles (owner, admin, member, viewer) and the products each one sees: every product, or only the products and groups an owner or admin chose.",
     input: z.object({}),
     async run(_input, { orgId }) {
       const { db } = services()
-      const [org, settings, members] = await Promise.all([
+      const [org, settings, members, limits, projects, groups] = await Promise.all([
         db
           .selectFrom('auth_organization')
           .select('name')
@@ -1243,12 +1247,23 @@ export const ACCOUNT_TOOLS: Tool[] = [
           .executeTakeFirst(),
         getOrganizationSettings(db, orgId),
         listMembers(db, orgId),
+        listMemberAccess(db, orgId),
+        listProjects(db, orgId),
+        listGroups(db, orgId),
       ])
+      const sees = (userId: string, role: string) => {
+        const limit = limits.get(userId)
+        if (seesEverything(role) || !limit) return 'every product'
+        return {
+          groups: groups.filter((g) => limit.groupIds.includes(g.id)).map((g) => g.slug),
+          products: projects.filter((p) => limit.projectIds.includes(p.id)).map((p) => p.slug),
+        }
+      }
       return {
         name: org?.name,
         currency: settings.currency,
         timeZone: settings.timeZone,
-        members: members.map((m) => ({ name: m.name, role: m.role })),
+        members: members.map((m) => ({ name: m.name, role: m.role, sees: sees(m.userId, m.role) })),
         manageMembers: page('/settings/members'),
       }
     },

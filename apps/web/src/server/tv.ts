@@ -112,13 +112,16 @@ export async function loadTv(
   orgId: string,
   settings: TvSettings,
   now = new Date(),
+  /** The products a limited member sees on the signed-in TV page; `null`: every product. */
+  access: string[] | null = null,
 ): Promise<TvData | null> {
   const { db, clickhouse } = services()
-  const [org, projects, monitors] = await Promise.all([
+  const [org, everyProject, monitors] = await Promise.all([
     getOrganizationSettings(db, orgId),
     listProjects(db, orgId),
     listOrgMonitors(db, orgId),
   ])
+  const projects = everyProject.filter((p) => access === null || access.includes(p.id))
   let shown = projects
   let title: string | null = null
   if (settings.scope.startsWith('g:')) {
@@ -135,7 +138,7 @@ export async function loadTv(
 
   let complete = true
   const [strip, activity, happened, overview] = await Promise.all([
-    loadStrip(orgId, '', false, now, true),
+    loadStrip(orgId, '', false, now, true, access),
     tvActivity(clickhouse, orgId, ids, startOfDay(now, org.timeZone), now).catch(() => {
       complete = false
       return new Map<string, TvActivity>()

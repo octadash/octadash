@@ -1,11 +1,21 @@
 'use server'
 
-import { setFindingAccepted, setSubdomains } from '@octadash/db'
+import { promises as dnsPromises } from 'node:dns'
+import {
+  confirmDomainByOwner,
+  listProjectDomains,
+  recordDomainProofCheck,
+  removeDomainProof,
+  setFindingAccepted,
+  setSubdomains,
+  startDomainProof,
+} from '@octadash/db'
+import { lookForProof } from '@octadash/uptime/domain-proof'
 import { revalidatePath } from 'next/cache'
 import { getTranslations } from 'next-intl/server'
 import type { FormState } from '@/components/action-form'
 import { services } from '@/server/context'
-import { requireManager } from '@/server/session'
+import { isOwner, requireManager } from '@/server/session'
 
 /**
  * Accepts the risk of a finding, with the reason, or takes it back
@@ -60,4 +70,46 @@ export async function setSubdomainsAction(_: FormState, formData: FormData): Pro
   const path = String(formData.get('path') ?? '')
   if (/^\/(all|p\/[^/]+|g\/[^/]+)\/security$/.test(path)) revalidatePath(path)
   return { done: true }
+}
+
+/**
+ * Proving a domain: `start` gives its TXT record, `check` looks for it now,
+ * `confirm` is the owner's word (installs without open sign-up only),
+ * `remove` forgets the proof.
+ */
+export async function domainProofAction(_: FormState, formData: FormData): Promise<FormState> {
+  const t = await getTranslations('security')
+  const { org, user } = await requireManager()
+  const { db, env } = services()
+  const domain = String(formData.get('domain') ?? '')
+    .trim()
+    .toLowerCase()
+  const step = String(formData.get('step') ?? '')
+  const domains = await listProjectDomains(db, org.id, null)
+  if (!domains.includes(domain)) return { error: t('domains.unknown') }
+  const at = new Date()
+  let result: FormState = { done: true }
+  if (step === 'start') {
+    await startDomainProof(db, org.id, domain)
+  } else if (step === 'check') {
+    const proof = await startDomainProof(db, org.id, domain)
+    const found = await lookForProof(dnsPromises, domain, proof.record.value)
+    await recordDomainProofCheck(db, org.id, domain, found, at)
+    result = {
+      notice:
+        found === true
+          ? { ok: true, text: t('domains.found') }
+          : { ok: false, text: t(found === false ? 'domains.notFound' : 'domains.dnsFailed') },
+    }
+  } else if (step === 'confirm') {
+    if (env.OCTADASH_OPEN_SIGNUP || !isOwner(org.role)) return { error: t('domains.ownerOnly') }
+    await confirmDomainByOwner(db, org.id, domain, user.id, at)
+  } else if (step === 'remove') {
+    await removeDomainProof(db, org.id, domain)
+  } else {
+    return { error: t('domains.unknown') }
+  }
+  const path = String(formData.get('path') ?? '')
+  if (/^\/(all|p\/[^/]+|g\/[^/]+)\/security$/.test(path)) revalidatePath(path)
+  return result
 }

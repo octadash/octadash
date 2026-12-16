@@ -19,7 +19,13 @@ import { getTranslations } from 'next-intl/server'
 import type { FormState } from '@/components/action-form'
 import { overrideSpanOf, policyInputOf, scheduleInputOf } from '@/lib/oncall'
 import { services } from '@/server/context'
-import { canManage, requireManager, requireOrg } from '@/server/session'
+import {
+  canManage,
+  canOperate,
+  requireManager,
+  requireOrg,
+  requireWholeOrg,
+} from '@/server/session'
 
 const PAGE = '/settings/on-call'
 
@@ -67,8 +73,9 @@ export async function deleteScheduleAction(_: FormState, formData: FormData): Pr
  * member can put themselves in (taking a turn for someone).
  */
 export async function addOverrideAction(_: FormState, formData: FormData): Promise<FormState> {
-  const { org, user } = await requireOrg()
+  const { org, user } = await requireWholeOrg()
   const t = await getTranslations('onCall.errors')
+  if (!canOperate(org.role)) return { error: t('onlyYou') }
   const { db } = services()
   const scheduleId = String(formData.get('scheduleId') ?? '')
   const userId = String(formData.get('userId') ?? '')
@@ -89,9 +96,13 @@ export async function addOverrideAction(_: FormState, formData: FormData): Promi
 
 /** Owners and admins remove any override; a member removes one that is theirs or that they made. */
 export async function deleteOverrideAction(_: FormState, formData: FormData): Promise<FormState> {
-  const { org, user } = await requireOrg()
+  const { org, user } = await requireWholeOrg()
   const { db } = services()
   const id = String(formData.get('id') ?? '')
+  if (!canOperate(org.role)) {
+    const t = await getTranslations('onCall.errors')
+    return { error: t('onlyYou') }
+  }
   if (!canManage(org.role)) {
     const found = (await listOverrides(db, org.id, new Date(0))).find((o) => o.id === id)
     if (!found || (found.userId !== user.id && found.createdBy !== user.id)) {
