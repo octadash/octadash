@@ -45,6 +45,7 @@ export interface Database {
   domain_proof: DomainProofTable
   person_deletion: PersonDeletionTable
   audit_event: AuditEventTable
+  person_notification: PersonNotificationTable
   uptime_location: UptimeLocationTable
   fx_rate: FxRateTable
   cost_share: CostShareTable
@@ -66,6 +67,7 @@ export interface Database {
   alert_rule: AlertRuleTable
   incident: IncidentTable
   incident_event: IncidentEventTable
+  issue_comment: IssueCommentTable
   notification: NotificationTable
   daily_summary: DailySummaryTable
   product_group: ProductGroupTable
@@ -794,6 +796,8 @@ export interface OrganizationSettingsTable {
   summary_channel_ids: ColumnType<string[] | null, string[] | null | undefined, string[] | null>
   /** Items a month the ingest takes for the organization; null: no quota. */
   monthly_item_quota: ColumnType<string | null, number | null | undefined, number | null>
+  /** Everyone must sign in with two steps (an authenticator code or a passkey). */
+  require_two_factor: ColumnType<boolean, boolean | undefined, boolean>
   updated_at: ColumnType<Date, Date | undefined, Date>
 }
 
@@ -902,6 +906,17 @@ export interface ChannelTable {
   enabled: Generated<boolean>
   created_at: CreatedAt
   updated_at: ColumnType<Date, Date | undefined, Date>
+  /** Someone's own channel; null for the team's. See migration 0053. */
+  user_id: Generated<string | null>
+}
+
+/** What one person hears about, and where; see migration 0053. */
+export interface PersonNotificationTable {
+  org_id: string
+  user_id: string
+  project_ids: string[] | null
+  routes: Json
+  updated_at: ColumnType<Date, Date | undefined, Date>
 }
 
 export interface AlertRuleTable {
@@ -959,7 +974,21 @@ export interface IncidentEventTable {
   user_id: string | null
   kind: IncidentEventKind
   body: string | null
+  /** Members a note mentions. */
+  mentions: ColumnType<string[] | null, string[] | null | undefined, string[] | null>
   at: ColumnType<Date, Date | undefined, never>
+}
+
+export interface IssueCommentTable {
+  id: string
+  org_id: string
+  project_id: string
+  issue_id: string
+  author_id: string | null
+  body: string
+  mentions: ColumnType<string[], string[] | undefined, string[]>
+  created_at: ColumnType<Date, Date | undefined, never>
+  deleted_at: Date | null
 }
 
 export interface NotificationTable {
@@ -968,7 +997,9 @@ export interface NotificationTable {
   channel_id: string | null
   /** Empty for a daily summary. */
   incident_ids: string[]
-  event: 'open' | 'resolve' | 'summary'
+  event: 'open' | 'resolve' | 'summary' | 'mention' | 'page'
+  /** Who it was for, when it reached one person. */
+  user_id: Generated<string | null>
   ok: boolean
   error: string | null
   sent_at: CreatedAt

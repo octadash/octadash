@@ -142,7 +142,16 @@
       "none": "Ainda não há produtos nem grupos. Crie um produto primeiro.",
       "everyProduct": "Todos os produtos",
       "nothing": "Nenhum produto (os escolhidos foram apagados)"
-    }
+    },
+    "twoStepColumn": "Duas etapas",
+    "twoStepOff": "Desligado",
+    "twoStepApp": "Código do app",
+    "twoStepPasskey": "Passkey",
+    "twoStepBoth": "Passkey e código do app",
+    "twoStepSocial": "Google ou GitHub",
+    "resetTwoStep": "Zerar login em duas etapas",
+    "resetTwoStepTitle": "Zerar o login em duas etapas de {name}?",
+    "resetTwoStepBody": "Para celular ou passkey perdidos. O app autenticador e as passkeys saem da conta; a pessoa entra com a senha e configura de novo. Se o login em duas etapas for exigido, ela vê só isso até configurar."
   },
   "errors": {
     "generic": "Algo deu errado. Tente de novo.",
@@ -170,7 +179,9 @@
     "codeStepExpired": "Este login demorou demais. Entre de novo com seu e-mail e senha.",
     "pickProducts": "Marque pelo menos um produto ou grupo, ou escolha todos os produtos.",
     "accessEveryProduct": "Donos e admins sempre veem todos os produtos.",
-    "viewerOnlyReads": "Aqui você só lê. Peça a um admin para virar membro."
+    "viewerOnlyReads": "Aqui você só lê. Peça a um admin para virar membro.",
+    "twoStepYouFirst": "Ative o login em duas etapas para você primeiro (Configurações › Perfil), para não ficar trancado do lado de fora.",
+    "twoStepOtherOrgs": "Esta pessoa também está em uma organização que não é sua, então o login dela não pode ser zerado daqui."
   },
   "areas": {
     "overview": {
@@ -542,7 +553,15 @@
       "delete": "Excluir organização",
       "deleteTitle": "Excluir {name}?",
       "typeName": "Digite {name} para confirmar",
-      "ownersOnly": "Só donos veem isto."
+      "ownersOnly": "Só donos veem isto.",
+      "twoStepTitle": "Login em duas etapas",
+      "twoStepInfoLabel": "Sobre exigir login em duas etapas",
+      "twoStepInfo": "Quando é exigido, quem não tem passkey, código de app autenticador ou login com Google ou GitHub vê só como ativar um deles até ativar, e os apps de IA e tokens da API dessa pessoa param de responder. O dono ativa depois que o próprio login já cumpre a regra.",
+      "twoStepOn": "Exigido para todo mundo desta organização.",
+      "twoStepOff": "Não exigido: cada pessoa escolhe.",
+      "twoStepEveryone": "Todo mundo aqui já entra com duas etapas.",
+      "twoStepWithout": "{count, plural, one {# pessoa entra só com senha: {names}.} other {# pessoas entram só com senha: {names}.}}",
+      "twoStepLabel": "Exigir login em duas etapas"
     },
     "groupsPage": {
       "title": "Grupos",
@@ -705,6 +724,8 @@
     "auditLogKeywords": "auditoria histórico quem mudou registro atividade segurança conformidade exportar",
     "onCall": "Plantão",
     "onCallKeywords": "escala rodízio escalonamento chamada substituição agenda on call",
+    "notifications": "Notificações",
+    "notificationsKeywords": "avisos alertas e-mail telegram pessoal menção plantão",
     "sso": "Login único (SSO)",
     "ssoKeywords": "sso saml oidc okta entra azure google workspace keycloak login provedor identidade"
   },
@@ -1534,7 +1555,8 @@
       "pagedNobody": "O passo {step} não achou ninguém para chamar: ninguém de plantão e mais ninguém nele",
       "onCallIn": "{name} (de plantão em {schedule})",
       "noEmailChannel": "sem canal de e-mail para avisar pessoas",
-      "escalated": "Ninguém assumiu depois de {rounds, plural, one {uma rodada} other {# rodadas}} de {policy}. As chamadas pararam; a emergência continua aberta."
+      "escalated": "Ninguém assumiu depois de {rounds, plural, one {uma rodada} other {# rodadas}} de {policy}. As chamadas pararam; a emergência continua aberta.",
+      "mentioned": "Avisados: {names}"
     },
     "notePlaceholder": "Escreva uma nota para o time…",
     "addNote": "Adicionar nota",
@@ -6460,6 +6482,11 @@
       "notFound": "Esta manutenção não existe mais."
     }
   },
+  "twoStepGate": {
+    "title": "Ative o login em duas etapas",
+    "intro": "{org} pede que todo mundo entre com duas etapas. Adicione uma passkey ou ative o código de um app autenticador aqui embaixo; o painel abre assim que um deles estiver ativo.",
+    "signOut": "Sair"
+  },
   "audit": {
     "title": "Registro de auditoria",
     "intro": "Quem mudou o quê nesta organização: regras, monitores, canais, membros, chaves e tokens, produtos, emergências pegas ou fechadas, erros resolvidos e dados exportados. O que um app de IA ou a API mudou aparece com a etiqueta. Só donos e admins veem esta página.",
@@ -6713,6 +6740,82 @@
       "once": "Copie agora: ele aparece uma vez só.",
       "link": "Link da agenda",
       "how": "No app de agenda, adicione uma agenda \"Por URL\" (Google), \"Nova assinatura\" (Apple) ou \"Assinar da web\" (Outlook) e cole. Quem tiver o link vê os seus turnos, então guarde com você."
+    }
+  },
+  "notifications": {
+    "title": "Notificações",
+    "intro": "O que chega até você, e por onde. Os canais da equipe continuam recebendo o que as regras de alerta mandam; isto vem além disso, só para você.",
+    "whatTitle": "O que chega até você",
+    "caption": "Assuntos por destino: marque por onde cada assunto chega até você.",
+    "topic": "Assunto",
+    "by": "{topic} por {destination}",
+    "yourEmail": "E-mail ({email})",
+    "about": "Sobre {name}",
+    "topics": {
+      "emergency": {
+        "label": "Emergências",
+        "hint": "Site fora do ar, pico de erros, pagamentos falhando.",
+        "info": "Os alertas vermelhos: algo quebrou agora e precisa de alguém. Marque para receber você mesmo, mesmo com o canal da equipe silenciado no celular."
+      },
+      "signal": {
+        "label": "Sinais",
+        "hint": "Vale olhar hoje, sem urgência.",
+        "info": "Alertas amarelos, como certificado perto de vencer ou cadastros abaixo do normal. A maioria deixa isso para o canal da equipe."
+      },
+      "notice": {
+        "label": "Erros novos",
+        "hint": "Um erro nunca visto antes.",
+        "info": "Chega uma vez por grupo de erro novo. Útil para quem cuida do código de alguns produtos."
+      },
+      "summary": {
+        "label": "Resumo diário",
+        "hint": "O dia anterior por produto, no horário da organização.",
+        "info": "O mesmo resumo da equipe, só com os produtos escolhidos abaixo. Sai no horário definido em Regras de alerta, mesmo com o resumo da equipe desligado."
+      },
+      "mention": {
+        "label": "Menções",
+        "hint": "Alguém citou você em um comentário.",
+        "info": "Quando alguém da equipe escreve @seu nome em um erro ou emergência, para você saber que precisam de você. Ligado por e-mail, a não ser que você desligue."
+      },
+      "page": {
+        "label": "Chamados do plantão",
+        "hint": "A escala de plantão chama você.",
+        "info": "Quando você está de plantão e chega uma emergência, ou quando ela é escalada para você. Ligado por e-mail, a não ser que você mude; adicione um chat do Telegram para ser acordado mais rápido. Com tudo desmarcado, ainda vai para o seu e-mail."
+      }
+    },
+    "scope": "Produtos",
+    "every": "Todos os produtos",
+    "some": "Só alguns",
+    "pickProducts": "Produtos que você acompanha",
+    "save": "Salvar",
+    "saved": "Salvo.",
+    "noMailer": "O e-mail ainda não é enviado porque a organização não tem canal de e-mail. Um dono ou admin pode adicionar em <link>Canais</link>.",
+    "channelsTitle": "Seus canais",
+    "channelIntro": "Um canal só seu. Ele recebe só o que você marcar acima, nunca os alertas da equipe.",
+    "addChannel": "Adicionar canal seu",
+    "emptyTitle": "Nenhum canal seu",
+    "emptyBody": "Seu e-mail já funciona. Adicione seu chat do Telegram ou um webhook para receber alertas lá, separado dos canais da equipe.",
+    "deleteBody": "Nada mais vai para ele. Os assuntos que usavam ele mantêm suas outras escolhas."
+  },
+  "comments": {
+    "title": "{count, plural, =0 {Comentários} one {# comentário} other {# comentários}}",
+    "empty": "Nenhum comentário ainda. Escreva o que você achou ou quem deve olhar, e cite a pessoa para ela saber.",
+    "placeholder": "Escreva um comentário. @Nome cita alguém.",
+    "add": "Comentar",
+    "delete": "Apagar",
+    "mentioned": "Avisados: {names}",
+    "write": "Escreva o comentário.",
+    "tooLong": "Use menos de {max} caracteres.",
+    "gone": "Este comentário ou erro não existe mais.",
+    "mention": {
+      "trigger": "Avisar",
+      "picked": "Avisar (#)",
+      "heading": "Quem fica sabendo",
+      "hint": "Do jeito que cada pessoa escolheu em Notificações; por e-mail por padrão."
+    },
+    "mail": {
+      "title": "{author} citou você em {where}",
+      "body": "{author} escreveu:\n\n{body}"
     }
   },
   "incidents": {

@@ -1714,6 +1714,43 @@ already approved (Better Stack, PagerDuty, Grafana IRM), nothing left open.
 - **Not yet:** layers inside a schedule (weekday hours only, follow the sun),
   phone and SMS calls, acknowledging from the email itself.
 
+## Notifications per person (2026-12-16)
+
+Block B item "notification per person". Each person chooses what reaches
+them and where, on top of the team's channels.
+
+- Topics: emergency, signal, notice (new issue), daily summary, mention, page
+  (on-call). Destinations: the account's e-mail, or the person's own channels.
+- Defaults keep today's behavior: emergencies, signals, notices and the
+  summary go to the team's channels only; mentions and on-call calls go by
+  e-mail, because they name one person and nobody else would see them.
+- Own channels are rows of `channel` with `user_id` set. Every team list
+  (alert rules, summary, invitations, the Channels page, the MCP) leaves them
+  out, so the team never sends to a person's private chat by accident.
+- Personal e-mail goes through the organization's first e-mail channel (SMTP
+  or Resend), to the account's address. No second mailer setting.
+- The summary goes to people who chose it even when the team summary is off,
+  at the organization's hour, with only their products.
+- Each personal attempt is a `notification` row with `user_id`, so the
+  emergency timeline and each channel's "last sent" work as for the team.
+- The MCP reads and sets one's own choices; adding an own channel needs a
+  secret, so the tool answers with the panel link.
+
+## Comments and mentions (2026-12-16)
+
+Block B item "comments with mentions".
+
+- Error issues get `issue_comment`; emergencies keep their notes
+  (`incident_event` kind `note`), which now carry `mentions`. One timeline per
+  emergency, no second thread beside it.
+- A mention is a member id, from the **Notify** picker or from "@word" in the
+  text (first name, whole name without spaces, or the e-mail before the "@",
+  accents ignored). The author never mentions themselves.
+- Mentions go through the person's Notifications choices (topic `mention`, by
+  e-mail by default), sent after the answer (`after()`), each attempt a
+  `notification` row with `user_id` and event `mention`.
+- A comment is deleted by its author or an owner or admin, kept hidden in the
+  database so the audit log line still points somewhere.
 ## Incidents by hand, MTTA and MTTR (2026-12-16)
 
 Last items of the incident tools in block B, same push.
@@ -1789,6 +1826,31 @@ Better Auth's SSO plugin (`@better-auth/sso`) signs people in.
   has Postgres.
 - **Next:** SAML (the plugin has it) and SCIM provisioning; an option to make
   SSO the only way in for the organization's domains.
+
+## Requiring two-step sign-in and resetting it (2026-12-16)
+
+The rest of block B's access work: an owner can require two-step sign-in for
+the organization and reset a member's.
+
+- **What counts as two steps**: a TOTP app code, a passkey, or an account that
+  signs in only with Google or GitHub (those providers have their own second
+  step, and Octadash can't add one to them). A password-only account does not.
+- **Required means a gate, not a lockout.** `organization_settings.require_two_factor`;
+  `requireOrg()` returns `needsTwoStep` and the panel layout shows only the
+  passkey and app-code cards (the same component as the profile) with a sign-out
+  button. Server actions and route handlers refuse through `requireTwoStepDone()`
+  and `signedInOrg()`; the MCP and the REST API refuse that person's tokens, so a
+  token made before the rule can't skip it.
+- **The owner goes first.** The switch refuses while the owner's own sign-in is
+  password-only, so turning it on can't lock out the only person who can turn
+  it off.
+- **Reset is for a lost phone or passkey**: it deletes the person's
+  `auth_two_factor` row and passkeys and sets `twoFactorEnabled` to false, in one
+  transaction. Only an owner, never on themselves, and only when the requester
+  owns every organization the person is in: a user's sign-in is shared by all
+  their organizations, so the owner of one can't weaken another's.
+- **Not done**: requiring it per role, a grace period before the gate, and an
+  email to the person when their two-step sign-in is reset.
 
 ## Customers (B2B accounts) (2026-12-16)
 

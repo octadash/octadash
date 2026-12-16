@@ -143,9 +143,11 @@ export const AUDIT_ACTIONS = {
   invite_member: ['member', 'invite'],
   cancel_invitation: ['member', 'cancel'],
   join_organization: ['member', 'join'],
+  reset_two_factor: ['member', 'disable'],
   // The organization
   rename_organization: ['organization', 'rename'],
   set_region: ['organization', 'change'],
+  require_two_factor: ['organization', 'change'],
   set_item_quota: ['organization', 'change'],
   set_watcher: ['organization', 'change'],
   remove_watcher: ['organization', 'remove'],
@@ -214,6 +216,7 @@ export const AUDIT_ACTIONS = {
   new_backup_codes: ['account', 'create'],
   delete_passkey: ['account', 'delete'],
   change_password: ['account', 'change'],
+  set_my_notifications: ['account', 'change'],
 } as const satisfies Record<string, readonly [AuditItem, AuditVerb]>
 
 export type AuditAction = keyof typeof AUDIT_ACTIONS

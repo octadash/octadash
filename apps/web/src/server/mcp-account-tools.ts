@@ -15,6 +15,7 @@ import {
   getChannel,
   getItemQuota,
   getOrganizationSettings,
+  getRequireTwoFactor,
   getWatcher,
   isCurrency,
   isOrgOwner,
@@ -71,6 +72,7 @@ import { tagsByConnection } from './cost-tags'
 import { readIngestUsage } from './live'
 import { done, oneProduct, oneProductInput, panelUrl, slugOf, type Tool } from './mcp-shared'
 import { moneyChoices } from './money-choices'
+import { signInStrength } from './two-step'
 
 /**
  * The tools for accounts and settings: Money and Costs connections, alert
@@ -1237,22 +1239,36 @@ export const ACCOUNT_TOOLS: Tool[] = [
     needs: [['settings', 'read']],
     title: 'The organization',
     description:
-      "The organization's name, currency and time zone (used by Money, Costs, schedules and the daily summary), and its members with their roles (owner, admin, member, viewer) and the products each one sees: every product, or only the products and groups an owner or admin chose.",
+      "The organization's name, currency and time zone (used by Money, Costs, schedules and the daily summary), and its members with their roles (owner, admin, member, viewer) and the products each one sees: every product, or only the products and groups an owner or admin chose. Also whether two-step sign-in is required and how each member signs in with two steps (app code, passkey, Google or GitHub, or off); requiring it and resetting someone's are done by an owner in the panel.",
     input: z.object({}),
     async run(_input, { orgId }) {
       const { db } = services()
-      const [org, settings, members, limits, projects, groups] = await Promise.all([
-        db
-          .selectFrom('auth_organization')
-          .select('name')
-          .where('id', '=', orgId)
-          .executeTakeFirst(),
-        getOrganizationSettings(db, orgId),
-        listMembers(db, orgId),
-        listMemberAccess(db, orgId),
-        listProjects(db, orgId),
-        listGroups(db, orgId),
-      ])
+      const [org, settings, members, limits, projects, groups, twoStepRequired] = await Promise.all(
+        [
+          db
+            .selectFrom('auth_organization')
+            .select('name')
+            .where('id', '=', orgId)
+            .executeTakeFirst(),
+          getOrganizationSettings(db, orgId),
+          listMembers(db, orgId),
+          listMemberAccess(db, orgId),
+          listProjects(db, orgId),
+          listGroups(db, orgId),
+          getRequireTwoFactor(db, orgId),
+        ],
+      )
+      const strength = await signInStrength(members.map((m) => m.userId))
+      const twoStep = (userId: string) => {
+        const s = strength.get(userId)
+        if (!s) return 'off'
+        const ways = [
+          s.twoFactor && 'app code',
+          s.passkey && 'passkey',
+          !s.twoFactor && !s.passkey && s.socialOnly && 'google or github',
+        ].filter(Boolean)
+        return ways.length ? ways.join(' and ') : 'off'
+      }
       const sees = (userId: string, role: string) => {
         const limit = limits.get(userId)
         if (seesEverything(role) || !limit) return 'every product'
@@ -1265,8 +1281,15 @@ export const ACCOUNT_TOOLS: Tool[] = [
         name: org?.name,
         currency: settings.currency,
         timeZone: settings.timeZone,
-        members: members.map((m) => ({ name: m.name, role: m.role, sees: sees(m.userId, m.role) })),
+        twoStepRequired,
+        members: members.map((m) => ({
+          name: m.name,
+          role: m.role,
+          sees: sees(m.userId, m.role),
+          twoStep: twoStep(m.userId),
+        })),
         manageMembers: page('/settings/members'),
+        twoStepSetting: page('/settings/general'),
       }
     },
   },
