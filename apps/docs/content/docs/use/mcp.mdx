@@ -128,8 +128,9 @@ the assistant sees.
 | `metrics`          | Logs: read | Without a metric, every metric each product sent (kind, unit, services, keys); with one, its value over time, read as on the Metrics tab and split by a key. |
 | `traces`           | Logs: read | Endpoints with requests, failed, p50, p95, slowest and time in all, and the slowest (or newest) requests, one per trace, by endpoint, length or failure. |
 | `trace`            | Logs: read | One trace whole from any product: spans in waterfall order with offset and duration, and the log lines and errors with the same trace id. |
-| `list_issues`      | Errors: read | Error issues, most recently seen first (unresolved, new, regressed, resolved or ignored), with events and people in the period. |
-| `issue_details`    | Errors: read | One issue with its newest event: exception chain and stack trace, the last breadcrumbs, tags, release and browser. |
+| `list_issues`      | Errors: read | Error issues, most recently seen first (unresolved, new, regressed, resolved or ignored), with events, people and customers in the period; `release` keeps one release's issues; `sort: paying` and the paying count need Money: read. |
+| `issue_details`    | Errors: read | One issue with its newest event: exception chain and stack trace, the last breadcrumbs, tags, release, browser and the customers it hit (paying, with Money: read). |
+| `releases`         | Errors: read | Errors per release, newest first: events, people, issues, issues that started in it and that came back in it. |
 | `list_source_maps` | Errors: read | The source map uploads of a product's builds (release, maps, files, uploaded, last used) and the variables a build needs to upload. |
 | `delete_source_map` | Errors: write and delete | Removes one upload: errors from that build stop showing the source. |
 | `deploys`          | Errors: read | Deploys from every source (GitHub, Vercel, Coolify, sentry-cli, `record_deploy`), newest first: status, environment, whether it is production, version, commit, message, author and link; plus the GitHub and Vercel connections with the product of each repository or project. |

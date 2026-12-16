@@ -62,13 +62,21 @@ lado do custo. Desde a 0.2.0.
 try {
   await charge(order)
 } catch (err) {
-  octadash.captureException(err, { distinctId: user.id, tags: { gateway: 'stripe' } })
+  octadash.captureException(err, {
+    distinctId: user.id,
+    tags: { gateway: 'stripe', customer: account.id },
+    breadcrumbs: [{ category: 'checkout', message: 'card tokenized' }],
+  })
 }
 ```
 
 Exceções não tratadas e promises rejeitadas sem tratamento são relatadas
 sozinhas, e depois o processo sai com 1, como o Node faz. `captureUncaught: false`
 desliga isso. A cadeia de `cause` de um erro é mantida.
+
+`tags.customer` diz qual cliente o erro atingiu ([Clientes](/pt/send-data/errors#customers)).
+`breadcrumbs` são os passos antes do erro, os 30 últimos, mais antigo primeiro
+([Breadcrumbs](/pt/send-data/errors#breadcrumbs)). Desde a 0.4.0.
 
 ## Como envia
 

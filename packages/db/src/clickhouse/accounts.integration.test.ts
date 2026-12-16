@@ -7,7 +7,7 @@ import {
   issueAccounts,
 } from './accounts'
 import { createClickHouse } from './client'
-import { type ErrorRow, insertErrors } from './errors'
+import { type ErrorRow, insertErrors, releaseIssueIds, releaseStats } from './errors'
 import { type EventRow, insertEvents, NO_SOURCE, toClickHouseTime } from './events'
 import { insertReceived } from './received'
 
@@ -58,7 +58,7 @@ describe.skipIf(!url)('accounts (needs CLICKHOUSE_URL)', () => {
       event(5, 'report_created', { $customer: 'acme' }, { is_bot: 1 }),
       event(60, 'report_created', { $customer: 'acme' }),
     ])
-    const error = (hours: number, tags: Record<string, string>): ErrorRow => ({
+    const error = (hours: number, tags: Record<string, string>, release = ''): ErrorRow => ({
       org_id: org,
       project_id: project,
       source_id: NO_SOURCE,
@@ -73,7 +73,7 @@ describe.skipIf(!url)('accounts (needs CLICKHOUSE_URL)', () => {
       handled: 0,
       platform: 'javascript',
       sdk: '',
-      release: '',
+      release,
       environment: '',
       culprit: '',
       url: '',
@@ -88,9 +88,9 @@ describe.skipIf(!url)('accounts (needs CLICKHOUSE_URL)', () => {
       trace_id: '',
     })
     await insertErrors(client, [
-      error(6, { customer: 'globex' }),
-      error(7, { 'octadash.customer': 'globex' }),
-      error(8, { 'octadash.customer': 'initech' }),
+      error(6, { customer: 'globex' }, '1.0.0'),
+      error(7, { 'octadash.customer': 'globex' }, '1.1.0'),
+      error(8, { 'octadash.customer': 'initech' }, '1.1.0'),
       error(9, {}),
     ])
     await insertReceived(client, [
@@ -153,5 +153,14 @@ describe.skipIf(!url)('accounts (needs CLICKHOUSE_URL)', () => {
       ['initech', 1],
     ])
     expect(await issueAccounts(client, scope, [crypto.randomUUID()])).toEqual([])
+
+    const releases = await releaseStats(client, scope)
+    expect(releases.map((r) => [r.release, r.events, r.issues])).toEqual([
+      ['1.1.0', 2, 1],
+      ['1.0.0', 1, 1],
+    ])
+    expect(releases[0]?.firstSeen.toISOString()).toBe('2026-12-01T07:00:00.000Z')
+    expect(await releaseIssueIds(client, scope, '1.1.0')).toEqual(new Set([issue]))
+    expect(await releaseIssueIds(client, scope, '2.0.0')).toEqual(new Set())
   })
 })

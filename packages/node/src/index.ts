@@ -13,7 +13,7 @@
  */
 
 /** This package's version, sent with each error; a test keeps it equal to package.json. */
-export const VERSION = '0.3.0'
+export const VERSION = '0.4.0'
 
 export interface OctadashOptions {
   /** The source's key, from Set up in the panel. Empty turns the client off. */
@@ -83,6 +83,29 @@ export interface CaptureOptions {
   /** false for an error you caught and handled. true by default (it reached you). */
   handled?: boolean
   level?: 'fatal' | 'error' | 'warning' | 'info'
+  /** What happened before the error (the steps of the request, say), oldest first. The last 30 go. */
+  breadcrumbs?: Breadcrumb[]
+}
+
+export interface Breadcrumb {
+  category?: string
+  message?: string
+  data?: Record<string, unknown>
+  level?: 'fatal' | 'error' | 'warning' | 'info' | 'debug'
+  /** When it happened; now if left out. */
+  timestamp?: Date
+}
+
+function crumbsOf(list: Breadcrumb[] | undefined) {
+  if (!list?.length) return undefined
+  const values = list.slice(-30).map((c) => ({
+    timestamp: (c.timestamp ?? new Date()).getTime() / 1000,
+    category: (c.category ?? 'custom').slice(0, 100),
+    message: (c.message ?? '').slice(0, 500),
+    data: c.data,
+    level: c.level ?? 'info',
+  }))
+  return { values }
 }
 
 interface Frame {
@@ -233,6 +256,7 @@ export class Octadash {
       tags: options.tags,
       extra: options.extra,
       exception: { values: exceptions(err, options.handled ?? true) },
+      breadcrumbs: crumbsOf(options.breadcrumbs),
     })
     return id
   }

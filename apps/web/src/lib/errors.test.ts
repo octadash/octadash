@@ -11,6 +11,7 @@ describe('errors list state', () => {
       metric: 'events',
       show: 100,
       source: null,
+      release: null,
     })
     expect(errorsHref('/all/errors', state, { tab: 'unresolved', show: 50 })).toBe('/all/errors')
     expect(errorsHref('/all/errors', state, { period: { id: '7d' } })).toBe(
@@ -24,6 +25,23 @@ describe('errors list state', () => {
     )
     expect(errorsHref('/all/errors', one, { source: null })).toBe('/all/errors')
     expect(parseErrorsState({ source: "x' OR 1=1" }).source).toBeNull()
+  })
+
+  it('keeps one release in the address', () => {
+    const state = parseErrorsState({ release: ' 1.4.0 ' })
+    expect(state.release).toBe('1.4.0')
+    expect(parseErrorsState({ release: '' }).release).toBeNull()
+    expect(errorsHref('/all/errors', state, {})).toBe('/all/errors?release=1.4.0')
+    expect(errorsHref('/all/errors', state, { release: null })).toBe('/all/errors')
+  })
+
+  it('sorts by paying customers, then people', () => {
+    const at = new Date()
+    const issues = [
+      { id: 'a', events: 9, people: 9, paying: 0, first_seen: at, last_seen: at },
+      { id: 'b', events: 1, people: 1, paying: 2, first_seen: at, last_seen: at },
+    ]
+    expect(sortIssues(issues, 'paying').map((i) => i.id)).toEqual(['b', 'a'])
   })
 
   it('sorts by people, then events', () => {

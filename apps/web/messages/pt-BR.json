@@ -2558,7 +2558,14 @@
       "received": "Recebido",
       "previous": "← Evento anterior",
       "newest": "Evento mais recente",
-      "built": "No build: {where}"
+      "built": "No build: {where}",
+      "customers": "Clientes",
+      "customersInfoLabel": "Sobre clientes atingidos",
+      "customersInfo": "Os clientes que este erro atingiu nos últimos 30 dias, pela tag customer que o seu app põe nos erros (ou pelo $customer). O cartão marca quem pagou nos últimos 90 dias.",
+      "noCustomers": "Nenhuma tag de cliente nestes erros.",
+      "paying": "pagante",
+      "customerEvents": "{count, plural, one {# evento} other {# eventos}}",
+      "moreCustomers": "e mais {count}"
     },
     "spike": "Pico",
     "setUp": "Origens e código",
@@ -2587,7 +2594,21 @@
     "addSourceTo": "Adicionar origem em",
     "source": "Origem",
     "allSources": "Todas as origens",
-    "customersHit": "{count, plural, one {# cliente} other {# clientes}}"
+    "customersHit": "{count, plural, one {# cliente} other {# clientes}}",
+    "releases": {
+      "title": "Versões",
+      "infoLabel": "Sobre versões",
+      "info": "Erros por versão no período, a mais nova primeiro. Começaram conta os erros que surgiram na versão; Voltaram, os não resolvidos que voltaram nela. Informe a versão no SDK ou com data-release no script.",
+      "release": "Versão",
+      "product": "Produto",
+      "firstError": "Primeiro erro",
+      "issues": "Erros",
+      "started": "Começaram",
+      "back": "Voltaram",
+      "show": "Mostrar os erros da versão {release}",
+      "filtered": "Só os erros vistos nesta versão.",
+      "clear": "Mostrar todas as versões"
+    }
   },
   "errorsSetup": {
     "title": "Configurar Erros",

@@ -25,7 +25,11 @@ octadash.track('note_saved', { distinctId: user.id, properties: { client: sessio
 try {
   await charge(order)
 } catch (err) {
-  octadash.captureException(err, { distinctId: user.id, tags: { gateway: 'stripe' } })
+  octadash.captureException(err, {
+    distinctId: user.id,
+    tags: { gateway: 'stripe', customer: account.id }, // customer: Errors shows who pays
+    breadcrumbs: [{ category: 'checkout', message: 'card tokenized' }], // what came before
+  })
 }
 
 // Costs: what one use cost, and for which customer

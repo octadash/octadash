@@ -31,6 +31,8 @@ octadash.identify(user.id) // at login; octadash.reset() at logout
 
 // Errors: uncaught errors are sent by themselves
 octadash.captureException(err, { tags: { screen: 'Upload' } })
+// Breadcrumbs: screens and events go with the next error by themselves; add your own
+octadash.addBreadcrumb({ category: 'upload', message: 'picked 3 photos' })
 ```
 
 - Events go in batches; offline, they wait in `storage` and go when the network

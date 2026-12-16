@@ -2558,7 +2558,14 @@
       "received": "Received",
       "previous": "← Previous event",
       "newest": "Newest event",
-      "built": "From the build: {where}"
+      "built": "From the build: {where}",
+      "customers": "Customers",
+      "customersInfoLabel": "About customers hit",
+      "customersInfo": "The customers this error hit in the last 30 days, read from the customer tag your app sets on errors (or from $customer). A card marks the ones who paid in the last 90 days.",
+      "noCustomers": "No customer tag on these errors.",
+      "paying": "paying",
+      "customerEvents": "{count, plural, one {# event} other {# events}}",
+      "moreCustomers": "and {count} more"
     },
     "spike": "Spike",
     "setUp": "Sources and code",
@@ -2587,7 +2594,21 @@
     "addSourceTo": "Add a source to",
     "source": "Source",
     "allSources": "All sources",
-    "customersHit": "{count, plural, one {# customer} other {# customers}}"
+    "customersHit": "{count, plural, one {# customer} other {# customers}}",
+    "releases": {
+      "title": "Releases",
+      "infoLabel": "About releases",
+      "info": "Errors per release in the period, the newest first. Started counts the issues that began in the release; Came back, the unresolved ones that returned in it. Set the release in your SDK or with data-release on the script.",
+      "release": "Release",
+      "product": "Product",
+      "firstError": "First error",
+      "issues": "Issues",
+      "started": "Started",
+      "back": "Came back",
+      "show": "Show the issues of {release}",
+      "filtered": "Only issues seen in this release.",
+      "clear": "Show every release"
+    }
   },
   "errorsSetup": {
     "title": "Set up Errors",

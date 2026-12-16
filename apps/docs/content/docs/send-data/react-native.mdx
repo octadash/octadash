@@ -114,7 +114,13 @@ try {
 } catch (err) {
   octadash.captureException(err, { tags: { screen: 'Upload' } })
 }
+
+// What happened before the next error; screens and events are added by themselves
+octadash.addBreadcrumb({ category: 'upload', message: 'picked 3 photos' })
 ```
+
+Each error carries the last 30 breadcrumbs: screens, events and yours
+([Breadcrumbs](/send-data/errors#breadcrumbs)). Since 0.2.0.
 
 Each error carries the release (`<appId>@<appVersion>+<appBuild>`), the dist
 (the build number), the system, the device and the session. To see your own

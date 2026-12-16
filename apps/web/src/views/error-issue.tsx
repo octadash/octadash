@@ -1,8 +1,9 @@
 import { COMMENT_MAX, listIssueComments, listMembers } from '@octadash/db'
-import { InfoIcon } from 'lucide-react'
+import { CreditCardIcon, InfoIcon } from 'lucide-react'
 import Link from 'next/link'
 import { getFormatter, getLocale, getTranslations } from 'next-intl/server'
 import { CopyButton } from '@/components/copy-button'
+import { InfoTip } from '@/components/info-tip'
 import { IgnoreDialog, IssueButton } from '@/components/issue-actions'
 import { DeleteCommentButton, IssueCommentForm } from '@/components/issue-comments'
 import { StackTrace } from '@/components/stack-trace'
@@ -16,6 +17,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
+import { customerHref } from '@/lib/customers'
 import { issueTitle, personLabel } from '@/lib/errors'
 import { flagOf } from '@/lib/traffic'
 import { services } from '@/server/context'
@@ -435,6 +437,45 @@ export async function ErrorIssueView({
                   )}
                 </section>
               ))}
+              <section className="flex flex-col gap-1.5">
+                <h3 className="flex items-center gap-1 text-xs text-muted-foreground">
+                  {t('issue.customers')}
+                  <InfoTip label={t('issue.customersInfoLabel')} title={t('issue.customers')}>
+                    {t('issue.customersInfo')}
+                  </InfoTip>
+                </h3>
+                {data.customers.length === 0 ? (
+                  <p className="text-sm text-muted-foreground">{t('issue.noCustomers')}</p>
+                ) : (
+                  <ul className="flex flex-col gap-1">
+                    {data.customers.slice(0, 10).map((c) => (
+                      <li key={c.id} className="flex items-center gap-2 text-sm">
+                        <Link
+                          href={customerHref(product.slug, c.id)}
+                          className="min-w-0 flex-1 truncate hover:underline"
+                          title={c.id}
+                        >
+                          {c.name ?? c.id}
+                        </Link>
+                        {c.paying && (
+                          <Badge variant="warn">
+                            <CreditCardIcon aria-hidden />
+                            {t('issue.paying')}
+                          </Badge>
+                        )}
+                        <span className="tabular-nums text-muted-foreground">
+                          {t('issue.customerEvents', { count: c.events })}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                {data.customers.length > 10 && (
+                  <p className="text-xs text-muted-foreground">
+                    {t('issue.moreCustomers', { count: data.customers.length - 10 })}
+                  </p>
+                )}
+              </section>
             </CardContent>
           </Card>
 

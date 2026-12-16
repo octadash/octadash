@@ -140,6 +140,19 @@ describe('Octadash', () => {
     expect(event?.exception.values.map((v) => v.type)).toEqual(['TypeError', 'Error'])
   })
 
+  it('sends the breadcrumbs given, the last 30', async () => {
+    const { calls, send } = fakeFetch()
+    const octadash = client(send)
+    const steps = Array.from({ length: 32 }, (_, i) => ({ category: 'step', message: `step ${i}` }))
+    octadash.captureException(new Error('x'), { breadcrumbs: steps })
+    await octadash.flush()
+    const event = (
+      (calls[0]?.body.events ?? []) as (Sent & { breadcrumbs: { values: { message: string }[] } })[]
+    )[0]
+    expect(event?.breadcrumbs.values).toHaveLength(30)
+    expect(event?.breadcrumbs.values[0]?.message).toBe('step 2')
+  })
+
   it('turns a thrown string into an error', async () => {
     const { calls, send } = fakeFetch()
     const octadash = client(send)

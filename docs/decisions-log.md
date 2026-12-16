@@ -1879,3 +1879,30 @@ product, named by the app with `$customer`.
   item 3).
 - **People of a customer** show as a count (the ids are hashes). With person
   profiles on, the list of people comes from that work.
+
+## Errors: releases, breadcrumbs and paying customers (2026-12-16)
+
+- **Paying customer** = paid in the last 90 days in Money (the gateway id, same
+  hash as Costs). An issue counts the customers it hit through the error tag
+  `customer` (`octadash.customer`, PostHog `$customer` or `$groups`). The paying
+  badge and sort sit in Errors; MCP shows the paying count only with Money: read,
+  since it reveals who pays.
+- **Releases** are read from the events (ClickHouse), not a table of their own:
+  per release, events, people and issues in the period; "started" from
+  `error_issue.first_release`, "came back" from unresolved issues with
+  `regressed_at` whose `last_release` is that release. Clicking a release
+  filters the list (`?release=`). No release page yet: the table and filter
+  answer "what did this deploy break".
+- **Script breadcrumbs** keep the last 30 in memory: navigation without the
+  query, clicks by tag, id and classes (never text, which can hold personal
+  data), fetch and XHR that failed or answered 400+, track events and
+  `addBreadcrumb`. Console messages are left out for the same reason.
+- **Node** takes breadcrumbs per call (`captureException(err, { breadcrumbs })`)
+  instead of a global list: a server runs requests at once and a shared list
+  would mix them.
+- **Script resend**: failed sends (offline, 429, 5xx) wait in memory, at most
+  30, three tries, on `online`, after the next send that works, or 10 and 60 s
+  later. Nothing goes to localStorage: the script stores nothing without
+  consent. The SDKs already retried; React Native also keeps them offline.
+- The script grows from about 5.4 KB to 8.2 KB (2.2 to 3.2 KB gzipped); the
+  size test now allows 9 KB.

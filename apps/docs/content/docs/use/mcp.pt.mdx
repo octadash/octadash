@@ -131,8 +131,9 @@ ferramentas o assistente vê.
 | `metrics`          | Logs: leitura | Sem métrica, cada métrica que cada produto enviou (tipo, unidade, serviços, chaves); com uma, o valor dela no tempo, lido como na aba Métricas e dividido por uma chave. |
 | `traces`           | Logs: leitura | Endpoints com requisições, falhas, p50, p95, mais lenta e tempo no total, e as requisições mais lentas (ou mais novas), uma por trace, por endpoint, duração ou falha. |
 | `trace`            | Logs: leitura | Um trace inteiro de qualquer produto: spans na ordem da cascata com início e duração, e as linhas de log e os erros com o mesmo id de trace. |
-| `list_issues`      | Erros: leitura | Problemas de erro, dos vistos mais recentemente (não resolvidos, novos, que voltaram, resolvidos ou ignorados), com eventos e pessoas no período. |
-| `issue_details`    | Erros: leitura | Um problema com o evento mais novo: cadeia de exceções e stack trace, os últimos breadcrumbs, tags, release e navegador. |
+| `list_issues`      | Erros: leitura | Problemas de erro, dos vistos mais recentemente (não resolvidos, novos, que voltaram, resolvidos ou ignorados), com eventos, pessoas e clientes no período; `release` deixa só os de uma versão; `sort: paying` e a contagem de pagantes pedem Dinheiro: leitura. |
+| `issue_details`    | Erros: leitura | Um problema com o evento mais novo: cadeia de exceções e stack trace, os últimos breadcrumbs, tags, release, navegador e os clientes atingidos (pagantes, com Dinheiro: leitura). |
+| `releases`         | Erros: leitura | Erros por versão, a mais nova primeiro: eventos, pessoas, erros, erros que começaram nela e que voltaram nela. |
 | `list_source_maps` | Erros: leitura | Os envios de source maps dos builds de um produto (release, maps, arquivos, quando foi enviado e usado) e as variáveis que um build precisa para enviar. |
 | `delete_source_map` | Erros: escrita e apagar | Remove um envio: os erros daquele build deixam de mostrar o código-fonte. |
 | `deploys`          | Erros: leitura | Deploys de toda origem (GitHub, Vercel, Coolify, sentry-cli, `record_deploy`), do mais novo para o mais antigo: status, ambiente, se é produção, versão, commit, mensagem, autor e link; e as conexões do GitHub e da Vercel com o produto de cada repositório ou projeto. |

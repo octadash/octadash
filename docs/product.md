@@ -628,15 +628,15 @@ it comes after them.
 
 ### Errors (beyond step 4)
 
-| Item                               | Seen in              | Priority |
-| ---------------------------------- | -------------------- | -------- |
-| Source maps (done, sentry-cli)     | Sentry               | high     |
-| Errors per release and regressions | Sentry               | high     |
-| Errors hitting paying customers    | none (needs revenue) | high     |
-| Breadcrumbs                        | Sentry               | medium   |
-| Crash-free sessions                | Sentry               | medium   |
-| Open a GitHub issue from an error  | Sentry               | medium   |
-| Mobile and desktop app errors      | Sentry, Crashlytics  | medium   |
+| Item                                                                                                    | Seen in              | Priority |
+| ------------------------------------------------------------------------------------------------------- | -------------------- | -------- |
+| Source maps (done, sentry-cli)                                                                          | Sentry               | high     |
+| Errors per release and regressions (done 2026-12-16: Releases table, filter by release, MCP `releases`) | Sentry               | high     |
+| Errors hitting paying customers (done 2026-12-16: badge, sort, issue page)                              | none (needs revenue) | high     |
+| Breadcrumbs (done 2026-12-16: script, React Native, Node, Sentry SDKs)                                  | Sentry               | medium   |
+| Crash-free sessions                                                                                     | Sentry               | medium   |
+| Open a GitHub issue from an error                                                                       | Sentry               | medium   |
+| Mobile and desktop app errors                                                                           | Sentry, Crashlytics  | medium   |
 
 ### Revenue and payments (beyond step 6)
 
@@ -796,11 +796,11 @@ Nuclei (heavy, many false positives, legal risk).
 
 ### Platform
 
-| Item                                                                                                                                                                                                                                     | Seen in                                       | Priority                     |
-| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------- | ---------------------------- |
-| Audit log: who changed a rule, a monitor or a channel, who muted or took an incident, exportable                                                                                                                                         | OpenStatus, Datadog, Grafana                  | medium                       |
-| Monitoring as code: public API, CLI and a config file for products, monitors and rules                                                                                                                                                   | OpenStatus, Checkly, Better Stack (Terraform) | medium                       |
-| Upgrade without losing data: on Coolify, the data in its own compose resource and the panel, the ingest and the worker as Docker Image applications with rolling updates (done 2026-12-01); next, the script and SDKs resend what failed | Coolify Compose has no rolling updates        | done (Coolify); resend later |
+| Item                                                                                                                                                                                                                                     | Seen in                                       | Priority                                                         |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------- | ---------------------------------------------------------------- |
+| Audit log: who changed a rule, a monitor or a channel, who muted or took an incident, exportable                                                                                                                                         | OpenStatus, Datadog, Grafana                  | medium                                                           |
+| Monitoring as code: public API, CLI and a config file for products, monitors and rules                                                                                                                                                   | OpenStatus, Checkly, Better Stack (Terraform) | medium                                                           |
+| Upgrade without losing data: on Coolify, the data in its own compose resource and the panel, the ingest and the worker as Docker Image applications with rolling updates (done 2026-12-01); next, the script and SDKs resend what failed | Coolify Compose has no rolling updates        | done (Coolify; script, Node and React Native resend, 2026-12-16) |
 
 Out of scope, after the study of Better Stack, Datadog and Grafana on
 2026-11-28: automatic instrumentation with eBPF (needs kernel access and

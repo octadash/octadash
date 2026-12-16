@@ -80,6 +80,36 @@ with `Sentry.setTag`, or `$customer` (or `$groups`) on a PostHog exception. The
 customer's page in [Customers](/use/customers) then lists the errors that hit
 it.
 
+Errors then shows who pays: an issue that hit a customer who paid in the last
+90 days (read from [Money](/use/money)) gets a badge such as **2 paying customers**,
+the list sorts by **Paying customers**, and the issue's page lists the
+customers it hit, the paying ones first, each linked to its page.
+
+## Releases [#releases]
+
+Set the release on every event (the SDK's `release`, `data-release` on the
+script) and the Errors page adds a **Releases** table under the list: each
+release of the period with its events, people and issues, how many issues
+**started** in it and how many unresolved issues **came back** in it. Click a
+release to see only the issues seen in it. An issue that comes back after
+**Resolve in next release** is marked **Regressed**.
+
+## Breadcrumbs [#breadcrumbs]
+
+An issue's page shows **What the person did before**: the breadcrumbs that came with
+the event shown.
+
+- **Sentry SDKs** send their own.
+- **The script** keeps the last 30 things that happened on the page:
+  navigation (the address without its query), clicks (the element's tag, id
+  and classes, never its text), `fetch` and XHR calls that failed or answered
+  400 or more, your `octadash.track` events, and what you add with
+  `octadash.addBreadcrumb({ category, message, data, level })`.
+- **React Native** (`@octadash/react-native` 0.2.0) adds screens and events by
+  itself, and `octadash.addBreadcrumb(...)` adds yours.
+- **Node** (`@octadash/node` 0.4.0) takes them per error, since a server runs
+  many requests at once: `captureException(err, { breadcrumbs: [...] })`.
+
 ## Notes
 
 - **DSN.** The address a Sentry SDK sends to. It holds the source's key, so each
@@ -88,6 +118,10 @@ it.
   With the script, change `data-release`.
 - **Script limits.** Uncaught errors and rejected promises, up to 10 per page.
   It skips `localhost` unless the tag has `data-local`.
+- **Script offline.** A send that fails (no network, or the ingest answered
+  429 or 5xx) waits in the page's memory and goes again when the browser is
+  back online, after the next send that works, or 10 and 60 seconds later:
+  three tries, at most 30 waiting. Closing the tab drops what still waits.
 - **Script and a Sentry SDK on the same page.** The script stops reporting
   uncaught errors on its own while a Sentry SDK (versions 7 to 11) on the page
   sends to this Octadash (its DSN has the source's key or the ingest's host), so

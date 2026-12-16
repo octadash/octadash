@@ -26,6 +26,8 @@ export interface ErrorsState {
   show: number
   /** One source of the scope, or every source (null). */
   source: string | null
+  /** Only the issues seen in this release; null, every issue. */
+  release: string | null
 }
 
 const one = (value: string | string[] | undefined) => (Array.isArray(value) ? value[0] : value)
@@ -44,7 +46,13 @@ export function parseErrorsState(
     metric: ERROR_METRICS.find((m) => m === metric) ?? 'events',
     show: Number.isInteger(show) && show > 0 ? Math.min(show, 500) : ISSUES_PAGE,
     source: sourceParam(search.source),
+    release: releaseParam(one(search.release)),
   }
+}
+
+function releaseParam(value: string | undefined): string | null {
+  const release = value?.trim()
+  return release ? release.slice(0, 200) : null
 }
 
 /** The address of the list with some of its state changed; defaults stay out of it. */
@@ -57,6 +65,7 @@ export function errorsHref(path: string, state: ErrorsState, change: Partial<Err
   if (next.metric !== 'events') params.set('metric', next.metric)
   if (next.show !== ISSUES_PAGE) params.set('show', String(next.show))
   if (next.source) params.set('source', next.source)
+  if (next.release) params.set('release', next.release)
   const query = params.toString()
   return query ? `${path}?${query}` : path
 }

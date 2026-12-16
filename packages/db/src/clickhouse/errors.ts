@@ -534,3 +534,73 @@ export function trimErrors(
 ) {
   return trimRetention(client, 'errors', orgId, projectId, days)
 }
+
+export interface ReleaseStats {
+  projectId: string
+  release: string
+  events: number
+  people: number
+  /** Issues with at least one event in this release, in the period. */
+  issues: number
+  firstSeen: Date
+  lastSeen: Date
+}
+
+/**
+ * Errors per release in the period, the newest release (by its first error)
+ * first. Events without a release are left out.
+ */
+export async function releaseStats(
+  client: ClickHouseClient,
+  scope: ErrorScope,
+  limit = 20,
+): Promise<ReleaseStats[]> {
+  if (scope.projectIds.length === 0) return []
+  const result = await client.query({
+    query: `
+      SELECT toString(project_id) AS project, release, count() AS events,
+        uniq(${PERSON}) AS people, uniq(issue_id) AS issues,
+        min(timestamp) AS first, max(timestamp) AS last
+      FROM errors WHERE ${IN_SCOPE} AND release != ''
+      GROUP BY project, release
+      ORDER BY first DESC
+      LIMIT {limit:UInt32}`,
+    query_params: { ...scopeParams(scope), limit },
+    format: 'JSONEachRow',
+    clickhouse_settings: ISO_TIMES,
+  })
+  const rows = await result.json<{
+    project: string
+    release: string
+    events: string
+    people: string
+    issues: string
+    first: string
+    last: string
+  }>()
+  return rows.map((r) => ({
+    projectId: r.project,
+    release: r.release,
+    events: Number(r.events),
+    people: Number(r.people),
+    issues: Number(r.issues),
+    firstSeen: new Date(r.first),
+    lastSeen: new Date(r.last),
+  }))
+}
+
+/** The issues with at least one event in a release, in the period. */
+export async function releaseIssueIds(
+  client: ClickHouseClient,
+  scope: ErrorScope,
+  release: string,
+): Promise<Set<string>> {
+  if (scope.projectIds.length === 0) return new Set()
+  const result = await client.query({
+    query: `SELECT DISTINCT toString(issue_id) AS issue FROM errors
+      WHERE ${IN_SCOPE} AND release = {release:String}`,
+    query_params: { ...scopeParams(scope), release },
+    format: 'JSONEachRow',
+  })
+  return new Set((await result.json<{ issue: string }>()).map((r) => r.issue))
+}
