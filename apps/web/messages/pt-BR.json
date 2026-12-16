@@ -3716,6 +3716,81 @@
       "twoPaths": "{product} recebe chamadas de IA pelo Broadcast do OpenRouter ({broadcast}) e pelo app ({app}). {count, plural, one {# chamada não traz} other {# chamadas não trazem}} o id da geração e pode contar duas vezes: mande o id pelo app, ou fique com um dos dois.",
       "twoPathsHelp": "Como mandar o id"
     },
+    "aiDetail": {
+      "title": "Chamadas de IA em detalhe",
+      "infoLabel": "Sobre as chamadas de IA em detalhe",
+      "info": "As mesmas chamadas de cima, separadas. Quem e o que chamou vem de atributos que o app manda em cada chamada (a função, a pessoa, a conversa, o agente, o cliente); a chamada que não disse entra na linha “não informado”, então cada aba soma o total. Velocidade é por modelo: quanto a resposta levou, quanto até o primeiro token de uma resposta em streaming, tokens por segundo depois disso, a parte da entrada lida do cache, chamadas recusadas por limite de uso e chamadas respondidas por outro modelo que não o pedido. Ferramentas vêm dos traces: spans de ferramenta (execute_tool) e chamadas MCP.",
+      "product": "Produto",
+      "calls": "Chamadas",
+      "callsCount": "{count, plural, one {# chamada} other {# chamadas}}",
+      "tokens": "Tokens",
+      "cost": "Custo (US$)",
+      "errors": "{count, plural, one {# falhou} other {# falharam}}",
+      "ms": "{value} ms",
+      "notSaid": "não informado",
+      "howToSend": "Como mandar",
+      "groups": {
+        "feature": {
+          "tab": "Função",
+          "column": "Função",
+          "empty": "Nenhum app diz ainda qual função fez cada chamada. Mande octadash.feature (ou o functionId do AI SDK, ou o $ai_span_name do PostHog) para ver quanto custa cada parte do produto."
+        },
+        "person": {
+          "tab": "Pessoa",
+          "column": "Pessoa (id codificado)",
+          "empty": "Nenhum app diz ainda para quem foi cada chamada. Mande o id da pessoa (enduser.id, ou o distinct id dos eventos de IA do PostHog) para ver quem usa mais. O id fica codificado, como em todo o Octadash."
+        },
+        "session": {
+          "tab": "Conversa",
+          "column": "Conversa ou sessão",
+          "empty": "Nenhum app diz ainda a que conversa pertence cada chamada. Mande gen_ai.conversation.id (ou $ai_session_id) para ver as conversas mais caras."
+        },
+        "agent": {
+          "tab": "Agente",
+          "column": "Agente",
+          "empty": "Nenhum app dá nome aos agentes ainda. Mande gen_ai.agent.name (ou $ai_agent_name) para ver quanto custa cada agente."
+        },
+        "customer": {
+          "tab": "Cliente",
+          "column": "Cliente",
+          "empty": "Nenhum app diz ainda o cliente de cada chamada. Mande $customer (ou octadash.customer) com o id do cliente no gateway para comparar com o que ele paga em Custo e margem por cliente."
+        },
+        "modality": {
+          "tab": "Tipo",
+          "column": "Tipo de saída",
+          "empty": "Nenhuma chamada diz ainda o que produziu."
+        }
+      },
+      "modality": {
+        "text": "Texto",
+        "embedding": "Embeddings",
+        "image": "Imagens",
+        "audio": "Áudio"
+      },
+      "speed": {
+        "tab": "Velocidade",
+        "model": "Modelo",
+        "latency": "Resposta",
+        "p95": "95% até {value}",
+        "firstToken": "Primeiro token",
+        "tokensPerSecond": "Tokens/s",
+        "cache": "Do cache",
+        "reasoning": "{count} de raciocínio",
+        "trouble": "Problemas",
+        "none": "nenhum",
+        "rateLimited": "{count, plural, one {# barrada por limite} other {# barradas por limite}}",
+        "fallbacks": "{count, plural, one {# por outro modelo} other {# por outro modelo}}",
+        "empty": "Nenhuma chamada diz ainda quanto levou. Spans do OpenTelemetry já trazem; eventos de IA do PostHog precisam de $ai_latency."
+      },
+      "tools": {
+        "tab": "Ferramentas",
+        "tool": "Ferramenta",
+        "duration": "Tempo",
+        "mcp": "Servidor MCP",
+        "function": "Do próprio app",
+        "empty": "Nenhum trace mostra chamada de ferramenta ainda. Spans de ferramenta (gen_ai.operation.name = execute_tool) e chamadas de cliente MCP (mcp.method.name = tools/call) aparecem aqui."
+      }
+    },
     "usage": {
       "title": "Uso que os seus apps informam",
       "infoLabel": "Sobre o uso que os seus apps informam",

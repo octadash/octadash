@@ -27,6 +27,7 @@ import { APP_CALLS, APP_USAGE, EXPENSES, loadCosts } from '@/server/costs'
 import { canManage, requireOrg } from '@/server/session'
 import { AreaProductsPage } from './area-start'
 import { AccountProducts, CostsStartView } from './area-start-accounts'
+import { AiDetailCard } from './costs-ai-detail'
 import { formatDays, PeriodNav } from './period-nav'
 import { UsagePricesCard } from './usage-prices'
 /**
@@ -656,6 +657,8 @@ export async function CostsView({
           </CardContent>
         </Card>
       )}
+
+      {data.aiCalls.calls > 0 && <AiDetailCard detail={data.aiCalls.detail} several={several} />}
 
       {data.usage.events > 0 && (
         <Card className="min-w-0">

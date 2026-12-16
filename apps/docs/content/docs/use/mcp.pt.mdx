@@ -140,7 +140,7 @@ ferramentas o assistente vê.
 | `record_deploy`    | Erros: escrita | Registra um deploy vindo de um CI ou script (`POST /api/v1/record_deploy`); o mesmo `id` atualiza o mesmo deploy. |
 | `money`            | Dinheiro: leitura | Receita, MRR, novas assinaturas, churn e cobranças falhas de um período (ou dos dias `from` a `to`) contra o anterior, por produto, com os últimos pagamentos, e como o MRR mudou (`mrrMovements`, cancelamento voluntário e involuntário). |
 | `costs`            | Custos: leitura | Gasto, receita e margem de um período (ou dos dias `from` a `to`) contra o anterior, a previsão do mês contra os orçamentos, IA hoje, por produto e por provedor. |
-| `ai_usage`         | Custos: leitura | Chamadas de modelo que os produtos informaram (OpenTelemetry `gen_ai`, eventos de IA do PostHog): chamadas, tokens e custo por produto e modelo nos últimos dias. |
+| `ai_usage`         | Custos: leitura | Chamadas de modelo que os produtos informaram (OpenTelemetry `gen_ai`, eventos de IA do PostHog): chamadas, tokens e custo por produto e modelo nos últimos dias; com `by`, as chamadas por função, pessoa, sessão, agente, cliente ou tipo, a velocidade por modelo (resposta, primeiro token, cache, limite de uso, outro modelo) ou as ferramentas que os agentes chamaram. |
 | `list_sources`     | Origens: leitura | As origens de um produto, as áreas que cada uma alimenta e quando cada uma enviou por último uma página vista, um evento, um erro ou uma linha de log. |
 | `source_setup`     | Origens e chaves: leitura | A chave pública, o DSN e o código exato de instalação de uma origem por área, o mesmo código do painel. |
 | `create_product`   | Produtos: escrita | Cria um produto pelo nome, ou devolve o que já tem esse nome. |

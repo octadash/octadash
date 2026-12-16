@@ -2179,3 +2179,23 @@ in Slack, Discord and Telegram messages.
   the worker as it writes events (Valkey, like services heard), so the check
   every 5 minutes reads no events; the rhythm comes from ClickHouse once an
   hour. When every steady product stopped, the text points to the ingest.
+
+## AI calls taken apart (2026-12-16, mutirão)
+
+- **Who and what made each call are columns of `ai_calls`**, not a lookup in
+  the raw rows: feature, person (coded like every person id), conversation,
+  agent, kind of output, reasoning tokens, time to first token, rate limited
+  and answered by another model. A grouping always keeps the calls that did not
+  say as a "not said" row, so every tab adds up to the same total as the table
+  above it.
+- **Fallback means another model, not another version.** The provider prefix
+  and a date or version at the end are stripped before comparing what was
+  asked with what answered, and `auto` is never a fallback.
+- **Tools come from the traces**, read at query time (`execute_tool` spans and
+  MCP `tools/call`), so nothing new is stored for them.
+- **Left for later, with reasons.** The budget alert through channels: the
+  monthly forecast is computed in the panel (Costs), and the worker would need
+  the same math in a shared package first. Margin per AI user: the person id of
+  AI calls and the customer id of payments are different keys; per customer
+  (`$customer`) already crosses AI cost with revenue in Cost and margin by
+  customer. Retries: no convention says that a call is a retry yet.

@@ -1,4 +1,5 @@
 export * from './ai'
+export * from './ai-detail'
 export * from './buckets'
 export * from './client'
 export * from './errors'

@@ -3716,6 +3716,81 @@
       "twoPaths": "{product} receives AI calls from OpenRouter Broadcast ({broadcast}) and from the app ({app}). {count, plural, one {# call carries} other {# calls carry}} no generation id and may count twice: send the id from the app, or keep one of the two.",
       "twoPathsHelp": "How to send the id"
     },
+    "aiDetail": {
+      "title": "AI calls in detail",
+      "infoLabel": "About AI calls in detail",
+      "info": "The same calls as above, taken apart. Who and what made them comes from attributes the app sends with each call (the feature, the person, the conversation, the agent, the customer); a call that did not say counts in the row “not said”, so each tab adds up to the total. Speed is per model: how long the answer took, how long until the first token of a streamed answer, tokens a second after that, the share of input read from the cache, calls refused for a rate limit and calls answered by another model than asked. Tools come from the traces: tool spans (execute_tool) and MCP calls.",
+      "product": "Product",
+      "calls": "Calls",
+      "callsCount": "{count, plural, one {# call} other {# calls}}",
+      "tokens": "Tokens",
+      "cost": "Cost (US$)",
+      "errors": "{count, plural, one {# failed} other {# failed}}",
+      "ms": "{value} ms",
+      "notSaid": "not said",
+      "howToSend": "How to send it",
+      "groups": {
+        "feature": {
+          "tab": "Feature",
+          "column": "Feature",
+          "empty": "No app says which feature made each call yet. Send octadash.feature (or the AI SDK’s functionId, or PostHog’s $ai_span_name) to see what each part of the product costs."
+        },
+        "person": {
+          "tab": "Person",
+          "column": "Person (coded id)",
+          "empty": "No app says who each call was for yet. Send the person’s id (enduser.id, or the distinct id of PostHog AI events) to see who uses the most. The id is kept coded, as everywhere in Octadash."
+        },
+        "session": {
+          "tab": "Conversation",
+          "column": "Conversation or session",
+          "empty": "No app says which conversation each call belongs to yet. Send gen_ai.conversation.id (or $ai_session_id) to see the most expensive conversations."
+        },
+        "agent": {
+          "tab": "Agent",
+          "column": "Agent",
+          "empty": "No app names its agents yet. Send gen_ai.agent.name (or $ai_agent_name) to see what each agent costs."
+        },
+        "customer": {
+          "tab": "Customer",
+          "column": "Customer",
+          "empty": "No app names the customer of each call yet. Send $customer (or octadash.customer) with the gateway’s customer id to compare with what they pay in Cost and margin by customer."
+        },
+        "modality": {
+          "tab": "Kind",
+          "column": "Kind of output",
+          "empty": "No call says what it produced yet."
+        }
+      },
+      "modality": {
+        "text": "Text",
+        "embedding": "Embeddings",
+        "image": "Images",
+        "audio": "Audio"
+      },
+      "speed": {
+        "tab": "Speed",
+        "model": "Model",
+        "latency": "Answer",
+        "p95": "95% within {value}",
+        "firstToken": "First token",
+        "tokensPerSecond": "Tokens/s",
+        "cache": "From cache",
+        "reasoning": "{count} reasoning",
+        "trouble": "Trouble",
+        "none": "none",
+        "rateLimited": "{count, plural, one {# rate limited} other {# rate limited}}",
+        "fallbacks": "{count, plural, one {# by another model} other {# by another model}}",
+        "empty": "No call says how long it took yet. OpenTelemetry spans carry it; PostHog AI events need $ai_latency."
+      },
+      "tools": {
+        "tab": "Tools",
+        "tool": "Tool",
+        "duration": "Time",
+        "mcp": "MCP server",
+        "function": "App’s own",
+        "empty": "No trace shows a tool call yet. Tool spans (gen_ai.operation.name = execute_tool) and MCP client calls (mcp.method.name = tools/call) show up here."
+      }
+    },
     "usage": {
       "title": "Usage your apps report",
       "infoLabel": "About usage your apps report",
