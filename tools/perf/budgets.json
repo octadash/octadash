@@ -210,7 +210,7 @@
     "traffic product": {
       "p95Ms": 1700,
       "rows": 5909000,
-      "queries": 9
+      "queries": 10
     },
     "usage all": {
       "p95Ms": 2000,
