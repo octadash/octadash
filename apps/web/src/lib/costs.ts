@@ -111,29 +111,31 @@ export function parseAmount(text: string, digits = 2): number | null {
 
 /**
  * The days of app-reported calls that count in the spend: those no AI bill of
- * the product covers yet. A bill covers a product when the connection gives
- * it a part, up to the last day it has (a provider shows a day once it closes
- * it); from then on the bill is the total, so nothing counts twice. A product
- * with no AI bill counts its calls every day.
+ * the product covers. A bill covers a product's day when the bill already has
+ * that day (a provider shows a day once it closes it) and the connection gave
+ * the product a part on that day, as its division stood then (`sharesOn`). On
+ * such a day the bill is the total, so nothing counts twice; a product taken
+ * off a bill later keeps its old days on the bill, and a product added later
+ * keeps its old days on its calls. A product with no AI bill counts its calls
+ * every day.
  */
 export function unbilledCalls<T extends { projectId: string; day: string }>(
   calls: T[],
   billed: { connectionId: string; day: string }[],
-  shares: { connectionId: string; projectId: string }[],
+  sharesOn: (connectionId: string, day: string) => readonly { projectId: string }[],
 ): T[] {
   const last = new Map<string, string>()
   for (const row of billed) {
     const current = last.get(row.connectionId)
     if (!current || row.day > current) last.set(row.connectionId, row.day)
   }
-  const through = new Map<string, string>()
-  for (const s of shares) {
-    const day = last.get(s.connectionId)
-    const current = through.get(s.projectId)
-    if (day && (!current || day > current)) through.set(s.projectId, day)
-  }
   return calls.filter((c) => {
-    const day = through.get(c.projectId)
-    return !day || c.day > day
+    for (const [connectionId, through] of last)
+      if (
+        c.day <= through &&
+        sharesOn(connectionId, c.day).some((s) => s.projectId === c.projectId)
+      )
+        return false
+    return true
   })
 }

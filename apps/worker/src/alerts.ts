@@ -1389,8 +1389,9 @@ export function createAlerts(deps: AlertsDeps) {
           kind: 'cost_runaway',
           dedupeKey: key,
           data: {
-            spent: Math.round(hour.amount),
-            normal: Math.round(usual),
+            // Cents as they are: a normal hour of 0.3 cents is not 0.
+            spent: hour.amount,
+            normal: usual,
             times: usual > 0 ? Math.round((hour.amount / usual) * 10) / 10 : 0,
             hour: new Date(hour.hour).toISOString(),
           },
