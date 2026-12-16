@@ -2842,3 +2842,22 @@ Frente 61, on the deploys every source already sends.
   label in name): the filter words are now hidden text before the visible
   text instead of an aria-label. It also logged a missing message on the
   Search Console connect button, now added.
+
+## Panel and MCP parity, checked by a test (2026-12-16)
+
+- **A map, not a guess.** `apps/web/src/server/mcp-parity.ts` lists every
+  server action of the panel with the MCP tools that do the same, `{ panel }`
+  when it takes a secret (the MCP answers with the page, never the key in the
+  chat) or `{ none }` with the reason (signing in, the person's own account,
+  tokens and app approval, members and invitations, public status page
+  visitors, what only changes one screen). Matching names by rule would
+  guess wrong as often as right; a reviewed line per action does not.
+- **The test fails three ways:** an action with no line, a line naming a tool
+  that does not exist, a line for an action that is gone. A pull request that
+  adds a button therefore adds its tool or says why not.
+- **The first run found two gaps:** removing a hosting platform connection and
+  removing an App Store Connect, Google Play or Search Console account had no
+  tool. Now `remove_infra_connection` and `remove_store_connection` (settings
+  write and delete, audited like the panel's).
+- Writes and deletes of each tool were already checked (scopes, audit item,
+  Read only shows nothing that changes) in `mcp-tools.test.ts`.

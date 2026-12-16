@@ -172,7 +172,9 @@ the assistant sees.
 | `update_monitor`   | Monitors: write | Changes a monitor's name, address, payload, keyword, status page parts, interval, timeout, grace or schedule, or pauses it. |
 | `set_slo`          | Monitors: write | Sets or removes the monthly availability target (SLO) of a product or one of its monitors. |
 | `set_container_product` | Monitors: write | Gives apps, services or databases of a platform their product (or none), as the picker on the connection page. |
+| `remove_infra_connection` | Settings: write and delete | Removes a hosting platform connection (Coolify) with its apps, services, databases and their history, as "Remove connection" on its page. |
 | `set_store_app_product` | Traffic: write | Gives App Store Connect apps their product (or none), as the picker on the account page, and asks Apple for their reports. |
+| `remove_store_connection` | Settings: write and delete | Removes an App Store Connect, Google Play or Search Console account with its apps or sites and every row read from it, as "Remove account" on its page. |
 | `set_play_app_product` | Traffic: write | Gives Google Play apps their product (or none), as the picker on the account page; they are read at the next read. |
 | `search_console` | Traffic: read | Google Search numbers of a product's sites from [Search Console](/use/search-console): clicks, impressions, CTR and average position over the last final days (28 by default) against the days before, per day, and the top queries and pages; also every account and site with its product. |
 | `set_search_site_product` | Traffic: write | Gives Search Console sites their product (null for none); read at the next read, within three hours. |

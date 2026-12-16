@@ -175,7 +175,9 @@ ferramentas o assistente vê.
 | `update_monitor`   | Monitores: escrita | Muda nome, endereço, mensagem, texto esperado, partes da página de status, intervalo, tempo limite, tolerância ou agenda de um monitor, ou pausa. |
 | `set_slo`          | Monitores: escrita | Define ou remove a meta mensal de disponibilidade (SLO) de um produto ou de um monitor dele. |
 | `set_container_product` | Monitores: escrita | Dá a apps, serviços ou bancos de uma plataforma o seu produto (ou nenhum), como a escolha da página da conexão. |
+| `remove_infra_connection` | Configurações: escrita e apagar | Remove uma conexão de plataforma de hospedagem (Coolify) com seus apps, serviços, bancos e o histórico deles, como "Remover conexão" na página dela. |
 | `set_store_app_product` | Tráfego: escrita | Dá a apps do App Store Connect o seu produto (ou nenhum), como a escolha da página da conta, e pede os relatórios à Apple. |
+| `remove_store_connection` | Configurações: escrita e apagar | Remove uma conta do App Store Connect, do Google Play ou do Search Console com seus apps ou sites e tudo que foi lido dela, como "Remover conta" na página dela. |
 | `set_play_app_product` | Tráfego: escrita | Dá a apps do Google Play o seu produto (ou nenhum), como a escolha da página da conta; eles são lidos na próxima leitura. |
 | `search_console` | Tráfego: leitura | Os números da Busca do Google dos sites de um produto, do [Search Console](/pt/use/search-console): cliques, impressões, CTR e posição média nos últimos dias fechados (28 por padrão) contra os dias anteriores, por dia, e as principais consultas e páginas; também cada conta e site com o seu produto. |
 | `set_search_site_product` | Tráfego: escrita | Dá um produto aos sites do Search Console (null para nenhum); lido na próxima leitura, em até três horas. |

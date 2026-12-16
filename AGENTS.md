@@ -38,6 +38,10 @@ Read [README.md](README.md), [CONTRIBUTING.md](CONTRIBUTING.md) and
   without a docs page; only when nothing people see changed, put
   `Docs: none (why)` on its own line in the pull request text.
 - UI strings go in `apps/web/messages/en.json` and `pt-BR.json`.
+- What the panel does, the MCP server does too. A new server action in
+  `apps/web/src/actions` gets its line in `apps/web/src/server/mcp-parity.ts`:
+  the tools that do the same, `{ panel }` when it takes a secret (the MCP
+  gives the page) or `{ none }` with the reason; a test fails without it.
 - Brand: magenta `#C04482` (dark-theme accent `#E875AF`, light-theme accent
   `#A32C69`), Outfit for display text, Inter for body text.
 - Every change merged to `main` (feature, fix, decision, docs, roadmap) gets an
