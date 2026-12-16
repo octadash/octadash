@@ -81,6 +81,15 @@ interface Words {
   spikeAfterDeploy: (what: string, minutes: number) => string
   deployErrorsDetail: (after: number, before: number, minutes: number, fresh: number) => string
   deployErrorsOver: (product: string, what: string) => string
+  deploySignups: (product: string, what: string) => string
+  deploySignupsDetail: (count: number, expected: number, hours: number) => string
+  deploySignupsOver: (product: string, what: string) => string
+  deploySecurity: (product: string, what: string, count: number) => string
+  deploySecurityOver: (product: string, what: string) => string
+  deploySecurityMay: string
+  trafficNoSignups: (product: string, hours: number) => string
+  trafficNoSignupsDetail: (views: number, usual: number, expected: number) => string
+  trafficNoSignupsOver: (product: string) => string
   logAlert: (product: string, search: string) => string
   logAlertLines: (count: number, minutes: number) => string
   logAlertOver: (product: string, search: string) => string
@@ -257,6 +266,19 @@ const words: Record<AlertLocale, Words> = {
     deployErrorsDetail: (a, b, m, f) =>
       `${a} ${a === 1 ? 'error' : 'errors'} in the ${m} min after it, ${b} in the ${m} min before${f > 0 ? `; ${f} new ${f === 1 ? 'issue' : 'issues'}` : ''}. The deploy may have brought them.`,
     deployErrorsOver: (p, w) => `Errors back to normal after the deploy of ${w} on ${p}`,
+    deploySignups: (p, w) => `Fewer sign-ups after the deploy of ${w} on ${p}`,
+    deploySignupsDetail: (c, e, h) =>
+      `${c} in the ${h} ${h === 1 ? 'hour' : 'hours'} after it; about ${e} in the same hours of the days before. The deploy may have broken sign-up.`,
+    deploySignupsOver: (p, w) => `Sign-ups back to normal after the deploy of ${w} on ${p}`,
+    deploySecurity: (p, w, n) =>
+      `${n} new security ${n === 1 ? 'finding' : 'findings'} after the deploy of ${w} on ${p}`,
+    deploySecurityOver: (p, w) => `The findings after the deploy of ${w} on ${p} are closed`,
+    deploySecurityMay: 'The deploy may have exposed them.',
+    trafficNoSignups: (p, h) =>
+      `Visits but no sign-up on ${p} in ${h} ${h === 1 ? 'hour' : 'hours'}`,
+    trafficNoSignupsDetail: (v, u, e) =>
+      `${v} page views, about ${u} usual; about ${e} sign-ups were expected. Sign-up may be broken.`,
+    trafficNoSignupsOver: (p) => `Sign-ups are coming in again on ${p}`,
     logAlert: (p, s) => `Log alert on ${p}: ${s}`,
     logAlertLines: (n, m) => `${n} matching ${n === 1 ? 'line' : 'lines'} in the last ${m} min.`,
     logAlertOver: (p, s) => `${s} is quiet again on ${p}`,
@@ -470,6 +492,19 @@ const words: Record<AlertLocale, Words> = {
     deployErrorsDetail: (a, b, m, f) =>
       `${a} ${a === 1 ? 'erro' : 'erros'} nos ${m} min depois, ${b} nos ${m} min antes${f > 0 ? `; ${f} ${f === 1 ? 'erro novo' : 'erros novos'}` : ''}. O deploy pode ter trazido.`,
     deployErrorsOver: (p, w) => `Erros voltaram ao normal depois do deploy de ${w} em ${p}`,
+    deploySignups: (p, w) => `Menos cadastros depois do deploy de ${w} em ${p}`,
+    deploySignupsDetail: (c, e, h) =>
+      `${c} ${h === 1 ? 'na hora' : `nas ${h} horas`} depois; cerca de ${e} nas mesmas horas dos dias anteriores. O deploy pode ter quebrado o cadastro.`,
+    deploySignupsOver: (p, w) => `Cadastros voltaram ao normal depois do deploy de ${w} em ${p}`,
+    deploySecurity: (p, w, n) =>
+      `${n} ${n === 1 ? 'achado novo' : 'achados novos'} de segurança depois do deploy de ${w} em ${p}`,
+    deploySecurityOver: (p, w) => `Os achados depois do deploy de ${w} em ${p} foram fechados`,
+    deploySecurityMay: 'O deploy pode ter exposto.',
+    trafficNoSignups: (p, h) =>
+      `Visitas sem nenhum cadastro em ${p} ${h === 1 ? 'na última hora' : `nas últimas ${h} horas`}`,
+    trafficNoSignupsDetail: (v, u, e) =>
+      `${v} visualizações, o normal é cerca de ${u}; eram esperados cerca de ${e} cadastros. O cadastro pode estar quebrado.`,
+    trafficNoSignupsOver: (p) => `Os cadastros voltaram a chegar em ${p}`,
     logAlert: (p, s) => `Alerta de log em ${p}: ${s}`,
     logAlertLines: (n, m) =>
       `${n} ${n === 1 ? 'linha encontrada' : 'linhas encontradas'} nos últimos ${m} min.`,
@@ -715,6 +750,13 @@ interface IncidentData {
   renews?: string
   /** Sign-ups dropped: sign-ups expected in the 24 hours (`count` has the real ones). */
   expected?: number
+  /**
+   * Deploy and fewer sign-ups, visits but no sign-ups: the hours judged; the
+   * page views in them and the usual for those hours.
+   */
+  hours?: number
+  views?: number
+  usualViews?: number
   /** Page views dropped: which server signal they were compared with. */
   server?: 'spans' | 'logs'
   /** Monitor down, checked from more than one place: the places that saw it down, and how many checked. */
@@ -1097,6 +1139,43 @@ export function describe(
           ),
         }
   }
+  if (incident.kind === 'deploy_signups') {
+    const what = [name, data.version || (data.commit ?? '').slice(0, 7)].filter(Boolean).join(' ')
+    return event === 'resolve'
+      ? { title: w.deploySignupsOver(incident.project_name, what), detail: '' }
+      : {
+          title: w.deploySignups(incident.project_name, what),
+          detail: w.deploySignupsDetail(data.count ?? 0, data.expected ?? 0, data.hours ?? 2),
+        }
+  }
+  if (incident.kind === 'deploy_security') {
+    const what = [name, data.version || (data.commit ?? '').slice(0, 7)].filter(Boolean).join(' ')
+    if (event === 'resolve')
+      return { title: w.deploySecurityOver(incident.project_name, what), detail: '' }
+    const findings = data.findings ?? []
+    const shown = findings.slice(0, 5).map((f) => `${w.checks[f.check] ?? f.check} (${f.asset})`)
+    const count = data.count ?? findings.length
+    if (count > shown.length) shown.push(w.andMore(count - shown.length))
+    return {
+      title: w.deploySecurity(incident.project_name, what, count),
+      detail: `${shown.join('; ')}. ${w.deploySecurityMay}`,
+    }
+  }
+  if (incident.kind === 'traffic_no_signups') {
+    return event === 'resolve'
+      ? {
+          title: w.trafficNoSignupsOver(incident.project_name),
+          detail: w.signupsLasted(duration(ended - started, locale)),
+        }
+      : {
+          title: w.trafficNoSignups(incident.project_name, data.hours ?? 6),
+          detail: w.trafficNoSignupsDetail(
+            data.views ?? 0,
+            data.usualViews ?? 0,
+            data.expected ?? 0,
+          ),
+        }
+  }
   if (incident.kind === 'domain_expiring') {
     return event === 'open'
       ? { title: w.domain(incident.project_name, name, data.days ?? 0), detail: '' }
@@ -1159,6 +1238,9 @@ const PRODUCT_KINDS = new Set<string>([
   'disk_filling',
   'deploy_failed',
   'deploy_errors',
+  'deploy_signups',
+  'deploy_security',
+  'traffic_no_signups',
   'error_spike',
   'key_event_stopped',
   'service_silent',

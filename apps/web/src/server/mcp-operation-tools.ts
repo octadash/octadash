@@ -316,6 +316,11 @@ export const OPERATION_TOOLS: Tool[] = [
           'errors',
           'watch',
           'checks',
+          'fall',
+          'expect',
+          'after',
+          'span',
+          'traffic',
         ].includes(key)
           ? 1
           : 0
