@@ -27,6 +27,11 @@ export async function setAccessAction(_: FormState, formData: FormData): Promise
   const access = await accessFrom(org.id, formData)
   if (access === undefined) return { error: t('pickProducts') }
   await setMemberAccess(services().db, org.id, member.userId, access)
+  await audit(
+    'set_member_access',
+    { id: member.userId, name: member.name || member.email },
+    { access },
+  )
   revalidatePath('/', 'layout')
   return { done: true }
 }

@@ -126,6 +126,7 @@ export const AUDIT_ACTIONS = {
   delete_comment: ['comment', 'delete'],
   // People
   change_role: ['member', 'change'],
+  set_member_access: ['member', 'change'],
   remove_member: ['member', 'remove'],
   invite_member: ['member', 'invite'],
   cancel_invitation: ['member', 'cancel'],

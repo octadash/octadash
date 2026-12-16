@@ -56,6 +56,7 @@ export default async function AuditPage({
     getFormatter(),
     searchParams,
   ])
+  await requireWholeOrg()
   const { db } = services()
   const [products, actors] = await Promise.all([listProjects(db, org.id), auditActors(db, org.id)])
   const item: AuditItem | null = query.item && isAuditItem(query.item) ? query.item : null
