@@ -4,8 +4,6 @@ import {
   checkUsagePrice,
   deleteUsagePrice,
   getOrganizationSettings,
-  getProjectBySlug,
-  listProjects,
   listUsagePrices,
   saveUsagePrice,
 } from '@octadash/db'
@@ -17,6 +15,7 @@ import { usagePriceInputOf } from '@/lib/usage-prices'
 import { audit } from '@/server/audit-panel'
 import { services } from '@/server/context'
 import { requireManager } from '@/server/session'
+import { getProjectBySlug, listProjects } from '@/server/visible'
 
 async function productOf(slug: unknown) {
   const { org, user } = await requireManager()

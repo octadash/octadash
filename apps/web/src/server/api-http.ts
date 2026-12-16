@@ -21,7 +21,7 @@ import { warn } from '@/server/audit'
 import { services } from '@/server/context'
 import { MCP_TOOLS, toolsFor } from '@/server/mcp-tools'
 import { CORS, issuer } from '@/server/oauth'
-import { canManage, listMemberships } from '@/server/session'
+import { accessOf, canManage, listMemberships, sees } from '@/server/session'
 
 const json = (body: unknown, status = 200, headers: Record<string, string> = {}) =>
   Response.json(body, { status, headers: { ...CORS, ...headers } })
@@ -54,6 +54,7 @@ async function caller(request: Request, { session }: { session: boolean }) {
       scopes: found.scopes,
       token: true,
       tokenId: found.tokenId,
+      access: null,
     }
   }
   if (!session) return null
@@ -62,7 +63,8 @@ async function caller(request: Request, { session }: { session: boolean }) {
   const orgs = await listMemberships(viewer.user.id)
   const org = orgs.find((o) => o.id === viewer.session.activeOrganizationId) ?? orgs[0]
   if (!org) return null
-  // Members see every area in the panel already: they can export all of it.
+  // Members see every area in the panel already: they can export all of it,
+  // within the products they see.
   return {
     orgId: org.id,
     userId: viewer.user.id,
@@ -70,6 +72,7 @@ async function caller(request: Request, { session }: { session: boolean }) {
     token: false,
     tokenId: null,
     role: org.role,
+    access: await accessOf(org.id, viewer.user.id, org.role),
   }
 }
 
@@ -168,7 +171,7 @@ export async function serveExport(request: Request, kind: string) {
   if (from >= to) return json({ error: 'from must come before to.' }, 400)
 
   const { db, clickhouse } = services()
-  const products = await listProjects(db, who.orgId)
+  const products = (await listProjects(db, who.orgId)).filter((p) => sees(who.access, p.id))
   const chosen = params
     .getAll('product')
     .flatMap((p) => p.split(','))
@@ -198,7 +201,11 @@ export async function serveExport(request: Request, kind: string) {
     orgId: who.orgId,
     kind,
     products: products.map((p) => ({ id: p.id, slug: p.slug })),
-    projectIds: chosen.length ? scoped.map((p) => p?.id ?? '') : null,
+    projectIds: chosen.length
+      ? scoped.map((p) => p?.id ?? '')
+      : who.access === null
+        ? null
+        : products.map((p) => p.id),
     from,
     to,
     format,
@@ -235,7 +242,7 @@ async function serveAuditExport(request: Request) {
   if (who.scopes && !allows(who.scopes, 'settings', 'read')) {
     return json({ error: 'This token needs read access to settings.' }, 403)
   }
-  if (!who.token && !canManage(who.role ?? '')) {
+  if (who.access !== null || (!who.token && !canManage(who.role ?? ''))) {
     return json({ error: 'Only owners and admins read the audit log.' }, 403)
   }
   const params = new URL(request.url).searchParams

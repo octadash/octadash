@@ -1,10 +1,4 @@
-import {
-  getOrganizationSettings,
-  listProjects,
-  listUsagePrices,
-  termsOn,
-  usageCostItems,
-} from '@octadash/db'
+import { getOrganizationSettings, listUsagePrices, termsOn, usageCostItems } from '@octadash/db'
 import { getFormatter, getLocale, getTranslations } from 'next-intl/server'
 import { InfoTip } from '@/components/info-tip'
 import { Badge } from '@/components/ui/badge'
@@ -13,6 +7,7 @@ import { digitsOf, formatMoney } from '@/lib/money'
 import { dayIn } from '@/lib/period'
 import { usagePriceFormValue } from '@/lib/usage-prices'
 import { services } from '@/server/context'
+import { listProjects } from '@/server/visible'
 
 /**
  * Prices and free tiers on Set up Costs: the terms that cover this product,

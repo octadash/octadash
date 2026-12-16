@@ -1,8 +1,8 @@
-import { getProjectBySlug } from '@octadash/db'
 import { notFound } from 'next/navigation'
 import { parseChoice } from '@/lib/period'
 import { services } from '@/server/context'
 import { requireOrg } from '@/server/session'
+import { getProjectBySlug } from '@/server/visible'
 import { PLAY_DEFAULT, PlayView } from '@/views/play'
 
 type Search = Promise<{ period?: string; from?: string; to?: string }>

@@ -40,6 +40,7 @@ export interface Database {
   subdomain: SubdomainTable
   subdomain_scan: SubdomainScanTable
   project_domain: ProjectDomainTable
+  domain_proof: DomainProofTable
   person_deletion: PersonDeletionTable
   audit_event: AuditEventTable
   uptime_location: UptimeLocationTable
@@ -74,6 +75,8 @@ export interface Database {
   member_seen: MemberSeenTable
   overview_cards: OverviewCardsTable
   invitation_email: InvitationEmailTable
+  member_access: MemberAccessTable
+  invitation_access: InvitationAccessTable
   status_page: StatusPageTable
   status_page_component: StatusPageComponentTable
   status_incident: StatusIncidentTable
@@ -418,6 +421,21 @@ export interface ProjectDomainTable {
   project_id: string
   org_id: string
   domain: string
+}
+
+/** A domain an organization proved is its own (migration 0054). */
+export interface DomainProofTable {
+  id: string
+  org_id: string
+  domain: string
+  /** The value of the TXT record at `_octadash.<domain>`. */
+  token: string
+  /** How it was proved; null while pending. */
+  method: 'dns' | 'owner' | null
+  verified_at: Date | null
+  confirmed_by: string | null
+  checked_at: Date | null
+  created_at: Generated<Date>
 }
 
 export interface PersonDeletionTable {
@@ -980,6 +998,23 @@ export interface UptimeLocationTable {
   prefix: string
   created_by: string | null
   created_at: CreatedAt
+}
+
+/** The products and groups a member or viewer is limited to. No row: every product. */
+export interface MemberAccessTable {
+  org_id: string
+  user_id: string
+  project_ids: ColumnType<string[], string[] | undefined, string[]>
+  group_ids: ColumnType<string[], string[] | undefined, string[]>
+  updated_at: ColumnType<Date, Date | undefined, Date>
+}
+
+/** The same limit, chosen on an invitation, until the person joins. */
+export interface InvitationAccessTable {
+  invitation_id: string
+  org_id: string
+  project_ids: ColumnType<string[], string[] | undefined, string[]>
+  group_ids: ColumnType<string[], string[] | undefined, string[]>
 }
 
 /** A public status page of one product or one group (see migration 0052). */

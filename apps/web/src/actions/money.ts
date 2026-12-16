@@ -7,9 +7,7 @@ import {
   createConnection,
   deleteConnectionData,
   getConnection,
-  getProjectBySlug,
   listConnectionProjects,
-  listProjects,
   markConnection,
   removeConnectionProject,
   setConnectionProject,
@@ -25,6 +23,7 @@ import { isWebhookToken } from '@/lib/money'
 import { audit } from '@/server/audit-panel'
 import { services } from '@/server/context'
 import { requireManager } from '@/server/session'
+import { getProjectBySlug, listProjects } from '@/server/visible'
 
 /** The product a form names, by slug (its Money page) or by id (the account's page). */
 async function productOf(formData: FormData) {

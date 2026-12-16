@@ -1,6 +1,6 @@
 'use server'
 
-import { checkEventAlert, deleteEventAlert, getProjectBySlug, saveEventAlert } from '@octadash/db'
+import { checkEventAlert, deleteEventAlert, saveEventAlert } from '@octadash/db'
 import { revalidatePath } from 'next/cache'
 import { getTranslations } from 'next-intl/server'
 import type { FormState } from '@/components/action-form'
@@ -8,6 +8,7 @@ import { eventAlertInputOf } from '@/lib/event-alerts'
 import { audit } from '@/server/audit-panel'
 import { services } from '@/server/context'
 import { requireManager } from '@/server/session'
+import { getProjectBySlug } from '@/server/visible'
 
 async function productOf(slug: unknown) {
   const { org, user } = await requireManager()

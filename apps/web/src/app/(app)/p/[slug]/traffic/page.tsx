@@ -1,9 +1,9 @@
-import { getProjectBySlug } from '@octadash/db'
 import { notFound } from 'next/navigation'
 import { parseChoice } from '@/lib/period'
 import { parseFilters, parseMetric, TRAFFIC_DEFAULT } from '@/lib/traffic'
 import { services } from '@/server/context'
 import { requireOrg } from '@/server/session'
+import { getProjectBySlug } from '@/server/visible'
 import { TrafficView } from '@/views/traffic'
 
 type Search = Promise<{

@@ -1,4 +1,4 @@
-import { listConnectionResources, listProjects } from '@octadash/db'
+import { listConnectionResources } from '@octadash/db'
 import { infraPlatform } from '@octadash/integrations'
 import {
   ArrowLeftIcon,
@@ -29,6 +29,7 @@ import { infraLook, infraWord } from '@/lib/infra'
 import { services } from '@/server/context'
 import { byGroup, type infraConnection, infraUrl } from '@/server/infra'
 import { canManage } from '@/server/session'
+import { listProjects } from '@/server/visible'
 
 /**
  * One platform connection (Coolify): what it runs, grouped as the platform

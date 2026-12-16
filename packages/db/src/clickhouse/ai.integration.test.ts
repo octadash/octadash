@@ -8,6 +8,7 @@ const chUrl = process.env.CLICKHOUSE_URL
 const org = '00000000-0000-4000-8000-0000000004a1'
 const project = '00000000-0000-4000-8000-0000000004a2'
 const twice = '00000000-0000-4000-8000-0000000004a3'
+const again = '00000000-0000-4000-8000-0000000004a4'
 
 describe.skipIf(!chUrl)('AI calls (needs CLICKHOUSE_URL)', () => {
   const client = chUrl ? createClickHouse(chUrl) : (undefined as never)
@@ -61,6 +62,29 @@ describe.skipIf(!chUrl)('AI calls (needs CLICKHOUSE_URL)', () => {
         }),
         call('gpt-4o', { project_id: twice, origin: 'openrouter' }),
         call('gpt-4o', { project_id: twice, origin: 'posthog' }),
+        // One generation the app reported twice (a retry from its side), and
+        // Broadcast sending the same one twice: each counts once.
+        call('gpt-4o', { project_id: again, origin: 'posthog', generation_id: 'gen-2' }),
+        call('gpt-4o', {
+          project_id: again,
+          origin: 'posthog',
+          timestamp: '2026-11-20 12:00:02.000',
+          generation_id: 'gen-2',
+        }),
+        call('gpt-4o', {
+          project_id: again,
+          origin: 'openrouter',
+          priced: 'sent',
+          cost_micros: 4200,
+          generation_id: 'gen-3',
+        }),
+        call('gpt-4o', {
+          project_id: again,
+          origin: 'openrouter',
+          priced: 'sent',
+          cost_micros: 4200,
+          generation_id: 'gen-3',
+        }),
         // A new token each run: the same block again would be dropped as a repeat.
       ],
       crypto.randomUUID(),
@@ -124,6 +148,21 @@ describe.skipIf(!chUrl)('AI calls (needs CLICKHOUSE_URL)', () => {
     ])
     expect(await aiDayCosts(client, scope, 'UTC')).toEqual([
       { projectId: twice, day: '2026-11-20', cost: 0.012 },
+    ])
+  })
+
+  it('counts a generation that arrived twice the same way once', async () => {
+    const scope = {
+      orgId: org,
+      projectIds: [again],
+      from: new Date('2026-11-01T00:00:00Z'),
+      to: new Date('2026-12-01T00:00:00Z'),
+    }
+    expect(await aiModelUse(client, scope)).toEqual([
+      expect.objectContaining({ model: 'gpt-4o', calls: 2, inputTokens: 2000, cost: 0.0077 }),
+    ])
+    expect(await aiDayCosts(client, scope, 'UTC')).toEqual([
+      { projectId: again, day: '2026-11-20', cost: 0.0077 },
     ])
   })
 

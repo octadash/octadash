@@ -1,17 +1,13 @@
 'use server'
 
-import {
-  createApiToken,
-  deleteArtifactBundle,
-  getOrganizationSettings,
-  getProjectBySlug,
-} from '@octadash/db'
+import { createApiToken, deleteArtifactBundle, getOrganizationSettings } from '@octadash/db'
 import { revalidatePath } from 'next/cache'
 import { getFormatter, getTranslations } from 'next-intl/server'
 import type { FormState } from '@/components/action-form'
 import { audit } from '@/server/audit-panel'
 import { services } from '@/server/context'
 import { requireManager } from '@/server/session'
+import { getProjectBySlug } from '@/server/visible'
 
 /**
  * A token for the build to upload source maps: write on Errors and nothing

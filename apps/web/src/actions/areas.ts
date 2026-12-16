@@ -1,10 +1,11 @@
 'use server'
 
-import { getProjectBySlug, isArea, setProjectArea } from '@octadash/db'
+import { isArea, setProjectArea } from '@octadash/db'
 import { revalidatePath } from 'next/cache'
 import { audit } from '@/server/audit-panel'
 import { services } from '@/server/context'
 import { requireManager } from '@/server/session'
+import { getProjectBySlug } from '@/server/visible'
 
 async function setArea(formData: FormData, state: 'dismissed' | null) {
   const { org } = await requireManager()

@@ -15,7 +15,7 @@ import {
 } from '@/components/status-page-forms'
 import { Badge } from '@/components/ui/badge'
 import { services } from '@/server/context'
-import { canManage, requireOrg } from '@/server/session'
+import { canManage, requireWholeOrg } from '@/server/session'
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations('statusPages')
@@ -29,7 +29,7 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function StatusPageSettings({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
   if (!/^[0-9a-f-]{36}$/.test(id)) notFound()
-  const { org } = await requireOrg()
+  const { org } = await requireWholeOrg()
   const { db, env } = services()
   const page = await getStatusPage(db, org.id, id)
   if (!page) notFound()

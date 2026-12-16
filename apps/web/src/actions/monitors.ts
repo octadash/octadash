@@ -7,7 +7,6 @@ import {
   dismissSameServer,
   getMonitor,
   getOrganizationSettings,
-  getProjectBySlug,
   type MonitorKind,
   setProjectArea,
   updateMonitor,
@@ -22,6 +21,7 @@ import { describeFailure } from '@/lib/monitors'
 import { audit } from '@/server/audit-panel'
 import { services } from '@/server/context'
 import { requireManager } from '@/server/session'
+import { getProjectBySlug } from '@/server/visible'
 
 const monitorSchema = z.object({
   name: z.string().trim().min(1).max(80),

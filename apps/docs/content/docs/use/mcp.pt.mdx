@@ -179,6 +179,8 @@ ferramentas o assistente vê.
 | `accept_finding` | Monitores: escrita | Aceita o risco de um achado, com o motivo, ou desfaz (`accepted: false`). |
 | `subdomains` | Monitores: leitura | Os subdomínios que os logs de transparência de certificados mostram nos domínios monitorados, cada um com o produto, sem produto ou deixado de lado, e se é novo. |
 | `set_subdomains` | Monitores: escrita | Atribui subdomínios a um produto, deixa de lado (não é produto) ou volta para sem produto. |
+| `domains` | Monitores: leitura | Os domínios que os monitores usam, cada um com a prova (DNS, dono, pendente ou nenhuma) e o registro TXT a adicionar. |
+| `prove_domain` | Monitores: escrita | Começa a provar um domínio (dá o registro TXT), checa o registro na hora, confirma como dono (instalações sem cadastro aberto) ou esquece a prova. |
 | `set_service_watch` | Alertas: escrita | Como Serviço parou de enviar vigia um serviço de um produto: `auto`, `off` (só registra quando sobe ou falha) ou `fixed` com minutos. |
 | `set_daily_summary` | Alertas: escrita | Liga ou desliga o resumo diário, muda o horário e os canais. |
 | `take_emergencies` | Alertas: escrita | "Estou nisso" em emergências abertas, como você. |
@@ -228,7 +230,7 @@ ferramentas o assistente vê.
 | `set_tax_rate` | Custos: escrita | O percentual da receita pago em imposto, da organização ou de um produto, para a estimativa até o imposto pago ser registrado. |
 | `update_channel`, `test_channel` | Alertas: escrita | Renomeia um canal, muda o idioma, desliga ou liga; manda uma mensagem de teste. |
 | `delete_channel`   | Alertas: escrita e apagar | Apaga um canal. |
-| `organization`     | Configurações: leitura | Nome, moeda, fuso horário e os membros com os papéis. |
+| `organization`     | Configurações: leitura | Nome, moeda, fuso horário e os membros com os papéis e os produtos que cada um vê. |
 | `audit_log`        | Configurações: leitura | [Registro de auditoria](/pt/use/team#registro-de-auditoria): quem mudou o quê, do mais novo ao mais antigo, filtrado por item, pessoa, produto ou dias. |
 | `set_overview_cards` | Configurações: escrita | Quais cards aparecem no topo da Visão geral, e em que ordem, para a pessoa que aprovou o app; vazio volta a mostrar todos. |
 | `rename_organization`, `set_region` | Configurações: escrita | Renomeia a organização; define moeda e fuso horário. |

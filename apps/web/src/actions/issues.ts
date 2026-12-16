@@ -7,7 +7,8 @@ import type { FormState } from '@/components/action-form'
 import { audit } from '@/server/audit-panel'
 import { services } from '@/server/context'
 import { tellLive } from '@/server/live'
-import { requireOrg } from '@/server/session'
+import { requireOperator } from '@/server/session'
+import { seesIssue } from '@/server/visible'
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
@@ -29,15 +30,17 @@ function ignoreUntil(choice: IgnoreChoice, now: Date): IgnoreUntil | null {
 
 /**
  * Resolve, Resolve in next release, Ignore, Reopen, "I'm on it" and "Leave"
- * on an issue. Any member can: whoever sees it can deal with it, as with
+ * on an issue. Any member can (not a viewer): whoever sees it can deal with it, as with
  * emergencies.
  */
 export async function issueAction(_: FormState, formData: FormData): Promise<FormState> {
   const t = await getTranslations('errors')
-  const { org, user } = await requireOrg()
+  const { org, user } = await requireOperator()
   const id = String(formData.get('issue') ?? '')
   const kind = String(formData.get('kind') ?? '')
-  if (!UUID.test(id)) return { error: t('notFound') }
+  if (!UUID.test(id) || !(await seesIssue(services().db, org.id, id))) {
+    return { error: t('notFound') }
+  }
   const now = new Date()
   let action: IssueAction
   switch (kind) {

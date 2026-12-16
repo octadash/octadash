@@ -1,4 +1,3 @@
-import { listProjects } from '@octadash/db'
 import { getTranslations } from 'next-intl/server'
 import { FirstProduct } from '@/components/first-product'
 import { GetStarted } from '@/components/get-started'
@@ -8,6 +7,7 @@ import { services } from '@/server/context'
 import { loadGetStarted } from '@/server/get-started'
 import { loadOverview } from '@/server/overview'
 import { canManage, requireOrg } from '@/server/session'
+import { listProjects } from '@/server/visible'
 import { OverviewView } from '@/views/overview'
 
 /** Overview of every product; with none yet, the first product's form in its place. */
@@ -16,7 +16,7 @@ export default async function AllPage({
 }: {
   searchParams: Promise<{ period?: string; from?: string; to?: string }>
 }) {
-  const { org } = await requireOrg()
+  const { org, access } = await requireOrg()
   const [projects, t, search, getStarted] = await Promise.all([
     listProjects(services().db, org.id),
     getTranslations(),
@@ -33,7 +33,7 @@ export default async function AllPage({
     projects,
     parseChoice(search, OVERVIEW_DEFAULT),
     new Date(),
-    { everyProduct: true },
+    { everyProduct: access === null },
   )
   return (
     <OverviewView

@@ -3,7 +3,6 @@
 import {
   createSource,
   deleteSource,
-  getProjectBySlug,
   getSource,
   renameSource,
   rotateSourceKey,
@@ -19,6 +18,7 @@ import { audit } from '@/server/audit-panel'
 import { saveBrowserAddress } from '@/server/browser-address'
 import { services } from '@/server/context'
 import { requireManager } from '@/server/session'
+import { getProjectBySlug } from '@/server/visible'
 
 const detailsSchema = z.object({
   name: z.string().trim().min(1).max(80),

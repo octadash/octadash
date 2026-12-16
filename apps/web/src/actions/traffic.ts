@@ -3,7 +3,6 @@
 import {
   addSourceArea,
   createSource,
-  getProjectBySlug,
   listSources,
   setProjectArea,
   setSourceVisitorMode,
@@ -17,6 +16,7 @@ import { TRAFFIC_PLATFORMS } from '@/lib/traffic-setup'
 import { audit } from '@/server/audit-panel'
 import { services } from '@/server/context'
 import { requireManager } from '@/server/session'
+import { getProjectBySlug } from '@/server/visible'
 
 const sourceSchema = z.object({
   slug: z.string().min(1),

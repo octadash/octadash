@@ -1,13 +1,7 @@
 'use server'
 
 import { encryptSecret } from '@octadash/core'
-import {
-  getConnection,
-  listProjects,
-  markConnection,
-  saveFixedCost,
-  updateConnection,
-} from '@octadash/db'
+import { getConnection, markConnection, saveFixedCost, updateConnection } from '@octadash/db'
 import { costProvider } from '@octadash/integrations'
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
@@ -18,6 +12,7 @@ import { accountGroup, applyAccountParts, removeAccount } from '@/server/account
 import { audit } from '@/server/audit-panel'
 import { services } from '@/server/context'
 import { requireManager } from '@/server/session'
+import { listProjects } from '@/server/visible'
 
 const text = (value: FormDataEntryValue | null) => (typeof value === 'string' ? value.trim() : '')
 
