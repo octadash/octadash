@@ -37,7 +37,8 @@ How long data is kept is your choice per product (**Product settings** >
 
 The page script uses no cookies and never stores the visitor's IP address: a
 visitor id is a hash that changes every day. Person ids and e-mails sent in
-events are kept only as hashes. Details in [Traffic](/send-data/traffic) and
+events are kept only as hashes, unless you turn on person profiles for a
+product (off by default; e-mails and documents stay out even then). Details in [Traffic](/send-data/traffic) and
 [Product usage](/send-data/product-usage). You decide what your products send
 and you answer to your users for it.
 
@@ -58,6 +59,7 @@ of the [MCP server](/use/mcp).
 In that product, Octadash then deletes:
 
 - their events (page views and product events), found by the id's hash;
+- their person profile, when the product keeps one;
 - their errors, by the id or, when it looked like an e-mail, its hash;
 - what was kept as it arrived where the id's hash appears;
 - logs, traces and metrics with an attribute that names a person

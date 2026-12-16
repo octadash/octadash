@@ -411,7 +411,8 @@
         "security_high": "New high security problems",
         "security_medium": "New medium security problems",
         "security_low": "New low security problems",
-        "manual": "Opened by hand: “{name}”"
+        "manual": "Opened by hand: “{name}”",
+        "people_inactive": "People going inactive"
       },
       "more": "{count, plural, one {# more on the product page} other {# more on the product page}}",
       "deploy": "Deploy of {name} went live at {at}"
@@ -976,7 +977,11 @@
       "errors": "At least",
       "errorsUnit": "errors after the deploy",
       "watch": "Watch",
-      "watchUnit": "min after each deploy"
+      "watchUnit": "min after each deploy",
+      "rise": "Above usual",
+      "riseUnit": "% over the weekly average of the 4 weeks before",
+      "people": "At least",
+      "peopleUnit": "people going inactive in 7 days"
     },
     "allChannels": "All channels",
     "noChannels": "No channels yet. Without one, the emergency shows only in the panel.",
@@ -1113,6 +1118,11 @@
         "body": "The daily security checks found a low problem on a product, or one came back after it was fixed. Off by default.",
         "info": "One rule per severity. Low problems are things like no nosniff, a cookie without SameSite. Only new problems, and ones that came back, open it; problems found before stay in Security without a message. While it is open, more problems of this severity join it. It ends when all of them were fixed or accepted as a risk. Domain expiry has its own rule, under Uptime.",
         "note": "Nothing to set: the checks run once a day, and each finding's severity is fixed by the check."
+      },
+      "people_inactive": {
+        "title": "People going inactive",
+        "body": "A signal, no message: more people of a product went inactive in the last 7 days than in a usual week.",
+        "info": "A person goes inactive after the product's inactive days (14 by default, in Product usage setup) without any event. Compares the last 7 days with the weekly average of the 4 weeks before, and only people your app identifies with distinct_id count. Checked once a day; it closes when the week falls back within. Turn it into an emergency to get a message."
       }
     },
     "legend": "Levels",
@@ -1545,7 +1555,8 @@
       "security_high": "{product} · {count, plural, one {# new high security problem} other {# new high security problems}}",
       "security_medium": "{product} · {count, plural, one {# new medium security problem} other {# new medium security problems}}",
       "security_low": "{product} · {count, plural, one {# new low security problem} other {# new low security problems}}",
-      "manual": "{product} · {name}"
+      "manual": "{product} · {name}",
+      "people_inactive": "{product} · people going inactive"
     },
     "httpStatus": "HTTP {code}",
     "summary": {
@@ -1574,7 +1585,8 @@
       "deployErrors": "{after, plural, one {# error} other {# errors}} in the {minutes} min after the deploy of {name} went live, {before, number} in the {minutes} min before{fresh, plural, =0 {} one {; # issue seen for the first time} other {; # issues seen for the first time}}. The deploy may have brought them. It closes when errors fall back, when a later deploy goes live, or after a day.",
       "serviceSilentFixed": "Nothing from {service} since {time}: no log, trace or metric, and it is set to tell after {minutes} min without data. It closes on its own when it sends again.",
       "security": "The daily checks found {count, plural, one {this problem} other {these problems}}. It closes on its own when each one is fixed (the next check sees it) or accepted as a risk in Security.",
-      "manual": "{by} opened it by hand. It only ends when someone closes it."
+      "manual": "{by} opened it by hand. It only ends when someone closes it.",
+      "peopleInactive": "{count} people went {days} days without using the product in the last 7 days; about {expected} a week is usual."
     },
     "onIt": "{name} is on it · since {time}",
     "nobody": "Nobody on it yet",
@@ -1690,7 +1702,8 @@
       "security_high": "{product} · new high security problems handled",
       "security_medium": "{product} · new medium security problems handled",
       "security_low": "{product} · new low security problems handled",
-      "manual": "{product} · {name}"
+      "manual": "{product} · {name}",
+      "people_inactive": "{product} · people going inactive"
     },
     "spike": {
       "title": "Issues behind the spike",
@@ -1747,7 +1760,8 @@
       "security_high": "{product}: {count, plural, one {# new high security problem} other {# new high security problems}}",
       "security_medium": "{product}: {count, plural, one {# new medium security problem} other {# new medium security problems}}",
       "security_low": "{product}: {count, plural, one {# new low security problem} other {# new low security problems}}",
-      "manual": "{product}: {name}"
+      "manual": "{product}: {name}",
+      "people_inactive": "{product}: people going inactive"
     },
     "short": {
       "monitor_down": "{product} down",
@@ -1774,7 +1788,8 @@
       "security_high": "{product} security",
       "security_medium": "{product} security",
       "security_low": "{product} security",
-      "manual": "{product} {name}"
+      "manual": "{product} {name}",
+      "people_inactive": "{product} people going inactive"
     },
     "detail": {
       "monitor_down": "Monitor “{name}”: {reason}",
@@ -1801,7 +1816,8 @@
       "security_high": "{count, plural, one {# high problem} other {# high problems}} found by the security checks",
       "security_medium": "{count, plural, one {# medium problem} other {# medium problems}} found by the security checks",
       "security_low": "{count, plural, one {# low problem} other {# low problems}} found by the security checks",
-      "manual": "Opened by {by}"
+      "manual": "Opened by {by}",
+      "people_inactive": "{count} in 7 days, about {expected} usual"
     },
     "detailNoReason": {
       "monitor_down": "Monitor “{name}” is not answering",
@@ -1828,7 +1844,8 @@
       "security_high": "{count, plural, one {# high problem} other {# high problems}} found by the security checks",
       "security_medium": "{count, plural, one {# medium problem} other {# medium problems}} found by the security checks",
       "security_low": "{count, plural, one {# low problem} other {# low problems}} found by the security checks",
-      "manual": "Opened by {by}"
+      "manual": "Opened by {by}",
+      "people_inactive": "{count} in 7 days, about {expected} usual"
     },
     "kind": {
       "monitor_down": "Down",
@@ -1855,7 +1872,8 @@
       "security_high": "Security, high",
       "security_medium": "Security, medium",
       "security_low": "Security, low",
-      "manual": "Opened by hand"
+      "manual": "Opened by hand",
+      "people_inactive": "People going inactive"
     },
     "count": "{count, plural, one {# emergency} other {# emergencies}}",
     "countProducts": "{count} emergencies on {products} products",
@@ -1927,7 +1945,8 @@
     "containerBack": "{product}: {name} is running again",
     "deployBack": "{product}: {name} deployed",
     "deployErrorsBack": "{product}: errors back to normal after the deploy of {name}",
-    "securityHandled": "{product}: security problems handled"
+    "securityHandled": "{product}: security problems handled",
+    "inactiveBack": "People going inactive are back to usual on {product}"
   },
   "traffic": {
     "title": "Traffic",
@@ -2921,6 +2940,19 @@
       "none": "No action says where it came from yet. Send client (web, ios, android, api...) with each event to split Product usage by it.",
       "docs": "How to send client",
       "inferred": "{count} worked out"
+    },
+    "people": "People",
+    "lifecycle": "Activation and inactive",
+    "segments": {
+      "label": "Segment",
+      "title": "Segments",
+      "info": "A segment is a group of people of this product, by what they did (did an event some times in the last days, or did not) or by a property of their profile. Choosing one shows the numbers, events, funnels and who comes back for its people only.",
+      "infoLabel": "About segments",
+      "none": "Look only at a group of people, like those who exported a report this month or are on the pro plan.",
+      "create": "Create a segment",
+      "everyone": "Everyone",
+      "manage": "Manage segments",
+      "showing": "Showing only the people of {name}: numbers, events, funnels and who comes back."
     }
   },
   "usageEvent": {
@@ -3055,6 +3087,36 @@
       "saved": "Saved.",
       "currentKnown": "Sign-ups are the usual names (signed_up, signup...).",
       "currentOwn": "Sign-ups are the event {event}."
+    },
+    "people": {
+      "title": "People",
+      "hint": "Keep what your app says about each person and see their timeline: events, errors and payments.",
+      "open": "See people",
+      "switch": "Keep person profiles",
+      "switchBody": "Off by default. On, Octadash keeps the properties your app sends with $set and $set_once and lists each person by the id your app uses. E-mail, phone, CPF, CNPJ, password and address are still left out.",
+      "infoLabel": "What person profiles keep",
+      "info": "Off, Octadash keeps only a hash of each person's id, so it counts people without knowing who they are. On, it also keeps the id your app sends (unless it looks like an e-mail or a document) and the properties set with $set (newest wins) and $set_once (first wins), such as plan or company. Deleting a person's data by id removes the profile too.",
+      "offTitle": "Stop keeping person profiles?",
+      "offBody": "The profiles kept for this product are deleted, and from now on only a hash of each person's id is kept. Events, errors and payments stay.",
+      "keep": "Keep them",
+      "turnOff": "Turn off and delete"
+    },
+    "activation": {
+      "title": "Activation and inactive people",
+      "hint": "The event that means a new person got value, and how many days without any event make someone inactive.",
+      "info": "Activation counts the people who signed up and did this event within 7 days, and how long it took. Inactive counts people who stopped sending any event for the number of days below. The \"People going inactive\" signal reads the same number.",
+      "infoLabel": "About activation",
+      "open": "See activation and inactive people",
+      "label": "Activation event",
+      "noEvent": "None yet",
+      "new": "Or type an event not seen yet",
+      "newHint": "Exactly as the app sends it, for example project_created.",
+      "days": "Days without any event to count as inactive",
+      "daysHint": "Between 1 and 90. Pick about twice the time a regular person takes between visits.",
+      "save": "Save",
+      "saved": "Saved.",
+      "current": "Activation event: {event}. Inactive after {days} days without any event.",
+      "none": "No activation event chosen. Inactive after {days} days without any event."
     }
   },
   "logsArea": {
@@ -4652,7 +4714,10 @@
       "enabledBody": "Off keeps the alert without counting. Turning it on or saving a change starts it again from now.",
       "delete": "Delete",
       "cancel": "Cancel",
-      "save": "Save"
+      "save": "Save",
+      "segment": "People",
+      "segmentInfo": "Count only the events of the people of one segment of this product. An alert for every product watches everyone.",
+      "segmentEveryone": "Everyone"
     },
     "errors": {
       "notFound": "This product or alert no longer exists.",
@@ -4662,7 +4727,8 @@
       "window": "Pick a window of up to a day.",
       "measure": "Write the property to add up.",
       "filter": "“more than” and “less than” need a number."
-    }
+    },
+    "onlySegment": "Only {name}"
   },
   "metricsArea": {
     "title": "Metrics",
@@ -7190,5 +7256,165 @@
     "linkedTook": "Linked, and you took {count, plural, one {the emergency} other {the # emergencies}}. You can close this page.",
     "linkedClosed": "Linked, and {count, plural, one {the emergency is closed} other {the # emergencies are closed}}. You can close this page.",
     "linkedNotYours": "Linked. That emergency is of a product you don’t see, so nothing was pressed. You can close this page."
+  },
+  "people": {
+    "title": "People",
+    "person": "Person",
+    "back": "Product usage",
+    "intro": "Who uses {product}, by the id your app sends, last seen first.",
+    "infoLabel": "Where people come from",
+    "info": "A person shows up when your app sends an event with their id (distinct_id), or sets properties about them with $set or $set_once (posthog.identify and posthog.setPersonProperties do). Searching finds an exact id even when only its hash was kept.",
+    "search": "Search",
+    "searchHint": "Id, name or a property value",
+    "caption": "People of {product}",
+    "columns": {
+      "person": "Person",
+      "id": "Id in your app",
+      "first": "First seen",
+      "last": "Last seen",
+      "property": "Property",
+      "value": "Value"
+    },
+    "anonymous": "Person {id}…",
+    "hidden": "not kept (looks like an e-mail or a document)",
+    "off": {
+      "title": "Person profiles are off",
+      "body": "This product keeps only a hash of each person's id. Turn profiles on to list people by your app's id, keep what your app sets about them and see each one's timeline.",
+      "turnOn": "Turn on in setup",
+      "askAdmin": "An owner or admin can turn them on in Product usage setup."
+    },
+    "none": {
+      "title": "Nobody yet",
+      "body": "People appear as your app sends events with their id, or sets properties with $set. Profiles start when they were turned on: earlier events are not read again.",
+      "searchTitle": "Nobody matches \"{q}\"",
+      "searchBody": "Search by the exact id your app uses, part of it, or part of a property value."
+    },
+    "seen": "First seen {first} · last seen {last}",
+    "properties": "Properties",
+    "noProperties": "Your app has not set properties about this person yet. Send them with $set or $set_once.",
+    "timeline": "Timeline",
+    "timelineHint": "The latest 100 events, errors and payments, newest first. Payments are matched by the $customer your events name, or by this person's id.",
+    "noTimeline": "Nothing kept for this person in the product's retention.",
+    "kinds": {
+      "event": "Event",
+      "error": "Error",
+      "payment": "Payment"
+    }
+  },
+  "lifecycle": {
+    "title": "Activation and inactive people",
+    "back": "Product usage",
+    "info": "Built from the events the app sends, counted by the id the app gives each person. Without person profiles Octadash only keeps a hash of that id, so it counts people but cannot say who they are.",
+    "infoLabel": "About this page",
+    "intro": "How new people in {product} get to value, which events people use, and who stopped coming or came back, in the last {days} days.",
+    "period": "Period",
+    "lastDays": "Last {days} days",
+    "minutes": "{n, plural, one {# minute} other {# minutes}}",
+    "hours": "{n, plural, one {# hour} other {# hours}}",
+    "daysCount": "{n, plural, one {# day} other {# days}}",
+    "activation": {
+      "title": "Activation",
+      "info": "Of the people who signed up in the period (up to 7 days ago, so each had 7 days), the share who did the activation event within 7 days after signing up.",
+      "infoLabel": "About activation",
+      "none": "Choose the event that means a new person got value (created a project, sent the first message) to see how many get there.",
+      "choose": "Choose the activation event",
+      "noSignups": "No sign-ups in this period had 7 days to do {event} yet. Check that the sign-up event is set.",
+      "summary": "{activated} of {signedUp} people who signed up did {event} within 7 days.",
+      "median": "Half of them got there in {took} or less.",
+      "noMedian": "Nobody got there yet."
+    },
+    "moves": {
+      "title": "Inactive and back",
+      "info": "Inactive: a person who went {days} days without any event during the period and has not come back. Back: a person who returned after at least {days} days away.",
+      "infoLabel": "About inactive people",
+      "inactive": "went {days} days without any event and did not come back",
+      "reactivated": "came back after a long time away",
+      "change": "Change the number of days"
+    },
+    "adoption": {
+      "title": "Key event adoption",
+      "info": "Of the people active in the period, the share who did each key event at least once.",
+      "infoLabel": "About adoption",
+      "active": "{people, plural, one {# active person} other {# active people}} in the period.",
+      "none": "Mark the events that matter as key events to see how many people use each one.",
+      "choose": "Choose key events",
+      "caption": "Key events of {product} and the share of active people who did each",
+      "event": "Event",
+      "people": "People",
+      "share": "Share of active people",
+      "shareOf": "Share of active people who did {event}"
+    },
+    "people": {
+      "inactive": "Went inactive",
+      "reactivated": "Came back",
+      "noneInactive": "Nobody went inactive in this period.",
+      "noneReactivated": "Nobody came back in this period.",
+      "anonymous": "Person {id}",
+      "off": "Turn on person profiles to see who went inactive and who came back.",
+      "turnOn": "Turn on person profiles"
+    }
+  },
+  "segments": {
+    "title": "Segments",
+    "back": "Product usage",
+    "info": "People are counted by the id your app sends for each person, so visitors it never identified are in no segment. A segment keeps its rule, not a list, so it is always up to date.",
+    "infoLabel": "About segments",
+    "intro": "Groups of people of {product}, to look only at them in Product usage, funnels, who comes back and event alerts.",
+    "caption": "Segments of {product}",
+    "columns": {
+      "name": "Name",
+      "rule": "Who is in it",
+      "people": "People now",
+      "actions": "Actions"
+    },
+    "unknown": "–",
+    "empty": {
+      "title": "No segments yet",
+      "body": "Create one by what people did (exported a report at least 3 times in the last 30 days, did not pay in the last 60) or by a property of their profile (plan is pro)."
+    },
+    "rules": {
+      "did": "{times, plural, one {Did {event} in the last {days} days} other {Did {event} at least # times in the last {days} days}}",
+      "did_not": "Did not do {event} in the last {days} days",
+      "is": "{property} is {value}",
+      "contains": "{property} contains {value}",
+      "set": "{property} is set"
+    },
+    "new": "New segment",
+    "newTitle": "New segment",
+    "editTitle": "Edit segment",
+    "edit": "Edit {name}",
+    "dialogIntro": "A name and who is in it. It counts the people your app identifies.",
+    "name": "Name",
+    "namePlaceholder": "Exported reports this month",
+    "kind": "Who is in it",
+    "kinds": {
+      "did": "People who did an event",
+      "did_not": "People who did not do an event",
+      "property": "People with a profile property",
+      "propertyOff": "People with a profile property (turn on person profiles)"
+    },
+    "event": "Event",
+    "eventHint": "Exactly as the app sends it.",
+    "times": "At least",
+    "timesHint": "Times",
+    "days": "In the last",
+    "daysHint": "Days, 1 to 180",
+    "property": "Property",
+    "propertyHint": "As the app sets it with $set or $set_once.",
+    "op": "Condition",
+    "ops": {
+      "is": "is",
+      "contains": "contains",
+      "set": "is set (any value)"
+    },
+    "value": "Value",
+    "delete": "Delete",
+    "cancel": "Cancel",
+    "save": "Save",
+    "create": "Create segment",
+    "notFound": "That product or segment is gone. Reload the page.",
+    "checkFields": "Check the name and the rule.",
+    "profilesOff": "Segments by a profile property need person profiles on.",
+    "profilesTurnOn": "Turn on person profiles"
   }
 }

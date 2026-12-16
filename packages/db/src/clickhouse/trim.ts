@@ -9,17 +9,18 @@ import type { ClickHouseClient } from '@clickhouse/client'
  */
 export async function trimRetention(
   client: ClickHouseClient,
-  table: 'errors' | 'events',
+  table: 'errors' | 'events' | 'person_updates',
   orgId: string,
   projectId: string,
   days: number,
 ) {
   const query_params = { org: orgId, project: projectId, days }
+  const time = table === 'person_updates' ? 'at' : 'timestamp'
   await client.command({
     query: `
       ALTER TABLE ${table} DELETE
       WHERE org_id = {org:UUID} AND project_id = {project:UUID}
-        AND timestamp < now() - toIntervalDay({days:UInt16})`,
+        AND ${time} < now() - toIntervalDay({days:UInt16})`,
     query_params,
   })
   await client.command({

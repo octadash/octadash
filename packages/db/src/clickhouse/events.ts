@@ -60,11 +60,13 @@ export async function insertEvents(client: ClickHouseClient, rows: EventRow[], t
  * Shortens what a product keeps of its events, which Traffic and Product
  * usage read (see `trimRetention`).
  */
-export function trimEvents(
+export async function trimEvents(
   client: ClickHouseClient,
   orgId: string,
   projectId: string,
   days: number,
 ) {
-  return trimRetention(client, 'events', orgId, projectId, days)
+  // Person profiles follow the events they came with.
+  await trimRetention(client, 'events', orgId, projectId, days)
+  await trimRetention(client, 'person_updates', orgId, projectId, days)
 }

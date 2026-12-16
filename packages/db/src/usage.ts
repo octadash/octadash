@@ -193,3 +193,42 @@ export async function deleteFunnel(db: Db, orgId: string, id: string): Promise<b
     .executeTakeFirst()
   return result.numDeletedRows > 0n
 }
+
+/** Turns person profiles on or off in one product. */
+export async function setPersonProfiles(
+  db: Db,
+  orgId: string,
+  projectId: string,
+  on: boolean,
+): Promise<void> {
+  await db
+    .updateTable('project')
+    .set({ person_profiles: on, updated_at: new Date() })
+    .where('org_id', '=', orgId)
+    .where('id', '=', projectId)
+    .execute()
+}
+
+/** Days without an event that make a person inactive, unless the product chose others. */
+export const DEFAULT_INACTIVE_DAYS = 14
+
+/** The activation event (null: none) and the days that make a person inactive, in one product. */
+export async function setActivation(
+  db: Db,
+  orgId: string,
+  projectId: string,
+  input: { event?: string | null; inactiveDays?: number },
+): Promise<void> {
+  const set: { activation_event?: string | null; inactive_days?: number; updated_at: Date } = {
+    updated_at: new Date(),
+  }
+  if (input.event !== undefined) set.activation_event = input.event
+  if (input.inactiveDays !== undefined)
+    set.inactive_days = Math.min(90, Math.max(1, Math.round(input.inactiveDays)))
+  await db
+    .updateTable('project')
+    .set(set)
+    .where('org_id', '=', orgId)
+    .where('id', '=', projectId)
+    .execute()
+}
