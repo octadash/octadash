@@ -8,7 +8,7 @@ import type { ClickHouseMigration } from '../migrate'
  * gateway sends them again or the connection is read again.
  */
 export const migration: ClickHouseMigration = {
-  name: '0026_disputes_and_trials',
+  name: '0027_disputes_and_trials',
   statements: [
     `ALTER TABLE payments ADD COLUMN IF NOT EXISTS dispute LowCardinality(String) DEFAULT ''`,
     `ALTER TABLE subscriptions ADD COLUMN IF NOT EXISTS trial_end Nullable(DateTime64(3, 'UTC'))`,

@@ -5,6 +5,8 @@ const FAIL_PREFIX = 'octadash:hbf:'
 /** What the job sent with its ping (its output), next to the ping's time. */
 const OUTPUT_PREFIX = 'octadash:hbo:'
 const FAIL_OUTPUT_PREFIX = 'octadash:hbfo:'
+/** When the job last called /start: the run's start, so a ping after it gives how long it took. */
+const START_PREFIX = 'octadash:hbs:'
 /** A ping older than this is gone; no monitor waits longer than a day plus its grace. */
 const TTL_SECONDS = 3 * 24 * 3600
 
@@ -19,6 +21,9 @@ export interface HeartbeatStore {
   /** The job called /fail: it ran and reports it failed. */
   recordFailure(monitorId: string, at: number, output?: string): Promise<void>
   readFailures(monitorIds: string[]): Promise<Map<string, number>>
+  /** The job called /start: a run began. */
+  recordStart(monitorId: string, at: number): Promise<void>
+  readStarts(monitorIds: string[]): Promise<Map<string, number>>
   /** The output sent with the last ping or failure, and the time it came with. */
   readOutputs(monitorIds: string[], failed: boolean): Promise<Map<string, HeartbeatOutput>>
 }
@@ -75,6 +80,14 @@ export class ValkeyHeartbeats implements HeartbeatStore {
     return this.readAll(FAIL_PREFIX, monitorIds)
   }
 
+  async recordStart(monitorId: string, at: number) {
+    await this.redis.set(START_PREFIX + monitorId, String(at), 'EX', TTL_SECONDS)
+  }
+
+  readStarts(monitorIds: string[]) {
+    return this.readAll(START_PREFIX, monitorIds)
+  }
+
   private async readAll(prefix: string, monitorIds: string[]) {
     const pings = new Map<string, number>()
     if (monitorIds.length === 0) return pings
@@ -91,6 +104,7 @@ export class ValkeyHeartbeats implements HeartbeatStore {
 export class MemoryHeartbeats implements HeartbeatStore {
   readonly pings = new Map<string, number>()
   readonly failures = new Map<string, number>()
+  readonly starts = new Map<string, number>()
   readonly outputs = new Map<string, HeartbeatOutput & { failed: boolean }>()
 
   async record(monitorId: string, at: number, output?: string) {
@@ -118,6 +132,14 @@ export class MemoryHeartbeats implements HeartbeatStore {
 
   async readFailures(monitorIds: string[]) {
     return pick(this.failures, monitorIds)
+  }
+
+  async recordStart(monitorId: string, at: number) {
+    this.starts.set(monitorId, at)
+  }
+
+  async readStarts(monitorIds: string[]) {
+    return pick(this.starts, monitorIds)
   }
 }
 

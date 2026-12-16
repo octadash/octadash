@@ -69,6 +69,30 @@ Deleting one (owners and admins) removes it from every page, history included.
 Nothing is published on its own: an emergency never writes to a status page.
 You decide what customers read.
 
+## E-mail subscribers
+
+Visitors can subscribe at the end of a published page to get an e-mail when an
+incident gets an update or a maintenance window is scheduled. Turn it on in the
+page's **E-mail subscribers** card: choose under **Send with** one of your
+[email channels](/use/uptime#channels) (SMTP or Resend). The e-mails go from
+that channel's account and sender, in the page's language. **Off** hides the
+form and sends nothing.
+
+- A visitor types an e-mail and picks **Every system** or only some. Nothing
+  else reaches them until they open the link in the confirmation e-mail and
+  press **Confirm**. Addresses not confirmed in 7 days are deleted.
+- Each e-mail has an unsubscribe link and the one-click header mail apps use,
+  so **Unsubscribe** in Gmail or Apple Mail works too.
+- An incident update goes to those who follow a system it affects (all of the
+  page's subscribers when it names none). A new maintenance window goes to
+  those who follow a system it covers. Editing a window sends nothing.
+- The card counts confirmed and waiting subscribers and lists them, so you
+  can remove one (owners and admins).
+
+The form answers the same for a new, waiting or confirmed address, and it is
+limited per visitor and per page, so it cannot be used to find out who
+subscribed or to flood an inbox.
+
 ## Your own domain
 
 A page can answer on a domain of yours, such as `status.example.com`. The DNS
@@ -88,6 +112,8 @@ domain.
 
 The [MCP](/use/mcp) and the [API](/use/api) do the same: `list_status_pages`,
 `save_status_page` (create, change, choose systems, publish),
-`delete_status_page`, `post_status_update` (write an incident or an update)
-and `delete_status_incident`. Pages need **Monitors**; incidents need
-**Alerts: write**.
+`delete_status_page`, `post_status_update` (write an incident or an update),
+`delete_status_incident`, `list_status_subscribers` and
+`delete_status_subscriber`. `save_status_page` takes `emailChannel` to turn
+subscriptions on (a channel's id or name) or off (empty). Pages and
+subscribers need **Monitors**; incidents need **Alerts: write**.

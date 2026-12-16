@@ -21,7 +21,7 @@ export interface PaymentRow {
   subscription_id: string
   at: string
   failure: string
-  /** A chargeback: open, won, lost, or '' (ClickHouse migration 0026). */
+  /** A chargeback: open, won, lost, or '' (ClickHouse migration 0027). */
   dispute?: string
   updated_at: string
 }
@@ -40,7 +40,7 @@ export interface SubscriptionRow {
   canceled_at: string | null
   /** voluntary, involuntary, or empty when not known. */
   end_reason?: string
-  /** When the free trial ends or ended; null without one (ClickHouse migration 0026). */
+  /** When the free trial ends or ended; null without one (ClickHouse migration 0027). */
   trial_end?: string | null
   updated_at: string
 }
