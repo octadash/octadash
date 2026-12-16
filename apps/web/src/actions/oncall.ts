@@ -25,6 +25,7 @@ import {
   canOperate,
   requireManager,
   requireOrg,
+  requireTwoStepDone,
   requireWholeOrg,
 } from '@/server/session'
 
@@ -175,7 +176,7 @@ export async function deletePolicyAction(_: FormState, formData: FormData): Prom
 
 /** A new private calendar link with the person's own turns; the old one stops. Shown once. */
 export async function newCalendarFeedAction(): Promise<{ url: string }> {
-  const { org, user } = await requireOrg()
+  const { org, user } = await requireTwoStepDone()
   const { db, env } = services()
   const token = await rotateCalendarFeed(db, org.id, user.id)
   await audit('make_calendar_link')

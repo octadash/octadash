@@ -141,7 +141,8 @@
       "groupCountOther": "# products",
       "none": "No products or groups yet. Create a product first.",
       "everyProduct": "All products",
-      "nothing": "No product (the ones chosen were deleted)"
+      "nothing": "No product (the ones chosen were deleted)",
+      "others": "Other products"
     },
     "twoStepColumn": "Two-step",
     "twoStepOff": "Off",
@@ -7856,6 +7857,7 @@
     }
   },
   "chatButtons": {
+    "twoStep": "Your organization requires two-step sign-in. Turn it on in the panel, then press again.",
     "take": "I’m on it",
     "resolve": "Resolved",
     "open": "Open in Octadash",
@@ -7871,6 +7873,7 @@
     "notYours": "Those emergencies are of products you don’t see in Octadash."
   },
   "chatLink": {
+    "twoStep": "Turn on two-step sign-in first: your organization requires it. Then open the link again.",
     "pageTitle": "Link your chat account",
     "problemTitle": "This link no longer works",
     "expired": "Links from a chat work for 30 minutes. Press the button in the chat again to get a new one.",

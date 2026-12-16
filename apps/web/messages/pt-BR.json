@@ -141,7 +141,8 @@
       "groupCountOther": "# produtos",
       "none": "Ainda não há produtos nem grupos. Crie um produto primeiro.",
       "everyProduct": "Todos os produtos",
-      "nothing": "Nenhum produto (os escolhidos foram apagados)"
+      "nothing": "Nenhum produto (os escolhidos foram apagados)",
+      "others": "Outros produtos"
     },
     "twoStepColumn": "Duas etapas",
     "twoStepOff": "Desligado",
@@ -7856,6 +7857,7 @@
     }
   },
   "chatButtons": {
+    "twoStep": "Sua organização exige login em duas etapas. Ligue no painel e aperte de novo.",
     "take": "Estou cuidando",
     "resolve": "Resolvido",
     "open": "Abrir no Octadash",
@@ -7871,6 +7873,7 @@
     "notYours": "Essas emergências são de produtos que você não vê no Octadash."
   },
   "chatLink": {
+    "twoStep": "Ligue o login em duas etapas primeiro: sua organização exige. Depois abra o link de novo.",
     "pageTitle": "Ligar sua conta do chat",
     "problemTitle": "Este link não funciona mais",
     "expired": "Links que vêm do chat valem por 30 minutos. Aperte o botão no chat de novo para receber outro.",

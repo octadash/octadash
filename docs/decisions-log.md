@@ -2355,6 +2355,13 @@ product, named by the app with `$customer`.
   `cross-spawn` and `minimatch`); updated in the lockfile.
 - **Logs**: pino redacts a list of secret field names at the top and one level
   down, plus `headers.authorization` and `headers.cookie`.
+- **Review of the night's merges** (16/12, every PR since 00h São Paulo):
+  a limited member's Members page carried every product's name in the page
+  data; it now holds only theirs, the rest reads "Other products", and only
+  managers get the choices. Required two-step sign-in now also stops chat
+  buttons, chat linking, the on-call calendar link and changes to one's own
+  channels and alerts, like tokens. Opening an incident and proving a domain
+  from the panel are audited, as from the MCP server.
 
 ## Saved charts (2026-12-16)
 

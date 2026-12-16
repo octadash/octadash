@@ -18,7 +18,7 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { services } from '@/server/context'
 import { inviteChannelOf } from '@/server/invitations'
-import { canManage, isOwner, requireOrg } from '@/server/session'
+import { canManage, isOwner, requireOrg, sees } from '@/server/session'
 import { type SignInStrength, signInStrength } from '@/server/two-step'
 
 function roleOf(role: string | null): Role {
@@ -37,11 +37,13 @@ function seesText(
   names: Map<string, string>,
   all: string,
   none: string,
+  /** For someone who doesn't see every product: what stands for the ones they don't see. */
+  hidden: string | null,
 ) {
   if (role === 'owner' || role === 'admin' || !access) return all
-  const shown = [...access.groupIds, ...access.projectIds]
-    .map((id) => names.get(id))
-    .filter((name): name is string => !!name)
+  const ids = [...access.groupIds, ...access.projectIds]
+  const shown = ids.map((id) => names.get(id)).filter((name): name is string => !!name)
+  if (hidden && shown.length < ids.length) shown.push(hidden)
   return shown.length > 0 ? shown.join(', ') : none
 }
 
@@ -62,7 +64,7 @@ function since(locale: string, at: Date, now: Date, nowText: string) {
  * they last did, and the invitations still open.
  */
 export default async function MembersPage() {
-  const { org, user } = await requireOrg()
+  const { org, user, access } = await requireOrg()
   const { db, env } = services()
   const [
     members,
@@ -101,14 +103,22 @@ export default async function MembersPage() {
             : s.socialOnly
               ? t('twoStepSocial')
               : t('twoStepOff')
+  // Someone limited to some products reads only the names of those: never the
+  // other products or groups, nor anyone's limits (only managers edit them).
+  const shownProjects = projects.filter((p) => sees(access, p.id))
+  const shownGroups = groups.filter(
+    (g) => access === null || g.project_ids.some((id) => access.includes(id)),
+  )
   const names = new Map([
-    ...projects.map((p) => [p.id, p.name] as const),
-    ...groups.map((g) => [g.id, g.name] as const),
+    ...shownProjects.map((p) => [p.id, p.name] as const),
+    ...shownGroups.map((g) => [g.id, g.name] as const),
   ])
-  const choices = {
-    products: projects.map((p) => ({ id: p.id, name: p.name })),
-    groups: groups.map((g) => ({ id: g.id, name: g.name, count: g.project_ids.length })),
-  }
+  const choices = manager
+    ? {
+        products: projects.map((p) => ({ id: p.id, name: p.name })),
+        groups: groups.map((g) => ({ id: g.id, name: g.name, count: g.project_ids.length })),
+      }
+    : { products: [], groups: [] }
   const accessLabels = {
     legend: t('access.legend'),
     all: t('access.all'),
@@ -170,11 +180,14 @@ export default async function MembersPage() {
             names,
             t('access.everyProduct'),
             t('access.nothing'),
+            access === null ? null : t('access.others'),
           ),
-          access: {
-            projectIds: limits.get(m.userId)?.projectIds ?? null,
-            groupIds: limits.get(m.userId)?.groupIds ?? [],
-          },
+          access: manager
+            ? {
+                projectIds: limits.get(m.userId)?.projectIds ?? null,
+                groupIds: limits.get(m.userId)?.groupIds ?? [],
+              }
+            : { projectIds: null, groupIds: [] },
           twoStep: twoStepText(strength.get(m.userId)),
           canReset:
             isOwner(org.role) &&
@@ -259,6 +272,7 @@ export default async function MembersPage() {
                       names,
                       t('access.everyProduct'),
                       t('access.nothing'),
+                      access === null ? null : t('access.others'),
                     )}
                   </span>
                   <span
