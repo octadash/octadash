@@ -25,6 +25,7 @@ export const AUDIT_ITEMS = [
   'status',
   'deploy',
   'account',
+  'oncall',
 ] as const
 export type AuditItem = (typeof AUDIT_ITEMS)[number]
 
@@ -122,6 +123,16 @@ export const AUDIT_ACTIONS = {
   take_emergencies: ['emergency', 'take'],
   add_emergency_note: ['emergency', 'note'],
   close_emergency: ['emergency', 'close'],
+  open_incident: ['emergency', 'create'],
+  // On call
+  save_schedule: ['oncall', 'change'],
+  delete_schedule: ['oncall', 'delete'],
+  add_override: ['oncall', 'create'],
+  delete_override: ['oncall', 'delete'],
+  save_escalation_policy: ['oncall', 'change'],
+  delete_escalation_policy: ['oncall', 'delete'],
+  make_calendar_link: ['account', 'rotate'],
+  stop_calendar_link: ['account', 'stop'],
   update_issue: ['issue', 'change'],
   add_comment: ['comment', 'create'],
   delete_comment: ['comment', 'delete'],
