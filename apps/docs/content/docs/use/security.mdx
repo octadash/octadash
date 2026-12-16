@@ -9,7 +9,8 @@ finds. A problem (a **finding**) is not up or down: it stays on the list until
 it is fixed or someone accepts the risk.
 
 The checks are passive: they make only the requests a visitor would make (one
-page load, a DNS lookup, a question to the domain's registry). They never send
+page load, a few TLS handshakes, a DNS lookup, a question to the domain's
+registry). They never send
 traffic to your database, never try addresses that were not monitored, and
 never scan ports or look for exposed files.
 
@@ -27,12 +28,24 @@ never scan ports or look for exposed files.
 | SPF missing, more than one, or ending in `+all` | the DNS of the domain | high |
 | DMARC missing (high) or only reporting with `p=none` (medium) | `_dmarc.` of the domain | high or medium |
 | Domain registration expiring in 30 days or fewer (critical in 7) | the registry, through RDAP | high or critical |
+| TLS 1.0 or 1.1 still accepted | each server on https | medium |
+| Weak ciphers: anonymous ones (high), or none with forward secrecy (medium) | each server on https | high or medium |
+| Certificate key shorter than 2048 bits (RSA) or 224 bits (elliptic curve) | each server on https | high |
+| Certificate signed by the server itself, not an authority | each server on https | high |
+| Certificate sent without its intermediate certificates (incomplete chain) | each server on https | high |
 
 A health monitor (an API) is judged only on HSTS and its cookies: it renders
 nothing a browser could frame or run. The domain is the one a person registers
 (`app.example.com.br` → `example.com.br`); an address on a platform's shared
 domain (`my-app.vercel.app`) has only its headers checked, since its DNS and
 registration belong to the platform.
+
+TLS is read with the handshakes a browser could make: the one a current
+browser makes, one per old version, one offering only anonymous ciphers and,
+when the server has no TLS 1.3, one offering only ciphers with forward secrecy.
+Whatever this server's own TLS library cannot offer is not judged. An expired
+certificate, or one for another name, is left to Uptime, which already fails on
+it. A revoked certificate is not checked yet.
 
 Each finding explains what the problem means for the business and how to fix
 it, step by step, under **How to fix**.
@@ -70,6 +83,26 @@ on automatic renewal is renewed well before this, so an emergency means the
 renewal failed or is off. It closes on the next check after the registry
 shows the new date.
 
+## Alerts
+
+Besides Domain expiring, there is one rule per severity, in **Alert rules**
+under Security:
+
+| Rule | Seed |
+| ---- | ---- |
+| Security: new critical problems | emergency |
+| Security: new high problems | signal |
+| Security: new medium problems | signal |
+| Security: new low problems | off |
+
+Only new problems, and ones that came back, open it; what was already on the
+list before stays there without an alert. One product gets one emergency or
+signal per severity: while it is open, more problems of that severity join it,
+listed on its page with a link to Security. It ends when every one of them was
+fixed (the next check no longer finds it) or accepted as a risk, which ends it
+at once. Raise a rule to emergency to get a message, or turn it off, for the
+whole organization or one product.
+
 ## From an AI app
 
 The [MCP server](/use/mcp) has `security_findings` (what is open, accepted or
@@ -77,7 +110,6 @@ resolved, per product) and `accept_finding` (accept with a reason, or undo).
 
 ## What comes next
 
-Full TLS (old versions and weak ciphers), subdomains found in certificate
-transparency logs, orphan subdomains, and the active checks (exposed `.env` or
-`.git`, database ports open to the internet), these only on domains proven to
-be yours.
+Subdomains found in certificate transparency logs, orphan subdomains, revoked
+certificates, and the active checks (exposed `.env` or `.git`, database ports
+open to the internet), these only on domains proven to be yours.
