@@ -1,3 +1,4 @@
+import { formatMoney } from '@octadash/core/money'
 import { getOrganizationSettings } from '@octadash/db'
 import { coolifyStatus } from '@octadash/integrations'
 import { CheckIcon, CircleIcon, DiamondIcon, TriangleIcon, XIcon } from 'lucide-react'
@@ -120,8 +121,7 @@ export default async function EmergencyPage({
   const timeZone = settings.timeZone
   const time = new Intl.DateTimeFormat(locale, { timeStyle: 'short', timeZone })
   const day = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short', timeZone })
-  const usd = (cents: number) =>
-    new Intl.NumberFormat(locale, { style: 'currency', currency: 'USD' }).format(cents / 100)
+  const usd = (cents: number) => formatMoney(cents, 'USD', locale)
   const open = incident.resolved_at === null
   const name = typeof data.name === 'string' ? data.name : (incident.monitor_name ?? '')
   const reason = typeof data.reason === 'string' ? data.reason : null

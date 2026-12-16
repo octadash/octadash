@@ -563,9 +563,12 @@ export async function loadCosts(
 
   // The calls apps report count on the days no AI bill of the product covers
   // yet (a bill shows a day once the provider closes it), and only then: once
-  // the bill has the day, it is the total, so nothing counts twice.
+  // the bill has the day, it is the total, so nothing counts twice. Whether
+  // the bill gave the product a part is read as the division stood that day,
+  // the same division that landed the bill above.
   const billed = days.filter((row) => known.has(row.connectionId) && isAi(row.connectionId))
-  for (const row of unbilledCalls(aiDays, billed, shares)) {
+  const sharesOnDay = (connectionId: string, day: string) => divisionOn(connectionId, day).shares
+  for (const row of unbilledCalls(aiDays, billed, sharesOnDay)) {
     const value = convert(row.cost * 100, 'USD', row.day, true)
     if (value)
       landed.push({
