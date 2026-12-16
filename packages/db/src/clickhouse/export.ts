@@ -177,3 +177,110 @@ export async function exportWritten(
   })
   return result.stream
 }
+
+/**
+ * A backfill (migration 0090) sends the past of one kind oldest first by the
+ * kind's own time, from `from`, but only rows written up to `cap`: those
+ * written later the continuous export already sent.
+ */
+export interface BackfillScope {
+  orgId: string
+  kind: ExportKind
+  projectIds: string[] | null
+  /** Inclusive: the first time sent. */
+  from: string
+  /** Exclusive: the last time sent so far. */
+  after: string
+  /** Inclusive `inserted_at` limit. */
+  cap: string
+}
+
+function backfillWhere(time: string, projects: boolean) {
+  return `org_id = {org:UUID}
+        ${projects ? 'AND project_id IN {projects:Array(UUID)}' : ''}
+        AND inserted_at <= {cap:DateTime64(3, 'UTC')}
+        AND ${time} >= {from:DateTime64(3, 'UTC')}
+        AND ${time} > {after:DateTime64(3, 'UTC')}`
+}
+
+/**
+ * The times still to send, oldest first, with how many rows each holds, read
+ * one day at a time from the next row on so a long history is never grouped
+ * at once. Empty when nothing is left.
+ */
+export async function backfillGroups(
+  client: ClickHouseClient,
+  scope: BackfillScope,
+  limit = 10_000,
+): Promise<WrittenGroup[]> {
+  const { table, time } = EXPORT_KINDS[scope.kind]
+  const params = {
+    org: scope.orgId,
+    projects: scope.projectIds ?? [],
+    cap: scope.cap,
+    from: scope.from,
+    after: scope.after,
+    limit,
+  }
+  const next = await client.query({
+    query: `
+      SELECT toString(min(${time})) AS at, count() AS rows
+      FROM ${table}
+      WHERE ${backfillWhere(time, Boolean(scope.projectIds))}`,
+    query_params: params,
+    format: 'JSONEachRow',
+    clickhouse_settings: { output_format_json_quote_64bit_integers: 0 },
+  })
+  const [first] = await next.json<WrittenGroup>()
+  if (!first || first.rows === 0) return []
+  const result = await client.query({
+    query: `
+      SELECT toString(${time}) AS at, count() AS rows
+      FROM ${table}
+      WHERE ${backfillWhere(time, Boolean(scope.projectIds))}
+        AND ${time} < {start:DateTime64(3, 'UTC')} + INTERVAL 1 DAY
+      GROUP BY ${time}
+      ORDER BY ${time}
+      LIMIT {limit:UInt32}`,
+    query_params: { ...params, start: first.at },
+    format: 'JSONEachRow',
+    clickhouse_settings: { output_format_json_quote_64bit_integers: 0 },
+  })
+  return result.json<WrittenGroup>()
+}
+
+/** The rows of a backfill step, up to `upto` (inclusive), oldest first. */
+export async function exportBackfill(
+  client: ClickHouseClient,
+  scope: BackfillScope & {
+    upto: string
+    products: { id: string; slug: string }[]
+    format: ExportFormat
+  },
+): Promise<Readable> {
+  const { table, time } = EXPORT_KINDS[scope.kind]
+  const result = await client.exec({
+    query: selectRows(
+      table,
+      Boolean(scope.projectIds),
+      `inserted_at <= {cap:DateTime64(3, 'UTC')}
+        AND ${time} >= {from:DateTime64(3, 'UTC')}
+        AND ${time} > {after:DateTime64(3, 'UTC')}
+        AND ${time} <= {upto:DateTime64(3, 'UTC')}`,
+      time,
+      scope.format === 'csv',
+    ),
+    query_params: {
+      org: scope.orgId,
+      projects: scope.projectIds ?? [],
+      ids: scope.products.map((p) => p.id),
+      slugs: scope.products.map((p) => p.slug),
+      cap: scope.cap,
+      from: scope.from,
+      after: scope.after,
+      upto: scope.upto,
+    },
+    clickhouse_settings: OUTPUT_SETTINGS,
+  })
+  return result.stream
+}

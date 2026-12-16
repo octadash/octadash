@@ -179,6 +179,9 @@ interface Words {
   quietTogether: (count: number) => string
   quietWhich: (names: string[], all: boolean) => string
   quietBack: () => string
+  exportFailing: (name: string, backfill: boolean) => string
+  exportError: (error: string) => string
+  exportBack: (name: string) => string
   pageviewsDropped: (product: string, percent: number) => string
   pageviewsServer: (count: number, expected: number, server: 'spans' | 'logs') => string
   pageviewsBack: (product: string) => string
@@ -412,6 +415,11 @@ const words: Record<AlertLocale, Words> = {
     quietWhich: (n, all) =>
       `${n.join(', ')}. ${all ? 'Every product that sends steadily stopped: check the Octadash ingest and the network to it first.' : 'Look at what they share: the network to the ingest, a key rotated, an SDK update, a deploy of all of them.'}`,
     quietBack: () => 'Products are sending events again',
+    exportFailing: (n, b) =>
+      b ? `Sending past data to ${n} is failing` : `Continuous export to ${n} is failing`,
+    exportError: (e) =>
+      `${e} Each run tries again from where it stopped, so nothing is lost; see Settings, Export data.`,
+    exportBack: (n) => `Continuous export to ${n} is delivering again`,
     pageviewsDropped: (p, x) => `Page views dropped on ${p}: ${x}% under a usual day`,
     pageviewsServer: (c, e, s) =>
       `${c} in the last 24 hours, about ${e} expected, while the server ${s === 'spans' ? 'answered as many requests' : 'logged as much'} as usual. An ad blocker or a broken script, most likely.`,
@@ -689,6 +697,13 @@ const words: Record<AlertLocale, Words> = {
     quietWhich: (n, all) =>
       `${n.join(', ')}. ${all ? 'Todos os produtos que mandam sempre pararam: confira primeiro o ingest do Octadash e a rede até ele.' : 'Veja o que eles têm em comum: a rede até o ingest, uma chave trocada, uma atualização de SDK, um deploy de todos.'}`,
     quietBack: () => 'Os produtos voltaram a mandar eventos',
+    exportFailing: (n, b) =>
+      b
+        ? `O envio dos dados antigos para ${n} está falhando`
+        : `A exportação contínua para ${n} está falhando`,
+    exportError: (e) =>
+      `${e} Cada rodada tenta de novo de onde parou, então nada se perde; veja Configurações, Exportar dados.`,
+    exportBack: (n) => `A exportação contínua para ${n} voltou a entregar`,
     pageviewsDropped: (p, x) => `Visualizações caíram em ${p}: ${x}% abaixo de um dia normal`,
     pageviewsServer: (c, e, s) =>
       `${c} nas últimas 24 horas, cerca de ${e} esperadas, enquanto o servidor ${s === 'spans' ? 'atendeu as requisições de sempre' : 'registrou os logs de sempre'}. Provavelmente um bloqueador de anúncio ou o script quebrado.`,
@@ -940,6 +955,9 @@ interface IncidentData {
   type?: string
   value?: string
   culprit?: string
+  /** Export failing: the destination's error, and whether it is its backfill of past data. */
+  error?: string
+  backfill?: boolean
 }
 
 export type AlertEvent = 'open' | 'resolve'
@@ -1174,6 +1192,15 @@ export function describe(
       : {
           title: w.inactiveRose(incident.project_name, data.percent ?? 0),
           detail: w.inactiveCount(data.count ?? 0, data.expected ?? 0, data.days ?? 14),
+        }
+  }
+  if (incident.kind === 'export_failing') {
+    const destination = data.name ?? ''
+    return event === 'resolve'
+      ? { title: w.exportBack(destination), detail: '' }
+      : {
+          title: w.exportFailing(destination, data.backfill ?? false),
+          detail: w.exportError(data.error ?? ''),
         }
   }
   if (incident.kind === 'nps_dropped') {
@@ -1514,6 +1541,7 @@ const PRODUCT_KINDS = new Set<string>([
   'churn_involuntary',
   'login_failures',
   'products_quiet',
+  'export_failing',
   'security_critical',
   'security_high',
   'security_medium',

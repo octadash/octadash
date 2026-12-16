@@ -40,6 +40,7 @@ export const TITLE_KINDS = [
   'churn_involuntary',
   'login_failures',
   'products_quiet',
+  'export_failing',
   'security_critical',
   'security_high',
   'security_medium',

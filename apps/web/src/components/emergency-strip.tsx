@@ -119,6 +119,7 @@ const KIND_ICON: Record<StripKind, typeof ActivityIcon> = {
   churn_involuntary: WalletIcon,
   login_failures: ShieldAlertIcon,
   products_quiet: UnplugIcon,
+  export_failing: UnplugIcon,
   security_critical: ShieldAlertIcon,
   security_high: ShieldAlertIcon,
   security_medium: ShieldAlertIcon,

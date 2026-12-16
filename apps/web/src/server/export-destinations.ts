@@ -170,4 +170,32 @@ export function destinationState(destination: ExportDestination) {
   return 'sending' as const
 }
 
+/**
+ * The first moment a backfill sends: the start of a day (UTC) in the past,
+ * given as YYYY-MM-DD. Null when it is not a day, or not before today.
+ */
+export function backfillStart(day: string, now = new Date()): Date | null {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(day.trim())) return null
+  const from = new Date(`${day.trim()}T00:00:00.000Z`)
+  if (Number.isNaN(from.getTime()) || from.toISOString().slice(0, 10) !== day.trim()) return null
+  return from.getTime() < now.getTime() ? from : null
+}
+
+/** How a destination's backfill stands, for the list and the MCP. */
+export function backfillState(destination: ExportDestination) {
+  const backfill = destination.backfill
+  if (!backfill) return null
+  return {
+    from: backfill.from.slice(0, 10),
+    state: backfill.finishedAt
+      ? ('done' as const)
+      : backfill.error
+        ? ('failing' as const)
+        : ('sending' as const),
+    rowsSent: backfill.rowsSent,
+    error: backfill.error,
+    finishedAt: backfill.finishedAt,
+  }
+}
+
 export const ALL_EXPORT_KINDS = Object.keys(EXPORT_KINDS) as ExportKind[]
