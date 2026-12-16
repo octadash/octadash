@@ -17,7 +17,7 @@ import { Badge } from '@/components/ui/badge'
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty'
 import { instantToLocal, maintenancePhase } from '@/lib/maintenance'
 import { services } from '@/server/context'
-import { canManage, requireOrg } from '@/server/session'
+import { canManage, requireWholeOrg } from '@/server/session'
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations('maintenance')
@@ -32,7 +32,7 @@ const PAST_DAYS = 30
  * products or monitors they cover, shown ahead on the status pages.
  */
 export default async function MaintenancePage() {
-  const { org } = await requireOrg()
+  const { org } = await requireWholeOrg()
   const { db } = services()
   const now = new Date()
   const [settings, windows, projects, monitors, t, locale] = await Promise.all([

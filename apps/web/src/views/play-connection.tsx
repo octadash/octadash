@@ -1,4 +1,4 @@
-import { listConnectionApps, listProjects } from '@octadash/db'
+import { listConnectionApps } from '@octadash/db'
 import { googlePlay } from '@octadash/integrations'
 import {
   ArrowLeftIcon,
@@ -26,6 +26,7 @@ import { services } from '@/server/context'
 import { type playConnection, playDetails } from '@/server/play'
 import { canManage } from '@/server/session'
 import { appState } from '@/server/stores'
+import { listProjects } from '@/server/visible'
 
 /** The labels and guide of Connect Google Play and Change, in the viewer's language. */
 export async function playConnectProps(change = false) {

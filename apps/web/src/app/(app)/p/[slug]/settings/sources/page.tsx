@@ -1,4 +1,4 @@
-import { getProjectBySlug, listMonitors, listSources, sourceActivity } from '@octadash/db'
+import { listMonitors, listSources, sourceActivity } from '@octadash/db'
 import { ActivityIcon, ArrowRightIcon, ChevronRightIcon } from 'lucide-react'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
@@ -21,6 +21,7 @@ import { AREA_ITEMS } from '@/lib/areas'
 import { isSourcePlatform } from '@/lib/sources'
 import { services } from '@/server/context'
 import { canManage, requireOrg } from '@/server/session'
+import { getProjectBySlug } from '@/server/visible'
 
 /** Product settings › Sources: each part of the product that sends data, with its key. */
 export default async function ProductSourcesPage({

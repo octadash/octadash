@@ -43,7 +43,7 @@ export default async function SsoPage() {
     getTranslations('common'),
     getTranslations('members'),
   ])
-  const roles = { member: tm('roleMember'), admin: tm('roleAdmin') }
+  const roles = { viewer: tm('roleViewer'), member: tm('roleMember'), admin: tm('roleAdmin') }
   const labels: SsoDialogLabels = {
     title: provider ? t('editTitle') : t('setUpTitle'),
     intro: t('dialogIntro'),

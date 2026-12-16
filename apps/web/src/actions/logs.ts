@@ -4,7 +4,6 @@ import {
   addSourceArea,
   createSource,
   deleteLogSearch,
-  getProjectBySlug,
   LOG_RETENTION_CHOICES,
   listLogSearches,
   listSources,
@@ -21,7 +20,8 @@ import type { FormState } from '@/components/action-form'
 import { canFeed } from '@/lib/area-setup'
 import { LOG_SOURCE_PLATFORMS } from '@/lib/logs-setup'
 import { services } from '@/server/context'
-import { canManage, requireManager, requireOrg } from '@/server/session'
+import { canManage, requireManager, requireOperator } from '@/server/session'
+import { getProjectBySlug } from '@/server/visible'
 
 async function productOf(slug: string) {
   const { org, user } = await requireManager()
@@ -117,7 +117,7 @@ export async function saveLogSearchAction(_: FormState, formData: FormData): Pro
     alert: formData.get('alert') === 'on',
   })
   if (!parsed.success) return { error: t('checkFields') }
-  const { org, user } = await requireOrg()
+  const { org, user } = await requireOperator()
   if (parsed.data.alert && !canManage(org.role)) return { error: t('alertManagers') }
   const id = await saveLogSearch(
     services().db,
@@ -133,7 +133,7 @@ export async function saveLogSearchAction(_: FormState, formData: FormData): Pro
 
 /** Deleting a search with Alert on removes a rule, so it takes an owner or admin. */
 export async function deleteLogSearchAction(formData: FormData) {
-  const { org } = await requireOrg()
+  const { org } = await requireOperator()
   const { db } = services()
   const id = String(formData.get('id') ?? '')
   const search = (await listLogSearches(db, org.id)).find((s) => s.id === id)

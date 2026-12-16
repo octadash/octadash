@@ -1,4 +1,4 @@
-import { DEFAULT_BASIS, type ExpenseBasis, listProjects } from '@octadash/db'
+import { DEFAULT_BASIS, type ExpenseBasis } from '@octadash/db'
 import Link from 'next/link'
 import { getLocale, getTranslations } from 'next-intl/server'
 import { InfoTip } from '@/components/info-tip'
@@ -19,6 +19,7 @@ import { cn } from '@/lib/utils'
 import { services } from '@/server/context'
 import { loadResult, type ResultTotals } from '@/server/result'
 import { canManage, requireOrg } from '@/server/session'
+import { listProjects } from '@/server/visible'
 import { MonthNav } from './expenses'
 
 export { parseBasis } from '@octadash/db'

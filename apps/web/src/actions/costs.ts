@@ -8,7 +8,6 @@ import {
   createConnection,
   getConnection,
   getOrganizationSettings,
-  getProjectBySlug,
   listConnections,
   listCostShares,
   markConnection,
@@ -31,6 +30,7 @@ import { parseAmount } from '@/lib/costs'
 import { digitsOf } from '@/lib/money'
 import { services } from '@/server/context'
 import { requireManager } from '@/server/session'
+import { getProjectBySlug } from '@/server/visible'
 
 async function productOf(slug: unknown) {
   const { org } = await requireManager()

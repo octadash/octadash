@@ -18,7 +18,7 @@ import type pg from 'pg'
  */
 
 /** The roles a person who arrives by SSO gets in the organization. Never owner. */
-export const SSO_ROLES = ['member', 'admin'] as const
+export const SSO_ROLES = ['viewer', 'member', 'admin'] as const
 export type SsoRole = (typeof SSO_ROLES)[number]
 
 /** Where the TXT record goes: `_octadash.<domain>`. */

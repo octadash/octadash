@@ -9,7 +9,7 @@ import {
 import { parseChoice } from '@/lib/period'
 import { FILTER_DIMENSIONS, parseFilters, TRAFFIC_DEFAULT, trafficPeriod } from '@/lib/traffic'
 import { services } from '@/server/context'
-import { getViewer, listMemberships } from '@/server/session'
+import { sees, signedInOrg } from '@/server/session'
 
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
@@ -32,11 +32,9 @@ function csvCell(value: string | number) {
  * `scope` is `all`, `g:<group>` or `p:<product>`.
  */
 export async function GET(request: Request) {
-  const viewer = await getViewer()
-  if (!viewer) return new Response(null, { status: 401 })
-  const orgs = await listMemberships(viewer.user.id)
-  const org = orgs.find((o) => o.id === viewer.session.activeOrganizationId) ?? orgs[0]
-  if (!org) return new Response(null, { status: 403 })
+  const signed = await signedInOrg()
+  if (signed instanceof Response) return signed
+  const { org, access } = signed
 
   const url = new URL(request.url)
   const dimension = url.searchParams.get('dimension') ?? ''
@@ -57,6 +55,8 @@ export async function GET(request: Request) {
   } else {
     projectIds = (await listProjects(db, org.id)).map((p) => p.id)
   }
+  projectIds = projectIds.filter((id) => sees(access, id))
+  if (projectIds.length === 0) return new Response(null, { status: 404 })
 
   const settings = await getOrganizationSettings(db, org.id)
   const period = trafficPeriod(

@@ -47,7 +47,7 @@ export interface SsoDialogLabels {
   domainsInfo: Info
   role: string
   roleInfo: Info
-  roles: { member: string; admin: string }
+  roles: { viewer: string; member: string; admin: string }
   save: string
   cancel: string
   copy: string
@@ -117,6 +117,7 @@ export function SsoDialog({
           </Field>
           <Field label={labels.role} info={labels.roleInfo}>
             <NativeSelect name="defaultRole" defaultValue={values?.defaultRole ?? 'member'}>
+              <NativeSelectOption value="viewer">{labels.roles.viewer}</NativeSelectOption>
               <NativeSelectOption value="member">{labels.roles.member}</NativeSelectOption>
               <NativeSelectOption value="admin">{labels.roles.admin}</NativeSelectOption>
             </NativeSelect>

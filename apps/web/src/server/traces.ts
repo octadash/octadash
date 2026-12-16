@@ -78,12 +78,16 @@ export async function loadTrace(
   orgId: string,
   traceId: string,
   around?: Date,
+  /** Products the person may see; null = every product. */
+  access: string[] | null = null,
 ): Promise<TraceData | null> {
   const { db, clickhouse } = services()
-  const [settings, products] = await Promise.all([
+  const [settings, all] = await Promise.all([
     getOrganizationSettings(db, orgId),
     listProjects(db, orgId),
   ])
+  // Someone limited to some products sees only their spans of a trace.
+  const products = access ? all.filter((p) => access.includes(p.id)) : all
   const ids = products.map((p) => p.id)
   const trace =
     (around ? await getTrace(clickhouse, orgId, ids, traceId, around) : null) ??

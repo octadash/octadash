@@ -1,12 +1,6 @@
 'use server'
 
-import {
-  addSourceArea,
-  createSource,
-  getProjectBySlug,
-  listSources,
-  setProjectArea,
-} from '@octadash/db'
+import { addSourceArea, createSource, listSources, setProjectArea } from '@octadash/db'
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { getTranslations } from 'next-intl/server'
@@ -15,6 +9,7 @@ import type { FormState } from '@/components/action-form'
 import { ERROR_PLATFORMS } from '@/lib/errors-setup'
 import { services } from '@/server/context'
 import { requireManager } from '@/server/session'
+import { getProjectBySlug } from '@/server/visible'
 
 const sourceSchema = z.object({
   slug: z.string().min(1),

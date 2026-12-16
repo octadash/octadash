@@ -13,7 +13,8 @@
     "./browser-address": "./src/browser-address.ts",
     "./target": "./src/target.ts",
     "./probe": "./src/probe.ts",
-    "./tls": "./src/tls.ts"
+    "./tls": "./src/tls.ts",
+    "./domain-proof": "./src/domain-proof.ts"
   },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json",

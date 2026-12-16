@@ -4,7 +4,6 @@ import {
   addSourceArea,
   createSource,
   deleteFunnel,
-  getProjectBySlug,
   listFunnels,
   listKeyEvents,
   listSources,
@@ -21,10 +20,11 @@ import type { FormState } from '@/components/action-form'
 import { parseSteps } from '@/lib/usage'
 import { USAGE_SOURCE_PLATFORMS } from '@/lib/usage-setup'
 import { services } from '@/server/context'
-import { requireManager, requireOrg } from '@/server/session'
+import { requireManager, requireOperator } from '@/server/session'
+import { getProjectBySlug } from '@/server/visible'
 
 async function productOf(slug: string, manager = true) {
-  const { org, user } = manager ? await requireManager() : await requireOrg()
+  const { org, user } = manager ? await requireManager() : await requireOperator()
   const project = await getProjectBySlug(services().db, org.id, slug)
   return project ? { org, user, project } : null
 }

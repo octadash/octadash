@@ -1,9 +1,9 @@
-import { getProjectBySlug } from '@octadash/db'
 import { notFound } from 'next/navigation'
 import { getTranslations } from 'next-intl/server'
 import { parseCostsState } from '@/lib/costs'
 import { services } from '@/server/context'
 import { requireOrg } from '@/server/session'
+import { getProjectBySlug } from '@/server/visible'
 import { CostsView } from '@/views/costs'
 import { ProductCostDialogs, parseCostDialog } from '@/views/product-cost-dialogs'
 

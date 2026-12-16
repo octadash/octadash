@@ -55,6 +55,7 @@
     "passkeySignIn": "Entrar com passkey",
     "passkeyFailed": "Não deu para entrar com a passkey. Tente de novo, ou use seu e-mail e senha.",
     "passkeyUnknown": "Essa passkey não existe mais neste Octadash. Entre com e-mail e senha e crie uma nova em Configurações › Perfil.",
+    "inviteIntroSome": "{inviter} convidou você como {role}. Você verá estes produtos de {org}: {products}.",
     "continueWithSso": "Continuar com SSO"
   },
   "projects": {
@@ -78,7 +79,7 @@
   },
   "members": {
     "title": "Membros",
-    "intro": "Pessoas que podem abrir {org}. Todo membro vê todos os produtos da organização.",
+    "intro": "Pessoas que podem abrir {org}. Donos e admins veem todos os produtos; membro ou leitor vê todos, a não ser que você escolha só alguns.",
     "name": "Nome",
     "invite": "Convidar",
     "inviteTitle": "Convidar para {org}",
@@ -91,7 +92,7 @@
     "you": "você",
     "inviteIntroEmail": "O convite vai por e-mail pelo canal “{channel}”. Você também pode copiar o link na lista.",
     "inviteIntroLink": "Ainda não há canal de e-mail, então o Octadash cria um link para você enviar. Com um canal de e-mail, os convites saem sozinhos.",
-    "inviteRoleHint": "Admins configuram produtos, canais e regras. Membros veem tudo e podem apertar “Estou cuidando”.",
+    "inviteRoleHint": "Admins configuram produtos, canais e regras. Membros veem os produtos deles e podem apertar “Estou cuidando”. Leitores só leem.",
     "email": "E-mail",
     "sendInvite": "Enviar convite",
     "invitedSent": "Convite enviado para {email}.",
@@ -111,7 +112,8 @@
     "roleInfo": {
       "owner": "tudo, inclusive apagar a organização e as configurações da instalação. Pelo menos um por organização.",
       "admin": "configura produtos, áreas, canais e regras, e convida pessoas.",
-      "member": "vê tudo e pode apertar “Estou cuidando”. Não muda configurações."
+      "member": "vê os produtos dele, aperta “Estou cuidando” e resolve erros. Não muda configurações.",
+      "viewer": "vê os produtos dele e não muda nada: sem “Estou cuidando”, sem resolver erros, sem configurações."
     },
     "expiresIn": "vence {when}",
     "emailSent": "E-mail enviado",
@@ -123,7 +125,24 @@
       "body": "{inviter} convidou você para {org} no Octadash, onde o time acompanha disponibilidade, tráfego e emergências dos produtos.\n\nAbra este link para criar sua conta e entrar:\n{link}\n\nO link vale até {date}. Se você não esperava este convite, ignore este e-mail."
     },
     "countOne": "# membro",
-    "countOther": "# membros"
+    "countOther": "# membros",
+    "roleViewer": "Leitor",
+    "access": {
+      "column": "Produtos",
+      "edit": "Escolher produtos",
+      "title": "O que {name} vê",
+      "intro": "Donos e admins sempre veem todos os produtos. Quem tem limite aqui vê só estes produtos, em todas as áreas, na faixa de emergências, no modo TV e na exportação. Um grupo conta com os produtos que ele tiver no momento.",
+      "legend": "Produtos que vê",
+      "all": "Todos os produtos, inclusive os novos",
+      "some": "Só estes",
+      "groups": "Grupos",
+      "products": "Produtos",
+      "groupCountOne": "# produto",
+      "groupCountOther": "# produtos",
+      "none": "Ainda não há produtos nem grupos. Crie um produto primeiro.",
+      "everyProduct": "Todos os produtos",
+      "nothing": "Nenhum produto (os escolhidos foram apagados)"
+    }
   },
   "errors": {
     "generic": "Algo deu errado. Tente de novo.",
@@ -148,7 +167,10 @@
     "noteTooLong": "Use menos de {max} caracteres.",
     "nameMismatch": "O nome não confere.",
     "invalidCode": "Esse código não funcionou. Confira o app e tente de novo, ou use um código reserva.",
-    "codeStepExpired": "Este login demorou demais. Entre de novo com seu e-mail e senha."
+    "codeStepExpired": "Este login demorou demais. Entre de novo com seu e-mail e senha.",
+    "pickProducts": "Marque pelo menos um produto ou grupo, ou escolha todos os produtos.",
+    "accessEveryProduct": "Donos e admins sempre veem todos os produtos.",
+    "viewerOnlyReads": "Aqui você só lê. Peça a um admin para virar membro."
   },
   "areas": {
     "overview": {
@@ -1965,12 +1987,12 @@
     "exampleVisitors": "Visitantes",
     "examplePageviews": "Visualizações",
     "private": "Privado por padrão",
-    "privateItems": [
-      "Sem cookies e nada guardado no navegador.",
-      "O IP serve para achar o país e depois é descartado.",
-      "Um visitante é um hash que muda todo dia.",
-      "Bots são reconhecidos e contados à parte."
-    ],
+    "privateItems": {
+      "0": "Sem cookies e nada guardado no navegador.",
+      "1": "O IP serve para achar o país e depois é descartado.",
+      "2": "Um visitante é um hash que muda todo dia.",
+      "3": "Bots são reconhecidos e contados à parte."
+    },
     "noSource": "Ainda não há origem para Tráfego. Adicione uma para ver o código.",
     "cancel": "Cancelar",
     "empty": "Este produto ainda não tem origem. Adicione uma: ela ganha código e chave próprios.",
@@ -2536,28 +2558,28 @@
     "wontUse": "Não vou usar Erros neste produto",
     "example": "Como vai ficar",
     "exampleBadge": "Números inventados",
-    "exampleIssues": [
-      {
+    "exampleIssues": {
+      "0": {
         "title": "TypeError: Cannot read properties of undefined (reading ‘price’)",
         "meta": "CartTotal em app/checkout/page.tsx · 412 pessoas · desde a v2.14"
       },
-      {
+      "1": {
         "title": "ChunkLoadError: Loading chunk 512 failed",
         "meta": "webpack runtime · 201 pessoas · 12 dias"
       },
-      {
+      "2": {
         "title": "TimeoutError: database did not answer in 5 s",
         "meta": "OrdersController.Create · 61 pessoas · voltou na v3.2"
       }
-    ],
+    },
     "exampleNote": "Cada erro mostra a linha do código, o navegador, a release e quantas pessoas atingiu.",
     "private": "O que fica guardado",
-    "privateItems": [
-      "A pessoa é o usuário que seu app envia; sem ele, o hash diário do visitante.",
-      "O endereço IP nunca é guardado.",
-      "Um e-mail enviado como usuário fica só como hash; um id de usuário fica como veio.",
-      "Os erros ficam guardados por 90 dias."
-    ],
+    "privateItems": {
+      "0": "A pessoa é o usuário que seu app envia; sem ele, o hash diário do visitante.",
+      "1": "O endereço IP nunca é guardado.",
+      "2": "Um e-mail enviado como usuário fica só como hash; um id de usuário fica como veio.",
+      "3": "Os erros ficam guardados por 90 dias."
+    },
     "noSource": "Nenhuma origem envia erros ainda. Um dono ou administrador adiciona aqui.",
     "cancel": "Cancelar",
     "empty": "Este produto ainda não tem origem. Adicione uma: ela ganha um DSN próprio.",
@@ -2853,12 +2875,12 @@
     "wontUse": "Não vou usar Uso do produto neste produto",
     "noSource": "Nenhuma fonte envia eventos ainda. Um dono ou admin adiciona aqui.",
     "private": "Privado por padrão",
-    "privateItems": [
-      "Sem cookies, a menos que você ligue visitantes recorrentes.",
-      "Ids de pessoas ficam guardados como hash.",
-      "Propriedades que parecem e-mails ou documentos são descartadas na entrada.",
-      "O endereço IP nunca é guardado."
-    ],
+    "privateItems": {
+      "0": "Sem cookies, a menos que você ligue visitantes recorrentes.",
+      "1": "Ids de pessoas ficam guardados como hash.",
+      "2": "Propriedades que parecem e-mails ou documentos são descartadas na entrada.",
+      "3": "O endereço IP nunca é guardado."
+    },
     "funnelsTitle": "Funis e retenção",
     "funnelsBody": "Quando os eventos chegarem, monte um funil com quaisquer eventos em ordem (visitou → carrinho → pagou) e veja quem volta pela semana em que se cadastrou. Os dois funcionam por produto ou para um grupo.",
     "cancel": "Cancelar",
@@ -3665,60 +3687,60 @@
         "title": "Saiba do erro antes do cliente reclamar",
         "body": "Os erros do navegador e do servidor viram issues: o mesmo erro no mesmo lugar conta uma vez, com quantas pessoas ele atingiu e em qual versão começou. Leva uns 2 minutos.",
         "where": "Onde o código roda?",
-        "exampleTiles": [
-          {
+        "exampleTiles": {
+          "0": {
             "label": "Erros · 24h",
             "value": "214",
             "note": "↑ 38% vs ontem"
           },
-          {
+          "1": {
             "label": "Issues",
             "value": "12",
             "note": "2 novas"
           },
-          {
+          "2": {
             "label": "Pessoas",
             "value": "48",
             "note": "de 3.120 hoje"
           }
-        ],
-        "exampleIssues": [
-          {
+        },
+        "exampleIssues": {
+          "0": {
             "badge": "Nova",
             "title": "TypeError: Cannot read properties of undefined (reading ‘price’)",
             "meta": "CartTotal em app/checkout/page.tsx · 412 pessoas · desde a v2.14"
           },
-          {
+          "1": {
             "badge": "Voltou",
             "title": "TimeoutError: database did not answer in 5 s",
             "meta": "OrdersController.Create · 61 pessoas · voltou na v3.2"
           },
-          {
+          "2": {
             "badge": "",
             "title": "ChunkLoadError: Loading chunk 512 failed",
             "meta": "webpack runtime · 201 pessoas · há 12 dias"
           }
-        ],
+        },
         "exampleFile": "app/checkout/page.tsx:42",
-        "exampleCode": [
-          "41 │ const items = cart.items",
-          "42 │ const total = items.price * qty",
-          "43 │ return <Total value={total} />"
-        ],
-        "features": [
-          {
+        "exampleCode": {
+          "0": "41 │ const items = cart.items",
+          "1": "42 │ const total = items.price * qty",
+          "2": "43 │ return <Total value={total} />"
+        },
+        "features": {
+          "0": {
             "title": "Agrupado, não repetido",
             "body": "Mil vezes o mesmo erro é uma issue só, ordenada por quantas pessoas ele atinge."
           },
-          {
+          "1": {
             "title": "Aviso no seu canal",
             "body": "Pico de erros vira emergência. Issue nova pode mandar mensagem também, se você ligar."
           },
-          {
+          "2": {
             "title": "Privado por padrão",
             "body": "O IP nunca é guardado. E-mail vira hash. Erros ficam 90 dias."
           }
-        ],
+        },
         "name": "Erros",
         "what": "erros",
         "notes": {
@@ -3748,57 +3770,57 @@
         "canUse": "{source} já envia {areas}. A chave dela envia visitas também: adicione o script com ela.",
         "canUseScript": "",
         "example": {
-          "tiles": [
-            {
+          "tiles": {
+            "0": {
               "label": "Visitantes · 7d",
               "value": "3.120",
               "note": "↑ 12% vs semana passada"
             },
-            {
+            "1": {
               "label": "Visualizações",
               "value": "9.480",
               "note": "3,0 por visitante"
             },
-            {
+            "2": {
               "label": "Agora",
               "value": "14",
               "note": "nos últimos 5 minutos"
             }
-          ],
+          },
           "rowsTitle": "De onde vieram",
-          "rows": [
-            {
+          "rows": {
+            "0": {
               "label": "google",
               "value": "1.204"
             },
-            {
+            "1": {
               "label": "direto",
               "value": "860"
             },
-            {
+            "2": {
               "label": "instagram",
               "value": "312"
             },
-            {
+            "3": {
               "label": "newsletter (utm)",
               "value": "145"
             }
-          ]
+          }
         },
-        "features": [
-          {
+        "features": {
+          "0": {
             "title": "Privado por padrão",
             "body": "Sem cookie e nada guardado no navegador. O IP dá o país e é descartado."
           },
-          {
+          "1": {
             "title": "De onde veio cada visita",
             "body": "Busca, redes sociais, campanhas com UTM e a página que trouxe, por produto ou todos juntos."
           },
-          {
+          "2": {
             "title": "Robôs à parte",
             "body": "Robôs são reconhecidos e contados à parte, então os números são de pessoas."
           }
-        ],
+        },
         "waitingStatus": "Configurado · esperando a primeira visita",
         "waitingAction": "Abrir o código",
         "productsTitle": "Nenhum produto envia visitas ainda",
@@ -3820,53 +3842,53 @@
         "canUse": "{source} já envia {areas}. A chave dela envia eventos também, com uma chamada onde acontece.",
         "canUseScript": "{source} já tem o script do Octadash na página. Adicione uma chamada onde algo acontece, sem chave nova.",
         "example": {
-          "tiles": [
-            {
+          "tiles": {
+            "0": {
               "label": "Cadastros · 7d",
               "value": "214",
               "note": "normal para a semana"
             },
-            {
+            "1": {
               "label": "Pagaram",
               "value": "38",
               "note": "18% dos cadastros"
             },
-            {
+            "2": {
               "label": "Voltaram na semana 2",
               "value": "41%",
               "note": "dos cadastros do mês passado"
             }
-          ],
+          },
           "rowsTitle": "Funil",
-          "rows": [
-            {
+          "rows": {
+            "0": {
               "label": "Visitou",
               "value": "3.120"
             },
-            {
+            "1": {
               "label": "Cadastrou",
               "value": "214"
             },
-            {
+            "2": {
               "label": "Pagou",
               "value": "38"
             }
-          ]
+          }
         },
-        "features": [
-          {
+        "features": {
+          "0": {
             "title": "O normal de cada hora",
             "body": "Cada evento importante aprende o seu normal; se ele parar, vira emergência."
           },
-          {
+          "1": {
             "title": "Funis e retenção",
             "body": "Quaisquer eventos em ordem, e quem volta pela semana em que se cadastrou."
           },
-          {
+          "2": {
             "title": "Sem dado pessoal",
             "body": "Ids de pessoas ficam como hash. Propriedades que parecem e-mail são descartadas na entrada."
           }
-        ],
+        },
         "waitingStatus": "Configurado · esperando o primeiro evento",
         "waitingAction": "Abrir o código",
         "productsTitle": "Nenhum produto envia eventos ainda",
@@ -3887,53 +3909,53 @@
         "canUse": "{source} já envia {areas}. A chave dela envia linhas de log também.",
         "canUseScript": "",
         "example": {
-          "tiles": [
-            {
+          "tiles": {
+            "0": {
               "label": "Linhas · 24h",
               "value": "48.210",
               "note": "uns 120 MB por dia"
             },
-            {
+            "1": {
               "label": "Erros",
               "value": "37",
               "note": "12 ligados a uma issue"
             },
-            {
+            "2": {
               "label": "Serviços",
               "value": "3",
               "note": "api, worker, site"
             }
-          ],
+          },
           "rowsTitle": "Últimas linhas",
-          "rows": [
-            {
+          "rows": {
+            "0": {
               "label": "ERRO api",
               "value": "payment declined"
             },
-            {
+            "1": {
               "label": "AVISO worker",
               "value": "retry 2 of 5"
             },
-            {
+            "2": {
               "label": "INFO api",
               "value": "POST /orders 201"
             }
-          ]
+          }
         },
-        "features": [
-          {
+        "features": {
+          "0": {
             "title": "Busca como no Seq",
             "body": "Filtre por serviço, nível e qualquer campo, e salve as buscas que repete."
           },
-          {
+          "1": {
             "title": "Ligado aos erros",
             "body": "Uma linha com trace id abre o erro e a requisição a que pertence."
           },
-          {
+          "2": {
             "title": "Mascarado antes de guardar",
             "body": "Valores que parecem cartão, e-mail e chave são mascarados. Você escolhe quantos dias guardar."
           }
-        ],
+        },
         "waitingStatus": "Configurado · esperando a primeira linha",
         "waitingAction": "Abrir o código",
         "productsTitle": "Nenhum produto envia logs ainda",
@@ -3956,57 +3978,57 @@
         "noneAction": "Conectar",
         "options": "Ver contas e regras",
         "example": {
-          "tiles": [
-            {
+          "tiles": {
+            "0": {
               "label": "Receita · 30d",
               "value": "R$ 18,2 mil",
               "note": "↑ 9% vs mês passado"
             },
-            {
+            "1": {
               "label": "MRR",
               "value": "R$ 9.870",
               "note": "142 assinaturas"
             },
-            {
+            "2": {
               "label": "Falhas",
               "value": "3",
               "note": "R$ 297 para recuperar"
             }
-          ],
+          },
           "rowsTitle": "Últimos pagamentos",
-          "rows": [
-            {
+          "rows": {
+            "0": {
               "label": "Plano Pro · mensal",
               "value": "R$ 69"
             },
-            {
+            "1": {
               "label": "Pacote de 500 créditos",
               "value": "R$ 149"
             },
-            {
+            "2": {
               "label": "Plano Time · anual",
               "value": "R$ 1.490"
             },
-            {
+            "3": {
               "label": "Plano Pro · cartão recusado",
               "value": "R$ 69"
             }
-          ]
+          }
         },
-        "features": [
-          {
+        "features": {
+          "0": {
             "title": "Assinatura e venda avulsa",
             "body": "MRR e churn para assinaturas; receita e pacotes de créditos para vendas avulsas. O Octadash percebe sozinho qual é o caso."
           },
-          {
+          "1": {
             "title": "Uma conta, vários produtos",
             "body": "Uma conta Stripe pode servir vários produtos. Você diz quais pagamentos são de cada um."
           },
-          {
+          "2": {
             "title": "Só leitura",
             "body": "Usa chave restrita de leitura quando o gateway tem. Nada é cobrado ou estornado por aqui."
           }
-        ],
+        },
         "productsTitle": "Nenhum produto tem gateway conectado ainda",
         "productsBody": "Quando conectar, esta página soma a receita de todos na moeda da organização, e você compara os produtos lado a lado.",
         "more": "{count, plural, one {Mais # produto pode conectar um gateway} other {Mais # produtos podem conectar um gateway}}"
@@ -4037,57 +4059,57 @@
         "noneAction": "Conectar",
         "options": "Ver contas, divisões e orçamento",
         "example": {
-          "tiles": [
-            {
+          "tiles": {
+            "0": {
               "label": "Este mês",
               "value": "R$ 1.980",
               "note": "previsão R$ 2.160"
             },
-            {
+            "1": {
               "label": "IA hoje",
               "value": "R$ 64",
               "note": "1,1× a média"
             },
-            {
+            "2": {
               "label": "Margem",
               "value": "78%",
               "note": "contra Dinheiro"
             }
-          ],
+          },
           "rowsTitle": "Onde o dinheiro vai",
-          "rows": [
-            {
+          "rows": {
+            "0": {
               "label": "OpenAI",
               "value": "R$ 1.120"
             },
-            {
+            "1": {
               "label": "Anthropic",
               "value": "R$ 540"
             },
-            {
+            "2": {
               "label": "Servidor (conta fixa)",
               "value": "R$ 250"
             },
-            {
+            "3": {
               "label": "Domínio (anual, por mês)",
               "value": "R$ 70"
             }
-          ]
+          }
         },
-        "features": [
-          {
+        "features": {
+          "0": {
             "title": "Por produto",
             "body": "Uma conta de IA ou um servidor dividido entre produtos por projeto, por partes iguais ou por porcentagem."
           },
-          {
+          "1": {
             "title": "Orçamento do mês",
             "body": "A previsão do mês contra o orçamento de cada produto, para ver antes de passar."
           },
-          {
+          "2": {
             "title": "Margem",
             "body": "Custo contra a receita de Dinheiro: quanto sobra de cada produto."
           }
-        ],
+        },
         "productsTitle": "Nenhum produto tem custo conectado ainda",
         "productsBody": "Quando conectar, esta página soma o custo de todos e mostra a margem de cada produto contra Dinheiro.",
         "more": "{count, plural, one {Mais # produto pode conectar custos} other {Mais # produtos podem conectar custos}}",
@@ -4108,53 +4130,53 @@
         "noneRow": "Nenhum monitor",
         "noneAction": "Começar",
         "example": {
-          "tiles": [
-            {
+          "tiles": {
+            "0": {
               "label": "Últimos 30 dias",
               "value": "99,98%",
               "note": "9 min fora do ar"
             },
-            {
+            "1": {
               "label": "Resposta",
               "value": "182 ms",
               "note": "mediana"
             },
-            {
+            "2": {
               "label": "Certificado",
               "value": "64 dias",
               "note": "aviso antes de vencer"
             }
-          ],
+          },
           "rowsTitle": "Monitores",
-          "rows": [
-            {
+          "rows": {
+            "0": {
               "label": "Site · pagebird.com",
               "value": "No ar"
             },
-            {
+            "1": {
               "label": "API · /health",
               "value": "No ar"
             },
-            {
+            "2": {
               "label": "Backup noturno (heartbeat)",
               "value": "Chamou às 3:00"
             }
-          ]
+          }
         },
-        "features": [
-          {
+        "features": {
+          "0": {
             "title": "De fora e sem custo de banco",
             "body": "A checagem não acorda o banco do seu produto. Use um /health que responde sem consulta."
           },
-          {
+          "1": {
             "title": "Aviso que chega",
             "body": "Telegram, e-mail ou webhook. Uma emergência abre só depois de alguns minutos fora do ar, sem alarme por uma falha só."
           },
-          {
+          "2": {
             "title": "Tarefas agendadas",
             "body": "Heartbeat avisa quando um backup ou uma rotina não rodou no horário."
           }
-        ],
+        },
         "productsTitle": "Nenhum produto tem monitor ainda",
         "productsBody": "Comece pelo endereço do site de cada produto: leva um minuto. Depois adicione /health e heartbeats.",
         "more": "{count, plural, one {Mais # produto sem monitor} other {Mais # produtos sem monitor}}"
@@ -5854,6 +5876,39 @@
       "notAssigned": "Sem produto",
       "ignored": "Deixado de lado",
       "pickBoth": "Marque pelo menos um subdomínio e escolha o que fazer com eles."
+    },
+    "domains": {
+      "heading": "Domínios",
+      "count": "{proved} de {total} provados",
+      "intro": "Os domínios que os seus monitores usam. Toda checagem acima é passiva e roda em qualquer um deles. As próximas checagens (arquivos .env ou .git expostos, portas de banco abertas para a internet) mandam mais do que um visitante mandaria, então só vão rodar em domínios provados como seus, com um registro DNS. Provar agora já deixa pronto.",
+      "domain": "Domínio",
+      "state": "Prova",
+      "states": {
+        "dns": "Provado por DNS",
+        "owner": "Confirmado pelo dono",
+        "pending": "Esperando o registro",
+        "none": "Não provado"
+      },
+      "since": "desde {date}",
+      "lastLooked": "olhado {date}",
+      "prove": "Provar",
+      "details": "Detalhes",
+      "title": "Provar que {domain} é seu",
+      "body": "Adicione este registro TXT no seu provedor de DNS (Cloudflare, Registro.br, onde você registrou). O Octadash procura por ele a cada 10 minutos por duas semanas, depois uma vez por dia: tirar o registro desfaz a prova. Ele não muda nada no seu site nem no seu email.",
+      "name": "Nome",
+      "value": "Valor",
+      "copy": "Copiar",
+      "copied": "Copiado",
+      "check": "Checar agora",
+      "confirm": "Confirmar que é meu",
+      "confirmBody": "Esta instalação não tem cadastro aberto: toda conta é sua ou convidada, então como dono você pode confirmar em vez de adicionar o registro.",
+      "remove": "Esquecer esta prova",
+      "close": "Fechar",
+      "found": "Achado: o domínio está provado.",
+      "notFound": "O registro ainda não está lá. Mudanças de DNS podem levar alguns minutos; o Octadash continua procurando.",
+      "dnsFailed": "O DNS não respondeu. Tente de novo daqui a pouco.",
+      "ownerOnly": "Só o dono pode confirmar, e só em uma instalação sem cadastro aberto.",
+      "unknown": "Este domínio não é um dos que os seus monitores usam."
     }
   },
   "uptimeLocations": {

@@ -1,9 +1,9 @@
-import { getProjectBySlug } from '@octadash/db'
 import { notFound, redirect } from 'next/navigation'
 import { getTranslations } from 'next-intl/server'
 import { parseUsageEventState } from '@/lib/usage-event'
 import { services } from '@/server/context'
 import { requireOrg } from '@/server/session'
+import { getProjectBySlug } from '@/server/visible'
 import { UsageEventView } from '@/views/usage-event'
 
 type Search = Promise<Record<string, string | string[] | undefined>>
