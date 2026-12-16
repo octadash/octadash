@@ -222,6 +222,32 @@ export const RULE_DEFAULTS = {
    */
   payments_failing: { level: 'emergency', params: { percent: 20, charges: 10 } },
   /**
+   * A signal: no charge at all (paid, refunded or failed) on a product in the
+   * last `quiet` hours while its page views kept at least `traffic` percent of
+   * the same hours on the 7 days before, and at least `usual` charges were
+   * expected in them. People come and nobody reaches the gateway: checkout or
+   * the payment connection may be broken. Checked every hour; ends with the
+   * next charge, or when page views fall too.
+   */
+  traffic_no_charges: { level: 'signal', params: { quiet: 12, usual: 5, traffic: 70 } },
+  /**
+   * A signal: at least `cancels` paid subscriptions of a product ended in the
+   * last 7 days (the customer's choice or not known), at least `hit` percent
+   * of them belonged to customers its errors hit in the 3 weeks before, and
+   * that is at least twice the share of its paying customers the errors hit.
+   * The errors may have made them leave. Checked daily; ends when it no
+   * longer holds.
+   */
+  churn_after_errors: { level: 'signal', params: { cancels: 3, hit: 50 } },
+  /**
+   * A signal: a product's AI calls of the last 7 whole days cost `rise`
+   * percent or more over the weekly average of the 4 weeks before, at least
+   * `weekly` US dollars, while its revenue grew less than half as much (or
+   * fell). Only products with revenue in those weeks. Checked daily; ends
+   * when it no longer holds.
+   */
+  ai_outgrows_revenue: { level: 'signal', params: { rise: 50, weekly: 10 } },
+  /**
    * A product spent in one hour `times` its normal hour (the last 7 days'
    * average) and at least `dollars` US dollars. Ends when an hour falls back under.
    */

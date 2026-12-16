@@ -2642,6 +2642,42 @@ Three rows of "Cross-signal diagnoses" in product.md, as signals next to
   revenue. They need the cost split per product and per customer to be read
   together, which is more than a check.
 
+## Cross-signal diagnoses: charges, cancellations and AI cost against revenue (2026-12-16)
+
+Four more rows of "Cross-signal diagnoses", as signals like the first ones.
+
+- **Visits but no charges** mirrors "Visits but no sign-ups" on `payments`:
+  no charge of any outcome in 12 hours while page views kept 70% of the same
+  hours of the 7 days before, with 5 charges usually expected. A failed charge
+  counts, so it never overlaps "Payments failing": this one means nobody
+  reached the gateway, or the gateway's connection stopped sending (the row
+  "Payment approved + webhook missing" is half of it). Renewals count, which
+  is why the minimum is higher than for sign-ups (zero out of 5 expected is
+  under 1% by chance, read every hour on many products).
+- **Cancellations after errors** matches the subscriptions that ended in 7
+  days (the customer's choice or not known; involuntary ends are "Churn +
+  failed charges") with the customers the errors hit in 4 weeks, through the
+  `customer` tag hashed with each gateway connection, the way Errors marks
+  paying customers. It needs 3 ended and half of them hit, and that share at
+  least twice the share of paying customers hit: errors that hit everyone say
+  nothing about who left. It names the three issues that hit the most of them.
+- **AI cost growing faster than revenue** compares the AI calls the apps
+  reported (US dollars) and revenue less refunds (the organization's currency,
+  at the day's rate) of the last 7 whole days with the weekly average of the 4
+  weeks before: AI 50% over, at least US$ 10 a week, and revenue up less than
+  half as much. Growth rates do not depend on the currency, so the two are
+  compared without converting; the share of revenue it shows is converted.
+  Bills and fixed costs stay out: they do not move with use week to week.
+- **Fewer people activate** was built here too, but the same rule
+  (`activation_dropped`) came first in #205, so this pull request leaves it
+  to that one.
+- **Not built**: "Certificate expiring + high traffic" adds nothing a person
+  would do differently, since an expiring certificate is already an emergency
+  7 days ahead on every site; "Disk growing + logs spiking" needs the disk and
+  the logs of the same machine, and the logs Octadash receives do not say which
+  disk they are written to. "Product with no revenue + recurring cost" waits
+  for the cost split per product to be read by the worker, which today only
+  Costs does.
 ## Customers (B2B accounts) (2026-12-16)
 
 Block C item 2. A customer is what the glossary already called one: who pays a
