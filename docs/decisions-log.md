@@ -2355,3 +2355,25 @@ product, named by the app with `$customer`.
   `cross-spawn` and `minimatch`); updated in the lockfile.
 - **Logs**: pino redacts a list of secret field names at the top and one level
   down, plus `headers.authorization` and `headers.cookie`.
+
+## Saved charts (2026-12-16)
+
+Block C's chart builder, kept to Octadash's own data.
+
+- **Saved from a page that already reads the data**, not built in an empty
+  editor: "Save as chart" on one event (Product usage) and on one metric
+  (Logs > Metrics), keeping that page's split and conditions. There is no
+  free query and no free-form dashboard (decided out of scope earlier).
+- **Measures**: for an event, count, people (distinct, per bucket on the
+  chart and once in the total) or the sum of a number property; for a metric,
+  the readings the Metrics page already has. Displays: line, bars (stacked;
+  a day each past two days) or one number (the period's total).
+- **A chart has its own period** (today, 24 h, 7 d, 30 d, this month), always
+  ending now, so the Overview and the TV can show it whatever their period.
+- **Belongs to a product** (`saved_chart`), up to 30 each, in an order people
+  set with arrows. Shown on the product's Product usage page, and on the
+  Overview and the TV when ticked, for everyone who sees the product.
+  Viewers can't change them. Audit item "Saved charts".
+- **Not done**: charts over several products at once, formulas between two
+  series, comparing with the period before, and charts over errors, traffic
+  or money (those pages already have their own charts).

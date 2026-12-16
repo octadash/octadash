@@ -3144,6 +3144,88 @@
     "other": "Other",
     "byClient": "Split by client"
   },
+  "charts": {
+    "title": "Saved charts",
+    "none": "No saved charts yet. Open an event below, or a metric in Logs › Metrics, and press Save as chart: it shows here, and on the Overview and the TV if you ask.",
+    "overviewTitle": "Charts",
+    "saveAs": "Save as chart",
+    "edit": "Edit chart {name}",
+    "newTitle": "Save as chart",
+    "editTitle": "Edit chart",
+    "intro": "A chart of this product's own data, kept here and on its Product usage page. It always shows its period up to now.",
+    "reads": "Reads",
+    "name": "Name",
+    "namePlaceholder": "Purchases per day",
+    "measure": "Measure",
+    "measureInfoLabel": "About the measure",
+    "measureInfo": {
+      "event": "Count adds up the events, People counts each person once (per hour or day on the chart), and Sum of adds up a number property the app sends, such as an amount or a duration.",
+      "metric": "The reading of the metric, the same as on the Metrics page: an average or the maximum for values that go up and down, the increase or the rate for counters."
+    },
+    "measures": {
+      "count": "Count",
+      "people": "People",
+      "sum": "Sum of a property",
+      "avg": "Average",
+      "min": "Minimum",
+      "max": "Maximum",
+      "last": "Last value",
+      "increase": "Increase",
+      "rate": "Per second",
+      "dist_avg": "Average measured"
+    },
+    "sumOf": "Sum of {property}",
+    "property": "Property",
+    "propertyHint": "A number the app sends with the event.",
+    "display": "Drawn as",
+    "displays": {
+      "line": "Line",
+      "bar": "Bars",
+      "number": "One number"
+    },
+    "period": "Period",
+    "periodInfoLabel": "About the period",
+    "periodInfo": "A saved chart always shows its own stretch up to now, whatever period the page is on. One number is the total of the period.",
+    "periods": {
+      "today": "Today",
+      "24h": "Last 24 hours",
+      "7d": "Last 7 days",
+      "30d": "Last 30 days",
+      "month": "This month"
+    },
+    "onOverview": "Show on the Overview",
+    "onOverviewHint": "Under the main chart, for everyone who sees this product.",
+    "onTv": "Show on the TV",
+    "onTvHint": "Under the totals of every TV screen that shows this product.",
+    "delete": "Delete",
+    "cancel": "Cancel",
+    "save": "Save",
+    "create": "Save chart",
+    "moveUp": "Move {name} up",
+    "moveDown": "Move {name} down",
+    "and": " and ",
+    "where": "where {filters}",
+    "by": "by {by}",
+    "other": "Other",
+    "missing": "no value",
+    "empty": "(empty)",
+    "open": "Open where it was made",
+    "failed": "This chart could not be read now. Try again in a moment.",
+    "nothing": "Nothing in this period yet.",
+    "asChart": "Show as a chart",
+    "asTable": "Show as a table",
+    "time": "Time",
+    "defaultNameBy": "{event} by {by}",
+    "errors": {
+      "name": "Give the chart a name.",
+      "subject": "The event or the metric is missing.",
+      "measure": "That measure does not fit this chart.",
+      "property": "Name the number property to add up.",
+      "filter": "A \"more than\" or \"less than\" filter needs a number.",
+      "notFound": "This chart or product was not found.",
+      "tooMany": "This product already has 30 charts. Delete one first."
+    }
+  },
   "usageSetup": {
     "title": "Set up Product usage",
     "intro": "Send what people do (signed up, paid, invited someone) and Octadash shows what is normal for each event, funnels and who comes back.",
@@ -7118,7 +7200,8 @@
       "status": "Status pages",
       "oncall": "On call",
       "deploy": "Deploys",
-      "tracker": "Issue trackers"
+      "tracker": "Issue trackers",
+      "chart": "Saved charts"
     },
     "verbs": {
       "create": "Created",

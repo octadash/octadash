@@ -226,6 +226,8 @@ ferramentas o assistente vê.
 | `set_signup_event` | Eventos-chave: escrita | Escolhe o evento que conta como cadastro em um produto, ou volta aos nomes de costume (signed_up, signup...). |
 | `list_funnels`, `save_funnel` | Uso do produto: leitura, escrita | Os funis; cria ou muda um (2 a 8 passos, 1 a 90 dias). |
 | `delete_funnel`    | Uso do produto: escrita e apagar | Apaga um funil. Os eventos continuam. |
+| `charts`, `save_chart`, `move_chart` | Uso do produto: leitura, escrita | Os [gráficos salvos](/pt/use/charts) com os dados de agora (uma linha por valor com pontos por hora ou dia, e o total); salva ou muda um sobre um evento (quantidade, pessoas, soma de uma propriedade) ou uma métrica, com quebra, condições, desenho, período e se aparece na Visão geral e na TV; sobe ou desce um. |
+| `delete_chart`     | Uso do produto: escrita e apagar | Apaga um gráfico salvo. Os eventos e as métricas continuam. |
 | `list_event_alerts`, `save_event_alert` | Alertas: leitura, escrita | Os alertas de evento; cria ou muda um (evento, filtros, pelo menos ou menos de um número em uma janela, um produto ou todos). |
 | `delete_event_alert` | Alertas: escrita e apagar | Apaga um alerta de evento; as emergências abertas dele fecham sem mensagem. Os eventos continuam. |
 | `list_metric_alerts`, `save_metric_alert` | Alertas: leitura, escrita | Os alertas de métrica; cria ou muda um (métrica, leitura, filtros, acima ou abaixo de um número em uma janela, um por grupo, um produto ou todos). |
