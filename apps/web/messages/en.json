@@ -369,7 +369,11 @@
         "free_tier": "Free tier",
         "container_down": "“{name}” stopped",
         "container_restarting": "“{name}” restarting",
-        "deploy_failed": "Deploy of “{name}” failed"
+        "deploy_failed": "Deploy of “{name}” failed",
+        "security_critical": "New critical security problems",
+        "security_high": "New high security problems",
+        "security_medium": "New medium security problems",
+        "security_low": "New low security problems"
       },
       "more": "{count, plural, one {# more on the product page} other {# more on the product page}}"
     }
@@ -949,6 +953,30 @@
         "body": "A deploy of a product's app fails on Coolify, so the version before it keeps running.",
         "info": "A signal by default: nothing is down, but the new version is not out. It closes when a later deploy of that app finishes.",
         "note": "Read from the platform every minute; nothing to set."
+      },
+      "security_critical": {
+        "title": "Security: new critical problems",
+        "body": "The daily security checks found a critical problem on a product, or one came back after it was fixed. An emergency by default.",
+        "info": "One rule per severity. Critical problems are things like an orphan subdomain anyone can claim. Only new problems, and ones that came back, open it; problems found before stay in Security without a message. While it is open, more problems of this severity join it. It ends when all of them were fixed or accepted as a risk. Domain expiry has its own rule, under Uptime.",
+        "note": "Nothing to set: the checks run once a day, and each finding's severity is fixed by the check."
+      },
+      "security_high": {
+        "title": "Security: new high problems",
+        "body": "The daily security checks found a high problem on a product, or one came back after it was fixed. A signal by default.",
+        "info": "One rule per severity. High problems are things like HSTS missing, a self-signed certificate, SPF missing. Only new problems, and ones that came back, open it; problems found before stay in Security without a message. While it is open, more problems of this severity join it. It ends when all of them were fixed or accepted as a risk. Domain expiry has its own rule, under Uptime.",
+        "note": "Nothing to set: the checks run once a day, and each finding's severity is fixed by the check."
+      },
+      "security_medium": {
+        "title": "Security: new medium problems",
+        "body": "The daily security checks found a medium problem on a product, or one came back after it was fixed. A signal by default.",
+        "info": "One rule per severity. Medium problems are things like no Content-Security-Policy, TLS 1.0 still accepted, a new subdomain. Only new problems, and ones that came back, open it; problems found before stay in Security without a message. While it is open, more problems of this severity join it. It ends when all of them were fixed or accepted as a risk. Domain expiry has its own rule, under Uptime.",
+        "note": "Nothing to set: the checks run once a day, and each finding's severity is fixed by the check."
+      },
+      "security_low": {
+        "title": "Security: new low problems",
+        "body": "The daily security checks found a low problem on a product, or one came back after it was fixed. Off by default.",
+        "info": "One rule per severity. Low problems are things like no nosniff, a cookie without SameSite. Only new problems, and ones that came back, open it; problems found before stay in Security without a message. While it is open, more problems of this severity join it. It ends when all of them were fixed or accepted as a risk. Domain expiry has its own rule, under Uptime.",
+        "note": "Nothing to set: the checks run once a day, and each finding's severity is fixed by the check."
       }
     },
     "legend": "Levels",
@@ -967,7 +995,8 @@
       "traffic": "Traffic",
       "money": "Money",
       "costs": "Costs",
-      "logs": "Logs"
+      "logs": "Logs",
+      "security": "Security"
     },
     "future": {
       "errors": {
@@ -1350,7 +1379,8 @@
       "logs": "Logs",
       "traffic": "Traffic",
       "money": "Money",
-      "costs": "Costs"
+      "costs": "Costs",
+      "security": "Security"
     },
     "started": "Started {time} · {duration}",
     "titles": {
@@ -1372,7 +1402,11 @@
       "free_tier": "{product} · {name}: {stage, select, over {past the free tier} other {free tier near the end}}",
       "container_down": "{product} · {name} stopped",
       "container_restarting": "{product} · {name} keeps restarting",
-      "deploy_failed": "{product} · deploy of {name} failed"
+      "deploy_failed": "{product} · deploy of {name} failed",
+      "security_critical": "{product} · {count, plural, one {# new critical security problem} other {# new critical security problems}}",
+      "security_high": "{product} · {count, plural, one {# new high security problem} other {# new high security problems}}",
+      "security_medium": "{product} · {count, plural, one {# new medium security problem} other {# new medium security problems}}",
+      "security_low": "{product} · {count, plural, one {# new low security problem} other {# new low security problems}}"
     },
     "httpStatus": "HTTP {code}",
     "summary": {
@@ -1398,7 +1432,8 @@
       "containerRestarting": "{name} restarted {count, plural, one {# time} other {# times}} in 15 minutes{reason, select, none {} other { (last: {reason})}}. It closes after 15 minutes without a restart.",
       "containerGaveUp": "{platform} gave up restarting {name}: it crashed too many times. Start it again in {platform} once the cause is fixed.",
       "deployFailed": "The deploy of {name}{commit, select, none {} other { ({commit})}} failed; the version before keeps running. It closes when a later deploy finishes.",
-      "serviceSilentFixed": "Nothing from {service} since {time}: no log, trace or metric, and it is set to tell after {minutes} min without data. It closes on its own when it sends again."
+      "serviceSilentFixed": "Nothing from {service} since {time}: no log, trace or metric, and it is set to tell after {minutes} min without data. It closes on its own when it sends again.",
+      "security": "The daily checks found {count, plural, one {this problem} other {these problems}}. It closes on its own when each one is fixed (the next check sees it) or accepted as a risk in Security."
     },
     "onIt": "{name} is on it · since {time}",
     "nobody": "Nobody on it yet",
@@ -1506,7 +1541,11 @@
       "free_tier": "{product} · {name}: {stage, select, over {past the free tier} other {free tier near the end}}",
       "container_down": "{product} · {name} stopped",
       "container_restarting": "{product} · {name} kept restarting",
-      "deploy_failed": "{product} · deploy of {name} failed"
+      "deploy_failed": "{product} · deploy of {name} failed",
+      "security_critical": "{product} · new critical security problems handled",
+      "security_high": "{product} · new high security problems handled",
+      "security_medium": "{product} · new medium security problems handled",
+      "security_low": "{product} · new low security problems handled"
     },
     "spike": {
       "title": "Issues behind the spike",
@@ -1516,6 +1555,10 @@
     "watch": {
       "title": "How {service} is watched",
       "body": "If this service logs only when it starts or fails, its quiet means nothing went wrong: turn it off and this emergency closes. Changes apply to this product only."
+    },
+    "findings": {
+      "title": "What the checks found",
+      "all": "All security findings of {product}"
     }
   },
   "strip": {
@@ -1539,7 +1582,11 @@
       "free_tier": "{product}: {name} {stage, select, over {past the free tier} other {at {percent}% of the free tier}}",
       "container_down": "{product}: {name} stopped",
       "container_restarting": "{product}: {name} keeps restarting",
-      "deploy_failed": "{product}: deploy of {name} failed"
+      "deploy_failed": "{product}: deploy of {name} failed",
+      "security_critical": "{product}: {count, plural, one {# new critical security problem} other {# new critical security problems}}",
+      "security_high": "{product}: {count, plural, one {# new high security problem} other {# new high security problems}}",
+      "security_medium": "{product}: {count, plural, one {# new medium security problem} other {# new medium security problems}}",
+      "security_low": "{product}: {count, plural, one {# new low security problem} other {# new low security problems}}"
     },
     "short": {
       "monitor_down": "{product} down",
@@ -1560,7 +1607,11 @@
       "free_tier": "{product} {name} free tier",
       "container_down": "{product} {name} stopped",
       "container_restarting": "{product} {name} restarting",
-      "deploy_failed": "{product} deploy failed"
+      "deploy_failed": "{product} deploy failed",
+      "security_critical": "{product} security",
+      "security_high": "{product} security",
+      "security_medium": "{product} security",
+      "security_low": "{product} security"
     },
     "detail": {
       "monitor_down": "Monitor “{name}”: {reason}",
@@ -1581,7 +1632,11 @@
       "free_tier": "{stage, select, over {Past the free tier} other {{percent}% of the free tier used}}",
       "container_down": "{name} is not running",
       "container_restarting": "{count, plural, one {# restart} other {# restarts}} in 15 min",
-      "deploy_failed": "The version before keeps running"
+      "deploy_failed": "The version before keeps running",
+      "security_critical": "{count, plural, one {# critical problem} other {# critical problems}} found by the security checks",
+      "security_high": "{count, plural, one {# high problem} other {# high problems}} found by the security checks",
+      "security_medium": "{count, plural, one {# medium problem} other {# medium problems}} found by the security checks",
+      "security_low": "{count, plural, one {# low problem} other {# low problems}} found by the security checks"
     },
     "detailNoReason": {
       "monitor_down": "Monitor “{name}” is not answering",
@@ -1602,7 +1657,11 @@
       "free_tier": "{stage, select, over {Past the free tier} other {{percent}% of the free tier used}}",
       "container_down": "{name} is not running",
       "container_restarting": "{count, plural, one {# restart} other {# restarts}} in 15 min",
-      "deploy_failed": "The version before keeps running"
+      "deploy_failed": "The version before keeps running",
+      "security_critical": "{count, plural, one {# critical problem} other {# critical problems}} found by the security checks",
+      "security_high": "{count, plural, one {# high problem} other {# high problems}} found by the security checks",
+      "security_medium": "{count, plural, one {# medium problem} other {# medium problems}} found by the security checks",
+      "security_low": "{count, plural, one {# low problem} other {# low problems}} found by the security checks"
     },
     "kind": {
       "monitor_down": "Down",
@@ -1623,7 +1682,11 @@
       "free_tier": "Free tier",
       "container_down": "Container stopped",
       "container_restarting": "Container restarting",
-      "deploy_failed": "Deploy failed"
+      "deploy_failed": "Deploy failed",
+      "security_critical": "Security, critical",
+      "security_high": "Security, high",
+      "security_medium": "Security, medium",
+      "security_low": "Security, low"
     },
     "count": "{count, plural, one {# emergency} other {# emergencies}}",
     "countProducts": "{count} emergencies on {products} products",
@@ -1693,7 +1756,8 @@
     "pageviewsBack": "Page views are back to normal on {product}",
     "freeTierRenewed": "{product}: {name} free tier renewed",
     "containerBack": "{product}: {name} is running again",
-    "deployBack": "{product}: {name} deployed"
+    "deployBack": "{product}: {name} deployed",
+    "securityHandled": "{product}: security problems handled"
   },
   "traffic": {
     "title": "Traffic",
@@ -5618,7 +5682,7 @@
   },
   "security": {
     "title": "Security",
-    "intro": "Once a day Octadash reads the headers and cookies of each site and API your monitors watch, the email records (SPF and DMARC) of their domains, and when each domain expires. It only makes requests a visitor would make, and never touches your database.",
+    "intro": "Once a day Octadash reads the headers and cookies of each site and API your monitors watch, how their servers set up TLS, the email records (SPF and DMARC) of their domains, and when each domain expires. It only makes requests a visitor would make, and never touches your database.",
     "lastRun": "Last checked {when}.",
     "firstRun": "The first check runs within 10 minutes of a site or API monitor being added.",
     "countsLabel": "Open problems by severity",
@@ -5669,7 +5733,11 @@
       "cookies": "Cookies: {names}",
       "spf_several": "The domain has more than one SPF record: receivers ignore all of them.",
       "spf_open": "The SPF record ends in +all: it lets every server in the world send as this domain.",
-      "dmarc_none": "DMARC is set to p=none: it only reports, nothing is blocked."
+      "dmarc_none": "DMARC is set to p=none: it only reports, nothing is blocked.",
+      "tls_versions": "Accepts {versions}.",
+      "tls_anonymous": "Accepts anonymous ciphers.",
+      "tls_no_forward_secrecy": "Offers no cipher with forward secrecy (answered with {cipher}).",
+      "tls_key": "{bits}-bit key."
     },
     "checks": {
       "hsts": {
@@ -5726,6 +5794,31 @@
         "title": "Domain registration expiring",
         "meaning": "When the registration ends, the site, the API and the email of the domain stop working, and after a grace period anyone can register it.",
         "fix": "Renew it at the registrar (Registro.br for .br) and turn on automatic renewal with a valid card. The finding resolves on the next check after the registry shows the new date."
+      },
+      "tls_old": {
+        "title": "TLS: old versions still accepted",
+        "meaning": "The server still accepts TLS 1.0 or 1.1, retired in 2021 (RFC 8996) because their weaknesses let an attacker on the network read or change traffic. Card processors and audits (PCI DSS) fail a site that accepts them, and no current browser needs them.",
+        "fix": "Accept only TLS 1.2 and 1.3. On Nginx: ssl_protocols TLSv1.2 TLSv1.3; on Caddy and Traefik it is the default. On Cloudflare: SSL/TLS > Edge Certificates > Minimum TLS Version 1.2. On a load balancer (AWS, Google Cloud), pick a security policy without TLS 1.0 and 1.1."
+      },
+      "tls_cipher": {
+        "title": "TLS: weak ciphers",
+        "meaning": "The server agrees to encrypt with ciphers that protect less: anonymous ones, which prove nothing about who is answering, or only ones without forward secrecy, so whoever gets the server key one day can decrypt traffic recorded today.",
+        "fix": "Use a current cipher list, such as Mozilla's Intermediate configuration (ssl-config.mozilla.org) for your server. Turning on TLS 1.3 alone gives forward secrecy to every visitor that supports it."
+      },
+      "tls_key": {
+        "title": "TLS: certificate key too short",
+        "meaning": "The certificate's key is shorter than 2048 bits (RSA) or 224 bits (elliptic curve). Keys this size can be broken, and whoever breaks it can pose as the site.",
+        "fix": "Issue a new certificate with an RSA key of 2048 bits or more, or an elliptic-curve key (P-256). Let's Encrypt clients (certbot, Caddy, Traefik) do this by default; renew with --key-type ecdsa or --rsa-key-size 2048."
+      },
+      "tls_self_signed": {
+        "title": "TLS: certificate no authority signed",
+        "meaning": "The certificate was signed by the server itself, not by an authority browsers trust. Visitors see a full-page warning, apps and integrations refuse to connect, and people learn to click through warnings, which is how fake sites steal them.",
+        "fix": "Use a certificate from a public authority. Let's Encrypt is free and renews itself: Caddy and Traefik get one on their own; on Nginx, use certbot. Behind Cloudflare, use Full (strict) with an Origin certificate."
+      },
+      "tls_chain": {
+        "title": "TLS: certificate chain incomplete",
+        "meaning": "The server sends its certificate without the intermediate ones that link it to a trusted authority. Desktop browsers often fill the gap, but Android apps, curl, webhooks and other servers fail to connect.",
+        "fix": "Serve the full chain: on Nginx, ssl_certificate must point to fullchain.pem, not cert.pem. On other servers, append the intermediate certificates your authority gave you after your own, in order."
       }
     }
   },
