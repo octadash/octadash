@@ -20,7 +20,9 @@ describe.skipIf(!url)('uptime locations (needs DATABASE_URL)', () => {
     const { id, token } = await createUptimeLocation(db, '  Frankfurt  ', null)
     expect(token).toMatch(/^opb_[A-Za-z0-9_-]{32}$/)
     expect(await findUptimeLocation(db, token)).toEqual({ id })
-    expect(await findUptimeLocation(db, `${token.slice(0, -1)}x`)).toBeUndefined()
+    // Change the last character to one it is not, or the token stays the same.
+    const other = token.endsWith('x') ? 'y' : 'x'
+    expect(await findUptimeLocation(db, `${token.slice(0, -1)}${other}`)).toBeUndefined()
     const row = await db
       .selectFrom('uptime_location')
       .selectAll()
