@@ -16,7 +16,7 @@ import { z } from 'zod'
 import type { FormState } from '@/components/action-form'
 import { audit } from '@/server/audit-panel'
 import { services } from '@/server/context'
-import { isOwner, requireManager, requireOrg } from '@/server/session'
+import { isOwner, requireManager, requireOrg, requireTwoStepDone } from '@/server/session'
 import { errorMessage } from './errors'
 
 const nameSchema = z.string().trim().min(1).max(80)
@@ -58,7 +58,7 @@ export async function saveRegionAction(_: FormState, formData: FormData): Promis
 /** Owners only, after typing the organization's name. */
 export async function deleteOrgAction(_: FormState, formData: FormData): Promise<FormState> {
   const t = await getTranslations('errors')
-  const { org } = await requireOrg()
+  const { org } = await requireTwoStepDone()
   if (!isOwner(org.role)) return { error: t('ownersOnly') }
   if (String(formData.get('confirm') ?? '').trim() !== org.name) return { error: t('typeName') }
   const { auth, db } = services()
@@ -78,7 +78,7 @@ export async function deleteOrgAction(_: FormState, formData: FormData): Promise
 /** Another organization in this install, owned by whoever creates it. */
 export async function createOrgAction(_: FormState, formData: FormData): Promise<FormState> {
   const t = await getTranslations('errors')
-  const { org } = await requireOrg()
+  const { org } = await requireTwoStepDone()
   if (!isOwner(org.role)) return { error: t('ownersOnly') }
   const name = nameSchema.safeParse(formData.get('name'))
   if (!name.success) return { error: t('nameRequired') }

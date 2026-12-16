@@ -143,9 +143,11 @@ export const AUDIT_ACTIONS = {
   invite_member: ['member', 'invite'],
   cancel_invitation: ['member', 'cancel'],
   join_organization: ['member', 'join'],
+  reset_two_factor: ['member', 'disable'],
   // The organization
   rename_organization: ['organization', 'rename'],
   set_region: ['organization', 'change'],
+  require_two_factor: ['organization', 'change'],
   set_item_quota: ['organization', 'change'],
   set_watcher: ['organization', 'change'],
   remove_watcher: ['organization', 'remove'],

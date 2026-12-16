@@ -11,6 +11,7 @@ import { headers } from 'next/headers'
 import { redirect } from 'next/navigation'
 import { cache } from 'react'
 import { services } from './context'
+import { mustTurnOnTwoStep } from './two-step'
 
 export const getViewer = cache(async () => {
   const { auth } = services()
@@ -51,6 +52,7 @@ export async function signedInOrg() {
   const orgs = await listMemberships(viewer.user.id)
   const org = orgs.find((o) => o.id === viewer.session.activeOrganizationId) ?? orgs[0]
   if (!org) return new Response(null, { status: 403 })
+  if (await mustTurnOnTwoStep(org.id, viewer.user.id)) return new Response(null, { status: 403 })
   return { viewer, org, access: await accessOf(org.id, viewer.user.id, org.role) }
 }
 
@@ -69,9 +71,24 @@ export const requireOrg = cache(async () => {
   const org = orgs.find((o) => o.id === active) ?? orgs[0]
   if (!org) redirect('/no-organization')
   noteSeen(org.id, viewer.user.id)
-  const access = await accessOf(org.id, viewer.user.id, org.role)
-  return { ...viewer, org, orgs, access }
+  const [access, needsTwoStep] = await Promise.all([
+    accessOf(org.id, viewer.user.id, org.role),
+    mustTurnOnTwoStep(org.id, viewer.user.id),
+  ])
+  return { ...viewer, org, orgs, access, needsTwoStep }
 })
+
+/**
+ * Like requireOrg, for every page and action but the profile's sign-in
+ * settings: when the organization requires two-step sign-in and this person
+ * has not turned it on, nothing else is open to them.
+ */
+export async function requireTwoStepDone() {
+  const context = await requireOrg()
+  // The layout shows only how to turn it on; /all lands there.
+  if (context.needsTwoStep) redirect('/all')
+  return context
+}
 
 /**
  * The ids of the products this person may see, or `null` for every product.
@@ -131,7 +148,7 @@ export function isViewer(role: string): boolean {
 
 /** Like requireOrg, for actions a viewer may not take. */
 export async function requireOperator() {
-  const context = await requireOrg()
+  const context = await requireTwoStepDone()
   if (!canOperate(context.org.role)) throw new Error('A viewer only reads.')
   return context
 }
@@ -141,14 +158,14 @@ export async function requireOperator() {
  * integrations, usage): a member limited to some products goes to their profile.
  */
 export async function requireWholeOrg() {
-  const context = await requireOrg()
+  const context = await requireTwoStepDone()
   if (context.access !== null) redirect('/settings/profile')
   return context
 }
 
 /** Like requireOrg, but sends plain members back to the overview. */
 export async function requireManager() {
-  const context = await requireOrg()
+  const context = await requireTwoStepDone()
   if (!canManage(context.org.role)) redirect('/all')
   return context
 }

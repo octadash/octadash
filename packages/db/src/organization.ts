@@ -303,3 +303,23 @@ export async function setItemQuota(db: Db, orgId: string, quota: number | null) 
     )
     .execute()
 }
+
+/** Whether an owner asked everyone in the organization to sign in with two steps. */
+export async function getRequireTwoFactor(db: Db, orgId: string): Promise<boolean> {
+  const row = await db
+    .selectFrom('organization_settings')
+    .select('require_two_factor')
+    .where('org_id', '=', orgId)
+    .executeTakeFirst()
+  return row?.require_two_factor === true
+}
+
+export async function setRequireTwoFactor(db: Db, orgId: string, required: boolean) {
+  await db
+    .insertInto('organization_settings')
+    .values({ org_id: orgId, require_two_factor: required })
+    .onConflict((oc) =>
+      oc.column('org_id').doUpdateSet({ require_two_factor: required, updated_at: new Date() }),
+    )
+    .execute()
+}

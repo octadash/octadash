@@ -19,6 +19,7 @@ import { Button } from '@/components/ui/button'
 import { services } from '@/server/context'
 import { inviteChannelOf } from '@/server/invitations'
 import { canManage, isOwner, requireOrg } from '@/server/session'
+import { type SignInStrength, signInStrength } from '@/server/two-step'
 
 function roleOf(role: string | null): Role {
   if (role && isOwner(role)) return 'owner'
@@ -87,6 +88,19 @@ export default async function MembersPage() {
     listInvitationAccess(db, org.id),
   ])
   const manager = canManage(org.role)
+  const strength = await signInStrength(members.map((m) => m.userId))
+  const twoStepText = (s: SignInStrength | undefined) =>
+    !s
+      ? t('twoStepOff')
+      : s.passkey && s.twoFactor
+        ? t('twoStepBoth')
+        : s.passkey
+          ? t('twoStepPasskey')
+          : s.twoFactor
+            ? t('twoStepApp')
+            : s.socialOnly
+              ? t('twoStepSocial')
+              : t('twoStepOff')
   const names = new Map([
     ...projects.map((p) => [p.id, p.name] as const),
     ...groups.map((g) => [g.id, g.name] as const),
@@ -161,6 +175,11 @@ export default async function MembersPage() {
             projectIds: limits.get(m.userId)?.projectIds ?? null,
             groupIds: limits.get(m.userId)?.groupIds ?? [],
           },
+          twoStep: twoStepText(strength.get(m.userId)),
+          canReset:
+            isOwner(org.role) &&
+            m.userId !== user.id &&
+            !!(strength.get(m.userId)?.twoFactor || strength.get(m.userId)?.passkey),
           you: m.userId === user.id,
           seen:
             m.userId === user.id
@@ -187,6 +206,10 @@ export default async function MembersPage() {
             viewer: t('roleInfo.viewer'),
           },
           products: t('access.column'),
+          twoStep: t('twoStepColumn'),
+          resetTwoStep: t('resetTwoStep'),
+          resetTitle: t('resetTwoStepTitle', { name: '{name}' }),
+          resetBody: t('resetTwoStepBody'),
           editAccess: t('access.edit'),
           accessTitle: t('access.title', { name: '{name}' }),
           accessIntro: t('access.intro'),
