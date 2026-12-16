@@ -27,13 +27,25 @@ async function ssoMessage(error: unknown): Promise<string> {
   return t('generic')
 }
 
-const saveSchema = z.object({
-  issuer: z.string().trim().min(1),
-  clientId: z.string().trim().min(1),
-  clientSecret: z.string().trim().optional(),
+const common = {
   domains: z.string().trim().min(1),
   defaultRole: z.enum(SSO_ROLES),
-})
+}
+const saveSchema = z.discriminatedUnion('protocol', [
+  z.object({
+    protocol: z.literal('oidc'),
+    issuer: z.string().trim().min(1),
+    clientId: z.string().trim().min(1),
+    clientSecret: z.string().trim().optional(),
+    ...common,
+  }),
+  z.object({
+    protocol: z.literal('saml'),
+    metadataUrl: z.string().trim().max(2000).optional(),
+    metadataXml: z.string().trim().max(200_000).optional(),
+    ...common,
+  }),
+])
 
 /** Creates or changes the organization's provider. */
 export async function saveSsoAction(_: FormState, formData: FormData): Promise<FormState> {
@@ -51,10 +63,11 @@ export async function saveSsoAction(_: FormState, formData: FormData): Promise<F
   } catch (error) {
     return { error: await ssoMessage(error) }
   }
+  const data = parsed.data
   await audit(
     'set_sso',
-    { name: parsed.data.issuer },
-    { domains: parsed.data.domains, default_role: parsed.data.defaultRole },
+    { name: data.protocol === 'oidc' ? data.issuer : (data.metadataUrl ?? 'SAML') },
+    { protocol: data.protocol, domains: data.domains, default_role: data.defaultRole },
   )
   revalidatePath('/settings/sso')
   return { done: true }

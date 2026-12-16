@@ -35,7 +35,8 @@ export const batchSchema = z.object({
 
 export type IncomingEvent = z.infer<typeof eventSchema>
 
-function eventTime(value: IncomingEvent['timestamp'], received: Date): Date {
+/** When an event happened: its own time, unless missing or too far ahead. */
+export function eventTime(value: IncomingEvent['timestamp'], received: Date): Date {
   if (value === undefined) return received
   const date = new Date(value)
   if (Number.isNaN(date.getTime()) || date.getTime() - received.getTime() > MAX_FUTURE_MS) {

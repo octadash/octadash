@@ -1754,6 +1754,72 @@ already approved (Better Stack, PagerDuty, Grafana IRM), nothing left open.
 - **Not yet:** layers inside a schedule (weekday hours only, follow the sun),
   phone and SMS calls, acknowledging from the email itself.
 
+## Segments (2026-12-16)
+
+Block C, item 4, built during the backlog sprint the maintainer asked for.
+
+- **Named "segments" in the panel**, not "cohorts": "who comes back" already
+  shows sign-up cohorts by week, and two meanings of one word would confuse.
+- **A segment keeps its rule, not its people**: did an event at least N times
+  in the last D days, did not do it, or a profile property is / contains / is
+  set. Membership is computed in ClickHouse when a query runs, so a segment is
+  never stale and there is no job that rebuilds lists for many products.
+- **One condition for every Product usage query**: the segment is part of the
+  usage scope, next to source and client, so the numbers, events, funnels,
+  retention and per-client split all follow it without a query of their own.
+  Event alerts carry the same condition.
+- **Per product**: people are counted by the hashed `distinct_id`, which
+  differs per product, so a segment of every product would mean nothing.
+  An alert for every product has no segment.
+- **Property rules need person profiles** and read the newest `$set` value
+  (or the first `$set_once`), the same merge the person page shows.
+
+## Activation and inactive people (2026-12-16)
+
+Block C, item 3, built during the backlog sprint the maintainer asked for.
+
+- **Counted by the hashed `distinct_id`**, so activation, adoption and
+  inactive people work without person profiles; with profiles on, the page
+  only adds names (up to 20 each) by looking the hashes up.
+- **One activation event per product**, chosen like the sign-up event, with a
+  fixed 7-day window. Sign-ups of the last 7 days are left out so every person
+  counted had the full window. A per-product window can come later without a
+  new table.
+- **Inactive days are per product** (14 by default, 1 to 90): a daily app and
+  a monthly one cannot share a number. "Went inactive" means the last event
+  fell in the period shifted back by those days and no event came after;
+  "came back" means a gap of at least those days before the first event in the
+  period, looking 180 days back.
+- **"People going inactive" is a signal** (`people_inactive`): once a day, the
+  people who crossed the line in the last 7 days against the weekly average of
+  the 4 weeks before, raised at 50% over with at least 10 people. Same shape
+  as "Sign-ups dropped", so a product with many people going quiet at once is
+  one incident per product, not one per person.
+
+## Person profiles (2026-12-16)
+
+Block C, item 1, built during the backlog sprint the maintainer asked for.
+
+- **Profiles live in ClickHouse, append-only** (`person_updates`), not in
+  Postgres: one row per person per ingest batch, and only when the person sent
+  something new or an hour went by (the ingest remembers the last digest per
+  person). A profile is merged when read: `$set` newest wins, `$set_once`
+  first wins, a set value wins over a set-once one. This keeps the write path
+  as cheap as events at any volume; reads are per person or a capped list.
+- **Their own stream** (`people`), so the worker writes them apart from
+  events, with the product's event retention; shortening that retention trims
+  them too.
+- **The id is kept as sent only when it does not look personal.** An e-mail or
+  a document used as `distinct_id` stays a hash; search still finds it by the
+  exact value, hashed the same way.
+- **Turning profiles off deletes them**, after a confirmation, so "off" means
+  what the product doc promises: nothing about a person but the hash of the id.
+- **Payments in the timeline** are matched by the `$customer` values the
+  person's events carry, and by the person's own id, hashed with each payment
+  account of the product, the way cost per customer already does.
+- PostHog `$set` events and `/engage/` keep going to `received` as they came;
+  with profiles on they are also read into the profile.
+
 ## Notifications per person (2026-12-16)
 
 Block B item "notification per person". Each person chooses what reaches
@@ -1867,6 +1933,74 @@ Better Auth's SSO plugin (`@better-auth/sso`) signs people in.
 - **Next:** SAML (the plugin has it) and SCIM provisioning; an option to make
   SSO the only way in for the organization's domains.
 
+## Status page subscribers and repeating maintenance (2026-12-16)
+
+The two "next" items of the status page line, decided by the pattern already
+approved (Statuspage, Better Stack, Instatus), nothing left open.
+
+- **Subscriptions need an email channel of the owner**, chosen per page.
+  Mail goes from their own account and sender; no channel, no form. The
+  install never sends from an address of its own.
+- **Double opt-in.** Nothing but the confirmation reaches an address until
+  its owner presses Confirm on the page the link opens (a button, not the
+  link, so mail scanners cannot confirm or unsubscribe). Not confirmed in 7
+  days: deleted.
+- **Same answer for every address** (new, waiting, confirmed), a hidden field
+  for bots and a limit per visitor and per page, so the form cannot reveal
+  who subscribed or flood an inbox.
+- **What sends mail:** each incident update, to those following a system it
+  affects (the whole page when it names none), and each new maintenance
+  window still to come, to those following a system it covers. Editing a
+  window sends nothing. Systems are sent by position on the page, never by
+  monitor id.
+- **One-click unsubscribe** (RFC 8058 header and a link in every mail).
+- **Outbox in Postgres** (`status_notification`, `status_delivery`): the
+  write that triggers mail adds one row in its transaction; the worker's
+  notify loop expands it per subscriber and sends up to 100 a minute, three
+  tries each. Ten incidents on eight products is rows, not a burst.
+- **Repeating windows: daily or weekly, optionally until a day.** The row
+  holds the next occurrence; when one ends, the worker copies it into the
+  history and moves the row on at the same wall-clock time in its time zone
+  (daylight saving kept). Skip moves on; End now copies what happened and
+  keeps the series. A window must be shorter than its period. Monthly and
+  cron-like rules stay out until someone asks.
+
+## Single sign-on with SAML (2026-12-16)
+
+Next step of the SSO item, on the OpenID Connect base. Decided by the pattern
+already approved (Okta, Entra ID and Google Workspace apps; the SAML2Int
+profile), nothing left open.
+
+- **Same provider slot, a protocol choice.** An organization still has one
+  identity provider; the form chooses OpenID Connect or SAML 2.0. The domains,
+  their DNS proof, the role for new people and `resolveUser` are shared.
+  Switching protocol, or a new IdP entity ID, forgets the links (another
+  subject space); the domains stay proven.
+- **Metadata in, by address or file.** The address is read with the issuer's
+  rules (https, public host or `OCTADASH_SSO_TRUSTED_ORIGINS`, no redirects,
+  100 KB) and again on every save, so a rotated certificate is one click; a
+  pasted or uploaded file wins over the address. Metadata with a DOCTYPE, no
+  HTTP-Redirect sign-in address or no signing certificate is refused.
+- **Octadash's entity ID is its metadata address**
+  (`/api/auth/sso/saml2/sp/metadata?providerId=sso-<org>`), the ACS is the
+  plugin's (`/api/auth/sso/saml2/sp/acs/sso-<org>`): both fixed per
+  organization, known before saving.
+- **Strict answers:** signed assertions required (`wantAssertionsSigned`),
+  NameID asked as the email, only answers to a request Octadash sent
+  (`InResponseTo`, IdP-initiated off), timestamps required, each assertion
+  used once (the plugin's replay check), audience and recipient checked.
+  Signed AuthnRequests are not offered: metadata that asks for them is
+  refused with a message, since the provider's signature is what protects
+  the sign-in.
+- **Certificate end shown**, with a warning 30 days before; the panel and
+  `sso` tool report it.
+- **Single logout and encrypted assertions left out** until someone asks:
+  sessions end in Octadash, and the answer travels over https to the ACS.
+- **Tested** with a SAML identity provider made inside the test (samlify,
+  a throwaway key and certificate from `openssl`): sign-in, a new person, an
+  existing account, an address outside the domains, a forged signer, an
+  unsolicited answer and an edit that changes the provider.
+
 ## Requiring two-step sign-in and resetting it (2026-12-16)
 
 The rest of block B's access work: an owner can require two-step sign-in for
@@ -1929,6 +2063,77 @@ in Slack, Discord and Telegram messages.
 - **Not now:** updating chat messages when someone takes an emergency in the
   panel, and Microsoft Teams. Linking chat accounts has no MCP tool: like
   passkeys, it is the person's own sign-in.
+
+## Heartbeat run time and exit codes (2026-12-16)
+
+- **`/start` marks a run, never counts as a ping.** A job that starts and
+  hangs is still late once its time and grace pass, as before. The start is
+  kept in Valkey (`octadash:hbs:`, 3 days), like pings.
+- **Run time lives in its own column (`run_ms`)** of `uptime_checks`, not in
+  `duration_ms`, so a backup that takes 40 minutes never moves the response
+  time medians of the Overview and the product page.
+- **A start belongs to a run only when it came after the previous ping or
+  failure**, and a run longer than two days is not timed: a forgotten
+  `/start` never gives a ping a made-up duration.
+- **`/<exit code>`** lets a shell script send `$?` as is: 0 is a ping, 1 to 255
+  a failure whose output starts with `[exit code N]`; anything else is a 400.
+  Same shape as Healthchecks.io, so scripts written for it need only the URL.
+- No new "run too long" alert yet: the grace already bounds a hung run. A
+  limit on the run time itself waits for someone who needs it.
+
+## Service levels: SLA and SLO (2026-12-16)
+
+- **Measured in time, not in checks.** A new table, `monitor_outage`, keeps
+  each stretch a monitor was down. It is written in the same transaction as
+  the monitor's state (`setMonitorStatus`), so the report and the board never
+  disagree, and a check every minute weighs the same as one every hour. The
+  worker's notify loop (`syncOutages`) ends the outage of a paused monitor and
+  opens one for a monitor watched again while still down.
+- **Past months come from the down emergencies** already kept (opened and
+  resolved times). Outages inside a maintenance window opened no emergency, so
+  they are missing from the backfill, which is right: windows do not count.
+- **Maintenance leaves out both the outage and the time.** A window on a
+  monitor counts for that monitor only; a window on the whole product counts
+  for the product and all its monitors.
+- **A product is down while any of its monitors is down**, the union counted
+  once. Monitors weigh the same; no weights or "critical" monitors yet.
+- **Calendar months in the organization's time zone**, the current one up to
+  now. Time before a monitor existed does not count; monitors deleted since
+  leave the report (their outages go with them).
+- **Targets are optional**, on the product and on a monitor (a monitor without
+  its own answers to the product's), stored as a percent with up to three
+  decimals. The report says met or missed and the downtime the target still
+  allows (the error budget). No alert on burning the budget yet: the
+  emergencies already tell when something is down.
+- **Where it shows:** a Monthly report page under Uptime (every product, a
+  group, one product), CSV at `/api/v1/export/sla`, MCP `service_levels` and
+  `set_slo` (and the REST API through them), and the daily summary on the
+  first day of each month.
+
+## Open an issue in GitHub, Linear or Jira (2026-12-16)
+
+Second half of the block B line "deploy marks, and an issue opened outside".
+
+- **Create only, by token, one place per connection.** A GitHub fine-grained
+  token with Issues on one repository, a Linear personal key with Read and
+  Create issues, a Jira Cloud API token with its e-mail. Each connection
+  holds one place (repository, team key, project key); several places are
+  several connections. OAuth apps would need a registered app per install, a
+  poor fit for self-hosting; tokens are what Coolify and Sentry self-hosted
+  ask too.
+- **Jira Cloud only** (`*.atlassian.net`): a fixed host keeps a typed address
+  from reaching inside the network. Data Center can come later with the same
+  private-address rule as monitors.
+- **The draft is editable and always links back.** The panel shows the title
+  and text Octadash wrote (error with stack top, or emergency with deploys
+  before it); the link to Octadash is added if the person removed it.
+- **Any member can open; owners and admins connect**, as with taking or
+  resolving issues. The MCP tool needs write on errors, and on alerts too for
+  an emergency; connecting answers with the panel page (a token never goes
+  through the chat).
+- **Links are kept in `external_issue`** and stay when the tracker is
+  removed. No sync back (closing on the tracker does not resolve the error):
+  that needs reading the tracker, left for later.
 
 ## Customers (B2B accounts) (2026-12-16)
 

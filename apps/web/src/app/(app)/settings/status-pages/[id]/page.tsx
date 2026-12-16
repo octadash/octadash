@@ -1,4 +1,11 @@
-import { getStatusPage, listStatusIncidents, STATUS_HISTORY_DAYS } from '@octadash/db'
+import {
+  getStatusPage,
+  listChannels,
+  listStatusIncidents,
+  listStatusSubscribers,
+  STATUS_HISTORY_DAYS,
+} from '@octadash/db'
+import { isEmailIntegration } from '@octadash/integrations'
 import { ArrowLeftIcon, ExternalLinkIcon } from 'lucide-react'
 import type { Metadata } from 'next'
 import Link from 'next/link'
@@ -13,6 +20,7 @@ import {
   StatusPageSettingsForm,
   StatusUpdateDialog,
 } from '@/components/status-page-forms'
+import { StatusSubscribers } from '@/components/status-subscribers'
 import { Badge } from '@/components/ui/badge'
 import { services } from '@/server/context'
 import { canManage, requireWholeOrg } from '@/server/session'
@@ -35,12 +43,14 @@ export default async function StatusPageSettings({ params }: { params: Promise<{
   if (!page) notFound()
   const since = new Date(Date.now() - STATUS_HISTORY_DAYS * 86_400_000)
   const shownIds = page.components.map((c) => c.monitor_id)
-  const [incidents, t, format] = await Promise.all([
+  const manager = canManage(org.role)
+  const [incidents, t, format, channels, subscribers] = await Promise.all([
     listStatusIncidents(db, org.id, { id: page.id, monitorIds: shownIds }, since),
     getTranslations('statusPages'),
     getFormatter(),
+    manager ? listChannels(db, org.id) : [],
+    manager ? listStatusSubscribers(db, org.id, page.id) : [],
   ])
-  const manager = canManage(org.role)
   const base = env.OCTADASH_URL.replace(/\/+$/, '')
   const publicUrl = page.domain ? `https://${page.domain}` : `${base}/status/${page.slug}`
   const component = new Map(page.components.map((c) => [c.monitor_id, c]))
@@ -171,6 +181,29 @@ export default async function StatusPageSettings({ params }: { params: Promise<{
                 ]}
               />
             )}
+          </SettingsCard>
+
+          <SettingsCard title={t('subscribers.title')}>
+            <StatusSubscribers
+              pageId={page.id}
+              channelId={page.email_channel_id}
+              channels={channels
+                .filter(
+                  (c) =>
+                    isEmailIntegration(c.integration) &&
+                    (c.enabled || c.id === page.email_channel_id),
+                )
+                .map((c) => ({ id: c.id, name: c.name }))}
+              subscribers={subscribers.map((s) => ({
+                id: s.id,
+                email: s.email,
+                systems: s.monitorIds
+                  ? s.monitorIds.flatMap((m) => nameOf(m) ?? []).join(', ')
+                  : null,
+                confirmed: Boolean(s.confirmedAt),
+                since: format.dateTime(s.createdAt, { dateStyle: 'medium' }),
+              }))}
+            />
           </SettingsCard>
 
           <SettingsCard title={t('pageTitle')}>

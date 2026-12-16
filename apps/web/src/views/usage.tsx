@@ -216,6 +216,16 @@ export async function UsageView({
               </Button>
             </>
           )}
+          {product && (
+            <Button asChild variant="outline" size="sm">
+              <Link href={`/p/${product.slug}/usage/people`}>{t('people')}</Link>
+            </Button>
+          )}
+          {product && (
+            <Button asChild variant="outline" size="sm">
+              <Link href={`/p/${product.slug}/usage/lifecycle`}>{t('lifecycle')}</Link>
+            </Button>
+          )}
           <PeriodNav
             choice={state.period}
             href={(period) => usageHref(path, state, { period })}
@@ -370,6 +380,64 @@ export async function UsageView({
           inferred: (count) => t('clients.inferred', { count }),
         }}
       />
+
+      {product && (
+        <section
+          aria-label={t('segments.label')}
+          className="flex flex-col gap-2 rounded-xl border border-border bg-card p-4"
+        >
+          <h2 className="flex items-center gap-1 text-sm font-semibold">
+            {t('segments.title')}
+            <InfoTip label={t('segments.infoLabel')} title={t('segments.title')}>
+              {t('segments.info')}
+            </InfoTip>
+          </h2>
+          {data.segments.length === 0 ? (
+            <p className="text-sm text-muted-foreground">
+              {t('segments.none')}{' '}
+              <Link
+                href={`/p/${product.slug}/usage/segments`}
+                className="text-brand underline underline-offset-2"
+              >
+                {t('segments.create')}
+              </Link>
+            </p>
+          ) : (
+            <ul className="flex flex-wrap items-center gap-2">
+              {[{ id: null, name: t('segments.everyone') }, ...data.segments].map((s) => {
+                const on = (data.segment?.id ?? null) === s.id
+                return (
+                  <li key={s.id ?? '*'}>
+                    <Link
+                      href={usageHref(path, state, { segment: s.id })}
+                      aria-current={on ? 'true' : undefined}
+                      className={cn(
+                        'inline-flex items-center rounded-full border px-3 py-1 text-sm hover:border-brand focus-visible:border-brand',
+                        on ? 'border-brand bg-brand/10 font-medium' : 'border-border',
+                      )}
+                    >
+                      {s.name}
+                    </Link>
+                  </li>
+                )
+              })}
+              <li>
+                <Link
+                  href={`/p/${product.slug}/usage/segments`}
+                  className="text-sm text-brand underline underline-offset-2"
+                >
+                  {t('segments.manage')}
+                </Link>
+              </li>
+            </ul>
+          )}
+          {data.segment && (
+            <p role="status" className="text-sm text-muted-foreground">
+              {t('segments.showing', { name: data.segment.name })}
+            </p>
+          )}
+        </section>
+      )}
 
       <MetricChart
         metrics={[

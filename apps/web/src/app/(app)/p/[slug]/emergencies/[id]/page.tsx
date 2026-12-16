@@ -25,6 +25,8 @@ import { services } from '@/server/context'
 import { loadEmergency, type TimelineEntry } from '@/server/emergency'
 import { canManage, requireOrg } from '@/server/session'
 import { incidentPagesFor } from '@/server/status-page'
+import { emergencyDraft } from '@/server/trackers'
+import { ExternalIssueLinks, OpenIssueButton } from '@/views/external-issues'
 import { duration } from '@/views/overview-parts'
 
 const KINDS = TITLE_KINDS
@@ -49,6 +51,7 @@ const AREA_OF: Record<Kind | 'other', string> = {
   free_tier: 'costs',
   signups_dropped: 'usage',
   pageviews_dropped: 'traffic',
+  people_inactive: 'usage',
   security_critical: 'security',
   security_high: 'security',
   security_medium: 'security',
@@ -328,20 +331,29 @@ export default async function EmergencyPage({
                                                 : 0,
                                           },
                                         )
-                                      : kind.startsWith('security_')
-                                        ? t('summary.security', { count: securityFindings.length })
-                                        : kind === 'manual'
-                                          ? [
-                                              typeof data.description === 'string'
-                                                ? data.description
-                                                : '',
-                                              t('summary.manual', {
-                                                by: typeof data.by === 'string' ? data.by : '?',
-                                              }),
-                                            ]
-                                              .filter(Boolean)
-                                              .join(' ')
-                                          : t('summary.other')
+                                      : kind === 'people_inactive'
+                                        ? t('summary.peopleInactive', {
+                                            count: typeof data.count === 'number' ? data.count : 0,
+                                            expected:
+                                              typeof data.expected === 'number' ? data.expected : 0,
+                                            days: typeof data.days === 'number' ? data.days : 14,
+                                          })
+                                        : kind.startsWith('security_')
+                                          ? t('summary.security', {
+                                              count: securityFindings.length,
+                                            })
+                                          : kind === 'manual'
+                                            ? [
+                                                typeof data.description === 'string'
+                                                  ? data.description
+                                                  : '',
+                                                t('summary.manual', {
+                                                  by: typeof data.by === 'string' ? data.by : '?',
+                                                }),
+                                              ]
+                                                .filter(Boolean)
+                                                .join(' ')
+                                            : t('summary.other')
 
   return (
     <div className="flex flex-col gap-6">
@@ -425,6 +437,36 @@ export default async function EmergencyPage({
               </div>
             )}
           </header>
+
+          <div className="flex flex-col gap-3">
+            <div>
+              <OpenIssueButton
+                orgId={org.id}
+                projectId={incident.project_id}
+                subject="emergency"
+                subjectId={incident.id}
+                path={`/p/${slug}/emergencies/${incident.id}`}
+                manager={canManage(org.role)}
+                draft={emergencyDraft({
+                  title,
+                  summary,
+                  product: incident.project_name,
+                  startedAt: incident.started_at,
+                  link: `${services().env.OCTADASH_URL.replace(/\/$/, '')}/p/${slug}/emergencies/${incident.id}`,
+                  deploys: emergency.deploys.map((d) =>
+                    [
+                      d.name,
+                      d.version || d.commit.slice(0, 7),
+                      d.status === 'failed' ? '(failed)' : '',
+                    ]
+                      .filter(Boolean)
+                      .join(' '),
+                  ),
+                })}
+              />
+            </div>
+            <ExternalIssueLinks orgId={org.id} subject="emergency" subjectId={incident.id} />
+          </div>
 
           {incident.monitor_id && (
             <EmergencyChart

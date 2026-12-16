@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { signupsDropped } from './alerts'
+import { inactiveRose, signupsDropped } from './alerts'
 
 const at = new Date('2026-11-28T12:00:00Z')
 const params = { drop: 30, signups: 10 }
@@ -42,5 +42,18 @@ describe('signupsDropped', () => {
   it('takes the product’s own numbers', () => {
     const check = signupsDropped({ ...usual, last24h: 15 }, at, { drop: 20, signups: 10 })
     expect(check.dropped).toBe(true)
+  })
+})
+
+describe('inactiveRose', () => {
+  it('rises when this week is well over the 4 weeks before, with enough people', () => {
+    expect(inactiveRose([30, 10, 12, 8, 10], { rise: 50, people: 10 })).toMatchObject({
+      rose: true,
+      expected: 10,
+      percent: 200,
+    })
+    expect(inactiveRose([14, 10, 10, 10, 10], { rise: 50, people: 10 }).rose).toBe(false)
+    expect(inactiveRose([8, 2, 2, 2, 2], { rise: 50, people: 10 }).rose).toBe(false)
+    expect(inactiveRose([20, 0, 0, 0, 0], { rise: 50, people: 10 }).rose).toBe(false)
   })
 })

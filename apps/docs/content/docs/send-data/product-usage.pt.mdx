@@ -18,7 +18,8 @@ script do Tráfego, adicione uma linha onde algo acontece: sem chave nova.
 - `signed_up` conta como cadastro sem configurar nada, e também `signup`,
   `sign_up`, `signup.completed`, `user_signed_up`, `user_signup` e
   `account_created`.
-- `distinct_id` é a pessoa. O Octadash guarda só um hash dele.
+- `distinct_id` é a pessoa. O Octadash guarda só um hash dele, a não ser que o
+  produto guarde [perfil de pessoa](#perfil-de-pessoa).
 - De um app React Native ou Expo, use o
   [`@octadash/react-native`](/pt/send-data/react-native): ele junta o aparelho, a
   versão do app e a sessão em cada evento.
@@ -146,6 +147,98 @@ Um limite fixo em um evento, filtrado pelas propriedades: "pelo menos 1
 O Octadash conta a cada minuto, desde que o alerta foi ligado ou mudado pela
 última vez, e deixa robôs de fora. A emergência fecha sozinha quando a janela
 volta ao limite. As janelas vão de 5 minutos a um dia.
+
+## Perfil de pessoa
+
+Desligado por padrão, por produto: **Uso do produto** > **Fontes e eventos importantes** >
+**Pessoas** > **Guardar perfil de pessoa**. Ligado, o produto também guarda:
+
+- o id que o seu app manda como `distinct_id`, a não ser que pareça e-mail ou
+  número de documento (aí só o hash, como antes);
+- o que o seu app diz sobre a pessoa em `$set` (o valor mais novo vale) e
+  `$set_once` (o primeiro valor vale), em qualquer evento, no `identify`,
+  `setPersonProperties` e `/engage/` do PostHog:
+
+```json
+{ "event": "plan_changed", "distinct_id": "user_42",
+  "properties": { "$set": { "plan": "pro", "company": "Acme" }, "$set_once": { "first_plan": "free" } } }
+```
+
+E-mail, telefone, CPF, CNPJ, senha, endereço e qualquer valor que pareça e-mail
+ou número de documento continuam de fora.
+
+**Uso do produto** > **Pessoas** lista as pessoas, vistas por último primeiro. A
+busca acha um id exato (mesmo um guardado só como hash), parte de um id ou parte
+do valor de uma propriedade. A página da pessoa mostra as propriedades e uma
+linha do tempo com os últimos eventos, erros e pagamentos dela. Pagamentos são
+ligados pelo `$customer` que os eventos dela citam, ou pelo próprio id, com hash
+de cada conta de pagamento do produto.
+
+O perfil começa quando é ligado, e eventos antigos não são lidos de novo.
+Desligar apaga os perfis guardados. Eles seguem a retenção de eventos do
+produto, e apagar os dados de uma pessoa pelo id apaga o perfil também. Um app
+de IA usa `set_person_profiles`, `search_people` e `person` do
+[servidor MCP](/pt/use/mcp).
+
+## Ativação e pessoas inativas
+
+Escolha em **Uso do produto** > **Configurar** > **Ativação e pessoas inativas**
+(ou com `set_activation` no [servidor MCP](/pt/use/mcp)):
+
+- o **evento de ativação**: o que mostra que uma pessoa nova viu valor
+  (`project_created`, `first_message_sent`);
+- quantos **dias sem nenhum evento** tornam alguém inativo (de 1 a 90, 14 por
+  padrão). Escolha cerca do dobro do tempo que uma pessoa comum leva entre uma
+  visita e outra.
+
+**Uso do produto** > **Ativação e inativos** mostra então, nos últimos 7, 30 ou
+90 dias:
+
+- **Ativação**: de quem se cadastrou no período (até 7 dias atrás, para cada um
+  ter tido 7 dias), quantos fizeram o evento de ativação em até 7 dias, e a
+  mediana do tempo que levou. Precisa do seu
+  [evento de cadastro](#o-seu-evento-de-cadastro).
+- **Uso dos eventos importantes**: das pessoas ativas no período, a parte que
+  fez cada evento importante pelo menos uma vez.
+- **Inativos e quem voltou**: quem ficou esse número de dias sem nenhum evento
+  e não voltou, e quem retornou depois de pelo menos esse tempo fora.
+
+Tudo conta as pessoas pelo id que o seu app manda como `distinct_id`, guardado
+só como hash, então funciona sem perfil de pessoa. Com o
+[perfil de pessoa](#perfil-de-pessoa) ligado, a página também mostra quem são
+até 20 pessoas que ficaram inativas e 20 que voltaram, com link para a linha do
+tempo de cada uma.
+
+O sinal **Pessoas ficando inativas** compara, uma vez por dia, quem ficou
+inativo nos últimos 7 dias com a média semanal das 4 semanas anteriores. Ele
+abre com 50% acima, com pelo menos 10 pessoas; os dois números, e transformar
+em emergência, ficam em **Regras de alerta**. A ferramenta `lifecycle` devolve
+os mesmos números.
+
+## Segmentos
+
+Um segmento é um grupo de pessoas de um produto, com nome, em **Uso do produto**
+> **Segmentos** (ou com `save_segment` no [servidor MCP](/pt/use/mcp)):
+
+- **Pessoas que fizeram um evento**: fizeram `report_exported` pelo menos 3
+  vezes nos últimos 30 dias;
+- **Pessoas que não fizeram um evento**: apareceram no produto, mas nenhum
+  `paid` nos últimos 60 dias;
+- **Pessoas com uma propriedade no perfil**: `plan` é `pro`, `company` contém
+  `acme`, ou `plan` está preenchida. Este lê o
+  [perfil de pessoa](#perfil-de-pessoa), então ele precisa estar ligado.
+
+Escolha um segmento no topo do Uso do produto e tudo na página conta só as
+pessoas dele: os números, o gráfico, os eventos, os funis e quem volta. Um
+[alerta de evento](#alertas-de-evento) de um produto também pode olhar só um
+segmento (**Pessoas** no alerta), e `usage` no servidor MCP aceita um
+`segment`.
+
+O segmento guarda a regra, não uma lista de pessoas, então está sempre
+atualizado. As pessoas são contadas pelo id que o seu app manda como
+`distinct_id`; visitantes que o seu app nunca identificou não entram em
+segmento. Apagar um segmento faz os alertas que usavam ele voltarem a olhar
+todo mundo.
 
 ## Clientes [#customers]
 

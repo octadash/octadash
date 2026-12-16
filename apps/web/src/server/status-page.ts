@@ -32,6 +32,7 @@ import { services } from './context'
  * No monitor id, URL, error or emergency reaches it.
  */
 export interface PublicStatus {
+  slug: string
   title: string
   intro: string | null
   locale: StatusPageLocale
@@ -66,14 +67,22 @@ export interface PublicStatus {
     body: string | null
     startsAt: Date
     endsAt: Date
+    repeat: 'daily' | 'weekly' | null
     components: string[]
   }[]
+  /** E-mail updates: the systems one can choose, in page order; null when the page takes no subscribers. */
+  subscribe: { systems: { section: string; name: string }[] } | null
   generatedAt: Date
 }
 
 /** Pages are cached this long per panel process: a busy outage reads the database once. */
 const CACHE_MS = 30_000
 const cache = new Map<string, { at: number; data: PublicStatus | null }>()
+
+/** A change made in this process shows on its public pages at once. */
+export function forgetPublicStatus() {
+  cache.clear()
+}
 
 /**
  * A published page by its path or its own domain, or null. `unpublished`
@@ -177,6 +186,7 @@ async function readStatus(
 
   const open = incidents.filter((i) => !i.resolvedAt)
   return {
+    slug: page.slug,
     title: page.title,
     intro: page.intro,
     locale: page.locale,
@@ -208,11 +218,17 @@ async function readStatus(
         body: window.body,
         startsAt: window.startsAt,
         endsAt: window.endsAt,
+        repeat: window.repeat,
         components: monitors.flatMap((id) => {
           const name = nameOf.get(id)
           return name ? [name] : []
         }),
       })),
+    // Systems by position, never by monitor id: the form sends the position back.
+    subscribe:
+      page.published && page.email_channel_id
+        ? { systems: components.map((c) => ({ section: c.section, name: c.name })) }
+        : null,
     generatedAt: now,
   }
 }
