@@ -60,9 +60,10 @@ import * as m0058 from './0058_deploys'
 import * as m0059 from './0059_require_two_factor'
 import * as m0060 from './0060_person_notifications'
 import * as m0061 from './0061_comments'
-import * as m0062 from './0062_person_profiles'
-import * as m0063 from './0063_activation'
-import * as m0064 from './0064_segments'
+import * as m0062 from './0062_export_destinations'
+import * as m0063 from './0063_person_profiles'
+import * as m0064 from './0064_activation'
+import * as m0065 from './0065_segments'
 
 /**
  * Migrations are imported statically (not read from disk) so they survive
@@ -130,7 +131,8 @@ export const migrations: Record<string, Migration> = {
   '0059_require_two_factor': m0059,
   '0060_person_notifications': m0060,
   '0061_comments': m0061,
-  '0062_person_profiles': m0062,
-  '0063_activation': m0063,
-  '0064_segments': m0064,
+  '0062_export_destinations': m0062,
+  '0063_person_profiles': m0063,
+  '0064_activation': m0064,
+  '0065_segments': m0065,
 }

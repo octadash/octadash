@@ -3,7 +3,7 @@ import type { ClickHouseClient } from './client'
 import { customerHash } from './money'
 
 /**
- * Person profiles (see migration 0024): what an app said about each person, for
+ * Person profiles (see migration 0025): what an app said about each person, for
  * products that keep profiles. Rows are merged when read: `$set` values from
  * the newest row that has the key, `$set_once` values from the oldest, and a
  * set value wins over a set-once one.

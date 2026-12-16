@@ -10,7 +10,7 @@ import type { ClickHouseMigration } from '../migrate'
  * product's usage retention, like its events.
  */
 export const migration: ClickHouseMigration = {
-  name: '0024_person_updates',
+  name: '0025_person_updates',
   statements: [
     `CREATE TABLE IF NOT EXISTS person_updates (
       org_id UUID,
