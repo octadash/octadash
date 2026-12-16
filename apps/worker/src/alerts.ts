@@ -64,6 +64,7 @@ import {
   type SignupNormal,
   serviceNormals,
   signupNormals,
+  takeEndedMaintenance,
   termsOn,
   type UsagePrice,
   usageDayItems,
@@ -372,10 +373,39 @@ export function createAlerts(deps: AlertsDeps) {
     await tell([monitor.org_id], 'monitors')
   }
 
+  /**
+   * A monitor that went down during a maintenance window opened no emergency,
+   * and does not change state again when the window ends: open it now, once,
+   * if it is still down.
+   */
+  async function afterMaintenance(at: Date) {
+    const orgs: string[] = []
+    for (const monitor of await takeEndedMaintenance(deps.db, at)) {
+      const incident = await openIncident(deps.db, {
+        orgId: monitor.org_id,
+        projectId: monitor.project_id,
+        monitorId: monitor.id,
+        kind: monitor.kind === 'heartbeat' ? 'heartbeat_missed' : 'monitor_down',
+        dedupeKey: `monitor:${monitor.id}:down`,
+        data: {
+          name: monitor.name,
+          url: monitor.url,
+          reason: 'still down when the maintenance ended',
+          ip: null,
+          status: null,
+        },
+        at,
+      })
+      if (incident) orgs.push(monitor.org_id)
+    }
+    return orgs
+  }
+
   /** Sends every message that is due, one per channel and event. */
   async function notify() {
     const at = now()
     const changed = new Set(await closeStaleMonitorIncidents(deps.db, at))
+    for (const orgId of await afterMaintenance(at)) changed.add(orgId)
     await deps.db.transaction().execute(async (trx) => {
       const pending = await claimPendingIncidents(trx, at)
       if (pending.length === 0) return
