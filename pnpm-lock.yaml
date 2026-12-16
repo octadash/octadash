@@ -280,6 +280,9 @@ importers:
       pg:
         specifier: ^8.23.1
         version: 8.23.1
+      samlify:
+        specifier: 2.15.1
+        version: 2.15.1
     devDependencies:
       '@types/pg':
         specifier: ^8.15.0

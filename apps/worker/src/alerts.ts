@@ -115,6 +115,7 @@ import {
   tlsAsset,
   tlsFindings,
 } from './security-checks'
+import { sendStatusMail } from './status-mail'
 import {
   type CnameResolver,
   createPageReader,
@@ -509,6 +510,13 @@ export function createAlerts(deps: AlertsDeps) {
     }
     // After the commit, so a screen that reloads sees what changed.
     await tell(changed, 'incidents')
+    await sendStatusMail({
+      db: deps.db,
+      secret: deps.secret,
+      panelUrl: deps.panelUrl,
+      log: deps.log,
+      fetch: fetchFn,
+    }).catch((err: unknown) => deps.log.error({ err }, 'status page e-mails failed'))
   }
 
   /** What each person chose to hear about, on their e-mail and their own channels. */

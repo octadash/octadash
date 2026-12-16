@@ -88,6 +88,7 @@ export async function listStatusPages(db: Db, orgId: string) {
       's.locale',
       's.domain',
       's.published',
+      's.email_channel_id',
       's.project_id',
       's.group_id',
       'p.name as project_name',
@@ -411,10 +412,11 @@ export async function createStatusIncident(
         .values(monitorIds.map((monitor_id) => ({ status_incident_id: id, monitor_id })))
         .execute()
     }
+    const updateId = uuidv7(at.getTime())
     await trx
       .insertInto('status_incident_update')
       .values({
-        id: uuidv7(at.getTime()),
+        id: updateId,
         status_incident_id: id,
         state: input.state,
         body: input.body.trim(),
@@ -422,6 +424,7 @@ export async function createStatusIncident(
         at,
       })
       .execute()
+    await notifySubscribers(trx, orgId, updateId, at)
   })
   return id
 }
@@ -453,10 +456,11 @@ export async function addStatusUpdate(
       .returning('id')
       .executeTakeFirst()
     if (!row) return false
+    const updateId = uuidv7(at.getTime())
     await trx
       .insertInto('status_incident_update')
       .values({
-        id: uuidv7(at.getTime()),
+        id: updateId,
         status_incident_id: incidentId,
         state: input.state,
         body: input.body.trim(),
@@ -464,8 +468,17 @@ export async function addStatusUpdate(
         at,
       })
       .execute()
+    await notifySubscribers(trx, orgId, updateId, at)
     return true
   })
+}
+
+/** Subscribers of the pages that show the incident hear about this update (the worker sends it). */
+async function notifySubscribers(db: Db, orgId: string, updateId: string, at: Date) {
+  await db
+    .insertInto('status_notification')
+    .values({ id: uuidv7(at.getTime()), org_id: orgId, incident_update_id: updateId })
+    .execute()
 }
 
 export async function deleteStatusIncident(db: Db, orgId: string, id: string) {

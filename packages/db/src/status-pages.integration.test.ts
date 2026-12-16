@@ -333,4 +333,46 @@ describe.skipIf(!url)('status pages and maintenance (needs DATABASE_URL)', () =>
       'Database upgrade',
     ])
   })
+
+  // takeEndedMaintenance looks at every organization, so this lives in the
+  // same file (run in order) as the other test that calls it.
+  it('repeat a window, keep each past one, and skip one ahead', async () => {
+    const app = await createProject(db, org, { name: 'Nightly' })
+    const first = {
+      startsAt: new Date('2026-12-01T05:00:00Z'),
+      endsAt: new Date('2026-12-01T06:00:00Z'),
+    }
+    const id = must(
+      await saveMaintenance(
+        db,
+        org,
+        {
+          title: 'Backup',
+          body: null,
+          ...first,
+          targets: [{ projectId: app.id, monitorId: null }],
+          repeat: 'daily',
+          repeatUntil: null,
+          timeZone: 'UTC',
+        },
+        null,
+      ),
+    )
+    await takeEndedMaintenance(db, new Date('2026-12-01T06:01:00Z'))
+    const windows = await listMaintenance(db, org, { projectIds: [app.id] })
+    const series = windows.find((w) => w.id === id)
+    const past = windows.find((w) => w.seriesId === id)
+    expect(series?.startsAt.toISOString()).toBe('2026-12-02T05:00:00.000Z')
+    expect(series?.repeat).toBe('daily')
+    expect(past?.startsAt.toISOString()).toBe('2026-12-01T05:00:00.000Z')
+    expect(past?.repeat).toBeNull()
+    expect(past?.targets).toHaveLength(1)
+
+    // Skipping the next one moves the series a day on.
+    expect(await endMaintenance(db, org, id, new Date('2026-12-01T12:00:00Z'))).toBe('skipped')
+    const moved = (await listMaintenance(db, org, { projectIds: [app.id] })).find(
+      (w) => w.id === id,
+    )
+    expect(moved?.startsAt.toISOString()).toBe('2026-12-03T05:00:00.000Z')
+  })
 })
