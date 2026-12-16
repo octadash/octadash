@@ -42,6 +42,16 @@ set per product.
 **Bigger:** more CPUs raise the ceiling for the ingest and ClickHouse first.
 More than one ingest and worker can run against the same stores.
 
+## Screens with a long history
+
+The panel was also timed with 10 products and 90 days of history: 20 million
+product events, 2 million errors, 10 million log lines and 5 million spans, on
+4 CPUs. With the default period, Overview, Errors, Logs, Traces, Uptime and
+Costs answer in under 1 second; Traffic and Product usage of one product in
+under 2 seconds; of all products in 3 to 6 seconds. Traffic of all products
+over 90 days takes about 10 to 17 seconds: those two screens read every event
+of the period, and daily summaries to make long periods fast are planned.
+
 ## Measure your own
 
 `scripts/load-test.mjs` in the repository needs only Node. Run it against an

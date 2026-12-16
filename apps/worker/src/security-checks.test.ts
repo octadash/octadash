@@ -199,6 +199,7 @@ describe('tlsFindings', () => {
     old: { TLSv1: false, 'TLSv1.1': false },
     anonymous: false,
     forwardSecrecy: true,
+    revocation: { revoked: false, source: 'crl', revokedAt: null, reason: null },
   }
 
   it('finds nothing on a modern server, and judged every part', () => {
@@ -244,6 +245,27 @@ describe('tlsFindings', () => {
     ).toEqual(['tls_chain'])
   })
 
+  it('a revoked certificate is critical, and unknown revocation is not judged', () => {
+    const revoked = tlsFindings(
+      {
+        ...clean,
+        revocation: {
+          revoked: true,
+          source: 'crl',
+          revokedAt: '2026-12-16T10:00:00.000Z',
+          reason: 'keyCompromise',
+        },
+      },
+      'a',
+      null,
+    )
+    expect(revoked.found).toMatchObject([
+      { check: 'tls_revoked', severity: 'critical', detail: { reason: 'keyCompromise' } },
+    ])
+    const unknown = tlsFindings({ ...clean, revocation: null }, 'a', null)
+    expect(unknown.ran.map((r) => r.check)).not.toContain('tls_revoked')
+  })
+
   it('anonymous ciphers are high', () => {
     const run = tlsFindings({ ...clean, anonymous: true }, 'a', null)
     expect(run.found).toMatchObject([{ check: 'tls_cipher', severity: 'high' }])
@@ -257,6 +279,7 @@ describe('tlsFindings', () => {
         anonymous: null,
         forwardSecrecy: null,
         bits: null,
+        revocation: null,
       },
       'a',
       null,

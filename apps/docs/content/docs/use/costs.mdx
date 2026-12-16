@@ -180,6 +180,18 @@ id. Bills and fixed costs are not split by customer. See [Cost and margin per
 customer](/send-data/costs#cost-and-margin-per-customer). Each customer opens its page
 in [Customers](/use/customers), with its events and errors too.
 
+## AI cost against revenue
+
+The signal **AI cost growing faster than revenue** compares, once a day, each
+product's AI calls of the last 7 whole days (what the apps reported, in US
+dollars) with the weekly average of the 4 weeks before, and its revenue
+([Money](/use/money), less refunds, in your currency) the same way. It opens
+when AI cost is 50% or more over its usual week, at least US$ 10, and revenue
+grew less than half as much, or fell. Only products with both AI cost and
+revenue in those 4 weeks are judged. It says margins may be shrinking and
+shows AI's share of the week's revenue; the model or feature behind it is in
+the AI calls above. Change the numbers, or turn it off, in **Alert rules**.
+
 ## Ask your AI
 
 With a token that reads Costs, the [MCP server](/use/mcp) answers `costs`:

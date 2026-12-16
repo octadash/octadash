@@ -785,13 +785,17 @@ Step 3 (built, 2026-12-16): the active checks, only on proved domains (exposed
 ports, never on the server Octadash runs on); vulnerable dependencies from the
 lockfiles of the repositories a read-only GitHub token reaches, each given to
 its product by a person, through OSV.dev; failed logins from the event each
-product picks, with an hourly spike signal. Next: revoked certificates,
-GitLab and Bitbucket repositories.
+product picks, with an hourly spike signal.
+
+Step 4 (built, 2026-12-16): revoked certificates, read from the revocation list
+(CRL) each certificate names, or its OCSP responder when it names none; an
+answer counts only when the authority's signature checks; a revoked
+certificate is a critical finding. Next: GitLab and Bitbucket repositories.
 
 | Item                                                                                                                                                       | Source                                       | Priority                         |
 | ---------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------- | -------------------------------- |
 | Security headers (HSTS, CSP, X-Content-Type-Options, X-Frame-Options or frame-ancestors, Referrer-Policy) and cookies without Secure, HttpOnly or SameSite | one request a day per site and API           | done                             |
-| Full TLS: TLS 1.0 or 1.1 accepted, weak cipher or key, self-signed, incomplete chain, revoked                                                              | one TLS handshake per version                | done (2026-12-16; revoked next)  |
+| Full TLS: TLS 1.0 or 1.1 accepted, weak cipher or key, self-signed, incomplete chain, revoked                                                              | one TLS handshake per version                | done (2026-12-16)                |
 | Domain email: SPF, DMARC                                                                                                                                   | DNS                                          | done                             |
 | Subdomain inventory from certificate transparency; a new subdomain is a signal                                                                             | certificate transparency logs (crt.sh)       | done (2026-12-16)                |
 | Orphan subdomain: a CNAME pointing to a Vercel, Heroku, S3, GitHub Pages or similar resource that no longer exists, which anyone can claim                 | DNS and known provider answers               | done (2026-12-16)                |
@@ -823,11 +827,12 @@ Nuclei (heavy, many false positives, legal risk).
 
 ### Platform
 
-| Item                                                                                                                                                                                                                                     | Seen in                                       | Priority                                                         |
-| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------- | ---------------------------------------------------------------- |
-| Audit log: who changed a rule, a monitor or a channel, who muted or took an incident, exportable                                                                                                                                         | OpenStatus, Datadog, Grafana                  | medium                                                           |
-| Monitoring as code: public API, CLI and a config file for products, monitors and rules                                                                                                                                                   | OpenStatus, Checkly, Better Stack (Terraform) | medium                                                           |
-| Upgrade without losing data: on Coolify, the data in its own compose resource and the panel, the ingest and the worker as Docker Image applications with rolling updates (done 2026-12-01); next, the script and SDKs resend what failed | Coolify Compose has no rolling updates        | done (Coolify; script, Node and React Native resend, 2026-12-16) |
+| Item                                                                                                                                                                                                                                                                                                                                                                             | Seen in                                       | Priority                                                         |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------- | ---------------------------------------------------------------- |
+| Audit log: who changed a rule, a monitor or a channel, who muted or took an incident, exportable                                                                                                                                                                                                                                                                                 | OpenStatus, Datadog, Grafana                  | medium                                                           |
+| Monitoring as code: public API, CLI and a config file for products, monitors and rules                                                                                                                                                                                                                                                                                           | OpenStatus, Checkly, Better Stack (Terraform) | medium                                                           |
+| Upgrade without losing data: on Coolify, the data in its own compose resource and the panel, the ingest and the worker as Docker Image applications with rolling updates (done 2026-12-01); next, the script and SDKs resend what failed                                                                                                                                         | Coolify Compose has no rolling updates        | done (Coolify; script, Node and React Native resend, 2026-12-16) |
+| Fast screens with a long history: a seed of 10 products and 90 days, a budget of rows and queries per screen and MCP tool checked in CI, Traffic in a few queries (done 2026-12-16); Overview in fewer queries, chart hours worked out without a query, the last data of a source from its last day (done 2026-12-16); next, rollups for ranges over 30 days (see decisions log) | Seed of 20 million events, 2026-12-16         | done (budgets); rollups medium                                   |
 
 Out of scope, after the study of Better Stack, Datadog and Grafana on
 2026-11-28: automatic instrumentation with eBPF (needs kernel access and
@@ -865,31 +870,32 @@ fields: what was seen, the evidence, a hypothesis, the confidence (with explicit
 criteria), the impact, the next step and the source. Correlation is not
 causation: the text says "may be", never "caused".
 
-| Signals together                                 | What it may mean                       | Modules                         |
-| ------------------------------------------------ | -------------------------------------- | ------------------------------- |
-| Deploy + more errors (done 2026-12-16)           | the new version broke something        | infra + errors                  |
-| Deploy + fewer sign-ups                          | sign-up is broken                      | infra + events                  |
-| Normal traffic + zero sign-ups                   | form or collection is broken           | web + events                    |
-| Uptime fine + synthetic test failing             | site is up, but the flow does not work | base                            |
-| Payment approved + account not activated         | customer paid and got no access        | revenue + events                |
-| Payment approved + webhook missing               | gateway integration stopped            | revenue + webhooks              |
-| Subscription canceled + access kept              | wrong permissions                      | revenue + events                |
-| Errors + abandoned checkout                      | a bug is costing sales                 | errors + ecommerce              |
-| Cancellations + recent errors                    | churn from a bad experience            | revenue + errors                |
-| Churn + failed charges                           | involuntary loss                       | revenue                         |
-| Stable sign-ups + falling activation             | onboarding problem                     | events                          |
-| AI usage up + revenue flat                       | usage nobody pays for                  | AI + revenue                    |
-| Cost per user above that user's revenue          | loss-making customer                   | AI + revenue                    |
-| More tokens + new prompt version                 | the prompt got more expensive          | AI                              |
-| Paid traffic up + revenue flat                   | inefficient campaign                   | marketing + revenue             |
-| Organic traffic down + noindex                   | page dropped out of search             | web + SEO                       |
-| Bounced emails + incomplete onboarding           | email is blocking activation           | email + events                  |
-| Disk growing + logs spiking                      | the server will fill up                | infra + logs                    |
-| Certificate expiring + high traffic              | a predictable outage                   | base + web                      |
-| Deploy + new critical security finding           | the new version exposed something      | infra + security                |
-| Same vendor failing on several products          | shared incident                        | base ("All products")           |
-| Several products without events at the same time | shared collection or infra is down     | data quality (done, 2026-12-16) |
-| Product with no revenue + recurring cost         | product consuming without return       | revenue + infra cost            |
+| Signals together                                                   | What it may mean                       | Modules               |
+| ------------------------------------------------------------------ | -------------------------------------- | --------------------- |
+| Deploy + more errors (done 2026-12-16)                             | the new version broke something        | infra + errors        |
+| Deploy + fewer sign-ups (done 2026-12-16)                          | sign-up is broken                      | infra + events        |
+| Normal traffic + zero sign-ups (done 2026-12-16)                   | form or collection is broken           | web + events          |
+| Normal traffic + zero charges (done 2026-12-16)                    | checkout or the gateway is broken      | web + revenue         |
+| Uptime fine + synthetic test failing                               | site is up, but the flow does not work | base                  |
+| Payment approved + account not activated                           | customer paid and got no access        | revenue + events      |
+| Payment approved + webhook missing                                 | gateway integration stopped            | revenue + webhooks    |
+| Subscription canceled + access kept                                | wrong permissions                      | revenue + events      |
+| Errors + abandoned checkout                                        | a bug is costing sales                 | errors + ecommerce    |
+| Cancellations + recent errors (done 2026-12-16)                    | churn from a bad experience            | revenue + errors      |
+| Churn + failed charges                                             | involuntary loss                       | revenue               |
+| Stable sign-ups + falling activation                               | onboarding problem                     | events                |
+| AI usage up + revenue flat (done 2026-12-16)                       | usage nobody pays for                  | AI + revenue          |
+| Cost per user above that user's revenue                            | loss-making customer                   | AI + revenue          |
+| More tokens + new prompt version                                   | the prompt got more expensive          | AI                    |
+| Paid traffic up + revenue flat                                     | inefficient campaign                   | marketing + revenue   |
+| Organic traffic down + noindex (done 2026-12-16)                   | page dropped out of search             | web + SEO             |
+| Bounced emails + incomplete onboarding                             | email is blocking activation           | email + events        |
+| Disk growing + logs spiking                                        | the server will fill up                | infra + logs          |
+| Certificate expiring + high traffic                                | a predictable outage                   | base + web            |
+| Deploy + new critical security finding (done 2026-12-16)           | the new version exposed something      | infra + security      |
+| Same vendor failing on several products                            | shared incident                        | base ("All products") |
+| Several products without events at the same time (done 2026-12-16) | shared collection or infra is down     | data quality          |
+| Product with no revenue + recurring cost                           | product consuming without return       | revenue + infra cost  |
 
 **Missing signals** deserve their own alerts: warn when something that should
 happen stopped (sign-ups, payments, webhooks, backups, emails, jobs). Small
