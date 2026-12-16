@@ -40,6 +40,16 @@ export const NEUTRAL_PREFIX = '{[a-z][a-z0-9]{5}}'
  * sends to this same Octadash (its DSN has this key or this host), so an
  * error is never counted twice.
  *
+ * Each error carries breadcrumbs, the last 30 things that happened on the
+ * page: navigation (address without the query), clicks (the element's tag, id
+ * and classes, never its text), fetch and XHR calls that failed or answered
+ * 400 or more, the app's own events, and what it adds with
+ * `window.octadash.addBreadcrumb({ category, message, data, level })`.
+ *
+ * A send that fails (offline, or the ingest answered 429 or 5xx) waits in
+ * memory and goes again when the browser is back online, after the next send
+ * that works, or 10 and 60 seconds later: three tries, at most 30 waiting.
+ *
  * Consent: `data-consent="required"` sends nothing (page views, events,
  * errors) until the site's consent banner calls `window.octadash.consent(true)`;
  * what happened before waits in memory (up to 50 items) and goes then, and
@@ -50,8 +60,8 @@ export const NEUTRAL_PREFIX = '{[a-z][a-z0-9]{5}}'
  * banner calls it on every page load with the choice it keeps.
  *
  * Kept as plain ES2017 in a string so the ingest bundle serves it as is, with
- * the indentation and the comment lines taken out: under 6 KB before gzip
- * (about 2.2 KB gzipped).
+ * the indentation and the comment lines taken out: under 9 KB before gzip
+ * (about 3.2 KB gzipped).
  */
 const SOURCE = `(function () {
   'use strict';
@@ -89,16 +99,96 @@ const SOURCE = `(function () {
   if (persistent && granted) visitor();
 
   // fetch first: blockers drop every third-party beacon (type ping).
-  function post(url, body) {
+  // What failed (offline, or the ingest answered 429 or 5xx) waits in memory
+  // and goes again: when the browser is back online, after the next send that
+  // works, or 10 and 60 seconds later. Three tries, at most 30 items.
+  var raw = window.fetch;
+  var failed = [];
+  var timer = 0;
+  function post(url, body, tries) {
     if (mode === 'required' && !granted) {
       if (!denied && waiting.length < 50) waiting.push([url, body]);
       return;
     }
+    tries = tries || 0;
+    function fail() {
+      if (tries < 2 && failed.length < 30) failed.push([url, body, tries + 1]);
+      if (!timer) timer = setTimeout(again, tries ? 60000 : 10000);
+    }
     try {
-      fetch(url, { method: 'POST', body: body, keepalive: true, credentials: 'omit' }).catch(function () {});
+      raw.call(window, url, { method: 'POST', body: body, keepalive: body.length < 60000, credentials: 'omit' }).then(function (res) {
+        if (res && (res.status === 429 || res.status >= 500)) fail();
+        else if (failed.length) again();
+      }, fail);
     } catch (e) {
       if (navigator.sendBeacon) navigator.sendBeacon(url, body);
     }
+  }
+  function again() {
+    clearTimeout(timer);
+    timer = 0;
+    var pending = failed;
+    failed = [];
+    pending.forEach(function (item) {
+      post(item[0], item[1], item[2]);
+    });
+  }
+  window.addEventListener('online', again);
+
+  // The last 30 things that happened on the page, sent with each error:
+  // navigation, clicks (the element, never its text), requests that failed,
+  // the app's own events and what it adds with addBreadcrumb.
+  var crumbs = [];
+  function crumb(category, message, data, level) {
+    crumbs.push({ timestamp: Date.now() / 1000, category: category, message: message, data: data, level: level || 'info' });
+    if (crumbs.length > 30) crumbs.shift();
+  }
+  function bare(url) {
+    try {
+      var u = new URL(url, location.href);
+      return u.origin + u.pathname;
+    } catch (e) {
+      return '';
+    }
+  }
+  function mine(url) {
+    return String(url).indexOf(dir) === 0;
+  }
+  document.addEventListener('click', function (e) {
+    var el = e.target;
+    if (!el || !el.tagName) return;
+    var name = el.tagName.toLowerCase();
+    if (el.id) name += '#' + el.id;
+    if (typeof el.className === 'string' && el.className.trim()) name += '.' + el.className.trim().split(/\\s+/).slice(0, 2).join('.');
+    crumb('ui.click', name.slice(0, 200));
+  }, true);
+  if (raw) {
+    window.fetch = function (input, init) {
+      var url = typeof input === 'string' ? input : (input && input.url) || String(input);
+      var method = ((init && init.method) || (input && input.method) || 'GET').toUpperCase();
+      var result = raw.apply(this, arguments);
+      if (!mine(url)) {
+        result.then(function (res) {
+          if (res && res.status >= 400) crumb('fetch', method + ' ' + bare(url), { status_code: res.status }, 'warning');
+        }, function () {
+          crumb('fetch', method + ' ' + bare(url), { failed: true }, 'error');
+        });
+      }
+      return result;
+    };
+  }
+  var XHR = window.XMLHttpRequest && window.XMLHttpRequest.prototype;
+  if (XHR) {
+    var open = XHR.open;
+    XHR.open = function (method, url) {
+      var xhr = this;
+      if (!mine(url)) {
+        xhr.addEventListener('loadend', function () {
+          if (!xhr.status || xhr.status >= 400) crumb('xhr', String(method).toUpperCase() + ' ' + bare(url), xhr.status ? { status_code: xhr.status } : { failed: true }, xhr.status ? 'warning' : 'error');
+        });
+      }
+      return open.apply(this, arguments);
+    };
   }
 
   function send(name, properties) {
@@ -107,6 +197,7 @@ const SOURCE = `(function () {
     if (vid) props.$visitor_id = vid;
     props.client = /-extension:$/.test(location.protocol) ? 'extension' : 'web';
     for (var k in properties) props[k] = properties[k];
+    if (name !== '$pageview' && name !== '$identify') crumb('event', name);
     var event = { event: name, timestamp: Date.now(), properties: props };
     if (uid) event.distinct_id = uid;
     var body = JSON.stringify({ key: key, events: [event] });
@@ -117,6 +208,7 @@ const SOURCE = `(function () {
     var url = location.href;
     if (url === last) return;
     var referrer = last === null ? document.referrer : last;
+    if (last !== null) crumb('navigation', '', { from: bare(last), to: bare(url) });
     last = url;
     send('$pageview', { $referrer: referrer });
   }
@@ -169,7 +261,9 @@ const SOURCE = `(function () {
       request: { url: location.href },
       user: uid ? { id: uid } : undefined,
       exception: { values: [{ type: type, value: value, mechanism: { type: mechanism, handled: handled }, stacktrace: { frames: frames(error && error.stack) } }] },
+      breadcrumbs: { values: crumbs.slice() },
     };
+    crumb('error', type + ': ' + value.slice(0, 200), undefined, 'error');
     var body = JSON.stringify({ key: key, events: [event] });
     post(errors, body);
   }
@@ -188,6 +282,14 @@ const SOURCE = `(function () {
     },
     captureException: function (error) {
       report(error, true, 'generic');
+    },
+    addBreadcrumb: function (b) {
+      if (!b || !(b.message || b.category)) return;
+      var data;
+      try {
+        data = b.data && JSON.parse(JSON.stringify(b.data));
+      } catch (e) {}
+      crumb(String(b.category || 'custom').slice(0, 100), String(b.message || '').slice(0, 500), data, b.level);
     },
     identify: function (id) {
       if (id === undefined || id === null || id === '') return;

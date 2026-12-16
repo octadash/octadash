@@ -73,6 +73,45 @@ Envios só com release (ferramentas antigas) são achados pela release, pelo
 - **Sem armazenamento de arquivos.** Sem `STORAGE_*` o envio é recusado com uma
   mensagem; o compose sempre configura o armazenamento embutido.
 
+## Clientes [#customers]
+
+Para saber qual cliente um erro atingiu, marque o erro com o id do cliente, o
+mesmo que os seus eventos mandam como `$customer`: a tag `customer` (ou
+`octadash.customer`) com `Sentry.setTag`, ou `$customer` (ou `$groups`) em uma
+exceção do PostHog. A página do cliente em [Clientes](/pt/use/customers) passa
+a listar os erros que o atingiram.
+
+Erros passa então a mostrar quem paga: um erro que atingiu um cliente que pagou
+nos últimos 90 dias (lido de [Dinheiro](/pt/use/money)) ganha um selo como
+**2 clientes pagantes**, a lista ordena por **Clientes pagantes**, e a página do
+erro lista os clientes atingidos, os pagantes primeiro, cada um com link para a
+página dele.
+
+## Versões [#releases]
+
+Informe a versão em todo evento (o `release` do SDK, `data-release` no script)
+e a página de Erros ganha a tabela **Versões** abaixo da lista: cada versão do
+período com eventos, pessoas e erros, quantos erros **começaram** nela e
+quantos erros não resolvidos **voltaram** nela. Clique em uma versão para ver só
+os erros vistos nela. Um erro que volta depois de **Resolver na próxima
+versão** fica marcado como **Voltou**.
+
+## Breadcrumbs [#breadcrumbs]
+
+A página de um erro mostra **O que a pessoa fez antes**: os breadcrumbs que vieram
+com o evento mostrado.
+
+- **SDKs do Sentry** mandam os deles.
+- **O script** guarda as últimas 30 coisas que aconteceram na página:
+  navegação (o endereço sem a query), cliques (tag, id e classes do elemento,
+  nunca o texto), chamadas `fetch` e XHR que falharam ou responderam 400 ou
+  mais, os seus eventos de `octadash.track` e o que você acrescenta com
+  `octadash.addBreadcrumb({ category, message, data, level })`.
+- **React Native** (`@octadash/react-native` 0.2.0) acrescenta telas e eventos
+  sozinho, e `octadash.addBreadcrumb(...)` acrescenta os seus.
+- **Node** (`@octadash/node` 0.4.0) recebe por erro, porque um servidor atende
+  muitas requisições ao mesmo tempo: `captureException(err, { breadcrumbs: [...] })`.
+
 ## Observações
 
 - **DSN.** O endereço para onde um SDK do Sentry envia. Ele leva a chave da
@@ -81,6 +120,11 @@ Envios só com release (ferramentas antigas) são achados pela release, pelo
   Com o script, troque `data-release`.
 - **Limites do script.** Erros não tratados e promises rejeitadas, até 10 por
   página. Ignora `localhost`, a não ser que a tag tenha `data-local`.
+- **Script sem rede.** Um envio que falha (sem rede, ou o ingest respondeu 429
+  ou 5xx) espera na memória da página e vai de novo quando o navegador volta a
+  ficar online, depois do próximo envio que der certo, ou 10 e 60 segundos
+  depois: três tentativas, no máximo 30 esperando. Fechar a aba descarta o que
+  ainda espera.
 - **Script e SDK do Sentry na mesma página.** O script para sozinho de relatar
   erros não tratados enquanto um SDK do Sentry (versões 7 a 11) na página envia
   para este Octadash (o DSN tem a chave da origem ou o host do ingest), então

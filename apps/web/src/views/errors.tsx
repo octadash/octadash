@@ -1,8 +1,9 @@
 import { ISSUE_TABS } from '@octadash/db'
-import { DiamondIcon, SquareIcon, TriangleAlertIcon } from 'lucide-react'
+import { CreditCardIcon, DiamondIcon, SquareIcon, TagIcon, TriangleAlertIcon } from 'lucide-react'
 import Link from 'next/link'
 import { getFormatter, getLocale, getTranslations } from 'next-intl/server'
 import { AddSourceAction } from '@/components/add-source-action'
+import { InfoTip } from '@/components/info-tip'
 import { IssueButton, IssueMenu } from '@/components/issue-actions'
 import { MetricChart } from '@/components/metric-chart'
 import { SourceFilter } from '@/components/source-filter'
@@ -416,6 +417,22 @@ export async function ErrorsView({
           </nav>
         </div>
 
+        {state.release && (
+          <p className="flex flex-wrap items-center gap-2 text-sm" aria-live="polite">
+            <Badge variant="outline">
+              <TagIcon aria-hidden />
+              {state.release}
+            </Badge>
+            <span className="text-muted-foreground">{t('releases.filtered')}</span>
+            <Link
+              href={errorsHref(path, state, { release: null, show: ISSUES_PAGE })}
+              className="text-brand underline underline-offset-4"
+            >
+              {t('releases.clear')}
+            </Link>
+          </p>
+        )}
+
         <Card className="py-0">
           {data.issues.length === 0 ? (
             <CardContent className="py-6 text-sm text-muted-foreground">
@@ -461,6 +478,12 @@ export async function ErrorsView({
                           {isNew && <Badge variant="brand">{t('badges.new')}</Badge>}
                           {regressed && <Badge variant="warn">{t('badges.regressed')}</Badge>}
                           {issue.spike && <Badge variant="destructive">{t('spike')}</Badge>}
+                          {issue.paying > 0 && (
+                            <Badge variant="warn">
+                              <CreditCardIcon aria-hidden />
+                              {t('badges.paying', { count: issue.paying })}
+                            </Badge>
+                          )}
                           {issue.source && (
                             <Badge variant="outline" title={t('source')}>
                               {issue.source}
@@ -469,7 +492,13 @@ export async function ErrorsView({
                         </div>
                         <p className="truncate text-xs text-muted-foreground">
                           {issue.culprit && <span className="font-mono">{issue.culprit}</span>}
-                          {[several || !product ? issue.product.name : null, when(issue)]
+                          {[
+                            several || !product ? issue.product.name : null,
+                            when(issue),
+                            issue.customers > 0
+                              ? t('customersHit', { count: issue.customers })
+                              : null,
+                          ]
                             .filter(Boolean)
                             .map((part) => ` · ${part}`)
                             .join('')}
@@ -564,6 +593,69 @@ export async function ErrorsView({
           <p>{t('foot')}</p>
         </div>
       </section>
+      {data.releases.length > 0 && (
+        <section aria-labelledby="releases-title" className="flex flex-col gap-3">
+          <div className="flex items-center gap-1">
+            <h2 id="releases-title" className="text-base font-semibold">
+              {t('releases.title')}
+            </h2>
+            <InfoTip label={t('releases.infoLabel')} title={t('releases.title')}>
+              {t('releases.info')}
+            </InfoTip>
+          </div>
+          <Card className="py-0">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>{t('releases.release')}</TableHead>
+                  {several && <TableHead>{t('releases.product')}</TableHead>}
+                  <TableHead className="hidden md:table-cell">{t('releases.firstError')}</TableHead>
+                  <TableHead className="text-right">{t('columns.events')}</TableHead>
+                  <TableHead className="text-right">{t('columns.people')}</TableHead>
+                  <TableHead className="text-right">{t('releases.issues')}</TableHead>
+                  <TableHead className="text-right">{t('releases.started')}</TableHead>
+                  <TableHead className="text-right">{t('releases.back')}</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {data.releases.map((r) => (
+                  <TableRow key={`${r.product.slug}:${r.release}`}>
+                    <TableCell className="max-w-48 truncate font-mono text-sm">
+                      <Link
+                        href={errorsHref(path, state, { release: r.release, show: ISSUES_PAGE })}
+                        aria-current={r.release === state.release ? 'true' : undefined}
+                        className="hover:underline"
+                        title={t('releases.show', { release: r.release })}
+                      >
+                        {r.release}
+                      </Link>
+                    </TableCell>
+                    {several && <TableCell className="text-sm">{r.product.name}</TableCell>}
+                    <TableCell className="hidden text-sm text-muted-foreground md:table-cell">
+                      {ago(r.firstSeen)}
+                    </TableCell>
+                    <TableCell className="text-right tabular-nums">
+                      {number.format(r.events)}
+                    </TableCell>
+                    <TableCell className="text-right tabular-nums">
+                      {r.people > 0 ? number.format(r.people) : '—'}
+                    </TableCell>
+                    <TableCell className="text-right tabular-nums">
+                      {number.format(r.issues)}
+                    </TableCell>
+                    <TableCell className="text-right tabular-nums">
+                      {r.started > 0 ? number.format(r.started) : '—'}
+                    </TableCell>
+                    <TableCell className="text-right tabular-nums">
+                      {r.back > 0 ? number.format(r.back) : '—'}
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </Card>
+        </section>
+      )}
       {several && <AreaProducts area="errors" setup={data.setup} folded />}
     </div>
   )
