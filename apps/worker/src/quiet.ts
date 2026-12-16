@@ -48,7 +48,7 @@ export function findQuiet(
   const byOrg = new Map<string, OrgQuiet>()
   for (const rhythm of rhythms) {
     const params = paramsOf(rhythm.orgId)
-    if (rhythm.hours < (params.hours ?? 20)) continue
+    if (rhythm.hours < (params.steady ?? 20)) continue
     const org = byOrg.get(rhythm.orgId) ?? { orgId: rhythm.orgId, quiet: [], steady: 0 }
     byOrg.set(rhythm.orgId, org)
     org.steady += 1

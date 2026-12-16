@@ -1,5 +1,6 @@
 import { redirect } from 'next/navigation'
 import { getFormatter, getLocale, getTranslations } from 'next-intl/server'
+import { BackupRunsCard } from '@/components/backup-runs-card'
 import { SettingsCard, SettingsHeader } from '@/components/settings-page'
 import { StatusDot } from '@/components/status-dot'
 import { Progress } from '@/components/ui/progress'
@@ -95,6 +96,8 @@ export default async function StoragePage() {
           )}
         </SettingsCard>
       )}
+
+      <BackupRunsCard />
 
       <SettingsCard title={t('howTitle')}>
         <p className="text-sm text-muted-foreground">{t('howIntro')}</p>

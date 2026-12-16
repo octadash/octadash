@@ -1,30 +1,34 @@
 import { formatMoney } from '@octadash/core/money'
-import { getOrganizationSettings } from '@octadash/db'
+import { getOrganizationSettings, getPostmortem } from '@octadash/db'
 import { coolifyStatus } from '@octadash/integrations'
-import { CheckIcon, CircleIcon, DiamondIcon, TriangleIcon, XIcon } from 'lucide-react'
+import { CheckIcon, DiamondIcon, TriangleIcon, XIcon } from 'lucide-react'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { getLocale, getTranslations } from 'next-intl/server'
-import type { ReactNode } from 'react'
 import { ActOnly } from '@/components/can-act'
 import { EmergencyChart } from '@/components/emergency-chart'
 import { CloseDialog, NoteForm, SameTimeForm, TakeButton } from '@/components/emergency-controls'
+import { EmergencyExplain } from '@/components/emergency-explain'
+import { EmergencyTimeline } from '@/components/emergency-timeline'
 import { InfoTip } from '@/components/info-tip'
 import { ServiceWatchForm } from '@/components/service-watch-form'
 import { serviceWatchLabels, serviceWatchOf } from '@/components/service-watches'
 import { StatusIncidentDialog } from '@/components/status-page-forms'
 import { Badge } from '@/components/ui/badge'
 import { issueTitle } from '@/lib/errors'
-import { TITLE_KINDS, titleValues } from '@/lib/incident-title'
+import { diskLeft, TITLE_KINDS, titleValues } from '@/lib/incident-title'
 import { infraWord } from '@/lib/infra'
 import { describeFailure } from '@/lib/monitors'
 import { SECURITY_CHECKS } from '@/lib/security-checks'
 import { statusCodeOf } from '@/lib/uptime-board'
 import { cn } from '@/lib/utils'
+import { aiReady, loadExplanations } from '@/server/ai-explain'
 import { services } from '@/server/context'
-import { loadEmergency, type TimelineEntry } from '@/server/emergency'
-import { canManage, requireOrg } from '@/server/session'
+import { loadEmergency } from '@/server/emergency'
+import { canManage, canOperate, requireOrg } from '@/server/session'
 import { incidentPagesFor } from '@/server/status-page'
+import { emergencyDraft } from '@/server/trackers'
+import { ExternalIssueLinks, OpenIssueButton } from '@/views/external-issues'
 import { duration } from '@/views/overview-parts'
 
 const KINDS = TITLE_KINDS
@@ -32,10 +36,12 @@ const KINDS = TITLE_KINDS
 const AREA_OF: Record<Kind | 'other', string> = {
   monitor_down: 'uptime',
   heartbeat_missed: 'uptime',
+  provider_down: 'uptime',
   cert_expiring: 'uptime',
   domain_expiring: 'uptime',
   container_down: 'uptime',
   container_restarting: 'uptime',
+  disk_filling: 'uptime',
   deploy_failed: 'uptime',
   deploy_errors: 'errors',
   error_spike: 'errors',
@@ -101,7 +107,13 @@ export default async function EmergencyPage({
   ])
   if (!emergency || emergency.incident.project_slug !== slug) notFound()
   // Customers learn about it only when a person writes it on a status page.
-  const statusPages = await incidentPagesFor(org.id, emergency.incident.project_id)
+  const [statusPages, ai, explanations, postmortem, tp] = await Promise.all([
+    incidentPagesFor(org.id, emergency.incident.project_id),
+    aiReady(org.id),
+    loadExplanations(org.id, emergency.incident.id),
+    getPostmortem(services().db, org.id, emergency.incident.id),
+    getTranslations('postmortem'),
+  ])
   const { incident, data, checked } = emergency
   const timeZone = settings.timeZone
   const time = new Intl.DateTimeFormat(locale, { timeStyle: 'short', timeZone })
@@ -164,160 +176,164 @@ export default async function EmergencyPage({
             reason: typeof data.why === 'string' && data.why ? data.why : 'none',
             platform: typeof data.platform === 'string' ? data.platform : 'Coolify',
           })
-        : kind === 'deploy_errors'
-          ? t('summary.deployErrors', {
-              name: [
-                name,
-                typeof data.version === 'string' && data.version
-                  ? data.version
-                  : typeof data.commit === 'string'
-                    ? data.commit.slice(0, 7)
-                    : '',
-              ]
-                .filter(Boolean)
-                .join(' '),
-              after: typeof data.after === 'number' ? data.after : 0,
-              before: typeof data.before === 'number' ? data.before : 0,
-              minutes: typeof data.minutes === 'number' ? data.minutes : 30,
-              fresh: typeof data.newIssues === 'number' ? data.newIssues : 0,
+        : kind === 'disk_filling'
+          ? t('summary.diskFilling', {
+              name,
+              percent: typeof data.percent === 'number' ? data.percent : 0,
+              ...diskLeft(data.hoursLeft),
             })
-          : kind === 'deploy_failed'
-            ? t('summary.deployFailed', {
-                name,
-                commit:
-                  typeof data.commit === 'string' && data.commit ? data.commit.slice(0, 7) : 'none',
+          : kind === 'deploy_errors'
+            ? t('summary.deployErrors', {
+                name: [
+                  name,
+                  typeof data.version === 'string' && data.version
+                    ? data.version
+                    : typeof data.commit === 'string'
+                      ? data.commit.slice(0, 7)
+                      : '',
+                ]
+                  .filter(Boolean)
+                  .join(' '),
+                after: typeof data.after === 'number' ? data.after : 0,
+                before: typeof data.before === 'number' ? data.before : 0,
+                minutes: typeof data.minutes === 'number' ? data.minutes : 30,
+                fresh: typeof data.newIssues === 'number' ? data.newIssues : 0,
               })
-            : kind === 'monitor_down' && reason
-              ? t('summary.down', {
-                  reason: readable(reason),
-                  count: emergency.failures ?? 3,
+            : kind === 'deploy_failed'
+              ? t('summary.deployFailed', {
+                  name,
+                  commit:
+                    typeof data.commit === 'string' && data.commit
+                      ? data.commit.slice(0, 7)
+                      : 'none',
                 })
-              : kind === 'heartbeat_missed'
-                ? t('summary.heartbeat', { reason: reason ? readable(reason) : '' })
-                : kind === 'error_spike'
-                  ? t(spike.normal > 0 ? 'summary.spike' : 'summary.spikeNone', {
-                      count: spike.count,
-                      minutes: spike.minutes,
-                      normal: spike.normal,
-                    })
-                  : kind === 'key_event_stopped'
-                    ? t('summary.keyEvent', {
-                        event: typeof data.event === 'string' ? data.event : '',
-                        time: time.format(
-                          typeof data.last === 'string' ? new Date(data.last) : incident.started_at,
-                        ),
-                        normal:
-                          typeof data.normal === 'number' ? Math.round(data.normal * 10) / 10 : 0,
-                      })
-                    : kind === 'service_silent'
-                      ? data.fixed === true
-                        ? t('summary.serviceSilentFixed', {
-                            service: typeof data.service === 'string' ? data.service : '',
+              : kind === 'monitor_down' && reason
+                ? t('summary.down', {
+                    reason: readable(reason),
+                    count: emergency.failures ?? 3,
+                  })
+                : kind === 'heartbeat_missed'
+                  ? t('summary.heartbeat', { reason: reason ? readable(reason) : '' })
+                  : kind === 'provider_down'
+                    ? t('summary.provider', { reason: reason ? readable(reason) : '' })
+                    : kind === 'error_spike'
+                      ? t(spike.normal > 0 ? 'summary.spike' : 'summary.spikeNone', {
+                          count: spike.count,
+                          minutes: spike.minutes,
+                          normal: spike.normal,
+                        })
+                      : kind === 'key_event_stopped'
+                        ? t('summary.keyEvent', {
+                            event: typeof data.event === 'string' ? data.event : '',
                             time: time.format(
                               typeof data.last === 'string'
                                 ? new Date(data.last)
                                 : incident.started_at,
                             ),
-                            minutes: typeof data.minutes === 'number' ? data.minutes : 0,
+                            normal:
+                              typeof data.normal === 'number'
+                                ? Math.round(data.normal * 10) / 10
+                                : 0,
                           })
-                        : typeof data.longest === 'number'
-                          ? t('summary.serviceSilentLongest', {
-                              service: typeof data.service === 'string' ? data.service : '',
-                              time: time.format(
-                                typeof data.last === 'string'
-                                  ? new Date(data.last)
-                                  : incident.started_at,
-                              ),
-                              longest: data.longest,
-                            })
-                          : t('summary.serviceSilent', {
-                              service: typeof data.service === 'string' ? data.service : '',
-                              time: time.format(
-                                typeof data.last === 'string'
-                                  ? new Date(data.last)
-                                  : incident.started_at,
-                              ),
-                              normal: Math.max(
-                                1,
-                                Math.round(typeof data.normal === 'number' ? data.normal : 0),
-                              ),
-                            })
-                      : kind === 'log_alert'
-                        ? t('summary.logAlert', {
-                            search: typeof data.search === 'string' ? data.search : '',
-                            query: typeof data.query === 'string' ? data.query : '',
-                            minutes: typeof data.minutes === 'number' ? data.minutes : 15,
-                          })
-                        : kind === 'metric_alert'
-                          ? t('summary.metricAlert', {
-                              alert: typeof data.alert === 'string' ? data.alert : '',
-                              metric: typeof data.metric === 'string' ? data.metric : '',
-                              value: typeof data.value === 'number' ? data.value : 0,
-                              threshold: typeof data.threshold === 'number' ? data.threshold : 0,
-                              comparison: data.comparison === 'below' ? 'below' : 'above',
-                              minutes: typeof data.minutes === 'number' ? data.minutes : 10,
-                              group:
-                                typeof data.group === 'string' && data.group ? data.group : 'none',
-                            })
-                          : kind === 'event_alert'
-                            ? t('summary.eventAlert', {
-                                alert: typeof data.alert === 'string' ? data.alert : '',
-                                event: typeof data.event === 'string' ? data.event : '',
-                                value: typeof data.value === 'number' ? data.value : 0,
-                                threshold: typeof data.threshold === 'number' ? data.threshold : 0,
-                                comparison:
-                                  data.comparison === 'fewer_than' ? 'fewer_than' : 'at_least',
-                                // "none" picks the count wording; a sum names its property.
-                                property:
-                                  typeof data.measureProperty === 'string' && data.measureProperty
-                                    ? data.measureProperty
-                                    : 'none',
-                                minutes: typeof data.minutes === 'number' ? data.minutes : 60,
+                        : kind === 'service_silent'
+                          ? data.fixed === true
+                            ? t('summary.serviceSilentFixed', {
+                                service: typeof data.service === 'string' ? data.service : '',
+                                time: time.format(
+                                  typeof data.last === 'string'
+                                    ? new Date(data.last)
+                                    : incident.started_at,
+                                ),
+                                minutes: typeof data.minutes === 'number' ? data.minutes : 0,
                               })
-                            : kind === 'payments_failing'
-                              ? t('summary.paymentsFailing', {
-                                  failed: typeof data.failed === 'number' ? data.failed : 0,
-                                  total: typeof data.total === 'number' ? data.total : 0,
-                                  minutes: typeof data.minutes === 'number' ? data.minutes : 15,
+                            : typeof data.longest === 'number'
+                              ? t('summary.serviceSilentLongest', {
+                                  service: typeof data.service === 'string' ? data.service : '',
+                                  time: time.format(
+                                    typeof data.last === 'string'
+                                      ? new Date(data.last)
+                                      : incident.started_at,
+                                  ),
+                                  longest: data.longest,
                                 })
-                              : kind === 'cost_runaway'
-                                ? t('summary.costRunaway', {
-                                    spent: usd(typeof data.spent === 'number' ? data.spent : 0),
-                                    normal: usd(typeof data.normal === 'number' ? data.normal : 0),
-                                    times: typeof data.times === 'number' ? data.times : 0,
+                              : t('summary.serviceSilent', {
+                                  service: typeof data.service === 'string' ? data.service : '',
+                                  time: time.format(
+                                    typeof data.last === 'string'
+                                      ? new Date(data.last)
+                                      : incident.started_at,
+                                  ),
+                                  normal: Math.max(
+                                    1,
+                                    Math.round(typeof data.normal === 'number' ? data.normal : 0),
+                                  ),
+                                })
+                          : kind === 'log_alert'
+                            ? t('summary.logAlert', {
+                                search: typeof data.search === 'string' ? data.search : '',
+                                query: typeof data.query === 'string' ? data.query : '',
+                                minutes: typeof data.minutes === 'number' ? data.minutes : 15,
+                              })
+                            : kind === 'metric_alert'
+                              ? t('summary.metricAlert', {
+                                  alert: typeof data.alert === 'string' ? data.alert : '',
+                                  metric: typeof data.metric === 'string' ? data.metric : '',
+                                  value: typeof data.value === 'number' ? data.value : 0,
+                                  threshold:
+                                    typeof data.threshold === 'number' ? data.threshold : 0,
+                                  comparison: data.comparison === 'below' ? 'below' : 'above',
+                                  minutes: typeof data.minutes === 'number' ? data.minutes : 10,
+                                  group:
+                                    typeof data.group === 'string' && data.group
+                                      ? data.group
+                                      : 'none',
+                                })
+                              : kind === 'event_alert'
+                                ? t('summary.eventAlert', {
+                                    alert: typeof data.alert === 'string' ? data.alert : '',
+                                    event: typeof data.event === 'string' ? data.event : '',
+                                    value: typeof data.value === 'number' ? data.value : 0,
+                                    threshold:
+                                      typeof data.threshold === 'number' ? data.threshold : 0,
+                                    comparison:
+                                      data.comparison === 'fewer_than' ? 'fewer_than' : 'at_least',
+                                    // "none" picks the count wording; a sum names its property.
+                                    property:
+                                      typeof data.measureProperty === 'string' &&
+                                      data.measureProperty
+                                        ? data.measureProperty
+                                        : 'none',
+                                    minutes: typeof data.minutes === 'number' ? data.minutes : 60,
                                   })
-                                : kind === 'free_tier'
-                                  ? t('summary.freeTier', {
-                                      name: typeof data.name === 'string' ? data.name : '',
-                                      stage: data.stage === 'over' ? 'over' : 'near',
-                                      percent: typeof data.percent === 'number' ? data.percent : 0,
-                                      used: typeof data.used === 'number' ? data.used : 0,
-                                      free: typeof data.free === 'number' ? data.free : 0,
-                                      renews:
-                                        typeof data.renews === 'string'
-                                          ? new Date(`${data.renews}T12:00:00Z`)
-                                          : incident.started_at,
+                                : kind === 'payments_failing'
+                                  ? t('summary.paymentsFailing', {
+                                      failed: typeof data.failed === 'number' ? data.failed : 0,
+                                      total: typeof data.total === 'number' ? data.total : 0,
+                                      minutes: typeof data.minutes === 'number' ? data.minutes : 15,
                                     })
-                                  : kind === 'signups_dropped'
-                                    ? t('summary.signupsDropped', {
-                                        count: typeof data.count === 'number' ? data.count : 0,
-                                        expected:
-                                          typeof data.expected === 'number' ? data.expected : 0,
-                                        percent:
-                                          typeof data.percent === 'number'
-                                            ? Math.abs(data.percent)
-                                            : 0,
-                                        lastWeek:
-                                          typeof data.lastWeek === 'number' ? data.lastWeek : 0,
-                                        sameHours:
-                                          typeof data.sameHours === 'number' ? data.sameHours : 0,
+                                  : kind === 'cost_runaway'
+                                    ? t('summary.costRunaway', {
+                                        spent: usd(typeof data.spent === 'number' ? data.spent : 0),
+                                        normal: usd(
+                                          typeof data.normal === 'number' ? data.normal : 0,
+                                        ),
+                                        times: typeof data.times === 'number' ? data.times : 0,
                                       })
-                                    : kind === 'pageviews_dropped'
-                                      ? t(
-                                          data.server === 'logs'
-                                            ? 'summary.pageviewsDroppedLogs'
-                                            : 'summary.pageviewsDropped',
-                                          {
+                                    : kind === 'free_tier'
+                                      ? t('summary.freeTier', {
+                                          name: typeof data.name === 'string' ? data.name : '',
+                                          stage: data.stage === 'over' ? 'over' : 'near',
+                                          percent:
+                                            typeof data.percent === 'number' ? data.percent : 0,
+                                          used: typeof data.used === 'number' ? data.used : 0,
+                                          free: typeof data.free === 'number' ? data.free : 0,
+                                          renews:
+                                            typeof data.renews === 'string'
+                                              ? new Date(`${data.renews}T12:00:00Z`)
+                                              : incident.started_at,
+                                        })
+                                      : kind === 'signups_dropped'
+                                        ? t('summary.signupsDropped', {
                                             count: typeof data.count === 'number' ? data.count : 0,
                                             expected:
                                               typeof data.expected === 'number' ? data.expected : 0,
@@ -325,18 +341,12 @@ export default async function EmergencyPage({
                                               typeof data.percent === 'number'
                                                 ? Math.abs(data.percent)
                                                 : 0,
-                                            server:
-                                              typeof data.serverPercent === 'number'
-                                                ? data.serverPercent
+                                            lastWeek:
+                                              typeof data.lastWeek === 'number' ? data.lastWeek : 0,
+                                            sameHours:
+                                              typeof data.sameHours === 'number'
+                                                ? data.sameHours
                                                 : 0,
-                                          },
-                                        )
-                                      : kind === 'people_inactive'
-                                        ? t('summary.peopleInactive', {
-                                            count: typeof data.count === 'number' ? data.count : 0,
-                                            expected:
-                                              typeof data.expected === 'number' ? data.expected : 0,
-                                            days: typeof data.days === 'number' ? data.days : 14,
                                           })
                                         : kind === 'login_failures'
                                           ? t('summary.loginFailures', {
@@ -366,23 +376,64 @@ export default async function EmergencyPage({
                                                     .join(', '),
                                                 },
                                               )
-                                            : kind.startsWith('security_')
-                                              ? t('summary.security', {
-                                                  count: securityFindings.length,
-                                                })
-                                              : kind === 'manual'
-                                                ? [
-                                                    typeof data.description === 'string'
-                                                      ? data.description
-                                                      : '',
-                                                    t('summary.manual', {
-                                                      by:
-                                                        typeof data.by === 'string' ? data.by : '?',
-                                                    }),
-                                                  ]
-                                                    .filter(Boolean)
-                                                    .join(' ')
-                                                : t('summary.other')
+                                            : kind === 'pageviews_dropped'
+                                              ? t(
+                                                  data.server === 'logs'
+                                                    ? 'summary.pageviewsDroppedLogs'
+                                                    : 'summary.pageviewsDropped',
+                                                  {
+                                                    count:
+                                                      typeof data.count === 'number'
+                                                        ? data.count
+                                                        : 0,
+                                                    expected:
+                                                      typeof data.expected === 'number'
+                                                        ? data.expected
+                                                        : 0,
+                                                    percent:
+                                                      typeof data.percent === 'number'
+                                                        ? Math.abs(data.percent)
+                                                        : 0,
+                                                    server:
+                                                      typeof data.serverPercent === 'number'
+                                                        ? data.serverPercent
+                                                        : 0,
+                                                  },
+                                                )
+                                              : kind === 'people_inactive'
+                                                ? t('summary.peopleInactive', {
+                                                    count:
+                                                      typeof data.count === 'number'
+                                                        ? data.count
+                                                        : 0,
+                                                    expected:
+                                                      typeof data.expected === 'number'
+                                                        ? data.expected
+                                                        : 0,
+                                                    days:
+                                                      typeof data.days === 'number'
+                                                        ? data.days
+                                                        : 14,
+                                                  })
+                                                : kind.startsWith('security_')
+                                                  ? t('summary.security', {
+                                                      count: securityFindings.length,
+                                                    })
+                                                  : kind === 'manual'
+                                                    ? [
+                                                        typeof data.description === 'string'
+                                                          ? data.description
+                                                          : '',
+                                                        t('summary.manual', {
+                                                          by:
+                                                            typeof data.by === 'string'
+                                                              ? data.by
+                                                              : '?',
+                                                        }),
+                                                      ]
+                                                        .filter(Boolean)
+                                                        .join(' ')
+                                                    : t('summary.other')
 
   return (
     <div className="flex flex-col gap-6">
@@ -466,6 +517,36 @@ export default async function EmergencyPage({
               </div>
             )}
           </header>
+
+          <div className="flex flex-col gap-3">
+            <div>
+              <OpenIssueButton
+                orgId={org.id}
+                projectId={incident.project_id}
+                subject="emergency"
+                subjectId={incident.id}
+                path={`/p/${slug}/emergencies/${incident.id}`}
+                manager={canManage(org.role)}
+                draft={emergencyDraft({
+                  title,
+                  summary,
+                  product: incident.project_name,
+                  startedAt: incident.started_at,
+                  link: `${services().env.OCTADASH_URL.replace(/\/$/, '')}/p/${slug}/emergencies/${incident.id}`,
+                  deploys: emergency.deploys.map((d) =>
+                    [
+                      d.name,
+                      d.version || d.commit.slice(0, 7),
+                      d.status === 'failed' ? '(failed)' : '',
+                    ]
+                      .filter(Boolean)
+                      .join(' '),
+                  ),
+                })}
+              />
+            </div>
+            <ExternalIssueLinks orgId={org.id} subject="emergency" subjectId={incident.id} />
+          </div>
 
           {incident.monitor_id && (
             <EmergencyChart
@@ -601,6 +682,14 @@ export default async function EmergencyPage({
             </section>
           )}
 
+          <EmergencyExplain
+            incidentId={incident.id}
+            enabled={ai !== null}
+            manager={canManage(org.role)}
+            explanations={explanations}
+            timeZone={timeZone}
+          />
+
           <section
             aria-labelledby="happened-title"
             className="flex flex-col gap-4 rounded-xl border border-border bg-card p-4"
@@ -608,21 +697,7 @@ export default async function EmergencyPage({
             <h2 id="happened-title" className="font-semibold">
               {t('happened')}
             </h2>
-            <ol className="flex flex-col gap-3">
-              {emergency.timeline.map((entry, i) => (
-                // biome-ignore lint/suspicious/noArrayIndexKey: the record only grows at the end
-                <li key={i} className="grid grid-cols-[4.5rem_1rem_minmax(0,1fr)] gap-2 text-sm">
-                  <time
-                    dateTime={entry.at.toISOString()}
-                    className="text-muted-foreground tabular-nums"
-                  >
-                    {time.format(entry.at)}
-                  </time>
-                  <span className="pt-1">{ENTRY_ICON[entry.kind]}</span>
-                  <div className="flex flex-col gap-0.5">{describe(entry)}</div>
-                </li>
-              ))}
-            </ol>
+            <EmergencyTimeline timeline={emergency.timeline} timeZone={timeZone} />
             <NoteForm
               incidentId={incident.id}
               members={emergency.members.filter((m) => m.id !== user.id)}
@@ -641,6 +716,46 @@ export default async function EmergencyPage({
         </div>
 
         <aside aria-label={t('side')} className="flex flex-col gap-4">
+          <section
+            aria-labelledby="postmortem-title"
+            className="flex flex-col gap-2 rounded-xl border border-border bg-card p-4"
+          >
+            <div className="flex flex-wrap items-center gap-2">
+              <h2 id="postmortem-title" className="font-semibold">
+                {tp('card.title')}
+              </h2>
+              <InfoTip label={tp('infoLabel', { part: tp('card.title') })} title={tp('card.title')}>
+                {tp('card.info')}
+              </InfoTip>
+              {postmortem && (
+                <Badge variant={postmortem.status === 'done' ? 'secondary' : 'outline'}>
+                  {tp(`status.${postmortem.status}`)}
+                </Badge>
+              )}
+            </div>
+            {postmortem ? (
+              postmortem.actions.length > 0 && (
+                <p className="text-sm text-muted-foreground">
+                  {tp('card.actions', {
+                    done: postmortem.actions.filter((a) => a.done).length,
+                    count: postmortem.actions.length,
+                  })}
+                </p>
+              )
+            ) : (
+              <p className="text-sm text-muted-foreground">
+                {open ? tp('card.noneOpen') : tp('card.none')}
+              </p>
+            )}
+            {(postmortem || canOperate(org.role)) && (
+              <Link
+                href={`/p/${slug}/emergencies/${incident.id}/postmortem`}
+                className="self-start text-sm text-brand underline underline-offset-4"
+              >
+                {postmortem ? tp('card.open') : tp('card.write')}
+              </Link>
+            )}
+          </section>
           {quietService && (
             <section
               aria-labelledby="watch-title"
@@ -847,132 +962,6 @@ export default async function EmergencyPage({
       </div>
     </div>
   )
-
-  function describe(entry: TimelineEntry): ReactNode {
-    switch (entry.kind) {
-      case 'firstFailure':
-        return (
-          <span>
-            {entry.ms === null
-              ? t('entry.firstFailure', { reason: readable(entry.reason) })
-              : t('entry.firstFailureIn', { reason: readable(entry.reason), ms: entry.ms })}
-          </span>
-        )
-      case 'opened':
-        return (
-          <span>
-            {entry.by
-              ? t('entry.openedBy', { name: entry.by })
-              : entry.failures
-                ? t('entry.openedAfter', { count: entry.failures })
-                : t('entry.opened')}
-          </span>
-        )
-      case 'paged':
-        return (
-          <>
-            <span>
-              {entry.to.length === 0
-                ? t('entry.pagedNobody', { step: entry.step })
-                : t('entry.paged', { step: entry.step, round: entry.round + 1 })}
-            </span>
-            {entry.to.length > 0 && (
-              <span className="text-xs text-muted-foreground">
-                {entry.to.map((to, i) => (
-                  // biome-ignore lint/suspicious/noArrayIndexKey: two people may share a name
-                  <span key={`${to.name}-${i}`}>
-                    {i > 0 && ' · '}
-                    {to.schedule
-                      ? t('entry.onCallIn', { name: to.name, schedule: to.schedule })
-                      : to.name}{' '}
-                    {to.ok
-                      ? '✓'
-                      : `✕ ${to.error === 'no-email-channel' ? t('entry.noEmailChannel') : (to.error ?? '')}`}
-                    <span className="sr-only">{to.ok ? t('entry.sent') : t('entry.failed')}</span>
-                  </span>
-                ))}
-              </span>
-            )}
-          </>
-        )
-      case 'escalated':
-        return <span>{t('entry.escalated', { rounds: entry.rounds, policy: entry.policy })}</span>
-      case 'sameIp':
-        return (
-          <span>
-            {t('entry.sameIp', {
-              product: entry.product,
-              name: entry.name,
-              time: time.format(entry.at),
-            })}
-          </span>
-        )
-      case 'told':
-        return (
-          <>
-            <span>{entry.event === 'open' ? t('entry.told') : t('entry.toldOver')}</span>
-            <span className="text-xs text-muted-foreground">
-              {entry.channels.map((c, i) => (
-                // biome-ignore lint/suspicious/noArrayIndexKey: two channels may share a name
-                <span key={`${c.name}-${i}`}>
-                  {i > 0 && ' · '}
-                  {c.name} {c.ok ? '✓' : `✕ ${c.error ?? ''}`}
-                  <span className="sr-only">{c.ok ? t('entry.sent') : t('entry.failed')}</span>
-                </span>
-              ))}
-            </span>
-          </>
-        )
-      case 'took':
-        return (
-          <>
-            <span>
-              {entry.first
-                ? t('entry.took', { name: entry.name })
-                : t('entry.tookOver', { name: entry.name })}
-              {entry.via && ` · ${t('entry.via', { chat: entry.via })}`}
-            </span>
-            {entry.first && (
-              <span className="text-xs text-muted-foreground">{t('entry.tookHint')}</span>
-            )}
-          </>
-        )
-      case 'note':
-        return (
-          <>
-            <span>
-              <strong className="font-medium">{entry.name}</strong>: “{entry.body}”
-            </span>
-            {entry.mentioned.length > 0 && (
-              <span className="text-xs text-muted-foreground">
-                {t('entry.mentioned', { names: entry.mentioned.join(', ') })}
-              </span>
-            )}
-          </>
-        )
-      case 'closed':
-        return (
-          <span>
-            {t('entry.closed', { name: entry.name })} “{entry.body}”
-          </span>
-        )
-      case 'resolved':
-        return <span>{t('entry.resolved')}</span>
-    }
-  }
-}
-
-const ENTRY_ICON: Record<TimelineEntry['kind'], ReactNode> = {
-  firstFailure: <TriangleIcon className="size-3 fill-current text-error" aria-hidden />,
-  opened: <TriangleIcon className="size-3 fill-current text-error" aria-hidden />,
-  sameIp: <TriangleIcon className="size-3 text-error" aria-hidden />,
-  told: <CircleIcon className="size-2.5 fill-current text-muted-foreground" aria-hidden />,
-  took: <CircleIcon className="size-2.5 fill-current text-ok" aria-hidden />,
-  note: <CircleIcon className="size-2.5 fill-current text-muted-foreground" aria-hidden />,
-  closed: <CheckIcon className="size-3 text-ok" aria-hidden />,
-  resolved: <CheckIcon className="size-3 text-ok" aria-hidden />,
-  paged: <CircleIcon className="size-2.5 fill-current text-warn" aria-hidden />,
-  escalated: <TriangleIcon className="size-3 text-warn" aria-hidden />,
 }
 
 function Check({

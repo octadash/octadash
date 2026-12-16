@@ -117,7 +117,13 @@ try {
 } catch (err) {
   octadash.captureException(err, { tags: { screen: 'Upload' } })
 }
+
+// O que aconteceu antes do próximo erro; telas e eventos entram sozinhos
+octadash.addBreadcrumb({ category: 'upload', message: 'escolheu 3 fotos' })
 ```
+
+Cada erro leva os 30 últimos breadcrumbs: telas, eventos e os seus
+([Breadcrumbs](/pt/send-data/errors#breadcrumbs)). Desde a 0.2.0.
 
 Cada erro leva a release (`<appId>@<appVersion>+<appBuild>`), o dist (o número
 do build), o sistema, o aparelho e a sessão. Para ver o seu código em vez de
@@ -130,6 +136,16 @@ release.
 Crash nativo (Swift, Kotlin, código nativo de uma biblioteca) não chega ao
 JavaScript. Para esses, adicione também o SDK do Sentry para React Native com o
 DSN da origem: o Octadash recebe os dois.
+
+### Sessões sem crash
+
+**Erros** mostra, para produtos com app, a parte das sessões do app no período
+que não terminou em crash (um erro fatal que o app não tratou), no total e por
+versão do app (`appVersion`), para uma versão que trava mais aparecer; abaixo
+de 99% fica laranja. Uma sessão começa quando o app abre e de novo depois de 30
+minutos em segundo plano (`sessionTimeout`). Só contam as sessões deste SDK: um
+crash nativo que o SDK do Sentry informa aparece em Erros, mas não tem sessão
+aqui. Pelo MCP: `crash_free_sessions`.
 
 ## Como envia
 

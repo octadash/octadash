@@ -265,6 +265,14 @@ todos. Ela aparece como uma linha pontilhada nos gráficos desse produto e em
 é lida no fuso da organização. Uma nota para todos os produtos precisa de acesso
 a todos os produtos. No servidor MCP: `add_chart_note`, `list_chart_notes`,
 `delete_chart_note`.
+## Clientes [#customers]
+
+Quando o app vende para empresas, nomeie o cliente nos eventos: `$customer`
+com o id do cliente (o do gateway de pagamento, `cus_…`, para ver o que ele
+pagou) e, se quiser, `$customer_name`. O `$groups` do PostHog também serve. Cada
+cliente ganha a sua página em **Uso do produto** > **Clientes**, com eventos,
+erros, receita, custo e margem, e os que ficaram quietos. Veja
+[Clientes](/pt/use/customers).
 
 ## Quanto tempo os eventos ficam
 

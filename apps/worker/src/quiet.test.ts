@@ -16,7 +16,7 @@ const rhythm = (projectId: string, events: number, hours: number, orgId = org) =
   events,
   hours,
 })
-const params = () => ({ products: 2, hours: 20, silence: 30 })
+const params = () => ({ products: 2, steady: 20, silence: 30 })
 
 describe('products stopped together', () => {
   it('waits the silence or three usual gaps, whichever is longer', () => {

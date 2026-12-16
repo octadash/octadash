@@ -15,6 +15,13 @@ export const RULE_DEFAULTS = {
   monitor_down: { level: 'emergency', params: { minutes: 2 } },
   /** A heartbeat stopped: a cron job, backup or worker did not run. */
   heartbeat_missed: { level: 'emergency', params: {} },
+  /**
+   * A signal: a provider the product depends on (OpenAI, Vercel, GitHub...)
+   * reports a partial or full outage on its status page, read by a "provider
+   * status" monitor. Not the product's fault, so not an emergency by default.
+   * Ends when the provider says it is back.
+   */
+  provider_down: { level: 'signal', params: {} },
   /** A certificate expires in `days` or fewer. */
   cert_expiring: { level: 'emergency', params: { days: 7 } },
   /**
@@ -48,6 +55,13 @@ export const RULE_DEFAULTS = {
    * restart, with it running.
    */
   container_restarting: { level: 'emergency', params: { restarts: 3 } },
+  /**
+   * A server's disk fills up: at its pace over the last three days (the
+   * host metrics a collector sends) it is full in `hours` or fewer, or it
+   * already holds `full` percent. On the product whose key the collector
+   * uses. Ends when it is under both again, with some room.
+   */
+  disk_filling: { level: 'emergency', params: { hours: 48, full: 90 } },
   /**
    * A signal: a deploy of a product's app failed, so the version before it
    * still runs. Ends when a later deploy of that app finishes.
@@ -126,7 +140,7 @@ export const RULE_DEFAULTS = {
    * shown on the product that stopped first and naming all of them. Ends when
    * fewer than `products` are still quiet.
    */
-  products_quiet: { level: 'signal', params: { products: 2, hours: 20, silence: 30 } },
+  products_quiet: { level: 'signal', params: { products: 2, steady: 20, silence: 30 } },
   /**
    * A saved Logs search with Alert on matched a line in a product. Ends after
    * `silence` minutes without a match. Each product gets its own emergency.
@@ -740,7 +754,7 @@ export async function closeStaleMonitorIncidents(db: Db, at: Date) {
     .set({ resolved_at: at, notified_resolve_at: at })
     .from('monitor')
     .whereRef('monitor.id', '=', 'incident.monitor_id')
-    .where('incident.kind', 'in', ['monitor_down', 'heartbeat_missed'])
+    .where('incident.kind', 'in', ['monitor_down', 'heartbeat_missed', 'provider_down'])
     .where('incident.resolved_at', 'is', null)
     .where((eb) => eb.or([eb('monitor.paused', '=', true), eb('monitor.status', '<>', 'down')]))
     .returning('incident.org_id')

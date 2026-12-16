@@ -1,5 +1,6 @@
 'use client'
 
+import { STATUS_PROVIDERS } from '@octadash/uptime/status-page'
 import { sipOptions } from '@octadash/uptime/target'
 import { ChevronDownIcon, CircleCheckIcon, TriangleAlertIcon } from 'lucide-react'
 import Link from 'next/link'
@@ -24,9 +25,9 @@ import { Input } from './ui/input'
 import { NativeSelect, NativeSelectOption } from './ui/native-select'
 import { Textarea } from './ui/textarea'
 
-export type MonitorKind = 'site' | 'health' | 'heartbeat' | 'tcp' | 'udp'
+export type MonitorKind = 'site' | 'health' | 'heartbeat' | 'tcp' | 'udp' | 'status'
 /** The choices shown: TCP and UDP are one choice, with the protocol under it. */
-type Choice = 'site' | 'health' | 'heartbeat' | 'port'
+type Choice = 'site' | 'health' | 'heartbeat' | 'port' | 'status'
 const choiceOf = (kind: MonitorKind): Choice => (kind === 'tcp' || kind === 'udp' ? 'port' : kind)
 type Expect = 'interval' | 'daily' | 'cron'
 
@@ -60,7 +61,11 @@ export interface MonitorFormLabels {
   /** With {name} replaced as the person types. */
   nameHint: string
   url: string
-  urlHint: Record<'site' | 'health', string>
+  urlHint: Record<'site' | 'health' | 'status', string>
+  /** Provider status: which provider, or another status page. */
+  provider: string
+  providerHint: string
+  providerOther: string
   protocol: string
   host: string
   hostHint: string
@@ -151,6 +156,11 @@ export function MonitorForm({
   const [kind, setKind] = useState<MonitorKind>(values.kind)
   const [name, setName] = useState(values.name)
   const [url, setUrl] = useState(values.url)
+  const knownProvider = (address: string) =>
+    STATUS_PROVIDERS.find((provider) => provider.url === address)?.key ?? 'other'
+  const [provider, setProvider] = useState<string>(
+    values.kind === 'status' ? knownProvider(values.url) : STATUS_PROVIDERS[0].key,
+  )
   const [host, setHost] = useState(values.host)
   const [port, setPort] = useState(values.port)
   const [payload, setPayload] = useState(values.payload)
@@ -182,6 +192,21 @@ export function MonitorForm({
     startTransition(() => checkAction(data))
   }
   const ready = portKind ? Boolean(host.trim() && port.trim()) : Boolean(url.trim())
+  /** Picking a provider fills its address, and its name while the name was not typed. */
+  const pickProvider = (key: string) => {
+    setProvider(key)
+    const found = STATUS_PROVIDERS.find((p) => p.key === key)
+    if (!found) return
+    setUrl(found.url)
+    const typed =
+      name &&
+      name !== labels.kinds[choice].label &&
+      name !== labels.kinds.status.label &&
+      !STATUS_PROVIDERS.some((p) => p.name === name)
+    if (!typed) setName(found.name)
+    // A status page changes slowly: every 5 minutes is plenty.
+    if (interval === '60') setIntervalValue('300')
+  }
 
   return (
     <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
@@ -196,7 +221,7 @@ export function MonitorForm({
             <input type="hidden" name="token" value={values.token} />
 
             <OptionGroup legend={labels.what}>
-              {(['site', 'health', 'heartbeat', 'port'] as const).map((option) => (
+              {(['site', 'health', 'heartbeat', 'port', 'status'] as const).map((option) => (
                 <Option
                   key={option}
                   name="choice"
@@ -207,6 +232,7 @@ export function MonitorForm({
                     if (!name || name === labels.kinds[choice].label)
                       setName(labels.kinds[option].label)
                     setKind(option === 'port' ? 'tcp' : option)
+                    if (option === 'status') pickProvider(provider)
                   }}
                 >
                   <span className="flex flex-col items-start gap-0.5 py-0.5">
@@ -341,6 +367,41 @@ export function MonitorForm({
                       />
                     </Field>
                   </>
+                ) : kind === 'status' ? (
+                  <>
+                    <Field label={labels.provider} hint={labels.providerHint}>
+                      <NativeSelect
+                        value={provider}
+                        onChange={(event) => pickProvider(event.target.value)}
+                        disabled={editing}
+                        className="w-60"
+                      >
+                        {STATUS_PROVIDERS.map((p) => (
+                          <NativeSelectOption key={p.key} value={p.key}>
+                            {p.name}
+                          </NativeSelectOption>
+                        ))}
+                        <NativeSelectOption value="other">
+                          {labels.providerOther}
+                        </NativeSelectOption>
+                      </NativeSelect>
+                    </Field>
+                    {provider === 'other' ? (
+                      <Field label={labels.url} hint={labels.urlHint.status}>
+                        <Input
+                          name="url"
+                          value={url}
+                          onChange={(event) => setUrl(event.target.value)}
+                          placeholder="https://status.example.com/api/v2/summary.json"
+                          inputMode="url"
+                          autoComplete="off"
+                          required
+                        />
+                      </Field>
+                    ) : (
+                      <input type="hidden" name="url" value={url} />
+                    )}
+                  </>
                 ) : (
                   <Field label={labels.url} hint={labels.urlHint[kind]}>
                     <Input
@@ -357,7 +418,7 @@ export function MonitorForm({
                   </Field>
                 )}
 
-                {!portKind && (
+                {!portKind && kind !== 'status' && (
                   <fieldset className="flex flex-col gap-1.5">
                     <legend className="mb-1.5 text-sm font-medium">{labels.pageText}</legend>
                     <div className="flex flex-wrap items-center gap-2">

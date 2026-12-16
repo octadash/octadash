@@ -1,7 +1,7 @@
 import { debugIdsOf, parseStack } from './stack'
 
 /** This package's version, sent with each event and error; a test keeps it equal to package.json. */
-export const VERSION = '0.1.0'
+export const VERSION = '0.2.0'
 
 /** Where the queue and the ids are kept between launches: AsyncStorage, MMKV, expo-secure-store... */
 export interface OctadashStorage {
@@ -75,6 +75,16 @@ export interface CostOptions {
   properties?: Record<string, unknown>
   timestamp?: Date
 }
+
+export interface Breadcrumb {
+  category?: string
+  message?: string
+  data?: Record<string, unknown>
+  level?: 'fatal' | 'error' | 'warning' | 'info' | 'debug'
+}
+
+/** Breadcrumbs kept for the next error. */
+const MAX_BREADCRUMBS = 30
 
 export interface CaptureOptions {
   tags?: Record<string, string>
@@ -170,6 +180,7 @@ export class OctadashClient {
   private leftAt = 0
   private lastScreen = ''
   private debugIds: Map<string, string> | null = null
+  private crumbs: (Breadcrumb & { timestamp: number })[] = []
   private readonly startedAt = new Date()
   private saveTimer: ReturnType<typeof setTimeout> | undefined
   /** Resolves when the ids and the waiting queue were read from storage. */
@@ -209,6 +220,10 @@ export class OctadashClient {
   track(event: string, options: TrackOptions = {}): void {
     if (!this.enabled || !event) return
     const at = options.timestamp ?? new Date()
+    if (event === '$screen') {
+      const name = options.properties?.$screen_name
+      this.addBreadcrumb({ category: 'navigation', message: typeof name === 'string' ? name : '' })
+    } else if (!event.startsWith('$')) this.addBreadcrumb({ category: 'event', message: event })
     this.whenReady(() => {
       this.push('event', {
         event,
@@ -271,6 +286,30 @@ export class OctadashClient {
     })
   }
 
+  /**
+   * Something that happened, sent with the next errors: the last 30. Screens
+   * and events are added on their own.
+   */
+  addBreadcrumb(crumb: Breadcrumb): void {
+    if (!this.enabled || !crumb || !(crumb.message || crumb.category)) return
+    let data: Record<string, unknown> | undefined
+    try {
+      data = crumb.data && JSON.parse(JSON.stringify(crumb.data))
+    } catch {
+      data = undefined
+    }
+    this.crumbs.push(
+      clean({
+        timestamp: Date.now() / 1000,
+        category: (crumb.category ?? 'custom').slice(0, 100),
+        message: (crumb.message ?? '').slice(0, 500),
+        data,
+        level: crumb.level ?? 'info',
+      }) as Breadcrumb & { timestamp: number },
+    )
+    if (this.crumbs.length > MAX_BREADCRUMBS) this.crumbs.shift()
+  }
+
   /** An error for Errors. Returns its event id. */
   captureException(error: unknown, options: CaptureOptions = {}): string {
     const id = randomId()
@@ -287,6 +326,12 @@ export class OctadashClient {
     })
     const d = this.device
     const app = this.app()
+    const breadcrumbs = this.crumbs.slice()
+    this.addBreadcrumb({
+      category: 'error',
+      message: `${err.name}: ${err.message}`.slice(0, 200),
+      level: 'error',
+    })
     const send = () =>
       this.push('error', {
         event_id: id,
@@ -311,6 +356,7 @@ export class OctadashClient {
           }),
         },
         exception: { values },
+        ...(breadcrumbs.length > 0 ? { breadcrumbs: { values: breadcrumbs } } : {}),
         ...(images.length > 0 ? { debug_meta: { images } } : {}),
       })
     // An uncaught error goes at once, even before the storage is read: it may end the app.

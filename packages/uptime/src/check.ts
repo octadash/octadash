@@ -1,5 +1,6 @@
 import { connect } from 'node:tls'
 import { assertPublicUrl, readLimited } from './net'
+import { readStatusPage, readsApi, statusDown } from './status-page'
 
 export const USER_AGENT = 'OctadashUptime/1.0 (+https://github.com/octadash/octadash)'
 
@@ -9,6 +10,8 @@ const DEFAULT_TIMEOUT_MS = 15_000
 const BODY_LIMIT = 4096
 /** With a keyword to find, more of the page is read. */
 const KEYWORD_BODY_LIMIT = 65_536
+/** A provider's status page lists every component and incident: read it whole. */
+const STATUS_BODY_LIMIT = 1_048_576
 /** Kept from a failed check's body: enough to read the error page. */
 const ANSWER_BODY_CHARS = 1024
 
@@ -16,8 +19,10 @@ const ANSWER_BODY_CHARS = 1024
  * site: the address answers with a page (2xx or 3xx after redirects).
  * health: a health endpoint answers 2xx with something that is not HTML, so a
  * framework's "not found" page served with 200 does not count as healthy.
+ * status: a provider's status page (Statuspage JSON); down while the provider
+ * reports a partial or full outage.
  */
-export type CheckKind = 'site' | 'health'
+export type CheckKind = 'site' | 'health' | 'status'
 
 export interface TlsInfo {
   validTo: string
@@ -212,6 +217,7 @@ function describeError(error: unknown): string {
 
 /** Decides if a final response means "up" for this kind of monitor. */
 export function isUp(kind: CheckKind, status: number, contentType: string, body: string): boolean {
+  if (kind === 'status') return status >= 200 && status < 300 && readStatus(body) !== null
   if (kind === 'health') {
     return status >= 200 && status < 300 && !contentType.includes('html') && !/^\s*</.test(body)
   }
@@ -262,10 +268,47 @@ export async function checkUrl(input: string, options: CheckOptions = {}): Promi
   const durationMs = Math.round(now() - started)
   const { status } = page.response
   const contentType = page.response.headers.get('content-type') ?? ''
-  const keyword = options.keyword?.text ? options.keyword : null
-  const body = await readLimited(page.response, keyword ? KEYWORD_BODY_LIMIT : BODY_LIMIT).catch(
-    () => '',
-  )
+  const keyword = options.keyword?.text && kind !== 'status' ? options.keyword : null
+  const body = await readLimited(
+    page.response,
+    kind === 'status' ? STATUS_BODY_LIMIT : keyword ? KEYWORD_BODY_LIMIT : BODY_LIMIT,
+  ).catch(() => '')
+  if (kind === 'status' && readsApi(input)) {
+    // No status page to read: the provider's API answering is the sign.
+    const up = status >= 200 && status < 300
+    return {
+      ...empty,
+      up,
+      status,
+      durationMs,
+      error: up ? null : `HTTP ${status}`,
+      ip,
+      finalUrl: page.url.href,
+      redirects: page.redirects,
+      answer: up ? null : answerOf(page.response.headers, body),
+    }
+  }
+  if (kind === 'status') {
+    const read = status >= 200 && status < 300 ? readStatus(body) : null
+    const down = read === null || statusDown(read)
+    return {
+      ...empty,
+      up: !down,
+      status,
+      durationMs,
+      error: down ? (read ? `provider ${read.indicator}` : 'not a status page') : null,
+      ip,
+      finalUrl: page.url.href,
+      redirects: page.redirects,
+      // What the provider says is kept whenever it is not all good.
+      answer:
+        read && read.indicator !== 'none'
+          ? { headers: {}, body: JSON.stringify(read).slice(0, ANSWER_BODY_CHARS * 4) }
+          : read
+            ? null
+            : answerOf(page.response.headers, body),
+    }
+  }
   const answered = isUp(kind, status, contentType, body)
   const keywordError = !answered || !keyword ? null : keywordProblem(body, keyword)
   const up = answered && !keywordError
@@ -295,6 +338,14 @@ export async function checkUrl(input: string, options: CheckOptions = {}): Promi
     httpsRedirect,
     tls,
     answer: up ? null : answerOf(page.response.headers, body),
+  }
+}
+
+function readStatus(body: string) {
+  try {
+    return readStatusPage(JSON.parse(body))
+  } catch {
+    return null
   }
 }
 

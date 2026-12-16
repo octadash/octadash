@@ -280,6 +280,11 @@ export interface CostsOptions {
   basis?: ExpenseBasis
   /** Adds `months`, the period month by month per product. */
   months?: boolean
+  /**
+   * Accounts: these customers get their revenue even when no app reported a
+   * cost for them, and `customers` holds exactly them (every one, no cap).
+   */
+  customers?: string[]
 }
 
 export interface CostsData {
@@ -898,6 +903,8 @@ export async function loadCosts(
     }
     return row
   }
+  const wanted = options.customers ? new Set(options.customers) : null
+  if (wanted) for (const p of projects) for (const id of wanted) entry(p.id, id)
   // At list price: a free tier belongs to the provider account, not to one
   // customer, so a customer costs what its use is worth.
   for (const row of customerCosts as CustomerCostDay[]) {
@@ -1049,7 +1056,7 @@ export async function loadCosts(
       detail: aiDetail ? nameAiDetail(aiDetail, projects, names) : EMPTY_AI_DETAIL,
     },
     usage: usageOf(usageItems, priced, period, today, projects, allProjects, prices, inScope),
-    customers: customerRows.slice(0, 100),
+    customers: wanted ? customerRows.filter((c) => wanted.has(c.id)) : customerRows.slice(0, 100),
     customerCount: customerRows.length,
     months,
     expenseParts: [

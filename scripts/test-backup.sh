@@ -80,10 +80,15 @@ s3 PUT files/2026-12-02/org/project/attachment/two -T /work/attachment
 before="$(counts)"
 echo "$before"
 
-step "Backup"
-compose run --rm -T worker backup
+step "Backup, checked right after"
+compose run --rm -T worker backup --verify | tee "$work/backup"
+grep -q 'reads back' "$work/backup" || fail "the check of the new backup did not pass"
 compose run --rm -T worker backups | tee "$work/backups"
 grep -q 'files 2' "$work/backups" || fail "the backup does not list the two files"
+[ "$(psql_ "SELECT string_agg(kind || ':' || ok, ',' ORDER BY started_at) FROM backup_run")" = "backup:true,verify:true" ] \
+  || fail "the panel does not see the backup and its check"
+[ "$(ch "SELECT count() FROM system.databases WHERE name LIKE '%_verify'")" = "0" ] \
+  || fail "the check left its scratch database behind"
 
 step "Lose the server: every volume of the install goes"
 compose down

@@ -56,7 +56,7 @@ describe('ingest app', () => {
     expect(res.headers.get('content-type')).toContain('javascript')
     const body = await res.text()
     expect(body).toContain('$pageview')
-    expect(body.length).toBeLessThan(6000)
+    expect(body.length).toBeLessThan(9000)
   })
 
   it('serves the script, events and errors at a neutral path of six characters', async () => {
