@@ -183,7 +183,8 @@
     "twoStepYouFirst": "Turn on two-step sign-in for yourself first (Settings › Profile), so requiring it doesn’t lock you out.",
     "twoStepOtherOrgs": "This person is also in an organization you don’t own, so their sign-in can’t be reset from here.",
     "runbookLong": "The runbook has up to 4,000 characters.",
-    "invalidDnsName": "Enter a domain name, like pagebird.com, and a record type."
+    "invalidDnsName": "Enter a domain name, like pagebird.com, and a record type.",
+    "invalidHost": "Enter a host name or an IP address."
   },
   "areas": {
     "overview": {
@@ -503,7 +504,9 @@
       "other": "{code}",
       "noRecords": "No record of this type",
       "servfail": "The name server failed to answer ({code})",
-      "answerMissing": "No record has the expected value"
+      "answerMissing": "No record has the expected value",
+      "pingUnavailable": "Ping is not installed on the Octadash server",
+      "pingNotPermitted": "The Octadash server is not allowed to ping"
     },
     "statusUp": "Up",
     "statusDown": "Down",
@@ -1299,6 +1302,10 @@
       "dns": {
         "label": "DNS record",
         "hint": "Asks a name for its records. Tells when they change."
+      },
+      "ping": {
+        "label": "Ping",
+        "hint": "Sends ICMP echoes to a server. A reply is enough."
       }
     },
     "name": "Name",
@@ -1417,7 +1424,11 @@
     "dnsExpectedHint": "Down when no record has this text: an IP address, a mail server, part of a TXT record.",
     "dnsInfoLabel": "About DNS monitors",
     "dnsInfo": "Each check asks the name servers this server uses. Down when the name does not resolve, has no record of this type or none has the expected text. When the records change and stay changed for two checks in a row, a DNS answer changed notice goes out with the old and the new records. A name that rotates its addresses on every answer is better checked with an expected value, with that notice off in Alerts.",
-    "checkDnsOk": "Answered in {ms} ms: {records}"
+    "checkDnsOk": "Answered in {ms} ms: {records}",
+    "pingHostHint": "A server name or an IP address, like vpn.pagebird.com or 203.0.113.10.",
+    "pingInfoLabel": "About ping monitors",
+    "pingInfo": "Each check sends three pings 200 ms apart. Up when at least one comes back; the response time is their average round trip. For servers with no web page or open port to check, like a VPN, a router or a database host. Some networks drop pings while the server is fine: a site or port monitor tells more when there is one.",
+    "checkPingOk": "{ip} answered in {ms} ms"
   },
   "uptimeBoard": {
     "intro": "Every monitor, problems first. Checked from this server, each on its own interval.",
@@ -1445,7 +1456,8 @@
       "heartbeat": "Heartbeat",
       "tcp": "TCP",
       "udp": "UDP",
-      "dns": "DNS"
+      "dns": "DNS",
+      "ping": "Ping"
     },
     "tiles": {
       "upNow": "Up now",
@@ -1728,6 +1740,28 @@
       "edit": "Change runbook",
       "none": "No runbook for this yet. Write the first steps so whoever takes the next one knows where to start.",
       "write": "Write a runbook"
+    },
+    "evidence": {
+      "title": "Route from this server",
+      "infoLabel": "About the route",
+      "info": "Right after the monitor went down, Octadash pinged the address it checked and traced the way to it, one router per hop. A server that answers ping while the site fails points to the app; a route that stops before the server points to the network or a firewall on the way. Some servers and routers never answer ping or traceroute, so silence alone proves nothing.",
+      "ping": "Ping {target}",
+      "pingOk": "{received} of {sent} replies, {ms} ms average",
+      "pingNone": "no reply to {sent} pings",
+      "route": "Route",
+      "reached": "reaches the server in {hops} hops",
+      "stopped": "stops after hop {hop} ({ip})",
+      "silent": "no router answered",
+      "hops": "{count, plural, one {# hop} other {# hops}}",
+      "hop": "Hop",
+      "address": "Address",
+      "time": "Time",
+      "noAnswer": "no answer",
+      "ms": "{ms, number} ms",
+      "verdictPings": "The server still answers ping: the machine is up, so look at the app, its port or its web server.",
+      "verdictReached": "The way to the server is open but it did not answer ping: it may block ping, or be down.",
+      "verdictStopped": "The way stops after {ip}: the network or a firewall between here and the server.",
+      "verdictUnknown": "Nothing on the way answered: the network may block traceroute, so this says little."
     }
   },
   "strip": {

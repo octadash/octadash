@@ -7,6 +7,7 @@ import {
   type CheckResult,
   type DnsCheckOptions,
   judgeHeartbeat,
+  type PingCheckOptions,
   type PortCheckOptions,
   type ProbeResult,
   type ProbeTarget,
@@ -76,6 +77,8 @@ export interface UptimeDeps {
    * how many in a row), and the first one back under it, or that failed.
    */
   onSlow?(event: SlowEvent): Promise<void>
+  /** Ping monitors. */
+  checkPing?(target: string, options: PingCheckOptions): Promise<CheckResult>
   /** DNS monitors. */
   checkDns?(target: string, options: DnsCheckOptions): Promise<CheckResult & { records: string[] }>
   /**
@@ -230,8 +233,9 @@ export class UptimeScheduler {
   private async publishTargets(monitors: ActiveMonitor[]) {
     if (!this.deps.probes || this.locations.size === 0) return
     const targets: ProbeTarget[] = monitors
-      // DNS monitors are checked from here only: a probe of an older version would read them as pages.
-      .filter((m) => m.kind !== 'heartbeat' && m.kind !== 'dns' && m.url)
+      // DNS and ping monitors are checked from here only: a probe of an older
+      // version would read them as pages and call them down from its place.
+      .filter((m) => m.kind !== 'heartbeat' && m.kind !== 'dns' && m.kind !== 'ping' && m.url)
       .map((m) => ({
         id: m.id,
         kind: m.kind as ProbeTarget['kind'],
@@ -474,24 +478,27 @@ export class UptimeScheduler {
       )
       const port = monitor.kind === 'tcp' || monitor.kind === 'udp'
       const dns = monitor.kind === 'dns' ? this.deps.checkDns : undefined
+      const ping = monitor.kind === 'ping' ? this.deps.checkPing : undefined
       const result: CheckResult & { records?: string[] } = dns
         ? await dns(monitor.url ?? '', { timeoutMs, expected: monitor.keyword })
-        : port
-          ? await this.deps.checkPort(monitor.url ?? '', {
-              timeoutMs,
-              payload: monitor.payload,
-              keyword: monitor.keyword,
-              allowPrivate: this.deps.allowPrivate,
-            })
-          : await this.deps.check(monitor.url ?? '', {
-              kind: monitor.kind === 'health' ? 'health' : 'site',
-              deep,
-              allowPrivate: this.deps.allowPrivate,
-              timeoutMs,
-              keyword: monitor.keyword
-                ? { text: monitor.keyword, absent: monitor.keyword_absent }
-                : null,
-            })
+        : ping
+          ? await ping(monitor.url ?? '', { timeoutMs, allowPrivate: this.deps.allowPrivate })
+          : port
+            ? await this.deps.checkPort(monitor.url ?? '', {
+                timeoutMs,
+                payload: monitor.payload,
+                keyword: monitor.keyword,
+                allowPrivate: this.deps.allowPrivate,
+              })
+            : await this.deps.check(monitor.url ?? '', {
+                kind: monitor.kind === 'health' ? 'health' : 'site',
+                deep,
+                allowPrivate: this.deps.allowPrivate,
+                timeoutMs,
+                keyword: monitor.keyword
+                  ? { text: monitor.keyword, absent: monitor.keyword_absent }
+                  : null,
+              })
       if (deep) slot.lastDeepAt = started
       const at = new Date(this.deps.now())
       this.rows.push({

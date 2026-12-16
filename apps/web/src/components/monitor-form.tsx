@@ -24,9 +24,9 @@ import { Input } from './ui/input'
 import { NativeSelect, NativeSelectOption } from './ui/native-select'
 import { Textarea } from './ui/textarea'
 
-export type MonitorKind = 'site' | 'health' | 'heartbeat' | 'tcp' | 'udp' | 'dns'
+export type MonitorKind = 'site' | 'health' | 'heartbeat' | 'tcp' | 'udp' | 'dns' | 'ping'
 /** The choices shown: TCP and UDP are one choice, with the protocol under it. */
-type Choice = 'site' | 'health' | 'heartbeat' | 'port' | 'dns'
+type Choice = 'site' | 'health' | 'heartbeat' | 'port' | 'dns' | 'ping'
 const choiceOf = (kind: MonitorKind): Choice => (kind === 'tcp' || kind === 'udp' ? 'port' : kind)
 type Expect = 'interval' | 'daily' | 'cron'
 
@@ -77,6 +77,8 @@ export interface MonitorFormLabels {
   dnsExpected: string
   dnsExpectedHint: string
   dnsInfo: { label: string; body: string }
+  pingHostHint: string
+  pingInfo: { label: string; body: string }
   payload: string
   payloadHint: Record<'tcp' | 'udp', string>
   payloadInfo: { label: string; body: string }
@@ -205,7 +207,7 @@ export function MonitorForm({
   }
   const ready = portKind
     ? Boolean(host.trim() && port.trim())
-    : kind === 'dns'
+    : kind === 'dns' || kind === 'ping'
       ? Boolean(host.trim())
       : Boolean(url.trim())
 
@@ -222,7 +224,7 @@ export function MonitorForm({
             <input type="hidden" name="token" value={values.token} />
 
             <OptionGroup legend={labels.what}>
-              {(['site', 'health', 'heartbeat', 'port', 'dns'] as const).map((option) => (
+              {(['site', 'health', 'heartbeat', 'port', 'dns', 'ping'] as const).map((option) => (
                 <Option
                   key={option}
                   name="choice"
@@ -282,7 +284,27 @@ export function MonitorForm({
 
             {kind !== 'heartbeat' ? (
               <>
-                {kind === 'dns' ? (
+                {kind === 'ping' ? (
+                  <Field
+                    label={labels.host}
+                    hint={labels.pingHostHint}
+                    info={{
+                      label: labels.pingInfo.label,
+                      title: labels.kinds.ping.label,
+                      body: labels.pingInfo.body,
+                    }}
+                  >
+                    <Input
+                      name="host"
+                      value={host}
+                      onChange={(event) => setHost(event.target.value)}
+                      placeholder="pagebird.com"
+                      autoComplete="off"
+                      spellCheck={false}
+                      required
+                    />
+                  </Field>
+                ) : kind === 'dns' ? (
                   <>
                     <div className="flex flex-wrap items-start gap-4">
                       <Field
@@ -434,7 +456,7 @@ export function MonitorForm({
                   </Field>
                 )}
 
-                {!portKind && kind !== 'dns' && (
+                {!portKind && kind !== 'dns' && kind !== 'ping' && (
                   <fieldset className="flex flex-col gap-1.5">
                     <legend className="mb-1.5 text-sm font-medium">{labels.pageText}</legend>
                     <div className="flex flex-wrap items-center gap-2">

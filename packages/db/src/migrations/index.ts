@@ -63,7 +63,7 @@ import * as m0061 from './0061_comments'
 import * as m0062 from './0062_export_destinations'
 import * as m0064 from './0064_runbooks'
 import * as m0065 from './0065_monitor_slow'
-import * as m0066 from './0066_monitor_dns'
+import * as m0066 from './0066_monitor_dns_ping'
 
 /**
  * Migrations are imported statically (not read from disk) so they survive
@@ -134,5 +134,5 @@ export const migrations: Record<string, Migration> = {
   '0062_export_destinations': m0062,
   '0064_runbooks': m0064,
   '0065_monitor_slow': m0065,
-  '0066_monitor_dns': m0066,
+  '0066_monitor_dns_ping': m0066,
 }

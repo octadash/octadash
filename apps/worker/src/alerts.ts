@@ -53,6 +53,7 @@ import {
   logMatches,
   markNotified,
   markSecurityRun,
+  mergeIncidentData,
   metricCrosses,
   metricValues,
   NOTICE_KINDS,
@@ -319,6 +320,11 @@ export interface AlertsDeps {
    * addresses), so the emergency page can say what Octadash ruled out.
    */
   diagnose?: (transition: Transition) => Promise<Record<string, unknown> | null>
+  /**
+   * A ping and the route to an address, run after a monitor went down
+   * (without delaying the emergency) and kept on it as `evidence`.
+   */
+  evidence?: (address: string) => Promise<Record<string, unknown> | null>
   /** When each service last sent; without it the "service went quiet" check does nothing. */
   servicesHeard?: ServicesHeardStore
   /** DNS and the registries, for the security checks; without it they do not run. */
@@ -363,7 +369,11 @@ const dayIn = (date: Date, timeZone: string) =>
     day: '2-digit',
   }).format(date)
 
+/** Pings and routes gathered at the same time after monitors go down. */
+const MAX_EVIDENCE_AT_ONCE = 4
+
 export function createAlerts(deps: AlertsDeps) {
+  let evidenceRunning = 0
   const now = deps.now ?? (() => new Date())
   const fetchFn = deps.fetch ?? fetch
 
@@ -416,6 +426,9 @@ export function createAlerts(deps: AlertsDeps) {
       if (incident) {
         await wake(incident.notify_after)
         await tell([monitor.org_id], 'incidents')
+        // Only the address the check reached: a public one, already resolved.
+        if (ip && monitor.kind !== 'heartbeat' && monitor.kind !== 'dns')
+          void addEvidence(incident.id, monitor.org_id, ip)
       }
     } else if (to === 'up') {
       if (await resolveIncident(deps.db, dedupeKey, at)) {
@@ -424,6 +437,25 @@ export function createAlerts(deps: AlertsDeps) {
       }
     }
     await tell([monitor.org_id], 'monitors')
+  }
+
+  /**
+   * Pings and traces the address in the background, a few at a time: when
+   * many products fall together the first ones tell the story, the rest skip.
+   */
+  async function addEvidence(incidentId: string, orgId: string, address: string) {
+    if (!deps.evidence || evidenceRunning >= MAX_EVIDENCE_AT_ONCE) return
+    evidenceRunning++
+    try {
+      const evidence = await deps.evidence(address)
+      if (!evidence) return
+      await mergeIncidentData(deps.db, incidentId, { evidence })
+      await tell([orgId], 'incidents')
+    } catch (err) {
+      deps.log.warn({ err, incident: incidentId }, 'evidence not gathered')
+    } finally {
+      evidenceRunning--
+    }
   }
 
   /**

@@ -24,6 +24,8 @@ export type FailureKey =
   | 'noRecords'
   | 'servfail'
   | 'answerMissing'
+  | 'pingUnavailable'
+  | 'pingNotPermitted'
   | 'other'
 
 export interface Failure {
@@ -48,6 +50,8 @@ export function failureOf(code: string): Failure {
   if (code === 'ENODATA') return { key: 'noRecords' }
   if (code === 'ESERVFAIL' || code === 'EREFUSED') return { key: 'servfail', values: { code } }
   if (code === 'answer missing') return { key: 'answerMissing' }
+  if (code === 'ping unavailable') return { key: 'pingUnavailable' }
+  if (code === 'not permitted') return { key: 'pingNotPermitted' }
   if (code === 'EHOSTUNREACH' || code === 'ENETUNREACH') return { key: 'unreachable' }
   if (code.includes('private address')) return { key: 'private' }
   const http = /^HTTP (\d{3})$/.exec(code)

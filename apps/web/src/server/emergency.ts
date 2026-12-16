@@ -13,6 +13,7 @@ import {
   previousIncident,
 } from '@octadash/db'
 import type { Diagnosis } from '@octadash/uptime/diagnose'
+import type { Evidence } from '@octadash/uptime/icmp'
 import { SAME_IP_WINDOW_MS } from '@/lib/uptime-board'
 import { services } from './context'
 
@@ -69,6 +70,8 @@ export interface Emergency {
   incident: IncidentDetail
   data: Record<string, unknown>
   checked: (Diagnosis & { at?: string }) | null
+  /** A ping and the route from this server, gathered after it went down. */
+  evidence: Evidence | null
   checks: CheckPoint[]
   /** Failed checks in a row up to now (or up to the end). */
   failures: number | null
@@ -285,6 +288,8 @@ export async function loadEmergency(
       data.checked && typeof data.checked === 'object'
         ? (data.checked as Diagnosis & { at?: string })
         : null,
+    evidence:
+      data.evidence && typeof data.evidence === 'object' ? (data.evidence as Evidence) : null,
     checks,
     failures: incident.kind === 'monitor_down' && run.length > 0 ? run.length : null,
     window,

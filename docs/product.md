@@ -498,12 +498,13 @@ replay is out: the maintainer does not need it.
 | Full-screen TV mode for the "All products" tab                                                                                                   | Grafana, Geckoboard                     | high     |
 | DNS resolution and DNS changes                                                                                                                   | UptimeRobot                             | done     |
 | TCP and UDP ports, with a message to send and text the answer must contain                                                                       | UptimeRobot, Uptime Kuma                | done     |
-| Ping (ICMP)                                                                                                                                      | UptimeRobot, Uptime Kuma                | medium   |
+| Ping (ICMP)                                                                                                                                      | UptimeRobot, Uptime Kuma                | done     |
 | SLA and SLO reports                                                                                                                              | Better Stack                            | medium   |
 | Vendor status (Stripe, Vercel, OpenAI down)                                                                                                      | Better Stack                            | medium   |
 | Synthetic tests with Playwright                                                                                                                  | Checkly                                 | medium   |
 | Time per stage (DNS, connect, TLS, first byte) and a "slow" state with its own threshold                                                         | Better Stack, Checkly                   | done     |
-| Evidence when a monitor goes down: screenshot of the page, traceroute                                                                            | Better Stack                            | medium   |
+| Evidence when a monitor goes down: ping and traceroute from the install                                                                          | Better Stack                            | done     |
+| Evidence when a monitor goes down: screenshot of the page                                                                                        | Better Stack                            | medium   |
 | Remote probe: a small Octadash process on another server that runs checks there and reports back; solves "same server" and gives several regions | OpenStatus (private locations), Checkly | medium   |
 | Mail server monitors (SMTP, IMAP, POP): a TCP port with its banner as the text expected                                                          | Better Stack                            | done     |
 | Runbook per monitor or rule ("if this goes down, do this"), shown on the emergency                                                               | Better Stack, PagerDuty                 | done     |

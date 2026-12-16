@@ -16,10 +16,12 @@ import {
 } from '@octadash/db'
 import {
   checkDns,
+  checkPing,
   checkPort,
   checkUrl,
   dnsTarget,
   isValidSchedule,
+  pingTarget,
   portTarget,
 } from '@octadash/uptime'
 import { revalidatePath } from 'next/cache'
@@ -35,7 +37,7 @@ import { getProjectBySlug } from '@/server/visible'
 
 const monitorSchema = z.object({
   name: z.string().trim().min(1).max(80),
-  kind: z.enum(['site', 'health', 'heartbeat', 'tcp', 'udp', 'dns']),
+  kind: z.enum(['site', 'health', 'heartbeat', 'tcp', 'udp', 'dns', 'ping']),
   url: z.string().trim().max(2000).optional().default(''),
   /** TCP and UDP. */
   host: z.string().trim().max(260).optional().default(''),
@@ -87,6 +89,9 @@ async function parse(formData: FormData, timeZone: string) {
   if (port) {
     url = portTarget(kind, parsed.data.host, Number(parsed.data.port))
     if (!url) return { error: t('invalidPort') } as const
+  } else if (kind === 'ping') {
+    url = pingTarget(hostOf(parsed.data.host))
+    if (!url) return { error: t('invalidHost') } as const
   } else if (kind === 'dns') {
     url = dnsTarget(hostOf(parsed.data.host), parsed.data.recordType)
     if (!url) return { error: t('invalidDnsName') } as const
@@ -94,7 +99,7 @@ async function parse(formData: FormData, timeZone: string) {
     url = normalizeUrl(parsed.data.url)
     if (!url || !/^https?:\/\//.test(url)) return { error: t('invalidUrl') } as const
   }
-  const keyword = kind === 'heartbeat' ? '' : parsed.data.keyword.trim()
+  const keyword = kind === 'heartbeat' || kind === 'ping' ? '' : parsed.data.keyword.trim()
   let schedule: string | null = null
   if (kind === 'heartbeat' && expect === 'daily') {
     if (!parsed.data.at) return { error: t('checkFields') } as const
@@ -197,6 +202,24 @@ export async function checkNowAction(_: CheckNowState, formData: FormData): Prom
   const kind = String(formData.get('kind') ?? '')
   const timeout = Math.min(30, Math.max(1, Number(formData.get('timeout')) || 10))
   const keyword = String(formData.get('keyword') ?? '').trim()
+  if (kind === 'ping') {
+    const target = pingTarget(hostOf(String(formData.get('host') ?? '')))
+    if (!target) return { ok: false, text: (await getTranslations('errors'))('invalidHost') }
+    const result = await checkPing(target, {
+      timeoutMs: timeout * 1000,
+      allowPrivate: env.OCTADASH_UPTIME_ALLOW_PRIVATE,
+    })
+    return {
+      ok: result.up,
+      text: result.up
+        ? t('checkPingOk', { ms: result.durationMs ?? 0, ip: result.ip ?? '' })
+        : t('checkFailed', {
+            reason: describeFailure(result.error ?? 'unknown', (key, values) =>
+              tu(`failure.${key}`, values),
+            ),
+          }),
+    }
+  }
   if (kind === 'dns') {
     const target = dnsTarget(
       hostOf(String(formData.get('host') ?? '')),

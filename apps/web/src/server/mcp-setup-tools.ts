@@ -35,6 +35,7 @@ import {
 } from '@octadash/db'
 import {
   checkDns,
+  checkPing,
   checkPort,
   checkUrl,
   DNS_TYPES,
@@ -43,6 +44,7 @@ import {
   isValidSchedule,
   parseDnsTarget,
   parsePortTarget,
+  pingTarget,
   portTarget,
   sipOptions,
 } from '@octadash/uptime'
@@ -106,6 +108,12 @@ function checkedUrl(value: string | undefined) {
   return url
 }
 
+function checkedPing(host: string | undefined) {
+  const target = pingTarget(host ?? '')
+  if (!target) throw new Error('Give a host name or an IP address.')
+  return target
+}
+
 function checkedDns(host: string | undefined, type: string | undefined) {
   const target = dnsTarget(host ?? '', type ?? 'A')
   if (!target) throw new Error('Give a domain name (not an IP address) and a record type.')
@@ -140,11 +148,11 @@ function answerChecks(
     out.payload = String(input.payload) || null
   }
   if (input.keyword !== undefined) {
-    if (kind === 'heartbeat') throw new Error('A heartbeat has no answer to read.')
+    if (kind === 'heartbeat' || kind === 'ping') throw new Error(`A ${kind} has no answer to read.`)
     out.keyword = String(input.keyword).trim() || null
   }
   if (input.keyword_absent !== undefined) {
-    if ((port || kind === 'dns') && input.keyword_absent)
+    if ((port || kind === 'dns' || kind === 'ping') && input.keyword_absent)
       throw new Error('keyword_absent is for sites and /health.')
     out.keywordAbsent = Boolean(input.keyword_absent)
   }
@@ -205,7 +213,7 @@ const host = z
   .max(260)
   .optional()
   .describe(
-    'TCP and UDP: the host name or IP address, such as voice.example.com. DNS: the name to look up, such as pagebird.com.',
+    'TCP, UDP and ping: the host name or IP address, such as voice.example.com. DNS: the name to look up, such as pagebird.com.',
   )
 const recordType = z
   .enum(DNS_TYPES)
@@ -705,10 +713,10 @@ export const SETUP_TOOLS: Tool[] = [
     needs: [['monitors', 'write']],
     title: 'Create a monitor',
     description:
-      'Watches a product: "site" (a page must answer), "health" (a /health endpoint must answer 2xx), "heartbeat" (a job must call its address on time; the answer has the address to call), "tcp" (a port must accept connections), "udp" (a service must answer the payload sent, such as a SIP OPTIONS) or "dns" (a name must resolve, host and record_type; a "DNS answer changed" notice goes out when its records change). Sites, /health, TCP, UDP and DNS can also require text in the answer (keyword). Returns the existing monitor when the product already watches that address, or has a heartbeat with that name (existed: true).',
+      'Watches a product: "site" (a page must answer), "health" (a /health endpoint must answer 2xx), "heartbeat" (a job must call its address on time; the answer has the address to call), "tcp" (a port must accept connections), "udp" (a service must answer the payload sent, such as a SIP OPTIONS), "dns" (a name must resolve, host and record_type; a "DNS answer changed" notice goes out when its records change) or "ping" (a host must answer ICMP echo, host only). Sites, /health, TCP, UDP and DNS can also require text in the answer (keyword). Returns the existing monitor when the product already watches that address, or has a heartbeat with that name (existed: true).',
     input: z.object({
       product: oneProductInput,
-      kind: z.enum(['site', 'health', 'heartbeat', 'tcp', 'udp', 'dns']),
+      kind: z.enum(['site', 'health', 'heartbeat', 'tcp', 'udp', 'dns', 'ping']),
       name: z
         .string()
         .trim()
@@ -736,20 +744,22 @@ export const SETUP_TOOLS: Tool[] = [
     async run(input, { orgId }) {
       const { db } = services()
       const project = await oneProduct(orgId, String(input.product))
-      const kind = input.kind as 'site' | 'health' | 'heartbeat' | 'tcp' | 'udp' | 'dns'
+      const kind = input.kind as 'site' | 'health' | 'heartbeat' | 'tcp' | 'udp' | 'dns' | 'ping'
       const heartbeat = kind === 'heartbeat'
       const port = kind === 'tcp' || kind === 'udp'
       const url = heartbeat
         ? null
-        : kind === 'dns'
-          ? checkedDns(input.host as string | undefined, input.record_type as string | undefined)
-          : port
-            ? checkedTarget(
-                kind,
-                input.host as string | undefined,
-                input.port as number | undefined,
-              )
-            : checkedUrl(input.url as string | undefined)
+        : kind === 'ping'
+          ? checkedPing(input.host as string | undefined)
+          : kind === 'dns'
+            ? checkedDns(input.host as string | undefined, input.record_type as string | undefined)
+            : port
+              ? checkedTarget(
+                  kind,
+                  input.host as string | undefined,
+                  input.port as number | undefined,
+                )
+              : checkedUrl(input.url as string | undefined)
       const checks = answerChecks(kind, url, input)
       const name = String(input.name).trim()
       const existing = (await listOrgMonitors(db, orgId)).find(
@@ -795,7 +805,7 @@ export const SETUP_TOOLS: Tool[] = [
     needs: [['monitors', 'write']],
     title: 'Change a monitor',
     description:
-      'Changes what was given and keeps the rest: name, address (url, host and port for TCP and UDP, host and record_type for DNS), payload, keyword ("" removes it), interval, timeout, grace, the heartbeat schedule (daily_at or cron; every_interval: true goes back to an interval), the runbook ("" removes it), the slow line (slow_ms; 0 removes it), or pauses it. The kind is fixed.',
+      'Changes what was given and keeps the rest: name, address (url, host and port for TCP and UDP, host and record_type for DNS, host for ping), payload, keyword ("" removes it), interval, timeout, grace, the heartbeat schedule (daily_at or cron; every_interval: true goes back to an interval), the runbook ("" removes it), the slow line (slow_ms; 0 removes it), or pauses it. The kind is fixed.',
     input: z.object({
       monitor: monitorInput,
       product: z.string().optional().describe('Product slug or name, when the name is not unique.'),
@@ -835,24 +845,28 @@ export const SETUP_TOOLS: Tool[] = [
       const dnsBefore = parseDnsTarget(current.url)
       const url = heartbeat
         ? current.url
-        : kind === 'dns'
-          ? input.host === undefined && input.record_type === undefined
+        : kind === 'ping'
+          ? input.host === undefined
             ? current.url
-            : checkedDns(
-                (input.host as string | undefined) ?? dnsBefore?.host,
-                (input.record_type as string | undefined) ?? dnsBefore?.type,
-              )
-          : port
-            ? input.host === undefined && input.port === undefined
+            : checkedPing(input.host as string)
+          : kind === 'dns'
+            ? input.host === undefined && input.record_type === undefined
               ? current.url
-              : checkedTarget(
-                  kind,
-                  (input.host as string | undefined) ?? before?.host,
-                  (input.port as number | undefined) ?? before?.port,
+              : checkedDns(
+                  (input.host as string | undefined) ?? dnsBefore?.host,
+                  (input.record_type as string | undefined) ?? dnsBefore?.type,
                 )
-            : input.url === undefined
-              ? current.url
-              : checkedUrl(input.url as string)
+            : port
+              ? input.host === undefined && input.port === undefined
+                ? current.url
+                : checkedTarget(
+                    kind,
+                    (input.host as string | undefined) ?? before?.host,
+                    (input.port as number | undefined) ?? before?.port,
+                  )
+              : input.url === undefined
+                ? current.url
+                : checkedUrl(input.url as string)
       const checks = answerChecks(kind, url, input)
       const schedule =
         heartbeat && (input.daily_at || input.cron)
@@ -913,11 +927,11 @@ export const SETUP_TOOLS: Tool[] = [
     needs: [['monitors', 'write']],
     title: 'Check an address now',
     description:
-      'One real check, as the monitor would do it. Sites and /health: status, response time, certificate days left and whether http goes to https. TCP and UDP (kind "tcp" or "udp" with host and port): whether the port accepts or the service answers the payload, and the start of what it answered. DNS (kind "dns" with host and record_type): the records it answers now. Use it before create_monitor.',
+      'One real check, as the monitor would do it. Sites and /health: status, response time, certificate days left and whether http goes to https. TCP and UDP (kind "tcp" or "udp" with host and port): whether the port accepts or the service answers the payload, and the start of what it answered. DNS (kind "dns" with host and record_type): the records it answers now. Ping (kind "ping" with host): whether it answers and the round trip. Use it before create_monitor.',
     input: z.object({
       url: z.string().max(2000).optional().describe('Sites and /health: the full address.'),
       kind: z
-        .enum(['site', 'health', 'tcp', 'udp', 'dns'])
+        .enum(['site', 'health', 'tcp', 'udp', 'dns', 'ping'])
         .optional()
         .describe('"health" expects a 2xx from a /health endpoint. "site" by default.'),
       host,
@@ -930,9 +944,21 @@ export const SETUP_TOOLS: Tool[] = [
       timeout,
     }),
     async run(input) {
-      const kind = (input.kind as 'site' | 'health' | 'tcp' | 'udp' | 'dns' | undefined) ?? 'site'
+      const kind =
+        (input.kind as 'site' | 'health' | 'tcp' | 'udp' | 'dns' | 'ping' | undefined) ?? 'site'
       const timeoutMs = ((input.timeout as number | undefined) ?? 10) * 1000
       const allowPrivate = services().env.OCTADASH_UPTIME_ALLOW_PRIVATE
+      if (kind === 'ping') {
+        const target = checkedPing(input.host as string | undefined)
+        const result = await checkPing(target, { timeoutMs, allowPrivate })
+        return {
+          target: describeTarget(target),
+          up: result.up,
+          averageMs: result.durationMs,
+          error: result.error ?? null,
+          ip: result.ip,
+        }
+      }
       if (kind === 'dns') {
         const target = checkedDns(
           input.host as string | undefined,

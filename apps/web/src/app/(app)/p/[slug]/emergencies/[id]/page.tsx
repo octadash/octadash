@@ -7,6 +7,7 @@ import {
   NOTICE_KINDS,
 } from '@octadash/db'
 import { coolifyStatus } from '@octadash/integrations'
+import type { Evidence } from '@octadash/uptime/icmp'
 import { CheckIcon, CircleIcon, DiamondIcon, TriangleIcon, XIcon } from 'lucide-react'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
@@ -111,7 +112,7 @@ export default async function EmergencyPage({
     currentRunbook(services().db, { ...emergency.incident, org_id: org.id }),
     getTranslations('emergency.runbook'),
   ])
-  const { incident, data, checked } = emergency
+  const { incident, data, checked, evidence } = emergency
   const runbookable =
     INCIDENT_KINDS.includes(incident.kind as IncidentKind) &&
     !NOTICE_KINDS.includes(incident.kind as IncidentKind)
@@ -765,6 +766,10 @@ export default async function EmergencyPage({
             </section>
           )}
 
+          {evidence && (evidence.ping || evidence.route) && (
+            <EvidenceSection evidence={evidence} words={words} t={t} />
+          )}
+
           {emergency.deploys.length > 0 && (
             <section
               aria-labelledby="deploys-title"
@@ -1007,6 +1012,116 @@ const ENTRY_ICON: Record<TimelineEntry['kind'], ReactNode> = {
   resolved: <CheckIcon className="size-3 text-ok" aria-hidden />,
   paged: <CircleIcon className="size-2.5 fill-current text-warn" aria-hidden />,
   escalated: <TriangleIcon className="size-3 text-warn" aria-hidden />,
+}
+
+/**
+ * The ping and the route from this server, gathered right after it went
+ * down: whether the address still answers, and the last router that did.
+ */
+function EvidenceSection({
+  evidence,
+  words,
+  t,
+}: {
+  evidence: Evidence
+  words: { ok: string; fail: string }
+  t: (key: string, values?: Record<string, string | number>) => string
+}) {
+  const { ping, route } = evidence
+  const stop = route && !route.reached ? [...route.hops].reverse().find((hop) => hop.ip) : null
+  const ms = (value: number | null) => (value === null ? '–' : t('evidence.ms', { ms: value }))
+  return (
+    <section
+      aria-labelledby="evidence-title"
+      className="flex flex-col gap-3 rounded-xl border border-border bg-card p-4"
+    >
+      <div className="flex items-center gap-1">
+        <h2 id="evidence-title" className="font-semibold">
+          {t('evidence.title')}
+        </h2>
+        <InfoTip label={t('evidence.infoLabel')} title={t('evidence.title')}>
+          {t('evidence.info')}
+        </InfoTip>
+      </div>
+      <ul className="flex flex-col gap-2 text-sm">
+        {ping && (
+          <Check
+            words={words}
+            ok={ping.received > 0}
+            label={t('evidence.ping', { target: evidence.target })}
+            value={
+              ping.received > 0
+                ? t('evidence.pingOk', {
+                    received: ping.received,
+                    sent: ping.sent,
+                    ms: ping.avgMs ?? 0,
+                  })
+                : t('evidence.pingNone', { sent: ping.sent || 3 })
+            }
+          />
+        )}
+        {route && (
+          <Check
+            words={words}
+            ok={route.reached}
+            label={t('evidence.route')}
+            value={
+              route.reached
+                ? t('evidence.reached', { hops: route.hops.length })
+                : stop
+                  ? t('evidence.stopped', { hop: stop.hop, ip: stop.ip ?? '' })
+                  : t('evidence.silent')
+            }
+          />
+        )}
+      </ul>
+      {route && route.hops.length > 0 && (
+        <details className="text-sm">
+          <summary className="cursor-pointer text-muted-foreground">
+            {t('evidence.hops', { count: route.hops.length })}
+          </summary>
+          <table className="mt-2 w-full text-left tabular-nums">
+            <caption className="sr-only">{t('evidence.route')}</caption>
+            <thead className="text-xs text-muted-foreground">
+              <tr>
+                <th scope="col" className="py-1 pr-3 font-medium">
+                  {t('evidence.hop')}
+                </th>
+                <th scope="col" className="py-1 pr-3 font-medium">
+                  {t('evidence.address')}
+                </th>
+                <th scope="col" className="py-1 text-right font-medium">
+                  {t('evidence.time')}
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {route.hops.map((hop) => (
+                <tr key={hop.hop} className="border-t border-border">
+                  <td className="py-1 pr-3">{hop.hop}</td>
+                  <td className="py-1 pr-3 font-mono text-xs">
+                    {hop.ip ?? (
+                      <span className="text-muted-foreground">{t('evidence.noAnswer')}</span>
+                    )}
+                  </td>
+                  <td className="py-1 text-right">{ms(hop.ms)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </details>
+      )}
+      <p className="text-sm text-muted-foreground">
+        {ping && ping.received > 0
+          ? t('evidence.verdictPings')
+          : route?.reached
+            ? t('evidence.verdictReached')
+            : stop
+              ? t('evidence.verdictStopped', { ip: stop.ip ?? '' })
+              : t('evidence.verdictUnknown')}
+      </p>
+    </section>
+  )
 }
 
 function Check({

@@ -855,7 +855,7 @@ export interface ProjectAreaTable {
   retention_days: ColumnType<number | null, number | null | undefined, number | null>
 }
 
-export type MonitorKind = 'site' | 'health' | 'heartbeat' | 'tcp' | 'udp' | 'dns'
+export type MonitorKind = 'site' | 'health' | 'heartbeat' | 'tcp' | 'udp' | 'dns' | 'ping'
 export type MonitorStatus = 'unknown' | 'up' | 'down'
 
 export interface MonitorTable {

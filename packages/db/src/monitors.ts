@@ -35,6 +35,11 @@ export function portKind(kind: MonitorKind): kind is 'tcp' | 'udp' {
   return kind === 'tcp' || kind === 'udp'
 }
 
+/** Kinds whose answer can be read for a keyword: a heartbeat and a ping have none. */
+export function readsAnswer(kind: MonitorKind): boolean {
+  return kind !== 'heartbeat' && kind !== 'ping'
+}
+
 /** The source id when it belongs to this product of this organization, else null. */
 async function sourceOf(db: Db, orgId: string, projectId: string, sourceId: string | null) {
   if (!sourceId) return null
@@ -136,7 +141,7 @@ export async function createMonitor(db: Db, orgId: string, projectId: string, in
           eb.val(input.timeoutSeconds ?? 10).as('timeout_seconds'),
           eb.val(sourceId).as('source_id'),
           eb.val(portKind(input.kind) ? (input.payload ?? null) : null).as('payload'),
-          eb.val(heartbeat ? null : (input.keyword ?? null)).as('keyword'),
+          eb.val(readsAnswer(input.kind) ? (input.keyword ?? null) : null).as('keyword'),
           eb.val(slowKind(input.kind) && (input.keywordAbsent ?? false)).as('keyword_absent'),
           eb.val(input.runbook ?? null).as('runbook'),
           eb.val(slowKind(input.kind) ? (input.slowMs ?? null) : null).as('slow_ms'),
@@ -178,7 +183,7 @@ export async function updateMonitor(
         : { payload: portKind(current.kind) ? input.payload : null }),
       ...(input.keyword === undefined
         ? {}
-        : { keyword: current.kind === 'heartbeat' ? null : input.keyword }),
+        : { keyword: readsAnswer(current.kind) ? input.keyword : null }),
       ...(input.keywordAbsent === undefined
         ? {}
         : {

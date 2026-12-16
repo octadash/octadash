@@ -1970,3 +1970,27 @@ What to do when an emergency opens, written once and shown where it is needed.
 - **Not from probes.** DNS monitors are left out of the probes' list: a probe
   of an older version would read `dns://` as a page and call it down from its
   place.
+
+## Ping monitors and the route on an emergency (2026-12-16)
+
+- **The system's tools, not raw sockets.** Node has no ICMP socket, and the
+  image runs as `node`, not root. `ping` (iputils) uses the unprivileged ICMP
+  echo socket Docker opens to containers by default, and `traceroute` sends UDP
+  and reads the ICMP errors back; both are now in the image (a few hundred KB).
+  Without them the code returns null: a ping monitor reads "Ping is not
+  installed", the emergency simply has no route.
+- **Ping is a monitor kind** (`ping://host`): three echoes 200 ms apart, up on
+  one reply, the average round trip as the response time. The name is resolved
+  and refused when private, like every other target. Checked from the install
+  only, like DNS (older probes would read it as a page).
+- **The route is evidence, gathered after the emergency opens.** A traceroute
+  takes up to ~40 s, so it never delays the alert: it runs in the background,
+  only for the address the check actually reached (public, already resolved),
+  at most 4 at a time (when many products fall together the first ones tell the
+  story), and lands in the incident's data as `evidence`, merged into the JSON
+  so nothing else in it is touched. The emergency page names the last router
+  that answered; `open_emergencies` returns it in `details`.
+- **Not done: the screenshot of the page.** It needs a headless browser in the
+  worker image (hundreds of MB, a sandbox to keep up to date, a page that may
+  run anyone's scripts). It stays in the backlog until the probes can take it
+  in a separate, optional image.

@@ -61,7 +61,7 @@ export async function MonitorFormPage({
   }
   const duration = (seconds: number) => durationLabel(seconds, (key, v) => tu(key, v))
   const wait = (rules.find((r) => r.kind === 'monitor_down')?.params.minutes as number) ?? 2
-  const kindLabel = (k: 'site' | 'health' | 'heartbeat' | 'port' | 'dns') => ({
+  const kindLabel = (k: 'site' | 'health' | 'heartbeat' | 'port' | 'dns' | 'ping') => ({
     label: t(`kinds.${k}.label`),
     hint: t(`kinds.${k}.hint`),
   })
@@ -73,6 +73,7 @@ export async function MonitorFormPage({
       heartbeat: kindLabel('heartbeat'),
       port: kindLabel('port'),
       dns: kindLabel('dns'),
+      ping: kindLabel('ping'),
     },
     name: t('name'),
     nameHint: t('nameHint', { product: project.name, name: '{name}' }),
@@ -88,6 +89,8 @@ export async function MonitorFormPage({
     dnsExpected: t('dnsExpected'),
     dnsExpectedHint: t('dnsExpectedHint'),
     dnsInfo: { label: t('dnsInfoLabel'), body: t('dnsInfo') },
+    pingHostHint: t('pingHostHint'),
+    pingInfo: { label: t('pingInfoLabel'), body: t('pingInfo') },
     payload: t('payload'),
     payloadHint: { tcp: t('payloadHintTcp'), udp: t('payloadHintUdp') },
     payloadInfo: { label: t('payloadInfoLabel'), body: t('payloadInfo') },

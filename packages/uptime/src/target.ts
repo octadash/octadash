@@ -64,13 +64,28 @@ export function parseDnsTarget(value: string | null | undefined): DnsTarget | nu
   return { host: cleanHost(match[1] ?? '') ?? '', type: (match[2] ?? '').toUpperCase() as DnsType }
 }
 
+/** Where a ping monitor points, kept in its `url` as `ping://host` (a name or an address). */
+export function pingTarget(host: string): string | null {
+  const clean = cleanHost(host)
+  if (!clean) return null
+  return `ping://${clean.includes(':') ? `[${clean}]` : clean}`
+}
+
+/** The host of a `ping://host` target, without brackets. */
+export function parsePingTarget(value: string | null | undefined): string | null {
+  const match = /^ping:\/\/(\[[0-9A-Fa-f:.]+\]|[^/:[\]]+)$/.exec(value ?? '')
+  return match ? cleanHost(match[1] ?? '') : null
+}
+
 /**
- * "voice.example.com:5080 (UDP)" or "pagebird.com (MX)": how the panel and the
- * alerts name the target.
+ * "voice.example.com:5080 (UDP)", "pagebird.com (MX)" or "pagebird.com
+ * (ping)": how the panel and the alerts name the target.
  */
 export function describeTarget(value: string | null | undefined): string {
   const dns = parseDnsTarget(value)
   if (dns) return `${dns.host} (${dns.type})`
+  const ping = parsePingTarget(value)
+  if (ping) return `${ping.includes(':') ? `[${ping}]` : ping} (ping)`
   const target = parsePortTarget(value)
   if (!target) return value ?? ''
   const host = target.host.includes(':') ? `[${target.host}]` : target.host

@@ -677,6 +677,22 @@ export async function markNotified(trx: Db, ids: string[], event: 'open' | 'reso
     .execute()
 }
 
+/**
+ * Adds keys to an incident's data (what was seen after it opened, such as
+ * the route to the server), keeping what it already had.
+ */
+export async function mergeIncidentData(
+  db: Db,
+  incidentId: string,
+  patch: Record<string, unknown>,
+) {
+  await db
+    .updateTable('incident')
+    .set({ data: sql`coalesce(data, '{}'::jsonb) || ${JSON.stringify(patch)}::jsonb` })
+    .where('id', '=', incidentId)
+    .execute()
+}
+
 /** Closes notices once their message went out, without a "resolved" message. */
 export async function closeNotices(trx: Db, ids: string[], at: Date) {
   if (ids.length === 0) return

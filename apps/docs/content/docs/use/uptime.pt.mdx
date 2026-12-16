@@ -18,6 +18,7 @@ monitor** pede um nome, um tipo e um endereço:
 | Heartbeat   | Espera seu job (cron, backup, worker) chamar o Octadash. Silêncio é queda.              |
 | Porta TCP ou UDP | Conecta em uma porta TCP, ou envia uma mensagem UDP e espera a resposta.      |
 | Registro de DNS | Pergunta os registros de um nome e avisa quando eles mudam.                   |
+| Ping            | Manda pings ICMP para um servidor. Uma resposta basta.                         |
 
 As checagens vão de cada 30 segundos até uma vez por dia. Depois de uma falha, a
 próxima checagem vem cerca de 20 segundos depois, e um monitor de site ou health
@@ -109,6 +110,33 @@ nomes que o servidor do Octadash usa, sem cache próprio.
 Um nome que troca de endereço a cada resposta (alguns balanceadores fazem isso)
 fica melhor com **Precisa conter** e o aviso desligado. Monitores de DNS rodam
 só do servidor do Octadash, não dos [locais de checagem](/pt/self-hosting/check-locations).
+
+## Ping
+
+Para um servidor sem página nem porta aberta para checar: uma VPN, um roteador,
+a máquina de um banco. Informe um nome de servidor ou um endereço IP. Cada
+checagem manda três pings com 200 ms de intervalo; o monitor fica no ar quando
+um volta, e o tempo de resposta é a média da ida e volta. Endereços privados são
+recusados, como nos sites. Algumas redes descartam ping com o servidor
+funcionando, então um monitor de site ou de porta diz mais quando existe.
+Monitores de ping rodam só do servidor do Octadash.
+
+## Quando um monitor cai
+
+Logo depois que um monitor de site, `/health`, porta ou ping cai, o Octadash
+olha em volta a partir do próprio servidor e guarda o que viu na emergência:
+
+- **O que o Octadash checou**: para onde o nome aponta, o certificado, o que o
+  servidor respondeu e se endereços que sempre respondem respondem daqui.
+- **Caminho a partir deste servidor**: um ping para o endereço que a checagem
+  alcançou e um traceroute até ele, um roteador por salto. Um servidor que
+  ainda responde ping aponta para o app; um caminho que para antes do servidor
+  aponta para a rede ou um firewall no meio. A emergência mostra o último
+  roteador que respondeu.
+
+O caminho é levantado em segundo plano (pode levar meio minuto), então o
+alerta nunca espera por ele. Quando muitos monitores caem juntos, os primeiros
+ganham o caminho. Print da página ainda não é tirado.
 
 ## Heartbeats
 

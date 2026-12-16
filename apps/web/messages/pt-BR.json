@@ -183,7 +183,8 @@
     "twoStepYouFirst": "Ative o login em duas etapas para você primeiro (Configurações › Perfil), para não ficar trancado do lado de fora.",
     "twoStepOtherOrgs": "Esta pessoa também está em uma organização que não é sua, então o login dela não pode ser zerado daqui.",
     "runbookLong": "O roteiro tem até 4.000 caracteres.",
-    "invalidDnsName": "Digite um domínio, como pagebird.com, e um tipo de registro."
+    "invalidDnsName": "Digite um domínio, como pagebird.com, e um tipo de registro.",
+    "invalidHost": "Digite um nome de servidor ou um endereço IP."
   },
   "areas": {
     "overview": {
@@ -503,7 +504,9 @@
       "other": "{code}",
       "noRecords": "Nenhum registro desse tipo",
       "servfail": "O servidor de nomes falhou ao responder ({code})",
-      "answerMissing": "Nenhum registro tem o valor esperado"
+      "answerMissing": "Nenhum registro tem o valor esperado",
+      "pingUnavailable": "O ping não está instalado no servidor do Octadash",
+      "pingNotPermitted": "O servidor do Octadash não tem permissão para pingar"
     },
     "statusUp": "No ar",
     "statusDown": "Fora do ar",
@@ -1299,6 +1302,10 @@
       "dns": {
         "label": "Registro de DNS",
         "hint": "Pergunta os registros de um nome. Avisa quando mudam."
+      },
+      "ping": {
+        "label": "Ping",
+        "hint": "Manda pings ICMP para um servidor. Uma resposta basta."
       }
     },
     "name": "Nome",
@@ -1417,7 +1424,11 @@
     "dnsExpectedHint": "Fora do ar quando nenhum registro tem esse texto: um IP, um servidor de e-mail, parte de um registro TXT.",
     "dnsInfoLabel": "Sobre monitores de DNS",
     "dnsInfo": "Cada checagem pergunta aos servidores de nomes que este servidor usa. Fica fora do ar quando o nome não resolve, não tem registro desse tipo ou nenhum tem o texto esperado. Quando os registros mudam e continuam mudados por duas checagens seguidas, sai o aviso Resposta de DNS mudou com os registros antigos e os novos. Um nome que troca de endereço a cada resposta fica melhor com um valor esperado e esse aviso desligado em Alertas.",
-    "checkDnsOk": "Respondeu em {ms} ms: {records}"
+    "checkDnsOk": "Respondeu em {ms} ms: {records}",
+    "pingHostHint": "Um nome de servidor ou um endereço IP, como vpn.pagebird.com ou 203.0.113.10.",
+    "pingInfoLabel": "Sobre monitores de ping",
+    "pingInfo": "Cada checagem manda três pings com 200 ms de intervalo. Fica no ar quando pelo menos um volta; o tempo de resposta é a média da ida e volta. Para servidores sem página nem porta aberta para checar, como uma VPN, um roteador ou o servidor de um banco. Algumas redes descartam ping com o servidor funcionando: um monitor de site ou de porta diz mais quando existe.",
+    "checkPingOk": "{ip} respondeu em {ms} ms"
   },
   "uptimeBoard": {
     "intro": "Todos os monitores, problemas primeiro. Checados deste servidor, cada um no seu intervalo.",
@@ -1445,7 +1456,8 @@
       "heartbeat": "Heartbeat",
       "tcp": "TCP",
       "udp": "UDP",
-      "dns": "DNS"
+      "dns": "DNS",
+      "ping": "Ping"
     },
     "tiles": {
       "upNow": "No ar agora",
@@ -1728,6 +1740,28 @@
       "edit": "Alterar roteiro",
       "none": "Ainda não há roteiro para isto. Escreva os primeiros passos para quem assumir a próxima saber por onde começar.",
       "write": "Escrever roteiro"
+    },
+    "evidence": {
+      "title": "Caminho a partir deste servidor",
+      "infoLabel": "Sobre o caminho",
+      "info": "Logo depois que o monitor caiu, o Octadash pingou o endereço checado e traçou o caminho até ele, um roteador por salto. Um servidor que responde ping enquanto o site falha aponta para o app; um caminho que para antes do servidor aponta para a rede ou um firewall no meio. Alguns servidores e roteadores nunca respondem ping nem traceroute, então só o silêncio não prova nada.",
+      "ping": "Ping {target}",
+      "pingOk": "{received} de {sent} respostas, {ms} ms em média",
+      "pingNone": "nenhuma resposta a {sent} pings",
+      "route": "Caminho",
+      "reached": "chega ao servidor em {hops} saltos",
+      "stopped": "para depois do salto {hop} ({ip})",
+      "silent": "nenhum roteador respondeu",
+      "hops": "{count, plural, one {# salto} other {# saltos}}",
+      "hop": "Salto",
+      "address": "Endereço",
+      "time": "Tempo",
+      "noAnswer": "sem resposta",
+      "ms": "{ms, number} ms",
+      "verdictPings": "O servidor ainda responde ping: a máquina está de pé, então olhe o app, a porta ou o servidor web.",
+      "verdictReached": "O caminho até o servidor está aberto, mas ele não respondeu ping: pode bloquear ping ou estar fora do ar.",
+      "verdictStopped": "O caminho para depois de {ip}: a rede ou um firewall entre aqui e o servidor.",
+      "verdictUnknown": "Nada no caminho respondeu: a rede pode bloquear traceroute, então isso diz pouco."
     }
   },
   "strip": {

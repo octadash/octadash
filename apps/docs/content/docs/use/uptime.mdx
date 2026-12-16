@@ -18,6 +18,7 @@ name, a type and an address:
 | Heartbeat   | Waits for your job (a cron, a backup, a worker) to call Octadash. Silence is an outage. |
 | TCP or UDP port | Connects to a TCP port, or sends a UDP message and waits for the answer. |
 | DNS record  | Asks a name for its records and tells you when they change. |
+| Ping        | Sends ICMP echoes to a server. A reply is enough. |
 
 Checks run every 30 seconds up to once a day. After a failure the next check
 comes about 20 seconds later, and a site or health monitor is down after 3
@@ -102,6 +103,31 @@ with no cache of its own.
 A name that rotates its addresses on every answer (some load balancers do) is
 better checked with **Must contain** and the notice off. DNS monitors run from
 the Octadash server only, not from [check locations](/self-hosting/check-locations).
+
+## Ping
+
+For a server with no page or open port to check: a VPN, a router, the machine
+under a database. Give a host name or an IP address. Each check sends three
+pings 200 ms apart; the monitor is up when one comes back, and its response
+time is their average round trip. Private addresses are refused, as for sites.
+Some networks drop pings while the server is fine, so a site or port monitor
+tells more when there is one. Ping monitors run from the Octadash server only.
+
+## When a monitor goes down
+
+Right after a site, `/health`, port or ping monitor goes down, Octadash looks
+around from its own server and keeps what it saw on the emergency:
+
+- **What Octadash checked**: where the name points, the certificate, what the
+  server answered, and whether addresses that always answer do from here.
+- **Route from this server**: a ping to the address the check reached and a
+  traceroute to it, one router per hop. A server that still answers ping points
+  to the app; a route that stops before the server points to the network or a
+  firewall on the way. The emergency names the last router that answered.
+
+The route is gathered in the background (it can take half a minute), so the
+alert never waits for it. When many monitors fall at once, the first few get a
+route. A screenshot of the page is not taken yet.
 
 ## Heartbeats
 

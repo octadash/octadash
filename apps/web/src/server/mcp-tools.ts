@@ -366,7 +366,7 @@ const READ_AND_ADD_TOOLS: Tool[] = [
     needs: [['alerts', 'read']],
     title: 'Open emergencies and signals',
     description:
-      'What is open right now: emergencies (a site down, a missed heartbeat, an error spike, a key event that stopped, failing payments, runaway costs) and signals, with when each started and whether someone is on it.',
+      'What is open right now: emergencies (a site down, a missed heartbeat, an error spike, a key event that stopped, failing payments, runaway costs) and signals, with when each started, whether someone is on it, and in details what was seen when a monitor went down (the diagnosis, and a ping and the route from this server under evidence).',
     input: z.object({ product }),
     async run(input, { orgId }) {
       const { db } = services()

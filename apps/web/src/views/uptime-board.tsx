@@ -1,5 +1,10 @@
 import type { ProductUptimeHistory } from '@octadash/db'
-import { describeTarget, parseDnsTarget, parsePortTarget } from '@octadash/uptime/target'
+import {
+  describeTarget,
+  parseDnsTarget,
+  parsePingTarget,
+  parsePortTarget,
+} from '@octadash/uptime/target'
 import { PlusIcon, ServerIcon, TriangleAlertIcon, XIcon } from 'lucide-react'
 import Link from 'next/link'
 import { getLocale, getTranslations } from 'next-intl/server'
@@ -179,6 +184,7 @@ export async function UptimeBoardView({
     tcp: t('kind.tcp'),
     udp: t('kind.udp'),
     dns: t('kind.dns'),
+    ping: t('kind.ping'),
   }
 
   const sortByState = (a: { state: MonitorState }, b: { state: MonitorState }) =>
@@ -577,7 +583,7 @@ function monitorDetail(
     where = describeTarget(url)
     if (records)
       where += ` → ${records.length > 60 ? `${records.slice(0, 59)}…` : records}${(answer?.length ?? 0) > 2 ? ' …' : ''}`
-  } else if (parsePortTarget(url)) {
+  } else if (parsePortTarget(url) || parsePingTarget(url)) {
     where = describeTarget(url)
   } else if (url) {
     try {
