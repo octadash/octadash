@@ -100,7 +100,8 @@ export function ProductPicker({
           <Button
             variant="outline"
             className="h-9.5 max-w-64 gap-2.5 px-3"
-            aria-label={labels.label}
+            // The visible name stays in the accessible name, so voice control finds it.
+            aria-label={`${labels.label}: ${current?.name ?? labels.all}`}
           >
             {scope.kind === 'group' ? (
               <FolderIcon className="text-muted-foreground" />

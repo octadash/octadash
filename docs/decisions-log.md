@@ -2137,6 +2137,24 @@ in Slack, Discord and Telegram messages.
   panel, and Microsoft Teams. Linking chat accounts has no MCP tool: like
   passkeys, it is the person's own sign-in.
 
+## End-to-end tests and accessibility checks in CI (2026-12-16)
+
+- **Playwright against the built panel, inside the check job**, after
+  `pnpm build`, on a database of its own (`octadash_e2e`): the unit and
+  database tests leave rows behind, and the first flow sets up an empty
+  install. Same services, no second build.
+- **Flows people depend on, one file each, in order**: first run and products,
+  a viewer limited to one product, an emergency opened by hand (take, note,
+  close), required two-step sign-in. What a browser can't do quickly (a TOTP
+  code) is set in the database, and the file says so.
+- **axe on every main screen, WCAG 2.1 A and AA, zero violations.** A new
+  screen goes in the list. The first run found a production bug (every list in
+  the message files had become an object, so empty areas failed to render) and
+  two AA issues (the product picker's name hid the product, links told apart
+  only by colour).
+- Not yet: the ingest and the worker in the browser flows (data arriving,
+  an emergency opened by a monitor), and checks of the screens with data.
+
 ## Heartbeat run time and exit codes (2026-12-16)
 
 - **`/start` marks a run, never counts as a ping.** A job that starts and
@@ -2299,6 +2317,26 @@ Stripe or another provider is down, apart from the product's own downtime.
   product aggregate (dot, uptime %, response, history bars, daily summary) needs
   a filter in each ClickHouse query; a product of its own keeps them apart
   today. Read from this server only: probes in other places skip them.
+
+## Provider status: Datadog pages, Stripe's page and chosen parts (2026-12-16)
+
+- **Stripe is read from its status page.** `www.stripestatus.com/api/v2/summary.json`
+  is live (updated the same day, with incidents of the day before), so the
+  earlier "stale since 2024" did not hold. Monitors made with
+  `api.stripe.com/healthcheck` keep checking the API; new ones read the page.
+- **Datadog status pages are read too** (`/config.json`, OpenRouter's): groups
+  of components and no overall indicator, so the page's state is its worst
+  part (major outage is critical, partial outage is major, degraded is minor).
+- **22 known providers**, all read live on 2026-12-16: payments, AI, hosting
+  and data, tools. Anthropic's page moved to `status.claude.com`.
+- **Parts, by name** (`monitor.status_parts`, "Group › Name"): with some
+  chosen, only a partial or major outage of those parts is down, and the page's
+  overall indicator is ignored. Cloudflare lists 479 parts, one per city, and
+  Twilio 229: the whole page would raise a provider's outage for a city the
+  product never uses. Parts are kept by name, not id, because Statuspage and
+  Datadog ids are not stable across their exports and a name is what a person
+  and an AI app can read; a renamed part shows as "no longer on the page"
+  instead of silently matching something else.
 
 ## CPU and memory per container (2026-12-16)
 

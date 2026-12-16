@@ -241,6 +241,7 @@ export const INFRA_TOOLS: Tool[] = [
   {
     name: 'set_container_product',
     needs: [['monitors', 'write']],
+    writes: true,
     title: 'Give containers a product',
     description:
       'Says which product apps, services or databases of a hosting platform belong to, as the product picker on the connection page does. Only items with a product show in its Uptime and open emergencies (container stopped, restarting, deploy failed). product null takes it away. Names or ids from containers.',
