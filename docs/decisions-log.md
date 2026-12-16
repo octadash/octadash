@@ -2300,6 +2300,26 @@ Stripe or another provider is down, apart from the product's own downtime.
   a filter in each ClickHouse query; a product of its own keeps them apart
   today. Read from this server only: probes in other places skip them.
 
+## Provider status: Datadog pages, Stripe's page and chosen parts (2026-12-16)
+
+- **Stripe is read from its status page.** `www.stripestatus.com/api/v2/summary.json`
+  is live (updated the same day, with incidents of the day before), so the
+  earlier "stale since 2024" did not hold. Monitors made with
+  `api.stripe.com/healthcheck` keep checking the API; new ones read the page.
+- **Datadog status pages are read too** (`/config.json`, OpenRouter's): groups
+  of components and no overall indicator, so the page's state is its worst
+  part (major outage is critical, partial outage is major, degraded is minor).
+- **22 known providers**, all read live on 2026-12-16: payments, AI, hosting
+  and data, tools. Anthropic's page moved to `status.claude.com`.
+- **Parts, by name** (`monitor.status_parts`, "Group › Name"): with some
+  chosen, only a partial or major outage of those parts is down, and the page's
+  overall indicator is ignored. Cloudflare lists 479 parts, one per city, and
+  Twilio 229: the whole page would raise a provider's outage for a city the
+  product never uses. Parts are kept by name, not id, because Statuspage and
+  Datadog ids are not stable across their exports and a name is what a person
+  and an AI app can read; a renamed part shows as "no longer on the page"
+  instead of silently matching something else.
+
 ## CPU and memory per container (2026-12-16)
 
 - **From Docker stats, not from Coolify**: Coolify's API has no usage numbers.

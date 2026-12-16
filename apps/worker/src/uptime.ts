@@ -414,6 +414,7 @@ export class UptimeScheduler {
             keyword: monitor.keyword
               ? { text: monitor.keyword, absent: monitor.keyword_absent }
               : null,
+            statusParts: monitor.kind === 'status' ? monitor.status_parts : [],
           })
       if (deep) slot.lastDeepAt = started
       const at = new Date(this.deps.now())
