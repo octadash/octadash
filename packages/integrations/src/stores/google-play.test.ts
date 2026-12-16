@@ -1,4 +1,5 @@
 import { createHash, createPublicKey, generateKeyPairSync, verify } from 'node:crypto'
+import { gzipSync } from 'node:zlib'
 import { describe, expect, it } from 'vitest'
 import {
   bucketOf,
@@ -277,6 +278,40 @@ describe('Google Play', () => {
       },
     ])
     expect(asked.some((a) => a.includes('evil.example'))).toBe(false)
+  })
+
+  it('reads files Google stored gzipped, served decompressed or not', async () => {
+    const csv = utf16('Date,Package Name,Daily Crashes,Daily ANRs\n2026-11-30,com.a.b,2,1\n')
+    const packed = gzipSync(csv)
+    const file = {
+      name: 'stats/crashes/crashes_com.a.b_202611_overview.csv',
+      generation: '1',
+      updated: '2026-11-30',
+      size: packed.length,
+      md5: createHash('md5').update(packed).digest('base64'),
+      contentEncoding: 'gzip',
+      kind: 'crashes' as const,
+      packageName: 'com.a.b',
+      month: '202611',
+      dimension: 'overview',
+      report: 'crashes_overview',
+    }
+    const expected = [
+      {
+        date: '2026-11-30',
+        dims: { 'Package Name': 'com.a.b' },
+        metrics: { 'Daily Crashes': 2, 'Daily ANRs': 1 },
+      },
+    ]
+    for (const body of [csv, packed]) {
+      const fetchFake = (async (input: string | URL | Request) => {
+        const url = String(input)
+        if (url.endsWith('/token')) return json({ access_token: 'tok3', expires_in: 3600 })
+        return new Response(body)
+      }) as typeof fetch
+      const other = { ...config, serviceAccount: keyFile.replace('abc123', 'gz') }
+      expect(await googlePlay.download(other, { fetch: fetchFake }, file)).toEqual(expected)
+    }
   })
 
   it('tells the person what to do when the bucket refuses', async () => {

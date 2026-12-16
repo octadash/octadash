@@ -184,7 +184,7 @@ describe.skipIf(!url)('clickhouse (needs CLICKHOUSE_URL)', () => {
         links: '[]',
         dropped: 0,
         masked: 0,
-        retention_days: 14,
+        retention_days: 3650,
       },
     ])
     const result = await (
