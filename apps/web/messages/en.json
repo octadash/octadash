@@ -458,6 +458,8 @@
     "response": "Response",
     "certificate": "Certificate",
     "certDays": "{count, plural, one {# day} other {# days}}",
+    "runSeconds": "{count} s run",
+    "runMinutes": "{count} min run",
     "never": "never",
     "sameServerTitle": "Same server as Octadash",
     "sameServerBody": "This address points to the server Octadash runs on. If the server goes down, Octadash goes down with it and nobody is told. Set up the outside watcher in the settings, or monitor this product from another server.",

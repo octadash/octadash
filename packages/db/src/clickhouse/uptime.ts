@@ -28,6 +28,8 @@ export interface UptimeCheckRow {
   detail?: string
   /** Where the check ran: empty for this server, an `uptime_location` id for a probe. */
   location?: string
+  /** A heartbeat's run time, from its `/start` call to this ping or failure. */
+  run_ms?: number | null
 }
 
 export async function insertUptimeChecks(client: ClickHouseClient, rows: UptimeCheckRow[]) {
@@ -47,6 +49,10 @@ export interface MonitorStats {
   lastError: string | null
   /** Days until the certificate expires, from the latest deep check. */
   certDays: number | null
+  /** A heartbeat's median run time (from `/start` to its ping), in milliseconds. */
+  medianRunMs: number | null
+  /** How long the last timed run took, in milliseconds. */
+  lastRunMs: number | null
 }
 
 interface StatsRow {
@@ -59,6 +65,8 @@ interface StatsRow {
   last_up: number | null
   last_error: string | null
   cert_days: number | null
+  median_run_ms: number | null
+  last_run_ms: number | null
 }
 
 /**
@@ -86,7 +94,9 @@ export async function monitorStats(
         max(timestamp) AS last_at,
         argMax(up, timestamp) AS last_up,
         argMax(error, timestamp) AS last_error,
-        argMaxIf(cert_days, timestamp, cert_days IS NOT NULL) AS cert_days
+        argMaxIf(cert_days, timestamp, cert_days IS NOT NULL) AS cert_days,
+        quantileIf(0.5)(run_ms, run_ms IS NOT NULL) AS median_run_ms,
+        argMaxIf(run_ms, timestamp, run_ms IS NOT NULL) AS last_run_ms
       FROM uptime_checks
       WHERE org_id = {org:UUID}
         AND location = ''
@@ -114,6 +124,11 @@ export async function monitorStats(
       lastUp: row.last_up === null ? null : row.last_up === 1,
       lastError: row.last_error || null,
       certDays: row.cert_days,
+      medianRunMs:
+        row.median_run_ms === null || Number.isNaN(row.median_run_ms)
+          ? null
+          : Math.round(row.median_run_ms),
+      lastRunMs: row.last_run_ms,
     })
   }
   return stats

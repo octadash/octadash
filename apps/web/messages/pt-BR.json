@@ -458,6 +458,8 @@
     "response": "Resposta",
     "certificate": "Certificado",
     "certDays": "{count, plural, one {# dia} other {# dias}}",
+    "runSeconds": "{count} s de execução",
+    "runMinutes": "{count} min de execução",
     "never": "nunca",
     "sameServerTitle": "Mesmo servidor do Octadash",
     "sameServerBody": "Este endereço aponta para o servidor onde o Octadash roda. Se o servidor cair, o Octadash cai junto e ninguém é avisado. Configure o vigia externo nas configurações, ou monitore este produto de outro servidor.",

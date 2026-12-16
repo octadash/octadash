@@ -87,6 +87,22 @@ GET e POST funcionam. O corpo de um POST fica guardado como a saída do job (os
 últimos 100.000 caracteres, com dados pessoais mascarados), então
 `curl --data-binary @backup.log` mostra por que um backup falhou.
 
+Mais dois endereços ajudam com jobs longos e scripts de shell:
+
+```sh
+# quando o job começa: o ping que o encerra dá o tempo de execução
+curl -fsS https://ingest.example.com/o/v1/hb/<token>/start
+
+# o código de saída: 0 é um ping, de 1 a 255 é uma falha
+./backup.sh; curl -fsS https://ingest.example.com/o/v1/hb/<token>/$?
+```
+
+`/start` nunca conta como ping, então um job que começa e trava continua sendo
+dado como fora do ar quando o tempo e a tolerância passam. Com ele, a coluna
+**Resposta** mostra a mediana do tempo de execução do heartbeat, e a ferramenta
+MCP `uptime_status` traz a última execução e a mediana em 30 dias. Um início com
+mais de dois dias, ou anterior ao ping anterior, não é usado.
+
 ## Mesmo servidor
 
 Quando o endereço de um monitor aponta para o servidor onde o Octadash roda, a

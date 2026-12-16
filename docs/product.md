@@ -489,7 +489,7 @@ replay is out: the maintainer does not need it.
 
 | Item                                                                                                                                             | Seen in                                 | Priority |
 | ------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------- | -------- |
-| Heartbeats for cron jobs, workers, backups                                                                                                       | Healthchecks.io, Better Stack           | high     |
+| Heartbeats for cron jobs, workers, backups (with run time from `/start` and exit codes)                                                          | Healthchecks.io, Better Stack           | done     |
 | Content check (200 but broken page): text the page must or must not contain                                                                      | UptimeRobot                             | done     |
 | Domain expiry                                                                                                                                    | UptimeRobot                             | done     |
 | Public status page (see [Status page](#status-page))                                                                                             | Better Stack, Uptime Kuma               | done     |

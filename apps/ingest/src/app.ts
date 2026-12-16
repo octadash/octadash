@@ -129,21 +129,37 @@ export function createApp(deps: IngestDeps) {
   // A POST body is the job's output (`curl --data-binary @backup.log`): kept,
   // masked, with the ping.
   // `/fail` reports that the job ran and failed, so people hear at once
-  // instead of after the grace.
-  const heartbeat = (failed: boolean) => async (c: Context) => {
+  // instead of after the grace. `/<exit code>` takes the shell's `$?`: 0 is a
+  // ping, anything else a failure. `/start` marks when a run began, so the
+  // ping that ends it tells how long the run took.
+  type Signal = 'ok' | 'fail' | 'start' | 'code'
+  const heartbeat = (signal: Signal) => async (c: Context) => {
     const token = c.req.param('token') ?? ''
+    let failed = signal === 'fail'
+    let note = ''
+    if (signal === 'code') {
+      const code = Number(c.req.param('code'))
+      if (!Number.isInteger(code) || code < 0 || code > 255) {
+        return c.json({ error: 'exit_code_out_of_range' }, 400)
+      }
+      failed = code !== 0
+      if (failed) note = `[exit code ${code}]`
+    }
     let monitorId: string | null
     try {
       monitorId = await deps.heartbeats.resolver.resolve(token)
-      if (monitorId) {
+      if (monitorId && signal === 'start') {
+        await deps.heartbeats.store.recordStart(monitorId, now())
+      } else if (monitorId) {
         // A body too big to read still counts as a ping; the output says why it is missing.
         const size = Number(c.req.header('content-length') ?? 0)
-        const output =
+        const body =
           c.req.method !== 'POST'
             ? undefined
             : size > MAX_BODY_BYTES
               ? `[Octadash: output of ${size} bytes not read; at most ${MAX_BODY_BYTES}]`
               : heartbeatOutput(await c.req.text())
+        const output = note ? (body ? `${note}\n${body}` : note) : body
         if (failed) await deps.heartbeats.store.recordFailure(monitorId, now(), output)
         else await deps.heartbeats.store.record(monitorId, now(), output)
       }
@@ -155,10 +171,15 @@ export function createApp(deps: IngestDeps) {
     return c.json({ ok: true })
   }
   for (const prefix of ['/hb', '/o/v1/hb']) {
-    app.get(`${prefix}/:token`, heartbeat(false))
-    app.post(`${prefix}/:token`, heartbeat(false))
-    app.get(`${prefix}/:token/fail`, heartbeat(true))
-    app.post(`${prefix}/:token/fail`, heartbeat(true))
+    for (const [path, signal] of [
+      [`${prefix}/:token`, 'ok'],
+      [`${prefix}/:token/fail`, 'fail'],
+      [`${prefix}/:token/start`, 'start'],
+      [`${prefix}/:token/:code{[0-9]+}`, 'code'],
+    ] as const) {
+      app.get(path, heartbeat(signal))
+      app.post(path, heartbeat(signal))
+    }
   }
 
   probeRoutes(app, deps.probes ?? NO_PROBES, now)

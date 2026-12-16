@@ -83,6 +83,22 @@ GET and POST both work. A POST body is kept as the job's output (the last
 100,000 characters, with personal data masked), so
 `curl --data-binary @backup.log` tells you why a backup failed.
 
+Two more addresses help with long jobs and shell scripts:
+
+```sh
+# when the job starts: the ping that ends it gives the run time
+curl -fsS https://ingest.example.com/o/v1/hb/<token>/start
+
+# the exit code: 0 is a ping, 1 to 255 is a failure
+./backup.sh; curl -fsS https://ingest.example.com/o/v1/hb/<token>/$?
+```
+
+`/start` never counts as a ping, so a job that starts and hangs is still
+called down once its time and grace pass. With it, the **Response** column
+shows the median run time of the heartbeat, and the MCP tool `uptime_status`
+gives the last run and the median over 30 days. A start older than two days,
+or one from before the previous ping, is not used.
+
 ## Same server
 
 When a monitor's address points to the server Octadash runs on, Uptime warns:

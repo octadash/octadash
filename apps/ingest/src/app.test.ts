@@ -125,6 +125,31 @@ describe('ingest app', () => {
     expect((await app.request(`/hb/${'U'.repeat(32)}/fail`)).status).toBe(404)
   })
 
+  it('marks a run start on /start without counting it as a ping', async () => {
+    const { app, pings } = setup()
+    expect((await app.request(`/o/v1/hb/${TOKEN}/start`)).status).toBe(200)
+    expect(pings.starts.get(MONITOR)).toBe(1_795_000_000_000)
+    expect(pings.pings.size).toBe(0)
+    expect(pings.failures.size).toBe(0)
+    expect((await app.request(`/hb/${'U'.repeat(32)}/start`)).status).toBe(404)
+  })
+
+  it('takes an exit code: 0 is a ping, anything else a failure that names the code', async () => {
+    const { app, pings } = setup()
+    expect((await app.request(`/hb/${TOKEN}/0`)).status).toBe(200)
+    expect(pings.pings.get(MONITOR)).toBe(1_795_000_000_000)
+    expect(pings.failures.size).toBe(0)
+    expect(
+      (await app.request(`/hb/${TOKEN}/2`, { method: 'POST', body: 'disk full' })).status,
+    ).toBe(200)
+    expect(pings.failures.get(MONITOR)).toBe(1_795_000_000_000)
+    expect(pings.outputs.get(MONITOR)).toMatchObject({
+      output: '[exit code 2]\ndisk full',
+      failed: true,
+    })
+    expect((await app.request(`/hb/${TOKEN}/256`)).status).toBe(400)
+  })
+
   it('returns JSON 404 for unknown routes', async () => {
     const res = await setup().app.request('/nope')
     expect(res.status).toBe(404)
