@@ -3122,3 +3122,17 @@ Frente 63 of the mutirão. Per product, off by default, like person profiles.
 - **A suggestion, not a link**: the expense keeps only the date. Tying each
   expense to a card belongs with reading the card's bill (Open Finance, left
   out), and a card removed would otherwise change old months.
+
+## Tax customers pay, out of revenue (2026-12-16)
+
+- **Kept apart on each payment** (`payments.tax`, ClickHouse), not as a
+  separate kind of row: a refund gives the tax back in the same share, and
+  every reader of revenue (Money, Result, costs per customer, the worker's
+  signals) gets the net amount from `paymentDays` without changing.
+- **Only what the gateway says.** Paddle `totals.tax`, a Stripe invoice's
+  taxes (`tax` before API 2025-03-31, `total_taxes` after), RevenueCat's
+  `tax_percentage` of the store price. Asaas says none. No rate is guessed:
+  a payment without its tax said counts whole, as before.
+- **MRR follows the listed price.** RevenueCat's MRR drops the store's tax
+  share; a Stripe or Paddle price set with the tax included stays as listed,
+  because the price alone does not say the rate.

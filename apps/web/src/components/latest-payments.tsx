@@ -16,6 +16,8 @@ export interface LatestPaymentItem {
   gateway: string
   status: string
   amount: number
+  /** The tax in `amount`, when the gateway said. */
+  tax?: number | null
   currency: string
   method: string
   subscription: boolean
@@ -58,6 +60,8 @@ export function LatestPayments({
     title: string
     live: string
     empty: string
+    /** "{amount} of tax", for a payment whose gateway said its tax. */
+    tax: string
     status: Record<string, string>
     gateways: Record<string, string>
     newPayments: string
@@ -135,7 +139,14 @@ export function LatestPayments({
                     {p.method ? ` · ${p.method}` : ''}
                   </span>
                 </span>
-                <span className="tabular-nums">{formatMoney(p.amount, p.currency, locale)}</span>
+                <span className="flex flex-col items-end">
+                  <span className="tabular-nums">{formatMoney(p.amount, p.currency, locale)}</span>
+                  {p.tax ? (
+                    <span className="text-xs tabular-nums text-muted-foreground">
+                      {labels.tax.replace('{amount}', formatMoney(p.tax, p.currency, locale))}
+                    </span>
+                  ) : null}
+                </span>
                 <span className={cn('flex w-24 items-center gap-1 text-xs', status?.className)}>
                   <Icon aria-hidden className="size-3.5" />
                   <span className="text-foreground">{labels.status[p.status] ?? p.status}</span>

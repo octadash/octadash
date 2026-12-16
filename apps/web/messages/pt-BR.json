@@ -4051,6 +4051,7 @@
       "churn": "Churn",
       "failed": "Pagamentos com falha",
       "refunded": "{amount} estornados",
+      "tax": "{amount} de imposto pago pelos clientes, fora da receita",
       "failingNow": "{product} {share} agora",
       "mrrInfoLabel": "O que é MRR",
       "mrrInfo": "Receita recorrente mensal: o que cada assinatura ativa soma por mês, ao preço que tinha na época. Plano anual conta um doze avos. Teste grátis fica de fora até pagar.",
@@ -4094,6 +4095,7 @@
       "title": "Últimos pagamentos",
       "live": "ao vivo",
       "empty": "Nenhum pagamento ainda. Com o webhook, eles aparecem aqui segundos depois de acontecerem; sem ele, em até 5 minutos.",
+      "tax": "{amount} de imposto",
       "newPayments": "Novos pagamentos: #"
     },
     "status": {
