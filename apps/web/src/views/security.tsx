@@ -7,6 +7,8 @@ import {
   listFindings,
   listProjectDomains,
   listSubdomains,
+  loginEventCandidates,
+  loginFailureTotals,
   type Subdomain,
 } from '@octadash/db'
 import { ShieldCheckIcon } from 'lucide-react'
@@ -14,6 +16,8 @@ import Link from 'next/link'
 import { getFormatter, getTranslations } from 'next-intl/server'
 import { DomainProofs, type DomainRow } from '@/components/domain-proofs'
 import { AcceptFindingDialog, UndoAcceptButton } from '@/components/finding-controls'
+import { InfoTip } from '@/components/info-tip'
+import { LoginEventDialog } from '@/components/login-event-dialog'
 import { SubdomainList, type SubdomainRow } from '@/components/subdomain-list'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -299,6 +303,14 @@ export async function SecurityView({
         )
       })}
 
+      <LoginsSection
+        orgId={orgId}
+        products={shown.map((p) => ({ id: p.id, name: p.name }))}
+        several={several}
+        path={path}
+        canEdit={manager}
+      />
+
       <DomainsSection
         orgId={orgId}
         projectIds={projectIds}
@@ -324,6 +336,127 @@ export async function SecurityView({
         </Card>
       )}
     </div>
+  )
+}
+
+/**
+ * Failed logins per product: the event each one sends when a login fails
+ * (picked by a person, never guessed), and how many came in the last 24 hours
+ * and 7 days. The "Spike of failed logins" signal reads the same event.
+ */
+async function LoginsSection({
+  orgId,
+  products,
+  several,
+  path,
+  canEdit,
+}: {
+  orgId: string
+  products: { id: string; name: string }[]
+  several: boolean
+  path: string
+  canEdit: boolean
+}) {
+  const { db, clickhouse } = services()
+  const t = await getTranslations('security.logins')
+  const format = await getFormatter()
+  const ids = products.map((p) => p.id)
+  const events = new Map(
+    ids.length === 0
+      ? []
+      : (
+          await db
+            .selectFrom('project')
+            .select(['id', 'login_failed_event'])
+            .where('org_id', '=', orgId)
+            .where('id', 'in', ids)
+            .execute()
+        ).map((row) => [row.id, row.login_failed_event]),
+  )
+  const chosen = ids.flatMap((id) => {
+    const event = events.get(id)
+    return event ? [{ projectId: id, event }] : []
+  })
+  const now = new Date()
+  const [totals, candidates] = await Promise.all([
+    loginFailureTotals(clickhouse, orgId, chosen, now).catch(() => new Map()),
+    canEdit
+      ? loginEventCandidates(clickhouse, orgId, ids, now).catch(() => new Map<string, string[]>())
+      : Promise.resolve(new Map<string, string[]>()),
+  ])
+  const dialog = (p: { id: string; name: string }) =>
+    canEdit ? (
+      <LoginEventDialog
+        projectId={p.id}
+        product={p.name}
+        current={events.get(p.id) ?? null}
+        candidates={candidates.get(p.id) ?? []}
+        path={path}
+      />
+    ) : null
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle className="flex items-center gap-2">
+          {t('title')}
+          <InfoTip label={t('infoLabel')}>{t('info')}</InfoTip>
+        </CardTitle>
+        <CardDescription>{t('body')}</CardDescription>
+      </CardHeader>
+      <CardContent>
+        {!several && products[0] && !events.get(products[0].id) ? (
+          <div className="flex flex-col items-start gap-3">
+            <p className="text-sm text-muted-foreground">
+              {(candidates.get(products[0].id) ?? []).length > 0
+                ? t('emptyWithCandidates')
+                : t('empty')}
+            </p>
+            {dialog(products[0])}
+          </div>
+        ) : (
+          <Table>
+            <TableHeader>
+              <TableRow>
+                {several && <TableHead>{t('columns.product')}</TableHead>}
+                <TableHead>{t('columns.event')}</TableHead>
+                <TableHead className="text-right">{t('columns.day')}</TableHead>
+                <TableHead className="text-right">{t('columns.week')}</TableHead>
+                {canEdit && (
+                  <TableHead>
+                    <span className="sr-only">{t('columns.actions')}</span>
+                  </TableHead>
+                )}
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {products.map((p) => {
+                const event = events.get(p.id)
+                const total = totals.get(p.id)
+                return (
+                  <TableRow key={p.id}>
+                    {several && <TableCell>{p.name}</TableCell>}
+                    <TableCell>
+                      {event ? (
+                        <span className="font-mono text-xs">{event}</span>
+                      ) : (
+                        <span className="text-sm text-muted-foreground">{t('notChosen')}</span>
+                      )}
+                    </TableCell>
+                    <TableCell className="text-right tabular-nums">
+                      {event && total ? format.number(total.day) : '–'}
+                    </TableCell>
+                    <TableCell className="text-right tabular-nums">
+                      {event && total ? format.number(total.week) : '–'}
+                    </TableCell>
+                    {canEdit && <TableCell className="text-right">{dialog(p)}</TableCell>}
+                  </TableRow>
+                )
+              })}
+            </TableBody>
+          </Table>
+        )}
+      </CardContent>
+    </Card>
   )
 }
 

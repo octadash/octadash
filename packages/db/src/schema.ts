@@ -812,6 +812,8 @@ export interface ProjectTable {
   person_profiles: ColumnType<boolean, boolean | undefined, boolean>
   /** The event that means someone got value from the product. Null: none chosen. */
   activation_event: ColumnType<string | null, string | null | undefined, string | null>
+  /** The event sent when a login fails; null until someone picks it. */
+  login_failed_event: ColumnType<string | null, string | null | undefined, string | null>
   /** Days without any event after which a person counts as inactive (1 to 90). */
   inactive_days: ColumnType<number, number | undefined, number>
   /** The product's North Star: one event, counted per week (null: none chosen). */

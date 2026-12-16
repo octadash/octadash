@@ -110,6 +110,14 @@ export const RULE_DEFAULTS = {
    */
   people_inactive: { level: 'signal', params: { rise: 50, people: 10 } },
   /**
+   * A signal, not an emergency: a spike of failed logins in a product (its
+   * failed-login event, picked in Security): in the last hour, at least
+   * `failures` of them and `times` its hourly normal of the week before.
+   * Someone trying passwords, or a broken login. Checked every hour; ends when
+   * an hour falls back under.
+   */
+  login_failures: { level: 'signal', params: { times: 5, failures: 20 } },
+  /**
    * A saved Logs search with Alert on matched a line in a product. Ends after
    * `silence` minutes without a match. Each product gets its own emergency.
    */

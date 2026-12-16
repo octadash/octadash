@@ -52,6 +52,7 @@ import {
   listSignupEvents,
   listSubdomains,
   listUsagePrices,
+  loginFailureHours,
   logMatches,
   markNotified,
   markSecurityRun,
@@ -170,6 +171,8 @@ export const ALERT_QUEUES = {
   pageviews: 'alerts-pageviews',
   /** People going inactive, once a day: it compares whole weeks. */
   inactive: 'alerts-inactive',
+  /** Failed logins, every hour: the last hour against the week before. */
+  logins: 'alerts-logins',
   /** Security checks, every 10 minutes for the products due (once a day each). */
   security: 'alerts-security',
 } as const
@@ -1975,6 +1978,70 @@ export function createAlerts(deps: AlertsDeps) {
   }
 
   /**
+   * Failed logins, a signal: each product that picked its failed-login event,
+   * the last hour against its hourly normal of the week before (see
+   * `loginsSpiked`). An hour back under the rule, or the rule off, closes it.
+   */
+  async function checkLogins() {
+    const at = now()
+    const [projects, open] = await Promise.all([
+      deps.db
+        .selectFrom('project')
+        .select(['id', 'org_id', 'login_failed_event'])
+        .where('login_failed_event', 'is not', null)
+        .execute(),
+      listOpenIncidentKeys(deps.db, 'login_failures'),
+    ])
+    const rows = await loginFailureHours(
+      deps.clickhouse,
+      projects.map((p) => ({
+        orgId: p.org_id,
+        projectId: p.id,
+        event: p.login_failed_event as string,
+      })),
+      at,
+    )
+    const keyOf = (projectId: string) => `security:${projectId}:logins:failed`
+    const openKeys = new Set(open.map((row) => row.dedupe_key))
+    const seen = new Set<string>()
+    const changed = new Set<string>()
+    for (const row of rows) {
+      const key = keyOf(row.projectId)
+      seen.add(key)
+      const rule = await ruleFor(deps.db, row.orgId, row.projectId, 'login_failures')
+      const check = loginsSpiked(row.lastHour, row.week, rule.params)
+      const spiked = rule.level !== 'off' && check.spiked
+      if (spiked && !openKeys.has(key)) {
+        const opened = await openIncident(deps.db, {
+          orgId: row.orgId,
+          projectId: row.projectId,
+          kind: 'login_failures',
+          dedupeKey: key,
+          data: {
+            count: row.lastHour,
+            expected: Math.round(check.expected * 10) / 10,
+            times: check.times,
+            event: row.event,
+          },
+          at,
+        })
+        if (opened) changed.add(row.orgId)
+      } else if (!spiked && openKeys.has(key)) {
+        if (await resolveIncident(deps.db, key, at)) changed.add(row.orgId)
+      }
+    }
+    // A product that no longer has the event chosen closes its signal.
+    for (const row of open) {
+      if (!seen.has(row.dedupe_key) && (await resolveIncident(deps.db, row.dedupe_key, at)))
+        changed.add(row.org_id)
+    }
+    if (changed.size > 0) {
+      await wake()
+      await tell(changed, 'incidents')
+    }
+  }
+
+  /**
    * Page views dropped, a signal: each product's page views in the last 24
    * hours against its week, while its server kept its pace (see
    * `pageviewsDropped`). Back within, learning or the rule off closes it.
@@ -2045,6 +2112,7 @@ export function createAlerts(deps: AlertsDeps) {
     checkSignups,
     checkPageviews,
     checkInactive,
+    checkLogins,
   }
 }
 
@@ -2115,6 +2183,11 @@ export async function registerAlertJobs(boss: PgBoss, alerts: Alerts, log: Logge
   await boss.work(ALERT_QUEUES.signups, async () => {
     await alerts.checkSignups().catch((err) => log.warn({ err }, 'sign-ups check failed'))
   })
+  await boss.createQueue(ALERT_QUEUES.logins)
+  await boss.schedule(ALERT_QUEUES.logins, '7 * * * *')
+  await boss.work(ALERT_QUEUES.logins, async () => {
+    await alerts.checkLogins().catch((err) => log.warn({ err }, 'failed logins check failed'))
+  })
   await boss.createQueue(ALERT_QUEUES.inactive)
   await boss.schedule(ALERT_QUEUES.inactive, '23 6 * * *')
   await boss.work(ALERT_QUEUES.inactive, async () => {
@@ -2125,6 +2198,23 @@ export async function registerAlertJobs(boss: PgBoss, alerts: Alerts, log: Logge
   await boss.work(ALERT_QUEUES.pageviews, async () => {
     await alerts.checkPageviews().catch((err) => log.warn({ err }, 'page views check failed'))
   })
+}
+
+/**
+ * True when the last hour's failed logins are at least `failures` and `times`
+ * the hourly normal of the week before (168 hours; a quiet week counts one an
+ * hour, so a handful of typos is never a spike).
+ */
+export function loginsSpiked(lastHour: number, week: number, params: Record<string, number>) {
+  const expected = week / 168
+  const least = params.failures ?? 20
+  const factor = params.times ?? 5
+  const spiked = lastHour >= least && lastHour >= factor * Math.max(expected, 1)
+  return {
+    spiked,
+    expected,
+    times: expected > 0 ? Math.round((lastHour / expected) * 10) / 10 : null,
+  }
 }
 
 /**

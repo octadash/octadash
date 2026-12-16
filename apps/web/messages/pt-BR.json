@@ -412,7 +412,8 @@
         "security_medium": "Problemas novos de segurança médios",
         "security_low": "Problemas novos de segurança baixos",
         "manual": "Aberto à mão: “{name}”",
-        "people_inactive": "Pessoas ficando inativas"
+        "people_inactive": "Pessoas ficando inativas",
+        "login_failures": "Logins falhos"
       },
       "more": "{count, plural, one {Mais # na página do produto} other {Mais # na página do produto}}",
       "deploy": "Deploy de {name} entrou no ar às {at}"
@@ -981,7 +982,9 @@
       "rise": "Acima do normal",
       "riseUnit": "% acima da média semanal das 4 semanas anteriores",
       "people": "Pelo menos",
-      "peopleUnit": "pessoas ficando inativas em 7 dias"
+      "peopleUnit": "pessoas ficando inativas em 7 dias",
+      "failures": "Pelo menos",
+      "failuresUnit": "logins falhos na hora"
     },
     "allChannels": "Todos os canais",
     "noChannels": "Nenhum canal ainda. Sem canal, a emergência aparece só no painel.",
@@ -1123,6 +1126,11 @@
         "title": "Pessoas ficando inativas",
         "body": "Um sinal, sem mensagem: mais pessoas de um produto ficaram inativas nos últimos 7 dias do que em uma semana normal.",
         "info": "Uma pessoa fica inativa depois dos dias de inatividade do produto (14 por padrão, na configuração do Uso do produto) sem nenhum evento. Compara os últimos 7 dias com a média semanal das 4 semanas anteriores, e só contam pessoas que o seu app identifica com distinct_id. Checado uma vez por dia; fecha quando a semana volta ao normal. Transforme em emergência para receber mensagem."
+      },
+      "login_failures": {
+        "title": "Pico de login falho",
+        "body": "Um sinal, sem mensagem: um produto teve muito mais logins falhos na última hora do que o normal.",
+        "info": "Contado pelo evento que o seu app manda quando um login falha, escolhido em Segurança › Logins falhos (nada é contado antes de você escolher). Compara a última hora com a média por hora dos 7 dias anteriores: abre com pelo menos o número de falhas definido aqui e esse tanto de vezes o normal. Alguém tentando senhas, ou um login que quebrou. Checado de hora em hora; fecha quando uma hora volta para baixo do limite. Transforme em emergência para receber mensagem."
       }
     },
     "legend": "Níveis",
@@ -1556,7 +1564,8 @@
       "security_medium": "{product} · {count, plural, one {# problema novo de segurança médio} other {# problemas novos de segurança médios}}",
       "security_low": "{product} · {count, plural, one {# problema novo de segurança baixo} other {# problemas novos de segurança baixos}}",
       "manual": "{product} · {name}",
-      "people_inactive": "{product} · pessoas ficando inativas"
+      "people_inactive": "{product} · pessoas ficando inativas",
+      "login_failures": "{product} · logins falhos"
     },
     "httpStatus": "HTTP {code}",
     "summary": {
@@ -1586,7 +1595,8 @@
       "serviceSilentFixed": "Nada de {service} desde {time}: nenhum log, trace ou métrica, e ele está ajustado para avisar depois de {minutes} min sem dados. Fecha sozinha quando ele voltar a enviar.",
       "security": "As checagens diárias acharam {count, plural, one {este problema} other {estes problemas}}. Fecha sozinho quando cada um for corrigido (a próxima checagem vê) ou aceito como risco em Segurança.",
       "manual": "{by} abriu à mão. Só acaba quando alguém encerrar.",
-      "peopleInactive": "{count} pessoas ficaram {days} dias sem usar o produto nos últimos 7 dias; o normal é cerca de {expected} por semana."
+      "peopleInactive": "{count} pessoas ficaram {days} dias sem usar o produto nos últimos 7 dias; o normal é cerca de {expected} por semana.",
+      "loginFailures": "{count} logins falhos na última hora (evento {event}); o normal é cerca de {expected} por hora. Pode ser alguém tentando senhas, ou o login quebrado."
     },
     "onIt": "{name} está cuidando · desde {time}",
     "nobody": "Ninguém cuidando ainda",
@@ -1703,7 +1713,8 @@
       "security_medium": "{product} · problemas novos de segurança médios resolvidos",
       "security_low": "{product} · problemas novos de segurança baixos resolvidos",
       "manual": "{product} · {name}",
-      "people_inactive": "{product} · pessoas ficando inativas"
+      "people_inactive": "{product} · pessoas ficando inativas",
+      "login_failures": "{product} · logins falhos"
     },
     "spike": {
       "title": "Issues por trás do pico",
@@ -1761,7 +1772,8 @@
       "security_medium": "{product}: {count, plural, one {# problema novo de segurança médio} other {# problemas novos de segurança médios}}",
       "security_low": "{product}: {count, plural, one {# problema novo de segurança baixo} other {# problemas novos de segurança baixos}}",
       "manual": "{product}: {name}",
-      "people_inactive": "{product}: pessoas ficando inativas"
+      "people_inactive": "{product}: pessoas ficando inativas",
+      "login_failures": "{product}: pico de login falho"
     },
     "short": {
       "monitor_down": "{product} fora do ar",
@@ -1789,7 +1801,8 @@
       "security_medium": "{product} segurança",
       "security_low": "{product} segurança",
       "manual": "{product} {name}",
-      "people_inactive": "{product} pessoas ficando inativas"
+      "people_inactive": "{product} pessoas ficando inativas",
+      "login_failures": "{product} logins falhos"
     },
     "detail": {
       "monitor_down": "Monitor “{name}”: {reason}",
@@ -1817,7 +1830,8 @@
       "security_medium": "{count, plural, one {# problema médio} other {# problemas médios}} achados pelas checagens de segurança",
       "security_low": "{count, plural, one {# problema baixo} other {# problemas baixos}} achados pelas checagens de segurança",
       "manual": "Aberto por {by}",
-      "people_inactive": "{count} em 7 dias, o normal é cerca de {expected}"
+      "people_inactive": "{count} em 7 dias, o normal é cerca de {expected}",
+      "login_failures": "{count} na última hora, cerca de {expected} no normal"
     },
     "detailNoReason": {
       "monitor_down": "Monitor “{name}” não responde",
@@ -1845,7 +1859,8 @@
       "security_medium": "{count, plural, one {# problema médio} other {# problemas médios}} achados pelas checagens de segurança",
       "security_low": "{count, plural, one {# problema baixo} other {# problemas baixos}} achados pelas checagens de segurança",
       "manual": "Aberto por {by}",
-      "people_inactive": "{count} em 7 dias, o normal é cerca de {expected}"
+      "people_inactive": "{count} em 7 dias, o normal é cerca de {expected}",
+      "login_failures": "{count} na última hora, cerca de {expected} no normal"
     },
     "kind": {
       "monitor_down": "Fora do ar",
@@ -1873,7 +1888,8 @@
       "security_medium": "Segurança, médio",
       "security_low": "Segurança, baixo",
       "manual": "Aberto à mão",
-      "people_inactive": "Pessoas ficando inativas"
+      "people_inactive": "Pessoas ficando inativas",
+      "login_failures": "Logins falhos"
     },
     "count": "{count, plural, one {# emergência} other {# emergências}}",
     "countProducts": "{count} emergências em {products} produtos",
@@ -1946,7 +1962,8 @@
     "deployBack": "{product}: {name} publicado",
     "deployErrorsBack": "{product}: erros voltaram ao normal depois do deploy de {name}",
     "securityHandled": "{product}: problemas de segurança resolvidos",
-    "inactiveBack": "As pessoas ficando inativas voltaram ao normal em {product}"
+    "inactiveBack": "As pessoas ficando inativas voltaram ao normal em {product}",
+    "loginsBack": "Os logins falhos voltaram ao normal em {product}"
   },
   "traffic": {
     "title": "Tráfego",
@@ -6274,6 +6291,34 @@
       "dnsFailed": "O DNS não respondeu. Tente de novo daqui a pouco.",
       "ownerOnly": "Só o dono pode confirmar, e só em uma instalação sem cadastro aberto.",
       "unknown": "Este domínio não é um dos que os seus monitores usam."
+    },
+    "logins": {
+      "title": "Logins falhos",
+      "infoLabel": "Sobre logins falhos",
+      "info": "O seu app manda um evento quando um login falha (senha errada, e-mail desconhecido, segunda etapa falhou). O Octadash conta esse evento e abre o sinal \"Pico de login falho\" quando uma hora tem muito mais do que o normal: alguém tentando senhas, ou um login que quebrou. Ele nunca adivinha o evento: escolha o que o seu app manda.",
+      "body": "Quantos logins falharam em cada produto, pelo evento que o app manda quando um falha.",
+      "empty": "Nenhum evento escolhido ainda. Mande um evento do seu app quando um login falhar (por exemplo login_failed, sem senha dentro), depois escolha aqui.",
+      "emptyWithCandidates": "Nenhum evento escolhido ainda. O seu app já manda eventos que parecem login falho: escolha o certo.",
+      "notChosen": "Não escolhido",
+      "choose": "Escolher o evento",
+      "change": "Trocar",
+      "dialogTitle": "Logins falhos de {product}",
+      "dialogBody": "O evento que o seu app manda quando um login falha. Os logins falhos são contados por ele, e o sinal de pico lê o mesmo evento.",
+      "seen": "Eventos deste produto que parecem login falho",
+      "noneSeen": "Este produto não mandou nos últimos 30 dias nenhum evento que pareça login falho. Digite o nome que o seu app vai mandar.",
+      "typed": "Ou digite o nome do evento",
+      "typedHint": "Vale no lugar da escolha acima. Mande do seu servidor, onde o login é conferido, sem senha nem token nas propriedades.",
+      "save": "Salvar",
+      "stop": "Parar de contar",
+      "pick": "Escolha um evento ou digite o nome dele.",
+      "notFound": "Este produto não foi encontrado.",
+      "columns": {
+        "product": "Produto",
+        "event": "Evento",
+        "day": "24 horas",
+        "week": "7 dias",
+        "actions": "Ações"
+      }
     }
   },
   "uptimeLocations": {

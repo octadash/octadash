@@ -144,6 +144,23 @@ group chosen, every product of the choice is listed.
 
 Owners and admins accept and undo; every member sees the list.
 
+## Failed logins
+
+Your app knows when a login fails; Octadash only sees it if the app sends an
+event, such as `login_failed`, from the server where the login is checked
+(with no password or token in its properties). Under **Failed logins**, on the
+Security page, **Choose the event** picks it: Octadash offers the names the
+product sent in the last 30 days that look like one (login, sign in or auth,
+with fail, error, invalid, denied or wrong), or takes the name you type. It
+never picks one by itself.
+
+Once chosen, the list shows how many failed in the last 24 hours and 7 days,
+and the **Spike of failed logins** signal checks every hour: it opens when the
+last hour has at least 20 failures and 5 times the hourly normal of the week
+before (both editable in Alerts), and closes when an hour falls back under.
+Someone may be trying passwords, or the login may have broken. **Stop
+counting** takes the event away and closes an open signal.
+
 ## Domain expiring
 
 A domain whose registration ends stops the site, the API and the email at
@@ -165,6 +182,7 @@ under Security:
 | Security: new high problems | signal |
 | Security: new medium problems | signal |
 | Security: new low problems | off |
+| Spike of failed logins | signal |
 
 Only new problems, and ones that came back, open it; what was already on the
 list before stays there without an alert. One product gets one emergency or
@@ -180,8 +198,9 @@ The [MCP server](/use/mcp) has `security_findings` (what is open, accepted or
 resolved, per product), `accept_finding` (accept with a reason, or undo),
 `subdomains` (what the certificate logs show, assigned or not) and
 `set_subdomains` (assign, set aside or put back), `domains` (each domain with
-its proof and the record to add) and `prove_domain` (start, check, confirm or
-forget).
+its proof and the record to add), `prove_domain` (start, check, confirm or
+forget), `login_failures` (the event, counts and candidates per product) and
+`set_login_event` (pick the event, or stop).
 
 ## What comes next
 

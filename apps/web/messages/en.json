@@ -412,7 +412,8 @@
         "security_medium": "New medium security problems",
         "security_low": "New low security problems",
         "manual": "Opened by hand: “{name}”",
-        "people_inactive": "People going inactive"
+        "people_inactive": "People going inactive",
+        "login_failures": "Failed logins"
       },
       "more": "{count, plural, one {# more on the product page} other {# more on the product page}}",
       "deploy": "Deploy of {name} went live at {at}"
@@ -981,7 +982,9 @@
       "rise": "Above usual",
       "riseUnit": "% over the weekly average of the 4 weeks before",
       "people": "At least",
-      "peopleUnit": "people going inactive in 7 days"
+      "peopleUnit": "people going inactive in 7 days",
+      "failures": "At least",
+      "failuresUnit": "failed logins in the hour"
     },
     "allChannels": "All channels",
     "noChannels": "No channels yet. Without one, the emergency shows only in the panel.",
@@ -1123,6 +1126,11 @@
         "title": "People going inactive",
         "body": "A signal, no message: more people of a product went inactive in the last 7 days than in a usual week.",
         "info": "A person goes inactive after the product's inactive days (14 by default, in Product usage setup) without any event. Compares the last 7 days with the weekly average of the 4 weeks before, and only people your app identifies with distinct_id count. Checked once a day; it closes when the week falls back within. Turn it into an emergency to get a message."
+      },
+      "login_failures": {
+        "title": "Spike of failed logins",
+        "body": "A signal, no message: a product had many more failed logins in the last hour than usual.",
+        "info": "Counted by the event your app sends when a login fails, picked under Security › Failed logins (nothing is counted until you pick it). Compares the last hour with the hourly average of the 7 days before: it opens with at least the number of failures set here and that many times the normal. Someone trying passwords, or a login that broke. Checked every hour; it closes when an hour falls back under. Turn it into an emergency to get a message."
       }
     },
     "legend": "Levels",
@@ -1556,7 +1564,8 @@
       "security_medium": "{product} · {count, plural, one {# new medium security problem} other {# new medium security problems}}",
       "security_low": "{product} · {count, plural, one {# new low security problem} other {# new low security problems}}",
       "manual": "{product} · {name}",
-      "people_inactive": "{product} · people going inactive"
+      "people_inactive": "{product} · people going inactive",
+      "login_failures": "{product} · failed logins"
     },
     "httpStatus": "HTTP {code}",
     "summary": {
@@ -1586,7 +1595,8 @@
       "serviceSilentFixed": "Nothing from {service} since {time}: no log, trace or metric, and it is set to tell after {minutes} min without data. It closes on its own when it sends again.",
       "security": "The daily checks found {count, plural, one {this problem} other {these problems}}. It closes on its own when each one is fixed (the next check sees it) or accepted as a risk in Security.",
       "manual": "{by} opened it by hand. It only ends when someone closes it.",
-      "peopleInactive": "{count} people went {days} days without using the product in the last 7 days; about {expected} a week is usual."
+      "peopleInactive": "{count} people went {days} days without using the product in the last 7 days; about {expected} a week is usual.",
+      "loginFailures": "{count} failed logins in the last hour (event {event}); about {expected} an hour is usual. Someone may be trying passwords, or the login may be broken."
     },
     "onIt": "{name} is on it · since {time}",
     "nobody": "Nobody on it yet",
@@ -1703,7 +1713,8 @@
       "security_medium": "{product} · new medium security problems handled",
       "security_low": "{product} · new low security problems handled",
       "manual": "{product} · {name}",
-      "people_inactive": "{product} · people going inactive"
+      "people_inactive": "{product} · people going inactive",
+      "login_failures": "{product} · failed logins"
     },
     "spike": {
       "title": "Issues behind the spike",
@@ -1761,7 +1772,8 @@
       "security_medium": "{product}: {count, plural, one {# new medium security problem} other {# new medium security problems}}",
       "security_low": "{product}: {count, plural, one {# new low security problem} other {# new low security problems}}",
       "manual": "{product}: {name}",
-      "people_inactive": "{product}: people going inactive"
+      "people_inactive": "{product}: people going inactive",
+      "login_failures": "{product}: spike of failed logins"
     },
     "short": {
       "monitor_down": "{product} down",
@@ -1789,7 +1801,8 @@
       "security_medium": "{product} security",
       "security_low": "{product} security",
       "manual": "{product} {name}",
-      "people_inactive": "{product} people going inactive"
+      "people_inactive": "{product} people going inactive",
+      "login_failures": "{product} failed logins"
     },
     "detail": {
       "monitor_down": "Monitor “{name}”: {reason}",
@@ -1817,7 +1830,8 @@
       "security_medium": "{count, plural, one {# medium problem} other {# medium problems}} found by the security checks",
       "security_low": "{count, plural, one {# low problem} other {# low problems}} found by the security checks",
       "manual": "Opened by {by}",
-      "people_inactive": "{count} in 7 days, about {expected} usual"
+      "people_inactive": "{count} in 7 days, about {expected} usual",
+      "login_failures": "{count} in the last hour, about {expected} usual"
     },
     "detailNoReason": {
       "monitor_down": "Monitor “{name}” is not answering",
@@ -1845,7 +1859,8 @@
       "security_medium": "{count, plural, one {# medium problem} other {# medium problems}} found by the security checks",
       "security_low": "{count, plural, one {# low problem} other {# low problems}} found by the security checks",
       "manual": "Opened by {by}",
-      "people_inactive": "{count} in 7 days, about {expected} usual"
+      "people_inactive": "{count} in 7 days, about {expected} usual",
+      "login_failures": "{count} in the last hour, about {expected} usual"
     },
     "kind": {
       "monitor_down": "Down",
@@ -1873,7 +1888,8 @@
       "security_medium": "Security, medium",
       "security_low": "Security, low",
       "manual": "Opened by hand",
-      "people_inactive": "People going inactive"
+      "people_inactive": "People going inactive",
+      "login_failures": "Failed logins"
     },
     "count": "{count, plural, one {# emergency} other {# emergencies}}",
     "countProducts": "{count} emergencies on {products} products",
@@ -1946,7 +1962,8 @@
     "deployBack": "{product}: {name} deployed",
     "deployErrorsBack": "{product}: errors back to normal after the deploy of {name}",
     "securityHandled": "{product}: security problems handled",
-    "inactiveBack": "People going inactive are back to usual on {product}"
+    "inactiveBack": "People going inactive are back to usual on {product}",
+    "loginsBack": "Failed logins are back to usual on {product}"
   },
   "traffic": {
     "title": "Traffic",
@@ -6274,6 +6291,34 @@
       "dnsFailed": "DNS did not answer. Try again in a moment.",
       "ownerOnly": "Only the owner can confirm, and only on an install without open sign-up.",
       "unknown": "This domain is not one your monitors use."
+    },
+    "logins": {
+      "title": "Failed logins",
+      "infoLabel": "About failed logins",
+      "info": "Your app sends an event when a login fails (a wrong password, an unknown email, a failed second step). Octadash counts it and raises the \"Spike of failed logins\" signal when an hour has many more than usual: someone trying passwords, or a login that broke. It never guesses the event: pick the one your app sends.",
+      "body": "How many logins failed in each product, from the event its app sends when one fails.",
+      "empty": "No event chosen yet. Send an event from your app when a login fails (for example login_failed, with no password in it), then choose it here.",
+      "emptyWithCandidates": "No event chosen yet. Your app already sends events that look like a failed login: choose the right one.",
+      "notChosen": "Not chosen",
+      "choose": "Choose the event",
+      "change": "Change",
+      "dialogTitle": "Failed logins of {product}",
+      "dialogBody": "The event your app sends when a login fails. Failed logins are counted from it, and the spike signal reads it.",
+      "seen": "Events this product sent that look like a failed login",
+      "noneSeen": "This product sent no event in the last 30 days that looks like a failed login. Type the name your app will send.",
+      "typed": "Or type the event's name",
+      "typedHint": "Takes the place of the choice above. Send it from your server, where the login is checked, with no password or token in its properties.",
+      "save": "Save",
+      "stop": "Stop counting",
+      "pick": "Choose an event or type its name.",
+      "notFound": "This product was not found.",
+      "columns": {
+        "product": "Product",
+        "event": "Event",
+        "day": "24 hours",
+        "week": "7 days",
+        "actions": "Actions"
+      }
     }
   },
   "uptimeLocations": {

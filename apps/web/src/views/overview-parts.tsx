@@ -348,6 +348,7 @@ function kindKey(kind: string) {
     'signups_dropped',
     'pageviews_dropped',
     'people_inactive',
+    'login_failures',
     'security_critical',
     'security_high',
     'security_medium',

@@ -45,6 +45,8 @@ import {
   listServiceWatches,
   listSignupEvents,
   listSubdomains,
+  loginEventCandidates,
+  loginFailureTotals,
   METRIC_AGGS,
   NOTICE_KINDS,
   personProfile,
@@ -72,6 +74,7 @@ import {
   setAreaRetention,
   setFindingAccepted,
   setKeyEvent,
+  setLoginFailedEvent,
   setNorthStar,
   setPersonProfiles,
   setProjectArea,
@@ -431,6 +434,65 @@ export const OPERATION_TOOLS: Tool[] = [
             : 'No accepted finding with this id.',
         )
       return { finding: input.finding, state: accepted ? 'accepted' : 'open' }
+    },
+  },
+  {
+    name: 'login_failures',
+    needs: [['monitors', 'read']],
+    title: 'Failed logins',
+    description:
+      'Failed logins per product, as Security › Failed logins shows: the event each product sends when a login fails (null until someone picks it; Octadash never guesses), how many came in the last 24 hours and 7 days, and the event names of the last 30 days that look like a failed login, to pick from with set_login_event. The login_failures rule (set_alert_rule, a signal by default) opens when an hour has at least its failures and its times the hourly normal of the week before.',
+    input: z.object({ product }),
+    async run(input, { orgId }) {
+      const { scope } = await productsOf(orgId, input.product as string | undefined)
+      const { db, clickhouse } = services()
+      const ids = scope.map((p) => p.id)
+      const rows =
+        ids.length === 0
+          ? []
+          : await db
+              .selectFrom('project')
+              .select(['id', 'login_failed_event'])
+              .where('org_id', '=', orgId)
+              .where('id', 'in', ids)
+              .execute()
+      const events = new Map(rows.map((r) => [r.id, r.login_failed_event]))
+      const now = new Date()
+      const chosen = ids.flatMap((id) => {
+        const event = events.get(id)
+        return event ? [{ projectId: id, event }] : []
+      })
+      const [totals, candidates] = await Promise.all([
+        loginFailureTotals(clickhouse, orgId, chosen, now),
+        loginEventCandidates(clickhouse, orgId, ids, now),
+      ])
+      return {
+        products: scope.map((p) => ({
+          product: p.slug,
+          event: events.get(p.id) ?? null,
+          last24Hours: totals.get(p.id)?.day ?? null,
+          last7Days: totals.get(p.id)?.week ?? null,
+          candidates: candidates.get(p.id) ?? [],
+        })),
+      }
+    },
+  },
+  {
+    name: 'set_login_event',
+    needs: [['monitors', 'write']],
+    title: 'Set the failed-login event',
+    description:
+      'Picks the event a product sends when a login fails, so Security counts failed logins and the login_failures signal can open; event null stops counting. Use a name login_failures lists under candidates, or the one the app will send. Same as Choose the event in Security › Failed logins.',
+    input: z.object({
+      product: oneProductInput,
+      event: z.string().min(1).max(200).nullable().describe('The event name, or null to stop.'),
+    }),
+    writes: true,
+    async run(input, { orgId }) {
+      const project = await oneProduct(orgId, String(input.product))
+      const event = (input.event as string | null)?.trim() || null
+      await setLoginFailedEvent(services().db, orgId, project.id, event)
+      return { product: project.slug, event }
     },
   },
   {

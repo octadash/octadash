@@ -251,3 +251,18 @@ export async function setNorthStar(
     .where('id', '=', projectId)
     .execute()
 }
+
+/** The event a product sends when a login fails (null: none), for Security. */
+export async function setLoginFailedEvent(
+  db: Db,
+  orgId: string,
+  projectId: string,
+  event: string | null,
+): Promise<void> {
+  await db
+    .updateTable('project')
+    .set({ login_failed_event: event?.trim() || null, updated_at: new Date() })
+    .where('org_id', '=', orgId)
+    .where('id', '=', projectId)
+    .execute()
+}

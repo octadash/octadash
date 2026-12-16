@@ -148,6 +148,23 @@ um grupo escolhido, todos os produtos da escolha aparecem.
 
 Donos e admins aceitam e desfazem; todo membro vê a lista.
 
+## Logins falhos
+
+O seu app sabe quando um login falha; o Octadash só vê se o app mandar um
+evento, como `login_failed`, do servidor onde o login é conferido (sem senha
+nem token nas propriedades). Em **Logins falhos**, na página Segurança,
+**Escolher o evento** define qual é: o Octadash oferece os nomes que o produto
+mandou nos últimos 30 dias e que parecem login falho (login, sign in ou auth,
+com fail, error, invalid, denied ou wrong), ou usa o nome que você digitar. Ele
+nunca escolhe sozinho.
+
+Depois de escolhido, a lista mostra quantos falharam nas últimas 24 horas e 7
+dias, e o sinal **Pico de login falho** confere de hora em hora: abre quando a
+última hora tem pelo menos 20 falhas e 5 vezes o normal por hora da semana
+anterior (os dois dá para mudar em Alertas), e fecha quando uma hora volta para
+baixo do limite. Pode ser alguém tentando senhas, ou o login quebrado. **Parar
+de contar** tira o evento e fecha um sinal aberto.
+
 ## Domínio vencendo
 
 Um domínio cujo registro acaba derruba o site, a API e o email de uma vez.
@@ -169,6 +186,7 @@ alerta**, na parte de Segurança:
 | Segurança: problemas novos altos | sinal |
 | Segurança: problemas novos médios | sinal |
 | Segurança: problemas novos baixos | desligada |
+| Pico de login falho | sinal |
 
 Só problemas novos, e os que voltaram, abrem a regra; o que já estava na lista
 antes continua lá sem alerta. Um produto tem uma emergência ou sinal por
@@ -184,8 +202,9 @@ O [servidor MCP](/pt/use/mcp) tem `security_findings` (o que está aberto,
 aceito ou resolvido, por produto), `accept_finding` (aceitar com motivo, ou
 desfazer), `subdomains` (o que os logs de certificados mostram, com produto ou
 não) e `set_subdomains` (atribuir, deixar de lado ou voltar), `domains` (cada
-domínio com a prova e o registro a adicionar) e `prove_domain` (começar,
-checar, confirmar ou esquecer).
+domínio com a prova e o registro a adicionar), `prove_domain` (começar,
+checar, confirmar ou esquecer), `login_failures` (o evento, as contagens e os
+candidatos por produto) e `set_login_event` (escolher o evento, ou parar).
 
 ## O que vem depois
 

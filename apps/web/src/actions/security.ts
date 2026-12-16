@@ -7,6 +7,7 @@ import {
   recordDomainProofCheck,
   removeDomainProof,
   setFindingAccepted,
+  setLoginFailedEvent,
   setSubdomains,
   startDomainProof,
 } from '@octadash/db'
@@ -115,4 +116,36 @@ export async function domainProofAction(_: FormState, formData: FormData): Promi
   const path = String(formData.get('path') ?? '')
   if (/^\/(all|p\/[^/]+|g\/[^/]+)\/security$/.test(path)) revalidatePath(path)
   return result
+}
+
+/**
+ * The event a product sends when a login fails, for Security's "Failed
+ * logins" and its signal: picked from the names seen, typed, or taken away
+ * (`clear`). The page that sent it is shown again.
+ */
+export async function setLoginEventAction(_: FormState, formData: FormData): Promise<FormState> {
+  const t = await getTranslations('security')
+  const { org } = await requireManager()
+  const { db } = services()
+  const projectId = String(formData.get('projectId') ?? '')
+  const project = await db
+    .selectFrom('project')
+    .select(['id', 'name'])
+    .where('org_id', '=', org.id)
+    .where('id', '=', projectId)
+    .executeTakeFirst()
+  if (!project) return { error: t('logins.notFound') }
+  const typed = String(formData.get('new') ?? '').trim()
+  const event =
+    formData.get('clear') === '1' ? null : typed || String(formData.get('event') ?? '').trim()
+  if (event !== null && !/^[^\s].{0,199}$/.test(event)) return { error: t('logins.pick') }
+  await setLoginFailedEvent(db, org.id, project.id, event)
+  await audit(
+    'set_login_event',
+    { id: project.id, name: project.name, projectId: project.id },
+    { event },
+  )
+  const path = String(formData.get('path') ?? '')
+  if (/^\/(all|p\/[^/]+|g\/[^/]+)\/security$/.test(path)) revalidatePath(path)
+  return { done: true }
 }

@@ -50,6 +50,7 @@ const AREA_OF: Record<Kind | 'other', string> = {
   signups_dropped: 'usage',
   pageviews_dropped: 'traffic',
   people_inactive: 'usage',
+  login_failures: 'security',
   security_critical: 'security',
   security_high: 'security',
   security_medium: 'security',
@@ -336,22 +337,33 @@ export default async function EmergencyPage({
                                               typeof data.expected === 'number' ? data.expected : 0,
                                             days: typeof data.days === 'number' ? data.days : 14,
                                           })
-                                        : kind.startsWith('security_')
-                                          ? t('summary.security', {
-                                              count: securityFindings.length,
+                                        : kind === 'login_failures'
+                                          ? t('summary.loginFailures', {
+                                              count:
+                                                typeof data.count === 'number' ? data.count : 0,
+                                              expected:
+                                                typeof data.expected === 'number'
+                                                  ? data.expected
+                                                  : 0,
+                                              event:
+                                                typeof data.event === 'string' ? data.event : '',
                                             })
-                                          : kind === 'manual'
-                                            ? [
-                                                typeof data.description === 'string'
-                                                  ? data.description
-                                                  : '',
-                                                t('summary.manual', {
-                                                  by: typeof data.by === 'string' ? data.by : '?',
-                                                }),
-                                              ]
-                                                .filter(Boolean)
-                                                .join(' ')
-                                            : t('summary.other')
+                                          : kind.startsWith('security_')
+                                            ? t('summary.security', {
+                                                count: securityFindings.length,
+                                              })
+                                            : kind === 'manual'
+                                              ? [
+                                                  typeof data.description === 'string'
+                                                    ? data.description
+                                                    : '',
+                                                  t('summary.manual', {
+                                                    by: typeof data.by === 'string' ? data.by : '?',
+                                                  }),
+                                                ]
+                                                  .filter(Boolean)
+                                                  .join(' ')
+                                              : t('summary.other')
 
   return (
     <div className="flex flex-col gap-6">
