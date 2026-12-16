@@ -1473,7 +1473,8 @@
     },
     "backups": {
       "title": "Backups",
-      "none": "No backup recorded yet. Run <code>octadash backup --verify</code> on the worker every night (cron, or a scheduled task in Coolify): it backs up and checks the backup reads back.",
+      "none": "No backup recorded yet. Turn on the daily backup above, or run <code>octadash backup --verify</code> on the server: it backs up and checks the backup reads back.",
+      "noneScheduled": "No backup recorded yet: the first one runs at the time above.",
       "how": "How to set it up",
       "noneGood": "No backup finished yet.",
       "last": "Last backup {when}",
@@ -1499,6 +1500,28 @@
         "failed": "Failed",
         "running": "Running",
         "stopped": "Did not finish"
+      },
+      "sizesChanged": "Postgres {postgres}, ClickHouse {clickhouse} (what changed since the last full copy), {files, plural, one {# file} other {# files}}",
+      "scheduled": "scheduled",
+      "schedule": {
+        "off": "Daily backup off. Turn it on and the worker backs up on its own, or run octadash backup on the server.",
+        "on": "Every day at {time} ({zone}). Next {next}.",
+        "onVerify": "Every day at {time} ({zone}), checked right after. Next {next}.",
+        "failed": "The backup of {when} failed: {error}",
+        "late": "No backup ran after {when}. Is the worker up, with somewhere to write backups?",
+        "turnOn": "Back up every day",
+        "change": "Change",
+        "title": "Daily backup",
+        "intro": "The worker backs up Postgres, ClickHouse and the files once a day, to the bucket the OCTADASH_BACKUP_* settings name (or the file storage). After the first full copy, ClickHouse copies only what changed, for a week.",
+        "time": "Time",
+        "timeHint": "In the organization's time zone, {zone}. A quiet hour is best.",
+        "verify": "Check each backup right after",
+        "verifyHint": "Reads it back without touching the data, like octadash verify.",
+        "save": "Save",
+        "turnOff": "Turn off",
+        "cancel": "Cancel",
+        "ownersOnly": "Only an owner changes the backups.",
+        "badTime": "Pick a time, like 03:00."
       }
     }
   },
@@ -2429,7 +2452,10 @@
     "organicBack": "Visits from search are back to usual on {product}",
     "loginsBack": "Failed logins are back to usual on {product}",
     "quietBack": "Products are sending events again",
-    "exportBack": "{name}: export delivering again"
+    "exportBack": "{name}: export delivering again",
+    "backupTitle": "The scheduled backup did not work",
+    "backupFailed": "The last daily backup failed. Until one works, the data has no fresh copy.",
+    "backupLate": "The daily backup did not run. Until one works, the data has no fresh copy."
   },
   "traffic": {
     "title": "Traffic",

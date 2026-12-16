@@ -5,17 +5,20 @@ import {
   OCTADASH_VERSION,
   parseEnv,
 } from '@octadash/core'
-import type { S3Config } from '@octadash/storage'
 import { formatBytes } from './backup/plan'
 import { BackupError, createBackup, listBackups, restoreBackup, verifyBackup } from './backup/run'
+import { backupSettings } from './backup/settings'
 
 /**
  * Backups from the Octadash image, the same on Docker Compose and Coolify:
  *
- *   octadash backup [--verify]       Postgres, ClickHouse and the files, now (then checks it)
- *   octadash verify [latest|<id>]    checks a backup reads back, without touching the data
- *   octadash backups                 the backups there are
- *   octadash restore latest|<id>     replaces this install's data (stop the roles first)
+ *   octadash backup [--verify] [--full]  Postgres, ClickHouse and the files, now (then checks it)
+ *   octadash verify [latest|<id>]        checks a backup reads back, without touching the data
+ *   octadash backups                     the backups there are
+ *   octadash restore latest|<id>         replaces this install's data (stop the roles first)
+ *
+ * The worker also backs up on its own once a day when an owner turns it on
+ * (Settings › File storage); see backup-schedule.ts.
  *
  * Where they go: OCTADASH_BACKUP_* (see the docs), else the file storage.
  */
@@ -25,56 +28,25 @@ const which = rest.find((arg) => !arg.startsWith('--'))
 
 const say = (line: string) => process.stdout.write(`${line}\n`)
 const usage = `Octadash ${OCTADASH_VERSION}
-  octadash backup [--verify]      back up Postgres, ClickHouse and the files now
-                                  (--verify checks it reads back right after)
+  octadash backup [--verify] [--full]
+                                  back up Postgres, ClickHouse and the files now
+                                  (--verify checks it reads back right after;
+                                  --full copies all of ClickHouse, not only what changed)
   octadash verify [latest|<id>]   check a backup reads back, without touching the data
   octadash backups                list the backups
   octadash restore latest|<id>    replace this install's data with a backup
                                   (stop web, ingest and worker first; --force skips the check)`
 
 function settings() {
-  const env = parseEnv(
-    baseEnvSchema.extend(clickhouseEnvSchema.shape).extend(backupEnvSchema.shape),
-  )
-  const files: S3Config | undefined =
-    env.STORAGE_ENDPOINT && env.STORAGE_ACCESS_KEY_ID && env.STORAGE_SECRET_ACCESS_KEY
-      ? {
-          endpoint: env.STORAGE_ENDPOINT,
-          bucket: env.STORAGE_BUCKET,
-          region: env.STORAGE_REGION,
-          accessKeyId: env.STORAGE_ACCESS_KEY_ID,
-          secretAccessKey: env.STORAGE_SECRET_ACCESS_KEY,
-        }
-      : undefined
-  const endpoint = env.OCTADASH_BACKUP_ENDPOINT ?? files?.endpoint
-  const accessKeyId = env.OCTADASH_BACKUP_ACCESS_KEY_ID ?? files?.accessKeyId
-  const secretAccessKey = env.OCTADASH_BACKUP_SECRET_ACCESS_KEY ?? files?.secretAccessKey
-  if (!endpoint || !accessKeyId || !secretAccessKey) {
-    throw new BackupError(
-      'Nowhere to write backups: set OCTADASH_BACKUP_ENDPOINT, OCTADASH_BACKUP_BUCKET, ' +
-        'OCTADASH_BACKUP_ACCESS_KEY_ID and OCTADASH_BACKUP_SECRET_ACCESS_KEY (or the STORAGE_* settings)',
-    )
-  }
-  return {
-    databaseUrl: env.DATABASE_URL,
-    clickhouseUrl: env.CLICKHOUSE_URL,
-    files,
-    target: {
-      endpoint,
-      bucket: env.OCTADASH_BACKUP_BUCKET ?? env.STORAGE_BUCKET,
-      region: env.OCTADASH_BACKUP_REGION ?? env.STORAGE_REGION,
-      accessKeyId,
-      secretAccessKey,
-    },
-    prefix: env.OCTADASH_BACKUP_PREFIX,
-    keep: env.OCTADASH_BACKUP_KEEP,
+  return backupSettings(
+    parseEnv(baseEnvSchema.extend(clickhouseEnvSchema.shape).extend(backupEnvSchema.shape)),
     say,
-  }
+  )
 }
 
 try {
   if (command === 'backup') {
-    const manifest = await createBackup(settings())
+    const manifest = await createBackup(settings(), { full: rest.includes('--full') })
     if (rest.includes('--verify')) await verifyBackup(settings(), manifest.id)
   } else if (command === 'verify') {
     await verifyBackup(settings(), which ?? 'latest')
@@ -85,7 +57,7 @@ try {
       const m = backup.manifest
       say(
         m
-          ? `${backup.id}  Octadash ${m.version}  Postgres ${formatBytes(m.postgres.bytes)}  files ${m.files.count}`
+          ? `${backup.id}  Octadash ${m.version}  Postgres ${formatBytes(m.postgres.bytes)}  files ${m.files.count}${m.clickhouse.base ? `  on ${m.clickhouse.base}` : ''}`
           : `${backup.id}  unfinished`,
       )
     }

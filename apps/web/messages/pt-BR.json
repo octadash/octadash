@@ -1473,7 +1473,8 @@
     },
     "backups": {
       "title": "Backups",
-      "none": "Nenhum backup registrado ainda. Rode <code>octadash backup --verify</code> no worker toda noite (cron, ou uma tarefa agendada no Coolify): faz o backup e confere que ele volta.",
+      "none": "Nenhum backup registrado ainda. Ligue o backup diário acima, ou rode <code>octadash backup --verify</code> no servidor. Ele faz o backup e confere que ele volta.",
+      "noneScheduled": "Nenhum backup registrado ainda. O primeiro roda no horário acima.",
       "how": "Como configurar",
       "noneGood": "Nenhum backup terminou ainda.",
       "last": "Último backup {when}",
@@ -1499,6 +1500,28 @@
         "failed": "Falhou",
         "running": "Rodando",
         "stopped": "Não terminou"
+      },
+      "sizesChanged": "Postgres {postgres}, ClickHouse {clickhouse} (o que mudou desde a última cópia completa), {files, plural, one {# arquivo} other {# arquivos}}",
+      "scheduled": "agendado",
+      "schedule": {
+        "off": "Backup diário desligado. Ligue e o worker faz o backup sozinho, ou rode octadash backup no servidor.",
+        "on": "Todo dia às {time} ({zone}). Próximo em {next}.",
+        "onVerify": "Todo dia às {time} ({zone}), conferido logo depois. Próximo em {next}.",
+        "failed": "O backup de {when} falhou. {error}",
+        "late": "Nenhum backup rodou depois de {when}. O worker está no ar e com lugar para gravar os backups?",
+        "turnOn": "Fazer backup todo dia",
+        "change": "Mudar",
+        "title": "Backup diário",
+        "intro": "O worker faz o backup do Postgres, do ClickHouse e dos arquivos uma vez por dia, no bucket das variáveis OCTADASH_BACKUP_* (ou no armazenamento de arquivos). Depois da primeira cópia completa, o ClickHouse copia só o que mudou, por uma semana.",
+        "time": "Horário",
+        "timeHint": "No fuso da organização, {zone}. Melhor uma hora tranquila.",
+        "verify": "Conferir cada backup logo depois",
+        "verifyHint": "Lê o backup de volta sem mexer nos dados, como o octadash verify.",
+        "save": "Salvar",
+        "turnOff": "Desligar",
+        "cancel": "Cancelar",
+        "ownersOnly": "Só um dono muda os backups.",
+        "badTime": "Escolha um horário, como 03:00."
       }
     }
   },
@@ -2429,7 +2452,10 @@
     "organicBack": "As visitas da busca voltaram ao normal em {product}",
     "loginsBack": "Os logins falhos voltaram ao normal em {product}",
     "quietBack": "Os produtos voltaram a mandar eventos",
-    "exportBack": "{name}: exportação voltou a entregar"
+    "exportBack": "{name}: exportação voltou a entregar",
+    "backupTitle": "O backup agendado não funcionou",
+    "backupFailed": "O último backup diário falhou. Até um dar certo, os dados estão sem cópia recente.",
+    "backupLate": "O backup diário não rodou. Até um dar certo, os dados estão sem cópia recente."
   },
   "traffic": {
     "title": "Tráfego",

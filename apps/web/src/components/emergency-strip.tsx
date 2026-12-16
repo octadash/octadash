@@ -313,6 +313,19 @@ export function EmergencyStrip({ data }: { data: StripData }) {
           }
         />
       )}
+      {data.backupFailing && (
+        <Bar
+          tone="error"
+          label={t('backupTitle')}
+          title={t('backupTitle')}
+          detail={t(data.backupFailing === 'late' ? 'backupLate' : 'backupFailed')}
+          actions={
+            <Button asChild size="sm" className={SOLID}>
+              <Link href="/settings/storage">{t('see')}</Link>
+            </Button>
+          }
+        />
+      )}
       {strip}
     </>
   )

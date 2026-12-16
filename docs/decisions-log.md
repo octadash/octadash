@@ -3163,3 +3163,34 @@ Frente 63 of the mutirão. Per product, off by default, like person profiles.
 - **MRR follows the listed price.** RevenueCat's MRR drops the store's tax
   share; a Stripe or Paddle price set with the tax included stays as listed,
   because the price alone does not say the rate.
+
+## Backups scheduled by the worker (2026-12-16)
+
+- **The worker makes the daily backup** (Settings › File storage, owners;
+  MCP `set_backup_schedule`), the same `createBackup` as `octadash backup`,
+  so a cron line or Coolify's Scheduled Tasks is no longer needed. One
+  schedule for the whole install (`octadash_instance.backup_schedule`), like
+  the backups themselves; the time is read in the time zone of the
+  organization of whoever saved it.
+- **One worker per moment.** A job every 5 minutes takes the day's moment by
+  moving `backup_slot` forward in one UPDATE; only one worker wins. A worker
+  that was down at the moment backs up when it is back. The backup runs beside
+  the job, not in it: a backup takes longer than a job may, and a retried job
+  would back up twice. A worker killed mid-backup leaves a run that never
+  ends, read as stopped after 6 hours, which the panel shows as failed.
+- **Failed or late is a bar for owners, not an incident.** Incidents belong
+  to a product and a backup belongs to the install, like the watcher and the
+  file storage bars. Late is no backup started in the 2 hours after the
+  moment; any backup since the moment counts, by hand or scheduled. A
+  schedule saved after today's moment waits for tomorrow instead of reading
+  late.
+- **ClickHouse incremental.** After a full copy, the next backups for
+  `OCTADASH_BACKUP_FULL_EVERY_DAYS` (7) days pass that copy as ClickHouse's
+  `base_backup` and hold only the parts that changed. ClickHouse keeps the
+  base's address without keys and restores it with the backup's own keys, so
+  restore needs no change. Retention keeps a full copy while a kept backup
+  builds on it. Postgres and the files stay as they were: the dump is small,
+  and the files were already copied only when new.
+- **The bucket check moved inside the record**, so a backup bucket that does
+  not answer shows in the panel too, and a scheduled backup with nowhere to
+  write records a failed run that says so.

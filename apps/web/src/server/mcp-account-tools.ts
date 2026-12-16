@@ -24,7 +24,6 @@ import {
   isOrgManager,
   isOrgOwner,
   isTimeZone,
-  listBackupRuns,
   listChannels,
   listConnectionProjects,
   listConnections,
@@ -50,6 +49,7 @@ import {
   saveOrganizationSettings,
   saveUsagePrice,
   seesEverything,
+  setBackupSchedule,
   setConnectionProject,
   setConnectionSplit,
   setCostBudget,
@@ -76,6 +76,7 @@ import { digitsOf } from '@/lib/money'
 import { dayIn, isDay } from '@/lib/period'
 import { usagePriceInputOf } from '@/lib/usage-prices'
 import { applyAccountParts, loadAccountParts, loadAccounts, removeAccount } from './accounts'
+import { loadBackups } from './backups'
 import { services } from './context'
 import { tagsByConnection } from './cost-tags'
 import {
@@ -646,14 +647,25 @@ export const ACCOUNT_TOOLS: Tool[] = [
     needs: [],
     title: 'Backups',
     description:
-      'The backups (octadash backup) and checks (octadash verify) this install ran, newest first, as Settings, File storage, Backups shows: kind, backup id, when it started and finished, result (ok, failed, running, or stopped when it never finished), the sizes of a backup (Postgres and ClickHouse bytes, files) and what a check read back (tables), and the error of one that failed. Owners only. The commands run on the server, not from here.',
+      'The backups and checks this install ran, newest first, as Settings, File storage, Backups shows: kind (backup or verify), backup id, when it started and finished, result (ok, failed, running, or stopped when it never finished), the sizes of a backup (Postgres and ClickHouse bytes, files; clickhouseBase when its ClickHouse copy holds only what changed since that full backup), what a check read back (tables), trigger "schedule" for the ones the worker made on its own, and the error of one that failed. Also the daily schedule (time, time zone, verify; null when off) and its state: ok, running, waiting, failed or late (no backup in the 2 hours after the moment), with the next moment. Owners only. set_backup_schedule turns the schedule on or off.',
     input: z.object({}),
     async run(_input, { orgId, userId }) {
       const { db } = services()
       if (!(await isOrgOwner(db, orgId, userId))) throw new Error('Only an owner sees the backups.')
-      const runs = await listBackupRuns(db, 20)
+      const { schedule, runs, health } = await loadBackups(20)
       const now = Date.now()
       return {
+        schedule: schedule
+          ? { time: schedule.time, timeZone: schedule.timeZone, verify: schedule.verify }
+          : null,
+        ...(health.state === 'off'
+          ? {}
+          : {
+              state: health.state,
+              moment: health.slot.toISOString(),
+              next: health.next.toISOString(),
+              ...(health.error ? { error: health.error } : {}),
+            }),
         runs: runs.map((r) => ({
           kind: r.kind,
           backup: r.backupId,
@@ -664,12 +676,53 @@ export const ACCOUNT_TOOLS: Tool[] = [
           ...(r.error ? { error: r.error } : {}),
           version: r.version,
         })),
-        ...(runs.length === 0
+        ...(runs.length === 0 && !schedule
           ? {
               setup:
-                'No backup recorded yet. Run "octadash backup --verify" every night on the worker: https://docs.octadash.com/self-hosting/backups',
+                'No backup recorded yet. Turn on the daily backup with set_backup_schedule (the worker makes it), or run "octadash backup --verify" on the server: https://docs.octadash.com/self-hosting/backups',
             }
           : {}),
+      }
+    },
+  },
+  {
+    name: 'set_backup_schedule',
+    needs: [['settings', 'write']],
+    title: 'Set the daily backup',
+    description:
+      "Owners only: the worker backs up Postgres, ClickHouse and the files once a day at time (HH:MM, in the organization time zone) and, with verify (default true), checks the backup reads back right after; on: false turns it off. The schedule is the whole install's, as in Settings, File storage. Backups go where the OCTADASH_BACKUP_* settings (or the file storage) say; a run that fails or does not happen shows on the owners' strip. A moment that already passed today waits until tomorrow.",
+    input: z.object({
+      on: z.boolean(),
+      time: z
+        .string()
+        .regex(/^([01]\d|2[0-3]):[0-5]\d$/)
+        .optional()
+        .describe('HH:MM, 24 hours. Needed when on is true.'),
+      verify: z.boolean().optional(),
+    }),
+    writes: true,
+    async run(input, { orgId, userId }) {
+      const { db } = services()
+      if (!(await isOrgOwner(db, orgId, userId)))
+        throw new Error('Only an owner changes the backups.')
+      if (!input.on) {
+        await setBackupSchedule(db, null)
+        return { schedule: null }
+      }
+      const time = input.time as string | undefined
+      if (!time) throw new Error('Give the time, HH:MM.')
+      const { timeZone } = await getOrganizationSettings(db, orgId)
+      const schedule = await setBackupSchedule(db, {
+        time,
+        timeZone,
+        verify: (input.verify as boolean | undefined) ?? true,
+      })
+      const { health } = await loadBackups(1)
+      return {
+        schedule: schedule
+          ? { time: schedule.time, timeZone: schedule.timeZone, verify: schedule.verify }
+          : null,
+        ...(health.state === 'off' ? {} : { next: health.next.toISOString() }),
       }
     },
   },
