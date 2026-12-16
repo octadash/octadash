@@ -948,7 +948,7 @@ export interface ProductGroupMemberTable {
 }
 
 /** Another place that checks every monitor of the install (a probe). */
-/** Continuous export: where rows go as they arrive (migration 0053). */
+/** Continuous export: where rows go as they arrive (migration 0056). */
 export interface ExportDestinationTable {
   id: string
   org_id: string
