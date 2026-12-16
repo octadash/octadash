@@ -152,9 +152,12 @@ test.describe
       // Tell at once instead of after 2 minutes down, so the strip shows within
       // the test (Settings › Alert rules; opening it seeds the rules).
       await owner.goto('/settings/alerts', { waitUntil: 'networkidle' })
+      // Only this install's organization: the worker's hourly checks can seed
+      // rules for organizations the integration tests left in ClickHouse.
       const changed = await sql(
         `update alert_rule set params = '{"minutes":0}'
-       where kind = 'monitor_down' and project_id is null returning id`,
+       where kind = 'monitor_down' and project_id is null
+         and org_id in (select org_id from project where slug = 'kitebox') returning id`,
       )
       expect(changed).toHaveLength(1)
       await owner.goto('/p/kitebox/uptime/new', { waitUntil: 'networkidle' })
