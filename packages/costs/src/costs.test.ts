@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  budgetState,
   costPeriod,
   costsHref,
   daysBetween,
@@ -148,5 +149,14 @@ describe('unbilledCalls', () => {
       { projectId: 'shop', day: '2026-11-28', cost: 2 },
       { projectId: 'blog', day: '2026-11-27', cost: 3 },
     ])
+  })
+})
+
+describe('budget state', () => {
+  it('is over past the budget, near from the warn percent, else nothing', () => {
+    expect(budgetState({ amount: 10_000, forecast: 10_001, warn: 80 })).toBe('over')
+    expect(budgetState({ amount: 10_000, forecast: 10_000, warn: 80 })).toBe('near')
+    expect(budgetState({ amount: 10_000, forecast: 8_000, warn: 80 })).toBe('near')
+    expect(budgetState({ amount: 10_000, forecast: 7_999, warn: 80 })).toBeNull()
   })
 })

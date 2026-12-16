@@ -2697,6 +2697,28 @@ with a fresh nonce from `proxy.ts` on every response (`lib/csp.ts`), plus
   them off for its address.
 - **Docs and the site stay as they are**: static pages, nothing signed in,
   so a nonce would cost their cache for little.
+
+## Budget alert through the channels (2026-12-16)
+
+The Budget signal (`cost_budget`) tells the alert channels what Costs already
+showed: this month's forecast reached a product's warning percent, or passed
+its budget.
+
+- **The worker reads the same code as the page.** The Costs loader, its pure
+  helpers, expenses and periods moved to `packages/costs` (`loadCostsWith`
+  takes the database clients); the panel's old paths re-export it. Copying
+  the forecast into the worker would have let the two numbers drift, and
+  "every number matches" is a rule.
+- **Like the free tier**: one incident per stage and month, "near" gives way
+  quietly to "over", and "over" closes with a message when the forecast falls
+  back under (budget raised, costs revised) or the month turns. A signal by
+  default; the warning percent is the budget's own.
+- **Hourly**, at minute 27: the forecast moves with the day's costs, which
+  arrive every few minutes at best; reading the whole Costs summary every 10
+  minutes for every organization would cost more than it tells.
+- **Still left from AI in detail**: margin per AI user (the person id of AI
+  calls and the customer id of payments are different keys; per customer
+  already exists) and retries (no convention marks a call as a retry).
 ### GitLab and Bitbucket repositories (2026-12-16)
 
 - **One dialog, three hosts.** "Connect a code host" picks GitHub, GitLab or

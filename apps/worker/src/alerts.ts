@@ -1,5 +1,6 @@
 import { lookup } from 'node:dns/promises'
 import { decryptSecret, type Logger, uuidv7 } from '@octadash/core'
+import { loadCostsWith } from '@octadash/costs/load'
 import {
   type ActiveMonitor,
   aiDayCosts,
@@ -49,6 +50,7 @@ import {
   latestCertDays,
   listActiveMonitors,
   listAllConnections,
+  listCostBudgets,
   listCostHours,
   listCostShares,
   listDeploys,
@@ -215,6 +217,8 @@ export const ALERT_QUEUES = {
   money: 'alerts-money',
   /** Cost runaway, every 10 minutes: costs arrive hourly at best. */
   costs: 'alerts-costs',
+  /** Budgets against this month's forecast, every hour: the forecast moves with the day's costs. */
+  budgets: 'alerts-budgets',
   /** Sign-ups dropped, every hour: it compares whole days. */
   signups: 'alerts-signups',
   /** Page views against the server, every hour: it compares whole days. */
@@ -475,6 +479,10 @@ export const serviceKey = (projectId: string, service: string) =>
 /** The dedupe key of a free tier's stage in one period: "costs:free:<price>:<period start>:<stage>". */
 export const freeTierKey = (priceId: string, periodFrom: string, stage: 'near' | 'over') =>
   `costs:free:${priceId}:${periodFrom}:${stage}`
+
+/** The dedupe key of a product's budget stage in one month: "costs:budget:<product>:<month>:<stage>". */
+export const budgetKey = (projectId: string, month: string, stage: 'near' | 'over') =>
+  `costs:budget:${projectId}:${month}:${stage}`
 
 const dayIn = (date: Date, timeZone: string) =>
   new Intl.DateTimeFormat('en-CA', {
@@ -2838,6 +2846,76 @@ export function createAlerts(deps: AlertsDeps) {
   }
 
   /**
+   * Budgets: each product with a monthly budget in Costs, against where the
+   * month lands (spent so far plus the last 7 days' pace for the days left),
+   * read with the same code as the Costs page (`loadCostsWith`). Opens one
+   * incident when the forecast reaches the budget's warn percent and another
+   * when it passes the budget (the first closes then, quietly). The one past
+   * the budget closes, with a message, when the forecast falls back under or
+   * the month turns.
+   */
+  async function checkBudgets() {
+    const at = now()
+    const [byOrg, open] = await Promise.all([
+      productsByOrg(),
+      listOpenIncidentKeys(deps.db, 'cost_budget'),
+    ])
+    const seen = new Set<string>()
+    const changed = new Set<string>()
+    for (const orgId of byOrg.keys()) {
+      const budgets = await listCostBudgets(deps.db, orgId)
+      if (budgets.length === 0) continue
+      const costs = await loadCostsWith(
+        { db: deps.db, clickhouse: deps.clickhouse },
+        orgId,
+        budgets.map((b) => b.projectId),
+        { period: { id: 'month' } },
+        at,
+        { summary: true },
+      )
+      const month = costs.period.from.slice(0, 7)
+      for (const product of costs.byProduct) {
+        const line = product.budgetLine
+        const stage = product.budget
+        if (!line || !stage) continue
+        const rule = await ruleFor(deps.db, orgId, product.project.id, 'cost_budget')
+        if (rule.level === 'off') continue
+        const key = budgetKey(product.project.id, month, stage)
+        seen.add(key)
+        if (open.some((row) => row.dedupe_key === key)) continue
+        const opened = await openIncident(deps.db, {
+          orgId,
+          projectId: product.project.id,
+          kind: 'cost_budget',
+          dedupeKey: key,
+          data: {
+            stage,
+            // Minor units of the organization's currency, never rounded further.
+            forecast: Math.round(line.forecast),
+            budget: line.amount,
+            warn: line.warn,
+            spent: Math.round(product.cost),
+            currency: costs.currency,
+            month,
+          },
+          at,
+        })
+        if (opened) changed.add(orgId)
+      }
+    }
+    for (const row of open) {
+      if (seen.has(row.dedupe_key)) continue
+      // "Near" gives way to "over" quietly, and a near that passes does too.
+      const silent = !row.dedupe_key.endsWith(':over')
+      if (await resolveIncident(deps.db, row.dedupe_key, at, { silent })) changed.add(row.org_id)
+    }
+    if (changed.size > 0) {
+      await wake()
+      await tell(changed, 'incidents')
+    }
+  }
+
+  /**
    * Sign-ups dropped, a signal: each product's last 24 hours against what
    * they usually hold (see `signupsDropped`). A product learning what is
    * normal, back within the band or with the rule off closes its signal.
@@ -3134,6 +3212,7 @@ export function createAlerts(deps: AlertsDeps) {
     checkPaymentsFailing,
     checkCostRunaway,
     checkFreeTiers,
+    checkBudgets,
     checkSignups,
     checkPageviews,
     checkInactive,
@@ -3215,6 +3294,11 @@ export async function registerAlertJobs(boss: PgBoss, alerts: Alerts, log: Logge
   await boss.work(ALERT_QUEUES.costs, async () => {
     await alerts.checkCostRunaway().catch((err) => log.warn({ err }, 'cost runaway check failed'))
     await alerts.checkFreeTiers().catch((err) => log.warn({ err }, 'free tier check failed'))
+  })
+  await boss.createQueue(ALERT_QUEUES.budgets)
+  await boss.schedule(ALERT_QUEUES.budgets, '27 * * * *')
+  await boss.work(ALERT_QUEUES.budgets, async () => {
+    await alerts.checkBudgets().catch((err) => log.warn({ err }, 'budget check failed'))
   })
   await boss.createQueue(ALERT_QUEUES.signups)
   await boss.schedule(ALERT_QUEUES.signups, '7 * * * *')
