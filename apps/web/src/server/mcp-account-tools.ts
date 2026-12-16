@@ -186,7 +186,8 @@ const PANEL_PAGES = {
     'Money: connect Stripe, Asaas, Paddle or RevenueCat with a read-only key. One account serves many products. To change a key or webhook secret, the account page in integrations.',
   cost_keys:
     'Costs: connect OpenAI, Anthropic, OpenRouter or another provider with a read-only key. One account serves many products. To change a key, the account page in integrations.',
-  channels: 'Alert channels: add one (e-mail, Telegram, Slack, webhook) or change its token.',
+  channels:
+    'Alert channels: add one (e-mail, Telegram, Slack, Discord, ntfy, webhook) or change its token.',
   members:
     'Members and invitations: invite someone, change a role (owner, admin, member, viewer), choose which products a member or a viewer sees, remove someone.',
   watcher: 'The outside watcher: the address that is pinged while Octadash is up.',

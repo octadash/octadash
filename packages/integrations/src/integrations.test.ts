@@ -26,7 +26,9 @@ const message: AlertMessage = {
 }
 
 function okFetch() {
-  return vi.fn(async () => new Response('{}', { status: 200 })) as unknown as typeof fetch & {
+  return vi.fn(
+    async () => new Response('{"ok":true}', { status: 200 }),
+  ) as unknown as typeof fetch & {
     mock: { calls: [string, RequestInit][] }
   }
 }
@@ -39,6 +41,9 @@ describe('registry', () => {
       'smtp',
       'resend',
       'telegram',
+      'slack',
+      'discord',
+      'ntfy',
       'webhook',
     ])
     expect(registry.list('source')).toEqual([])
@@ -109,7 +114,11 @@ describe('telegram', () => {
 
   it('sends escaped HTML to the bot API', async () => {
     const fetchFn = okFetch()
-    await telegram.send(message, { botToken: '123:abc', chatId: '42' }, { fetch: fetchFn })
+    await telegram.send(
+      message,
+      { botToken: '123:abc', chatId: '42', buttons: false },
+      { fetch: fetchFn },
+    )
     const [url, init] = fetchFn.mock.calls[0] as [string, RequestInit]
     expect(url).toBe('https://api.telegram.org/bot123:abc/sendMessage')
     const body = JSON.parse(init.body as string)

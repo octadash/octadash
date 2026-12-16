@@ -639,7 +639,13 @@
       "newCodesTitle": "New backup codes",
       "newCodesText": "The codes you have now stop working and ten new ones are made.",
       "copy": "Copy",
-      "copied": "Copied"
+      "copied": "Copied",
+      "chatsTitle": "Chat accounts",
+      "chatsInfoLabel": "About chat accounts",
+      "chatsInfo": "The Slack, Discord and Telegram people linked to you. When one of them presses “I’m on it” or “Resolved” under an emergency, Octadash does it as you. A link is made the first time you press a button there. Unlink one you no longer use.",
+      "chatsEmpty": "None yet. Press “I’m on it” under an emergency in Slack, Discord or Telegram to link one.",
+      "unlink": "Unlink",
+      "unlinkLabel": "Unlink {chat} {name}"
     },
     "organizationsPage": {
       "title": "Organizations",
@@ -799,7 +805,9 @@
         "threadId": "Topic ID",
         "threadIdHint": "Only for groups with topics. Leave blank otherwise.",
         "botTokenInfoTitle": "Where the token comes from",
-        "botTokenInfo": "In Telegram, open @BotFather, send /newbot, pick a name and copy the token it answers. Then add the bot to the group that should get the alerts and send one message there."
+        "botTokenInfo": "In Telegram, open @BotFather, send /newbot, pick a name and copy the token it answers. Then add the bot to the group that should get the alerts and send one message there.",
+        "buttons": "“I’m on it” and “Resolved” buttons",
+        "buttonsHint": "Octadash then receives this bot’s messages, so use a bot made only for Octadash. Each person links their Telegram to their account the first time they press one."
       },
       "webhook": {
         "url": "URL",
@@ -808,13 +816,54 @@
         "secretHint": "Optional, at least 16 characters. Signs the body with HMAC SHA-256 in the X-Octadash-Signature header.",
         "secretInfoTitle": "Why sign?",
         "secretInfo": "With a secret, each message carries an HMAC SHA-256 of its body in the X-Octadash-Signature header. Your service computes it again with the same secret and drops anything that doesn’t match, so nobody else can post fake alerts to your URL."
+      },
+      "slack": {
+        "webhookUrl": "Incoming webhook URL",
+        "webhookUrlPlaceholder": "https://hooks.slack.com/services/…",
+        "webhookUrlHint": "From your Slack app › Incoming Webhooks › Add New Webhook.",
+        "webhookUrlInfoTitle": "Your own Slack app",
+        "webhookUrlInfo": "Create an app at api.slack.com/apps (From scratch), turn on Incoming Webhooks, press “Add New Webhook to Workspace” and pick the channel. The URL it gives posts only to that channel. It is stored encrypted.",
+        "signingSecret": "Signing secret",
+        "signingSecretHint": "Optional. With it, messages carry “I’m on it” and “Resolved”.",
+        "signingSecretInfoTitle": "Buttons in Slack",
+        "signingSecretInfo": "Copy it from your Slack app › Basic Information › Signing Secret. After saving, turn on Interactivity & Shortcuts in the app and paste the address this page shows. Octadash checks every press with this secret, so nobody else can press for you."
+      },
+      "discord": {
+        "webhookUrl": "Channel webhook URL",
+        "webhookUrlPlaceholder": "https://discord.com/api/webhooks/…",
+        "webhookUrlHint": "The quickest way: channel › Edit Channel › Integrations › Webhooks. No buttons.",
+        "botToken": "Bot token",
+        "botTokenHint": "Or your own bot, which adds the buttons. From your app › Bot › Reset Token.",
+        "botTokenInfoTitle": "Your own Discord bot",
+        "botTokenInfo": "Create an app at discord.com/developers/applications, open Bot and copy its token. Invite it to your server with the “Send Messages” permission (OAuth2 › URL Generator, scope bot). It is stored encrypted.",
+        "channelId": "Channel ID",
+        "channelIdPlaceholder": "123456789012345678",
+        "channelIdHint": "With the bot: turn on Developer Mode, right-click the channel › Copy Channel ID.",
+        "publicKey": "Public key",
+        "publicKeyHint": "With the bot, for the buttons. From your app › General Information.",
+        "publicKeyInfoTitle": "Buttons in Discord",
+        "publicKeyInfo": "After saving, paste the address this page shows in your app › General Information › Interactions Endpoint URL. Discord checks it right away. Octadash checks every press with this key, so nobody else can press for you."
+      },
+      "ntfy": {
+        "server": "Server",
+        "serverHint": "ntfy.sh, or your own ntfy server.",
+        "topic": "Topic",
+        "topicPlaceholder": "octadash-alerts-7f3k2",
+        "topicHint": "Subscribe to it in the ntfy app on your phone.",
+        "topicInfoTitle": "Pick a topic nobody guesses",
+        "topicInfo": "On ntfy.sh anyone who knows a topic can read it. Use a long, random name, or a protected topic with an access token. Emergencies arrive with the highest priority, which rings through Do Not Disturb on most phones.",
+        "token": "Access token",
+        "tokenHint": "Optional. For a protected topic or your own server."
       }
     },
     "kinds": {
       "email": "Email",
       "telegram": "Telegram",
       "webhook": "Webhook",
-      "whatsapp": "WhatsApp"
+      "whatsapp": "WhatsApp",
+      "slack": "Slack",
+      "discord": "Discord",
+      "ntfy": "ntfy"
     },
     "later": "Later",
     "sendThrough": "Send through",
@@ -830,7 +879,11 @@
       "smtp": "{to} · sent through SMTP ({host})",
       "resend": "{to} · sent through Resend",
       "telegram": "Chat {chat}",
-      "telegramTopic": "Chat {chat}, topic {topic}"
+      "telegramTopic": "Chat {chat}, topic {topic}",
+      "slack": "Slack channel of the incoming webhook",
+      "discord": "Discord channel {channel}",
+      "discordWebhook": "Discord channel webhook",
+      "ntfy": "Topic {topic} on {server}"
     },
     "signed": "signed",
     "neverSent": "Nothing sent yet. Send a test to check it.",
@@ -849,14 +902,28 @@
       "noToken": "Fill in the bot token first.",
       "badToken": "That doesn’t look like a bot token.",
       "none": "No chat wrote to this bot in the last 24 hours. Send it a message (in a group, mention it) and try again.",
-      "failed": "Telegram didn’t answer: {reason}"
+      "failed": "Telegram didn’t answer: {reason}",
+      "webhookOn": "The buttons are on, so Telegram keeps no messages for “Find it for me”. Paste the chat ID, or turn the buttons off, save, find it, and turn them on again."
     },
     "namePlaceholders": {
       "email": "Team email",
       "telegram": "On-call Telegram",
-      "webhook": "Automation"
+      "webhook": "Automation",
+      "slack": "Team Slack",
+      "discord": "Discord #alerts",
+      "ntfy": "My phone"
     },
-    "sendsInvites": "Also sends invites"
+    "sendsInvites": "Also sends invites",
+    "buttons": {
+      "on": "Buttons on",
+      "address": "Address for the buttons",
+      "slackHint": "Paste it in your Slack app › Interactivity & Shortcuts › Request URL.",
+      "discordHint": "Paste it in your Discord app › General Information › Interactions Endpoint URL.",
+      "copy": "Copy",
+      "copied": "Copied",
+      "telegramFailed": "Telegram did not take the address for the buttons: {reason}",
+      "httpsOnly": "The buttons need the panel on a public https address; this one is {url}."
+    }
   },
   "alerts": {
     "title": "Alert rules",
@@ -1556,7 +1623,8 @@
       "onCallIn": "{name} (on call in {schedule})",
       "noEmailChannel": "no email channel to reach people",
       "escalated": "Nobody took it after {rounds, plural, one {one round} other {# rounds}} of {policy}. The calls stopped; it stays open.",
-      "mentioned": "Told: {names}"
+      "mentioned": "Told: {names}",
+      "via": "in {chat}"
     },
     "notePlaceholder": "Add a note for the team…",
     "addNote": "Add note",
@@ -7087,5 +7155,40 @@
         "signup_disabled": "This identity provider can't create new accounts."
       }
     }
+  },
+  "chatButtons": {
+    "take": "I’m on it",
+    "resolve": "Resolved",
+    "open": "Open in Octadash",
+    "took": "✋ {name} is on it",
+    "resolved": "✅ {name} marked it resolved",
+    "closeNote": "Resolved in {chat}",
+    "alreadyOver": "This emergency is already over.",
+    "unknown": "Octadash no longer knows this message.",
+    "linkFirst": "Link your {chat} to your Octadash account once, then the buttons work for you. Only you see this.",
+    "linkPrivate": "Open the link to connect this Telegram to your Octadash account. Then press the button in the group again.",
+    "linkLabel": "Link my account",
+    "notAllowed": "Your role in Octadash is read-only. Ask an admin.",
+    "notYours": "Those emergencies are of products you don’t see in Octadash."
+  },
+  "chatLink": {
+    "pageTitle": "Link your chat account",
+    "problemTitle": "This link no longer works",
+    "expired": "Links from a chat work for 30 minutes. Press the button in the chat again to get a new one.",
+    "notMember": "You are not a member of the organization this chat belongs to. Sign in with the account that is.",
+    "signIn": "Sign in first.",
+    "title": "Link your {chat} account",
+    "intro": "The {chat} person “{name}” becomes you in {org}: their “I’m on it” and “Resolved” are yours, as if pressed in the panel.",
+    "signedInAs": "Signed in as {email}.",
+    "thenTake": "Then Octadash does what you pressed: you take the emergency.",
+    "thenResolve": "Then Octadash does what you pressed: the emergency closes as resolved.",
+    "onlyIfYou": "Only confirm if “{name}” in {chat} is you.",
+    "confirm": "Link my account",
+    "linked": "Linked. Go back to {chat}: the buttons now work for you. You can close this page.",
+    "linkedReadOnly": "Linked. Your role is read-only, so nothing was pressed. You can close this page.",
+    "linkedOver": "Linked. The emergency was already over. You can close this page.",
+    "linkedTook": "Linked, and you took {count, plural, one {the emergency} other {the # emergencies}}. You can close this page.",
+    "linkedClosed": "Linked, and {count, plural, one {the emergency is closed} other {the # emergencies are closed}}. You can close this page.",
+    "linkedNotYours": "Linked. That emergency is of a product you don’t see, so nothing was pressed. You can close this page."
   }
 }
