@@ -1,5 +1,5 @@
 import {
-  bucketStarts,
+  bucketTimes,
   compileLogQuery,
   countNewIssues,
   countSecurityMonitors,
@@ -299,7 +299,7 @@ export async function loadOverview(
       new Map<string, ProductUptimeHistory>(),
       failed,
     ),
-    safely(() => bucketStarts(clickhouse, scope, period.row), [] as Date[], failed),
+    Promise.resolve(bucketTimes(scope, period.row)),
     safely(() => trafficBreakdown(clickhouse, scope, 'product', ids.length), [], failed),
     safely(() => trafficBreakdown(clickhouse, previousScope, 'product', ids.length), [], failed),
     safely(() => trafficSeries(clickhouse, scope, period.chart), [], failed),
@@ -381,7 +381,11 @@ export async function loadOverview(
           )
         : null,
       costIds.length > 0
-        ? safely(() => loadCosts(orgId, costIds, { period: choice }, now), null, failed)
+        ? safely(
+            () => loadCosts(orgId, costIds, { period: choice }, now, { summary: true }),
+            null,
+            failed,
+          )
         : null,
       // This month's result, the Result page's number: revenue less fees, tax
       // and costs. Asked with the rest; shown only when Money or Costs answered.

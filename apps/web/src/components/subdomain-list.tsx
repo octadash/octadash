@@ -32,7 +32,10 @@ export function SubdomainList({
   canEdit,
   showOwner,
   labels,
+  action = setSubdomainsAction,
 }: {
+  /** What applies the choice; repositories use the same list. */
+  action?: typeof setSubdomainsAction
   rows: SubdomainRow[]
   products: { id: string; name: string }[]
   path: string
@@ -92,11 +95,7 @@ export function SubdomainList({
   )
   if (!canEdit) return table
   return (
-    <ActionForm
-      action={setSubdomainsAction}
-      className="flex flex-col gap-3"
-      doneMessage={labels.done}
-    >
+    <ActionForm action={action} className="flex flex-col gap-3" doneMessage={labels.done}>
       <input type="hidden" name="path" value={path} />
       {table}
       <div className="flex flex-wrap items-end gap-2">

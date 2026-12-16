@@ -19,7 +19,7 @@ produto recebe a regra dele (passo 2); nada é lido até o primeiro produto usar
 
    | Gateway | Chave                                                                                                                 |
    | ------- | --------------------------------------------------------------------------------------------------------------------- |
-   | Stripe  | Uma chave restrita (`rk_…`) com Somente leitura. Uma chave secreta (`sk_…`) é recusada, porque ela cobra e estorna.   |
+   | Stripe  | Uma chave restrita (`rk_…`) com Leitura em Charges, Disputes, Invoices, Subscriptions, Products e Balance. Uma chave secreta (`sk_…`) é recusada, porque ela cobra e estorna. |
    | Paddle  | Uma chave com Leitura em transações, assinaturas e produtos, e nada mais.                                             |
    | Asaas   | O Asaas não tem chave só de leitura. Crie uma só para o Octadash e apague no Asaas para cortar o acesso na hora.       |
    | RevenueCat | Uma chave secreta (v2) com Read only em Customer information e Project configuration, No access no resto.         |
@@ -121,6 +121,51 @@ assinatura lidos dela. Nada muda no gateway em nenhum dos dois casos.
   cobranças falham em 15 minutos, com pelo menos 10 cobranças. Dá para mudar nas
   regras de alerta do produto.
 - Clientes que pagaram e que **compraram de novo**, e a venda média.
+- **Cobranças com problema**, **Reembolsos e chargebacks**, **Conversão de
+  trial** e **Pagaram e não apareceram no produto** (abaixo).
+
+### Cobranças com problema
+
+Cobranças **vencidas** (passaram da data e não foram pagas: boleto, Pix,
+fatura) e **pendentes** (esperando o cliente ou o banco), qualquer que seja o
+período, até um ano atrás, com a vencida mais antiga. Cobranças **recusadas**
+no período, agrupadas pelo motivo que o gateway deu (saldo insuficiente, cartão
+vencido, recusada pelo banco...). Uma cobrança paga em outra tentativa é uma
+nova cobrança paga; a recusada continua na conta.
+
+### Reembolsos e chargebacks
+
+Pela data da cobrança, porque nem todo gateway diz quando o dinheiro voltou.
+**Reembolsos**: dinheiro devolvido, todo ou em parte, e quanto isso é do
+dinheiro pago. **Chargebacks**: o cliente contestou a cobrança no banco, no
+Stripe e no Asaas. **Abertos** (o banco está decidindo e segura o dinheiro),
+**perdidos** (voltou para o cliente) e **ganhos** (voltou para você), e quantos
+chargebacks por cobrança paga. Chargebacks abertos e perdidos saem da receita,
+como os reembolsos. No Stripe, a chave precisa de Leitura em Disputes para
+separar um do outro; uma chave sem isso conta toda cobrança contestada como
+aberta.
+
+### Conversão de trial
+
+Trials que terminaram no período e quantos viraram pagantes: a assinatura teve
+uma cobrança paga a partir de um dia antes do fim do trial (as lojas cobram até
+um dia antes). Quem cancelou durante o trial, ou cuja primeira cobrança nunca
+passou, não converteu. Também os trials iniciados no período e as assinaturas
+em trial agora. Vem do Stripe, Paddle e RevenueCat; o Asaas não tem trial.
+Assinaturas lidas antes de 16 de dezembro de 2026 mostram o trial quando o
+gateway mandar de novo ou a conta for lida de novo.
+
+### Pagaram e não apareceram no produto
+
+A conferência entre o gateway e o produto: clientes que pagaram pela primeira
+vez no período e que o produto não citou depois, sem nenhum evento,
+[custo ou chamada de IA](/pt/send-data/costs#custo-e-margem-por-cliente) com
+o `$customer` deles depois da cobrança. Um cliente que pagou e não consegue
+entrar aparece aqui, com a data da cobrança, o gateway e o id dela para
+procurar lá. Funciona para produtos que mandam `$customer` com o id do cliente
+no gateway (em qualquer evento, quando o cliente está logado); enquanto nenhum
+manda, o cartão diz como. Só contam primeiras cobranças (a renovação de quem
+parou de usar o produto não é isso) e só um dia depois da cobrança.
 
 ### Como o MRR mudou
 
@@ -155,9 +200,33 @@ Todo valor aparece na moeda da organização (**Configurações do Octadash** >
 **Geral**); outras moedas são convertidas pela cotação do dia. A margem, contra
 quanto o produto custa, fica em [Custos](/pt/use/costs).
 
+## Sinais entre áreas
+
+Dois sinais leem Dinheiro junto com outra área. Os dois são sinais (aparecem
+na faixa e na linha do tempo, e só chegam a um canal se você mandar em
+**Regras de alerta**), e os dois dizem o que pode estar acontecendo, nunca o
+que está.
+
+- **Visitas sem cobrança**: nenhuma cobrança em um produto nas últimas 12
+  horas, nem uma que falhou, enquanto as visualizações mantiveram pelo menos
+  70% das mesmas horas dos 7 dias anteriores, e eram esperadas pelo menos 5
+  cobranças nelas. Pessoas chegam e ninguém alcança o gateway: o checkout, o
+  botão dele ou a conexão do gateway pode estar quebrado. Cobranças que falham
+  têm a própria emergência, **Pagamentos falhando**. Renovações também contam
+  como cobrança. Lido a cada hora; termina com a próxima cobrança.
+- **Cancelamentos depois de erros**: pelo menos 3 assinaturas pagas de um
+  produto terminaram nos últimos 7 dias por escolha do cliente, pelo menos
+  metade delas era de clientes atingidos pelos erros do produto nas 4 semanas
+  anteriores, e isso é pelo menos o dobro da parte dos clientes pagantes
+  atingidos. Mostra os erros que mais atingiram quem saiu. Precisa que os
+  erros digam o cliente com a tag `customer`, o mesmo id que o gateway usa (veja
+  [Clientes](/pt/use/customers)). Lido uma vez por dia.
+
 ## Pergunte à sua IA
 
 Com um token que lê Dinheiro, o [servidor MCP](/pt/use/mcp) responde `money`:
 os mesmos totais de um período contra o anterior, por produto, com os últimos
 pagamentos, e `mrrMovements`: como o MRR mudou, com os cancelamentos divididos em
-`churnVoluntary` e `churnInvoluntary`.
+`churnVoluntary` e `churnInvoluntary`. `problems` (vencidas, pendentes,
+recusadas por motivo), `refunds`, `chargebacks`, `trials` e `paidNotSeen` batem
+com os cartões acima.

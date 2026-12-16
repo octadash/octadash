@@ -7,12 +7,13 @@ import {
 } from '@octadash/core'
 import type { S3Config } from '@octadash/storage'
 import { formatBytes } from './backup/plan'
-import { BackupError, createBackup, listBackups, restoreBackup } from './backup/run'
+import { BackupError, createBackup, listBackups, restoreBackup, verifyBackup } from './backup/run'
 
 /**
  * Backups from the Octadash image, the same on Docker Compose and Coolify:
  *
- *   octadash backup                  Postgres, ClickHouse and the files, now
+ *   octadash backup [--verify]       Postgres, ClickHouse and the files, now (then checks it)
+ *   octadash verify [latest|<id>]    checks a backup reads back, without touching the data
  *   octadash backups                 the backups there are
  *   octadash restore latest|<id>     replaces this install's data (stop the roles first)
  *
@@ -24,7 +25,9 @@ const which = rest.find((arg) => !arg.startsWith('--'))
 
 const say = (line: string) => process.stdout.write(`${line}\n`)
 const usage = `Octadash ${OCTADASH_VERSION}
-  octadash backup                 back up Postgres, ClickHouse and the files now
+  octadash backup [--verify]      back up Postgres, ClickHouse and the files now
+                                  (--verify checks it reads back right after)
+  octadash verify [latest|<id>]   check a backup reads back, without touching the data
   octadash backups                list the backups
   octadash restore latest|<id>    replace this install's data with a backup
                                   (stop web, ingest and worker first; --force skips the check)`
@@ -71,7 +74,10 @@ function settings() {
 
 try {
   if (command === 'backup') {
-    await createBackup(settings())
+    const manifest = await createBackup(settings())
+    if (rest.includes('--verify')) await verifyBackup(settings(), manifest.id)
+  } else if (command === 'verify') {
+    await verifyBackup(settings(), which ?? 'latest')
   } else if (command === 'backups') {
     const backups = await listBackups(settings())
     if (backups.length === 0) say('No backups yet. Make one with: octadash backup')

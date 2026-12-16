@@ -18,6 +18,10 @@ product's margin. Octadash never pays anything.
    really charged and to count what no app reports. It needs a read key from
    the provider, below.
 
+When [Explain with AI](/use/ai-explain) is on, its calls show among the AI
+calls of the emergency's product as Octadash's own (operation
+`explain_emergency`), priced the same way.
+
 ## Connect a cost
 
 An account belongs to the organization and serves as many products as you
@@ -130,6 +134,13 @@ ends. Once the bill has the day, the bill is the total and the calls only show
 which product and model spent it, so nothing counts twice. Per provider, they
 show as **AI calls your apps report**. See [AI calls](/send-data/ai).
 
+Below it, **AI calls in detail** takes the same calls apart in tabs: cost by
+feature, person, conversation, agent, customer and kind of output; speed per
+model (answer time, first token, tokens a second, cache, reasoning, rate
+limits, answers by another model); and the tools agents called. A tab whose
+information no app sends says what to send. See [Who and what made each
+call](/send-data/ai#who-and-what).
+
 Amounts are never rounded to whole units: R$ 7,90 shows as R$ 7,90, and less
 than a cent shows the digits it needs (US$ 0.0003).
 
@@ -166,7 +177,20 @@ Costs lists each customer with its revenue, the cost the apps reported for
 it, the profit and the margin, the least profitable first (the first 100).
 The revenue is the payment gateway's customer with the same id, so send that
 id. Bills and fixed costs are not split by customer. See [Cost and margin per
-customer](/send-data/costs#cost-and-margin-per-customer).
+customer](/send-data/costs#cost-and-margin-per-customer). Each customer opens its page
+in [Customers](/use/customers), with its events and errors too.
+
+## AI cost against revenue
+
+The signal **AI cost growing faster than revenue** compares, once a day, each
+product's AI calls of the last 7 whole days (what the apps reported, in US
+dollars) with the weekly average of the 4 weeks before, and its revenue
+([Money](/use/money), less refunds, in your currency) the same way. It opens
+when AI cost is 50% or more over its usual week, at least US$ 10, and revenue
+grew less than half as much, or fell. Only products with both AI cost and
+revenue in those 4 weeks are judged. It says margins may be shrinking and
+shows AI's share of the week's revenue; the model or feature behind it is in
+the AI calls above. Change the numbers, or turn it off, in **Alert rules**.
 
 ## Ask your AI
 

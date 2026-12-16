@@ -23,6 +23,7 @@ import {
   isOrgManager,
   isOrgOwner,
   isTimeZone,
+  listBackupRuns,
   listChannels,
   listConnectionProjects,
   listConnections,
@@ -67,6 +68,7 @@ import {
 import { usageMonth } from '@octadash/queue'
 import { placesNeeded } from '@octadash/uptime/probe'
 import { z } from 'zod'
+import { runResult } from '@/lib/backups'
 import { parseAmount } from '@/lib/costs'
 import { digitsOf } from '@/lib/money'
 import { dayIn, isDay } from '@/lib/period'
@@ -203,10 +205,14 @@ const PANEL_PAGES = {
     'App Store Connect: Connect App Store Connect with the Issuer ID, the Key ID and the .p8 file of a Team key with the Admin role (Users and Access, Integrations, App Store Connect API). Then app_store lists the apps and set_store_app_product gives each one its product.',
   google_play_keys:
     'Google Play: Connect Google Play with the JSON key file of a read-only service account (invited in Play Console › Users and permissions with "View app information and download bulk reports") and the Cloud Storage URI of the reports bucket (Play Console › Download reports › Statistics). Then google_play lists the apps and set_play_app_product gives each one its product.',
+  search_console_keys:
+    'Google Search Console: Connect Search Console with the JSON key file of a service account added as a user (Restricted is enough) of each site in Search Console › Settings › Users and permissions, with the Google Search Console API on in its Google Cloud project. Then search_console lists the sites and set_search_site_product gives each one its product.',
   integrations:
-    'Integrations: every cost and money account of the organization, its state and the products that use it, and Connect account; the hosting platforms (Connect Coolify, its token); and the App Store Connect and Google Play accounts.',
+    'Integrations: every cost and money account of the organization, its state and the products that use it, and Connect account; the hosting platforms (Connect Coolify, its token); the App Store Connect and Google Play accounts; and the Search Console accounts.',
   source_maps:
     'Errors, source maps: the variables for the build and the token it uploads with (shown once).',
+  ai_key:
+    'AI (owners and admins): connect OpenAI, Anthropic or OpenRouter with a key of the organization, used to explain emergencies; turn Explain on or off. ai_settings shows its state, set_ai_settings turns it on or off.',
   sso: "Single sign-on (owners and admins): set up, change or turn off the organization's OpenID Connect identity provider (issuer, client ID and secret, email domains, role for new people). It creates accounts, so only a person does it; sso shows its state and the DNS record, verify_sso_domains checks it.",
 } as const
 
@@ -425,7 +431,9 @@ export const ACCOUNT_TOOLS: Tool[] = [
           integrations: '/settings/integrations',
           app_store_keys: '/settings/integrations',
           google_play_keys: '/settings/integrations',
+          search_console_keys: '/settings/integrations',
           sso: '/settings/sso',
+          ai_key: '/settings/ai',
         }[which]
       }
       return { url: page(path), what: PANEL_PAGES[which] }
@@ -534,7 +542,7 @@ export const ACCOUNT_TOOLS: Tool[] = [
     needs: [['sources', 'read']],
     title: 'Ingest usage and limits',
     description:
-      "What the ingest took for the organization in a month (UTC) and what it refused with 429: items over a source's rate limit and over the monthly quota, overall and per source, with each source's rate limit and the install's default, as Settings, Usage and limits shows. update_source changes a source's rate; set_item_quota the quota.",
+      "What the ingest took for the organization in a month (UTC) and what it refused with 429: items over a source's rate limit and over the monthly quota, overall and per source, plus the requests refused as invalid (400 or 413, invalidRequests), with each source's rate limit and the install's default, as Settings, Usage and limits shows. update_source changes a source's rate; set_item_quota the quota.",
     input: z.object({
       month: z
         .string()
@@ -558,6 +566,7 @@ export const ACCOUNT_TOOLS: Tool[] = [
         monthlyQuota: quota,
         refused: { overRate: usage.refused.rate_limited, overQuota: usage.refused.over_quota },
         leftOutByRules: usage.leftOut,
+        invalidRequests: usage.invalid,
         defaultRateLimit: usage.defaultRate,
         sources: sources.map((source) => {
           const counts = usage.bySource[source.id]
@@ -567,6 +576,7 @@ export const ACCOUNT_TOOLS: Tool[] = [
             items: counts?.items ?? 0,
             refused: { overRate: counts?.rate_limited ?? 0, overQuota: counts?.over_quota ?? 0 },
             leftOutByRules: { dropped: counts?.dropped ?? 0, sampled: counts?.sampled ?? 0 },
+            invalidRequests: counts?.invalid ?? 0,
             rateLimit: source.rate_limit,
             rules: source.ingest_rules,
           }
@@ -608,6 +618,38 @@ export const ACCOUNT_TOOLS: Tool[] = [
         status: watcher.watcher_status === 'unknown' ? 'waiting' : watcher.watcher_status,
         lastPingAt: watcher.watcher_checked_at?.toISOString() ?? null,
         ...(watcher.watcher_status === 'failing' ? { error: watcher.watcher_error } : {}),
+      }
+    },
+  },
+  {
+    name: 'backups',
+    needs: [],
+    title: 'Backups',
+    description:
+      'The backups (octadash backup) and checks (octadash verify) this install ran, newest first, as Settings, File storage, Backups shows: kind, backup id, when it started and finished, result (ok, failed, running, or stopped when it never finished), the sizes of a backup (Postgres and ClickHouse bytes, files) and what a check read back (tables), and the error of one that failed. Owners only. The commands run on the server, not from here.',
+    input: z.object({}),
+    async run(_input, { orgId, userId }) {
+      const { db } = services()
+      if (!(await isOrgOwner(db, orgId, userId))) throw new Error('Only an owner sees the backups.')
+      const runs = await listBackupRuns(db, 20)
+      const now = Date.now()
+      return {
+        runs: runs.map((r) => ({
+          kind: r.kind,
+          backup: r.backupId,
+          started: r.startedAt.toISOString(),
+          finished: r.finishedAt?.toISOString() ?? null,
+          result: runResult(r, now),
+          detail: r.detail,
+          ...(r.error ? { error: r.error } : {}),
+          version: r.version,
+        })),
+        ...(runs.length === 0
+          ? {
+              setup:
+                'No backup recorded yet. Run "octadash backup --verify" every night on the worker: https://docs.octadash.com/self-hosting/backups',
+            }
+          : {}),
       }
     },
   },

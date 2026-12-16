@@ -9,8 +9,10 @@ import {
   trafficBreakdown,
   trafficDistinct,
   trafficEngagement,
+  trafficLists,
   trafficSeries,
   trafficSummary,
+  trafficTotalsAndSeries,
 } from './traffic'
 
 const url = process.env.CLICKHOUSE_URL
@@ -107,6 +109,14 @@ describe.skipIf(!url)('imported traffic (needs CLICKHOUSE_URL)', () => {
     const pages = await trafficBreakdown(client, scope, 'page', { search: 'o' })
     expect(pages.map((r) => r.value)).toEqual(['/old', '/blog'])
     expect(await trafficDistinct(client, scope, 'page')).toBe(4)
+
+    // The Traffic page reads the same numbers in fewer queries.
+    const both = await trafficTotalsAndSeries(client, scope, 'day')
+    expect(both.summary).toEqual({ pageviews: 48, visitors: 20, bots: 0 })
+    expect(both.series.map((p) => p.pageviews)).toEqual([25, 20, 0, 0, 3, 0, 0])
+    const lists = await trafficLists(client, scope, { source: 10, page: 10 })
+    expect(lists.source?.rows).toEqual(sources)
+    expect(lists.page?.total).toBe(4)
 
     // Filtered by source, the export has nothing to give: only Octadash's own visits.
     const filtered = {

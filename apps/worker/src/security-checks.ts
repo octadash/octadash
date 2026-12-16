@@ -272,6 +272,7 @@ export const TLS_CHECKS = [
   'tls_key',
   'tls_self_signed',
   'tls_chain',
+  'tls_revoked',
 ] as const
 
 /** Certificate errors that mean "no authority vouches for it". */
@@ -291,7 +292,7 @@ const EC_MIN_BITS = 224
 /**
  * What a server's TLS says: old versions it still accepts, ciphers that hide
  * nothing or keep no forward secrecy, a short key, a certificate no authority
- * signed or sent without its chain. Each part is judged only when the
+ * signed or sent without its chain, or one its authority revoked. Each part is judged only when the
  * handshake that reads it could run. An expired certificate or one for
  * another name is left to the uptime check, which already fails on it.
  */
@@ -324,6 +325,14 @@ export function tlsFindings(report: TlsReport, asset: string, monitorId: string 
   const error = report.authorizationError
   add('tls_self_signed', 'high', error !== null && SELF_SIGNED.has(error), { error })
   add('tls_chain', 'high', error !== null && INCOMPLETE_CHAIN.has(error), { error })
+  // Judged only when the authority's list or responder answered with a signature that checks.
+  const revocation = report.revocation
+  if (revocation)
+    add('tls_revoked', 'critical', revocation.revoked, {
+      source: revocation.source,
+      revokedAt: revocation.revokedAt,
+      reason: revocation.reason,
+    })
   return run
 }
 

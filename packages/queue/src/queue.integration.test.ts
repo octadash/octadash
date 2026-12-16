@@ -204,9 +204,10 @@ describe.skipIf(!url)('ingest usage (needs VALKEY_URL)', () => {
       items: 17,
       refused: { rate_limited: 3, over_quota: 1 },
       leftOut: { dropped: 0, sampled: 0 },
+      invalid: 0,
       bySource: {
-        'src-a': { items: 15, rate_limited: 3, over_quota: 0, dropped: 0, sampled: 0 },
-        'src-b': { items: 0, rate_limited: 0, over_quota: 1, dropped: 0, sampled: 0 },
+        'src-a': { items: 15, rate_limited: 3, over_quota: 0, dropped: 0, sampled: 0, invalid: 0 },
+        'src-b': { items: 0, rate_limited: 0, over_quota: 1, dropped: 0, sampled: 0, invalid: 0 },
       },
     })
     expect((await usage.read(org, '2026-11')).items).toBe(7)

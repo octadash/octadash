@@ -187,6 +187,7 @@ export async function IncidentsView({
     )
 
   const te = await getTranslations('emergency')
+  const tp = await getTranslations('postmortem')
   const listed = data.rows.slice(0, LIST_UP_TO)
 
   return (
@@ -244,6 +245,7 @@ export async function IncidentsView({
                 <TableHead>{t('columns.level')}</TableHead>
                 <TableHead>{t('columns.tookIt')}</TableHead>
                 <TableHead className="text-right">{t('columns.lasted')}</TableHead>
+                <TableHead>{t('columns.postmortem')}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -288,6 +290,18 @@ export async function IncidentsView({
                     </TableCell>
                     <TableCell className="text-right whitespace-nowrap tabular-nums">
                       {lasted === null ? t('stillOpen') : span(lasted)}
+                    </TableCell>
+                    <TableCell>
+                      {row.postmortem && product ? (
+                        <Link
+                          href={`/p/${product.slug}/emergencies/${row.id}/postmortem`}
+                          className="text-brand underline underline-offset-2"
+                        >
+                          {tp(`status.${row.postmortem}`)}
+                        </Link>
+                      ) : (
+                        <span className="text-muted-foreground">–</span>
+                      )}
                     </TableCell>
                   </TableRow>
                 )

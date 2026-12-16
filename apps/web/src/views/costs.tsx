@@ -18,6 +18,7 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import { type CostsState, costsHref, daysBetween } from '@/lib/costs'
+import { customerHref } from '@/lib/customers'
 import { digitsOf, formatMoney, pointsBetween } from '@/lib/money'
 import { dayIn, percentChange } from '@/lib/period'
 import { cn } from '@/lib/utils'
@@ -27,6 +28,7 @@ import { APP_CALLS, APP_USAGE, EXPENSES, loadCosts } from '@/server/costs'
 import { canManage, requireOrg } from '@/server/session'
 import { AreaProductsPage } from './area-start'
 import { AccountProducts, CostsStartView } from './area-start-accounts'
+import { AiDetailCard } from './costs-ai-detail'
 import { formatDays, PeriodNav } from './period-nav'
 import { UsagePricesCard } from './usage-prices'
 /**
@@ -657,6 +659,8 @@ export async function CostsView({
         </Card>
       )}
 
+      {data.aiCalls.calls > 0 && <AiDetailCard detail={data.aiCalls.detail} several={several} />}
+
       {data.usage.events > 0 && (
         <Card className="min-w-0">
           <CardHeader className="flex flex-wrap items-baseline justify-between gap-2">
@@ -886,7 +890,12 @@ export async function CostsView({
                     )}
                     <TableCell>
                       <span className="flex flex-col">
-                        <span className="font-medium">{row.name ?? row.id}</span>
+                        <Link
+                          href={customerHref(row.product.slug, row.id)}
+                          className="font-medium hover:underline"
+                        >
+                          {row.name ?? row.id}
+                        </Link>
                         {row.name && (
                           <span className="text-xs text-muted-foreground">{row.id}</span>
                         )}

@@ -15,16 +15,14 @@ import {
   onlineNow,
   type TrafficDimension,
   type TrafficFilter,
+  type TrafficList,
   type TrafficPoint,
-  type TrafficRow,
   type TrafficScope,
   type TrafficSummary,
-  trafficBreakdown,
-  trafficDistinct,
   trafficEngagement,
+  trafficLists,
   trafficReturning,
-  trafficSeries,
-  trafficSummary,
+  trafficTotalsAndSeries,
   usageEvents,
 } from '@octadash/db'
 import type { PeriodChoice } from '@/lib/period'
@@ -60,12 +58,6 @@ export interface RevenuePerVisitor {
   /** Minor units of `currency` per visitor, not rounded. */
   value: number
   currency: string
-}
-
-export interface TrafficList {
-  rows: TrafficRow[]
-  /** Different values in the period: "184 sources". */
-  total: number
 }
 
 /** A goal with how many reached it in the period, with the page's filters. */
@@ -200,15 +192,14 @@ export async function loadTraffic(
     ...Object.values(TRAFFIC_CARDS).flat(),
   ]
 
+  const none = { summary: empty, series: [] }
   const [
-    summary,
-    before,
+    current,
+    previous,
     engaged,
     engagedBefore,
     returning,
     returningBefore,
-    series,
-    previousSeries,
     online,
     lists,
     money,
@@ -216,35 +207,31 @@ export async function loadTraffic(
     events,
     importedByProduct,
   ] = await Promise.all([
-    safe(() => trafficSummary(clickhouse, scope), empty),
-    safe(() => trafficSummary(clickhouse, previousScope), empty),
+    safe(() => trafficTotalsAndSeries(clickhouse, scope, period.bucket), none),
+    safe(() => trafficTotalsAndSeries(clickhouse, previousScope, period.bucket), none),
     safe(() => trafficEngagement(clickhouse, scope), still),
     safe(() => trafficEngagement(clickhouse, previousScope), still),
     safe(() => trafficReturning(clickhouse, scope, counting), null),
     safe(() => trafficReturning(clickhouse, previousScope, counting), null),
-    safe(() => trafficSeries(clickhouse, scope, period.bucket), []),
-    safe(() => trafficSeries(clickhouse, previousScope, period.bucket), []),
     safe(() => onlineNow(clickhouse, scope, now), 0),
-    Promise.all(
-      dimensions.map(async (dimension) => {
-        const [rows, total] = await Promise.all([
-          safe(
-            () =>
-              trafficBreakdown(clickhouse, scope, dimension, {
-                limit:
-                  dimension === 'product'
-                    ? projects.length
-                    : dimension === 'origin'
-                      ? sources.length
-                      : LIST_ROWS,
-                byProduct: several,
-              }),
-            [],
+    safe(
+      () =>
+        trafficLists(
+          clickhouse,
+          scope,
+          Object.fromEntries(
+            dimensions.map((dimension) => [
+              dimension,
+              dimension === 'product'
+                ? projects.length
+                : dimension === 'origin'
+                  ? sources.length
+                  : LIST_ROWS,
+            ]),
           ),
-          safe(() => trafficDistinct(clickhouse, scope, dimension, several), 0),
-        ])
-        return [dimension, { rows, total }] as const
-      }),
+          several,
+        ),
+      {},
     ),
     moneyWork,
     safe(() => goalConversions(clickhouse, scope, allGoals), new Map<string, GoalCount>()),
@@ -272,16 +259,15 @@ export async function loadTraffic(
     bounce: e.visits > 0 ? e.bounces / e.visits : null,
     timeOnPage: e.timedViews > 0 ? e.viewMs / e.timedViews / 1000 : null,
   })
-  const productRows = lists.find(([d]) => d === 'product')?.[1].rows ?? []
+  const productRows = lists.product?.rows ?? []
   const visitorsOf = (projectId: string) =>
-    (several ? (productRows.find((r) => r.value === projectId)?.visitors ?? 0) : summary.visitors) -
-    (importedByProduct.get(projectId)?.visitors ?? 0)
+    (several
+      ? (productRows.find((r) => r.value === projectId)?.visitors ?? 0)
+      : current.summary.visitors) - (importedByProduct.get(projectId)?.visitors ?? 0)
   const moneyVisitors = several
     ? productRows.filter((r) => moneyIds.includes(r.value)).reduce((n, r) => n + r.visitors, 0)
-    : summary.visitors
-  const sending = new Set(
-    (lists.find(([d]) => d === 'product')?.[1].rows ?? []).map((r) => r.value),
-  )
+    : current.summary.visitors
+  const sending = new Set(productRows.map((r) => r.value))
   const without = several
     ? projects.filter(
         (p) =>
@@ -298,10 +284,14 @@ export async function loadTraffic(
     without,
     sources,
     counting: counting.length,
-    totals: { ...summary, returning: share(returning), ...engagement(engaged) },
-    previous: { ...before, returning: share(returningBefore), ...engagement(engagedBefore) },
-    series,
-    previousSeries,
+    totals: { ...current.summary, returning: share(returning), ...engagement(engaged) },
+    previous: {
+      ...previous.summary,
+      returning: share(returningBefore),
+      ...engagement(engagedBefore),
+    },
+    series: current.series,
+    previousSeries: previous.series,
     online,
     revenuePerVisitor:
       moneyIds.length === 0
@@ -311,7 +301,7 @@ export async function loadTraffic(
           : money && moneyVisitors > 0
             ? { value: money.totals.revenue / moneyVisitors, currency: money.currency }
             : null,
-    lists: Object.fromEntries(lists),
+    lists,
     goals: allGoals
       .filter((g) => keep(g.projectId))
       .map((g) => {

@@ -6,6 +6,17 @@ import type { FindingSeverity, FindingState } from './schema'
 
 export type { FindingSeverity, FindingState } from './schema'
 
+/**
+ * Where findings live: Security's and SEO's have the same shape and life, in
+ * tables of their own so each area lists, alerts and sets aside its own.
+ */
+export type FindingArea = 'security' | 'seo'
+// Both tables have the same columns; the cast keeps Kysely's types on one of them.
+const findingTable = (area: FindingArea) =>
+  (area === 'seo' ? 'seo_finding' : 'security_finding') as 'security_finding'
+const runTable = (area: FindingArea) =>
+  (area === 'seo' ? 'seo_run' : 'security_run') as 'security_run'
+
 /** What one run of a check saw on one asset. */
 export interface FindingSeen {
   check: string
@@ -33,14 +44,16 @@ export async function recordFindings(
     ran: { check: string; asset: string }[]
     found: FindingSeen[]
   },
+  area: FindingArea = 'security',
 ): Promise<{ check: string; asset: string; state: FindingState }[]> {
+  const table = findingTable(area)
   const changed: { check: string; asset: string; state: FindingState }[] = []
   await db.transaction().execute(async (tx) => {
     if (run.assets.length === 0) {
-      await tx.deleteFrom('security_finding').where('project_id', '=', run.projectId).execute()
+      await tx.deleteFrom(table).where('project_id', '=', run.projectId).execute()
     } else {
       await tx
-        .deleteFrom('security_finding')
+        .deleteFrom(table)
         .where('project_id', '=', run.projectId)
         .where('asset', 'not in', run.assets)
         .execute()
@@ -48,7 +61,7 @@ export async function recordFindings(
     const before = new Map(
       (
         await tx
-          .selectFrom('security_finding')
+          .selectFrom(table)
           .select(['check', 'asset', 'state'])
           .where('project_id', '=', run.projectId)
           .execute()
@@ -61,7 +74,7 @@ export async function recordFindings(
         changed.push({ check: f.check, asset: f.asset, state: 'reopened' })
       const detail = JSON.stringify(f.detail ?? {})
       await tx
-        .insertInto('security_finding')
+        .insertInto(table)
         .values({
           id: uuidv7(),
           org_id: run.orgId,
@@ -80,7 +93,7 @@ export async function recordFindings(
             severity: f.severity,
             detail,
             last_seen_at: run.at,
-            state: sql<FindingState>`case when security_finding.state = 'resolved' then 'reopened' else security_finding.state end`,
+            state: sql<FindingState>`case when ${sql.ref(`${table}.state`)} = 'resolved' then 'reopened' else ${sql.ref(`${table}.state`)} end`,
             resolved_at: null,
             updated_at: run.at,
           }),
@@ -94,7 +107,7 @@ export async function recordFindings(
     for (const r of gone) goneByCheck.set(r.check, [...(goneByCheck.get(r.check) ?? []), r.asset])
     for (const [check, assets] of goneByCheck) {
       await tx
-        .updateTable('security_finding')
+        .updateTable(table)
         .set({ state: 'resolved', resolved_at: run.at, updated_at: run.at })
         .where('project_id', '=', run.projectId)
         .where('check', '=', check)
@@ -134,10 +147,11 @@ export async function listFindings(
   orgId: string,
   projectIds: string[] | null,
   states: FindingState[] = ['open', 'reopened', 'accepted'],
+  area: FindingArea = 'security',
 ): Promise<Finding[]> {
   if (projectIds?.length === 0 || states.length === 0) return []
   let query = db
-    .selectFrom('security_finding')
+    .selectFrom(findingTable(area))
     .selectAll()
     .where('org_id', '=', orgId)
     .where('state', 'in', states)
@@ -170,6 +184,7 @@ export async function setFindingAccepted(
   orgId: string,
   findingId: string,
   change: { accepted: boolean; reason?: string | null; userId?: string | null },
+  area: FindingArea = 'security',
 ): Promise<boolean> {
   if (!/^[0-9a-f-]{36}$/i.test(findingId)) return false
   const reason = change.reason?.trim() || null
@@ -177,7 +192,7 @@ export async function setFindingAccepted(
   if (reason && reason.length > 1000) throw new Error('A reason has at most 1000 characters.')
   const at = new Date()
   const result = await db
-    .updateTable('security_finding')
+    .updateTable(findingTable(area))
     .set(
       change.accepted
         ? {
@@ -195,7 +210,9 @@ export async function setFindingAccepted(
     .executeTakeFirst()
   if (!result) return false
   // An accepted risk no longer keeps its incident open.
-  if (change.accepted)
+  if (change.accepted && area === 'seo')
+    await syncSeoIncident(db, { orgId, projectId: result.project_id, at, fresh: [] })
+  else if (change.accepted)
     await syncSecurityIncidents(db, { orgId, projectId: result.project_id, at, fresh: [] })
   return true
 }
@@ -207,10 +224,21 @@ const RUN_EVERY_MS = 23 * 60 * 60_000
  * Products due for their security checks, the never checked first, at most
  * `limit`: only products with a site or API monitor running.
  */
-export async function productsDueForSecurity(db: Db, at: Date, limit: number) {
+export async function productsDueForSecurity(
+  db: Db,
+  at: Date,
+  limit: number,
+  area: FindingArea = 'security',
+) {
+  // SEO reads pages only; Security also reads APIs.
+  const kinds: ('site' | 'health')[] = area === 'seo' ? ['site'] : ['site', 'health']
   return db
     .selectFrom('project')
-    .leftJoin('security_run', 'security_run.project_id', 'project.id')
+    .leftJoin(
+      `${runTable(area)} as security_run` as 'security_run',
+      'security_run.project_id',
+      'project.id',
+    )
     .select(['project.id', 'project.org_id'])
     .where((eb) =>
       eb.exists(
@@ -219,7 +247,7 @@ export async function productsDueForSecurity(db: Db, at: Date, limit: number) {
           .select('monitor.id')
           .whereRef('monitor.project_id', '=', 'project.id')
           .where('monitor.paused', '=', false)
-          .where('monitor.kind', 'in', ['site', 'health']),
+          .where('monitor.kind', 'in', kinds),
       ),
     )
     .where((eb) =>
@@ -234,19 +262,28 @@ export async function productsDueForSecurity(db: Db, at: Date, limit: number) {
 }
 
 /** Notes that a product's checks ran. */
-export async function markSecurityRun(db: Db, projectId: string, at: Date) {
+export async function markSecurityRun(
+  db: Db,
+  projectId: string,
+  at: Date,
+  area: FindingArea = 'security',
+) {
   await db
-    .insertInto('security_run')
+    .insertInto(runTable(area))
     .values({ project_id: projectId, checked_at: at })
     .onConflict((oc) => oc.column('project_id').doUpdateSet({ checked_at: at }))
     .execute()
 }
 
 /** When each product's checks last ran, for the screen ("checked 3 hours ago"). */
-export async function lastSecurityRuns(db: Db, projectIds: string[]) {
+export async function lastSecurityRuns(
+  db: Db,
+  projectIds: string[],
+  area: FindingArea = 'security',
+) {
   if (projectIds.length === 0) return new Map<string, Date>()
   const rows = await db
-    .selectFrom('security_run')
+    .selectFrom(runTable(area))
     .select(['project_id', 'checked_at'])
     .where('project_id', 'in', projectIds)
     .execute()
@@ -258,6 +295,7 @@ export async function countSecurityMonitors(
   db: Db,
   orgId: string,
   projectIds: string[] | null,
+  area: FindingArea = 'security',
 ): Promise<number> {
   if (projectIds?.length === 0) return 0
   let query = db
@@ -265,7 +303,7 @@ export async function countSecurityMonitors(
     .select((eb) => eb.fn.countAll<string>().as('n'))
     .where('org_id', '=', orgId)
     .where('paused', '=', false)
-    .where('kind', 'in', ['site', 'health'])
+    .where('kind', 'in', area === 'seo' ? ['site'] : ['site', 'health'])
   if (projectIds) query = query.where('project_id', 'in', projectIds)
   const row = await query.executeTakeFirst()
   return Number(row?.n ?? 0)
@@ -366,4 +404,128 @@ function incidentData(severity: FindingSeverity, findings: IncidentFinding[]) {
     checks: [...new Set(findings.map((f) => f.check))],
     findings: findings.map((f) => ({ check: f.check, asset: f.asset })),
   }
+}
+
+export interface SevereFinding {
+  id: string
+  orgId: string
+  projectId: string
+  check: string
+  asset: string
+  severity: FindingSeverity
+  firstSeenAt: Date
+  /** When the product's oldest site or health monitor was made: its checks ran since. */
+  checkedSince: Date | null
+}
+
+/**
+ * Critical and high findings still open that were first seen since a moment,
+ * every organization: what "Deploy and a new security finding" looks at.
+ */
+export async function newSevereFindings(db: Db, since: Date): Promise<SevereFinding[]> {
+  const rows = await db
+    .selectFrom('security_finding as f')
+    .select([
+      'f.id',
+      'f.org_id',
+      'f.project_id',
+      'f.check',
+      'f.asset',
+      'f.severity',
+      'f.first_seen_at',
+      (eb) =>
+        eb
+          .selectFrom('monitor as m')
+          .select((m) => m.fn.min('m.created_at').as('at'))
+          .whereRef('m.project_id', '=', 'f.project_id')
+          .where('m.kind', 'in', ['site', 'health'])
+          .as('checked_since'),
+    ])
+    .where('f.severity', 'in', ['critical', 'high'])
+    .where('f.state', 'in', ['open', 'reopened'])
+    .where('f.first_seen_at', '>=', since)
+    .orderBy('f.first_seen_at')
+    .execute()
+  return rows.map((r) => ({
+    id: r.id,
+    orgId: r.org_id,
+    projectId: r.project_id,
+    check: r.check,
+    asset: r.asset,
+    severity: r.severity,
+    firstSeenAt: r.first_seen_at,
+    checkedSince: r.checked_since ? new Date(r.checked_since as unknown as string) : null,
+  }))
+}
+
+/** How many of these findings are still open (not fixed, not accepted). */
+export async function countOpenFindings(db: Db, ids: string[]): Promise<number> {
+  if (ids.length === 0) return 0
+  const row = await db
+    .selectFrom('security_finding')
+    .select((eb) => eb.fn.countAll<string>().as('n'))
+    .where('id', 'in', ids)
+    .where('state', 'in', ['open', 'reopened'])
+    .executeTakeFirst()
+  return Number(row?.n ?? 0)
+}
+
+/** The dedupe key of a product's site that search engines are told to stay out of. */
+export const seoKey = (projectId: string) => `seo:${projectId}:blocked`
+
+/**
+ * Keeps a product's `seo_blocked` incident in step with its critical SEO
+ * findings (robots.txt shuts everything, the home page says noindex, robots.txt
+ * fails): it opens when one appears or comes back, names each while open, and
+ * ends once none is still open (fixed or set aside). Returns true when it
+ * opened, changed or ended.
+ */
+export async function syncSeoIncident(
+  db: Db,
+  input: { orgId: string; projectId: string; at: Date; fresh: IncidentFinding[] },
+): Promise<boolean> {
+  const active = await db
+    .selectFrom('seo_finding')
+    .select(['check', 'asset'])
+    .where('project_id', '=', input.projectId)
+    .where('severity', '=', 'critical')
+    .where('state', 'in', ['open', 'reopened'])
+    .execute()
+  const still = new Set(active.map((f) => `${f.check}\n${f.asset}`))
+  const key = seoKey(input.projectId)
+  const current = await db
+    .selectFrom('incident')
+    .select(['id', 'data'])
+    .where('dedupe_key', '=', key)
+    .where('resolved_at', 'is', null)
+    .executeTakeFirst()
+  const fresh = input.fresh.filter((f) => still.has(`${f.check}\n${f.asset}`))
+  const data = (findings: IncidentFinding[]) => ({
+    count: findings.length,
+    checks: [...new Set(findings.map((f) => f.check))],
+    findings: findings.map((f) => ({ check: f.check, asset: f.asset })),
+  })
+  if (!current) {
+    if (fresh.length === 0) return false
+    return !!(await openIncident(db, {
+      orgId: input.orgId,
+      projectId: input.projectId,
+      kind: 'seo_blocked',
+      dedupeKey: key,
+      data: data(fresh),
+      at: input.at,
+    }))
+  }
+  const before = (current.data as { findings?: IncidentFinding[] }).findings ?? []
+  const named = before.filter((f) => still.has(`${f.check}\n${f.asset}`))
+  const seen = new Set(named.map((f) => `${f.check}\n${f.asset}`))
+  const findings = [...named, ...fresh.filter((f) => !seen.has(`${f.check}\n${f.asset}`))]
+  if (findings.length === 0) return !!(await resolveIncident(db, key, input.at))
+  if (JSON.stringify(before) === JSON.stringify(findings)) return false
+  await db
+    .updateTable('incident')
+    .set({ data: JSON.stringify(data(findings)) })
+    .where('id', '=', current.id)
+    .execute()
+  return true
 }

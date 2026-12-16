@@ -1,5 +1,6 @@
 import { connect } from 'node:tls'
 import { assertPublicUrl, readLimited } from './net'
+import { readStatusPage, readsApi, statusDown } from './status-page'
 
 export const USER_AGENT = 'OctadashUptime/1.0 (+https://github.com/octadash/octadash)'
 
@@ -9,6 +10,8 @@ const DEFAULT_TIMEOUT_MS = 15_000
 const BODY_LIMIT = 4096
 /** With a keyword to find, more of the page is read. */
 const KEYWORD_BODY_LIMIT = 65_536
+/** A provider's status page lists every component and incident: read it whole. */
+const STATUS_BODY_LIMIT = 1_048_576
 /** Kept from a failed check's body: enough to read the error page. */
 const ANSWER_BODY_CHARS = 1024
 
@@ -16,8 +19,10 @@ const ANSWER_BODY_CHARS = 1024
  * site: the address answers with a page (2xx or 3xx after redirects).
  * health: a health endpoint answers 2xx with something that is not HTML, so a
  * framework's "not found" page served with 200 does not count as healthy.
+ * status: a provider's status page (Statuspage JSON); down while the provider
+ * reports a partial or full outage.
  */
-export type CheckKind = 'site' | 'health'
+export type CheckKind = 'site' | 'health' | 'status'
 
 export interface TlsInfo {
   validTo: string
@@ -135,6 +140,75 @@ export async function fetchHeaders(
   return { url: url.href, status: response.status, headers: response.headers }
 }
 
+/**
+ * One GET that follows no redirect, with its body read up to `limit` bytes:
+ * the security checks ask whether a file answers at an exact address, and a
+ * redirect (to a login or the home page) means it does not.
+ */
+export async function fetchExact(
+  target: string,
+  options: { allowPrivate?: boolean; fetch?: Fetch; timeoutMs?: number; limit?: number } = {},
+): Promise<{ status: number; contentType: string; body: string }> {
+  const response = await request(
+    options.fetch ?? fetch,
+    new URL(target),
+    options.allowPrivate ?? false,
+    options.timeoutMs ?? 10_000,
+  )
+  const contentType = response.headers.get('content-type') ?? ''
+  if (response.status !== 200) {
+    await response.body?.cancel().catch(() => {})
+    return { status: response.status, contentType, body: '' }
+  }
+  return {
+    status: response.status,
+    contentType,
+    body: await readLimited(response, options.limit ?? 16_384),
+  }
+}
+
+/** A page read for the SEO checks: where it landed, how it answered and its start. */
+export interface PageRead {
+  url: string
+  status: number
+  headers: Headers
+  /** The first `maxBytes` of the body, as text. */
+  body: string
+  /** Each address a redirect went to, in order. */
+  redirects: string[]
+}
+
+/**
+ * Reads an address after its redirects, with the same address check as the
+ * monitors, keeping the first `maxBytes` of the body (256 KB by default): the
+ * SEO checks read robots.txt, sitemaps and pages with it once a day.
+ */
+export async function fetchPage(
+  target: string,
+  options: { allowPrivate?: boolean; fetch?: Fetch; timeoutMs?: number; maxBytes?: number } = {},
+): Promise<PageRead> {
+  const { response, url, redirects } = await follow(
+    options.fetch ?? fetch,
+    new URL(target),
+    options.allowPrivate ?? false,
+    options.timeoutMs ?? 15_000,
+    () => {},
+  )
+  const max = options.maxBytes ?? 262_144
+  let body = ''
+  const reader = response.body?.getReader()
+  if (reader) {
+    const decoder = new TextDecoder()
+    while (body.length < max) {
+      const { done, value } = await reader.read()
+      if (done) break
+      body += decoder.decode(value, { stream: true })
+    }
+    await reader.cancel().catch(() => {})
+  }
+  return { url: url.href, status: response.status, headers: response.headers, body, redirects }
+}
+
 /** Does plain http on this host send people to https? */
 async function checkHttpsRedirect(
   doFetch: Fetch,
@@ -185,6 +259,7 @@ function describeError(error: unknown): string {
 
 /** Decides if a final response means "up" for this kind of monitor. */
 export function isUp(kind: CheckKind, status: number, contentType: string, body: string): boolean {
+  if (kind === 'status') return status >= 200 && status < 300 && readStatus(body) !== null
   if (kind === 'health') {
     return status >= 200 && status < 300 && !contentType.includes('html') && !/^\s*</.test(body)
   }
@@ -235,10 +310,47 @@ export async function checkUrl(input: string, options: CheckOptions = {}): Promi
   const durationMs = Math.round(now() - started)
   const { status } = page.response
   const contentType = page.response.headers.get('content-type') ?? ''
-  const keyword = options.keyword?.text ? options.keyword : null
-  const body = await readLimited(page.response, keyword ? KEYWORD_BODY_LIMIT : BODY_LIMIT).catch(
-    () => '',
-  )
+  const keyword = options.keyword?.text && kind !== 'status' ? options.keyword : null
+  const body = await readLimited(
+    page.response,
+    kind === 'status' ? STATUS_BODY_LIMIT : keyword ? KEYWORD_BODY_LIMIT : BODY_LIMIT,
+  ).catch(() => '')
+  if (kind === 'status' && readsApi(input)) {
+    // No status page to read: the provider's API answering is the sign.
+    const up = status >= 200 && status < 300
+    return {
+      ...empty,
+      up,
+      status,
+      durationMs,
+      error: up ? null : `HTTP ${status}`,
+      ip,
+      finalUrl: page.url.href,
+      redirects: page.redirects,
+      answer: up ? null : answerOf(page.response.headers, body),
+    }
+  }
+  if (kind === 'status') {
+    const read = status >= 200 && status < 300 ? readStatus(body) : null
+    const down = read === null || statusDown(read)
+    return {
+      ...empty,
+      up: !down,
+      status,
+      durationMs,
+      error: down ? (read ? `provider ${read.indicator}` : 'not a status page') : null,
+      ip,
+      finalUrl: page.url.href,
+      redirects: page.redirects,
+      // What the provider says is kept whenever it is not all good.
+      answer:
+        read && read.indicator !== 'none'
+          ? { headers: {}, body: JSON.stringify(read).slice(0, ANSWER_BODY_CHARS * 4) }
+          : read
+            ? null
+            : answerOf(page.response.headers, body),
+    }
+  }
   const answered = isUp(kind, status, contentType, body)
   const keywordError = !answered || !keyword ? null : keywordProblem(body, keyword)
   const up = answered && !keywordError
@@ -268,6 +380,14 @@ export async function checkUrl(input: string, options: CheckOptions = {}): Promi
     httpsRedirect,
     tls,
     answer: up ? null : answerOf(page.response.headers, body),
+  }
+}
+
+function readStatus(body: string) {
+  try {
+    return readStatusPage(JSON.parse(body))
+  } catch {
+    return null
   }
 }
 

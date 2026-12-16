@@ -5,12 +5,20 @@
 export const TITLE_KINDS = [
   'monitor_down',
   'heartbeat_missed',
+  'provider_down',
   'cert_expiring',
   'domain_expiring',
   'container_down',
   'container_restarting',
+  'disk_filling',
   'deploy_failed',
   'deploy_errors',
+  'deploy_signups',
+  'deploy_security',
+  'traffic_no_signups',
+  'traffic_no_charges',
+  'churn_after_errors',
+  'ai_outgrows_revenue',
   'error_spike',
   'key_event_stopped',
   'service_silent',
@@ -23,10 +31,14 @@ export const TITLE_KINDS = [
   'signups_dropped',
   'pageviews_dropped',
   'people_inactive',
+  'login_failures',
+  'products_quiet',
   'security_critical',
   'security_high',
   'security_medium',
   'security_low',
+  'seo_blocked',
+  'organic_dropped',
   'manual',
 ] as const
 export type TitleKind = (typeof TITLE_KINDS)[number]
@@ -49,4 +61,15 @@ export function titleValues(product: string, data: Record<string, unknown>, fall
     group: text('group') || 'none',
     stage: data.stage === 'over' ? 'over' : 'near',
   }
+}
+
+/**
+ * How a disk-filling emergency says when the disk is full: `hoursLeft` is null
+ * when it is not growing (it is past the limit already).
+ */
+export function diskLeft(hoursLeft: unknown) {
+  if (typeof hoursLeft !== 'number') return { left: 'none', leftHours: 0, leftDays: 0 }
+  return hoursLeft < 48
+    ? { left: 'hours', leftHours: Math.round(hoursLeft), leftDays: 0 }
+    : { left: 'days', leftHours: 0, leftDays: Math.round(hoursLeft / 24) }
 }

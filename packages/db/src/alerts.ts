@@ -15,6 +15,13 @@ export const RULE_DEFAULTS = {
   monitor_down: { level: 'emergency', params: { minutes: 2 } },
   /** A heartbeat stopped: a cron job, backup or worker did not run. */
   heartbeat_missed: { level: 'emergency', params: {} },
+  /**
+   * A signal: a provider the product depends on (OpenAI, Vercel, GitHub...)
+   * reports a partial or full outage on its status page, read by a "provider
+   * status" monitor. Not the product's fault, so not an emergency by default.
+   * Ends when the provider says it is back.
+   */
+  provider_down: { level: 'signal', params: {} },
   /** A certificate expires in `days` or fewer. */
   cert_expiring: { level: 'emergency', params: { days: 7 } },
   /**
@@ -35,6 +42,21 @@ export const RULE_DEFAULTS = {
   security_medium: { level: 'signal', params: {} },
   security_low: { level: 'off', params: {} },
   /**
+   * A signal: the daily SEO checks found a product's site telling search
+   * engines to stay out (robots.txt shuts every page, the home page says
+   * noindex, robots.txt answers an error) on a site meant to be found (it has
+   * a sitemap, or the rest of it is open). One per product; it names each
+   * such finding while open and ends when all are fixed or set aside.
+   */
+  seo_blocked: { level: 'signal', params: {} },
+  /**
+   * A signal: a product's visits from search engines in the last 7 days fell
+   * `organic` percent or more under the weekly average of the 4 weeks before,
+   * with at least `visits` a week before. Names the SEO findings still open,
+   * which may be related. Checked once a day; ends when the week is back within.
+   */
+  organic_dropped: { level: 'signal', params: { organic: 40, visits: 50 } },
+  /**
    * A product's container (an app, service or database on Coolify) stopped,
    * or kept running with its health check failing, after it had been
    * running. Not while a deploy runs on it. `minutes`: how long before
@@ -49,6 +71,13 @@ export const RULE_DEFAULTS = {
    */
   container_restarting: { level: 'emergency', params: { restarts: 3 } },
   /**
+   * A server's disk fills up: at its pace over the last three days (the
+   * host metrics a collector sends) it is full in `hours` or fewer, or it
+   * already holds `full` percent. On the product whose key the collector
+   * uses. Ends when it is under both again, with some room.
+   */
+  disk_filling: { level: 'emergency', params: { hours: 48, full: 90 } },
+  /**
    * A signal: a deploy of a product's app failed, so the version before it
    * still runs. Ends when a later deploy of that app finishes.
    */
@@ -62,6 +91,22 @@ export const RULE_DEFAULTS = {
    * deploy goes live, or after a day.
    */
   deploy_errors: { level: 'signal', params: { before: 3, errors: 10, watch: 30 } },
+  /**
+   * A signal: in the `after` hours following a production deploy of a product went
+   * live, its sign-ups fell `fall` percent or more under the same hours of the
+   * 7 days before (their average), with at least `expect` sign-ups expected.
+   * The deploy may have broken sign-up; it is never said to have. Judged once
+   * per deploy. Ends when the sign-ups of the last `after` hours come back, when a
+   * later deploy goes live, or after a day.
+   */
+  deploy_signups: { level: 'signal', params: { fall: 60, expect: 5, after: 2 } },
+  /**
+   * A signal: a new critical or high security finding appeared on a product
+   * within a day after a production deploy went live, on a product whose
+   * checks already ran before it. The deploy may have exposed it. Ends when
+   * those findings are fixed or accepted.
+   */
+  deploy_security: { level: 'signal', params: {} },
   /**
    * A product's errors in the last 15 minutes reach `times` its normal for
    * this time of day and at least `events`. Ends when they fall back under.
@@ -93,6 +138,14 @@ export const RULE_DEFAULTS = {
    */
   signups_dropped: { level: 'signal', params: { drop: 30, signups: 10 } },
   /**
+   * A signal: no sign-up on a product in the last `span` hours while its page
+   * views kept at least `traffic` percent of the same hours on the 7 days
+   * before, and at least `expect` sign-ups were expected in them. People come
+   * and none signs up: the form or the sign-up event may be broken. Checked
+   * every hour; ends with the next sign-up, or when page views fall too.
+   */
+  traffic_no_signups: { level: 'signal', params: { span: 6, expect: 3, traffic: 70 } },
+  /**
    * A signal, not an emergency: a product's page views in the last 24 hours
    * fell `drop` percent or more under its daily average of the 7 days before,
    * while its server (server spans, or log lines) kept its pace: people still
@@ -109,6 +162,24 @@ export const RULE_DEFAULTS = {
    * Checked once a day; ends when the week falls back within.
    */
   people_inactive: { level: 'signal', params: { rise: 50, people: 10 } },
+  /**
+   * A signal, not an emergency: a spike of failed logins in a product (its
+   * failed-login event, picked in Security): in the last hour, at least
+   * `failures` of them and `times` its hourly normal of the week before.
+   * Someone trying passwords, or a broken login. Checked every hour; ends when
+   * an hour falls back under.
+   */
+  login_failures: { level: 'signal', params: { times: 5, failures: 20 } },
+  /**
+   * A signal, not an emergency: `products` or more products that send events
+   * steadily (in at least `hours` of the 24 hours before) stopped at the same
+   * time, each for `silence` minutes or three of its usual gaps, whichever is
+   * longer. Several at once points to a cause they share (the ingest, the
+   * network, a key, a shared SDK), not to each product. One per organization,
+   * shown on the product that stopped first and naming all of them. Ends when
+   * fewer than `products` are still quiet.
+   */
+  products_quiet: { level: 'signal', params: { products: 2, steady: 20, silence: 30 } },
   /**
    * A saved Logs search with Alert on matched a line in a product. Ends after
    * `silence` minutes without a match. Each product gets its own emergency.
@@ -133,6 +204,32 @@ export const RULE_DEFAULTS = {
    * with at least `charges` charges. Ends when the rate falls back under.
    */
   payments_failing: { level: 'emergency', params: { percent: 20, charges: 10 } },
+  /**
+   * A signal: no charge at all (paid, refunded or failed) on a product in the
+   * last `quiet` hours while its page views kept at least `traffic` percent of
+   * the same hours on the 7 days before, and at least `usual` charges were
+   * expected in them. People come and nobody reaches the gateway: checkout or
+   * the payment connection may be broken. Checked every hour; ends with the
+   * next charge, or when page views fall too.
+   */
+  traffic_no_charges: { level: 'signal', params: { quiet: 12, usual: 5, traffic: 70 } },
+  /**
+   * A signal: at least `cancels` paid subscriptions of a product ended in the
+   * last 7 days (the customer's choice or not known), at least `hit` percent
+   * of them belonged to customers its errors hit in the 3 weeks before, and
+   * that is at least twice the share of its paying customers the errors hit.
+   * The errors may have made them leave. Checked daily; ends when it no
+   * longer holds.
+   */
+  churn_after_errors: { level: 'signal', params: { cancels: 3, hit: 50 } },
+  /**
+   * A signal: a product's AI calls of the last 7 whole days cost `rise`
+   * percent or more over the weekly average of the 4 weeks before, at least
+   * `weekly` US dollars, while its revenue grew less than half as much (or
+   * fell). Only products with revenue in those weeks. Checked daily; ends
+   * when it no longer holds.
+   */
+  ai_outgrows_revenue: { level: 'signal', params: { rise: 50, weekly: 10 } },
   /**
    * A product spent in one hour `times` its normal hour (the last 7 days'
    * average) and at least `dollars` US dollars. Ends when an hour falls back under.
@@ -668,6 +765,17 @@ export async function existingProducts(db: Db, projectIds: string[]) {
   return new Set(rows.map((r) => `${r.org_id}|${r.id}`))
 }
 
+/** The names of these products, by id; a product deleted since is left out. */
+export async function productNames(db: Db, projectIds: string[]) {
+  if (projectIds.length === 0) return new Map<string, string>()
+  const rows = await db
+    .selectFrom('project')
+    .select(['id', 'name'])
+    .where('id', 'in', [...new Set(projectIds)])
+    .execute()
+  return new Map(rows.map((r) => [r.id, r.name]))
+}
+
 /** Open incidents of a kind across every organization, for the jobs that resolve them. */
 /** True when an incident with this key was ever opened, open or closed. */
 export async function incidentKeyUsed(db: Db, dedupeKey: string) {
@@ -711,7 +819,7 @@ export async function closeStaleMonitorIncidents(db: Db, at: Date) {
     .set({ resolved_at: at, notified_resolve_at: at })
     .from('monitor')
     .whereRef('monitor.id', '=', 'incident.monitor_id')
-    .where('incident.kind', 'in', ['monitor_down', 'heartbeat_missed'])
+    .where('incident.kind', 'in', ['monitor_down', 'heartbeat_missed', 'provider_down'])
     .where('incident.resolved_at', 'is', null)
     .where((eb) => eb.or([eb('monitor.paused', '=', true), eb('monitor.status', '<>', 'down')]))
     .returning('incident.org_id')

@@ -1,10 +1,18 @@
 import {
+  AI_GROUPS,
   type AiCallPaths,
   type AiDayCost,
+  type AiGroup,
+  type AiGroupRow,
   type AiModelUse,
+  type AiPerformance,
+  type AiToolUse,
+  aiByGroup,
   aiCallPaths,
   aiDayCosts,
   aiModelUse,
+  aiPerformance,
+  aiTools,
   type CustomerCostDay,
   type CustomerRevenueDay,
   convertMinor,
@@ -118,6 +126,76 @@ export interface AiCallsData {
     app: number
     withoutId: number
   }[]
+  /** The same calls taken apart: who and what made them, speed, tools. */
+  detail: AiDetailData
+}
+
+type Named<T> = T & { product: { name: string; slug: string } }
+
+/** Model calls by person, feature, session, agent, customer and kind; speed per model; tools. */
+export interface AiDetailData {
+  /** Each grouping, the most expensive first; `name` is the customer's name when known. */
+  groups: Record<AiGroup, Named<AiGroupRow & { name: string | null }>[]>
+  performance: Named<AiPerformance>[]
+  tools: Named<AiToolUse>[]
+}
+
+const EMPTY_AI_DETAIL: AiDetailData = {
+  groups: Object.fromEntries(AI_GROUPS.map((g) => [g, []])) as unknown as AiDetailData['groups'],
+  performance: [],
+  tools: [],
+}
+
+/** Puts the product, and the customer's name when known, on each row of the detail. */
+function nameAiDetail(
+  detail: Awaited<ReturnType<typeof loadAiDetail>>,
+  projects: { id: string; name: string; slug: string }[],
+  names: Map<string, string>,
+): AiDetailData {
+  const product = (id: string) => {
+    const p = projects.find((x) => x.id === id)
+    return { name: p?.name ?? '', slug: p?.slug ?? '' }
+  }
+  const groups = Object.fromEntries(
+    AI_GROUPS.map((g) => [
+      g,
+      detail.groups[g].map((row) => ({
+        ...row,
+        product: product(row.projectId),
+        name:
+          g === 'customer' && row.key ? (names.get(`${row.projectId}:${row.key}`) ?? null) : null,
+      })),
+    ]),
+  ) as unknown as AiDetailData['groups']
+  return {
+    groups,
+    performance: detail.performance.map((row) => ({ ...row, product: product(row.projectId) })),
+    tools: detail.tools.map((row) => ({ ...row, product: product(row.projectId) })),
+  }
+}
+
+/** Loads the detail of the AI calls; each part that fails comes back empty. */
+async function loadAiDetail(
+  clickhouse: Parameters<typeof aiByGroup>[0],
+  scope: Parameters<typeof aiByGroup>[1],
+  safe: <T>(run: () => Promise<T>, fallback: T) => Promise<T>,
+): Promise<{
+  groups: Record<AiGroup, AiGroupRow[]>
+  performance: AiPerformance[]
+  tools: AiToolUse[]
+}> {
+  const [grouped, performance, tools] = await Promise.all([
+    Promise.all(
+      AI_GROUPS.map((group) => safe(() => aiByGroup(clickhouse, scope, group), [] as AiGroupRow[])),
+    ),
+    safe(() => aiPerformance(clickhouse, scope), [] as AiPerformance[]),
+    safe(() => aiTools(clickhouse, scope), [] as AiToolUse[]),
+  ])
+  const groups = Object.fromEntries(AI_GROUPS.map((g, i) => [g, grouped[i] ?? []])) as Record<
+    AiGroup,
+    AiGroupRow[]
+  >
+  return { groups, performance, tools }
 }
 
 /** One product's use of one provider's item in the period. */
@@ -198,10 +276,21 @@ export interface MonthLine {
 export interface CostsOptions {
   /** Only what Result needs: no customers, AI calls table, usage table or previous period. */
   lite?: boolean
+  /**
+   * Only the totals the Overview shows (spend, previous period, margin, this
+   * month, AI): like `lite` but with the previous period, so no customers, AI
+   * calls tables or usage table.
+   */
+  summary?: boolean
   /** The day an expense counts on; paid by default. */
   basis?: ExpenseBasis
   /** Adds `months`, the period month by month per product. */
   months?: boolean
+  /**
+   * Accounts: these customers get their revenue even when no app reported a
+   * cost for them, and `customers` holds exactly them (every one, no cap).
+   */
+  customers?: string[]
 }
 
 export interface CostsData {
@@ -279,6 +368,8 @@ export async function loadCosts(
   options: CostsOptions = {},
 ): Promise<CostsData> {
   const lite = options.lite === true
+  // Tables nobody shows when only the totals are asked for.
+  const tables = !lite && options.summary !== true
   const { db, clickhouse } = services()
   const [settings, allProjects, connections, shares, history, fixed, budgets, prices, expenses] =
     await Promise.all([
@@ -378,6 +469,7 @@ export async function loadCosts(
     customerRevenue,
     names,
     monthRevenue,
+    aiDetail,
   ] = await Promise.all([
     fxRates(db, usageStart, today),
     listCostDays(db, orgId, from, today),
@@ -413,7 +505,7 @@ export async function loadCosts(
             ),
           [] as PaymentDay[],
         ),
-    lite
+    !tables
       ? Promise.resolve([] as AiModelUse[])
       : safe(
           () =>
@@ -425,7 +517,7 @@ export async function loadCosts(
             }),
           [] as AiModelUse[],
         ),
-    lite
+    !tables
       ? Promise.resolve([] as AiCallPaths[])
       : safe(
           () =>
@@ -465,19 +557,19 @@ export async function loadCosts(
         ),
       [] as UsageDayItem[],
     ),
-    lite
+    !tables
       ? Promise.resolve([] as UsageCostItem[])
       : safe(() => usageCostItems(clickhouse, periodScope), [] as UsageCostItem[]),
-    lite
+    !tables
       ? Promise.resolve([] as CustomerCostDay[])
       : safe(() => customerCostDays(clickhouse, periodScope, timeZone), [] as CustomerCostDay[]),
-    lite
+    !tables
       ? Promise.resolve([] as CustomerRevenueDay[])
       : safe(
           () => customerRevenueDays(clickhouse, periodDates(period.from, period.to), timeZone),
           [] as CustomerRevenueDay[],
         ),
-    lite
+    !tables
       ? Promise.resolve(new Map<string, string>())
       : safe(() => customerNames(clickhouse, periodScope), new Map<string, string>()),
     usesRevenue
@@ -496,6 +588,7 @@ export async function loadCosts(
           [] as PaymentDay[],
         )
       : Promise.resolve([] as PaymentDay[]),
+    tables ? loadAiDetail(clickhouse, periodScope, safe) : Promise.resolve(null),
   ])
 
   const visitors = new Map<string, Map<string, number>>()
@@ -818,6 +911,8 @@ export async function loadCosts(
     }
     return row
   }
+  const wanted = options.customers ? new Set(options.customers) : null
+  if (wanted) for (const p of projects) for (const id of wanted) entry(p.id, id)
   // At list price: a free tier belongs to the provider account, not to one
   // customer, so a customer costs what its use is worth.
   for (const row of customerCosts as CustomerCostDay[]) {
@@ -966,9 +1061,10 @@ export async function loadCosts(
           withoutId: row.withoutId,
         }
       }),
+      detail: aiDetail ? nameAiDetail(aiDetail, projects, names) : EMPTY_AI_DETAIL,
     },
     usage: usageOf(usageItems, priced, period, today, projects, allProjects, prices, inScope),
-    customers: customerRows.slice(0, 100),
+    customers: wanted ? customerRows.filter((c) => wanted.has(c.id)) : customerRows.slice(0, 100),
     customerCount: customerRows.length,
     months,
     expenseParts: [

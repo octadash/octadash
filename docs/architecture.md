@@ -530,6 +530,14 @@ Production deploys that went live are marked on the charts and timelines; the
 worker's `checkDeployErrors` (errors queue) compares errors before and after
 each one for the "More errors after a deploy" signal.
 
+### Issue trackers
+
+"Open issue" on an error or an emergency creates an issue in GitHub Issues,
+Linear or Jira Cloud (`packages/integrations/src/trackers`, create only) with
+an organization connection's token and place, and keeps the key and link in
+`external_issue`. The panel and the MCP write the same draft
+(`apps/web/src/server/trackers.ts`).
+
 ### Areas can be switched off
 
 Each area (traffic, errors, money and so on) declares a manifest: its id, the
@@ -673,6 +681,20 @@ safe), so upgrades are "pull the new image and restart".
   read as sum over count. Metric alerts (`metric_alert` table) run the same
   query over their window every minute, one value per product and group.
 
+### Saved charts
+
+- `saved_chart` (Postgres) keeps one chart of one product: what it reads
+  (`source` event or metric, `subject`), the `measure`, the number `property`
+  a sum adds up, `filters` and `by` in the same shapes as the event page and
+  the Metrics page, `display`, its own `period` and whether it shows on the
+  Overview and the TV. Rules shared by the panel and the MCP live in
+  `packages/db/src/chart-rules.ts`.
+- Event charts read with `eventChart` (`clickhouse/event-breakdown.ts`), the
+  same scope, filters and split as the event page (8 lines, then "other");
+  metric charts reuse `metricSeries` and `metricValues`. The panel reads
+  them on each page load (`apps/web/src/server/charts.ts`), one query per
+  chart, each failing on its own.
+
 ### Uptime facts and heartbeat output
 
 - Each check row keeps what the check learned besides up or down: the address
@@ -705,6 +727,28 @@ safe), so upgrades are "pull the new image and restart".
   job expands it into `status_delivery` rows per confirmed subscriber and
   sends them through the page's email channel, 100 a minute. An hourly sweep
   deletes unconfirmed subscribers after 7 days and notifications after 30.
+
+### Explain with AI
+
+- The organization brings its own AI provider (`ai_setting`: OpenAI,
+  Anthropic or OpenRouter, model, key encrypted with `OCTADASH_SECRET`, off by
+  default). Octadash has no AI account and no SDK: `packages/integrations/src/ai`
+  makes one plain HTTP call per explanation with a JSON schema for the answer
+  (Responses API, Messages API with structured output, OpenRouter chat with
+  `response_format`).
+- Explain runs in the web process: the action records an
+  `incident_explanation` row (`running`), returns, and the call finishes in
+  `after()`; the page updates through the `incidents` live topic. A row still
+  running after 5 minutes reads as failed (the server restarted). An advisory
+  lock keeps one running per emergency, so two clicks never pay twice. The MCP
+  tool waits for the answer.
+- The evidence is gathered by `apps/web/src/server/ai-explain.ts` from what is
+  already stored (Postgres and ClickHouse), with each area that fails named
+  as missing. People's names stay out.
+- Its cost is written to `ai_calls` with `origin = 'octadash'` and operation
+  `explain_emergency` under the emergency's product, so Costs counts it like
+  any reported call, and a connected bill of that provider takes over its day
+  without counting it twice.
 
 ### Nothing received is thrown away
 
@@ -807,6 +851,59 @@ CloudFront, Vercel); without one it stays empty. Bots are stored with
 `is_bot = 1` and shown apart, not dropped. Traffic queries take a list of
 products or null for all of them, so All products, a group and one product
 are the same query.
+
+### Fast screens with a long history
+
+Every screen and MCP tool is timed against a history big enough to show a
+slow query. `tools/perf` fills an empty install with 10 products and 90 days
+of events, errors, logs, spans, metrics, AI calls and uptime checks, with
+made-up names, then loads each case as the owner and reads from
+`system.query_log` what ClickHouse did for it.
+
+| Scale  | ClickHouse rows | Events | Where                                      |
+| ------ | --------------: | -----: | ------------------------------------------ |
+| `ci`   |     4.3 million |    2 M | the Performance job of every PR            |
+| `full` |      43 million |   20 M | a developer machine, before a large change |
+
+```sh
+pnpm db:up && pnpm db:migrate             # an empty database: the seed refuses a used one
+pnpm --filter @octadash/perf seed --scale ci
+pnpm --filter @octadash/web build          # then start the panel on 127.0.0.1:3000
+pnpm --filter @octadash/perf bench --scale ci [--only traffic] [--update]
+```
+
+**What fails the build is work, not time.** `tools/perf/budgets.json` holds,
+per case, the rows ClickHouse may read (half above the last CI run, never
+under 100,000, since random ids and the time of day move them a little) and
+the queries it may send (exactly the last run). The seed merges every table
+into one part per partition, so how inserts were split does not change them. A query that stops using the sort
+key, a page that reads months it does not show, or a query run once per row
+goes over on any machine. Time has a budget too, three times the last run; in
+CI it is a warning, because shared runners vary. The `ci` budgets come from
+the CI job itself (ClickHouse versions read different counts); its summary
+prints the budgets of each run. `--update` writes new
+budgets: run it on purpose, when a screen does more for a reason, and say why
+in the pull request.
+
+**Targets** (p95 of the time to the whole answer, default period, one panel
+process on 4 CPUs). At `ci` every screen and tool is under 1 s. At `full`:
+
+| Screen or tool                                         | Target |                   Measured 2026-12-16 |
+| ------------------------------------------------------ | -----: | ------------------------------------: |
+| Overview, all products or one                          |    1 s |                                 0.5 s |
+| Errors, an error group, Logs, Traces, a trace, Metrics |    1 s |                                 0.5 s |
+| Uptime, emergencies, Costs, settings pages             |    1 s |                                 0.9 s |
+| Traffic or Product usage of one product                |    2 s |                                 1.7 s |
+| Traffic or Product usage of all products, 7 or 30 days |    4 s |                          2.6 to 6.3 s |
+| Traffic of all products over 90 days                   |    4 s |                                  17 s |
+| MCP tools                                              |    1 s | 0.9 s; traffic and usage 1.8 to 3.2 s |
+
+Traffic and Product usage scan raw events, so their time grows with the
+range. The two rows over target wait for daily rollups (materialized views
+per product, day and dimension), the next step in
+[product.md](product.md#platform). Overview sends 39 to 54 small queries,
+one group per card; they run in parallel and stay under target, but are the
+first to merge when a card is added.
 
 ### URL diagnosis removed
 

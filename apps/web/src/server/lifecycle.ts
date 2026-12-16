@@ -9,6 +9,8 @@ import {
   listSignupEvents,
   type PersonSummary,
   peopleByHash,
+  type Stickiness,
+  stickiness,
 } from '@octadash/db'
 import { services } from './context'
 
@@ -25,6 +27,8 @@ export interface LifecycleData {
   active: number
   adoption: { event: string; people: number; percent: number }[]
   lifecycle: Lifecycle
+  /** Average people per day and per week, and people in the whole period. */
+  stickiness: Stickiness
   /** With person profiles on: who went inactive and who came back. */
   inactivePeople: PersonSummary[]
   reactivatedPeople: PersonSummary[]
@@ -57,7 +61,7 @@ export async function loadLifecycle(
   const activationRefs = project.activation_event
     ? [{ projectId: project.id, event: project.activation_event }]
     : []
-  const [rates, adoption, moves] = await Promise.all([
+  const [rates, adoption, moves, sticky] = await Promise.all([
     // Sign-ups need the 7 days after them to have had a chance to activate.
     activationRates(
       clickhouse,
@@ -75,6 +79,7 @@ export async function loadLifecycle(
       { orgId, projectId: project.id, from: scope.from, to: now },
       inactiveDays,
     ),
+    stickiness(clickhouse, scope),
   ])
   const active = adoption.active.get(project.id) ?? 0
   const [inactivePeople, reactivatedPeople] = project.person_profiles
@@ -94,6 +99,7 @@ export async function loadLifecycle(
       return { event: k.event, people, percent: active ? Math.round((people / active) * 100) : 0 }
     }),
     lifecycle: moves,
+    stickiness: sticky,
     inactivePeople,
     reactivatedPeople,
   }

@@ -1445,6 +1445,31 @@ owner or admin (or given to the `delete_person` MCP tool).
   rest of this block A line), and a public API endpoint, which comes with the
   public REST API.
 
+## Money problems, chargebacks and trials (2026-12-16)
+
+- **A chargeback open or lost counts as money given back.** Stripe takes the
+  disputed amount from the balance when the dispute opens, and Asaas already
+  mapped chargebacks to refunded; before this, a Stripe charge under dispute
+  still counted as revenue. A dispute won gives it back. A Stripe key without
+  Read on Disputes counts every disputed charge as open: the safe side for
+  revenue, and the page says how to tell them apart.
+- **`payments.dispute` is a column, not a status.** A new status would break
+  every `status IN ('paid', 'refunded')` sum; the status stays what the money
+  did and `dispute` says why.
+- **Open charges ignore the period**, up to a year old: an overdue boleto is
+  money to chase today, whatever range is shown. Older ones are abandoned.
+- **Refunds and chargebacks by the charge's date**, since not every gateway
+  says when the money went back.
+- **A trial converts with a paid charge on its subscription from a day before
+  the trial ended**: the status alone lies (a past_due subscription is not
+  canceled yet), and app stores charge up to a day early. `trial_end` is kept
+  like the start date: a read that does not say it leaves the one seen.
+- **Reconciliation is "paid, not seen in the product"**: the product does not
+  tell Octadash who has access, so a first charge whose customer the product
+  never named with `$customer` afterwards (a day of grace) is the signal.
+  Renewals are left out (an inactive customer renewing is not a lockout), and
+  so are products that never send `$customer`, which get a card saying how.
+
 ## Dependency upgrade (2026-12-16)
 
 - Everything moves to its latest stable release, changelogs read first: Next
@@ -1754,6 +1779,27 @@ already approved (Better Stack, PagerDuty, Grafana IRM), nothing left open.
 - **Not yet:** layers inside a schedule (weekday hours only, follow the sun),
   phone and SMS calls, acknowledging from the email itself.
 
+## Stickiness, paths, North Star and chart notes (2026-12-16)
+
+The medium Product usage items, built during the backlog sprint.
+
+- **Stickiness is two ratios, not a chart**: DAU/MAU and WAU/MAU over the
+  page's period, on Activation and inactive, counted by the hashed id like the
+  rest of that page. Days with no one count as 0, so a quiet weekend lowers it
+  as it should.
+- **Paths start at each person's first time doing the event** in the period
+  and take the next 3 different events (repeats in a row count once), or the 3
+  before. One query with arrays per person; a page view carries its address so
+  "/welcome" and "/pricing" are different steps. Kept to 20 paths: a full
+  Sankey of every branch is noise at this size.
+- **One North Star per product**, an event counted as people or as times, in
+  weeks of 7 days up to now whatever period the page shows, so the number
+  never changes meaning with the period picker.
+- **Chart notes are their own table**, per product or for every product, shown
+  on the Product usage and Traffic charts with deploys and emergencies, and in
+  the table view for screen readers. Times are typed in the organization's
+  zone, the one the charts use.
+
 ## Segments (2026-12-16)
 
 Block C, item 4, built during the backlog sprint the maintainer asked for.
@@ -2001,6 +2047,33 @@ profile), nothing left open.
   existing account, an address outside the domains, a forged signer, an
   unsolicited answer and an edit that changes the provider.
 
+## Explain an emergency with AI (2026-12-16)
+
+- **Own key, off by default, pasted only in the panel.** One provider per
+  organization (OpenAI, Anthropic or OpenRouter) in Settings › AI, owners and
+  admins only; the MCP can turn it on or off and change the model, never set
+  the key. Suggested models: `claude-opus-5-5`, `gpt-6.2-sol`,
+  `anthropic/claude-opus-5.5` (checked against the providers' lists on
+  2026-12-16).
+- **Plain HTTP, no SDK**: three providers, one call each, a JSON schema for the
+  answer. The bundles stay small and nothing new needs a native addon.
+- **Runs in the web process, not the worker**: the person waits for it and the
+  web already reads every area; the action returns at once and `after()`
+  finishes the call. A lost call (restart) shows as failed after 5 minutes
+  instead of a job queue.
+- **Answer shape**: up to three hypotheses, each "may be", with its evidence
+  and what to check, plus what data was missing. The prompt forbids facts not
+  in the evidence and saying it acted.
+- **What is sent**: the emergency's product only, 30 minutes before to 15
+  after (deploys 6 hours before), people's names left out. Log lines and
+  error messages go as they arrived; the docs and Settings › AI say so.
+- **Cost**: each explanation keeps its tokens and cost (OpenRouter's billed
+  cost, otherwise the list price) and is also written to `ai_calls` as
+  `origin = 'octadash'` under the emergency's product, so Costs shows it as
+  Octadash's own spend without a new screen.
+- **Later**: metric series in the evidence, the post-mortem draft, the fix as
+  a pull request.
+
 ## Requiring two-step sign-in and resetting it (2026-12-16)
 
 The rest of block B's access work: an owner can require two-step sign-in for
@@ -2110,6 +2183,356 @@ in Slack, Discord and Telegram messages.
   `set_slo` (and the REST API through them), and the daily summary on the
   first day of each month.
 
+## Security step 3: active checks, dependencies, failed logins (2026-12-16)
+
+- **Active checks only on proved domains**, as step 2 prepared: the monitors'
+  addresses and the subdomains assigned to the product, up to 20 per product
+  a day. A file counts only when the answer is the file (`NAME=value` lines,
+  `[core]`, SQL text), never a page that answers every path, and no redirect
+  is followed. Source maps are low (many publish them on purpose).
+- **Ports: connect and leave, critical when open**, once per server address.
+  The server Octadash runs on (what `OCTADASH_URL` resolves to) is not judged:
+  from inside, its firewall does not apply. A remote probe is frente 40.
+- **Dependencies from a read-only GitHub token of their own**, not the deploys
+  webhook nor the issues token: deploys only know repositories that deploy
+  through GitHub (Coolify ones never show up), and an issues token should not
+  also read code. Repositories come in not assigned, like subdomains; only
+  assigned ones are read, once a day with the product's checks.
+- **Lockfiles read as text, never installed**; only package names and
+  versions go to OSV.dev, which covers GitHub, PyPI, Go, RubyGems and more.
+  One finding per vulnerable package at its worst advisory's severity
+  (unknown counts as medium). Only vulnerable packages travel to
+  `recordFindings`, so a repository with thousands of packages stays cheap.
+- **Failed logins: the event is picked by a person**, like activation: the
+  panel offers names that look like one, never picks. The signal compares the
+  last hour with the hourly normal of the week (a quiet week counts one an
+  hour) and needs 20 failures and 5 times normal by default.
+
+## Data quality, a new area (2026-12-16)
+
+- **A menu item after Logs, not an area a product turns on**: it reads every
+  kind of data, like Security reads the monitors. Every product, a group or one.
+- **Findings first, numbers after**: what to fix (most serious first), then
+  what each product sends, delays and copies, sources, and what was left out
+  with its reason (the `dropped:` rows of `received`). Errors going quiet never
+  counts as a problem.
+- **Cost bounded at any size**: copies, test data and missing properties read
+  a share of a busy product's events chosen by `cityHash64(uuid)`, so about 2
+  million rows a day per product at most; a copy keeps its id and lands in the
+  same share, so the estimate of copies holds. Missing properties compare only
+  the day before with the last 24 hours, on the 30 busiest events.
+- **Invalid requests counted per source** in the Valkey ingest counts
+  (`invalid`), only when the key could be read (header or body); a body too
+  broken to read has no key and counts nowhere. Requests, not items.
+- **"Products stopped together" is one signal per organization**, attached to
+  the product that stopped first and naming all of them (an incident needs a
+  product). Only steady products count (events in 20 of the 24 hours before),
+  each quiet after 30 minutes or three of its usual gaps. Arrivals come from
+  the worker as it writes events (Valkey, like services heard), so the check
+  every 5 minutes reads no events; the rhythm comes from ClickHouse once an
+  hour. When every steady product stopped, the text points to the ingest.
+
+## AI calls taken apart (2026-12-16, mutirão)
+
+- **Who and what made each call are columns of `ai_calls`**, not a lookup in
+  the raw rows: feature, person (coded like every person id), conversation,
+  agent, kind of output, reasoning tokens, time to first token, rate limited
+  and answered by another model. A grouping always keeps the calls that did not
+  say as a "not said" row, so every tab adds up to the same total as the table
+  above it.
+- **Fallback means another model, not another version.** The provider prefix
+  and a date or version at the end are stripped before comparing what was
+  asked with what answered, and `auto` is never a fallback.
+- **Tools come from the traces**, read at query time (`execute_tool` spans and
+  MCP `tools/call`), so nothing new is stored for them.
+- **Left for later, with reasons.** The budget alert through channels: the
+  monthly forecast is computed in the panel (Costs), and the worker would need
+  the same math in a shared package first. Margin per AI user: the person id of
+  AI calls and the customer id of payments are different keys; per customer
+  (`$customer`) already crosses AI cost with revenue in Cost and margin by
+  customer. Retries: no convention says that a call is a retry yet.
+## Open an issue in GitHub, Linear or Jira (2026-12-16)
+
+Second half of the block B line "deploy marks, and an issue opened outside".
+
+- **Create only, by token, one place per connection.** A GitHub fine-grained
+  token with Issues on one repository, a Linear personal key with Read and
+  Create issues, a Jira Cloud API token with its e-mail. Each connection
+  holds one place (repository, team key, project key); several places are
+  several connections. OAuth apps would need a registered app per install, a
+  poor fit for self-hosting; tokens are what Coolify and Sentry self-hosted
+  ask too.
+- **Jira Cloud only** (`*.atlassian.net`): a fixed host keeps a typed address
+  from reaching inside the network. Data Center can come later with the same
+  private-address rule as monitors.
+- **The draft is editable and always links back.** The panel shows the title
+  and text Octadash wrote (error with stack top, or emergency with deploys
+  before it); the link to Octadash is added if the person removed it.
+- **Any member can open; owners and admins connect**, as with taking or
+  resolving issues. The MCP tool needs write on errors, and on alerts too for
+  an emergency; connecting answers with the panel page (a token never goes
+  through the chat).
+- **Links are kept in `external_issue`** and stay when the tracker is
+  removed. No sync back (closing on the tracker does not resolve the error):
+  that needs reading the tracker, left for later.
+
+## Provider status as a monitor (2026-12-16)
+
+From the "Asked by the maintainer's products" table: know when OpenAI, Vercel,
+Stripe or another provider is down, apart from the product's own downtime.
+
+- **A monitor kind, `status`**, not a new area: it reuses the Uptime board,
+  maintenance windows, status pages, the MCP `create_monitor` and the alert
+  routing. The check reads the Statuspage JSON (`/api/v2/summary.json`, served
+  by Atlassian Statuspage and incident.io) and is down on `major` or
+  `critical`; `minor` and `maintenance` stay up, with the provider's words kept
+  in the check's answer.
+- **Known providers checked on 2026-12-16**: OpenAI, Anthropic, Vercel,
+  Cloudflare, GitHub, Supabase, Asaas and RevenueCat serve the JSON. Stripe's
+  page is not readable (its JSON is stale since 2024), so Stripe counts its API
+  `/healthcheck` answering 2xx. OpenRouter (Datadog page), Paddle and Resend
+  serve no JSON; they can be watched as a site monitor.
+- **A signal, not an emergency**: a down provider opens `provider_down`, a
+  signal by default, because the product's owner can't fix it. The rule can be
+  raised to an emergency like any other.
+- **Counts in the product's uptime.** Leaving provider monitors out of every
+  product aggregate (dot, uptime %, response, history bars, daily summary) needs
+  a filter in each ClickHouse query; a product of its own keeps them apart
+  today. Read from this server only: probes in other places skip them.
+
+## CPU and memory per container (2026-12-16)
+
+- **From Docker stats, not from Coolify**: Coolify's API has no usage numbers.
+  One OpenTelemetry Collector per server (`docker_stats` receiver, image
+  pinned in `packages/snippets/src/container-stats.ts`) sends them as ordinary
+  metrics, so they are kept, charted and alerted on like any other.
+- **Matched by name across the organization**: a server runs containers of
+  several products, but the collector sends with one source key. The
+  Containers table reads the org's metrics of the last 10 minutes and gives a
+  Coolify item every container whose `container.name` holds its id (Coolify
+  names containers after the resource uuid), adding up a service's containers.
+- **CPU is percent of one core** (Docker's own reading), memory in bytes with the
+  share of the limit. No new alert rule: a metric alert on
+  `container.memory.percent` per `resource.container.name` does it.
+
+## BullMQ queues as metrics (2026-12-16)
+
+- **In the Node SDK, not in Octadash**: Octadash can't reach a product's Redis,
+  and must not ask for it. `octadash.watchQueues(queues)` (0.4.0) reads
+  `getJobCounts` and the oldest waiting job every 30 seconds and posts
+  OpenTelemetry gauges (`queue.jobs` by `queue` and `state`,
+  `queue.oldest_waiting_seconds` by `queue`) to the ingest's OTLP route.
+- **No BullMQ import**: any object with `getJobCounts` works, so the SDK keeps
+  no dependencies, and other queue libraries can be wrapped.
+- **No new screen or rule**: Logs › Metrics charts them and a metric alert per
+  `queue` watches them; the docs give the two alerts that matter (jobs stopped
+  moving, jobs keep failing).
+
+## Crash-free sessions (2026-12-16)
+
+- **From what the React Native SDK already sends**: its events carry the
+  session id, and its errors carry it in `extra.session_id`. A crashed session
+  is one with a `fatal`, unhandled error. No SDK change, no new table: one
+  query on `events` and `errors` (`crashFreeSessions`).
+- **By app version**, the `$app_version` of the session's events, so a release
+  that crashes more stands out; under 99% reads as a warning.
+- **Not counted**: native crashes the Sentry SDK reports (they have no session
+  of ours). Sentry's own session envelopes are kept in `received`; reading
+  them would cover apps on the Sentry SDK, later.
+
+## Post-mortems (2026-12-16)
+
+- **One per incident, its own table** (`postmortem`): summary, impact, cause,
+  what fixed it and actions (`[{ text, done }]`). The timeline is not copied:
+  it is read from the incident's record, which nobody edits, so the post-mortem
+  always shows what really happened.
+- **Three states**: draft, review, done. Done keeps who and when; going back
+  clears it. Anyone who can act on emergencies moves it, so a team of one is
+  not stuck waiting for a second reviewer.
+- **Two people at once**: a save carries when the editor last read it; a newer
+  save in between refuses it (the person copies and reloads) instead of erasing
+  the other version.
+- **AI draft fills only the empty parts**, actions only when there are none,
+  so it never replaces what someone wrote. It saves the form first and the
+  editor is read-only while it runs. It reads the same evidence as Explain,
+  plus the last explanation's hypotheses, and its call is kept in
+  `incident_explanation` with `purpose = 'postmortem'`, so cost and "one at a
+  time" work as for Explain.
+- **Copy as Markdown** instead of a public page or PDF: it goes to a wiki, an
+  issue or a chat as is. Tickets to Linear or Jira come from the emergency's
+  "Open issue" (issue trackers), not from here.
+
+## Servers, databases and backups (2026-12-16)
+
+- **One collector per server for the server and its containers.** The Docker
+  stats collector of the Containers table also runs the host metrics receiver
+  (the server's root mounted read only at `/hostfs`, the host's network), so a
+  person installs one thing. The snippet is now `server-stats`. A server
+  belongs to the product whose key its collector uses.
+- **Disk filling up** is an emergency rule (48 hours, or 90% used): a
+  straight line through the hourly means of the last three days, from 6 hours
+  of history. Checked every 30 minutes. It stays open until there is some room
+  (hours × 1.5 and 2 points under the limit), so a disk at the edge does not
+  flap; closed by hand, it waits a day. A disk that stops sending closes.
+- **Postgres through the collector's PostgreSQL receiver**, not a connection
+  from Octadash: Octadash never holds a database password of the products, and
+  the collector already runs next to the database. Slow queries come from
+  `pg_stat_statements` as `db.server.top_query` events, kept with the logs (no
+  new table); the panel adds up their calls and time. A database server is
+  named by the address the collector reads it at (`postgresql.server`), since
+  the collector's own host name is a container id.
+- **Queues**: BullMQ from @octadash/node (frente 19) covers "size, oldest job,
+  failures" for now; pg-boss and others later.
+- **Backups shown from a record the command writes** (`backup_run`), not by
+  listing the bucket from the panel: the web role may not have the backup
+  bucket's keys. A backup leaves the table's rows out of its own dump.
+  `octadash verify` reads the Postgres dump to the end and restores ClickHouse's
+  structure into a scratch database, never the rows: a full second copy could
+  fill the server's disk. The full restore stays in CI on every change.
+
+## Cross-signal diagnoses: sign-ups and security after a deploy, visits without sign-ups (2026-12-16)
+
+Three rows of "Cross-signal diagnoses" in product.md, as signals next to
+"More errors after a deploy".
+
+- **Signals, on by default, never "caused".** Each one says the deploy or the
+  broken sign-up _may_ explain it. A signal sends no message unless a person
+  turns it into an emergency in Alert rules; a diagnosis wrong half the time
+  must not wake anyone.
+- **Fewer sign-ups after a deploy** compares the hours after a production
+  deploy (2 by default) with the same hours of each of the 7 days before,
+  judged once when the hours are over; of two deploys inside them only the
+  last. It needs 5 sign-ups usually in those hours, so small products are not
+  judged on noise. It ends like "More errors": sign-ups back, a later deploy, or
+  a day.
+- **Visits but no sign-ups** reads every product once an hour: zero sign-ups
+  in the last 6 hours while page views kept 70% of the same hours of the 7 days
+  before, with 3 sign-ups usually expected. It catches a broken form hours
+  before "Sign-ups dropped", which needs 24 hours and 4 weeks of history; a
+  product without traffic data is simply not judged (page views come from the
+  same events table, browser or `$screen`).
+- **New security finding after a deploy** links critical and high findings
+  first seen within a day after a production deploy, one signal per deploy.
+  A product whose oldest site or health monitor is younger than the deploy by
+  a day is left out: its first scan finds old problems that no deploy brought.
+  It ends when the findings named are fixed or accepted.
+- **Left for later**: idle product cost, churn after errors, AI cost against
+  revenue. They need the cost split per product and per customer to be read
+  together, which is more than a check.
+
+## Cross-signal diagnoses: charges, cancellations and AI cost against revenue (2026-12-16)
+
+Four more rows of "Cross-signal diagnoses", as signals like the first ones.
+
+- **Visits but no charges** mirrors "Visits but no sign-ups" on `payments`:
+  no charge of any outcome in 12 hours while page views kept 70% of the same
+  hours of the 7 days before, with 5 charges usually expected. A failed charge
+  counts, so it never overlaps "Payments failing": this one means nobody
+  reached the gateway, or the gateway's connection stopped sending (the row
+  "Payment approved + webhook missing" is half of it). Renewals count, which
+  is why the minimum is higher than for sign-ups (zero out of 5 expected is
+  under 1% by chance, read every hour on many products).
+- **Cancellations after errors** matches the subscriptions that ended in 7
+  days (the customer's choice or not known; involuntary ends are "Churn +
+  failed charges") with the customers the errors hit in 4 weeks, through the
+  `customer` tag hashed with each gateway connection, the way Errors marks
+  paying customers. It needs 3 ended and half of them hit, and that share at
+  least twice the share of paying customers hit: errors that hit everyone say
+  nothing about who left. It names the three issues that hit the most of them.
+- **AI cost growing faster than revenue** compares the AI calls the apps
+  reported (US dollars) and revenue less refunds (the organization's currency,
+  at the day's rate) of the last 7 whole days with the weekly average of the 4
+  weeks before: AI 50% over, at least US$ 10 a week, and revenue up less than
+  half as much. Growth rates do not depend on the currency, so the two are
+  compared without converting; the share of revenue it shows is converted.
+  Bills and fixed costs stay out: they do not move with use week to week.
+- **Fewer people activate** was built here too, but the same rule
+  (`activation_dropped`) came first in #205, so this pull request leaves it
+  to that one.
+- **Not built**: "Certificate expiring + high traffic" adds nothing a person
+  would do differently, since an expiring certificate is already an emergency
+  7 days ahead on every site; "Disk growing + logs spiking" needs the disk and
+  the logs of the same machine, and the logs Octadash receives do not say which
+  disk they are written to. "Product with no revenue + recurring cost" waits
+  for the cost split per product to be read by the worker, which today only
+  Costs does.
+## Customers (B2B accounts) (2026-12-16)
+
+Block C item 2. A customer is what the glossary already called one: who pays a
+product, named by the app with `$customer`.
+
+- **One key everywhere.** Events, errors, `$cost` and AI calls all name the
+  customer with the same id, ideally the gateway's, so revenue, cost and margin
+  come from Costs unchanged (`loadCosts` takes the customer ids and returns
+  their rows, revenue included even with no reported cost). The panel and the
+  MCP show the same numbers.
+- **PostHog groups are read, not stored apart.** The ingest copies the account
+  from `$groups` into `$customer` when the app sent no `$customer` (group types
+  customer, account, company, organization, workspace, team, tenant, in that
+  order, or the only group); a PostHog exception gets the tag `customer`.
+  `$groupidentify` stays in `received` and gives the display name. No group
+  table: one account per event is what billing needs; several group types per
+  product can come later without changing what is stored.
+- **Errors by tag.** `customer` or `octadash.customer` in the Sentry tags; no
+  new column.
+- **Read at query time.** `JSONExtractString(properties, '$customer')` over the
+  product's events in the period; a materialized column and skip index when a
+  product's volume asks for it, without changing the screens.
+- **Inactive**: seen in the last 90 days, quiet for the last 14. Fixed numbers
+  for now; per-product settings and an alert come with activation (block C
+  item 3).
+- **People of a customer** show as a count (the ids are hashes). With person
+  profiles on, the list of people comes from that work.
+
+## Errors: releases, breadcrumbs and paying customers (2026-12-16)
+
+- **Paying customer** = paid in the last 90 days in Money (the gateway id, same
+  hash as Costs). An issue counts the customers it hit through the error tag
+  `customer` (`octadash.customer`, PostHog `$customer` or `$groups`). The paying
+  badge and sort sit in Errors; MCP shows the paying count only with Money: read,
+  since it reveals who pays.
+- **Releases** are read from the events (ClickHouse), not a table of their own:
+  per release, events, people and issues in the period; "started" from
+  `error_issue.first_release`, "came back" from unresolved issues with
+  `regressed_at` whose `last_release` is that release. Clicking a release
+  filters the list (`?release=`). No release page yet: the table and filter
+  answer "what did this deploy break".
+- **Script breadcrumbs** keep the last 30 in memory: navigation without the
+  query, clicks by tag, id and classes (never text, which can hold personal
+  data), fetch and XHR that failed or answered 400+, track events and
+  `addBreadcrumb`. Console messages are left out for the same reason.
+- **Node** takes breadcrumbs per call (`captureException(err, { breadcrumbs })`)
+  instead of a global list: a server runs requests at once and a shared list
+  would mix them.
+- **Script resend**: failed sends (offline, 429, 5xx) wait in memory, at most
+  30, three tries, on `online`, after the next send that works, or 10 and 60 s
+  later. Nothing goes to localStorage: the script stores nothing without
+  consent. The SDKs already retried; React Native also keeps them offline.
+- The script grows from about 5.4 KB to 8.2 KB (2.2 to 3.2 KB gzipped); the
+  size test now allows 9 KB.
+
+## Saved charts (2026-12-16)
+
+Block C's chart builder, kept to Octadash's own data.
+
+- **Saved from a page that already reads the data**, not built in an empty
+  editor: "Save as chart" on one event (Product usage) and on one metric
+  (Logs > Metrics), keeping that page's split and conditions. There is no
+  free query and no free-form dashboard (decided out of scope earlier).
+- **Measures**: for an event, count, people (distinct, per bucket on the
+  chart and once in the total) or the sum of a number property; for a metric,
+  the readings the Metrics page already has. Displays: line, bars (stacked;
+  a day each past two days) or one number (the period's total).
+- **A chart has its own period** (today, 24 h, 7 d, 30 d, this month), always
+  ending now, so the Overview and the TV can show it whatever their period.
+- **Belongs to a product** (`saved_chart`), up to 30 each, in an order people
+  set with arrows. Shown on the product's Product usage page, and on the
+  Overview and the TV when ticked, for everyone who sees the product.
+  Viewers can't change them. Audit item "Saved charts".
+- **Not done**: charts over several products at once, formulas between two
+  series, comparing with the period before, and charts over errors, traffic
+  or money (those pages already have their own charts).
+
 ## Bounce rate, exit pages, time on page and revenue per visitor (2026-12-16)
 
 The first Traffic items of the backlog's "high" list.
@@ -2148,6 +2571,49 @@ The first Traffic items of the backlog's "high" list.
   Octadash's own, and the goal rate leaves imported visitors out.
 - Visitors of imported days are added up across days, as Plausible does with
   its own imports.
+- With imported history in scope, the Traffic lists go back to one query per
+  list (the breakdown and its count, which add the imported rows) instead of
+  the two shared passes of #201: the imported rows have no visits to group
+  with Octadash's own. Only products with an import pay for it; folding the
+  imported rows into the shared passes is a later step.
+
+## SEO area (2026-12-16, mutirão)
+
+- **Its own area, after Traffic, with the findings of Security.** SEO problems
+  have the same shape as security ones (severity, since when, how to fix, set
+  aside with a reason), so they reuse the finding code with an `area`
+  parameter and their own tables (`seo_finding`, `seo_run`): the two lists
+  never mix and each area keeps its own rules.
+- **Only Site monitors are read**, once a day, like a crawler would: the page,
+  robots.txt, the sitemap (an index's first children), up to 10 sitemap pages,
+  up to 25 links to the same site and the Open Graph image. No crawl of the
+  whole site: the panel stays cheap at many products, and the first pages of a
+  sitemap catch a broken deploy.
+- **An app behind a login is not a problem.** noindex or robots.txt shut and no
+  sitemap means "not meant to be found": one low `not_for_search` finding and
+  nothing else. The same with a sitemap is critical, since the site wants to be
+  found and is hidden by mistake.
+- **Rules are signals by default**: `seo_blocked` (a critical finding open) and
+  `organic_dropped` (visits from search in 7 whole days 40% under the weekly
+  average of the 4 weeks before, from 50 usual visits). Both say "may"; the
+  organic one names the SEO findings open, never a cause.
+- **Visits from search come from Traffic's Search channel**, so the area works
+  without any Google account.
+- **Search Console through a service account** added as a user of each
+  property, the pattern of Google Play: OAuth would need a verified Google app
+  for every self-hosted install. Kept as a store account (sites in `store_app`,
+  numbers in `store_rows` with reports `search_days`, `search_queries`,
+  `search_pages`, `search_countries`, `search_devices`), so no new table, and
+  removing the account forgets its rows like the stores do.
+- **Only final days**, read every three hours: 16 months of daily totals on the
+  first read, then the last 10 days again; the splits a day at a time (top 1000
+  rows each, what the API answers), a month of days per run, newest first, never
+  read twice. CTR is clicks over impressions of the period and position is
+  averaged by impressions, as Search Console shows them; never an average of
+  daily averages.
+- `organic_dropped` stays on Traffic's visits: it works without Search Console
+  and counts visits, not clicks. Using clicks when Search Console is there is a
+  later step.
 
 ## Site goals (2026-12-16)
 
@@ -2161,3 +2627,85 @@ The first Traffic items of the backlog's "high" list.
   The rate is visitors who reached it over the product's visitors.
 - **Not done**: goal values (revenue per goal), funnels of pages on the
   Traffic page (Product usage has funnels), goals over several products.
+
+## Fast screens with a long history (2026-12-16)
+
+- **A seed and a bench in the repository** (`tools/perf`): 10 products and 90
+  days, at two sizes. `ci` (about 4 million ClickHouse rows) runs in the
+  Performance job of every pull request; `full` (about 40 million) is for a
+  developer machine. Made-up names and an `example.com` owner, never real data.
+- **What fails the build is work, not time.** Each screen and MCP tool has a
+  budget in `tools/perf/budgets.json`: the rows ClickHouse reads (half of
+  headroom, never under 100,000) and the queries it sends (exact). A query that stops using the
+  sort key, a page that reads months it does not show, or a loop of queries
+  goes over it on any machine. Time has a budget too (three times the run),
+  but in CI it is a warning: shared runners vary too much.
+- **Traffic reads the events twice, not 27 times.** All the lists (pages,
+  entry and exit pages, sources, channels, campaigns, countries, browsers,
+  products) come from two `GROUPING SETS` queries, and the totals and the
+  chart from one. Traffic of all products over 7 days went from 14 s to
+  3.5 s on 20 million events; one product to 1.2 s.
+- **A visit belongs to one product.** The same visitor on two products the
+  same day is two visits, as it already was when the screen showed one
+  product. Before, All products counted it once with the entry page of
+  whichever product came first.
+- **Monitored hosts are looked up once every 10 minutes**, not on each load of
+  a settings or Uptime page while the outside watcher is missing. With a
+  slow DNS server each of those pages waited 2 s.
+- **Not now:** daily rollups (materialized views) for ranges over 30 days,
+  where Traffic of all products over 90 days still takes 8 to 16 s on 20
+  million events; Overview in fewer queries (39 for all products, 54 for one);
+  "last data" per source reading 30 days of events, errors and logs on each
+  area page; bounce rate and time on page (#196) reading the page views of
+  both periods again, 9 queries on Traffic instead of 6.
+
+## Fewer queries on the Overview, Traffic and the area pages (2026-12-16)
+
+Measured with the `ci` seed of `tools/perf`; budgets lowered to match.
+
+- **The Overview asks Costs for its totals only.** It showed spend, the
+  previous period, margin, this month and AI, but loaded every table of the
+  Costs page too (AI calls by model, feature, person, session, agent,
+  customer and modality, tools, customers, usage). `loadCosts` takes
+  `summary`, like `lite` but with the previous period. All products went from
+  47 ClickHouse queries to 30, one product from 63 to 43.
+- **Chart hours and days are worked out in code**, not asked of ClickHouse
+  with `WITH FILL` (`bucketTimes`): one query less per chart on the Overview,
+  Uptime, Money and event breakdowns. A test compares it with ClickHouse in
+  zones with daylight saving time, a half-hour zone and one whose clock moves
+  by 30 minutes.
+- **Bounce rate and time on page read the period once.** A `WITH` table used
+  twice is run twice in ClickHouse; the visits and the times were each read
+  two times.
+- **"Last data" of a source reads its last day first**, and the 29 days
+  before only for the products and tables (events, errors, logs) that sent
+  nothing of a kind in that day. A product that sends every day costs a day of
+  rows on the Traffic, Product usage, Logs and Data quality pages, not 30. An
+  event that arrives late with an old time is not taken as the last data when
+  the source also sent in the last day.
+- **Rollups for long ranges: not yet.** An hourly table of page views and
+  visitors per product would make 90 days of Traffic cheap, but: deleting a
+  person's data (LGPD) cannot take a person out of a stored count of
+  visitors; visitors merged from hours can differ by a few from the count of
+  the raw events the Overview and the MCP show; a day in a time zone with a
+  half-hour offset is not made of whole UTC hours; and the lists (pages,
+  sources, countries) would still read the events. Worth it when the volume
+  of an install asks for it, with those four answered first.
+### Revoked certificates (2026-12-16)
+
+- **The revocation list first, OCSP only when there is none.** Every public
+  authority must publish lists, and Let's Encrypt stopped OCSP in August 2025,
+  so asking OCSP first would miss most certificates. A list is read at most
+  once every 6 hours (sooner when its next update says so) and shared by every
+  server under it; lists over 20 MB are not read.
+- **An answer counts only with the authority's signature.** The list or the
+  OCSP answer travels over plain http; without checking the signature, anyone
+  on the network path could mark a good certificate revoked and open an
+  emergency. A delegated OCSP responder counts only when the authority signed
+  it for OCSP signing.
+- **Critical, like an expired domain.** Firefox and many apps refuse a revoked
+  certificate, and the usual reason is a leaked key. Nothing is judged when no
+  list or responder answers, so a network failure never opens or closes it.
+- **Written by hand, no new dependency.** The worker bundle only needs to read
+  a certificate's extensions, a CRL and an OCSP answer and to write one OCSP
+  request; a small DER reader does it, tested against files made with openssl.
