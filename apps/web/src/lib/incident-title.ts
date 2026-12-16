@@ -22,6 +22,7 @@ export const TITLE_KINDS = [
   'free_tier',
   'signups_dropped',
   'pageviews_dropped',
+  'people_inactive',
   'security_critical',
   'security_high',
   'security_medium',

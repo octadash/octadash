@@ -1754,6 +1754,72 @@ already approved (Better Stack, PagerDuty, Grafana IRM), nothing left open.
 - **Not yet:** layers inside a schedule (weekday hours only, follow the sun),
   phone and SMS calls, acknowledging from the email itself.
 
+## Segments (2026-12-16)
+
+Block C, item 4, built during the backlog sprint the maintainer asked for.
+
+- **Named "segments" in the panel**, not "cohorts": "who comes back" already
+  shows sign-up cohorts by week, and two meanings of one word would confuse.
+- **A segment keeps its rule, not its people**: did an event at least N times
+  in the last D days, did not do it, or a profile property is / contains / is
+  set. Membership is computed in ClickHouse when a query runs, so a segment is
+  never stale and there is no job that rebuilds lists for many products.
+- **One condition for every Product usage query**: the segment is part of the
+  usage scope, next to source and client, so the numbers, events, funnels,
+  retention and per-client split all follow it without a query of their own.
+  Event alerts carry the same condition.
+- **Per product**: people are counted by the hashed `distinct_id`, which
+  differs per product, so a segment of every product would mean nothing.
+  An alert for every product has no segment.
+- **Property rules need person profiles** and read the newest `$set` value
+  (or the first `$set_once`), the same merge the person page shows.
+
+## Activation and inactive people (2026-12-16)
+
+Block C, item 3, built during the backlog sprint the maintainer asked for.
+
+- **Counted by the hashed `distinct_id`**, so activation, adoption and
+  inactive people work without person profiles; with profiles on, the page
+  only adds names (up to 20 each) by looking the hashes up.
+- **One activation event per product**, chosen like the sign-up event, with a
+  fixed 7-day window. Sign-ups of the last 7 days are left out so every person
+  counted had the full window. A per-product window can come later without a
+  new table.
+- **Inactive days are per product** (14 by default, 1 to 90): a daily app and
+  a monthly one cannot share a number. "Went inactive" means the last event
+  fell in the period shifted back by those days and no event came after;
+  "came back" means a gap of at least those days before the first event in the
+  period, looking 180 days back.
+- **"People going inactive" is a signal** (`people_inactive`): once a day, the
+  people who crossed the line in the last 7 days against the weekly average of
+  the 4 weeks before, raised at 50% over with at least 10 people. Same shape
+  as "Sign-ups dropped", so a product with many people going quiet at once is
+  one incident per product, not one per person.
+
+## Person profiles (2026-12-16)
+
+Block C, item 1, built during the backlog sprint the maintainer asked for.
+
+- **Profiles live in ClickHouse, append-only** (`person_updates`), not in
+  Postgres: one row per person per ingest batch, and only when the person sent
+  something new or an hour went by (the ingest remembers the last digest per
+  person). A profile is merged when read: `$set` newest wins, `$set_once`
+  first wins, a set value wins over a set-once one. This keeps the write path
+  as cheap as events at any volume; reads are per person or a capped list.
+- **Their own stream** (`people`), so the worker writes them apart from
+  events, with the product's event retention; shortening that retention trims
+  them too.
+- **The id is kept as sent only when it does not look personal.** An e-mail or
+  a document used as `distinct_id` stays a hash; search still finds it by the
+  exact value, hashed the same way.
+- **Turning profiles off deletes them**, after a confirmation, so "off" means
+  what the product doc promises: nothing about a person but the hash of the id.
+- **Payments in the timeline** are matched by the `$customer` values the
+  person's events carry, and by the person's own id, hashed with each payment
+  account of the product, the way cost per customer already does.
+- PostHog `$set` events and `/engage/` keep going to `received` as they came;
+  with profiles on they are also read into the profile.
+
 ## Notifications per person (2026-12-16)
 
 Block B item "notification per person". Each person chooses what reaches

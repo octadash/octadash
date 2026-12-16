@@ -70,6 +70,8 @@ export const AUDIT_ACTIONS = {
   set_browser_address: ['product', 'change'],
   set_visitor_mode: ['product', 'change'],
   set_signup_event: ['product', 'change'],
+  set_person_profiles: ['product', 'change'],
+  set_activation: ['product', 'change'],
   set_data_kept: ['product', 'change'],
   set_overview_cards: ['account', 'change'],
   // Groups
@@ -119,6 +121,8 @@ export const AUDIT_ACTIONS = {
   set_key_event: ['rule', 'change'],
   save_funnel: ['rule', 'change'],
   delete_funnel: ['rule', 'delete'],
+  save_segment: ['rule', 'change'],
+  delete_segment: ['rule', 'delete'],
   // Emergencies and errors
   take_emergencies: ['emergency', 'take'],
   add_emergency_note: ['emergency', 'note'],

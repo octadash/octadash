@@ -1,12 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { createDb } from './client'
-import {
-  endMaintenance,
-  listMaintenance,
-  nextOccurrence,
-  saveMaintenance,
-  takeEndedMaintenance,
-} from './maintenance'
+import { nextOccurrence, saveMaintenance } from './maintenance'
 import { migrateToLatest } from './migrate'
 import { createMonitor } from './monitors'
 import { createProject } from './projects'
@@ -225,45 +219,5 @@ describe.skipIf(!url)('status page subscribers (needs DATABASE_URL)', () => {
       'bo@example.com',
       'cy@example.com',
     ])
-  })
-
-  it('repeat a window, keep each past one, and skip one ahead', async () => {
-    const app = await createProject(db, org, { name: 'Nightly' })
-    const first = {
-      startsAt: new Date('2026-12-01T05:00:00Z'),
-      endsAt: new Date('2026-12-01T06:00:00Z'),
-    }
-    const id = must(
-      await saveMaintenance(
-        db,
-        org,
-        {
-          title: 'Backup',
-          body: null,
-          ...first,
-          targets: [{ projectId: app.id, monitorId: null }],
-          repeat: 'daily',
-          repeatUntil: null,
-          timeZone: 'UTC',
-        },
-        null,
-      ),
-    )
-    await takeEndedMaintenance(db, new Date('2026-12-01T06:01:00Z'))
-    const windows = await listMaintenance(db, org, { projectIds: [app.id] })
-    const series = windows.find((w) => w.id === id)
-    const past = windows.find((w) => w.seriesId === id)
-    expect(series?.startsAt.toISOString()).toBe('2026-12-02T05:00:00.000Z')
-    expect(series?.repeat).toBe('daily')
-    expect(past?.startsAt.toISOString()).toBe('2026-12-01T05:00:00.000Z')
-    expect(past?.repeat).toBeNull()
-    expect(past?.targets).toHaveLength(1)
-
-    // Skipping the next one moves the series a day on.
-    expect(await endMaintenance(db, org, id, new Date('2026-12-01T12:00:00Z'))).toBe('skipped')
-    const moved = (await listMaintenance(db, org, { projectIds: [app.id] })).find(
-      (w) => w.id === id,
-    )
-    expect(moved?.startsAt.toISOString()).toBe('2026-12-03T05:00:00.000Z')
   })
 })

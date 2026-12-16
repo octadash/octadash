@@ -9,6 +9,7 @@ import {
   type Measure,
 } from './event-alert-rules'
 import type { AlertLevel } from './schema'
+import { segmentRuleOf } from './segments'
 
 export * from './event-alert-rules'
 
@@ -27,6 +28,9 @@ type Row = {
   level: AlertLevel
   enabled: boolean
   enabled_since: Date
+  segment_id: string | null
+  segment_project: string | null
+  segment_rule: unknown
 }
 
 const toAlert = (row: Row): EventAlert => ({
@@ -44,7 +48,14 @@ const toAlert = (row: Row): EventAlert => ({
   level: row.level === 'signal' ? 'signal' : 'emergency',
   enabled: row.enabled,
   enabledSince: row.enabled_since,
+  segmentId: row.segment_id,
+  segment: segmentOf(row),
 })
+
+const segmentOf = (row: Row) => {
+  const rule = row.segment_project ? segmentRuleOf(row.segment_rule) : null
+  return rule && row.segment_project ? { ...rule, projectId: row.segment_project } : null
+}
 
 /**
  * An organization's event alerts by name; with `projectId`, the ones that
@@ -56,13 +67,22 @@ export async function listEventAlerts(
   orgId: string | null,
   projectId?: string,
 ): Promise<EventAlert[]> {
-  let query = db.selectFrom('event_alert').selectAll()
-  query = orgId ? query.where('org_id', '=', orgId) : query.where('enabled', '=', true)
+  let query = db
+    .selectFrom('event_alert')
+    .leftJoin('segment', 'segment.id', 'event_alert.segment_id')
+    .selectAll('event_alert')
+    .select(['segment.project_id as segment_project', 'segment.rule as segment_rule'])
+  query = orgId
+    ? query.where('event_alert.org_id', '=', orgId)
+    : query.where('event_alert.enabled', '=', true)
   if (projectId)
     query = query.where((eb) =>
-      eb.or([eb('project_id', 'is', null), eb('project_id', '=', projectId)]),
+      eb.or([
+        eb('event_alert.project_id', 'is', null),
+        eb('event_alert.project_id', '=', projectId),
+      ]),
     )
-  const rows = await query.orderBy('name').execute()
+  const rows = await query.orderBy('event_alert.name').execute()
   return rows.map((row) => toAlert(row as Row))
 }
 
@@ -87,6 +107,8 @@ export async function saveEventAlert(
     filters: JSON.stringify(input.filters.slice(0, MAX_FILTERS)),
     measure: input.measure,
     measure_property: input.measure === 'sum' ? input.measureProperty : null,
+    // A segment belongs to one product: an alert for every product has none.
+    segment_id: input.projectId ? (input.segmentId ?? null) : null,
     comparison: input.comparison,
     threshold: input.threshold,
     window_minutes: input.windowMinutes,

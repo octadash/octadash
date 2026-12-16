@@ -102,6 +102,14 @@ export const RULE_DEFAULTS = {
    */
   pageviews_dropped: { level: 'signal', params: { drop: 30, views: 100 } },
   /**
+   * A signal, not an emergency: more people of a product went inactive (the
+   * product's inactive days without a product event) in the last 7 days than
+   * usual: `rise` percent or more over the weekly average of the 4 weeks
+   * before, and at least `people` of them. Only people the app identifies.
+   * Checked once a day; ends when the week falls back within.
+   */
+  people_inactive: { level: 'signal', params: { rise: 50, people: 10 } },
+  /**
    * A saved Logs search with Alert on matched a line in a product. Ends after
    * `silence` minutes without a match. Each product gets its own emergency.
    */

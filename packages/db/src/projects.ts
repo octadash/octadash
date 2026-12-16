@@ -158,6 +158,7 @@ export function findIngestKey(db: Db, publicKey: string) {
       .selectFrom('source_key')
       .leftJoin('source', 'source.id', 'source_key.source_id')
       .leftJoin('organization_settings', 'organization_settings.org_id', 'source_key.org_id')
+      .leftJoin('project', 'project.id', 'source_key.project_id')
       .select([
         'source_key.org_id',
         'source_key.project_id',
@@ -165,6 +166,7 @@ export function findIngestKey(db: Db, publicKey: string) {
         // A product key from before sources counts by the day.
         sql<VisitorMode>`coalesce(source.visitor_mode, 'daily')`.as('visitor_mode'),
         sql<string>`coalesce(source.platform, '')`.as('platform'),
+        sql<boolean>`coalesce(project.person_profiles, false)`.as('person_profiles'),
         'source.rate_limit',
         sql<IngestRules>`coalesce(source.ingest_rules, '{}'::jsonb)`.as('ingest_rules'),
         sql<number | null>`organization_settings.monthly_item_quota::float8`.as('monthly_quota'),
