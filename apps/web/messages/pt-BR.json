@@ -3101,7 +3101,8 @@
       "everyone": "Todos",
       "manage": "Gerenciar segmentos",
       "showing": "Mostrando só as pessoas de {name}: números, eventos, funis e quem volta."
-    }
+    },
+    "sales": "Vendas"
   },
   "usageEvent": {
     "back": "Uso do produto",
@@ -7781,6 +7782,99 @@
       "invalid": "Informe uma porcentagem entre 0 e 100 com até 3 casas decimais, como 99,9.",
       "remove": "Remover meta",
       "save": "Salvar"
+    }
+  },
+  "sales": {
+    "title": "Vendas",
+    "back": "Uso do produto",
+    "infoLabel": "Sobre Vendas",
+    "info": "Lido dos eventos padrão de ecommerce que sua loja já envia (nomes do Segment e do PostHog, como Order Completed, do GA4, como purchase, e o checkout_completed da Shopify). Cada pedido conta uma vez, pelo id do pedido, mesmo quando o navegador e o servidor mandam os dois. Os valores são exatos e nunca somados entre moedas. Uma visita é o dia de uma pessoa, como em Tráfego.",
+    "intro": "Pedidos, receita e onde as visitas param em {product}, nos últimos {days} dias.",
+    "period": "Período",
+    "lastDays": "Últimos {days} dias",
+    "none": "Nada ainda",
+    "steps": {
+      "view": "Viu um produto",
+      "cart": "Pôs no carrinho",
+      "checkout": "Começou o checkout",
+      "purchase": "Comprou"
+    },
+    "empty": {
+      "title": "Nenhum evento de venda ainda",
+      "body": "Esta página se preenche quando a loja manda os eventos padrão de ecommerce, do navegador ou do servidor, com o id do pedido, o total, a moeda e os itens. Os nomes do Segment, PostHog, GA4 e Shopify funcionam:",
+      "events": {
+        "view": "Product Viewed · view_item",
+        "cart": "Product Added · add_to_cart",
+        "checkout": "Checkout Started · begin_checkout",
+        "purchase": "Order Completed · purchase · checkout_completed"
+      },
+      "docs": "Como enviar"
+    },
+    "revenue": {
+      "title": "Receita",
+      "infoLabel": "Sobre Receita",
+      "info": "A soma dos pedidos do período, por moeda: o total do pedido, senão a receita ou o valor, senão a soma dos itens. Reembolsos aparecem à parte, não são descontados.",
+      "refunds": "{count, plural, one {# reembolso} other {# reembolsos}}: {amount}",
+      "noCurrency": "Alguns pedidos vieram sem moeda: mande currency em cada pedido."
+    },
+    "orders": {
+      "title": "Pedidos",
+      "infoLabel": "Sobre Pedidos",
+      "info": "Pedidos do período, cada um contado uma vez pelo id do pedido."
+    },
+    "average": {
+      "title": "Ticket médio",
+      "infoLabel": "Sobre Ticket médio",
+      "info": "Receita dividida pelos pedidos, por moeda."
+    },
+    "repeat": {
+      "title": "Recompra",
+      "infoLabel": "Sobre Recompra",
+      "info": "Compradores do período que compraram mais de uma vez nele, ou que já tinham comprado no ano anterior.",
+      "of": "{repeat} de {buyers} compradores"
+    },
+    "funnel": {
+      "title": "Onde as visitas param",
+      "infoLabel": "Sobre Onde as visitas param",
+      "info": "Cada visita (o dia de uma pessoa) conta em todo passo que alcançou, em qualquer ordem. Carrinho abandonado pôs algo e nunca começou o checkout; checkout abandonado começou e não comprou.",
+      "visits": "{visits, plural, one {# visita} other {# visitas}} com visualização de página ou evento de loja",
+      "shareOf": "Parte das visitas: {step}",
+      "abandonedCarts": "Carrinhos abandonados ({share} dos carrinhos)",
+      "abandonedCheckouts": "Checkouts abandonados ({share} dos checkouts)"
+    },
+    "byChannel": "Conversão por canal",
+    "byChannelCaption": "Visitas e compras de {product} por canal",
+    "byDevice": "Conversão por aparelho",
+    "byDeviceCaption": "Visitas e compras de {product} por aparelho",
+    "channel": "Canal",
+    "device": "Aparelho",
+    "visits": "Visitas",
+    "bought": "Compraram",
+    "conversion": "Conversão",
+    "unknown": "Desconhecido",
+    "noVisits": "Nenhuma visualização de página no período.",
+    "products": {
+      "title": "Mais vendidos",
+      "infoLabel": "Sobre Mais vendidos",
+      "info": "Os itens dos pedidos (products ou items, por product_id, item_id ou sku), e as visitas que viram cada um. Conversão é pedidos sobre visitas que viram.",
+      "none": "Nenhum item nos pedidos do período. Mande products (ou items) em cada pedido para ver o que vende.",
+      "caption": "Produtos de {product}: visualizações, pedidos, unidades e receita",
+      "product": "Produto",
+      "views": "Viram",
+      "orders": "Pedidos",
+      "units": "Unidades",
+      "revenue": "Receita"
+    },
+    "coupons": {
+      "title": "Cupons",
+      "infoLabel": "Sobre Cupons",
+      "info": "O cupom enviado com cada pedido, a receita dele e o desconto que deu.",
+      "none": "Nenhum cupom nos pedidos do período.",
+      "caption": "Cupons usados em {product}",
+      "code": "Código",
+      "orders": "Pedidos",
+      "revenue": "Receita",
+      "discount": "Desconto"
     }
   }
 }

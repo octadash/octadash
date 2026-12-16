@@ -108,6 +108,7 @@ import { TEAM_TOOLS } from './mcp-team-tools'
 import { loadMoney } from './money'
 import { loadOverview } from './overview'
 import { levelLine, slaReport } from './sla'
+import { loadStore } from './store'
 
 /**
  * The tools of Octadash's MCP server, one set per area. Each reading tool
@@ -646,6 +647,35 @@ const READ_AND_ADD_TOOLS: Tool[] = [
               percentUnder: d.percent,
             }
           }),
+      }
+    },
+  },
+  {
+    name: 'sales',
+    needs: [['usage', 'read']],
+    title: 'Store sales',
+    description:
+      "Store sales from the standard ecommerce events the apps send (Segment and PostHog names such as Order Completed, GA4 names such as purchase, Shopify checkout_completed), over the last days: orders (each once, by order id), buyers and repeat buyers, revenue and average order per currency (exact decimal strings, never added across currencies), refunds, the steps of the visits (viewed a product, added to the cart, started the checkout, bought) with abandoned carts and checkouts, conversion by channel and device of the visit, what sells (views, orders, units, revenue per product) and the coupons used. A visit is a person's day, as on Traffic.",
+    input: z.object({
+      product,
+      days: z
+        .number()
+        .int()
+        .min(1)
+        .max(90)
+        .default(30)
+        .describe('How many days back, 30 by default.'),
+    }),
+    async run(input, { orgId }) {
+      const { all, scope } = await productsOf(orgId, input.product as string | undefined)
+      const data = await loadStore(
+        orgId,
+        input.product ? scope.map((p) => p.id) : all.length ? null : [],
+        input.days as number,
+      )
+      return {
+        scope: input.product ? scope.map((p) => p.slug) : 'every product',
+        ...data,
       }
     },
   },

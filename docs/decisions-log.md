@@ -2292,3 +2292,22 @@ searches with alerts, trace links and the default masking were already there.
 - **First npm publish of `octadash` 0.1.0 needs the owner** (trusted publisher
   for `publish-cli.yml`, as with the SDKs); until then the docs show
   `npx octadash`, which is the placeholder 0.0.1.
+
+## Store sales (2026-12-16)
+
+- **Read from the standard ecommerce events, no new SDK call.** Segment and
+  PostHog names, their snake case, GA4 and Shopify web pixel names all map to
+  the same five steps, so a store keeps the events it has.
+- **An order counts once, by its order id** (`order_id`, else GA4's
+  `transaction_id`, else the event itself): the first event wins, so a
+  purchase sent by the browser and the server is one order.
+- **Exact decimals per currency.** Amounts are read as Decimal(4) from the
+  event, summed per currency and shown as sent, with cents; currencies are
+  never added together or converted. Refunds are shown apart, not netted.
+- **A visit is a person's day**, as on Traffic (the script keeps no session);
+  channel and device come from the visit's first page view, so a purchase sent
+  by the server counts for that person's visit that day.
+- **Its own page under Product usage** (`/usage/sales`), not a new area: the
+  data are product events, and stores are one kind of product among many.
+  The MCP tool is `sales`. The "errors + abandoned checkout" diagnosis is left
+  to the cross-signal front.

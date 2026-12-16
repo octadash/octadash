@@ -627,14 +627,14 @@ it comes after them.
 
 ### Ecommerce and conversion
 
-| Item                                              | Seen in          | Priority |
-| ------------------------------------------------- | ---------------- | -------- |
-| Revenue per visitor                               | Plausible, Umami | high     |
-| Payment decline reasons                           | Stripe           | high     |
-| Abandoned cart and checkout                       | GA, Shopify      | medium   |
-| Conversion by device, channel and product         | GA               | medium   |
-| Average order value, repeat purchase, top sellers | GA, Shopify      | medium   |
-| Coupons used                                      | Shopify          | low      |
+| Item                                                                                       | Seen in          | Priority |
+| ------------------------------------------------------------------------------------------ | ---------------- | -------- |
+| Revenue per visitor                                                                        | Plausible, Umami | high     |
+| Payment decline reasons                                                                    | Stripe           | high     |
+| Abandoned cart and checkout (done 2026-12-16, Product usage > Sales)                       | GA, Shopify      | medium   |
+| Conversion by device, channel and product (done 2026-12-16, Product usage > Sales)         | GA               | medium   |
+| Average order value, repeat purchase, top sellers (done 2026-12-16, Product usage > Sales) | GA, Shopify      | medium   |
+| Coupons used (done 2026-12-16, Product usage > Sales)                                      | Shopify          | low      |
 
 ### Errors (beyond step 4)
 

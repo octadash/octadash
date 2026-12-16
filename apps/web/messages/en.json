@@ -3101,7 +3101,8 @@
       "everyone": "Everyone",
       "manage": "Manage segments",
       "showing": "Showing only the people of {name}: numbers, events, funnels and who comes back."
-    }
+    },
+    "sales": "Sales"
   },
   "usageEvent": {
     "back": "Product usage",
@@ -7781,6 +7782,99 @@
       "invalid": "Give a percent between 0 and 100 with at most 3 decimals, such as 99.9.",
       "remove": "Remove target",
       "save": "Save"
+    }
+  },
+  "sales": {
+    "title": "Sales",
+    "back": "Product usage",
+    "infoLabel": "About Sales",
+    "info": "Read from the standard ecommerce events your store already sends (Segment and PostHog names such as Order Completed, GA4 names such as purchase, Shopify's checkout_completed). Each order counts once, by its order id, even when the browser and the server both send it. Amounts are exact and never added across currencies. A visit is a person's day, as on Traffic.",
+    "intro": "Orders, revenue and where visits stop in {product}, over the last {days} days.",
+    "period": "Period",
+    "lastDays": "Last {days} days",
+    "none": "None yet",
+    "steps": {
+      "view": "Viewed a product",
+      "cart": "Added to the cart",
+      "checkout": "Started the checkout",
+      "purchase": "Bought"
+    },
+    "empty": {
+      "title": "No sales events yet",
+      "body": "This page fills in when the store sends the standard ecommerce events, from the browser or the server, with the order id, the total, the currency and the items. Names from Segment, PostHog, GA4 and Shopify all work:",
+      "events": {
+        "view": "Product Viewed · view_item",
+        "cart": "Product Added · add_to_cart",
+        "checkout": "Checkout Started · begin_checkout",
+        "purchase": "Order Completed · purchase · checkout_completed"
+      },
+      "docs": "How to send them"
+    },
+    "revenue": {
+      "title": "Revenue",
+      "infoLabel": "About Revenue",
+      "info": "The sum of the orders in the period, per currency: the order's total, else its revenue or value, else the sum of its items. Refunds are shown apart, not subtracted.",
+      "refunds": "{count, plural, one {# refund} other {# refunds}}: {amount}",
+      "noCurrency": "Some orders came without a currency: send currency with each order."
+    },
+    "orders": {
+      "title": "Orders",
+      "infoLabel": "About Orders",
+      "info": "Orders in the period, each counted once by its order id."
+    },
+    "average": {
+      "title": "Average order",
+      "infoLabel": "About Average order",
+      "info": "Revenue divided by orders, per currency."
+    },
+    "repeat": {
+      "title": "Repeat buyers",
+      "infoLabel": "About Repeat buyers",
+      "info": "Buyers of the period who bought more than once in it, or had bought in the year before it.",
+      "of": "{repeat} of {buyers} buyers"
+    },
+    "funnel": {
+      "title": "Where visits stop",
+      "infoLabel": "About Where visits stop",
+      "info": "Each visit (a person's day) is counted at every step it reached, whatever the order. Abandoned carts added something and never started the checkout; abandoned checkouts started it and did not buy.",
+      "visits": "{visits, plural, one {# visit} other {# visits}} with a page view or a store event",
+      "shareOf": "Share of visits: {step}",
+      "abandonedCarts": "Abandoned carts ({share} of the carts)",
+      "abandonedCheckouts": "Abandoned checkouts ({share} of the checkouts)"
+    },
+    "byChannel": "Conversion by channel",
+    "byChannelCaption": "Visits and purchases of {product} by channel",
+    "byDevice": "Conversion by device",
+    "byDeviceCaption": "Visits and purchases of {product} by device",
+    "channel": "Channel",
+    "device": "Device",
+    "visits": "Visits",
+    "bought": "Bought",
+    "conversion": "Conversion",
+    "unknown": "Unknown",
+    "noVisits": "No page views in the period.",
+    "products": {
+      "title": "What sells",
+      "infoLabel": "About What sells",
+      "info": "The items of the orders (products or items, by product_id, item_id or sku), and the visits that viewed each. Conversion is orders over visits that viewed it.",
+      "none": "No items in the orders of the period. Send products (or items) with each order to see what sells.",
+      "caption": "Products of {product}: views, orders, units and revenue",
+      "product": "Product",
+      "views": "Viewed",
+      "orders": "Orders",
+      "units": "Units",
+      "revenue": "Revenue"
+    },
+    "coupons": {
+      "title": "Coupons",
+      "infoLabel": "About Coupons",
+      "info": "The coupon sent with each order, its revenue and the discount it gave.",
+      "none": "No coupons in the orders of the period.",
+      "caption": "Coupons used in {product}",
+      "code": "Code",
+      "orders": "Orders",
+      "revenue": "Revenue",
+      "discount": "Discount"
     }
   }
 }
