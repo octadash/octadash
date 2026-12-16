@@ -18,6 +18,7 @@ const config: NextConfig = {
     '@octadash/integrations',
     '@octadash/uptime',
     '@octadash/queue',
+    '@octadash/storage',
   ],
   // pg is loaded at runtime from node_modules, never bundled.
   serverExternalPackages: ['pg'],

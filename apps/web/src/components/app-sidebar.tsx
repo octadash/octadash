@@ -21,6 +21,7 @@ export interface SidebarLabels {
   security: string
   seo: string
   incidents: string
+  email: string
   quality: string
 }
 

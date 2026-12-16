@@ -16,11 +16,18 @@ import {
   startDomainProof,
   syncCodeRepos,
 } from '@octadash/db'
-import { CodeHostError, githubRepos, githubWhoAmI } from '@octadash/integrations'
+import {
+  CodeHostError,
+  type CodeHostKind,
+  codeHostClient,
+  isCodeHostKind,
+} from '@octadash/integrations'
 import { lookForProof } from '@octadash/uptime/domain-proof'
+import { assertPublicUrl } from '@octadash/uptime/net'
 import { revalidatePath } from 'next/cache'
 import { getTranslations } from 'next-intl/server'
 import type { FormState } from '@/components/action-form'
+import { CODE_HOST_NAMES } from '@/lib/code-hosts'
 import { audit } from '@/server/audit-panel'
 import { services } from '@/server/context'
 import { isOwner, requireManager } from '@/server/session'
@@ -188,33 +195,62 @@ export async function setLoginEventAction(_: FormState, formData: FormData): Pro
 }
 
 /**
- * "Connect GitHub" in Security › Repositories: checks the read-only token,
- * keeps it encrypted and lists the repositories it reaches, not assigned.
+ * "Connect a code host" in Security › Repositories (GitHub, GitLab or
+ * Bitbucket): checks the read-only token, keeps it encrypted and lists the
+ * repositories it reaches, not assigned. A self-managed GitLab gives its
+ * address, which must be public unless private addresses are allowed.
  */
 export async function addCodeHostAction(_: FormState, formData: FormData): Promise<FormState> {
   const t = await getTranslations('security.repos')
   const { org, user } = await requireManager()
+  const kindValue = String(formData.get('kind') ?? 'github')
+  const kind: CodeHostKind = isCodeHostKind(kindValue) ? kindValue : 'github'
   const token = String(formData.get('token') ?? '').trim()
   if (token.length < 20 || /\s/.test(token)) return { error: t('badToken') }
-  let login: string
-  let repos: Awaited<ReturnType<typeof githubRepos>>
-  try {
-    login = await githubWhoAmI(token)
-    repos = await githubRepos(token)
-  } catch (err) {
-    return { error: err instanceof CodeHostError ? err.message : t('unreachable') }
-  }
   const { db, env } = services()
+  let baseUrl: string | null = null
+  const address = String(formData.get('baseUrl') ?? '').trim()
+  if (kind === 'gitlab' && address) {
+    try {
+      const url = new URL(address)
+      if (url.protocol !== 'https:' && !env.OCTADASH_UPTIME_ALLOW_PRIVATE) throw new Error('http')
+      await assertPublicUrl(url, env.OCTADASH_UPTIME_ALLOW_PRIVATE)
+      baseUrl = url.origin + url.pathname.replace(/\/+$/, '')
+      if (baseUrl === 'https://gitlab.com') baseUrl = null
+    } catch {
+      return { error: t('badAddress') }
+    }
+  }
+  const client = codeHostClient()
+  const auth = { kind, token, baseUrl }
+  let login: string
+  let repos: Awaited<ReturnType<typeof client.repos>>
+  try {
+    login = await client.whoAmI(auth)
+    repos = await client.repos(auth)
+  } catch (err) {
+    return {
+      error:
+        err instanceof CodeHostError
+          ? err.message
+          : t('unreachable', { host: CODE_HOST_NAMES[kind] }),
+    }
+  }
   const id = await addCodeHost(db, {
     orgId: org.id,
-    kind: 'github',
+    kind,
     name: login,
+    baseUrl,
     secret: encryptSecret(token, env.OCTADASH_SECRET),
     keyHint: token.slice(-4),
     createdBy: user.id,
   })
   await syncCodeRepos(db, { id, orgId: org.id }, repos, new Date())
-  await audit('add_code_host', { id, name: login }, { repositories: repos.length })
+  await audit(
+    'add_code_host',
+    { id, name: `${CODE_HOST_NAMES[kind]} · ${login}` },
+    { kind, repositories: repos.length },
+  )
   const path = String(formData.get('path') ?? '')
   if (SECURITY_PATH.test(path)) revalidatePath(path)
   return { done: true }

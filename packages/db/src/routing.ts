@@ -12,6 +12,12 @@ import { withArea } from './sources'
 /** Page views of a site and screens of an app. Everything else is a product event. */
 const TRAFFIC_EVENTS = new Set(['$pageview', '$pageleave', '$screen', '$web_vitals'])
 
+/**
+ * Clicks of the browser script (PostHog's names): Product usage reads them on
+ * their own page, so they stay out of event lists, counts and timelines.
+ */
+export const CLICK_EVENTS = new Set(['$autocapture', '$rageclick', '$dead_click'])
+
 export function areaOfEvent(event: string): AreaId {
   return TRAFFIC_EVENTS.has(event) ? 'traffic' : 'usage'
 }

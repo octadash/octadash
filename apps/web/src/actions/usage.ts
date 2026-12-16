@@ -5,20 +5,27 @@ import {
   createSource,
   deleteFunnel,
   deleteSegment,
+  deleteSurvey,
   erasePersonProfiles,
   getSegment,
+  getSurvey,
   listFunnels,
   listKeyEvents,
   listSources,
+  SURVEY_KINDS,
+  SurveyError,
   saveFunnel,
   saveSegment,
+  saveSurvey,
   segmentRuleOf,
   setActivation,
+  setClickCapture,
   setKeyEvent,
   setNorthStar,
   setPersonProfiles,
   setProjectArea,
   setSignupEvent,
+  setSurveyActive,
 } from '@octadash/db'
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
@@ -216,6 +223,21 @@ export async function setPersonProfilesAction(formData: FormData): Promise<void>
   revalidatePath(`/p/${found.project.slug}`, 'layout')
 }
 
+/** Click capture on or off in one product. Off stops new clicks; those counted stay. */
+export async function setClickCaptureAction(formData: FormData): Promise<void> {
+  const found = await productOf(String(formData.get('slug') ?? ''))
+  if (!found) return
+  const on = formData.get('on') === 'true'
+  const { db } = services()
+  await setClickCapture(db, found.org.id, found.project.id, on)
+  await audit(
+    'set_click_capture',
+    { id: found.project.id, name: found.project.name, projectId: found.project.id },
+    { on },
+  )
+  revalidatePath(`/p/${found.project.slug}`, 'layout')
+}
+
 /** "What counts as activation" and the days that make someone inactive, in one product. */
 export async function saveActivationAction(_: FormState, formData: FormData): Promise<FormState> {
   const t = await getTranslations('errors')
@@ -300,4 +322,83 @@ export async function saveNorthStarAction(_: FormState, formData: FormData): Pro
   )
   revalidatePath(`/p/${found.project.slug}/usage`, 'layout')
   return { done: true }
+}
+
+/**
+ * "New survey" and "Edit": its kind, the question and, for NPS and CSAT, the
+ * days after someone's first visit before it is asked. Owners and admins:
+ * a survey shows on the product's own site.
+ */
+export async function saveSurveyAction(_: FormState, formData: FormData): Promise<FormState> {
+  const t = await getTranslations('surveys')
+  const found = await productOf(String(formData.get('slug') ?? ''))
+  if (!found) return { error: t('notFound') }
+  const kind = SURVEY_KINDS.find((k) => k === formData.get('kind'))
+  if (!kind) return { error: t('checkFields') }
+  const question = String(formData.get('question') ?? '')
+  const afterDays = Number(formData.get('afterDays') ?? 0)
+  const active = formData.get('active') === 'on'
+  const { db } = services()
+  const id = String(formData.get('id') ?? '') || undefined
+  if (id) {
+    const own = await getSurvey(db, found.org.id, id)
+    if (!own || own.projectId !== found.project.id) return { error: t('notFound') }
+  }
+  try {
+    await saveSurvey(
+      db,
+      found.org.id,
+      found.project.id,
+      { kind, question, afterDays, active },
+      found.user.id,
+      id,
+    )
+  } catch (err) {
+    if (err instanceof SurveyError) {
+      return { error: err.code === 'too_many' ? t('tooMany') : t('checkFields') }
+    }
+    throw err
+  }
+  await audit(
+    'save_survey',
+    { id: id ?? null, name: question.slice(0, 80), projectId: found.project.id },
+    { kind, afterDays, active },
+  )
+  revalidatePath(`/p/${found.project.slug}/usage`, 'layout')
+  return { done: true }
+}
+
+/** The switch on a survey: on shows it on the product's site, off stops it. */
+export async function setSurveyActiveAction(formData: FormData): Promise<void> {
+  const found = await productOf(String(formData.get('slug') ?? ''))
+  if (!found) return
+  const { db } = services()
+  const id = String(formData.get('id') ?? '')
+  const survey = await getSurvey(db, found.org.id, id)
+  if (!survey || survey.projectId !== found.project.id) return
+  const active = formData.get('on') === 'true'
+  await setSurveyActive(db, found.org.id, id, active)
+  await audit(
+    'save_survey',
+    { id, name: survey.question.slice(0, 80), projectId: found.project.id },
+    { active },
+  )
+  revalidatePath(`/p/${found.project.slug}/usage`, 'layout')
+}
+
+/** Deletes a survey; its answers stay in the product's events. */
+export async function deleteSurveyAction(formData: FormData): Promise<void> {
+  const found = await productOf(String(formData.get('slug') ?? ''))
+  if (!found) return
+  const { db } = services()
+  const id = String(formData.get('id') ?? '')
+  const survey = await getSurvey(db, found.org.id, id)
+  if (!survey || survey.projectId !== found.project.id) return
+  await deleteSurvey(db, found.org.id, id)
+  await audit('delete_survey', {
+    id,
+    name: survey.question.slice(0, 80),
+    projectId: found.project.id,
+  })
+  revalidatePath(`/p/${found.project.slug}/usage`, 'layout')
 }

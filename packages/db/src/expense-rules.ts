@@ -84,12 +84,21 @@ export interface ExpenseInput {
   shares: ExpenseShare[]
 }
 
+/** A receipt attached to an expense; the file itself is in the file storage. */
+export interface ExpenseReceipt {
+  name: string
+  type: string
+  bytes: number
+}
+
 export interface Expense extends ExpenseInput {
   id: string
   orgId: string
   createdBy: string | null
   createdAt: string
   updatedAt: string
+  /** Left out where it does not matter (the cost math). */
+  receipt?: ExpenseReceipt | null
 }
 
 const DAY_RE = /^\d{4}-\d{2}-\d{2}$/
@@ -168,6 +177,43 @@ export function addMonths(day: string, months: number): string {
   const month = (index % 12) + 1
   const last = new Date(Date.UTC(year, month, 0)).getUTCDate()
   return `${year}-${pad(month)}-${pad(Math.min(d, last))}`
+}
+
+/** A credit card the organization pays with: the day its bill closes and the day it is due. */
+export interface PaymentCard {
+  id: string
+  name: string
+  closingDay: number
+  dueDay: number
+}
+
+/** What is wrong with a card, or null: `name` or `days`. */
+export function checkCard(card: { name: string; closingDay: number; dueDay: number }) {
+  const name = card.name.trim()
+  if (name.length < 1 || name.length > 60) return 'name'
+  const day = (n: number) => Number.isInteger(n) && n >= 1 && n <= 31
+  if (!day(card.closingDay) || !day(card.dueDay)) return 'days'
+  return null
+}
+
+const dayIn = (month: string, day: number) => {
+  const [y, m] = month.split('-').map(Number) as [number, number]
+  const last = new Date(Date.UTC(y, m, 0)).getUTCDate()
+  return `${month}-${pad(Math.min(day, last))}`
+}
+
+/**
+ * The day a purchase on a card is paid: the due day of the bill it falls in.
+ * A purchase on or after the closing day goes to the next bill; the bill is
+ * due in the month it closes when the due day comes after the closing day,
+ * else in the month after. Days past a month's end fall on its last day.
+ */
+export function cardDueDate(boughtOn: string, closingDay: number, dueDay: number): string {
+  const month = boughtOn.slice(0, 7)
+  const closes = dayIn(month, closingDay)
+  const billMonth = boughtOn >= closes ? addMonths(`${month}-01`, 1).slice(0, 7) : month
+  const dueMonth = dueDay > closingDay ? billMonth : addMonths(`${billMonth}-01`, 1).slice(0, 7)
+  return dayIn(dueMonth, dueDay)
 }
 
 /**

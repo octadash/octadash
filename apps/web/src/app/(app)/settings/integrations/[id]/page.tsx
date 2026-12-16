@@ -16,12 +16,14 @@ import { type Amounts, loadAccountParts } from '@/server/accounts'
 import { costTagLabel } from '@/server/connection-setup'
 import { services } from '@/server/context'
 import { deployConnection } from '@/server/deploys'
+import { emailConnection } from '@/server/email'
 import { infraConnection } from '@/server/infra'
 import { playConnection } from '@/server/play'
 import { searchConsoleConnection } from '@/server/search-console'
 import { canManage, requireWholeOrg } from '@/server/session'
 import { storeConnection } from '@/server/stores'
 import { DeployConnectionView } from '@/views/deploy-connection'
+import { EmailConnectionView } from '@/views/email-connection'
 import { InfraConnectionView } from '@/views/infra-connection'
 import { MoneyAccountSection } from '@/views/money-account'
 import { PlayConnectionView } from '@/views/play-connection'
@@ -56,6 +58,9 @@ export default async function AccountPage({
   // A GitHub or Vercel webhook: its address, secret and what it deploys.
   const deploys = await deployConnection(org.id, id)
   if (deploys) return <DeployConnectionView org={org} connection={deploys} />
+  // A Resend, Postmark or Amazon SES webhook: its address, proof and senders.
+  const email = await emailConnection(org.id, id)
+  if (email) return <EmailConnectionView org={org} connection={email} />
   // An app store account (App Store Connect): its apps and whose each one is.
   const store = await storeConnection(org.id, id)
   if (store) return <StoreConnectionView org={org} connection={store} />

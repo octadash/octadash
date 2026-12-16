@@ -1,0 +1,50 @@
+---
+title: Actions on an emergency
+description: Set up a request once, such as restarting an app on your platform, and run it from an emergency with one click and a confirmation. Octadash never runs it by itself.
+---
+
+Some emergencies have a first step everybody knows: restart the app, clear a
+cache, turn a feature off. An **action** keeps that request ready on every
+emergency of the product, so whoever is on call runs it from the emergency page
+instead of looking for the right screen or command.
+
+## Set one up
+
+In **Product settings** > **Actions on an emergency**, owners and admins click
+**New action** and fill in:
+
+- **Name**: what the button says ("Restart the API").
+- **When to use it**: shown beside the button ("When the API answers 502").
+- **Method** and **Address**: `POST`, `PUT` or `GET` to an address that starts
+  with `https://` (or `http://`).
+- **Header** and **Its value**, for the token the address needs, such as
+  `Authorization: Bearer …`. The value is kept encrypted with
+  `OCTADASH_SECRET` and never shown again; leave it blank on a change to keep
+  it.
+- **Body**, optional JSON sent as `application/json`.
+
+On Coolify, the restart of an app is
+`POST https://<your-coolify>/api/v1/applications/<uuid>/restart` with a token
+that can deploy. The token Octadash uses to read containers is read-only on
+purpose: make a second one for actions.
+
+## Run it
+
+The emergency page shows **Actions** with each action of its product. **Run**
+asks you to confirm, then Octadash sends the request once, as you:
+
+- It waits up to 15 seconds and never follows a redirect to another address.
+- The answer (its status and the first 500 characters, with the token hidden)
+  stays under **Last runs**, and the run is a line in the emergency's history
+  and in the [audit log](/use/team).
+- The same action runs at most once a minute on the same emergency, so two
+  people clicking at once run it once.
+
+Viewers see the actions without the button. A member runs them only on the
+products they see.
+
+## With an AI app
+
+`list_actions`, `save_action`, `delete_action` and `run_action` do the same
+from an [AI app](/use/mcp). An app runs an action only when you ask for it in
+the conversation, and the run reads as yours in the history.

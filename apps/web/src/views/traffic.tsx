@@ -4,12 +4,13 @@ import Link from 'next/link'
 import { getLocale, getTranslations } from 'next-intl/server'
 import { AddSourceAction } from '@/components/add-source-action'
 import { ChartNotesDialog } from '@/components/chart-notes-dialog'
+import { GoalDialog } from '@/components/goal-forms'
 import { InfoTip } from '@/components/info-tip'
 import { MetricChart } from '@/components/metric-chart'
 import { SourceFilter } from '@/components/source-filter'
 import { TrafficCard, type TrafficContext } from '@/components/traffic-lists'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent } from '@/components/ui/card'
+import { Card, CardAction, CardContent, CardDescription, CardHeader } from '@/components/ui/card'
 import { WebVitalsCard } from '@/components/web-vitals-card'
 import { formatMoney } from '@/lib/money'
 import { type PeriodChoice, percentChange } from '@/lib/period'
@@ -63,7 +64,12 @@ export async function TrafficView({
   const number = new Intl.NumberFormat(locale)
   const decimal = new Intl.NumberFormat(locale, { maximumFractionDigits: 2 })
   const percent = new Intl.NumberFormat(locale, { style: 'percent' })
+  const percent2 = new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 1 })
   const state = { period: choice, metric, filters }
+  const importedDay = (day: string) =>
+    new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeZone: 'UTC' }).format(
+      new Date(`${day}T12:00:00Z`),
+    )
   const several = data.projects.length > 1
   const [words, deploys, notes] = await Promise.all([
     periodWords(data.period, data.timeZone),
@@ -112,6 +118,9 @@ export async function TrafficView({
 
   const filterName = (f: TrafficFilter) => {
     const v = f.value
+    if (f.dimension === 'goal') {
+      return `${t('dimensions.goal')}: ${data.goals.find((g) => g.id === v)?.name ?? t('values.unknown')}`
+    }
     const value =
       f.dimension === 'product'
         ? (names[v] ?? v)
@@ -437,6 +446,14 @@ export async function TrafficView({
         bucket={data.period.bucket}
         span={data.period.span}
       />
+      {data.imported && (
+        <p className="-mt-2 text-xs text-muted-foreground">
+          {t(data.imported.counted ? 'imported.counted' : 'imported.filtered', {
+            from: importedDay(data.imported.firstDay),
+            to: importedDay(data.imported.lastDay),
+          })}
+        </p>
+      )}
 
       <div className="grid gap-4 lg:grid-cols-2">
         {several && (
@@ -485,6 +502,78 @@ export async function TrafficView({
         />
       </div>
 
+      <Card className="gap-3" aria-labelledby="traffic-goals-title">
+        <CardHeader>
+          <h2 id="traffic-goals-title" className="text-base font-semibold">
+            {t('goals.title')}
+          </h2>
+          <CardDescription>{t('goals.intro')}</CardDescription>
+          {product && (
+            <CardAction>
+              <GoalDialog
+                goal={{ slug: product.slug, name: '', kind: 'page', match: '' }}
+                pages={(data.lists.page?.rows ?? []).map((r) => r.value)}
+                events={data.events}
+              />
+            </CardAction>
+          )}
+        </CardHeader>
+        <CardContent>
+          {data.goals.length === 0 ? (
+            <p className="text-sm text-muted-foreground">
+              {product ? t('goals.empty') : t('goals.emptyMany')}
+            </p>
+          ) : (
+            <ul className="flex flex-col gap-1">
+              {data.goals.map((goal) => {
+                const slug = data.projects.find((p) => p.id === goal.projectId)?.slug ?? ''
+                const active = filters.some((f) => f.dimension === 'goal' && f.value === goal.id)
+                return (
+                  <li key={goal.id} className="flex items-center gap-2">
+                    <Link
+                      href={trafficHref(path, state, {
+                        filters: withFilters(filters, [{ dimension: 'goal', value: goal.id }]),
+                      })}
+                      aria-current={active ? 'true' : undefined}
+                      aria-label={t('goals.filter', { name: goal.name })}
+                      className={cn(
+                        'group flex min-w-0 flex-1 items-center gap-3 rounded-md px-2 py-1.5 text-sm hover:bg-muted/60',
+                        active && 'bg-brand/10',
+                      )}
+                    >
+                      <span className="flex min-w-0 flex-1 flex-col">
+                        <span className="truncate font-medium group-hover:underline">
+                          {several ? `${names[goal.projectId] ?? ''} · ${goal.name}` : goal.name}
+                        </span>
+                        <span className="truncate font-mono text-xs text-muted-foreground">
+                          {t(`goals.kinds.${goal.kind}`)} {goal.match}
+                        </span>
+                      </span>
+                      <span className="text-right tabular-nums">
+                        {t('goals.visitors', { count: goal.visitors })}
+                      </span>
+                      <span className="w-14 text-right text-muted-foreground tabular-nums">
+                        {goal.rate === null ? '—' : percent2.format(goal.rate)}
+                      </span>
+                    </Link>
+                    <GoalDialog
+                      goal={{
+                        id: goal.id,
+                        slug,
+                        name: goal.name,
+                        kind: goal.kind,
+                        match: goal.match,
+                      }}
+                      pages={(data.lists.page?.rows ?? []).map((r) => r.value)}
+                      events={data.events}
+                    />
+                  </li>
+                )
+              })}
+            </ul>
+          )}
+        </CardContent>
+      </Card>
       {data.vitals && (
         <WebVitalsCard
           vitals={data.vitals}

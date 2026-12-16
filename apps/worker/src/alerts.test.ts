@@ -153,6 +153,139 @@ describe('cross signals', () => {
 })
 
 describe('alert text', () => {
+  it('tells e-mail bounces and a missing DKIM key in the channel language', () => {
+    const email = alertMessage(
+      [
+        incident({
+          kind: 'email_problems',
+          level: 'signal',
+          data: {
+            emails: 200,
+            bounced: 12,
+            complained: 0,
+            bouncePercent: 6,
+            complaintPercent: 0,
+            tags: ['welcome'],
+          },
+        }),
+      ],
+      'open',
+      { now: NOW, locale: 'pt-BR', panelUrl: 'https://octa.example.com' },
+    )
+    expect(email.title).toContain('E-mails de Lumen Notes voltando: 6% recusados de vez')
+    expect(email.body).toContain('A maior parte em: welcome.')
+    const dkim = alertMessage(
+      [
+        incident({
+          kind: 'email_dkim',
+          level: 'signal',
+          data: { name: 'lumen.example', selector: 'resend', status: 'missing' },
+        }),
+      ],
+      'open',
+      { now: NOW, locale: 'en', panelUrl: 'https://octa.example.com' },
+    )
+    expect(dkim.title).toContain('lumen.example sends e-mail without a DKIM key')
+    expect(dkim.body).toContain('resend._domainkey')
+    const access = alertMessage(
+      [
+        incident({
+          kind: 'email_onboarding',
+          level: 'signal',
+          data: { reason: 'missing', signups: 14, emails: 0, delivered: 0, usual: 11.4 },
+        }),
+      ],
+      'open',
+      { now: NOW, locale: 'en', panelUrl: 'https://octa.example.com' },
+    )
+    expect(access.title).toContain('welcome and password e-mails stopped arriving')
+    expect(access.body).toContain('14 people signed up')
+    expect(access.body).toContain('may be keeping them')
+  })
+
+  it('words the activation and involuntary churn signals as maybes', () => {
+    const activation = alertMessage(
+      [
+        incident({
+          kind: 'activation_dropped',
+          level: 'signal',
+          data: { event: 'project_created', signups: 50, activated: 10, percent: 20, usual: 40 },
+        }),
+      ],
+      'open',
+      { now: NOW, locale: 'en', panelUrl: 'https://octa.example.com' },
+    )
+    expect(activation.title).toContain('20% of last week')
+    expect(activation.body).toContain('10 of 50 people who signed up did project_created')
+    expect(activation.body).toContain('may be broken')
+    const churn = alertMessage(
+      [
+        incident({
+          kind: 'churn_involuntary',
+          level: 'signal',
+          data: { currency: 'BRL', lost: 45_000, churned: 5, share: 75, usual: 9_990 },
+        }),
+      ],
+      'open',
+      { now: NOW, locale: 'pt-BR', panelUrl: 'https://octa.example.com' },
+    )
+    expect(churn.title).toContain('R$\u00a0450,00 por mês')
+    expect(churn.body).toContain('5 clientes pararam de pagar')
+    expect(churn.body).toContain('R$\u00a099,90')
+    expect(churn.body).toContain('Pode ser cancelamento involuntário')
+  })
+
+  it('says under an emergency that a provider its product uses is down, once for several', () => {
+    const providersDown = new Map([
+      ['p1', ['OpenAI']],
+      ['p2', ['OpenAI', 'Vercel']],
+    ])
+    const one = alertMessage([incident()], 'open', {
+      now: NOW,
+      locale: 'en',
+      panelUrl: 'https://octa.example.com',
+      providersDown,
+    })
+    expect(one.body).toBe(
+      'Answered HTTP 503. Down for 7 min.\n\nOpenAI, which this product uses, reports an outage now. It may be the cause.',
+    )
+    const two = alertMessage(
+      [incident(), incident({ id: 'i2', project_id: 'p2', project_name: 'Second' })],
+      'open',
+      { now: NOW, locale: 'pt-BR', panelUrl: 'https://octa.example.com', providersDown },
+    )
+    expect(two.body.split('\n').at(-1)).toBe(
+      'Fornecedores que estes produtos usam informam falha agora: OpenAI, Vercel. Podem ser a causa.',
+    )
+    // The provider's own signal and a recovery say nothing more.
+    const own = alertMessage([incident({ kind: 'provider_down' })], 'open', {
+      now: NOW,
+      locale: 'en',
+      panelUrl: 'https://octa.example.com',
+      providersDown,
+    })
+    expect(own.body).not.toContain('may be the cause')
+    const back = alertMessage([{ ...incident(), resolved_at: NOW }], 'resolve', {
+      now: NOW,
+      locale: 'en',
+      panelUrl: 'https://octa.example.com',
+      providersDown,
+    })
+    expect(back.body).not.toContain('may be the cause')
+    // A provider used by other products says so: one shared incident, not one per product.
+    const shared = alertMessage(
+      [
+        incident({
+          kind: 'provider_down',
+          data: { name: 'OpenAI', url: 'https://status.openai.com', usedBy: ['Blog', 'Shop'] },
+        }),
+      ],
+      'open',
+      { now: NOW, locale: 'en', panelUrl: 'https://octa.example.com' },
+    )
+    expect(shared.body).toContain('Blog, Shop also use it, so it may be the same incident there.')
+  })
+
   it('says one outage with its reason and how long', () => {
     const message = alertMessage([incident()], 'open', {
       now: NOW,

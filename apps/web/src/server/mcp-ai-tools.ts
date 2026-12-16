@@ -144,7 +144,7 @@ export const AI_TOOLS: Tool[] = [
     needs: [['alerts', 'write']],
     title: 'Explain an emergency with AI',
     description:
-      "Asks the organization's own AI what may have caused one emergency (id from open_emergencies or incidents). It reads what Octadash recorded around it: the monitor's checks and diagnosis, deploys, errors, repeated log lines, requests, other emergencies and people's notes (never their names), and answers up to three hypotheses, each with its evidence and what to check. It may be wrong and it never acts. Waits for the answer (up to two minutes). Needs Explain turned on in Settings › AI; the provider bills each one.",
+      "Asks the organization's own AI what may have caused one emergency (id from open_emergencies or incidents). It reads what Octadash recorded around it: the monitor's checks and diagnosis, deploys, errors, repeated log lines, requests, the product's metrics that moved the most, other emergencies and people's notes (never their names), and answers up to three hypotheses, each with its evidence, what to check and, when the evidence points to one, what may fix it. It may be wrong and it never acts. Waits for the answer (up to two minutes). Needs Explain turned on in Settings › AI; the provider bills each one.",
     input: z.object({
       id: z.string().uuid().describe('The emergency id.'),
       language: z.enum(['en', 'pt-BR']).default('en').describe('The language of the answer.'),

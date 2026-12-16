@@ -32,6 +32,8 @@ Signed with the source's public key, which is safe in a browser.
 | --- | --- |
 | `GET /o/v1/script.js` | Serves the script. |
 | `GET /:prefix/l.js` | Serves the script at the source's own path. |
+| `GET /o/v1/survey.js` | Serves the in-app surveys script; the browser script loads it only when the product has an active survey. |
+| `GET /:prefix/q.js` | The same, at the source's own path. |
 | `POST /o/v1/events` | Page views, events and the console lines of the page (kept as logs of the session). |
 | `POST /:prefix/v` | The same, at the source's own path. |
 | `POST /o/v1/errors` | Browser errors. |

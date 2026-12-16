@@ -16,6 +16,8 @@ export const ROUTES: Record<string, string> = {
   'GET /health': 'no data: answers the health check',
   'GET /o/v1/script.js': 'no data: serves the browser script',
   'GET /:prefix{[a-z][a-z0-9]{5}}/l.js': 'no data: serves the browser script at a neutral path',
+  'GET /o/v1/survey.js': 'no data: serves the survey script',
+  'GET /:prefix{[a-z][a-z0-9]{5}}/q.js': 'no data: serves the survey script at a neutral path',
   'GET /hb/:token':
     'heartbeat ping (Valkey), then a row in uptime_checks; a POST body is its output',
   'POST /hb/:token': 'heartbeat ping (Valkey), then a row in uptime_checks',
@@ -43,9 +45,9 @@ export const ROUTES: Record<string, string> = {
   'POST /o/v1/probe/results':
     "a probe's checks (Valkey), then rows in uptime_checks with the probe's location",
   'POST /o/v1/events':
-    'events ($ai_generation also to ai_calls, $cost to usage_costs); console lines of the browser script to logs',
+    'events ($ai_generation also to ai_calls, $cost to usage_costs; clicks to received where the product does not capture them); console lines of the browser script to logs',
   'POST /:prefix{[a-z][a-z0-9]{5}}/v':
-    'events and console lines (logs) of the browser script at a neutral path',
+    'events and console lines (logs) of the browser script at a neutral path (clicks to received where the product does not capture them)',
   'POST /e':
     'events ($ai_generation also to ai_calls, $cost to usage_costs); $exception to errors; other PostHog events to received',
   'POST /e/':

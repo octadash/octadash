@@ -209,6 +209,21 @@ export async function setPersonProfiles(
     .execute()
 }
 
+/** Turns click capture on or off in one product. Off keeps the clicks already counted. */
+export async function setClickCapture(
+  db: Db,
+  orgId: string,
+  projectId: string,
+  on: boolean,
+): Promise<void> {
+  await db
+    .updateTable('project')
+    .set({ click_capture: on, updated_at: new Date() })
+    .where('org_id', '=', orgId)
+    .where('id', '=', projectId)
+    .execute()
+}
+
 /** Days without an event that make a person inactive, unless the product chose others. */
 export const DEFAULT_INACTIVE_DAYS = 14
 
