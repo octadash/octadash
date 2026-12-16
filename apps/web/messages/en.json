@@ -2628,7 +2628,8 @@
       "people": "Most people hit",
       "events": "Most events",
       "newest": "Newest",
-      "recent": "Last seen"
+      "recent": "Last seen",
+      "paying": "Paying customers"
     },
     "empty": {
       "unresolved": "No unresolved issues. New errors show up here as they arrive.",
@@ -2649,7 +2650,8 @@
     },
     "badges": {
       "new": "New",
-      "regressed": "Regressed"
+      "regressed": "Regressed",
+      "paying": "{count, plural, one {# paying customer} other {# paying customers}}"
     },
     "when": {
       "backIn": "came back in {release}, {ago}",
@@ -2747,7 +2749,14 @@
       "received": "Received",
       "previous": "← Previous event",
       "newest": "Newest event",
-      "built": "From the build: {where}"
+      "built": "From the build: {where}",
+      "customers": "Customers",
+      "customersInfoLabel": "About customers hit",
+      "customersInfo": "The customers this error hit in the last 30 days, read from the customer tag your app sets on errors (or from $customer). A card marks the ones who paid in the last 90 days.",
+      "noCustomers": "No customer tag on these errors.",
+      "paying": "paying",
+      "customerEvents": "{count, plural, one {# event} other {# events}}",
+      "moreCustomers": "and {count} more"
     },
     "spike": "Spike",
     "setUp": "Sources and code",
@@ -2786,6 +2795,21 @@
       "crashed": "Crashed",
       "rate": "Crash-free",
       "noVersion": "No version"
+    },
+    "customersHit": "{count, plural, one {# customer} other {# customers}}",
+    "releases": {
+      "title": "Releases",
+      "infoLabel": "About releases",
+      "info": "Errors per release in the period, the newest first. Started counts the issues that began in the release; Came back, the unresolved ones that returned in it. Set the release in your SDK or with data-release on the script.",
+      "release": "Release",
+      "product": "Product",
+      "firstError": "First error",
+      "issues": "Issues",
+      "started": "Started",
+      "back": "Came back",
+      "show": "Show the issues of {release}",
+      "filtered": "Only issues seen in this release.",
+      "clear": "Show every release"
     }
   },
   "errorsSetup": {
@@ -3068,7 +3092,8 @@
       "everyone": "Everyone",
       "manage": "Manage segments",
       "showing": "Showing only the people of {name}: numbers, events, funnels and who comes back."
-    }
+    },
+    "customers": "Customers"
   },
   "usageEvent": {
     "back": "Product usage",
@@ -7995,5 +8020,55 @@
       "remove": "Remove target",
       "save": "Save"
     }
+  },
+  "customers": {
+    "back": "Product usage",
+    "backToList": "Customers",
+    "title": "Customers",
+    "infoLabel": "About customers",
+    "info": "Each customer (an account, a company, a workspace) your app names with $customer on its events, or with PostHog groups. Send the gateway’s customer id (Stripe cus_…, Asaas cus_…) to see revenue, cost and margin too, the same numbers as Costs. A customer seen in the last {window} days and quiet for the last {days} is inactive.",
+    "intro": "The customers {product} names: what each did, what broke for it and what it paid and cost, in {currency}.",
+    "show": "Which customers",
+    "all": "All ({count})",
+    "inactiveTab": "Inactive ({count})",
+    "incomplete": "Some numbers could not be read. They may be short; try again in a moment.",
+    "emptyTitle": "No customers named yet",
+    "emptyBody": "Add $customer (the customer’s id, ideally the gateway’s) and $customer_name to the events your app sends, or keep using PostHog groups: each customer gets its page with its events, its errors, and its revenue, cost and margin.",
+    "emptyDocs": "How to name customers",
+    "noInactive": "No inactive customers: every customer seen in the last {days} days is still active.",
+    "listTitle": "Customers, the busiest first",
+    "inactiveTitle": "Inactive customers",
+    "account": "Customer",
+    "events": "Events",
+    "people": "People",
+    "errors": "Errors",
+    "lastSeen": "Last seen",
+    "revenue": "Revenue",
+    "cost": "Cost",
+    "margin": "Margin",
+    "inactive": "Inactive",
+    "loss": "Costs more than it pays",
+    "idLine": "{id} · {product}",
+    "lastSeenLine": "last seen {when}",
+    "neverSeen": "no events in the last {window} days",
+    "inactiveNote": "This customer has sent nothing for {days} days or more. It may be time to reach out.",
+    "quietPeriod": "Nothing from this customer in this period. Pick a longer period above.",
+    "byDay": "Events and errors by day",
+    "asChart": "Show as a chart",
+    "asTable": "Show as a table",
+    "day": "Day",
+    "eventsTitle": "Events",
+    "noEvents": "No events from this customer in this period.",
+    "event": "Event",
+    "count": "Count",
+    "last": "Last",
+    "issuesTitle": "Errors that hit this customer",
+    "issuesInfoLabel": "About errors per customer",
+    "issuesInfo": "Errors tagged with the customer: the tag customer (or octadash.customer) in the Sentry SDK, or $customer and $groups on a PostHog exception.",
+    "noIssues": "No errors for this customer in this period.",
+    "issue": "Error",
+    "unknownIssue": "Error",
+    "noRevenue": "No payment with this id. Send the gateway’s customer id.",
+    "noCost": "No cost reported for this customer."
   }
 }

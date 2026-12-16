@@ -240,6 +240,15 @@ atualizado. As pessoas são contadas pelo id que o seu app manda como
 segmento. Apagar um segmento faz os alertas que usavam ele voltarem a olhar
 todo mundo.
 
+## Clientes [#customers]
+
+Quando o app vende para empresas, nomeie o cliente nos eventos: `$customer`
+com o id do cliente (o do gateway de pagamento, `cus_…`, para ver o que ele
+pagou) e, se quiser, `$customer_name`. O `$groups` do PostHog também serve. Cada
+cliente ganha a sua página em **Uso do produto** > **Clientes**, com eventos,
+erros, receita, custo e margem, e os que ficaram quietos. Veja
+[Clientes](/pt/use/customers).
+
 ## Quanto tempo os eventos ficam
 
 13 meses por padrão; 3, 6 ou 25 meses em **Configurações do produto** >

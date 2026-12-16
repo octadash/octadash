@@ -2628,7 +2628,8 @@
       "people": "Mais pessoas atingidas",
       "events": "Mais eventos",
       "newest": "Mais novas",
-      "recent": "Vistas por último"
+      "recent": "Vistas por último",
+      "paying": "Clientes pagantes"
     },
     "empty": {
       "unresolved": "Nenhuma issue aberta. Erros novos aparecem aqui assim que chegam.",
@@ -2649,7 +2650,8 @@
     },
     "badges": {
       "new": "Nova",
-      "regressed": "Voltou"
+      "regressed": "Voltou",
+      "paying": "{count, plural, one {# cliente pagante} other {# clientes pagantes}}"
     },
     "when": {
       "backIn": "voltou em {release}, {ago}",
@@ -2747,7 +2749,14 @@
       "received": "Recebido",
       "previous": "← Evento anterior",
       "newest": "Evento mais recente",
-      "built": "No build: {where}"
+      "built": "No build: {where}",
+      "customers": "Clientes",
+      "customersInfoLabel": "Sobre clientes atingidos",
+      "customersInfo": "Os clientes que este erro atingiu nos últimos 30 dias, pela tag customer que o seu app põe nos erros (ou pelo $customer). O cartão marca quem pagou nos últimos 90 dias.",
+      "noCustomers": "Nenhuma tag de cliente nestes erros.",
+      "paying": "pagante",
+      "customerEvents": "{count, plural, one {# evento} other {# eventos}}",
+      "moreCustomers": "e mais {count}"
     },
     "spike": "Pico",
     "setUp": "Origens e código",
@@ -2786,6 +2795,21 @@
       "crashed": "Com crash",
       "rate": "Sem crash",
       "noVersion": "Sem versão"
+    },
+    "customersHit": "{count, plural, one {# cliente} other {# clientes}}",
+    "releases": {
+      "title": "Versões",
+      "infoLabel": "Sobre versões",
+      "info": "Erros por versão no período, a mais nova primeiro. Começaram conta as issues que surgiram na versão; Voltaram, as não resolvidas que voltaram nela. Informe a versão no SDK ou com data-release no script.",
+      "release": "Versão",
+      "product": "Produto",
+      "firstError": "Primeiro erro",
+      "issues": "Issues",
+      "started": "Começaram",
+      "back": "Voltaram",
+      "show": "Mostrar as issues da versão {release}",
+      "filtered": "Só as issues vistas nesta versão.",
+      "clear": "Mostrar todas as versões"
     }
   },
   "errorsSetup": {
@@ -3068,7 +3092,8 @@
       "everyone": "Todos",
       "manage": "Gerenciar segmentos",
       "showing": "Mostrando só as pessoas de {name}: números, eventos, funis e quem volta."
-    }
+    },
+    "customers": "Clientes"
   },
   "usageEvent": {
     "back": "Uso do produto",
@@ -7995,5 +8020,55 @@
       "remove": "Remover meta",
       "save": "Salvar"
     }
+  },
+  "customers": {
+    "back": "Uso do produto",
+    "backToList": "Clientes",
+    "title": "Clientes",
+    "infoLabel": "Sobre clientes",
+    "info": "Cada cliente (uma conta, uma empresa, um workspace) que o seu app nomeia com $customer nos eventos, ou com grupos do PostHog. Mande o id do cliente no gateway (Stripe cus_…, Asaas cus_…) para ver também receita, custo e margem, os mesmos números de Custos. Um cliente visto nos últimos {window} dias e quieto nos últimos {days} fica inativo.",
+    "intro": "Os clientes que o {product} nomeia: o que cada um fez, o que quebrou para ele e quanto pagou e custou, em {currency}.",
+    "show": "Quais clientes",
+    "all": "Todos ({count})",
+    "inactiveTab": "Inativos ({count})",
+    "incomplete": "Alguns números não puderam ser lidos. Podem estar menores; tente de novo daqui a pouco.",
+    "emptyTitle": "Nenhum cliente nomeado ainda",
+    "emptyBody": "Acrescente $customer (o id do cliente, de preferência o do gateway) e $customer_name aos eventos que o seu app manda, ou continue usando grupos do PostHog: cada cliente ganha a sua página com eventos, erros, receita, custo e margem.",
+    "emptyDocs": "Como nomear clientes",
+    "noInactive": "Nenhum cliente inativo: todo cliente visto nos últimos {days} dias continua ativo.",
+    "listTitle": "Clientes, os mais ativos primeiro",
+    "inactiveTitle": "Clientes inativos",
+    "account": "Cliente",
+    "events": "Eventos",
+    "people": "Pessoas",
+    "errors": "Erros",
+    "lastSeen": "Visto por último",
+    "revenue": "Receita",
+    "cost": "Custo",
+    "margin": "Margem",
+    "inactive": "Inativo",
+    "loss": "Custa mais do que paga",
+    "idLine": "{id} · {product}",
+    "lastSeenLine": "visto por último {when}",
+    "neverSeen": "sem eventos nos últimos {window} dias",
+    "inactiveNote": "Este cliente não manda nada há {days} dias ou mais. Pode ser hora de procurar por ele.",
+    "quietPeriod": "Nada deste cliente neste período. Escolha um período maior acima.",
+    "byDay": "Eventos e erros por dia",
+    "asChart": "Mostrar como gráfico",
+    "asTable": "Mostrar como tabela",
+    "day": "Dia",
+    "eventsTitle": "Eventos",
+    "noEvents": "Nenhum evento deste cliente neste período.",
+    "event": "Evento",
+    "count": "Quantidade",
+    "last": "Último",
+    "issuesTitle": "Erros que atingiram este cliente",
+    "issuesInfoLabel": "Sobre erros por cliente",
+    "issuesInfo": "Erros marcados com o cliente: a tag customer (ou octadash.customer) no SDK do Sentry, ou $customer e $groups em uma exceção do PostHog.",
+    "noIssues": "Nenhum erro deste cliente neste período.",
+    "issue": "Erro",
+    "unknownIssue": "Erro",
+    "noRevenue": "Nenhum pagamento com este id. Mande o id do cliente no gateway.",
+    "noCost": "Nenhum custo informado para este cliente."
   }
 }

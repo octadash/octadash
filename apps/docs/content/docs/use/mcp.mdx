@@ -131,9 +131,10 @@ the assistant sees.
 | `metrics`          | Logs: read | Without a metric, every metric each product sent (kind, unit, services, keys); with one, its value over time, read as on the Metrics tab and split by a key. |
 | `traces`           | Logs: read | Endpoints with requests, failed, p50, p95, slowest and time in all, and the slowest (or newest) requests, one per trace, by endpoint, length or failure. |
 | `trace`            | Logs: read | One trace whole from any product: spans in waterfall order with offset and duration, and the log lines and errors with the same trace id. |
-| `list_issues`      | Errors: read | Error issues, most recently seen first (unresolved, new, regressed, resolved or ignored), with events and people in the period. |
+| `list_issues`      | Errors: read | Error issues, most recently seen first (unresolved, new, regressed, resolved or ignored), with events, people and customers in the period; `release` keeps one release's issues; `sort: paying` and the paying count need Money: read. |
 | `crash_free_sessions` | Errors: read | For apps on the React Native SDK: sessions, crashes and the crash-free share in a period, overall and by app version. |
-| `issue_details`    | Errors: read | One issue with its newest event: exception chain and stack trace, the last breadcrumbs, tags, release and browser. |
+| `issue_details`    | Errors: read | One issue with its newest event: exception chain and stack trace, the last breadcrumbs, tags, release, browser and the customers it hit (paying, with Money: read). |
+| `releases`         | Errors: read | Errors per release, newest first: events, people, issues, issues that started in it and that came back in it. |
 | `list_source_maps` | Errors: read | The source map uploads of a product's builds (release, maps, files, uploaded, last used) and the variables a build needs to upload. |
 | `delete_source_map` | Errors: write and delete | Removes one upload: errors from that build stop showing the source. |
 | `deploys`          | Errors: read | Deploys from every source (GitHub, Vercel, Coolify, sentry-cli, `record_deploy`), newest first: status, environment, whether it is production, version, commit, message, author and link; plus the GitHub and Vercel connections with the product of each repository or project. |
@@ -142,6 +143,8 @@ the assistant sees.
 | `open_tracker_issue` | Errors: write (alerts: write for an emergency) | Opens an issue on a tracker from an error or an emergency, as **Open issue**; writes the title and text when none is given, and keeps the link. |
 | `money`            | Money: read | Revenue, MRR, new subscriptions, churn and failed charges for a period (or `from` and `to` days) against the one before, per product, with the latest payments, and how MRR moved (`mrrMovements`, churn voluntary and involuntary). |
 | `costs`            | Costs: read | Spend, revenue and margin for a period (or `from` and `to` days) against the one before, the month's forecast against budgets, AI today, per product and provider. |
+| `customers`        | Product usage: read | A product's customers (named with `$customer` or PostHog groups): events, people, errors, last seen and inactive, the busiest first; revenue, cost and margin with Costs: read too. See [Customers](/use/customers). |
+| `customer`         | Product usage: read | One customer: day by day, its events by name and the errors that hit it; revenue, cost and margin with Costs: read too. |
 | `ai_usage`         | Costs: read | Model calls the products reported (OpenTelemetry `gen_ai`, PostHog AI events): calls, tokens and cost per product and model over the last days. |
 | `list_sources`     | Sources: read | A product's sources, the areas each feeds and when each last sent a page view, an event, an error or a log line. |
 | `source_setup`     | Sources and keys: read | A source's public key, DSN and the exact install code per area, the same code the panel shows. |
