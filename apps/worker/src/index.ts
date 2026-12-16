@@ -114,6 +114,7 @@ const alerts = createAlerts({
     resolver: dnsPromises,
     rdap: createRdap(),
     allowPrivate: env.OCTADASH_UPTIME_ALLOW_PRIVATE,
+    ownAddresses,
   },
 })
 await registerAlertJobs(boss, alerts, log)

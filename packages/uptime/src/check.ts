@@ -135,6 +135,33 @@ export async function fetchHeaders(
   return { url: url.href, status: response.status, headers: response.headers }
 }
 
+/**
+ * One GET that follows no redirect, with its body read up to `limit` bytes:
+ * the security checks ask whether a file answers at an exact address, and a
+ * redirect (to a login or the home page) means it does not.
+ */
+export async function fetchExact(
+  target: string,
+  options: { allowPrivate?: boolean; fetch?: Fetch; timeoutMs?: number; limit?: number } = {},
+): Promise<{ status: number; contentType: string; body: string }> {
+  const response = await request(
+    options.fetch ?? fetch,
+    new URL(target),
+    options.allowPrivate ?? false,
+    options.timeoutMs ?? 10_000,
+  )
+  const contentType = response.headers.get('content-type') ?? ''
+  if (response.status !== 200) {
+    await response.body?.cancel().catch(() => {})
+    return { status: response.status, contentType, body: '' }
+  }
+  return {
+    status: response.status,
+    contentType,
+    body: await readLimited(response, options.limit ?? 16_384),
+  }
+}
+
 /** Does plain http on this host send people to https? */
 async function checkHttpsRedirect(
   doFetch: Fetch,

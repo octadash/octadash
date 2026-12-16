@@ -177,7 +177,7 @@ the assistant sees.
 | `list_channels`    | Alerts: read | The alert channels: name, kind and whether each is on. Never their secrets. |
 | `list_alert_rules` | Alerts: read | The rules (level, numbers, channels) of the organization or of one product (with its services and how each is watched), and the daily summary. |
 | `set_alert_rule`   | Alerts: write | Changes one rule's level, numbers and channels, for every product or one; `reset` makes a product follow the organization again. |
-| `security_findings` | Monitors: read | What the daily security checks found on the sites, APIs and domains: headers, cookies, TLS, SPF, DMARC and domain expiry, with severity, since when and state (open, reopened, accepted); `state: resolved` lists the fixed ones. |
+| `security_findings` | Monitors: read | What the daily security checks found on the sites, APIs and domains: headers, cookies, TLS, SPF, DMARC, domain expiry, subdomains and, on proved domains, exposed files, public source maps and open database ports, with severity, since when and state (open, reopened, accepted); `state: resolved` lists the fixed ones. |
 | `accept_finding` | Monitors: write | Accepts the risk of one finding, with the reason, or takes it back (`accepted: false`). |
 | `subdomains` | Monitors: read | The subdomains certificate transparency logs show under the monitored domains, each with its product, not assigned or set aside, and whether it is new. |
 | `set_subdomains` | Monitors: write | Assigns subdomains to a product, sets them aside (not a product) or puts them back as not assigned. |

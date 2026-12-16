@@ -6094,7 +6094,9 @@
       "tls_no_forward_secrecy": "Offers no cipher with forward secrecy (answered with {cipher}).",
       "tls_key": "{bits}-bit key.",
       "orphan": "Points to {target} ({provider}), which no longer exists there.",
-      "orphanDomain": "Points into {target}, a domain nobody holds: anyone can register it."
+      "orphanDomain": "Points into {target}, a domain nobody holds: anyone can register it.",
+      "urls": "At {urls}",
+      "open_port": "{service} answers on {ip}."
     },
     "checks": {
       "hsts": {
@@ -6186,6 +6188,36 @@
         "title": "New subdomain, not assigned",
         "meaning": "A certificate was issued for a subdomain Octadash had not seen on this domain. It may be a new product, a test someone forgot, or a name you do not know about.",
         "fix": "Under Subdomains, below, assign it to its product, or set it aside if it is not a product (a mail server, a provider's name). The finding closes on the next check."
+      },
+      "exposed_env": {
+        "title": "Public .env file",
+        "meaning": "Anyone can download the app's .env file: database passwords, API keys and payment secrets, all at once. Bots look for this file on every site, every day.",
+        "fix": "Block the file in your web server or host (deny every path that starts with a dot) or move it out of the public folder. Then change every secret in it: assume all of them were read."
+      },
+      "exposed_git": {
+        "title": "Public .git folder",
+        "meaning": "The site serves its .git folder: anyone can rebuild the code of the app, its history and any secret ever committed.",
+        "fix": "Deny every path that starts with /.git in your web server or host, or deploy without the .git folder. Change any secret that was ever in the repository."
+      },
+      "exposed_sql": {
+        "title": "Public database dump",
+        "meaning": "A database backup (.sql) is open to download: your customers' data and the passwords' hashes, in one file.",
+        "fix": "Delete the file from the public folder now and keep backups outside the site. Check the server logs for who downloaded it; personal data leaked may need to be reported (LGPD, GDPR)."
+      },
+      "exposed_status": {
+        "title": "Public server status page",
+        "meaning": "Apache's /server-status shows every request being served, with addresses, internal paths and the IPs of your visitors.",
+        "fix": "Allow /server-status only from the server itself (Require local) or turn mod_status off."
+      },
+      "source_map": {
+        "title": "Public source maps",
+        "meaning": "The page's scripts come with their source maps: anyone reads the original code, with comments and names. Low on its own, since many sites do it on purpose, but it helps whoever looks for a flaw.",
+        "fix": "Upload source maps to Octadash (they stay private and errors still show the original code) and do not publish the .map files, or accept the risk if you publish them on purpose."
+      },
+      "open_port": {
+        "title": "Database port open to the internet",
+        "meaning": "A database (or its admin port) accepts connections from anywhere. Bots try passwords on these ports all day; a database with a weak or default password is read, encrypted or erased in minutes.",
+        "fix": "Close the port in the firewall of the server or the cloud provider, or bind the database to the private network only (127.0.0.1 or the internal Docker network, not 0.0.0.0). Docker's published ports skip ufw: remove the ports line from the compose file."
       }
     },
     "subdomains": {
@@ -6213,7 +6245,7 @@
     "domains": {
       "heading": "Domains",
       "count": "{proved} of {total} proved",
-      "intro": "The domains your monitors use. Every check above is passive and runs on any of them. The next checks (exposed .env or .git files, database ports open to the internet) send more than a visitor would, so they will run only on domains proved to be yours, with a DNS record. Proving one now gets it ready.",
+      "intro": "The domains your monitors use. The passive checks run on any of them. The active checks (exposed .env, .git and database dumps, public source maps, database ports open to the internet) send more than a visitor would, so they run only on domains proved to be yours, with a DNS record.",
       "domain": "Domain",
       "state": "Proof",
       "states": {

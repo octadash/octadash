@@ -8,11 +8,13 @@ dia o Octadash olha cada site e API que um monitor vigia e lista os problemas
 que encontra. Um problema (um **achado**) não está no ar nem fora: ele fica na
 lista até ser corrigido ou até alguém aceitar o risco.
 
-As checagens são passivas: só fazem os pedidos que um visitante faria (abrir
-uma página, alguns handshakes TLS, uma consulta de DNS, uma pergunta ao
-registro do domínio, uma leitura dos logs públicos de certificados). Elas
-nunca mandam tráfego para o seu banco, nunca tentam endereços que não são
-monitorados e nunca varrem portas nem procuram arquivos expostos.
+A maior parte das checagens é passiva: só faz os pedidos que um visitante faria
+(abrir uma página, alguns handshakes TLS, uma consulta de DNS, uma pergunta ao
+registro do domínio, uma leitura dos logs públicos de certificados). As
+**checagens ativas** (arquivos que não deviam ser públicos, portas de banco)
+mandam mais do que um visitante mandaria, então só rodam em domínios
+[provados como seus](#provar-que-um-domínio-é-seu). Nada faz login, manda dado
+para o seu banco ou tenta um endereço que não é seu.
 
 ## O que é checado
 
@@ -36,6 +38,28 @@ monitorados e nunca varrem portas nem procuram arquivos expostos.
 | Subdomínio órfão: um CNAME para um serviço onde ele não existe mais (crítica onde qualquer um pode tomar o nome, alta onde o serviço às vezes pede prova) | cada subdomínio achado | crítica ou alta |
 | Subdomínio novo que ninguém atribuiu a um produto | logs de transparência de certificados | média |
 
+### Checagens ativas (só domínios provados)
+
+| Checagem | Onde olha | Gravidade |
+| -------- | --------- | --------- |
+| Arquivo `.env` público | `/.env` em cada endereço | crítica |
+| Pasta `.git` pública | `/.git/config` em cada endereço | crítica |
+| Cópia do banco pública | `/dump.sql`, `/backup.sql`, `/database.sql`, `/db.sql` | crítica |
+| Status do servidor Apache público | `/server-status` | alta |
+| Mapas de código públicos | `.map` de até 5 scripts da própria página | baixa |
+| Porta de banco aberta para a internet: PostgreSQL 5432, MySQL 3306, Redis 6379, MongoDB 27017, ClickHouse 8123 e 9000 | uma conexão TCP por porta, fechada na hora | crítica |
+
+Os endereços são os dos monitores (site e API) e os subdomínios atribuídos ao
+produto, até 20 por produto, em domínios provados como seus. Um arquivo só
+conta quando a resposta é o próprio arquivo (um `.env` com linhas
+`NOME=valor`, um `.git/config` com `[core]`, uma cópia com SQL): um site que
+responde qualquer endereço com a página inicial, ou manda para o login, não tem
+nada exposto. Cada porta é checada uma vez por endereço de servidor, não
+importa quantos hosts apontem para ele, e só conecta: nada é enviado.
+
+O servidor onde o próprio Octadash roda não é avaliado nas portas: de dentro,
+o firewall na frente dele não vale, então uma porta fechada poderia parecer
+aberta.
 Um monitor de saúde (uma API) só é avaliado pelo HSTS e pelos cookies: ele não
 mostra nada que um navegador possa abrir em frame ou rodar. O domínio é o que
 uma pessoa registra (`app.exemplo.com.br` → `exemplo.com.br`); um endereço no
@@ -79,11 +103,13 @@ páginas no seu domínio.
 
 ## Provar que um domínio é seu
 
-Toda checagem desta página é passiva e roda em qualquer domínio que um monitor
-usa. As checagens que vêm depois (arquivos `.env` ou `.git` expostos, portas de
-banco abertas para a internet) mandam mais do que um visitante mandaria, então
-só vão rodar em domínios provados como seus. Sem essa regra, o Octadash seria
-uma ferramenta para varrer sites dos outros.
+As checagens passivas rodam em qualquer domínio que um monitor usa. As
+checagens ativas (`.env`, `.git` e cópias do banco expostos, mapas de código
+públicos, portas de banco abertas para a internet) mandam mais do que um
+visitante mandaria, então só rodam em domínios provados como seus. Sem essa
+regra, o Octadash seria uma ferramenta para varrer sites dos outros. Ao
+esquecer uma prova, essas checagens param e os achados delas saem da lista na
+próxima checagem.
 
 Em **Domínios**, na página Segurança, **Provar** dá um registro TXT para
 adicionar no seu provedor de DNS:
@@ -163,6 +189,6 @@ checar, confirmar ou esquecer).
 
 ## O que vem depois
 
-Certificados revogados e as checagens ativas (`.env` ou `.git`
-expostos, portas de banco abertas para a internet), estas só em domínios
-provados como seus.
+Certificados revogados, dependências vulneráveis (OSV.dev, a partir dos
+lockfiles dos seus repositórios) e picos de login falho (a partir dos eventos
+do produto).

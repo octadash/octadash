@@ -6094,7 +6094,9 @@
       "tls_no_forward_secrecy": "Não oferece cifra com sigilo futuro (respondeu com {cipher}).",
       "tls_key": "Chave de {bits} bits.",
       "orphan": "Aponta para {target} ({provider}), que não existe mais lá.",
-      "orphanDomain": "Aponta para dentro de {target}, um domínio sem dono: qualquer um pode registrar."
+      "orphanDomain": "Aponta para dentro de {target}, um domínio sem dono: qualquer um pode registrar.",
+      "urls": "Em {urls}",
+      "open_port": "{service} responde em {ip}."
     },
     "checks": {
       "hsts": {
@@ -6186,6 +6188,36 @@
         "title": "Subdomínio novo, sem produto",
         "meaning": "Foi emitido um certificado para um subdomínio que o Octadash ainda não tinha visto neste domínio. Pode ser um produto novo, um teste esquecido ou um nome que você não conhece.",
         "fix": "Em Subdomínios, mais abaixo, atribua a um produto, ou deixe de lado se não for um produto (um servidor de email, um nome de um fornecedor). O achado fecha na checagem seguinte."
+      },
+      "exposed_env": {
+        "title": "Arquivo .env público",
+        "meaning": "Qualquer um baixa o arquivo .env do app: senhas do banco, chaves de API e segredos de pagamento, tudo de uma vez. Robôs procuram esse arquivo em todo site, todo dia.",
+        "fix": "Bloqueie o arquivo no servidor web ou na hospedagem (negue todo caminho que começa com ponto) ou tire-o da pasta pública. Depois troque todos os segredos que estavam nele: considere que todos foram lidos."
+      },
+      "exposed_git": {
+        "title": "Pasta .git pública",
+        "meaning": "O site serve a pasta .git: qualquer um remonta o código do app, o histórico e qualquer segredo que já foi para o repositório.",
+        "fix": "Negue todo caminho que começa com /.git no servidor web ou na hospedagem, ou publique sem a pasta .git. Troque todo segredo que já esteve no repositório."
+      },
+      "exposed_sql": {
+        "title": "Cópia do banco pública",
+        "meaning": "Um backup do banco (.sql) está aberto para baixar: os dados dos seus clientes e os hashes das senhas, em um arquivo só.",
+        "fix": "Apague o arquivo da pasta pública agora e guarde backups fora do site. Veja nos logs do servidor quem baixou; vazamento de dado pessoal pode precisar ser comunicado (LGPD)."
+      },
+      "exposed_status": {
+        "title": "Página de status do servidor pública",
+        "meaning": "O /server-status do Apache mostra cada requisição em andamento, com endereços, caminhos internos e o IP de quem visita.",
+        "fix": "Libere o /server-status só para o próprio servidor (Require local) ou desligue o mod_status."
+      },
+      "source_map": {
+        "title": "Mapas de código públicos",
+        "meaning": "Os scripts da página vêm com os mapas de código: qualquer um lê o código original, com comentários e nomes. Sozinho é baixo, porque muitos sites fazem de propósito, mas ajuda quem procura uma falha.",
+        "fix": "Envie os mapas ao Octadash (ficam privados e os erros continuam mostrando o código original) e não publique os arquivos .map, ou aceite o risco se publica de propósito."
+      },
+      "open_port": {
+        "title": "Porta de banco aberta para a internet",
+        "meaning": "Um banco de dados (ou a porta de administração dele) aceita conexão de qualquer lugar. Robôs tentam senhas nessas portas o dia inteiro; um banco com senha fraca ou padrão é lido, criptografado ou apagado em minutos.",
+        "fix": "Feche a porta no firewall do servidor ou do provedor de nuvem, ou deixe o banco só na rede privada (127.0.0.1 ou a rede interna do Docker, não 0.0.0.0). Portas publicadas pelo Docker passam por cima do ufw: tire a linha ports do compose."
       }
     },
     "subdomains": {
@@ -6213,7 +6245,7 @@
     "domains": {
       "heading": "Domínios",
       "count": "{proved} de {total} provados",
-      "intro": "Os domínios que os seus monitores usam. Toda checagem acima é passiva e roda em qualquer um deles. As próximas checagens (arquivos .env ou .git expostos, portas de banco abertas para a internet) mandam mais do que um visitante mandaria, então só vão rodar em domínios provados como seus, com um registro DNS. Provar agora já deixa pronto.",
+      "intro": "Os domínios que os seus monitores usam. As checagens passivas rodam em qualquer um deles. As checagens ativas (.env, .git e cópias do banco expostos, mapas de código públicos, portas de banco abertas para a internet) mandam mais do que um visitante mandaria, então só rodam em domínios provados como seus, com um registro DNS.",
       "domain": "Domínio",
       "state": "Prova",
       "states": {

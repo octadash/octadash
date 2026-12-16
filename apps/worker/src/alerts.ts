@@ -1,3 +1,4 @@
+import { lookup } from 'node:dns/promises'
 import { decryptSecret, type Logger, uuidv7 } from '@octadash/core'
 import {
   type ActiveMonitor,
@@ -27,6 +28,7 @@ import {
   ignoredIssueIds,
   inactiveWeeks,
   incidentKeyUsed,
+  isDomainProved,
   isProductionEnvironment,
   issueHeads,
   issuesFirstSeen,
@@ -98,8 +100,23 @@ import {
   splitCost,
 } from '@octadash/integrations'
 import type { LivePublisher, LiveTopic, ServicesHeardStore } from '@octadash/queue'
-import { fetchHeaders, lookForProof, probeTls } from '@octadash/uptime'
+import {
+  fetchExact,
+  fetchHeaders,
+  isPrivateAddress,
+  lookForProof,
+  probeTls,
+} from '@octadash/uptime'
 import type { PgBoss } from 'pg-boss'
+import {
+  DATABASE_PORTS,
+  type ExactFetch,
+  exposedFileFindings,
+  type PortProbe,
+  portFindings,
+  probePort,
+  sourceMapFindings,
+} from './active-checks'
 import { type AlertEvent, alertLocale, alertMessage } from './alert-text'
 import { escalate } from './oncall'
 import { personTopicOf, planPersonal, sendToPerson } from './person-alerts'
@@ -340,8 +357,17 @@ export interface AlertsDeps {
     allowPrivate?: boolean
     fetchHeaders?: typeof fetchHeaders
     probeTls?: typeof probeTls
+    /** Active checks (proved domains only): one exact GET, one TCP connect, the addresses of a host. */
+    fetchExact?: ExactFetch
+    probePort?: PortProbe
+    resolveAll?: (host: string) => Promise<string[]>
+    /** The addresses of the server Octadash runs on: its ports are not judged from inside. */
+    ownAddresses?: () => Promise<Set<string>>
   }
 }
+
+/** Hosts per product the active checks reach in one day. */
+const ACTIVE_HOSTS = 20
 
 /** Products whose security checks run in one job, so a day spreads them. */
 const SECURITY_BATCH = 10
@@ -626,9 +652,13 @@ export function createAlerts(deps: AlertsDeps) {
     mine: ActiveMonitor[],
     domains: string[],
     verdicts: Map<string, Promise<OrphanVerdict>>,
-  ): Promise<{ runs: CheckRun[]; assets: string[] }> {
+  ): Promise<{
+    runs: CheckRun[]
+    assets: string[]
+    names: { host: string; projectId: string | null; ignored: boolean }[]
+  }> {
     const security = deps.security
-    if (!security) return { runs: [], assets: [] }
+    if (!security) return { runs: [], assets: [], names: [] }
     const at = now()
     await setProjectDomains(deps.db, product.org_id, product.id, domains)
     for (const domain of domains) {
@@ -658,7 +688,94 @@ export function createAlerts(deps: AlertsDeps) {
         unassignedNew: name.projectId === null && !name.ignored && name.isNew,
       })
     })
-    return { runs: results, assets: names.map((n) => n.host) }
+    return { runs: results, assets: names.map((n) => n.host), names }
+  }
+
+  /**
+   * The active checks of a product, only on hosts under domains the
+   * organization proved are its own: files that should not be public on each
+   * address, public source maps on each page, and database ports on each
+   * server. A server that is the one Octadash runs on is not judged: from
+   * inside, a firewall in front of it does not apply.
+   */
+  async function activeRuns(
+    product: { id: string; org_id: string },
+    mine: ActiveMonitor[],
+    subdomains: { host: string; projectId: string | null; ignored: boolean }[],
+  ): Promise<{ runs: CheckRun[]; assets: string[] }> {
+    const security = deps.security
+    if (!security) return { runs: [], assets: [] }
+    const proved = new Map<string, boolean>()
+    const isProved = async (host: string) => {
+      const domain = registeredDomain(host)
+      if (!domain) return false
+      let ok = proved.get(domain)
+      if (ok === undefined) {
+        ok = await isDomainProved(deps.db, product.org_id, domain)
+        proved.set(domain, ok)
+      }
+      return ok
+    }
+    /** Origin to the monitor it came from (null for a subdomain nobody monitors). */
+    const origins = new Map<string, ActiveMonitor | null>()
+    const pages: { url: string; monitor: ActiveMonitor }[] = []
+    for (const monitor of mine) {
+      const url = new URL(monitor.url as string)
+      if (!(await isProved(url.hostname))) continue
+      if (!origins.has(url.origin) && origins.size < ACTIVE_HOSTS) origins.set(url.origin, monitor)
+      if (monitor.kind === 'site') pages.push({ url: url.href, monitor })
+    }
+    for (const name of subdomains) {
+      if (origins.size >= ACTIVE_HOSTS) break
+      if (name.projectId !== product.id || name.ignored) continue
+      const origin = `https://${name.host}`
+      if (!origins.has(origin) && (await isProved(name.host))) origins.set(origin, null)
+    }
+    if (origins.size === 0) return { runs: [], assets: [] }
+    const exact: ExactFetch =
+      security.fetchExact ??
+      ((url) => fetchExact(url, { allowPrivate: security.allowPrivate, fetch: fetchFn }))
+    const readPage =
+      security.readPage ?? createPageReader({ allowPrivate: security.allowPrivate, fetch: fetchFn })
+    const runs: CheckRun[] = []
+    const assets: string[] = []
+    for (const [origin, monitor] of origins) {
+      assets.push(origin)
+      runs.push(await exposedFileFindings(origin, exact, monitor?.id ?? null))
+    }
+    for (const page of pages.slice(0, ACTIVE_HOSTS)) {
+      runs.push(
+        await sourceMapFindings(
+          page.url,
+          exact,
+          async (url) => {
+            const answer = await readPage(url)
+            return answer && answer.status === 200 ? answer.body : null
+          },
+          page.monitor.id,
+        ),
+      )
+    }
+    const own = await (security.ownAddresses?.() ?? Promise.resolve(new Set<string>()))
+    const resolveAll =
+      security.resolveAll ??
+      ((host: string) =>
+        lookup(host, { all: true, verbatim: true }).then((list) => list.map((e) => e.address)))
+    const probe = security.probePort ?? probePort
+    /** One look per server and run, however many hosts point to it. */
+    const servers = new Set<string>()
+    for (const [origin, monitor] of origins) {
+      const host = new URL(origin).hostname
+      for (const port of Object.keys(DATABASE_PORTS)) assets.push(`${host}:${port}`)
+      const ips = await resolveAll(host).catch(() => [] as string[])
+      for (const ip of ips) {
+        if (servers.has(ip) || own.has(ip)) continue
+        if (!security.allowPrivate && isPrivateAddress(ip)) continue
+        servers.add(ip)
+        runs.push(await portFindings(host, ip, probe, monitor?.id ?? null))
+      }
+    }
+    return { runs, assets }
   }
 
   /**
@@ -748,6 +865,8 @@ export function createAlerts(deps: AlertsDeps) {
       }
       const hosts = await subdomainRuns(product, mine, [...domains.keys()], verdicts)
       runs.push(...hosts.runs)
+      const active = await activeRuns(product, mine, hosts.names)
+      runs.push(...active.runs)
       const expiries = new Map<string, number>()
       for (const [domain, monitor] of domains) {
         if (txtWorks) runs.push(await emailFindings(security.resolver, domain, monitor.id))
@@ -768,6 +887,7 @@ export function createAlerts(deps: AlertsDeps) {
             ...domains.keys(),
             ...servers.keys(),
             ...hosts.assets,
+            ...active.assets,
           ]),
         ],
         ran: runs.flatMap((r) => r.ran),

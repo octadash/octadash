@@ -8,11 +8,13 @@ looks at every site and API that a monitor watches and lists the problems it
 finds. A problem (a **finding**) is not up or down: it stays on the list until
 it is fixed or someone accepts the risk.
 
-The checks are passive: they make only the requests a visitor would make (one
+Most checks are passive: they make only the requests a visitor would make (one
 page load, a few TLS handshakes, a DNS lookup, a question to the domain's
-registry, a read of public certificate logs). They never send
-traffic to your database, never try addresses that were not monitored, and
-never scan ports or look for exposed files.
+registry, a read of public certificate logs). The **active checks** (files
+that should not be public, database ports) send more than a visitor would, so
+they run only on domains [proved to be yours](#proving-a-domain-is-yours).
+Nothing ever logs in, sends data to your database or tries an address that is
+not yours.
 
 ## What is checked
 
@@ -36,6 +38,27 @@ never scan ports or look for exposed files.
 | Orphan subdomain: a CNAME to a service where it no longer exists (critical where anyone can claim the name, high where the service sometimes asks for proof) | each subdomain found | critical or high |
 | New subdomain nobody assigned to a product | certificate transparency logs | medium |
 
+### Active checks (proved domains only)
+
+| Check | Where it looks | Severity |
+| ----- | -------------- | -------- |
+| Public `.env` file | `/.env` on each address | critical |
+| Public `.git` folder | `/.git/config` on each address | critical |
+| Public database dump | `/dump.sql`, `/backup.sql`, `/database.sql`, `/db.sql` | critical |
+| Public Apache server status | `/server-status` | high |
+| Public source maps | `.map` of up to 5 of the page's own scripts | low |
+| Database port open to the internet: PostgreSQL 5432, MySQL 3306, Redis 6379, MongoDB 27017, ClickHouse 8123 and 9000 | one TCP connection per port, closed at once | critical |
+
+The addresses are those of the monitors (site and API) and the subdomains
+assigned to the product, up to 20 per product, on domains proved to be yours.
+A file counts only when the answer is the file itself (an `.env` with
+`NAME=value` lines, a `.git/config` with `[core]`, a dump with SQL): a site
+that answers every address with its home page, or redirects to a login, has
+nothing exposed. A port is checked once per server address, however many
+hosts point to it, and only connects: nothing is sent.
+
+A server that is the one Octadash runs on is not judged for ports: from inside,
+the firewall in front of it does not apply, so a closed port could look open.
 A health monitor (an API) is judged only on HSTS and its cookies: it renders
 nothing a browser could frame or run. The domain is the one a person registers
 (`app.example.com.br` → `example.com.br`); an address on a platform's shared
@@ -78,11 +101,12 @@ their own pages under your domain.
 
 ## Proving a domain is yours
 
-Every check on this page is passive and runs on any domain a monitor uses. The
-checks that come next (exposed `.env` or `.git` files, database ports open to
-the internet) send more than a visitor would, so they will run only on domains
-proved to be yours. Without that rule, Octadash would be a tool to scan other
-people's sites.
+The passive checks run on any domain a monitor uses. The active checks
+(exposed `.env`, `.git` and database dumps, public source maps, database ports
+open to the internet) send more than a visitor would, so they run only on
+domains proved to be yours. Without that rule, Octadash would be a tool to
+scan other people's sites. Forgetting a proof stops them, and their findings
+leave the list on the next check.
 
 Under **Domains** on the Security page, **Prove** gives a TXT record to add at
 your DNS provider:
@@ -161,5 +185,6 @@ forget).
 
 ## What comes next
 
-Revoked certificates, and the active checks (exposed `.env` or `.git`, database ports
-open to the internet), these only on domains proven to be yours.
+Revoked certificates, vulnerable dependencies (OSV.dev, from your
+repositories' lockfiles) and spikes of failed logins (from your product's
+events).

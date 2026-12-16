@@ -180,7 +180,7 @@ ferramentas o assistente vê.
 | `list_channels`    | Alertas: leitura | Os canais de alerta: nome, tipo e se cada um está ligado. Nunca os segredos. |
 | `list_alert_rules` | Alertas: leitura | As regras (nível, números, canais) da organização ou de um produto (com os serviços dele e como cada um é vigiado), e o resumo diário. |
 | `set_alert_rule`   | Alertas: escrita | Muda nível, números e canais de uma regra, para todos os produtos ou um; `reset` faz um produto voltar a seguir a organização. |
-| `security_findings` | Monitores: leitura | O que as checagens diárias de segurança acharam nos sites, APIs e domínios: cabeçalhos, cookies, TLS, SPF, DMARC e vencimento do domínio, com gravidade, desde quando e estado (aberto, voltou, aceito); `state: resolved` lista os corrigidos. |
+| `security_findings` | Monitores: leitura | O que as checagens diárias de segurança acharam nos sites, APIs e domínios: cabeçalhos, cookies, TLS, SPF, DMARC, vencimento do domínio, subdomínios e, em domínios provados, arquivos expostos, mapas de código públicos e portas de banco abertas, com gravidade, desde quando e estado (aberto, voltou, aceito); `state: resolved` lista os corrigidos. |
 | `accept_finding` | Monitores: escrita | Aceita o risco de um achado, com o motivo, ou desfaz (`accepted: false`). |
 | `subdomains` | Monitores: leitura | Os subdomínios que os logs de transparência de certificados mostram nos domínios monitorados, cada um com o produto, sem produto ou deixado de lado, e se é novo. |
 | `set_subdomains` | Monitores: escrita | Atribui subdomínios a um produto, deixa de lado (não é produto) ou volta para sem produto. |

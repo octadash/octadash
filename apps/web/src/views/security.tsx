@@ -149,6 +149,9 @@ export async function SecurityView({
       bits?: number
       provider?: string | null
       target?: string
+      urls?: string[]
+      service?: string
+      ip?: string
     }
     if (f.check === 'domain_expiry' && typeof d.days === 'number' && d.expiresAt)
       return t('detail.expires', {
@@ -167,6 +170,9 @@ export async function SecurityView({
       return d.provider
         ? t('detail.orphan', { provider: d.provider, target: d.target })
         : t('detail.orphanDomain', { target: d.target })
+    if (f.check === 'open_port' && d.service && d.ip)
+      return t('detail.open_port', { service: d.service, ip: d.ip })
+    if (d.urls?.length) return t('detail.urls', { urls: d.urls.join(', ') })
     if (f.check === 'tls_key' && typeof d.bits === 'number')
       return t('detail.tls_key', { bits: d.bits })
     if (d.problem && d.problem !== 'missing' && (f.check === 'spf' || f.check === 'dmarc'))
