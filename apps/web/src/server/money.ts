@@ -1,6 +1,6 @@
 import {
   type BuyerCounts,
-  bucketStarts,
+  bucketTimes,
   buyerCounts,
   convertMinor,
   type FxRates,
@@ -203,19 +203,8 @@ export async function loadMoney(
         ),
       [] as PaymentDay[],
     ),
-    safe(
-      () => bucketStarts(clickhouse, { from: period.from, to: period.to, timeZone }, period.bucket),
-      [] as Date[],
-    ),
-    safe(
-      () =>
-        bucketStarts(
-          clickhouse,
-          { from: period.previous.from, to: period.previous.to, timeZone },
-          period.bucket,
-        ),
-      [] as Date[],
-    ),
+    bucketTimes({ from: period.from, to: period.to, timeZone }, period.bucket),
+    bucketTimes({ from: period.previous.from, to: period.previous.to, timeZone }, period.bucket),
     safe(() => subscriptionChanges(clickhouse, scope(period.from, period.to)), []),
     safe(
       () => subscriptionChanges(clickhouse, scope(period.previous.from, period.previous.to)),
