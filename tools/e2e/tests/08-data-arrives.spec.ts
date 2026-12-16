@@ -154,7 +154,8 @@ test.describe
       await owner.goto('/settings/alerts', { waitUntil: 'networkidle' })
       const changed = await sql(
         `update alert_rule set params = '{"minutes":0}'
-       where kind = 'monitor_down' and project_id is null returning id`,
+       where kind = 'monitor_down' and project_id is null
+         and org_id = (select org_id from project where slug = 'kitebox') returning id`,
       )
       expect(changed).toHaveLength(1)
       await owner.goto('/p/kitebox/uptime/new', { waitUntil: 'networkidle' })
