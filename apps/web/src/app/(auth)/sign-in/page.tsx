@@ -43,8 +43,9 @@ export default async function SignInPage({
         )}
         <ActionForm action={signInAction}>
           {next && <input type="hidden" name="next" value={next} />}
+          {/* "webauthn": the browser offers this install's passkeys among the suggestions. */}
           <Field label={t('email')}>
-            <Input name="email" type="email" autoComplete="email" required />
+            <Input name="email" type="email" autoComplete="username webauthn" required />
           </Field>
           <Field label={t('password')}>
             <Input name="password" type="password" autoComplete="current-password" required />

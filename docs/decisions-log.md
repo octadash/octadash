@@ -1343,6 +1343,12 @@ The maintainer reviewed the night's decisions that change the product or its ris
 - **Anyone can add one,** with or without a password: someone who signs in
   with Google or GitHub adds passkeys in Profile too.
 - **Not yet:** signing in from the email field's suggestions (conditional UI).
+  Done on 2026-12-16: the email field's autocomplete is `username webauthn`
+  and the sign-in page starts a conditional request where the browser
+  supports it (`browserSupportsWebAuthnAutofill`). Pressing the button aborts
+  it (one WebAuthn request at a time) and it starts again after; a failure
+  shows the same message as the button. Setup and the SSO page keep plain
+  `email`: there is no passkey to offer there.
 
 ## Load test and sizing (2026-12-03)
 
