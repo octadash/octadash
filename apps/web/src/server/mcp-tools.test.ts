@@ -19,6 +19,19 @@ describe('MCP tools', () => {
     expect(names(missing)).toEqual([])
   })
 
+  it('say they write when they need a write scope, so the change reaches the audit log', () => {
+    // check_url only reads an address; connect_issue_tracker only answers with the panel page.
+    const readsOnly = new Set(['check_url', 'connect_issue_tracker'])
+    const silent = MCP_TOOLS.filter(
+      (t) =>
+        !t.writes &&
+        !t.deletes &&
+        !readsOnly.has(t.name) &&
+        t.needs.some(([, level]) => level === 'write'),
+    )
+    expect(names(silent)).toEqual([])
+  })
+
   it('show Read only nothing that changes anything', () => {
     const tools = toolsFor(cleanScopes(TOKEN_PRESETS.read))
     expect(tools.some((t) => t.writes || t.deletes)).toBe(false)

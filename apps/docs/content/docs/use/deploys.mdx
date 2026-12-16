@@ -123,10 +123,33 @@ them. A product checked for less than a day before the deploy is left out, so
 its first check never blames a deploy. One signal per deploy; it ends when its
 findings are fixed or accepted as a risk.
 
+## How each product ships
+
+**Uptime › Deploys** (for every product, a group or one product) reads the
+production deploys of every source over the last 7, 30 or 90 days, per product
+and per repository, Vercel project or Coolify app:
+
+- **Deploys** that ended (finished or failed) and how many **per week**.
+- **Failed**, with the share of deploys that failed.
+- **To fix**: from a failed deploy to the next deploy of the same
+  repository or app that finished, the middle value of the period. A failure
+  with no deploy that worked after it yet shows as "not fixed yet".
+- **Rollbacks**: a deploy Coolify marked as one, or a deploy that put live
+  again a commit or version an earlier deploy had. The same commit twice in a
+  row is a redeploy, not a rollback. Up to 90 days before the period are read,
+  so going back to an older version is seen.
+- **Emergency**: finished deploys followed by an
+  [emergency](/use/incidents) of the same product within 2 hours. When two deploys
+  come before it, the later one counts. The list under the table links each
+  one; the deploy **may** have caused it.
+
+Previews, staging, dev and test, and deploys still running, are left out.
+
 ## Ask an assistant
 
 The [MCP server](/use/mcp) has `deploys` (every deploy from every source, with
 the connections and the product of each repository or project),
-`record_deploy`, `connect_deploys` (makes the webhook and answers with the
+`deploy_health` (the numbers of Uptime › Deploys, per
+product and per repository or app), `record_deploy`, `connect_deploys` (makes the webhook and answers with the
 link to the page where the secret is), `set_deploy_target_product` and
 `remove_deploy_connection`. A secret never goes through the chat.

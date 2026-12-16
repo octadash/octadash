@@ -3,6 +3,7 @@ import { describeTarget, parsePortTarget } from '@octadash/uptime/target'
 import {
   FileChartColumnIcon,
   PlusIcon,
+  RocketIcon,
   ServerIcon,
   TriangleAlertIcon,
   WrenchIcon,
@@ -358,6 +359,12 @@ export async function UptimeBoardView({
             </Link>
           </Button>
         )}
+        <Button variant="outline" asChild>
+          <Link href={`${base}/uptime/deploys`}>
+            <RocketIcon data-icon="inline-start" />
+            {t('deploysLink')}
+          </Link>
+        </Button>
       </div>
     </div>
   )
