@@ -823,11 +823,12 @@ Nuclei (heavy, many false positives, legal risk).
 
 ### Platform
 
-| Item                                                                                                                                                                                                                                     | Seen in                                       | Priority                                                         |
-| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------- | ---------------------------------------------------------------- |
-| Audit log: who changed a rule, a monitor or a channel, who muted or took an incident, exportable                                                                                                                                         | OpenStatus, Datadog, Grafana                  | medium                                                           |
-| Monitoring as code: public API, CLI and a config file for products, monitors and rules                                                                                                                                                   | OpenStatus, Checkly, Better Stack (Terraform) | medium                                                           |
-| Upgrade without losing data: on Coolify, the data in its own compose resource and the panel, the ingest and the worker as Docker Image applications with rolling updates (done 2026-12-01); next, the script and SDKs resend what failed | Coolify Compose has no rolling updates        | done (Coolify; script, Node and React Native resend, 2026-12-16) |
+| Item                                                                                                                                                                                                                                                           | Seen in                                       | Priority                                                         |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------- | ---------------------------------------------------------------- |
+| Audit log: who changed a rule, a monitor or a channel, who muted or took an incident, exportable                                                                                                                                                               | OpenStatus, Datadog, Grafana                  | medium                                                           |
+| Monitoring as code: public API, CLI and a config file for products, monitors and rules                                                                                                                                                                         | OpenStatus, Checkly, Better Stack (Terraform) | medium                                                           |
+| Upgrade without losing data: on Coolify, the data in its own compose resource and the panel, the ingest and the worker as Docker Image applications with rolling updates (done 2026-12-01); next, the script and SDKs resend what failed                       | Coolify Compose has no rolling updates        | done (Coolify; script, Node and React Native resend, 2026-12-16) |
+| Fast screens with a long history: a seed of 10 products and 90 days, a budget of rows and queries per screen and MCP tool checked in CI, Traffic in a few queries (done 2026-12-16); next, daily rollups for ranges over 30 days and Overview in fewer queries | Seed of 20 million events, 2026-12-16         | done (budgets); rollups medium                                   |
 
 Out of scope, after the study of Better Stack, Datadog and Grafana on
 2026-11-28: automatic instrumentation with eBPF (needs kernel access and
@@ -868,8 +869,8 @@ causation: the text says "may be", never "caused".
 | Signals together                                                                   | What it may mean                       | Modules                         |
 | ---------------------------------------------------------------------------------- | -------------------------------------- | ------------------------------- |
 | Deploy + more errors (done 2026-12-16)                                             | the new version broke something        | infra + errors                  |
-| Deploy + fewer sign-ups                                                            | sign-up is broken                      | infra + events                  |
-| Normal traffic + zero sign-ups                                                     | form or collection is broken           | web + events                    |
+| Deploy + fewer sign-ups (done 2026-12-16)                                          | sign-up is broken                      | infra + events                  |
+| Normal traffic + zero sign-ups (done 2026-12-16)                                   | form or collection is broken           | web + events                    |
 | Uptime fine + synthetic test failing                                               | site is up, but the flow does not work | base                            |
 | Payment approved + account not activated (done 2026-12-16, paid and not seen)      | customer paid and got no access        | revenue + events                |
 | Payment approved + webhook missing                                                 | gateway integration stopped            | revenue + webhooks              |
@@ -886,7 +887,7 @@ causation: the text says "may be", never "caused".
 | Bounced emails + incomplete onboarding                                             | email is blocking activation           | email + events                  |
 | Disk growing + logs spiking                                                        | the server will fill up                | infra + logs                    |
 | Certificate expiring + high traffic                                                | a predictable outage                   | base + web                      |
-| Deploy + new critical security finding                                             | the new version exposed something      | infra + security                |
+| Deploy + new critical security finding (done 2026-12-16)                           | the new version exposed something      | infra + security                |
 | Same vendor failing on several products                                            | shared incident                        | base ("All products")           |
 | Several products without events at the same time                                   | shared collection or infra is down     | data quality (done, 2026-12-16) |
 | Product with no revenue + recurring cost                                           | product consuming without return       | revenue + infra cost            |

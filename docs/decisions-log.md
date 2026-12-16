@@ -2476,6 +2476,36 @@ Stripe or another provider is down, apart from the product's own downtime.
   structure into a scratch database, never the rows: a full second copy could
   fill the server's disk. The full restore stays in CI on every change.
 
+## Cross-signal diagnoses: sign-ups and security after a deploy, visits without sign-ups (2026-12-16)
+
+Three rows of "Cross-signal diagnoses" in product.md, as signals next to
+"More errors after a deploy".
+
+- **Signals, on by default, never "caused".** Each one says the deploy or the
+  broken sign-up _may_ explain it. A signal sends no message unless a person
+  turns it into an emergency in Alert rules; a diagnosis wrong half the time
+  must not wake anyone.
+- **Fewer sign-ups after a deploy** compares the hours after a production
+  deploy (2 by default) with the same hours of each of the 7 days before,
+  judged once when the hours are over; of two deploys inside them only the
+  last. It needs 5 sign-ups usually in those hours, so small products are not
+  judged on noise. It ends like "More errors": sign-ups back, a later deploy, or
+  a day.
+- **Visits but no sign-ups** reads every product once an hour: zero sign-ups
+  in the last 6 hours while page views kept 70% of the same hours of the 7 days
+  before, with 3 sign-ups usually expected. It catches a broken form hours
+  before "Sign-ups dropped", which needs 24 hours and 4 weeks of history; a
+  product without traffic data is simply not judged (page views come from the
+  same events table, browser or `$screen`).
+- **New security finding after a deploy** links critical and high findings
+  first seen within a day after a production deploy, one signal per deploy.
+  A product whose oldest site or health monitor is younger than the deploy by
+  a day is left out: its first scan finds old problems that no deploy brought.
+  It ends when the findings named are fixed or accepted.
+- **Left for later**: idle product cost, churn after errors, AI cost against
+  revenue. They need the cost split per product and per customer to be read
+  together, which is more than a check.
+
 ## Customers (B2B accounts) (2026-12-16)
 
 Block C item 2. A customer is what the glossary already called one: who pays a
@@ -2611,3 +2641,34 @@ The first Traffic items of the backlog's "high" list.
 - `organic_dropped` stays on Traffic's visits: it works without Search Console
   and counts visits, not clicks. Using clicks when Search Console is there is a
   later step.
+
+## Fast screens with a long history (2026-12-16)
+
+- **A seed and a bench in the repository** (`tools/perf`): 10 products and 90
+  days, at two sizes. `ci` (about 4 million ClickHouse rows) runs in the
+  Performance job of every pull request; `full` (about 40 million) is for a
+  developer machine. Made-up names and an `example.com` owner, never real data.
+- **What fails the build is work, not time.** Each screen and MCP tool has a
+  budget in `tools/perf/budgets.json`: the rows ClickHouse reads (half of
+  headroom, never under 100,000) and the queries it sends (exact). A query that stops using the
+  sort key, a page that reads months it does not show, or a loop of queries
+  goes over it on any machine. Time has a budget too (three times the run),
+  but in CI it is a warning: shared runners vary too much.
+- **Traffic reads the events twice, not 27 times.** All the lists (pages,
+  entry and exit pages, sources, channels, campaigns, countries, browsers,
+  products) come from two `GROUPING SETS` queries, and the totals and the
+  chart from one. Traffic of all products over 7 days went from 14 s to
+  3.5 s on 20 million events; one product to 1.2 s.
+- **A visit belongs to one product.** The same visitor on two products the
+  same day is two visits, as it already was when the screen showed one
+  product. Before, All products counted it once with the entry page of
+  whichever product came first.
+- **Monitored hosts are looked up once every 10 minutes**, not on each load of
+  a settings or Uptime page while the outside watcher is missing. With a
+  slow DNS server each of those pages waited 2 s.
+- **Not now:** daily rollups (materialized views) for ranges over 30 days,
+  where Traffic of all products over 90 days still takes 8 to 16 s on 20
+  million events; Overview in fewer queries (39 for all products, 54 for one);
+  "last data" per source reading 30 days of events, errors and logs on each
+  area page; bounce rate and time on page (#196) reading the page views of
+  both periods again, 9 queries on Traffic instead of 6.

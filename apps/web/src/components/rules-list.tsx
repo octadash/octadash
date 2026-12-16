@@ -42,6 +42,9 @@ const RULE_AREA: Record<
   disk_filling: 'uptime',
   deploy_failed: 'uptime',
   deploy_errors: 'errors',
+  deploy_signups: 'usage',
+  deploy_security: 'security',
+  traffic_no_signups: 'usage',
   error_spike: 'errors',
   key_event_stopped: 'usage',
   service_silent: 'logs',
@@ -131,13 +134,24 @@ export async function RulesList({
         parts.push(
           key === 'days' || key === 'minutes' || key === 'silence' || key === 'watch'
             ? unit(value, key === 'days' ? 'day' : 'minute')
-            : key === 'times' || key === 'longest' || key === 'before'
-              ? `${value}×`
-              : key === 'percent' || key === 'drop' || key === 'rise' || key === 'organic'
-                ? `${value}%`
-                : key === 'dollars'
-                  ? `US$ ${value}`
-                  : String(value),
+            : key === 'hours' || key === 'after' || key === 'span'
+              ? new Intl.NumberFormat(locale, {
+                  style: 'unit',
+                  unit: 'hour',
+                  unitDisplay: 'short',
+                }).format(value)
+              : key === 'times' || key === 'longest' || key === 'before'
+                ? `${value}×`
+                : key === 'percent' ||
+                    key === 'drop' ||
+                    key === 'rise' ||
+                    key === 'fall' ||
+                    key === 'traffic' ||
+                    key === 'organic'
+                  ? `${value}%`
+                  : key === 'dollars'
+                    ? `US$ ${value}`
+                    : String(value),
         )
       }
     }
@@ -181,6 +195,11 @@ export async function RulesList({
       restarts: { label: t('params.restarts'), unit: t('params.restartsUnit') },
       hours: { label: t('params.hours'), unit: t('params.hoursUnit') },
       full: { label: t('params.full'), unit: t('params.fullUnit') },
+      fall: { label: t('params.fall'), unit: t('params.fallUnit') },
+      expect: { label: t('params.expect'), unit: t('params.expectUnit') },
+      after: { label: t('params.after'), unit: t('params.afterUnit') },
+      span: { label: t('params.span'), unit: t('params.spanUnit') },
+      traffic: { label: t('params.traffic'), unit: t('params.trafficUnit') },
       steady: { label: t('params.steady'), unit: t('params.steadyUnit') },
       organic: { label: t('params.organic'), unit: t('params.organicUnit') },
       visits: { label: t('params.visits'), unit: t('params.visitsUnit') },

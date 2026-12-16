@@ -177,6 +177,69 @@ export async function usageSeries(
   }))
 }
 
+/**
+ * The totals and the series of one scope in a single pass over its events,
+ * for the Usage page that shows both. The totals merge the buckets' states,
+ * so each person counts once over the period, as in `usageTotals`.
+ */
+export async function usageTotalsAndSeries(
+  client: ClickHouseClient,
+  scope: UsageScope,
+  bucket: Bucket,
+  signups: SignupEvents,
+  keys: KeyEventRef[],
+): Promise<{ totals: UsageTotals; series: UsagePoint[] }> {
+  if (scope.projectIds.length === 0) return { totals: NO_TOTALS, series: [] }
+  const { start, step } = bucketSql(bucket)
+  const result = await client.query({
+    query: `
+      SELECT at, finalizeAggregation(seen) AS active, signups, key_events,
+        uniqMerge(seen) OVER () AS all_active,
+        sum(signups) OVER () AS all_signups,
+        sum(key_events) OVER () AS all_key_events
+      FROM (
+        SELECT ${start}(timestamp, {tz:String}) AS at,
+          uniqStateIf(${PERSON}, ${PERSON} != '') AS seen,
+          countIf(${IS_SIGNUP}) AS signups, countIf(${IS_KEY}) AS key_events
+        FROM events WHERE ${IN_SCOPE} AND ${PRODUCT_EVENT}
+        GROUP BY at
+      )
+      ORDER BY at
+      WITH FILL
+        FROM ${start}(toDateTime({from:DateTime64(3, 'UTC')}, 'UTC'), {tz:String})
+        TO toDateTime({to:DateTime64(3, 'UTC')}, 'UTC')
+        STEP ${step}`,
+    query_params: { ...params(scope), ...signupParams(signups), keys: keyRefs(keys) },
+    clickhouse_settings: ISO_TIMES,
+    format: 'JSONEachRow',
+  })
+  const rows = await result.json<{
+    at: string
+    active: string
+    signups: string
+    key_events: string
+    all_active: string
+    all_signups: string
+    all_key_events: string
+  }>()
+  // Rows WITH FILL added carry zeros, also in the window columns.
+  const most = (pick: (row: (typeof rows)[number]) => string) =>
+    rows.reduce((max, row) => Math.max(max, Number(pick(row))), 0)
+  return {
+    totals: {
+      active: most((r) => r.all_active),
+      signups: most((r) => r.all_signups),
+      keyEvents: most((r) => r.all_key_events),
+    },
+    series: rows.map((row) => ({
+      at: new Date(row.at),
+      active: Number(row.active),
+      signups: Number(row.signups),
+      keyEvents: Number(row.key_events),
+    })),
+  }
+}
+
 export interface UsageEventRow {
   projectId: string
   event: string
@@ -874,6 +937,112 @@ export async function inactiveWeeks(
     weeks: [0, 1, 2, 3, 4].map((w) =>
       Number(rows.find((r) => r.project === p.projectId && Number(r.week) === w)?.n ?? 0),
     ),
+  }))
+}
+
+export interface SignupsAround {
+  /** Sign-ups in the window. */
+  now: number
+  /** The same window on each of the days before, newest first. */
+  before: number[]
+}
+
+/**
+ * Sign-ups of one product in a window, and in the same window on each of the
+ * `days` days before: what "Deploy and fewer sign-ups" compares.
+ */
+export async function signupsAround(
+  client: ClickHouseClient,
+  ids: { orgId: string; projectId: string },
+  window: { from: Date; to: Date },
+  signups: SignupEvents,
+  days = 7,
+): Promise<SignupsAround> {
+  const day = DAY_S * 1000
+  const shifts = Array.from({ length: days + 1 }, (_, k) => k)
+  const result = await client.query({
+    query: `SELECT ${shifts
+      .map(
+        (k) =>
+          `countIf(timestamp >= {from${k}:DateTime64(3, 'UTC')} AND timestamp < {to${k}:DateTime64(3, 'UTC')}) AS w${k}`,
+      )
+      .join(', ')}
+      FROM events
+      WHERE org_id = {org:UUID} AND project_id = {project:UUID}
+        AND ${IS_SIGNUP} AND is_bot = 0
+        AND timestamp >= {from${days}:DateTime64(3, 'UTC')} AND timestamp < {to0:DateTime64(3, 'UTC')}`,
+    query_params: {
+      ...signupParams(signups),
+      org: ids.orgId,
+      project: ids.projectId,
+      ...Object.fromEntries(
+        shifts.flatMap((k) => [
+          [`from${k}`, toClickHouseTime(new Date(window.from.getTime() - k * day))],
+          [`to${k}`, toClickHouseTime(new Date(window.to.getTime() - k * day))],
+        ]),
+      ),
+    },
+    format: 'JSONEachRow',
+  })
+  const [row] = await result.json<Record<string, string>>()
+  const count = (k: number) => Number(row?.[`w${k}`] ?? 0)
+  return { now: count(0), before: shifts.slice(1).map(count) }
+}
+
+export interface SignupTraffic {
+  orgId: string
+  projectId: string
+  /** Sign-ups and page views in the last `span` hours. */
+  signups: number
+  views: number
+  /** The same hours on the 7 days before, added up. */
+  signupsBefore: number
+  viewsBefore: number
+}
+
+/**
+ * For every product that had sign-ups in the same hours of the 7 days before:
+ * its sign-ups and page views of the last `span` hours and of those hours, for
+ * "Visits but no sign-ups".
+ */
+export async function signupTraffic(
+  client: ClickHouseClient,
+  at: Date,
+  spanHours: number,
+  signups: SignupEvents,
+): Promise<SignupTraffic[]> {
+  const span = Math.round(spanHours * 3600)
+  const result = await client.query({
+    query: `
+      WITH toUnixTimestamp({at:DateTime64(3, 'UTC')}) - toUnixTimestamp(timestamp) AS ago,
+        ago < ${span} AS is_now,
+        ago >= ${DAY_S} AND ago % ${DAY_S} < ${span} AS is_usual,
+        event IN ('$pageview', '$screen') AS is_view
+      SELECT toString(org_id) AS org, toString(project_id) AS project,
+        countIf(${IS_SIGNUP} AND is_now) AS signups,
+        countIf(is_view AND is_now) AS views,
+        countIf(${IS_SIGNUP} AND is_usual) AS signups_before,
+        countIf(is_view AND is_usual) AS views_before
+      FROM events
+      WHERE is_bot = 0
+        AND timestamp >= {from:DateTime64(3, 'UTC')} AND timestamp <= {at:DateTime64(3, 'UTC')}
+      GROUP BY org_id, project_id
+      HAVING signups_before > 0`,
+    query_params: {
+      ...signupParams(signups),
+      at: toClickHouseTime(at),
+      from: toClickHouseTime(new Date(at.getTime() - (7 * DAY_S + span) * 1000)),
+    },
+    format: 'JSONEachRow',
+  })
+  const rows = await result.json<Record<string, string>>()
+  return rows.map((r) => ({
+    orgId: r.org as string,
+    projectId: r.project as string,
+    signups: Number(r.signups),
+    views: Number(r.views),
+    signupsBefore: Number(r.signups_before),
+    viewsBefore: Number(r.views_before),
   }))
 }
 

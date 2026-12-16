@@ -406,6 +406,70 @@ function incidentData(severity: FindingSeverity, findings: IncidentFinding[]) {
   }
 }
 
+export interface SevereFinding {
+  id: string
+  orgId: string
+  projectId: string
+  check: string
+  asset: string
+  severity: FindingSeverity
+  firstSeenAt: Date
+  /** When the product's oldest site or health monitor was made: its checks ran since. */
+  checkedSince: Date | null
+}
+
+/**
+ * Critical and high findings still open that were first seen since a moment,
+ * every organization: what "Deploy and a new security finding" looks at.
+ */
+export async function newSevereFindings(db: Db, since: Date): Promise<SevereFinding[]> {
+  const rows = await db
+    .selectFrom('security_finding as f')
+    .select([
+      'f.id',
+      'f.org_id',
+      'f.project_id',
+      'f.check',
+      'f.asset',
+      'f.severity',
+      'f.first_seen_at',
+      (eb) =>
+        eb
+          .selectFrom('monitor as m')
+          .select((m) => m.fn.min('m.created_at').as('at'))
+          .whereRef('m.project_id', '=', 'f.project_id')
+          .where('m.kind', 'in', ['site', 'health'])
+          .as('checked_since'),
+    ])
+    .where('f.severity', 'in', ['critical', 'high'])
+    .where('f.state', 'in', ['open', 'reopened'])
+    .where('f.first_seen_at', '>=', since)
+    .orderBy('f.first_seen_at')
+    .execute()
+  return rows.map((r) => ({
+    id: r.id,
+    orgId: r.org_id,
+    projectId: r.project_id,
+    check: r.check,
+    asset: r.asset,
+    severity: r.severity,
+    firstSeenAt: r.first_seen_at,
+    checkedSince: r.checked_since ? new Date(r.checked_since as unknown as string) : null,
+  }))
+}
+
+/** How many of these findings are still open (not fixed, not accepted). */
+export async function countOpenFindings(db: Db, ids: string[]): Promise<number> {
+  if (ids.length === 0) return 0
+  const row = await db
+    .selectFrom('security_finding')
+    .select((eb) => eb.fn.countAll<string>().as('n'))
+    .where('id', 'in', ids)
+    .where('state', 'in', ['open', 'reopened'])
+    .executeTakeFirst()
+  return Number(row?.n ?? 0)
+}
+
 /** The dedupe key of a product's site that search engines are told to stay out of. */
 export const seoKey = (projectId: string) => `seo:${projectId}:blocked`
 
