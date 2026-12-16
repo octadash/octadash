@@ -95,11 +95,17 @@ describe('revenuecat', () => {
   it('starts a trial without money and dates an early App Store renewal by its charge', () => {
     const trial = revenueCatEvent(event({ period_type: 'TRIAL', price_in_purchased_currency: 0 }))
     expect(trial.payments).toEqual([])
-    expect(trial.subscriptions[0]).toMatchObject({ status: 'trialing', mrr: null })
+    expect(trial.subscriptions[0]).toMatchObject({
+      status: 'trialing',
+      mrr: null,
+      trialEnd: new Date(T + 30 * DAY),
+    })
     const renewal = revenueCatEvent(
       event({ type: 'RENEWAL', transaction_id: 'tx_2', event_timestamp_ms: T - 3_600_000 }),
     )
     expect(renewal.payments[0]).toMatchObject({ id: 'tx_2', at: new Date(T - 3_600_000) })
+    // A renewal does not say the trial: the one kept stays.
+    expect(renewal.subscriptions[0]).not.toHaveProperty('trialEnd')
   })
 
   it('counts a one-off purchase with no subscription', () => {
