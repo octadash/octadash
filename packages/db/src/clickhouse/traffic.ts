@@ -146,17 +146,17 @@ export async function trafficEngagement(
   if (scope.projectIds?.length === 0) return none
   const result = await client.query({
     query: `
-      WITH
-        visits AS (
+      SELECT v.visits AS visits, v.bounces AS bounces, t.timed AS timed, t.ms AS ms
+      FROM (
+        SELECT count() AS visits, countIf(views = 1) AS bounces
+        FROM (
           SELECT ${VISITOR} AS v, toDate(timestamp, {tz:String}) AS d, count() AS views
           FROM events WHERE ${where(scope)} AND ${PAGEVIEW} AND is_bot = 0
-          GROUP BY v, d, project_id),
-        times AS (${VIEW_TIMES(scope, false)})
-      SELECT
-        (SELECT count() FROM visits) AS visits,
-        (SELECT countIf(views = 1) FROM visits) AS bounces,
-        (SELECT count() FROM times) AS timed,
-        (SELECT sum(ms) FROM times) AS ms`,
+          GROUP BY v, d, project_id)
+      ) AS v
+      CROSS JOIN (
+        SELECT count() AS timed, sum(ms) AS ms FROM (${VIEW_TIMES(scope, false)})
+      ) AS t`,
     query_params: params(scope),
     format: 'JSONEachRow',
   })
