@@ -23,15 +23,28 @@ const config: NextConfig = {
   poweredByHeader: false,
   // The repository has its own AGENTS.md; next dev should not write one into apps/web.
   agentRules: false,
-  // The approval screen of AI apps never shows inside another site's frame,
-  // so no page can trick a click on "Approve".
+  // Every page: no frame on another site (no click can be tricked, on the
+  // approval screen of AI apps or anywhere), no sniffing, no <base> or plugin
+  // injection, HTTPS remembered for a year. Scripts are not restricted by the
+  // policy: Next.js inlines its own, and a nonce for each would make every
+  // page dynamic; the panel renders no HTML it did not write.
   async headers() {
     return [
       {
-        source: '/oauth/:path*',
+        source: '/:path*',
         headers: [
           { key: 'X-Frame-Options', value: 'DENY' },
-          { key: 'Content-Security-Policy', value: "frame-ancestors 'none'" },
+          {
+            key: 'Content-Security-Policy',
+            value: "frame-ancestors 'none'; base-uri 'self'; object-src 'none'",
+          },
+          { key: 'X-Content-Type-Options', value: 'nosniff' },
+          { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
+          { key: 'Strict-Transport-Security', value: 'max-age=31536000' },
+          {
+            key: 'Permissions-Policy',
+            value: 'camera=(), microphone=(), geolocation=(), payment=()',
+          },
         ],
       },
     ]

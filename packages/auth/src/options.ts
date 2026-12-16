@@ -11,6 +11,7 @@ import {
 } from 'better-auth/plugins/organization/access'
 import { twoFactor } from 'better-auth/plugins/two-factor'
 import type pg from 'pg'
+import { attemptHooks } from './attempts'
 import { canSignUp } from './signup-policy'
 import { emailInDomains, SSO_ROLES, type SsoRole } from './sso'
 
@@ -91,6 +92,8 @@ export function buildAuthOptions(config: AuthConfig) {
     },
     advanced: { database: { generateId: 'uuid' } },
     telemetry: { enabled: false },
+    // Wrong passwords and two-step codes lock that step for a while (attempts.ts).
+    hooks: attemptHooks(config.pool),
     // Identity providers inside the install's network; public ones need nothing.
     ...(config.ssoTrustedOrigins?.length ? { trustedOrigins: config.ssoTrustedOrigins } : {}),
     // Octadash manages SSO providers itself (sso.ts), with the panel's and the

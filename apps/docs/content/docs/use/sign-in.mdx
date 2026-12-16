@@ -102,3 +102,28 @@ A provider with only one of its two values set stays off.
 Organizations whose people use a company identity provider (Okta, Microsoft
 Entra ID, Google Workspace, Keycloak) can sign in with it: the sign-in page
 then shows **Continue with SSO**. See [Single sign-on](/use/sso).
+
+## Failed attempts
+
+Five wrong passwords for one email in 15 minutes lock password sign-in for
+that email for 15 minutes, the right password included. Five wrong two-step
+codes (app or backup) for one person do the same to the code step. The lock
+holds on every copy of the panel, and a sign-in that works clears the count.
+Passkeys, Google, GitHub and single sign-on still work during a lock: nothing
+there can be guessed.
+
+## Sessions
+
+**Settings** > **Profile** > **Sessions** lists every browser and device signed
+in to your account: browser, system, address, when it signed in and when it was
+last used. **Sign out** ends one; **Sign out everywhere else** ends all but the
+one you are using. Changing your password also signs out the others. Each
+sign-out is in the [audit log](/use/team#audit-log).
+
+## Security headers
+
+Every page of the panel and of these docs says, in its response headers: never
+show me in a frame on another site, do not guess file types, send only the
+origin to other sites, keep using HTTPS for a year (`Strict-Transport-Security`,
+which browsers only honor over HTTPS), and no camera, microphone, location or
+payment.

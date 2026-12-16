@@ -244,6 +244,7 @@ export const AUDIT_ACTIONS = {
   change_password: ['account', 'change'],
   link_chat: ['account', 'connect'],
   unlink_chat: ['account', 'remove'],
+  sign_out_sessions: ['account', 'remove'],
   set_my_notifications: ['account', 'change'],
 } as const satisfies Record<string, readonly [AuditItem, AuditVerb]>
 

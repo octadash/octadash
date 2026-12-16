@@ -181,7 +181,8 @@
     "accessEveryProduct": "Owners and admins always see every product.",
     "viewerOnlyReads": "You can only read here. Ask an admin to make you a member.",
     "twoStepYouFirst": "Turn on two-step sign-in for yourself first (Settings › Profile), so requiring it doesn’t lock you out.",
-    "twoStepOtherOrgs": "This person is also in an organization you don’t own, so their sign-in can’t be reset from here."
+    "twoStepOtherOrgs": "This person is also in an organization you don’t own, so their sign-in can’t be reset from here.",
+    "tooManyAttempts": "Too many failed attempts. Wait 15 minutes and try again, or sign in with a passkey, Google, GitHub or single sign-on."
   },
   "areas": {
     "overview": {
@@ -653,7 +654,27 @@
       "chatsInfo": "The Slack, Discord and Telegram people linked to you. When one of them presses “I’m on it” or “Resolved” under an emergency, Octadash does it as you. A link is made the first time you press a button there. Unlink one you no longer use.",
       "chatsEmpty": "None yet. Press “I’m on it” under an emergency in Slack, Discord or Telegram to link one.",
       "unlink": "Unlink",
-      "unlinkLabel": "Unlink {chat} {name}"
+      "unlinkLabel": "Unlink {chat} {name}",
+      "sessions": {
+        "title": "Sessions",
+        "info": "Every browser or device signed in to your account. Sign out the ones you no longer use or do not recognize; changing your password also signs out the others.",
+        "browserOn": "{browser} on {os}",
+        "unknownDevice": "Unknown device",
+        "thisDevice": "This device",
+        "signedIn": "signed in {date}",
+        "lastSeen": "used {ago}",
+        "onlyThis": "You are signed in only here.",
+        "signOut": "Sign out",
+        "signOutLabel": "Sign out {name}",
+        "signOutTitle": "Sign out {name}?",
+        "signOutText": "That browser goes back to the sign-in page the next time it opens Octadash.",
+        "signOutOthers": "Sign out everywhere else",
+        "signOutOthersTitle": "{count, plural, one {Sign out the other session?} other {Sign out the # other sessions?}}",
+        "signOutOthersText": "Every other browser and device goes back to the sign-in page. You stay signed in here.",
+        "notThis": "To sign out here, use Sign out in the menu.",
+        "gone": "That session already ended.",
+        "cancel": "Cancel"
+      }
     },
     "organizationsPage": {
       "title": "Organizations",

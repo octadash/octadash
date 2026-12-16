@@ -72,6 +72,7 @@ import * as m0070 from './0070_ai_explain'
 import * as m0071 from './0071_provider_status'
 import * as m0072 from './0072_postmortems'
 import * as m0073 from './0073_backup_runs'
+import * as m0074 from './0074_auth_attempts'
 
 /**
  * Migrations are imported statically (not read from disk) so they survive
@@ -151,4 +152,5 @@ export const migrations: Record<string, Migration> = {
   '0071_provider_status': m0071,
   '0072_postmortems': m0072,
   '0073_backup_runs': m0073,
+  '0074_auth_attempts': m0074,
 }

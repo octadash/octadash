@@ -10,6 +10,7 @@ import { totpSecret } from '@/lib/two-factor'
 import { audit } from '@/server/audit-panel'
 import { services } from '@/server/context'
 import { requireOrg } from '@/server/session'
+import { isTooManyAttempts } from './errors'
 
 /** What turning two-step sign-in on hands back: the app link as a QR code, and the backup codes. */
 export type TwoFactorSetup =
@@ -63,8 +64,8 @@ export async function confirmTwoFactorAction(_: FormState, formData: FormData): 
       body: { code: parsed.data.code },
       headers: await headers(),
     })
-  } catch {
-    return { error: t('invalidCode') }
+  } catch (error) {
+    return { error: isTooManyAttempts(error) ? t('tooManyAttempts') : t('invalidCode') }
   }
   await audit('enable_two_factor')
   // Turning it on replaces the session (Better Auth signs the old one out), so

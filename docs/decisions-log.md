@@ -2330,3 +2330,28 @@ product, named by the app with `$customer`.
   consent. The SDKs already retried; React Native also keeps them offline.
 - The script grows from about 5.4 KB to 8.2 KB (2.2 to 3.2 KB gzipped); the
   size test now allows 9 KB.
+
+## Hardening (2026-12-16)
+
+- **Attempt lock in Postgres** (`auth_attempt`), not Better Auth's rate limit:
+  the panel signs in through server actions (`auth.api`), which skip Better
+  Auth's per-IP limit, and its default store is per process. Better Auth hooks
+  run for both paths. Counted per email (password) and per person (two-step
+  code), never per IP: an IP behind a proxy can be faked or shared. 5 failures
+  in 15 minutes lock 15 minutes; keys are SHA-256 hashes. The cost is that
+  anyone can lock an email's password for 15 minutes; passkeys, Google, GitHub
+  and SSO still work.
+- **Sessions** come from Better Auth (`listSessions`, `revokeSession`,
+  `revokeOtherSessions`); the page gets ids, never tokens, and the action
+  looks the token up on the server. Each sign-out is audited as
+  `sign_out_sessions`.
+- **Headers**: frame-ancestors none, base-uri self, object-src none, nosniff,
+  strict-origin-when-cross-origin, HSTS one year without includeSubDomains (the
+  panel's host may share a parent with sites that are not HTTPS), and a
+  Permissions-Policy without camera, microphone, location or payment. No
+  script-src yet: Next.js inlines scripts, and a nonce per page would make
+  every page dynamic.
+- **Audit**: the only findings came from dev tools (`shadcn` CLI pulling old
+  `cross-spawn` and `minimatch`); updated in the lockfile.
+- **Logs**: pino redacts a list of secret field names at the top and one level
+  down, plus `headers.authorization` and `headers.cookie`.

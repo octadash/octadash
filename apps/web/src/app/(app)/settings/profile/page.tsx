@@ -1,23 +1,30 @@
 import { listChatLinks } from '@octadash/db'
+import { headers } from 'next/headers'
 import { getTranslations } from 'next-intl/server'
 import { unlinkChatAction } from '@/actions/chat-links'
 import { changePasswordAction, renameMeAction } from '@/actions/organization'
 import { ActionForm } from '@/components/action-form'
 import { Field } from '@/components/field'
 import { InfoTip } from '@/components/info-tip'
+import { SessionsCard } from '@/components/sessions-card'
 import { SettingsCard, SettingsHeader } from '@/components/settings-page'
 import { SignInSecurity } from '@/components/sign-in-security'
 import { SubmitButton } from '@/components/submit-button'
 import { Input } from '@/components/ui/input'
+import { sessionRows } from '@/lib/sessions'
 import { CHAT_NAMES } from '@/server/chat-actions'
 import { services } from '@/server/context'
 import { requireOrg } from '@/server/session'
 
-/** Settings › Profile: your name, your email, your password, passkeys, two-step sign-in and chat accounts. */
+/** Settings › Profile: your name, your email, your password, passkeys, two-step sign-in, chat accounts and where you are signed in. */
 export default async function ProfilePage() {
-  const { user, org } = await requireOrg()
+  const { user, org, session } = await requireOrg()
   const t = await getTranslations('settings.profilePage')
   const chats = await listChatLinks(services().db, org.id, user.id)
+  const sessions = sessionRows(
+    await services().auth.api.listSessions({ headers: await headers() }),
+    session.id,
+  )
   const twoFactorOn = (user as { twoFactorEnabled?: boolean | null }).twoFactorEnabled === true
   return (
     <div className="flex max-w-3xl flex-col gap-6">
@@ -86,6 +93,9 @@ export default async function ProfilePage() {
             })}
           </ul>
         )}
+      </SettingsCard>
+      <SettingsCard title={t('sessions.title')} info={t('sessions.info')}>
+        <SessionsCard sessions={sessions} />
       </SettingsCard>
     </div>
   )

@@ -181,7 +181,8 @@
     "accessEveryProduct": "Donos e admins sempre veem todos os produtos.",
     "viewerOnlyReads": "Aqui você só lê. Peça a um admin para virar membro.",
     "twoStepYouFirst": "Ative o login em duas etapas para você primeiro (Configurações › Perfil), para não ficar trancado do lado de fora.",
-    "twoStepOtherOrgs": "Esta pessoa também está em uma organização que não é sua, então o login dela não pode ser zerado daqui."
+    "twoStepOtherOrgs": "Esta pessoa também está em uma organização que não é sua, então o login dela não pode ser zerado daqui.",
+    "tooManyAttempts": "Muitas tentativas erradas. Espere 15 minutos e tente de novo, ou entre com passkey, Google, GitHub ou login único."
   },
   "areas": {
     "overview": {
@@ -653,7 +654,27 @@
       "chatsInfo": "As pessoas do Slack, Discord e Telegram ligadas a você. Quando uma delas aperta “Estou cuidando” ou “Resolvido” em uma emergência, o Octadash faz como você. A ligação é feita na primeira vez que você aperta um botão lá. Desligue a que não usa mais.",
       "chatsEmpty": "Nenhuma ainda. Aperte “Estou cuidando” em uma emergência no Slack, Discord ou Telegram para ligar uma.",
       "unlink": "Desligar",
-      "unlinkLabel": "Desligar {chat} {name}"
+      "unlinkLabel": "Desligar {chat} {name}",
+      "sessions": {
+        "title": "Sessões",
+        "info": "Cada navegador ou aparelho conectado à sua conta. Encerre os que você não usa mais ou não reconhece; trocar a senha também encerra os outros.",
+        "browserOn": "{browser} no {os}",
+        "unknownDevice": "Aparelho desconhecido",
+        "thisDevice": "Este aparelho",
+        "signedIn": "entrou em {date}",
+        "lastSeen": "usado {ago}",
+        "onlyThis": "Você está conectado só aqui.",
+        "signOut": "Sair",
+        "signOutLabel": "Sair de {name}",
+        "signOutTitle": "Sair de {name}?",
+        "signOutText": "Esse navegador volta para a tela de login na próxima vez que abrir o Octadash.",
+        "signOutOthers": "Sair de todos os outros",
+        "signOutOthersTitle": "{count, plural, one {Encerrar a outra sessão?} other {Encerrar as # outras sessões?}}",
+        "signOutOthersText": "Todos os outros navegadores e aparelhos voltam para a tela de login. Você continua conectado aqui.",
+        "notThis": "Para sair daqui, use Sair no menu.",
+        "gone": "Essa sessão já tinha acabado.",
+        "cancel": "Cancelar"
+      }
     },
     "organizationsPage": {
       "title": "Organizações",
