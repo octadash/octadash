@@ -203,7 +203,7 @@ export function ChannelDialog({
                   href={type.docsUrl}
                   target="_blank"
                   rel="noreferrer"
-                  className="text-brand underline-offset-4 hover:underline"
+                  className="text-brand underline underline-offset-4"
                 >
                   {labels.docs}
                 </a>

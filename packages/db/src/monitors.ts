@@ -20,10 +20,22 @@ export interface MonitorInput {
   keyword?: string | null
   /** Sites and /health: the keyword must not be in the page. */
   keywordAbsent?: boolean
+  /** Status pages: the parts the product uses ("Group › Name"); empty for the whole page. */
+  statusParts?: string[]
   /** Heartbeats only: the token already shown to the owner before saving. */
   heartbeatToken?: string
   /** The source of the same product it checks; null unlinks, undefined keeps it. */
   sourceId?: string | null
+}
+
+/** Status parts as kept: trimmed, without repeats, at most 50 of 200 characters. */
+export function cleanParts(parts: string[] | undefined): string[] {
+  const kept = new Set<string>()
+  for (const part of parts ?? []) {
+    const name = part.trim().slice(0, 200)
+    if (name) kept.add(name)
+  }
+  return [...kept].slice(0, 50)
 }
 
 /** TCP and UDP monitors: their target is `tcp://host:port` and they may send a payload. */
@@ -104,6 +116,7 @@ export async function createMonitor(db: Db, orgId: string, projectId: string, in
       'payload',
       'keyword',
       'keyword_absent',
+      'status_parts',
     ])
     .expression((eb) =>
       eb
@@ -134,6 +147,7 @@ export async function createMonitor(db: Db, orgId: string, projectId: string, in
           eb
             .val(!heartbeat && !portKind(input.kind) && (input.keywordAbsent ?? false))
             .as('keyword_absent'),
+          eb.val(input.kind === 'status' ? cleanParts(input.statusParts) : []).as('status_parts'),
         ])
         .where('org_id', '=', orgId)
         .where('id', '=', projectId),
@@ -179,6 +193,9 @@ export async function updateMonitor(
             keyword_absent:
               current.kind !== 'heartbeat' && !portKind(current.kind) && input.keywordAbsent,
           }),
+      ...(input.statusParts === undefined
+        ? {}
+        : { status_parts: current.kind === 'status' ? cleanParts(input.statusParts) : [] }),
       ...(input.paused === undefined ? {} : { paused: input.paused }),
       ...(sourceId === undefined ? {} : { source_id: sourceId }),
       updated_at: new Date(),
@@ -240,6 +257,7 @@ export function listActiveMonitors(db: Db) {
       'monitor.payload',
       'monitor.keyword',
       'monitor.keyword_absent',
+      'monitor.status_parts',
       'monitor.status',
       'monitor.status_since',
       'monitor.updated_at',

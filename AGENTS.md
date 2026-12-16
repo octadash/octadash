@@ -12,6 +12,8 @@ Read [README.md](README.md), [CONTRIBUTING.md](CONTRIBUTING.md) and
 - Monorepo: pnpm workspaces + Turborepo. Node 24, TypeScript 6 (strict).
 - Before finishing: `pnpm lint && pnpm typecheck && pnpm test && pnpm build`.
   Database tests run when `DATABASE_URL` is set (`pnpm db:up` starts Postgres).
+  CI also runs `tools/e2e` (Playwright and axe against the built panel); a new
+  screen goes in `tests/04-accessibility.spec.ts` (see CONTRIBUTING.md).
 - Workspace packages export TypeScript source (`exports` points to `src/`).
   Relative imports have no file extension.
 - `apps/ingest` and `apps/worker` are bundled into single files by
