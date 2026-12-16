@@ -80,6 +80,10 @@ export interface Database {
   oncall_override: OncallOverrideTable
   escalation_policy: EscalationPolicyTable
   calendar_feed: CalendarFeedTable
+  ai_setting: AiSettingTable
+  incident_explanation: IncidentExplanationTable
+  postmortem: PostmortemTable
+  backup_run: BackupRunTable
   product_group_member: ProductGroupMemberTable
   auth_user: AuthUserTable
   auth_organization: AuthOrganizationTable
@@ -906,7 +910,8 @@ export interface ProjectAreaTable {
   retention_days: ColumnType<number | null, number | null | undefined, number | null>
 }
 
-export type MonitorKind = 'site' | 'health' | 'heartbeat' | 'tcp' | 'udp'
+/** status: a provider's public status page (Statuspage JSON), down while it reports an outage. */
+export type MonitorKind = 'site' | 'health' | 'heartbeat' | 'tcp' | 'udp' | 'status'
 export type MonitorStatus = 'unknown' | 'up' | 'down'
 
 export interface MonitorTable {
@@ -1189,6 +1194,76 @@ export interface CalendarFeedTable {
   token_hash: string
   created_at: CreatedAt
   last_used_at: Date | null
+}
+
+/** The organization's own AI provider, for explaining emergencies. */
+export interface AiSettingTable {
+  org_id: string
+  provider: 'openai' | 'anthropic' | 'openrouter'
+  model: string
+  /** Encrypted with OCTADASH_SECRET; never shown again. */
+  api_key: string
+  enabled: ColumnType<boolean, boolean | undefined, boolean>
+  updated_by: string | null
+  updated_at: ColumnType<Date, Date | undefined, Date>
+}
+
+/** One "Explain" asked on an emergency. */
+export interface IncidentExplanationTable {
+  id: string
+  org_id: string
+  incident_id: string
+  status: ColumnType<'running' | 'done' | 'failed', 'running' | undefined, 'done' | 'failed'>
+  provider: string
+  model: string
+  answer: Json | null
+  error: string | null
+  input_tokens: ColumnType<number, number | undefined, number>
+  output_tokens: ColumnType<number, number | undefined, number>
+  /** Millionths of a US dollar. Postgres bigint arrives as a string. */
+  cost_micros: ColumnType<string, number | undefined, number>
+  requested_by: string | null
+  created_at: CreatedAt
+  finished_at: Date | null
+  /** `postmortem`: a draft the AI wrote for the incident's post-mortem. */
+  purpose: ColumnType<'explain' | 'postmortem', 'explain' | 'postmortem' | undefined, never>
+}
+
+export type PostmortemStatus = 'draft' | 'review' | 'done'
+
+/** The review people write after an incident; its timeline is the incident's own. */
+export interface PostmortemTable {
+  incident_id: string
+  org_id: string
+  status: ColumnType<PostmortemStatus, PostmortemStatus | undefined, PostmortemStatus>
+  summary: ColumnType<string, string | undefined, string>
+  impact: ColumnType<string, string | undefined, string>
+  cause: ColumnType<string, string | undefined, string>
+  resolution: ColumnType<string, string | undefined, string>
+  /** `[{ text, done }]`: what to do so it does not happen again. */
+  actions: ColumnType<unknown, string | undefined, string>
+  created_by: string | null
+  updated_by: string | null
+  reviewed_by: ColumnType<string | null, string | null | undefined, string | null>
+  reviewed_at: ColumnType<Date | null, Date | null | undefined, Date | null>
+  created_at: CreatedAt
+  updated_at: ColumnType<Date, Date | undefined, Date>
+}
+
+export type BackupRunKind = 'backup' | 'verify'
+
+/** One `octadash backup` or `octadash verify`: ok is null while it runs. */
+export interface BackupRunTable {
+  id: string
+  kind: BackupRunKind
+  backup_id: string | null
+  started_at: Date
+  finished_at: ColumnType<Date | null, Date | null | undefined, Date | null>
+  ok: ColumnType<boolean | null, boolean | null | undefined, boolean | null>
+  /** Sizes and counts of a backup; what a check read back. */
+  detail: ColumnType<unknown, string | undefined, string>
+  error: ColumnType<string | null, string | null | undefined, string | null>
+  version: ColumnType<string, string | undefined, string>
 }
 
 export interface ProductGroupTable {

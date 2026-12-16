@@ -68,6 +68,10 @@ import * as m0066 from './0066_segments'
 import * as m0067 from './0067_status_subscribers'
 import * as m0068 from './0068_monitor_outages'
 import * as m0069 from './0069_external_issues'
+import * as m0070 from './0070_ai_explain'
+import * as m0071 from './0071_provider_status'
+import * as m0072 from './0072_postmortems'
+import * as m0073 from './0073_backup_runs'
 
 /**
  * Migrations are imported statically (not read from disk) so they survive
@@ -143,4 +147,8 @@ export const migrations: Record<string, Migration> = {
   '0067_status_subscribers': m0067,
   '0068_monitor_outages': m0068,
   '0069_external_issues': m0069,
+  '0070_ai_explain': m0070,
+  '0071_provider_status': m0071,
+  '0072_postmortems': m0072,
+  '0073_backup_runs': m0073,
 }

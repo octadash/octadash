@@ -127,6 +127,29 @@ sem meta própria segue a do produto. No primeiro dia de cada mês o
 [resumo diário](/pt/use/daily-summary) traz o mês que terminou, produto por produto,
 contra a meta.
 
+## Fornecedores
+
+Muitas vezes o produto para porque um fornecedor de que ele depende parou: a
+API de IA, a hospedagem, o gateway de pagamento. **Novo monitor** > **Status de
+fornecedor** acompanha um deles sem código nenhum:
+
+- Escolha OpenAI, Anthropic, Vercel, Cloudflare, GitHub, Supabase, Asaas,
+  RevenueCat ou Stripe, ou **Outra página de status** e cole o endereço
+  Statuspage dela (termina em `/api/v2/summary.json`; páginas do Atlassian
+  Statuspage e do incident.io servem esse endereço).
+- O Octadash lê a página a cada 5 minutos. O monitor fica fora enquanto o
+  fornecedor informa falha parcial ou geral. Serviço lento ou manutenção
+  planejada deixam o monitor no ar, com as palavras do fornecedor na checagem.
+- A Stripe não tem página de status que o Octadash consiga ler, então conta a
+  API dela responder.
+- A falha de um fornecedor abre um sinal **Falha de fornecedor** no produto, e
+  não uma emergência, porque não é culpa do seu produto. Mude a regra para
+  emergência se o produto para sem esse fornecedor.
+
+Monitores de fornecedor contam na disponibilidade do produto como qualquer
+outro monitor. Para separar, ponha os fornecedores em um produto só deles. Eles
+são lidos só deste servidor, não de [outros lugares](/pt/self-hosting/check-locations).
+
 ## Mesmo servidor
 
 Quando o endereço de um monitor aponta para o servidor onde o Octadash roda, a
@@ -152,11 +175,13 @@ um produto:
 | --------------------- | ----------------------------------------------------------------------------------- | ---------------------- |
 | Monitor fora do ar    | um monitor de site, health ou porta fica fora por alguns minutos                    | 2 minutos              |
 | Heartbeat perdido     | um job não chamou a tempo, ou chamou `/fail`                                        | sem espera extra       |
+| Falha de fornecedor   | um sinal: um [fornecedor](#fornecedores) informa falha parcial ou geral            | sinal                  |
 | Certificado vencendo  | o certificado vence em alguns dias ou menos                                         | 7 dias                 |
 | Domínio vencendo      | o registro de um domínio que os monitores usam vence em alguns dias ou menos ([Segurança](/pt/use/security)) | 14 dias |
 | Container parou       | um [container](/pt/use/containers) do produto parou, ou o health check falha, por alguns minutos, fora de um deploy | 2 minutos |
 | Container reiniciando | um [container](/pt/use/containers) reiniciou algumas vezes em 15 minutos, ou a plataforma desistiu | 3 reinícios |
 | Deploy falhou         | um sinal: um deploy na [plataforma de hospedagem](/pt/use/containers) falhou      | sinal                  |
+| Disco enchendo        | um disco de [servidor](/pt/use/containers#servidores) enche em algumas horas no ritmo dele, ou passa de um percentual | 48 horas, 90% |
 | Pico de erros         | os erros em 15 minutos chegam a algumas vezes o normal daquela hora, com um mínimo | 5 vezes, 20 erros      |
 | Mais erros depois de um deploy | um sinal: os erros nos minutos depois de um [deploy](/pt/use/deploys) de produção chegam a algumas vezes os dos mesmos minutos antes, com um mínimo | 30 minutos, 3 vezes, 10 erros |
 | Evento-chave parou    | um evento-chave não chegou no tempo que costuma levar, em um horário em que veio em pelo menos 6 dos últimos 7 dias, com um mínimo (um evento mais raro precisa de um [alerta de evento](/pt/send-data/product-usage#alertas-de-evento)) | 5 eventos, 30 minutos  |
@@ -184,6 +209,10 @@ escalonamento: quem é chamado quando uma emergência abre, e quem depois se
 ninguém assumir. [Incidentes](/pt/use/incidents) mostra quanto tempo levou até
 alguém assumir cada uma e quanto durou, e abre um incidente à mão para o que
 nenhuma checagem vê.
+
+Na página de uma emergência, o [Explicar com IA](/pt/use/ai-explain) pergunta
+à sua própria IA o que pode ter causado, a partir do que o Octadash viu naquele
+momento, com as evidências de cada ideia.
 
 ## Canais
 

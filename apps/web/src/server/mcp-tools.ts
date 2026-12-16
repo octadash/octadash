@@ -5,6 +5,8 @@ import {
   aiModelUse,
   allows,
   compileLogQuery,
+  crashFreeRate,
+  crashFreeSessions,
   createProject,
   createSource,
   currencyDigits,
@@ -79,12 +81,14 @@ import { withAudit } from './audit'
 import { services } from './context'
 import { APP_CALLS, loadCosts } from './costs'
 import { ACCOUNT_TOOLS } from './mcp-account-tools'
+import { AI_TOOLS } from './mcp-ai-tools'
 import { DEPLOY_TOOLS } from './mcp-deploy-tools'
 import { EXPENSE_TOOLS } from './mcp-expense-tools'
 import { INFRA_TOOLS } from './mcp-infra-tools'
 import { ONCALL_TOOLS } from './mcp-oncall-tools'
 import { OPERATION_TOOLS } from './mcp-operation-tools'
 import { PLAY_TOOLS } from './mcp-play-tools'
+import { POSTMORTEM_TOOLS } from './mcp-postmortem-tools'
 import { SETUP_TOOLS } from './mcp-setup-tools'
 import {
   type McpContext,
@@ -1104,6 +1108,41 @@ const READ_AND_ADD_TOOLS: Tool[] = [
     },
   },
   {
+    name: 'crash_free_sessions',
+    needs: [['errors', 'read']],
+    title: 'Crash-free sessions',
+    description:
+      'For apps sending with the React Native SDK: how many app sessions the period had, how many ended in a crash (a fatal error the app did not handle) and the crash-free share, overall and for the app versions with most sessions. Errors shows the same.',
+    input: z.object({
+      product,
+      hours: z
+        .number()
+        .int()
+        .min(1)
+        .max(2160)
+        .default(168)
+        .describe('The period, in hours. 168 (7 days) by default.'),
+    }),
+    async run(input, { orgId }) {
+      const { clickhouse } = services()
+      const { scope } = await productsOf(orgId, input.product as string | undefined)
+      const to = new Date()
+      const from = new Date(to.getTime() - Number(input.hours) * 3_600_000)
+      const data = await crashFreeSessions(
+        clickhouse,
+        { orgId, projectIds: scope.map((p) => p.id), from, to },
+        10,
+      )
+      return {
+        period: { from, to },
+        sessions: data.sessions,
+        crashed: data.crashed,
+        crashFree: crashFreeRate(data),
+        versions: data.versions.map((v) => ({ ...v, crashFree: crashFreeRate(v) })),
+      }
+    },
+  },
+  {
     name: 'issue_details',
     needs: [['errors', 'read']],
     title: 'One error issue',
@@ -1688,6 +1727,8 @@ export const MCP_TOOLS: Tool[] = withAudit([
   ...SETUP_TOOLS,
   ...OPERATION_TOOLS,
   ...ONCALL_TOOLS,
+  ...AI_TOOLS,
+  ...POSTMORTEM_TOOLS,
   ...ACCOUNT_TOOLS,
   ...EXPENSE_TOOLS,
   ...INFRA_TOOLS,

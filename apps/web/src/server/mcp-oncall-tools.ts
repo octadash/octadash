@@ -467,6 +467,7 @@ export const ONCALL_TOOLS: Tool[] = [
             tookIt: r.took_by ? (data.names.people.get(r.took_by) ?? 'someone who left') : null,
             ackSeconds: sec(ackMs(r)),
             lastedSeconds: sec(resolveMs(r)),
+            postmortem: r.postmortem,
             page: product ? `${panel}/p/${product.slug}/emergencies/${r.id}` : null,
           }
         }),
