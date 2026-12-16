@@ -1,0 +1,23 @@
+{
+  "name": "@octadash/perf",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "license": "AGPL-3.0-only",
+  "description": "Fills an empty Octadash with a large history and times every screen and MCP tool against budgets. Runs in CI and on a developer machine, never in an install people use.",
+  "scripts": {
+    "seed": "tsx src/seed.ts",
+    "bench": "tsx src/bench.ts",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@octadash/auth": "workspace:*",
+    "@octadash/db": "workspace:*",
+    "better-auth": "^1.7.30"
+  },
+  "devDependencies": {
+    "tsx": "^4.23.16",
+    "vitest": "^5.1.2"
+  }
+}
