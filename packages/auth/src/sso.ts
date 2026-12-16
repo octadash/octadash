@@ -66,6 +66,8 @@ export class SsoError extends Error {
       | 'secret_required'
       | 'not_found',
     message: string,
+    /** The domain or address the message is about, for translated messages. */
+    readonly detail = '',
   ) {
     super(message)
     this.name = 'SsoError'
@@ -90,11 +92,12 @@ export function parseDomains(text: string): string[] {
       labels.length >= 2 &&
       labels.every((l) => /^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$/.test(l)) &&
       /[a-z]/.test(labels[labels.length - 1] ?? '')
-    if (!valid) throw new SsoError('invalid_domain', `"${domain}" is not an email domain.`)
+    if (!valid) throw new SsoError('invalid_domain', `"${domain}" is not an email domain.`, domain)
     if (SHARED_DOMAINS.has(domain))
       throw new SsoError(
         'shared_domain',
         `${domain} is a shared mail service: its addresses belong to many people, so it can't sign in through one organization's provider.`,
+        domain,
       )
   }
   return domains
@@ -228,10 +231,15 @@ export async function assertIssuerAllowed(issuer: string, trusted: string[]): Pr
     new SsoError(
       'private_issuer',
       `${url.host} is on a private network. To use an identity provider inside your network, add ${url.origin} to OCTADASH_SSO_TRUSTED_ORIGINS.`,
+      url.origin,
     )
   if (!isPublicRoutableHost(host)) throw privateHost()
   const addresses = await lookup(host, { all: true }).catch(() => {
-    throw new SsoError('discovery_failed', `Couldn't find ${url.host}. Check the issuer address.`)
+    throw new SsoError(
+      'discovery_failed',
+      `Couldn't find ${url.host}. Check the issuer address.`,
+      url.origin,
+    )
   })
   if (addresses.some((a) => !isPublicRoutableHost(a.address))) throw privateHost()
   return url
@@ -283,6 +291,7 @@ export async function discoverIssuer(issuer: string, trusted: string[]): Promise
       throw new SsoError(
         'discovery_failed',
         `Couldn't read ${url.origin}'s OpenID configuration (${error.code}): ${error.message}`,
+        url.origin,
       )
     }
     throw error
@@ -338,7 +347,11 @@ export async function saveSsoProvider(pool: pg.Pool, input: SsoInput): Promise<S
   const others = new Set(taken.flatMap((r) => r.domain.split(',')))
   const clash = domains.find((d) => others.has(d))
   if (clash)
-    throw new SsoError('domain_taken', `${clash} already signs in through another organization.`)
+    throw new SsoError(
+      'domain_taken',
+      `${clash} already signs in through another organization.`,
+      clash,
+    )
 
   const endpoints = await discoverIssuer(input.issuer, input.trusted)
   const providerId = current?.providerId ?? providerIdFor(input.orgSlug)

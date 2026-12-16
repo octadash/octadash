@@ -54,7 +54,8 @@
     "backToSignIn": "Entrar de novo",
     "passkeySignIn": "Entrar com passkey",
     "passkeyFailed": "Não deu para entrar com a passkey. Tente de novo, ou use seu e-mail e senha.",
-    "passkeyUnknown": "Essa passkey não existe mais neste Octadash. Entre com e-mail e senha e crie uma nova em Configurações › Perfil."
+    "passkeyUnknown": "Essa passkey não existe mais neste Octadash. Entre com e-mail e senha e crie uma nova em Configurações › Perfil.",
+    "continueWithSso": "Continuar com SSO"
   },
   "projects": {
     "name": "Nome",
@@ -663,7 +664,9 @@
     "integrations": "Integrações",
     "integrationsKeywords": "contas, chaves, OpenAI, Anthropic, OpenRouter, Stripe, Asaas, Paddle, RevenueCat, custos, dinheiro",
     "locations": "Locais de checagem",
-    "locationsKeywords": "uptime disponibilidade sonda região locais concordam"
+    "locationsKeywords": "uptime disponibilidade sonda região locais concordam",
+    "sso": "Login único (SSO)",
+    "ssoKeywords": "sso saml oidc okta entra azure google workspace keycloak login provedor identidade"
   },
   "channels": {
     "title": "Canais de alerta",
@@ -5889,6 +5892,91 @@
         "equals": "é",
         "starts_with": "começa com",
         "contains": "contém"
+      }
+    }
+  },
+  "sso": {
+    "title": "Login único (SSO)",
+    "intro": "Quem tem e-mail nos domínios de {org} entra com o provedor de identidade da empresa (OpenID Connect): Okta, Microsoft Entra ID, Google Workspace, Keycloak, Authentik e outros.",
+    "emptyTitle": "Sem login único ainda",
+    "emptyBody": "Com o login único, o provedor de identidade da empresa decide quem entra. Quem tem e-mail nos seus domínios entra com a conta de trabalho, quem é novo entra na organização sozinho e quem sai da empresa perde o acesso quando o provedor fecha a conta.",
+    "steps": {
+      "app": "No provedor de identidade, crie um app OpenID Connect (web, authorization code) com o endereço de retorno mostrado no próximo passo.",
+      "form": "Cole aqui o endereço do emissor, o client ID, o client secret e os domínios de e-mail que ele cobre.",
+      "dns": "Prove cada domínio com um registro TXT no DNS. O login único começa assim que o registro é encontrado."
+    },
+    "setUp": "Configurar login único",
+    "setUpTitle": "Configurar login único",
+    "editTitle": "Alterar login único",
+    "edit": "Alterar",
+    "dialogIntro": "Crie antes o app no provedor de identidade, com este endereço de retorno, e depois preencha o que ele mostrar.",
+    "callback": "Endereço de retorno",
+    "callbackHint": "Informe ao provedor de identidade como redirect URI (retorno do login).",
+    "issuer": "Endereço do emissor",
+    "issuerHint": "O Octadash lê a configuração neste endereço seguido de /.well-known/openid-configuration.",
+    "issuerInfoLabel": "Sobre o endereço do emissor",
+    "issuerInfo": "O endereço que identifica o provedor de identidade, mostrado na página do app como Issuer, Authority ou OpenID configuration. Okta: https://sua-empresa.okta.com. Microsoft Entra ID: https://login.microsoftonline.com/<id do tenant>/v2.0. Google: https://accounts.google.com. Keycloak: https://<host>/realms/<realm>.",
+    "clientId": "Client ID",
+    "clientSecret": "Client secret",
+    "clientSecretKeep": "Deixe vazio para manter o segredo salvo. Ele nunca aparece de novo.",
+    "domains": "Domínios de e-mail",
+    "domainsHint": "Separe vários com vírgula. Subdomínios entram junto.",
+    "domainsInfoLabel": "Sobre os domínios de e-mail",
+    "domainsInfo": "Quem tem e-mail nesses domínios entra por este provedor. Cada domínio é de uma organização só e precisa ser provado com um registro no DNS, para ninguém tomar endereços que não são seus. Serviços de e-mail compartilhados, como gmail.com, não podem ser usados.",
+    "role": "Papel de quem é novo",
+    "roleInfoLabel": "Sobre o papel de quem é novo",
+    "roleInfo": "Quem entra pela primeira vez passa a fazer parte desta organização com este papel. Quem já está na organização mantém o seu, e um dono pode mudar o papel de qualquer pessoa em Membros.",
+    "save": "Salvar",
+    "providerTitle": "Provedor de identidade",
+    "state": "Situação",
+    "statusOn": "Ligado",
+    "statusWaiting": "Esperando o registro no DNS",
+    "dnsTitle": "Provar os domínios de e-mail",
+    "dnsInfoLabel": "Por que um registro no DNS",
+    "dnsInfo": "Só quem controla um domínio consegue criar um registro nele. É essa prova que deixa o login único criar contas para os endereços do domínio e chegar às contas que já usam esses endereços.",
+    "dnsBody": "Crie este registro no DNS {count, plural, one {do domínio} other {de cada domínio}}, onde os registros do seu domínio são gerenciados. Pode levar alguns minutos para aparecer. Ninguém entra pelo login único antes de ele ser encontrado.",
+    "dnsType": "Tipo",
+    "dnsName": "{count, plural, one {Nome} other {Nomes}}",
+    "dnsValue": "Valor",
+    "check": "Conferir DNS",
+    "verifiedNow": "Encontrado. O login único está ligado.",
+    "notFound": "O registro ainda não aparece em {domains}. Confira o nome e o valor, espere alguns minutos e tente de novo.",
+    "howTitle": "Como as pessoas entram",
+    "how": {
+      "button": "A tela de login mostra Continuar com SSO. A pessoa digita o e-mail de trabalho e vai para o provedor de identidade.",
+      "new": "Quem tem e-mail nos seus domínios e entra pela primeira vez ganha uma conta e passa a fazer parte desta organização como {role}.",
+      "existing": "Quem já tem conta com o mesmo e-mail chega nessa conta, com o papel que já tem.",
+      "secondStep": "O provedor de identidade pede a senha e a segunda etapa dele. O código de duas etapas do Octadash vale para o login com senha."
+    },
+    "offTitle": "Desligar",
+    "off": "Desligar o login único",
+    "offConfirm": "Desligar o login único?",
+    "offBody": "As pessoas mantêm a conta e o lugar na organização, mas não entram mais pelo provedor de identidade. Quem nunca criou senha precisa de uma passkey, do Google, do GitHub ou de um convite novo para entrar.",
+    "errors": {
+      "generic": "Não deu para salvar. Tente de novo.",
+      "invalid_domain": "“{detail}” não é um domínio de e-mail.",
+      "shared_domain": "{detail} é um serviço de e-mail compartilhado: os endereços são de muita gente.",
+      "domain_taken": "{detail} já entra por outra organização.",
+      "invalid_issuer": "O emissor precisa ser um endereço https, e o client ID é obrigatório.",
+      "private_issuer": "{detail} está em uma rede privada. Para usar um provedor de identidade dentro da sua rede, inclua o endereço em OCTADASH_SSO_TRUSTED_ORIGINS.",
+      "discovery_failed": "Não deu para ler a configuração OpenID de {detail}. Confira o endereço do emissor.",
+      "secret_required": "Informe o client secret.",
+      "not_found": "Esta organização ainda não tem login único."
+    },
+    "signIn": {
+      "title": "Entrar com SSO",
+      "intro": "O provedor de identidade da sua empresa confirma quem você é.",
+      "email": "E-mail de trabalho",
+      "emailHint": "O domínio dele decide onde você entra.",
+      "continue": "Continuar",
+      "back": "Entrar de outro jeito",
+      "checkEmail": "Digite seu e-mail de trabalho.",
+      "noProvider": "Não há login único para o domínio deste e-mail. Entre de outro jeito.",
+      "errors": {
+        "generic": "O provedor de identidade não concluiu o login. Tente de novo ou entre de outro jeito.",
+        "sso_email_outside_domain": "O provedor de identidade respondeu com um e-mail fora dos domínios do login único.",
+        "sso_account_unconfirmed": "Existe uma conta com este e-mail que nunca foi confirmada, então o login único não pode chegar nela. Entre com a senha dela.",
+        "signup_disabled": "Este provedor de identidade não pode criar contas novas."
       }
     }
   }

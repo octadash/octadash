@@ -1,0 +1,123 @@
+---
+title: Single sign-on (SSO)
+description: Let people at your company's email domains sign in with its identity provider (OpenID Connect), join the organization by themselves and lose access when they leave.
+---
+
+With single sign-on, your company's identity provider decides who gets into an
+organization. People whose email is at your domains sign in with their work
+account, someone new joins the organization by themselves with the role you
+chose, and someone who leaves the company loses access when the provider closes
+their account.
+
+Octadash speaks **OpenID Connect**, which Okta, Microsoft Entra ID (Azure AD),
+Google Workspace, Keycloak, Authentik, Auth0, JumpCloud, OneLogin and most
+other providers offer. Each organization has one identity provider.
+
+Owners and admins set it up in **Settings › Single sign-on**.
+
+## Set it up
+
+1. In **Settings › Single sign-on**, press **Set up single sign-on** and copy
+   the **Callback address**. It looks like
+   `<OCTADASH_URL>/api/auth/sso/callback/sso-<organization>` and doesn't
+   change.
+2. In the identity provider, create an **OpenID Connect** app of the **web**
+   kind (authorization code flow) with that address as the redirect URI. Give
+   it the scopes `openid`, `email` and `profile`, and assign the people or
+   groups who may use Octadash.
+3. Back in Octadash, fill in:
+   - **Issuer address**: the provider's issuer. Octadash reads
+     `<issuer>/.well-known/openid-configuration`, so a wrong address fails
+     right away.
+   - **Client ID** and **Client secret** of the app. The secret is never shown
+     again; to change other fields later, leave it empty.
+   - **Email domains**: the domains the provider speaks for, separated by
+     commas (`example.com, example.com.br`). Subdomains are included.
+   - **Role for new people**: Member or Admin.
+4. **Prove each domain.** The page shows a **TXT** record to add in the DNS of
+   each domain:
+
+   | Type | Name                    | Value                        |
+   | ---- | ----------------------- | ---------------------------- |
+   | TXT  | `_octadash.example.com` | `octadash-verify=<token>`    |
+
+   Then press **Check DNS**. A new record can take a few minutes to show up.
+   Once it is found on every domain, single sign-on is on.
+
+Where to find the issuer in common providers:
+
+| Provider             | Issuer address                                             |
+| -------------------- | ---------------------------------------------------------- |
+| Okta                 | `https://<your-company>.okta.com` (or the authorization server's issuer) |
+| Microsoft Entra ID   | `https://login.microsoftonline.com/<tenant id>/v2.0`       |
+| Google Workspace     | `https://accounts.google.com`                              |
+| Keycloak             | `https://<host>/realms/<realm>`                            |
+| Authentik            | `https://<host>/application/o/<app slug>/`                 |
+
+## How people sign in
+
+- The sign-in page shows **Continue with SSO**. The person types their work
+  email; its domain picks the organization's provider, which asks for the
+  password and its own second step.
+- Someone at your domains who signs in for the first time gets an account and
+  joins the organization with the **role for new people**. No invitation is
+  needed.
+- Someone who already has an account with the same email reaches that
+  account, with the role they already have. Their password, passkeys and
+  Google or GitHub sign-in keep working.
+- The provider can only sign in addresses at the organization's own domains:
+  an answer with another address is refused.
+- Octadash's [two-step code](/use/sign-in#two-step-sign-in) applies to the
+  password sign-in. With single sign-on, the provider's own second step is the
+  one that counts.
+
+## Why the DNS record
+
+Only who controls a domain can add a record to it. Until every domain is
+proven, nobody signs in through the provider. This is what lets single sign-on
+create accounts for those addresses and reach the accounts that already use
+them, without anyone taking over addresses they don't own. For the same
+reason:
+
+- a domain belongs to one organization of the install;
+- shared mail services (gmail.com, outlook.com, yahoo.com and the like) can't
+  be used;
+- adding a domain later asks for its record again.
+
+## Change or turn off
+
+**Change** opens the same form. Changing the issuer points the organization to
+another provider (another set of people), so the links to the old one are
+forgotten and each person is matched again by email on their next sign-in.
+
+**Turn off single sign-on** removes the provider. People keep their accounts
+and their place in the organization, but can't sign in through it anymore.
+Those who never set a password need a passkey, Google, GitHub or a new
+invitation to get in.
+
+## Identity provider inside your network
+
+Octadash only reads providers at public `https` addresses. For a provider on
+a private network (an internal Keycloak, for example), list its origin in the
+panel's environment and restart it:
+
+```bash
+OCTADASH_SSO_TRUSTED_ORIGINS=https://sso.internal.example.com:8443
+```
+
+Several origins are separated by commas. See
+[Environment variables](/self-hosting/environment).
+
+## Through an AI assistant or the API
+
+The [MCP server](/use/mcp) and the [API](/use/api) have `sso` (the state, the
+domains, the callback address and the DNS record) and `verify_sso_domains`
+(checks the record). Setting it up, changing it and turning it off take the
+client secret and let a provider create accounts, so they stay in the panel:
+`panel_page` with `sso` gives the link.
+
+## Next
+
+SAML and automatic provisioning by SCIM (adding and removing people from the
+provider's directory before they sign in) are the next steps on the
+[roadmap](https://octadash.com).

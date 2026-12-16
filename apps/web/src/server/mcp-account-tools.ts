@@ -184,6 +184,7 @@ const PANEL_PAGES = {
     'Integrations: every cost and money account of the organization, its state and the products that use it, and Connect account; the hosting platforms (Connect Coolify, its token); and the App Store Connect and Google Play accounts.',
   source_maps:
     'Errors, source maps: the variables for the build and the token it uploads with (shown once).',
+  sso: "Single sign-on (owners and admins): set up, change or turn off the organization's OpenID Connect identity provider (issuer, client ID and secret, email domains, role for new people). It creates accounts, so only a person does it; sso shows its state and the DNS record, verify_sso_domains checks it.",
 } as const
 
 export const ACCOUNT_TOOLS: Tool[] = [
@@ -235,6 +236,7 @@ export const ACCOUNT_TOOLS: Tool[] = [
           integrations: '/settings/integrations',
           app_store_keys: '/settings/integrations',
           google_play_keys: '/settings/integrations',
+          sso: '/settings/sso',
         }[which]
       }
       return { url: page(path), what: PANEL_PAGES[which] }

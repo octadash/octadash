@@ -3,7 +3,7 @@ import type { ReactNode } from 'react'
 import { SettingsNav } from '@/components/settings-nav'
 import { StorageBanner } from '@/components/storage-banner'
 import { WatcherBanner } from '@/components/watcher-banner'
-import { isOwner, requireOrg } from '@/server/session'
+import { canManage, isOwner, requireOrg } from '@/server/session'
 
 /** Settings: a grouped menu on the left, the page on the right. */
 export default async function SettingsLayout({ children }: { children: ReactNode }) {
@@ -19,6 +19,9 @@ export default async function SettingsLayout({ children }: { children: ReactNode
             items: [
               { href: '/settings/general', label: t('general'), keywords: t('generalKeywords') },
               { href: '/settings/members', label: t('members'), keywords: t('membersKeywords') },
+              ...(canManage(org.role)
+                ? [{ href: '/settings/sso', label: t('sso'), keywords: t('ssoKeywords') }]
+                : []),
               { href: '/settings/groups', label: t('productGroups') },
               {
                 href: '/settings/integrations',
