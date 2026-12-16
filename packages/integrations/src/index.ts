@@ -1,6 +1,7 @@
 export * from './builtin'
 export * from './costs'
 export * from './define'
+export * from './deploys'
 export * from './export'
 export * from './form'
 export * from './infra'

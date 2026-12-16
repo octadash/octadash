@@ -1,6 +1,6 @@
 'use client'
 
-import { type ChartPoint, OverviewChart } from '@/components/overview-chart'
+import { type ChartMark, type ChartPoint, OverviewChart } from '@/components/overview-chart'
 import { Card, CardContent, CardHeader } from '@/components/ui/card'
 import {
   Table,
@@ -26,14 +26,19 @@ export interface MetricChartLabels {
   current: string
   previous: string
   emergency: string
+  /** The legend and table word for a deploy mark; needed when marks hold deploys. */
+  deploy?: string
+  /** The table column that lists the marks of each row. */
+  marks?: string
   asTable: string
   time: string
 }
 
 /**
- * The big chart of the Overview and the product page: one tab per metric, the
- * previous period dashed, emergency marks, and "Show as a table" with the same
- * numbers for screen readers and anyone who prefers them.
+ * The big chart of the Overview, the product page and the areas: one tab per
+ * metric, the previous period dashed, emergency and deploy marks, and "Show as
+ * a table" with the same numbers and marks for screen readers and anyone who
+ * prefers them.
  */
 export function MetricChart({
   metrics,
@@ -45,7 +50,7 @@ export function MetricChart({
   span,
 }: {
   metrics: Metric[]
-  marks: { at: string; label: string }[]
+  marks: ChartMark[]
   labels: MetricChartLabels
   locale: string
   timeZone: string
@@ -71,6 +76,21 @@ export function MetricChart({
           : number.format(value)
   const first = metrics[0]
   if (!first) return null
+  const deploys = marks.filter((m) => m.kind === 'deploy')
+  const emergencies = marks.filter((m) => m.kind !== 'deploy')
+  // The marks of each row of the table: those at or after its start and before the next.
+  const marksIn = (metric: Metric, i: number) => {
+    const from = new Date(metric.points[i]?.at ?? 0).getTime()
+    const next = metric.points[i + 1]
+    const to = next ? new Date(next.at).getTime() : Number.POSITIVE_INFINITY
+    return marks
+      .filter((m) => {
+        const at = new Date(m.at).getTime()
+        return at >= from && at < to
+      })
+      .map((m) => `${m.kind === 'deploy' ? (labels.deploy ?? '') : labels.emergency}: ${m.label}`)
+      .join('; ')
+  }
 
   const body = (metric: Metric) => (
     <div className="flex flex-col gap-3">
@@ -94,10 +114,11 @@ export function MetricChart({
                 <TableHead>{labels.time}</TableHead>
                 <TableHead className="text-right">{labels.current}</TableHead>
                 <TableHead className="text-right">{labels.previous}</TableHead>
+                {marks.length > 0 && <TableHead>{labels.marks ?? ''}</TableHead>}
               </TableRow>
             </TableHeader>
             <TableBody>
-              {metric.points.map((p) => (
+              {metric.points.map((p, i) => (
                 <TableRow key={p.at}>
                   <TableCell>{dateTime.format(new Date(p.at))}</TableCell>
                   <TableCell className="text-right tabular-nums">
@@ -106,6 +127,9 @@ export function MetricChart({
                   <TableCell className="text-right tabular-nums">
                     {format(metric, p.previous)}
                   </TableCell>
+                  {marks.length > 0 && (
+                    <TableCell className="whitespace-normal">{marksIn(metric, i)}</TableCell>
+                  )}
                 </TableRow>
               ))}
             </TableBody>
@@ -125,10 +149,16 @@ export function MetricChart({
         <span aria-hidden className="h-0 w-4 border-t border-dashed border-muted-foreground" />
         {labels.previous}
       </li>
-      {marks.length > 0 && (
+      {emergencies.length > 0 && (
         <li className="flex items-center gap-2">
           <span aria-hidden className="h-3 w-0 border-l border-dashed border-error" />
           {labels.emergency}
+        </li>
+      )}
+      {deploys.length > 0 && labels.deploy && (
+        <li className="flex items-center gap-2">
+          <span aria-hidden className="h-3 w-0 border-l-2 border-foreground/55" />
+          {labels.deploy}
         </li>
       )}
     </ul>

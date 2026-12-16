@@ -490,6 +490,20 @@ Coolify's notification settings. Nothing is chosen at install time.
 Built: email (SMTP and Resend), Telegram and webhook. The full list of planned connectors is in
 [product.md](product.md#connectors).
 
+### Deploys
+
+Deploys come from five places and are read as one list (`listDeploys` in
+`packages/db/src/deploys.ts`): GitHub and Vercel by signed webhook on an
+organization connection (`apps/web/src/app/hooks/deploys`, parsers in
+`packages/integrations/src/deploys`), a CI through `record_deploy`, and
+`sentry-cli releases deploys new` (the worker turns the queued release call
+into a deploy) all write to `deploy`; Coolify's stay in `infra_event` and are
+merged in on read. Each GitHub repository or Vercel project is a
+`deploy_target` that a person gives a product, as Coolify resources are.
+Production deploys that went live are marked on the charts and timelines; the
+worker's `checkDeployErrors` (errors queue) compares errors before and after
+each one for the "More errors after a deploy" signal.
+
 ### Areas can be switched off
 
 Each area (traffic, errors, money and so on) declares a manifest: its id, the

@@ -27,6 +27,7 @@ import {
 } from '@/lib/errors'
 import { percentChange } from '@/lib/period'
 import { cn } from '@/lib/utils'
+import { deployMarks } from '@/server/deploys'
 import { type IssueRow, loadErrors } from '@/server/errors'
 import { AreaProducts } from './area-start'
 import { ignoreLabels } from './error-labels'
@@ -117,7 +118,10 @@ export async function ErrorsView({
   const now = new Date()
   const ago = (date: Date) => format.relativeTime(date, now)
   const several = data.projects.length > 1
-  const words = await periodWords(data.period, data.timeZone)
+  const [words, deploys] = await Promise.all([
+    periodWords(data.period, data.timeZone),
+    deployMarks(orgId, data.projects, data.period.from, data.period.to, { withProduct: several }),
+  ])
   const anyIssue = Object.values(data.counts).some((n) => n > 0)
 
   const sendingSetup = data.setup.filter((s) => s.state === 'sending')
@@ -338,11 +342,17 @@ export async function ErrorsView({
 
       <MetricChart
         metrics={[{ id: state.metric, label: t(`tiles.${state.metric}`), unit: 'count', points }]}
-        marks={[]}
+        marks={deploys.marks.map((m) => ({
+          at: m.at.toISOString(),
+          label: m.label,
+          kind: 'deploy' as const,
+        }))}
         labels={{
           current: t('chart.current'),
           previous: t('chart.previous'),
           emergency: t('chart.emergency'),
+          deploy: t('chart.deploy'),
+          marks: t('chart.marks'),
           asTable: t('chart.asTable'),
           time: t('chart.time'),
         }}

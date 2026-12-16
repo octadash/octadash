@@ -4,14 +4,18 @@ import {
   countNewIssues,
   countSecurityMonitors,
   DEFAULT_BASIS,
+  type DeployRow,
+  deployAt,
   type ErrorPoint,
   errorSeries,
   errorsByProduct,
   fillSeries,
   getOrganizationSettings,
+  isProductionEnvironment,
   type LogBucket,
   listConnectionProjects,
   listCostShares,
+  listDeploys,
   listFindings,
   listIncidentsBetween,
   listOrgAreas,
@@ -70,13 +74,16 @@ export interface OverviewRow extends OverviewProduct {
 }
 
 export interface TimelineItem {
-  kind: 'down' | 'notice'
+  /** A deploy is a moment (from = to), when it went live. */
+  kind: 'down' | 'notice' | 'deploy'
   from: Date
   /** Null while still open. */
   to: Date | null
-  /** Incident kind, for the sentence: monitor_down, heartbeat_missed, cert_expiring. */
+  /** Incident kind, for the sentence: monitor_down, heartbeat_missed, cert_expiring; or deploy. */
   incident: string
   name: string | null
+  /** A deploy's page, where it was made. */
+  link?: string | null
 }
 
 export interface Overview {
@@ -161,8 +168,8 @@ export interface Overview {
   } | null
   /** This calendar month so far, as the Result page counts it, when money or costs are in use. */
   result: { month: string; result: number; margin: number | null; currency: string } | null
-  /** Incident starts, to mark on the chart. */
-  marks: { at: Date; product: string }[]
+  /** Emergency starts and production deploys, to mark on the chart. */
+  marks: { at: Date; product: string; kind: 'emergency' | 'deploy'; label: string }[]
   rows: OverviewRow[]
   timeline: { product: OverviewProduct; items: TimelineItem[] }[]
 }
@@ -213,6 +220,18 @@ export async function loadOverview(
     lean ? [] : listIncidentsBetween(db, orgId, ids, period.previous.from, period.previous.to),
     lean ? [] : listFindings(db, orgId, ids, ['open', 'reopened']),
     lean ? 0 : countSecurityMonitors(db, orgId, ids),
+    lean
+      ? []
+      : listDeploys(db, {
+          orgId,
+          projectIds: ids,
+          from: period.from,
+          to: period.to,
+          statuses: ['finished'],
+          limit: 300,
+        })
+          .then((rows) => rows.filter((d) => isProductionEnvironment(d.environment)))
+          .catch(() => [] as DeployRow[]),
   ])
 
   const anyLine = compileLogQuery([])
@@ -381,7 +400,7 @@ export async function loadOverview(
   })
 
   const [
-    [monitors, areas, incidents, , , , previousIncidents, findings, watched],
+    [monitors, areas, incidents, , , , previousIncidents, findings, watched, deploys],
     [logIds, response, previousResponse, responsePoints, logsNow, logsBefore],
     [history, rowBuckets, byProduct, previousByProduct, series, previousSeries, sparks, online],
     [errorsNow, errorsBefore, errorPoints, previousErrorPoints, newIssues],
@@ -510,15 +529,27 @@ export async function loadOverview(
   const timeline = products
     .map((product) => ({
       product,
-      items: incidents
-        .filter((i) => i.project_id === product.id && i.parent_id === null)
-        .map<TimelineItem>((i) => ({
-          kind: i.kind === 'cert_expiring' || i.kind === 'domain_expiring' ? 'notice' : 'down',
-          from: new Date(Math.max(i.started_at.getTime(), period.from.getTime())),
-          to: i.resolved_at,
-          incident: i.kind,
-          name: nameOf(i.data),
-        })),
+      items: [
+        ...incidents
+          .filter((i) => i.project_id === product.id && i.parent_id === null)
+          .map<TimelineItem>((i) => ({
+            kind: i.kind === 'cert_expiring' || i.kind === 'domain_expiring' ? 'notice' : 'down',
+            from: new Date(Math.max(i.started_at.getTime(), period.from.getTime())),
+            to: i.resolved_at,
+            incident: i.kind,
+            name: nameOf(i.data),
+          })),
+        ...deploys
+          .filter((d) => d.projectId === product.id)
+          .map<TimelineItem>((d) => ({
+            kind: 'deploy',
+            from: deployAt(d),
+            to: deployAt(d),
+            incident: 'deploy',
+            name: [d.name, d.version || d.commit.slice(0, 7)].filter(Boolean).join(' '),
+            link: d.url,
+          })),
+      ].sort((a, b) => a.from.getTime() - b.from.getTime()),
     }))
     .filter((entry) => entry.items.length > 0)
 
@@ -636,9 +667,24 @@ export async function loadOverview(
           currency: result.currency,
         }
       : null,
-    marks: incidents
-      .filter((i) => i.parent_id === null && i.level === 'emergency' && i.started_at >= period.from)
-      .map((i) => ({ at: i.started_at, product: i.project_id })),
+    marks: [
+      ...incidents
+        .filter(
+          (i) => i.parent_id === null && i.level === 'emergency' && i.started_at >= period.from,
+        )
+        .map((i) => ({
+          at: i.started_at,
+          product: i.project_id,
+          kind: 'emergency' as const,
+          label: '',
+        })),
+      ...deploys.map((d) => ({
+        at: deployAt(d),
+        product: d.projectId,
+        kind: 'deploy' as const,
+        label: d.version || d.commit.slice(0, 7) || d.name,
+      })),
+    ],
     rows,
     timeline,
   }

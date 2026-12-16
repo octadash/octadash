@@ -179,10 +179,14 @@ export async function OverviewView({
               : []),
             ...areaMetrics(overview, t),
           ]}
-          marks={overview.marks.map((m) => ({
-            at: m.at.toISOString(),
-            label: rows.find((r) => r.id === m.product)?.name ?? '',
-          }))}
+          marks={overview.marks.map((m) => {
+            const product = rows.find((r) => r.id === m.product)?.name ?? ''
+            return {
+              at: m.at.toISOString(),
+              kind: m.kind,
+              label: m.kind === 'deploy' ? `${product} ${m.label}`.trim() : product,
+            }
+          })}
           labels={chartLabels(t, words.title)}
           locale={locale}
           timeZone={timeZone}
@@ -661,6 +665,8 @@ export function chartLabels(
     current,
     previous: t('chart.previous'),
     emergency: t('chart.emergency'),
+    deploy: t('chart.deploy'),
+    marks: t('chart.marks'),
     asTable: t('chart.asTable'),
     time: t('chart.time'),
   }
