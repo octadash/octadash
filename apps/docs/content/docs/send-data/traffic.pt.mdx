@@ -75,6 +75,26 @@ ele espere o seu banner de consentimento, adicione `data-consent` e chame
 Veja [Privacidade](/pt/privacy) para o que o Octadash guarda e o acordo de
 tratamento de dados.
 
+## Os números
+
+Uma visita é o dia de um visitante: o script não guarda sessão, então duas abas
+no mesmo dia são uma visita.
+
+| Número | O que conta |
+| ------ | ----------- |
+| Visitantes, Visualizações, Páginas por visitante | Escolha um para ver no gráfico, contra o período anterior. |
+| Voltaram | Visitantes que vieram em um dia anterior, só nas origens que contam quem volta. |
+| Taxa de rejeição | Visitas que viram uma página e saíram. Quanto menor, em geral, melhor. |
+| Tempo na página | Quanto tempo a página ficou visível, em média. O script manda a saída da página (`$pageleave` com `$duration_ms`) quando a aba some e quando a próxima página de um app de página única abre; tempo com a aba em segundo plano não conta, e uma visualização conta no máximo 30 minutos. O `$pageleave` do PostHog (`$prev_pageview_duration`) também conta. |
+| Receita por visitante | A receita em [Dinheiro](/pt/use/money) no período, dividida pelos visitantes dos produtos que usam Dinheiro. Aparece só sem filtros, porque um pagamento não diz de onde o comprador veio. |
+
+As listas abrem os mesmos números: canais (busca, redes sociais, assistentes de
+IA como ChatGPT, Perplexity, Claude, Gemini e Copilot, e-mail, pago, indicação,
+direto), origens e campanhas com a taxa de rejeição; páginas mais vistas com o
+tempo na página; páginas de entrada (onde a visita começou) e de saída (onde
+terminou) com a taxa de rejeição. Qualquer linha filtra a página toda, e
+**Detalhes** lista todos os valores com download em CSV. Pelo MCP: `traffic`.
+
 ## O que é guardado
 
 Caminho, site de onde a pessoa veio (referrer), UTMs, navegador, sistema, aparelho e país. O

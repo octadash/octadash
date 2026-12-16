@@ -76,6 +76,26 @@ the visitor's choice on every page load:
 See [Privacy](/privacy) for what Octadash keeps and the data processing
 agreement.
 
+## The numbers
+
+A visit is one visitor's day: the script keeps no session, so two tabs on the
+same day are one visit.
+
+| Number | What it counts |
+| ------ | -------------- |
+| Visitors, Pageviews, Pages per visitor | Pick one to see it on the chart, against the period before. |
+| Returning | Visitors who came on an earlier day, only for sources that count returning visitors. |
+| Bounce rate | Visits that saw one page and left. Lower is usually better. |
+| Time on page | How long a page stayed visible, on average. The script sends a page leave (`$pageleave` with `$duration_ms`) when the tab hides and when the next page of a single-page app opens; time with the tab in the background does not count, and one view counts at most 30 minutes. PostHog's `$pageleave` (`$prev_pageview_duration`) counts too. |
+| Revenue per visitor | Revenue in [Money](/use/money) for the period, divided by the visitors of the products that use Money. Shown without filters only: a payment does not say where its buyer came from. |
+
+The lists split the same numbers: channels (search, social, AI assistants such
+as ChatGPT, Perplexity, Claude, Gemini and Copilot, email, paid, referral,
+direct), referrers and campaigns with their bounce rate; top pages with their
+time on page; entry pages (where visits started) and exit pages (where they
+ended) with their bounce rate. Any row filters the whole page, and
+**Details** lists every value with a CSV download. Through MCP: `traffic`.
+
 ## What is stored
 
 Path, referrer, UTM tags, browser, system, device and country. The visitor's

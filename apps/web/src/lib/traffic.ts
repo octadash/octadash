@@ -36,6 +36,7 @@ export const FILTER_DIMENSIONS = [
   'campaign',
   'page',
   'entry',
+  'exit',
   'country',
   'device',
   'browser',
@@ -102,4 +103,15 @@ export function flagOf(code: string) {
 export function shareOf(value: number, total: number) {
   if (total <= 0 || value <= 0) return 0
   return Math.max(1, Math.round((value / total) * 100))
+}
+
+/** Time on page as people read it: "45 s", "1 min 12 s". */
+export function pageTime(locale: string, seconds: number) {
+  const unit = (value: number, u: 'second' | 'minute') =>
+    new Intl.NumberFormat(locale, { style: 'unit', unit: u, unitDisplay: 'short' }).format(value)
+  const whole = Math.max(1, Math.round(seconds))
+  if (whole < 60) return unit(whole, 'second')
+  const rest = whole % 60
+  const minutes = Math.floor(whole / 60)
+  return rest > 0 ? `${unit(minutes, 'minute')} ${unit(rest, 'second')}` : unit(minutes, 'minute')
 }
