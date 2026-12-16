@@ -3,7 +3,7 @@ import { lookup, resolveTxt } from 'node:dns/promises'
 import { isPublicRoutableHost } from '@better-auth/core/utils/host'
 import { computeDiscoveryUrl, DiscoveryError, discoverOIDCConfig } from '@better-auth/sso'
 import type pg from 'pg'
-import { IdPMetadata } from 'samlify'
+import * as samlifyNamespace from 'samlify'
 
 /**
  * Single sign-on with OpenID Connect or SAML 2.0, one identity provider per
@@ -26,6 +26,16 @@ export type SsoRole = (typeof SSO_ROLES)[number]
 /** How the organization's provider speaks: OpenID Connect or SAML 2.0. */
 export const SSO_PROTOCOLS = ['oidc', 'saml'] as const
 export type SsoProtocol = (typeof SSO_PROTOCOLS)[number]
+
+/**
+ * samlify is CommonJS without named exports Node can see: plain Node puts it
+ * all under `default`, bundlers spread it. Take whichever holds it.
+ */
+const samlify: typeof samlifyNamespace =
+  typeof samlifyNamespace.IdPMetadata === 'function'
+    ? samlifyNamespace
+    : (samlifyNamespace as unknown as { default: typeof samlifyNamespace }).default
+const IdPMetadata = (xml: string) => samlify.IdPMetadata(xml)
 
 /** SAML: Octadash asks for the email address as the NameID. */
 export const SAML_EMAIL_FORMAT = 'urn:oasis:names:tc:SAML:1.1:nameid-format:emailAddress'

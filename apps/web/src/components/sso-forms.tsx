@@ -130,7 +130,11 @@ export function SsoDialog({
             {protocol === 'saml' ? labels.samlIntro : labels.intro}
           </DialogDescription>
         </DialogHeader>
-        <ActionForm action={saveSsoAction} onDone={() => setOpen(false)}>
+        <ActionForm
+          action={saveSsoAction}
+          onDone={() => setOpen(false)}
+          className="flex min-w-0 flex-col gap-4"
+        >
           <Field label={labels.protocol} info={labels.protocolInfo}>
             <NativeSelect
               name="protocol"
@@ -210,7 +214,7 @@ export function SsoDialog({
                   onChange={(e) => setXml(e.target.value)}
                   rows={4}
                   spellCheck={false}
-                  className="font-mono text-xs"
+                  className="max-h-40 font-mono text-xs wrap-anywhere"
                   placeholder="<EntityDescriptor …>"
                 />
               </Field>
