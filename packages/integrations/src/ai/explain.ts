@@ -37,6 +37,23 @@ export interface ExplainEvidence {
   sameTime: { product: string; title: string; startedAt: string }[]
   /** Providers the product uses (their own status pages) that reported an outage around it. */
   providers?: { name: string; startedAt: string; endedAt: string | null }[]
+  /**
+   * The product's own metrics (gauges and distributions it sends over
+   * OpenTelemetry) that moved the most: averages before and from the start
+   * on, the peak after, and `series`, bucket averages over the window
+   * described by `metricWindow` (null where nothing came).
+   */
+  metrics?: {
+    name: string
+    service: string
+    unit: string
+    before: number
+    during: number
+    peak: number
+    series: (number | null)[]
+  }[]
+  /** Where `series` starts, minutes per point, and the point the emergency starts at. */
+  metricWindow?: { from: string; minutesPerPoint: number; emergencyAt: number }
   previous: { startedAt: string; minutes: number } | null
   /** Areas Octadash could not read this time (a database did not answer). */
   missing: string[]
@@ -54,7 +71,7 @@ export const EXPLANATION_SCHEMA = {
       items: {
         type: 'object',
         additionalProperties: false,
-        required: ['title', 'likelihood', 'evidence', 'check'],
+        required: ['title', 'likelihood', 'evidence', 'check', 'fix'],
         properties: {
           title: { type: 'string', description: 'What may be the cause, starting with "May be".' },
           likelihood: { type: 'string', enum: ['high', 'medium', 'low'] },
@@ -66,6 +83,11 @@ export const EXPLANATION_SCHEMA = {
           check: {
             type: 'string',
             description: 'What a person can look at to confirm or rule it out.',
+          },
+          fix: {
+            type: 'string',
+            description:
+              'If it is this, what a person may do to fix it or limit the damage (roll back a deploy, restart, raise a limit). Empty when the evidence does not point to a fix.',
           },
         },
       },
@@ -83,6 +105,8 @@ const hypothesisSchema = z.object({
   likelihood: z.enum(['high', 'medium', 'low']).catch('low'),
   evidence: z.array(z.string()).catch([]),
   check: z.string().catch(''),
+  /** Older answers have none. */
+  fix: z.string().catch(''),
 })
 
 const answerSchema = z.object({
@@ -105,7 +129,8 @@ export function explainSystem(locale: string): string {
     'Write up to three hypotheses of what may have caused it, the most likely first.',
     'Each one says "may be", never that it is the cause, and lists the facts from the evidence that point to it, with their times and numbers.',
     'Never invent a fact, a deploy, an error, a log line or a number that is not in the evidence. When the evidence is thin, say so and give fewer hypotheses.',
-    'For each one, say what a person can check to confirm or rule it out. Never say you did something or will do something.',
+    'For each one, say what a person can check to confirm or rule it out, and what may fix it if it is the cause: a step a person takes, such as rolling back a deploy, restarting a service or raising a limit. Leave the fix empty when the evidence does not point to one. Never say you did something or will do something.',
+    'Metrics come as averages before and after the start and as a short series; read a change in them as a fact only when the numbers show it.',
     'Times are in UTC as given. Keep every sentence short and plain, for someone in a hurry.',
     `Write every text in ${language}.`,
   ].join('\n')
@@ -148,6 +173,7 @@ export function parseExplanation(text: string): Explanation {
         .filter(Boolean)
         .slice(0, 6),
       check: cut(h.check.trim(), 300),
+      fix: cut(h.fix.trim(), 300),
     })),
     missing: answer.missing
       .map((m) => cut(m.trim(), 200))

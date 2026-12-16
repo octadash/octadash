@@ -13,8 +13,10 @@ import {
   listExplanations,
   listProductDeploys,
   logProblems,
+  metricShifts,
   providerOutages,
   saveAiSetting,
+  shiftBuckets,
   startExplanation,
   toClickHouseTime,
   traceEndpoints,
@@ -133,7 +135,7 @@ export async function gatherEvidence(
       return fallback
     })
 
-  const [deploys, rates, logs, endpoints, outages] = await Promise.all([
+  const [deploys, rates, logs, endpoints, outages, shifts] = await Promise.all([
     safe(
       'deploys',
       () =>
@@ -175,6 +177,18 @@ export async function gatherEvidence(
       [],
     ),
     safe('providers', () => providerOutages(db, orgId, projectIds, from, to), []),
+    safe(
+      'metrics',
+      () =>
+        metricShifts(clickhouse, {
+          orgId,
+          projectId: incident.project_id,
+          from,
+          at: started,
+          to,
+        }),
+      [],
+    ),
   ])
   const rate = rates[0]
   const heads = rate
@@ -246,6 +260,16 @@ export async function gatherEvidence(
         startedAt: o.startedAt.toISOString(),
         endedAt: o.endedAt?.toISOString() ?? null,
       })),
+    ...(shifts.length > 0
+      ? {
+          metrics: shifts,
+          metricWindow: {
+            from: from.toISOString(),
+            minutesPerPoint: Math.round(shiftBuckets({ from, at: started, to }).step / 6) / 10,
+            emergencyAt: shiftBuckets({ from, at: started, to }).atBucket,
+          },
+        }
+      : {}),
     previous: emergency.previous
       ? {
           startedAt: emergency.previous.startedAt.toISOString(),

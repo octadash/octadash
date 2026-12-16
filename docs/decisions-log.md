@@ -2447,3 +2447,11 @@ Block C's chart builder, kept to Octadash's own data.
   under their state, which stays the real one (a monitor down during the
   window still reads down). TV tiles show the window now, or one starting in
   the next 24 hours: a TV is looked at, not read.
+- **Explain with AI reads metrics and says what may fix it** (frente 50).
+  The evidence adds the product's own gauges and distributions that moved the
+  most around the start (up to 8, averages before and after, peak, 12 points
+  over the 45 minutes), ranked by relative change; counters stay out, since a
+  rate from a few points reads wrong and errors and requests already come as
+  their own evidence. Each hypothesis gets an optional "may fix it" (a step a
+  person takes), empty when the evidence does not point to one; answers saved
+  before read as no fix. It still never acts.

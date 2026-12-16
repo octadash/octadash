@@ -7,8 +7,10 @@ Na página de uma emergência, **Explicar com IA** junta o que o Octadash
 registrou em volta dela e pergunta à IA da sua própria organização o que pode
 ter causado. A resposta traz até três hipóteses, a mais provável primeiro. Cada
 uma diz "pode ser", lista os fatos que apontam para ela (com horários e
-números) e o que conferir para confirmar ou descartar. Pode errar e nunca age.
-Não fecha, não reinicia e não muda nada.
+números), o que conferir para confirmar ou descartar e, quando a evidência
+aponta para isso, o que pode resolver se for a causa (voltar um deploy,
+reiniciar, aumentar um limite). Pode errar e nunca age. Não fecha, não
+reinicia e não muda nada.
 
 Fica desligado até um dono ou admin conectar um provedor e ligar.
 
@@ -49,6 +51,9 @@ antes do início até 15 minutos depois:
 - as linhas de log de erro e de aviso que mais se repetem;
 - as requisições com mais falhas e as mais lentas, dos traces;
 - falhas que os [fornecedores que ele usa](/pt/use/uptime#fornecedores) informaram;
+- as [métricas](/pt/send-data/logs#métricas) do próprio produto que mais mudaram: até
+  oito medidores e distribuições, cada um com a média antes e depois do começo,
+  o pico e 12 pontos nos 45 minutos (contadores ficam de fora);
 - outras emergências abertas no mesmo momento, a última vez que isso
   aconteceu e a linha do tempo, com as notas que as pessoas escreveram.
 

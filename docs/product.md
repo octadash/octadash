@@ -593,8 +593,9 @@ and key per organization, off until turned on; the emergency page has Explain,
 which reads 30 minutes before to 15 after (the monitor's checks and diagnosis,
 deploys, errors against normal, repeated log lines, failing and slow requests,
 other emergencies, notes without names) and answers up to three "may be"
-hypotheses with evidence and a check each. Metric series are not read yet
-(a metric alert's own numbers are). The post-mortem draft followed the same
+hypotheses with evidence and a check each. Then the product's metrics that
+moved the most (averages, peak and a short series) and, per hypothesis, what
+may fix it when the evidence points to one (done 2026-12-16). The post-mortem draft followed the same
 day: it writes only the parts of a post-mortem nobody wrote. The fix pull
 request comes next.
 

@@ -7965,6 +7965,7 @@
       "turnOn": "Turn it on",
       "evidence": "Evidence",
       "check": "Check:",
+      "fix": "May fix it:",
       "likelihood": {
         "high": "Most likely",
         "medium": "Possible",
