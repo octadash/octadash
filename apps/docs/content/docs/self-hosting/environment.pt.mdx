@@ -14,6 +14,7 @@ description: Cada configuração que o Octadash lê, e qual papel a lê.
 | `OCTADASH_OPEN_SIGNUP` | web | `false` por padrão: só o dono e quem for convidado |
 | `OCTADASH_GOOGLE_CLIENT_ID`, `OCTADASH_GOOGLE_CLIENT_SECRET` | web | Entrar com Google. Os dois ou nenhum. Veja [Entrar no painel](/pt/use/sign-in) |
 | `OCTADASH_GITHUB_CLIENT_ID`, `OCTADASH_GITHUB_CLIENT_SECRET` | web | Entrar com GitHub. Os dois ou nenhum. Veja [Entrar no painel](/pt/use/sign-in) |
+| `OCTADASH_SSO_TRUSTED_ORIGINS` | web | Login único: provedores de identidade em rede privada que o painel pode acessar, como origens separadas por vírgula. Provedores `https` públicos não precisam de nada. Veja [Login único (SSO)](/pt/use/sso) |
 | `LOG_LEVEL` | todos | `info` por padrão |
 | `PORT` | web, ingest | 3000 para o web, 4000 para o ingest |
 | `WORKER_HEALTH_PORT` | worker | Endpoint interno de saúde, 4100 por padrão |

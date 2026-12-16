@@ -23,6 +23,7 @@
     "continuous-export",
     "install-with-ai",
     "sign-in",
+    "sso",
     "members"
   ]
 }
