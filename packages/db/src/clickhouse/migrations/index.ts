@@ -29,6 +29,7 @@ import { migration as m0027 } from './0027_disputes_and_trials'
 import { migration as m0028 } from './0028_ai_calls_detail'
 import { migration as m0029 } from './0029_email_events'
 import { migration as m0030 } from './0030_imported_traffic'
+import { migration as m0031 } from './0031_payment_tax'
 
 /**
  * ClickHouse migrations, applied in this order. Imported statically so they
@@ -67,4 +68,5 @@ export const clickhouseMigrations: ClickHouseMigration[] = [
   m0028,
   m0029,
   m0030,
+  m0031,
 ]

@@ -719,7 +719,7 @@ request comes next.
 | Expenses typed in (once, installments, recurring) with an owner (a product, chosen products, all, general, ignore) and Result (revenue less fees, tax and costs, month, year, since the start); tax as a rate the person gives or the tax paid | Conta Azul, Hustlay            | done (2026-11-29)                                                  |
 | Result by month of use (default) or when paid: a purchase says the months it pays for, an annual plan counts 1/12 a month                                                                                                                      | Conta Azul                     | done (2026-11-30)                                                  |
 | Expenses, next: card closing and due day to suggest the first installment, duplicate warning, receipt upload, CSV export, an inbox of costs to classify, Open Finance (Pluggy, Belvo)                                                          | Conta Azul, Organizze          | done (2026-12-16) but Open Finance                                 |
-| Tax a customer pays on top of the price (Paddle `totals.tax`, Stripe Tax) kept apart from revenue                                                                                                                                              | Paddle, Stripe                 | high                                                               |
+| Tax a customer pays on top of the price (Paddle `totals.tax`, Stripe Tax) kept apart from revenue                                                                                                                                              | Paddle, Stripe                 | done (2026-12-16)                                                  |
 
 ### Logs (beyond step 9)
 

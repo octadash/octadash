@@ -2592,7 +2592,7 @@
     "loading": "Loading…",
     "loadFailed": "Could not load. Try again.",
     "close": "Close",
-    "filterBy": "Filter by {dimension}: {value}",
+    "filterBy": "Filter by {dimension}:",
     "events": {
       "title": "Events from the same script",
       "body": "The script also sends events like sign-up or purchase with <code>octadash.track()</code>. They show in Product usage, where funnels and retention live.",
@@ -4094,6 +4094,7 @@
       "churn": "Churn",
       "failed": "Failed payments",
       "refunded": "{amount} refunded",
+      "tax": "{amount} of tax customers paid, not revenue",
       "failingNow": "{product} {share} now",
       "mrrInfoLabel": "What MRR is",
       "mrrInfo": "Monthly recurring revenue: what every active subscription adds per month, at the price it had then. Yearly plans count a twelfth. Trials are left out until they pay.",
@@ -4137,6 +4138,7 @@
       "title": "Latest payments",
       "live": "live",
       "empty": "No payment yet. Payments show here seconds after they happen when the webhook is set, or within 5 minutes without it.",
+      "tax": "{amount} of tax",
       "newPayments": "New payments: #"
     },
     "status": {
@@ -7046,7 +7048,8 @@
       "fileHint": "The file Google Cloud downloads when you create a JSON key. It is read on the server and kept encrypted.",
       "keyInfoLabel": "About the service account",
       "name": "Name",
-      "nameHint": "Optional. To tell this account from others, such as one per client."
+      "nameHint": "Optional. To tell this account from others, such as one per client.",
+      "submit": "Check and connect"
     },
     "change": "Change key",
     "changeTitle": "Change the key",

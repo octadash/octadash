@@ -581,6 +581,40 @@ describe('chargebacks and trials', () => {
     expect(asaasPayment({ ...base, status: 'RECEIVED' }).dispute).toBeUndefined()
   })
 
+  it('keeps the tax customers paid apart: Paddle totals and Stripe invoices, old and new', async () => {
+    const { paddlePayment } = await import('./paddle')
+    const { stripePayment } = await import('./stripe')
+    const t = {
+      id: 'txn_1',
+      status: 'completed',
+      customer_id: 'ctm_1',
+      subscription_id: null,
+      currency_code: 'EUR',
+      created_at: '2026-11-27T10:00:00Z',
+      items: [],
+      details: { totals: { total: '1210', fee: '110', tax: '210' } },
+    }
+    expect(paddlePayment(t as never)).toMatchObject({ amount: 1210, tax: 210, fee: 110 })
+    expect(paddlePayment({ ...t, details: { totals: { total: '1000' } } } as never)?.tax).toBeNull()
+    const charge = {
+      id: 'ch_1',
+      amount: 1190,
+      amount_refunded: 0,
+      status: 'succeeded',
+      currency: 'eur',
+      created: 1_795_000_000,
+    }
+    const withInvoice = (invoice: unknown) => stripePayment({ ...charge, invoice } as never)
+    expect(withInvoice({ id: 'in_1', tax: 190 }).tax).toBe(190)
+    expect(withInvoice({ id: 'in_1', total_taxes: [{ amount: 100 }, { amount: 90 }] }).tax).toBe(
+      190,
+    )
+    // Never more than the charge, and nothing said without an invoice.
+    expect(withInvoice({ id: 'in_1', tax: 5000 }).tax).toBe(1190)
+    expect(withInvoice({ id: 'in_1' }).tax).toBeNull()
+    expect(stripePayment(charge as never).tax).toBeNull()
+  })
+
   it('reads a Paddle trial from its items', () => {
     const sub = {
       id: 'sub_1',
