@@ -14,6 +14,7 @@ import { AppState, Dimensions, Platform } from 'react-native'
 import { type DeviceInfo, OctadashClient, type OctadashOptions, type Runtime } from './client'
 
 export type {
+  Breadcrumb,
   CaptureOptions,
   CostOptions,
   DeviceInfo,

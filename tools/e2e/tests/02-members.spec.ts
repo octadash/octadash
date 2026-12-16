@@ -10,7 +10,7 @@ test('a viewer limited to one product sees only it and changes nothing', async (
   const dialog = owner.getByRole('dialog')
   await dialog.locator('input[name=email]').fill('viewer@example.com')
   await dialog.locator('select[name=role]').selectOption('viewer')
-  await dialog.getByText('Only these').click()
+  await dialog.getByText('Only these', { exact: true }).click()
   await dialog.getByText('Kitebox').click()
   await dialog.getByRole('button', { name: 'Send invitation' }).click()
   await expect.poll(() => invitationId('viewer@example.com').catch(() => null)).toBeTruthy()

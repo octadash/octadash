@@ -1,0 +1,54 @@
+---
+title: Clientes
+description: Cada cliente (uma conta, uma empresa, um workspace) que o seu app nomeia, com eventos, erros, receita, custo e margem, e os que ficaram quietos.
+---
+
+Um produto vendido para empresas tem clientes, não só pessoas. **Uso do
+produto** > **Clientes** lista cada cliente que o seu app nomeia, com o que fez,
+o que quebrou para ele e quanto pagou e custou no período. A tabela **Custo e
+margem por cliente** de Custos também leva para cá.
+
+## Nomeie o cliente
+
+- **Eventos.** Acrescente `$customer` (o id do cliente) e, se quiser,
+  `$customer_name` às propriedades dos eventos que o seu app manda, como em
+  [Uso do produto](/pt/send-data/product-usage#customers). Use o id do cliente
+  no gateway de pagamento (Stripe `cus_…`, Asaas `cus_…`) e o Octadash acha o
+  que ele pagou em [Dinheiro](/pt/use/money).
+- **Grupos do PostHog.** Um app que usa grupos do PostHog não muda nada:
+  `$groups` nomeia o cliente (o tipo de grupo `customer`, `account`, `company`,
+  `organization`, `workspace`, `team` ou `tenant`, nessa ordem, ou o único grupo
+  mandado), e o nome dado com `group()` (`$groupidentify`) aparece na tela.
+- **Erros.** Marque o erro com o cliente: `customer` (ou `octadash.customer`)
+  no SDK do Sentry, ou `$customer` e `$groups` em uma exceção do PostHog. Veja
+  [Erros](/pt/send-data/errors#customers).
+- **Custos.** `$customer` nos eventos `$cost` e nas chamadas de IA, como antes.
+
+Um id de cliente que parece e-mail ou número de documento é descartado na
+entrada, como qualquer dado pessoal.
+
+## A lista
+
+Para cada cliente no período: eventos, pessoas (os ids que o seu app manda,
+guardados como hash), erros, quando foi visto por último, receita, custo e
+margem. Receita, custo e margem são os mesmos números de [Custos](/pt/use/costs):
+a receita é o que o gateway recebeu do cliente com o mesmo id, o custo é o que
+os apps informaram para ele. Um cliente que só um pagamento ou um custo nomeia
+também aparece.
+
+**Inativo** marca um cliente visto nos últimos 90 dias e quieto nos últimos 14.
+**Inativos**, acima da lista, mostra só esses, os que valem uma ligação antes de
+cancelarem.
+
+## Um cliente
+
+Eventos, pessoas, erros, receita, custo e margem; eventos e erros dia a dia (com
+uma tabela no lugar do gráfico); os eventos por nome, cada um abrindo o evento
+em Uso do produto filtrado por este cliente; e os erros que o atingiram, cada um
+abrindo o erro.
+
+## Com um app de IA
+
+As ferramentas `customers` e `customer` leem o mesmo (com um token que lê Uso do
+produto; receita, custo e margem só com um que também lê Custos). Veja
+[MCP](/pt/use/mcp).

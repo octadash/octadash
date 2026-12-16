@@ -193,7 +193,8 @@ export class UptimeScheduler {
   private async publishTargets(monitors: ActiveMonitor[]) {
     if (!this.deps.probes || this.locations.size === 0) return
     const targets: ProbeTarget[] = monitors
-      .filter((m) => m.kind !== 'heartbeat' && m.url)
+      // A provider's status page says the same from everywhere: only this server reads it.
+      .filter((m) => m.kind !== 'heartbeat' && m.kind !== 'status' && m.url)
       .map((m) => ({
         id: m.id,
         kind: m.kind as ProbeTarget['kind'],
@@ -406,7 +407,7 @@ export class UptimeScheduler {
             allowPrivate: this.deps.allowPrivate,
           })
         : await this.deps.check(monitor.url ?? '', {
-            kind: monitor.kind === 'health' ? 'health' : 'site',
+            kind: monitor.kind === 'health' || monitor.kind === 'status' ? monitor.kind : 'site',
             deep,
             allowPrivate: this.deps.allowPrivate,
             timeoutMs,

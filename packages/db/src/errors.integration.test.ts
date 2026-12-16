@@ -24,6 +24,7 @@ import {
   listIssues,
   recentErrorProducts,
   recordIssueHits,
+  releaseIssueCounts,
   updateIssue,
 } from './errors'
 import { migrateToLatest } from './migrate'
@@ -110,6 +111,20 @@ describe.skipIf(!url)('error issues (needs DATABASE_URL)', () => {
     expect((await record(hit(product, 'fp-c', later(2))))?.outcome).toBe('seen')
     expect((await getIssue(db, org, id))?.status).toBe('resolved')
     expect((await record(hit(product, 'fp-c', later(3), 'v2')))?.outcome).toBe('regressed')
+  })
+
+  it('counts the issues that started and came back in each release', async () => {
+    const shop = (await createProject(db, org, { name: 'Release Shop' })).id
+    await record(hit(shop, 'r-a', T0, 'v1'))
+    const { id } = (await record(hit(shop, 'r-b', T0, 'v1'))) ?? { id: '' }
+    await record(hit(shop, 'r-c', T0, 'v2'))
+    await updateIssue(db, org, id, null as unknown as string, { kind: 'resolveInNextRelease' })
+    await record(hit(shop, 'r-b', later(5), 'v2'))
+    const counts = await releaseIssueCounts(db, org, [shop], ['v1', 'v2', 'v3'])
+    expect(counts.get(`${shop}:v1`)).toEqual({ started: 2, back: 0 })
+    expect(counts.get(`${shop}:v2`)).toEqual({ started: 1, back: 1 })
+    expect(counts.has(`${shop}:v3`)).toBe(false)
+    expect(await releaseIssueCounts(db, org, [shop], [])).toEqual(new Map())
   })
 
   it('an ignored issue comes back when its condition is met', async () => {
@@ -245,6 +260,13 @@ describe.skipIf(!chUrl)('error events (needs CLICKHOUSE_URL)', () => {
     expect(seen?.pageview).toBeUndefined()
     expect((await sourcesLastData(client, org, [project], later(91))).size).toBe(0)
     expect((await sourcesLastData(client, org, [], T0)).size).toBe(0)
+    // Read in two steps (the last day, then the days before when needed): the same answer.
+    for (const now of [later(30 + 1440), later(100 + 1440), later(60)]) {
+      const two = (await sourcesLastData(client, org, [project], T0, now)).get(
+        '00000000-0000-0000-0000-000000000000',
+      )
+      expect(two?.error?.toISOString()).toBe(later(90).toISOString())
+    }
   })
 
   it('counts events, issues and people, and draws the series', async () => {

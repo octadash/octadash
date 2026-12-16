@@ -1,6 +1,7 @@
 import {
   countIssues,
   countNewIssues,
+  customerNames,
   type ErrorEvent,
   type ErrorPoint,
   type ErrorTotals,
@@ -8,9 +9,11 @@ import {
   errorTotals,
   getIssue,
   getOrganizationSettings,
+  groupNames,
   type IssueFacet,
   type IssueRecord,
   type IssueTab,
+  issueAccounts,
   issueEvent,
   issueFacets,
   issueStats,
@@ -20,6 +23,9 @@ import {
   listOrgAreas,
   listOrgSources,
   listProjects,
+  releaseIssueCounts,
+  releaseIssueIds,
+  releaseStats,
   type Share,
 } from '@octadash/db'
 import { SETUP_ORDER } from '@/lib/area-setup'
@@ -28,6 +34,7 @@ import { type ErrorsSetup, errorsSetup } from '@/lib/errors-setup'
 import { type ScopeSource, scopeSources } from '@/lib/source-scope'
 import { type TrafficPeriod, trafficPeriod } from '@/lib/traffic'
 import { services } from './context'
+import { payingCustomers } from './customers'
 
 type Project = Awaited<ReturnType<typeof listProjects>>[number]
 
@@ -40,6 +47,9 @@ export interface IssueRow extends IssueRecord {
   spark: number[]
   /** Behind an open Error spike. */
   spike: boolean
+  /** Customers it hit in the period (the `customer` tag), and how many of them paid. */
+  customers: number
+  paying: number
 }
 
 export interface ProductSetup extends ErrorsSetup {
@@ -72,6 +82,21 @@ export interface ErrorsData {
   sources: ScopeSource[]
   /** The source the list is filtered to, when it belongs to the scope. */
   source: ScopeSource | null
+  /** Errors per release in the period, the newest release first. */
+  releases: ReleaseRow[]
+}
+
+export interface ReleaseRow {
+  product: { name: string; slug: string }
+  release: string
+  events: number
+  people: number
+  issues: number
+  /** Issues that started in the release. */
+  started: number
+  /** Unresolved issues that came back in it. */
+  back: number
+  firstSeen: Date
 }
 
 /** Issues named on an open Error spike of the organization. */
@@ -140,10 +165,43 @@ export async function loadErrors(
       listIssues(db, orgId, { projectIds: ids, tab: state.tab, since: period.from, userId }),
       lastIssues(db, orgId, ids),
     ])
-  const [stats, sparks] = await Promise.all([
+  const [stats, sparks, hit, paid, releaseRows, inRelease] = await Promise.all([
     safe(() => issueStats(clickhouse, scope, 24), new Map()),
     safe(() => issueStats(clickhouse, day, 24), new Map()),
+    safe(() => issueAccounts(clickhouse, scope), []),
+    safe(
+      () => payingCustomers(orgId, ids, now),
+      () => false,
+    ),
+    safe(() => releaseStats(clickhouse, scope), []),
+    state.release
+      ? safe(() => releaseIssueIds(clickhouse, scope, state.release ?? ''), new Set<string>())
+      : null,
   ])
+  const releaseCounts = await releaseIssueCounts(db, orgId, ids, [
+    ...new Set(releaseRows.map((r) => r.release)),
+  ])
+  const releases: ReleaseRow[] = releaseRows.map((r) => {
+    const product = byId.get(r.projectId)
+    const counts = releaseCounts.get(`${r.projectId}:${r.release}`)
+    return {
+      product: { name: product?.name ?? '', slug: product?.slug ?? '' },
+      release: r.release,
+      events: r.events,
+      people: r.people,
+      issues: r.issues,
+      started: counts?.started ?? 0,
+      back: counts?.back ?? 0,
+      firstSeen: r.firstSeen,
+    }
+  })
+  const customersOf = new Map<string, { customers: number; paying: number }>()
+  for (const h of hit) {
+    const entry = customersOf.get(h.issueId) ?? { customers: 0, paying: 0 }
+    entry.customers += 1
+    if (paid(h.projectId, h.account)) entry.paying += 1
+    customersOf.set(h.issueId, entry)
+  }
 
   const sourceName = new Map(sources.map((s) => [s.id, s.name]))
   const rows: IssueRow[] = records.map((issue) => {
@@ -157,13 +215,16 @@ export async function loadErrors(
       people: s?.people ?? 0,
       spark: sparks.get(issue.id)?.spark ?? Array(24).fill(0),
       spike: spiking.has(issue.id),
+      customers: customersOf.get(issue.id)?.customers ?? 0,
+      paying: customersOf.get(issue.id)?.paying ?? 0,
     }
   })
   // One source: the issues it sent in the period (issues belong to the product).
   // A range that ended before now: only the issues seen in it.
   const ended = period.to.getTime() < now.getTime()
+  const seen = source || ended ? rows.filter((issue) => stats.has(issue.id)) : rows
   const sorted = sortIssues(
-    source || ended ? rows.filter((issue) => stats.has(issue.id)) : rows,
+    inRelease ? seen.filter((issue) => inRelease.has(issue.id)) : seen,
     state.sort,
   )
   const sendingIds = new Set(
@@ -205,6 +266,7 @@ export async function loadErrors(
     setup,
     sources: inScope,
     source,
+    releases,
   }
 }
 
@@ -220,6 +282,8 @@ export interface IssueData {
   timeZone: string
   /** Behind an open Error spike. */
   spike: boolean
+  /** Customers it hit in the last 30 days, the paying ones first. */
+  customers: { id: string; name: string | null; events: number; paying: boolean }[]
   complete: boolean
 }
 
@@ -266,6 +330,26 @@ export async function loadIssue(
       country: [],
     } as unknown as Record<IssueFacet, Share[]>),
   ])
+  const [hit, paid, names, posthogNames] = await Promise.all([
+    safe(() => issueAccounts(clickhouse, scope, [issue.id], 50), []),
+    safe(
+      () => payingCustomers(orgId, [product.id], now),
+      () => false,
+    ),
+    safe(() => customerNames(clickhouse, scope), new Map<string, string>()),
+    safe(() => groupNames(clickhouse, scope), new Map<string, string>()),
+  ])
+  const customers = hit
+    .map((h) => ({
+      id: h.account,
+      name:
+        names.get(`${h.projectId}:${h.account}`) ??
+        posthogNames.get(`${h.projectId}:${h.account}`) ??
+        null,
+      events: h.events,
+      paying: paid(h.projectId, h.account),
+    }))
+    .sort((a, b) => Number(b.paying) - Number(a.paying) || b.events - a.events)
   const source = event ? sources.find((s) => s.id === event.source_id) : undefined
   const s = stats.get(issue.id)
   return {
@@ -278,6 +362,7 @@ export async function loadIssue(
     facets,
     timeZone,
     spike: spiking.has(issue.id),
+    customers,
     complete,
   }
 }

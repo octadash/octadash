@@ -2,7 +2,7 @@ import type { PersonSummary } from '@octadash/db'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
-import { getTranslations } from 'next-intl/server'
+import { getFormatter, getTranslations } from 'next-intl/server'
 import { InfoTip } from '@/components/info-tip'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -42,9 +42,10 @@ export default async function LifecyclePage({
   const { db } = services()
   const project = await getProjectBySlug(db, org.id, slug)
   if (!project) notFound()
-  const [t, data] = await Promise.all([
+  const [t, data, format] = await Promise.all([
     getTranslations('lifecycle'),
     loadLifecycle(org.id, project, days),
+    getFormatter(),
   ])
   const base = `/p/${project.slug}/usage`
   const setup = `${base}/setup#activation`
@@ -170,6 +171,49 @@ export default async function LifecyclePage({
           </CardContent>
         </Card>
       </div>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>
+            <h2 className="flex items-center gap-1 font-display text-lg font-semibold">
+              {t('stickiness.title')}
+              <InfoTip label={t('stickiness.infoLabel')} title={t('stickiness.title')}>
+                {t('stickiness.info')}
+              </InfoTip>
+            </h2>
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          {data.stickiness.monthly === 0 ? (
+            <p className="text-sm text-muted-foreground">{t('stickiness.none')}</p>
+          ) : (
+            <dl className="grid grid-cols-2 gap-4 md:grid-cols-4">
+              {[
+                {
+                  key: 'dauMau',
+                  value: `${Math.round((data.stickiness.daily / data.stickiness.monthly) * 100)}%`,
+                },
+                {
+                  key: 'wauMau',
+                  value: `${Math.round((data.stickiness.weekly / data.stickiness.monthly) * 100)}%`,
+                },
+                {
+                  key: 'daily',
+                  value: format.number(data.stickiness.daily, { maximumFractionDigits: 1 }),
+                },
+                { key: 'period', value: String(data.stickiness.monthly) },
+              ].map((item) => (
+                <div key={item.key} className="flex flex-col-reverse gap-1">
+                  <dt className="text-sm text-muted-foreground">
+                    {t(`stickiness.${item.key}`, { days })}
+                  </dt>
+                  <dd className="font-display text-3xl font-semibold tabular-nums">{item.value}</dd>
+                </div>
+              ))}
+            </dl>
+          )}
+        </CardContent>
+      </Card>
 
       <Card>
         <CardHeader>

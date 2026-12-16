@@ -7,8 +7,11 @@ import {
   broughtErrors,
   channelConfig,
   isSpike,
+  loginsSpiked,
   planDeliveries,
+  quietSignups,
   serviceQuietAfter,
+  signupsFell,
   stoppedAfter,
 } from './alerts'
 import { personTopicOf, planPersonal } from './person-alerts'
@@ -70,6 +73,82 @@ describe('chat buttons', () => {
       resolve: 'Resolvido',
       open: 'Abrir no Octadash',
     })
+  })
+})
+
+describe('cross signals', () => {
+  it('judges sign-ups after a deploy against the same hours before', () => {
+    const params = { fall: 60, expect: 5, after: 2 }
+    expect(signupsFell({ now: 1, before: [6, 6, 6, 6, 6, 6, 6] }, params)).toEqual({
+      fell: true,
+      expected: 6,
+      percent: 83,
+    })
+    // 3 of 6 is a 50% fall: under the 60% the rule asks.
+    expect(signupsFell({ now: 3, before: [6, 6, 6, 6, 6, 6, 6] }, params).fell).toBe(false)
+    // 2 becoming 0 is too few to judge.
+    expect(signupsFell({ now: 0, before: [2, 2, 2, 2, 2, 2, 2] }, params).fell).toBe(false)
+    expect(signupsFell({ now: 0, before: [] }, params).fell).toBe(false)
+  })
+
+  it('calls visits without sign-ups only when traffic kept its pace', () => {
+    const params = { span: 6, expect: 3, traffic: 70 }
+    const row = { signups: 0, views: 300, signupsBefore: 35, viewsBefore: 2_800 }
+    expect(quietSignups(row, params)).toEqual({ quiet: true, expected: 5, usualViews: 400 })
+    // Traffic fell too: not a broken sign-up.
+    expect(quietSignups({ ...row, views: 200 }, params).quiet).toBe(false)
+    expect(quietSignups({ ...row, signups: 1 }, params).quiet).toBe(false)
+    expect(quietSignups({ ...row, signupsBefore: 14 }, params).quiet).toBe(false)
+  })
+
+  it('says a deploy may have broken sign-up, never that it did', () => {
+    const message = alertMessage(
+      [
+        incident({
+          kind: 'deploy_signups',
+          data: { name: 'web', version: 'v2.4.0', count: 1, expected: 6, hours: 2 },
+        }),
+      ],
+      'open',
+      { now: NOW, locale: 'en', panelUrl: 'https://octa.example.com' },
+    )
+    expect(message.title).toBe('Fewer sign-ups after the deploy of web v2.4.0 on Lumen Notes')
+    expect(message.body).toContain('The deploy may have broken sign-up.')
+    expect(`${message.title} ${message.body}`).not.toMatch(/caus/i)
+    const pt = alertMessage(
+      [
+        incident({
+          kind: 'traffic_no_signups',
+          data: { hours: 6, views: 300, usualViews: 400, expected: 5 },
+        }),
+      ],
+      'open',
+      { now: NOW, locale: 'pt-BR', panelUrl: 'https://octa.example.com' },
+    )
+    expect(pt.title).toBe('Visitas sem nenhum cadastro em Lumen Notes nas últimas 6 horas')
+    expect(pt.body).toContain('O cadastro pode estar quebrado.')
+  })
+
+  it('names the findings a deploy may have exposed', () => {
+    const message = alertMessage(
+      [
+        incident({
+          kind: 'deploy_security',
+          data: {
+            name: 'web',
+            commit: 'abcdef1234',
+            count: 1,
+            findings: [{ check: 'tls_self_signed', asset: 'https://app.example.com' }],
+          },
+        }),
+      ],
+      'open',
+      { now: NOW, locale: 'en', panelUrl: 'https://octa.example.com' },
+    )
+    expect(message.title).toBe(
+      '1 new security finding after the deploy of web abcdef1 on Lumen Notes',
+    )
+    expect(message.body).toContain('The deploy may have exposed them.')
   })
 })
 
@@ -507,6 +586,34 @@ describe('personal alerts', () => {
       ['u2', 'open', ['b']],
       ['u1', 'resolve', ['c']],
     ])
+  })
+})
+
+describe('failed logins', () => {
+  const params = { times: 5, failures: 20 }
+
+  it('needs the floor and the jump over the hourly normal of the week', () => {
+    // A quiet week counts one an hour: 20 typos in an hour is already a spike.
+    expect(loginsSpiked(20, 0, params).spiked).toBe(true)
+    expect(loginsSpiked(19, 0, params).spiked).toBe(false)
+    // 10 an hour is normal (1680 in a week): 40 is only 4 times it.
+    expect(loginsSpiked(40, 1680, params).spiked).toBe(false)
+    expect(loginsSpiked(50, 1680, params)).toEqual({ spiked: true, expected: 10, times: 5 })
+  })
+
+  it('writes the signal with its event and its normal', () => {
+    const message = alertMessage(
+      [
+        incident({
+          kind: 'login_failures',
+          data: { count: 50, expected: 10, event: 'login_failed' },
+        }),
+      ],
+      'open',
+      { now: NOW, locale: 'en', panelUrl: 'https://octa.example.com' },
+    )
+    expect(message.title).toBe('Spike of failed logins on Lumen Notes: 50 in the last hour')
+    expect(message.body).toContain('login_failed')
   })
 })
 

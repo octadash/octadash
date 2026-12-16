@@ -101,6 +101,20 @@ cadastros esperados, para um produto pequeno que vai de 2 para 1 não virar
 "−50%". Os dois números, e transformar em emergência que manda mensagem, ficam
 em **Regras de alerta**.
 
+## Visitas sem cadastro
+
+As pessoas continuam chegando e ninguém se cadastra: costuma ser formulário,
+botão ou API de cadastro quebrados, e aparece horas antes de **Cadastros
+caíram**. A cada hora o Octadash compara as últimas 6 horas com as mesmas horas
+dos 7 dias anteriores. Sem nenhum cadastro nelas, com as visualizações em 70% ou
+mais do normal e pelo menos 3 cadastros normalmente nessas horas, ele abre um
+sinal que diz que o cadastro **pode** estar quebrado. Termina no próximo
+cadastro, ou quando as visualizações também caem. As horas, a parte do tráfego
+e o mínimo ficam em **Regras de alerta**.
+
+Um [deploy](/pt/use/deploys#menos-cadastros-depois-de-um-deploy) de produção
+seguido de menos cadastros tem um sinal próprio.
+
 ## Um evento de perto
 
 Abra um evento da lista de **Uso do produto** para vê-lo sozinho: quantas vezes
@@ -119,6 +133,9 @@ produto, em um grupo ou em todos.
 
 O endereço guarda tudo isso, então um link mostra a mesma visão. Pelo MCP:
 `event_breakdown`.
+
+**Salvar como gráfico** guarda a vista na página de Uso do produto, e na
+Visão geral ou na TV se quiser (veja [Gráficos salvos](/pt/use/charts)).
 
 ## Alertas de evento
 
@@ -239,6 +256,40 @@ atualizado. As pessoas são contadas pelo id que o seu app manda como
 `distinct_id`; visitantes que o seu app nunca identificou não entram em
 segmento. Apagar um segmento faz os alertas que usavam ele voltarem a olhar
 todo mundo.
+
+## Frequência de uso, caminhos e Estrela do Norte
+
+- **Frequência de uso**, em **Ativação e inativos**: DAU/MAU (média de pessoas
+  por dia sobre as pessoas do período inteiro) e WAU/MAU. Perto de 100% quer
+  dizer que as pessoas vêm todo dia; perto de 3%, cerca de uma vez por mês.
+- **Caminhos**, em **Uso do produto** > **Caminhos**: a partir da primeira vez
+  que cada pessoa fez um evento no período, as 3 coisas diferentes que ela fez
+  depois, ou as 3 que levaram a ele, com quantas pessoas fizeram cada caminho.
+  Visualizações de página aparecem com o endereço (`$pageview /welcome`). A
+  ferramenta `paths` devolve o mesmo.
+- **Estrela do Norte**, em **Uso do produto** > **Configurar** > **Estrela do
+  Norte** (ou `set_north_star`): o evento que melhor mostra que as pessoas veem
+  valor, contado a cada semana como pessoas que fizeram ou vezes que aconteceu.
+  O Uso do produto mostra no topo os últimos 7 dias contra os 7 anteriores, com
+  as últimas 8 semanas, e `usage` devolve.
+
+## Notas nos gráficos
+
+**Notas**, ao lado do período no Uso do produto e no Tráfego, adiciona uma nota
+em um momento ("lançamos a página de preços nova") para um produto ou para
+todos. Ela aparece como uma linha pontilhada nos gráficos desse produto e em
+**Mostrar como tabela**, para a mudança nos números ter o motivo ao lado. A hora
+é lida no fuso da organização. Uma nota para todos os produtos precisa de acesso
+a todos os produtos. No servidor MCP: `add_chart_note`, `list_chart_notes`,
+`delete_chart_note`.
+## Clientes [#customers]
+
+Quando o app vende para empresas, nomeie o cliente nos eventos: `$customer`
+com o id do cliente (o do gateway de pagamento, `cus_…`, para ver o que ele
+pagou) e, se quiser, `$customer_name`. O `$groups` do PostHog também serve. Cada
+cliente ganha a sua página em **Uso do produto** > **Clientes**, com eventos,
+erros, receita, custo e margem, e os que ficaram quietos. Veja
+[Clientes](/pt/use/customers).
 
 ## Quanto tempo os eventos ficam
 

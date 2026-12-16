@@ -20,7 +20,9 @@ import { type AccountGroup, type AccountSummary, loadAccounts } from '@/server/a
 import { canManage, requireWholeOrg } from '@/server/session'
 import { DeployConnections } from '@/views/deploy-connections'
 import { InfraConnections } from '@/views/infra-connections'
+import { SearchConnections } from '@/views/search-connections'
 import { StoreConnections } from '@/views/store-connections'
+import { TrackerConnections } from '@/views/tracker-connections'
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations('settings.integrationsPage')
@@ -216,7 +218,9 @@ export default async function IntegrationsPage() {
       {accounts.length > 0 && <p className="text-sm text-muted-foreground">{t('howParts')}</p>}
       <InfraConnections orgId={org.id} manager={manager} />
       <DeployConnections orgId={org.id} manager={manager} />
+      <TrackerConnections orgId={org.id} manager={manager} />
       <StoreConnections orgId={org.id} manager={manager} />
+      <SearchConnections orgId={org.id} manager={manager} />
     </div>
   )
 }

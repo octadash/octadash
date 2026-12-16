@@ -169,11 +169,13 @@ describe('browser script errors', () => {
 })
 
 /** The script on a page with localStorage, returning its API and what it sent and stored. */
-function consentPage(attributes: Record<string, string>) {
+function consentPage(attributes: Record<string, string> = {}) {
   const bodies: string[] = []
   const stored = new Map<string, string>()
   const attrs: Record<string, string> = { 'data-key': 'k', ...attributes }
   const window: Record<string, unknown> = {}
+  const clock = { now: 1_000_000 }
+  const listeners: [string, () => void][] = []
   const context = {
     window,
     document: {
@@ -185,7 +187,7 @@ function consentPage(attributes: Record<string, string>) {
       title: 'Home',
       referrer: '',
       visibilityState: 'visible',
-      addEventListener: () => {},
+      addEventListener: (name: string, run: () => void) => listeners.push([name, run]),
       removeEventListener: () => {},
     },
     location: { hostname: 'pagebird.com', href: 'https://pagebird.com/', protocol: 'https:' },
@@ -202,6 +204,7 @@ function consentPage(attributes: Record<string, string>) {
       bodies.push(init.body)
       return Promise.resolve()
     },
+    Date: { now: () => clock.now },
     URL,
     addEventListener: () => {},
   }
@@ -217,7 +220,15 @@ function consentPage(attributes: Record<string, string>) {
         (JSON.parse(b) as { events: { event: string; properties: Record<string, unknown> }[] })
           .events,
     )
-  return { octadash, events, stored }
+  const hide = (visible: boolean) => {
+    context.document.visibilityState = visible ? 'visible' : 'hidden'
+    for (const [name, run] of listeners) if (name === 'visibilitychange') run()
+  }
+  const navigate = (href: string) => {
+    context.location.href = href
+    context.history.pushState()
+  }
+  return { octadash, events, stored, hide, navigate, clock }
 }
 
 describe('browser script consent', () => {
@@ -258,5 +269,149 @@ describe('browser script consent', () => {
     const { events, stored } = consentPage({ 'data-visitor': 'persistent' })
     expect(events()[0]?.properties.$visitor_id).toBe('ab'.repeat(16))
     expect(stored.get('octadash_vid')).toBe('ab'.repeat(16))
+  })
+})
+
+describe('browser script time on page', () => {
+  it('sends a page leave with the visible time when the tab hides and on the next page', () => {
+    const { events, hide, navigate, clock } = consentPage()
+    const view = events()[0]?.properties.$view_id
+    expect(typeof view).toBe('string')
+    clock.now += 4_000
+    hide(false)
+    const left = events()[1]
+    expect(left?.event).toBe('$pageleave')
+    expect(left?.properties.$view_id).toBe(view)
+    expect(left?.properties.$duration_ms).toBe(4_000)
+    clock.now += 60_000
+    hide(true)
+    clock.now += 2_000
+    navigate('https://pagebird.com/pricing')
+    const [, , again, next] = events()
+    expect(again?.event).toBe('$pageleave')
+    // The minute hidden does not count.
+    expect(again?.properties.$duration_ms).toBe(6_000)
+    expect(again?.properties.$current_url).toBe('https://pagebird.com/')
+    expect(next?.event).toBe('$pageview')
+    expect(next?.properties.$view_id).not.toBe(view)
+  })
+})
+
+/** A page with history, fetch and listeners the test drives. */
+function page(answer: (url: string) => Promise<unknown>) {
+  const posts: { url: string; body: string }[] = []
+  const listeners: Record<string, (e: unknown) => void> = {}
+  const docListeners: Record<string, (e: unknown) => void> = {}
+  const window: Record<string, unknown> = {}
+  const location = { hostname: 'pagebird.com', href: 'https://pagebird.com/' }
+  const context = {
+    window,
+    document: {
+      currentScript: {
+        src: 'https://ingest.example.com/o/v1/script.js',
+        getAttribute: (name: string) => (name === 'data-key' ? 'k' : null),
+        hasAttribute: () => false,
+      },
+      title: '',
+      referrer: '',
+      visibilityState: 'visible',
+      addEventListener: (name: string, fn: (e: unknown) => void) => {
+        docListeners[name] = fn
+      },
+    },
+    location,
+    screen: { width: 1 },
+    history: { pushState() {}, replaceState() {} },
+    navigator: {},
+    fetch: (url: string, init: { body?: string }) => {
+      if (init?.body) posts.push({ url, body: init.body })
+      return answer(url)
+    },
+    URL,
+    setTimeout: () => 1,
+    clearTimeout: () => {},
+    addEventListener: (name: string, fn: (e: unknown) => void) => {
+      listeners[name] = fn
+    },
+  }
+  Object.assign(window, context)
+  runInNewContext(BROWSER_SCRIPT, context)
+  return { window, location, posts, listeners, docListeners }
+}
+
+const tick = () => new Promise((resolve) => setTimeout(resolve, 0))
+
+describe('breadcrumbs and resending', () => {
+  it('sends what happened before an error, without query strings or element text', async () => {
+    const p = page((url) =>
+      Promise.resolve(url.includes('/api/') ? { status: 500 } : { status: 202 }),
+    )
+    const octadash = p.window.octadash as {
+      track(name: string): void
+      addBreadcrumb(b: unknown): void
+      captureException(e: Error): void
+    }
+    p.location.href = 'https://pagebird.com/cart?token=secret'
+    ;(p.window.history as { pushState(): void }).pushState()
+    p.docListeners.click?.({
+      target: { tagName: 'BUTTON', id: 'pay', className: 'btn primary big' },
+    })
+    octadash.track('checkout_started')
+    await (p.window.fetch as (url: string, init: unknown) => Promise<unknown>)(
+      'https://pagebird.com/api/pay?card=1',
+      { method: 'post' },
+    )
+    await tick()
+    octadash.addBreadcrumb({ category: 'cart', message: 'coupon applied', data: { code: 'X' } })
+    octadash.captureException(new Error('payment failed'))
+    const error = p.posts.find((post) => post.url.endsWith('/errors'))
+    const crumbs = JSON.parse(error?.body ?? '{}').events[0].breadcrumbs.values
+    expect(crumbs.map((c: { category: string }) => c.category)).toEqual([
+      'navigation',
+      'ui.click',
+      'event',
+      'fetch',
+      'cart',
+    ])
+    expect(crumbs[0].data).toEqual({
+      from: 'https://pagebird.com/',
+      to: 'https://pagebird.com/cart',
+    })
+    expect(crumbs[1].message).toBe('button#pay.btn.primary')
+    expect(crumbs[3]).toMatchObject({
+      message: 'POST https://pagebird.com/api/pay',
+      level: 'warning',
+    })
+    expect(crumbs[3].message).not.toContain('card')
+    expect(crumbs[3].data).toEqual({ status_code: 500 })
+  })
+
+  it('sends again what failed, once the browser is back online', async () => {
+    let down = true
+    const p = page(() =>
+      down ? Promise.reject(new Error('offline')) : Promise.resolve({ status: 202 }),
+    )
+    await tick()
+    expect(p.posts.map((post) => post.url)).toEqual(['https://ingest.example.com/o/v1/events'])
+    down = false
+    p.listeners.online?.({})
+    await tick()
+    expect(p.posts.map((post) => post.url)).toEqual([
+      'https://ingest.example.com/o/v1/events',
+      'https://ingest.example.com/o/v1/events',
+    ])
+    p.listeners.online?.({})
+    await tick()
+    expect(p.posts).toHaveLength(2)
+  })
+
+  it('gives up after three tries', async () => {
+    const p = page(() => Promise.resolve({ status: 503 }))
+    for (let i = 0; i < 5; i++) {
+      await tick()
+      p.listeners.online?.({})
+    }
+    await tick()
+    expect(p.posts).toHaveLength(3)
   })
 })

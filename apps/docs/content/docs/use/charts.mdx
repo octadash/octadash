@@ -1,0 +1,54 @@
+---
+title: Saved charts
+description: Save a line, bars or one number over a product's own events or metrics, kept on its Product usage page and, if you want, on the Overview and the TV.
+---
+
+Some numbers you look at every day: purchases by plan, people who used a
+feature, the queue size of a worker. Save them once as a chart and they stay
+on the product's **Product usage** page, and on the Overview and the TV if you
+tick it.
+
+A saved chart reads only what Octadash already has: one event or one metric
+of one product. There is no free query and no free-form dashboard; for
+anything else, open the event or the metric.
+
+## Save a chart
+
+1. Open an event in **Product usage** (see
+   [One event up close](/send-data/product-usage#one-event-up-close)) or a
+   metric in **Logs** > **Metrics** (see [Metrics](/send-data/logs#metrics)),
+   in one product.
+2. Pick the split and the conditions you want to keep. The chart saves them.
+3. **Save as chart** and choose:
+
+| Field | What it does |
+| ----- | ------------ |
+| Name | What the card says, up to 80 characters. |
+| Measure | For an event: **Count** (events), **People** (each person once per hour or day on the chart, and once in the total), or **Sum of a property** (a number the app sends, such as `amount` or `duration_ms`). For a metric: the same readings as the Metrics page (average, maximum, increase, per second...). |
+| Display | **Line**, **Bars** (stacked when split; a day each past two days) or **One number** (the total of the period). |
+| Period | Today, the last 24 hours, the last 7 or 30 days, or this month. A chart always shows its own period up to now, whatever period the page is on. |
+| Show on the Overview | Also below the first steps on the Overview, for everyone who sees the product. |
+| Show on the TV | Also below the totals on every TV screen that shows the product. |
+
+A split draws one line per value (the 8 most common, then "other"), the same
+as on the event page. A product keeps up to 30 charts.
+
+## Where they show
+
+- **Product usage** > **Saved charts**: every chart of the product, in its
+  order. The arrows move one up or down; the pencil changes or deletes it.
+  The link under the name opens the event or metric with the same split and
+  conditions.
+- **Overview**: the charts marked for it, of the products in the selector
+  (all, a group or one).
+- **TV**: the charts marked for it, of the products on the screen.
+
+Anyone who sees the product sees its charts. Viewers cannot save, change,
+move or delete them. Saving, changing, moving and deleting are in the
+[audit log](/use/team#audit-log) under **Saved charts**.
+
+## Through MCP and the API
+
+`charts` reads the charts with their data now; `save_chart`, `move_chart` and
+`delete_chart` do what the panel does (Product usage: read, write, delete).
+The same tools answer at `/api/v1` (see [API and data export](/use/api)).

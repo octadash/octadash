@@ -19,6 +19,11 @@ de cada produto. O Octadash nunca paga nada.
    foi cobrado de verdade e contar o que nenhum app informa. Precisa de uma
    chave de leitura do provedor, abaixo.
 
+Quando o [Explicar com IA](/pt/use/ai-explain) está ligado, as chamadas dele
+aparecem entre as chamadas de IA do produto da emergência como chamadas do
+próprio Octadash (operação `explain_emergency`), com o preço calculado do mesmo
+jeito.
+
 ## Conecte um custo
 
 Uma conta é da organização e atende quantos produtos você quiser, então ela é
@@ -133,6 +138,14 @@ o total e as chamadas só mostram qual produto e modelo gastou, então nada
 conta em dobro. Em Por provedor, elas aparecem como **Chamadas de IA que os
 apps informam**. Veja [Chamadas de IA](/pt/send-data/ai).
 
+Abaixo dela, **Chamadas de IA em detalhe** separa as mesmas chamadas em abas:
+custo por função, pessoa, conversa, agente, cliente e tipo de saída;
+velocidade por modelo (tempo de resposta, primeiro token, tokens por segundo,
+cache, raciocínio, limite de uso, respostas de outro modelo); e as
+ferramentas que os agentes chamaram. A aba cuja informação nenhum app manda
+diz o que mandar. Veja [Quem e o que fez cada
+chamada](/pt/send-data/ai#who-and-what).
+
 Os valores nunca são arredondados para inteiro: R$ 7,90 aparece como R$ 7,90,
 e menos de um centavo mostra as casas que precisar (US$ 0,0003).
 
@@ -171,7 +184,21 @@ informaram para ele, o lucro e a margem, com os menos lucrativos primeiro (os
 100 primeiros). A receita é a do cliente com o mesmo id no gateway de
 pagamento, então mande esse id. Faturas e contas fixas não se dividem por
 cliente. Veja [Custo e margem por
-cliente](/pt/send-data/costs#custo-e-margem-por-cliente).
+cliente](/pt/send-data/costs#custo-e-margem-por-cliente). Cada cliente abre a sua
+página em [Clientes](/pt/use/customers), com eventos e erros também.
+
+## Custo de IA e receita
+
+O sinal **Custo de IA crescendo mais que a receita** compara, uma vez por dia,
+as chamadas de IA de cada produto nos últimos 7 dias inteiros (o que os apps
+informaram, em dólares) com a média semanal das 4 semanas anteriores, e a
+receita ([Dinheiro](/pt/use/money), menos reembolsos, na sua moeda) do mesmo
+jeito. Abre quando o custo de IA fica 50% ou mais acima da semana normal, pelo
+menos US$ 10, e a receita cresceu menos da metade disso, ou caiu. Só entram
+produtos com custo de IA e receita nessas 4 semanas. Diz que a margem pode
+estar encolhendo e mostra quanto a IA é da receita da semana; o modelo ou
+recurso por trás está nas chamadas de IA acima. Mude os números, ou desligue,
+em **Regras de alerta**.
 
 ## Pergunte à sua IA
 
