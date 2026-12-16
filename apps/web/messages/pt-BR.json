@@ -2392,7 +2392,7 @@
     "loading": "Carregando…",
     "loadFailed": "Não foi possível carregar. Tente de novo.",
     "close": "Fechar",
-    "filterBy": "Filtrar por {dimension}: {value}",
+    "filterBy": "Filtrar por {dimension}:",
     "events": {
       "title": "Eventos do mesmo script",
       "body": "O script também envia eventos como cadastro ou compra com <code>octadash.track()</code>. Eles aparecem em Uso do produto, onde ficam funis e retenção.",
@@ -6713,7 +6713,8 @@
       "fileHint": "O arquivo que o Google Cloud baixa quando você cria uma chave JSON. Ele é lido no servidor e guardado criptografado.",
       "keyInfoLabel": "Sobre a conta de serviço",
       "name": "Nome",
-      "nameHint": "Opcional. Para diferenciar esta conta de outras, como uma por cliente."
+      "nameHint": "Opcional. Para diferenciar esta conta de outras, como uma por cliente.",
+      "submit": "Conferir e conectar"
     },
     "change": "Trocar chave",
     "changeTitle": "Trocar a chave",

@@ -2819,3 +2819,26 @@ Frente 61, on the deploys every source already sends.
   Rows are accounts, not single charges, because the parts are given per
   project or key on the account's page; a second place to give them would
   drift from it.
+
+## End to end with real data (2026-12-16)
+
+- **The e2e run starts all three apps.** Playwright starts the panel, the
+  ingest and the worker from the build, so a test can send data the way a site
+  does and read it on the screen. Before, the panel ran alone and every screen
+  in the axe check was empty.
+- **The site is a routed page on `shop.localhost`.** The browser treats a
+  `*.localhost` name as this machine, so with the Local Network Access
+  permission the page may load the ingest on localhost; the script still
+  counts the visit, since it skips only `localhost` itself. The page uses the
+  snippet read off Set up Traffic, so the code people copy is the code tested.
+- **A closed port is the site that is down.** Monitors may reach private
+  addresses in the test, and the worker proves its own network against the
+  panel instead of the internet. The monitor_down wait goes to 0 minutes so
+  the strip shows within the test; the emergency itself opens after three
+  failed checks, as in production.
+- **Screens with data get their own axe pass** (Traffic, Usage, Errors, Logs,
+  Uptime, Incidents, Overview). The first run found the Traffic list rows
+  named "Filter by Page: /pricing" while showing "/pricing 1 50%" (WCAG 2.5.3,
+  label in name): the filter words are now hidden text before the visible
+  text instead of an aria-label. It also logged a missing message on the
+  Search Console connect button, now added.
