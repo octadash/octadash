@@ -2,12 +2,25 @@ import { lookup } from 'node:dns/promises'
 import { isIP } from 'node:net'
 
 const CACHE_MS = 60 * 60 * 1000
+/** How long a monitored host's addresses are reused: pages that show the warning do not wait on DNS each time. */
+const HOST_CACHE_MS = 10 * 60 * 1000
+const HOST_CACHE_MAX = 5000
 let own: { addresses: Set<string>; at: number } | null = null
+const hosts = new Map<string, { addresses: Promise<string[]>; at: number }>()
 
-async function resolveAll(host: string): Promise<string[]> {
+async function lookupAll(host: string): Promise<string[]> {
   if (isIP(host)) return [host]
   const found = await lookup(host, { all: true }).catch(() => [])
   return found.map((entry) => entry.address)
+}
+
+function resolveAll(host: string): Promise<string[]> {
+  const cached = hosts.get(host)
+  if (cached && Date.now() - cached.at < HOST_CACHE_MS) return cached.addresses
+  if (hosts.size >= HOST_CACHE_MAX) hosts.clear()
+  const addresses = lookupAll(host)
+  hosts.set(host, { addresses, at: Date.now() })
+  return addresses
 }
 
 /**
@@ -16,7 +29,7 @@ async function resolveAll(host: string): Promise<string[]> {
  */
 async function ownAddresses(publicUrl: string): Promise<Set<string>> {
   if (own && Date.now() - own.at < CACHE_MS) return own.addresses
-  const addresses = new Set(await resolveAll(new URL(publicUrl).hostname))
+  const addresses = new Set(await lookupAll(new URL(publicUrl).hostname))
   try {
     const res = await fetch('https://api.ipify.org', { signal: AbortSignal.timeout(3_000) })
     const ip = (await res.text()).trim()

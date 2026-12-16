@@ -298,7 +298,8 @@ describe.skipIf(!chUrl)('log queries (needs CLICKHOUSE_URL)', () => {
     const mine = { ...scope, projectIds: [other] }
     expect(await searchLogs(client, mine, all, { limit: 50 })).toHaveLength(6)
     const shown = await searchLogs(client, { ...mine, hideHealthChecks: true }, all, { limit: 50 })
-    expect(shown.map((l) => l.body)).toEqual([
+    // Same timestamp: their order is not defined.
+    expect(shown.map((l) => l.body).sort()).toEqual([
       'GET /health-insurance/plans 200',
       'GET /pinguim 200',
     ])
