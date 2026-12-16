@@ -132,6 +132,14 @@ export interface OctadashInstanceTable {
   watcher_status: ColumnType<WatcherStatus, WatcherStatus | undefined, WatcherStatus>
   watcher_checked_at: ColumnType<Date | null, Date | null | undefined, Date | null>
   watcher_error: ColumnType<string | null, string | null | undefined, string | null>
+  /** The backups the worker makes on its own (see backup-schedule.ts); null when off. */
+  backup_schedule: ColumnType<
+    Record<string, unknown> | null,
+    string | null | undefined,
+    string | null
+  >
+  /** The scheduled moment the last scheduled backup was for. */
+  backup_slot: ColumnType<Date | null, Date | null | undefined, Date | null>
 }
 
 export type IssueStatus = 'unresolved' | 'resolved' | 'ignored'

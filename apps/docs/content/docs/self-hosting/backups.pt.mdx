@@ -1,6 +1,6 @@
 ---
 title: Backups
-description: Um comando faz backup do Postgres, do ClickHouse e dos arquivos; um confere que o backup volta; um restaura.
+description: O worker faz sozinho, todo dia, o backup do Postgres, do ClickHouse e dos arquivos; um comando confere que o backup volta, um restaura.
 ---
 
 `octadash backup` copia tudo que o Octadash guarda para um bucket compatível
@@ -8,7 +8,8 @@ com S3: o banco Postgres (contas, produtos, chaves, regras de alerta), o banco
 ClickHouse (eventos, erros, logs, gráficos) e o armazenamento de arquivos
 (anexos, source maps). `octadash restore` devolve um backup. Os dois rodam da
 imagem do Octadash que você já tem, do mesmo jeito no Docker Compose e no
-Coolify. O CI testa o caminho inteiro a cada mudança: instala o Octadash, põe
+Coolify, e o worker pode fazer o backup sozinho todo dia
+([Todo dia](#todo-dia)). O CI testa o caminho inteiro a cada mudança: instala o Octadash, põe
 dados, faz backup, apaga todos os volumes, restaura e compara.
 
 O Valkey fica de fora: ele só guarda dados em trânsito entre o ingest e o
@@ -30,10 +31,21 @@ Backblaze B2, outro Garage) para sobreviver a isso:
 | `OCTADASH_BACKUP_SECRET_ACCESS_KEY` | `STORAGE_SECRET_ACCESS_KEY` | Chave secreta                                          |
 | `OCTADASH_BACKUP_PREFIX`            | `backups/`                  | Pasta no bucket                                        |
 | `OCTADASH_BACKUP_KEEP`              | `7`                         | Backups mantidos; os mais antigos saem a cada novo     |
+| `OCTADASH_BACKUP_FULL_EVERY_DAYS`   | `7`                         | Dias entre cópias completas do ClickHouse; `0`: sempre completa |
 
 A chave precisa listar, ler, gravar e apagar nesse bucket. O ClickHouse grava
 a parte dele direto no bucket, então o endereço precisa responder também de
 dentro do container do ClickHouse (um endereço S3 público sempre responde).
+
+O worker lê as mesmas variáveis para o backup diário, então coloque-as também
+no worker (no Coolify, a aplicação **octadash-worker**).
+
+O ClickHouse, que é o que mais cresce, é copiado inteiro uma vez por semana. Os
+backups no meio guardam só as partes que mudaram desde essa cópia completa (a
+linha diz `what changed since <id>`). Uma restauração lê o resto da cópia
+completa sozinha, e a cópia completa fica guardada enquanto houver um backup
+que depende dela. `octadash backup --full` faz uma cópia completa agora, e
+`OCTADASH_BACKUP_FULL_EVERY_DAYS=0` faz todo backup ser completo.
 
 Arquivos: quando o bucket de backup é o próprio armazenamento de arquivos, eles
 ficam onde estão. Senão, o bucket guarda uma cópia deles em `backups/files/`,
@@ -55,7 +67,7 @@ Coolify: abra o **worker** (ou o recurso do Octadash), **Terminal**, e rode
 ```
 Backup 2026-12-03T03-00-00Z to https://s3.us-east-1.amazonaws.com/meus-backups/backups/2026-12-03T03-00-00Z/
   Postgres: 4.2 MB
-  ClickHouse: 1.8 GB
+  ClickHouse: 1.8 GB (full copy)
   Files: 1520 (640.3 MB), 38 copied, 0 removed
 Backup 2026-12-03T03-00-00Z done
 ```
@@ -63,9 +75,25 @@ Backup 2026-12-03T03-00-00Z done
 Um backup está completo quando o `manifest.json` dele é gravado, por último. Um
 que parou no meio nunca é restaurado e é apagado pelo backup seguinte.
 
-### Toda noite
+### Todo dia
 
-Com o cron do servidor (3 da manhã):
+**Configurações do Octadash** > **Armazenamento de arquivos** > **Backups** >
+**Fazer backup todo dia** (donos). Escolha o horário, no fuso da organização, e
+se cada backup é conferido logo depois (ligado por padrão). O worker faz o
+backup nesse horário todo dia, Postgres, ClickHouse e arquivos, no bucket
+acima. Um worker que estava fora do ar no horário faz o backup assim que volta;
+com vários workers, só um faz. A ferramenta MCP `set_backup_schedule` faz o
+mesmo.
+
+Quando o backup do dia falha, ou nenhum rodou nas 2 horas depois do horário,
+os donos veem uma faixa vermelha no topo de todas as páginas até um dar certo,
+e o cartão diz o motivo. Um backup feito à mão com `octadash backup` depois do
+horário também conta.
+
+### Com cron no lugar
+
+O agendamento do worker é tudo que a maioria das instalações precisa. Para
+rodar pelo cron do servidor (3 da manhã) no lugar dele:
 
 ```bash
 0 3 * * * cd /opt/octadash && docker compose run --rm -T worker backup --verify >> backup.log 2>&1
@@ -106,9 +134,11 @@ Octadash.
 ## Ver os backups
 
 **Configurações do Octadash** > **Armazenamento de arquivos** > **Backups**
-(donos) mostra cada backup e conferência que esta instalação rodou: quando, o
-resultado, os tamanhos de um backup, o que uma conferência leu de volta e o
-erro de uma que falhou. O status fica vermelho quando o último backup bom tem
+(donos) mostra o agendamento diário (o horário, o próximo backup ou por que o
+último não deu certo) e cada backup e conferência que esta instalação rodou:
+quando, o resultado, os tamanhos de um backup (e se o ClickHouse guarda só o
+que mudou), o que uma conferência leu de volta, o erro de uma que falhou e
+*agendado* nos que o worker fez. O status fica vermelho quando o último backup bom tem
 mais de dois dias, ou a última conferência falhou.
 
 Pela linha de comando:
@@ -118,7 +148,7 @@ docker compose run --rm worker backups
 ```
 
 ```
-2026-12-03T03-00-00Z  Octadash 1.4.0  Postgres 4.2 MB  files 1520
+2026-12-03T03-00-00Z  Octadash 1.4.0  Postgres 4.2 MB  files 1520  on 2026-12-01T03-00-00Z
 2026-12-02T03-00-00Z  Octadash 1.4.0  Postgres 4.1 MB  files 1482
 ```
 

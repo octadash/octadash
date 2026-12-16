@@ -7,6 +7,7 @@ import { diskLeft } from '@/lib/incident-title'
 import { describeFailure } from '@/lib/monitors'
 import { storageState } from '@/lib/storage'
 import { statusCodeOf } from '@/lib/uptime-board'
+import { loadBackups } from './backups'
 import { services } from './context'
 import { readStorageStatus } from './live'
 
@@ -71,14 +72,17 @@ export async function loadStrip(
   /** TV mode shows signals too, on their products' tiles. */
   withSignals = false,
   access: string[] | null = null,
+  /** Owners also hear about install-wide problems only they can fix (backups). */
+  owner = false,
 ): Promise<StripData> {
   const { db } = services()
-  const [open, ended, members, watcher, storage, t, tu, te, locale] = await Promise.all([
+  const [open, ended, members, watcher, storage, backups, t, tu, te, locale] = await Promise.all([
     listOpenIncidents(db, orgId),
     listResolvedSince(db, orgId, new Date(now.getTime() - RESOLVED_SHOW_MS)),
     listMembers(db, orgId),
     canManage ? getWatcher(db) : Promise.resolve(undefined),
     canManage ? readStorageStatus() : Promise.resolve(null),
+    owner ? loadBackups(10, now) : Promise.resolve(null),
     getTranslations('strip'),
     getTranslations('uptime'),
     getTranslations('emergency'),
@@ -219,6 +223,10 @@ export async function loadStrip(
     resolved,
     watcherFailing: watcher?.watcher_status === 'failing' && !!watcher.watcher_url,
     storageFailing: storageState(storage, now.getTime()) === 'failing',
+    backupFailing:
+      backups?.health.state === 'failed' || backups?.health.state === 'late'
+        ? backups.health.state
+        : null,
   }
 }
 
