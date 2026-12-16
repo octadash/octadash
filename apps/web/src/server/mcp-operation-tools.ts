@@ -107,6 +107,7 @@ import { services } from './context'
 import { loadLifecycle } from './lifecycle'
 import { tellLive } from './live'
 import { oneProduct, oneProductInput, product, productsOf, slugOf, type Tool } from './mcp-shared'
+import { loadDataQuality } from './quality'
 import { isOwner } from './session'
 
 /**
@@ -478,6 +479,47 @@ export const OPERATION_TOOLS: Tool[] = [
           last7Days: totals.get(p.id)?.week ?? null,
           candidates: candidates.get(p.id) ?? [],
         })),
+      }
+    },
+  },
+  {
+    name: 'data_quality',
+    needs: [['sources', 'read']],
+    title: 'Data quality',
+    description:
+      'Whether what the products send can be trusted, as the Data quality page shows: what to fix first (findings, most serious first: data waiting inside Octadash, properties that went missing from an event, requests refused, a kind of data that stopped, test data in production, copies, invalid requests, clocks ahead, late events, sources that send nothing); per product, items of each kind in 7 days and the last arrival, delays of the last 24 hours in seconds (from the app and inside Octadash, median and 95th percentile), copies, test data, properties gone and what the ingest left out on purpose in 7 days with the reason; per source, the last data and this month invalid and refused requests. Counts of copies and test data are estimated from a share of the events when a product sends over 2 million a day (sampled below 1). The products_quiet rule (set_alert_rule) opens when several steady products stop sending events at once.',
+    input: z.object({ product }),
+    async run(input, { orgId }) {
+      const { scope } = await productsOf(orgId, input.product as string | undefined)
+      const report = await loadDataQuality(orgId, scope)
+      const slug = new Map(scope.map((p) => [p.id, p.slug]))
+      const sourceName = new Map(report.sources.map((s) => [s.id, s.name]))
+      return {
+        findings: report.findings.map((f) => ({
+          kind: f.kind,
+          severity: f.severity,
+          product: slug.get(f.projectId) ?? null,
+          source: f.sourceId ? (sourceName.get(f.sourceId) ?? null) : null,
+          ...f.values,
+        })),
+        products: report.products.map((p) => ({
+          product: p.slug,
+          coverage: p.coverage,
+          delaySeconds: p.delay,
+          duplicates: p.duplicates,
+          sampled: p.sampled,
+          testData: p.testData,
+          missingProperties: p.missing,
+          leftOut: p.leftOut,
+        })),
+        sources: report.sources.map((s) => ({
+          product: slug.get(s.projectId) ?? null,
+          source: s.name,
+          last: s.last,
+          invalidRequests: report.counts ? s.invalid : null,
+          refused: report.counts ? { overRate: s.overRate, overQuota: s.overQuota } : null,
+        })),
+        month: report.month,
       }
     },
   },

@@ -149,7 +149,8 @@ the assistant sees.
 | `set_browser_address` | Products: write | The product's own address for the page script, against ad blockers ([guide](/send-data/ad-blockers)). Loads the script through it and saves only when it arrives; empty goes back to the ingest's. |
 | `set_area`         | Products: write | Marks an area as not used for a product (it leaves the product's page) or brings it back. |
 | `update_source`    | Sources: write | Renames a source, changes its platform, its rate limit (items a second; null for the install's default, 0 for none) or its rules: `logSample` and `spanSample` (share kept, 0 to 1) and `dropRules` (items left out, counted). |
-| `ingest_usage`     | Sources: read | Items the ingest took in a month and refused with 429 (over a source's rate, over the quota), overall and per source, with each rate limit and the install's default. |
+| `ingest_usage`     | Sources: read | Items the ingest took in a month and refused with 429 (over a source's rate, over the quota), the requests refused as invalid (400 or 413), overall and per source, with each rate limit and the install's default. |
+| `data_quality` | Sources: read | Whether what the products send can be trusted: what to fix first, what each product sends and when it last did, delays, copies, test data, properties gone, what was left out and why, and per source the last data and the invalid and refused requests of the month. |
 | `use_source_for_area` | Sources: write | Makes a source feed one more area (errors, traffic, product usage or logs). |
 | `set_visitor_mode` | Sources: write | How a browser source counts visitors: a new id each day, or the same id kept in the browser. |
 | `delete_source`    | Sources: write and delete | Deletes a source and its keys. |

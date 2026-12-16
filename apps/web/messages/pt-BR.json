@@ -413,7 +413,8 @@
         "security_low": "Problemas novos de segurança baixos",
         "manual": "Aberto à mão: “{name}”",
         "people_inactive": "Pessoas ficando inativas",
-        "login_failures": "Logins falhos"
+        "login_failures": "Logins falhos",
+        "products_quiet": "Produtos pararam juntos"
       },
       "more": "{count, plural, one {Mais # na página do produto} other {Mais # na página do produto}}",
       "deploy": "Deploy de {name} entrou no ar às {at}"
@@ -986,7 +987,11 @@
       "people": "Pelo menos",
       "peopleUnit": "pessoas ficando inativas em 7 dias",
       "failures": "Pelo menos",
-      "failuresUnit": "logins falhos na hora"
+      "failuresUnit": "logins falhos na hora",
+      "products": "Pelo menos",
+      "productsUnit": "produtos",
+      "hours": "Constante em",
+      "hoursUnit": "de 24 horas"
     },
     "allChannels": "Todos os canais",
     "noChannels": "Nenhum canal ainda. Sem canal, a emergência aparece só no painel.",
@@ -1133,6 +1138,11 @@
         "title": "Pico de login falho",
         "body": "Um sinal, sem mensagem: um produto teve muito mais logins falhos na última hora do que o normal.",
         "info": "Contado pelo evento que o seu app manda quando um login falha, escolhido em Segurança › Logins falhos (nada é contado antes de você escolher). Compara a última hora com a média por hora dos 7 dias anteriores: abre com pelo menos o número de falhas definido aqui e esse tanto de vezes o normal. Alguém tentando senhas, ou um login que quebrou. Checado de hora em hora; fecha quando uma hora volta para baixo do limite. Transforme em emergência para receber mensagem."
+      },
+      "products_quiet": {
+        "title": "Produtos pararam juntos",
+        "body": "Um sinal, sem mensagem: vários produtos que mandam eventos o dia inteiro pararam ao mesmo tempo.",
+        "info": "Um produto parado sozinho tem as próprias regras (Evento-chave parou, Serviço ficou em silêncio). Vários juntos apontam para o que eles têm em comum: o ingest do Octadash, a rede até ele, uma chave trocada em todos, uma atualização de SDK. Só contam produtos que mandaram eventos na maioria das horas do dia anterior, então um produto quieto de madrugada fica de fora. Cada um espera os minutos definidos aqui, ou três dos intervalos normais entre eventos dele quando isso for mais. Um sinal para a organização, mostrado no produto que parou primeiro e com o nome de todos; fecha quando menos produtos do que o número definido aqui continuam parados. Transforme em emergência para receber mensagem."
       }
     },
     "legend": "Níveis",
@@ -1538,7 +1548,8 @@
       "money": "Dinheiro",
       "costs": "Custos",
       "security": "Segurança",
-      "manual": "Aberto à mão"
+      "manual": "Aberto à mão",
+      "quality": "Qualidade dos dados"
     },
     "started": "Começou às {time} · {duration}",
     "titles": {
@@ -1568,7 +1579,8 @@
       "security_low": "{product} · {count, plural, one {# problema novo de segurança baixo} other {# problemas novos de segurança baixos}}",
       "manual": "{product} · {name}",
       "people_inactive": "{product} · pessoas ficando inativas",
-      "login_failures": "{product} · logins falhos"
+      "login_failures": "{product} · logins falhos",
+      "products_quiet": "{product} e outros · pararam de mandar eventos"
     },
     "httpStatus": "HTTP {code}",
     "summary": {
@@ -1599,7 +1611,9 @@
       "security": "As checagens diárias acharam {count, plural, one {este problema} other {estes problemas}}. Fecha sozinho quando cada um for corrigido (a próxima checagem vê) ou aceito como risco em Segurança.",
       "manual": "{by} abriu à mão. Só acaba quando alguém encerrar.",
       "peopleInactive": "{count} pessoas ficaram {days} dias sem usar o produto nos últimos 7 dias; o normal é cerca de {expected} por semana.",
-      "loginFailures": "{count} logins falhos na última hora (evento {event}); o normal é cerca de {expected} por hora. Pode ser alguém tentando senhas, ou o login quebrado."
+      "loginFailures": "{count} logins falhos na última hora (evento {event}); o normal é cerca de {expected} por hora. Pode ser alguém tentando senhas, ou o login quebrado.",
+      "productsQuiet": "Estes produtos pararam de mandar eventos ao mesmo tempo: {products}. Vários juntos apontam para o que eles têm em comum: a rede até o ingest, uma chave trocada, uma atualização de SDK, um deploy de todos. Fecha sozinha quando eles voltarem a mandar.",
+      "productsQuietAll": "Todos os produtos que mandam eventos o dia inteiro pararam ao mesmo tempo: {products}. Confira primeiro o ingest do Octadash e a rede até ele. Fecha sozinha quando eles voltarem a mandar."
     },
     "onIt": "{name} está cuidando · desde {time}",
     "nobody": "Ninguém cuidando ainda",
@@ -1717,7 +1731,8 @@
       "security_low": "{product} · problemas novos de segurança baixos resolvidos",
       "manual": "{product} · {name}",
       "people_inactive": "{product} · pessoas ficando inativas",
-      "login_failures": "{product} · logins falhos"
+      "login_failures": "{product} · logins falhos",
+      "products_quiet": "{product} e outros · pararam de mandar eventos"
     },
     "spike": {
       "title": "Issues por trás do pico",
@@ -1776,7 +1791,8 @@
       "security_low": "{product}: {count, plural, one {# problema novo de segurança baixo} other {# problemas novos de segurança baixos}}",
       "manual": "{product}: {name}",
       "people_inactive": "{product}: pessoas ficando inativas",
-      "login_failures": "{product}: pico de login falho"
+      "login_failures": "{product}: pico de login falho",
+      "products_quiet": "{count} produtos pararam de mandar eventos"
     },
     "short": {
       "monitor_down": "{product} fora do ar",
@@ -1805,7 +1821,8 @@
       "security_low": "{product} segurança",
       "manual": "{product} {name}",
       "people_inactive": "{product} pessoas ficando inativas",
-      "login_failures": "{product} logins falhos"
+      "login_failures": "{product} logins falhos",
+      "products_quiet": "{count} produtos sem eventos"
     },
     "detail": {
       "monitor_down": "Monitor “{name}”: {reason}",
@@ -1834,7 +1851,8 @@
       "security_low": "{count, plural, one {# problema baixo} other {# problemas baixos}} achados pelas checagens de segurança",
       "manual": "Aberto por {by}",
       "people_inactive": "{count} em 7 dias, o normal é cerca de {expected}",
-      "login_failures": "{count} na última hora, cerca de {expected} no normal"
+      "login_failures": "{count} na última hora, cerca de {expected} no normal",
+      "products_quiet": "Começou por {product}, ao mesmo tempo"
     },
     "detailNoReason": {
       "monitor_down": "Monitor “{name}” não responde",
@@ -1863,7 +1881,8 @@
       "security_low": "{count, plural, one {# problema baixo} other {# problemas baixos}} achados pelas checagens de segurança",
       "manual": "Aberto por {by}",
       "people_inactive": "{count} em 7 dias, o normal é cerca de {expected}",
-      "login_failures": "{count} na última hora, cerca de {expected} no normal"
+      "login_failures": "{count} na última hora, cerca de {expected} no normal",
+      "products_quiet": "Começou por {product}, ao mesmo tempo"
     },
     "kind": {
       "monitor_down": "Fora do ar",
@@ -1892,7 +1911,8 @@
       "security_low": "Segurança, baixo",
       "manual": "Aberto à mão",
       "people_inactive": "Pessoas ficando inativas",
-      "login_failures": "Logins falhos"
+      "login_failures": "Logins falhos",
+      "products_quiet": "Produtos pararam juntos"
     },
     "count": "{count, plural, one {# emergência} other {# emergências}}",
     "countProducts": "{count} emergências em {products} produtos",
@@ -1966,7 +1986,8 @@
     "deployErrorsBack": "{product}: erros voltaram ao normal depois do deploy de {name}",
     "securityHandled": "{product}: problemas de segurança resolvidos",
     "inactiveBack": "As pessoas ficando inativas voltaram ao normal em {product}",
-    "loginsBack": "Os logins falhos voltaram ao normal em {product}"
+    "loginsBack": "Os logins falhos voltaram ao normal em {product}",
+    "quietBack": "Os produtos voltaram a mandar eventos"
   },
   "traffic": {
     "title": "Tráfego",
@@ -7784,5 +7805,132 @@
     "added": "Nota adicionada.",
     "checkFields": "Escreva a nota e escolha quando.",
     "everyProductDenied": "Uma nota para todos os produtos precisa de acesso a todos os produtos."
+  },
+  "quality": {
+    "title": "Qualidade dos dados",
+    "intro": "Se dá para confiar no que os seus produtos mandam: o que cada um manda e quando mandou por último, com quanto atraso chega, cópias, dado de teste em produção, propriedades que sumiram e o que ficou de fora de propósito.",
+    "about": "Sobre {name}",
+    "product": "Produto",
+    "underSecond": "menos de 1 s",
+    "noSources": {
+      "title": "Nenhuma fonte ainda",
+      "body": "A qualidade dos dados lê o que as fontes de um produto mandam. Adicione uma fonte (o script da página, um SDK, OpenTelemetry) e volte quando os dados chegarem.",
+      "action": "Adicionar fonte"
+    },
+    "severity": {
+      "high": "Alta",
+      "medium": "Média",
+      "low": "Baixa"
+    },
+    "kinds": {
+      "pageview": "Visualizações",
+      "event": "Eventos",
+      "error": "Erros",
+      "log": "Logs",
+      "span": "Traces"
+    },
+    "where": {
+      "host": "endereço",
+      "environment": "ambiente"
+    },
+    "fix": {
+      "title": "O que corrigir",
+      "body": "O que os números abaixo apontam, do mais grave para o menos.",
+      "none": "Nada para corrigir: cada produto manda o que mandava, no tempo certo, sem cópias nem dado de teste.",
+      "noCounts": "As contagens do ingest (pedidos inválidos e recusados) não responderam agora; o resto está em dia."
+    },
+    "findings": {
+      "slow_queue": {
+        "title": "Os dados esperam {seconds} s dentro do Octadash antes de serem gravados",
+        "fix": "O worker está atrás do ingest. Veja os logs e a CPU do worker, ou rode mais um worker (Instalação própria, Dimensionamento)."
+      },
+      "missing_property": {
+        "title": "{property} sumiu de {event}",
+        "fix": "Estava em {before}% desses eventos no dia anterior e está em {now}% nas últimas 24 horas. Um deploy pode ter trocado o nome ou tirado: gráficos, funis e segmentos que leem essa propriedade ficam zerados."
+      },
+      "refused": {
+        "title": "{source}: pedidos recusados neste mês ({overRate} acima do ritmo, {overQuota} acima da cota)",
+        "fix": "Os SDKs esperam e mandam de novo, mas uma recusa longa pode perder dados. Aumente o ritmo da fonte ou a cota em Configurações, Uso e limites, ou crie uma regra para descartar o que não precisa."
+      },
+      "kind_stopped": {
+        "title": "{what} parou de chegar {since}",
+        "fix": "Este produto mandou isso nos últimos 30 dias e nada nas últimas 24 horas. Confira o código que manda, a chave e se um deploy tirou isso."
+      },
+      "test_data": {
+        "title": "Dado de teste em produção: {where} {value} ({items} em 7 dias)",
+        "fix": "Alguém manda de uma máquina de desenvolvimento ou de um ambiente de teste com a chave de produção. Dê aos testes uma fonte própria, ou deixe a chave fora dos builds locais."
+      },
+      "duplicates": {
+        "title": "{items} cópias de eventos nas últimas 24 horas ({percent}%)",
+        "fix": "O mesmo id de evento chegou mais de uma vez: um SDK tentando de novo depois de um timeout, ou o mesmo evento mandado pelo app e pelo servidor. Contagens e funis contam cada cópia."
+      },
+      "invalid": {
+        "title": "{source}: {requests} pedidos recusados como inválidos neste mês",
+        "fix": "O ingest respondeu 400 ou 413 (um corpo que não deu para ler, ou grande demais). Veja a resposta que ele dá ao app: ela diz o que está errado."
+      },
+      "clock_ahead": {
+        "title": "{items} eventos com data no futuro",
+        "fix": "Alguns aparelhos estão com o relógio adiantado. O Octadash guarda a hora que eles dizem, então esses eventos caem mais tarde nos gráficos."
+      },
+      "late": {
+        "title": "{items} eventos chegaram com mais de uma hora de atraso ({percent}%)",
+        "fix": "Normalmente um app que ficou sem internet e mandou a fila depois. Os gráficos das últimas horas se completam quando eles chegam."
+      },
+      "never_sent": {
+        "title": "{source}: nada nos últimos 30 dias",
+        "fix": "A fonte existe, mas não manda nada. Instale o código dela (Configurações do produto, Fontes) ou apague."
+      }
+    },
+    "coverage": {
+      "title": "O que cada produto manda",
+      "body": "Itens de cada tipo nos últimos 7 dias, e quando chegou o último.",
+      "info": "Visualizações de página e de tela contam como visualizações; qualquer outro evento como eventos. Erros, linhas de log e spans vêm do SDK de erros e do OpenTelemetry. Um tipo que nunca chegou mostra um traço: a área que lê esse tipo fica vazia.",
+      "never": "—"
+    },
+    "delays": {
+      "title": "Atrasos e cópias",
+      "body": "Eventos das últimas 24 horas: com quanto atraso chegam, quanto esperam dentro do Octadash e as cópias.",
+      "info": "Do app: o tempo entre quando o evento aconteceu (a hora que o SDK diz) e quando o ingest recebeu; um celular sem internet deixa esse tempo longo. Dentro do Octadash: o tempo entre o ingest receber e o worker gravar; passou de um minuto, o worker está atrasado. Atrasados: chegaram mais de uma hora depois de acontecer. Adiantados: com data mais de 5 minutos depois da chegada (relógio adiantado). Cópias: o mesmo id de evento mais de uma vez.",
+      "events": "Eventos",
+      "sent": "Do app",
+      "queue": "Dentro do Octadash",
+      "late": "Atrasados",
+      "ahead": "Adiantados",
+      "duplicates": "Cópias",
+      "pair": "{median} · 95%: {p95}",
+      "estimated": "(estimado)"
+    },
+    "sources": {
+      "title": "Fontes",
+      "body": "Último dado de cada fonte, e o que o ingest recusou em {month} (UTC).",
+      "info": "Inválidos: pedidos que o ingest recusou com 400 ou 413 e cuja chave deu para ler. Recusados: itens acima do ritmo da fonte ou da cota mensal da organização; os SDKs mandam de novo depois.",
+      "source": "Fonte",
+      "last": "Último dado",
+      "nothing": "Nada em 30 dias",
+      "invalid": "Inválidos",
+      "refused": "Recusados"
+    },
+    "leftOut": {
+      "title": "Deixado de fora de propósito",
+      "body": "O que o ingest recebeu e não guardou nos últimos 7 dias, e por quê. Nada fica de fora em silêncio.",
+      "info": "Cada motivo é uma regra do Octadash ou uma que você definiu (amostragem e regras de descarte de uma fonte, uma área marcada como não usada). Dado pessoal é mascarado, não contado aqui.",
+      "none": "Nada deixado de fora nos últimos 7 dias.",
+      "what": "O quê",
+      "reason": "Por quê",
+      "items": "Itens"
+    },
+    "reasons": {
+      "personal_data": "Dado pessoal, mascarado",
+      "dismissed_area": "Área marcada como não usada",
+      "too_large": "Acima de 1 MB sem armazenamento de arquivos",
+      "storage_unavailable": "O armazenamento de arquivos não respondeu",
+      "storage_limit": "Armazenamento de arquivos acima do limite",
+      "too_many_in_request": "Demais em um pedido só",
+      "heartbeat_output_head": "Começo de uma saída longa de job",
+      "probe_unknown_monitor": "Checagem de um monitor apagado",
+      "sampled": "Amostragem da fonte",
+      "drop_rule": "Regra de descarte da fonte",
+      "invalid_span_id": "Span sem id válido"
+    }
   }
 }

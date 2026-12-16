@@ -118,6 +118,16 @@ export const RULE_DEFAULTS = {
    */
   login_failures: { level: 'signal', params: { times: 5, failures: 20 } },
   /**
+   * A signal, not an emergency: `products` or more products that send events
+   * steadily (in at least `hours` of the 24 hours before) stopped at the same
+   * time, each for `silence` minutes or three of its usual gaps, whichever is
+   * longer. Several at once points to a cause they share (the ingest, the
+   * network, a key, a shared SDK), not to each product. One per organization,
+   * shown on the product that stopped first and naming all of them. Ends when
+   * fewer than `products` are still quiet.
+   */
+  products_quiet: { level: 'signal', params: { products: 2, hours: 20, silence: 30 } },
+  /**
    * A saved Logs search with Alert on matched a line in a product. Ends after
    * `silence` minutes without a match. Each product gets its own emergency.
    */
@@ -674,6 +684,17 @@ export async function existingProducts(db: Db, projectIds: string[]) {
     .where('id', 'in', [...new Set(projectIds)])
     .execute()
   return new Set(rows.map((r) => `${r.org_id}|${r.id}`))
+}
+
+/** The names of these products, by id; a product deleted since is left out. */
+export async function productNames(db: Db, projectIds: string[]) {
+  if (projectIds.length === 0) return new Map<string, string>()
+  const rows = await db
+    .selectFrom('project')
+    .select(['id', 'name'])
+    .where('id', 'in', [...new Set(projectIds)])
+    .execute()
+  return new Map(rows.map((r) => [r.id, r.name]))
 }
 
 /** Open incidents of a kind across every organization, for the jobs that resolve them. */

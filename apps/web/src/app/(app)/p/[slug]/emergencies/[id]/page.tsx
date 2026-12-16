@@ -51,6 +51,7 @@ const AREA_OF: Record<Kind | 'other', string> = {
   pageviews_dropped: 'traffic',
   people_inactive: 'usage',
   login_failures: 'security',
+  products_quiet: 'quality',
   security_critical: 'security',
   security_high: 'security',
   security_medium: 'security',
@@ -348,22 +349,40 @@ export default async function EmergencyPage({
                                               event:
                                                 typeof data.event === 'string' ? data.event : '',
                                             })
-                                          : kind.startsWith('security_')
-                                            ? t('summary.security', {
-                                                count: securityFindings.length,
-                                              })
-                                            : kind === 'manual'
-                                              ? [
-                                                  typeof data.description === 'string'
-                                                    ? data.description
-                                                    : '',
-                                                  t('summary.manual', {
-                                                    by: typeof data.by === 'string' ? data.by : '?',
-                                                  }),
-                                                ]
-                                                  .filter(Boolean)
-                                                  .join(' ')
-                                              : t('summary.other')
+                                          : kind === 'products_quiet'
+                                            ? t(
+                                                data.all === true
+                                                  ? 'summary.productsQuietAll'
+                                                  : 'summary.productsQuiet',
+                                                {
+                                                  products: (Array.isArray(data.products)
+                                                    ? (data.products as { name?: unknown }[])
+                                                    : []
+                                                  )
+                                                    .map((p) =>
+                                                      typeof p.name === 'string' ? p.name : '',
+                                                    )
+                                                    .filter(Boolean)
+                                                    .join(', '),
+                                                },
+                                              )
+                                            : kind.startsWith('security_')
+                                              ? t('summary.security', {
+                                                  count: securityFindings.length,
+                                                })
+                                              : kind === 'manual'
+                                                ? [
+                                                    typeof data.description === 'string'
+                                                      ? data.description
+                                                      : '',
+                                                    t('summary.manual', {
+                                                      by:
+                                                        typeof data.by === 'string' ? data.by : '?',
+                                                    }),
+                                                  ]
+                                                    .filter(Boolean)
+                                                    .join(' ')
+                                                : t('summary.other')
 
   return (
     <div className="flex flex-col gap-6">

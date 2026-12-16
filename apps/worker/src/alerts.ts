@@ -17,9 +17,11 @@ import {
   type Db,
   deployAt,
   domainProofsDue,
+  type EventRhythm,
   errorRates,
   errorTotals,
   eventAlertValues,
+  eventRhythms,
   existingProducts,
   FEWER_THAN_SEEN_DAYS,
   freeTierState,
@@ -72,6 +74,7 @@ import {
   personTargets,
   priceUsage,
   productCodeRepos,
+  productNames,
   productsDueForSecurity,
   productsWithEvent,
   recentErrorProducts,
@@ -140,6 +143,7 @@ import {
 } from './dependencies'
 import { escalate } from './oncall'
 import { personTopicOf, planPersonal, sendToPerson } from './person-alerts'
+import { findQuiet, stillQuiet } from './quiet'
 import {
   type CheckRun,
   emailFindings,
@@ -193,6 +197,8 @@ export const ALERT_QUEUES = {
   inactive: 'alerts-inactive',
   /** Failed logins, every hour: the last hour against the week before. */
   logins: 'alerts-logins',
+  /** Several products stopped sending events together, every 5 minutes. */
+  quiet: 'alerts-quiet',
   /** Security checks, every 10 minutes for the products due (once a day each). */
   security: 'alerts-security',
 } as const
@@ -370,6 +376,8 @@ export interface AlertsDeps {
   diagnose?: (transition: Transition) => Promise<Record<string, unknown> | null>
   /** When each service last sent; without it the "service went quiet" check does nothing. */
   servicesHeard?: ServicesHeardStore
+  /** When each product last sent an event; without it "Products stopped together" does nothing. */
+  eventsHeard?: ServicesHeardStore
   /** DNS and the registries, for the security checks; without it they do not run. */
   security?: {
     resolver: TxtResolver & CnameResolver
@@ -1492,6 +1500,93 @@ export function createAlerts(deps: AlertsDeps) {
     }
   }
 
+  let rhythmCache: { at: number; rows: EventRhythm[] } | null = null
+
+  /**
+   * Opens "Products stopped together" when `products` or more steady products
+   * of an organization are quiet at once (see quiet.ts): one signal for the
+   * organization, on the product that stopped first, naming all of them. It
+   * closes when fewer than `products` of those it named are still quiet. The
+   * rhythm of the day before comes from ClickHouse once an hour.
+   */
+  async function checkQuietProducts() {
+    const store = deps.eventsHeard
+    if (!store) return
+    const at = now()
+    const [heard, open] = await Promise.all([
+      store.list(),
+      deps.db
+        .selectFrom('incident')
+        .select(['dedupe_key', 'org_id', 'project_id', 'started_at', 'data'])
+        .where('kind', '=', 'products_quiet')
+        .where('resolved_at', 'is', null)
+        .execute(),
+    ])
+    if (!rhythmCache || at.getTime() - rhythmCache.at > 3_600_000) {
+      rhythmCache = { at: at.getTime(), rows: await eventRhythms(deps.clickhouse, at) }
+    }
+    const products = await existingProducts(
+      deps.db,
+      rhythmCache.rows.map((r) => r.projectId),
+    )
+    const rhythms = rhythmCache.rows.filter((r) => products.has(`${r.orgId}|${r.projectId}`))
+    const firstOf = new Map<string, string>()
+    for (const r of rhythms) if (!firstOf.has(r.orgId)) firstOf.set(r.orgId, r.projectId)
+    const rules = new Map<string, Awaited<ReturnType<typeof ruleFor>>>()
+    for (const [orgId, projectId] of firstOf) {
+      rules.set(orgId, await ruleFor(deps.db, orgId, projectId, 'products_quiet'))
+    }
+    const keyOf = (orgId: string) => `quality:${orgId}:products:quiet`
+    const changed = new Set<string>()
+    const openOrgs = new Set<string>()
+    for (const row of open) {
+      openOrgs.add(row.org_id)
+      const rule = rules.get(row.org_id)
+      const data = (typeof row.data === 'string' ? JSON.parse(row.data) : row.data) as {
+        products?: { id: string }[]
+      }
+      const listed = (data.products ?? []).map((p) => p.id)
+      const least = rule?.params.products ?? 2
+      if (rule?.level === 'off' || stillQuiet(listed, heard, new Date(row.started_at)) < least) {
+        if (await resolveIncident(deps.db, row.dedupe_key, at)) changed.add(row.org_id)
+      }
+    }
+    const found = findQuiet(heard, rhythms, (orgId) => rules.get(orgId)?.params ?? {}, at)
+    for (const org of found) {
+      const rule = rules.get(org.orgId)
+      if (!rule || rule.level === 'off' || openOrgs.has(org.orgId)) continue
+      const first = org.quiet[0]
+      if (!first || org.quiet.length < (rule.params.products ?? 2)) continue
+      const names = await productNames(
+        deps.db,
+        org.quiet.map((q) => q.projectId),
+      )
+      const opened = await openIncident(deps.db, {
+        orgId: org.orgId,
+        projectId: first.projectId,
+        kind: 'products_quiet',
+        dedupeKey: keyOf(org.orgId),
+        data: {
+          products: org.quiet.map((q) => ({
+            id: q.projectId,
+            name: names.get(q.projectId) ?? '',
+            last: q.last.toISOString(),
+          })),
+          count: org.quiet.length,
+          steady: org.steady,
+          all: org.quiet.length === org.steady,
+        },
+        at,
+      })
+      if (opened) changed.add(org.orgId)
+    }
+    await store.forget(new Date(at.getTime() - 2 * 86_400_000))
+    if (changed.size > 0) {
+      await wake()
+      await tell(changed, 'incidents')
+    }
+  }
+
   /**
    * Event alert: each enabled alert counts (or sums) its filtered event in
    * each product it watches over its window, from when it was turned on. A
@@ -2255,6 +2350,7 @@ export function createAlerts(deps: AlertsDeps) {
     checkPageviews,
     checkInactive,
     checkLogins,
+    checkQuietProducts,
   }
 }
 
@@ -2329,6 +2425,13 @@ export async function registerAlertJobs(boss: PgBoss, alerts: Alerts, log: Logge
   await boss.schedule(ALERT_QUEUES.logins, '7 * * * *')
   await boss.work(ALERT_QUEUES.logins, async () => {
     await alerts.checkLogins().catch((err) => log.warn({ err }, 'failed logins check failed'))
+  })
+  await boss.createQueue(ALERT_QUEUES.quiet)
+  await boss.schedule(ALERT_QUEUES.quiet, '*/5 * * * *')
+  await boss.work(ALERT_QUEUES.quiet, async () => {
+    await alerts
+      .checkQuietProducts()
+      .catch((err) => log.warn({ err }, 'products stopped together check failed'))
   })
   await boss.createQueue(ALERT_QUEUES.inactive)
   await boss.schedule(ALERT_QUEUES.inactive, '23 6 * * *')

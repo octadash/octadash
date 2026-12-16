@@ -95,6 +95,7 @@ const KIND_ICON: Record<StripKind, typeof ActivityIcon> = {
   pageviews_dropped: GlobeIcon,
   people_inactive: UserIcon,
   login_failures: ShieldAlertIcon,
+  products_quiet: UnplugIcon,
   security_critical: ShieldAlertIcon,
   security_high: ShieldAlertIcon,
   security_medium: ShieldAlertIcon,

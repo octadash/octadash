@@ -413,7 +413,8 @@
         "security_low": "New low security problems",
         "manual": "Opened by hand: “{name}”",
         "people_inactive": "People going inactive",
-        "login_failures": "Failed logins"
+        "login_failures": "Failed logins",
+        "products_quiet": "Products stopped together"
       },
       "more": "{count, plural, one {# more on the product page} other {# more on the product page}}",
       "deploy": "Deploy of {name} went live at {at}"
@@ -986,7 +987,11 @@
       "people": "At least",
       "peopleUnit": "people going inactive in 7 days",
       "failures": "At least",
-      "failuresUnit": "failed logins in the hour"
+      "failuresUnit": "failed logins in the hour",
+      "products": "At least",
+      "productsUnit": "products",
+      "hours": "Steady in",
+      "hoursUnit": "of 24 hours"
     },
     "allChannels": "All channels",
     "noChannels": "No channels yet. Without one, the emergency shows only in the panel.",
@@ -1133,6 +1138,11 @@
         "title": "Spike of failed logins",
         "body": "A signal, no message: a product had many more failed logins in the last hour than usual.",
         "info": "Counted by the event your app sends when a login fails, picked under Security › Failed logins (nothing is counted until you pick it). Compares the last hour with the hourly average of the 7 days before: it opens with at least the number of failures set here and that many times the normal. Someone trying passwords, or a login that broke. Checked every hour; it closes when an hour falls back under. Turn it into an emergency to get a message."
+      },
+      "products_quiet": {
+        "title": "Products stopped together",
+        "body": "A signal, with no message: several products that send events all day stopped at the same time.",
+        "info": "One product going quiet has its own rules (Key event stopped, Service went quiet). Several at once points to what they share: the Octadash ingest, the network to it, a key rotated everywhere, an SDK update. Only products that sent events in most hours of the day before count, so a product quiet at night is left out. Each one waits the minutes set here, or three of its usual gaps between events when that is longer. One signal for the organization, shown on the product that stopped first and naming all of them; it closes when fewer than the number of products set here are still quiet. Make it an emergency to get a message."
       }
     },
     "legend": "Levels",
@@ -1538,7 +1548,8 @@
       "money": "Money",
       "costs": "Costs",
       "security": "Security",
-      "manual": "Opened by hand"
+      "manual": "Opened by hand",
+      "quality": "Data quality"
     },
     "started": "Started {time} · {duration}",
     "titles": {
@@ -1568,7 +1579,8 @@
       "security_low": "{product} · {count, plural, one {# new low security problem} other {# new low security problems}}",
       "manual": "{product} · {name}",
       "people_inactive": "{product} · people going inactive",
-      "login_failures": "{product} · failed logins"
+      "login_failures": "{product} · failed logins",
+      "products_quiet": "{product} and others · stopped sending events"
     },
     "httpStatus": "HTTP {code}",
     "summary": {
@@ -1599,7 +1611,9 @@
       "security": "The daily checks found {count, plural, one {this problem} other {these problems}}. It closes on its own when each one is fixed (the next check sees it) or accepted as a risk in Security.",
       "manual": "{by} opened it by hand. It only ends when someone closes it.",
       "peopleInactive": "{count} people went {days} days without using the product in the last 7 days; about {expected} a week is usual.",
-      "loginFailures": "{count} failed logins in the last hour (event {event}); about {expected} an hour is usual. Someone may be trying passwords, or the login may be broken."
+      "loginFailures": "{count} failed logins in the last hour (event {event}); about {expected} an hour is usual. Someone may be trying passwords, or the login may be broken.",
+      "productsQuiet": "These products stopped sending events at the same time: {products}. Several at once points to what they share: the network to the ingest, a key rotated, an SDK update, a deploy of all of them. Closes by itself when they send again.",
+      "productsQuietAll": "Every product that sends steadily stopped at the same time: {products}. Check the Octadash ingest and the network to it first. Closes by itself when they send again."
     },
     "onIt": "{name} is on it · since {time}",
     "nobody": "Nobody on it yet",
@@ -1717,7 +1731,8 @@
       "security_low": "{product} · new low security problems handled",
       "manual": "{product} · {name}",
       "people_inactive": "{product} · people going inactive",
-      "login_failures": "{product} · failed logins"
+      "login_failures": "{product} · failed logins",
+      "products_quiet": "{product} and others · stopped sending events"
     },
     "spike": {
       "title": "Issues behind the spike",
@@ -1776,7 +1791,8 @@
       "security_low": "{product}: {count, plural, one {# new low security problem} other {# new low security problems}}",
       "manual": "{product}: {name}",
       "people_inactive": "{product}: people going inactive",
-      "login_failures": "{product}: spike of failed logins"
+      "login_failures": "{product}: spike of failed logins",
+      "products_quiet": "{count} products stopped sending events"
     },
     "short": {
       "monitor_down": "{product} down",
@@ -1805,7 +1821,8 @@
       "security_low": "{product} security",
       "manual": "{product} {name}",
       "people_inactive": "{product} people going inactive",
-      "login_failures": "{product} failed logins"
+      "login_failures": "{product} failed logins",
+      "products_quiet": "{count} products quiet"
     },
     "detail": {
       "monitor_down": "Monitor “{name}”: {reason}",
@@ -1834,7 +1851,8 @@
       "security_low": "{count, plural, one {# low problem} other {# low problems}} found by the security checks",
       "manual": "Opened by {by}",
       "people_inactive": "{count} in 7 days, about {expected} usual",
-      "login_failures": "{count} in the last hour, about {expected} usual"
+      "login_failures": "{count} in the last hour, about {expected} usual",
+      "products_quiet": "Starting with {product}, at the same time"
     },
     "detailNoReason": {
       "monitor_down": "Monitor “{name}” is not answering",
@@ -1863,7 +1881,8 @@
       "security_low": "{count, plural, one {# low problem} other {# low problems}} found by the security checks",
       "manual": "Opened by {by}",
       "people_inactive": "{count} in 7 days, about {expected} usual",
-      "login_failures": "{count} in the last hour, about {expected} usual"
+      "login_failures": "{count} in the last hour, about {expected} usual",
+      "products_quiet": "Starting with {product}, at the same time"
     },
     "kind": {
       "monitor_down": "Down",
@@ -1892,7 +1911,8 @@
       "security_low": "Security, low",
       "manual": "Opened by hand",
       "people_inactive": "People going inactive",
-      "login_failures": "Failed logins"
+      "login_failures": "Failed logins",
+      "products_quiet": "Products stopped together"
     },
     "count": "{count, plural, one {# emergency} other {# emergencies}}",
     "countProducts": "{count} emergencies on {products} products",
@@ -1966,7 +1986,8 @@
     "deployErrorsBack": "{product}: errors back to normal after the deploy of {name}",
     "securityHandled": "{product}: security problems handled",
     "inactiveBack": "People going inactive are back to usual on {product}",
-    "loginsBack": "Failed logins are back to usual on {product}"
+    "loginsBack": "Failed logins are back to usual on {product}",
+    "quietBack": "Products are sending events again"
   },
   "traffic": {
     "title": "Traffic",
@@ -7784,5 +7805,132 @@
     "added": "Note added.",
     "checkFields": "Write the note and pick when.",
     "everyProductDenied": "A note for every product needs access to every product."
+  },
+  "quality": {
+    "title": "Data quality",
+    "intro": "Whether what your products send can be trusted: what each one sends and when it last did, how late it arrives, copies, test data in production, properties that went missing, and what was left out on purpose.",
+    "about": "About {name}",
+    "product": "Product",
+    "underSecond": "under 1 s",
+    "noSources": {
+      "title": "No source yet",
+      "body": "Data quality reads what the sources of a product send. Add a source (the page script, an SDK, OpenTelemetry) and come back once data arrives.",
+      "action": "Add a source"
+    },
+    "severity": {
+      "high": "High",
+      "medium": "Medium",
+      "low": "Low"
+    },
+    "kinds": {
+      "pageview": "Page views",
+      "event": "Events",
+      "error": "Errors",
+      "log": "Logs",
+      "span": "Traces"
+    },
+    "where": {
+      "host": "host",
+      "environment": "environment"
+    },
+    "fix": {
+      "title": "What to fix",
+      "body": "What the numbers below point to, the most serious first.",
+      "none": "Nothing to fix: every product sends what it used to, on time, with no copies or test data.",
+      "noCounts": "The ingest counts (invalid and refused requests) did not answer now; the rest is up to date."
+    },
+    "findings": {
+      "slow_queue": {
+        "title": "Data waits {seconds} s inside Octadash before it is written",
+        "fix": "The worker is behind the ingest. Check the worker logs and its CPU, or run one more worker (Self-hosting, Sizing)."
+      },
+      "missing_property": {
+        "title": "{property} went missing from {event}",
+        "fix": "It was on {before}% of these events the day before and is on {now}% in the last 24 hours. A deploy may have renamed or dropped it: charts, funnels and segments that read it go flat."
+      },
+      "refused": {
+        "title": "{source}: requests refused this month ({overRate} over its rate, {overQuota} over the quota)",
+        "fix": "SDKs wait and send again, but a long refusal can lose data. Raise the rate of the source or the quota in Settings, Usage and limits, or add a drop rule for what you do not need."
+      },
+      "kind_stopped": {
+        "title": "{what} stopped arriving {since}",
+        "fix": "This product sent it in the last 30 days and nothing in the last 24 hours. Check the code that sends it, its key, and whether a deploy removed it."
+      },
+      "test_data": {
+        "title": "Test data in production: {where} {value} ({items} in 7 days)",
+        "fix": "Someone sends from a developer machine or a test environment with the production key. Give tests a source of their own, or leave the key out of local builds."
+      },
+      "duplicates": {
+        "title": "{items} copies of events in the last 24 hours ({percent}%)",
+        "fix": "The same event id arrived more than once: an SDK retrying after a timeout, or the same event sent from the app and the server. Counts and funnels count each copy."
+      },
+      "invalid": {
+        "title": "{source}: {requests} requests refused as invalid this month",
+        "fix": "The ingest answered 400 or 413 (a body it could not read, or too large). Look at the answer it gives the app: it says what is wrong."
+      },
+      "clock_ahead": {
+        "title": "{items} events dated in the future",
+        "fix": "Some devices have their clock ahead. Octadash keeps the time they say, so these events land later on the charts."
+      },
+      "late": {
+        "title": "{items} events arrived more than an hour late ({percent}%)",
+        "fix": "Usually an app that was offline and sent its queue later. Charts of the last hours fill in when they arrive."
+      },
+      "never_sent": {
+        "title": "{source}: nothing in the last 30 days",
+        "fix": "The source exists but sends nothing. Install its code (Settings of the product, Sources) or delete it."
+      }
+    },
+    "coverage": {
+      "title": "What each product sends",
+      "body": "Items of each kind in the last 7 days, and when the last one arrived.",
+      "info": "Page views and screens count as page views; every other event as events. Errors, log lines and spans come from the error SDK and OpenTelemetry. A kind never sent shows a dash: the area that reads it stays empty.",
+      "never": "—"
+    },
+    "delays": {
+      "title": "Delays and copies",
+      "body": "Events of the last 24 hours: how late they arrive, how long they wait inside Octadash, and copies.",
+      "info": "From the app: time between when the event happened (the time the SDK says) and when the ingest got it; a phone offline makes it long. Inside Octadash: time between the ingest getting it and the worker writing it; past a minute, the worker is behind. Late: arrived more than an hour after it happened. Ahead: dated more than 5 minutes after it arrived (a clock ahead). Copies: the same event id more than once.",
+      "events": "Events",
+      "sent": "From the app",
+      "queue": "Inside Octadash",
+      "late": "Late",
+      "ahead": "Ahead",
+      "duplicates": "Copies",
+      "pair": "{median} · 95%: {p95}",
+      "estimated": "(estimated)"
+    },
+    "sources": {
+      "title": "Sources",
+      "body": "Last data of each source, and what the ingest refused in {month} (UTC).",
+      "info": "Invalid: requests the ingest refused with 400 or 413 whose key it could read. Refused: items over the rate of the source or the monthly quota of the organization; SDKs send them again later.",
+      "source": "Source",
+      "last": "Last data",
+      "nothing": "Nothing in 30 days",
+      "invalid": "Invalid",
+      "refused": "Refused"
+    },
+    "leftOut": {
+      "title": "Left out on purpose",
+      "body": "What the ingest received and did not store in the last 7 days, and why. Nothing is left out silently.",
+      "info": "Each reason is a rule of Octadash or one you set (sampling and drop rules of a source, an area marked unused). Personal data is masked, not counted here.",
+      "none": "Nothing left out in the last 7 days.",
+      "what": "What",
+      "reason": "Why",
+      "items": "Items"
+    },
+    "reasons": {
+      "personal_data": "Personal data, masked",
+      "dismissed_area": "Area marked as not used",
+      "too_large": "Over 1 MB with no file storage",
+      "storage_unavailable": "File storage did not answer",
+      "storage_limit": "File storage over its limit",
+      "too_many_in_request": "Too many in one request",
+      "heartbeat_output_head": "Start of a long job output",
+      "probe_unknown_monitor": "Check of a monitor deleted",
+      "sampled": "Sampling of the source",
+      "drop_rule": "Drop rule of the source",
+      "invalid_span_id": "Span without a valid id"
+    }
   }
 }

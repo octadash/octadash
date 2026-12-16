@@ -2155,3 +2155,27 @@ in Slack, Discord and Telegram messages.
   panel offers names that look like one, never picks. The signal compares the
   last hour with the hourly normal of the week (a quiet week counts one an
   hour) and needs 20 failures and 5 times normal by default.
+
+## Data quality, a new area (2026-12-16)
+
+- **A menu item after Logs, not an area a product turns on**: it reads every
+  kind of data, like Security reads the monitors. Every product, a group or one.
+- **Findings first, numbers after**: what to fix (most serious first), then
+  what each product sends, delays and copies, sources, and what was left out
+  with its reason (the `dropped:` rows of `received`). Errors going quiet never
+  counts as a problem.
+- **Cost bounded at any size**: copies, test data and missing properties read
+  a share of a busy product's events chosen by `cityHash64(uuid)`, so about 2
+  million rows a day per product at most; a copy keeps its id and lands in the
+  same share, so the estimate of copies holds. Missing properties compare only
+  the day before with the last 24 hours, on the 30 busiest events.
+- **Invalid requests counted per source** in the Valkey ingest counts
+  (`invalid`), only when the key could be read (header or body); a body too
+  broken to read has no key and counts nowhere. Requests, not items.
+- **"Products stopped together" is one signal per organization**, attached to
+  the product that stopped first and naming all of them (an incident needs a
+  product). Only steady products count (events in 20 of the 24 hours before),
+  each quiet after 30 minutes or three of its usual gaps. Arrivals come from
+  the worker as it writes events (Valkey, like services heard), so the check
+  every 5 minutes reads no events; the rhythm comes from ClickHouse once an
+  hour. When every steady product stopped, the text points to the ingest.

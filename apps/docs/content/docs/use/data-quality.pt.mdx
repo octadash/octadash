@@ -1,0 +1,82 @@
+---
+title: Qualidade dos dados
+description: Se dá para confiar no que os seus produtos mandam, o que corrigir primeiro e o sinal de vários produtos que param de mandar ao mesmo tempo.
+---
+
+**Qualidade dos dados** fica no menu lateral depois de Logs, para todos os
+produtos, um grupo ou um produto. Ela responde uma pergunta: dá para confiar
+nos gráficos? Um gráfico que zera porque um deploy trocou o nome de uma
+propriedade parece igual a um dia calmo; esta página separa os dois.
+
+## O que corrigir
+
+O primeiro quadro lista o que os números de baixo apontam, do mais grave para o menos:
+
+| Achado | Gravidade | O que quer dizer |
+| ------ | --------- | ---------------- |
+| Dados esperando dentro do Octadash | alta | Os eventos esperam mais de um minuto (percentil 95) entre o ingest e a gravação: o worker está atrasado. Veja os logs e a CPU dele, ou rode mais um ([dimensionamento](/pt/self-hosting/sizing)). |
+| Uma propriedade sumiu | alta | Um dos 30 eventos mais frequentes de um produto tinha uma propriedade em 80% ou mais deles no dia anterior e em 5% ou menos nas últimas 24 horas. Um deploy trocou o nome ou tirou. |
+| Pedidos recusados | alta | Uma origem passou do ritmo, ou a organização passou da cota, neste mês ([uso e limites](/pt/use/usage-limits)). Os SDKs mandam de novo depois, mas uma recusa longa pode perder dados. |
+| Um tipo de dado parou | média | Visualizações, eventos, linhas de log ou traces chegaram nos últimos 30 dias e nada nas últimas 24 horas. Erros sumindo é boa notícia e nunca conta. |
+| Dado de teste em produção | média | Eventos de `localhost`, `127.0.0.1`, `*.local`, `*.test`, `*.localhost` ou `*.internal`, ou com `$environment`/`environment` igual a development, dev, local, test ou testing; erros com esse ambiente. |
+| Cópias | média | O mesmo id de evento chegou mais de uma vez em 24 horas, 1% dos eventos ou mais e pelo menos 10: um SDK tentando de novo, ou o mesmo evento mandado pelo app e pelo servidor. |
+| Pedidos inválidos | média | O ingest respondeu 400 ou 413 neste mês a um pedido cuja chave deu para ler. A resposta dele ao app diz o que está errado. |
+| Relógio adiantado | baixa | 10 ou mais eventos com data mais de 5 minutos depois da chegada. |
+| Eventos atrasados | baixa | 5% ou mais dos eventos do dia chegaram mais de uma hora depois de acontecer, normalmente um app que ficou sem internet. |
+| Origem não manda nada | baixa | Uma origem não mandou nada nos últimos 30 dias. |
+
+## O que cada produto manda
+
+Uma tabela com visualizações, eventos, erros, linhas de log e traces de cada
+produto: quantos nos últimos 7 dias e quando chegou o último. Um traço quer
+dizer que esse tipo nunca chegou, então a área que lê esse tipo fica vazia.
+
+## Atrasos e cópias
+
+Para os eventos das últimas 24 horas:
+
+- **Do app**: da hora que o evento diz que aconteceu até o ingest receber
+  (mediana e percentil 95).
+- **Dentro do Octadash**: do ingest receber até o worker gravar.
+- **Atrasados** (mais de uma hora), **adiantados** (data mais de 5 minutos
+  depois da chegada) e **cópias** (o mesmo id de evento de novo).
+
+Um produto que manda mais de 2 milhões de eventos por dia tem as cópias, o dado
+de teste e as propriedades que sumiram lidos em uma parte dos eventos,
+escolhida por um hash do id, e as contagens dizem **estimado**. Uma cópia
+mantém o id, então cai sempre na mesma parte que a primeira.
+
+## Origens
+
+Cada origem com o último dado, e os pedidos que o ingest recusou neste mês
+(UTC): **inválidos** (400 ou 413) e **recusados** (acima do ritmo ou da cota).
+
+## Deixado de fora de propósito
+
+O que o ingest recebeu e não guardou nos últimos 7 dias, e por quê: amostragem
+ou regras de descarte de uma origem, uma área marcada como não usada, itens
+grandes demais sem armazenamento de arquivos, spans sem id válido. Nada fica de
+fora em silêncio: cada caso é contado.
+
+## Produtos pararam juntos
+
+Um produto parado sozinho tem as próprias regras (Evento-chave parou, Serviço
+ficou em silêncio, Visualizações caíram). Vários ao mesmo tempo apontam para o
+que eles têm em comum: o ingest do Octadash, a rede até ele, uma chave trocada
+em todos, uma atualização de SDK.
+
+A regra **Produtos pararam juntos** (um sinal por padrão) olha a cada 5
+minutos. Só contam produtos que mandaram eventos em pelo menos 20 das 24 horas
+antes da última, então um produto quieto de madrugada fica de fora. Cada um
+fica parado depois de 30 minutos sem evento, ou três dos intervalos normais
+dele quando isso for mais (um produto com 48 eventos por dia espera 90
+minutos). Com 2 ou mais parados juntos, abre um sinal para a organização, no
+produto que parou primeiro e com o nome de todos; quando todos os produtos
+constantes pararam, ele diz para conferir o ingest primeiro. Fecha quando menos
+de 2 dos que ele citou continuam parados. Mude os números, transforme em
+emergência ou desligue em **Regras de alerta** ([regras](/pt/use/uptime#emergências-e-sinais)).
+
+## MCP
+
+`data_quality` devolve o mesmo que a página: os achados e, por produto e por
+origem, cada número acima. `ingest_usage` também conta os pedidos inválidos.

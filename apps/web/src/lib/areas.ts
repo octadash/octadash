@@ -1,6 +1,7 @@
 import type { AreaId } from '@octadash/db'
 import {
   ActivityIcon,
+  ClipboardCheckIcon,
   GlobeIcon,
   LayoutGridIcon,
   type LucideIcon,
@@ -51,8 +52,15 @@ export const SECURITY_ITEM = { id: 'security', icon: ShieldCheckIcon, after: 'up
  */
 export const INCIDENTS_ITEM = { id: 'incidents', icon: SirenIcon, after: 'uptime' } as const
 
+/**
+ * Data quality: whether what the products send can be trusted (coverage,
+ * delays, duplicates, test data, properties gone, what was left out). Not an
+ * area a product turns on: it reads every kind of data. In the menu after Logs.
+ */
+export const QUALITY_ITEM = { id: 'quality', icon: ClipboardCheckIcon, after: 'logs' } as const
+
 /** Menu items that follow an area instead of being one, in menu order. */
-export const EXTRA_ITEMS = [INCIDENTS_ITEM, SECURITY_ITEM, RESULT_ITEM] as const
+export const EXTRA_ITEMS = [INCIDENTS_ITEM, SECURITY_ITEM, RESULT_ITEM, QUALITY_ITEM] as const
 
 const AREA_IDS: readonly string[] = [
   ...AREA_ITEMS.map((item) => item.id),

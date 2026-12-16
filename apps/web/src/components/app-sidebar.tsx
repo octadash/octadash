@@ -20,6 +20,7 @@ export interface SidebarLabels {
   result: string
   security: string
   incidents: string
+  quality: string
 }
 
 /** A newer Octadash exists: shown to owners and admins above Settings. */

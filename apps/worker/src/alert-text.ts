@@ -117,6 +117,9 @@ interface Words {
   loginsSpiked: (product: string, count: number) => string
   loginsCount: (event: string, expected: number) => string
   loginsBack: (product: string) => string
+  quietTogether: (count: number) => string
+  quietWhich: (names: string[], all: boolean) => string
+  quietBack: () => string
   pageviewsDropped: (product: string, percent: number) => string
   pageviewsServer: (count: number, expected: number, server: 'spans' | 'logs') => string
   pageviewsBack: (product: string) => string
@@ -255,6 +258,10 @@ const words: Record<AlertLocale, Words> = {
     loginsCount: (e, x) =>
       `Counted by the ${e} event; about ${x} an hour is usual. Someone may be trying passwords, or the login may be broken.`,
     loginsBack: (p) => `Failed logins are back to usual on ${p}`,
+    quietTogether: (c) => `${c} products stopped sending events at the same time`,
+    quietWhich: (n, all) =>
+      `${n.join(', ')}. ${all ? 'Every product that sends steadily stopped: check the Octadash ingest and the network to it first.' : 'Look at what they share: the network to the ingest, a key rotated, an SDK update, a deploy of all of them.'}`,
+    quietBack: () => 'Products are sending events again',
     pageviewsDropped: (p, x) => `Page views dropped on ${p}: ${x}% under a usual day`,
     pageviewsServer: (c, e, s) =>
       `${c} in the last 24 hours, about ${e} expected, while the server ${s === 'spans' ? 'answered as many requests' : 'logged as much'} as usual. An ad blocker or a broken script, most likely.`,
@@ -426,6 +433,10 @@ const words: Record<AlertLocale, Words> = {
     loginsCount: (e, x) =>
       `Contado pelo evento ${e}; o normal é cerca de ${x} por hora. Pode ser alguém tentando senhas, ou o login quebrado.`,
     loginsBack: (p) => `Os logins falhos voltaram ao normal em ${p}`,
+    quietTogether: (c) => `${c} produtos pararam de mandar eventos ao mesmo tempo`,
+    quietWhich: (n, all) =>
+      `${n.join(', ')}. ${all ? 'Todos os produtos que mandam sempre pararam: confira primeiro o ingest do Octadash e a rede até ele.' : 'Veja o que eles têm em comum: a rede até o ingest, uma chave trocada, uma atualização de SDK, um deploy de todos.'}`,
+    quietBack: () => 'Os produtos voltaram a mandar eventos',
     pageviewsDropped: (p, x) => `Visualizações caíram em ${p}: ${x}% abaixo de um dia normal`,
     pageviewsServer: (c, e, s) =>
       `${c} nas últimas 24 horas, cerca de ${e} esperadas, enquanto o servidor ${s === 'spans' ? 'atendeu as requisições de sempre' : 'registrou os logs de sempre'}. Provavelmente um bloqueador de anúncio ou o script quebrado.`,
@@ -584,6 +595,9 @@ interface IncidentData {
   server?: 'spans' | 'logs'
   /** Monitor down, checked from more than one place: the places that saw it down, and how many checked. */
   places?: { down: string[]; checked: number }
+  /** Products stopped together: the products, and whether they are every steady one. */
+  products?: { id: string; name: string; last: string }[]
+  all?: boolean
   /** New issue: the issue and its first event's type, message and place. */
   issueId?: string
   type?: string
@@ -812,6 +826,15 @@ export function describe(
           detail: w.inactiveCount(data.count ?? 0, data.expected ?? 0, data.days ?? 14),
         }
   }
+  if (incident.kind === 'products_quiet') {
+    const names = (data.products ?? []).map((p) => p.name).filter(Boolean)
+    return event === 'resolve'
+      ? { title: w.quietBack(), detail: '' }
+      : {
+          title: w.quietTogether(data.count ?? names.length),
+          detail: w.quietWhich(names, data.all ?? false),
+        }
+  }
   if (incident.kind === 'login_failures') {
     return event === 'resolve'
       ? { title: w.loginsBack(incident.project_name), detail: '' }
@@ -942,6 +965,7 @@ const PRODUCT_KINDS = new Set<string>([
   'pageviews_dropped',
   'people_inactive',
   'login_failures',
+  'products_quiet',
   'security_critical',
   'security_high',
   'security_medium',

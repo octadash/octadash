@@ -41,6 +41,7 @@ import {
 } from '@octadash/db'
 import {
   createValkey,
+  EVENTS_HEARD_KEY,
   ValkeyHeartbeats,
   ValkeyLivePublisher,
   ValkeyProbes,
@@ -90,6 +91,7 @@ const streams = createValkey(env.VALKEY_URL, { name: 'octadash-worker-streams' }
 streams.on('error', (err) => log.warn({ err: err.message }, 'valkey connection error'))
 const live = new ValkeyLivePublisher(valkey)
 const servicesHeard = new ValkeyServicesHeard(valkey)
+const eventsHeard = new ValkeyServicesHeard(valkey, EVENTS_HEARD_KEY)
 
 await boss.start()
 await registerJobs(boss, db, log)
@@ -101,6 +103,7 @@ const alerts = createAlerts({
   panelUrl: env.OCTADASH_URL,
   live,
   servicesHeard,
+  eventsHeard,
   log,
   diagnose: async ({ monitor, reason, ip, status }) => {
     const found = await diagnose(
@@ -250,6 +253,7 @@ const writers = startWriters(
     log,
   },
   servicesHeard,
+  eventsHeard,
 )
 if (files) {
   await registerSourceMapJobs(boss, {

@@ -534,7 +534,7 @@ export const ACCOUNT_TOOLS: Tool[] = [
     needs: [['sources', 'read']],
     title: 'Ingest usage and limits',
     description:
-      "What the ingest took for the organization in a month (UTC) and what it refused with 429: items over a source's rate limit and over the monthly quota, overall and per source, with each source's rate limit and the install's default, as Settings, Usage and limits shows. update_source changes a source's rate; set_item_quota the quota.",
+      "What the ingest took for the organization in a month (UTC) and what it refused with 429: items over a source's rate limit and over the monthly quota, overall and per source, plus the requests refused as invalid (400 or 413, invalidRequests), with each source's rate limit and the install's default, as Settings, Usage and limits shows. update_source changes a source's rate; set_item_quota the quota.",
     input: z.object({
       month: z
         .string()
@@ -558,6 +558,7 @@ export const ACCOUNT_TOOLS: Tool[] = [
         monthlyQuota: quota,
         refused: { overRate: usage.refused.rate_limited, overQuota: usage.refused.over_quota },
         leftOutByRules: usage.leftOut,
+        invalidRequests: usage.invalid,
         defaultRateLimit: usage.defaultRate,
         sources: sources.map((source) => {
           const counts = usage.bySource[source.id]
@@ -567,6 +568,7 @@ export const ACCOUNT_TOOLS: Tool[] = [
             items: counts?.items ?? 0,
             refused: { overRate: counts?.rate_limited ?? 0, overQuota: counts?.over_quota ?? 0 },
             leftOutByRules: { dropped: counts?.dropped ?? 0, sampled: counts?.sampled ?? 0 },
+            invalidRequests: counts?.invalid ?? 0,
             rateLimit: source.rate_limit,
             rules: source.ingest_rules,
           }
