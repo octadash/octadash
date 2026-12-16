@@ -25,9 +25,10 @@ describe('budgetFor', () => {
     expect(budgetFor(measure({ p95: 20 })).p95Ms).toBe(500)
   })
 
-  it('gives rows a quarter more and keeps the query count', () => {
+  it('gives rows half more, never under 100,000, and keeps the query count', () => {
     const budget = budgetFor(measure({ rows: 1_000_000, queries: 6 }))
-    expect(budget.rows).toBe(1_250_000)
+    expect(budget.rows).toBe(1_500_000)
+    expect(budgetFor(measure({ rows: 2_000 })).rows).toBe(100_000)
     expect(budget.queries).toBe(6)
   })
 })

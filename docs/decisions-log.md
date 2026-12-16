@@ -2142,8 +2142,8 @@ Second half of the block B line "deploy marks, and an issue opened outside".
   Performance job of every pull request; `full` (about 40 million) is for a
   developer machine. Made-up names and an `example.com` owner, never real data.
 - **What fails the build is work, not time.** Each screen and MCP tool has a
-  budget in `tools/perf/budgets.json`: the rows ClickHouse reads (a quarter of
-  headroom) and the queries it sends (exact). A query that stops using the
+  budget in `tools/perf/budgets.json`: the rows ClickHouse reads (half of
+  headroom, never under 100,000) and the queries it sends (exact). A query that stops using the
   sort key, a page that reads months it does not show, or a loop of queries
   goes over it on any machine. Time has a budget too (three times the run),
   but in CI it is a warning: shared runners vary too much.

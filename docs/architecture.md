@@ -819,11 +819,15 @@ pnpm --filter @octadash/perf bench --scale ci [--only traffic] [--update]
 ```
 
 **What fails the build is work, not time.** `tools/perf/budgets.json` holds,
-per case, the rows ClickHouse may read (a quarter above the last run) and the
-queries it may send (exactly the last run). A query that stops using the sort
+per case, the rows ClickHouse may read (half above the last CI run, never
+under 100,000, since random ids and the time of day move them a little) and
+the queries it may send (exactly the last run). The seed merges every table
+into one part per partition, so how inserts were split does not change them. A query that stops using the sort
 key, a page that reads months it does not show, or a query run once per row
 goes over on any machine. Time has a budget too, three times the last run; in
-CI it is a warning, because shared runners vary. `--update` writes new
+CI it is a warning, because shared runners vary. The `ci` budgets come from
+the CI job itself (ClickHouse versions read different counts); its summary
+prints the budgets of each run. `--update` writes new
 budgets: run it on purpose, when a screen does more for a reason, and say why
 in the pull request.
 

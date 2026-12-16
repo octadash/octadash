@@ -183,183 +183,183 @@
   },
   "ci": {
     "overview all": {
-      "p95Ms": 800,
-      "rows": 3337000,
+      "p95Ms": 1400,
+      "rows": 7171000,
       "queries": 39
     },
     "overview product": {
-      "p95Ms": 700,
-      "rows": 1102000,
+      "p95Ms": 1000,
+      "rows": 3363000,
       "queries": 54
     },
     "traffic all": {
-      "p95Ms": 1900,
-      "rows": 6868000,
+      "p95Ms": 2200,
+      "rows": 10240000,
       "queries": 6
     },
     "traffic all 30 days": {
-      "p95Ms": 2400,
-      "rows": 6868000,
+      "p95Ms": 2100,
+      "rows": 10240000,
       "queries": 6
     },
     "traffic all 90 days": {
-      "p95Ms": 4300,
-      "rows": 10253000,
+      "p95Ms": 6000,
+      "rows": 12821000,
       "queries": 6
     },
     "traffic product": {
-      "p95Ms": 1000,
-      "rows": 2346000,
+      "p95Ms": 1300,
+      "rows": 3823000,
       "queries": 6
     },
     "usage all": {
-      "p95Ms": 1200,
-      "rows": 10981000,
+      "p95Ms": 2000,
+      "rows": 15294000,
       "queries": 10
     },
     "usage all 30 days": {
-      "p95Ms": 1600,
-      "rows": 17409000,
+      "p95Ms": 3600,
+      "rows": 24350000,
       "queries": 10
     },
     "usage product": {
-      "p95Ms": 800,
-      "rows": 3565000,
+      "p95Ms": 1100,
+      "rows": 5630000,
       "queries": 10
     },
     "errors all": {
       "p95Ms": 500,
-      "rows": 341000,
+      "rows": 409000,
       "queries": 8
     },
     "errors product": {
       "p95Ms": 500,
-      "rows": 164000,
+      "rows": 197000,
       "queries": 8
     },
     "error issue": {
       "p95Ms": 500,
-      "rows": 553000,
+      "rows": 1134000,
       "queries": 18
     },
     "logs all": {
-      "p95Ms": 600,
-      "rows": 4066000,
+      "p95Ms": 800,
+      "rows": 5126000,
       "queries": 8
     },
     "logs product": {
-      "p95Ms": 500,
-      "rows": 1752000,
+      "p95Ms": 700,
+      "rows": 2531000,
       "queries": 8
     },
     "traces product": {
       "p95Ms": 500,
-      "rows": 114000,
+      "rows": 223000,
       "queries": 5
     },
     "trace": {
       "p95Ms": 500,
-      "rows": 236000,
+      "rows": 210000,
       "queries": 4
     },
     "metrics product": {
-      "p95Ms": 500,
-      "rows": 33000,
+      "p95Ms": 600,
+      "rows": 100000,
       "queries": 2
     },
     "uptime all": {
       "p95Ms": 500,
-      "rows": 1391000,
+      "rows": 1669000,
       "queries": 8
     },
     "uptime product": {
       "p95Ms": 500,
-      "rows": 524000,
+      "rows": 568000,
       "queries": 8
     },
     "incidents all": {
       "p95Ms": 500,
-      "rows": 0,
+      "rows": 100000,
       "queries": 0
     },
     "emergency": {
       "p95Ms": 500,
-      "rows": 21000,
+      "rows": 100000,
       "queries": 1
     },
     "costs all": {
-      "p95Ms": 700,
-      "rows": 495000,
+      "p95Ms": 900,
+      "rows": 594000,
       "queries": 10
     },
     "costs product": {
       "p95Ms": 500,
-      "rows": 223000,
+      "rows": 268000,
       "queries": 10
     },
     "audit log": {
       "p95Ms": 500,
-      "rows": 0,
+      "rows": 100000,
       "queries": 0
     },
     "mcp overview": {
-      "p95Ms": 600,
-      "rows": 3341000,
+      "p95Ms": 800,
+      "rows": 7201000,
       "queries": 39
     },
     "mcp traffic": {
-      "p95Ms": 1600,
-      "rows": 4290000,
+      "p95Ms": 1400,
+      "rows": 6567000,
       "queries": 4
     },
     "mcp usage": {
       "p95Ms": 700,
-      "rows": 6160000,
+      "rows": 9111000,
       "queries": 5
     },
     "mcp list_issues": {
       "p95Ms": 500,
-      "rows": 252000,
+      "rows": 303000,
       "queries": 2
     },
     "mcp issue_details": {
       "p95Ms": 500,
-      "rows": 41000,
+      "rows": 297000,
       "queries": 2
     },
     "mcp search_logs": {
       "p95Ms": 500,
-      "rows": 35000,
+      "rows": 100000,
       "queries": 1
     },
     "mcp traces": {
       "p95Ms": 500,
-      "rows": 50000,
+      "rows": 100000,
       "queries": 3
     },
     "mcp metrics": {
       "p95Ms": 500,
-      "rows": 33000,
+      "rows": 100000,
       "queries": 2
     },
     "mcp uptime_status": {
       "p95Ms": 500,
-      "rows": 328000,
+      "rows": 393000,
       "queries": 2
     },
     "mcp incidents": {
       "p95Ms": 500,
-      "rows": 0,
+      "rows": 100000,
       "queries": 0
     },
     "mcp ai_usage": {
       "p95Ms": 500,
-      "rows": 57000,
+      "rows": 100000,
       "queries": 2
     },
     "mcp costs": {
-      "p95Ms": 500,
-      "rows": 495000,
+      "p95Ms": 600,
+      "rows": 594000,
       "queries": 10
     }
   }

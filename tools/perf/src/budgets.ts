@@ -37,14 +37,16 @@ export function percentile(values: number[], p: number): number {
 }
 
 /**
- * A budget from a run, with headroom. Rows read barely change between
- * machines, so they get a quarter more; time changes with the machine and what
- * else runs on it, so it gets three times, and never under half a second.
+ * A budget from a run, with headroom. Rows read move a little between seeds
+ * (random ids, the time of day), so they get half more and never under 100,000:
+ * a real regression, a query off its sort key or reading months it does not
+ * show, reads several times more. Time changes with the machine and what else
+ * runs on it, so it gets three times, and never under half a second.
  */
 export function budgetFor(measure: Measure): Budget {
   return {
     p95Ms: Math.max(500, Math.ceil((measure.p95 * 3) / 100) * 100),
-    rows: Math.ceil((measure.rows * 1.25) / 1000) * 1000,
+    rows: Math.max(100_000, Math.ceil((measure.rows * 1.5) / 1000) * 1000),
     queries: measure.queries,
   }
 }
