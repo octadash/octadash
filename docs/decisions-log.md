@@ -1468,6 +1468,29 @@ owner or admin (or given to the `delete_person` MCP tool).
   it ends when every one it names was fixed or accepted (accepting ends it at
   once, without waiting for the next run). Domain expiry keeps its own rule.
 
+## Security step 2: subdomains (2026-12-16)
+
+- **Inventory per organization and domain, not per product**: two products on
+  `example.com` share one read of crt.sh a day. Names found on a domain's
+  first read are its baseline; only later ones are "new" (a medium finding
+  until assigned or set aside), so adding a domain with 300 old names does not
+  open 300 findings.
+- **Tell, do not guess**: a name a monitor watches goes to that monitor's
+  product; every other one stays "not assigned". A product sees the names
+  assigned to it plus the unassigned ones under the domains its monitors use
+  (`project_domain`, rewritten on each run). "Set aside" is for names that are
+  not a product (mail, a provider's), and a monitor never takes one back.
+- **Orphans are checked on every name, set aside included**: it is still your
+  domain. Fingerprints follow can-i-take-over-xyz (checked 2026-12-16):
+  "vulnerable" there is critical here, "edge case" (the provider sometimes asks
+  for proof: GitHub Pages, Heroku, Vercel, Netlify, Shopify, Webflow, Tumblr)
+  is high. A CNAME to a name that does not exist on no known provider is only a
+  finding when the target's whole domain is gone (anyone can buy it); a missing
+  name under a domain someone holds is not claimable.
+- **At most 1000 names per domain**, newest certificates first, and 8 checks
+  at a time; one verdict per name and run however many products share it.
+  crt.sh is tried twice; when it fails the domain is read on the next run.
+
 ## Chat buttons and new channels (2026-12-16)
 
 Block B item: Slack, Discord and ntfy channels, and "I'm on it" and "Resolved"

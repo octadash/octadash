@@ -5,11 +5,14 @@ import {
   lastSecurityRuns,
   listFindings,
   listProjects,
+  listSubdomains,
+  type Subdomain,
 } from '@octadash/db'
 import { ShieldCheckIcon } from 'lucide-react'
 import Link from 'next/link'
 import { getFormatter, getTranslations } from 'next-intl/server'
 import { AcceptFindingDialog, UndoAcceptButton } from '@/components/finding-controls'
+import { SubdomainList, type SubdomainRow } from '@/components/subdomain-list'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
@@ -61,13 +64,14 @@ export async function SecurityView({
   uptimePath: string
 }) {
   const { db } = services()
-  const [{ org }, t, format, projects, findings, monitors] = await Promise.all([
+  const [{ org }, t, format, projects, findings, monitors, subdomains] = await Promise.all([
     requireOrg(),
     getTranslations('security'),
     getFormatter(),
     listProjects(db, orgId),
     listFindings(db, orgId, projectIds),
     countSecurityMonitors(db, orgId, projectIds),
+    listSubdomains(db, orgId, projectIds),
   ])
   const manager = canManage(org.role)
   const shown = projects.filter((p) => projectIds === null || projectIds.includes(p.id))
@@ -140,6 +144,8 @@ export async function SecurityView({
       versions?: string[]
       cipher?: string
       bits?: number
+      provider?: string | null
+      target?: string
     }
     if (f.check === 'domain_expiry' && typeof d.days === 'number' && d.expiresAt)
       return t('detail.expires', {
@@ -154,6 +160,10 @@ export async function SecurityView({
     if (f.check === 'tls_cipher' && d.problem === 'anonymous') return t('detail.tls_anonymous')
     if (f.check === 'tls_cipher' && d.problem === 'no_forward_secrecy')
       return t('detail.tls_no_forward_secrecy', { cipher: d.cipher ?? '' })
+    if (f.check === 'orphan_subdomain' && d.target)
+      return d.provider
+        ? t('detail.orphan', { provider: d.provider, target: d.target })
+        : t('detail.orphanDomain', { target: d.target })
     if (f.check === 'tls_key' && typeof d.bits === 'number')
       return t('detail.tls_key', { bits: d.bits })
     if (d.problem && d.problem !== 'missing' && (f.check === 'spf' || f.check === 'dmarc'))
@@ -280,6 +290,13 @@ export async function SecurityView({
         )
       })}
 
+      <SubdomainsSection
+        subdomains={subdomains}
+        products={projects.map((p) => ({ id: p.id, name: p.name }))}
+        path={path}
+        canEdit={manager}
+      />
+
       {accepted.length > 0 && (
         <Card>
           <CardHeader>
@@ -290,5 +307,96 @@ export async function SecurityView({
         </Card>
       )}
     </div>
+  )
+}
+
+/**
+ * The subdomains found in certificate transparency logs: the ones nobody
+ * assigned first, open, then the assigned and set aside ones, folded.
+ */
+async function SubdomainsSection({
+  subdomains,
+  products,
+  path,
+  canEdit,
+}: {
+  subdomains: Subdomain[]
+  products: { id: string; name: string }[]
+  path: string
+  canEdit: boolean
+}) {
+  const [t, format] = await Promise.all([getTranslations('security'), getFormatter()])
+  const names = new Map(products.map((p) => [p.id, p.name]))
+  const row = (s: Subdomain): SubdomainRow => ({
+    id: s.id,
+    host: s.host,
+    owner: s.ignored
+      ? t('subdomains.ignored')
+      : s.projectId
+        ? (names.get(s.projectId) ?? '')
+        : t('subdomains.notAssigned'),
+    isNew: s.isNew && s.projectId === null && !s.ignored,
+    firstSeen: format.dateTime(s.firstSeenAt, { dateStyle: 'medium' }),
+  })
+  const open = subdomains.filter((s) => s.projectId === null && !s.ignored)
+  const done = subdomains.filter((s) => s.projectId !== null || s.ignored)
+  const labels = {
+    host: t('subdomains.host'),
+    owner: t('subdomains.owner'),
+    firstSeen: t('subdomains.firstSeen'),
+    isNew: t('subdomains.new'),
+    pick: t('subdomains.pick'),
+    target: t('subdomains.target'),
+    choose: t('subdomains.choose'),
+    ignore: t('subdomains.ignore'),
+    none: t('subdomains.none'),
+    apply: t('subdomains.apply'),
+    done: t('subdomains.done'),
+  }
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle className="flex flex-wrap items-center gap-2">
+          {t('subdomains.title')}
+          {open.length > 0 && (
+            <Badge variant="secondary">{t('subdomains.openCount', { count: open.length })}</Badge>
+          )}
+        </CardTitle>
+        <CardDescription>{t('subdomains.body')}</CardDescription>
+      </CardHeader>
+      <CardContent className="flex flex-col gap-4">
+        {subdomains.length === 0 ? (
+          <p className="text-sm text-muted-foreground">{t('subdomains.empty')}</p>
+        ) : open.length === 0 ? (
+          <p className="text-sm text-muted-foreground">{t('subdomains.allAssigned')}</p>
+        ) : (
+          <SubdomainList
+            rows={open.map(row)}
+            products={products}
+            path={path}
+            canEdit={canEdit}
+            showOwner={false}
+            labels={labels}
+          />
+        )}
+        {done.length > 0 && (
+          <details className="rounded-lg border border-border p-3 text-sm">
+            <summary className="cursor-pointer font-medium">
+              {t('subdomains.assignedTitle', { count: done.length })}
+            </summary>
+            <div className="mt-3">
+              <SubdomainList
+                rows={done.map(row)}
+                products={products}
+                path={path}
+                canEdit={canEdit}
+                showOwner
+                labels={labels}
+              />
+            </div>
+          </details>
+        )}
+      </CardContent>
+    </Card>
   )
 }
