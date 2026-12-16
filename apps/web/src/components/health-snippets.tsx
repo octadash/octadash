@@ -91,7 +91,8 @@ export function heartbeatSnippets(url: string, other: string): CodeTab[] {
     {
       id: 'node',
       label: 'Node',
-      code: `try {
+      code: `await fetch('${url}/start', { method: 'POST' })
+try {
   await runJob()
   await fetch('${url}', { method: 'POST' })
 } catch (error) {
@@ -132,7 +133,9 @@ catch
       id: 'other',
       label: other,
       code: `GET or POST ${url}
-GET or POST ${url}/fail   (when the job fails)`,
+GET or POST ${url}/fail   (when the job fails)
+GET or POST ${url}/start  (when the job starts: gives the run time)
+GET or POST ${url}/<exit code>  (0 is a ping, 1 to 255 a failure)`,
     },
   ]
 }

@@ -55,6 +55,33 @@ What one use cost, as a `$cost` event, for [Usage costs](/send-data/costs).
 `customer` with the payment gateway's customer id puts its revenue next to
 its cost. Since 0.2.0.
 
+## Queues
+
+```ts
+import { Queue } from 'bullmq'
+
+const email = new Queue('email', { connection })
+const billing = new Queue('billing', { connection })
+octadash.watchQueues([email, billing])
+```
+
+Every 30 seconds (`every`), how many jobs each queue has waiting, active,
+delayed, prioritized, failed and paused, as the gauge `queue.jobs` with the
+attributes `queue` and `state`, and how long its oldest waiting job has waited,
+as `queue.oldest_waiting_seconds`. They are [metrics](/send-data/logs#metrics)
+of the service `OTEL_SERVICE_NAME` (`queues` when unset; `service` changes it),
+so **Logs** > **Metrics** draws them and a
+[metric alert](/send-data/logs#metric-alerts) watches them, for instance:
+
+- `queue.oldest_waiting_seconds`, maximum above 300 in 10 minutes, one
+  emergency per `queue`: jobs stopped moving.
+- `queue.jobs` filtered on `state` = `failed`, last value above 50 in 15
+  minutes: jobs keep failing.
+
+Run it in one process per app (not in every worker), so each queue is counted
+once. Any queue with BullMQ's `getJobCounts` works; `getJobs` gives the oldest
+wait. It returns a function that stops it. Since 0.4.0.
+
 ## Errors
 
 ```ts

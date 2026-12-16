@@ -98,6 +98,16 @@ To get new rows on their own as they arrive, in a webhook or a bucket, use
 
 An AI assistant gets the same address from the MCP tool `export_data`.
 
+### Service levels
+
+`GET /api/v1/export/sla?month=2026-11` downloads the
+[monthly report](/use/uptime#service-levels) as CSV: a row per product and one
+per monitor, with availability, target, whether it was met, seconds down,
+outages, the longest one and the downtime the target still allows. `product`
+narrows it (slugs, comma separated); without `month`, the current month so
+far. It needs a token that reads monitors. The MCP tool `service_levels`
+answers the same in JSON.
+
 ### Audit log
 
 `GET /api/v1/export/audit` downloads the [audit log](/use/team#audit-log),

@@ -1,6 +1,6 @@
 import type { ProductUptimeHistory } from '@octadash/db'
 import { describeTarget, parsePortTarget } from '@octadash/uptime/target'
-import { PlusIcon, ServerIcon, TriangleAlertIcon, XIcon } from 'lucide-react'
+import { FileChartColumnIcon, PlusIcon, ServerIcon, TriangleAlertIcon, XIcon } from 'lucide-react'
 import Link from 'next/link'
 import { getLocale, getTranslations } from 'next-intl/server'
 import { dismissSameServerAction } from '@/actions/monitors'
@@ -36,6 +36,8 @@ import { type BoardMonitorData, loadUptimeBoard } from '@/server/uptime-board'
 import { formatUptime } from '@/server/uptime-view'
 import { AccountProducts, UptimeStartView } from './area-start-accounts'
 import { InfraContainers } from './infra-containers'
+import { InfraDatabases } from './infra-databases'
+import { InfraServers } from './infra-servers'
 import { duration } from './overview-parts'
 import { PeriodNav, periodWords } from './period-nav'
 /**
@@ -144,6 +146,13 @@ export async function UptimeBoardView({
     }
   }
   const ms = (value: number | null) => (value === null ? '–' : `${number.format(value)} ms`)
+  /** A heartbeat's median run, from its `/start` to its ping: "42 s", "3 min". */
+  const run = (value: number | null) => {
+    if (value === null) return '–'
+    if (value < 1000) return ms(value)
+    if (value < 60_000) return tu('runSeconds', { count: Math.round(value / 1000) })
+    return tu('runMinutes', { count: Math.round(value / 60_000) })
+  }
   const certText = (days: number | null) => (days === null ? '–' : tu('certDays', { count: days }))
   const kindLabel = {
     site: t('kind.site'),
@@ -151,6 +160,7 @@ export async function UptimeBoardView({
     heartbeat: t('kind.heartbeat'),
     tcp: t('kind.tcp'),
     udp: t('kind.udp'),
+    status: t('kind.status'),
   }
 
   const sortByState = (a: { state: MonitorState }, b: { state: MonitorState }) =>
@@ -188,9 +198,11 @@ export async function UptimeBoardView({
         ...bars(m.history),
         uptime: formatUptime(m.stats?.uptime ?? null, locale),
         response:
-          m.monitor.kind === 'heartbeat' || m.state.state === 'down'
-            ? '–'
-            : ms(m.stats?.medianMs ?? null),
+          m.monitor.kind === 'heartbeat'
+            ? run(m.stats?.medianRunMs ?? null)
+            : m.state.state === 'down'
+              ? '–'
+              : ms(m.stats?.medianMs ?? null),
         cert: m.monitor.kind === 'heartbeat' ? '' : certText(m.stats?.certDays ?? null),
         certWarn: (m.stats?.certDays ?? Number.POSITIVE_INFINITY) <= CERT_WARN_DAYS,
       }))
@@ -291,7 +303,17 @@ export async function UptimeBoardView({
         </h1>
         <p className="text-sm text-muted-foreground">{t('intro')}</p>
       </div>
-      {addAction}
+      <div className="flex flex-wrap gap-2">
+        {addAction}
+        {board.products.length > 0 && (
+          <Button variant="outline" asChild>
+            <Link href={`${base}/uptime/sla`}>
+              <FileChartColumnIcon data-icon="inline-start" />
+              {t('slaLink')}
+            </Link>
+          </Button>
+        )}
+      </div>
     </div>
   )
 
@@ -300,7 +322,11 @@ export async function UptimeBoardView({
     const [first] = setup
     // Containers show even before the first monitor: a product can be on Coolify first.
     const containers = (
-      <InfraContainers orgId={orgId} projectIds={projectIds} manager={manager} hint={false} />
+      <>
+        <InfraContainers orgId={orgId} projectIds={projectIds} manager={manager} hint={false} />
+        <InfraServers orgId={orgId} projectIds={projectIds} manager={manager} hint={false} />
+        <InfraDatabases orgId={orgId} projectIds={projectIds} />
+      </>
     )
     if (single && first)
       return (
@@ -487,6 +513,8 @@ export async function UptimeBoardView({
       />
 
       <InfraContainers orgId={orgId} projectIds={projectIds} manager={manager} />
+      <InfraServers orgId={orgId} projectIds={projectIds} manager={manager} />
+      <InfraDatabases orgId={orgId} projectIds={projectIds} />
     </>
   )
 }
