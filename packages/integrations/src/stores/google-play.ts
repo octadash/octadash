@@ -1,4 +1,5 @@
 import { createHash, createPrivateKey, sign } from 'node:crypto'
+import { gunzipSync } from 'node:zlib'
 import type { IntegrationContext, LocalizedText, SetupGuide, TestResult } from '../types'
 import { parseTable } from './app-store-connect'
 import { StoreApiError, type StoreRow } from './types'
@@ -41,6 +42,12 @@ export interface PlayFile {
   size: number
   /** md5 of the file, base64, as Cloud Storage gives it. */
   md5: string
+  /**
+   * "gzip" when Google stored the file compressed: size and md5 are then of
+   * the compressed bytes, and Cloud Storage may hand the file back already
+   * decompressed. '' otherwise.
+   */
+  contentEncoding?: string
   /** installs, crashes, ratings, store_performance, reviews. */
   kind: PlayKind
   packageName: string
@@ -579,13 +586,14 @@ export const googlePlay = {
               updated?: string
               size?: string
               md5Hash?: string
+              contentEncoding?: string
             }[]
             nextPageToken?: string
           }>(
             config,
             ctx,
             'storage',
-            `${STORAGE}/b/${encodeURIComponent(config.bucket)}/o?prefix=${encodeURIComponent(prefix)}&maxResults=1000&fields=nextPageToken,items(name,generation,updated,size,md5Hash)${token ? `&pageToken=${encodeURIComponent(token)}` : ''}`,
+            `${STORAGE}/b/${encodeURIComponent(config.bucket)}/o?prefix=${encodeURIComponent(prefix)}&maxResults=1000&fields=nextPageToken,items(name,generation,updated,size,md5Hash,contentEncoding)${token ? `&pageToken=${encodeURIComponent(token)}` : ''}`,
           )
           for (const item of body.items ?? []) {
             const file = item.name ? playFileOf(item.name) : null
@@ -596,6 +604,7 @@ export const googlePlay = {
               updated: (item.updated ?? '').slice(0, 10),
               size: Number(item.size ?? -1),
               md5: item.md5Hash ?? '',
+              contentEncoding: item.contentEncoding ?? '',
             })
           }
           if (!body.nextPageToken) break
@@ -625,11 +634,19 @@ export const googlePlay = {
         ),
         config,
       )
-    const bytes = Buffer.from(await response.arrayBuffer())
-    if (file.size >= 0 && bytes.length !== file.size)
-      throw new StoreApiError(`file came with ${bytes.length} bytes, Google said ${file.size}`, 0)
-    if (file.md5 && createHash('md5').update(bytes).digest('base64') !== file.md5)
-      throw new StoreApiError('file checksum does not match', 0)
+    let bytes = Buffer.from(await response.arrayBuffer())
+    const gzipped = bytes[0] === 0x1f && bytes[1] === 0x8b
+    // A file Google stored with gzip encoding is served decompressed (the
+    // fetch undoes the transfer encoding), so its listed size and md5, which
+    // are of the compressed bytes, cannot be checked against what arrived.
+    const transcoded = !gzipped && /gzip/i.test(file.contentEncoding ?? '')
+    if (!transcoded) {
+      if (file.size >= 0 && bytes.length !== file.size)
+        throw new StoreApiError(`file came with ${bytes.length} bytes, Google said ${file.size}`, 0)
+      if (file.md5 && createHash('md5').update(bytes).digest('base64') !== file.md5)
+        throw new StoreApiError('file checksum does not match', 0)
+    }
+    if (gzipped) bytes = gunzipSync(bytes)
     return readPlayReport(decodeReport(bytes), file.kind)
   },
 
