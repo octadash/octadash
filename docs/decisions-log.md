@@ -1445,6 +1445,26 @@ owner or admin (or given to the `delete_person` MCP tool).
   rest of this block A line), and a public API endpoint, which comes with the
   public REST API.
 
+## Dependency upgrade (2026-12-16)
+
+- Everything moves to its latest stable release, changelogs read first: Next
+  16.5, Better Auth 1.7.30, ClickHouse client 1.26, Biome 2.6.11, pg-boss 12.42,
+  croner 11 (heartbeat schedules; its DST change follows Vixie cron),
+  SimpleWebAuthn browser 14 (only drops old Node), Fumadocs 17 with MDX 16
+  (Base UI is now `fumadocs-ui` itself; page content is loaded with
+  `page.data.load()`; the language switch shows on its own), Hono 5 in the
+  ingest (no wildcard or optional routes, so the router change does not touch
+  it; tests pass) and DayPicker 10 as `@daypicker/react` (`table` class key is
+  `month_grid`).
+- **TypeScript stays on 6.x**: 7 is out, and the architecture rule holds it
+  until Next.js and the editor tooling fully support it.
+- **@types/node stays on 24**: it matches the runtime in the image.
+- **Biome `useMathMinMax` is off**: it flags `a < b ? a : b` on ISO date
+  strings (`'2026-12-01' < today`), where `Math.min` returns NaN. Turning it
+  on would have broken period and money code silently.
+- `noUndeclaredEnvVars` is off for `scripts/` and `docker/`: they run outside
+  Turborepo tasks, so there is no task to declare their variables in.
+
 ## Access per product and the viewer role (2026-12-16)
 
 First item of block B. A member can be limited to some products and groups,

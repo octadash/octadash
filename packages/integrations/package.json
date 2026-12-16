@@ -12,7 +12,7 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "nodemailer": "^10.6.1",
+    "nodemailer": "^10.6.7",
     "zod": "^4.6.7"
   },
   "devDependencies": {
