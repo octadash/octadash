@@ -15,6 +15,9 @@ const config = z.object({
 
 type PushoverConfig = z.infer<typeof config>
 
+/** The tag an emergency's repeating notifications carry. */
+export const tagOf = (key: string) => `octadash-${key}`
+
 /** Pushover priorities: 1 rings through quiet hours, 2 repeats until acknowledged. */
 function priorityOf(severity: AlertSeverity, cfg: PushoverConfig): number {
   if (severity === 'critical') return cfg.repeat ? 2 : 1
@@ -37,6 +40,8 @@ export function pushoverForm(message: AlertMessage, cfg: PushoverConfig) {
   if (form.get('priority') === '2') {
     form.set('retry', '60')
     form.set('expire', '3600')
+    // One tag per emergency: when Octadash resolves it, its retries stop.
+    if (message.items?.length) form.set('tags', message.items.map((i) => tagOf(i.key)).join(','))
   }
   if (message.url) {
     form.set('url', message.url)
@@ -92,6 +97,17 @@ export const pushover = defineNotification({
     }
   },
   async send(message, cfg, ctx) {
+    // Emergencies that repeat until acknowledged stop repeating once resolved.
+    if (message.severity === 'resolved' && cfg.repeat) {
+      for (const item of message.items ?? []) {
+        await call(
+          `receipts/cancel_by_tag/${encodeURIComponent(tagOf(item.key))}.json`,
+          new URLSearchParams({ token: cfg.appToken }),
+          ctx.fetch,
+          ctx.signal,
+        )
+      }
+    }
     await call('messages.json', pushoverForm(message, cfg), ctx.fetch, ctx.signal)
   },
 })

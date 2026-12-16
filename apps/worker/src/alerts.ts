@@ -409,6 +409,23 @@ export function actionable(event: AlertEvent, incidents: PendingIncident[]) {
   )
 }
 
+/**
+ * Whether a failed chat edit may work on a later try: the chat was slow, down
+ * (5xx) or asked to slow down (429, 408), or the network failed. Anything
+ * else (the message deleted, the bot removed, the channel's settings broken)
+ * will fail the same way every time.
+ */
+export function chatMayRecover(err: unknown): boolean {
+  const status = (err as { status?: unknown } | null)?.status
+  if (typeof status === 'number') return status === 408 || status === 429 || status >= 500
+  const name = (err as { name?: unknown } | null)?.name
+  return (
+    name === 'AbortError' ||
+    name === 'TimeoutError' ||
+    (err instanceof TypeError && /fetch failed/i.test(err.message))
+  )
+}
+
 /** The channel's settings with its secrets decrypted, ready for the integration. */
 export function channelConfig(
   channel: Pick<ChannelRow, 'config' | 'secrets'>,
@@ -816,9 +833,10 @@ export function createAlerts(deps: AlertsDeps) {
         })
         await setChatState(deps.db, row.id, state)
       } catch (err) {
-        // A message the chat will not edit (deleted, bot removed) stops here.
         deps.log.warn({ notification: row.id, err }, 'chat message not updated')
-        await stopChatMessage(deps.db, row.id)
+        // A message the chat will not edit (deleted, bot removed) stops here;
+        // a timeout, a rate limit or the chat down is tried again next minute.
+        if (!chatMayRecover(err)) await stopChatMessage(deps.db, row.id)
       }
     }
   }
