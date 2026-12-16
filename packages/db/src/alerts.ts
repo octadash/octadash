@@ -124,6 +124,21 @@ export const RULE_DEFAULTS = {
    */
   people_inactive: { level: 'signal', params: { rise: 50, people: 10 } },
   /**
+   * A signal: a product's e-mails in the last 24 hours (its senders on the
+   * connected providers) bounced for good `bounce` percent of the time or
+   * more, or people marked `complaints` of every 1,000 as spam or more,
+   * with at least `emails` sent. Providers suspend accounts near these
+   * marks. Checked every 15 minutes; ends when both fall to three quarters
+   * of the mark.
+   */
+  email_problems: { level: 'signal', params: { bounce: 4, complaints: 1, emails: 25 } },
+  /**
+   * A signal: a domain that sent e-mail in the last 7 days has no DKIM key
+   * at its selector, or one under 1024 bits, so mailbox providers may send
+   * its e-mail to spam. Checked once a day; ends when the key is there.
+   */
+  email_dkim: { level: 'signal', params: {} },
+  /**
    * A saved Logs search with Alert on matched a line in a product. Ends after
    * `silence` minutes without a match. Each product gets its own emergency.
    */

@@ -68,6 +68,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
               result: t('result.title'),
               security: t('security.title'),
               incidents: t('incidents.title'),
+              email: t('email.title'),
             }}
             version={{
               label: versionLabel(OCTADASH_VERSION, OCTADASH_COMMIT),

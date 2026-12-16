@@ -32,6 +32,8 @@ const KINDS: StripKind[] = [
   'signups_dropped',
   'pageviews_dropped',
   'people_inactive',
+  'email_problems',
+  'email_dkim',
   'security_critical',
   'security_high',
   'security_medium',
@@ -111,6 +113,9 @@ export async function loadStrip(
         spent: `US$ ${((typeof data.spent === 'number' ? data.spent : 0) / 100).toFixed(2)}`,
         stage: data.stage === 'over' ? 'over' : 'near',
         by: typeof data.by === 'string' ? data.by : '',
+        bounce: typeof data.bouncePercent === 'number' ? data.bouncePercent : 0,
+        complaint: typeof data.complaintPercent === 'number' ? data.complaintPercent : 0,
+        emails: typeof data.emails === 'number' ? data.emails : 0,
       }
       const checked = data.checked as { controls?: { target: string; ms: number | null }[] }
       return {
@@ -186,9 +191,13 @@ export async function loadStrip(
                                               ? 'pageviewsBack'
                                               : incident.kind === 'people_inactive'
                                                 ? 'inactiveBack'
-                                                : incident.kind.startsWith('security_')
-                                                  ? 'securityHandled'
-                                                  : 'back',
+                                                : incident.kind === 'email_problems'
+                                                  ? 'emailBack'
+                                                  : incident.kind === 'email_dkim'
+                                                    ? 'dkimBack'
+                                                    : incident.kind.startsWith('security_')
+                                                      ? 'securityHandled'
+                                                      : 'back',
               {
                 product: incident.project_name,
                 name: typeof data.name === 'string' ? data.name : '',

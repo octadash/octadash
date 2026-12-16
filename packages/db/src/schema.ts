@@ -34,6 +34,7 @@ export interface Database {
   infra_event: InfraEventTable
   deploy: DeployTable
   deploy_target: DeployTargetTable
+  email_sender: EmailSenderTable
   external_issue: ExternalIssueTable
   store_app: StoreAppTable
   store_import: StoreImportTable
@@ -589,6 +590,28 @@ export interface ExternalIssueTable {
 }
 
 /** A repository or project a deploy connection has sent, and its product. */
+/** How Octadash knows a sender's DKIM selector. */
+export type DkimSelectorBy = 'none' | 'provider' | 'seen' | 'person'
+
+/** `ok`: a key is published; `missing`: no record at the selector; `weak`: a key under 1024 bits. */
+export type DkimStatus = 'ok' | 'missing' | 'weak'
+
+/** Who sends e-mail through a connected provider: a domain, a Postmark server and stream. */
+export interface EmailSenderTable {
+  connection_id: string
+  sender: string
+  org_id: string
+  project_id: string | null
+  name: string
+  dkim_selector: string | null
+  dkim_selector_by: Generated<DkimSelectorBy>
+  dkim_status: DkimStatus | null
+  dkim_detail: Generated<string>
+  dkim_checked_at: Date | null
+  seen_at: Generated<Date>
+  created_at: CreatedAt
+}
+
 export interface DeployTargetTable {
   connection_id: string
   target: string

@@ -16,6 +16,8 @@ import {
   deployAt,
   diskTrends,
   domainProofsDue,
+  emailSendersToCheck,
+  emailWindowBySender,
   errorRates,
   errorTotals,
   eventAlertValues,
@@ -80,6 +82,7 @@ import {
   ruleFor,
   SERVICE_WINDOW_MINUTES,
   type SignupNormal,
+  saveDkimCheck,
   serviceNormals,
   setProjectDomains,
   signupNormals,
@@ -105,6 +108,7 @@ import type { LivePublisher, LiveTopic, ServicesHeardStore } from '@octadash/que
 import { fetchHeaders, lookForProof, probeTls } from '@octadash/uptime'
 import type { PgBoss } from 'pg-boss'
 import { type AlertEvent, alertLocale, alertMessage } from './alert-text'
+import { checkDkim, emailInTrouble, emailRates, isMailDomain } from './email-checks'
 import { escalate } from './oncall'
 import { personTopicOf, planPersonal, sendToPerson } from './person-alerts'
 import {
@@ -174,6 +178,10 @@ export const ALERT_QUEUES = {
   security: 'alerts-security',
   /** Disks filling up, every 30 minutes: the line is drawn through hours. */
   disks: 'alerts-disks',
+  /** E-mail bounces and complaints, every 15 minutes, over the last 24 hours. */
+  email: 'alerts-email',
+  /** DKIM records of the sending domains, hourly for those not checked in a day. */
+  dkim: 'alerts-dkim',
 } as const
 
 /** The longest quiet spell a Log alert waits for before it closes, in minutes. */
@@ -1901,6 +1909,156 @@ export function createAlerts(deps: AlertsDeps) {
   }
 
   /**
+   * E-mail in trouble, a signal per product: its senders' hard bounces or
+   * spam complaints of the last 24 hours at the rule's marks (see
+   * `emailInTrouble`). A sender with no product counts for nobody.
+   */
+  async function checkEmail() {
+    const at = now()
+    const [rows, senders, open] = await Promise.all([
+      emailWindowBySender(deps.clickhouse, new Date(at.getTime() - 86_400_000), at),
+      deps.db
+        .selectFrom('email_sender')
+        .select(['org_id', 'project_id', 'connection_id', 'sender'])
+        .where('project_id', 'is not', null)
+        .execute(),
+      listOpenIncidentKeys(deps.db, 'email_problems'),
+    ])
+    const productOf = new Map(
+      senders.map((s) => [
+        `${s.connection_id}|${s.sender}`,
+        { orgId: s.org_id, projectId: s.project_id as string },
+      ]),
+    )
+    const byProduct = new Map<
+      string,
+      {
+        orgId: string
+        projectId: string
+        base: number
+        hardBounced: number
+        complained: number
+        tags: Set<string>
+      }
+    >()
+    for (const row of rows) {
+      const owner = productOf.get(`${row.connectionId}|${row.sender}`)
+      if (!owner || owner.orgId !== row.orgId) continue
+      const sum = byProduct.get(owner.projectId) ?? {
+        ...owner,
+        base: 0,
+        hardBounced: 0,
+        complained: 0,
+        tags: new Set<string>(),
+      }
+      sum.base += row.base
+      sum.hardBounced += row.hardBounced
+      sum.complained += row.complained
+      for (const tag of row.tags) sum.tags.add(tag)
+      byProduct.set(owner.projectId, sum)
+    }
+    const keyOf = (projectId: string) => `email:${projectId}:problems`
+    const openKeys = new Set(open.map((row) => row.dedupe_key))
+    const changed = new Set<string>()
+    const seen = new Set<string>()
+    for (const sum of byProduct.values()) {
+      const key = keyOf(sum.projectId)
+      seen.add(key)
+      const rule = await ruleFor(deps.db, sum.orgId, sum.projectId, 'email_problems')
+      const isOpen = openKeys.has(key)
+      const trouble = rule.level !== 'off' && emailInTrouble(sum, rule.params, isOpen)
+      if (trouble && !isOpen) {
+        const rates = emailRates(sum)
+        const opened = await openIncident(deps.db, {
+          orgId: sum.orgId,
+          projectId: sum.projectId,
+          kind: 'email_problems',
+          dedupeKey: key,
+          data: {
+            emails: sum.base,
+            bounced: sum.hardBounced,
+            complained: sum.complained,
+            bouncePercent: Math.round(rates.bouncePercent * 10) / 10,
+            complaintPercent: Math.round(rates.complaintPercent * 100) / 100,
+            tags: [...sum.tags].slice(0, 3),
+          },
+          at,
+        })
+        if (opened) changed.add(sum.orgId)
+      } else if (!trouble && isOpen) {
+        if (await resolveIncident(deps.db, key, at)) changed.add(sum.orgId)
+      }
+    }
+    // A product that sent nothing in the window is no longer in trouble.
+    for (const row of open) {
+      if (!seen.has(row.dedupe_key) && (await resolveIncident(deps.db, row.dedupe_key, at)))
+        changed.add(row.org_id)
+    }
+    if (changed.size > 0) {
+      await wake()
+      await tell(changed, 'incidents')
+    }
+  }
+
+  /**
+   * DKIM of the sending domains, once a day each: the key at the sender's
+   * selector (Resend's own, one seen in the e-mail's headers, or one a
+   * person typed). A domain without a key, or with a short one, that sent in
+   * the last 7 days opens a signal on its product. Needs the security DNS
+   * resolver; a resolver that answers no TXT at all checks nothing.
+   */
+  async function checkDkimRecords() {
+    const resolver = deps.security?.resolver
+    if (!resolver) return
+    const at = now()
+    const due = await emailSendersToCheck(deps.db, at, 86_400_000)
+    const domains = due.filter((d) => isMailDomain(d.sender) && d.dkim_selector)
+    if (domains.length === 0) return
+    if (!(await resolverAnswersTxt(resolver))) return
+    const recent = new Date(at.getTime() - 7 * 86_400_000)
+    const changed = new Set<string>()
+    for (const sender of domains.slice(0, 200)) {
+      const check = await checkDkim(resolver, sender.sender, sender.dkim_selector as string)
+      if (!check) continue
+      await saveDkimCheck(deps.db, sender.connection_id, sender.sender, { ...check, at })
+      if (!sender.project_id) continue
+      const key = `email:${sender.connection_id}:${sender.sender}:dkim`
+      const [openRow] = (await listOpenIncidentKeys(deps.db, 'email_dkim')).filter(
+        (row) => row.dedupe_key === key,
+      )
+      const seenRow = await deps.db
+        .selectFrom('email_sender')
+        .select('seen_at')
+        .where('connection_id', '=', sender.connection_id)
+        .where('sender', '=', sender.sender)
+        .executeTakeFirst()
+      const bad = check.status !== 'ok' && (seenRow?.seen_at ?? at) >= recent
+      if (bad && !openRow) {
+        const opened = await openIncident(deps.db, {
+          orgId: sender.org_id,
+          projectId: sender.project_id,
+          kind: 'email_dkim',
+          dedupeKey: key,
+          data: {
+            name: sender.sender,
+            selector: sender.dkim_selector,
+            status: check.status,
+            detail: check.detail,
+          },
+          at,
+        })
+        if (opened) changed.add(sender.org_id)
+      } else if (!bad && openRow) {
+        if (await resolveIncident(deps.db, key, at)) changed.add(sender.org_id)
+      }
+    }
+    if (changed.size > 0) {
+      await wake()
+      await tell(changed, 'incidents')
+    }
+  }
+
+  /**
    * Page views dropped, a signal: each product's page views in the last 24
    * hours against its week, while its server kept its pace (see
    * `pageviewsDropped`). Back within, learning or the rule off closes it.
@@ -2029,6 +2187,8 @@ export function createAlerts(deps: AlertsDeps) {
     checkPageviews,
     checkInactive,
     checkDisks,
+    checkEmail,
+    checkDkimRecords,
   }
 }
 
@@ -2113,6 +2273,16 @@ export async function registerAlertJobs(boss: PgBoss, alerts: Alerts, log: Logge
   await boss.schedule(ALERT_QUEUES.disks, '17,47 * * * *')
   await boss.work(ALERT_QUEUES.disks, async () => {
     await alerts.checkDisks().catch((err) => log.warn({ err }, 'disk check failed'))
+  })
+  await boss.createQueue(ALERT_QUEUES.email)
+  await boss.schedule(ALERT_QUEUES.email, '4,19,34,49 * * * *')
+  await boss.work(ALERT_QUEUES.email, async () => {
+    await alerts.checkEmail().catch((err) => log.warn({ err }, 'e-mail check failed'))
+  })
+  await boss.createQueue(ALERT_QUEUES.dkim)
+  await boss.schedule(ALERT_QUEUES.dkim, '37 * * * *')
+  await boss.work(ALERT_QUEUES.dkim, async () => {
+    await alerts.checkDkimRecords().catch((err) => log.warn({ err }, 'DKIM check failed'))
   })
 }
 

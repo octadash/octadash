@@ -224,6 +224,10 @@ export const AUDIT_ACTIONS = {
   update_deploy_secret: ['deploy', 'change'],
   set_deploy_target_product: ['deploy', 'change'],
   remove_deploy_connection: ['deploy', 'remove'],
+  connect_email: ['account', 'connect'],
+  update_email_secret: ['account', 'change'],
+  set_email_sender: ['account', 'change'],
+  remove_email_connection: ['account', 'remove'],
   // Issue trackers
   connect_issue_tracker: ['tracker', 'connect'],
   remove_issue_tracker: ['tracker', 'remove'],

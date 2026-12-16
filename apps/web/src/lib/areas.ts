@@ -4,6 +4,7 @@ import {
   GlobeIcon,
   LayoutGridIcon,
   type LucideIcon,
+  MailIcon,
   ReceiptIcon,
   ScaleIcon,
   ShieldCheckIcon,
@@ -51,8 +52,16 @@ export const SECURITY_ITEM = { id: 'security', icon: ShieldCheckIcon, after: 'up
  */
 export const INCIDENTS_ITEM = { id: 'incidents', icon: SirenIcon, after: 'uptime' } as const
 
+/**
+ * E-mail: what the e-mail provider (Resend, Postmark, Amazon SES) says about
+ * the messages a product sends: delivered, bounced, marked as spam. Not an
+ * area a product turns on: it reads the e-mail connections. In the menu right
+ * after Product usage.
+ */
+export const EMAIL_ITEM = { id: 'email', icon: MailIcon, after: 'usage' } as const
+
 /** Menu items that follow an area instead of being one, in menu order. */
-export const EXTRA_ITEMS = [INCIDENTS_ITEM, SECURITY_ITEM, RESULT_ITEM] as const
+export const EXTRA_ITEMS = [INCIDENTS_ITEM, SECURITY_ITEM, EMAIL_ITEM, RESULT_ITEM] as const
 
 const AREA_IDS: readonly string[] = [
   ...AREA_ITEMS.map((item) => item.id),

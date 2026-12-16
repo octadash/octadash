@@ -40,6 +40,9 @@ import { duration } from '@/views/overview-parts'
 
 const KINDS = TITLE_KINDS
 
+/** A number the check saved, or 0. */
+const num = (value: unknown) => (typeof value === 'number' ? value : 0)
+
 const AREA_OF: Record<Kind | 'other', string> = {
   monitor_down: 'uptime',
   heartbeat_missed: 'uptime',
@@ -63,6 +66,8 @@ const AREA_OF: Record<Kind | 'other', string> = {
   signups_dropped: 'usage',
   pageviews_dropped: 'traffic',
   people_inactive: 'usage',
+  email_problems: 'email',
+  email_dkim: 'email',
   security_critical: 'security',
   security_high: 'security',
   security_medium: 'security',
@@ -400,23 +405,46 @@ export default async function EmergencyPage({
                                                 days:
                                                   typeof data.days === 'number' ? data.days : 14,
                                               })
-                                            : kind.startsWith('security_')
-                                              ? t('summary.security', {
-                                                  count: securityFindings.length,
+                                            : kind === 'email_problems'
+                                              ? t('summary.emailProblems', {
+                                                  emails: num(data.emails),
+                                                  bounced: num(data.bounced),
+                                                  complained: num(data.complained),
+                                                  bounce: num(data.bouncePercent),
+                                                  complaint: num(data.complaintPercent),
                                                 })
-                                              : kind === 'manual'
-                                                ? [
-                                                    typeof data.description === 'string'
-                                                      ? data.description
-                                                      : '',
-                                                    t('summary.manual', {
-                                                      by:
-                                                        typeof data.by === 'string' ? data.by : '?',
-                                                    }),
-                                                  ]
-                                                    .filter(Boolean)
-                                                    .join(' ')
-                                                : t('summary.other')
+                                              : kind === 'email_dkim'
+                                                ? t('summary.emailDkim', {
+                                                    name:
+                                                      typeof data.name === 'string'
+                                                        ? data.name
+                                                        : '',
+                                                    selector:
+                                                      typeof data.selector === 'string'
+                                                        ? data.selector
+                                                        : '',
+                                                    status:
+                                                      data.status === 'weak' ? 'weak' : 'missing',
+                                                  })
+                                                : kind.startsWith('security_')
+                                                  ? t('summary.security', {
+                                                      count: securityFindings.length,
+                                                    })
+                                                  : kind === 'manual'
+                                                    ? [
+                                                        typeof data.description === 'string'
+                                                          ? data.description
+                                                          : '',
+                                                        t('summary.manual', {
+                                                          by:
+                                                            typeof data.by === 'string'
+                                                              ? data.by
+                                                              : '?',
+                                                        }),
+                                                      ]
+                                                        .filter(Boolean)
+                                                        .join(' ')
+                                                    : t('summary.other')
 
   return (
     <div className="flex flex-col gap-6">

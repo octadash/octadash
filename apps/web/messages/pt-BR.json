@@ -414,7 +414,9 @@
         "security_medium": "Problemas novos de segurança médios",
         "security_low": "Problemas novos de segurança baixos",
         "manual": "Aberto à mão: “{name}”",
-        "people_inactive": "Pessoas ficando inativas"
+        "people_inactive": "Pessoas ficando inativas",
+        "email_problems": "Recusas e spam de e-mail",
+        "email_dkim": "Chave DKIM ausente"
       },
       "more": "{count, plural, one {Mais # na página do produto} other {Mais # na página do produto}}",
       "deploy": "Deploy de {name} entrou no ar às {at}"
@@ -994,7 +996,13 @@
       "rise": "Acima do normal",
       "riseUnit": "% acima da média semanal das 4 semanas anteriores",
       "people": "Pelo menos",
-      "peopleUnit": "pessoas ficando inativas em 7 dias"
+      "peopleUnit": "pessoas ficando inativas em 7 dias",
+      "bounce": "Recusas definitivas",
+      "bounceUnit": "% dos e-mails em 24 h",
+      "complaints": "Reclamações de spam",
+      "complaintsUnit": "a cada 1.000 e-mails em 24 h",
+      "emails": "Pelo menos",
+      "emailsUnit": "e-mails em 24 h para contar"
     },
     "allChannels": "Todos os canais",
     "noChannels": "Nenhum canal ainda. Sem canal, a emergência aparece só no painel.",
@@ -1147,6 +1155,17 @@
         "title": "Pessoas ficando inativas",
         "body": "Um sinal, sem mensagem: mais pessoas de um produto ficaram inativas nos últimos 7 dias do que em uma semana normal.",
         "info": "Uma pessoa fica inativa depois dos dias de inatividade do produto (14 por padrão, na configuração do Uso do produto) sem nenhum evento. Compara os últimos 7 dias com a média semanal das 4 semanas anteriores, e só contam pessoas que o seu app identifica com distinct_id. Checado uma vez por dia; fecha quando a semana volta ao normal. Transforme em emergência para receber mensagem."
+      },
+      "email_problems": {
+        "title": "Recusas e spam de e-mail",
+        "body": "Um sinal, sem mensagem: os e-mails de um produto foram recusados ou marcados como spam acima dos limites nas últimas 24 horas.",
+        "info": "Conta recusas definitivas e reclamações de spam sobre o que foi enviado (no Postmark, entregues mais recusados), das conexões de e-mail em Configurações › Integrações. Os provedores suspendem o envio perto de 5% de recusas ou 0,1% de reclamações, e os e-mails de boas-vindas ou de senha param de chegar antes disso. Conferido a cada 15 minutos; fecha quando os dois voltam para baixo de três quartos dos limites."
+      },
+      "email_dkim": {
+        "title": "Chave DKIM ausente",
+        "body": "Um sinal, sem mensagem: um domínio que envia e-mail de um produto não tem chave DKIM no DNS, ou tem uma curta demais.",
+        "info": "Conferido a cada hora para cada domínio de envio visto nos últimos 7 dias, com o seletor que o provedor usa ou o que aparece nos e-mails. Sem DKIM, o e-mail vai para o spam ou é recusado. Fecha quando a chave volta.",
+        "note": "Vem das conexões de e-mail em Configurações › Integrações › E-mail."
       }
     },
     "legend": "Níveis",
@@ -1166,7 +1185,8 @@
       "money": "Dinheiro",
       "costs": "Custos",
       "logs": "Logs",
-      "security": "Segurança"
+      "security": "Segurança",
+      "email": "E-mail"
     },
     "future": {
       "errors": {
@@ -1606,7 +1626,8 @@
       "money": "Dinheiro",
       "costs": "Custos",
       "security": "Segurança",
-      "manual": "Aberto à mão"
+      "manual": "Aberto à mão",
+      "email": "E-mail"
     },
     "started": "Começou às {time} · {duration}",
     "titles": {
@@ -1637,7 +1658,9 @@
       "security_medium": "{product} · {count, plural, one {# problema novo de segurança médio} other {# problemas novos de segurança médios}}",
       "security_low": "{product} · {count, plural, one {# problema novo de segurança baixo} other {# problemas novos de segurança baixos}}",
       "manual": "{product} · {name}",
-      "people_inactive": "{product} · pessoas ficando inativas"
+      "people_inactive": "{product} · pessoas ficando inativas",
+      "email_problems": "{product} · e-mail recusado ou marcado como spam",
+      "email_dkim": "{product} · chave DKIM ausente"
     },
     "httpStatus": "HTTP {code}",
     "summary": {
@@ -1669,7 +1692,9 @@
       "serviceSilentFixed": "Nada de {service} desde {time}: nenhum log, trace ou métrica, e ele está ajustado para avisar depois de {minutes} min sem dados. Fecha sozinha quando ele voltar a enviar.",
       "security": "As checagens diárias acharam {count, plural, one {este problema} other {estes problemas}}. Fecha sozinho quando cada um for corrigido (a próxima checagem vê) ou aceito como risco em Segurança.",
       "manual": "{by} abriu à mão. Só acaba quando alguém encerrar.",
-      "peopleInactive": "{count} pessoas ficaram {days} dias sem usar o produto nos últimos 7 dias; o normal é cerca de {expected} por semana."
+      "peopleInactive": "{count} pessoas ficaram {days} dias sem usar o produto nos últimos 7 dias; o normal é cerca de {expected} por semana.",
+      "emailProblems": "{bounced, plural, one {# recusa definitiva} other {# recusas definitivas}} ({bounce}%) e {complained, plural, one {# reclamação de spam} other {# reclamações de spam}} ({complaint}%) em {emails} e-mails nas últimas 24 horas. Os provedores suspendem o envio perto de 5% de recusas ou 0,1% de reclamações.",
+      "emailDkim": "{status, select, weak {A chave DKIM {selector} de {name} tem menos de 1024 bits} other {{name} não tem chave DKIM {selector} no DNS}}, e o e-mail dele pode ir para o spam ou ser recusado."
     },
     "onIt": "{name} está cuidando · desde {time}",
     "nobody": "Ninguém cuidando ainda",
@@ -1790,7 +1815,9 @@
       "security_medium": "{product} · problemas novos de segurança médios resolvidos",
       "security_low": "{product} · problemas novos de segurança baixos resolvidos",
       "manual": "{product} · {name}",
-      "people_inactive": "{product} · pessoas ficando inativas"
+      "people_inactive": "{product} · pessoas ficando inativas",
+      "email_problems": "{product} · e-mail recusado ou marcado como spam",
+      "email_dkim": "{product} · chave DKIM ausente"
     },
     "spike": {
       "title": "Issues por trás do pico",
@@ -1865,7 +1892,9 @@
       "security_medium": "{product}: {count, plural, one {# problema novo de segurança médio} other {# problemas novos de segurança médios}}",
       "security_low": "{product}: {count, plural, one {# problema novo de segurança baixo} other {# problemas novos de segurança baixos}}",
       "manual": "{product}: {name}",
-      "people_inactive": "{product}: pessoas ficando inativas"
+      "people_inactive": "{product}: pessoas ficando inativas",
+      "email_problems": "{product}: e-mail recusado ou marcado como spam",
+      "email_dkim": "{product}: {name} sem chave DKIM"
     },
     "short": {
       "monitor_down": "{product} fora do ar",
@@ -1895,7 +1924,9 @@
       "security_medium": "{product} segurança",
       "security_low": "{product} segurança",
       "manual": "{product} {name}",
-      "people_inactive": "{product} pessoas ficando inativas"
+      "people_inactive": "{product} pessoas ficando inativas",
+      "email_problems": "{product} e-mail recusado",
+      "email_dkim": "{product} sem DKIM"
     },
     "detail": {
       "monitor_down": "Monitor “{name}”: {reason}",
@@ -1925,7 +1956,9 @@
       "security_medium": "{count, plural, one {# problema médio} other {# problemas médios}} achados pelas checagens de segurança",
       "security_low": "{count, plural, one {# problema baixo} other {# problemas baixos}} achados pelas checagens de segurança",
       "manual": "Aberto por {by}",
-      "people_inactive": "{count} em 7 dias, o normal é cerca de {expected}"
+      "people_inactive": "{count} em 7 dias, o normal é cerca de {expected}",
+      "email_problems": "{bounce}% recusas, {complaint}% spam em 24 h",
+      "email_dkim": "{name}"
     },
     "detailNoReason": {
       "monitor_down": "Monitor “{name}” não responde",
@@ -1955,7 +1988,9 @@
       "security_medium": "{count, plural, one {# problema médio} other {# problemas médios}} achados pelas checagens de segurança",
       "security_low": "{count, plural, one {# problema baixo} other {# problemas baixos}} achados pelas checagens de segurança",
       "manual": "Aberto por {by}",
-      "people_inactive": "{count} em 7 dias, o normal é cerca de {expected}"
+      "people_inactive": "{count} em 7 dias, o normal é cerca de {expected}",
+      "email_problems": "{bounce}% recusas, {complaint}% spam em 24 h",
+      "email_dkim": "{name}"
     },
     "kind": {
       "monitor_down": "Fora do ar",
@@ -1985,7 +2020,9 @@
       "security_medium": "Segurança, médio",
       "security_low": "Segurança, baixo",
       "manual": "Aberto à mão",
-      "people_inactive": "Pessoas ficando inativas"
+      "people_inactive": "Pessoas ficando inativas",
+      "email_problems": "Recusas e spam de e-mail",
+      "email_dkim": "Chave DKIM ausente"
     },
     "count": "{count, plural, one {# emergência} other {# emergências}}",
     "countProducts": "{count} emergências em {products} produtos",
@@ -2059,7 +2096,9 @@
     "deployBack": "{product}: {name} publicado",
     "deployErrorsBack": "{product}: erros voltaram ao normal depois do deploy de {name}",
     "securityHandled": "{product}: problemas de segurança resolvidos",
-    "inactiveBack": "As pessoas ficando inativas voltaram ao normal em {product}"
+    "inactiveBack": "As pessoas ficando inativas voltaram ao normal em {product}",
+    "emailBack": "O e-mail de {product} voltou para baixo dos limites de recusa e spam",
+    "dkimBack": "{product}: a chave DKIM de {name} voltou a ser publicada"
   },
   "traffic": {
     "title": "Tráfego",
@@ -8055,6 +8094,177 @@
       "deleteTitle": "Apagar {name}?",
       "deleteBody": "O botão sai de todas as emergências deste produto. As execuções passadas continuam no histórico das emergências.",
       "delete": "Apagar"
+    }
+  },
+  "email": {
+    "title": "E-mail",
+    "intro": "O que os provedores de e-mail dizem das mensagens que cada produto envia: entregues, recusadas, marcadas como spam, cada tipo de e-mail separado.",
+    "introGroup": "O que os provedores de e-mail dizem das mensagens que {group} envia: entregues, recusadas, marcadas como spam, cada tipo de e-mail separado.",
+    "introOne": "O que o provedor de e-mail diz das mensagens que {product} envia: entregues, recusadas, marcadas como spam, cada tipo de e-mail separado.",
+    "infoLabel": "O que esta página mostra",
+    "info": "Resend, Postmark e Amazon SES contam ao Octadash por webhook o que aconteceu com cada e-mail. Nada aqui envia e-mail. Endereços nunca são guardados, só o domínio de quem recebeu e um código que diferencia duas pessoas. Um e-mail de boas-vindas ou de senha que para de chegar deixa as pessoas sem entrar, por isso esses tipos vêm primeiro.",
+    "docs": "Como conectar um provedor",
+    "numbers": "Números {period}",
+    "marks": "Os provedores suspendem o envio perto de 5% de recusas definitivas ou 0,1% de reclamações de spam. A regra Recusas e spam de e-mail avisa antes disso.",
+    "allGood": "Nenhuma recusa, reclamação ou falha {period}.",
+    "empty": {
+      "title": "Nenhum provedor de e-mail conectado",
+      "body": "Conecte Resend, Postmark ou Amazon SES em Configurações › Integrações › E-mail e esta página mostra o que chegou, o que voltou e o que foi para o spam, produto por produto.",
+      "connect": "Conectar um provedor de e-mail"
+    },
+    "noSenders": {
+      "title": "Nenhum remetente destes produtos ainda",
+      "body": "Cada domínio (ou servidor do Postmark) aparece com o primeiro webhook e vai para o produto cujo endereço combina com ele. Se ficou sem produto, escolha na página da conexão.",
+      "assign": "Abrir as conexões de e-mail"
+    },
+    "tiles": {
+      "sent": "Enviados",
+      "sentNote": "{delivered} entregues",
+      "delivered": "Entregues",
+      "deliveredOnly": "O Postmark informa entregas, não envios",
+      "bounced": "Recusas definitivas",
+      "bouncedNote": "{hard} definitivas, {all, plural, one {# recusa} other {# recusas}} no total",
+      "complained": "Reclamações de spam",
+      "complainedNote": "{count, plural, one {# pessoa marcou} other {# pessoas marcaram}} como spam",
+      "failed": "Não enviados",
+      "failedNote": "Falharam ou bloqueados; {delayed} atrasados, {unsubscribed} descadastros"
+    },
+    "chart": {
+      "title": "Entregues e problemas {period}",
+      "empty": "Nenhum e-mail neste período.",
+      "delivered": "Entregues",
+      "problems": "Recusados, spam ou não enviados",
+      "when": "Quando"
+    },
+    "kinds": {
+      "title": "Tipos de e-mail",
+      "infoLabel": "De onde vêm os tipos",
+      "info": "Cada tipo é a etiqueta que o app coloca no e-mail. No Resend e no Amazon SES, uma tag chamada category. No Postmark, a Tag. E-mails de boas-vindas, confirmação, senha e convite vêm primeiro e ficam marcados, porque sem eles as pessoas não entram.",
+      "tag": "Tipo",
+      "sent": "Enviados",
+      "delivered": "Entregues",
+      "bounced": "Recusados",
+      "complained": "Spam",
+      "last": "Última entrega",
+      "lastAt": "{time}",
+      "lastProblem": "Último problema {time}",
+      "never": "Nenhum entregue",
+      "untagged": "Sem etiqueta",
+      "key": "Deixa entrar"
+    },
+    "problems": {
+      "title": "Últimos problemas",
+      "empty": "Nenhuma recusa, reclamação ou falha {period}.",
+      "to": "para {domain}",
+      "types": {
+        "bounced": "{bounce, select, hard {Recusa definitiva} other {Recusa temporária}}",
+        "complained": "Marcado como spam",
+        "failed": "Não enviado",
+        "suppressed": "Bloqueado (endereço já recusou antes)",
+        "delayed": "Atrasado"
+      }
+    },
+    "domains": {
+      "title": "Para onde vão os problemas",
+      "infoLabel": "Sobre estes domínios",
+      "info": "Os domínios dos endereços que recusaram ou reclamaram. Um domínio com muitos problemas (o servidor de e-mail de uma empresa, um provedor bloqueando você) indica outra causa além de endereços ruins.",
+      "empty": "Nenhum problema neste período.",
+      "count": "{problems} de {base}"
+    },
+    "senders": {
+      "title": "Remetentes",
+      "infoLabel": "Sobre remetentes e DKIM",
+      "info": "Um remetente é um domínio de envio (Resend, Amazon SES) ou um servidor e stream do Postmark. O Octadash confere a cada hora se a chave DKIM de cada domínio está no DNS. Sem ela, o e-mail vai para o spam ou é recusado.",
+      "manage": "Produto e seletor DKIM"
+    },
+    "dkim": {
+      "notDomain": "O DKIM é conferido por domínio, e o Postmark não diz qual enviou.",
+      "noSelector": "DKIM ainda não conferido porque nenhum seletor é conhecido. Digite na página da conexão.",
+      "waiting": "A chave DKIM {selector} é conferida em até uma hora.",
+      "ok": "A chave DKIM {selector} está publicada.",
+      "missing": "Sem chave DKIM {selector} no DNS. O e-mail pode ir para o spam.",
+      "weak": "A chave DKIM {selector} tem menos de 1024 bits e os provedores recusam."
+    }
+  },
+  "emailSettings": {
+    "sectionTitle": "E-mail",
+    "sectionIntro": "Os provedores de e-mail por onde os produtos enviam. O Octadash ouve deles o que foi entregue, recusado ou marcado como spam.",
+    "infoLabel": "O que esta conexão faz",
+    "info": "O provedor chama um endereço do Octadash a cada evento de cada e-mail. O Octadash só lê, nunca envia e-mail nem muda o provedor. Guarda o domínio de quem recebeu, nunca o endereço, e confere o registro DKIM de cada domínio de envio.",
+    "docs": "Passo a passo",
+    "providerHints": {
+      "resend": "Um webhook no Resend, conferido com o signing secret que o Resend mostra.",
+      "postmark": "Um webhook no Postmark, conferido com usuário e senha que o Octadash cria.",
+      "ses": "Uma assinatura do Amazon SNS com os eventos do configuration set, conferida com o certificado da Amazon."
+    },
+    "connect": {
+      "button": "Conectar um provedor de e-mail",
+      "title": "Conectar um provedor de e-mail",
+      "body": "O Octadash cria o endereço do webhook. A próxima página diz o que colar no provedor.",
+      "provider": "Provedor",
+      "name": "Nome",
+      "nameHint": "Opcional. Serve para diferenciar duas contas do mesmo provedor.",
+      "submit": "Conectar"
+    },
+    "sectionEmpty": "Nenhum provedor de e-mail ainda. Conecte um para ver recusas e reclamações de spam dos e-mails de boas-vindas, de senha e de todo o resto.",
+    "columns": {
+      "connection": "Conexão",
+      "state": "Último contato",
+      "senders": "Remetentes",
+      "sender": "Remetente",
+      "last": "Último e-mail",
+      "product": "Produto",
+      "dkim": "DKIM"
+    },
+    "noSecret": "Esperando o signing secret",
+    "failing": "Os últimos webhooks falharam",
+    "heard": "Último webhook {time}",
+    "waiting": "Nenhum webhook ainda",
+    "sendersCount": "{count, plural, =0 {Nenhum ainda} one {# remetente} other {# remetentes}}{count, plural, =0 {} other {, {owned} com produto}}",
+    "back": "Integrações",
+    "pageIntro": "O {provider} conta ao Octadash o que aconteceu com cada e-mail. Cada {word} vai para um produto.",
+    "setupTitle": "Configure no {provider}",
+    "guideLink": "Documentação do {provider}",
+    "hookUrl": "Endereço do webhook",
+    "basicUser": "Usuário do basic auth",
+    "basicPassword": "Senha do basic auth",
+    "basicInfo": "O Postmark manda os dois em cada webhook, então só o Postmark consegue enviar eventos de e-mail para cá. Cole os dois em Basic auth credentials do webhook.",
+    "secret": {
+      "paste": "Colar o signing secret",
+      "change": "Trocar o signing secret",
+      "title": "Signing secret do Resend",
+      "body": "Abra o webhook no Resend e copie o signing secret. Ele fica criptografado e só confere que os eventos vieram do Resend.",
+      "label": "Signing secret",
+      "hint": "Começa com whsec_.",
+      "submit": "Salvar",
+      "infoLabel": "Por que isto é preciso",
+      "why": "Até ele ser colado, o Octadash recusa os webhooks. Sem o segredo, qualquer um poderia enviar eventos de e-mail falsos."
+    },
+    "snsPinned": "Assinatura do Amazon SNS confirmada para {topic}. Mensagens de qualquer outro tópico são recusadas.",
+    "snsWaiting": "O Octadash confirma a assinatura do SNS sozinho e depois só aceita aquele tópico.",
+    "sendersTitle": "Cada {word} e o produto dele",
+    "dkimInfoLabel": "Sobre a conferência do DKIM",
+    "dkimTitle": "DKIM",
+    "dkimInfo": "DKIM é a chave no DNS que prova que o e-mail saiu do seu domínio. O Octadash aprende o seletor com o provedor ou com os próprios e-mails e confere o registro a cada hora. Digite um seletor só quando o seu for diferente.",
+    "sendersEmptyTitle": "Nenhum {word} ainda",
+    "sendersEmptyBody": "Cada {word} aparece com o primeiro webhook. Envie um e-mail ou use o botão de teste do provedor.",
+    "productsHint": "Um {word} vai sozinho para o produto cujo endereço tem o mesmo domínio. Escolha o produto dos outros.",
+    "productLabel": "Produto de {name}",
+    "noProduct": "Sem produto",
+    "selectorLabel": "Seletor DKIM de {name}",
+    "selectorPlaceholder": "seletor",
+    "selectorSave": "Salvar",
+    "remove": "Remover conexão",
+    "removeTitle": "Remover “{name}”?",
+    "removeBody": "O Octadash deixa de aceitar os webhooks dela e esquece os remetentes. Os eventos de e-mail já recebidos ficam. Apague o webhook no provedor também.",
+    "removeConfirm": "Remover",
+    "errors": {
+      "provider": "Escolha Resend, Postmark ou Amazon SES.",
+      "notFound": "Esta conexão de e-mail não existe mais.",
+      "product": "Produto não encontrado.",
+      "secret": "Cole o signing secret inteiro que o Resend mostra (começa com whsec_).",
+      "sender": "Este remetente não está mais na conexão.",
+      "selector": "Um seletor é um rótulo de DNS, com letras, números, pontos, hífens e sublinhados."
     }
   }
 }

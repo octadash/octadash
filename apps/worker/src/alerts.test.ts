@@ -74,6 +74,42 @@ describe('chat buttons', () => {
 })
 
 describe('alert text', () => {
+  it('tells e-mail bounces and a missing DKIM key in the channel language', () => {
+    const email = alertMessage(
+      [
+        incident({
+          kind: 'email_problems',
+          level: 'signal',
+          data: {
+            emails: 200,
+            bounced: 12,
+            complained: 0,
+            bouncePercent: 6,
+            complaintPercent: 0,
+            tags: ['welcome'],
+          },
+        }),
+      ],
+      'open',
+      { now: NOW, locale: 'pt-BR', panelUrl: 'https://octa.example.com' },
+    )
+    expect(email.title).toContain('E-mails de Lumen Notes voltando: 6% recusados de vez')
+    expect(email.body).toContain('A maior parte em: welcome.')
+    const dkim = alertMessage(
+      [
+        incident({
+          kind: 'email_dkim',
+          level: 'signal',
+          data: { name: 'lumen.example', selector: 'resend', status: 'missing' },
+        }),
+      ],
+      'open',
+      { now: NOW, locale: 'en', panelUrl: 'https://octa.example.com' },
+    )
+    expect(dkim.title).toContain('lumen.example sends e-mail without a DKIM key')
+    expect(dkim.body).toContain('resend._domainkey')
+  })
+
   it('says under an emergency that a provider its product uses is down, once for several', () => {
     const providersDown = new Map([
       ['p1', ['OpenAI']],

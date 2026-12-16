@@ -84,6 +84,7 @@ import { ACCOUNT_TOOLS } from './mcp-account-tools'
 import { ACTION_TOOLS } from './mcp-action-tools'
 import { AI_TOOLS } from './mcp-ai-tools'
 import { DEPLOY_TOOLS } from './mcp-deploy-tools'
+import { EMAIL_TOOLS } from './mcp-email-tools'
 import { EXPENSE_TOOLS } from './mcp-expense-tools'
 import { INFRA_TOOLS } from './mcp-infra-tools'
 import { ONCALL_TOOLS } from './mcp-oncall-tools'
@@ -1725,6 +1726,7 @@ export const MCP_TOOLS: Tool[] = withAudit([
   ...EXPENSE_TOOLS,
   ...INFRA_TOOLS,
   ...DEPLOY_TOOLS,
+  ...EMAIL_TOOLS,
   ...TRACKER_TOOLS,
   ...STORE_TOOLS,
   ...PLAY_TOOLS,

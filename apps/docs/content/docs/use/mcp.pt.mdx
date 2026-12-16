@@ -141,6 +141,8 @@ ferramentas o assistente vê.
 | `delete_source_map` | Erros: escrita e apagar | Remove um envio: os erros daquele build deixam de mostrar o código-fonte. |
 | `deploys`          | Erros: leitura | Deploys de toda origem (GitHub, Vercel, Coolify, sentry-cli, `record_deploy`), do mais novo para o mais antigo: status, ambiente, se é produção, versão, commit, mensagem, autor e link; e as conexões do GitHub e da Vercel com o produto de cada repositório ou projeto. |
 | `record_deploy`    | Erros: escrita | Registra um deploy vindo de um CI ou script (`POST /api/v1/record_deploy`); o mesmo `id` atualiza o mesmo deploy. |
+| `email`            | Uso do produto: leitura | O que o Resend, o Postmark e o Amazon SES disseram dos e-mails de um período: enviados, entregues, recusas definitivas e temporárias, reclamações de spam, falhas, com percentuais; cada tipo de e-mail (etiqueta) com a última entrega; os últimos problemas (só o domínio de quem recebeu) e cada remetente com a conferência do DKIM. |
+| `email_connections` | Configurações: leitura | As conexões de webhook de e-mail, se a prova delas está configurada, e cada remetente com produto, seletor DKIM e conferência. |
 | `issue_trackers`   | Erros: leitura | Os gerenciadores de issues conectados (GitHub Issues, Linear, Jira) com para onde cada um manda, e as issues já abertas de um erro ou emergência. |
 | `open_tracker_issue` | Erros: escrita (alertas: escrita para emergência) | Abre uma issue em um gerenciador a partir de um erro ou emergência, como **Abrir issue**; escreve título e texto quando não vêm, e guarda o link. |
 | `money`            | Dinheiro: leitura | Receita, MRR, novas assinaturas, churn e cobranças falhas de um período (ou dos dias `from` a `to`) contra o anterior, por produto, com os últimos pagamentos, e como o MRR mudou (`mrrMovements`, cancelamento voluntário e involuntário). |
@@ -174,6 +176,9 @@ ferramentas o assistente vê.
 | `connect_deploys`  | Configurações: escrita | Cria o endereço do webhook para onde o GitHub ou a Vercel mandam deploys e responde com a página da conexão, onde o secret aparece ou é colado. |
 | `set_deploy_target_product` | Configurações: escrita | Dá a um repositório do GitHub ou projeto da Vercel o seu produto (ou nenhum), com os deploys antigos, como a escolha da página da conexão. |
 | `remove_deploy_connection` | Configurações: escrita e apagar | Remove uma conexão do GitHub ou da Vercel com os deploys que ela trouxe. |
+| `connect_email`    | Configurações: escrita | Cria o endereço do webhook para onde o Resend, o Postmark ou o Amazon SES mandam eventos de e-mail e responde com a página da conexão, onde ficam o segredo ou a senha. |
+| `set_email_sender` | Configurações: escrita | Dá a um domínio de envio ou stream do Postmark o produto (ou nenhum) e o seletor DKIM, como a página da conexão. |
+| `remove_email_connection` | Configurações: escrita e apagar | Remove uma conexão de e-mail com os remetentes. Os eventos já recebidos ficam. |
 | `connect_issue_tracker` | Configurações: escrita | Responde com a página onde o gerenciador é conectado e o que cada um precisa; o token é colado lá, nunca no chat. |
 | `remove_issue_tracker` | Configurações: escrita e apagar | Remove a conexão de um gerenciador e o token. Issues já abertas continuam. |
 | `delete_monitor`   | Monitores: escrita e apagar | Para e apaga um monitor. |

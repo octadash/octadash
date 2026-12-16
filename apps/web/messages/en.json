@@ -414,7 +414,9 @@
         "security_medium": "New medium security problems",
         "security_low": "New low security problems",
         "manual": "Opened by hand: “{name}”",
-        "people_inactive": "People going inactive"
+        "people_inactive": "People going inactive",
+        "email_problems": "E-mail bounces and spam",
+        "email_dkim": "Missing DKIM key"
       },
       "more": "{count, plural, one {# more on the product page} other {# more on the product page}}",
       "deploy": "Deploy of {name} went live at {at}"
@@ -994,7 +996,13 @@
       "rise": "Above usual",
       "riseUnit": "% over the weekly average of the 4 weeks before",
       "people": "At least",
-      "peopleUnit": "people going inactive in 7 days"
+      "peopleUnit": "people going inactive in 7 days",
+      "bounce": "Hard bounces",
+      "bounceUnit": "% of the e-mails in 24 h",
+      "complaints": "Spam complaints",
+      "complaintsUnit": "per 1,000 e-mails in 24 h",
+      "emails": "At least",
+      "emailsUnit": "e-mails in 24 h before it counts"
     },
     "allChannels": "All channels",
     "noChannels": "No channels yet. Without one, the emergency shows only in the panel.",
@@ -1147,6 +1155,17 @@
         "title": "People going inactive",
         "body": "A signal, no message: more people of a product went inactive in the last 7 days than in a usual week.",
         "info": "A person goes inactive after the product's inactive days (14 by default, in Product usage setup) without any event. Compares the last 7 days with the weekly average of the 4 weeks before, and only people your app identifies with distinct_id count. Checked once a day; it closes when the week falls back within. Turn it into an emergency to get a message."
+      },
+      "email_problems": {
+        "title": "E-mail bounces and spam",
+        "body": "A signal, no message: a product's e-mails bounced or were marked as spam above the marks in the last 24 hours.",
+        "info": "Counts hard bounces and spam complaints over what was sent (Postmark: delivered plus bounced), from the e-mail connections in Settings › Integrations. Providers suspend sending near 5% bounces or 0.1% complaints, and welcome or password e-mails stop arriving before that. Checked every 15 minutes; it closes when both fall back under three quarters of the marks."
+      },
+      "email_dkim": {
+        "title": "Missing DKIM key",
+        "body": "A signal, no message: a domain that sends a product's e-mail has no DKIM key in DNS, or one too short.",
+        "info": "Checked every hour for each sending domain seen in the last 7 days, with the selector the provider uses or the one in the e-mails. Without DKIM, mail goes to spam or is refused. It closes when the key is back.",
+        "note": "Comes from the e-mail connections in Settings › Integrations › E-mail."
       }
     },
     "legend": "Levels",
@@ -1166,7 +1185,8 @@
       "money": "Money",
       "costs": "Costs",
       "logs": "Logs",
-      "security": "Security"
+      "security": "Security",
+      "email": "E-mail"
     },
     "future": {
       "errors": {
@@ -1606,7 +1626,8 @@
       "money": "Money",
       "costs": "Costs",
       "security": "Security",
-      "manual": "Opened by hand"
+      "manual": "Opened by hand",
+      "email": "E-mail"
     },
     "started": "Started {time} · {duration}",
     "titles": {
@@ -1637,7 +1658,9 @@
       "security_medium": "{product} · {count, plural, one {# new medium security problem} other {# new medium security problems}}",
       "security_low": "{product} · {count, plural, one {# new low security problem} other {# new low security problems}}",
       "manual": "{product} · {name}",
-      "people_inactive": "{product} · people going inactive"
+      "people_inactive": "{product} · people going inactive",
+      "email_problems": "{product} · e-mail bouncing or marked as spam",
+      "email_dkim": "{product} · missing DKIM key"
     },
     "httpStatus": "HTTP {code}",
     "summary": {
@@ -1669,7 +1692,9 @@
       "serviceSilentFixed": "Nothing from {service} since {time}: no log, trace or metric, and it is set to tell after {minutes} min without data. It closes on its own when it sends again.",
       "security": "The daily checks found {count, plural, one {this problem} other {these problems}}. It closes on its own when each one is fixed (the next check sees it) or accepted as a risk in Security.",
       "manual": "{by} opened it by hand. It only ends when someone closes it.",
-      "peopleInactive": "{count} people went {days} days without using the product in the last 7 days; about {expected} a week is usual."
+      "peopleInactive": "{count} people went {days} days without using the product in the last 7 days; about {expected} a week is usual.",
+      "emailProblems": "{bounced, plural, one {# hard bounce} other {# hard bounces}} ({bounce}%) and {complained, plural, one {# spam complaint} other {# spam complaints}} ({complaint}%) out of {emails} e-mails in the last 24 hours. Providers suspend sending near 5% bounces or 0.1% complaints.",
+      "emailDkim": "{status, select, weak {The DKIM key {selector} of {name} is shorter than 1024 bits} other {{name} has no DKIM key {selector} in DNS}}: its e-mail can go to spam or be refused."
     },
     "onIt": "{name} is on it · since {time}",
     "nobody": "Nobody on it yet",
@@ -1790,7 +1815,9 @@
       "security_medium": "{product} · new medium security problems handled",
       "security_low": "{product} · new low security problems handled",
       "manual": "{product} · {name}",
-      "people_inactive": "{product} · people going inactive"
+      "people_inactive": "{product} · people going inactive",
+      "email_problems": "{product} · e-mail bouncing or marked as spam",
+      "email_dkim": "{product} · missing DKIM key"
     },
     "spike": {
       "title": "Issues behind the spike",
@@ -1865,7 +1892,9 @@
       "security_medium": "{product}: {count, plural, one {# new medium security problem} other {# new medium security problems}}",
       "security_low": "{product}: {count, plural, one {# new low security problem} other {# new low security problems}}",
       "manual": "{product}: {name}",
-      "people_inactive": "{product}: people going inactive"
+      "people_inactive": "{product}: people going inactive",
+      "email_problems": "{product}: e-mail bouncing or marked as spam",
+      "email_dkim": "{product}: {name} without a DKIM key"
     },
     "short": {
       "monitor_down": "{product} down",
@@ -1895,7 +1924,9 @@
       "security_medium": "{product} security",
       "security_low": "{product} security",
       "manual": "{product} {name}",
-      "people_inactive": "{product} people going inactive"
+      "people_inactive": "{product} people going inactive",
+      "email_problems": "{product} e-mail bouncing",
+      "email_dkim": "{product} DKIM missing"
     },
     "detail": {
       "monitor_down": "Monitor “{name}”: {reason}",
@@ -1925,7 +1956,9 @@
       "security_medium": "{count, plural, one {# medium problem} other {# medium problems}} found by the security checks",
       "security_low": "{count, plural, one {# low problem} other {# low problems}} found by the security checks",
       "manual": "Opened by {by}",
-      "people_inactive": "{count} in 7 days, about {expected} usual"
+      "people_inactive": "{count} in 7 days, about {expected} usual",
+      "email_problems": "{bounce}% bounces, {complaint}% spam in 24 h",
+      "email_dkim": "{name}"
     },
     "detailNoReason": {
       "monitor_down": "Monitor “{name}” is not answering",
@@ -1955,7 +1988,9 @@
       "security_medium": "{count, plural, one {# medium problem} other {# medium problems}} found by the security checks",
       "security_low": "{count, plural, one {# low problem} other {# low problems}} found by the security checks",
       "manual": "Opened by {by}",
-      "people_inactive": "{count} in 7 days, about {expected} usual"
+      "people_inactive": "{count} in 7 days, about {expected} usual",
+      "email_problems": "{bounce}% bounces, {complaint}% spam in 24 h",
+      "email_dkim": "{name}"
     },
     "kind": {
       "monitor_down": "Down",
@@ -1985,7 +2020,9 @@
       "security_medium": "Security, medium",
       "security_low": "Security, low",
       "manual": "Opened by hand",
-      "people_inactive": "People going inactive"
+      "people_inactive": "People going inactive",
+      "email_problems": "E-mail bounces and spam",
+      "email_dkim": "Missing DKIM key"
     },
     "count": "{count, plural, one {# emergency} other {# emergencies}}",
     "countProducts": "{count} emergencies on {products} products",
@@ -2059,7 +2096,9 @@
     "deployBack": "{product}: {name} deployed",
     "deployErrorsBack": "{product}: errors back to normal after the deploy of {name}",
     "securityHandled": "{product}: security problems handled",
-    "inactiveBack": "People going inactive are back to usual on {product}"
+    "inactiveBack": "People going inactive are back to usual on {product}",
+    "emailBack": "E-mail of {product} is back under the bounce and spam marks",
+    "dkimBack": "{product}: the DKIM key of {name} is published again"
   },
   "traffic": {
     "title": "Traffic",
@@ -8055,6 +8094,177 @@
       "deleteTitle": "Delete {name}?",
       "deleteBody": "The button leaves every emergency of this product. Its past runs stay in the emergencies' history.",
       "delete": "Delete"
+    }
+  },
+  "email": {
+    "title": "E-mail",
+    "intro": "What the e-mail providers say about the messages every product sends: delivered, bounced, marked as spam, each kind of e-mail apart.",
+    "introGroup": "What the e-mail providers say about the messages {group} sends: delivered, bounced, marked as spam, each kind of e-mail apart.",
+    "introOne": "What the e-mail provider says about the messages {product} sends: delivered, bounced, marked as spam, each kind of e-mail apart.",
+    "infoLabel": "What this page shows",
+    "info": "Resend, Postmark and Amazon SES tell Octadash by webhook what happened to each e-mail. Nothing here sends e-mail. Addresses are never kept: only the domain of who received it and a code that tells two people apart. A welcome or password e-mail that stops arriving locks people out, so those kinds come first.",
+    "docs": "How to connect a provider",
+    "numbers": "Numbers {period}",
+    "marks": "Providers suspend sending near 5% hard bounces or 0.1% spam complaints. The E-mail bounces and spam rule warns before that.",
+    "allGood": "No bounce, complaint or failure {period}.",
+    "empty": {
+      "title": "No e-mail provider connected",
+      "body": "Connect Resend, Postmark or Amazon SES in Settings › Integrations › E-mail and this page shows what arrived, what bounced and what went to spam, product by product.",
+      "connect": "Connect an e-mail provider"
+    },
+    "noSenders": {
+      "title": "No sender of these products yet",
+      "body": "Each domain (or Postmark server) shows up with its first webhook and goes to the product whose address matches it. If it went to nobody, pick its product on the connection's page.",
+      "assign": "Open the e-mail connections"
+    },
+    "tiles": {
+      "sent": "Sent",
+      "sentNote": "{delivered} delivered",
+      "delivered": "Delivered",
+      "deliveredOnly": "Postmark tells deliveries, not sends",
+      "bounced": "Hard bounces",
+      "bouncedNote": "{hard} hard, {all, plural, one {# bounce} other {# bounces}} in all",
+      "complained": "Spam complaints",
+      "complainedNote": "{count, plural, one {# person} other {# people}} marked as spam",
+      "failed": "Not sent",
+      "failedNote": "Failed or suppressed; {delayed} delayed, {unsubscribed} unsubscribed"
+    },
+    "chart": {
+      "title": "Delivered and problems {period}",
+      "empty": "No e-mail in this period.",
+      "delivered": "Delivered",
+      "problems": "Bounced, spam or not sent",
+      "when": "When"
+    },
+    "kinds": {
+      "title": "Kinds of e-mail",
+      "infoLabel": "Where the kinds come from",
+      "info": "Each kind is the tag your app puts on the e-mail: a tag named category in Resend and Amazon SES, the Tag in Postmark. Welcome, confirmation, password and invite e-mails come first and are marked, because without them people can't get in.",
+      "tag": "Kind",
+      "sent": "Sent",
+      "delivered": "Delivered",
+      "bounced": "Bounced",
+      "complained": "Spam",
+      "last": "Last delivered",
+      "lastAt": "{time}",
+      "lastProblem": "Last problem {time}",
+      "never": "None delivered",
+      "untagged": "No tag",
+      "key": "Lets people in"
+    },
+    "problems": {
+      "title": "Last problems",
+      "empty": "No bounce, complaint or failure {period}.",
+      "to": "to {domain}",
+      "types": {
+        "bounced": "{bounce, select, hard {Hard bounce} other {Soft bounce}}",
+        "complained": "Marked as spam",
+        "failed": "Not sent",
+        "suppressed": "Suppressed (address blocked before)",
+        "delayed": "Delayed"
+      }
+    },
+    "domains": {
+      "title": "Where the problems go",
+      "infoLabel": "About these domains",
+      "info": "The domains of the addresses that bounced or complained. One domain with many problems (a company's mail server, a provider blocking you) points to a cause other than bad addresses.",
+      "empty": "No problem in this period.",
+      "count": "{problems} of {base}"
+    },
+    "senders": {
+      "title": "Senders",
+      "infoLabel": "About senders and DKIM",
+      "info": "A sender is a sending domain (Resend, Amazon SES) or a Postmark server and stream. Octadash checks every hour that the DKIM key of each domain is in DNS: without it, mail goes to spam or is refused.",
+      "manage": "Product and DKIM selector"
+    },
+    "dkim": {
+      "notDomain": "DKIM is checked by domain: Postmark doesn't say which one sent.",
+      "noSelector": "DKIM not checked yet: no selector known. Type it on the connection's page.",
+      "waiting": "DKIM key {selector} is checked within the hour.",
+      "ok": "DKIM key {selector} is published.",
+      "missing": "No DKIM key {selector} in DNS: e-mail can go to spam.",
+      "weak": "DKIM key {selector} is shorter than 1024 bits: providers refuse it."
+    }
+  },
+  "emailSettings": {
+    "sectionTitle": "E-mail",
+    "sectionIntro": "The e-mail providers your products send through: Octadash hears from them what was delivered, bounced or marked as spam.",
+    "infoLabel": "What this connection does",
+    "info": "The provider calls an Octadash address for each event of each e-mail. Octadash only reads: it never sends e-mail nor changes the provider. It keeps the domain of who received it, never the address, and checks the DKIM record of each sending domain.",
+    "docs": "Step by step",
+    "providerHints": {
+      "resend": "A webhook in Resend, checked with the signing secret Resend shows.",
+      "postmark": "A webhook in Postmark, checked with a user and password Octadash makes.",
+      "ses": "An Amazon SNS subscription for the configuration set's events, checked with Amazon's certificate."
+    },
+    "connect": {
+      "button": "Connect an e-mail provider",
+      "title": "Connect an e-mail provider",
+      "body": "Octadash makes the webhook address. The next page says what to paste in the provider.",
+      "provider": "Provider",
+      "name": "Name",
+      "nameHint": "Optional. For telling apart two accounts of the same provider.",
+      "submit": "Connect"
+    },
+    "sectionEmpty": "No e-mail provider yet. Connect one to see bounces and spam complaints of welcome, password and every other e-mail.",
+    "columns": {
+      "connection": "Connection",
+      "state": "Last heard",
+      "senders": "Senders",
+      "sender": "Sender",
+      "last": "Last e-mail",
+      "product": "Product",
+      "dkim": "DKIM"
+    },
+    "noSecret": "Waiting for the signing secret",
+    "failing": "The last webhooks failed",
+    "heard": "Last webhook {time}",
+    "waiting": "No webhook yet",
+    "sendersCount": "{count, plural, =0 {None yet} one {# sender} other {# senders}}{count, plural, =0 {} other {, {owned} with a product}}",
+    "back": "Integrations",
+    "pageIntro": "{provider} tells Octadash what happened to each e-mail. Each {word} goes to a product.",
+    "setupTitle": "Set it up in {provider}",
+    "guideLink": "{provider} docs",
+    "hookUrl": "Webhook address",
+    "basicUser": "Basic auth user",
+    "basicPassword": "Basic auth password",
+    "basicInfo": "Postmark sends them with every webhook, so only Postmark can post e-mail events here. Paste both in the webhook's Basic auth credentials.",
+    "secret": {
+      "paste": "Paste the signing secret",
+      "change": "Change the signing secret",
+      "title": "Resend signing secret",
+      "body": "Open the webhook in Resend and copy its signing secret. It is kept encrypted and only checks that the events came from Resend.",
+      "label": "Signing secret",
+      "hint": "It starts with whsec_.",
+      "submit": "Save",
+      "infoLabel": "Why this is needed",
+      "why": "Until it is pasted, Octadash refuses the webhooks: without the secret anybody could post fake e-mail events."
+    },
+    "snsPinned": "Amazon SNS subscription confirmed for {topic}. Messages from any other topic are refused.",
+    "snsWaiting": "Octadash confirms the SNS subscription on its own and then accepts only that topic.",
+    "sendersTitle": "Each {word} and its product",
+    "dkimInfoLabel": "About the DKIM check",
+    "dkimTitle": "DKIM",
+    "dkimInfo": "DKIM is the key in DNS that proves an e-mail came from your domain. Octadash learns the selector from the provider or from the e-mails and checks the record every hour; type a selector only when yours differs.",
+    "sendersEmptyTitle": "No {word} yet",
+    "sendersEmptyBody": "Each {word} appears with its first webhook. Send an e-mail, or use the provider's test button.",
+    "productsHint": "A {word} goes on its own to the product whose address has the same domain. Pick the product for the others.",
+    "productLabel": "Product of {name}",
+    "noProduct": "No product",
+    "selectorLabel": "DKIM selector of {name}",
+    "selectorPlaceholder": "selector",
+    "selectorSave": "Save",
+    "remove": "Remove connection",
+    "removeTitle": "Remove “{name}”?",
+    "removeBody": "Octadash stops accepting its webhooks and forgets its senders. The e-mail events already received stay. Delete the webhook in the provider too.",
+    "removeConfirm": "Remove",
+    "errors": {
+      "provider": "Pick Resend, Postmark or Amazon SES.",
+      "notFound": "This e-mail connection no longer exists.",
+      "product": "No such product.",
+      "secret": "Paste the whole signing secret Resend shows (it starts with whsec_).",
+      "sender": "This sender is not on the connection anymore.",
+      "selector": "A selector is one DNS label: letters, digits, dots, dashes and underscores."
     }
   }
 }

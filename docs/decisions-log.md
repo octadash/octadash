@@ -2301,3 +2301,41 @@ Stripe or another provider is down, apart from the product's own downtime.
 - **Remote probe = check locations** (done 2026-12-05): a small process on
   another server that runs the same checks and reports back. No separate
   feature.
+
+## E-mail delivery (2026-12-16)
+
+- **Read only, by webhook.** Resend, Postmark and Amazon SES tell what happened
+  to each e-mail; Octadash never sends through them nor holds an API key of
+  theirs. One connection per webhook, at `/hooks/email/<provider>/<token>`,
+  like deploys.
+- **How each webhook proves itself.** Resend: the Svix signature with the
+  signing secret pasted in the panel (refused until it is), 5 minutes of
+  tolerance. Postmark: basic auth with the user `octadash` and a password
+  Octadash makes, since Postmark does not sign. Amazon SES: the SNS signature
+  checked against Amazon's certificate (only from `sns.<region>.amazonaws.com`),
+  the subscription confirmed on its own and the first topic pinned.
+- **No address is kept.** The recipient becomes its domain and a hash salted
+  with the instance secret and the organization, so two people stay apart
+  without the address. Subjects, reasons and the raw body keep addresses and
+  document numbers masked. Events are kept for good (`email_events` in
+  ClickHouse), like everything received.
+- **Senders, not products, in the webhook.** A sender is a sending domain
+  (Resend, SES) or a Postmark server and stream. A domain goes on its own to
+  the only product whose address shares it; otherwise a person picks.
+- **Kinds of e-mail are the provider tag** (`category` in Resend and SES, Tag
+  in Postmark); untagged e-mail is one row. Tags that look like welcome,
+  confirmation, password, login or invite come first and are marked, since
+  without them people can't get in.
+- **Postmark has no "sent".** Its percents are over delivered plus bounced;
+  the page shows Delivered instead of Sent when only Postmark is in scope.
+- **Signal `email_problems`.** Hard bounces at 4% or spam complaints at 1 per
+  1,000 (params are whole numbers) over the last 24 hours, only with 25 e-mails
+  or more, checked every 15 minutes, closing under three quarters of the marks.
+  Providers suspend near 5% and 0.1%, so it warns before. A signal by default.
+- **Signal `email_dkim`.** Every hour, for domains seen in the last 7 days,
+  `<selector>._domainkey.<domain>` must have a key of 1024 bits or more. The
+  selector comes from the provider (Resend), from the DKIM-Signature of the
+  e-mails SES reports, or from a person; a DNS lookup that fails changes
+  nothing.
+- **Reading needs Product usage read** in the MCP (it is about people getting
+  in); connections need settings.

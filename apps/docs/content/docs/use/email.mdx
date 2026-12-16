@@ -1,0 +1,124 @@
+---
+title: E-mail
+description: See what Resend, Postmark and Amazon SES did with each e-mail your products send (delivered, bounced, marked as spam), each kind of e-mail apart, with a signal before the provider suspends you and an hourly DKIM check.
+---
+
+When welcome or password e-mails stop arriving, people can't get in and
+nobody tells you. Octadash listens to your e-mail provider's webhooks and
+shows, product by product, what was delivered, what bounced and what went to
+spam, with welcome, confirmation, password and invite e-mails first.
+
+Octadash only reads. It never sends e-mail and never changes the provider.
+
+## What it keeps
+
+| Kept | Not kept |
+| ---- | -------- |
+| The event (sent, delivered, delayed, bounced hard or soft, complained, failed, suppressed, unsubscribed, opened, clicked), when, the sender and the tag | The recipient's address |
+| The recipient's domain and a code that tells two people apart (a hash made with your instance's secret) | Anything that can turn the code back into an address |
+| Subject and bounce reason, with e-mail addresses and document numbers masked | The e-mail's body |
+| The webhook as received, addresses masked | |
+
+The events are kept for good, like every other thing Octadash receives.
+
+## Connect a provider
+
+**Octadash settings** > **Integrations** > **E-mail** > **Connect an e-mail
+provider**. Octadash makes the webhook address; the connection's page shows
+the steps and what to paste where.
+
+### Resend
+
+1. In Resend, open **Webhooks** > **Add endpoint** and paste the address.
+2. Tick the e-mail events (sent, delivered, delivery delayed, bounced,
+   complained, failed, suppressed; opened and clicked if you track them).
+3. Copy the webhook's signing secret (it starts with `whsec_`) and, on the
+   connection's page, **Paste the signing secret**. Until then Octadash refuses
+   the webhooks, since it can't check they came from Resend.
+
+Each webhook is checked with its `svix-signature` and must be at most 5
+minutes old.
+
+### Postmark
+
+1. In Postmark, open the server > the message stream > **Webhooks** > **Add
+   webhook**, and paste the address.
+2. In **Basic auth credentials**, use the user `octadash` and the password the
+   connection's page shows (only to owners and admins).
+3. Tick **Delivery**, **Bounce**, **Spam complaint** and **Subscription
+   change** (**Open** and **Click** if you track them) and save. Repeat for
+   each stream.
+
+Postmark tells deliveries, not sends, so its percents are over delivered plus
+bounced.
+
+### Amazon SES
+
+1. In Amazon SNS, create a Standard topic and a subscription to it: protocol
+   HTTPS, endpoint the address. Octadash confirms it on its own.
+2. In Amazon SES > **Configuration sets**, open the set your e-mails use >
+   **Event destinations** > **Add destination**. Tick Sends, Deliveries,
+   Delivery delays, Hard bounces, Complaints, Rejects and Subscriptions,
+   destination Amazon SNS, the topic above.
+
+Each SNS message is checked against Amazon's certificate (from an
+`sns.<region>.amazonaws.com` address only). The first confirmed topic is
+pinned: messages from any other topic are refused.
+
+## Senders and products
+
+A sender is a sending domain (Resend, Amazon SES) or a Postmark server and
+stream. Each one shows up with its first webhook. A domain goes on its own to
+the only product whose address has the same domain (or a subdomain of it).
+Pick the product of the others on the connection's page; its past e-mail
+comes along.
+
+## Kinds of e-mail
+
+Each kind is the tag your app puts on the e-mail: a tag named `category` in
+Resend and Amazon SES, the **Tag** in Postmark. Send welcome and password
+e-mails with their own tag (`welcome`, `password-reset`) to see each apart.
+Tags with words like welcome, confirm, verify, password, reset, login, code
+or invite come first and are marked **Lets people in**, with when the last one
+was delivered.
+
+## The E-mail page
+
+In the menu after **Product usage**, for one product, a group or all of them:
+
+- Sent (or delivered, for Postmark), hard bounces, spam complaints and not
+  sent, in the period.
+- Delivered and problems over time, with a table for screen readers.
+- Each kind of e-mail with sent, delivered, bounced, spam and the last
+  delivery.
+- The last problems, with the recipient's domain, subject and reason.
+- Where the problems go: the domains with most bounces and complaints.
+- Each sender with its DKIM check.
+
+## Signals
+
+| Rule | When | Seed |
+| ---- | ---- | ---- |
+| **E-mail bounces and spam** | Hard bounces or spam complaints of a product above the marks in the last 24 hours. Checked every 15 minutes; ends when both fall under three quarters of the marks. | 4% hard bounces, 1 complaint per 1,000 e-mails, only with 25 e-mails or more |
+| **Missing DKIM key** | A domain that sent in the last 7 days has no DKIM key in DNS, or one shorter than 1024 bits. Checked every hour; ends when the key is back. | none |
+
+Providers suspend sending near 5% bounces or 0.1% complaints, so the marks
+warn before that. Both are signals by default; turn them into emergencies in
+**Octadash settings** > **Alert rules**.
+
+## DKIM
+
+DKIM is the key in DNS that proves an e-mail came from your domain. Octadash
+learns the selector from the provider (Resend uses `resend`) or from the
+`DKIM-Signature` of the e-mails Amazon SES reports, and checks
+`<selector>._domainkey.<domain>` every hour. When yours differs, type the
+selector on the connection's page; leave it empty to go back to the one
+Octadash finds.
+
+## Ask an assistant
+
+The [MCP server](/use/mcp) has `email` (delivery, bounces, complaints, each
+kind of e-mail and the last problems of a period), `email_connections`,
+`connect_email` (answers with the link to the page where the secret is),
+`set_email_sender` (product and DKIM selector) and `remove_email_connection`.
+A secret never goes through the chat.

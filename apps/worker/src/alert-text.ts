@@ -119,6 +119,17 @@ interface Words {
   inactiveRose: (product: string, percent: number) => string
   inactiveCount: (count: number, expected: number, days: number) => string
   inactiveBack: (product: string) => string
+  emailProblems: (product: string, bounce: number, complaint: number) => string
+  emailProblemsDetail: (
+    emails: number,
+    bounced: number,
+    complained: number,
+    tags: string[],
+  ) => string
+  emailBack: (product: string) => string
+  dkimMissing: (product: string, domain: string, status: string) => string
+  dkimDetail: (selector: string) => string
+  dkimBack: (product: string, domain: string) => string
   pageviewsDropped: (product: string, percent: number) => string
   pageviewsServer: (count: number, expected: number, server: 'spans' | 'logs') => string
   pageviewsBack: (product: string) => string
@@ -260,6 +271,22 @@ const words: Record<AlertLocale, Words> = {
     inactiveCount: (c, e, d) =>
       `${c} went ${d} days without using it in the last 7 days; about ${e} a week is usual.`,
     inactiveBack: (p) => `People going inactive are back to usual on ${p}`,
+    emailProblems: (p, b, c) =>
+      b > 0 && c > 0
+        ? `E-mails of ${p} bouncing and marked as spam: ${b}% and ${c}%`
+        : c > 0
+          ? `E-mails of ${p} marked as spam: ${c}%`
+          : `E-mails of ${p} bouncing: ${b}% bounced for good`,
+    emailProblemsDetail: (e, b, c, t) =>
+      `${b} hard bounces and ${c} spam complaints out of ${e} e-mails in the last 24 hours.${t.length > 0 ? ` Most in: ${t.join(', ')}.` : ''} Providers suspend sending near 5% bounces or 0.1% complaints, and people may not get welcome or password e-mails.`,
+    emailBack: (p) => `E-mails of ${p} are back under the bounce and complaint marks`,
+    dkimMissing: (p, d, s) =>
+      s === 'weak'
+        ? `${p}: DKIM key of ${d} is too short`
+        : `${p}: ${d} sends e-mail without a DKIM key`,
+    dkimDetail: (s) =>
+      `Nothing valid at the ${s}._domainkey record. Mailbox providers may put its e-mail in spam; publish the key your provider shows for the domain.`,
+    dkimBack: (p, d) => `${p}: DKIM key of ${d} is published again`,
     pageviewsDropped: (p, x) => `Page views dropped on ${p}: ${x}% under a usual day`,
     pageviewsServer: (c, e, s) =>
       `${c} in the last 24 hours, about ${e} expected, while the server ${s === 'spans' ? 'answered as many requests' : 'logged as much'} as usual. An ad blocker or a broken script, most likely.`,
@@ -434,6 +461,22 @@ const words: Record<AlertLocale, Words> = {
     inactiveCount: (c, e, d) =>
       `${c} ficaram ${d} dias sem usar nos últimos 7 dias; o normal é cerca de ${e} por semana.`,
     inactiveBack: (p) => `As pessoas ficando inativas voltaram ao normal em ${p}`,
+    emailProblems: (p, b, c) =>
+      b > 0 && c > 0
+        ? `E-mails de ${p} voltando e marcados como spam: ${b}% e ${c}%`
+        : c > 0
+          ? `E-mails de ${p} marcados como spam: ${c}%`
+          : `E-mails de ${p} voltando: ${b}% recusados de vez`,
+    emailProblemsDetail: (e, b, c, t) =>
+      `${b} recusas definitivas e ${c} reclamações de spam em ${e} e-mails nas últimas 24 horas.${t.length > 0 ? ` A maior parte em: ${t.join(', ')}.` : ''} Os provedores suspendem o envio perto de 5% de recusas ou 0,1% de reclamações, e as pessoas podem não receber e-mails de boas-vindas ou de senha.`,
+    emailBack: (p) => `Os e-mails de ${p} voltaram para baixo dos limites de recusa e reclamação`,
+    dkimMissing: (p, d, s) =>
+      s === 'weak'
+        ? `${p}: chave DKIM de ${d} curta demais`
+        : `${p}: ${d} envia e-mail sem chave DKIM`,
+    dkimDetail: (s) =>
+      `Nada válido no registro ${s}._domainkey. Os provedores de e-mail podem mandar as mensagens para o spam; publique a chave que o seu provedor mostra para o domínio.`,
+    dkimBack: (p, d) => `${p}: a chave DKIM de ${d} voltou a ser publicada`,
     pageviewsDropped: (p, x) => `Visualizações caíram em ${p}: ${x}% abaixo de um dia normal`,
     pageviewsServer: (c, e, s) =>
       `${c} nas últimas 24 horas, cerca de ${e} esperadas, enquanto o servidor ${s === 'spans' ? 'atendeu as requisições de sempre' : 'registrou os logs de sempre'}. Provavelmente um bloqueador de anúncio ou o script quebrado.`,
@@ -526,6 +569,16 @@ export function duration(ms: number, locale: AlertLocale): string {
 
 interface IncidentData {
   name?: string
+  /** E-mail: sent in the window, hard bounces, complaints, their percents and the kinds of e-mail most hit. */
+  emails?: number
+  bounced?: number
+  complained?: number
+  bouncePercent?: number
+  complaintPercent?: number
+  tags?: string[]
+  /** DKIM: the selector looked up and what was found. */
+  selector?: string
+  detail?: string
   /** Opened by hand: what the person wrote and their name. */
   description?: string
   by?: string
@@ -825,6 +878,31 @@ export function describe(
           detail: w.inactiveCount(data.count ?? 0, data.expected ?? 0, data.days ?? 14),
         }
   }
+  if (incident.kind === 'email_problems') {
+    return event === 'resolve'
+      ? { title: w.emailBack(incident.project_name), detail: '' }
+      : {
+          title: w.emailProblems(
+            incident.project_name,
+            data.bouncePercent ?? 0,
+            data.complaintPercent ?? 0,
+          ),
+          detail: w.emailProblemsDetail(
+            data.emails ?? 0,
+            data.bounced ?? 0,
+            data.complained ?? 0,
+            data.tags ?? [],
+          ),
+        }
+  }
+  if (incident.kind === 'email_dkim') {
+    return event === 'resolve'
+      ? { title: w.dkimBack(incident.project_name, name), detail: '' }
+      : {
+          title: w.dkimMissing(incident.project_name, name, data.status ?? 'missing'),
+          detail: w.dkimDetail(data.selector ?? ''),
+        }
+  }
   if (incident.kind === 'pageviews_dropped') {
     return event === 'resolve'
       ? {
@@ -960,6 +1038,8 @@ const PRODUCT_KINDS = new Set<string>([
   'signups_dropped',
   'pageviews_dropped',
   'people_inactive',
+  'email_problems',
+  'email_dkim',
   'security_critical',
   'security_high',
   'security_medium',
