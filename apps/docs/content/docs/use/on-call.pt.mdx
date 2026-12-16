@@ -1,0 +1,104 @@
+---
+title: Plantão e escalonamento
+description: Quem recebe as emergências e quando, e quem é chamado, passo a passo, quando ninguém assume.
+---
+
+Sem nada configurado aqui, uma emergência vai para os canais da
+[regra](/pt/use/uptime#emergências-e-sinais) dela e mais nada, o que serve para
+uma pessoa sozinha. Um time acrescenta duas coisas em **Configurações do
+Octadash** > **Plantão**:
+
+- **Escalas** dizem quem está de plantão a cada momento: as pessoas revezam, e
+  qualquer um pode cobrir um trecho.
+- **Políticas de escalonamento** dizem quem é chamado quando uma emergência
+  abre, e quem depois se ninguém assumir ("Estou cuidando") em alguns minutos.
+
+## Escalas
+
+Uma escala é uma lista de pessoas na ordem do rodízio, quanto dura cada turno
+(1 dia, 7 dias ou qualquer número até 28) e quando elas trocam (como 09:00), em
+um fuso horário. O primeiro turno começa no dia escolhido (um dia no passado
+serve: os turnos contam a partir dele); depois da última pessoa, volta para a
+primeira. Os horários de troca seguem o fuso, horário de verão incluído.
+
+A página mostra, para cada escala, quem está de plantão agora e até quando, os
+próximos turnos e as substituições que vêm aí.
+
+- **Substituição**: alguém cobre um trecho (férias, uma troca), de um momento a
+  outro, no máximo 92 dias. Onde duas se sobrepõem, vale a mais nova. Dono ou
+  admin coloca para qualquer pessoa; um membro pode colocar a si mesmo, e tirar
+  uma substituição que é dele ou que ele criou.
+- Quem sai da organização é pulado no rodízio, e as substituições dele deixam de
+  valer. Uma escala em que todos saíram fica sem ninguém de plantão e diz isso.
+
+Várias escalas podem rodar lado a lado, como Backend e Pagamentos, ou Dias úteis
+e Fins de semana.
+
+## Políticas de escalonamento
+
+Uma política é uma lista de passos. Cada passo chama:
+
+- **quem está de plantão** em uma ou mais escalas, naquele momento,
+- **pessoas escolhidas**,
+- **canais** (Telegram, um webhook, uma lista de e-mail),
+
+e depois espera alguns minutos alguém assumir a emergência. Se ninguém assumir,
+roda o próximo passo. Depois do último passo e da espera dele, a lista inteira
+pode **rodar de novo** até 9 vezes. Aí as chamadas param e a linha do tempo da
+emergência diz que ninguém assumiu; a emergência continua aberta até a causa
+sumir.
+
+```text
+1. Chamar quem está de plantão em Principal. Se ninguém assumir em 10 min, seguir.
+2. Chamar a Ana e o Telegram de Ops. Depois esperar 15 min antes de recomeçar.
+Roda de novo uma vez quando ninguém assume.
+```
+
+- **Quando começa**: quando a primeira mensagem da emergência sai, depois da
+  espera da regra ("fora do ar por 2 minutos"). Uma emergência que acaba antes
+  disso não chama ninguém.
+- **O que para**: alguém assumir a emergência (**Estou cuidando** no painel, ou
+  `take_emergencies`), ou a emergência acabar.
+- **Para que vale**: todos os produtos, ou produtos e grupos escolhidos. Um
+  produto usa a política que o escolhe, senão a de um grupo em que ele está,
+  senão a de todos os produtos. Um produto sem política funciona como antes.
+- **Sinais nunca chamam ninguém**, nem emergências agrupadas sob uma maior (um
+  produto fora porque o servidor dele caiu).
+- **Muitas de uma vez**: uma pessoa ou canal chamado para dez emergências no
+  mesmo minuto recebe uma mensagem só, com todas.
+- Uma política pode ser desligada sem apagar. Apagar uma para as emergências que
+  ela estava escalando.
+
+### Como as pessoas são chamadas
+
+Uma pessoa é chamada por **e-mail**, no endereço da conta dela, pelo primeiro
+canal de e-mail da organização (SMTP ou Resend). Sem canal de e-mail, a página
+avisa, e a linha do tempo mostra a chamada como não enviada. A mensagem diz por
+que a pessoa recebe ("Ninguém assumiu em 10 min, então você está sendo chamado
+agora") e tem o link da emergência.
+
+Os canais de um passo recebem a mesma mensagem, além do que os canais da regra
+já receberam.
+
+## A linha do tempo
+
+A página de cada emergência registra o escalonamento em **O que aconteceu**:
+cada passo, quem ele chamou (e a escala que deixou a pessoa de plantão), se cada
+chamada saiu e por que não, quem assumiu e, quando acabou, que ninguém assumiu.
+
+## Sua agenda
+
+Em **Sua agenda**, cada pessoa cria um link privado com os próprios turnos, de
+uma semana atrás a três meses à frente, e assina no Google Agenda ("Por URL"),
+no Calendário da Apple ("Nova assinatura") ou no Outlook ("Assinar da web"). Ele
+se atualiza sozinho quando a escala ou uma substituição muda. O link aparece uma
+vez só; criar um novo para o antigo, e ele para quando a pessoa sai da
+organização. Quem tiver o link vê esses turnos, então guarde com você.
+
+## Por um assistente ou pela API
+
+O [servidor MCP](/pt/use/mcp) e a [API REST](/pt/use/api) fazem o mesmo:
+`on_call` (quem está de plantão agora e depois, as escalas e políticas),
+`save_schedule`, `delete_schedule`, `add_override`, `delete_override`,
+`save_escalation_policy` e `delete_escalation_policy`, com a permissão
+**Alertas** do token.

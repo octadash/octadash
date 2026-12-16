@@ -79,6 +79,7 @@ import { APP_CALLS, loadCosts } from './costs'
 import { ACCOUNT_TOOLS } from './mcp-account-tools'
 import { EXPENSE_TOOLS } from './mcp-expense-tools'
 import { INFRA_TOOLS } from './mcp-infra-tools'
+import { ONCALL_TOOLS } from './mcp-oncall-tools'
 import { OPERATION_TOOLS } from './mcp-operation-tools'
 import { PLAY_TOOLS } from './mcp-play-tools'
 import { SETUP_TOOLS } from './mcp-setup-tools'
@@ -1599,6 +1600,7 @@ export const MCP_TOOLS: Tool[] = [
   ...READ_AND_ADD_TOOLS,
   ...SETUP_TOOLS,
   ...OPERATION_TOOLS,
+  ...ONCALL_TOOLS,
   ...ACCOUNT_TOOLS,
   ...EXPENSE_TOOLS,
   ...INFRA_TOOLS,

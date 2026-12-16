@@ -1444,3 +1444,35 @@ owner or admin (or given to the `delete_person` MCP tool).
 - **Not yet:** the data processing agreement and consent in the script (the
   rest of this block A line), and a public API endpoint, which comes with the
   public REST API.
+
+## On call and escalation (2026-12-16)
+
+Fifth item of block B, built during the 16 Dec push. Decided by the pattern
+already approved (Better Stack, PagerDuty, Grafana IRM), nothing left open.
+
+- **Schedules and policies apart** (the PagerDuty shape): a schedule says who
+  is on call; a policy says who is called for which products. One schedule
+  can serve many policies, and a policy can call several schedules.
+- **Policy per product, group or every product**, most specific wins. No
+  policy keeps today's behavior, so a solo owner never sees any of it.
+- **Starts when the first message goes out**, after the rule's wait, so a blip
+  closed before anyone was told never calls anyone. Signals, notices and
+  incidents grouped under a bigger one never escalate.
+- **Taking it stops it.** Steps wait for "I'm on it" (or a button in a chat
+  message, when those land), not for a reply to the email.
+- **Ten at once, one message**: the step's calls are grouped per person and
+  per channel in each pass, like alert deliveries.
+- **People by email today**, at their account address through the
+  organization's first email channel (the invitation path). The per-person
+  routes of the "notifications chosen per person" item replace the inside of
+  `reachPerson` without touching escalation. With no email channel, the page
+  warns and the timeline shows the call as not sent.
+- **Repeat up to 9 times, then stop** and say so on the timeline; the
+  emergency stays open. No infinite paging.
+- **Overrides up to 92 days**, newest wins; a member may put themselves in
+  (a swap) but not others. Someone who left is skipped, and their overrides
+  stop counting.
+- **Calendar feed per person**, their own turns only, a week back to three
+  months ahead, token shown once and stored as a hash.
+- **Not yet:** layers inside a schedule (weekday hours only, follow the sun),
+  phone and SMS calls, acknowledging from the email itself.

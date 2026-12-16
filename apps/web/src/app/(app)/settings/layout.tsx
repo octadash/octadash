@@ -47,6 +47,7 @@ export default async function SettingsLayout({ children }: { children: ReactNode
             items: [
               { href: '/settings/channels', label: t('channels'), keywords: t('channelsKeywords') },
               { href: '/settings/alerts', label: t('alerts') },
+              { href: '/settings/on-call', label: t('onCall'), keywords: t('onCallKeywords') },
             ],
           },
           ...(owner
