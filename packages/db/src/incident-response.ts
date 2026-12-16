@@ -3,7 +3,7 @@ import { sql } from 'kysely'
 import { NOTICE_KINDS } from './alerts'
 import type { Db } from './client'
 import { addIncidentEvents } from './emergency'
-import type { AlertLevel } from './schema'
+import type { AlertLevel, PostmortemStatus } from './schema'
 
 /** The kind of an incident a person opened by hand. */
 export const MANUAL_KIND = 'manual'
@@ -98,6 +98,8 @@ export interface ResponseRow {
   /** The first "I'm on it", from anyone. */
   took_at: Date | null
   took_by: string | null
+  /** Its post-mortem's state; null when nobody started one. */
+  postmortem: PostmortemStatus | null
 }
 
 /** The most incidents a page or the MCP reads for one period. */
@@ -131,7 +133,9 @@ export async function listResponseRows(
           .as('took'),
       (join) => join.onTrue(),
     )
+    .leftJoin('postmortem', 'postmortem.incident_id', 'incident.id')
     .select([
+      'postmortem.status as postmortem',
       'incident.id',
       'incident.project_id',
       'incident.kind',

@@ -16,6 +16,7 @@ function row(over: Partial<ResponseRow> = {}): ResponseRow {
     resolved_at: null,
     took_at: null,
     took_by: null,
+    postmortem: null,
     ...over,
   }
 }

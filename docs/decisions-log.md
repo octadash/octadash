@@ -2001,6 +2001,33 @@ profile), nothing left open.
   existing account, an address outside the domains, a forged signer, an
   unsolicited answer and an edit that changes the provider.
 
+## Explain an emergency with AI (2026-12-16)
+
+- **Own key, off by default, pasted only in the panel.** One provider per
+  organization (OpenAI, Anthropic or OpenRouter) in Settings › AI, owners and
+  admins only; the MCP can turn it on or off and change the model, never set
+  the key. Suggested models: `claude-opus-5-5`, `gpt-6.2-sol`,
+  `anthropic/claude-opus-5.5` (checked against the providers' lists on
+  2026-12-16).
+- **Plain HTTP, no SDK**: three providers, one call each, a JSON schema for the
+  answer. The bundles stay small and nothing new needs a native addon.
+- **Runs in the web process, not the worker**: the person waits for it and the
+  web already reads every area; the action returns at once and `after()`
+  finishes the call. A lost call (restart) shows as failed after 5 minutes
+  instead of a job queue.
+- **Answer shape**: up to three hypotheses, each "may be", with its evidence
+  and what to check, plus what data was missing. The prompt forbids facts not
+  in the evidence and saying it acted.
+- **What is sent**: the emergency's product only, 30 minutes before to 15
+  after (deploys 6 hours before), people's names left out. Log lines and
+  error messages go as they arrived; the docs and Settings › AI say so.
+- **Cost**: each explanation keeps its tokens and cost (OpenRouter's billed
+  cost, otherwise the list price) and is also written to `ai_calls` as
+  `origin = 'octadash'` under the emergency's product, so Costs shows it as
+  Octadash's own spend without a new screen.
+- **Later**: metric series in the evidence, the post-mortem draft, the fix as
+  a pull request.
+
 ## Requiring two-step sign-in and resetting it (2026-12-16)
 
 The rest of block B's access work: an owner can require two-step sign-in for
@@ -2134,3 +2161,117 @@ Second half of the block B line "deploy marks, and an issue opened outside".
 - **Links are kept in `external_issue`** and stay when the tracker is
   removed. No sync back (closing on the tracker does not resolve the error):
   that needs reading the tracker, left for later.
+
+## Provider status as a monitor (2026-12-16)
+
+From the "Asked by the maintainer's products" table: know when OpenAI, Vercel,
+Stripe or another provider is down, apart from the product's own downtime.
+
+- **A monitor kind, `status`**, not a new area: it reuses the Uptime board,
+  maintenance windows, status pages, the MCP `create_monitor` and the alert
+  routing. The check reads the Statuspage JSON (`/api/v2/summary.json`, served
+  by Atlassian Statuspage and incident.io) and is down on `major` or
+  `critical`; `minor` and `maintenance` stay up, with the provider's words kept
+  in the check's answer.
+- **Known providers checked on 2026-12-16**: OpenAI, Anthropic, Vercel,
+  Cloudflare, GitHub, Supabase, Asaas and RevenueCat serve the JSON. Stripe's
+  page is not readable (its JSON is stale since 2024), so Stripe counts its API
+  `/healthcheck` answering 2xx. OpenRouter (Datadog page), Paddle and Resend
+  serve no JSON; they can be watched as a site monitor.
+- **A signal, not an emergency**: a down provider opens `provider_down`, a
+  signal by default, because the product's owner can't fix it. The rule can be
+  raised to an emergency like any other.
+- **Counts in the product's uptime.** Leaving provider monitors out of every
+  product aggregate (dot, uptime %, response, history bars, daily summary) needs
+  a filter in each ClickHouse query; a product of its own keeps them apart
+  today. Read from this server only: probes in other places skip them.
+
+## CPU and memory per container (2026-12-16)
+
+- **From Docker stats, not from Coolify**: Coolify's API has no usage numbers.
+  One OpenTelemetry Collector per server (`docker_stats` receiver, image
+  pinned in `packages/snippets/src/container-stats.ts`) sends them as ordinary
+  metrics, so they are kept, charted and alerted on like any other.
+- **Matched by name across the organization**: a server runs containers of
+  several products, but the collector sends with one source key. The
+  Containers table reads the org's metrics of the last 10 minutes and gives a
+  Coolify item every container whose `container.name` holds its id (Coolify
+  names containers after the resource uuid), adding up a service's containers.
+- **CPU is percent of one core** (Docker's own reading), memory in bytes with the
+  share of the limit. No new alert rule: a metric alert on
+  `container.memory.percent` per `resource.container.name` does it.
+
+## BullMQ queues as metrics (2026-12-16)
+
+- **In the Node SDK, not in Octadash**: Octadash can't reach a product's Redis,
+  and must not ask for it. `octadash.watchQueues(queues)` (0.4.0) reads
+  `getJobCounts` and the oldest waiting job every 30 seconds and posts
+  OpenTelemetry gauges (`queue.jobs` by `queue` and `state`,
+  `queue.oldest_waiting_seconds` by `queue`) to the ingest's OTLP route.
+- **No BullMQ import**: any object with `getJobCounts` works, so the SDK keeps
+  no dependencies, and other queue libraries can be wrapped.
+- **No new screen or rule**: Logs › Metrics charts them and a metric alert per
+  `queue` watches them; the docs give the two alerts that matter (jobs stopped
+  moving, jobs keep failing).
+
+## Crash-free sessions (2026-12-16)
+
+- **From what the React Native SDK already sends**: its events carry the
+  session id, and its errors carry it in `extra.session_id`. A crashed session
+  is one with a `fatal`, unhandled error. No SDK change, no new table: one
+  query on `events` and `errors` (`crashFreeSessions`).
+- **By app version**, the `$app_version` of the session's events, so a release
+  that crashes more stands out; under 99% reads as a warning.
+- **Not counted**: native crashes the Sentry SDK reports (they have no session
+  of ours). Sentry's own session envelopes are kept in `received`; reading
+  them would cover apps on the Sentry SDK, later.
+
+## Post-mortems (2026-12-16)
+
+- **One per incident, its own table** (`postmortem`): summary, impact, cause,
+  what fixed it and actions (`[{ text, done }]`). The timeline is not copied:
+  it is read from the incident's record, which nobody edits, so the post-mortem
+  always shows what really happened.
+- **Three states**: draft, review, done. Done keeps who and when; going back
+  clears it. Anyone who can act on emergencies moves it, so a team of one is
+  not stuck waiting for a second reviewer.
+- **Two people at once**: a save carries when the editor last read it; a newer
+  save in between refuses it (the person copies and reloads) instead of erasing
+  the other version.
+- **AI draft fills only the empty parts**, actions only when there are none,
+  so it never replaces what someone wrote. It saves the form first and the
+  editor is read-only while it runs. It reads the same evidence as Explain,
+  plus the last explanation's hypotheses, and its call is kept in
+  `incident_explanation` with `purpose = 'postmortem'`, so cost and "one at a
+  time" work as for Explain.
+- **Copy as Markdown** instead of a public page or PDF: it goes to a wiki, an
+  issue or a chat as is. Tickets to Linear or Jira come from the emergency's
+  "Open issue" (issue trackers), not from here.
+
+## Servers, databases and backups (2026-12-16)
+
+- **One collector per server for the server and its containers.** The Docker
+  stats collector of the Containers table also runs the host metrics receiver
+  (the server's root mounted read only at `/hostfs`, the host's network), so a
+  person installs one thing. The snippet is now `server-stats`. A server
+  belongs to the product whose key its collector uses.
+- **Disk filling up** is an emergency rule (48 hours, or 90% used): a
+  straight line through the hourly means of the last three days, from 6 hours
+  of history. Checked every 30 minutes. It stays open until there is some room
+  (hours × 1.5 and 2 points under the limit), so a disk at the edge does not
+  flap; closed by hand, it waits a day. A disk that stops sending closes.
+- **Postgres through the collector's PostgreSQL receiver**, not a connection
+  from Octadash: Octadash never holds a database password of the products, and
+  the collector already runs next to the database. Slow queries come from
+  `pg_stat_statements` as `db.server.top_query` events, kept with the logs (no
+  new table); the panel adds up their calls and time. A database server is
+  named by the address the collector reads it at (`postgresql.server`), since
+  the collector's own host name is a container id.
+- **Queues**: BullMQ from @octadash/node (frente 19) covers "size, oldest job,
+  failures" for now; pg-boss and others later.
+- **Backups shown from a record the command writes** (`backup_run`), not by
+  listing the bucket from the panel: the web role may not have the backup
+  bucket's keys. A backup leaves the table's rows out of its own dump.
+  `octadash verify` reads the Postgres dump to the end and restores ClickHouse's
+  structure into a scratch database, never the rows: a full second copy could
+  fill the server's disk. The full restore stays in CI on every change.

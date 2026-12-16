@@ -1,6 +1,6 @@
 ---
 title: Backups
-description: Um comando faz backup do Postgres, do ClickHouse e dos arquivos; um comando restaura.
+description: Um comando faz backup do Postgres, do ClickHouse e dos arquivos; um confere que o backup volta; um restaura.
 ---
 
 `octadash backup` copia tudo que o Octadash guarda para um bucket compatível
@@ -68,17 +68,50 @@ que parou no meio nunca é restaurado e é apagado pelo backup seguinte.
 Com o cron do servidor (3 da manhã):
 
 ```bash
-0 3 * * * cd /opt/octadash && docker compose run --rm -T worker backup >> backup.log 2>&1
+0 3 * * * cd /opt/octadash && docker compose run --rm -T worker backup --verify >> backup.log 2>&1
 ```
 
-No Coolify: **Scheduled Tasks** do worker, comando `octadash backup`,
+No Coolify: **Scheduled Tasks** do worker, comando `octadash backup --verify`,
 frequência `0 3 * * *`.
+
+O `--verify` confere o backup novo logo depois (veja
+[Conferir um backup](#conferir-um-backup), abaixo).
 
 Para saber quando o backup parar de rodar, crie um monitor de heartbeat no
 Octadash e acrescente `&& curl -fsS <endereço dele>` na linha do cron: um dia
 sem sinal vira emergência.
 
+## Conferir um backup
+
+```bash
+docker compose run --rm worker verify      # o último, ou um id de `backups`
+```
+
+```
+Checking 2026-12-03T03-00-00Z (Octadash 1.4.0, 2026-12-03T03:02:10.000Z)
+  Postgres: 84 tables read back
+  ClickHouse: 31 tables restored (structure), 1.8 GB of data
+  Files: 1520 there
+Backup 2026-12-03T03-00-00Z reads back
+```
+
+Ele nunca mexe nos dados da instalação: o dump do Postgres é lido até o fim,
+as linhas de todas as tabelas, como uma restauração faria; o ClickHouse
+restaura as tabelas do backup em um banco temporário, apagado logo em seguida;
+os arquivos que o backup contou são conferidos no bucket. Ele não carrega as
+linhas do ClickHouse, o que ocuparia uma segunda cópia dos dados no disco do
+servidor: o CI restaura um backup inteiro, linhas incluídas, a cada mudança no
+Octadash.
+
 ## Ver os backups
+
+**Configurações do Octadash** > **Armazenamento de arquivos** > **Backups**
+(donos) mostra cada backup e conferência que esta instalação rodou: quando, o
+resultado, os tamanhos de um backup, o que uma conferência leu de volta e o
+erro de uma que falhou. O status fica vermelho quando o último backup bom tem
+mais de dois dias, ou a última conferência falhou.
+
+Pela linha de comando:
 
 ```bash
 docker compose run --rm worker backups

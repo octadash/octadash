@@ -1,6 +1,6 @@
 ---
-title: Containers (Coolify)
-description: Conecte o Coolify com um token só de leitura e veja o estado, os reinícios e os deploys do que cada produto roda, com emergência quando um container para, reinicia sem parar ou um deploy falha.
+title: Containers e servidores
+description: Conecte o Coolify com um token só de leitura e veja o estado, os reinícios e os deploys do que cada produto roda, a CPU, memória, discos e rede de cada servidor e o tamanho, as conexões e as consultas lentas de cada banco Postgres, com emergência quando um container para, reinicia sem parar, um deploy falha ou um disco está enchendo.
 ---
 
 Os monitores olham os seus produtos de fora. A plataforma de hospedagem sabe o
@@ -68,13 +68,83 @@ rodar de novo.
 
 ## CPU e memória
 
-A API do Coolify não traz CPU nem memória por container. Elas virão pelas
-estatísticas de Docker do OpenTelemetry Collector, enviadas ao Octadash como
-qualquer outra [métrica](/pt/send-data/logs).
+A API do Coolify não traz CPU nem memória por container, então elas vêm do
+OpenTelemetry Collector lendo o Docker de cada servidor. O mesmo collector lê o
+próprio servidor ([Servidores](#servidores), abaixo). Rode um collector por
+servidor (um recurso **Docker Compose** no Coolify serve), com a chave de uma
+fonte do produto a que o servidor pertence: os containers são ligados aos itens
+do Coolify pelo nome, seja qual for o produto da chave, e o servidor vai para
+esse produto.
+
+<Snippets area="server-stats" />
+
+Ele lê o socket do Docker (só leitura), então o collector roda como root dentro
+do container dele. A cada 30 segundos envia `container.cpu.utilization`
+(percentual de um núcleo: 250% são dois núcleos e meio),
+`container.memory.usage.total` e `.limit`, rede e disco, como
+[métricas](/pt/send-data/logs#métricas) daquele produto. A tabela
+**Containers** passa a mostrar **CPU** e **Memória** (com a parte do limite, em
+laranja a partir de 90%) dos últimos 10 minutos; um serviço do Coolify com
+vários containers soma todos. Um
+[alerta de métrica](/pt/send-data/logs#alertas-de-métrica) em
+`container.memory.percent` com **Uma emergência por**
+`resource.container.name` avisa antes de um container ficar sem memória.
+
+## Servidores
+
+O collector acima também lê o servidor em que roda (o receptor de métricas da
+máquina, com o disco do servidor montado só para leitura em `/hostfs` e a rede
+da máquina). Sem Coolify funciona igual: qualquer servidor com Docker. A cada
+30 segundos envia `system.cpu.utilization`, `system.cpu.load_average.1m`,
+`system.memory.utilization` e `.usage`, `system.filesystem.utilization` e
+`.usage` por disco, e `system.network.io`, com o nome de host do servidor.
+**Disponibilidade** passa a mostrar uma tabela **Servidores**:
+
+| Coluna   | O que diz                                                                     |
+| -------- | ----------------------------------------------------------------------------- |
+| Servidor | O nome de host. Com vários produtos, o produto também.                        |
+| CPU      | Parte ocupada somando todos os núcleos, e a carga do último minuto.          |
+| Memória  | Parte usada, e quanto do total.                                               |
+| Discos   | Cada disco com a parte usada e o tamanho, e quando enche no ritmo dos últimos três dias (em laranja a partir de 85% ou de uma semana). |
+| Rede     | Bytes entrando e saindo por segundo nos últimos 10 minutos.                   |
+
+A regra **Disco enchendo** abre uma emergência no produto do servidor antes de o
+disco encher: quando, no ritmo dos últimos três dias (uma reta pelas leituras
+de cada hora, a partir de 6 horas de histórico), ele fica cheio em 48 horas ou
+menos, ou já está com 90%. Mude os dois em **Regras de alerta**. Fecha quando o
+disco tiver algum espaço de novo (um pouco abaixo dos dois, para um disco no
+limite não abrir e fechar o dia todo). Fechada à mão, espera um dia antes de
+avisar de novo.
+
+## Bancos de dados
+
+Um banco Postgres é lido pelo receptor de PostgreSQL do collector, em um
+collector pequeno próprio ao lado do banco (ou somado a um que já roda).
+Primeiro dê a ele um usuário que só lê estatísticas; consultas lentas também
+precisam da extensão `pg_stat_statements` (ponha em `shared_preload_libraries`
+e reinicie o Postgres uma vez). Defina `POSTGRES_ADDRESS` com o endereço em que
+o collector alcança o banco: no Coolify, o host e a porta internos do banco, com
+o recurso do collector na mesma rede.
+
+<Snippets area="postgres-stats" />
+
+A cada minuto envia `postgresql.db_size`, `postgresql.backends`,
+`postgresql.connection.max` e as outras métricas do receptor, e as 20 consultas
+que mais tomaram tempo desde o minuto anterior como eventos
+`db.server.top_query`, guardados com os [logs](/pt/send-data/logs) (com o
+plano). **Disponibilidade** passa a mostrar **Bancos de dados**: cada banco com
+o tamanho e quanto cresceu em 24 horas, as conexões abertas contra o limite do
+servidor (em laranja a partir de 80%), e as cinco consultas que mais tomaram
+tempo em 24 horas, com as execuções e o tempo por execução. Um
+[alerta de métrica](/pt/send-data/logs#alertas-de-métrica) em
+`postgresql.backends` avisa antes de as conexões acabarem.
 
 ## Pergunte a um assistente
 
 O [servidor MCP](/pt/use/mcp) tem `containers` (o que cada produto roda, estado,
-reinícios e último deploy, mais os itens ainda sem produto) e
-`set_container_product` (a mesma escolha de produto da página da conexão).
+reinícios e último deploy, mais os itens ainda sem produto),
+`set_container_product` (a mesma escolha de produto da página da conexão) e
+`servers` (CPU, memória, cada disco com as horas até encher, e rede de cada
+servidor) e `databases` (tamanho, crescimento, conexões e as consultas mais
+lentas de cada banco Postgres).
 Conectar fica no painel, porque pede o token.

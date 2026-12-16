@@ -1,8 +1,8 @@
-import { listConnections, listProductInfra } from '@octadash/db'
+import { containerUsage, listConnections, listProductInfra, usageOf } from '@octadash/db'
 import { infraPlatform } from '@octadash/integrations'
 import { ExternalLinkIcon, ServerIcon } from 'lucide-react'
 import Link from 'next/link'
-import { getFormatter, getTranslations } from 'next-intl/server'
+import { getFormatter, getLocale, getTranslations } from 'next-intl/server'
 import { InfoTip } from '@/components/info-tip'
 import { StatusDot } from '@/components/status-dot'
 import {
@@ -14,6 +14,7 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import { infraLook, infraWord } from '@/lib/infra'
+import { readableBytes } from '@/lib/logs'
 import { services } from '@/server/context'
 import { listProjects } from '@/server/visible'
 
@@ -37,12 +38,15 @@ export async function InfraContainers({
   /** false: nothing at all when no item has a product yet (the page already says where to start). */
   hint?: boolean
 }) {
-  const { db } = services()
-  const [t, format, products, connections] = await Promise.all([
+  const { db, clickhouse } = services()
+  const [t, format, locale, products, connections, usage] = await Promise.all([
     getTranslations('infra'),
     getFormatter(),
+    getLocale(),
     listProjects(db, orgId),
     listConnections(db, orgId),
+    // CPU and memory are extra: without ClickHouse the table still shows the rest.
+    containerUsage(clickhouse, orgId).catch(() => new Map()),
   ])
   const ids = projectIds ?? products.map((p) => p.id)
   const rows = await listProductInfra(db, orgId, ids)
@@ -78,6 +82,11 @@ export async function InfraContainers({
       a.name.localeCompare(b.name),
   )
   const now = new Date()
+  const usageBy = new Map(sorted.map((r) => [`${r.connectionId}-${r.id}`, usageOf(usage, r.id)]))
+  const withUsage = [...usageBy.values()].some(Boolean)
+  const percent = (value: number) =>
+    new Intl.NumberFormat(locale, { maximumFractionDigits: value < 10 ? 1 : 0 }).format(value)
+  const docs = `https://docs.octadash.com${locale.startsWith('pt') ? '/pt' : ''}/use/containers#${t('usage.anchor')}`
   return (
     <section className="flex flex-col gap-3" aria-labelledby="containers-title">
       <h2
@@ -97,12 +106,15 @@ export async function InfraContainers({
               <TableHead>{t('columns.name')}</TableHead>
               <TableHead>{t('columns.state')}</TableHead>
               <TableHead className="text-right">{t('columns.restartsDay')}</TableHead>
+              {withUsage && <TableHead className="text-right">{t('columns.cpu')}</TableHead>}
+              {withUsage && <TableHead className="text-right">{t('columns.memory')}</TableHead>}
               <TableHead>{t('columns.deploy')}</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {sorted.map((r) => {
               const d = r.lastDeploy
+              const u = usageBy.get(`${r.connectionId}-${r.id}`) ?? null
               return (
                 <TableRow key={`${r.connectionId}-${r.id}`}>
                   {many && (
@@ -146,6 +158,35 @@ export async function InfraContainers({
                     </span>
                     {r.gaveUp && <span className="block text-xs text-error">{t('gaveUp')}</span>}
                   </TableCell>
+                  {withUsage && (
+                    <TableCell className="text-right text-sm tabular-nums">
+                      {u?.cpu != null ? `${percent(u.cpu)}%` : '–'}
+                      {u && u.containers > 1 && (
+                        <span className="block text-xs text-muted-foreground">
+                          {t('usage.containers', { count: u.containers })}
+                        </span>
+                      )}
+                    </TableCell>
+                  )}
+                  {withUsage && (
+                    <TableCell className="text-right text-sm tabular-nums">
+                      {u?.memoryBytes != null ? readableBytes(u.memoryBytes, locale) : '–'}
+                      {u?.memoryBytes != null && u.memoryLimitBytes ? (
+                        <span
+                          className={
+                            u.memoryBytes / u.memoryLimitBytes >= 0.9
+                              ? 'block text-xs font-medium text-warn'
+                              : 'block text-xs text-muted-foreground'
+                          }
+                        >
+                          {t('usage.ofLimit', {
+                            percent: percent((u.memoryBytes / u.memoryLimitBytes) * 100),
+                            limit: readableBytes(u.memoryLimitBytes, locale),
+                          })}
+                        </span>
+                      ) : null}
+                    </TableCell>
+                  )}
                   <TableCell className="text-sm">
                     {d ? (
                       <span className="flex flex-col gap-0.5">
@@ -190,6 +231,14 @@ export async function InfraContainers({
           </TableBody>
         </Table>
       </div>
+      {!withUsage && manager && (
+        <p className="text-sm text-muted-foreground">
+          {t('usage.none')}{' '}
+          <a href={docs} className="text-brand underline-offset-4 hover:underline">
+            {t('usage.how')}
+          </a>
+        </p>
+      )}
     </section>
   )
 }
