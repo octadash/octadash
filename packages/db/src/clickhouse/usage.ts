@@ -876,3 +876,109 @@ export async function inactiveWeeks(
     ),
   }))
 }
+
+export interface SignupsAround {
+  /** Sign-ups in the window. */
+  now: number
+  /** The same window on each of the days before, newest first. */
+  before: number[]
+}
+
+/**
+ * Sign-ups of one product in a window, and in the same window on each of the
+ * `days` days before: what "Deploy and fewer sign-ups" compares.
+ */
+export async function signupsAround(
+  client: ClickHouseClient,
+  ids: { orgId: string; projectId: string },
+  window: { from: Date; to: Date },
+  signups: SignupEvents,
+  days = 7,
+): Promise<SignupsAround> {
+  const day = DAY_S * 1000
+  const shifts = Array.from({ length: days + 1 }, (_, k) => k)
+  const result = await client.query({
+    query: `SELECT ${shifts
+      .map(
+        (k) =>
+          `countIf(timestamp >= {from${k}:DateTime64(3, 'UTC')} AND timestamp < {to${k}:DateTime64(3, 'UTC')}) AS w${k}`,
+      )
+      .join(', ')}
+      FROM events
+      WHERE org_id = {org:UUID} AND project_id = {project:UUID}
+        AND ${IS_SIGNUP} AND is_bot = 0
+        AND timestamp >= {from${days}:DateTime64(3, 'UTC')} AND timestamp < {to0:DateTime64(3, 'UTC')}`,
+    query_params: {
+      ...signupParams(signups),
+      org: ids.orgId,
+      project: ids.projectId,
+      ...Object.fromEntries(
+        shifts.flatMap((k) => [
+          [`from${k}`, toClickHouseTime(new Date(window.from.getTime() - k * day))],
+          [`to${k}`, toClickHouseTime(new Date(window.to.getTime() - k * day))],
+        ]),
+      ),
+    },
+    format: 'JSONEachRow',
+  })
+  const [row] = await result.json<Record<string, string>>()
+  const count = (k: number) => Number(row?.[`w${k}`] ?? 0)
+  return { now: count(0), before: shifts.slice(1).map(count) }
+}
+
+export interface SignupTraffic {
+  orgId: string
+  projectId: string
+  /** Sign-ups and page views in the last `span` hours. */
+  signups: number
+  views: number
+  /** The same hours on the 7 days before, added up. */
+  signupsBefore: number
+  viewsBefore: number
+}
+
+/**
+ * For every product that had sign-ups in the same hours of the 7 days before:
+ * its sign-ups and page views of the last `span` hours and of those hours, for
+ * "Visits but no sign-ups".
+ */
+export async function signupTraffic(
+  client: ClickHouseClient,
+  at: Date,
+  spanHours: number,
+  signups: SignupEvents,
+): Promise<SignupTraffic[]> {
+  const span = Math.round(spanHours * 3600)
+  const result = await client.query({
+    query: `
+      WITH toUnixTimestamp({at:DateTime64(3, 'UTC')}) - toUnixTimestamp(timestamp) AS ago,
+        ago < ${span} AS is_now,
+        ago >= ${DAY_S} AND ago % ${DAY_S} < ${span} AS is_usual,
+        event IN ('$pageview', '$screen') AS is_view
+      SELECT toString(org_id) AS org, toString(project_id) AS project,
+        countIf(${IS_SIGNUP} AND is_now) AS signups,
+        countIf(is_view AND is_now) AS views,
+        countIf(${IS_SIGNUP} AND is_usual) AS signups_before,
+        countIf(is_view AND is_usual) AS views_before
+      FROM events
+      WHERE is_bot = 0
+        AND timestamp >= {from:DateTime64(3, 'UTC')} AND timestamp <= {at:DateTime64(3, 'UTC')}
+      GROUP BY org_id, project_id
+      HAVING signups_before > 0`,
+    query_params: {
+      ...signupParams(signups),
+      at: toClickHouseTime(at),
+      from: toClickHouseTime(new Date(at.getTime() - (7 * DAY_S + span) * 1000)),
+    },
+    format: 'JSONEachRow',
+  })
+  const rows = await result.json<Record<string, string>>()
+  return rows.map((r) => ({
+    orgId: r.org as string,
+    projectId: r.project as string,
+    signups: Number(r.signups),
+    views: Number(r.views),
+    signupsBefore: Number(r.signups_before),
+    viewsBefore: Number(r.views_before),
+  }))
+}

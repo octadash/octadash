@@ -39,6 +39,9 @@ const RULE_AREA: Record<
   container_restarting: 'uptime',
   deploy_failed: 'uptime',
   deploy_errors: 'errors',
+  deploy_signups: 'usage',
+  deploy_security: 'security',
+  traffic_no_signups: 'usage',
   error_spike: 'errors',
   key_event_stopped: 'usage',
   service_silent: 'logs',
@@ -121,13 +124,23 @@ export async function RulesList({
         parts.push(
           key === 'days' || key === 'minutes' || key === 'silence' || key === 'watch'
             ? unit(value, key === 'days' ? 'day' : 'minute')
-            : key === 'times' || key === 'longest' || key === 'before'
-              ? `${value}×`
-              : key === 'percent' || key === 'drop' || key === 'rise'
-                ? `${value}%`
-                : key === 'dollars'
-                  ? `US$ ${value}`
-                  : String(value),
+            : key === 'hours' || key === 'span'
+              ? new Intl.NumberFormat(locale, {
+                  style: 'unit',
+                  unit: 'hour',
+                  unitDisplay: 'short',
+                }).format(value)
+              : key === 'times' || key === 'longest' || key === 'before'
+                ? `${value}×`
+                : key === 'percent' ||
+                    key === 'drop' ||
+                    key === 'rise' ||
+                    key === 'fall' ||
+                    key === 'traffic'
+                  ? `${value}%`
+                  : key === 'dollars'
+                    ? `US$ ${value}`
+                    : String(value),
         )
       }
     }
@@ -156,6 +169,11 @@ export async function RulesList({
       watch: { label: t('params.watch'), unit: t('params.watchUnit') },
       rise: { label: t('params.rise'), unit: t('params.riseUnit') },
       people: { label: t('params.people'), unit: t('params.peopleUnit') },
+      fall: { label: t('params.fall'), unit: t('params.fallUnit') },
+      expect: { label: t('params.expect'), unit: t('params.expectUnit') },
+      hours: { label: t('params.hours'), unit: t('params.hoursUnit') },
+      span: { label: t('params.span'), unit: t('params.spanUnit') },
+      traffic: { label: t('params.traffic'), unit: t('params.trafficUnit') },
     },
     sendTo: t('sendTo'),
     allChannels: t('allChannels'),

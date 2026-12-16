@@ -847,31 +847,31 @@ fields: what was seen, the evidence, a hypothesis, the confidence (with explicit
 criteria), the impact, the next step and the source. Correlation is not
 causation: the text says "may be", never "caused".
 
-| Signals together                                 | What it may mean                       | Modules               |
-| ------------------------------------------------ | -------------------------------------- | --------------------- |
-| Deploy + more errors (done 2026-12-16)           | the new version broke something        | infra + errors        |
-| Deploy + fewer sign-ups                          | sign-up is broken                      | infra + events        |
-| Normal traffic + zero sign-ups                   | form or collection is broken           | web + events          |
-| Uptime fine + synthetic test failing             | site is up, but the flow does not work | base                  |
-| Payment approved + account not activated         | customer paid and got no access        | revenue + events      |
-| Payment approved + webhook missing               | gateway integration stopped            | revenue + webhooks    |
-| Subscription canceled + access kept              | wrong permissions                      | revenue + events      |
-| Errors + abandoned checkout                      | a bug is costing sales                 | errors + ecommerce    |
-| Cancellations + recent errors                    | churn from a bad experience            | revenue + errors      |
-| Churn + failed charges                           | involuntary loss                       | revenue               |
-| Stable sign-ups + falling activation             | onboarding problem                     | events                |
-| AI usage up + revenue flat                       | usage nobody pays for                  | AI + revenue          |
-| Cost per user above that user's revenue          | loss-making customer                   | AI + revenue          |
-| More tokens + new prompt version                 | the prompt got more expensive          | AI                    |
-| Paid traffic up + revenue flat                   | inefficient campaign                   | marketing + revenue   |
-| Organic traffic down + noindex                   | page dropped out of search             | web + SEO             |
-| Bounced emails + incomplete onboarding           | email is blocking activation           | email + events        |
-| Disk growing + logs spiking                      | the server will fill up                | infra + logs          |
-| Certificate expiring + high traffic              | a predictable outage                   | base + web            |
-| Deploy + new critical security finding           | the new version exposed something      | infra + security      |
-| Same vendor failing on several products          | shared incident                        | base ("All products") |
-| Several products without events at the same time | shared collection or infra is down     | data quality          |
-| Product with no revenue + recurring cost         | product consuming without return       | revenue + infra cost  |
+| Signals together                                         | What it may mean                       | Modules               |
+| -------------------------------------------------------- | -------------------------------------- | --------------------- |
+| Deploy + more errors (done 2026-12-16)                   | the new version broke something        | infra + errors        |
+| Deploy + fewer sign-ups (done 2026-12-16)                | sign-up is broken                      | infra + events        |
+| Normal traffic + zero sign-ups (done 2026-12-16)         | form or collection is broken           | web + events          |
+| Uptime fine + synthetic test failing                     | site is up, but the flow does not work | base                  |
+| Payment approved + account not activated                 | customer paid and got no access        | revenue + events      |
+| Payment approved + webhook missing                       | gateway integration stopped            | revenue + webhooks    |
+| Subscription canceled + access kept                      | wrong permissions                      | revenue + events      |
+| Errors + abandoned checkout                              | a bug is costing sales                 | errors + ecommerce    |
+| Cancellations + recent errors                            | churn from a bad experience            | revenue + errors      |
+| Churn + failed charges                                   | involuntary loss                       | revenue               |
+| Stable sign-ups + falling activation                     | onboarding problem                     | events                |
+| AI usage up + revenue flat                               | usage nobody pays for                  | AI + revenue          |
+| Cost per user above that user's revenue                  | loss-making customer                   | AI + revenue          |
+| More tokens + new prompt version                         | the prompt got more expensive          | AI                    |
+| Paid traffic up + revenue flat                           | inefficient campaign                   | marketing + revenue   |
+| Organic traffic down + noindex                           | page dropped out of search             | web + SEO             |
+| Bounced emails + incomplete onboarding                   | email is blocking activation           | email + events        |
+| Disk growing + logs spiking                              | the server will fill up                | infra + logs          |
+| Certificate expiring + high traffic                      | a predictable outage                   | base + web            |
+| Deploy + new critical security finding (done 2026-12-16) | the new version exposed something      | infra + security      |
+| Same vendor failing on several products                  | shared incident                        | base ("All products") |
+| Several products without events at the same time         | shared collection or infra is down     | data quality          |
+| Product with no revenue + recurring cost                 | product consuming without return       | revenue + infra cost  |
 
 **Missing signals** deserve their own alerts: warn when something that should
 happen stopped (sign-ups, payments, webhooks, backups, emails, jobs). Small
