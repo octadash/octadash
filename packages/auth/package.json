@@ -12,14 +12,17 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@better-auth/passkey": "1.7.28",
+    "@better-auth/core": "1.7.30",
+    "@better-auth/passkey": "1.7.30",
+    "@better-auth/sso": "1.7.30",
     "@octadash/core": "workspace:*",
     "@octadash/db": "workspace:*",
-    "better-auth": "^1.7.28",
+    "better-auth": "^1.7.30",
     "pg": "^8.23.1"
   },
   "devDependencies": {
     "@types/pg": "^8.15.0",
+    "oauth2-mock-server": "9.5.0",
     "vitest": "^5.1.2"
   }
 }

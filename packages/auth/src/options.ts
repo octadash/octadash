@@ -1,9 +1,11 @@
 import { passkey } from '@better-auth/passkey'
+import { sso } from '@better-auth/sso'
 import { APIError, type BetterAuthOptions, betterAuth } from 'better-auth'
 import { organization } from 'better-auth/plugins/organization'
 import { twoFactor } from 'better-auth/plugins/two-factor'
 import type pg from 'pg'
 import { canSignUp } from './signup-policy'
+import { emailInDomains, SSO_ROLES, type SsoRole } from './sso'
 
 export interface AuthConfig {
   pool: pg.Pool
@@ -15,6 +17,8 @@ export interface AuthConfig {
   openSignup?: boolean
   /** OCTADASH_GOOGLE_CLIENT_ID and _SECRET, OCTADASH_GITHUB_CLIENT_ID and _SECRET. */
   social?: SocialConfig
+  /** OCTADASH_SSO_TRUSTED_ORIGINS: identity providers on a private network. */
+  ssoTrustedOrigins?: string[]
 }
 
 export interface SocialClient {
@@ -77,10 +81,26 @@ export function buildAuthOptions(config: AuthConfig) {
     },
     advanced: { database: { generateId: 'uuid' } },
     telemetry: { enabled: false },
+    // Identity providers inside the install's network; public ones need nothing.
+    ...(config.ssoTrustedOrigins?.length ? { trustedOrigins: config.ssoTrustedOrigins } : {}),
+    // Octadash manages SSO providers itself (sso.ts), with the panel's and the
+    // MCP's checks; the plugin only signs people in.
+    disabledPaths: [
+      '/sso/register',
+      '/sso/update-provider',
+      '/sso/delete-provider',
+      '/sso/providers',
+      '/sso/get-provider',
+      '/sso/request-domain-verification',
+      '/sso/verify-domain',
+    ],
     databaseHooks: {
       user: {
         create: {
-          before: async (user: { email: string }) => {
+          before: async (user: { email: string }, context: { path?: string } | null) => {
+            // Single sign-on creates accounts only through a provider whose
+            // domains are proven, for addresses at those domains (resolveUser).
+            if (context?.path?.startsWith('/sso/')) return
             if (!(await canSignUp(config.pool, user.email, config.openSignup ?? false))) {
               throw new APIError('FORBIDDEN', {
                 message: 'Sign-up is closed. Ask an owner of this Octadash for an invitation.',
@@ -112,6 +132,72 @@ export function buildAuthOptions(config: AuthConfig) {
           organization: { modelName: 'auth_organization' },
           member: { modelName: 'auth_member' },
           invitation: { modelName: 'auth_invitation' },
+        },
+      }),
+      // Single sign-on with OpenID Connect, one provider per organization.
+      sso({
+        schema: {
+          ssoProvider: {
+            modelName: 'auth_sso_provider',
+            additionalFields: {
+              /** The role of people who join by signing in through it. */
+              defaultRole: {
+                type: 'string',
+                required: false,
+                defaultValue: 'member',
+                input: false,
+              },
+              /** What the domains' TXT record must hold (sso.ts). */
+              domainToken: { type: 'string', required: false, input: false, returned: false },
+            },
+          },
+        },
+        // Nobody signs in through a provider until its domains are proven.
+        domainVerification: { enabled: true },
+        // Registration goes through sso.ts, not the plugin's endpoint.
+        providersLimit: 0,
+        organizationProvisioning: {
+          defaultRole: 'member',
+          getRole: async ({ provider }) => {
+            const { rows } = await config.pool.query<{ defaultRole: string | null }>(
+              'select "defaultRole" from auth_sso_provider where "providerId" = $1',
+              [provider.providerId],
+            )
+            const role = rows[0]?.defaultRole
+            // Better Auth types the role as member or admin, the two SSO hands out.
+            return (SSO_ROLES.includes(role as SsoRole) ? role : 'member') as 'member' | 'admin'
+          },
+        },
+        resolveUser: async (input, { database }) => {
+          const provider = await database.findOne<{ domain: string }>({
+            model: 'ssoProvider',
+            where: [{ field: 'providerId', value: input.providerId }],
+          })
+          const email = input.providerUser.email.toLowerCase()
+          // The provider speaks only for addresses at its own (proven) domains.
+          if (!provider || !emailInDomains(email, provider.domain.split(','))) {
+            return { action: 'reject', code: 'sso_email_outside_domain' }
+          }
+          const linked = await database.findOne<{ userId: string }>({
+            model: 'account',
+            where: [
+              { field: 'providerId', value: input.providerId },
+              { field: 'accountId', value: input.accountKey.accountId },
+            ],
+          })
+          if (linked) return { action: 'continue' }
+          const existing = await database.findOne<{ id: string; emailVerified: boolean }>({
+            model: 'user',
+            where: [{ field: 'email', value: email }],
+          })
+          if (!existing) return { action: 'continue' }
+          // An account someone else could have opened for this address (open
+          // sign-up, unconfirmed email) is not handed over. On a closed
+          // install only the owner and invited people have accounts.
+          if (!existing.emailVerified && config.openSignup) {
+            return { action: 'reject', code: 'sso_account_unconfirmed' }
+          }
+          return { action: 'link', userId: existing.id, profile: 'preserve' }
         },
       }),
     ],
