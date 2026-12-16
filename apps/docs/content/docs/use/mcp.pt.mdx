@@ -168,6 +168,15 @@ ferramentas o assistente vê.
 | `set_deploy_target_product` | Configurações: escrita | Dá a um repositório do GitHub ou projeto da Vercel o seu produto (ou nenhum), com os deploys antigos, como a escolha da página da conexão. |
 | `remove_deploy_connection` | Configurações: escrita e apagar | Remove uma conexão do GitHub ou da Vercel com os deploys que ela trouxe. |
 | `delete_monitor`   | Monitores: escrita e apagar | Para e apaga um monitor. |
+| `list_status_pages` | Monitores: leitura | As páginas de status públicas: o que cada uma cobre (um produto ou um grupo), endereço, domínio próprio, publicada ou rascunho, os sistemas mostrados (cada um é um monitor com nome público) e os incidentes abertos; com `page`, os incidentes dela dos últimos 90 dias com todas as atualizações. |
+| `save_status_page` | Monitores: escrita | Cria uma página de status de um produto ou grupo (um rascunho com todos os monitores) ou muda uma: título, texto abaixo do título, idioma, endereço, domínio próprio, publicada, e os sistemas mostrados com nomes públicos e seções. |
+| `delete_status_page` | Monitores: escrita e apagar | Apaga uma página de status e os incidentes dela; o endereço deixa de funcionar. |
+| `post_status_update` | Alertas: escrita | Escreve um incidente em uma página de status (título, impacto, estado, mensagem, sistemas afetados, a emergência de origem) ou uma atualização dele; resolvido encerra. |
+| `delete_status_incident` | Alertas: escrita e apagar | Tira um incidente de todas as páginas de status, histórico incluído. |
+| `list_maintenance` | Monitores: leitura | Janelas de manutenção em andamento, programadas e encerradas nos últimos 30 dias, com o que cada uma cobre e o aviso. |
+| `save_maintenance` | Monitores: escrita | Programa uma janela de manutenção ou muda uma: título, começo e fim, aviso, e os produtos inteiros ou monitores que ela cobre. |
+| `end_maintenance` | Monitores: escrita | Encerra uma janela em andamento, ou cancela uma que não começou. |
+| `delete_maintenance` | Monitores: escrita e apagar | Tira uma janela da lista e das páginas de status. |
 | `list_channels`    | Alertas: leitura | Os canais de alerta: nome, tipo e se cada um está ligado. Nunca os segredos. |
 | `list_alert_rules` | Alertas: leitura | As regras (nível, números, canais) da organização ou de um produto (com os serviços dele e como cada um é vigiado), e o resumo diário. |
 | `set_alert_rule`   | Alertas: escrita | Muda nível, números e canais de uma regra, para todos os produtos ou um; `reset` faz um produto voltar a seguir a organização. |
