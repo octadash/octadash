@@ -894,7 +894,9 @@ export default async function EmergencyPage({
               ? t('entry.openedBy', { name: entry.by })
               : entry.failures
                 ? t('entry.openedAfter', { count: entry.failures })
-                : t('entry.opened')}
+                : incident.level === 'signal'
+                  ? t('entry.signalOpened')
+                  : t('entry.opened')}
           </span>
         )
       case 'paged':
@@ -985,7 +987,11 @@ export default async function EmergencyPage({
           </span>
         )
       case 'resolved':
-        return <span>{t('entry.resolved')}</span>
+        return (
+          <span>
+            {incident.level === 'signal' ? t('entry.signalResolved') : t('entry.resolved')}
+          </span>
+        )
     }
   }
 }

@@ -1551,7 +1551,7 @@
       "serviceSilentFixed": "Nothing from {service} since {time}: no log, trace or metric, and it is set to tell after {minutes} min without data. It closes on its own when it sends again.",
       "security": "The daily checks found {count, plural, one {this problem} other {these problems}}. It closes on its own when each one is fixed (the next check sees it) or accepted as a risk in Security.",
       "manual": "{by} opened it by hand. It only ends when someone closes it.",
-      "slow": "Answered in {ms} ms, over its line of {threshold} ms, {checks} checks in a row. It ends on its own at the first answer under the line."
+      "slow": "Answered in {ms, number} ms, over its line of {threshold, number} ms, {checks} checks in a row. It ends on its own at the first answer under the line."
     },
     "onIt": "{name} is on it · since {time}",
     "nobody": "Nobody on it yet",
@@ -1600,7 +1600,9 @@
       "onCallIn": "{name} (on call in {schedule})",
       "noEmailChannel": "no email channel to reach people",
       "escalated": "Nobody took it after {rounds, plural, one {one round} other {# rounds}} of {policy}. The calls stopped; it stays open.",
-      "mentioned": "Told: {names}"
+      "mentioned": "Told: {names}",
+      "signalOpened": "Signal opened",
+      "signalResolved": "Signal ended"
     },
     "notePlaceholder": "Add a note for the team…",
     "addNote": "Add note",
@@ -1789,7 +1791,7 @@
       "security_medium": "{count, plural, one {# medium problem} other {# medium problems}} found by the security checks",
       "security_low": "{count, plural, one {# low problem} other {# low problems}} found by the security checks",
       "manual": "Opened by {by}",
-      "monitor_slow": "Monitor “{name}”: {ms} ms, over its line of {threshold} ms"
+      "monitor_slow": "Monitor “{name}”: {ms, number} ms, over its line of {threshold, number} ms"
     },
     "detailNoReason": {
       "monitor_down": "Monitor “{name}” is not answering",
@@ -1817,7 +1819,7 @@
       "security_medium": "{count, plural, one {# medium problem} other {# medium problems}} found by the security checks",
       "security_low": "{count, plural, one {# low problem} other {# low problems}} found by the security checks",
       "manual": "Opened by {by}",
-      "monitor_slow": "Monitor “{name}”: {ms} ms, over its line of {threshold} ms"
+      "monitor_slow": "Monitor “{name}”: {ms, number} ms, over its line of {threshold, number} ms"
     },
     "kind": {
       "monitor_down": "Down",

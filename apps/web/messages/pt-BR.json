@@ -1551,7 +1551,7 @@
       "serviceSilentFixed": "Nada de {service} desde {time}: nenhum log, trace ou métrica, e ele está ajustado para avisar depois de {minutes} min sem dados. Fecha sozinha quando ele voltar a enviar.",
       "security": "As checagens diárias acharam {count, plural, one {este problema} other {estes problemas}}. Fecha sozinho quando cada um for corrigido (a próxima checagem vê) ou aceito como risco em Segurança.",
       "manual": "{by} abriu à mão. Só acaba quando alguém encerrar.",
-      "slow": "Respondeu em {ms} ms, acima do limite de {threshold} ms, {checks} checagens seguidas. Acaba sozinho na primeira resposta abaixo do limite."
+      "slow": "Respondeu em {ms, number} ms, acima do limite de {threshold, number} ms, {checks} checagens seguidas. Acaba sozinho na primeira resposta abaixo do limite."
     },
     "onIt": "{name} está cuidando · desde {time}",
     "nobody": "Ninguém cuidando ainda",
@@ -1600,7 +1600,9 @@
       "onCallIn": "{name} (de plantão em {schedule})",
       "noEmailChannel": "sem canal de e-mail para avisar pessoas",
       "escalated": "Ninguém assumiu depois de {rounds, plural, one {uma rodada} other {# rodadas}} de {policy}. As chamadas pararam; a emergência continua aberta.",
-      "mentioned": "Avisados: {names}"
+      "mentioned": "Avisados: {names}",
+      "signalOpened": "Sinal aberto",
+      "signalResolved": "Sinal encerrado"
     },
     "notePlaceholder": "Escreva uma nota para o time…",
     "addNote": "Adicionar nota",
@@ -1789,7 +1791,7 @@
       "security_medium": "{count, plural, one {# problema médio} other {# problemas médios}} achados pelas checagens de segurança",
       "security_low": "{count, plural, one {# problema baixo} other {# problemas baixos}} achados pelas checagens de segurança",
       "manual": "Aberto por {by}",
-      "monitor_slow": "Monitor “{name}”: {ms} ms, acima do limite de {threshold} ms"
+      "monitor_slow": "Monitor “{name}”: {ms, number} ms, acima do limite de {threshold, number} ms"
     },
     "detailNoReason": {
       "monitor_down": "Monitor “{name}” não responde",
@@ -1817,7 +1819,7 @@
       "security_medium": "{count, plural, one {# problema médio} other {# problemas médios}} achados pelas checagens de segurança",
       "security_low": "{count, plural, one {# problema baixo} other {# problemas baixos}} achados pelas checagens de segurança",
       "manual": "Aberto por {by}",
-      "monitor_slow": "Monitor “{name}”: {ms} ms, acima do limite de {threshold} ms"
+      "monitor_slow": "Monitor “{name}”: {ms, number} ms, acima do limite de {threshold, number} ms"
     },
     "kind": {
       "monitor_down": "Fora do ar",

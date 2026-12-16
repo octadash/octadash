@@ -154,6 +154,7 @@ export async function RulesList({
       before: { label: t('params.before'), unit: t('params.beforeUnit') },
       errors: { label: t('params.errors'), unit: t('params.errorsUnit') },
       watch: { label: t('params.watch'), unit: t('params.watchUnit') },
+      checks: { label: t('params.checks'), unit: t('params.checksUnit') },
     },
     sendTo: t('sendTo'),
     allChannels: t('allChannels'),
