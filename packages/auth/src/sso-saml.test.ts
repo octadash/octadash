@@ -48,6 +48,8 @@ function testKeys(name: string) {
   }
 }
 
+type RequestInfo = Parameters<samlify.IdentityProviderInstance['createLoginResponse']>[1]
+
 const SSO_URL = 'https://idp.acme.test/saml/sso'
 
 function identityProvider(keys: { key: string; cert: string }, entityID = 'https://idp.acme.test') {
@@ -137,7 +139,10 @@ describe.skipIf(!url)('single sign-on with a local SAML provider (needs DATABASE
     const signer = answer.by ?? idp
     const response = (await signer.createLoginResponse(
       sp,
-      answer.unsolicited ? { extract: {} } : request,
+      // Unsolicited: an answer that names no request Octadash sent.
+      (answer.unsolicited
+        ? { ...request, extract: { ...request.extract, request: undefined } }
+        : { ...request }) as RequestInfo,
       'post',
       { email: answer.as ?? email },
       { relayState: query.RelayState },
