@@ -1,5 +1,7 @@
 import { gunzipSync } from 'node:zlib'
+import { accountOf } from './customer'
 import type { IncomingEvent } from './events'
+import { personal } from './privacy'
 
 /**
  * PostHog compatibility: what a PostHog SDK sends, read as Octadash events, so
@@ -199,6 +201,8 @@ export function exceptionAsSentryEvent(entry: PostHogItem): Json {
   const userAgent = str(properties.$raw_user_agent) ?? str(properties.$user_agent)
   const uuid = str(entry.item.uuid)?.replaceAll('-', '').toLowerCase()
   const lib = str(properties.$lib)
+  // The account, for Accounts: `$customer`, else the one `$groups` names.
+  const account = accountOf(properties)
   return {
     event_id: uuid && /^[0-9a-f]{32}$/.test(uuid) ? uuid : undefined,
     timestamp: (entry.at ?? new Date()).toISOString(),
@@ -217,6 +221,7 @@ export function exceptionAsSentryEvent(entry: PostHogItem): Json {
       url || userAgent ? { url, headers: userAgent ? { 'User-Agent': userAgent } : {} } : undefined,
     user: distinctId ? { id: distinctId } : undefined,
     sdk: lib ? { name: `posthog-${lib}` } : undefined,
+    tags: account && !personal(account) ? { customer: account } : undefined,
   }
 }
 
