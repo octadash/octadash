@@ -1,0 +1,90 @@
+---
+title: SEO
+description: What search engines see on your sites, once a day, and when visits from search fall.
+---
+
+**SEO** sits in the side menu right after Traffic. Once a day Octadash reads
+each page a **Site** monitor watches the way a search engine would: the page
+itself, `robots.txt`, the sitemap and the first pages it lists. It lists the
+problems it finds as **findings**, like [Security](/use/security): each one has
+a severity, since when it is there, what it means for the business and how to
+fix it. A finding stays on the list until it is fixed or someone sets it aside.
+
+Octadash makes only the requests a crawler would make: the monitored page,
+`robots.txt`, the sitemap (and the sitemaps an index lists), up to 10 pages of
+the sitemap, up to 25 links of the page to the same site and the Open Graph
+image. API (`/health`) monitors are not read: they are not meant for search.
+
+## A site that is not meant for search
+
+An app behind a login usually tells search engines to stay out: a `noindex`
+on the page, or `robots.txt` closed to everyone, and no sitemap. Octadash reads
+that as intentional and shows one low finding, **Not meant to be found**, and
+nothing else. A site that has a sitemap and does the same is a site that wants
+to be found and is hidden by mistake: that is critical.
+
+## What is checked
+
+| Check | Severity |
+| ----- | -------- |
+| `robots.txt` answers with an error (5xx or 429): Google stops crawling the whole site | critical |
+| `robots.txt` blocks every page (`Disallow: /`) | critical |
+| The page says `noindex` (meta tag or `X-Robots-Tag` header) | critical |
+| Pages listed in the sitemap say `noindex` | high |
+| No sitemap (in `robots.txt`, `/sitemap.xml` or `/sitemap_index.xml`) | medium |
+| Sitemap is not valid XML or lists no page | medium |
+| Pages listed in the sitemap answer with an error | medium |
+| Canonical points to another page | medium |
+| No title | medium |
+| Structured data (JSON-LD) that does not parse or has no `@type` | medium |
+| Links to the same site that answer with an error | medium |
+| No `robots.txt` | low |
+| Pages listed in the sitemap redirect | low |
+| No canonical | low |
+| Title shorter than 10 or longer than 60 characters | low |
+| No meta description | low |
+| No `lang` on the page | low |
+| No `og:title` or `og:image` (how the link looks when shared) | low |
+| The `og:image` answers with an error | low |
+| No structured data | low |
+
+A check that could not run today (the page did not answer, the request timed
+out) keeps yesterday's finding as it was: only a check that ran resolves one.
+
+## Visits from search
+
+The card **Visits from search** compares the visits that came from a search
+engine (the Search channel in [Traffic](/send-data/traffic)) in the last 7 whole
+days with the weekly average of the 4 weeks before. It needs the browser script
+of Traffic; no Search Console account is needed.
+
+## Google Search
+
+With [Google Search Console](/use/search-console) connected and a site given to
+the product, **Google Search** shows Google's own numbers for the last 28 final
+days against the 28 before: clicks, impressions, CTR and average position, and
+the top queries and pages.
+
+## Alerts
+
+Two [rules](/use/uptime#emergencies-and-signals), both signals by default:
+
+| Rule | Raised when | Seed |
+| ---- | ----------- | ---- |
+| Site hidden from search | a critical SEO finding is open on a site meant for search (`robots.txt` failing or closed, `noindex`) | signal |
+| Visits from search fell | visits from search in the last 7 days fell some percent under the usual week, with a minimum of usual visits; when SEO findings are open, the signal lists them as what may explain it | 40% under, 50 a week |
+
+The signal closes on its own when the finding is fixed or set aside, or when
+visits come back.
+
+## Set a finding aside
+
+**Set aside** takes a finding off the open list with a reason (a page that is
+`noindex` on purpose, a title that is long by choice). It shows under
+**Set aside** with who did it, and can be brought back. Setting a critical
+finding aside also closes the Site hidden from search signal for it.
+
+## MCP
+
+`seo_findings` lists what the checks found, with the visits from search, and
+`set_seo_finding_aside` sets one aside or brings it back. See [MCP](/use/mcp).

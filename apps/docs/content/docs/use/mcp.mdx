@@ -122,7 +122,7 @@ the assistant sees.
 | `servers`          | Monitors: read | Each server whose collector sends host metrics: CPU and load, memory, each disk with its share used and the hours until it is full at its pace, and network in and out. |
 | `databases`        | Monitors: read | Each Postgres database a collector reads: size and growth in 24 hours, connections and the server's limit, and the queries that took the most time (24 hours by default), with calls and time per call. |
 | `open_emergencies` | Alerts: read | What is open now: emergencies and signals, since when, and whether someone is on it.                  |
-| `traffic`          | Traffic: read | Visitors and page views over the last days (7 by default, up to 90) against the days before, with the top pages, sources, channels and countries, and any open "Page views dropped" signal. |
+| `traffic`          | Traffic: read | Visitors and page views over the last days (7 by default, up to 90) against the days before, with the bounce rate and time on page, the top pages (with their time), entry and exit pages and channels (with their bounce rate), sources and countries, and any open "Page views dropped" signal. |
 | `app_store`        | Traffic: read | The App Store of a product's iOS apps (App Store Connect): the store funnel by day with the rate of each step and the conversion, against the period before; downloads by country and source; sessions, devices and crashes by version; and every app with its product and state (waiting for Apple, refused, reading). |
 | `google_play`      | Traffic: read | Google Play of a product's Android apps (Play Console bucket and Android vitals): the store listing funnel by day against the period before, by country and source; installs, uninstalls and devices with the app; crash and ANR rates and counts, overall and by version code; the average rating, new reviews and the top issues; and every app and account with its state (no product, waiting for data, failing, reading; whether the Reporting API is off). |
 | `usage`            | Product usage: read | Active people, sign-ups and key events over the last days against the days before, the top events with the people behind them, and any open "Sign-ups dropped" signal. |
@@ -131,9 +131,10 @@ the assistant sees.
 | `metrics`          | Logs: read | Without a metric, every metric each product sent (kind, unit, services, keys); with one, its value over time, read as on the Metrics tab and split by a key. |
 | `traces`           | Logs: read | Endpoints with requests, failed, p50, p95, slowest and time in all, and the slowest (or newest) requests, one per trace, by endpoint, length or failure. |
 | `trace`            | Logs: read | One trace whole from any product: spans in waterfall order with offset and duration, and the log lines and errors with the same trace id. |
-| `list_issues`      | Errors: read | Error issues, most recently seen first (unresolved, new, regressed, resolved or ignored), with events and people in the period. |
+| `list_issues`      | Errors: read | Error issues, most recently seen first (unresolved, new, regressed, resolved or ignored), with events, people and customers in the period; `release` keeps one release's issues; `sort: paying` and the paying count need Money: read. |
 | `crash_free_sessions` | Errors: read | For apps on the React Native SDK: sessions, crashes and the crash-free share in a period, overall and by app version. |
-| `issue_details`    | Errors: read | One issue with its newest event: exception chain and stack trace, the last breadcrumbs, tags, release and browser. |
+| `issue_details`    | Errors: read | One issue with its newest event: exception chain and stack trace, the last breadcrumbs, tags, release, browser and the customers it hit (paying, with Money: read). |
+| `releases`         | Errors: read | Errors per release, newest first: events, people, issues, issues that started in it and that came back in it. |
 | `list_source_maps` | Errors: read | The source map uploads of a product's builds (release, maps, files, uploaded, last used) and the variables a build needs to upload. |
 | `delete_source_map` | Errors: write and delete | Removes one upload: errors from that build stop showing the source. |
 | `deploys`          | Errors: read | Deploys from every source (GitHub, Vercel, Coolify, sentry-cli, `record_deploy`), newest first: status, environment, whether it is production, version, commit, message, author and link; plus the GitHub and Vercel connections with the product of each repository or project. |
@@ -142,7 +143,9 @@ the assistant sees.
 | `open_tracker_issue` | Errors: write (alerts: write for an emergency) | Opens an issue on a tracker from an error or an emergency, as **Open issue**; writes the title and text when none is given, and keeps the link. |
 | `money`            | Money: read | Revenue, MRR, new subscriptions, churn and failed charges for a period (or `from` and `to` days) against the one before, per product, with the latest payments, and how MRR moved (`mrrMovements`, churn voluntary and involuntary). |
 | `costs`            | Costs: read | Spend, revenue and margin for a period (or `from` and `to` days) against the one before, the month's forecast against budgets, AI today, per product and provider. |
-| `ai_usage`         | Costs: read | Model calls the products reported (OpenTelemetry `gen_ai`, PostHog AI events): calls, tokens and cost per product and model over the last days. |
+| `customers`        | Product usage: read | A product's customers (named with `$customer` or PostHog groups): events, people, errors, last seen and inactive, the busiest first; revenue, cost and margin with Costs: read too. See [Customers](/use/customers). |
+| `customer`         | Product usage: read | One customer: day by day, its events by name and the errors that hit it; revenue, cost and margin with Costs: read too. |
+| `ai_usage`         | Costs: read | Model calls the products reported (OpenTelemetry `gen_ai`, PostHog AI events): calls, tokens and cost per product and model over the last days; with `by`, the calls by feature, person, session, agent, customer or kind, the speed per model (answer time, first token, cache, rate limits, fallbacks) or the tools agents called. |
 | `list_sources`     | Sources: read | A product's sources, the areas each feeds and when each last sent a page view, an event, an error or a log line. |
 | `source_setup`     | Sources and keys: read | A source's public key, DSN and the exact install code per area, the same code the panel shows. |
 | `create_product`   | Products: write | Creates a product by name, or returns the one with that name. |
@@ -154,7 +157,8 @@ the assistant sees.
 | `set_browser_address` | Products: write | The product's own address for the page script, against ad blockers ([guide](/send-data/ad-blockers)). Loads the script through it and saves only when it arrives; empty goes back to the ingest's. |
 | `set_area`         | Products: write | Marks an area as not used for a product (it leaves the product's page) or brings it back. |
 | `update_source`    | Sources: write | Renames a source, changes its platform, its rate limit (items a second; null for the install's default, 0 for none) or its rules: `logSample` and `spanSample` (share kept, 0 to 1) and `dropRules` (items left out, counted). |
-| `ingest_usage`     | Sources: read | Items the ingest took in a month and refused with 429 (over a source's rate, over the quota), overall and per source, with each rate limit and the install's default. |
+| `ingest_usage`     | Sources: read | Items the ingest took in a month and refused with 429 (over a source's rate, over the quota), the requests refused as invalid (400 or 413), overall and per source, with each rate limit and the install's default. |
+| `data_quality` | Sources: read | Whether what the products send can be trusted: what to fix first, what each product sends and when it last did, delays, copies, test data, properties gone, what was left out and why, and per source the last data and the invalid and refused requests of the month. |
 | `use_source_for_area` | Sources: write | Makes a source feed one more area (errors, traffic, product usage or logs). |
 | `set_visitor_mode` | Sources: write | How a browser source counts visitors: a new id each day, or the same id kept in the browser. |
 | `delete_source`    | Sources: write and delete | Deletes a source and its keys. |
@@ -168,6 +172,8 @@ the assistant sees.
 | `set_container_product` | Monitors: write | Gives apps, services or databases of a platform their product (or none), as the picker on the connection page. |
 | `set_store_app_product` | Traffic: write | Gives App Store Connect apps their product (or none), as the picker on the account page, and asks Apple for their reports. |
 | `set_play_app_product` | Traffic: write | Gives Google Play apps their product (or none), as the picker on the account page; they are read at the next read. |
+| `search_console` | Traffic: read | Google Search numbers of a product's sites from [Search Console](/use/search-console): clicks, impressions, CTR and average position over the last final days (28 by default) against the days before, per day, and the top queries and pages; also every account and site with its product. |
+| `set_search_site_product` | Traffic: write | Gives Search Console sites their product (null for none); read at the next read, within three hours. |
 | `connect_deploys`  | Settings: write | Makes the webhook address GitHub or Vercel sends deploys to and answers with the connection's page, where the secret is shown or pasted. |
 | `set_deploy_target_product` | Settings: write | Gives a GitHub repository or a Vercel project its product (or none), with its past deploys, as the picker on the connection page. |
 | `remove_deploy_connection` | Settings: write and delete | Removes a GitHub or Vercel connection with the deploys it brought. |
@@ -188,8 +194,15 @@ the assistant sees.
 | `list_channels`    | Alerts: read | The alert channels: name, kind and whether each is on. Never their secrets. |
 | `list_alert_rules` | Alerts: read | The rules (level, numbers, channels) of the organization or of one product (with its services and how each is watched), and the daily summary. |
 | `set_alert_rule`   | Alerts: write | Changes one rule's level, numbers and channels, for every product or one; `reset` makes a product follow the organization again. |
-| `security_findings` | Monitors: read | What the daily security checks found on the sites, APIs and domains: headers, cookies, TLS, SPF, DMARC and domain expiry, with severity, since when and state (open, reopened, accepted); `state: resolved` lists the fixed ones. |
+| `security_findings` | Monitors: read | What the daily security checks found on the sites, APIs and domains: headers, cookies, TLS, SPF, DMARC, domain expiry, subdomains and, on proved domains, exposed files, public source maps and open database ports, with severity, since when and state (open, reopened, accepted); `state: resolved` lists the fixed ones. |
 | `accept_finding` | Monitors: write | Accepts the risk of one finding, with the reason, or takes it back (`accepted: false`). |
+| `login_failures` | Monitors: read | Failed logins per product: the event chosen, the last 24 hours and 7 days, and event names that look like a failed login. |
+| `set_login_event` | Monitors: write | Picks the event a product sends when a login fails, or stops counting (`event: null`). |
+| `repositories` | Monitors: read | The GitHub connections and the repositories they reach, with product and last read of the lockfiles. |
+| `set_repositories` | Monitors: write | Gives repositories to a product, sets them aside or puts them back as not assigned. |
+| `remove_code_host` | Monitors: write and delete | Removes a GitHub connection with its token and repositories. |
+| `seo_findings` | Monitors: read | What the daily [SEO checks](/use/seo) found on the pages the Site monitors watch (robots.txt, sitemap, noindex, canonical, title, Open Graph, structured data, broken links), with severity and state, and the visits from search of the last 7 days against a usual week. |
+| `set_seo_finding_aside` | Monitors: write | Sets one SEO finding aside, with the reason, or brings it back (`aside: false`). |
 | `subdomains` | Monitors: read | The subdomains certificate transparency logs show under the monitored domains, each with its product, not assigned or set aside, and whether it is new. |
 | `set_subdomains` | Monitors: write | Assigns subdomains to a product, sets them aside (not a product) or puts them back as not assigned. |
 | `domains` | Monitors: read | The domains the monitors use, each with its proof (DNS, owner, pending or none) and the TXT record to add. |
@@ -220,6 +233,8 @@ the assistant sees.
 | `set_signup_event` | Key events: write | Chooses the event that counts as a sign-up in a product, or goes back to the usual names (signed_up, signup...). |
 | `list_funnels`, `save_funnel` | Product usage: read, write | The funnels; creates or changes one (2 to 8 steps, 1 to 90 days). |
 | `delete_funnel`    | Product usage: write and delete | Deletes a funnel. The events stay. |
+| `charts`, `save_chart`, `move_chart` | Product usage: read, write | The [saved charts](/use/charts) with their data now (a line per value with points per hour or day, and the total); saves or changes one over one event (count, people, sum of a property) or one metric, with split, conditions, display, period and whether it shows on the Overview and the TV; moves one up or down. |
+| `delete_chart`     | Product usage: write and delete | Deletes a saved chart. The events and metrics stay. |
 | `list_event_alerts`, `save_event_alert` | Alerts: read, write | The event alerts; creates or changes one (event, filters, at least or fewer than a number in a window, one product or every product). |
 | `delete_event_alert` | Alerts: write and delete | Deletes an event alert; its open emergencies close quietly. The events stay. |
 | `list_metric_alerts`, `save_metric_alert` | Alerts: read, write | The metric alerts; creates or changes one (metric, reading, filters, above or below a number over a window, one per group, one product or every product). |
@@ -236,6 +251,11 @@ the assistant sees.
 | `list_segments` | Product usage: read | The segments of a product, each with its rule and how many people it holds now. |
 | `save_segment` | Product usage: write | Creates or changes a segment: people who did an event some times in the last days, who did not, or with a profile property. See [Segments](/send-data/product-usage#segments). |
 | `delete_segment` | Product usage: write and delete | Deletes a segment; alerts that used it watch everyone again. |
+| `set_north_star` | Product usage: write | Chooses a product's North Star: one event, counted each week as people or as times. |
+| `paths` | Product usage: read | What people did after (or before) an event, the most taken paths first. |
+| `list_chart_notes` | Product usage: read | The notes on the Product usage and Traffic charts in a period. |
+| `add_chart_note` | Product usage: write | Adds a note at a moment on the charts of a product or of every product. See [Notes on the charts](/send-data/product-usage#notes-on-the-charts). |
+| `delete_chart_note` | Product usage: write and delete | Deletes a chart note. |
 | `delete_person`    | Products: write and delete | Deletes one person's data from a product when they ask, by the id the app sends for them, as **Product settings** > **A person's data** does. Returns the rows found per table. See [Privacy](/privacy#deleting-a-persons-data). |
 | `panel_page`       | Any | The panel page for what only a person does there: paste a Money or Costs key, add a channel or change its token, members and invitations, the outside watcher, check locations, TV links, AI apps, integrations, the App Store Connect key, the Google Play service account, the source maps token, data export, on call (where each person makes their calendar link), single sign-on, the AI key for explaining emergencies. |
 | `ai_settings` | Settings: read | The AI used to explain emergencies: whether a key is saved (never the key), provider, model, on or off, and this month's explanations and cost. |

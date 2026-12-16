@@ -16,12 +16,13 @@ import {
 import { useRouter } from 'next/navigation'
 import { useFormatter, useLocale, useTranslations } from 'next-intl'
 import { type CSSProperties, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { MetricSeriesChart } from '@/components/metric-series-chart'
 import { Button } from '@/components/ui/button'
 import { duration } from '@/lib/duration'
 import { formatMoney } from '@/lib/money'
 import { TV_MONEY, TV_PAGE_MS, type TvMetric, type TvSettings, tvPages } from '@/lib/tv'
 import { cn } from '@/lib/utils'
-import type { TvData, TvPayment, TvTile, TvTotals } from '@/server/tv'
+import type { TvChart, TvData, TvPayment, TvTile, TvTotals } from '@/server/tv'
 
 /** Numbers that do not raise an event (visitors) are fetched again this often. */
 const REFRESH_MS = 30_000
@@ -424,6 +425,7 @@ export function TvScreen({
       </header>
 
       <Totals totals={data.totals} />
+      {data.charts.length > 0 && <TvCharts charts={data.charts} timeZone={data.timeZone} />}
 
       <div className="flex min-h-0 flex-1 flex-col gap-4 px-8 pb-6 xl:flex-row">
         {data.tiles.length === 0 ? (
@@ -499,6 +501,64 @@ export function TvScreen({
  * sign-ups, errors and visitors. Each says what it is compared to. An area no
  * product on the screen uses is left out.
  */
+/** Saved charts asked on the TV: a band of cards under the totals, nothing to press. */
+function TvCharts({ charts, timeZone }: { charts: TvChart[]; timeZone: string }) {
+  const t = useTranslations('charts')
+  const locale = useLocale()
+  const number = new Intl.NumberFormat(locale, { maximumFractionDigits: 2 })
+  return (
+    <ul className="grid gap-4 px-8 pb-4 md:grid-cols-2 xl:grid-cols-4">
+      {charts.map((chart) => {
+        const measure =
+          chart.measure === 'sum' && chart.property
+            ? t('sumOf', { property: chart.property })
+            : t(`measures.${chart.measure}`)
+        return (
+          <li key={chart.id} className="flex flex-col gap-2 rounded-xl border bg-card p-4">
+            <div className="flex flex-col">
+              <span className="text-lg font-semibold">{chart.name}</span>
+              <span className="text-sm text-muted-foreground">
+                {chart.product} · {measure} · {t(`periods.${chart.period}`)}
+              </span>
+            </div>
+            {chart.display === 'number' ? (
+              <span className="font-display text-5xl font-semibold tabular-nums">
+                {chart.total === null
+                  ? '—'
+                  : `${number.format(chart.total)}${chart.unit && chart.unit !== '1' ? ` ${chart.unit}` : ''}`}
+              </span>
+            ) : (
+              <MetricSeriesChart
+                lines={chart.lines.map((l) => ({
+                  label: l.other
+                    ? t('other')
+                    : l.value === null
+                      ? t('missing')
+                      : l.value || t('empty'),
+                  points: l.points,
+                }))}
+                unit={chart.unit}
+                locale={locale}
+                timeZone={timeZone}
+                long={chart.long}
+                kind={chart.display === 'bar' ? 'bar' : 'line'}
+                stacked={chart.stacked}
+                compact
+                labels={{
+                  asChart: t('asChart'),
+                  asTable: t('asTable'),
+                  time: t('time'),
+                  title: chart.name,
+                }}
+              />
+            )}
+          </li>
+        )
+      })}
+    </ul>
+  )
+}
+
 function Totals({ totals }: { totals: TvTotals }) {
   const t = useTranslations('tv.totals')
   const format = useFormatter()

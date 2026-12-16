@@ -22,7 +22,9 @@ export const AUDIT_ITEMS = [
   'costs',
   'data',
   'security',
+  'seo',
   'status',
+  'chart',
   'deploy',
   'tracker',
   'account',
@@ -75,6 +77,11 @@ export const AUDIT_ACTIONS = {
   set_signup_event: ['product', 'change'],
   set_person_profiles: ['product', 'change'],
   set_activation: ['product', 'change'],
+  set_login_event: ['security', 'change'],
+  add_code_host: ['security', 'change'],
+  remove_code_host: ['security', 'delete'],
+  set_repositories: ['security', 'change'],
+  set_north_star: ['product', 'change'],
   set_data_kept: ['product', 'change'],
   set_overview_cards: ['account', 'change'],
   // Groups
@@ -127,6 +134,8 @@ export const AUDIT_ACTIONS = {
   delete_funnel: ['rule', 'delete'],
   save_segment: ['rule', 'change'],
   delete_segment: ['rule', 'delete'],
+  add_chart_note: ['product', 'change'],
+  delete_chart_note: ['product', 'delete'],
   // Emergencies and errors
   take_emergencies: ['emergency', 'take'],
   add_emergency_note: ['emergency', 'note'],
@@ -204,6 +213,7 @@ export const AUDIT_ACTIONS = {
   update_store_key: ['costs', 'change'],
   set_store_app_product: ['costs', 'change'],
   set_play_app_product: ['costs', 'change'],
+  set_search_site_product: ['costs', 'change'],
   remove_store: ['costs', 'remove'],
   // Status pages and maintenance windows
   save_status_page: ['status', 'change'],
@@ -224,6 +234,10 @@ export const AUDIT_ACTIONS = {
   connect_issue_tracker: ['tracker', 'connect'],
   remove_issue_tracker: ['tracker', 'remove'],
   open_tracker_issue: ['tracker', 'create'],
+  // Saved charts
+  save_chart: ['chart', 'change'],
+  move_chart: ['chart', 'change'],
+  delete_chart: ['chart', 'delete'],
   // Data
   delete_person: ['data', 'delete'],
   export_data: ['data', 'export'],
@@ -236,6 +250,8 @@ export const AUDIT_ACTIONS = {
   accept_finding: ['security', 'accept'],
   set_subdomains: ['security', 'change'],
   prove_domain: ['security', 'change'],
+  // SEO
+  set_seo_finding_aside: ['seo', 'change'],
   // The person's own account
   enable_two_factor: ['account', 'enable'],
   disable_two_factor: ['account', 'disable'],

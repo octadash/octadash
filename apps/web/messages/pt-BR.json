@@ -417,7 +417,11 @@
         "security_medium": "Problemas novos de segurança médios",
         "security_low": "Problemas novos de segurança baixos",
         "manual": "Aberto à mão: “{name}”",
-        "people_inactive": "Pessoas ficando inativas"
+        "people_inactive": "Pessoas ficando inativas",
+        "seo_blocked": "Site escondido da busca",
+        "organic_dropped": "Visitas da busca caíram",
+        "login_failures": "Logins falhos",
+        "products_quiet": "Produtos pararam juntos"
       },
       "more": "{count, plural, one {Mais # na página do produto} other {Mais # na página do produto}}",
       "deploy": "Deploy de {name} entrou no ar às {at}"
@@ -1007,7 +1011,17 @@
       "span": "Horas",
       "spanUnit": "horas sem cadastro",
       "traffic": "Tráfego pelo menos",
-      "trafficUnit": "% das visualizações normais"
+      "trafficUnit": "% das visualizações normais",
+      "organic": "Abaixo do normal",
+      "organicUnit": "% abaixo de uma semana normal de visitas da busca",
+      "visits": "Pelo menos",
+      "visitsUnit": "visitas da busca em uma semana normal",
+      "failures": "Pelo menos",
+      "failuresUnit": "logins falhos na hora",
+      "products": "Pelo menos",
+      "productsUnit": "produtos",
+      "steady": "Constante em",
+      "steadyUnit": "de 24 horas"
     },
     "allChannels": "Todos os canais",
     "noChannels": "Nenhum canal ainda. Sem canal, a emergência aparece só no painel.",
@@ -1176,6 +1190,27 @@
         "title": "Pessoas ficando inativas",
         "body": "Um sinal, sem mensagem: mais pessoas de um produto ficaram inativas nos últimos 7 dias do que em uma semana normal.",
         "info": "Uma pessoa fica inativa depois dos dias de inatividade do produto (14 por padrão, na configuração do Uso do produto) sem nenhum evento. Compara os últimos 7 dias com a média semanal das 4 semanas anteriores, e só contam pessoas que o seu app identifica com distinct_id. Checado uma vez por dia; fecha quando a semana volta ao normal. Transforme em emergência para receber mensagem."
+      },
+      "seo_blocked": {
+        "title": "Site escondido da busca",
+        "body": "As checagens diárias de SEO acharam um site que deveria ser achado dizendo aos buscadores para não entrar: o robots.txt fecha todas as páginas, a página diz noindex, ou o robots.txt responde erro. Sinal por padrão.",
+        "info": "Um site conta como feito para ser achado quando tem sitemap, ou quando o resto dele está aberto. Um app atrás de login (noindex e sem sitemap) só ganha um achado baixo em SEO. Um por produto, citando cada problema desses enquanto está aberto. Termina quando todos forem corrigidos ou deixados de lado.",
+        "note": "Nada para ajustar, as checagens rodam uma vez por dia."
+      },
+      "organic_dropped": {
+        "title": "Visitas da busca caíram",
+        "body": "As visitas de buscadores de um produto nos últimos 7 dias ficaram bem abaixo de uma semana normal. Sinal por padrão; cita os problemas de SEO ainda abertos, que podem ter relação.",
+        "info": "Conta as visitas cuja primeira página veio de um buscador, como o Tráfego faz no canal Busca, nos últimos 7 dias inteiros, contra a média semanal das 4 semanas anteriores. Precisa de pelo menos as visitas que você definir em uma semana normal, para um site pequeno nunca disparar por ruído. Checado uma vez por dia junto com o SEO; fecha quando a semana volta ao normal. Transforme em emergência para receber mensagem."
+      },
+      "login_failures": {
+        "title": "Pico de login falho",
+        "body": "Um sinal, sem mensagem: um produto teve muito mais logins falhos na última hora do que o normal.",
+        "info": "Contado pelo evento que o seu app manda quando um login falha, escolhido em Segurança › Logins falhos (nada é contado antes de você escolher). Compara a última hora com a média por hora dos 7 dias anteriores: abre com pelo menos o número de falhas definido aqui e esse tanto de vezes o normal. Alguém tentando senhas, ou um login que quebrou. Checado de hora em hora; fecha quando uma hora volta para baixo do limite. Transforme em emergência para receber mensagem."
+      },
+      "products_quiet": {
+        "title": "Produtos pararam juntos",
+        "body": "Um sinal, sem mensagem: vários produtos que mandam eventos o dia inteiro pararam ao mesmo tempo.",
+        "info": "Um produto parado sozinho tem as próprias regras (Evento-chave parou, Serviço ficou em silêncio). Vários juntos apontam para o que eles têm em comum: o ingest do Octadash, a rede até ele, uma chave trocada em todos, uma atualização de SDK. Só contam produtos que mandaram eventos na maioria das horas do dia anterior, então um produto quieto de madrugada fica de fora. Cada um espera os minutos definidos aqui, ou três dos intervalos normais entre eventos dele quando isso for mais. Um sinal para a organização, mostrado no produto que parou primeiro e com o nome de todos; fecha quando menos produtos do que o número definido aqui continuam parados. Transforme em emergência para receber mensagem."
       }
     },
     "legend": "Níveis",
@@ -1195,7 +1230,8 @@
       "money": "Dinheiro",
       "costs": "Custos",
       "logs": "Logs",
-      "security": "Segurança"
+      "security": "Segurança",
+      "seo": "SEO"
     },
     "future": {
       "errors": {
@@ -1621,7 +1657,9 @@
       "money": "Dinheiro",
       "costs": "Custos",
       "security": "Segurança",
-      "manual": "Aberto à mão"
+      "manual": "Aberto à mão",
+      "seo": "SEO",
+      "quality": "Qualidade dos dados"
     },
     "started": "Começou às {time} · {duration}",
     "titles": {
@@ -1655,7 +1693,11 @@
       "security_medium": "{product} · {count, plural, one {# problema novo de segurança médio} other {# problemas novos de segurança médios}}",
       "security_low": "{product} · {count, plural, one {# problema novo de segurança baixo} other {# problemas novos de segurança baixos}}",
       "manual": "{product} · {name}",
-      "people_inactive": "{product} · pessoas ficando inativas"
+      "people_inactive": "{product} · pessoas ficando inativas",
+      "seo_blocked": "{product} · escondido da busca",
+      "organic_dropped": "{product} · visitas da busca caíram",
+      "login_failures": "{product} · logins falhos",
+      "products_quiet": "{product} e outros · pararam de mandar eventos"
     },
     "httpStatus": "HTTP {code}",
     "summary": {
@@ -1690,7 +1732,13 @@
       "serviceSilentFixed": "Nada de {service} desde {time}: nenhum log, trace ou métrica, e ele está ajustado para avisar depois de {minutes} min sem dados. Fecha sozinha quando ele voltar a enviar.",
       "security": "As checagens diárias acharam {count, plural, one {este problema} other {estes problemas}}. Fecha sozinho quando cada um for corrigido (a próxima checagem vê) ou aceito como risco em Segurança.",
       "manual": "{by} abriu à mão. Só acaba quando alguém encerrar.",
-      "peopleInactive": "{count} pessoas ficaram {days} dias sem usar o produto nos últimos 7 dias; o normal é cerca de {expected} por semana."
+      "peopleInactive": "{count} pessoas ficaram {days} dias sem usar o produto nos últimos 7 dias; o normal é cerca de {expected} por semana.",
+      "seoBlocked": "As checagens diárias de SEO acharam {count, plural, one {esta página} other {estas páginas}} dizendo aos buscadores para não entrar: {checks}. Fecha sozinho quando cada uma for corrigida (a próxima checagem vê) ou deixada de lado em SEO.",
+      "organicDropped": "{count} visitas da busca nos últimos 7 dias, {percent}% abaixo das {expected} de uma semana normal. Nenhum problema de SEO está aberto; veja no Google Search Console se há ação manual ou mudança de ranking.",
+      "organicDroppedMaybe": "{count} visitas da busca nos últimos 7 dias, {percent}% abaixo das {expected} de uma semana normal. {found, plural, one {# problema de SEO está aberto e pode ter relação} other {# problemas de SEO estão abertos e podem ter relação}}; veja em SEO.",
+      "loginFailures": "{count} logins falhos na última hora (evento {event}); o normal é cerca de {expected} por hora. Pode ser alguém tentando senhas, ou o login quebrado.",
+      "productsQuiet": "Estes produtos pararam de mandar eventos ao mesmo tempo: {products}. Vários juntos apontam para o que eles têm em comum: a rede até o ingest, uma chave trocada, uma atualização de SDK, um deploy de todos. Fecha sozinha quando eles voltarem a mandar.",
+      "productsQuietAll": "Todos os produtos que mandam eventos o dia inteiro pararam ao mesmo tempo: {products}. Confira primeiro o ingest do Octadash e a rede até ele. Fecha sozinha quando eles voltarem a mandar."
     },
     "onIt": "{name} está cuidando · desde {time}",
     "nobody": "Ninguém cuidando ainda",
@@ -1812,7 +1860,11 @@
       "security_medium": "{product} · problemas novos de segurança médios resolvidos",
       "security_low": "{product} · problemas novos de segurança baixos resolvidos",
       "manual": "{product} · {name}",
-      "people_inactive": "{product} · pessoas ficando inativas"
+      "people_inactive": "{product} · pessoas ficando inativas",
+      "seo_blocked": "{product} · os buscadores podem ler de novo",
+      "organic_dropped": "{product} · visitas da busca de volta ao normal",
+      "login_failures": "{product} · logins falhos",
+      "products_quiet": "{product} e outros · pararam de mandar eventos"
     },
     "spike": {
       "title": "Issues por trás do pico",
@@ -1875,7 +1927,11 @@
       "security_medium": "{product}: {count, plural, one {# problema novo de segurança médio} other {# problemas novos de segurança médios}}",
       "security_low": "{product}: {count, plural, one {# problema novo de segurança baixo} other {# problemas novos de segurança baixos}}",
       "manual": "{product}: {name}",
-      "people_inactive": "{product}: pessoas ficando inativas"
+      "people_inactive": "{product}: pessoas ficando inativas",
+      "seo_blocked": "{product}: escondido da busca",
+      "organic_dropped": "{product}: visitas da busca caíram",
+      "login_failures": "{product}: pico de login falho",
+      "products_quiet": "{count} produtos pararam de mandar eventos"
     },
     "short": {
       "monitor_down": "{product} fora do ar",
@@ -1908,7 +1964,11 @@
       "security_medium": "{product} segurança",
       "security_low": "{product} segurança",
       "manual": "{product} {name}",
-      "people_inactive": "{product} pessoas ficando inativas"
+      "people_inactive": "{product} pessoas ficando inativas",
+      "seo_blocked": "{product} escondido da busca",
+      "organic_dropped": "{product} visitas da busca caíram",
+      "login_failures": "{product} logins falhos",
+      "products_quiet": "{count} produtos sem eventos"
     },
     "detail": {
       "monitor_down": "Monitor “{name}”: {reason}",
@@ -1941,7 +2001,11 @@
       "security_medium": "{count, plural, one {# problema médio} other {# problemas médios}} achados pelas checagens de segurança",
       "security_low": "{count, plural, one {# problema baixo} other {# problemas baixos}} achados pelas checagens de segurança",
       "manual": "Aberto por {by}",
-      "people_inactive": "{count} em 7 dias, o normal é cerca de {expected}"
+      "people_inactive": "{count} em 7 dias, o normal é cerca de {expected}",
+      "seo_blocked": "robots.txt ou noindex diz aos buscadores para não entrar",
+      "organic_dropped": "{count} em 7 dias, {percent}% abaixo das {expected} de uma semana normal",
+      "login_failures": "{count} na última hora, cerca de {expected} no normal",
+      "products_quiet": "Começou por {product}, ao mesmo tempo"
     },
     "detailNoReason": {
       "monitor_down": "Monitor “{name}” não responde",
@@ -1974,7 +2038,11 @@
       "security_medium": "{count, plural, one {# problema médio} other {# problemas médios}} achados pelas checagens de segurança",
       "security_low": "{count, plural, one {# problema baixo} other {# problemas baixos}} achados pelas checagens de segurança",
       "manual": "Aberto por {by}",
-      "people_inactive": "{count} em 7 dias, o normal é cerca de {expected}"
+      "people_inactive": "{count} em 7 dias, o normal é cerca de {expected}",
+      "seo_blocked": "robots.txt ou noindex diz aos buscadores para não entrar",
+      "organic_dropped": "{count} em 7 dias, {percent}% abaixo das {expected} de uma semana normal",
+      "login_failures": "{count} na última hora, cerca de {expected} no normal",
+      "products_quiet": "Começou por {product}, ao mesmo tempo"
     },
     "kind": {
       "monitor_down": "Fora do ar",
@@ -2007,7 +2075,11 @@
       "security_medium": "Segurança, médio",
       "security_low": "Segurança, baixo",
       "manual": "Aberto à mão",
-      "people_inactive": "Pessoas ficando inativas"
+      "people_inactive": "Pessoas ficando inativas",
+      "seo_blocked": "Escondido da busca",
+      "organic_dropped": "Visitas da busca caíram",
+      "login_failures": "Logins falhos",
+      "products_quiet": "Produtos pararam juntos"
     },
     "count": "{count, plural, one {# emergência} other {# emergências}}",
     "countProducts": "{count} emergências em {products} produtos",
@@ -2083,7 +2155,11 @@
     "deploySignupsBack": "{product}: cadastros voltaram ao normal depois do deploy de {name}",
     "deploySecurityBack": "{product}: achados depois do deploy de {name} tratados",
     "securityHandled": "{product}: problemas de segurança resolvidos",
-    "inactiveBack": "As pessoas ficando inativas voltaram ao normal em {product}"
+    "inactiveBack": "As pessoas ficando inativas voltaram ao normal em {product}",
+    "seoBack": "Os buscadores podem ler {product} de novo",
+    "organicBack": "As visitas da busca voltaram ao normal em {product}",
+    "loginsBack": "Os logins falhos voltaram ao normal em {product}",
+    "quietBack": "Os produtos voltaram a mandar eventos"
   },
   "traffic": {
     "title": "Tráfego",
@@ -2102,11 +2178,24 @@
       "visitors": "Visitantes",
       "pageviews": "Visualizações",
       "perVisitor": "Páginas por visitante",
-      "returning": "Voltaram"
+      "returning": "Voltaram",
+      "bounce": "Taxa de rejeição",
+      "timeOnPage": "Tempo na página",
+      "revenuePerVisitor": "Receita por visitante"
     },
     "returningSome": "{count} de {total} origens contam",
     "returningNone": "Não contado nestas origens",
     "returningInfo": "Um visitante conta como quem voltou quando o navegador guarda um id aleatório, o que vem desligado por privacidade. Ligue “Contar visitantes que voltam” em uma origem para ver.",
+    "bounceInfoLabel": "Sobre a taxa de rejeição",
+    "bounceInfo": "Visitas que viram uma página e saíram. Uma visita é o dia de um visitante, porque o script não guarda sessão. Quanto menor, em geral, melhor.",
+    "timeInfoLabel": "Sobre o tempo na página",
+    "timeInfo": "Quanto tempo a página ficou visível, em média, contando só o tempo em que a aba estava na frente. Telas de app e páginas que não mandam a saída da página ficam sem tempo.",
+    "timeNone": "Sem tempo ainda",
+    "revenueInfoLabel": "Sobre a receita por visitante",
+    "revenueInfo": "A receita em Dinheiro no período, dividida pelos visitantes dos produtos que usam Dinheiro. Aparece só sem filtros, porque um pagamento não diz de onde o comprador veio.",
+    "revenueFiltered": "Só sem filtros",
+    "bounceColumn": "Rejeição",
+    "timeColumn": "Tempo",
     "returningInfoLabel": "Sobre visitantes que voltam",
     "change": "{change}% vs antes",
     "noChange": "nada para comparar",
@@ -2119,6 +2208,7 @@
       "campaign": "Campanha",
       "page": "Página",
       "entry": "Página de entrada",
+      "exit": "Página de saída",
       "country": "País",
       "device": "Dispositivo",
       "browser": "Navegador",
@@ -2131,6 +2221,7 @@
       "campaign": "Campanhas",
       "page": "Mais vistas",
       "entry": "De entrada",
+      "exit": "Páginas de saída",
       "country": "Países",
       "device": "Dispositivos",
       "browser": "Navegadores",
@@ -2184,6 +2275,7 @@
       "campaign": "{count, plural, one {# campanha} other {# campanhas}}",
       "page": "{count, plural, one {# página} other {# páginas}}",
       "entry": "{count, plural, one {# página de entrada} other {# páginas de entrada}}",
+      "exit": "{count, plural, one {# página de saída} other {# páginas de saída}}",
       "country": "{count, plural, one {# país} other {# países}}",
       "device": "{count, plural, one {# tipo de dispositivo} other {# tipos de dispositivo}}",
       "browser": "{count, plural, one {# navegador} other {# navegadores}}",
@@ -2218,7 +2310,8 @@
       "deploy": "Deploy",
       "marks": "Marcas",
       "asTable": "Mostrar como tabela",
-      "time": "Hora"
+      "time": "Hora",
+      "note": "Nota"
     },
     "addSourceTo": "Adicionar origem em",
     "source": "Origem",
@@ -2661,7 +2754,8 @@
       "people": "Mais pessoas atingidas",
       "events": "Mais eventos",
       "newest": "Mais novas",
-      "recent": "Vistas por último"
+      "recent": "Vistas por último",
+      "paying": "Clientes pagantes"
     },
     "empty": {
       "unresolved": "Nenhuma issue aberta. Erros novos aparecem aqui assim que chegam.",
@@ -2682,7 +2776,8 @@
     },
     "badges": {
       "new": "Nova",
-      "regressed": "Voltou"
+      "regressed": "Voltou",
+      "paying": "{count, plural, one {# cliente pagante} other {# clientes pagantes}}"
     },
     "when": {
       "backIn": "voltou em {release}, {ago}",
@@ -2780,7 +2875,14 @@
       "received": "Recebido",
       "previous": "← Evento anterior",
       "newest": "Evento mais recente",
-      "built": "No build: {where}"
+      "built": "No build: {where}",
+      "customers": "Clientes",
+      "customersInfoLabel": "Sobre clientes atingidos",
+      "customersInfo": "Os clientes que este erro atingiu nos últimos 30 dias, pela tag customer que o seu app põe nos erros (ou pelo $customer). O cartão marca quem pagou nos últimos 90 dias.",
+      "noCustomers": "Nenhuma tag de cliente nestes erros.",
+      "paying": "pagante",
+      "customerEvents": "{count, plural, one {# evento} other {# eventos}}",
+      "moreCustomers": "e mais {count}"
     },
     "spike": "Pico",
     "setUp": "Origens e código",
@@ -2819,6 +2921,21 @@
       "crashed": "Com crash",
       "rate": "Sem crash",
       "noVersion": "Sem versão"
+    },
+    "customersHit": "{count, plural, one {# cliente} other {# clientes}}",
+    "releases": {
+      "title": "Versões",
+      "infoLabel": "Sobre versões",
+      "info": "Erros por versão no período, a mais nova primeiro. Começaram conta as issues que surgiram na versão; Voltaram, as não resolvidas que voltaram nela. Informe a versão no SDK ou com data-release no script.",
+      "release": "Versão",
+      "product": "Produto",
+      "firstError": "Primeiro erro",
+      "issues": "Issues",
+      "started": "Começaram",
+      "back": "Voltaram",
+      "show": "Mostrar as issues da versão {release}",
+      "filtered": "Só as issues vistas nesta versão.",
+      "clear": "Mostrar todas as versões"
     }
   },
   "errorsSetup": {
@@ -2981,7 +3098,8 @@
       "deploy": "Deploy",
       "marks": "Marcas",
       "asTable": "Mostrar como tabela",
-      "time": "Horário"
+      "time": "Horário",
+      "note": "Nota"
     },
     "tiles": {
       "label": "Números do período",
@@ -3101,7 +3219,20 @@
       "everyone": "Todos",
       "manage": "Gerenciar segmentos",
       "showing": "Mostrando só as pessoas de {name}: números, eventos, funis e quem volta."
-    }
+    },
+    "paths": "Caminhos",
+    "northStar": {
+      "label": "Estrela do Norte",
+      "title": "Estrela do Norte",
+      "info": "O número que melhor diz que o produto entrega valor, escolhido em Configurar o Uso do produto. Contado em semanas de 7 dias até agora, seja qual for o período da página.",
+      "infoLabel": "Sobre a Estrela do Norte",
+      "people": "pessoas fizeram {event} nos últimos 7 dias",
+      "count": "vezes que {event} aconteceu nos últimos 7 dias",
+      "noBefore": "nada na semana anterior",
+      "change": "{change} em relação à semana anterior",
+      "weeks": "Últimas 8 semanas, da mais antiga: {weeks}"
+    },
+    "customers": "Clientes"
   },
   "usageEvent": {
     "back": "Uso do produto",
@@ -3151,6 +3282,88 @@
     "empty": "(vazio)",
     "other": "Outros",
     "byClient": "Separar por client"
+  },
+  "charts": {
+    "title": "Gráficos salvos",
+    "none": "Nenhum gráfico salvo ainda. Abra um evento abaixo, ou uma métrica em Logs › Métricas, e toque em Salvar como gráfico. Ele aparece aqui, e na Visão geral e na TV se você pedir.",
+    "overviewTitle": "Gráficos",
+    "saveAs": "Salvar como gráfico",
+    "edit": "Editar o gráfico {name}",
+    "newTitle": "Salvar como gráfico",
+    "editTitle": "Editar gráfico",
+    "intro": "Um gráfico dos dados deste produto, guardado aqui e na página de Uso dele. Ele sempre mostra o próprio período até agora.",
+    "reads": "Lê",
+    "name": "Nome",
+    "namePlaceholder": "Compras por dia",
+    "measure": "Medida",
+    "measureInfoLabel": "Sobre a medida",
+    "measureInfo": {
+      "event": "Quantidade soma os eventos, Pessoas conta cada pessoa uma vez (por hora ou por dia no gráfico) e Soma de soma uma propriedade numérica que o app manda, como um valor ou uma duração.",
+      "metric": "A leitura da métrica, igual à da página de Métricas. Média ou máximo para valores que sobem e descem, aumento ou taxa para contadores."
+    },
+    "measures": {
+      "count": "Quantidade",
+      "people": "Pessoas",
+      "sum": "Soma de uma propriedade",
+      "avg": "Média",
+      "min": "Mínimo",
+      "max": "Máximo",
+      "last": "Último valor",
+      "increase": "Aumento",
+      "rate": "Por segundo",
+      "dist_avg": "Média medida"
+    },
+    "sumOf": "Soma de {property}",
+    "property": "Propriedade",
+    "propertyHint": "Um número que o app manda com o evento.",
+    "display": "Desenho",
+    "displays": {
+      "line": "Linha",
+      "bar": "Barras",
+      "number": "Um número"
+    },
+    "period": "Período",
+    "periodInfoLabel": "Sobre o período",
+    "periodInfo": "Um gráfico salvo sempre mostra o próprio trecho até agora, seja qual for o período da página. Um número é o total do período.",
+    "periods": {
+      "today": "Hoje",
+      "24h": "Últimas 24 horas",
+      "7d": "Últimos 7 dias",
+      "30d": "Últimos 30 dias",
+      "month": "Este mês"
+    },
+    "onOverview": "Mostrar na Visão geral",
+    "onOverviewHint": "Abaixo do gráfico principal, para todos que veem este produto.",
+    "onTv": "Mostrar na TV",
+    "onTvHint": "Abaixo dos totais de toda tela de TV que mostra este produto.",
+    "delete": "Apagar",
+    "cancel": "Cancelar",
+    "save": "Salvar",
+    "create": "Salvar gráfico",
+    "moveUp": "Subir {name}",
+    "moveDown": "Descer {name}",
+    "and": " e ",
+    "where": "onde {filters}",
+    "by": "por {by}",
+    "other": "Outros",
+    "missing": "sem valor",
+    "empty": "(vazio)",
+    "open": "Abrir onde foi feito",
+    "failed": "Não deu para ler este gráfico agora. Tente de novo em instantes.",
+    "nothing": "Nada neste período ainda.",
+    "asChart": "Ver como gráfico",
+    "asTable": "Ver como tabela",
+    "time": "Hora",
+    "defaultNameBy": "{event} por {by}",
+    "errors": {
+      "name": "Dê um nome ao gráfico.",
+      "subject": "Falta o evento ou a métrica.",
+      "measure": "Essa medida não serve para este gráfico.",
+      "property": "Diga qual propriedade numérica somar.",
+      "filter": "Um filtro \"maior que\" ou \"menor que\" precisa de um número.",
+      "notFound": "Gráfico ou produto não encontrado.",
+      "tooMany": "Este produto já tem 30 gráficos. Apague um antes."
+    }
   },
   "usageSetup": {
     "title": "Configurar Uso do produto",
@@ -3265,6 +3478,26 @@
       "saved": "Salvo.",
       "current": "Evento de ativação: {event}. Inativo depois de {days} dias sem nenhum evento.",
       "none": "Nenhum evento de ativação escolhido. Inativo depois de {days} dias sem nenhum evento."
+    },
+    "northStar": {
+      "title": "Estrela do Norte",
+      "info": "Um evento que melhor mostra que as pessoas veem valor (relatório exportado, pedido entregue). O Uso do produto mostra ele no topo, semana a semana, contra a semana anterior.",
+      "infoLabel": "Sobre a Estrela do Norte",
+      "hint": "O número para acompanhar neste produto.",
+      "event": "Evento",
+      "noEvent": "Nenhum",
+      "measure": "Contar",
+      "measures": {
+        "people": "Pessoas que fizeram",
+        "count": "Vezes que aconteceu"
+      },
+      "save": "Salvar",
+      "saved": "Salvo.",
+      "current": {
+        "people": "Estrela do Norte: pessoas que fizeram {event} a cada semana.",
+        "count": "Estrela do Norte: vezes que {event} aconteceu a cada semana."
+      },
+      "none": "Nenhuma Estrela do Norte escolhida."
     }
   },
   "logsArea": {
@@ -3516,6 +3749,74 @@
       "churnSplit": "{voluntary} voluntário · {involuntary} pagamento recusado",
       "end": "MRR no fim",
       "customers": "{count, plural, one {# cliente} other {{n} clientes}}"
+    },
+    "health": {
+      "label": "O que deu errado com o dinheiro",
+      "charges": "{count, plural, one {# cobrança} other {{n} cobranças}}",
+      "problems": {
+        "title": "Cobranças com problema",
+        "infoLabel": "O que conta como cobrança com problema",
+        "info": "Vencidas: contas que passaram da data e não foram pagas (boleto, Pix, fatura). Pendentes: cobranças esperando o cliente ou o banco. As duas contam qualquer que seja o período, até um ano atrás. Recusadas: cobranças que o banco ou o gateway negou no período, com o motivo que o gateway deu. Uma cobrança paga em outra tentativa conta como uma nova cobrança paga; a recusada continua aqui.",
+        "empty": "Nenhuma cobrança vencida ou pendente, e nenhuma recusada neste período.",
+        "overdue": "Vencidas",
+        "oldest": "a mais antiga de {date}",
+        "pending": "Pendentes",
+        "declined": "Recusadas no período"
+      },
+      "reasons": {
+        "card_declined": "Cartão recusado",
+        "generic_decline": "Recusada pelo banco",
+        "insufficient_funds": "Saldo insuficiente",
+        "expired_card": "Cartão vencido",
+        "incorrect_cvc": "Código de segurança errado",
+        "incorrect_number": "Número do cartão errado",
+        "processing_error": "Erro no processamento",
+        "do_not_honor": "Banco recusou (não autorizada)",
+        "fraudulent": "Bloqueada como fraude",
+        "lost_card": "Cartão com aviso de perda",
+        "stolen_card": "Cartão com aviso de roubo",
+        "authentication_required": "Precisava de 3D Secure",
+        "billing_issue": "A loja não conseguiu cobrar",
+        "declined": "Recusada",
+        "past_due": "Não paga até a data",
+        "PAYMENT_CREDIT_CARD_CAPTURE_REFUSED": "Captura do cartão recusada",
+        "other": "Outros motivos",
+        "none": "Sem motivo informado"
+      },
+      "refunds": {
+        "title": "Reembolsos e chargebacks",
+        "infoLabel": "Como reembolsos e chargebacks são contados",
+        "info": "Pela data da cobrança. Reembolsos: dinheiro que você devolveu, todo ou em parte. Chargebacks: o cliente contestou a cobrança no banco. Abertos: o banco está decidindo e o dinheiro fica retido. Perdidos: voltou para o cliente. Ganhos: voltou para você. Abertos e perdidos já saem da receita; no Stripe, dê à chave Leitura em Disputes para separar um do outro, senão toda cobrança contestada conta como aberta.",
+        "empty": "Nenhum reembolso ou chargeback nas cobranças deste período.",
+        "refunds": "Reembolsos",
+        "rate": "{rate} do dinheiro pago",
+        "chargebacks": "Chargebacks",
+        "chargebackRate": "{rate} das cobranças pagas",
+        "open": "Abertos",
+        "lost": "Perdidos",
+        "won": "Ganhos"
+      },
+      "trials": {
+        "title": "Conversão de trial",
+        "infoLabel": "Como a conversão de trial é contada",
+        "info": "Trials que terminaram no período e viraram pagantes: a assinatura teve uma cobrança paga a partir de um dia antes do fim do trial. Quem cancelou durante o trial, ou cuja primeira cobrança nunca passou, não converteu. Vem do Stripe, Paddle e RevenueCat; o Asaas não tem trial.",
+        "converted": "{converted} de {ended} trials que terminaram viraram pagantes",
+        "noneEnded": "Nenhum trial terminou neste período.",
+        "started": "Trials iniciados no período",
+        "inTrial": "Em trial agora"
+      },
+      "unseen": {
+        "title": "Pagaram e não apareceram no produto",
+        "infoLabel": "Como pagaram e não apareceram é achado",
+        "info": "Clientes que pagaram pela primeira vez no período e que o produto não citou depois: nenhum evento, custo ou chamada de IA com o $customer deles depois da cobrança. Um cliente que pagou e não consegue entrar aparece assim. Só para produtos que mandam $customer com o id do cliente no gateway, só primeiras cobranças (não renovações), e só um dia depois da cobrança. Procure a cobrança no gateway pelo id.",
+        "off": "Para conferir que todo mundo que paga consegue entrar, mande $customer com o id do cliente no gateway nos eventos do produto (basta quando o cliente está logado). Aí quem pagou e nunca apareceu no produto é listado aqui.",
+        "empty": "Todo mundo que pagou pela primeira vez neste período apareceu no produto depois de pagar.",
+        "intro": "{count, plural, one {# primeira cobrança} other {# primeiras cobranças}} cujo cliente o produto não citou depois de pagar.",
+        "paidOn": "Pago em",
+        "product": "Produto",
+        "charge": "Cobrança",
+        "amount": "Valor"
+      }
     }
   },
   "moneySetup": {
@@ -3788,6 +4089,81 @@
       "unpriced": "{count, plural, one {# chamada} other {# chamadas}} de modelos sem preço de tabela: os tokens contam, o custo não.",
       "twoPaths": "{product} recebe chamadas de IA pelo Broadcast do OpenRouter ({broadcast}) e pelo app ({app}). {count, plural, one {# chamada não traz} other {# chamadas não trazem}} o id da geração e pode contar duas vezes: mande o id pelo app, ou fique com um dos dois.",
       "twoPathsHelp": "Como mandar o id"
+    },
+    "aiDetail": {
+      "title": "Chamadas de IA em detalhe",
+      "infoLabel": "Sobre as chamadas de IA em detalhe",
+      "info": "As mesmas chamadas de cima, separadas. Quem e o que chamou vem de atributos que o app manda em cada chamada (a função, a pessoa, a conversa, o agente, o cliente); a chamada que não disse entra na linha “não informado”, então cada aba soma o total. Velocidade é por modelo: quanto a resposta levou, quanto até o primeiro token de uma resposta em streaming, tokens por segundo depois disso, a parte da entrada lida do cache, chamadas recusadas por limite de uso e chamadas respondidas por outro modelo que não o pedido. Ferramentas vêm dos traces: spans de ferramenta (execute_tool) e chamadas MCP.",
+      "product": "Produto",
+      "calls": "Chamadas",
+      "callsCount": "{count, plural, one {# chamada} other {# chamadas}}",
+      "tokens": "Tokens",
+      "cost": "Custo (US$)",
+      "errors": "{count, plural, one {# falhou} other {# falharam}}",
+      "ms": "{value} ms",
+      "notSaid": "não informado",
+      "howToSend": "Como mandar",
+      "groups": {
+        "feature": {
+          "tab": "Função",
+          "column": "Função",
+          "empty": "Nenhum app diz ainda qual função fez cada chamada. Mande octadash.feature (ou o functionId do AI SDK, ou o $ai_span_name do PostHog) para ver quanto custa cada parte do produto."
+        },
+        "person": {
+          "tab": "Pessoa",
+          "column": "Pessoa (id codificado)",
+          "empty": "Nenhum app diz ainda para quem foi cada chamada. Mande o id da pessoa (enduser.id, ou o distinct id dos eventos de IA do PostHog) para ver quem usa mais. O id fica codificado, como em todo o Octadash."
+        },
+        "session": {
+          "tab": "Conversa",
+          "column": "Conversa ou sessão",
+          "empty": "Nenhum app diz ainda a que conversa pertence cada chamada. Mande gen_ai.conversation.id (ou $ai_session_id) para ver as conversas mais caras."
+        },
+        "agent": {
+          "tab": "Agente",
+          "column": "Agente",
+          "empty": "Nenhum app dá nome aos agentes ainda. Mande gen_ai.agent.name (ou $ai_agent_name) para ver quanto custa cada agente."
+        },
+        "customer": {
+          "tab": "Cliente",
+          "column": "Cliente",
+          "empty": "Nenhum app diz ainda o cliente de cada chamada. Mande $customer (ou octadash.customer) com o id do cliente no gateway para comparar com o que ele paga em Custo e margem por cliente."
+        },
+        "modality": {
+          "tab": "Tipo",
+          "column": "Tipo de saída",
+          "empty": "Nenhuma chamada diz ainda o que produziu."
+        }
+      },
+      "modality": {
+        "text": "Texto",
+        "embedding": "Embeddings",
+        "image": "Imagens",
+        "audio": "Áudio"
+      },
+      "speed": {
+        "tab": "Velocidade",
+        "model": "Modelo",
+        "latency": "Resposta",
+        "p95": "95% até {value}",
+        "firstToken": "Primeiro token",
+        "tokensPerSecond": "Tokens/s",
+        "cache": "Do cache",
+        "reasoning": "{count} de raciocínio",
+        "trouble": "Problemas",
+        "none": "nenhum",
+        "rateLimited": "{count, plural, one {# barrada por limite} other {# barradas por limite}}",
+        "fallbacks": "{count, plural, one {# por outro modelo} other {# por outro modelo}}",
+        "empty": "Nenhuma chamada diz ainda quanto levou. Spans do OpenTelemetry já trazem; eventos de IA do PostHog precisam de $ai_latency."
+      },
+      "tools": {
+        "tab": "Ferramentas",
+        "tool": "Ferramenta",
+        "duration": "Tempo",
+        "mcp": "Servidor MCP",
+        "function": "Do próprio app",
+        "empty": "Nenhum trace mostra chamada de ferramenta ainda. Spans de ferramenta (gen_ai.operation.name = execute_tool) e chamadas de cliente MCP (mcp.method.name = tools/call) aparecem aqui."
+      }
     },
     "usage": {
       "title": "Uso que os seus apps informam",
@@ -6171,6 +6547,73 @@
       "notFound": "Conta ou app não encontrado."
     }
   },
+  "searchConsole": {
+    "connect": {
+      "button": "Conectar Search Console",
+      "title": "Conectar o Google Search Console",
+      "body": "Uma conta de serviço feita só para o Octadash, adicionada como usuário de cada site no Search Console. O Octadash lê como os sites aparecem na Busca do Google e não muda nada.",
+      "guideTitle": "Como criar a conta de serviço",
+      "guideOpen": "Abrir o Google Cloud",
+      "file": "Chave da conta de serviço (JSON)",
+      "fileHint": "O arquivo que o Google Cloud baixa quando você cria uma chave JSON. Ele é lido no servidor e guardado criptografado.",
+      "keyInfoLabel": "Sobre a conta de serviço",
+      "name": "Nome",
+      "nameHint": "Opcional. Para diferenciar esta conta de outras, como uma por cliente."
+    },
+    "change": "Trocar chave",
+    "changeTitle": "Trocar a chave",
+    "changeBody": "Um novo arquivo de chave JSON para esta conta. O Octadash confere com o Google antes de salvar.",
+    "changeSubmit": "Conferir e salvar",
+    "back": "Integrações",
+    "pageTitle": "Google Search Console",
+    "pageIntro": "Os sites que esta conta de serviço consegue ler e o produto de cada um.",
+    "infoLabel": "Sobre o Google Search Console",
+    "pageInfo": "O Octadash lê, com uma conta de serviço, os números da Busca do Google de cada site em que você adicionar a conta: cliques, impressões, CTR e posição média por dia, e as 1000 principais consultas, páginas, países e aparelhos de cada dia. Lê a cada três horas, só os dias que o Google já fechou (dois ou três dias depois), e 16 meses para trás na primeira vez. Não lê mais nada e não muda nada no Search Console.",
+    "sectionTitle": "Busca",
+    "sectionIntro": "Como os seus sites aparecem na Busca do Google, na página SEO de cada produto.",
+    "sectionEmpty": "Nenhuma conta do Search Console ainda. Conecte uma para ver cliques, impressões e posição em SEO.",
+    "sitesCount": "{count, plural, =0 {Nenhum site} one {# site} other {# sites}}, {owned} com produto ({products, plural, one {# produto} other {# produtos}})",
+    "columns": {
+      "account": "Conta",
+      "state": "Estado",
+      "sites": "Sites",
+      "site": "Site",
+      "product": "Produto"
+    },
+    "remove": "Remover",
+    "removeTitle": "Remover {name}?",
+    "removeBody": "O Octadash para de ler esta conta e esquece os sites, os produtos deles e todos os números lidos. Nada muda no Search Console; remova a conta de serviço lá se quiser.",
+    "removeConfirm": "Remover conta",
+    "email": "Conta de serviço",
+    "state": "Estado",
+    "failing": "Leitura falhou",
+    "read": "Lido {time}",
+    "importing": "Primeira leitura em até três horas",
+    "emptyTitle": "Nenhum site para esta conta de serviço ainda",
+    "emptyBody": "O Search Console não lista nenhum site que ela consiga ler. Em Search Console › Configurações › Usuários e permissões de cada site, adicione {email} como usuário (Restrito basta). O Octadash olha de novo a cada três horas.",
+    "productsHint": "Escolha o produto de cada site. O Octadash lê na próxima leitura, e a Busca do Google aparece na página SEO do produto.",
+    "sitesTitle": "Sites",
+    "states": {
+      "noProduct": "Sem produto, não é lido",
+      "failing": "Não deu para ler",
+      "waiting": "Esperando dados",
+      "waitingFirst": "Lido na próxima leitura, em até três horas.",
+      "waitingRead": "O Google ainda não fechou nenhum dia deste site.",
+      "reading": "Números fechados até {day}",
+      "partly": "Alguns dias não puderam ser lidos: {error}",
+      "open": "Abrir SEO de {product}"
+    },
+    "productLabel": "Produto de {name}",
+    "noProduct": "Sem produto",
+    "saved": "Salvo",
+    "gone": "O Search Console não lista mais: {names}. Os dados ficam.",
+    "errors": {
+      "file": "O arquivo JSON está faltando ou não é uma chave de conta de serviço (Google Cloud › IAM › Contas de serviço › Chaves › Adicionar chave › JSON).",
+      "key": "O Google recusou a chave da conta de serviço. Crie uma nova chave JSON para ela e tente de novo.",
+      "keyWith": "O Google recusou a chave da conta de serviço: {message}",
+      "notFound": "Esta conta não existe mais. Recarregue a página."
+    }
+  },
   "playArea": {
     "title": "Google Play",
     "intro": "Como as pessoas acham o {product} no Google Play, instalam e como o app Android se comporta.",
@@ -6323,7 +6766,12 @@
       "tls_no_forward_secrecy": "Não oferece cifra com sigilo futuro (respondeu com {cipher}).",
       "tls_key": "Chave de {bits} bits.",
       "orphan": "Aponta para {target} ({provider}), que não existe mais lá.",
-      "orphanDomain": "Aponta para dentro de {target}, um domínio sem dono: qualquer um pode registrar."
+      "orphanDomain": "Aponta para dentro de {target}, um domínio sem dono: qualquer um pode registrar.",
+      "urls": "Em {urls}",
+      "open_port": "{service} responde em {ip}.",
+      "dependency": "{advisory}{more, plural, =0 {} one { e mais # aviso} other { e mais # avisos}}.",
+      "fixedIn": "Corrigido em {versions}.",
+      "noFix": "Ainda sem versão corrigida."
     },
     "checks": {
       "hsts": {
@@ -6415,6 +6863,41 @@
         "title": "Subdomínio novo, sem produto",
         "meaning": "Foi emitido um certificado para um subdomínio que o Octadash ainda não tinha visto neste domínio. Pode ser um produto novo, um teste esquecido ou um nome que você não conhece.",
         "fix": "Em Subdomínios, mais abaixo, atribua a um produto, ou deixe de lado se não for um produto (um servidor de email, um nome de um fornecedor). O achado fecha na checagem seguinte."
+      },
+      "exposed_env": {
+        "title": "Arquivo .env público",
+        "meaning": "Qualquer um baixa o arquivo .env do app: senhas do banco, chaves de API e segredos de pagamento, tudo de uma vez. Robôs procuram esse arquivo em todo site, todo dia.",
+        "fix": "Bloqueie o arquivo no servidor web ou na hospedagem (negue todo caminho que começa com ponto) ou tire-o da pasta pública. Depois troque todos os segredos que estavam nele: considere que todos foram lidos."
+      },
+      "exposed_git": {
+        "title": "Pasta .git pública",
+        "meaning": "O site serve a pasta .git: qualquer um remonta o código do app, o histórico e qualquer segredo que já foi para o repositório.",
+        "fix": "Negue todo caminho que começa com /.git no servidor web ou na hospedagem, ou publique sem a pasta .git. Troque todo segredo que já esteve no repositório."
+      },
+      "exposed_sql": {
+        "title": "Cópia do banco pública",
+        "meaning": "Um backup do banco (.sql) está aberto para baixar: os dados dos seus clientes e os hashes das senhas, em um arquivo só.",
+        "fix": "Apague o arquivo da pasta pública agora e guarde backups fora do site. Veja nos logs do servidor quem baixou; vazamento de dado pessoal pode precisar ser comunicado (LGPD)."
+      },
+      "exposed_status": {
+        "title": "Página de status do servidor pública",
+        "meaning": "O /server-status do Apache mostra cada requisição em andamento, com endereços, caminhos internos e o IP de quem visita.",
+        "fix": "Libere o /server-status só para o próprio servidor (Require local) ou desligue o mod_status."
+      },
+      "source_map": {
+        "title": "Mapas de código públicos",
+        "meaning": "Os scripts da página vêm com os mapas de código: qualquer um lê o código original, com comentários e nomes. Sozinho é baixo, porque muitos sites fazem de propósito, mas ajuda quem procura uma falha.",
+        "fix": "Envie os mapas ao Octadash (ficam privados e os erros continuam mostrando o código original) e não publique os arquivos .map, ou aceite o risco se publica de propósito."
+      },
+      "open_port": {
+        "title": "Porta de banco aberta para a internet",
+        "meaning": "Um banco de dados (ou a porta de administração dele) aceita conexão de qualquer lugar. Robôs tentam senhas nessas portas o dia inteiro; um banco com senha fraca ou padrão é lido, criptografado ou apagado em minutos.",
+        "fix": "Feche a porta no firewall do servidor ou do provedor de nuvem, ou deixe o banco só na rede privada (127.0.0.1 ou a rede interna do Docker, não 0.0.0.0). Portas publicadas pelo Docker passam por cima do ufw: tire a linha ports do compose."
+      },
+      "vulnerable_dependency": {
+        "title": "Dependências vulneráveis",
+        "meaning": "Um pacote de que o seu código depende, na versão exata que o lockfile fixa, tem vulnerabilidade conhecida (do OSV.dev: avisos do GitHub, PyPI, Go e outros). Quem conhece o aviso sabe como explorar; muitos são explorados por robôs em poucos dias.",
+        "fix": "Atualize o pacote para uma versão corrigida (aparece em cada linha) e faça commit do lockfile novo: npm update, pnpm update, yarn up, pip install -U, bundle update, composer update, cargo update ou go get. Se só outro pacote puxa ele, atualize esse outro, ou use overrides (npm), pnpm.overrides ou resolutions (yarn). Aceite o risco quando a parte vulnerável não é alcançável no seu app."
       }
     },
     "subdomains": {
@@ -6471,6 +6954,267 @@
       "dnsFailed": "O DNS não respondeu. Tente de novo daqui a pouco.",
       "ownerOnly": "Só o dono pode confirmar, e só em uma instalação sem cadastro aberto.",
       "unknown": "Este domínio não é um dos que os seus monitores usam."
+    },
+    "logins": {
+      "title": "Logins falhos",
+      "infoLabel": "Sobre logins falhos",
+      "info": "O seu app manda um evento quando um login falha (senha errada, e-mail desconhecido, segunda etapa falhou). O Octadash conta esse evento e abre o sinal \"Pico de login falho\" quando uma hora tem muito mais do que o normal: alguém tentando senhas, ou um login que quebrou. Ele nunca adivinha o evento: escolha o que o seu app manda.",
+      "body": "Quantos logins falharam em cada produto, pelo evento que o app manda quando um falha.",
+      "empty": "Nenhum evento escolhido ainda. Mande um evento do seu app quando um login falhar (por exemplo login_failed, sem senha dentro), depois escolha aqui.",
+      "emptyWithCandidates": "Nenhum evento escolhido ainda. O seu app já manda eventos que parecem login falho: escolha o certo.",
+      "notChosen": "Não escolhido",
+      "choose": "Escolher o evento",
+      "change": "Trocar",
+      "dialogTitle": "Logins falhos de {product}",
+      "dialogBody": "O evento que o seu app manda quando um login falha. Os logins falhos são contados por ele, e o sinal de pico lê o mesmo evento.",
+      "seen": "Eventos deste produto que parecem login falho",
+      "noneSeen": "Este produto não mandou nos últimos 30 dias nenhum evento que pareça login falho. Digite o nome que o seu app vai mandar.",
+      "typed": "Ou digite o nome do evento",
+      "typedHint": "Vale no lugar da escolha acima. Mande do seu servidor, onde o login é conferido, sem senha nem token nas propriedades.",
+      "save": "Salvar",
+      "stop": "Parar de contar",
+      "pick": "Escolha um evento ou digite o nome dele.",
+      "notFound": "Este produto não foi encontrado.",
+      "columns": {
+        "product": "Produto",
+        "event": "Evento",
+        "day": "24 horas",
+        "week": "7 dias",
+        "actions": "Ações"
+      }
+    },
+    "repos": {
+      "title": "Repositórios",
+      "infoLabel": "Sobre repositórios",
+      "info": "O Octadash lê os lockfiles de cada repositório que você dá a um produto (package-lock.json, pnpm-lock.yaml, yarn.lock, requirements.txt, poetry.lock, uv.lock, Pipfile.lock, Gemfile.lock, composer.lock, Cargo.lock, go.mod) uma vez por dia, no branch padrão, e pergunta ao OSV.dev quais das versões exatas têm vulnerabilidade conhecida. Nada é instalado nem executado, e só nomes de pacote e versões saem deste servidor.",
+      "body": "Os repositórios que um token do GitHub alcança. Dê cada um ao seu produto, e as dependências vulneráveis dele aparecem acima.",
+      "empty": "Nenhum repositório conectado. Conecte o GitHub com um token que só lê código, e o Octadash procura dependências vulneráveis nos repositórios que você der a cada produto.",
+      "connect": "Conectar GitHub",
+      "connectTitle": "Conectar GitHub",
+      "connectBody": "Um token fine-grained que só lê código. O Octadash nunca escreve nos seus repositórios.",
+      "step1": "No GitHub, abra Settings › Developer settings › Fine-grained tokens › Generate new token.",
+      "step2": "Em Repository access, escolha os repositórios dos seus produtos (ou todos). Em Permissions, dê Contents: Read-only. Metadata vem junto. Nada mais.",
+      "step3": "Gere o token, copie e cole abaixo.",
+      "token": "Token",
+      "tokenHint": "Guardado criptografado; aqui só aparecem os 4 últimos caracteres. Quando ele vencer, conecte um novo.",
+      "connectSubmit": "Conectar",
+      "badToken": "Cole o token inteiro, como o GitHub mostrou.",
+      "unreachable": "O GitHub não respondeu. Tente de novo em instantes.",
+      "notFound": "Esta conexão não foi encontrada.",
+      "remove": "Remover {name}",
+      "removeTitle": "Remover GitHub · {name}?",
+      "removeBody": "O token e os repositórios dele saem do Octadash, e as dependências vulneráveis deles saem de Segurança na próxima checagem. Revogue o token no GitHub também.",
+      "removeConfirm": "Remover",
+      "failing": "Token recusado",
+      "synced": "Lido {when}",
+      "waiting": "Esperando a primeira leitura",
+      "noRepos": "Este token não alcança nenhum repositório. Dê acesso a alguns no GitHub; a lista é lida de novo uma vez por dia.",
+      "repo": "Repositório",
+      "lastRead": "Última leitura",
+      "read": "{files, plural, =0 {Nenhum lockfile} one {# lockfile} other {# lockfiles}}, {packages, plural, one {# pacote} other {# pacotes}}, {when}",
+      "readFailed": "Não deu para ler: {error}",
+      "notReadYet": "Lido na próxima checagem diária do produto",
+      "readAfterAssign": "Lido quando tiver um produto"
+    }
+  },
+  "seo": {
+    "title": "SEO",
+    "intro": "Uma vez por dia o Octadash lê cada página que os monitores de Disponibilidade vigiam, como um buscador leria: o robots.txt e o sitemap, noindex, canônico, título e descrição, prévias de link (Open Graph), dados estruturados e os links dela. Também compara as visitas da busca com uma semana normal.",
+    "lastRun": "Última checagem {when}.",
+    "firstRun": "A primeira checagem roda até 10 minutos depois de um monitor de página ser criado.",
+    "countsLabel": "Problemas abertos por gravidade",
+    "severity": {
+      "critical": "Crítico",
+      "high": "Alto",
+      "medium": "Médio",
+      "low": "Baixo"
+    },
+    "reopened": "Voltou",
+    "onProducts": "em {count, plural, one {# produto} other {# produtos}}",
+    "howToFix": "Como corrigir",
+    "columns": {
+      "product": "Produto",
+      "page": "Página",
+      "severity": "Gravidade",
+      "since": "Desde",
+      "reason": "Por que foi deixado de lado",
+      "actions": "Ações"
+    },
+    "noMonitors": {
+      "title": "Nada para checar ainda",
+      "body": "SEO lê as páginas (monitores de site) que a Disponibilidade vigia. Crie um para cada site que as pessoas devem achar, e a primeira checagem roda em até 10 minutos.",
+      "action": "Ir para Disponibilidade"
+    },
+    "waiting": {
+      "title": "A primeira checagem está a caminho",
+      "body": "Roda até 10 minutos depois de um monitor de página ser criado. Esta página se atualiza sozinha."
+    },
+    "clear": {
+      "title": "Nenhum problema encontrado",
+      "body": "A última checagem não achou nada para corrigir nestas páginas. Os problemas deixados de lado aparecem abaixo, se houver."
+    },
+    "asideTitle": "Deixados de lado",
+    "asideBody": "Problemas que alguém decidiu que estão certos, e por quê (um app atrás de login não é para ser achado). As checagens continuam olhando mas nunca reabrem; desfaça para voltar um para a lista.",
+    "aside": {
+      "trigger": "Deixar de lado",
+      "title": "Deixar isto de lado?",
+      "body": "Sai da lista de problemas e fica em Deixados de lado com o seu motivo, à vista de todos. Dá para desfazer a qualquer momento.",
+      "why": "Por que está certo assim?",
+      "cancel": "Cancelar",
+      "undo": "Desfazer",
+      "reasonNeeded": "Diga por que está certo assim (até 1000 caracteres).",
+      "notFound": "Este achado não existe mais. Recarregue a página."
+    },
+    "detail": {
+      "noAnswer": "sem resposta",
+      "links": "{count} dos {read} links lidos: {list}",
+      "pages": "{count, plural, one {# página} other {# páginas}}: {list}",
+      "canonical": "Diz que o endereço dela é {url}",
+      "titleLength": "{length} caracteres",
+      "missing": "Falta {tags}",
+      "status": "Respondeu {status}",
+      "image": "{url} respondeu {status}",
+      "noType": "Um item não tem @type."
+    },
+    "visits": {
+      "title": "Visitas da busca",
+      "infoLabel": "Sobre as visitas da busca",
+      "info": "Visitas cuja primeira página veio de um buscador (Google, Bing, DuckDuckGo, Yahoo, Yandex, Ecosia, Baidu, Brave), como o Tráfego conta no canal Busca. Os últimos 7 dias inteiros contra a média semanal das 4 semanas anteriores. Uma queda grande abre o sinal Visitas da busca caíram, que cita os problemas de SEO ainda abertos.",
+      "empty": "Nenhuma visita da busca nas últimas 5 semanas. Aparecem aqui quando o Tráfego contar alguma.",
+      "week": "Últimos 7 dias",
+      "usual": "Semana normal",
+      "change": "Variação"
+    },
+    "checks": {
+      "not_for_search": {
+        "title": "Não é para ser achado",
+        "meaning": "Este site diz aos buscadores para não entrar (noindex ou robots.txt) e não tem sitemap. O Octadash entende que é um app atrás de login e não checa mais nada nele.",
+        "fix": "Se é o seu app ou uma área administrativa, não há o que fazer, deixe de lado com esse motivo. Se as pessoas devem achar o site no Google, tire o noindex (tag meta robots ou cabeçalho X-Robots-Tag) e o Disallow: / do robots.txt, e publique um sitemap."
+      },
+      "robots_error": {
+        "title": "robots.txt responde erro",
+        "meaning": "Quando o robots.txt responde erro de servidor, o Google para de ler o site inteiro até ele voltar, e depois de alguns dias pode tirar páginas.",
+        "fix": "Faça /robots.txt responder 200 com o arquivo, ou 404 se não houver. Um 5xx ou 429 aqui costuma ser um proxy, uma regra de firewall ou o app capturando o endereço."
+      },
+      "robots_blocks_all": {
+        "title": "robots.txt fecha todas as páginas",
+        "meaning": "O robots.txt tem Disallow: / para todos os robôs (ou para o Googlebot) em um site que deveria ser achado. Os buscadores param de ler.",
+        "fix": "Tire a linha Disallow: / (muitas vezes esquecida do ambiente de teste), ou deixe só os caminhos que devem ficar de fora, como /admin. Depois peça um novo rastreamento no Google Search Console."
+      },
+      "robots_missing": {
+        "title": "Sem robots.txt",
+        "meaning": "Não há /robots.txt. Os buscadores leem tudo, o que está certo, mas é nesse arquivo que eles aprendem onde está o sitemap.",
+        "fix": "Publique /robots.txt com pelo menos\nUser-agent: *\nAllow: /\nSitemap: https://seu-site/sitemap.xml"
+      },
+      "noindex": {
+        "title": "A página diz noindex",
+        "meaning": "A página tem noindex (tag meta robots ou cabeçalho X-Robots-Tag) em um site que deveria ser achado. O Google tira ela dos resultados.",
+        "fix": "Tire o noindex desta página. Frameworks costumam colocar fora de produção por uma variável de ambiente; confira o que o build de produção manda. Depois peça ao Google Search Console para inspecionar o endereço de novo."
+      },
+      "sitemap_missing": {
+        "title": "Sem sitemap",
+        "meaning": "Nem o robots.txt nem /sitemap.xml apontam um sitemap. Os buscadores só acham páginas seguindo links, e página nova demora mais a aparecer.",
+        "fix": "Publique um sitemap.xml com todas as páginas públicas (a maioria dos frameworks tem plugin ou rota para isso), cite no robots.txt com uma linha Sitemap: e envie no Google Search Console."
+      },
+      "sitemap_invalid": {
+        "title": "Sitemap ilegível",
+        "meaning": "O sitemap respondeu, mas não é um XML de sitemap com endereços (nem uma lista de endereços). Os buscadores ignoram.",
+        "fix": "Abra o endereço do sitemap no navegador. Ele precisa começar com <urlset> ou <sitemapindex> e listar endereços completos em <loc>. Uma página HTML aqui costuma ser rota faltando, com o app respondendo a página inicial."
+      },
+      "sitemap_broken": {
+        "title": "Páginas quebradas no sitemap",
+        "meaning": "Páginas listadas no sitemap respondem erro (ou nada). Os buscadores confiam menos em sitemap com página morta.",
+        "fix": "Tire do sitemap as páginas removidas, ou corrija. O Octadash lê todo dia as primeiras páginas que o sitemap lista."
+      },
+      "sitemap_redirects": {
+        "title": "Páginas do sitemap que redirecionam",
+        "meaning": "Páginas listadas no sitemap redirecionam para outro lugar. O sitemap deve listar o endereço final.",
+        "fix": "Liste o endereço em que cada página termina (com ou sem barra no fim, com ou sem www, como o site responde)."
+      },
+      "sitemap_noindex": {
+        "title": "Páginas do sitemap que dizem noindex",
+        "meaning": "O sitemap pede para indexar páginas que dizem para não indexar. Essas páginas ficam fora dos resultados.",
+        "fix": "Decida página a página: tire o noindex se ela deve ser achada, ou tire do sitemap se não deve."
+      },
+      "canonical_missing": {
+        "title": "Sem endereço canônico",
+        "meaning": "A página não diz qual é o endereço dela (link rel=canonical). Cópias com parâmetros de rastreio ou outro host podem dividir o ranking.",
+        "fix": "Coloque <link rel=\"canonical\" href=\"https://seu-site/pagina\"> no head de cada página, com o endereço completo dela."
+      },
+      "canonical_elsewhere": {
+        "title": "Canônico aponta para outro lugar",
+        "meaning": "A página diz que o endereço dela é outro. Os buscadores indexam aquele no lugar deste.",
+        "fix": "Se não for de propósito, aponte o canônico para o endereço da própria página. Causa comum é um template que sempre escreve a página inicial, ou o host de teste."
+      },
+      "title_missing": {
+        "title": "Sem título",
+        "meaning": "A página não tem <title>. O resultado da busca mostra o que o Google escolher, muitas vezes o endereço.",
+        "fix": "Dê a cada página um <title> que diga o que ela é, de 30 a 60 caracteres mais ou menos."
+      },
+      "title_length": {
+        "title": "Título longo ou curto demais",
+        "meaning": "O Google mostra uns 60 caracteres do título. Um maior é cortado, um muito curto diz pouco.",
+        "fix": "Deixe os títulos entre uns 10 e 60 caracteres, com as palavras mais importantes primeiro."
+      },
+      "description_missing": {
+        "title": "Sem descrição",
+        "meaning": "A página não tem meta description. O resultado da busca mostra um pedaço da página, muitas vezes o menu.",
+        "fix": "Coloque <meta name=\"description\" content=\"...\"> com uma ou duas frases sobre a página, até uns 160 caracteres."
+      },
+      "lang_missing": {
+        "title": "Sem idioma",
+        "meaning": "A tag <html> não tem lang. Buscadores e leitores de tela precisam adivinhar o idioma.",
+        "fix": "Defina na tag html, como <html lang=\"pt-BR\"> ou <html lang=\"en\">."
+      },
+      "open_graph_missing": {
+        "title": "Sem prévia de link",
+        "meaning": "Falta og:title ou og:image. Um link compartilhado no WhatsApp, LinkedIn ou Slack aparece sem o cartão.",
+        "fix": "Coloque <meta property=\"og:title\"> e <meta property=\"og:image\"> (imagem de uns 1200 × 630) em cada página que as pessoas compartilham."
+      },
+      "open_graph_image_broken": {
+        "title": "Imagem da prévia quebrada",
+        "meaning": "O endereço do og:image responde erro. Links compartilhados aparecem sem a imagem.",
+        "fix": "Aponte o og:image para uma imagem que existe, com endereço completo (https://...)."
+      },
+      "structured_data_missing": {
+        "title": "Sem dados estruturados",
+        "meaning": "A página não tem JSON-LD. Os buscadores entendem só pelo texto, e resultados ricos (nota, preço, perguntas frequentes, logo) ficam de fora.",
+        "fix": "Coloque um <script type=\"application/ld+json\"> dizendo o que a página é: Organization ou WebSite na página inicial, Product, Article ou FAQPage onde couber. Teste no Teste de pesquisa aprimorada do Google."
+      },
+      "structured_data_invalid": {
+        "title": "Dados estruturados quebrados",
+        "meaning": "Um bloco JSON-LD não é JSON válido, ou um item não tem @type. Os buscadores ignoram.",
+        "fix": "Corrija o bloco (uma vírgula ou aspa faltando, muitas vezes) e dê um @type a cada item. O Teste de pesquisa aprimorada do Google mostra o problema exato."
+      },
+      "broken_links": {
+        "title": "Links quebrados",
+        "meaning": "Links da página para outras páginas do mesmo site respondem erro. Visitantes e buscadores dão com a cara na porta.",
+        "fix": "Corrija ou tire cada link. O Octadash segue todo dia os primeiros links da página."
+      }
+    },
+    "searchConsole": {
+      "title": "Busca do Google",
+      "infoLabel": "Sobre a Busca do Google",
+      "info": "Do Google Search Console: quantas vezes os sites do produto apareceram na Busca do Google (impressões), quantas vezes as pessoas clicaram, a taxa de cliques (CTR) e a posição média, sendo 1 o topo. Os últimos 28 dias que o Google já fechou, contra os 28 anteriores. A posição é a média pelas impressões, como o Search Console faz.",
+      "period": "{from} a {to}, dias fechados",
+      "clicks": "Cliques",
+      "impressions": "Impressões",
+      "ctr": "CTR",
+      "position": "Posição média",
+      "vsBefore": "{change} contra os 28 dias anteriores",
+      "positionBefore": "{position} nos 28 dias anteriores",
+      "topQueries": "Principais consultas",
+      "topPages": "Principais páginas",
+      "query": "Consulta",
+      "page": "Página",
+      "noRows": "Nada ainda. As principais consultas e páginas chegam nas próximas leituras.",
+      "notConnected": "Conecte o Google Search Console para ver cliques, impressões e posição vindos do próprio Google.",
+      "connect": "Conectar em Integrações",
+      "noSite": "Nenhum site do Search Console é deste produto ainda.",
+      "pickSite": "Escolha na página da conta",
+      "waiting": "Esperando os primeiros dias fechados de {sites}. O Google fecha um dia dois ou três dias depois.",
+      "failed": "Não deu para ler os números do Search Console agora. Recarregue em instantes.",
+      "sites": "Sites: {sites}"
     }
   },
   "uptimeLocations": {
@@ -7126,7 +7870,9 @@
       "status": "Páginas de status",
       "oncall": "Plantão",
       "deploy": "Deploys",
-      "tracker": "Gerenciadores de issues"
+      "tracker": "Gerenciadores de issues",
+      "chart": "Gráficos salvos",
+      "seo": "SEO"
     },
     "verbs": {
       "create": "Criou",
@@ -7910,6 +8656,16 @@
       "anonymous": "Pessoa {id}",
       "off": "Ligue o perfil de pessoa para ver quem ficou inativo e quem voltou.",
       "turnOn": "Ligar perfil de pessoa"
+    },
+    "stickiness": {
+      "title": "Frequência de uso",
+      "info": "Com que frequência as pessoas voltam. DAU/MAU é a média de pessoas por dia sobre as pessoas do período inteiro: perto de 100% quer dizer que vêm todo dia, perto de 3% cerca de uma vez por mês. WAU/MAU faz o mesmo por semana.",
+      "infoLabel": "Sobre frequência de uso",
+      "none": "Ninguém identificado pelo app fez nada neste período.",
+      "dauMau": "DAU/MAU",
+      "wauMau": "WAU/MAU",
+      "daily": "pessoas por dia, em média",
+      "period": "pessoas nos últimos {days} dias"
     }
   },
   "segments": {
@@ -8028,5 +8784,225 @@
       "remove": "Remover meta",
       "save": "Salvar"
     }
+  },
+  "paths": {
+    "title": "Caminhos",
+    "back": "Uso do produto",
+    "info": "A partir da primeira vez que cada pessoa fez o evento no período, as 3 coisas diferentes que ela fez depois (ou as 3 antes). Visualizações de página aparecem com o endereço. As pessoas são contadas pelo id que o app envia.",
+    "infoLabel": "Sobre caminhos",
+    "intro": "O que as pessoas do {product} fazem depois ou antes de um evento, os caminhos mais comuns primeiro.",
+    "noEvents": {
+      "title": "Nenhum evento ainda",
+      "body": "Os caminhos aparecem quando o app envia eventos com o id de cada pessoa."
+    },
+    "show": "Mostrar o que as pessoas fizeram",
+    "after": "depois",
+    "before": "antes",
+    "event": "Evento",
+    "period": "Período",
+    "lastDays": "Últimos {days} dias",
+    "apply": "Mostrar caminhos",
+    "none": "Ninguém fez {event} nos últimos {days} dias.",
+    "started": "{people, plural, one {# pessoa fez} other {# pessoas fizeram}} {event}. O que fizeram depois:",
+    "startedBefore": "{people, plural, one {# pessoa fez} other {# pessoas fizeram}} {event}. O que fizeram antes:",
+    "nothing": "(nada mais)",
+    "people": "{people, plural, one {# pessoa} other {# pessoas}} · {share}%",
+    "shareOf": "Parte das pessoas que fez este caminho: {people}"
+  },
+  "chartNotes": {
+    "button": "Notas",
+    "buttonCount": "{count, plural, one {# nota} other {# notas}}",
+    "title": "Notas nos gráficos",
+    "intro": "Uma nota marca um momento nos gráficos do Uso do produto e do Tráfego, como \"lançamos o plano novo\", para a mudança nos números ter o motivo ao lado.",
+    "none": "Nenhuma nota neste período.",
+    "everyProduct": "Todos os produtos",
+    "delete": "Apagar a nota {text}",
+    "text": "Nota",
+    "textHint": "Até 140 caracteres.",
+    "placeholder": "Lançamos a página de preços nova",
+    "at": "Quando",
+    "atHint": "No fuso {timeZone}, o dos gráficos.",
+    "product": "Produto",
+    "add": "Adicionar nota",
+    "added": "Nota adicionada.",
+    "checkFields": "Escreva a nota e escolha quando.",
+    "everyProductDenied": "Uma nota para todos os produtos precisa de acesso a todos os produtos."
+  },
+  "quality": {
+    "title": "Qualidade dos dados",
+    "intro": "Se dá para confiar no que os seus produtos mandam: o que cada um manda e quando mandou por último, com quanto atraso chega, cópias, dado de teste em produção, propriedades que sumiram e o que ficou de fora de propósito.",
+    "about": "Sobre {name}",
+    "product": "Produto",
+    "underSecond": "menos de 1 s",
+    "noSources": {
+      "title": "Nenhuma fonte ainda",
+      "body": "A qualidade dos dados lê o que as fontes de um produto mandam. Adicione uma fonte (o script da página, um SDK, OpenTelemetry) e volte quando os dados chegarem.",
+      "action": "Adicionar fonte"
+    },
+    "severity": {
+      "high": "Alta",
+      "medium": "Média",
+      "low": "Baixa"
+    },
+    "kinds": {
+      "pageview": "Visualizações",
+      "event": "Eventos",
+      "error": "Erros",
+      "log": "Logs",
+      "span": "Traces"
+    },
+    "where": {
+      "host": "endereço",
+      "environment": "ambiente"
+    },
+    "fix": {
+      "title": "O que corrigir",
+      "body": "O que os números abaixo apontam, do mais grave para o menos.",
+      "none": "Nada para corrigir: cada produto manda o que mandava, no tempo certo, sem cópias nem dado de teste.",
+      "noCounts": "As contagens do ingest (pedidos inválidos e recusados) não responderam agora; o resto está em dia."
+    },
+    "findings": {
+      "slow_queue": {
+        "title": "Os dados esperam {seconds} s dentro do Octadash antes de serem gravados",
+        "fix": "O worker está atrás do ingest. Veja os logs e a CPU do worker, ou rode mais um worker (Instalação própria, Dimensionamento)."
+      },
+      "missing_property": {
+        "title": "{property} sumiu de {event}",
+        "fix": "Estava em {before}% desses eventos no dia anterior e está em {now}% nas últimas 24 horas. Um deploy pode ter trocado o nome ou tirado: gráficos, funis e segmentos que leem essa propriedade ficam zerados."
+      },
+      "refused": {
+        "title": "{source}: pedidos recusados neste mês ({overRate} acima do ritmo, {overQuota} acima da cota)",
+        "fix": "Os SDKs esperam e mandam de novo, mas uma recusa longa pode perder dados. Aumente o ritmo da fonte ou a cota em Configurações, Uso e limites, ou crie uma regra para descartar o que não precisa."
+      },
+      "kind_stopped": {
+        "title": "{what} parou de chegar {since}",
+        "fix": "Este produto mandou isso nos últimos 30 dias e nada nas últimas 24 horas. Confira o código que manda, a chave e se um deploy tirou isso."
+      },
+      "test_data": {
+        "title": "Dado de teste em produção: {where} {value} ({items} em 7 dias)",
+        "fix": "Alguém manda de uma máquina de desenvolvimento ou de um ambiente de teste com a chave de produção. Dê aos testes uma fonte própria, ou deixe a chave fora dos builds locais."
+      },
+      "duplicates": {
+        "title": "{items} cópias de eventos nas últimas 24 horas ({percent}%)",
+        "fix": "O mesmo id de evento chegou mais de uma vez: um SDK tentando de novo depois de um timeout, ou o mesmo evento mandado pelo app e pelo servidor. Contagens e funis contam cada cópia."
+      },
+      "invalid": {
+        "title": "{source}: {requests} pedidos recusados como inválidos neste mês",
+        "fix": "O ingest respondeu 400 ou 413 (um corpo que não deu para ler, ou grande demais). Veja a resposta que ele dá ao app: ela diz o que está errado."
+      },
+      "clock_ahead": {
+        "title": "{items} eventos com data no futuro",
+        "fix": "Alguns aparelhos estão com o relógio adiantado. O Octadash guarda a hora que eles dizem, então esses eventos caem mais tarde nos gráficos."
+      },
+      "late": {
+        "title": "{items} eventos chegaram com mais de uma hora de atraso ({percent}%)",
+        "fix": "Normalmente um app que ficou sem internet e mandou a fila depois. Os gráficos das últimas horas se completam quando eles chegam."
+      },
+      "never_sent": {
+        "title": "{source}: nada nos últimos 30 dias",
+        "fix": "A fonte existe, mas não manda nada. Instale o código dela (Configurações do produto, Fontes) ou apague."
+      }
+    },
+    "coverage": {
+      "title": "O que cada produto manda",
+      "body": "Itens de cada tipo nos últimos 7 dias, e quando chegou o último.",
+      "info": "Visualizações de página e de tela contam como visualizações; qualquer outro evento como eventos. Erros, linhas de log e spans vêm do SDK de erros e do OpenTelemetry. Um tipo que nunca chegou mostra um traço: a área que lê esse tipo fica vazia.",
+      "never": "—"
+    },
+    "delays": {
+      "title": "Atrasos e cópias",
+      "body": "Eventos das últimas 24 horas: com quanto atraso chegam, quanto esperam dentro do Octadash e as cópias.",
+      "info": "Do app: o tempo entre quando o evento aconteceu (a hora que o SDK diz) e quando o ingest recebeu; um celular sem internet deixa esse tempo longo. Dentro do Octadash: o tempo entre o ingest receber e o worker gravar; passou de um minuto, o worker está atrasado. Atrasados: chegaram mais de uma hora depois de acontecer. Adiantados: com data mais de 5 minutos depois da chegada (relógio adiantado). Cópias: o mesmo id de evento mais de uma vez.",
+      "events": "Eventos",
+      "sent": "Do app",
+      "queue": "Dentro do Octadash",
+      "late": "Atrasados",
+      "ahead": "Adiantados",
+      "duplicates": "Cópias",
+      "pair": "{median} · 95%: {p95}",
+      "estimated": "(estimado)"
+    },
+    "sources": {
+      "title": "Fontes",
+      "body": "Último dado de cada fonte, e o que o ingest recusou em {month} (UTC).",
+      "info": "Inválidos: pedidos que o ingest recusou com 400 ou 413 e cuja chave deu para ler. Recusados: itens acima do ritmo da fonte ou da cota mensal da organização; os SDKs mandam de novo depois.",
+      "source": "Fonte",
+      "last": "Último dado",
+      "nothing": "Nada em 30 dias",
+      "invalid": "Inválidos",
+      "refused": "Recusados"
+    },
+    "leftOut": {
+      "title": "Deixado de fora de propósito",
+      "body": "O que o ingest recebeu e não guardou nos últimos 7 dias, e por quê. Nada fica de fora em silêncio.",
+      "info": "Cada motivo é uma regra do Octadash ou uma que você definiu (amostragem e regras de descarte de uma fonte, uma área marcada como não usada). Dado pessoal é mascarado, não contado aqui.",
+      "none": "Nada deixado de fora nos últimos 7 dias.",
+      "what": "O quê",
+      "reason": "Por quê",
+      "items": "Itens"
+    },
+    "reasons": {
+      "personal_data": "Dado pessoal, mascarado",
+      "dismissed_area": "Área marcada como não usada",
+      "too_large": "Acima de 1 MB sem armazenamento de arquivos",
+      "storage_unavailable": "O armazenamento de arquivos não respondeu",
+      "storage_limit": "Armazenamento de arquivos acima do limite",
+      "too_many_in_request": "Demais em um pedido só",
+      "heartbeat_output_head": "Começo de uma saída longa de job",
+      "probe_unknown_monitor": "Checagem de um monitor apagado",
+      "sampled": "Amostragem da fonte",
+      "drop_rule": "Regra de descarte da fonte",
+      "invalid_span_id": "Span sem id válido"
+    }
+  },
+  "customers": {
+    "back": "Uso do produto",
+    "backToList": "Clientes",
+    "title": "Clientes",
+    "infoLabel": "Sobre clientes",
+    "info": "Cada cliente (uma conta, uma empresa, um workspace) que o seu app nomeia com $customer nos eventos, ou com grupos do PostHog. Mande o id do cliente no gateway (Stripe cus_…, Asaas cus_…) para ver também receita, custo e margem, os mesmos números de Custos. Um cliente visto nos últimos {window} dias e quieto nos últimos {days} fica inativo.",
+    "intro": "Os clientes que o {product} nomeia: o que cada um fez, o que quebrou para ele e quanto pagou e custou, em {currency}.",
+    "show": "Quais clientes",
+    "all": "Todos ({count})",
+    "inactiveTab": "Inativos ({count})",
+    "incomplete": "Alguns números não puderam ser lidos. Podem estar menores; tente de novo daqui a pouco.",
+    "emptyTitle": "Nenhum cliente nomeado ainda",
+    "emptyBody": "Acrescente $customer (o id do cliente, de preferência o do gateway) e $customer_name aos eventos que o seu app manda, ou continue usando grupos do PostHog: cada cliente ganha a sua página com eventos, erros, receita, custo e margem.",
+    "emptyDocs": "Como nomear clientes",
+    "noInactive": "Nenhum cliente inativo: todo cliente visto nos últimos {days} dias continua ativo.",
+    "listTitle": "Clientes, os mais ativos primeiro",
+    "inactiveTitle": "Clientes inativos",
+    "account": "Cliente",
+    "events": "Eventos",
+    "people": "Pessoas",
+    "errors": "Erros",
+    "lastSeen": "Visto por último",
+    "revenue": "Receita",
+    "cost": "Custo",
+    "margin": "Margem",
+    "inactive": "Inativo",
+    "loss": "Custa mais do que paga",
+    "idLine": "{id} · {product}",
+    "lastSeenLine": "visto por último {when}",
+    "neverSeen": "sem eventos nos últimos {window} dias",
+    "inactiveNote": "Este cliente não manda nada há {days} dias ou mais. Pode ser hora de procurar por ele.",
+    "quietPeriod": "Nada deste cliente neste período. Escolha um período maior acima.",
+    "byDay": "Eventos e erros por dia",
+    "asChart": "Mostrar como gráfico",
+    "asTable": "Mostrar como tabela",
+    "day": "Dia",
+    "eventsTitle": "Eventos",
+    "noEvents": "Nenhum evento deste cliente neste período.",
+    "event": "Evento",
+    "count": "Quantidade",
+    "last": "Último",
+    "issuesTitle": "Erros que atingiram este cliente",
+    "issuesInfoLabel": "Sobre erros por cliente",
+    "issuesInfo": "Erros marcados com o cliente: a tag customer (ou octadash.customer) no SDK do Sentry, ou $customer e $groups em uma exceção do PostHog.",
+    "noIssues": "Nenhum erro deste cliente neste período.",
+    "issue": "Erro",
+    "unknownIssue": "Erro",
+    "noRevenue": "Nenhum pagamento com este id. Mande o id do cliente no gateway.",
+    "noCost": "Nenhum custo informado para este cliente."
   }
 }

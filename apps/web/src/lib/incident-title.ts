@@ -28,10 +28,14 @@ export const TITLE_KINDS = [
   'signups_dropped',
   'pageviews_dropped',
   'people_inactive',
+  'login_failures',
+  'products_quiet',
   'security_critical',
   'security_high',
   'security_medium',
   'security_low',
+  'seo_blocked',
+  'organic_dropped',
   'manual',
 ] as const
 export type TitleKind = (typeof TITLE_KINDS)[number]

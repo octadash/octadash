@@ -20,7 +20,7 @@ account** > Money. Its page comes next, where each product gets its rule
 
    | Gateway | Key                                                                                                         |
    | ------- | ----------------------------------------------------------------------------------------------------------- |
-   | Stripe  | A restricted key (`rk_…`) with Read only. A secret key (`sk_…`) is refused, since it can charge and refund. |
+   | Stripe  | A restricted key (`rk_…`) with Read on Charges, Disputes, Invoices, Subscriptions, Products and Balance. A secret key (`sk_…`) is refused, since it can charge and refund. |
    | Paddle  | A key with Read on transactions, subscriptions and products, and nothing else.                              |
    | Asaas   | Asaas has no read-only keys. Create one just for Octadash and delete it in Asaas to cut access at once.     |
    | RevenueCat | A secret key (v2) with Read only on Customer information and Project configuration, No access on the rest. |
@@ -118,6 +118,51 @@ subscription read from it. Nothing changes at the gateway either way.
   fail in 15 minutes, with at least 10 charges. Changeable in the product's
   alert rules.
 - Customers who paid and who **bought again**, and the average sale.
+- **Payment problems**, **Refunds and chargebacks**, **Trial conversion** and
+  **Paid, not seen in the product** (below).
+
+### Payment problems
+
+Charges **overdue** (past their due date, not paid: a boleto, a Pix, an
+invoice) and **pending** (waiting for the customer or the bank), whatever the
+period, up to a year old, with the oldest overdue one. Charges **refused** in
+the period, grouped by the reason the gateway gave (insufficient funds, expired
+card, declined by the bank...). A charge paid on a later try is a new paid
+charge; the refused one stays in the count.
+
+### Refunds and chargebacks
+
+By when the charge was made, since not every gateway says when the money went
+back. **Refunds**: money given back, in full or in part, and their share of the
+money paid. **Chargebacks**: a customer disputed the charge with the bank, from
+Stripe and Asaas. **Open** (the bank is deciding and holds the money), **lost**
+(it went back to the customer) and **won** (it came back), and how many
+chargebacks per charge paid. Open and lost chargebacks are taken out of
+revenue, as refunds are. In Stripe, the key needs Read on Disputes to tell
+them apart; a key without it counts every disputed charge as open.
+
+### Trial conversion
+
+Trials whose end fell in the period and how many became paying: the
+subscription had a paid charge from a day before the trial ended onwards
+(stores charge up to a day early). One canceled during the trial, or whose
+first charge never went through, did not convert. Also the trials started in
+the period and the subscriptions in a trial now. From Stripe, Paddle and
+RevenueCat; Asaas has no trials. Subscriptions read before December 16, 2026
+show their trial once the gateway sends them again or the account is read
+again.
+
+### Paid, not seen in the product
+
+The check between the gateway and the product: customers who paid for the
+first time in the period and that the product has not named since, with no
+event, [cost or AI call](/send-data/costs#cost-and-margin-per-customer)
+carrying their `$customer` after the charge. A customer who paid and cannot
+get in shows up here, with the charge's date, the gateway and its id to look it
+up. It works for products that send `$customer` with the gateway's customer id
+(on any event once the customer is signed in); until one does, the card says
+how. Only first charges count (a renewal of someone who stopped using the
+product is not this) and only a day after the charge.
 
 ### How MRR moved
 
@@ -156,4 +201,6 @@ what the product costs, is in [Costs](/use/costs).
 With a token that reads Money, the [MCP server](/use/mcp) answers `money`: the
 same totals for a period against the one before, per product, with the latest
 payments, and `mrrMovements`: how MRR moved, with churn split into
-`churnVoluntary` and `churnInvoluntary`.
+`churnVoluntary` and `churnInvoluntary`. `problems` (overdue, pending, refused
+by reason), `refunds`, `chargebacks`, `trials` and `paidNotSeen` match the
+cards above.

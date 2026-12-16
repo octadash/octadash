@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   flagOf,
+  pageTime,
   parseFilters,
   shareOf,
   startOfDay,
@@ -64,5 +65,12 @@ describe('traffic page', () => {
     expect(shareOf(1, 1000)).toBe(1)
     expect(shareOf(0, 10)).toBe(0)
     expect(shareOf(46, 100)).toBe(46)
+  })
+
+  it('says time on page in seconds and minutes', () => {
+    expect(pageTime('en', 0.4)).toBe('1 sec')
+    expect(pageTime('en', 45)).toBe('45 sec')
+    expect(pageTime('en', 72)).toBe('1 min 12 sec')
+    expect(pageTime('en', 120)).toBe('2 min')
   })
 })

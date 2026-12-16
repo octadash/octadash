@@ -7,6 +7,7 @@ import {
   broughtErrors,
   channelConfig,
   isSpike,
+  loginsSpiked,
   planDeliveries,
   quietSignups,
   serviceQuietAfter,
@@ -585,6 +586,34 @@ describe('personal alerts', () => {
       ['u2', 'open', ['b']],
       ['u1', 'resolve', ['c']],
     ])
+  })
+})
+
+describe('failed logins', () => {
+  const params = { times: 5, failures: 20 }
+
+  it('needs the floor and the jump over the hourly normal of the week', () => {
+    // A quiet week counts one an hour: 20 typos in an hour is already a spike.
+    expect(loginsSpiked(20, 0, params).spiked).toBe(true)
+    expect(loginsSpiked(19, 0, params).spiked).toBe(false)
+    // 10 an hour is normal (1680 in a week): 40 is only 4 times it.
+    expect(loginsSpiked(40, 1680, params).spiked).toBe(false)
+    expect(loginsSpiked(50, 1680, params)).toEqual({ spiked: true, expected: 10, times: 5 })
+  })
+
+  it('writes the signal with its event and its normal', () => {
+    const message = alertMessage(
+      [
+        incident({
+          kind: 'login_failures',
+          data: { count: 50, expected: 10, event: 'login_failed' },
+        }),
+      ],
+      'open',
+      { now: NOW, locale: 'en', panelUrl: 'https://octa.example.com' },
+    )
+    expect(message.title).toBe('Spike of failed logins on Lumen Notes: 50 in the last hour')
+    expect(message.body).toContain('login_failed')
   })
 })
 

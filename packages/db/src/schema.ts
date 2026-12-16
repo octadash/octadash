@@ -25,6 +25,7 @@ export interface Database {
   log_search: LogSearchTable
   event_alert: EventAlertTable
   segment: SegmentTable
+  chart_note: ChartNoteTable
   metric_alert: MetricAlertTable
   artifact_bundle: ArtifactBundleTable
   artifact_file: ArtifactFileTable
@@ -40,7 +41,11 @@ export interface Database {
   store_day: StoreDayTable
   service_watch: ServiceWatchTable
   security_finding: SecurityFindingTable
+  code_host: CodeHostTable
+  code_repo: CodeRepoTable
   security_run: SecurityRunTable
+  seo_finding: SecurityFindingTable
+  seo_run: SecurityRunTable
   subdomain: SubdomainTable
   subdomain_scan: SubdomainScanTable
   project_domain: ProjectDomainTable
@@ -91,6 +96,7 @@ export interface Database {
   auth_invitation: AuthInvitationTable
   member_seen: MemberSeenTable
   overview_cards: OverviewCardsTable
+  saved_chart: SavedChartTable
   invitation_email: InvitationEmailTable
   member_access: MemberAccessTable
   invitation_access: InvitationAccessTable
@@ -231,6 +237,17 @@ export interface ArtifactFileTable {
   sourcemap: string
   storage_key: string
   bytes: number
+}
+
+/** A note on the charts at a moment ("launched here"); no product: every product. */
+export interface ChartNoteTable {
+  id: string
+  org_id: string
+  project_id: string | null
+  at: Date
+  text: string
+  created_by: string | null
+  created_at: CreatedAt
 }
 
 /** A named group of people of one product, kept as its rule (see segments.ts). */
@@ -399,7 +416,7 @@ export interface ServiceWatchTable {
 export type FindingSeverity = 'critical' | 'high' | 'medium' | 'low'
 export type FindingState = 'open' | 'resolved' | 'reopened' | 'accepted'
 
-/** A security problem found on a product (migration 0047). */
+/** A security problem found on a product (migration 0047); `seo_finding` (0074) has the same shape. */
 export interface SecurityFindingTable {
   id: string
   org_id: string
@@ -419,6 +436,41 @@ export interface SecurityFindingTable {
   last_seen_at: Date
   resolved_at: Date | null
   updated_at: Generated<Date>
+}
+
+/** A code host's read-only token (GitHub), for vulnerable dependencies. */
+export interface CodeHostTable {
+  id: string
+  org_id: string
+  kind: 'github'
+  name: string
+  /** The token, encrypted with OCTADASH_SECRET. */
+  secret: string
+  key_hint: Generated<string>
+  status: ColumnType<'ok' | 'failing', 'ok' | 'failing' | undefined, 'ok' | 'failing'>
+  last_error: string | null
+  synced_at: Date | null
+  created_by: Generated<string>
+  created_at: CreatedAt
+}
+
+/** A repository a code host's token reaches, and the product a person gave it. */
+export interface CodeRepoTable {
+  id: string
+  org_id: string
+  host_id: string
+  /** owner/name. */
+  full_name: string
+  default_branch: Generated<string>
+  private: Generated<boolean>
+  project_id: string | null
+  ignored: Generated<boolean>
+  /** Paths of the lockfiles the last read found. */
+  lockfiles: ColumnType<string[], string[] | undefined, string[]>
+  packages: Generated<number>
+  scanned_at: Date | null
+  scan_error: string | null
+  created_at: CreatedAt
 }
 
 /** When a product's security checks last ran. */
@@ -830,8 +882,18 @@ export interface ProjectTable {
   person_profiles: ColumnType<boolean, boolean | undefined, boolean>
   /** The event that means someone got value from the product. Null: none chosen. */
   activation_event: ColumnType<string | null, string | null | undefined, string | null>
+  /** The event sent when a login fails; null until someone picks it. */
+  login_failed_event: ColumnType<string | null, string | null | undefined, string | null>
   /** Days without any event after which a person counts as inactive (1 to 90). */
   inactive_days: ColumnType<number, number | undefined, number>
+  /** The product's North Star: one event, counted per week (null: none chosen). */
+  north_star_event: ColumnType<string | null, string | null | undefined, string | null>
+  /** People who did it, or how many times. */
+  north_star_measure: ColumnType<
+    'people' | 'count',
+    'people' | 'count' | undefined,
+    'people' | 'count'
+  >
   /** Availability promised for the whole product, in percent (99.9); null: none. */
   slo_target: ColumnType<number | null, number | null | undefined, number | null>
   created_at: CreatedAt
@@ -1123,6 +1185,27 @@ export interface AuthInvitationTable {
 }
 
 /** The Overview cards one person chose, in order. */
+export interface SavedChartTable {
+  id: string
+  org_id: string
+  project_id: string
+  name: string
+  source: 'event' | 'metric'
+  subject: string
+  measure: string
+  property: string | null
+  filters: ColumnType<unknown, string | undefined, string>
+  by: string | null
+  display: 'line' | 'bar' | 'number'
+  period: string
+  on_overview: ColumnType<boolean, boolean | undefined, boolean>
+  on_tv: ColumnType<boolean, boolean | undefined, boolean>
+  position: ColumnType<number, number | undefined, number>
+  created_by: ColumnType<string, string | undefined, string>
+  created_at: ColumnType<Date, Date | undefined, never>
+  updated_at: ColumnType<Date, Date | undefined, Date>
+}
+
 export interface OverviewCardsTable {
   org_id: string
   user_id: string

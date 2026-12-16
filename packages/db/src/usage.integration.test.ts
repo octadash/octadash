@@ -13,6 +13,7 @@ import {
   usageEvents,
   usageSeries,
   usageTotals,
+  usageTotalsAndSeries,
 } from './clickhouse/usage'
 import { createDb } from './client'
 import { migrateToLatest } from './migrate'
@@ -178,6 +179,11 @@ describe.skipIf(!chUrl)('product usage queries (needs CLICKHOUSE_URL)', () => {
       keyEvents: 1,
     })
     const series = await usageSeries(client, scope, 'hour', DEFAULT_SIGNUPS, keys)
+    // The page reads totals and series in one pass: the same numbers.
+    expect(await usageTotalsAndSeries(client, scope, 'hour', DEFAULT_SIGNUPS, keys)).toEqual({
+      totals: await usageTotals(client, scope, DEFAULT_SIGNUPS, keys),
+      series,
+    })
     expect(series).toHaveLength(25)
     expect(series[1]).toMatchObject({ active: 3, signups: 2, keyEvents: 1 })
     const byProduct = await signupsByProduct(client, scope, DEFAULT_SIGNUPS)
