@@ -437,7 +437,7 @@ dashboard builder, hosting.
 | C   | Product analytics    | person profiles per product (below); B2B accounts tied to `$customer`; activation, feature adoption, inactive and reactivated users; cohorts and segments used in funnels, retention and alerts; a chart builder limited to Octadash's own events and metrics                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           | later |
 | D   | Cloud                | open sign-up (decided), billing through Stripe and Asaas, plans by volume, visible quotas, tested isolation between organizations, data in Brazil and Europe, support with a response time                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | later |
 
-Between C and D, "Explain" on an emergency with AI (see [AI investigation](#ai-investigation)).
+Between C and D, "Explain" on an emergency with AI (see [AI investigation](#ai-investigation)) (done 2026-12-16).
 
 **Person profiles** (decided 2026-12-02). Product usage keeps no person
 properties today: the ingest drops `$set` and stores `distinct_id` as a hash.
@@ -567,16 +567,25 @@ one emergency, with the same rules: it says "may be", shows its evidence and
 never acts alone (seen in Better Stack AI SRE, Grafana Assistant, Sentry Seer,
 Datadog Bits AI).
 
-| Item                                                                                                                                                            | Seen in                               | Priority |
-| --------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------- | -------- |
-| "Explain" on an emergency: gathers the deploys, errors, logs, traces, metrics and uptime diagnosis of that moment and writes hypotheses, each with its evidence | Better Stack, Grafana, Datadog        | medium   |
-| Draft post-mortem from the incident timeline                                                                                                                    | Better Stack, Grafana IRM, OpenStatus | medium   |
-| Suggested fix as a pull request for a new error                                                                                                                 | Sentry Seer, PostHog                  | low      |
+| Item                                                                                                                                                                               | Seen in                               | Priority |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------- | -------- |
+| "Explain" on an emergency: gathers the deploys, errors, logs, traces, metrics and uptime diagnosis of that moment and writes hypotheses, each with its evidence (built 2026-12-16) | Better Stack, Grafana, Datadog        | medium   |
+| Draft post-mortem from the incident timeline                                                                                                                                       | Better Stack, Grafana IRM, OpenStatus | medium   |
+| Suggested fix as a pull request for a new error                                                                                                                                    | Sentry Seer, PostHog                  | low      |
 
 It runs with the owner's own AI key (OpenAI, Anthropic, OpenRouter), set up
 like any connection, because Octadash has no account of its own. Its cost shows
 in Costs as Octadash's own spend. It needs traces and metrics to be useful, so
 it comes after them.
+
+Built 2026-12-16: Settings › AI (owners and admins) keeps one provider, model
+and key per organization, off until turned on; the emergency page has Explain,
+which reads 30 minutes before to 15 after (the monitor's checks and diagnosis,
+deploys, errors against normal, repeated log lines, failing and slow requests,
+other emergencies, notes without names) and answers up to three "may be"
+hypotheses with evidence and a check each. Metric series are not read yet
+(a metric alert's own numbers are); the post-mortem draft and the fix pull
+request come next.
 
 ### Web analytics (beyond step 3)
 

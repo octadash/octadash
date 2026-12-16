@@ -9,6 +9,7 @@ import type { ReactNode } from 'react'
 import { ActOnly } from '@/components/can-act'
 import { EmergencyChart } from '@/components/emergency-chart'
 import { CloseDialog, NoteForm, SameTimeForm, TakeButton } from '@/components/emergency-controls'
+import { EmergencyExplain } from '@/components/emergency-explain'
 import { InfoTip } from '@/components/info-tip'
 import { ServiceWatchForm } from '@/components/service-watch-form'
 import { serviceWatchLabels, serviceWatchOf } from '@/components/service-watches'
@@ -21,6 +22,7 @@ import { describeFailure } from '@/lib/monitors'
 import { SECURITY_CHECKS } from '@/lib/security-checks'
 import { statusCodeOf } from '@/lib/uptime-board'
 import { cn } from '@/lib/utils'
+import { aiReady, loadExplanations } from '@/server/ai-explain'
 import { services } from '@/server/context'
 import { loadEmergency, type TimelineEntry } from '@/server/emergency'
 import { canManage, requireOrg } from '@/server/session'
@@ -96,7 +98,11 @@ export default async function EmergencyPage({
   ])
   if (!emergency || emergency.incident.project_slug !== slug) notFound()
   // Customers learn about it only when a person writes it on a status page.
-  const statusPages = await incidentPagesFor(org.id, emergency.incident.project_id)
+  const [statusPages, ai, explanations] = await Promise.all([
+    incidentPagesFor(org.id, emergency.incident.project_id),
+    aiReady(org.id),
+    loadExplanations(org.id, emergency.incident.id),
+  ])
   const { incident, data, checked } = emergency
   const timeZone = settings.timeZone
   const time = new Intl.DateTimeFormat(locale, { timeStyle: 'short', timeZone })
@@ -514,6 +520,14 @@ export default async function EmergencyPage({
               </Link>
             </section>
           )}
+
+          <EmergencyExplain
+            incidentId={incident.id}
+            enabled={ai !== null}
+            manager={canManage(org.role)}
+            explanations={explanations}
+            timeZone={timeZone}
+          />
 
           <section
             aria-labelledby="happened-title"

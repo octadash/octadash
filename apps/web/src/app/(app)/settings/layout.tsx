@@ -36,6 +36,9 @@ export default async function SettingsLayout({ children }: { children: ReactNode
                   label: t('integrations'),
                   keywords: t('integrationsKeywords'),
                 },
+                ...(manager
+                  ? [{ href: '/settings/ai', label: t('ai'), keywords: t('aiKeywords') }]
+                  : []),
                 {
                   href: '/settings/api-tokens',
                   label: t('apiTokens'),

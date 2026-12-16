@@ -32,7 +32,7 @@ export async function audit(
  * too"), named by what is down or what happened.
  */
 export async function auditIncidents(
-  action: 'take_emergencies' | 'add_emergency_note' | 'close_emergency',
+  action: 'take_emergencies' | 'add_emergency_note' | 'close_emergency' | 'explain_emergency',
   ids: string[],
   detail?: Record<string, unknown>,
 ) {

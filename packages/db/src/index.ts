@@ -1,3 +1,4 @@
+export * from './ai-explain'
 export * from './alerts'
 export * from './api-tokens'
 export * from './areas'

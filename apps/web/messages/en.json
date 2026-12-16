@@ -702,7 +702,9 @@
     "onCall": "On call",
     "onCallKeywords": "schedule rotation escalation pager duty override calendar",
     "sso": "Single sign-on",
-    "ssoKeywords": "sso saml oidc okta entra azure google workspace keycloak login identity provider"
+    "ssoKeywords": "sso saml oidc okta entra azure google workspace keycloak login identity provider",
+    "ai": "AI",
+    "aiKeywords": "ai openai anthropic openrouter key explain"
   },
   "channels": {
     "title": "Alert channels",
@@ -6344,7 +6346,7 @@
     "everyone": "Everyone",
     "item": "What",
     "itemInfoLabel": "About what was changed",
-    "itemInfo": "The kind of thing changed. Alert rules include event and metric alerts, saved log searches, key events and funnels; keys include API tokens, AI apps, TV links and check locations. On call covers schedules, overrides and escalation policies.",
+    "itemInfo": "The kind of thing changed. Alert rules include event and metric alerts, saved log searches, key events and funnels; keys include API tokens, AI apps, the AI provider key, TV links and check locations. On call covers schedules, overrides and escalation policies.",
     "everything": "Everything",
     "product": "Product",
     "allProducts": "All products",
@@ -6422,7 +6424,8 @@
       "enable": "Turned on",
       "disable": "Turned off",
       "revoke": "Revoked",
-      "approve": "Approved"
+      "approve": "Approved",
+      "explain": "Asked AI to explain"
     }
   },
   "onCall": {
@@ -6758,6 +6761,102 @@
         "sso_account_unconfirmed": "An account with this email exists but was never confirmed, so single sign-on can't reach it. Sign in with its password.",
         "signup_disabled": "This identity provider can't create new accounts."
       }
+    }
+  },
+  "ai": {
+    "title": "AI",
+    "intro": "Your own AI provider, used to explain an emergency: it reads what Octadash saw at that moment and suggests what may have caused it. Octadash has no AI account of its own, so it uses your key and your provider bills you.",
+    "emptyTitle": "No AI provider yet",
+    "emptyBody": "Connect OpenAI, Anthropic or OpenRouter with a key of your own. Then every emergency gets an Explain button.",
+    "setUp": "Connect a provider",
+    "setUpTitle": "Connect an AI provider",
+    "editTitle": "Change the AI provider",
+    "edit": "Change",
+    "dialogIntro": "Paste the key here, never in a chat. It is kept encrypted and never shown again.",
+    "provider": "Provider",
+    "providers": {
+      "anthropic": "Anthropic",
+      "openai": "OpenAI",
+      "openrouter": "OpenRouter"
+    },
+    "model": "Model",
+    "modelHint": "Leave it blank for the suggested model.",
+    "modelInfoLabel": "About the model",
+    "modelInfo": "The model's name as the provider writes it, such as claude-opus-5-5, gpt-6.2-sol or anthropic/claude-opus-5.5 on OpenRouter. A stronger model reads the evidence better and costs more per explanation; each one shows what it cost.",
+    "key": "Key",
+    "keyHint": {
+      "anthropic": "Create one in the Claude Console, under API keys.",
+      "openai": "Create one in the OpenAI dashboard, under API keys.",
+      "openrouter": "Create one on openrouter.ai, under Keys."
+    },
+    "keyKeep": "Leave it blank to keep the saved key.",
+    "keyInfoLabel": "About the key",
+    "keyInfo": "An API key of your provider account. Octadash keeps it encrypted with this install's secret, sends it only to that provider and never shows it again. A key with a spending limit keeps the cost in check.",
+    "enabled": "Turn on Explain",
+    "enabledHint": "Off, nothing is sent to the provider. On, anyone who can act on emergencies can ask for an explanation.",
+    "save": "Save",
+    "providerTitle": "Provider",
+    "state": "State",
+    "statusOn": "On",
+    "statusOff": "Off",
+    "keySaved": "Saved, encrypted",
+    "month": "This month",
+    "monthValue": "{count, plural, =0 {No explanations} one {# explanation} other {# explanations}}, {cost}",
+    "onBody": "Every emergency has an Explain button. Each explanation shows its model and cost, and the calls also appear in Costs under the emergency's product.",
+    "offBody": "Explain is off: nothing is sent to the provider. Change it to turn it on.",
+    "test": "Test the key",
+    "testOk": "{model} answered.",
+    "rulesTitle": "What it does and does not do",
+    "rules": {
+      "evidence": "It reads only what Octadash recorded around the emergency: the checks, deploys, errors, log lines, requests, other emergencies and the notes people wrote.",
+      "sent": "That evidence goes to your provider with each explanation. People's names stay out.",
+      "never": "It suggests what may be the cause, with the facts behind each idea. It never acts, closes or changes anything.",
+      "cost": "Your provider bills each explanation. Octadash shows what each one cost."
+    },
+    "remove": "Remove the key",
+    "removeTitle": "Remove the AI key?",
+    "removeBody": "The key is deleted and Explain disappears from emergencies. Explanations already written stay on their emergencies.",
+    "errors": {
+      "provider": "Choose OpenAI, Anthropic or OpenRouter.",
+      "model": "Write the model's name as the provider does, without spaces.",
+      "key": "That does not look like an API key. Paste it again, without spaces.",
+      "needKey": "Paste a key to connect the provider.",
+      "newProviderKey": "A key belongs to one provider: paste a key of the new provider."
+    },
+    "failed": {
+      "key": "The provider did not accept the key. Check it, or paste a new one.",
+      "model": "The provider does not know this model. Check its name.",
+      "limit": "The provider refused for now: no credit left, or too many requests. Try again later.",
+      "refused": "The model declined to answer.",
+      "timeout": "The provider took too long to answer. Try again.",
+      "provider": "The provider could not be reached or answered with an error. Try again.",
+      "answer": "The model answered in a form Octadash could not read. Try again or choose another model.",
+      "lost": "This explanation never came back: the server restarted while it ran. Ask again."
+    },
+    "explain": {
+      "title": "Explain with AI",
+      "infoLabel": "About Explain with AI",
+      "info": "It sends what Octadash saw around this emergency (checks, deploys, errors, log lines, requests and notes, without people's names) to your organization's own AI, which suggests what may have caused it. Each idea comes with its evidence. It can be wrong and it never acts.",
+      "intro": "Ask your AI what may have caused this, from what Octadash saw at that moment.",
+      "explain": "Explain",
+      "again": "Explain again",
+      "running": "Reading what Octadash saw at that moment…",
+      "off": "Explain with AI is off. An owner or admin can turn it on in Settings, AI.",
+      "offManager": "Connect your AI provider to get a first idea of the cause.",
+      "turnOn": "Turn it on",
+      "evidence": "Evidence",
+      "check": "Check:",
+      "likelihood": {
+        "high": "Most likely",
+        "medium": "Possible",
+        "low": "Less likely"
+      },
+      "noHypotheses": "The evidence was too thin for a hypothesis.",
+      "missing": "Would have helped: {list}",
+      "footer": "{model} · {time} · {cost} · it may be wrong; check before acting",
+      "earlier": "{count, plural, one {# earlier explanation} other {# earlier explanations}}",
+      "notFound": "This emergency was not found.",
+      "alreadyRunning": "An explanation of this emergency is already running."
     }
   }
 }

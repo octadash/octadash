@@ -702,7 +702,9 @@
     "onCall": "Plantão",
     "onCallKeywords": "escala rodízio escalonamento chamada substituição agenda on call",
     "sso": "Login único (SSO)",
-    "ssoKeywords": "sso saml oidc okta entra azure google workspace keycloak login provedor identidade"
+    "ssoKeywords": "sso saml oidc okta entra azure google workspace keycloak login provedor identidade",
+    "ai": "IA",
+    "aiKeywords": "ia inteligência artificial openai anthropic openrouter chave explicar"
   },
   "channels": {
     "title": "Canais de alerta",
@@ -6344,7 +6346,7 @@
     "everyone": "Todos",
     "item": "O quê",
     "itemInfoLabel": "Sobre o que foi mudado",
-    "itemInfo": "O tipo de coisa mudada. Regras de alerta incluem alertas de evento e de métrica, buscas de log salvas, eventos-chave e funis; chaves incluem tokens de API, apps de IA, links de TV e locais de checagem. Plantão inclui escalas, substituições e políticas de escalonamento.",
+    "itemInfo": "O tipo de coisa mudada. Regras de alerta incluem alertas de evento e de métrica, buscas de log salvas, eventos-chave e funis; chaves incluem tokens de API, apps de IA, a chave do provedor de IA, links de TV e locais de checagem. Plantão inclui escalas, substituições e políticas de escalonamento.",
     "everything": "Tudo",
     "product": "Produto",
     "allProducts": "Todos os produtos",
@@ -6422,7 +6424,8 @@
       "enable": "Ligou",
       "disable": "Desligou",
       "revoke": "Revogou",
-      "approve": "Aprovou"
+      "approve": "Aprovou",
+      "explain": "Pediu explicação à IA"
     }
   },
   "onCall": {
@@ -6758,6 +6761,102 @@
         "sso_account_unconfirmed": "Existe uma conta com este e-mail que nunca foi confirmada, então o login único não pode chegar nela. Entre com a senha dela.",
         "signup_disabled": "Este provedor de identidade não pode criar contas novas."
       }
+    }
+  },
+  "ai": {
+    "title": "IA",
+    "intro": "O seu próprio provedor de IA, usado para explicar uma emergência. Ele lê o que o Octadash viu naquele momento e sugere o que pode ter causado. O Octadash não tem conta de IA própria, então usa a sua chave e o seu provedor cobra de você.",
+    "emptyTitle": "Nenhum provedor de IA ainda",
+    "emptyBody": "Conecte OpenAI, Anthropic ou OpenRouter com uma chave sua. Aí toda emergência ganha o botão Explicar.",
+    "setUp": "Conectar um provedor",
+    "setUpTitle": "Conectar um provedor de IA",
+    "editTitle": "Mudar o provedor de IA",
+    "edit": "Mudar",
+    "dialogIntro": "Cole a chave aqui, nunca em um chat. Ela fica guardada com criptografia e não aparece de novo.",
+    "provider": "Provedor",
+    "providers": {
+      "anthropic": "Anthropic",
+      "openai": "OpenAI",
+      "openrouter": "OpenRouter"
+    },
+    "model": "Modelo",
+    "modelHint": "Deixe em branco para usar o modelo sugerido.",
+    "modelInfoLabel": "Sobre o modelo",
+    "modelInfo": "O nome do modelo como o provedor escreve, por exemplo claude-opus-5-5, gpt-6.2-sol ou anthropic/claude-opus-5.5 no OpenRouter. Um modelo mais forte lê melhor as evidências e custa mais por explicação. Cada uma mostra quanto custou.",
+    "key": "Chave",
+    "keyHint": {
+      "anthropic": "Crie uma no Claude Console, em API keys.",
+      "openai": "Crie uma no painel da OpenAI, em API keys.",
+      "openrouter": "Crie uma em openrouter.ai, em Keys."
+    },
+    "keyKeep": "Deixe em branco para manter a chave salva.",
+    "keyInfoLabel": "Sobre a chave",
+    "keyInfo": "Uma chave de API da sua conta no provedor. O Octadash guarda com criptografia usando o segredo desta instalação, envia só para esse provedor e nunca mostra de novo. Uma chave com limite de gasto segura o custo.",
+    "enabled": "Ligar o Explicar",
+    "enabledHint": "Desligado, nada vai para o provedor. Ligado, quem pode agir em emergências pode pedir uma explicação.",
+    "save": "Salvar",
+    "providerTitle": "Provedor",
+    "state": "Estado",
+    "statusOn": "Ligado",
+    "statusOff": "Desligado",
+    "keySaved": "Salva, com criptografia",
+    "month": "Este mês",
+    "monthValue": "{count, plural, =0 {Nenhuma explicação} one {# explicação} other {# explicações}}, {cost}",
+    "onBody": "Toda emergência tem o botão Explicar. Cada explicação mostra o modelo e o custo, e as chamadas também aparecem em Custos, no produto da emergência.",
+    "offBody": "O Explicar está desligado e nada vai para o provedor. Use Mudar para ligar.",
+    "test": "Testar a chave",
+    "testOk": "{model} respondeu.",
+    "rulesTitle": "O que ele faz e o que não faz",
+    "rules": {
+      "evidence": "Lê só o que o Octadash registrou em volta da emergência: checagens, deploys, erros, linhas de log, requisições, outras emergências e as notas que as pessoas escreveram.",
+      "sent": "Essas evidências vão para o seu provedor a cada explicação. Nomes de pessoas ficam de fora.",
+      "never": "Sugere o que pode ser a causa, com os fatos por trás de cada ideia. Nunca age, não fecha nem muda nada.",
+      "cost": "O seu provedor cobra cada explicação. O Octadash mostra quanto cada uma custou."
+    },
+    "remove": "Remover a chave",
+    "removeTitle": "Remover a chave de IA?",
+    "removeBody": "A chave é apagada e o Explicar some das emergências. As explicações já escritas ficam nas emergências delas.",
+    "errors": {
+      "provider": "Escolha OpenAI, Anthropic ou OpenRouter.",
+      "model": "Escreva o nome do modelo como o provedor escreve, sem espaços.",
+      "key": "Isso não parece uma chave de API. Cole de novo, sem espaços.",
+      "needKey": "Cole uma chave para conectar o provedor.",
+      "newProviderKey": "Uma chave é de um provedor só. Cole uma chave do provedor novo."
+    },
+    "failed": {
+      "key": "O provedor não aceitou a chave. Confira ou cole uma nova.",
+      "model": "O provedor não conhece este modelo. Confira o nome.",
+      "limit": "O provedor recusou por agora, sem crédito ou com pedidos demais. Tente mais tarde.",
+      "refused": "O modelo se recusou a responder.",
+      "timeout": "O provedor demorou demais para responder. Tente de novo.",
+      "provider": "Não deu para falar com o provedor ou ele respondeu com erro. Tente de novo.",
+      "answer": "O modelo respondeu em um formato que o Octadash não conseguiu ler. Tente de novo ou escolha outro modelo.",
+      "lost": "Esta explicação não voltou porque o servidor reiniciou enquanto ela rodava. Peça de novo."
+    },
+    "explain": {
+      "title": "Explicar com IA",
+      "infoLabel": "Sobre o Explicar com IA",
+      "info": "Envia o que o Octadash viu em volta desta emergência (checagens, deploys, erros, linhas de log, requisições e notas, sem nomes de pessoas) para a IA da sua própria organização, que sugere o que pode ter causado. Cada ideia vem com as evidências. Pode errar e nunca age.",
+      "intro": "Pergunte à sua IA o que pode ter causado isto, a partir do que o Octadash viu naquele momento.",
+      "explain": "Explicar",
+      "again": "Explicar de novo",
+      "running": "Lendo o que o Octadash viu naquele momento…",
+      "off": "O Explicar com IA está desligado. Um dono ou admin pode ligar em Configurações, IA.",
+      "offManager": "Conecte o seu provedor de IA para ter uma primeira ideia da causa.",
+      "turnOn": "Ligar",
+      "evidence": "Evidências",
+      "check": "Confira:",
+      "likelihood": {
+        "high": "Mais provável",
+        "medium": "Possível",
+        "low": "Menos provável"
+      },
+      "noHypotheses": "As evidências eram poucas demais para uma hipótese.",
+      "missing": "Teria ajudado: {list}",
+      "footer": "{model} · {time} · {cost} · pode estar errado, confira antes de agir",
+      "earlier": "{count, plural, one {# explicação anterior} other {# explicações anteriores}}",
+      "notFound": "Esta emergência não foi encontrada.",
+      "alreadyRunning": "Já tem uma explicação desta emergência rodando."
     }
   }
 }

@@ -1745,3 +1745,30 @@ Better Auth's SSO plugin (`@better-auth/sso`) signs people in.
   has Postgres.
 - **Next:** SAML (the plugin has it) and SCIM provisioning; an option to make
   SSO the only way in for the organization's domains.
+
+## Explain an emergency with AI (2026-12-16)
+
+- **Own key, off by default, pasted only in the panel.** One provider per
+  organization (OpenAI, Anthropic or OpenRouter) in Settings › AI, owners and
+  admins only; the MCP can turn it on or off and change the model, never set
+  the key. Suggested models: `claude-opus-5-5`, `gpt-6.2-sol`,
+  `anthropic/claude-opus-5.5` (checked against the providers' lists on
+  2026-12-16).
+- **Plain HTTP, no SDK**: three providers, one call each, a JSON schema for the
+  answer. The bundles stay small and nothing new needs a native addon.
+- **Runs in the web process, not the worker**: the person waits for it and the
+  web already reads every area; the action returns at once and `after()`
+  finishes the call. A lost call (restart) shows as failed after 5 minutes
+  instead of a job queue.
+- **Answer shape**: up to three hypotheses, each "may be", with its evidence
+  and what to check, plus what data was missing. The prompt forbids facts not
+  in the evidence and saying it acted.
+- **What is sent**: the emergency's product only, 30 minutes before to 15
+  after (deploys 6 hours before), people's names left out. Log lines and
+  error messages go as they arrived; the docs and Settings › AI say so.
+- **Cost**: each explanation keeps its tokens and cost (OpenRouter's billed
+  cost, otherwise the list price) and is also written to `ai_calls` as
+  `origin = 'octadash'` under the emergency's product, so Costs shows it as
+  Octadash's own spend without a new screen.
+- **Later**: metric series in the evidence, the post-mortem draft, the fix as
+  a pull request.

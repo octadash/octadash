@@ -71,6 +71,8 @@ export interface Database {
   oncall_override: OncallOverrideTable
   escalation_policy: EscalationPolicyTable
   calendar_feed: CalendarFeedTable
+  ai_setting: AiSettingTable
+  incident_explanation: IncidentExplanationTable
   product_group_member: ProductGroupMemberTable
   auth_user: AuthUserTable
   auth_organization: AuthOrganizationTable
@@ -1040,6 +1042,37 @@ export interface CalendarFeedTable {
   token_hash: string
   created_at: CreatedAt
   last_used_at: Date | null
+}
+
+/** The organization's own AI provider, for explaining emergencies. */
+export interface AiSettingTable {
+  org_id: string
+  provider: 'openai' | 'anthropic' | 'openrouter'
+  model: string
+  /** Encrypted with OCTADASH_SECRET; never shown again. */
+  api_key: string
+  enabled: ColumnType<boolean, boolean | undefined, boolean>
+  updated_by: string | null
+  updated_at: ColumnType<Date, Date | undefined, Date>
+}
+
+/** One "Explain" asked on an emergency. */
+export interface IncidentExplanationTable {
+  id: string
+  org_id: string
+  incident_id: string
+  status: ColumnType<'running' | 'done' | 'failed', 'running' | undefined, 'done' | 'failed'>
+  provider: string
+  model: string
+  answer: Json | null
+  error: string | null
+  input_tokens: ColumnType<number, number | undefined, number>
+  output_tokens: ColumnType<number, number | undefined, number>
+  /** Millionths of a US dollar. Postgres bigint arrives as a string. */
+  cost_micros: ColumnType<string, number | undefined, number>
+  requested_by: string | null
+  created_at: CreatedAt
+  finished_at: Date | null
 }
 
 export interface ProductGroupTable {
