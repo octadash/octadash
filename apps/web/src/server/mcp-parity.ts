@@ -60,6 +60,8 @@ export const PANEL_ACTIONS: Record<string, Parity> = {
   socialSignInAction: SIGN_IN,
   signOutAction: SIGN_IN,
   switchOrgAction: { none: 'A token belongs to one organization.' },
+  // backups
+  saveBackupScheduleAction: ['set_backup_schedule'],
   // channels
   saveChannelAction: ['update_channel'],
   deleteChannelAction: ['delete_channel'],

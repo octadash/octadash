@@ -56,6 +56,9 @@ import { checkPort, checkUrl, diagnose } from '@octadash/uptime'
 import { assertPublicUrl } from '@octadash/uptime/net'
 import { PgBoss } from 'pg-boss'
 import { createAlerts, registerAlertJobs } from './alerts'
+import { createBackup, verifyBackup } from './backup/run'
+import { backupSettings } from './backup/settings'
+import { createBackupSchedule, registerBackupScheduleJobs } from './backup-schedule'
 import { createCosts, registerCostJobs } from './costs'
 import { clickhouseReader, createExports, registerExportJobs } from './exports'
 import { registerFileJobs } from './files'
@@ -171,6 +174,16 @@ await registerExportJobs(
         await assertPublicUrl(url, env.OCTADASH_UPTIME_ALLOW_PRIVATE)
       },
     },
+  }),
+)
+await registerBackupScheduleJobs(
+  boss,
+  createBackupSchedule({
+    db,
+    log,
+    settings: () => backupSettings(env, (line) => log.info(line)),
+    backup: createBackup,
+    verify: verifyBackup,
   }),
 )
 const storageStatus = new ValkeyStorageStatus(valkey)

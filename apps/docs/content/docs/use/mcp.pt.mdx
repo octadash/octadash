@@ -287,7 +287,8 @@ ferramentas o assistente vê.
 | `verify_sso_domains` | Configurações: escrita (donos e admins) | Procura o registro no DNS de cada domínio; encontrado em todos, o login único liga. |
 | `set_item_quota`   | Configurações: escrita (donos) | A cota mensal de itens da organização; null remove. |
 | `watcher_status`   | Qualquer | Se o vigia externo está configurado e se o último ping funcionou. |
-| `backups`          | Qualquer (donos) | Os backups e conferências que esta instalação rodou: quando, o resultado, tamanhos, o que uma conferência leu de volta e o erro de uma que falhou. |
+| `backups`          | Qualquer (donos) | Os backups e conferências que esta instalação rodou: quando, o resultado, tamanhos, o que uma conferência leu de volta, o erro de uma que falhou e o agendamento diário com o estado dele. |
+| `set_backup_schedule` | Configurações: escrita (donos) | Liga o backup diário do worker em um horário (fuso da organização), conferido logo depois ou não, ou desliga. |
 | `uptime_locations` | Configurações: leitura | Os lugares que checam os monitores (este servidor e cada sonda), quando cada um enviou a última checagem e quantos precisam concordar. Veja [Locais de checagem](/pt/self-hosting/check-locations). |
 | `delete_uptime_location` | Configurações: escrita e apagar | Remove um local de checagem (só donos). As checagens antigas ficam. |
 | `export_data`      | Leitura da área do tipo | O endereço que baixa as linhas brutas de um tipo (eventos, erros, logs, spans, métricas, checagens de disponibilidade, chamadas de IA, custos por uso, pagamentos) de um período em CSV ou NDJSON, com o mesmo token, e a página do painel que baixa no navegador. Veja [API e exportação de dados](/pt/use/api). |

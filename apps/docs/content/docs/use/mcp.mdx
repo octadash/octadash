@@ -284,7 +284,8 @@ the assistant sees.
 | `verify_sso_domains` | Settings: write (owners and admins) | Looks for the DNS record on each domain; found on all, single sign-on is on. |
 | `set_item_quota`   | Settings: write (owners) | The organization's monthly item quota; null removes it. |
 | `watcher_status`   | Any | Whether the outside watcher is set and its last ping worked. |
-| `backups`          | Any (owners) | The backups and checks this install ran: when, the result, sizes, what a check read back, and the error of one that failed. |
+| `backups`          | Any (owners) | The backups and checks this install ran: when, the result, sizes, what a check read back, the error of one that failed, and the daily schedule with its state. |
+| `set_backup_schedule` | Settings: write (owners) | Turns the worker's daily backup on at a time (organization time zone), checked right after or not, or off. |
 | `uptime_locations` | Settings: read | The places that check the monitors (this server and each probe), when each last sent a check, and how many must agree. See [Check locations](/self-hosting/check-locations). |
 | `delete_uptime_location` | Settings: write and delete | Removes a check location (owners only). Its past checks stay. |
 | `export_data`      | Read access to the kind's area | The address that downloads the raw rows of one kind (events, errors, logs, spans, metrics, uptime checks, AI calls, usage costs, payments) for one period as CSV or NDJSON, fetched with the same token, and the panel page that downloads it in the browser. See [API and data export](/use/api). |

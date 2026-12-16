@@ -54,6 +54,13 @@ export const backupEnvSchema = storageEnvSchema.extend({
     ),
   /** Complete backups kept; older ones are deleted after each new one. */
   OCTADASH_BACKUP_KEEP: unsetWhenBlank(z.coerce.number().int().min(1).default(7)),
+  /**
+   * Days a full ClickHouse copy is the base of the next backups, which then
+   * hold only what changed. 0: every backup copies all of ClickHouse.
+   */
+  OCTADASH_BACKUP_FULL_EVERY_DAYS: unsetWhenBlank(
+    z.coerce.number().int().min(0).max(365).default(7),
+  ),
 })
 
 /** Valkey (or Redis) holding the ingest streams: redis://:pass@valkey:6379 */
@@ -229,10 +236,12 @@ export const workerEnvSchema = baseEnvSchema
     OCTADASH_STORAGE_LIMIT_GB: z.coerce.number().min(0).default(20),
   })
   .extend(clickhouseEnvSchema.shape)
-  .extend(storageEnvSchema.shape)
+  // The backup settings too: the worker makes the scheduled backups.
+  .extend(backupEnvSchema.shape)
   .transform(dropPorts)
 
 export type BaseEnv = z.infer<typeof baseEnvSchema>
+export type BackupEnv = z.infer<typeof backupEnvSchema>
 export type WebEnv = z.infer<typeof webEnvSchema>
 export type IngestEnv = z.infer<typeof ingestEnvSchema>
 export type WorkerEnv = z.infer<typeof workerEnvSchema>
