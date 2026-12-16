@@ -395,7 +395,8 @@
         "security_critical": "Problemas novos de segurança críticos",
         "security_high": "Problemas novos de segurança altos",
         "security_medium": "Problemas novos de segurança médios",
-        "security_low": "Problemas novos de segurança baixos"
+        "security_low": "Problemas novos de segurança baixos",
+        "manual": "Aberto à mão: “{name}”"
       },
       "more": "{count, plural, one {Mais # na página do produto} other {Mais # na página do produto}}"
     }
@@ -1409,7 +1410,8 @@
       "traffic": "Tráfego",
       "money": "Dinheiro",
       "costs": "Custos",
-      "security": "Segurança"
+      "security": "Segurança",
+      "manual": "Aberto à mão"
     },
     "started": "Começou às {time} · {duration}",
     "titles": {
@@ -1435,7 +1437,8 @@
       "security_critical": "{product} · {count, plural, one {# problema novo de segurança crítico} other {# problemas novos de segurança críticos}}",
       "security_high": "{product} · {count, plural, one {# problema novo de segurança alto} other {# problemas novos de segurança altos}}",
       "security_medium": "{product} · {count, plural, one {# problema novo de segurança médio} other {# problemas novos de segurança médios}}",
-      "security_low": "{product} · {count, plural, one {# problema novo de segurança baixo} other {# problemas novos de segurança baixos}}"
+      "security_low": "{product} · {count, plural, one {# problema novo de segurança baixo} other {# problemas novos de segurança baixos}}",
+      "manual": "{product} · {name}"
     },
     "httpStatus": "HTTP {code}",
     "summary": {
@@ -1462,7 +1465,8 @@
       "containerGaveUp": "O {platform} desistiu de reiniciar {name}: caiu vezes demais. Inicie de novo no {platform} quando a causa estiver resolvida.",
       "deployFailed": "O deploy de {name}{commit, select, none {} other { ({commit})}} falhou; a versão anterior continua rodando. Fecha quando um deploy seguinte terminar.",
       "serviceSilentFixed": "Nada de {service} desde {time}: nenhum log, trace ou métrica, e ele está ajustado para avisar depois de {minutes} min sem dados. Fecha sozinha quando ele voltar a enviar.",
-      "security": "As checagens diárias acharam {count, plural, one {este problema} other {estes problemas}}. Fecha sozinho quando cada um for corrigido (a próxima checagem vê) ou aceito como risco em Segurança."
+      "security": "As checagens diárias acharam {count, plural, one {este problema} other {estes problemas}}. Fecha sozinho quando cada um for corrigido (a próxima checagem vê) ou aceito como risco em Segurança.",
+      "manual": "{by} abriu à mão. Só acaba quando alguém encerrar."
     },
     "onIt": "{name} está cuidando · desde {time}",
     "nobody": "Ninguém cuidando ainda",
@@ -1574,7 +1578,8 @@
       "security_critical": "{product} · problemas novos de segurança críticos resolvidos",
       "security_high": "{product} · problemas novos de segurança altos resolvidos",
       "security_medium": "{product} · problemas novos de segurança médios resolvidos",
-      "security_low": "{product} · problemas novos de segurança baixos resolvidos"
+      "security_low": "{product} · problemas novos de segurança baixos resolvidos",
+      "manual": "{product} · {name}"
     },
     "spike": {
       "title": "Issues por trás do pico",
@@ -1615,7 +1620,8 @@
       "security_critical": "{product}: {count, plural, one {# problema novo de segurança crítico} other {# problemas novos de segurança críticos}}",
       "security_high": "{product}: {count, plural, one {# problema novo de segurança alto} other {# problemas novos de segurança altos}}",
       "security_medium": "{product}: {count, plural, one {# problema novo de segurança médio} other {# problemas novos de segurança médios}}",
-      "security_low": "{product}: {count, plural, one {# problema novo de segurança baixo} other {# problemas novos de segurança baixos}}"
+      "security_low": "{product}: {count, plural, one {# problema novo de segurança baixo} other {# problemas novos de segurança baixos}}",
+      "manual": "{product}: {name}"
     },
     "short": {
       "monitor_down": "{product} fora do ar",
@@ -1640,7 +1646,8 @@
       "security_critical": "{product} segurança",
       "security_high": "{product} segurança",
       "security_medium": "{product} segurança",
-      "security_low": "{product} segurança"
+      "security_low": "{product} segurança",
+      "manual": "{product} {name}"
     },
     "detail": {
       "monitor_down": "Monitor “{name}”: {reason}",
@@ -1665,7 +1672,8 @@
       "security_critical": "{count, plural, one {# problema crítico} other {# problemas críticos}} achados pelas checagens de segurança",
       "security_high": "{count, plural, one {# problema alto} other {# problemas altos}} achados pelas checagens de segurança",
       "security_medium": "{count, plural, one {# problema médio} other {# problemas médios}} achados pelas checagens de segurança",
-      "security_low": "{count, plural, one {# problema baixo} other {# problemas baixos}} achados pelas checagens de segurança"
+      "security_low": "{count, plural, one {# problema baixo} other {# problemas baixos}} achados pelas checagens de segurança",
+      "manual": "Aberto por {by}"
     },
     "detailNoReason": {
       "monitor_down": "Monitor “{name}” não responde",
@@ -1690,7 +1698,8 @@
       "security_critical": "{count, plural, one {# problema crítico} other {# problemas críticos}} achados pelas checagens de segurança",
       "security_high": "{count, plural, one {# problema alto} other {# problemas altos}} achados pelas checagens de segurança",
       "security_medium": "{count, plural, one {# problema médio} other {# problemas médios}} achados pelas checagens de segurança",
-      "security_low": "{count, plural, one {# problema baixo} other {# problemas baixos}} achados pelas checagens de segurança"
+      "security_low": "{count, plural, one {# problema baixo} other {# problemas baixos}} achados pelas checagens de segurança",
+      "manual": "Aberto por {by}"
     },
     "kind": {
       "monitor_down": "Fora do ar",
@@ -1715,7 +1724,8 @@
       "security_critical": "Segurança, crítico",
       "security_high": "Segurança, alto",
       "security_medium": "Segurança, médio",
-      "security_low": "Segurança, baixo"
+      "security_low": "Segurança, baixo",
+      "manual": "Aberto à mão"
     },
     "count": "{count, plural, one {# emergência} other {# emergências}}",
     "countProducts": "{count} emergências em {products} produtos",
@@ -6676,6 +6686,91 @@
       "once": "Copie agora: ele aparece uma vez só.",
       "link": "Link da agenda",
       "how": "No app de agenda, adicione uma agenda \"Por URL\" (Google), \"Nova assinatura\" (Apple) ou \"Assinar da web\" (Outlook) e cole. Quem tiver o link vê os seus turnos, então guarde com você."
+    }
+  },
+  "incidents": {
+    "title": "Incidentes",
+    "intro": "Toda emergência e todo sinal de todos os produtos que começaram no período, quanto tempo levou até alguém assumir e quanto durou. Abra um à mão para o que nenhuma checagem vê.",
+    "introGroup": "Toda emergência e todo sinal de {group} que começaram no período, quanto tempo levou até alguém assumir e quanto durou. Abra um à mão para o que nenhuma checagem vê.",
+    "introOne": "Toda emergência e todo sinal de {product} que começaram no período, quanto tempo levou até alguém assumir e quanto durou. Abra um à mão para o que nenhuma checagem vê.",
+    "numbers": "Números {period}",
+    "infoLabel": "O que significa",
+    "tiles": {
+      "count": "Incidentes",
+      "countNote": "{emergencies, plural, one {# emergência} other {# emergências}}, {signals, plural, one {# sinal} other {# sinais}}",
+      "mtta": "Tempo até assumir (MTTA)",
+      "mttaNote": "Média dos {taken} de {count} que alguém assumiu",
+      "mttaInfo": "Tempo médio até reconhecer. Conta do momento em que o time foi avisado (depois da espera da regra) até o primeiro “Estou cuidando”, pelo painel, por um botão no chat ou pelo MCP. Só entram os incidentes que alguém assumiu. Quanto menor, mais rápido o time reage; as políticas de escalonamento em Configurações › Plantão ajudam à noite.",
+      "mttr": "Tempo até acabar (MTTR)",
+      "mttrNote": "{resolved} encerrados, {open} ainda abertos",
+      "mttrInfo": "Tempo médio até resolver. Conta do início do incidente até o fim, quando a checagem voltou a passar ou alguém encerrou. Só entram os que acabaram; os abertos aparecem ao lado.",
+      "nobody": "Ninguém assumiu",
+      "nobodyNote": "Acabaram ou seguem abertos sem um “Estou cuidando”"
+    },
+    "by": {
+      "product": "Por produto",
+      "group": "Por grupo",
+      "person": "Por quem assumiu primeiro",
+      "level": "Por gravidade"
+    },
+    "columns": {
+      "product": "Produto",
+      "group": "Grupo",
+      "person": "Pessoa",
+      "level": "Gravidade",
+      "count": "Incidentes",
+      "taken": "Assumidos",
+      "mtta": "MTTA",
+      "mttr": "MTTR",
+      "started": "Começou",
+      "what": "O quê",
+      "tookIt": "Quem assumiu",
+      "lasted": "Durou"
+    },
+    "levels": {
+      "emergency": "Emergência",
+      "signal": "Sinal"
+    },
+    "nobody": "Ninguém",
+    "someoneWhoLeft": "Alguém que saiu",
+    "tookAfter": "{name}, depois de {after}",
+    "stillOpen": "Ainda aberto",
+    "list": {
+      "title": "Incidentes do período",
+      "latest": "Os {shown} mais recentes de {count}."
+    },
+    "empty": {
+      "title": "Nenhum incidente {period}",
+      "body": "As emergências e os sinais que as checagens levantam aparecem aqui, com quanto tempo levou até alguém assumir e quanto duraram. Quando algo dá errado e nenhuma checagem vê, como um cliente avisando de um problema, abra um incidente à mão. O time é avisado nos canais e o escalonamento roda como em qualquer emergência."
+    },
+    "open": {
+      "button": "Abrir incidente",
+      "title": "Abrir um incidente",
+      "intro": "Para o que nenhuma checagem vê, como um cliente avisando de um problema, um parceiro fora do ar ou um pagamento que deu errado. O time é avisado nos canais na hora, e ele só acaba quando alguém encerra.",
+      "product": "Produto",
+      "pickProduct": "Escolha um produto",
+      "what": "O que está acontecendo",
+      "whatHint": "Curto, como uma manchete: “Checkout cobrando duas vezes”.",
+      "details": "Detalhes",
+      "detailsHint": "Opcional. O que você sabe até agora; vai junto na mensagem.",
+      "level": "Gravidade",
+      "levels": {
+        "emergency": "Emergência",
+        "signal": "Sinal"
+      },
+      "levelsHint": {
+        "emergency": "Aparece na faixa para todos, avisa nos canais e escala pela política de plantão até alguém assumir.",
+        "signal": "Fica registrado e aparece aqui, sem faixa nem mensagens."
+      },
+      "take": "Estou cuidando",
+      "takeHint": "Você assume agora e ninguém é chamado. Desmarque para chamar quem está de plantão.",
+      "submit": "Abrir incidente",
+      "errors": {
+        "product": "Escolha um dos seus produtos.",
+        "title": "Escreva o que está acontecendo.",
+        "titleTooLong": "Use até {max} caracteres no título.",
+        "descriptionTooLong": "Use até {max} caracteres nos detalhes."
+      }
     }
   }
 }
