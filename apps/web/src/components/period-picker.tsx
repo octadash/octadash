@@ -1,11 +1,11 @@
 'use client'
 
+import type { DateRange } from '@daypicker/react'
+import { enUS, ptBR } from '@daypicker/react/locale'
 import { cn } from 'cn'
 import { CalendarIcon } from 'lucide-react'
 import Link from 'next/link'
 import { useRef, useState } from 'react'
-import type { DateRange } from 'react-day-picker'
-import { enUS, ptBR } from 'react-day-picker/locale'
 import { Button } from '@/components/ui/button'
 import { Calendar } from '@/components/ui/calendar'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'

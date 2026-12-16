@@ -395,7 +395,8 @@
         "security_critical": "New critical security problems",
         "security_high": "New high security problems",
         "security_medium": "New medium security problems",
-        "security_low": "New low security problems"
+        "security_low": "New low security problems",
+        "manual": "Opened by hand: “{name}”"
       },
       "more": "{count, plural, one {# more on the product page} other {# more on the product page}}"
     }
@@ -458,8 +459,6 @@
     "response": "Response",
     "certificate": "Certificate",
     "certDays": "{count, plural, one {# day} other {# days}}",
-    "runSeconds": "{count} s run",
-    "runMinutes": "{count} min run",
     "never": "never",
     "sameServerTitle": "Same server as Octadash",
     "sameServerBody": "This address points to the server Octadash runs on. If the server goes down, Octadash goes down with it and nobody is told. Set up the outside watcher in the settings, or monitor this product from another server.",
@@ -489,7 +488,9 @@
     "statusUnknown": "Waiting for the first check",
     "statusPaused": "Paused",
     "ofSource": "source {source}",
-    "sameServerDismiss": "Close this notice. A small icon next to the title keeps it."
+    "sameServerDismiss": "Close this notice. A small icon next to the title keeps it.",
+    "runSeconds": "{count} s run",
+    "runMinutes": "{count} min run"
   },
   "settings": {
     "members": "Members",
@@ -1412,7 +1413,8 @@
       "traffic": "Traffic",
       "money": "Money",
       "costs": "Costs",
-      "security": "Security"
+      "security": "Security",
+      "manual": "Opened by hand"
     },
     "started": "Started {time} · {duration}",
     "titles": {
@@ -1438,7 +1440,8 @@
       "security_critical": "{product} · {count, plural, one {# new critical security problem} other {# new critical security problems}}",
       "security_high": "{product} · {count, plural, one {# new high security problem} other {# new high security problems}}",
       "security_medium": "{product} · {count, plural, one {# new medium security problem} other {# new medium security problems}}",
-      "security_low": "{product} · {count, plural, one {# new low security problem} other {# new low security problems}}"
+      "security_low": "{product} · {count, plural, one {# new low security problem} other {# new low security problems}}",
+      "manual": "{product} · {name}"
     },
     "httpStatus": "HTTP {code}",
     "summary": {
@@ -1465,7 +1468,8 @@
       "containerGaveUp": "{platform} gave up restarting {name}: it crashed too many times. Start it again in {platform} once the cause is fixed.",
       "deployFailed": "The deploy of {name}{commit, select, none {} other { ({commit})}} failed; the version before keeps running. It closes when a later deploy finishes.",
       "serviceSilentFixed": "Nothing from {service} since {time}: no log, trace or metric, and it is set to tell after {minutes} min without data. It closes on its own when it sends again.",
-      "security": "The daily checks found {count, plural, one {this problem} other {these problems}}. It closes on its own when each one is fixed (the next check sees it) or accepted as a risk in Security."
+      "security": "The daily checks found {count, plural, one {this problem} other {these problems}}. It closes on its own when each one is fixed (the next check sees it) or accepted as a risk in Security.",
+      "manual": "{by} opened it by hand. It only ends when someone closes it."
     },
     "onIt": "{name} is on it · since {time}",
     "nobody": "Nobody on it yet",
@@ -1577,7 +1581,8 @@
       "security_critical": "{product} · new critical security problems handled",
       "security_high": "{product} · new high security problems handled",
       "security_medium": "{product} · new medium security problems handled",
-      "security_low": "{product} · new low security problems handled"
+      "security_low": "{product} · new low security problems handled",
+      "manual": "{product} · {name}"
     },
     "spike": {
       "title": "Issues behind the spike",
@@ -1618,7 +1623,8 @@
       "security_critical": "{product}: {count, plural, one {# new critical security problem} other {# new critical security problems}}",
       "security_high": "{product}: {count, plural, one {# new high security problem} other {# new high security problems}}",
       "security_medium": "{product}: {count, plural, one {# new medium security problem} other {# new medium security problems}}",
-      "security_low": "{product}: {count, plural, one {# new low security problem} other {# new low security problems}}"
+      "security_low": "{product}: {count, plural, one {# new low security problem} other {# new low security problems}}",
+      "manual": "{product}: {name}"
     },
     "short": {
       "monitor_down": "{product} down",
@@ -1643,7 +1649,8 @@
       "security_critical": "{product} security",
       "security_high": "{product} security",
       "security_medium": "{product} security",
-      "security_low": "{product} security"
+      "security_low": "{product} security",
+      "manual": "{product} {name}"
     },
     "detail": {
       "monitor_down": "Monitor “{name}”: {reason}",
@@ -1668,7 +1675,8 @@
       "security_critical": "{count, plural, one {# critical problem} other {# critical problems}} found by the security checks",
       "security_high": "{count, plural, one {# high problem} other {# high problems}} found by the security checks",
       "security_medium": "{count, plural, one {# medium problem} other {# medium problems}} found by the security checks",
-      "security_low": "{count, plural, one {# low problem} other {# low problems}} found by the security checks"
+      "security_low": "{count, plural, one {# low problem} other {# low problems}} found by the security checks",
+      "manual": "Opened by {by}"
     },
     "detailNoReason": {
       "monitor_down": "Monitor “{name}” is not answering",
@@ -1693,7 +1701,8 @@
       "security_critical": "{count, plural, one {# critical problem} other {# critical problems}} found by the security checks",
       "security_high": "{count, plural, one {# high problem} other {# high problems}} found by the security checks",
       "security_medium": "{count, plural, one {# medium problem} other {# medium problems}} found by the security checks",
-      "security_low": "{count, plural, one {# low problem} other {# low problems}} found by the security checks"
+      "security_low": "{count, plural, one {# low problem} other {# low problems}} found by the security checks",
+      "manual": "Opened by {by}"
     },
     "kind": {
       "monitor_down": "Down",
@@ -1718,7 +1727,8 @@
       "security_critical": "Security, critical",
       "security_high": "Security, high",
       "security_medium": "Security, medium",
-      "security_low": "Security, low"
+      "security_low": "Security, low",
+      "manual": "Opened by hand"
     },
     "count": "{count, plural, one {# emergency} other {# emergencies}}",
     "countProducts": "{count} emergencies on {products} products",
@@ -6578,6 +6588,91 @@
       "once": "Copy it now: it is shown only once.",
       "link": "Calendar link",
       "how": "In your calendar app, add a calendar \"From URL\" (Google), \"New subscription\" (Apple) or \"Subscribe from web\" (Outlook) and paste it. Anyone with the link sees your turns, so keep it private."
+    }
+  },
+  "incidents": {
+    "title": "Incidents",
+    "intro": "Every emergency and signal of every product that started in the period: how fast someone took it and how long it lasted. Open one by hand for what no check sees.",
+    "introGroup": "Every emergency and signal of {group} that started in the period: how fast someone took it and how long it lasted. Open one by hand for what no check sees.",
+    "introOne": "Every emergency and signal of {product} that started in the period: how fast someone took it and how long it lasted. Open one by hand for what no check sees.",
+    "numbers": "Numbers {period}",
+    "infoLabel": "What this means",
+    "tiles": {
+      "count": "Incidents",
+      "countNote": "{emergencies, plural, one {# emergency} other {# emergencies}}, {signals, plural, one {# signal} other {# signals}}",
+      "mtta": "Time to take (MTTA)",
+      "mttaNote": "Average over the {taken} of {count} someone took",
+      "mttaInfo": "Mean time to acknowledge: from the moment people were told (after the rule's wait) to the first “I'm on it”, from the panel, a chat button or the MCP. Only incidents someone took count. Lower means the team reacts faster; escalation policies in Settings › On call keep it low at night.",
+      "mttr": "Time to end (MTTR)",
+      "mttrNote": "{resolved} over, {open} still open",
+      "mttrInfo": "Mean time to resolve: from the start of the incident to its end, when the check passed again or someone closed it. Only incidents that ended count; the open ones are counted beside it.",
+      "nobody": "Nobody took it",
+      "nobodyNote": "Ended or still open without an “I'm on it”"
+    },
+    "by": {
+      "product": "By product",
+      "group": "By group",
+      "person": "By who took it first",
+      "level": "By severity"
+    },
+    "columns": {
+      "product": "Product",
+      "group": "Group",
+      "person": "Person",
+      "level": "Severity",
+      "count": "Incidents",
+      "taken": "Taken",
+      "mtta": "MTTA",
+      "mttr": "MTTR",
+      "started": "Started",
+      "what": "What",
+      "tookIt": "Who took it",
+      "lasted": "Lasted"
+    },
+    "levels": {
+      "emergency": "Emergency",
+      "signal": "Signal"
+    },
+    "nobody": "Nobody",
+    "someoneWhoLeft": "Someone who left",
+    "tookAfter": "{name}, after {after}",
+    "stillOpen": "Still open",
+    "list": {
+      "title": "Incidents in the period",
+      "latest": "The latest {shown} of {count}."
+    },
+    "empty": {
+      "title": "No incidents {period}",
+      "body": "Emergencies and signals the checks raise show up here, with how fast someone took them and how long they lasted. When something goes wrong that no check sees, such as a customer reporting a problem, open an incident by hand: the team is told on the channels and escalation runs as for any emergency."
+    },
+    "open": {
+      "button": "Open an incident",
+      "title": "Open an incident",
+      "intro": "For something no check sees: a customer reported a problem, a partner is down, a payment went wrong. The team is told on the channels right away, and it only ends when someone closes it.",
+      "product": "Product",
+      "pickProduct": "Choose a product",
+      "what": "What is happening",
+      "whatHint": "Short, like a headline: “Checkout charges twice”.",
+      "details": "Details",
+      "detailsHint": "Optional. What you know so far; it goes in the message.",
+      "level": "Severity",
+      "levels": {
+        "emergency": "Emergency",
+        "signal": "Signal"
+      },
+      "levelsHint": {
+        "emergency": "On the strip for everyone, told on the channels and escalated by the on-call policy until someone takes it.",
+        "signal": "Recorded and shown here, without the strip or messages."
+      },
+      "take": "I'm on it",
+      "takeHint": "You take it now, so nobody is paged. Untick to page whoever is on call.",
+      "submit": "Open incident",
+      "errors": {
+        "product": "Choose one of your products.",
+        "title": "Write what is happening.",
+        "titleTooLong": "Keep the title under {max} characters.",
+        "descriptionTooLong": "Keep the details under {max} characters."
+      }
     }
   },
   "sla": {

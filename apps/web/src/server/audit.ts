@@ -1,10 +1,4 @@
-import {
-  AUDIT_ACTIONS,
-  type AuditAction,
-  isAuditAction,
-  listProjects,
-  recordAudit,
-} from '@octadash/db'
+import { AUDIT_ACTIONS, isAuditAction, listProjects, recordAudit } from '@octadash/db'
 import { services } from './context'
 import type { McpContext, Tool } from './mcp-shared'
 

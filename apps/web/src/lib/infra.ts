@@ -2,13 +2,7 @@
 export type InfraLook = 'up' | 'down' | 'unknown' | 'none'
 
 export type InfraWord =
-  | 'running'
-  | 'unhealthy'
-  | 'starting'
-  | 'restarting'
-  | 'degraded'
-  | 'stopped'
-  | 'unknown'
+  'running' | 'unhealthy' | 'starting' | 'restarting' | 'degraded' | 'stopped' | 'unknown'
 
 /** Running with no failing check is up; stopped, degraded or failing its check is down. */
 export function infraLook(r: { state: string; health: string; goneAt?: Date | null }): InfraLook {

@@ -12,10 +12,10 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@better-auth/passkey": "1.7.28",
+    "@better-auth/passkey": "1.7.30",
     "@octadash/core": "workspace:*",
     "@octadash/db": "workspace:*",
-    "better-auth": "^1.7.28",
+    "better-auth": "^1.7.30",
     "pg": "^8.23.1"
   },
   "devDependencies": {
