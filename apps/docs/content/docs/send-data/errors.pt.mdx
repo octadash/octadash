@@ -73,6 +73,14 @@ Envios só com release (ferramentas antigas) são achados pela release, pelo
 - **Sem armazenamento de arquivos.** Sem `STORAGE_*` o envio é recusado com uma
   mensagem; o compose sempre configura o armazenamento embutido.
 
+## Clientes [#customers]
+
+Para saber qual cliente um erro atingiu, marque o erro com o id do cliente, o
+mesmo que os seus eventos mandam como `$customer`: a tag `customer` (ou
+`octadash.customer`) com `Sentry.setTag`, ou `$customer` (ou `$groups`) em uma
+exceção do PostHog. A página do cliente em [Clientes](/pt/use/customers) passa
+a listar os erros que o atingiram.
+
 ## Observações
 
 - **DSN.** O endereço para onde um SDK do Sentry envia. Ele leva a chave da

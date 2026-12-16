@@ -18,6 +18,7 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import { type CostsState, costsHref, daysBetween } from '@/lib/costs'
+import { customerHref } from '@/lib/customers'
 import { digitsOf, formatMoney, pointsBetween } from '@/lib/money'
 import { dayIn, percentChange } from '@/lib/period'
 import { cn } from '@/lib/utils'
@@ -886,7 +887,12 @@ export async function CostsView({
                     )}
                     <TableCell>
                       <span className="flex flex-col">
-                        <span className="font-medium">{row.name ?? row.id}</span>
+                        <Link
+                          href={customerHref(row.product.slug, row.id)}
+                          className="font-medium hover:underline"
+                        >
+                          {row.name ?? row.id}
+                        </Link>
                         {row.name && (
                           <span className="text-xs text-muted-foreground">{row.id}</span>
                         )}

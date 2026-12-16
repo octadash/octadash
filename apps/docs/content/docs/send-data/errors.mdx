@@ -72,6 +72,14 @@ release (older tools) are matched by release, `dist` and the file's address.
 - **No file storage.** Without `STORAGE_*` the upload is refused with a message;
   the compose always sets the bundled storage.
 
+## Customers [#customers]
+
+To see which customer an error hit, tag it with the customer's id, the same one
+your events send as `$customer`: the tag `customer` (or `octadash.customer`)
+with `Sentry.setTag`, or `$customer` (or `$groups`) on a PostHog exception. The
+customer's page in [Customers](/use/customers) then lists the errors that hit
+it.
+
 ## Notes
 
 - **DSN.** The address a Sentry SDK sends to. It holds the source's key, so each

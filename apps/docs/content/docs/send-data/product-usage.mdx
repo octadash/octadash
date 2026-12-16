@@ -146,6 +146,15 @@ Octadash counts every minute, from when the alert was turned on or last
 changed, and leaves bots out. The emergency closes on its own when the window
 falls back within the limit. Windows go from 5 minutes to a day.
 
+## Customers [#customers]
+
+When the app sells to companies, name the customer on its events: `$customer`
+with the customer's id (the payment gateway's, `cus_…`, to see what it paid)
+and, if you like, `$customer_name`. PostHog's `$groups` works too. Each customer
+gets its page in **Product usage** > **Customers**, with its events, errors,
+revenue, cost and margin, and the ones gone quiet. See
+[Customers](/use/customers).
+
 ## How long events are kept
 
 13 months by default; 3, 6 or 25 months in **Product settings** > **Data kept**

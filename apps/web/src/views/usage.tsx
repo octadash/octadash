@@ -207,9 +207,14 @@ export async function UsageView({
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {product && (
-            <Button asChild variant="outline" size="sm">
-              <Link href={`/p/${product.slug}/usage/setup`}>{t('setUp')}</Link>
-            </Button>
+            <>
+              <Button asChild variant="outline" size="sm">
+                <Link href={`/p/${product.slug}/usage/setup`}>{t('setUp')}</Link>
+              </Button>
+              <Button asChild variant="outline" size="sm">
+                <Link href={`/p/${product.slug}/usage/customers`}>{t('customers')}</Link>
+              </Button>
+            </>
           )}
           <PeriodNav
             choice={state.period}

@@ -2831,7 +2831,8 @@
       "none": "Nenhuma ação diz de onde veio ainda. Envie client (web, ios, android, api...) em cada evento para separar o Uso por ele.",
       "docs": "Como enviar client",
       "inferred": "{count} descobertos"
-    }
+    },
+    "customers": "Clientes"
   },
   "usageEvent": {
     "back": "Uso do produto",
@@ -6883,5 +6884,55 @@
         "signup_disabled": "Este provedor de identidade não pode criar contas novas."
       }
     }
+  },
+  "customers": {
+    "back": "Uso do produto",
+    "backToList": "Clientes",
+    "title": "Clientes",
+    "infoLabel": "Sobre clientes",
+    "info": "Cada cliente (uma conta, uma empresa, um workspace) que o seu app nomeia com $customer nos eventos, ou com grupos do PostHog. Mande o id do cliente no gateway (Stripe cus_…, Asaas cus_…) para ver também receita, custo e margem, os mesmos números de Custos. Um cliente visto nos últimos {window} dias e quieto nos últimos {days} fica inativo.",
+    "intro": "Os clientes que o {product} nomeia: o que cada um fez, o que quebrou para ele e quanto pagou e custou, em {currency}.",
+    "show": "Quais clientes",
+    "all": "Todos ({count})",
+    "inactiveTab": "Inativos ({count})",
+    "incomplete": "Alguns números não puderam ser lidos. Podem estar menores; tente de novo daqui a pouco.",
+    "emptyTitle": "Nenhum cliente nomeado ainda",
+    "emptyBody": "Acrescente $customer (o id do cliente, de preferência o do gateway) e $customer_name aos eventos que o seu app manda, ou continue usando grupos do PostHog: cada cliente ganha a sua página com eventos, erros, receita, custo e margem.",
+    "emptyDocs": "Como nomear clientes",
+    "noInactive": "Nenhum cliente inativo: todo cliente visto nos últimos {days} dias continua ativo.",
+    "listTitle": "Clientes, os mais ativos primeiro",
+    "inactiveTitle": "Clientes inativos",
+    "account": "Cliente",
+    "events": "Eventos",
+    "people": "Pessoas",
+    "errors": "Erros",
+    "lastSeen": "Visto por último",
+    "revenue": "Receita",
+    "cost": "Custo",
+    "margin": "Margem",
+    "inactive": "Inativo",
+    "loss": "Custa mais do que paga",
+    "idLine": "{id} · {product}",
+    "lastSeenLine": "visto por último {when}",
+    "neverSeen": "sem eventos nos últimos {window} dias",
+    "inactiveNote": "Este cliente não manda nada há {days} dias ou mais. Pode ser hora de procurar por ele.",
+    "quietPeriod": "Nada deste cliente neste período. Escolha um período maior acima.",
+    "byDay": "Eventos e erros por dia",
+    "asChart": "Mostrar como gráfico",
+    "asTable": "Mostrar como tabela",
+    "day": "Dia",
+    "eventsTitle": "Eventos",
+    "noEvents": "Nenhum evento deste cliente neste período.",
+    "event": "Evento",
+    "count": "Quantidade",
+    "last": "Último",
+    "issuesTitle": "Erros que atingiram este cliente",
+    "issuesInfoLabel": "Sobre erros por cliente",
+    "issuesInfo": "Erros marcados com o cliente: a tag customer (ou octadash.customer) no SDK do Sentry, ou $customer e $groups em uma exceção do PostHog.",
+    "noIssues": "Nenhum erro deste cliente neste período.",
+    "issue": "Erro",
+    "unknownIssue": "Erro",
+    "noRevenue": "Nenhum pagamento com este id. Mande o id do cliente no gateway.",
+    "noCost": "Nenhum custo informado para este cliente."
   }
 }

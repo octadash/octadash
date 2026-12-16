@@ -1789,3 +1789,31 @@ Better Auth's SSO plugin (`@better-auth/sso`) signs people in.
   has Postgres.
 - **Next:** SAML (the plugin has it) and SCIM provisioning; an option to make
   SSO the only way in for the organization's domains.
+
+## Customers (B2B accounts) (2026-12-16)
+
+Block C item 2. A customer is what the glossary already called one: who pays a
+product, named by the app with `$customer`.
+
+- **One key everywhere.** Events, errors, `$cost` and AI calls all name the
+  customer with the same id, ideally the gateway's, so revenue, cost and margin
+  come from Costs unchanged (`loadCosts` takes the customer ids and returns
+  their rows, revenue included even with no reported cost). The panel and the
+  MCP show the same numbers.
+- **PostHog groups are read, not stored apart.** The ingest copies the account
+  from `$groups` into `$customer` when the app sent no `$customer` (group types
+  customer, account, company, organization, workspace, team, tenant, in that
+  order, or the only group); a PostHog exception gets the tag `customer`.
+  `$groupidentify` stays in `received` and gives the display name. No group
+  table: one account per event is what billing needs; several group types per
+  product can come later without changing what is stored.
+- **Errors by tag.** `customer` or `octadash.customer` in the Sentry tags; no
+  new column.
+- **Read at query time.** `JSONExtractString(properties, '$customer')` over the
+  product's events in the period; a materialized column and skip index when a
+  product's volume asks for it, without changing the screens.
+- **Inactive**: seen in the last 90 days, quiet for the last 14. Fixed numbers
+  for now; per-product settings and an alert come with activation (block C
+  item 3).
+- **People of a customer** show as a count (the ids are hashes). With person
+  profiles on, the list of people comes from that work.
