@@ -721,10 +721,9 @@ interface IncidentData {
   days?: number
   /**
    * Log volume: why (`volume` or `errors`), the error lines, their share and
-   * the usual share (percent), and the patterns behind it.
+   * the usual share (percent; `share` below), and the patterns behind it.
    */
   errors?: number
-  share?: number
   normalShare?: number
   patterns?: { id: string; count: number; example: string }[]
   /** Error spike: events in the window, the normal and the top issues. */
