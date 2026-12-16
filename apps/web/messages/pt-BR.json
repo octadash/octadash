@@ -1663,7 +1663,8 @@
       "thisServer": "este servidor",
       "downFrom": "{count, plural, =1 {Fora do ar só de {places}} other {Fora do ar de {places}}} ({count} de {checked} locais)"
     },
-    "slaLink": "Relatório mensal"
+    "slaLink": "Relatório mensal",
+    "deploysLink": "Deploys"
   },
   "emergency": {
     "trail": "Caminho",
@@ -9068,5 +9069,47 @@
     "unknownIssue": "Erro",
     "noRevenue": "Nenhum pagamento com este id. Mande o id do cliente no gateway.",
     "noCost": "Nenhum custo informado para este cliente."
+  },
+  "deployHealth": {
+    "title": "Deploys",
+    "intro": "Como cada produto publica: deploys em produção do GitHub, Vercel, Coolify, sentry-cli e do seu CI, quantos falharam, quanto tempo até um deploy funcionar de novo, rollbacks e deploys seguidos de emergência.",
+    "period": "Período",
+    "days": "{count} dias",
+    "back": "Voltar para Disponibilidade",
+    "unrecovered": "{count, plural, one {# ainda sem correção} other {# ainda sem correção}}",
+    "recoveryInfoLabel": "Sobre o tempo até corrigir",
+    "recoveryInfo": "De um deploy que falhou até o próximo deploy do mesmo repositório ou app que terminou. É o valor do meio no período, para uma correção demorada não esconder o tempo normal.",
+    "rollbackInfoLabel": "Sobre rollbacks",
+    "rollbackInfo": "Um deploy que o Coolify marcou como rollback, ou um que colocou no ar de novo um commit ou versão de um deploy anterior (o mesmo duas vezes seguidas é um novo deploy, não rollback).",
+    "emergencyInfoLabel": "Sobre emergência depois do deploy",
+    "emergencyInfo": "Deploys terminados seguidos de uma emergência do mesmo produto em até 2 horas. Quando dois deploys vêm antes dela, conta o mais recente. O deploy pode ter causado; isso não prova que causou.",
+    "columns": {
+      "name": "Produto",
+      "deploys": "Deploys",
+      "perWeek": "Por semana",
+      "failed": "Falharam",
+      "recovery": "Até corrigir",
+      "rollbacks": "Rollbacks",
+      "emergency": "Emergência",
+      "last": "Último"
+    },
+    "duration": {
+      "minutes": "{count} min",
+      "hours": "{hours} h {minutes} min",
+      "days": "{count, plural, one {# dia} other {# dias}}",
+      "wholeHours": "{count} h"
+    },
+    "emergencies": {
+      "title": "Deploys seguidos de emergência",
+      "body": "A emergência pode ter vindo do deploy. Abra para ver as mudanças, os erros antes e depois e o que mais aconteceu.",
+      "item": "{product}: {name} entrou no ar em {at}, emergência {after} depois",
+      "open": "Abrir emergência"
+    },
+    "empty": {
+      "title": "Nenhum deploy em produção neste período",
+      "body": "Conecte o GitHub ou a Vercel, leia o Coolify ou registre deploys pelo seu CI, e cada deploy em produção aparece aqui com falhas e rollbacks. Previews e staging ficam de fora.",
+      "action": "Conectar deploys"
+    },
+    "footnote": "Só deploys em produção: previews, staging, dev e test ficam de fora, e também deploys ainda rodando. Horários em {zone}."
   }
 }
