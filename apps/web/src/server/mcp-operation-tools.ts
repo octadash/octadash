@@ -86,6 +86,7 @@ import { z } from 'zod'
 import { ALERT_WINDOWS, eventAlertInputOf } from '@/lib/event-alerts'
 import { metricAlertInputOf } from '@/lib/metric-alerts'
 import { parseSteps } from '@/lib/usage'
+import { buttonsAddress, hasButtons } from './chat-actions'
 import { authorOf, mentionIdsOf, noteOnEmergency } from './comments'
 import { services } from './context'
 import { loadLifecycle } from './lifecycle'
@@ -183,17 +184,30 @@ export const OPERATION_TOOLS: Tool[] = [
     needs: [['alerts', 'read']],
     title: 'Alert channels',
     description:
-      'The channels alerts and the daily summary can go to (e-mail, Telegram, Slack, webhook...): name, kind and whether it is on. Never their secrets.',
+      'The channels alerts and the daily summary can go to (e-mail, Telegram, Slack, Discord, ntfy, webhook): name, kind, whether it is on, and whether its messages carry the "I\'m on it" and "Resolved" buttons. For Slack and Discord with buttons, buttons_address is what to paste in the chat app (Slack: Interactivity Request URL; Discord: Interactions Endpoint URL). Never their secrets.',
     input: z.object({}),
     async run(_input, { orgId }) {
-      const all = await listChannels(services().db, orgId)
+      const { db, env } = services()
+      const all = await listChannels(db, orgId)
       return {
-        channels: all.map((c) => ({
-          id: c.id,
-          name: c.name,
-          kind: c.integration,
-          enabled: c.enabled,
-        })),
+        channels: all.map((c) => {
+          const config = (c.config as Record<string, unknown>) ?? {}
+          const buttons = hasButtons(
+            c.integration,
+            config,
+            Object.keys((c.secrets as object) ?? {}),
+          )
+          return {
+            id: c.id,
+            name: c.name,
+            kind: c.integration,
+            enabled: c.enabled,
+            buttons,
+            ...(buttons && c.integration !== 'telegram'
+              ? { buttons_address: buttonsAddress(env.OCTADASH_URL, c.integration, c.id) }
+              : {}),
+          }
+        }),
       }
     },
   },

@@ -34,7 +34,7 @@ export type TimelineEntry =
       event: 'open' | 'resolve'
       channels: { name: string; ok: boolean; error: string | null }[]
     }
-  | { kind: 'took'; at: Date; name: string; first: boolean }
+  | { kind: 'took'; at: Date; name: string; first: boolean; via?: string }
   | { kind: 'note'; at: Date; name: string; body: string; mentioned: string[] }
   | { kind: 'closed'; at: Date; name: string; body: string }
   | { kind: 'resolved'; at: Date }
@@ -224,7 +224,7 @@ export async function loadEmergency(
   for (const e of events) {
     const name = e.user_name ?? '?'
     if (e.kind === 'took') {
-      timeline.push({ kind: 'took', at: e.at, name, first: firstTake })
+      timeline.push({ kind: 'took', at: e.at, name, first: firstTake, via: e.body ?? undefined })
       firstTake = false
     } else if (e.kind === 'note') {
       timeline.push({

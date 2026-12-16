@@ -1,4 +1,4 @@
-import { decryptSecret, type Logger } from '@octadash/core'
+import { decryptSecret, type Logger, uuidv7 } from '@octadash/core'
 import {
   type ActiveMonitor,
   assignMonitoredSubdomains,
@@ -285,6 +285,14 @@ export function planDeliveries(incidents: PendingIncident[], channels: ChannelRo
   return [...byKey.values()]
 }
 
+/** Whether a message can carry "I'm on it" and "Resolved": emergencies that opened, not notices. */
+export function actionable(event: AlertEvent, incidents: PendingIncident[]) {
+  return (
+    event === 'open' &&
+    incidents.some((incident) => !NOTICE_KINDS.includes(incident.kind as IncidentKind))
+  )
+}
+
 /** The channel's settings with its secrets decrypted, ready for the integration. */
 export function channelConfig(channel: ChannelRow, secret: string): Record<string, unknown> {
   const config = { ...((channel.config as Record<string, unknown>) ?? {}) }
@@ -529,6 +537,7 @@ export function createAlerts(deps: AlertsDeps) {
 
   async function send(db: Db, { channel, event, incidents }: Delivery, at: Date) {
     const integration = notifiers.get(channel.integration)
+    const id = uuidv7(at.getTime())
     let error: string | null = null
     try {
       if (!integration) throw new Error(`unknown integration ${channel.integration}`)
@@ -538,6 +547,9 @@ export function createAlerts(deps: AlertsDeps) {
         locale: alertLocale(channel.locale),
         panelUrl: deps.panelUrl,
       })
+      // An emergency that opened can be taken or closed from the message:
+      // its buttons name this message, which records the emergencies it is about.
+      if (message.buttons && actionable(event, incidents)) message.buttons.ref = id
       await integration.send(message, config, {
         fetch: fetchFn,
         signal: AbortSignal.timeout(SEND_TIMEOUT_MS),
@@ -547,6 +559,7 @@ export function createAlerts(deps: AlertsDeps) {
       deps.log.warn({ channel: channel.id, error }, 'alert not delivered')
     }
     await recordNotification(db, {
+      id,
       orgId: channel.org_id,
       channelId: channel.id,
       incidentIds: incidents.map((incident) => incident.id),

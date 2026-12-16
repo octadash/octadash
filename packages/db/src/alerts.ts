@@ -603,6 +603,8 @@ export async function closeNotices(trx: Db, ids: string[], at: Date) {
 export async function recordNotification(
   db: Db,
   input: {
+    /** Set when the message was sent with it, so its buttons can name it. */
+    id?: string
     orgId: string
     /** Null for a personal e-mail, sent through the organization's e-mail channel. */
     channelId: string | null
@@ -617,7 +619,7 @@ export async function recordNotification(
   await db
     .insertInto('notification')
     .values({
-      id: uuidv7(),
+      id: input.id ?? uuidv7(),
       org_id: input.orgId,
       user_id: input.userId ?? null,
       channel_id: input.channelId,

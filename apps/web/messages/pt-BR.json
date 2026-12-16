@@ -640,7 +640,13 @@
       "newCodesTitle": "Novos códigos reserva",
       "newCodesText": "Os códigos que você tem agora deixam de funcionar e dez novos são criados.",
       "copy": "Copiar",
-      "copied": "Copiado"
+      "copied": "Copiado",
+      "chatsTitle": "Contas de chat",
+      "chatsInfoLabel": "Sobre contas de chat",
+      "chatsInfo": "As pessoas do Slack, Discord e Telegram ligadas a você. Quando uma delas aperta “Estou cuidando” ou “Resolvido” em uma emergência, o Octadash faz como você. A ligação é feita na primeira vez que você aperta um botão lá. Desligue a que não usa mais.",
+      "chatsEmpty": "Nenhuma ainda. Aperte “Estou cuidando” em uma emergência no Slack, Discord ou Telegram para ligar uma.",
+      "unlink": "Desligar",
+      "unlinkLabel": "Desligar {chat} {name}"
     },
     "organizationsPage": {
       "title": "Organizações",
@@ -800,7 +806,9 @@
         "threadId": "ID do tópico",
         "threadIdHint": "Só para grupos com tópicos. Deixe em branco nos outros.",
         "botTokenInfoTitle": "De onde vem o token",
-        "botTokenInfo": "No Telegram, abra o @BotFather, mande /newbot, escolha um nome e copie o token da resposta. Depois adicione o bot ao grupo que deve receber os alertas e mande uma mensagem lá."
+        "botTokenInfo": "No Telegram, abra o @BotFather, mande /newbot, escolha um nome e copie o token da resposta. Depois adicione o bot ao grupo que deve receber os alertas e mande uma mensagem lá.",
+        "buttons": "Botões “Estou cuidando” e “Resolvido”",
+        "buttonsHint": "O Octadash passa a receber as mensagens deste bot, então use um bot criado só para o Octadash. Cada pessoa liga o Telegram dela à conta dela na primeira vez que aperta um botão."
       },
       "webhook": {
         "url": "URL",
@@ -809,13 +817,54 @@
         "secretHint": "Opcional, pelo menos 16 caracteres. Assina o corpo com HMAC SHA-256 no cabeçalho X-Octadash-Signature.",
         "secretInfoTitle": "Por que assinar?",
         "secretInfo": "Com um segredo, cada mensagem leva um HMAC SHA-256 do corpo no cabeçalho X-Octadash-Signature. O seu serviço calcula de novo com o mesmo segredo e descarta o que não bater, então ninguém consegue mandar alertas falsos para a sua URL."
+      },
+      "slack": {
+        "webhookUrl": "URL do incoming webhook",
+        "webhookUrlPlaceholder": "https://hooks.slack.com/services/…",
+        "webhookUrlHint": "No seu app do Slack › Incoming Webhooks › Add New Webhook.",
+        "webhookUrlInfoTitle": "Seu próprio app do Slack",
+        "webhookUrlInfo": "Crie um app em api.slack.com/apps (From scratch), ligue Incoming Webhooks, aperte “Add New Webhook to Workspace” e escolha o canal. A URL que ele dá só publica nesse canal. Ela fica guardada criptografada.",
+        "signingSecret": "Signing secret",
+        "signingSecretHint": "Opcional. Com ele, as mensagens trazem “Estou cuidando” e “Resolvido”.",
+        "signingSecretInfoTitle": "Botões no Slack",
+        "signingSecretInfo": "Copie em seu app do Slack › Basic Information › Signing Secret. Depois de salvar, ligue Interactivity & Shortcuts no app e cole o endereço que esta página mostra. O Octadash confere cada clique com esse segredo, então ninguém aperta no seu lugar."
+      },
+      "discord": {
+        "webhookUrl": "URL do webhook do canal",
+        "webhookUrlPlaceholder": "https://discord.com/api/webhooks/…",
+        "webhookUrlHint": "O jeito mais rápido: canal › Editar canal › Integrações › Webhooks. Sem botões.",
+        "botToken": "Token do bot",
+        "botTokenHint": "Ou o seu próprio bot, que acrescenta os botões. No seu app › Bot › Reset Token.",
+        "botTokenInfoTitle": "Seu próprio bot do Discord",
+        "botTokenInfo": "Crie um app em discord.com/developers/applications, abra Bot e copie o token. Convide o bot para o seu servidor com a permissão “Enviar mensagens” (OAuth2 › URL Generator, escopo bot). Ele fica guardado criptografado.",
+        "channelId": "ID do canal",
+        "channelIdPlaceholder": "123456789012345678",
+        "channelIdHint": "Com o bot: ligue o Modo desenvolvedor, clique com o botão direito no canal › Copiar ID do canal.",
+        "publicKey": "Chave pública",
+        "publicKeyHint": "Com o bot, para os botões. No seu app › General Information.",
+        "publicKeyInfoTitle": "Botões no Discord",
+        "publicKeyInfo": "Depois de salvar, cole o endereço que esta página mostra em seu app › General Information › Interactions Endpoint URL. O Discord confere na hora. O Octadash confere cada clique com essa chave, então ninguém aperta no seu lugar."
+      },
+      "ntfy": {
+        "server": "Servidor",
+        "serverHint": "ntfy.sh, ou o seu próprio servidor ntfy.",
+        "topic": "Tópico",
+        "topicPlaceholder": "octadash-alertas-7f3k2",
+        "topicHint": "Assine o tópico no app ntfy do seu celular.",
+        "topicInfoTitle": "Escolha um tópico que ninguém adivinhe",
+        "topicInfo": "No ntfy.sh qualquer pessoa que saiba o nome do tópico consegue ler. Use um nome longo e aleatório, ou um tópico protegido com token de acesso. Emergências chegam com a prioridade mais alta, que toca mesmo no modo Não perturbe na maioria dos celulares.",
+        "token": "Token de acesso",
+        "tokenHint": "Opcional. Para um tópico protegido ou o seu próprio servidor."
       }
     },
     "kinds": {
       "email": "E-mail",
       "telegram": "Telegram",
       "webhook": "Webhook",
-      "whatsapp": "WhatsApp"
+      "whatsapp": "WhatsApp",
+      "slack": "Slack",
+      "discord": "Discord",
+      "ntfy": "ntfy"
     },
     "later": "Em breve",
     "sendThrough": "Enviar por",
@@ -831,7 +880,11 @@
       "smtp": "{to} · enviado por SMTP ({host})",
       "resend": "{to} · enviado pelo Resend",
       "telegram": "Chat {chat}",
-      "telegramTopic": "Chat {chat}, tópico {topic}"
+      "telegramTopic": "Chat {chat}, tópico {topic}",
+      "slack": "Canal do Slack do incoming webhook",
+      "discord": "Canal do Discord {channel}",
+      "discordWebhook": "Webhook de canal do Discord",
+      "ntfy": "Tópico {topic} em {server}"
     },
     "signed": "assinado",
     "neverSent": "Nada enviado ainda. Envie um teste para conferir.",
@@ -850,14 +903,28 @@
       "noToken": "Preencha o token do bot primeiro.",
       "badToken": "Isso não parece um token de bot.",
       "none": "Nenhum chat escreveu para este bot nas últimas 24 horas. Mande uma mensagem para ele (em grupo, mencione o bot) e tente de novo.",
-      "failed": "O Telegram não respondeu: {reason}"
+      "failed": "O Telegram não respondeu: {reason}",
+      "webhookOn": "Os botões estão ligados, então o Telegram não guarda mensagens para o “Encontrar para mim”. Cole o ID do chat, ou desligue os botões, salve, encontre e ligue de novo."
     },
     "namePlaceholders": {
       "email": "E-mail da equipe",
       "telegram": "Telegram do plantão",
-      "webhook": "Automação"
+      "webhook": "Automação",
+      "slack": "Slack do time",
+      "discord": "Discord #alertas",
+      "ntfy": "Meu celular"
     },
-    "sendsInvites": "Também envia convites"
+    "sendsInvites": "Também envia convites",
+    "buttons": {
+      "on": "Botões ligados",
+      "address": "Endereço para os botões",
+      "slackHint": "Cole em seu app do Slack › Interactivity & Shortcuts › Request URL.",
+      "discordHint": "Cole em seu app do Discord › General Information › Interactions Endpoint URL.",
+      "copy": "Copiar",
+      "copied": "Copiado",
+      "telegramFailed": "O Telegram não aceitou o endereço dos botões: {reason}",
+      "httpsOnly": "Os botões precisam do painel em um endereço https público; este é {url}."
+    }
   },
   "alerts": {
     "title": "Regras de alerta",
@@ -1568,7 +1635,8 @@
       "onCallIn": "{name} (de plantão em {schedule})",
       "noEmailChannel": "sem canal de e-mail para avisar pessoas",
       "escalated": "Ninguém assumiu depois de {rounds, plural, one {uma rodada} other {# rodadas}} de {policy}. As chamadas pararam; a emergência continua aberta.",
-      "mentioned": "Avisados: {names}"
+      "mentioned": "Avisados: {names}",
+      "via": "pelo {chat}"
     },
     "notePlaceholder": "Escreva uma nota para o time…",
     "addNote": "Adicionar nota",
@@ -7153,6 +7221,41 @@
         "signup_disabled": "Este provedor de identidade não pode criar contas novas."
       }
     }
+  },
+  "chatButtons": {
+    "take": "Estou cuidando",
+    "resolve": "Resolvido",
+    "open": "Abrir no Octadash",
+    "took": "✋ {name} está cuidando",
+    "resolved": "✅ {name} marcou como resolvido",
+    "closeNote": "Resolvido pelo {chat}",
+    "alreadyOver": "Esta emergência já terminou.",
+    "unknown": "O Octadash não reconhece mais esta mensagem.",
+    "linkFirst": "Ligue o seu {chat} à sua conta do Octadash uma vez e os botões passam a funcionar para você. Só você vê esta mensagem.",
+    "linkPrivate": "Abra o link para ligar este Telegram à sua conta do Octadash. Depois aperte o botão no grupo de novo.",
+    "linkLabel": "Ligar minha conta",
+    "notAllowed": "Seu papel no Octadash é só leitura. Peça a um administrador.",
+    "notYours": "Essas emergências são de produtos que você não vê no Octadash."
+  },
+  "chatLink": {
+    "pageTitle": "Ligar sua conta do chat",
+    "problemTitle": "Este link não funciona mais",
+    "expired": "Links que vêm do chat valem por 30 minutos. Aperte o botão no chat de novo para receber outro.",
+    "notMember": "Você não é membro da organização deste chat. Entre com a conta que é.",
+    "signIn": "Entre primeiro.",
+    "title": "Ligar sua conta do {chat}",
+    "intro": "A pessoa “{name}” do {chat} passa a ser você em {org}: o “Estou cuidando” e o “Resolvido” dela são seus, como se fossem apertados no painel.",
+    "signedInAs": "Conectado como {email}.",
+    "thenTake": "Depois o Octadash faz o que você apertou: você assume a emergência.",
+    "thenResolve": "Depois o Octadash faz o que você apertou: a emergência é encerrada como resolvida.",
+    "onlyIfYou": "Só confirme se “{name}” no {chat} é você.",
+    "confirm": "Ligar minha conta",
+    "linked": "Ligado. Volte ao {chat}: os botões agora funcionam para você. Pode fechar esta página.",
+    "linkedReadOnly": "Ligado. Seu papel é só leitura, então nada foi feito. Pode fechar esta página.",
+    "linkedOver": "Ligado. A emergência já tinha terminado. Pode fechar esta página.",
+    "linkedTook": "Ligado, e você assumiu {count, plural, one {a emergência} other {as # emergências}}. Pode fechar esta página.",
+    "linkedClosed": "Ligado, e {count, plural, one {a emergência foi encerrada} other {as # emergências foram encerradas}}. Pode fechar esta página.",
+    "linkedNotYours": "Ligado. A emergência é de um produto que você não vê, então nada foi feito. Pode fechar esta página."
   },
   "people": {
     "title": "Pessoas",

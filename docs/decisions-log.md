@@ -1957,3 +1957,41 @@ the organization and reset a member's.
   their organizations, so the owner of one can't weaken another's.
 - **Not done**: requiring it per role, a grace period before the gate, and an
   email to the person when their two-step sign-in is reset.
+
+## Chat buttons and new channels (2026-12-16)
+
+Block B item: Slack, Discord and ntfy channels, and "I'm on it" and "Resolved"
+in Slack, Discord and Telegram messages.
+
+- **A press is the panel's action, by a member.** Anyone in a Slack channel or
+  Telegram group could press, so a chat person must be linked to a member
+  first (`chat_link`, per organization). The first press answers only to that
+  person with a signed link (30 minutes); they sign in, confirm, and the press
+  is done. Read-only members can link but not press; someone who left stops
+  counting at once. Seen in PagerDuty and incident.io; Better Stack does the
+  same with an account connection.
+- **Buttons name the message, not the emergency.** One message can be about
+  ten emergencies, and Telegram allows 64 bytes per button. Each `notification`
+  row now gets its id before sending, and the buttons carry it; a press acts
+  on the open emergencies of that message, and only through the channel that
+  sent it.
+- **One address per channel** (`/api/chat/<chat>/<channel id>`): the channel's
+  own signing secret (Slack), public key (Discord) or a secret derived from
+  `OCTADASH_SECRET` (Telegram's `secret_token`) proves each call. Nothing new
+  is stored.
+- **Slack through an incoming webhook**, not a bot token: it is the simplest
+  app to make, and Slack sends presses on those messages to the app's Request
+  URL; the message is updated through the press's `response_url`.
+- **Discord through a bot for buttons**: a plain channel webhook cannot carry
+  buttons that call back, so it stays as the no-buttons option.
+- **Telegram buttons are a switch, off for existing channels**: Octadash must
+  take the bot's updates (a webhook), which stops "Find it for me" and any
+  other use of that bot. The form says to use a bot made only for Octadash.
+- **"Resolved" closes by hand** with the note "Resolved in Slack", the same
+  as "Close anyway" in the panel; every channel then gets the resolved
+  message.
+- **ntfy** has no buttons that call back with a person, so it gets a link to
+  the panel and priority 5 for emergencies.
+- **Not now:** updating chat messages when someone takes an emergency in the
+  panel, and Microsoft Teams. Linking chat accounts has no MCP tool: like
+  passkeys, it is the person's own sign-in.

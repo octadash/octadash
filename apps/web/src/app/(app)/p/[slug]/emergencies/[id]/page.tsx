@@ -899,6 +899,7 @@ export default async function EmergencyPage({
               {entry.first
                 ? t('entry.took', { name: entry.name })
                 : t('entry.tookOver', { name: entry.name })}
+              {entry.via && ` · ${t('entry.via', { chat: entry.via })}`}
             </span>
             {entry.first && (
               <span className="text-xs text-muted-foreground">{t('entry.tookHint')}</span>
