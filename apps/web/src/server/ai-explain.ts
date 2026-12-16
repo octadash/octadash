@@ -13,7 +13,10 @@ import {
   listExplanations,
   listProductDeploys,
   logProblems,
+  metricShifts,
+  providerOutages,
   saveAiSetting,
+  shiftBuckets,
   startExplanation,
   toClickHouseTime,
   traceEndpoints,
@@ -104,6 +107,8 @@ export const timelineText = (entry: TimelineEntry): string => {
       return `Escalation step ${entry.step} told ${entry.to.length} person(s) or channel(s)`
     case 'escalated':
       return `Nobody took it after ${entry.rounds} round(s) of the escalation policy`
+    case 'action':
+      return `A person ran the action "${entry.action}": ${entry.ok ? 'it answered' : 'it failed'}${entry.status ? ` with HTTP ${entry.status}` : ''}`
   }
 }
 
@@ -130,7 +135,7 @@ export async function gatherEvidence(
       return fallback
     })
 
-  const [deploys, rates, logs, endpoints] = await Promise.all([
+  const [deploys, rates, logs, endpoints, outages, shifts] = await Promise.all([
     safe(
       'deploys',
       () =>
@@ -169,6 +174,19 @@ export async function gatherEvidence(
       'requests',
       () =>
         traceEndpoints(clickhouse, { orgId, projectIds, from, to, hideHealthChecks: true }, 100),
+      [],
+    ),
+    safe('providers', () => providerOutages(db, orgId, projectIds, from, to), []),
+    safe(
+      'metrics',
+      () =>
+        metricShifts(clickhouse, {
+          orgId,
+          projectId: incident.project_id,
+          from,
+          at: started,
+          to,
+        }),
       [],
     ),
   ])
@@ -235,6 +253,23 @@ export async function gatherEvidence(
       title: cutText(s.name, 200),
       startedAt: s.startedAt.toISOString(),
     })),
+    providers: outages
+      .filter((o) => o.monitorId !== incident.monitor_id)
+      .map((o) => ({
+        name: o.name,
+        startedAt: o.startedAt.toISOString(),
+        endedAt: o.endedAt?.toISOString() ?? null,
+      })),
+    ...(shifts.length > 0
+      ? {
+          metrics: shifts,
+          metricWindow: {
+            from: from.toISOString(),
+            minutesPerPoint: Math.round(shiftBuckets({ from, at: started, to }).step / 6) / 10,
+            emergencyAt: shiftBuckets({ from, at: started, to }).atBucket,
+          },
+        }
+      : {}),
     previous: emergency.previous
       ? {
           startedAt: emergency.previous.startedAt.toISOString(),

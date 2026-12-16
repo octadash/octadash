@@ -52,6 +52,11 @@ sinal **Visualizações caíram**: as pessoas vieram e não foram contadas.
 - `data-consent`: espera o seu banner de consentimento (abaixo).
 - `data-vitals="off"`: não mede a velocidade da página.
 - `data-console="off"`: não manda `console.error` e `console.warn` para Logs.
+- `data-clicks="off"`: não captura cliques, mesmo onde o produto ligou
+  [Cliques](/pt/send-data/product-usage#clicks).
+- `data-surveys="off"`: não mostra nenhuma
+  [pesquisa](/pt/send-data/product-usage#surveys);
+  `data-feedback-button="off"` esconde só o botão de feedback.
 
 ## Consentimento
 
@@ -107,6 +112,21 @@ tempo na página; páginas de entrada (onde a visita começou) e de saída (onde
 terminou) com a taxa de rejeição. Qualquer linha filtra a página toda, e
 **Detalhes** lista todos os valores com download em CSV. Pelo MCP: `traffic`.
 
+## Metas
+
+Uma meta é uma página ou um evento que você quer que os visitantes alcancem: a
+página que agradece a compra (`/obrigado`), qualquer passo que termina um
+checkout (`/checkout/*/pronto`, onde `*` vale qualquer parte) ou um evento que
+o script ou o app envia (`signed_up`). **Metas**, na página de Tráfego de um
+produto, lista cada uma com os visitantes que chegaram lá no período e a parte
+dos visitantes do produto que isso representa.
+
+Escolha uma meta para ficar só com as visitas que a alcançaram: todos os
+números e listas da página acompanham, então Canais e Origens passam a dizer
+de onde vieram os visitantes que converteram, e as páginas de entrada onde
+começaram. Donos, admins e membros adicionam, mudam e apagam metas (**Nova
+meta**, o lápis); leitores veem. Um produto guarda até 20. Pelo MCP: `goals`,
+`save_goal`, `delete_goal` e `goal` no `traffic`.
 ## Velocidade [#speed]
 
 O card **Velocidade** mostra as Core Web Vitals do Google como o navegador de
@@ -135,6 +155,29 @@ clique em **Celular** em Dispositivos para ver a velocidade nos celulares.
 - O posthog-js manda `$web_vitals` com os mesmos nomes, então as medidas dele
   contam também.
 - Pelo MCP: `web_vitals`.
+
+## Importar histórico
+
+Vindo do Plausible? Traga os números que ele contou antes do Octadash. No
+Plausible, abra as configurações do site, depois **Imports & Exports** >
+**Export data**; ele manda um zip por e-mail. No Octadash, abra **Configurar
+Tráfego** do produto, depois **Importar histórico**, e envie o zip como veio
+(ou os arquivos CSV que estão dentro dele; `imported_visitors` é obrigatório).
+
+Visitantes, visualizações, rejeições, páginas, páginas de entrada e de saída,
+origens e campanhas, países, dispositivos, navegadores e sistemas passam a
+somar no Tráfego, por dia, nos dias antes da primeira visualização do produto
+no Octadash. Os dias que as duas ferramentas contaram ficam de fora, e os dias
+que outra importação já trouxe são recusados, então nada conta duas vezes. Os
+visitantes de cada dia são somados entre os dias, porque a exportação traz
+esse número por dia. O histórico conta enquanto não houver filtro que não seja
+de produto (a exportação não tem visitas para filtrar por origem, página ou
+meta); uma linha abaixo do gráfico diz quando ele entra ou fica de fora. Tempo
+na página e metas são só do Octadash. Cada linha dos arquivos fica guardada
+como veio, com regiões, cidades e versões, até a importação ser apagada
+(**Apagar** nela). Qualquer pessoa que não seja leitor importa e apaga. Pelo
+MCP: `traffic_imports`, `import_traffic` (o texto CSV de cada arquivo) e
+`delete_traffic_import`.
 
 ## O que é guardado
 

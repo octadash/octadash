@@ -1,6 +1,14 @@
 'use server'
 
-import { deleteExpense, listExpenses, saveExpense, setTaxRate } from '@octadash/db'
+import {
+  checkCard,
+  deleteCard,
+  deleteExpense,
+  listExpenses,
+  saveCard,
+  saveExpense,
+  setTaxRate,
+} from '@octadash/db'
 import { revalidatePath } from 'next/cache'
 import { getLocale, getTranslations } from 'next-intl/server'
 import type { FormState } from '@/components/action-form'
@@ -9,6 +17,7 @@ import { type ExpenseDraft, expenseFromDraft, likelyDuplicate } from '@/lib/expe
 import { digitsOf } from '@/lib/money'
 import { audit } from '@/server/audit-panel'
 import { services } from '@/server/context'
+import { dropReceiptFile } from '@/server/receipts'
 import { requireManager } from '@/server/session'
 import { listProjects } from '@/server/visible'
 
@@ -98,6 +107,7 @@ export async function deleteExpenseAction(_: FormState, formData: FormData): Pro
   const { org } = await requireManager()
   const deleted = await deleteExpense(services().db, org.id, text(formData.get('id')))
   if (!deleted) return { error: t('notFound') }
+  await dropReceiptFile(deleted.receiptKey)
   await audit('delete_expense', { id: text(formData.get('id')) })
   revalidatePath('/', 'layout')
   return { done: true }
@@ -131,6 +141,36 @@ export async function saveTaxRatesAction(_: FormState, formData: FormData): Prom
   }
   for (const c of changes) await setTaxRate(db, org.id, c.projectId, c.percent)
   if (changes.length > 0) await audit('set_tax_rate', {}, { rates: changes })
+  revalidatePath('/', 'layout')
+  return { done: true }
+}
+
+/** "Add card" in Cards: a name, the day the bill closes and the day it is due. */
+export async function saveCardAction(_: FormState, formData: FormData): Promise<FormState> {
+  const t = await getTranslations('expenses.cards.errors')
+  const { org } = await requireManager()
+  const card = {
+    name: text(formData.get('name')),
+    closingDay: Number(text(formData.get('closingDay'))),
+    dueDay: Number(text(formData.get('dueDay'))),
+  }
+  const problem = checkCard(card)
+  if (problem) return { error: t(problem) }
+  const id = text(formData.get('id')) || undefined
+  const saved = await saveCard(services().db, org.id, { ...card, ...(id ? { id } : {}) })
+  if (!saved) return { error: t('notFound') }
+  await audit('save_card', { id: saved, name: card.name.trim() }, card)
+  revalidatePath('/', 'layout')
+  return { done: true }
+}
+
+/** The bin next to a card: expenses paid with it keep their dates. */
+export async function deleteCardAction(_: FormState, formData: FormData): Promise<FormState> {
+  const t = await getTranslations('expenses.cards.errors')
+  const { org } = await requireManager()
+  const id = text(formData.get('id'))
+  if (!(await deleteCard(services().db, org.id, id))) return { error: t('notFound') }
+  await audit('delete_card', { id, name: text(formData.get('name')) || null })
   revalidatePath('/', 'layout')
   return { done: true }
 }

@@ -136,6 +136,28 @@ describe('parseExplanation', () => {
     expect(answer.hypotheses[1]?.likelihood).toBe('low')
     expect(answer.hypotheses[0]?.evidence).toHaveLength(6)
     expect(answer.hypotheses[0]?.evidence[0]?.length).toBe(300)
+    // Answers saved before the fix existed read as no fix.
+    expect(answer.hypotheses[0]?.fix).toBe('')
+  })
+
+  it('keeps what may fix it, and asks for one only when the evidence points to it', () => {
+    const answer = parseExplanation(
+      JSON.stringify({
+        summary: 'The pool ran dry after the deploy.',
+        hypotheses: [
+          {
+            title: 'May be the new connection limit',
+            likelihood: 'high',
+            evidence: ['db.pool.wait went from 5 ms to 400 ms at 10:30'],
+            check: 'Compare the pool size before and after the deploy',
+            fix: ' Roll back the 10:28 deploy. ',
+          },
+        ],
+        missing: [],
+      }),
+    )
+    expect(answer.hypotheses[0]?.fix).toBe('Roll back the 10:28 deploy.')
+    expect(explainSystem('en')).toContain('what may fix it')
   })
 
   it('refuses what is not the JSON asked for', () => {

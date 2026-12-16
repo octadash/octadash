@@ -5,6 +5,7 @@ import {
   GlobeIcon,
   LayoutGridIcon,
   type LucideIcon,
+  MailIcon,
   ReceiptIcon,
   ScaleIcon,
   SearchCheckIcon,
@@ -62,6 +63,14 @@ export const SEO_ITEM = { id: 'seo', icon: SearchCheckIcon, after: 'traffic' } a
 export const INCIDENTS_ITEM = { id: 'incidents', icon: SirenIcon, after: 'uptime' } as const
 
 /**
+ * E-mail: what the e-mail provider (Resend, Postmark, Amazon SES) says about
+ * the messages a product sends: delivered, bounced, marked as spam. Not an
+ * area a product turns on: it reads the e-mail connections. In the menu right
+ * after Product usage.
+ */
+export const EMAIL_ITEM = { id: 'email', icon: MailIcon, after: 'usage' } as const
+
+/**
  * Data quality: whether what the products send can be trusted (coverage,
  * delays, duplicates, test data, properties gone, what was left out). Not an
  * area a product turns on: it reads every kind of data. In the menu after Logs.
@@ -73,6 +82,7 @@ export const EXTRA_ITEMS = [
   INCIDENTS_ITEM,
   SECURITY_ITEM,
   SEO_ITEM,
+  EMAIL_ITEM,
   RESULT_ITEM,
   QUALITY_ITEM,
 ] as const

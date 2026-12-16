@@ -1,8 +1,24 @@
-import { type Expense, expenseCharges, getOrganizationSettings, listExpenses } from '@octadash/db'
-import { ChevronLeftIcon, ChevronRightIcon, DownloadIcon, PencilIcon, PlusIcon } from 'lucide-react'
+import {
+  type Expense,
+  expenseCharges,
+  getOrganizationSettings,
+  listCards,
+  listExpenses,
+} from '@octadash/db'
+import {
+  ChevronLeftIcon,
+  ChevronRightIcon,
+  CreditCardIcon,
+  DownloadIcon,
+  PaperclipIcon,
+  PencilIcon,
+  PlusIcon,
+} from 'lucide-react'
 import Link from 'next/link'
 import { getLocale, getTranslations } from 'next-intl/server'
+import { CardsForm } from '@/components/cards-form'
 import { ExpenseForm } from '@/components/expense-form'
+import { ExpenseReceipt } from '@/components/expense-receipt'
 import { InfoTip } from '@/components/info-tip'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -24,11 +40,22 @@ import { APP_CALLS, APP_USAGE, EXPENSES, loadCosts } from '@/server/costs'
 import { canManage, requireOrg } from '@/server/session'
 import { listProjects } from '@/server/visible'
 
-/** `?dialog=` of the Expenses page: a new expense, or one to edit. */
-export type ExpenseDialog = 'expense' | `expense:${string}`
+/** A file's size as people read it: "820 kB", "2.4 MB". */
+function sizeOf(bytes: number, locale: string) {
+  const mb = bytes >= 1024 * 1024
+  return new Intl.NumberFormat(locale, {
+    style: 'unit',
+    unit: mb ? 'megabyte' : 'kilobyte',
+    unitDisplay: 'short',
+    maximumFractionDigits: mb ? 1 : 0,
+  }).format(mb ? bytes / (1024 * 1024) : Math.max(1, Math.round(bytes / 1024)))
+}
+
+/** `?dialog=` of the Expenses page: a new expense, one to edit, or the cards. */
+export type ExpenseDialog = 'expense' | 'cards' | `expense:${string}`
 
 export function parseExpenseDialog(value: unknown): ExpenseDialog | null {
-  if (value === 'expense') return value
+  if (value === 'expense' || value === 'cards') return value
   return typeof value === 'string' && /^expense:[0-9a-f-]{36}$/.test(value)
     ? (value as ExpenseDialog)
     : null
@@ -239,8 +266,9 @@ export async function ExpensesView({
   const money = (minor: number, currency = settings.currency) =>
     formatMoney(minor, currency, locale)
   const scoped = projects.filter((p) => projectIds === null || projectIds.includes(p.id))
+  const cards = manager ? await listCards(services().db, orgId) : []
   const editing =
-    dialog && dialog !== 'expense'
+    dialog && dialog !== 'expense' && dialog !== 'cards'
       ? expenses.find((e) => e.id === dialog.slice('expense:'.length))
       : undefined
   const intro = product
@@ -273,6 +301,17 @@ export async function ExpensesView({
               {t('exportCsv')}
             </a>
           </Button>
+          {manager && (
+            <Button asChild variant="outline" size="sm">
+              <Link
+                href={`${path}?${new URLSearchParams({ ...(chosen !== current ? { month: chosen } : {}), dialog: 'cards' })}`}
+                scroll={false}
+              >
+                <CreditCardIcon data-icon="inline-start" aria-hidden />
+                {t('cards.button')}
+              </Link>
+            </Button>
+          )}
           {manager && (
             <Button asChild size="sm">
               <Link
@@ -336,7 +375,20 @@ export async function ExpensesView({
                       </TableCell>
                       <TableCell className="min-w-40 whitespace-normal">
                         <span className="flex flex-col">
-                          <span className="font-medium">{e.description}</span>
+                          <span className="inline-flex items-center gap-1.5 font-medium">
+                            {e.description}
+                            {e.receipt && (
+                              <a
+                                href={`/api/expenses/${e.id}/receipt`}
+                                download
+                                className="text-muted-foreground hover:text-foreground"
+                                aria-label={t('receipt.listLabel', { name: e.description })}
+                                title={e.receipt.name}
+                              >
+                                <PaperclipIcon aria-hidden className="size-3.5" />
+                              </a>
+                            )}
+                          </span>
                           <span className="text-xs text-muted-foreground">
                             {[e.vendor, t(`category.${e.category}`), e.tag]
                               .filter(Boolean)
@@ -440,6 +492,12 @@ export async function ExpensesView({
         </p>
       )}
 
+      {dialog === 'cards' && manager && (
+        <UrlDialog title={t('cards.title')} description={t('cards.intro')}>
+          <CardsForm cards={cards} />
+        </UrlDialog>
+      )}
+
       {dialog && manager && (dialog === 'expense' || editing) && (
         <UrlDialog title={editing ? t('editTitle') : t('newTitle')} description={t('dialogIntro')}>
           <ExpenseForm
@@ -451,7 +509,37 @@ export async function ExpensesView({
             currency={settings.currency}
             today={today}
             product={product ? { id: product.id, name: product.name } : undefined}
+            cards={cards}
           />
+          {editing && (
+            <ExpenseReceipt
+              expenseId={editing.id}
+              receipt={
+                editing.receipt
+                  ? { name: editing.receipt.name, size: sizeOf(editing.receipt.bytes, locale) }
+                  : null
+              }
+              storage={services().files !== undefined}
+              labels={{
+                title: t('receipt.title'),
+                info: t('receipt.info'),
+                download: t('receipt.download'),
+                remove: t('receipt.remove'),
+                attach: t('receipt.attach'),
+                replace: t('receipt.replace'),
+                file: t('receipt.file'),
+                noStorage: t('receipt.noStorage'),
+                errors: {
+                  notFound: t('receipt.errors.notFound'),
+                  type: t('receipt.errors.type'),
+                  size: t('receipt.errors.size'),
+                  empty: t('receipt.errors.empty'),
+                  noStorage: t('receipt.errors.noStorage'),
+                  failed: t('receipt.errors.failed'),
+                },
+              }}
+            />
+          )}
         </UrlDialog>
       )}
     </div>

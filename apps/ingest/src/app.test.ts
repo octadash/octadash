@@ -8,6 +8,14 @@ import { personId } from './privacy'
 const KEY = 'a'.repeat(32)
 const PERSISTENT = 'd'.repeat(32)
 const SERVER = 'e'.repeat(32)
+const CLICKS = 'f'.repeat(32)
+const SURVEYS = '9'.repeat(32)
+const NPS = {
+  id: '00000000-0000-4000-8000-0000000000e1',
+  kind: 'nps' as const,
+  question: 'How likely are you to recommend us?',
+  after_days: 7,
+}
 const TOKEN = 'T'.repeat(32)
 const MONITOR = '00000000-0000-4000-8000-0000000000c1'
 const scope = {
@@ -26,6 +34,8 @@ function setup() {
       [KEY]: scope,
       [PERSISTENT]: { ...scope, visitor_mode: 'persistent' },
       [SERVER]: { ...scope, platform: 'node' },
+      [CLICKS]: { ...scope, click_capture: true },
+      [SURVEYS]: { ...scope, surveys: [NPS] },
     }),
     heartbeats: {
       resolver: { resolve: async (token) => (token === TOKEN ? MONITOR : null) },
@@ -56,7 +66,7 @@ describe('ingest app', () => {
     expect(res.headers.get('content-type')).toContain('javascript')
     const body = await res.text()
     expect(body).toContain('$pageview')
-    expect(body.length).toBeLessThan(15_000)
+    expect(body.length).toBeLessThan(18_000)
   })
 
   it('serves the script, events and errors at a neutral path of six characters', async () => {
@@ -180,6 +190,75 @@ describe('ingest app', () => {
     expect(invalid).toHaveLength(2)
     expect((await post(JSON.stringify({ events: [{ event: 'ok' }] }))).status).toBe(202)
     expect(invalid).toHaveLength(2)
+  })
+
+  it('counts clicks where the product captures them, keeps them in received elsewhere, and tells the script', async () => {
+    const { sink, post } = setup()
+    const events = [
+      { event: '$pageview', properties: { $current_url: 'https://pagebird.com/' } },
+      { event: '$autocapture', properties: { $el_text: 'Buy', $selector: 'button#buy' } },
+      { event: '$rageclick', properties: { $selector: 'p' } },
+    ]
+    const off = await post({ key: KEY, events })
+    expect(off.status).toBe(202)
+    expect(await off.json()).toEqual({ accepted: 3 })
+    const offRows = sink.batches.flatMap((b) => (b.kind === 'events' ? b.rows : [])) as {
+      event: string
+    }[]
+    expect(offRows.map((r) => r.event)).toEqual(['$pageview'])
+    const kept = sink.batches.flatMap((b) => (b.kind === 'received' ? b.rows : [])) as {
+      kind: string
+    }[]
+    expect(kept.map((r) => r.kind)).toEqual(['octadash.$autocapture', 'octadash.$rageclick'])
+
+    const on = await post({ key: CLICKS, events })
+    expect(await on.json()).toEqual({ accepted: 3, clicks: true })
+    const onRows = sink.batches.flatMap((b) => (b.kind === 'events' ? b.rows : [])) as {
+      event: string
+    }[]
+    expect(onRows.map((r) => r.event)).toEqual([
+      '$pageview',
+      '$pageview',
+      '$autocapture',
+      '$rageclick',
+    ])
+  })
+
+  it('lists active surveys in the answer, serves the survey script and masks what people typed', async () => {
+    const { app, sink, post } = setup()
+    const page = [{ event: '$pageview', properties: { $current_url: 'https://pagebird.com/' } }]
+    expect(await (await post({ key: KEY, events: page })).json()).toEqual({ accepted: 1 })
+    expect(await (await post({ key: SURVEYS, events: page })).json()).toEqual({
+      accepted: 1,
+      surveys: [NPS],
+    })
+    for (const path of ['/o/v1/survey.js', '/k3x9qa/q.js']) {
+      const res = await app.request(path)
+      expect(res.status).toBe(200)
+      expect(res.headers.get('content-type')).toContain('javascript')
+      expect(await res.text()).toContain('survey sent')
+    }
+    await post({
+      key: SURVEYS,
+      events: [
+        {
+          event: 'survey sent',
+          properties: {
+            $survey_id: NPS.id,
+            $survey_response: 4,
+            $survey_response_1: 'Write me at ana@pagebird.com',
+          },
+        },
+      ],
+    })
+    const sent = sink.batches
+      .flatMap((b) => (b.kind === 'events' ? b.rows : []))
+      .find((r) => (r as { event: string }).event === 'survey sent') as { properties: string }
+    expect(JSON.parse(sent.properties)).toMatchObject({
+      $survey_id: NPS.id,
+      $survey_response: 4,
+      $survey_response_1: 'Write me at [email]',
+    })
   })
 
   it('allows cross-origin calls from SDKs', async () => {

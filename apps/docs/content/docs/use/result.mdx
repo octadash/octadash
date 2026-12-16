@@ -61,6 +61,23 @@ tag, origin, how it is paid, who pays, the part in the organization's
 currency and the charge in its own currency. Amounts are plain decimals with
 every cent, so a spreadsheet adds them as numbers.
 
+**Cards**: the **Cards** button keeps the credit cards you pay with, each with
+the day its bill closes and the day it is due. Picking a card on an expense
+puts the payment (or the first installment) on the due day of the bill the
+purchase falls in: a purchase on or after the closing day goes to the next
+bill, and a due day before the closing day falls in the month after. Days past
+a month's end fall on its last day. Removing a card keeps the dates of the
+expenses paid with it.
+
+**Receipt**: in the pencil's dialog, **Attach receipt** keeps the invoice or
+a photo of the purchase with the expense, a PDF or a photo (PNG, JPEG, WebP,
+HEIC) up to 10 MB. The kind is read from the file itself, never from its name.
+A clip next to the description downloads it, for whoever sees the expense
+(members limited to some products only for their products' expenses).
+**Replace receipt** and **Remove receipt** delete the old file, and deleting
+the expense deletes its receipt. Receipts live in the
+[file storage](/self-hosting/file-storage), outside the files that expire.
+
 ## Result
 
 The **Result** item in the menu, right after Costs, for every product, a

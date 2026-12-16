@@ -4,6 +4,7 @@ import { GitBranchIcon, Trash2Icon } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { useState } from 'react'
 import { addCodeHostAction, removeCodeHostAction } from '@/actions/security'
+import { CODE_HOST_KINDS, CODE_HOST_NAMES, type CodeHostKind } from '@/lib/code-hosts'
 import { ActionForm } from './action-form'
 import { Field } from './field'
 import { SubmitButton } from './submit-button'
@@ -27,15 +28,27 @@ import {
   DialogTrigger,
 } from './ui/dialog'
 import { Input } from './ui/input'
+import { ToggleGroup, ToggleGroupItem } from './ui/toggle-group'
+
+const KINDS = CODE_HOST_KINDS
+type Kind = CodeHostKind
+
+const PLACEHOLDERS: Record<Kind, string> = {
+  github: 'github_pat_…',
+  gitlab: 'glpat-…',
+  bitbucket: 'ATATT…',
+}
 
 /**
- * "Connect GitHub" in Security › Repositories: a fine-grained token that only
- * reads code, on the repositories the person picks at GitHub.
+ * "Connect a code host" in Security › Repositories: GitHub, GitLab
+ * (gitlab.com or a self-managed one) or Bitbucket, with a token that only
+ * reads code, on the repositories the person picks at the host.
  */
-export function ConnectGitHubDialog({ path }: { path: string }) {
+export function ConnectCodeHostDialog({ path }: { path: string }) {
   const t = useTranslations('security.repos')
   const tc = useTranslations('common')
   const [open, setOpen] = useState(false)
+  const [kind, setKind] = useState<Kind>('github')
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
@@ -49,13 +62,48 @@ export function ConnectGitHubDialog({ path }: { path: string }) {
           <DialogTitle>{t('connectTitle')}</DialogTitle>
           <DialogDescription>{t('connectBody')}</DialogDescription>
         </DialogHeader>
-        <ol className="list-decimal space-y-1 pl-5 text-sm text-muted-foreground">
-          <li>{t('step1')}</li>
-          <li>{t('step2')}</li>
-          <li>{t('step3')}</li>
+        <ToggleGroup
+          type="single"
+          variant="outline"
+          size="sm"
+          spacing={0}
+          value={kind}
+          aria-label={t('hostLabel')}
+          onValueChange={(value) => value && setKind(value as Kind)}
+        >
+          {KINDS.map((k) => (
+            <ToggleGroupItem
+              key={k}
+              value={k}
+              className="px-3 data-[state=on]:bg-secondary data-[state=on]:font-semibold"
+            >
+              {CODE_HOST_NAMES[k]}
+            </ToggleGroupItem>
+          ))}
+        </ToggleGroup>
+        <ol
+          className="list-decimal space-y-1 pl-5 text-sm text-muted-foreground"
+          aria-live="polite"
+        >
+          <li>{t(`${kind}.step1`)}</li>
+          <li>{t(`${kind}.step2`)}</li>
+          <li>{t(`${kind}.step3`)}</li>
         </ol>
-        <ActionForm action={addCodeHostAction} onDone={() => setOpen(false)}>
+        <ActionForm key={kind} action={addCodeHostAction} onDone={() => setOpen(false)}>
           <input type="hidden" name="path" value={path} />
+          <input type="hidden" name="kind" value={kind} />
+          {kind === 'gitlab' && (
+            <Field label={t('baseUrl')} hint={t('baseUrlHint')}>
+              <Input
+                name="baseUrl"
+                type="url"
+                inputMode="url"
+                autoComplete="off"
+                spellCheck={false}
+                placeholder="https://gitlab.com"
+              />
+            </Field>
+          )}
           <Field label={t('token')} hint={t('tokenHint')}>
             <Input
               name="token"
@@ -63,7 +111,7 @@ export function ConnectGitHubDialog({ path }: { path: string }) {
               autoComplete="off"
               spellCheck={false}
               required
-              placeholder="github_pat_…"
+              placeholder={PLACEHOLDERS[kind]}
               className="font-mono"
             />
           </Field>

@@ -495,28 +495,28 @@ replay is out: the maintainer does not need it.
 
 ### Base: availability and alerts
 
-| Item                                                                                                                                             | Seen in                                 | Priority |
-| ------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------- | -------- |
-| Heartbeats for cron jobs, workers, backups (with run time from `/start` and exit codes)                                                          | Healthchecks.io, Better Stack           | done     |
-| Content check (200 but broken page): text the page must or must not contain                                                                      | UptimeRobot                             | done     |
-| Domain expiry                                                                                                                                    | UptimeRobot                             | done     |
-| Public status page (see [Status page](#status-page))                                                                                             | Better Stack, Uptime Kuma               | done     |
-| Maintenance windows                                                                                                                              | Better Stack                            | done     |
-| Octadash watching its own health (outside watcher, step 2)                                                                                       | all                                     | high     |
-| Full-screen TV mode for the "All products" tab                                                                                                   | Grafana, Geckoboard                     | high     |
-| DNS resolution and DNS changes                                                                                                                   | UptimeRobot                             | medium   |
-| TCP and UDP ports, with a message to send and text the answer must contain                                                                       | UptimeRobot, Uptime Kuma                | done     |
-| Ping (ICMP)                                                                                                                                      | UptimeRobot, Uptime Kuma                | medium   |
-| SLA and SLO reports (monthly, per product and monitor, CSV, MCP `service_levels`)                                                                | Better Stack                            | done     |
-| Vendor status (Stripe, Vercel, OpenAI down)                                                                                                      | Better Stack                            | medium   |
-| Synthetic tests with Playwright                                                                                                                  | Checkly                                 | medium   |
-| Time per stage (DNS, connect, TLS, first byte) and a "slow" state with its own threshold                                                         | Better Stack, Checkly                   | medium   |
-| Evidence when a monitor goes down: screenshot of the page, traceroute                                                                            | Better Stack                            | medium   |
-| Remote probe: a small Octadash process on another server that runs checks there and reports back; solves "same server" and gives several regions | OpenStatus (private locations), Checkly | medium   |
-| Mail server monitors (SMTP, IMAP, POP): a TCP port with its banner as the text expected                                                          | Better Stack                            | done     |
-| Runbook per monitor or rule ("if this goes down, do this"), shown on the emergency                                                               | Better Stack, PagerDuty                 | medium   |
-| Safe action on an emergency: a webhook the owner set up (restart in Coolify, clear a cache), run only on a person's click                        | Datadog, PagerDuty                      | low      |
-| Visual diff between versions                                                                                                                     | Checkly                                 | low      |
+| Item                                                                                                                                             | Seen in                                 | Priority          |
+| ------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------- | ----------------- |
+| Heartbeats for cron jobs, workers, backups (with run time from `/start` and exit codes)                                                          | Healthchecks.io, Better Stack           | done              |
+| Content check (200 but broken page): text the page must or must not contain                                                                      | UptimeRobot                             | done              |
+| Domain expiry                                                                                                                                    | UptimeRobot                             | done              |
+| Public status page (see [Status page](#status-page))                                                                                             | Better Stack, Uptime Kuma               | done              |
+| Maintenance windows                                                                                                                              | Better Stack                            | done              |
+| Octadash watching its own health (outside watcher, step 2)                                                                                       | all                                     | high              |
+| Full-screen TV mode for the "All products" tab                                                                                                   | Grafana, Geckoboard                     | high              |
+| DNS resolution and DNS changes                                                                                                                   | UptimeRobot                             | medium            |
+| TCP and UDP ports, with a message to send and text the answer must contain                                                                       | UptimeRobot, Uptime Kuma                | done              |
+| Ping (ICMP)                                                                                                                                      | UptimeRobot, Uptime Kuma                | medium            |
+| SLA and SLO reports (monthly, per product and monitor, CSV, MCP `service_levels`)                                                                | Better Stack                            | done              |
+| Vendor status (Stripe, Vercel, OpenAI down)                                                                                                      | Better Stack                            | done (2026-12-16) |
+| Synthetic tests with Playwright                                                                                                                  | Checkly                                 | medium            |
+| Time per stage (DNS, connect, TLS, first byte) and a "slow" state with its own threshold                                                         | Better Stack, Checkly                   | medium            |
+| Evidence when a monitor goes down: screenshot of the page, traceroute                                                                            | Better Stack                            | medium            |
+| Remote probe: a small Octadash process on another server that runs checks there and reports back; solves "same server" and gives several regions | OpenStatus (private locations), Checkly | done (2026-12-05) |
+| Mail server monitors (SMTP, IMAP, POP): a TCP port with its banner as the text expected                                                          | Better Stack                            | done              |
+| Runbook per monitor or rule ("if this goes down, do this"), shown on the emergency                                                               | Better Stack, PagerDuty                 | medium            |
+| Safe action on an emergency: a webhook the owner set up (restart in Coolify, clear a cache), run only on a person's click                        | Datadog, PagerDuty                      | done (2026-12-16) |
+| Visual diff between versions                                                                                                                     | Checkly                                 | low               |
 
 ### Status page
 
@@ -544,7 +544,8 @@ incidents written by a person (from the page or from an emergency) with
 updates, an own domain served at its root, maintenance windows on whole
 products or single monitors. Then email subscribers (double opt-in through
 the owner's email channel, one-click unsubscribe) and daily or weekly
-repeating windows. Next: maintenance shown on the Uptime board.
+repeating windows. Then the window now and the next ones on the Uptime board
+and the TV tiles (done 2026-12-16).
 
 ### Incidents and on-call (beyond step 2)
 
@@ -592,27 +593,28 @@ and key per organization, off until turned on; the emergency page has Explain,
 which reads 30 minutes before to 15 after (the monitor's checks and diagnosis,
 deploys, errors against normal, repeated log lines, failing and slow requests,
 other emergencies, notes without names) and answers up to three "may be"
-hypotheses with evidence and a check each. Metric series are not read yet
-(a metric alert's own numbers are). The post-mortem draft followed the same
+hypotheses with evidence and a check each. Then the product's metrics that
+moved the most (averages, peak and a short series) and, per hypothesis, what
+may fix it when the evidence points to one (done 2026-12-16). The post-mortem draft followed the same
 day: it writes only the parts of a post-mortem nobody wrote. The fix pull
 request comes next.
 
 ### Web analytics (beyond step 3)
 
-| Item                                                    | Seen in               | Priority |
-| ------------------------------------------------------- | --------------------- | -------- |
-| Exit pages, time on page, bounce rate (done 2026-12-16) | GA, Umami             | high     |
-| Bot traffic kept apart                                  | Cloudflare, Plausible | high     |
-| Traffic from AI assistants (done 2026-12-16)            | Umami, Plausible      | high     |
-| Goals and conversion events on the site                 | Plausible, Umami      | high     |
-| Import history from GA, Umami and Plausible             | Plausible             | high     |
-| Outbound clicks and downloads                           | Plausible, Umami      | medium   |
-| Scroll depth                                            | Plausible, PostHog    | medium   |
-| Site search terms                                       | GA, Matomo            | medium   |
-| Real-user Core Web Vitals (done 2026-12-16)             | Vercel, Sentry        | medium   |
-| Public dashboard or share link                          | Plausible, Umami      | medium   |
-| Chart annotations ("launched here") (done 2026-12-16)   | GA, PostHog           | medium   |
-| Cross-domain journeys                                   | GA                    | low      |
+| Item                                                               | Seen in               | Priority |
+| ------------------------------------------------------------------ | --------------------- | -------- |
+| Exit pages, time on page, bounce rate (done 2026-12-16)            | GA, Umami             | high     |
+| Bot traffic kept apart                                             | Cloudflare, Plausible | high     |
+| Traffic from AI assistants (done 2026-12-16)                       | Umami, Plausible      | high     |
+| Goals and conversion events on the site (done 2026-12-16)          | Plausible, Umami      | high     |
+| Import history from Plausible (done 2026-12-16; GA and Umami next) | Plausible             | high     |
+| Outbound clicks and downloads                                      | Plausible, Umami      | medium   |
+| Scroll depth                                                       | Plausible, PostHog    | medium   |
+| Site search terms                                                  | GA, Matomo            | medium   |
+| Real-user Core Web Vitals (done 2026-12-16)                        | Vercel, Sentry        | medium   |
+| Public dashboard or share link                                     | Plausible, Umami      | medium   |
+| Chart annotations ("launched here") (done 2026-12-16)              | GA, PostHog           | medium   |
+| Cross-domain journeys                                              | GA                    | low      |
 
 ### Product events (beyond step 5)
 
@@ -625,12 +627,12 @@ request comes next.
 | Cohorts and segments (done 2026-12-16)                                 | PostHog, Amplitude           | medium   |
 | User journeys (done 2026-12-16)                                        | Amplitude                    | medium   |
 | North Star metric (done 2026-12-16)                                    | Amplitude                    | medium   |
-| Click autocapture (per product, off by default)                        | PostHog, Heap                | medium   |
+| Click autocapture (per product, off by default) (done 2026-12-16)      | PostHog, Heap                | medium   |
 | Person profiles (per product, off by default; done 2026-12-16)         | PostHog, Mixpanel            | high     |
-| In-app surveys (NPS, CSAT)                                             | Formbricks, PostHog          | medium   |
-| Feedback and bug report widget                                         | Sentry, Userback             | medium   |
+| In-app surveys (NPS, CSAT) (done 2026-12-16)                           | Formbricks, PostHog          | medium   |
+| Feedback widget (done 2026-12-16); bug report with screenshot (later)  | Sentry, Userback             | medium   |
 | Session replay (own module after v1: file storage, masking, retention) | PostHog, OpenReplay, Clarity | low      |
-| Heatmaps, rage clicks, dead clicks (per product, off by default)       | Clarity, Hotjar, PostHog     | medium   |
+| Rage and dead clicks (done 2026-12-16); heatmap images (not planned)   | Clarity, Hotjar, PostHog     | medium   |
 | Feature flags                                                          | PostHog, Unleash             | low      |
 | A/B tests                                                              | GrowthBook, PostHog          | low      |
 
@@ -703,7 +705,7 @@ request comes next.
 | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------ | ------------------------------------------------------------------ |
 | CPU, memory, disk and network of the VPS                                                                                                                                                                                                       | Netdata, Better Stack          | built 2026-12-16 (Servers in Uptime, MCP servers)                  |
 | Disk-full forecast                                                                                                                                                                                                                             | Netdata                        | built 2026-12-16 (rule Disk filling up)                            |
-| Deploys, deploy frequency and rollbacks (done 2026-12-16)                                                                                                                                                                                      | Vercel, Sentry, GitHub         | high                                                               |
+| Deploys, deploy frequency and rollbacks                                                                                                                                                                                                        | Vercel, Sentry, GitHub         | high                                                               |
 | Cost per product for each vendor                                                                                                                                                                                                               | OpenCost, spreadsheets         | high                                                               |
 | Containers, restarts and OOM kills                                                                                                                                                                                                             | Netdata, Coolify               | done (Coolify); CPU and memory built 2026-12-16; OOM later         |
 | Database connections, size and slow queries                                                                                                                                                                                                    | Neon, pganalyze                | built 2026-12-16 for Postgres (Databases in Uptime, MCP databases) |
@@ -712,7 +714,7 @@ request comes next.
 | Backups done and restore tests                                                                                                                                                                                                                 | none                           | built 2026-12-16 (File storage, octadash verify, MCP backups)      |
 | Expenses typed in (once, installments, recurring) with an owner (a product, chosen products, all, general, ignore) and Result (revenue less fees, tax and costs, month, year, since the start); tax as a rate the person gives or the tax paid | Conta Azul, Hustlay            | done (2026-11-29)                                                  |
 | Result by month of use (default) or when paid: a purchase says the months it pays for, an annual plan counts 1/12 a month                                                                                                                      | Conta Azul                     | done (2026-11-30)                                                  |
-| Expenses, next: card closing and due day to suggest the first installment, duplicate warning, receipt upload, CSV export, an inbox of costs to classify, Open Finance (Pluggy, Belvo)                                                          | Conta Azul, Organizze          | duplicate, CSV, costs to classify done (2026-12-16); rest medium   |
+| Expenses, next: card closing and due day to suggest the first installment, duplicate warning, receipt upload, CSV export, an inbox of costs to classify, Open Finance (Pluggy, Belvo)                                                          | Conta Azul, Organizze          | done (2026-12-16) but Open Finance                                 |
 | Tax a customer pays on top of the price (Paddle `totals.tax`, Stripe Tax) kept apart from revenue                                                                                                                                              | Paddle, Stripe                 | high                                                               |
 
 ### Logs (beyond step 9)
@@ -790,7 +792,8 @@ product picks, with an hourly spike signal.
 Step 4 (built, 2026-12-16): revoked certificates, read from the revocation list
 (CRL) each certificate names, or its OCSP responder when it names none; an
 answer counts only when the authority's signature checks; a revoked
-certificate is a critical finding. Next: GitLab and Bitbucket repositories.
+certificate is a critical finding. GitLab (gitlab.com or self-managed) and
+Bitbucket repositories next to GitHub for vulnerable dependencies (same day).
 
 | Item                                                                                                                                                       | Source                                       | Priority                         |
 | ---------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------- | -------------------------------- |
@@ -813,17 +816,17 @@ Nuclei (heavy, many false positives, legal risk).
 
 ### New areas (each can become an optional module)
 
-| Area                    | Items                                                                                                                                                                                                                                                                                                                                                                                                                                                      | Seen in                                    | Priority                           |
-| ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------ | ---------------------------------- |
-| Data quality            | last event received, ingest delay, invalid, duplicate and dropped events, missing properties, test data in production, instrumentation coverage                                                                                                                                                                                                                                                                                                            | PostHog, Segment                           | done (2026-12-16)                  |
-| SEO                     | sitemap, robots.txt, noindex, canonical; broken links; meta and Open Graph tags; structured data; visits from search (built 2026-12-16, [use/seo](../apps/docs/content/docs/use/seo.mdx)); Search Console impressions, clicks, CTR, position, top queries and pages (built 2026-12-16, [use/search-console](../apps/docs/content/docs/use/search-console.mdx))                                                                                             | Search Console, Ahrefs, Semrush            | high                               |
-| Webhooks                | received, processed, failed, duplicated, out of order, bad signature, expired credentials, sync history, replay                                                                                                                                                                                                                                                                                                                                            | Hookdeck, Svix                             | high                               |
-| Agents                  | MCP with ready questions ("what changed today?") and safe actions (mute an alert, open an incident)                                                                                                                                                                                                                                                                                                                                                        | Sentry, Umami, PostHog                     | high                               |
-| Email and messages      | sent, delivered, bounces, spam complaints, unsubscribes; DKIM on sent mail (SPF and DMARC live in Security); welcome and password-reset emails arriving; WhatsApp and SMS delivery                                                                                                                                                                                                                                                                         | Resend, Postmark, SES                      | high for DKIM, medium for the rest |
-| Marketing               | UTM builder, tracked links, first and last touch attribution, leads, ad spend, CPC, CPA, ROAS, referrals and affiliates                                                                                                                                                                                                                                                                                                                                    | GA, Meta Ads, Google Ads                   | medium                             |
-| Customers and support   | per-customer profile and timeline, last activity, plan, revenue and cost per customer, tickets, response time, NPS, store reviews, churn risk, account health, upgrade opportunities                                                                                                                                                                                                                                                                       | Intercom, Chatwoot, Vitally                | medium                             |
-| Mobile and desktop apps | App Store funnel, downloads, sessions and crashes by version (built: App Store Connect Analytics Reports, 2026-11-30); Google Play store listing funnel, installs, crash and ANR rates by version, ratings, reviews and top issues (built: Play Console bucket and Android vitals, 2026-12-01); next: one Stores view for both stores, App Store sales and proceeds (Sales and Trends, vendor number), Google Play earnings, App Store ratings and reviews | App Store Connect, Google Play, RevenueCat | medium                             |
-| Accessibility           | contrast, images without alt text, unlabeled form fields, WCAG checks per release                                                                                                                                                                                                                                                                                                                                                                          | Lighthouse, axe                            | low                                |
+| Area                    | Items                                                                                                                                                                                                                                                                                                                                                                                                                                                      | Seen in                                    | Priority                                                                                                                                        |
+| ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| Data quality            | last event received, ingest delay, invalid, duplicate and dropped events, missing properties, test data in production, instrumentation coverage                                                                                                                                                                                                                                                                                                            | PostHog, Segment                           | done (2026-12-16)                                                                                                                               |
+| SEO                     | sitemap, robots.txt, noindex, canonical; broken links; meta and Open Graph tags; structured data; visits from search (built 2026-12-16, [use/seo](../apps/docs/content/docs/use/seo.mdx)); Search Console impressions, clicks, CTR, position, top queries and pages (built 2026-12-16, [use/search-console](../apps/docs/content/docs/use/search-console.mdx))                                                                                             | Search Console, Ahrefs, Semrush            | high                                                                                                                                            |
+| Webhooks                | received, processed, failed, duplicated, out of order, bad signature, expired credentials, sync history, replay                                                                                                                                                                                                                                                                                                                                            | Hookdeck, Svix                             | high                                                                                                                                            |
+| Agents                  | MCP with ready questions ("what changed today?") and safe actions (mute an alert, open an incident)                                                                                                                                                                                                                                                                                                                                                        | Sentry, Umami, PostHog                     | high                                                                                                                                            |
+| Email and messages      | sent, delivered, bounces, spam complaints, unsubscribes; DKIM on sent mail (SPF and DMARC live in Security); welcome and password-reset emails arriving; WhatsApp and SMS delivery                                                                                                                                                                                                                                                                         | Resend, Postmark, SES                      | done for e-mail (2026-12-16: Resend, Postmark and SES webhooks, E-mail page, bounce and spam signal, hourly DKIM check); WhatsApp and SMS later |
+| Marketing               | UTM builder, tracked links, first and last touch attribution, leads, ad spend, CPC, CPA, ROAS, referrals and affiliates                                                                                                                                                                                                                                                                                                                                    | GA, Meta Ads, Google Ads                   | medium                                                                                                                                          |
+| Customers and support   | per-customer profile and timeline, last activity, plan, revenue and cost per customer, tickets, response time, NPS, store reviews, churn risk, account health, upgrade opportunities                                                                                                                                                                                                                                                                       | Intercom, Chatwoot, Vitally                | medium                                                                                                                                          |
+| Mobile and desktop apps | App Store funnel, downloads, sessions and crashes by version (built: App Store Connect Analytics Reports, 2026-11-30); Google Play store listing funnel, installs, crash and ANR rates by version, ratings, reviews and top issues (built: Play Console bucket and Android vitals, 2026-12-01); next: one Stores view for both stores, App Store sales and proceeds (Sales and Trends, vendor number), Google Play earnings, App Store ratings and reviews | App Store Connect, Google Play, RevenueCat | medium                                                                                                                                          |
+| Accessibility           | contrast, images without alt text, unlabeled form fields, WCAG checks per release                                                                                                                                                                                                                                                                                                                                                                          | Lighthouse, axe                            | low                                                                                                                                             |
 
 ### Platform
 
@@ -854,10 +857,10 @@ whenever the service allows it.
 | Hosting and databases  | infra cost            | infra providers (generic)                                                    | Vercel, Neon, Supabase, Coolify, Railway, Fly.io, Hetzner, DigitalOcean, Cloudflare, AWS         |
 | Code and deploys       | deploys, releases     | none                                                                         | GitHub (deploys, releases, issues, Dependabot), GitLab, Vercel and Coolify deploys, Linear, Jira |
 | Compatible ingest      | errors, events, logs  | Sentry SDK, PostHog capture, OTLP                                            | Vercel Analytics drain, Plausible and Umami APIs (history import), Segment                       |
-| Transactional email    | email                 | none                                                                         | Resend, Postmark, Amazon SES, SendGrid, Brevo                                                    |
+| Transactional email    | email                 | Resend, Postmark, Amazon SES (delivery events by webhook, built)             | SendGrid, Brevo, Mailgun                                                                         |
 | Search and ads         | SEO, marketing        | none                                                                         | Google Search Console, Meta Ads, Google Ads, TikTok Ads                                          |
 | Support and reputation | customers             | none                                                                         | Chatwoot, Intercom, Crisp, App Store and Google Play reviews                                     |
-| Vendor status          | base                  | none                                                                         | public status pages (Statuspage, Better Stack, instatus)                                         |
+| Vendor status          | base                  | Atlassian Statuspage pages (status monitor)                                  | Better Stack and instatus status pages                                                           |
 
 Asaas and Pix set Octadash apart from other open source panels
 (Umami, Plausible, Uptime Kuma).
@@ -870,32 +873,32 @@ fields: what was seen, the evidence, a hypothesis, the confidence (with explicit
 criteria), the impact, the next step and the source. Correlation is not
 causation: the text says "may be", never "caused".
 
-| Signals together                                                   | What it may mean                       | Modules               |
-| ------------------------------------------------------------------ | -------------------------------------- | --------------------- |
-| Deploy + more errors (done 2026-12-16)                             | the new version broke something        | infra + errors        |
-| Deploy + fewer sign-ups (done 2026-12-16)                          | sign-up is broken                      | infra + events        |
-| Normal traffic + zero sign-ups (done 2026-12-16)                   | form or collection is broken           | web + events          |
-| Normal traffic + zero charges (done 2026-12-16)                    | checkout or the gateway is broken      | web + revenue         |
-| Uptime fine + synthetic test failing                               | site is up, but the flow does not work | base                  |
-| Payment approved + account not activated                           | customer paid and got no access        | revenue + events      |
-| Payment approved + webhook missing                                 | gateway integration stopped            | revenue + webhooks    |
-| Subscription canceled + access kept                                | wrong permissions                      | revenue + events      |
-| Errors + abandoned checkout                                        | a bug is costing sales                 | errors + ecommerce    |
-| Cancellations + recent errors (done 2026-12-16)                    | churn from a bad experience            | revenue + errors      |
-| Churn + failed charges                                             | involuntary loss                       | revenue               |
-| Stable sign-ups + falling activation                               | onboarding problem                     | events                |
-| AI usage up + revenue flat (done 2026-12-16)                       | usage nobody pays for                  | AI + revenue          |
-| Cost per user above that user's revenue                            | loss-making customer                   | AI + revenue          |
-| More tokens + new prompt version                                   | the prompt got more expensive          | AI                    |
-| Paid traffic up + revenue flat                                     | inefficient campaign                   | marketing + revenue   |
-| Organic traffic down + noindex (done 2026-12-16)                   | page dropped out of search             | web + SEO             |
-| Bounced emails + incomplete onboarding                             | email is blocking activation           | email + events        |
-| Disk growing + logs spiking                                        | the server will fill up                | infra + logs          |
-| Certificate expiring + high traffic                                | a predictable outage                   | base + web            |
-| Deploy + new critical security finding (done 2026-12-16)           | the new version exposed something      | infra + security      |
-| Same vendor failing on several products                            | shared incident                        | base ("All products") |
-| Several products without events at the same time (done 2026-12-16) | shared collection or infra is down     | data quality          |
-| Product with no revenue + recurring cost                           | product consuming without return       | revenue + infra cost  |
+| Signals together                                                    | What it may mean                       | Modules               |
+| ------------------------------------------------------------------- | -------------------------------------- | --------------------- |
+| Deploy + more errors (done 2026-12-16)                              | the new version broke something        | infra + errors        |
+| Deploy + fewer sign-ups (done 2026-12-16)                           | sign-up is broken                      | infra + events        |
+| Normal traffic + zero sign-ups (done 2026-12-16)                    | form or collection is broken           | web + events          |
+| Normal traffic + zero charges (done 2026-12-16)                     | checkout or the gateway is broken      | web + revenue         |
+| Uptime fine + synthetic test failing                                | site is up, but the flow does not work | base                  |
+| Payment approved + account not activated                            | customer paid and got no access        | revenue + events      |
+| Payment approved + webhook missing                                  | gateway integration stopped            | revenue + webhooks    |
+| Subscription canceled + access kept                                 | wrong permissions                      | revenue + events      |
+| Errors + abandoned checkout                                         | a bug is costing sales                 | errors + ecommerce    |
+| Cancellations + recent errors (done 2026-12-16)                     | churn from a bad experience            | revenue + errors      |
+| Churn + failed charges (done 2026-12-16)                            | involuntary loss                       | revenue               |
+| Stable sign-ups + falling activation (done 2026-12-16)              | onboarding problem                     | events                |
+| AI usage up + revenue flat (done 2026-12-16)                        | usage nobody pays for                  | AI + revenue          |
+| Cost per user above that user's revenue                             | loss-making customer                   | AI + revenue          |
+| More tokens + new prompt version                                    | the prompt got more expensive          | AI                    |
+| Paid traffic up + revenue flat                                      | inefficient campaign                   | marketing + revenue   |
+| Organic traffic down + noindex (done 2026-12-16)                    | page dropped out of search             | web + SEO             |
+| Bounced emails + incomplete onboarding (done 2026-12-16, by counts) | email is blocking activation           | email + events        |
+| Disk growing + logs spiking                                         | the server will fill up                | infra + logs          |
+| Certificate expiring + high traffic                                 | a predictable outage                   | base + web            |
+| Deploy + new critical security finding (done 2026-12-16)            | the new version exposed something      | infra + security      |
+| Same vendor failing on several products (done 2026-12-16)           | shared incident                        | base ("All products") |
+| Several products without events at the same time (done 2026-12-16)  | shared collection or infra is down     | data quality          |
+| Product with no revenue + recurring cost                            | product consuming without return       | revenue + infra cost  |
 
 **Missing signals** deserve their own alerts: warn when something that should
 happen stopped (sign-ups, payments, webhooks, backups, emails, jobs). Small

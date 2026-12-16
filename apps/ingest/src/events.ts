@@ -7,6 +7,7 @@ import { type PageFields, pageFields, parseUserAgent } from './context'
 import { withAccount } from './customer'
 import type { IngestScope } from './keys'
 import { personId, withoutPersonalData } from './privacy'
+import { redact } from './redact'
 import { BROWSER_ID, persistentVisitor } from './visitor'
 
 export const MAX_EVENTS_PER_REQUEST = 1_000
@@ -131,6 +132,25 @@ async function visitorOf(
  * and is never stored as it came. Nor is the person: `distinct_id` is kept as
  * a hash, and properties that look personal are dropped (see privacy.ts).
  */
+/** Longest answer to a survey kept, in characters. */
+export const MAX_SURVEY_ANSWER = 2000
+
+/**
+ * A survey answer is free text someone typed: e-mails, documents, cards and
+ * keys in it are masked as in a log line, and it is cut at MAX_SURVEY_ANSWER.
+ * PostHog's surveys send one `$survey_response` key per question.
+ */
+export function maskedAnswers(properties: Record<string, unknown>): Record<string, unknown> {
+  const out: Record<string, unknown> = {}
+  for (const [k, v] of Object.entries(properties)) {
+    out[k] =
+      k.startsWith('$survey_response') && typeof v === 'string'
+        ? redact(v.slice(0, MAX_SURVEY_ANSWER)).text
+        : v
+  }
+  return out
+}
+
 export async function toEventRows(
   scope: IngestScope,
   events: IncomingEvent[],
@@ -140,7 +160,8 @@ export async function toEventRows(
   const receivedAt = toClickHouseTime(received)
   const rows: EventRow[] = []
   for (const event of events) {
-    const { $visitor_id: browserId, ...sent } = event.properties ?? {}
+    const { $visitor_id: browserId, ...given } = event.properties ?? {}
+    const sent = event.event === 'survey sent' ? maskedAnswers(given) : given
     const ip = text(event.properties?.$ip, 100) || sender.ip
     const userAgent = text(event.properties?.$user_agent) || sender.userAgent
     const client = parseUserAgent(userAgent)
