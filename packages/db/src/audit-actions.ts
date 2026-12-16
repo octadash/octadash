@@ -25,6 +25,7 @@ export const AUDIT_ITEMS = [
   'seo',
   'status',
   'chart',
+  'goal',
   'deploy',
   'tracker',
   'account',
@@ -228,6 +229,8 @@ export const AUDIT_ACTIONS = {
   save_maintenance: ['status', 'change'],
   end_maintenance: ['status', 'stop'],
   delete_maintenance: ['status', 'delete'],
+  save_goal: ['goal', 'change'],
+  delete_goal: ['goal', 'delete'],
   // Deploys
   record_deploy: ['deploy', 'create'],
   connect_deploys: ['deploy', 'connect'],
@@ -248,6 +251,8 @@ export const AUDIT_ACTIONS = {
   delete_chart: ['chart', 'delete'],
   // Data
   delete_person: ['data', 'delete'],
+  import_traffic: ['data', 'create'],
+  delete_traffic_import: ['data', 'delete'],
   export_data: ['data', 'export'],
   export_audit: ['data', 'export'],
   create_export: ['data', 'create'],

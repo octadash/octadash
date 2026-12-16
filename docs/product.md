@@ -601,20 +601,20 @@ request comes next.
 
 ### Web analytics (beyond step 3)
 
-| Item                                                    | Seen in               | Priority |
-| ------------------------------------------------------- | --------------------- | -------- |
-| Exit pages, time on page, bounce rate (done 2026-12-16) | GA, Umami             | high     |
-| Bot traffic kept apart                                  | Cloudflare, Plausible | high     |
-| Traffic from AI assistants (done 2026-12-16)            | Umami, Plausible      | high     |
-| Goals and conversion events on the site                 | Plausible, Umami      | high     |
-| Import history from GA, Umami and Plausible             | Plausible             | high     |
-| Outbound clicks and downloads                           | Plausible, Umami      | medium   |
-| Scroll depth                                            | Plausible, PostHog    | medium   |
-| Site search terms                                       | GA, Matomo            | medium   |
-| Real-user Core Web Vitals (done 2026-12-16)             | Vercel, Sentry        | medium   |
-| Public dashboard or share link                          | Plausible, Umami      | medium   |
-| Chart annotations ("launched here") (done 2026-12-16)   | GA, PostHog           | medium   |
-| Cross-domain journeys                                   | GA                    | low      |
+| Item                                                               | Seen in               | Priority |
+| ------------------------------------------------------------------ | --------------------- | -------- |
+| Exit pages, time on page, bounce rate (done 2026-12-16)            | GA, Umami             | high     |
+| Bot traffic kept apart                                             | Cloudflare, Plausible | high     |
+| Traffic from AI assistants (done 2026-12-16)                       | Umami, Plausible      | high     |
+| Goals and conversion events on the site (done 2026-12-16)          | Plausible, Umami      | high     |
+| Import history from Plausible (done 2026-12-16; GA and Umami next) | Plausible             | high     |
+| Outbound clicks and downloads                                      | Plausible, Umami      | medium   |
+| Scroll depth                                                       | Plausible, PostHog    | medium   |
+| Site search terms                                                  | GA, Matomo            | medium   |
+| Real-user Core Web Vitals (done 2026-12-16)                        | Vercel, Sentry        | medium   |
+| Public dashboard or share link                                     | Plausible, Umami      | medium   |
+| Chart annotations ("launched here") (done 2026-12-16)              | GA, PostHog           | medium   |
+| Cross-domain journeys                                              | GA                    | low      |
 
 ### Product events (beyond step 5)
 
@@ -705,7 +705,7 @@ request comes next.
 | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------ | ------------------------------------------------------------------ |
 | CPU, memory, disk and network of the VPS                                                                                                                                                                                                       | Netdata, Better Stack          | built 2026-12-16 (Servers in Uptime, MCP servers)                  |
 | Disk-full forecast                                                                                                                                                                                                                             | Netdata                        | built 2026-12-16 (rule Disk filling up)                            |
-| Deploys, deploy frequency and rollbacks (done 2026-12-16)                                                                                                                                                                                      | Vercel, Sentry, GitHub         | high                                                               |
+| Deploys, deploy frequency and rollbacks                                                                                                                                                                                                        | Vercel, Sentry, GitHub         | high                                                               |
 | Cost per product for each vendor                                                                                                                                                                                                               | OpenCost, spreadsheets         | high                                                               |
 | Containers, restarts and OOM kills                                                                                                                                                                                                             | Netdata, Coolify               | done (Coolify); CPU and memory built 2026-12-16; OOM later         |
 | Database connections, size and slow queries                                                                                                                                                                                                    | Neon, pganalyze                | built 2026-12-16 for Postgres (Databases in Uptime, MCP databases) |

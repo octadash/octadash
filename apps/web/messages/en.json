@@ -2444,6 +2444,7 @@
       "page": "Page",
       "entry": "Entry page",
       "exit": "Exit page",
+      "goal": "Goal",
       "country": "Country",
       "device": "Device",
       "browser": "Browser",
@@ -2555,6 +2556,47 @@
       "label": "Out of normal",
       "pageviewsDropped": "Page views dropped on {product}: {count} in the last 24 hours, {percent}% under the {expected} of a usual day, while the server kept its pace.",
       "see": "See why"
+    },
+    "goals": {
+      "title": "Goals",
+      "intro": "Pages and events you want visitors to reach. Choose one to see only the visits that reached it: the lists then show where those visitors came from.",
+      "empty": "No goals yet. Add the page that thanks for a purchase or the event of a sign-up to see how many visitors get there, and from where.",
+      "emptyMany": "No goals in these products. Open one product to add the page or the event you want visitors to reach.",
+      "new": "New goal",
+      "newTitle": "New goal",
+      "editTitle": "Edit goal",
+      "edit": "Edit {name}",
+      "filter": "Show only the visits that reached {name}",
+      "visitors": "{count, plural, one {# visitor} other {# visitors}}",
+      "name": "Name",
+      "namePlaceholder": "Bought a plan",
+      "kind": "Reached when",
+      "kindInfoLabel": "About what counts as reaching a goal",
+      "kindInfo": "A page counts when a visitor sees it; use * for any part, as in /checkout/*/done. An event counts when the script or the app sends it, as in signed_up.",
+      "kinds": {
+        "page": "Page",
+        "event": "Event"
+      },
+      "page": "Page",
+      "pageHint": "A path; * stands for any part.",
+      "event": "Event",
+      "eventHint": "The name the app sends with track().",
+      "delete": "Delete goal",
+      "cancel": "Cancel",
+      "save": "Save",
+      "create": "Add goal",
+      "errors": {
+        "notFound": "This product was not found.",
+        "name": "Give the goal a name of up to 80 characters.",
+        "kind": "Choose page or event.",
+        "match": "Say which page or event, up to 300 characters.",
+        "full": "A product keeps up to 20 goals. Delete one first.",
+        "taken": "This product already has a goal for this page or event."
+      }
+    },
+    "imported": {
+      "counted": "Includes the history imported from Plausible ({from} to {to}).",
+      "filtered": "The history imported from Plausible ({from} to {to}) is left out while a filter other than product is on: the export has no visits to filter."
     },
     "vitals": {
       "title": "Speed",
@@ -2668,7 +2710,38 @@
     "empty": "This product has no source yet. Add one: it gets its own code and key.",
     "addSourceHint": "A site or app of this product, such as Docs or App. It gets its own code and key; installed once, it feeds Traffic, Errors and Product usage.",
     "codeHint": "The code for this source, its options and a live check that page views arrive.",
-    "close": "Close"
+    "close": "Close",
+    "history": {
+      "heading": "History from another tool",
+      "intro": "Bring the numbers Plausible counted before Octadash: visitors, page views, pages, sources, countries and devices by day. They add to Traffic for the days before this product's first page view here, so nothing counts twice.",
+      "empty": "Nothing imported. Traffic starts on the day the first page view arrived.",
+      "button": "Import history",
+      "title": "Import from Plausible",
+      "body": "In Plausible, open the site's settings, then Imports & Exports, and choose Export data. Plausible emails a zip: send it here as it came, or the CSV files inside it.",
+      "file": "Export file",
+      "fileHint": "The zip, or its CSV files (imported_visitors is required). Up to 50 MB.",
+      "fileInfoLabel": "About the export file",
+      "fileInfo": "Each CSV file holds one table by day: visitors, sources, pages, entry and exit pages, countries, devices, browsers, systems and events. Octadash keeps every line as it came; days on or after the first page view Octadash received are left out.",
+      "submit": "Import",
+      "importing": "Importing…",
+      "cancel": "Cancel",
+      "row": "Plausible, {from} to {to}",
+      "details": "{pageviews} page views · by {by} {when}",
+      "delete": "Delete",
+      "errors": {
+        "file": "{file} is not a file of a Plausible export. Send the zip, or the CSV files whose names start with imported_.",
+        "columns": "{file} has no {column} column. Send the files as Plausible exported them.",
+        "line": "Line {line} of {file} has no date as 2024-01-31 or a number that is not whole and positive.",
+        "visitors": "The imported_visitors file is missing: it carries the totals of each day.",
+        "tooMany": "The export has more than two million lines. Export a shorter period and import each one.",
+        "tooBig": "The files go over 50 MB. Export a shorter period and import each one.",
+        "zip": "The zip could not be opened. Send it as Plausible sent it, or the CSV files inside it.",
+        "measured": "Octadash has counted this product since {since}, and the export has no day before that.",
+        "overlap": "Another import already brought the days from {from} to {to}. Delete it first, or export the other days.",
+        "empty": "The export has no day to bring.",
+        "failed": "The import did not finish. Try again in a moment."
+      }
+    }
   },
   "platforms": {
     "html": "HTML",
@@ -8151,6 +8224,7 @@
       "security": "Security",
       "account": "Own account",
       "status": "Status pages",
+      "goal": "Goals",
       "oncall": "On call",
       "deploy": "Deploys",
       "tracker": "Issue trackers",

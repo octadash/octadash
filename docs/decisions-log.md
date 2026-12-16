@@ -2695,6 +2695,29 @@ The first Traffic items of the backlog's "high" list.
 - **Not done**: goals and conversions, importing GA, Umami or Plausible
   history (next pull requests), time on app screens.
 
+## Traffic history imported from Plausible (2026-12-16)
+
+- Plausible first: its CSV export is documented, aggregated by day and the
+  common way out of it. GA (Data API with a service account) and Umami (raw
+  CSV) come later on the same table.
+- One ClickHouse table, `imported_traffic`, by day and kind (total, page,
+  entry, exit, source, country, device, browser, os, event), with the whole
+  line in `raw`, so nothing in the export is lost. A Postgres row per import
+  (`traffic_import`) says which days it covers.
+- Nothing counts twice: days from the product's first own page view on are
+  dropped at import, and days another import covers are refused.
+- The queries add imported rows only when the caller asks (`imported: true`)
+  and nothing but products filters the page: the export has no visits to
+  filter. A line under the chart says so. Goals and time on page stay
+  Octadash's own, and the goal rate leaves imported visitors out.
+- Visitors of imported days are added up across days, as Plausible does with
+  its own imports.
+- With imported history in scope, the Traffic lists go back to one query per
+  list (the breakdown and its count, which add the imported rows) instead of
+  the two shared passes of #201: the imported rows have no visits to group
+  with Octadash's own. Only products with an import pay for it; folding the
+  imported rows into the shared passes is a later step.
+
 ## SEO area (2026-12-16, mutirão)
 
 - **Its own area, after Traffic, with the findings of Security.** SEO problems
@@ -2732,6 +2755,19 @@ The first Traffic items of the backlog's "high" list.
 - `organic_dropped` stays on Traffic's visits: it works without Search Console
   and counts visits, not clicks. Using clicks when Search Console is there is a
   later step.
+
+## Site goals (2026-12-16)
+
+- **A goal is a page or an event of one product** (`traffic_goal`, up to 20
+  each, one per page or event): pages match with `*` for any part, the rest
+  literal; events by name. Key events stayed as they are: they mark what
+  matters in Product usage, goals what a site wants visitors to reach.
+- **Conversion by channel, source or page is a filter**, not a new report:
+  choosing a goal keeps only the visits (visitor and day) that reached it, so
+  every list of the page answers "where did converting visitors come from".
+  The rate is visitors who reached it over the product's visitors.
+- **Not done**: goal values (revenue per goal), funnels of pages on the
+  Traffic page (Product usage has funnels), goals over several products.
 
 ## Fast screens with a long history (2026-12-16)
 

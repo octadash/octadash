@@ -106,6 +106,21 @@ time on page; entry pages (where visits started) and exit pages (where they
 ended) with their bounce rate. Any row filters the whole page, and
 **Details** lists every value with a CSV download. Through MCP: `traffic`.
 
+## Goals
+
+A goal is a page or an event you want visitors to reach: the page that thanks
+for a purchase (`/thanks`), any step that ends a checkout (`/checkout/*/done`,
+where `*` stands for any part), or an event the script or the app sends
+(`signed_up`). **Goals** on a product's Traffic page lists each one with the
+visitors who reached it in the period and the share of the product's visitors
+that is.
+
+Choose a goal to keep only the visits that reached it: every number and list
+of the page follows, so Channels and Referrers then say where converting
+visitors came from, and the entry pages where they started. Owners, admins
+and members add, change and delete goals (**New goal**, the pencil); viewers
+see them. A product keeps up to 20. Through MCP: `goals`, `save_goal`,
+`delete_goal`, and `goal` on `traffic`.
 ## Speed [#speed]
 
 The **Speed** card shows Google's Core Web Vitals as your visitors' browsers
@@ -134,6 +149,28 @@ page filters the whole Traffic page. Filters apply to the card too: click
 - posthog-js sends `$web_vitals` with the same names, so its measures count
   too.
 - Through MCP: `web_vitals`.
+
+## Import history
+
+Moving from Plausible? Bring the numbers it counted before Octadash. In
+Plausible, open the site's settings, then **Imports & Exports** > **Export
+data**; it emails a zip. In Octadash, open **Set up Traffic** for the product,
+then **Import history**, and send the zip as it came (or the CSV files inside
+it; `imported_visitors` is required).
+
+Visitors, page views, bounces, pages, entry and exit pages, sources and
+campaigns, countries, devices, browsers and systems then add to Traffic, by
+day, for the days before the product's first page view in Octadash: days
+both tools counted are left out, and days another import already brought are
+refused, so nothing counts twice. A day's visitors are added up across days,
+as the export has them per day. The history counts while no filter but
+product is on (the export has no visits to filter by source, page or goal);
+a line under the chart says when it is included or left out. Time on page
+and goals are Octadash's own. Every line of the files is kept as it came,
+regions, cities and versions included, until the import is deleted
+(**Delete** on it). Anyone but a viewer imports and deletes. Through MCP:
+`traffic_imports`, `import_traffic` (the CSV text of each file) and
+`delete_traffic_import`.
 
 ## What is stored
 

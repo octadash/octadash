@@ -23,10 +23,12 @@ import {
   getOverviewCards,
   getTrace,
   hasPageScript,
+  hasTrafficImports,
   issueAccounts,
   issueEvent,
   issueStats,
   isTraceId,
+  listGoals,
   listGroups,
   listIssues,
   listKeyEvents,
@@ -108,6 +110,8 @@ import { CUSTOMER_TOOLS } from './mcp-customer-tools'
 import { DEPLOY_TOOLS } from './mcp-deploy-tools'
 import { EMAIL_TOOLS } from './mcp-email-tools'
 import { EXPENSE_TOOLS } from './mcp-expense-tools'
+import { GOAL_TOOLS } from './mcp-goal-tools'
+import { IMPORT_TOOLS } from './mcp-import-tools'
 import { INFRA_TOOLS } from './mcp-infra-tools'
 import { ONCALL_TOOLS } from './mcp-oncall-tools'
 import { OPERATION_TOOLS } from './mcp-operation-tools'
@@ -487,17 +491,41 @@ const READ_AND_ADD_TOOLS: Tool[] = [
         .default(7)
         .describe('How many days back, 7 by default.'),
       top: z.number().int().min(1).max(50).default(10).describe('Rows per list, 10 by default.'),
+      goal: z
+        .string()
+        .optional()
+        .describe(
+          'A goal id (from goals): every number then counts only the visits that reached it, so channels and sources say where converting visitors came from.',
+        ),
     }),
     async run(input, { orgId }) {
       const { clickhouse, db } = services()
       const { all, scope: chosen } = await productsOf(orgId, input.product as string | undefined)
+      const goals = input.goal
+        ? await listGoals(
+            db,
+            orgId,
+            chosen.map((p) => p.id),
+          )
+        : []
+      if (input.goal && !goals.some((g) => g.id === input.goal)) {
+        throw new Error('No such goal in these products: see goals for the ids.')
+      }
       const days = Number(input.days)
       const top = Number(input.top)
       const ids = chosen.map((p) => p.id)
       const to = new Date()
       const from = new Date(to.getTime() - days * 86_400_000)
       const before = new Date(from.getTime() - days * 86_400_000)
-      const scope = { orgId, projectIds: chosen.map((p) => p.id), from, to }
+      const scope = {
+        orgId,
+        projectIds: chosen.map((p) => p.id),
+        from,
+        to,
+        goals,
+        imported: await hasTrafficImports(services().db, orgId, ids, before, to).catch(() => false),
+        filters: input.goal ? [{ dimension: 'goal' as const, value: String(input.goal) }] : [],
+      }
       const [now, previous, engaged, engagedBefore, lists, incidents] = await Promise.all([
         trafficSummary(clickhouse, scope),
         trafficSummary(clickhouse, { ...scope, from: before, to: from }),
@@ -2108,6 +2136,8 @@ export const MCP_TOOLS: Tool[] = withAudit([
   ...EMAIL_TOOLS,
   ...TRACKER_TOOLS,
   ...CHART_TOOLS,
+  ...GOAL_TOOLS,
+  ...IMPORT_TOOLS,
   ...STORE_TOOLS,
   ...PLAY_TOOLS,
   ...SEARCH_TOOLS,
