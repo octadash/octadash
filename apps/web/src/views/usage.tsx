@@ -40,11 +40,13 @@ import { usageEventHref } from '@/lib/usage-event'
 import { cn } from '@/lib/utils'
 import { loadAreaSetup } from '@/server/area-setup'
 import { noteMarks } from '@/server/chart-notes'
+import { loadCharts } from '@/server/charts'
 import { deployMarks } from '@/server/deploys'
 import { type FunnelResult, loadUsage, type UsageEvent } from '@/server/usage'
 import { AreaProducts, AreaProductsPage } from './area-start'
 import { UsageStartView } from './area-start-views'
 import { PeriodNav, periodWords } from './period-nav'
+import { SavedCharts } from './saved-charts'
 
 /** "Normal?": a shape and the words, never the color alone. */
 const NORMAL_ICON: Record<NormalStatus, { icon: typeof CircleIcon; className: string }> = {
@@ -87,10 +89,15 @@ export async function UsageView({
   const percent = new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 0 })
   const now = new Date()
   const several = data.projects.length > 1
-  const [words, deploys, notes] = await Promise.all([
+  const [words, deploys, notes, charts, c] = await Promise.all([
     periodWords(data.period, data.timeZone),
     deployMarks(orgId, data.projects, data.period.from, data.period.to, { withProduct: several }),
     noteMarks(orgId, data.projects, data.period.from, data.period.to, { withProduct: several }),
+    loadCharts(
+      orgId,
+      data.projects.map((p) => p.id),
+    ),
+    getTranslations('charts'),
   ])
 
   const setup = await loadAreaSetup(orgId, data.projects, 'usage')
@@ -663,6 +670,21 @@ export async function UsageView({
           </div>
         )}
       </Card>
+
+      <section aria-labelledby="saved-charts-title" className="flex flex-col gap-3">
+        <h2 id="saved-charts-title" className="text-base font-semibold">
+          {c('title')}
+        </h2>
+        {charts.length === 0 ? (
+          <p className="text-sm text-muted-foreground">{c('none')}</p>
+        ) : (
+          <SavedCharts
+            charts={charts}
+            products={new Map(data.projects.map((p) => [p.id, p]))}
+            several={several}
+          />
+        )}
+      </section>
 
       <div className="grid gap-6 xl:grid-cols-2">
         {data.funnels.length === 0 ? (

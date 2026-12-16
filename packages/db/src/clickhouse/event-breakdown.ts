@@ -224,3 +224,106 @@ export async function eventProperties(
     count: Number(r.count),
   }))
 }
+
+/** What a saved chart reads of an event: how many, how many people, or the sum of a number property. */
+export type EventChartMeasure = 'count' | 'people' | 'sum'
+
+export interface EventChartQuery extends EventQuery {
+  measure: EventChartMeasure
+  /** The number property a sum adds up. */
+  property: string | null
+}
+
+export interface EventChart {
+  /** The measure over the whole period. */
+  total: number
+  /**
+   * One line per value of `by` (the most of the measure first, at most
+   * `lines`, then "other"), or one line without it; every bucket present.
+   */
+  lines: { value: string | null | undefined; other?: true; points: { at: Date; value: number }[] }[]
+}
+
+/** A property read as a number, whether the app sent 5 or "5". */
+const NUMBER = `coalesce(toFloat64OrNull(JSONExtractRaw(properties, {measure:String})),
+  toFloat64OrNull(JSONExtractString(properties, {measure:String})))`
+
+/**
+ * One event as a saved chart draws it: the measure per bucket, split by a
+ * property when asked. People are counted per bucket, so a line's points do
+ * not add up to the total (one person on two days counts once in it).
+ */
+export async function eventChart(
+  client: ClickHouseClient,
+  scope: UsageScope,
+  query: EventChartQuery,
+  bucket: Bucket,
+  linesLimit = BREAKDOWN_LINES,
+): Promise<EventChart> {
+  if (scope.projectIds.length === 0) return { total: 0, lines: [] }
+  const sum = query.measure === 'sum' && query.property
+  const value =
+    query.measure === 'people'
+      ? `uniqIf(${PERSON}, ${PERSON} != '')`
+      : sum
+        ? `sum(ifNull(${NUMBER}, 0))`
+        : 'count()'
+  const { sql, params: base } = scopeParams(scope, query)
+  const params = { ...base, ...(sum ? { measure: query.property } : {}) }
+  const where = `${MATCHES} ${sql}`
+  const { start } = bucketSql(bucket)
+  const [totals, values] = await Promise.all([
+    client
+      .query({
+        query: `SELECT ${value} AS value FROM events WHERE ${where}`,
+        query_params: params,
+        format: 'JSONEachRow',
+      })
+      .then((r) => r.json<{ value: number | string }>()),
+    query.by
+      ? client
+          .query({
+            query: `SELECT ${VALUE_KEY} AS key, ${value} AS value FROM events WHERE ${where}
+              GROUP BY key ORDER BY value DESC, key LIMIT {limit:UInt32}`,
+            query_params: { ...params, limit: linesLimit + 1 },
+            format: 'JSONEachRow',
+          })
+          .then((r) => r.json<{ key: string; value: number | string }>())
+      : Promise.resolve([]),
+  ])
+  const total = Number(totals[0]?.value ?? 0)
+  const top = values.slice(0, linesLimit).map((v) => v.key)
+  const otherLine = values.length > linesLimit
+  const [series, starts] = await Promise.all([
+    client
+      .query({
+        query: `SELECT ${start}(timestamp, {tz:String}) AS at,
+            ${query.by ? `if(${VALUE_KEY} IN {top:Array(String)}, ${VALUE_KEY}, '${OTHER}')` : `''`} AS key,
+            ${value} AS value
+          FROM events WHERE ${where}
+          GROUP BY at, key`,
+        query_params: { ...params, top },
+        clickhouse_settings: ISO_TIMES,
+        format: 'JSONEachRow',
+      })
+      .then((r) => r.json<{ at: string; key: string; value: number | string }>()),
+    bucketStarts(client, scope, bucket),
+  ])
+  const byKey = new Map<string, Map<number, number>>()
+  for (const row of series) {
+    const points = byKey.get(row.key) ?? new Map<number, number>()
+    points.set(new Date(row.at).getTime(), Number(row.value))
+    byKey.set(row.key, points)
+  }
+  const pointsOf = (key: string) =>
+    starts.map((at) => ({ at, value: byKey.get(key)?.get(at.getTime()) ?? 0 }))
+  return {
+    total,
+    lines: query.by
+      ? [
+          ...top.map((key) => ({ value: valueFromKey(key), points: pointsOf(key) })),
+          ...(otherLine ? [{ value: null, other: true as const, points: pointsOf(OTHER) }] : []),
+        ]
+      : [{ value: undefined, points: pointsOf('') }],
+  }
+}

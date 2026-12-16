@@ -11,6 +11,7 @@ import type { StripItem } from '@/lib/emergency-strip'
 import { type ProductStatus, worstStatus } from '@/lib/monitors'
 import { startOfDay } from '@/lib/traffic'
 import type { TvMetric, TvSettings } from '@/lib/tv'
+import { loadCharts } from './charts'
 import { services } from './context'
 import { loadStrip } from './emergency-strip'
 import { loadLatestPayments } from './money'
@@ -69,6 +70,24 @@ export interface TvHappening {
   person: string | null
 }
 
+/** A saved chart asked on the TV, ready to draw. */
+export interface TvChart {
+  id: string
+  name: string
+  product: string
+  display: 'line' | 'bar' | 'number'
+  measure: string
+  property: string | null
+  period: string
+  /** The number of a "number" chart. */
+  total: number | null
+  unit: string
+  /** Each line's value; `other` and `missing` are words the screen writes. */
+  lines: { value: string | null; other?: true; points: { at: string; value: number }[] }[]
+  long: boolean
+  stacked: boolean
+}
+
 export interface TvData {
   /** The screen's title: "All products", a group or a product name. */
   title: string | null
@@ -83,6 +102,8 @@ export interface TvData {
   /** The newest payments of the products on this screen; null when none has a gateway. */
   payments: TvPayment[] | null
   online: number
+  /** Saved charts of the products on this screen asked on the TV, in order. */
+  charts: TvChart[]
   /** False when ClickHouse did not answer: numbers show "—". */
   complete: boolean
 }
@@ -137,7 +158,7 @@ export async function loadTv(
   const ids = shown.map((p) => p.id)
 
   let complete = true
-  const [strip, activity, happened, overview] = await Promise.all([
+  const [strip, activity, happened, overview, charts] = await Promise.all([
     loadStrip(orgId, '', false, now, true, access),
     tvActivity(clickhouse, orgId, ids, startOfDay(now, org.timeZone), now).catch(() => {
       complete = false
@@ -145,6 +166,10 @@ export async function loadTv(
     }),
     listHappenings(db, orgId, new Date(now.getTime() - 86_400_000), 8, now),
     loadOverview(orgId, shown, TODAY, now, { lean: true }),
+    loadCharts(orgId, ids, { tv: true }).catch(() => {
+      complete = false
+      return []
+    }),
   ])
   if (!overview.complete) complete = false
   const rows = new Map(overview.rows.map((row) => [row.id, row]))
@@ -200,6 +225,24 @@ export async function loadTv(
     currency: org.currency,
     serverNow: now.getTime(),
     tiles,
+    charts: charts.map(({ chart, ...data }) => ({
+      id: chart.id,
+      name: chart.name,
+      product: shown.find((p) => p.id === chart.projectId)?.name ?? '',
+      display: chart.display,
+      measure: chart.measure,
+      property: chart.property,
+      period: chart.period,
+      total: data.total,
+      unit: data.unit,
+      lines: data.lines.map((l) => ({
+        value: l.value === undefined ? chart.subject : l.value,
+        ...(l.other ? { other: true as const } : {}),
+        points: l.points,
+      })),
+      long: data.period.span !== '24h',
+      stacked: chart.source === 'event' && chart.measure !== 'people',
+    })),
     emergencies,
     happened: happened
       .filter((h) => ids.includes(h.projectId))

@@ -24,6 +24,7 @@ export const AUDIT_ITEMS = [
   'security',
   'seo',
   'status',
+  'chart',
   'deploy',
   'tracker',
   'account',
@@ -233,6 +234,10 @@ export const AUDIT_ACTIONS = {
   connect_issue_tracker: ['tracker', 'connect'],
   remove_issue_tracker: ['tracker', 'remove'],
   open_tracker_issue: ['tracker', 'create'],
+  // Saved charts
+  save_chart: ['chart', 'change'],
+  move_chart: ['chart', 'change'],
+  delete_chart: ['chart', 'delete'],
   // Data
   delete_person: ['data', 'delete'],
   export_data: ['data', 'export'],
