@@ -5679,7 +5679,7 @@
   },
   "security": {
     "title": "Security",
-    "intro": "Once a day Octadash reads the headers and cookies of each site and API your monitors watch, how their servers set up TLS, the email records (SPF and DMARC) of their domains, and when each domain expires. It only makes requests a visitor would make, and never touches your database.",
+    "intro": "Once a day Octadash reads the headers and cookies of each site and API your monitors watch, how their servers set up TLS, the email records (SPF and DMARC) of their domains, when each domain expires, and the subdomains certificate logs show for them. It only makes requests a visitor would make, and never touches your database.",
     "lastRun": "Last checked {when}.",
     "firstRun": "The first check runs within 10 minutes of a site or API monitor being added.",
     "countsLabel": "Open problems by severity",
@@ -5734,7 +5734,9 @@
       "tls_versions": "Accepts {versions}.",
       "tls_anonymous": "Accepts anonymous ciphers.",
       "tls_no_forward_secrecy": "Offers no cipher with forward secrecy (answered with {cipher}).",
-      "tls_key": "{bits}-bit key."
+      "tls_key": "{bits}-bit key.",
+      "orphan": "Points to {target} ({provider}), which no longer exists there.",
+      "orphanDomain": "Points into {target}, a domain nobody holds: anyone can register it."
     },
     "checks": {
       "hsts": {
@@ -5816,7 +5818,39 @@
         "title": "TLS: certificate chain incomplete",
         "meaning": "The server sends its certificate without the intermediate ones that link it to a trusted authority. Desktop browsers often fill the gap, but Android apps, curl, webhooks and other servers fail to connect.",
         "fix": "Serve the full chain: on Nginx, ssl_certificate must point to fullchain.pem, not cert.pem. On other servers, append the intermediate certificates your authority gave you after your own, in order."
+      },
+      "orphan_subdomain": {
+        "title": "Orphan subdomain",
+        "meaning": "A subdomain still points (CNAME) to a service where the site it served no longer exists: a deleted GitHub Pages site, Heroku app, S3 bucket or Azure app. Whoever creates that name on the service serves their own pages under your domain: phishing with your address, and cookies of your other sites.",
+        "fix": "Delete the DNS record of this subdomain at your DNS provider, or create the resource again on the service so it is yours. Removing the record is enough when nothing uses the subdomain anymore."
+      },
+      "subdomain_new": {
+        "title": "New subdomain, not assigned",
+        "meaning": "A certificate was issued for a subdomain Octadash had not seen on this domain. It may be a new product, a test someone forgot, or a name you do not know about.",
+        "fix": "Under Subdomains, below, assign it to its product, or set it aside if it is not a product (a mail server, a provider's name). The finding closes on the next check."
       }
+    },
+    "subdomains": {
+      "title": "Subdomains",
+      "body": "Every certificate is public, so certificate transparency logs (read through crt.sh, once a day per domain) list the subdomains anyone can find under your domains, old ones included. Octadash does not guess whose each one is: it stays not assigned until you say, except the ones a monitor watches. Each one is checked for a CNAME to a service where it no longer exists.",
+      "openCount": "{count, plural, one {# not assigned} other {# not assigned}}",
+      "empty": "None yet. Subdomains appear after the first read of the domain's certificate logs, within a day of a site or API monitor being added.",
+      "allAssigned": "Every subdomain found has a product or was set aside.",
+      "assignedTitle": "Assigned and set aside ({count})",
+      "host": "Subdomain",
+      "owner": "Product",
+      "firstSeen": "Found",
+      "new": "New",
+      "pick": "Choose",
+      "target": "Do this with the chosen ones",
+      "choose": "Choose a product or an action",
+      "ignore": "Set aside: not a product",
+      "none": "Back to not assigned",
+      "apply": "Apply",
+      "done": "Saved.",
+      "notAssigned": "Not assigned",
+      "ignored": "Set aside",
+      "pickBoth": "Tick at least one subdomain and choose what to do with them."
     }
   },
   "uptimeLocations": {
