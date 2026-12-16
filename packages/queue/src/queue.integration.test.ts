@@ -6,8 +6,8 @@ import { ValkeyIngestUsage } from './ingest-usage'
 import { type LiveEvent, ValkeyLiveHub, ValkeyLivePublisher } from './live'
 import { ValkeyProbes } from './probes'
 import { ValkeySink } from './sink'
-import { ValkeySurveyAudience } from './survey-audience'
 import { createValkey, type Redis, STREAMS, WRITERS_GROUP } from './streams'
+import { ValkeySurveyAudience } from './survey-audience'
 
 const url = process.env.VALKEY_URL
 const log = createLogger('test', 'silent')

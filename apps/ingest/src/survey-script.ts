@@ -190,6 +190,9 @@ const SOURCE = `(function () {
       if (score && text) props.$survey_response_1 = text;
       q.send('survey sent', props);
       var done = make('p', { role: 'status', tabindex: '-1' }, T.thanks);
+      // The question goes with the form: the box keeps it as its name.
+      panel.removeAttribute('aria-labelledby');
+      panel.setAttribute('aria-label', survey.question);
       panel.removeChild(form);
       panel.appendChild(done);
       if (asked) done.focus();

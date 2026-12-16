@@ -3163,3 +3163,24 @@ Frente 63 of the mutirão. Per product, off by default, like person profiles.
 - **MRR follows the listed price.** RevenueCat's MRR drops the store's tax
   share; a Stripe or Paddle price set with the tax included stays as listed,
   because the price alone does not say the rate.
+
+## Surveys, step 2: a page, a segment, multiple choice, NPS by week, apps (2026-12-16)
+
+- **The ingest decides who sees what.** Each page view's answer lists only the
+  surveys for its path (`page`, `*` for any part, the same rule as goals) and
+  for the segments the person is in. The segment id never reaches the browser,
+  and an empty list tells the script to drop what it showed for the last path,
+  so a single-page app follows the person.
+- **Segments as lists in Valkey.** The ingest never queries ClickHouse while
+  it answers: the worker writes the hashes of each segmented survey's people
+  (`octadash:survey:<id>:people`, renamed into place, 40 minutes to live)
+  every 10 minutes, up to 200,000 per survey. A person who joins a segment
+  sees its survey within 10 minutes. Deleting a segment turns its surveys off
+  instead of showing them to everyone.
+- **Multiple choice** keeps the option as `$survey_response`, as PostHog does,
+  so the results count text, not scores, and no option is ever a comment.
+- **NPS by week** starts on Monday, UTC, the same week for every viewer.
+- **React Native draws nothing.** The SDK hands the app the surveys due on a
+  screen and sends what happened; a built-in box would need native styles and
+  fight each app's design. Apps have no URL, so the page is matched in the
+  SDK against the screen name with a `/` in front, ignoring case.
