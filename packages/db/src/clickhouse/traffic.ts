@@ -44,19 +44,44 @@ function base(scope: TrafficScope) {
  * from Google stays Google on its next pages (whose referrer is the site
  * itself). The script keeps no session, so a visit is a visitor's day.
  */
-const VISIT_DIMENSIONS = new Set<TrafficDimension>(['entry', 'channel', 'source', 'campaign'])
+const VISIT_DIMENSIONS = new Set<TrafficDimension>([
+  'entry',
+  'exit',
+  'channel',
+  'source',
+  'campaign',
+])
+
+/** Dimensions whose values are pages: listed per product with several products. */
+const PAGE_DIMENSIONS = new Set<TrafficDimension>(['page', 'entry', 'exit'])
 
 function columnOf(dimension: TrafficDimension) {
-  return dimension === 'entry' ? 'path' : TRAFFIC_DIMENSIONS[dimension]
+  return dimension === 'entry' || dimension === 'exit' ? 'path' : TRAFFIC_DIMENSIONS[dimension]
 }
 
-/** Each visit (visitor and day) with the value of `dimension` on its first page view. */
+/**
+ * Each visit (visitor and day) with the value of `dimension` on its first page
+ * view (its last for `exit`) and how many page views it had (1: a bounce).
+ */
 const VISITS = (scope: TrafficScope, dimension: TrafficDimension) => `
   SELECT ${VISITOR} AS v, toDate(timestamp, {tz:String}) AS d,
-    argMin(${columnOf(dimension)}, timestamp) AS origin
+    ${dimension === 'exit' ? 'argMax' : 'argMin'}(${columnOf(dimension)}, timestamp) AS origin,
+    count() AS views
   FROM events
   WHERE ${base(scope)} AND ${PAGEVIEW} AND is_bot = 0
   GROUP BY v, d`
+
+/**
+ * How long a page was in view, in milliseconds, from a page leave: the
+ * Octadash script's `$duration_ms` (time the tab was visible), else PostHog's
+ * `$prev_pageview_duration` (seconds). Capped at 30 minutes, so a tab left
+ * open overnight does not count as reading.
+ */
+const LEAVE_MS = `least(if(JSONHas(properties, '$duration_ms'),
+    JSONExtractFloat(properties, '$duration_ms'),
+    JSONExtractFloat(properties, '$prev_pageview_duration') * 1000), 1800000)`
+/** One page view: the script sends a leave each time the tab hides, with the time so far. */
+const VIEW_KEY = `if(JSONExtractString(properties, '$view_id') != '', JSONExtractString(properties, '$view_id'), toString(uuid))`
 
 function filterSql(scope: TrafficScope) {
   return (scope.filters ?? [])
@@ -90,6 +115,58 @@ export interface TrafficSummary {
   visitors: number
   /** Visits by bots in the period, kept apart. */
   bots: number
+}
+
+export interface TrafficEngagement {
+  /** A visit is a visitor's day: the script keeps no session. */
+  visits: number
+  /** Visits with one page view. */
+  bounces: number
+  /** Page views whose time in view is known (the page sent a leave). */
+  timedViews: number
+  /** Their time in view, added up, in milliseconds. */
+  viewMs: number
+}
+
+/** Page views, per page view the longest leave it sent, for time on page. */
+const VIEW_TIMES = (scope: TrafficScope, byPath: boolean) => `
+  SELECT project_id, ${byPath ? 'path' : "''"} AS path, ${VIEW_KEY} AS view, max(${LEAVE_MS}) AS ms
+  FROM events
+  WHERE ${where(scope)} AND event = '$pageleave' AND is_bot = 0
+  GROUP BY project_id, path, view
+  HAVING ms > 0`
+
+/** Bounce rate and time on page of the scope: visits, one-page visits, timed views. */
+export async function trafficEngagement(
+  client: ClickHouseClient,
+  scope: TrafficScope,
+): Promise<TrafficEngagement> {
+  const none = { visits: 0, bounces: 0, timedViews: 0, viewMs: 0 }
+  if (scope.projectIds?.length === 0) return none
+  const result = await client.query({
+    query: `
+      WITH
+        visits AS (
+          SELECT ${VISITOR} AS v, toDate(timestamp, {tz:String}) AS d, count() AS views
+          FROM events WHERE ${where(scope)} AND ${PAGEVIEW} AND is_bot = 0
+          GROUP BY v, d),
+        times AS (${VIEW_TIMES(scope, false)})
+      SELECT
+        (SELECT count() FROM visits) AS visits,
+        (SELECT countIf(views = 1) FROM visits) AS bounces,
+        (SELECT count() FROM times) AS timed,
+        (SELECT sum(ms) FROM times) AS ms`,
+    query_params: params(scope),
+    format: 'JSONEachRow',
+  })
+  const [row] = await result.json<{ visits: string; bounces: string; timed: string; ms: string }>()
+  if (!row) return none
+  return {
+    visits: Number(row.visits),
+    bounces: Number(row.bounces),
+    timedViews: Number(row.timed),
+    viewMs: Number(row.ms),
+  }
 }
 
 export async function trafficSummary(
@@ -258,7 +335,7 @@ export const TRAFFIC_DIMENSIONS = {
   origin: 'toString(source_id)',
 } as const
 
-export type TrafficDimension = keyof typeof TRAFFIC_DIMENSIONS | 'entry'
+export type TrafficDimension = keyof typeof TRAFFIC_DIMENSIONS | 'entry' | 'exit'
 export type TrafficFilterDimension = TrafficDimension
 
 export interface TrafficRow {
@@ -268,6 +345,10 @@ export interface TrafficRow {
   product?: string
   pageviews: number
   visitors: number
+  /** Share of this row's visits that saw one page (entry, exit, channel, source, campaign). */
+  bounce?: number
+  /** Average seconds a page of this row was in view, when its views sent a leave (pages). */
+  seconds?: number
 }
 
 export interface BreakdownOptions {
@@ -291,7 +372,7 @@ function rowsFor(scope: TrafficScope, dimension: TrafficDimension) {
     return `events WHERE ${where(scope)} AND ${PAGEVIEW} AND is_bot = 0`
   }
   return `(
-      SELECT e.*, x.origin AS origin FROM events AS e
+      SELECT e.*, x.origin AS origin, x.views AS views FROM events AS e
       INNER JOIN (${VISITS(scope, dimension)}) AS x
         ON x.v = if(e.distinct_id != '', e.distinct_id, e.visitor_id)
        AND x.d = toDate(e.timestamp, {tz:String})
@@ -314,14 +395,17 @@ export async function trafficBreakdown(
     byProduct = false,
   } = typeof options === 'number' ? { limit: options } : options
   const expression = valueExpression(dimension)
-  const perProduct = byProduct && (dimension === 'page' || dimension === 'entry')
+  const perProduct = byProduct && PAGE_DIMENSIONS.has(dimension)
+  const visit = VISIT_DIMENSIONS.has(dimension)
   const result = await client.query({
     query: `
       SELECT
         ${expression} AS value,
         ${perProduct ? 'toString(project_id)' : "''"} AS product,
         count() AS pageviews,
-        uniq(${VISITOR}) AS visitors
+        uniq(${VISITOR}) AS visitors,
+        ${visit ? `uniq(${VISITOR}, toDate(timestamp, {tz:String}))` : '0'} AS visits,
+        ${visit ? 'countIf(views = 1)' : '0'} AS bounces
       FROM ${rowsFor(scope, dimension)}
       ${search ? `${VISIT_DIMENSIONS.has(dimension) ? 'WHERE' : 'AND'} positionCaseInsensitiveUTF8(${expression}, {search:String}) > 0` : ''}
       GROUP BY value, product
@@ -335,13 +419,60 @@ export async function trafficBreakdown(
     product: string
     pageviews: string
     visitors: string
+    visits: string
+    bounces: string
   }>()
-  return rows.map((row) => ({
+  const list: TrafficRow[] = rows.map((row) => ({
     value: row.value,
     ...(row.product ? { product: row.product } : {}),
     pageviews: Number(row.pageviews),
     visitors: Number(row.visitors),
+    ...(visit && Number(row.visits) > 0
+      ? { bounce: Number(row.bounces) / Number(row.visits) }
+      : {}),
   }))
+  if (dimension === 'page' && list.length > 0) {
+    const times = await pageTimes(
+      client,
+      scope,
+      list.map((r) => r.value),
+    )
+    for (const row of list) {
+      const ms = times.get(`${perProduct ? (row.product ?? '') : ''}:${row.value}`)
+      if (ms !== undefined) row.seconds = ms / 1000
+    }
+  }
+  return list
+}
+
+/** Average time in view per page (and per product), for the pages given. */
+async function pageTimes(
+  client: ClickHouseClient,
+  scope: TrafficScope,
+  paths: string[],
+): Promise<Map<string, number>> {
+  const result = await client.query({
+    query: `
+      SELECT toString(project_id) AS product, path, sum(ms) AS ms, count() AS n
+      FROM (${VIEW_TIMES(scope, true)})
+      WHERE path IN {paths:Array(String)}
+      GROUP BY product, path`,
+    query_params: { ...params(scope), paths },
+    format: 'JSONEachRow',
+  })
+  const rows = await result.json<{ product: string; path: string; ms: number; n: string }>()
+  // Per product, and per path alone for a list that does not split products.
+  const times = new Map<string, number>()
+  const all = new Map<string, { ms: number; n: number }>()
+  for (const row of rows) {
+    const ms = Number(row.ms)
+    const n = Number(row.n)
+    times.set(`${row.product}:${row.path}`, ms / n)
+    const sum = all.get(row.path) ?? { ms: 0, n: 0 }
+    all.set(row.path, { ms: sum.ms + ms, n: sum.n + n })
+  }
+  for (const [path, sum] of all) times.set(`:${path}`, sum.ms / sum.n)
+  return times
 }
 
 /** How many different values a dimension has: "184 sources". Pages per product with `byProduct`. */
@@ -353,7 +484,7 @@ export async function trafficDistinct(
 ): Promise<number> {
   if (scope.projectIds?.length === 0) return 0
   const value = valueExpression(dimension)
-  const perProduct = byProduct && (dimension === 'page' || dimension === 'entry')
+  const perProduct = byProduct && PAGE_DIMENSIONS.has(dimension)
   const result = await client.query({
     query: `SELECT uniq(${perProduct ? `project_id, ${value}` : value}) AS n FROM ${rowsFor(scope, dimension)}`,
     query_params: params(scope),

@@ -67,7 +67,9 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
               areas: areaLabels,
               result: t('result.title'),
               security: t('security.title'),
+              seo: t('seo.title'),
               incidents: t('incidents.title'),
+              quality: t('quality.title'),
             }}
             version={{
               label: versionLabel(OCTADASH_VERSION, OCTADASH_COMMIT),

@@ -2,6 +2,7 @@ import { promises as dnsPromises } from 'node:dns'
 import { personId } from '@octadash/core'
 import {
   AREA_RETENTION,
+  addChartNote,
   allows,
   areaRetention,
   checkEventAlert,
@@ -9,6 +10,7 @@ import {
   closeIncident,
   confirmDomainByOwner,
   deleteArtifactBundle,
+  deleteChartNote,
   deleteEventAlert,
   deleteFunnel,
   deleteLogSearch,
@@ -16,8 +18,10 @@ import {
   deleteSegment,
   erasePerson,
   erasePersonProfiles,
+  getChartNote,
   getIncident,
   getIssue,
+  getOrganizationSettings,
   getSegment,
   getSummarySettings,
   INCIDENT_KINDS,
@@ -26,6 +30,9 @@ import {
   lastSecurityRuns,
   listArtifactBundles,
   listChannels,
+  listChartNotes,
+  listCodeHosts,
+  listCodeRepos,
   listDomainProofs,
   listEventAlerts,
   listFindings,
@@ -40,6 +47,8 @@ import {
   listServiceWatches,
   listSignupEvents,
   listSubdomains,
+  loginEventCandidates,
+  loginFailureTotals,
   METRIC_AGGS,
   NOTICE_KINDS,
   personProfile,
@@ -50,6 +59,7 @@ import {
   RULE_DEFAULTS,
   recordDomainProofCheck,
   recordPersonDeletion,
+  removeCodeHost,
   removeDomainProof,
   resetRule,
   SIGNUP_EVENTS,
@@ -61,12 +71,16 @@ import {
   saveSegment,
   saveSummarySettings,
   searchPeople,
+  searchVisits,
   segmentRuleOf,
   segmentSize,
   setActivation,
   setAreaRetention,
+  setCodeRepos,
   setFindingAccepted,
   setKeyEvent,
+  setLoginFailedEvent,
+  setNorthStar,
   setPersonProfiles,
   setProjectArea,
   setServiceWatch,
@@ -79,6 +93,8 @@ import {
   trimEvents,
   trimLogs,
   updateIssue,
+  userPaths,
+  zonedInstant,
 } from '@octadash/db'
 import { sourceMapEnv } from '@octadash/snippets'
 import { lookForProof } from '@octadash/uptime/domain-proof'
@@ -92,6 +108,7 @@ import { services } from './context'
 import { loadLifecycle } from './lifecycle'
 import { tellLive } from './live'
 import { oneProduct, oneProductInput, product, productsOf, slugOf, type Tool } from './mcp-shared'
+import { loadDataQuality } from './quality'
 import { isOwner } from './session'
 
 /**
@@ -371,7 +388,7 @@ export const OPERATION_TOOLS: Tool[] = [
     needs: [['monitors', 'read']],
     title: 'Security findings',
     description:
-      'What the daily security checks found on the sites, APIs and domains the monitors watch: missing security headers (hsts, csp, frame, nosniff, referrer), cookies without Secure, HttpOnly or SameSite, email records (spf, dmarc), domain registrations about to expire (domain_expiry) and the TLS of each https server: old versions accepted (tls_old), weak ciphers (tls_cipher), a short key (tls_key), a self-signed certificate (tls_self_signed), an incomplete chain (tls_chain). New findings of each severity also raise the security_critical, security_high, security_medium and security_low rules (set_alert_rule). Each finding has its severity, since when, and its state: open, reopened (it came back after it was fixed) or accepted (with the reason). state "resolved" lists the fixed ones instead. accept_finding accepts a risk.',
+      'What the daily security checks found on the sites, APIs and domains the monitors watch: missing security headers (hsts, csp, frame, nosniff, referrer), cookies without Secure, HttpOnly or SameSite, email records (spf, dmarc), domain registrations about to expire (domain_expiry) and the TLS of each https server: old versions accepted (tls_old), weak ciphers (tls_cipher), a short key (tls_key), a self-signed certificate (tls_self_signed), an incomplete chain (tls_chain); orphan_subdomain and subdomain_new; and, only on domains the organization proved (domains, prove_domain), the active checks: a public .env (exposed_env), .git folder (exposed_git), database dump (exposed_sql) or Apache server-status (exposed_status), public source maps (source_map), and database ports open to the internet (open_port: 5432, 3306, 6379, 27017, 8123, 9000; not judged on the server Octadash runs on); and vulnerable_dependency, a package at the exact version the lockfile of a repository pins with a known advisory from OSV.dev (repositories lists them and their product). New findings of each severity also raise the security_critical, security_high, security_medium and security_low rules (set_alert_rule). Each finding has its severity, since when, and its state: open, reopened (it came back after it was fixed) or accepted (with the reason). state "resolved" lists the fixed ones instead. accept_finding accepts a risk.',
     input: z.object({
       product,
       state: z
@@ -435,6 +452,281 @@ export const OPERATION_TOOLS: Tool[] = [
             : 'No accepted finding with this id.',
         )
       return { finding: input.finding, state: accepted ? 'accepted' : 'open' }
+    },
+  },
+  {
+    name: 'seo_findings',
+    needs: [['monitors', 'read']],
+    title: 'SEO findings and visits from search',
+    description:
+      'What the daily SEO checks found on the pages the site monitors watch, as SEO in the panel shows: a site meant to be found hidden from search (robots_blocks_all, noindex, robots_error, all critical), robots.txt or sitemap missing or unreadable (robots_missing, sitemap_missing, sitemap_invalid), sitemap pages that are broken, redirect or say noindex (sitemap_broken, sitemap_redirects, sitemap_noindex), canonical missing or pointing elsewhere, title missing or too long or short, description or html lang missing, link previews missing or with a broken image (open_graph_missing, open_graph_image_broken), JSON-LD missing or broken, and broken links to the same site. A site with noindex or robots.txt shut and no sitemap counts as not meant to be found (an app behind a login): one low not_for_search finding and nothing else. Each finding has its severity, since when, state (open, reopened, accepted: set aside with the reason) and what the check saw. Also the visits from search engines of each product in the last 7 whole days against a usual week (the 4 weeks before); a fall opens the organic_dropped signal, a hidden site the seo_blocked one (set_alert_rule). state "resolved" lists the fixed findings. set_seo_finding_aside sets one aside.',
+    input: z.object({
+      product,
+      state: z
+        .enum(['active', 'resolved'])
+        .optional()
+        .describe('active (default): open, reopened and set aside.'),
+    }),
+    async run(input, { orgId }) {
+      const { db, clickhouse } = services()
+      const { all, scope } = await productsOf(orgId, input.product as string | undefined)
+      const ids = scope.map((p) => p.id)
+      const [findings, runs, visits] = await Promise.all([
+        listFindings(db, orgId, ids, input.state === 'resolved' ? ['resolved'] : undefined, 'seo'),
+        lastSecurityRuns(db, ids, 'seo'),
+        searchVisits(clickhouse, orgId, ids, new Date()).catch(() => []),
+      ])
+      return {
+        lastChecked: scope.map((p) => ({ product: p.slug, at: runs.get(p.id) ?? null })),
+        visitsFromSearch: visits.map((v) => ({
+          product: slugOf(all, v.projectId),
+          last7Days: v.week,
+          usualWeek: Math.round(v.usualWeek * 10) / 10,
+        })),
+        findings: findings.map((f) => ({
+          id: f.id,
+          product: slugOf(all, f.projectId),
+          check: f.check,
+          page: f.asset,
+          severity: f.severity,
+          state: f.state,
+          detail: f.detail,
+          firstSeen: f.firstSeenAt,
+          lastSeen: f.lastSeenAt,
+          resolvedAt: f.resolvedAt,
+          asideReason: f.acceptedReason,
+        })),
+      }
+    },
+  },
+  {
+    name: 'set_seo_finding_aside',
+    needs: [['monitors', 'write']],
+    title: 'Set an SEO finding aside or back',
+    description:
+      'Sets one finding from seo_findings aside, with the reason everyone will see (an app behind a login is not meant to be found, a page left without a description on purpose), or takes it back (aside false), which puts it back in the list until a check finds it fixed. Same as Set aside and Undo in SEO.',
+    input: z.object({
+      finding: z.string().describe('The finding id from seo_findings.'),
+      aside: z.boolean().default(true),
+      reason: z.string().max(1000).optional().describe('Why it is fine. Needed to set aside.'),
+    }),
+    writes: true,
+    async run(input, { orgId, userId }) {
+      const aside = input.aside !== false
+      const changed = await setFindingAccepted(
+        services().db,
+        orgId,
+        String(input.finding),
+        { accepted: aside, reason: input.reason as string | undefined, userId },
+        'seo',
+      )
+      if (!changed)
+        throw new Error(
+          aside
+            ? 'No open finding with this id. List them with seo_findings.'
+            : 'No finding set aside with this id.',
+        )
+      return { finding: input.finding, state: aside ? 'accepted' : 'open' }
+    },
+  },
+  {
+    name: 'login_failures',
+    needs: [['monitors', 'read']],
+    title: 'Failed logins',
+    description:
+      'Failed logins per product, as Security › Failed logins shows: the event each product sends when a login fails (null until someone picks it; Octadash never guesses), how many came in the last 24 hours and 7 days, and the event names of the last 30 days that look like a failed login, to pick from with set_login_event. The login_failures rule (set_alert_rule, a signal by default) opens when an hour has at least its failures and its times the hourly normal of the week before.',
+    input: z.object({ product }),
+    async run(input, { orgId }) {
+      const { scope } = await productsOf(orgId, input.product as string | undefined)
+      const { db, clickhouse } = services()
+      const ids = scope.map((p) => p.id)
+      const rows =
+        ids.length === 0
+          ? []
+          : await db
+              .selectFrom('project')
+              .select(['id', 'login_failed_event'])
+              .where('org_id', '=', orgId)
+              .where('id', 'in', ids)
+              .execute()
+      const events = new Map(rows.map((r) => [r.id, r.login_failed_event]))
+      const now = new Date()
+      const chosen = ids.flatMap((id) => {
+        const event = events.get(id)
+        return event ? [{ projectId: id, event }] : []
+      })
+      const [totals, candidates] = await Promise.all([
+        loginFailureTotals(clickhouse, orgId, chosen, now),
+        loginEventCandidates(clickhouse, orgId, ids, now),
+      ])
+      return {
+        products: scope.map((p) => ({
+          product: p.slug,
+          event: events.get(p.id) ?? null,
+          last24Hours: totals.get(p.id)?.day ?? null,
+          last7Days: totals.get(p.id)?.week ?? null,
+          candidates: candidates.get(p.id) ?? [],
+        })),
+      }
+    },
+  },
+  {
+    name: 'data_quality',
+    needs: [['sources', 'read']],
+    title: 'Data quality',
+    description:
+      'Whether what the products send can be trusted, as the Data quality page shows: what to fix first (findings, most serious first: data waiting inside Octadash, properties that went missing from an event, requests refused, a kind of data that stopped, test data in production, copies, invalid requests, clocks ahead, late events, sources that send nothing); per product, items of each kind in 7 days and the last arrival, delays of the last 24 hours in seconds (from the app and inside Octadash, median and 95th percentile), copies, test data, properties gone and what the ingest left out on purpose in 7 days with the reason; per source, the last data and this month invalid and refused requests. Counts of copies and test data are estimated from a share of the events when a product sends over 2 million a day (sampled below 1). The products_quiet rule (set_alert_rule) opens when several steady products stop sending events at once.',
+    input: z.object({ product }),
+    async run(input, { orgId }) {
+      const { scope } = await productsOf(orgId, input.product as string | undefined)
+      const report = await loadDataQuality(orgId, scope)
+      const slug = new Map(scope.map((p) => [p.id, p.slug]))
+      const sourceName = new Map(report.sources.map((s) => [s.id, s.name]))
+      return {
+        findings: report.findings.map((f) => ({
+          kind: f.kind,
+          severity: f.severity,
+          product: slug.get(f.projectId) ?? null,
+          source: f.sourceId ? (sourceName.get(f.sourceId) ?? null) : null,
+          ...f.values,
+        })),
+        products: report.products.map((p) => ({
+          product: p.slug,
+          coverage: p.coverage,
+          delaySeconds: p.delay,
+          duplicates: p.duplicates,
+          sampled: p.sampled,
+          testData: p.testData,
+          missingProperties: p.missing,
+          leftOut: p.leftOut,
+        })),
+        sources: report.sources.map((s) => ({
+          product: slug.get(s.projectId) ?? null,
+          source: s.name,
+          last: s.last,
+          invalidRequests: report.counts ? s.invalid : null,
+          refused: report.counts ? { overRate: s.overRate, overQuota: s.overQuota } : null,
+        })),
+        month: report.month,
+      }
+    },
+  },
+  {
+    name: 'set_login_event',
+    needs: [['monitors', 'write']],
+    title: 'Set the failed-login event',
+    description:
+      'Picks the event a product sends when a login fails, so Security counts failed logins and the login_failures signal can open; event null stops counting. Use a name login_failures lists under candidates, or the one the app will send. Same as Choose the event in Security › Failed logins.',
+    input: z.object({
+      product: oneProductInput,
+      event: z.string().min(1).max(200).nullable().describe('The event name, or null to stop.'),
+    }),
+    writes: true,
+    async run(input, { orgId }) {
+      const project = await oneProduct(orgId, String(input.product))
+      const event = (input.event as string | null)?.trim() || null
+      await setLoginFailedEvent(services().db, orgId, project.id, event)
+      return { product: project.slug, event }
+    },
+  },
+  {
+    name: 'repositories',
+    needs: [['monitors', 'read']],
+    title: 'Repositories',
+    description:
+      'The GitHub connections (a read-only token each, added only in the panel: Security › Repositories › Connect GitHub; never ask for the token in the chat) and every repository they reach: its product, or not assigned, or set aside, and what the last daily read of its lockfiles found (files, packages, or the error). Only repositories with a product are read; their vulnerable packages are in security_findings as vulnerable_dependency. set_repositories assigns them; remove_code_host removes a connection.',
+    input: z.object({
+      product,
+      state: z
+        .enum(['all', 'not_assigned', 'assigned', 'set_aside'])
+        .optional()
+        .describe('all (default), or only one kind.'),
+    }),
+    async run(input, { orgId }) {
+      const { all, scope } = await productsOf(orgId, input.product as string | undefined)
+      const { db } = services()
+      const [hosts, repos] = await Promise.all([
+        listCodeHosts(db, orgId),
+        listCodeRepos(db, orgId, input.product ? scope.map((p) => p.id) : null),
+      ])
+      const state = (r: (typeof repos)[number]) =>
+        r.ignored ? 'set_aside' : r.projectId ? 'assigned' : 'not_assigned'
+      return {
+        connections: hosts.map((h) => ({
+          id: h.id,
+          host: h.kind,
+          account: h.name,
+          tokenEndsWith: h.keyHint,
+          status: h.status,
+          error: h.lastError,
+          readAt: h.syncedAt,
+        })),
+        repositories: repos
+          .filter((r) => !input.state || input.state === 'all' || state(r) === input.state)
+          .map((r) => ({
+            id: r.id,
+            repository: r.fullName,
+            branch: r.defaultBranch,
+            state: state(r),
+            product: r.projectId ? slugOf(all, r.projectId) : null,
+            lockfiles: r.lockfiles,
+            packages: r.packages,
+            readAt: r.scannedAt,
+            error: r.scanError,
+          })),
+      }
+    },
+  },
+  {
+    name: 'set_repositories',
+    needs: [['monitors', 'write']],
+    title: 'Assign repositories',
+    description:
+      'Gives repositories (ids from repositories) to a product, so their lockfiles are read for vulnerable dependencies on its next daily check; or sets them aside (not code of a product), or puts them back as not assigned. Same as the list in Security › Repositories.',
+    input: z.object({
+      repositories: z
+        .array(z.string())
+        .min(1)
+        .max(500)
+        .describe('Repository ids from repositories.'),
+      product: z.string().optional().describe('Product slug or name to give them to.'),
+      setAside: z.boolean().optional().describe('true: not code of a product.'),
+      unassign: z.boolean().optional().describe('true: back to not assigned.'),
+    }),
+    writes: true,
+    async run(input, { orgId }) {
+      const target = input.setAside
+        ? { ignored: true as const }
+        : input.unassign
+          ? { unassigned: true as const }
+          : input.product
+            ? { projectId: (await oneProduct(orgId, String(input.product))).id }
+            : null
+      if (!target) throw new Error('Say where they go: product, setAside or unassign.')
+      const changed = await setCodeRepos(
+        services().db,
+        orgId,
+        input.repositories as string[],
+        target,
+      )
+      return { changed }
+    },
+  },
+  {
+    name: 'remove_code_host',
+    needs: [
+      ['monitors', 'write'],
+      ['monitors', 'delete'],
+    ],
+    title: 'Remove a GitHub connection',
+    description:
+      'Removes a code host connection (id from repositories) with its token and its repositories; their vulnerable dependencies leave Security on the next check. Cannot be undone: confirm with the person first, and remind them to revoke the token at GitHub.',
+    input: z.object({ connection: z.string().describe('The connection id from repositories.') }),
+    deletes: true,
+    async run(input, { orgId }) {
+      const removed = await removeCodeHost(services().db, orgId, String(input.connection))
+      if (!removed) throw new Error('No connection with this id. List them with repositories.')
+      return { removed: input.connection }
     },
   },
   {
@@ -1568,6 +1860,156 @@ export const OPERATION_TOOLS: Tool[] = [
     async run(input, { orgId }) {
       const gone = await deleteSegment(services().db, orgId, uuidOf(input.id, 'segment'))
       if (!gone) throw new Error('No such segment.')
+      return { deleted: true }
+    },
+  },
+  {
+    name: 'set_north_star',
+    needs: [['usage', 'write']],
+    title: 'Choose the North Star',
+    description:
+      "Chooses a product's North Star: the one event that best says people get value, counted each week as the people who did it (measure people) or the times it happened (measure count). Product usage shows it on top; usage returns it. Leave event empty to clear it.",
+    input: z.object({
+      product: oneProductInput,
+      event: z
+        .string()
+        .max(200)
+        .describe('The event name exactly as the app sends it, or empty for none.'),
+      measure: z.enum(['people', 'count']).optional().describe('Default people.'),
+    }),
+    writes: true,
+    async run(input, { orgId }) {
+      const project = await oneProduct(orgId, String(input.product))
+      const event = String(input.event ?? '').trim()
+      if (event && !EVENT_NAME.test(event))
+        throw new Error('An event name, without a leading space.')
+      const measure = input.measure === 'count' ? 'count' : 'people'
+      await setNorthStar(services().db, orgId, project.id, { event: event || null, measure })
+      return { product: project.slug, northStar: event || null, measure }
+    },
+  },
+  {
+    name: 'paths',
+    needs: [['usage', 'read']],
+    title: 'User paths',
+    description:
+      'User journeys in one product: from each person\'s first time doing event in the period, the next different events they did (or, with before, the ones that led to it), and how many people took each path, the most taken first. Page views show as "$pageview /address". People are counted by the id the app sends.',
+    input: z.object({
+      product: oneProductInput,
+      event: z.string().max(200),
+      before: z.boolean().optional().describe('The events that led to it instead of those after.'),
+      depth: z.number().int().min(1).max(5).optional().describe('Steps per path, 3 by default.'),
+      days: z
+        .number()
+        .int()
+        .min(1)
+        .max(90)
+        .optional()
+        .describe('The period in days, 30 by default.'),
+    }),
+    async run(input, { orgId }) {
+      const project = await oneProduct(orgId, String(input.product))
+      const to = new Date()
+      const days = Number(input.days ?? 30)
+      const result = await userPaths(
+        services().clickhouse,
+        { orgId, projectIds: [project.id], from: new Date(to.getTime() - days * 86_400_000), to },
+        String(input.event),
+        { before: Boolean(input.before), depth: Number(input.depth ?? 3) },
+      )
+      return {
+        product: project.slug,
+        event: input.event,
+        before: Boolean(input.before),
+        days,
+        ...result,
+      }
+    },
+  },
+  {
+    name: 'list_chart_notes',
+    needs: [['usage', 'read']],
+    title: 'Chart notes',
+    description:
+      'The notes on the Product usage and Traffic charts ("launched the new plan") in a period: their time, text and product (null for every product).',
+    input: z.object({
+      product: z.string().optional().describe('Product slug or name; leave out for every product.'),
+      days: z
+        .number()
+        .int()
+        .min(1)
+        .max(400)
+        .optional()
+        .describe('How many days back, 30 by default.'),
+    }),
+    async run(input, { orgId }) {
+      const { all, scope } = await productsOf(orgId, input.product as string | undefined)
+      const to = new Date()
+      const from = new Date(to.getTime() - Number(input.days ?? 30) * 86_400_000)
+      const notes = await listChartNotes(
+        services().db,
+        orgId,
+        scope.map((p) => p.id),
+        from,
+        new Date(to.getTime() + 366 * 86_400_000),
+      )
+      return notes.map((n) => ({
+        id: n.id,
+        at: n.at,
+        text: n.text,
+        product: n.projectId ? slugOf(all, n.projectId) : null,
+      }))
+    },
+  },
+  {
+    name: 'add_chart_note',
+    needs: [['usage', 'write']],
+    title: 'Add a chart note',
+    description:
+      'Adds a note at a moment on the Product usage and Traffic charts of a product (or of every product when product is left out), like "launched the new pricing page", so a change in the numbers has its reason beside it. at is an ISO time; without a zone it is read in the organization\'s time zone.',
+    input: z.object({
+      product: z.string().optional().describe('Product slug or name; leave out for every product.'),
+      at: z.string().max(40).describe('When, as an ISO time (2026-12-10T14:00 or with a zone).'),
+      text: z.string().trim().min(1).max(140),
+    }),
+    writes: true,
+    async run(input, { orgId, userId }) {
+      const { db } = services()
+      const project = input.product ? await oneProduct(orgId, String(input.product)) : null
+      const raw = String(input.at ?? '').trim()
+      const local = /^(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2})(:\d{2})?$/.exec(raw)
+      const at = local
+        ? zonedInstant(
+            local[1] as string,
+            local[2] as string,
+            (await getOrganizationSettings(db, orgId)).timeZone,
+          )
+        : new Date(raw)
+      if (Number.isNaN(at.getTime())) throw new Error('Give at as an ISO time.')
+      const id = await addChartNote(
+        db,
+        orgId,
+        { projectId: project?.id ?? null, at, text: String(input.text) },
+        userId,
+      )
+      return { id, at, text: String(input.text).trim(), product: project?.slug ?? null }
+    },
+  },
+  {
+    name: 'delete_chart_note',
+    needs: [
+      ['usage', 'write'],
+      ['usage', 'delete'],
+    ],
+    title: 'Delete a chart note',
+    description: 'Deletes a chart note. Cannot be undone, so confirm with the person first.',
+    input: z.object({ id: z.string().describe('The note id, from list_chart_notes.') }),
+    deletes: true,
+    async run(input, { orgId }) {
+      const { db } = services()
+      const note = await getChartNote(db, orgId, uuidOf(input.id, 'note'))
+      if (!note) throw new Error('No such note.')
+      await deleteChartNote(db, orgId, note.id)
       return { deleted: true }
     },
   },

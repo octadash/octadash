@@ -12,6 +12,7 @@ import {
   listProjects,
   listSegments,
   listSignupEvents,
+  northStarWeeks,
   retentionCohorts,
   type Segment,
   signupsByProduct,
@@ -83,6 +84,8 @@ export interface UsageData {
   /** Where the period's actions came from (`client`), every client, most first. */
   clients: UsageClient[]
   signals: SignupSignal[]
+  /** One product's North Star, week by week (8 weeks, oldest first), when it chose one. */
+  northStar: { event: string; measure: 'people' | 'count'; weeks: number[] } | null
   /** The segments of the products in scope, for the segment filter. */
   segments: Segment[]
   /** The segment the page is filtered to, when it belongs to the scope. */
@@ -176,6 +179,23 @@ export async function loadUsage(
     safe(() => signupsByProduct(clickhouse, month, signupRule), null),
     safe(() => usageClients(clickhouse, scope), []),
   ])
+  const star = projects.length === 1 ? projects[0] : undefined
+  const northStar = star?.north_star_event
+    ? {
+        event: star.north_star_event,
+        measure: star.north_star_measure,
+        weeks: await safe(
+          () =>
+            northStarWeeks(
+              clickhouse,
+              { ...scope, to: now },
+              star.north_star_event ?? '',
+              star.north_star_measure,
+            ),
+          [],
+        ),
+      }
+    : null
   const funnelCounts = await Promise.all(
     funnels.map((f) =>
       safe(
@@ -279,6 +299,7 @@ export async function loadUsage(
     clients,
     segments,
     segment,
+    northStar,
     signals: incidents
       .filter((i) => i.kind === 'signups_dropped' && byId.has(i.project_id))
       .map((i) => {

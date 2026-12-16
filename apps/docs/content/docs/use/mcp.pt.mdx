@@ -125,7 +125,7 @@ ferramentas o assistente vê.
 | `servers`          | Monitores: leitura | Cada servidor cujo coletor envia as métricas da máquina: CPU e carga, memória, cada disco com a parte usada e as horas até encher no ritmo dele, e rede entrando e saindo. |
 | `databases`        | Monitores: leitura | Cada banco Postgres que um coletor lê: tamanho e crescimento em 24 horas, conexões e o limite do servidor, e as consultas que mais tomaram tempo (24 horas por padrão), com execuções e tempo por execução. |
 | `open_emergencies` | Alertas: leitura | O que está aberto agora: emergências e sinais, desde quando e se alguém está cuidando.                |
-| `traffic`          | Tráfego: leitura | Visitantes e páginas vistas nos últimos dias (7 por padrão, até 90) contra os dias anteriores, com as principais páginas, origens, canais e países, e qualquer sinal "Visualizações caíram" aberto. |
+| `traffic`          | Tráfego: leitura | Visitantes e páginas vistas nos últimos dias (7 por padrão, até 90) contra os dias anteriores, com a taxa de rejeição e o tempo na página, as principais páginas (com o tempo), páginas de entrada e de saída e canais (com a taxa de rejeição), origens e países, e qualquer sinal "Visualizações caíram" aberto. |
 | `app_store`        | Tráfego: leitura | A App Store dos apps iOS de um produto (App Store Connect): o funil da loja por dia com a taxa de cada passo e a conversão, contra o período anterior; downloads por país e origem; sessões, aparelhos e falhas por versão; e cada app com o seu produto e estado (aguardando a Apple, recusado, lendo). |
 | `google_play`      | Tráfego: leitura | O Google Play dos apps Android de um produto (bucket do Play Console e Android vitals): o funil da página na loja por dia contra o período anterior, por país e origem; instalações, desinstalações e aparelhos com o app; taxas e contagens de falhas e ANRs, no total e por código de versão; a nota média, as avaliações novas e os principais problemas; e cada app e conta com o seu estado (sem produto, aguardando dados, com falha, lendo; se a Reporting API está desligada). |
 | `usage`            | Uso do produto: leitura | Pessoas ativas, cadastros e eventos-chave nos últimos dias contra os dias anteriores, os principais eventos com as pessoas por trás deles e qualquer sinal "Cadastros caíram" aberto. |
@@ -148,7 +148,7 @@ ferramentas o assistente vê.
 | `costs`            | Custos: leitura | Gasto, receita e margem de um período (ou dos dias `from` a `to`) contra o anterior, a previsão do mês contra os orçamentos, IA hoje, por produto e por provedor. |
 | `customers`        | Uso do produto: leitura | Os clientes de um produto (nomeados com `$customer` ou grupos do PostHog): eventos, pessoas, erros, visto por último e inativo, os mais ativos primeiro; receita, custo e margem também com Custos: leitura. Veja [Clientes](/pt/use/customers). |
 | `customer`         | Uso do produto: leitura | Um cliente: dia a dia, os eventos por nome e os erros que o atingiram; receita, custo e margem também com Custos: leitura. |
-| `ai_usage`         | Custos: leitura | Chamadas de modelo que os produtos informaram (OpenTelemetry `gen_ai`, eventos de IA do PostHog): chamadas, tokens e custo por produto e modelo nos últimos dias. |
+| `ai_usage`         | Custos: leitura | Chamadas de modelo que os produtos informaram (OpenTelemetry `gen_ai`, eventos de IA do PostHog): chamadas, tokens e custo por produto e modelo nos últimos dias; com `by`, as chamadas por função, pessoa, sessão, agente, cliente ou tipo, a velocidade por modelo (resposta, primeiro token, cache, limite de uso, outro modelo) ou as ferramentas que os agentes chamaram. |
 | `list_sources`     | Origens: leitura | As origens de um produto, as áreas que cada uma alimenta e quando cada uma enviou por último uma página vista, um evento, um erro ou uma linha de log. |
 | `source_setup`     | Origens e chaves: leitura | A chave pública, o DSN e o código exato de instalação de uma origem por área, o mesmo código do painel. |
 | `create_product`   | Produtos: escrita | Cria um produto pelo nome, ou devolve o que já tem esse nome. |
@@ -160,7 +160,8 @@ ferramentas o assistente vê.
 | `set_browser_address` | Produtos: escrita | O endereço próprio do produto para o script da página, contra bloqueadores de anúncio ([guia](/pt/send-data/ad-blockers)). Carrega o script por ele e só salva quando chega; vazio volta ao endereço do ingest. |
 | `set_area`         | Produtos: escrita | Marca uma área como não usada em um produto (ela sai da página do produto) ou traz de volta. |
 | `update_source`    | Origens: escrita | Renomeia uma origem, muda a plataforma, o limite de taxa (itens por segundo; null para o padrão da instalação, 0 para nenhum) ou as regras: `logSample` e `spanSample` (parte guardada, de 0 a 1) e `dropRules` (itens deixados de fora, contados). |
-| `ingest_usage`     | Origens: leitura | Itens que o ingest recebeu em um mês e recusou com 429 (acima da taxa de uma origem, acima da cota), no total e por origem, com cada limite de taxa e o padrão da instalação. |
+| `ingest_usage`     | Origens: leitura | Itens que o ingest recebeu em um mês e recusou com 429 (acima da taxa de uma origem, acima da cota), os pedidos recusados como inválidos (400 ou 413), no total e por origem, com cada limite de taxa e o padrão da instalação. |
+| `data_quality` | Origens: leitura | Se dá para confiar no que os produtos mandam: o que corrigir primeiro, o que cada produto manda e quando mandou por último, atrasos, cópias, dado de teste, propriedades que sumiram, o que ficou de fora e por quê, e por origem o último dado e os pedidos inválidos e recusados do mês. |
 | `use_source_for_area` | Origens: escrita | Faz uma origem alimentar mais uma área (erros, tráfego, uso do produto ou logs). |
 | `set_visitor_mode` | Origens: escrita | Como uma origem de navegador conta visitantes: um id novo por dia, ou o mesmo id guardado no navegador. |
 | `delete_source`    | Origens: escrita e apagar | Apaga uma origem e as chaves dela. |
@@ -174,6 +175,8 @@ ferramentas o assistente vê.
 | `set_container_product` | Monitores: escrita | Dá a apps, serviços ou bancos de uma plataforma o seu produto (ou nenhum), como a escolha da página da conexão. |
 | `set_store_app_product` | Tráfego: escrita | Dá a apps do App Store Connect o seu produto (ou nenhum), como a escolha da página da conta, e pede os relatórios à Apple. |
 | `set_play_app_product` | Tráfego: escrita | Dá a apps do Google Play o seu produto (ou nenhum), como a escolha da página da conta; eles são lidos na próxima leitura. |
+| `search_console` | Tráfego: leitura | Os números da Busca do Google dos sites de um produto, do [Search Console](/pt/use/search-console): cliques, impressões, CTR e posição média nos últimos dias fechados (28 por padrão) contra os dias anteriores, por dia, e as principais consultas e páginas; também cada conta e site com o seu produto. |
+| `set_search_site_product` | Tráfego: escrita | Dá um produto aos sites do Search Console (null para nenhum); lido na próxima leitura, em até três horas. |
 | `connect_deploys`  | Configurações: escrita | Cria o endereço do webhook para onde o GitHub ou a Vercel mandam deploys e responde com a página da conexão, onde o secret aparece ou é colado. |
 | `set_deploy_target_product` | Configurações: escrita | Dá a um repositório do GitHub ou projeto da Vercel o seu produto (ou nenhum), com os deploys antigos, como a escolha da página da conexão. |
 | `remove_deploy_connection` | Configurações: escrita e apagar | Remove uma conexão do GitHub ou da Vercel com os deploys que ela trouxe. |
@@ -194,8 +197,15 @@ ferramentas o assistente vê.
 | `list_channels`    | Alertas: leitura | Os canais de alerta: nome, tipo e se cada um está ligado. Nunca os segredos. |
 | `list_alert_rules` | Alertas: leitura | As regras (nível, números, canais) da organização ou de um produto (com os serviços dele e como cada um é vigiado), e o resumo diário. |
 | `set_alert_rule`   | Alertas: escrita | Muda nível, números e canais de uma regra, para todos os produtos ou um; `reset` faz um produto voltar a seguir a organização. |
-| `security_findings` | Monitores: leitura | O que as checagens diárias de segurança acharam nos sites, APIs e domínios: cabeçalhos, cookies, TLS, SPF, DMARC e vencimento do domínio, com gravidade, desde quando e estado (aberto, voltou, aceito); `state: resolved` lista os corrigidos. |
+| `security_findings` | Monitores: leitura | O que as checagens diárias de segurança acharam nos sites, APIs e domínios: cabeçalhos, cookies, TLS, SPF, DMARC, vencimento do domínio, subdomínios e, em domínios provados, arquivos expostos, mapas de código públicos e portas de banco abertas, com gravidade, desde quando e estado (aberto, voltou, aceito); `state: resolved` lista os corrigidos. |
 | `accept_finding` | Monitores: escrita | Aceita o risco de um achado, com o motivo, ou desfaz (`accepted: false`). |
+| `login_failures` | Monitores: leitura | Logins falhos por produto: o evento escolhido, as últimas 24 horas e 7 dias, e nomes de evento que parecem login falho. |
+| `set_login_event` | Monitores: escrita | Escolhe o evento que um produto manda quando um login falha, ou para de contar (`event: null`). |
+| `repositories` | Monitores: leitura | As conexões do GitHub e os repositórios que elas alcançam, com produto e última leitura dos lockfiles. |
+| `set_repositories` | Monitores: escrita | Dá repositórios a um produto, deixa de lado ou volta para não atribuído. |
+| `remove_code_host` | Monitores: escrita e apagar | Remove uma conexão do GitHub com o token e os repositórios. |
+| `seo_findings` | Monitores: leitura | O que as [checagens de SEO](/pt/use/seo) diárias acharam nas páginas que os monitores de Site vigiam (robots.txt, sitemap, noindex, canônico, título, Open Graph, dados estruturados, links quebrados), com gravidade e estado, e as visitas da busca dos últimos 7 dias contra uma semana normal. |
+| `set_seo_finding_aside` | Monitores: escrita | Deixa um achado de SEO de lado, com o motivo, ou traz de volta (`aside: false`). |
 | `subdomains` | Monitores: leitura | Os subdomínios que os logs de transparência de certificados mostram nos domínios monitorados, cada um com o produto, sem produto ou deixado de lado, e se é novo. |
 | `set_subdomains` | Monitores: escrita | Atribui subdomínios a um produto, deixa de lado (não é produto) ou volta para sem produto. |
 | `domains` | Monitores: leitura | Os domínios que os monitores usam, cada um com a prova (DNS, dono, pendente ou nenhuma) e o registro TXT a adicionar. |
@@ -244,6 +254,11 @@ ferramentas o assistente vê.
 | `list_segments` | Uso do produto: leitura | Os segmentos de um produto, cada um com a regra e quantas pessoas tem agora. |
 | `save_segment` | Uso do produto: escrita | Cria ou muda um segmento: pessoas que fizeram um evento algumas vezes nos últimos dias, que não fizeram, ou com uma propriedade no perfil. Veja [Segmentos](/pt/send-data/product-usage#segmentos). |
 | `delete_segment` | Uso do produto: escrita e apagar | Apaga um segmento; os alertas que usavam ele voltam a olhar todo mundo. |
+| `set_north_star` | Uso do produto: escrita | Escolhe a Estrela do Norte de um produto: um evento, contado a cada semana como pessoas ou vezes. |
+| `paths` | Uso do produto: leitura | O que as pessoas fizeram depois (ou antes) de um evento, os caminhos mais comuns primeiro. |
+| `list_chart_notes` | Uso do produto: leitura | As notas nos gráficos do Uso do produto e do Tráfego em um período. |
+| `add_chart_note` | Uso do produto: escrita | Adiciona uma nota em um momento nos gráficos de um produto ou de todos. Veja [Notas nos gráficos](/pt/send-data/product-usage#notas-nos-gráficos). |
+| `delete_chart_note` | Uso do produto: escrita e apagar | Apaga uma nota dos gráficos. |
 | `delete_person`    | Produtos: escrita e apagar | Apaga os dados de uma pessoa em um produto quando ela pede, pelo id que o app envia para ela, como **Configurações do produto** > **Dados de uma pessoa** faz. Devolve as linhas encontradas por tabela. Veja [Privacidade](/pt/privacy#apagar-os-dados-de-uma-pessoa). |
 | `panel_page`       | Qualquer | A página do painel para o que só uma pessoa faz lá: colar uma chave de Dinheiro ou Custos, adicionar um canal ou trocar o token dele, membros e convites, o vigia externo, locais de checagem, links de TV, apps de IA, integrações, a chave do App Store Connect, a conta de serviço do Google Play, o token dos source maps, exportar dados, plantão (onde cada pessoa cria o link da agenda), login único, a chave de IA para explicar emergências. |
 | `ai_settings` | Configurações: leitura | A IA usada para explicar emergências: se há chave salva (nunca a chave), provedor, modelo, ligada ou não, e as explicações e o custo do mês. |
