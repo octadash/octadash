@@ -32,6 +32,7 @@ const GATEWAYS = { stripe: 'Stripe', asaas: 'Asaas', paddle: 'Paddle', revenueca
 import { AreaProductsPage } from './area-start'
 import { AccountProducts, MoneyStartView } from './area-start-accounts'
 import { MoneyBreakdownCards } from './money-breakdown'
+import { MoneyCreditsCard } from './money-credits'
 import { MoneyHealthCards, UnseenPaymentsCard } from './money-health'
 import { MoneySources } from './money-sources'
 import { PeriodNav } from './period-nav'
@@ -353,6 +354,16 @@ export async function MoneyView({
 
       <Suspense fallback={null}>
         <MoneyBreakdownCards orgId={orgId} projectIds={projectIds} state={state} locale={locale} />
+      </Suspense>
+
+      <Suspense fallback={null}>
+        <MoneyCreditsCard
+          orgId={orgId}
+          projectIds={projectIds}
+          state={state}
+          locale={locale}
+          several={several}
+        />
       </Suspense>
 
       <div className={cn('grid gap-6', several && 'lg:grid-cols-[minmax(0,1fr)_24rem]')}>

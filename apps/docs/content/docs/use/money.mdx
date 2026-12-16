@@ -193,6 +193,33 @@ infers it as in [How MRR moved](#how-mrr-moved). A customer who canceled
 without saying why shows as **Canceled, no reason given**. Asaas and Paddle do
 not say why.
 
+### Credits
+
+For products sold as credit packs or prepaid usage. Your app says what happens
+on its own events, with three number properties:
+
+| Property         | On an event that                                      |
+| ---------------- | ----------------------------------------------------- |
+| `$credits_used`  | spends credits (a generation, an export, a message)   |
+| `$credits_added` | adds them (a pack bought, a bonus, a monthly refill)  |
+| `$credits_left`  | says the balance after it, as your app counts it      |
+
+```js
+octadash.track('image_generated', {
+  distinctId: user.id,
+  properties: { $customer: 'cus_123', $credits_used: 5, $credits_left: 45 },
+})
+```
+
+The card shows what was used and added in the period, what customers have
+left now (the last `$credits_left` each one sent in the last year, summed:
+credits sold and not spent yet), who is out (at zero after spending in the
+last 30 days), who is running low (less left than they spent in the last 30
+days), and who used most. The holder is the event's `$customer`, else the
+person. Your app keeps the balance; Octadash only reads it, so an old event
+leaving the retention does not change it. The card shows once an event carries
+one of these properties.
+
 ### How MRR moved
 
 Each customer is compared between the start and the end of the period, so the
@@ -233,4 +260,4 @@ payments, and `mrrMovements`: how MRR moved, with churn split into
 `churnVoluntary` and `churnInvoluntary`. `problems` (overdue, pending, refused
 by reason), `refunds`, `chargebacks`, `trials` and `paidNotSeen` match the
 cards above. `money_breakdown` answers the plan, country and channel tabs and
-the cancellation reasons.
+the cancellation reasons, and `credits` the Credits card.

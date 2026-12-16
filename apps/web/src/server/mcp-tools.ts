@@ -113,6 +113,7 @@ import { TEAM_TOOLS } from './mcp-team-tools'
 import { TRACKER_TOOLS } from './mcp-tracker-tools'
 import { loadMoney } from './money'
 import { loadMoneyBreakdown } from './money-breakdown'
+import { loadMoneyCredits } from './money-credits'
 import { loadOverview } from './overview'
 import { levelLine, slaReport } from './sla'
 
@@ -1521,6 +1522,45 @@ const READ_AND_ADD_TOOLS: Tool[] = [
           })),
         },
         ...(data.unconverted.length > 0 ? { leftOutNoRate: data.unconverted } : {}),
+        ...(data.complete ? {} : { partial: true }),
+      }
+    },
+  },
+  {
+    name: 'credits',
+    needs: [['money', 'read']],
+    title: 'Credits used and left',
+    description:
+      'Credits (credit packs, prepaid usage) the apps report on their events: $credits_used (spent by the event), $credits_added (bought or given) and $credits_left (the balance after it, as the app counts it). used and added in the period; left: the last balance each holder reported in the last year, summed (credits sold, not spent yet); out: holders at zero after spending in the last 30 days; low: holders with less left than they spent in the last 30 days. topUsers: who spent most in the period (customer is the $customer, null for a person). reporting false when no product sends credits.',
+    input: z.object({
+      product,
+      period: z
+        .enum(['today', '24h', '7d', '30d'])
+        .default('30d')
+        .describe('today, 24h, 7d or 30d (default). from and to choose days instead.'),
+      from: dayInput.optional().describe('First day of a range, YYYY-MM-DD, with to.'),
+      to: dayInput.optional().describe('Last day of a range, YYYY-MM-DD, included.'),
+    }),
+    async run(input, { orgId }) {
+      const { scope } = await productsOf(orgId, input.product as string | undefined)
+      const data = await loadMoneyCredits(orgId, input.product ? scope.map((p) => p.id) : null, {
+        period: choiceOf(input),
+      })
+      return {
+        period: { from: data.period.from, to: data.period.to },
+        reporting: data.totals !== null,
+        ...(data.totals ? { totals: data.totals } : {}),
+        byProduct: data.byProduct.map(({ projectId: _, name: __, slug, ...rest }) => ({
+          product: slug,
+          ...rest,
+        })),
+        topUsers: data.holders.map((h) => ({
+          product: h.product.slug,
+          customer: h.customer || null,
+          used: h.used,
+          left: h.left,
+          usedLast30Days: h.recent,
+        })),
         ...(data.complete ? {} : { partial: true }),
       }
     },

@@ -676,7 +676,7 @@ request comes next.
 | Dunning and recovered payments                                              | Baremetrics, Churnkey     | medium   |
 | Cancellation reasons (done)                                                 | Baremetrics, Churnkey     | medium   |
 | Margin, break-even, burn and runway (done)                                  | spreadsheets, Baremetrics | medium   |
-| Credits used and left (credit packs), from a usage event                    | none                      | medium   |
+| Credits used and left (credit packs), from a usage event (done)             | none                      | medium   |
 | Revenue goals and forecast                                                  | Baremetrics               | low      |
 
 ### AI (beyond step 7)

@@ -3694,6 +3694,26 @@
         "voluntary": "Canceled, no reason given",
         "none": "Not known"
       }
+    },
+    "credits": {
+      "title": "Credits",
+      "infoLabel": "Where credits come from",
+      "info": "From what your apps send on their events: $credits_used (spent by this event), $credits_added (bought or given) and $credits_left (the balance after it, as your app counts it). Used and added: in the period. Left: the last balance each customer reported in the last year, summed: credits sold and not spent yet. Out: at zero after spending in the last 30 days. Running low: less left than they spent in the last 30 days. A customer is the event’s $customer, else the person.",
+      "tiles": {
+        "used": "Used",
+        "added": "Added",
+        "left": "Left now",
+        "out": "Out of credits"
+      },
+      "spenders": "{count, plural, one {by # customer} other {by {n} customers}}",
+      "holders": "{count, plural, one {with # customer} other {with {n} customers}}",
+      "low": "{count, plural, one {# more running low} other {{n} more running low}}",
+      "top": "Who used most",
+      "customer": "Customer",
+      "product": "Product",
+      "used": "Used",
+      "left": "Left",
+      "person": "A person (no $customer)"
     }
   },
   "moneySetup": {

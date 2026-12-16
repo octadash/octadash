@@ -3694,6 +3694,26 @@
         "voluntary": "Cancelou sem dizer o motivo",
         "none": "Não informado"
       }
+    },
+    "credits": {
+      "title": "Créditos",
+      "infoLabel": "De onde vêm os créditos",
+      "info": "Do que seus apps mandam nos eventos: $credits_used (gasto por este evento), $credits_added (comprado ou dado) e $credits_left (o saldo depois dele, como seu app conta). Usados e adicionados: no período. Restantes: o último saldo que cada cliente informou no último ano, somado: créditos vendidos e ainda não gastos. Sem créditos: em zero depois de gastar nos últimos 30 dias. Acabando: com menos do que gastaram nos últimos 30 dias. Cliente é o $customer do evento, senão a pessoa.",
+      "tiles": {
+        "used": "Usados",
+        "added": "Adicionados",
+        "left": "Restantes agora",
+        "out": "Sem créditos"
+      },
+      "spenders": "{count, plural, one {por # cliente} other {por {n} clientes}}",
+      "holders": "{count, plural, one {com # cliente} other {com {n} clientes}}",
+      "low": "{count, plural, one {mais # acabando} other {mais {n} acabando}}",
+      "top": "Quem mais usou",
+      "customer": "Cliente",
+      "product": "Produto",
+      "used": "Usados",
+      "left": "Restantes",
+      "person": "Uma pessoa (sem $customer)"
     }
   },
   "moneySetup": {

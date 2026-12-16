@@ -1510,6 +1510,21 @@ owner or admin (or given to the `delete_person` MCP tool).
 - **Runway counts from the day of the balance** at the burn of the closed
   months; without burn it does not run out.
 
+## Credits used and left (2026-12-16)
+
+- **The app reports credits on its own events**: `$credits_used`,
+  `$credits_added`, `$credits_left`, numbers, on any event. No setting per
+  product: the names say what they are, the same way `$cost` and `$customer`
+  do. A gateway knows a pack was bought, not how many credits it gave or how
+  many are spent, so payments alone cannot answer it.
+- **The app's balance is the truth.** Left is the last `$credits_left` each
+  holder sent (within a year), not added minus used: events leave the
+  retention, a refund or a manual grant would drift a sum, and the app already
+  knows the number.
+- **A holder is the `$customer`, else the person**, as costs per customer.
+- **Cheap to skip**: the query looks for the text `"$credits_` before parsing
+  any JSON, and the card stays hidden while no product sends credits.
+
 ## Dependency upgrade (2026-12-16)
 
 - Everything moves to its latest stable release, changelogs read first: Next

@@ -196,6 +196,33 @@ o Octadash deduz como em [Como o MRR mudou](#como-o-mrr-mudou). Quem cancelou
 sem dizer o motivo aparece como **Cancelou sem dizer o motivo**. Asaas e Paddle
 não dizem o motivo.
 
+### Créditos
+
+Para produtos vendidos em pacotes de créditos ou uso pré-pago. Seu app diz o
+que acontece nos próprios eventos, com três propriedades numéricas:
+
+| Propriedade      | Em um evento que                                          |
+| ---------------- | --------------------------------------------------------- |
+| `$credits_used`  | gasta créditos (uma geração, uma exportação, uma mensagem) |
+| `$credits_added` | adiciona (um pacote comprado, um bônus, a recarga do mês)  |
+| `$credits_left`  | diz o saldo depois dele, como seu app conta                |
+
+```js
+octadash.track('image_generated', {
+  distinctId: user.id,
+  properties: { $customer: 'cus_123', $credits_used: 5, $credits_left: 45 },
+})
+```
+
+O cartão mostra o que foi usado e adicionado no período, quanto os clientes
+ainda têm (o último `$credits_left` que cada um mandou no último ano, somado:
+créditos vendidos e ainda não gastos), quem está sem créditos (em zero depois
+de gastar nos últimos 30 dias), quem está acabando (com menos do que gastou
+nos últimos 30 dias) e quem mais usou. O dono do saldo é o `$customer` do
+evento, senão a pessoa. Seu app guarda o saldo; o Octadash só lê, então um
+evento antigo saindo da retenção não muda nada. O cartão aparece quando algum
+evento traz uma dessas propriedades.
+
 ### Como o MRR mudou
 
 Cada cliente é comparado entre o começo e o fim do período, então as linhas
@@ -237,4 +264,4 @@ pagamentos, e `mrrMovements`: como o MRR mudou, com os cancelamentos divididos e
 `churnVoluntary` e `churnInvoluntary`. `problems` (vencidas, pendentes,
 recusadas por motivo), `refunds`, `chargebacks`, `trials` e `paidNotSeen` batem
 com os cartões acima. `money_breakdown` responde as abas de plano, país e canal
-e os motivos de cancelamento.
+e os motivos de cancelamento, e `credits` o cartão de Créditos.
