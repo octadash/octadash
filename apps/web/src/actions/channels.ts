@@ -1,18 +1,21 @@
 'use server'
 
-import { decryptSecret, encryptSecret } from '@octadash/core'
+import { decryptSecret, encryptSecret, uuidv7 } from '@octadash/core'
 import { createChannel, deleteChannel, getChannel, updateChannel } from '@octadash/db'
 import {
   builtinIntegrations,
+  deleteTelegramWebhook,
   findTelegramChats,
   formFields,
   type NotificationIntegration,
+  setTelegramWebhook,
   splitSecrets,
   type TelegramChat,
 } from '@octadash/integrations'
 import { revalidatePath } from 'next/cache'
 import { getTranslations } from 'next-intl/server'
 import type { FormState } from '@/components/action-form'
+import { buttonsAddress, telegramSecret } from '@/server/chat-actions'
 import { services } from '@/server/context'
 import { requireManager } from '@/server/session'
 
@@ -102,15 +105,54 @@ export async function saveChannelAction(_: FormState, formData: FormData): Promi
     }
   }
 
+  const id = current?.id ?? uuidv7()
+  // Telegram's buttons need the bot pointed at this channel's address, before
+  // anything is saved: a bot Telegram refuses leaves the form open to fix.
+  if (integration.id === 'telegram') {
+    const problem = await pointTelegram(
+      parsed.data as { botToken: string; buttons: boolean },
+      Boolean((current?.config as { buttons?: boolean } | undefined)?.buttons),
+      id,
+    )
+    if (problem) return { error: problem }
+  }
+
   const { plain, secrets } = splitSecrets(integration, parsed.data as Record<string, unknown>)
   const encrypted = Object.fromEntries(
     Object.entries(secrets).map(([key, value]) => [key, encryptSecret(value, env.OCTADASH_SECRET)]),
   )
   const input = { name, locale, config: plain, secrets: encrypted, enabled: true }
   if (current) await updateChannel(db, org.id, current.id, input)
-  else await createChannel(db, org.id, { ...input, integration: integration.id })
+  else await createChannel(db, org.id, { ...input, id, integration: integration.id })
   revalidatePath('/settings/channels')
   return { done: true }
+}
+
+/**
+ * Buttons on: the bot's updates go to this channel's address, with a secret
+ * only Octadash and Telegram know. Buttons turned off: the bot gets its
+ * updates back. Returns what went wrong, in words, or null.
+ */
+async function pointTelegram(
+  cfg: { botToken: string; buttons: boolean },
+  had: boolean,
+  id: string,
+) {
+  const t = await getTranslations('channels.buttons')
+  const { env } = services()
+  const ctx = { fetch, signal: AbortSignal.timeout(10_000) }
+  try {
+    if (cfg.buttons) {
+      const url = buttonsAddress(env.OCTADASH_URL, 'telegram', id)
+      if (!url.startsWith('https://')) return t('httpsOnly', { url: env.OCTADASH_URL })
+      await setTelegramWebhook(cfg.botToken, url, telegramSecret(env.OCTADASH_SECRET, id), ctx)
+    } else if (had) {
+      await deleteTelegramWebhook(cfg.botToken, ctx)
+    }
+    return null
+  } catch (error) {
+    return t('telegramFailed', { reason: error instanceof Error ? error.message : 'network' })
+  }
 }
 
 export async function deleteChannelAction(_: FormState, formData: FormData): Promise<FormState> {
@@ -170,7 +212,9 @@ export async function findTelegramChatsAction(
         message:
           found.message === 'invalid-token'
             ? t('badToken')
-            : t('failed', { reason: found.message }),
+            : /webhook/i.test(found.message)
+              ? t('webhookOn')
+              : t('failed', { reason: found.message }),
       }
     }
     if (found.chats.length === 0) return { ok: false, message: t('none') }

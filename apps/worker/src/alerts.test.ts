@@ -2,7 +2,14 @@ import { encryptSecret } from '@octadash/core'
 import type { ChannelRow, PendingIncident } from '@octadash/db'
 import { describe, expect, it } from 'vitest'
 import { alertMessage, duration, failureText } from './alert-text'
-import { channelConfig, isSpike, planDeliveries, serviceQuietAfter, stoppedAfter } from './alerts'
+import {
+  actionable,
+  channelConfig,
+  isSpike,
+  planDeliveries,
+  serviceQuietAfter,
+  stoppedAfter,
+} from './alerts'
 
 const NOW = new Date('2026-11-28T12:10:00Z')
 const SECRET = 'a'.repeat(40)
@@ -41,6 +48,27 @@ function channel(overrides: Partial<ChannelRow> = {}): ChannelRow {
     ...overrides,
   }
 }
+
+describe('chat buttons', () => {
+  it('only an emergency that opened can be taken or resolved from the message', () => {
+    expect(actionable('open', [incident()])).toBe(true)
+    expect(actionable('resolve', [incident()])).toBe(false)
+    expect(actionable('open', [incident({ kind: 'new_issue' })])).toBe(false)
+  })
+
+  it('names the buttons in the channel language', () => {
+    const message = alertMessage([incident()], 'open', {
+      now: NOW,
+      locale: 'pt-BR',
+      panelUrl: 'https://octa.example.com',
+    })
+    expect(message.buttons).toEqual({
+      take: 'Estou cuidando',
+      resolve: 'Resolvido',
+      open: 'Abrir no Octadash',
+    })
+  })
+})
 
 describe('alert text', () => {
   it('says one outage with its reason and how long', () => {

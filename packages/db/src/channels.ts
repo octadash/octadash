@@ -43,11 +43,18 @@ export function getChannel(db: Db, orgId: string, channelId: string) {
     .executeTakeFirst()
 }
 
-export async function createChannel(db: Db, orgId: string, input: ChannelInput) {
+export async function createChannel(
+  db: Db,
+  orgId: string,
+  input: ChannelInput & {
+    /** Chosen before saving when the chat must know the channel's address first. */
+    id?: string
+  },
+) {
   return db
     .insertInto('channel')
     .values({
-      id: uuidv7(),
+      id: input.id ?? uuidv7(),
       org_id: orgId,
       integration: input.integration,
       name: input.name.trim(),

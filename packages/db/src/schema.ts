@@ -60,6 +60,7 @@ export interface Database {
   incident: IncidentTable
   incident_event: IncidentEventTable
   notification: NotificationTable
+  chat_link: ChatLinkTable
   daily_summary: DailySummaryTable
   product_group: ProductGroupTable
   product_group_member: ProductGroupMemberTable
@@ -835,6 +836,17 @@ export interface NotificationTable {
   ok: boolean
   error: string | null
   sent_at: CreatedAt
+}
+
+/** A chat person linked to a member, for the buttons in chat messages. */
+export interface ChatLinkTable {
+  id: string
+  org_id: string
+  integration: string
+  external_id: string
+  external_name: string
+  user_id: string
+  created_at: CreatedAt
 }
 
 export interface DailySummaryTable {

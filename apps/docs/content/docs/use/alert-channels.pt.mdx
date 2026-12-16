@@ -1,0 +1,132 @@
+---
+title: Canais de alerta
+description: Para onde vão as emergências (e-mail, Telegram, Slack, Discord, ntfy, webhook) e os botões "Estou cuidando" e "Resolvido" nas mensagens de chat.
+---
+
+Um canal de alerta é para onde vai a mensagem de uma emergência. O Octadash
+envia pelas suas próprias contas, então nada passa por mais ninguém. Adicione
+em **Configurações › Canais de alerta › Adicionar canal**; cada um tem o botão
+**Enviar teste**. Cada regra de alerta escolhe os canais; uma regra sem canal
+escolhido usa todos. O idioma da mensagem é por canal.
+
+| Canal    | O que você precisa                                               | Botões |
+| -------- | ---------------------------------------------------------------- | ------ |
+| E-mail   | um servidor SMTP ou uma chave da API do Resend                   | não    |
+| Telegram | o token de um bot e o ID do chat                                 | sim    |
+| Slack    | um incoming webhook do seu próprio app do Slack                  | sim    |
+| Discord  | um webhook de canal, ou o seu próprio bot                        | bot    |
+| ntfy     | um tópico no ntfy.sh ou no seu próprio servidor                  | não    |
+| Webhook  | qualquer URL; o corpo é JSON, assinado com HMAC SHA-256 se quiser | não    |
+
+## "Estou cuidando" e "Resolvido" no chat
+
+No Slack, Discord e Telegram, uma emergência que abre pode trazer dois botões
+e um link para o painel:
+
+- **Estou cuidando** assume a emergência, como o mesmo botão do painel: as
+  repetições param e todo mundo vê quem pegou. A mensagem passa a mostrar
+  "✋ Ana está cuidando" e fica só com **Resolvido**.
+- **Resolvido** encerra a emergência à mão, com a nota "Resolvido pelo Slack"
+  no registro dela. Todos os canais recebem a mensagem de "resolvido".
+
+Uma mensagem sobre várias emergências (dez produtos fora do ar juntos) age em
+todas. A página da emergência mostra quem apertou, e em qual chat.
+
+### Quem pode apertar
+
+Só membros da organização. Na primeira vez que alguém aperta um botão, o
+Octadash responde só para essa pessoa (no Slack e no Discord, uma mensagem
+que só ela vê; no Telegram, um chat privado com o bot) com um link. Ela abre,
+entra no Octadash e confirma: a conta do chat fica ligada à conta de membro
+dela, e o que ela apertou é feito. Dali em diante, os cliques funcionam
+direto. Um membro só leitura pode ligar a conta, mas não apertar. Quem sai da
+organização deixa de poder apertar, mesmo com um link antigo.
+
+Cada pessoa vê e remove as ligações dela em **Configurações › Perfil › Contas
+de chat**.
+
+Os botões precisam do painel em um endereço `https` público (`OCTADASH_URL`),
+porque Slack, Discord e Telegram chamam esse endereço.
+
+## Slack
+
+1. Crie um app em [api.slack.com/apps](https://api.slack.com/apps) (**From
+   scratch**) no seu workspace.
+2. **Incoming Webhooks**: ligue, aperte **Add New Webhook to Workspace**,
+   escolha o canal e copie a URL.
+3. **Basic Information**: copie o **Signing Secret** (para os botões).
+4. No Octadash, adicione um canal Slack com a URL e o signing secret, e salve.
+5. A linha do canal passa a mostrar **Endereço para os botões**. No app do
+   Slack, abra **Interactivity & Shortcuts**, ligue e cole em **Request URL**.
+
+Sem o signing secret, as mensagens chegam só com o link para o painel.
+
+## Discord
+
+Dois jeitos:
+
+- **Webhook do canal** (mais rápido, sem botões): canal › **Editar canal** ›
+  **Integrações** › **Webhooks** › **Novo webhook** › **Copiar URL do
+  webhook**. Cole em **URL do webhook do canal**.
+- **Seu próprio bot** (com botões):
+  1. Crie um app em
+     [discord.com/developers/applications](https://discord.com/developers/applications).
+  2. **Bot**: aperte **Reset Token** e copie.
+  3. **OAuth2 › URL Generator**: escopo `bot`, permissão **Send Messages**;
+     abra a URL e adicione o bot ao seu servidor.
+  4. **General Information**: copie a **Public Key**.
+  5. No Discord, ligue o **Modo desenvolvedor** (Configurações de usuário ›
+     Avançado), clique com o botão direito no canal › **Copiar ID do canal**.
+  6. No Octadash, adicione um canal Discord com o token do bot, o ID do canal e
+     a chave pública, e salve.
+  7. Copie o **Endereço para os botões** da linha do canal e cole no app em
+     **General Information › Interactions Endpoint URL**. O Discord confere
+     na hora de salvar.
+
+## Telegram
+
+1. No Telegram, abra o **@BotFather**, envie `/newbot` e copie o token.
+2. Adicione o bot ao grupo que recebe os alertas e mande uma mensagem lá.
+3. No Octadash, adicione um canal Telegram com o token e aperte **Encontrar
+   para mim** para preencher o ID do chat (tópicos também).
+4. Marque **Botões "Estou cuidando" e "Resolvido"** e salve. O Octadash aponta
+   as atualizações do bot para ele mesmo, então use um bot criado só para o
+   Octadash. Com os botões ligados, o **Encontrar para mim** deixa de
+   funcionar para esse bot (o Telegram não guarda mensagens enquanto as
+   atualizações vão para outro lugar): digite o ID do chat, ou desligue os
+   botões, encontre e ligue de novo.
+
+## ntfy
+
+O [ntfy](https://ntfy.sh) manda notificação para o seu celular. Instale o
+app, assine um tópico e adicione um canal ntfy com o mesmo tópico. No ntfy.sh
+qualquer pessoa que saiba o nome do tópico consegue ler, então escolha um nome
+longo e aleatório ou um tópico protegido com token de acesso. O seu próprio
+servidor ntfy também funciona: troque o **Servidor**. Emergências chegam com
+prioridade 5, que toca mesmo no modo Não perturbe na maioria dos celulares;
+tocar na notificação abre o painel.
+
+## Webhook
+
+Cada alerta é um `POST` com este corpo JSON:
+
+```json
+{
+  "type": "alert",
+  "severity": "critical",
+  "title": "Site is down",
+  "body": "Answered HTTP 503. Down for 7 min.",
+  "project": { "id": "…", "name": "Lumen Notes" },
+  "url": "https://octadash.example.com/p/lumen/uptime",
+  "occurred_at": "2026-12-16T04:00:00.000Z"
+}
+```
+
+Com um segredo de assinatura, o cabeçalho `X-Octadash-Signature` traz
+`sha256=` e o HMAC SHA-256 do corpo.
+
+## Com um app de IA
+
+`list_channels` lista cada canal com a informação de ter botões, e o endereço
+para colar no Slack ou no Discord. Tokens e segredos só são digitados no
+painel.

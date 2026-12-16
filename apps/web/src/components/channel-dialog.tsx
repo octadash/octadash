@@ -1,6 +1,14 @@
 'use client'
 
-import { MailIcon, MessageCircleIcon, SendIcon, WebhookIcon } from 'lucide-react'
+import {
+  BellRingIcon,
+  HashIcon,
+  MailIcon,
+  MessageCircleIcon,
+  MessagesSquareIcon,
+  SendIcon,
+  WebhookIcon,
+} from 'lucide-react'
 import { type ReactNode, useId, useState, useTransition } from 'react'
 import { type FindChatsState, findTelegramChatsAction, saveChannelAction } from '@/actions/channels'
 import { ActionForm } from './action-form'
@@ -63,7 +71,7 @@ export interface ChannelDialogLabels {
   later: string
   sendThrough: string
   name: string
-  namePlaceholder: Record<'email' | 'telegram' | 'webhook', string>
+  namePlaceholder: Record<Exclude<Kind, 'whatsapp'>, string>
   locale: string
   locales: { value: string; label: string }[]
   secretSaved: string
@@ -80,12 +88,15 @@ export interface ChannelDialogLabels {
   }
 }
 
-type Kind = 'email' | 'telegram' | 'webhook' | 'whatsapp'
+export type Kind = 'email' | 'telegram' | 'slack' | 'discord' | 'ntfy' | 'webhook' | 'whatsapp'
 
 /** The types people choose from. Email is one type; SMTP and Resend are how it is sent. */
 const KINDS: { id: Kind; integrations: string[]; icon: ReactNode }[] = [
   { id: 'email', integrations: ['smtp', 'resend'], icon: <MailIcon className="size-4" /> },
   { id: 'telegram', integrations: ['telegram'], icon: <SendIcon className="size-4" /> },
+  { id: 'slack', integrations: ['slack'], icon: <HashIcon className="size-4" /> },
+  { id: 'discord', integrations: ['discord'], icon: <MessagesSquareIcon className="size-4" /> },
+  { id: 'ntfy', integrations: ['ntfy'], icon: <BellRingIcon className="size-4" /> },
   { id: 'webhook', integrations: ['webhook'], icon: <WebhookIcon className="size-4" /> },
   { id: 'whatsapp', integrations: [], icon: <MessageCircleIcon className="size-4" /> },
 ]

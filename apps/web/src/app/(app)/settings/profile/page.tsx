@@ -1,6 +1,8 @@
 import { getAuthenticatorName } from '@octadash/auth'
+import { listChatLinks } from '@octadash/db'
 import { headers } from 'next/headers'
 import { getTranslations } from 'next-intl/server'
+import { unlinkChatAction } from '@/actions/chat-links'
 import { changePasswordAction, renameMeAction } from '@/actions/organization'
 import { ActionForm } from '@/components/action-form'
 import { Field } from '@/components/field'
@@ -10,6 +12,7 @@ import { SettingsCard, SettingsHeader } from '@/components/settings-page'
 import { SubmitButton } from '@/components/submit-button'
 import { TwoFactorCard } from '@/components/two-factor-card'
 import { Input } from '@/components/ui/input'
+import { CHAT_NAMES } from '@/server/chat-actions'
 import { services } from '@/server/context'
 import { requireOrg } from '@/server/session'
 
@@ -45,11 +48,12 @@ async function myPasskeys(fallbackName: string): Promise<PasskeyRow[]> {
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
 }
 
-/** Settings › Profile: your name, your email, your password, passkeys and two-step sign-in. */
+/** Settings › Profile: your name, your email, your password, passkeys, two-step sign-in and chat accounts. */
 export default async function ProfilePage() {
-  const { user } = await requireOrg()
+  const { user, org } = await requireOrg()
   const t = await getTranslations('settings.profilePage')
   const methods = await signInMethods(user.id)
+  const chats = await listChatLinks(services().db, org.id, user.id)
   const passkeys = await myPasskeys(t('passkeyDefaultName'))
   const twoFactorOn = (user as { twoFactorEnabled?: boolean | null }).twoFactorEnabled === true
   return (
@@ -138,6 +142,42 @@ export default async function ProfilePage() {
           <p className="text-sm text-muted-foreground">
             {t('twoFactorSocialOnly', { providers: methods.providers.join(', ') })}
           </p>
+        )}
+      </SettingsCard>
+      <SettingsCard
+        title={t('chatsTitle')}
+        info={
+          <InfoTip label={t('chatsInfoLabel')} title={t('chatsTitle')}>
+            {t('chatsInfo')}
+          </InfoTip>
+        }
+      >
+        {chats.length === 0 ? (
+          <p className="text-sm text-muted-foreground">{t('chatsEmpty')}</p>
+        ) : (
+          <ul className="flex flex-col divide-y divide-border">
+            {chats.map((link) => {
+              const chat = CHAT_NAMES[link.integration] ?? link.integration
+              return (
+                <li key={link.id} className="flex items-center gap-3 py-2 first:pt-0 last:pb-0">
+                  <span className="min-w-0 flex-1 text-sm">
+                    <span className="font-medium">{chat}</span>
+                    <span className="text-muted-foreground"> · {link.external_name}</span>
+                  </span>
+                  <ActionForm action={unlinkChatAction} className="flex">
+                    <input type="hidden" name="id" value={link.id} />
+                    <SubmitButton
+                      variant="ghost"
+                      size="sm"
+                      aria-label={t('unlinkLabel', { chat, name: link.external_name })}
+                    >
+                      {t('unlink')}
+                    </SubmitButton>
+                  </ActionForm>
+                </li>
+              )
+            })}
+          </ul>
         )}
       </SettingsCard>
     </div>

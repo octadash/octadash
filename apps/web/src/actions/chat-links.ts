@@ -1,0 +1,76 @@
+'use server'
+
+import { deleteChatLink, notificationIncidents, saveChatLink } from '@octadash/db'
+import { revalidatePath } from 'next/cache'
+import { getTranslations } from 'next-intl/server'
+import type { FormState } from '@/components/action-form'
+import { actOnEmergencies, CHAT_NAMES, canActOnEmergencies, readLink } from '@/server/chat-actions'
+import { services } from '@/server/context'
+import { tellLive } from '@/server/live'
+import { getViewer, listMemberships, requireOrg } from '@/server/session'
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
+/**
+ * "Link my account": ties the chat person in the link to the signed-in
+ * member, then does the press that brought them here, if any.
+ */
+export async function linkChatAction(_: FormState, formData: FormData): Promise<FormState> {
+  const t = await getTranslations('chatLink')
+  const { db, env } = services()
+  const now = new Date()
+  const claim = readLink(env.OCTADASH_SECRET, String(formData.get('token') ?? ''), now)
+  if (!claim) return { error: t('expired') }
+  const viewer = await getViewer()
+  if (!viewer) return { error: t('signIn') }
+  const membership = (await listMemberships(viewer.user.id)).find((o) => o.id === claim.org)
+  if (!membership) return { error: t('notMember') }
+  await saveChatLink(db, {
+    orgId: claim.org,
+    integration: claim.integration,
+    externalId: claim.person,
+    name: claim.name,
+    userId: viewer.user.id,
+  })
+  const chat = CHAT_NAMES[claim.integration] ?? claim.integration
+  if (!claim.action || !claim.ref) return { notice: { ok: true, text: t('linked', { chat }) } }
+  if (!canActOnEmergencies(membership.role)) {
+    return { notice: { ok: true, text: t('linkedReadOnly', { chat }) } }
+  }
+  const found = await notificationIncidents(db, claim.channel, claim.ref)
+  const tButtons = await getTranslations('chatButtons')
+  const reached =
+    found && found.orgId === claim.org
+      ? await actOnEmergencies(db, {
+          orgId: claim.org,
+          userId: viewer.user.id,
+          action: claim.action,
+          incidentIds: found.incidentIds,
+          via: chat,
+          closeNote: tButtons('closeNote', { chat }),
+          at: now,
+        })
+      : 0
+  if (reached > 0) await tellLive(claim.org, 'incidents')
+  return {
+    notice: {
+      ok: true,
+      text:
+        reached === 0
+          ? t('linkedOver', { chat })
+          : claim.action === 'take'
+            ? t('linkedTook', { chat, count: reached })
+            : t('linkedClosed', { chat, count: reached }),
+    },
+  }
+}
+
+/** Removes one of your chat links: presses there then ask to link again. */
+export async function unlinkChatAction(_: FormState, formData: FormData): Promise<FormState> {
+  const { org, user } = await requireOrg()
+  const id = String(formData.get('id') ?? '')
+  if (!UUID.test(id)) return { done: true }
+  await deleteChatLink(services().db, org.id, user.id, id)
+  revalidatePath('/settings/profile')
+  return { done: true }
+}

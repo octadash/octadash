@@ -5,9 +5,12 @@ import {
   type NotificationIntegration,
 } from '@octadash/integrations'
 import {
+  BellRingIcon,
   CircleCheckIcon,
+  HashIcon,
   MailIcon,
   MessageCircleIcon,
+  MessagesSquareIcon,
   PlusIcon,
   SendIcon,
   TriangleAlertIcon,
@@ -18,7 +21,9 @@ import {
   ChannelDialog,
   type ChannelDialogLabels,
   type ChannelType,
+  type Kind,
 } from '@/components/channel-dialog'
+import { CopyField } from '@/components/copy-field'
 import { DeleteChannelDialog } from '@/components/delete-channel-dialog'
 import { InfoTip } from '@/components/info-tip'
 import { SettingsHeader } from '@/components/settings-page'
@@ -33,6 +38,7 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from '@/components/ui/empty'
+import { buttonsAddress, hasButtons } from '@/server/chat-actions'
 import { services } from '@/server/context'
 import { inviteChannelOf } from '@/server/invitations'
 import { canManage, requireOrg } from '@/server/session'
@@ -41,23 +47,29 @@ const notifiers = builtinIntegrations.filter(
   (i): i is NotificationIntegration => i.kind === 'notification',
 )
 
-const KIND_OF: Record<string, 'email' | 'telegram' | 'webhook'> = {
+const KIND_OF: Record<string, Exclude<Kind, 'whatsapp'>> = {
   smtp: 'email',
   resend: 'email',
   telegram: 'telegram',
+  slack: 'slack',
+  discord: 'discord',
+  ntfy: 'ntfy',
   webhook: 'webhook',
 }
 
 const ICON = {
   email: MailIcon,
   telegram: SendIcon,
+  slack: HashIcon,
+  discord: MessagesSquareIcon,
+  ntfy: BellRingIcon,
   webhook: WebhookIcon,
 }
 
 /** Settings › Channels: where emergencies go, with each channel's last result. */
 export default async function ChannelsPage() {
   const { org } = await requireOrg()
-  const { db } = services()
+  const { db, env } = services()
   const [channels, last, rules, t, format, locale] = await Promise.all([
     listChannels(db, org.id),
     lastNotifications(db, org.id),
@@ -101,6 +113,9 @@ export default async function ChannelsPage() {
     kinds: {
       email: t('kinds.email'),
       telegram: t('kinds.telegram'),
+      slack: t('kinds.slack'),
+      discord: t('kinds.discord'),
+      ntfy: t('kinds.ntfy'),
       webhook: t('kinds.webhook'),
       whatsapp: t('kinds.whatsapp'),
     },
@@ -110,6 +125,9 @@ export default async function ChannelsPage() {
     namePlaceholder: {
       email: t('namePlaceholders.email'),
       telegram: t('namePlaceholders.telegram'),
+      slack: t('namePlaceholders.slack'),
+      discord: t('namePlaceholders.discord'),
+      ntfy: t('namePlaceholders.ntfy'),
       webhook: t('namePlaceholders.webhook'),
     },
     locale: t('locale'),
@@ -163,6 +181,17 @@ export default async function ChannelsPage() {
               topic: String(config.threadId),
             })
           : t('target.telegram', { chat: String(config.chatId ?? '') })
+      case 'slack':
+        return t('target.slack')
+      case 'discord':
+        return config.channelId
+          ? t('target.discord', { channel: String(config.channelId) })
+          : t('target.discordWebhook')
+      case 'ntfy':
+        return t('target.ntfy', {
+          topic: String(config.topic ?? ''),
+          server: String(config.server ?? 'https://ntfy.sh').replace(/^https?:\/\//, ''),
+        })
       default:
         return String(config.url ?? '')
     }
@@ -212,6 +241,11 @@ export default async function ChannelsPage() {
               const Icon = ICON[kind]
               const config = (channel.config as Record<string, unknown>) ?? {}
               const signed = Boolean((channel.secrets as Record<string, string>)?.secret)
+              const buttons = hasButtons(
+                channel.integration,
+                config,
+                Object.keys((channel.secrets as object) ?? {}),
+              )
               return (
                 <li key={channel.id} className="flex flex-wrap items-start gap-3 px-4 py-3">
                   <span className="mt-0.5 flex size-8 items-center justify-center rounded-lg bg-secondary">
@@ -227,11 +261,28 @@ export default async function ChannelsPage() {
                       {channel.id === mailer?.id && (
                         <Badge variant="outline">{t('sendsInvites')}</Badge>
                       )}
+                      {buttons && <Badge variant="outline">{t('buttons.on')}</Badge>}
                     </p>
                     <p className="truncate text-sm text-muted-foreground">
                       {target(channel.integration, config)}
                       {kind === 'webhook' && signed && ` · ${t('signed')}`}
                     </p>
+                    {buttons && manager && channel.integration !== 'telegram' && (
+                      <div className="mt-1 flex flex-col gap-1">
+                        <span className="text-xs font-medium">{t('buttons.address')}</span>
+                        <CopyField
+                          value={buttonsAddress(env.OCTADASH_URL, channel.integration, channel.id)}
+                          label={t('buttons.address')}
+                          copyLabel={t('buttons.copy')}
+                          copiedLabel={t('buttons.copied')}
+                        />
+                        <span className="text-xs text-muted-foreground">
+                          {channel.integration === 'slack'
+                            ? t('buttons.slackHint')
+                            : t('buttons.discordHint')}
+                        </span>
+                      </div>
+                    )}
                     {sent ? (
                       <p className="flex items-center gap-1.5 text-xs">
                         {sent.ok ? (
