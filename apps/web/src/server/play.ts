@@ -46,8 +46,7 @@ import { services } from './context'
 export type PlayError = 'file' | 'bucket' | 'key' | 'notFound'
 
 export type PlayResult<T = object> =
-  | ({ ok: true } & T)
-  | { ok: false; error: PlayError; message?: string }
+  ({ ok: true } & T) | { ok: false; error: PlayError; message?: string }
 
 /** What each failure means, for a person or an AI app. */
 export const PLAY_ERRORS: Record<PlayError, string> = {
