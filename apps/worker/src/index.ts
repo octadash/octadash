@@ -119,6 +119,7 @@ const alerts = createAlerts({
     allowPrivate: env.OCTADASH_UPTIME_ALLOW_PRIVATE,
     ownAddresses,
   },
+  seo: { allowPrivate: env.OCTADASH_UPTIME_ALLOW_PRIVATE },
 })
 await registerAlertJobs(boss, alerts, log)
 await registerSummaryJob(

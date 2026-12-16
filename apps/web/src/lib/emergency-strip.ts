@@ -26,6 +26,8 @@ export type StripKind =
   | 'free_tier'
   | 'signups_dropped'
   | 'pageviews_dropped'
+  | 'seo_blocked'
+  | 'organic_dropped'
   | 'people_inactive'
   | 'login_failures'
   | 'products_quiet'

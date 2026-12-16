@@ -7,6 +7,7 @@ import {
   type LucideIcon,
   ReceiptIcon,
   ScaleIcon,
+  SearchCheckIcon,
   ShieldCheckIcon,
   SirenIcon,
   TerminalIcon,
@@ -46,6 +47,14 @@ export const RESULT_ITEM = { id: 'result', icon: ScaleIcon, after: 'costs' } as 
 export const SECURITY_ITEM = { id: 'security', icon: ShieldCheckIcon, after: 'uptime' } as const
 
 /**
+ * SEO: what the daily checks find on the pages Uptime watches (robots.txt,
+ * sitemap, noindex, canonical, title, previews, structured data, broken
+ * links), and visits from search. Not an area a product turns on: it reads
+ * the page monitors. In the menu right after Traffic.
+ */
+export const SEO_ITEM = { id: 'seo', icon: SearchCheckIcon, after: 'traffic' } as const
+
+/**
  * Incidents: every emergency and signal, opened by a check or by a person,
  * with how fast someone took it (MTTA) and how long it lasted (MTTR). Not an
  * area a product turns on. In the menu right after Uptime, before Security.
@@ -60,7 +69,13 @@ export const INCIDENTS_ITEM = { id: 'incidents', icon: SirenIcon, after: 'uptime
 export const QUALITY_ITEM = { id: 'quality', icon: ClipboardCheckIcon, after: 'logs' } as const
 
 /** Menu items that follow an area instead of being one, in menu order. */
-export const EXTRA_ITEMS = [INCIDENTS_ITEM, SECURITY_ITEM, RESULT_ITEM, QUALITY_ITEM] as const
+export const EXTRA_ITEMS = [
+  INCIDENTS_ITEM,
+  SECURITY_ITEM,
+  SEO_ITEM,
+  RESULT_ITEM,
+  QUALITY_ITEM,
+] as const
 
 const AREA_IDS: readonly string[] = [
   ...AREA_ITEMS.map((item) => item.id),

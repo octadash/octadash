@@ -202,6 +202,8 @@ ferramentas o assistente vê.
 | `repositories` | Monitores: leitura | As conexões do GitHub e os repositórios que elas alcançam, com produto e última leitura dos lockfiles. |
 | `set_repositories` | Monitores: escrita | Dá repositórios a um produto, deixa de lado ou volta para não atribuído. |
 | `remove_code_host` | Monitores: escrita e apagar | Remove uma conexão do GitHub com o token e os repositórios. |
+| `seo_findings` | Monitores: leitura | O que as [checagens de SEO](/pt/use/seo) diárias acharam nas páginas que os monitores de Site vigiam (robots.txt, sitemap, noindex, canônico, título, Open Graph, dados estruturados, links quebrados), com gravidade e estado, e as visitas da busca dos últimos 7 dias contra uma semana normal. |
+| `set_seo_finding_aside` | Monitores: escrita | Deixa um achado de SEO de lado, com o motivo, ou traz de volta (`aside: false`). |
 | `subdomains` | Monitores: leitura | Os subdomínios que os logs de transparência de certificados mostram nos domínios monitorados, cada um com o produto, sem produto ou deixado de lado, e se é novo. |
 | `set_subdomains` | Monitores: escrita | Atribui subdomínios a um produto, deixa de lado (não é produto) ou volta para sem produto. |
 | `domains` | Monitores: leitura | Os domínios que os monitores usam, cada um com a prova (DNS, dono, pendente ou nenhuma) e o registro TXT a adicionar. |

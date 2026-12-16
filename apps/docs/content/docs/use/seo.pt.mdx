@@ -1,0 +1,86 @@
+---
+title: SEO
+description: O que os buscadores veem nos seus sites, uma vez por dia, e quando as visitas vindas de busca caem.
+---
+
+**SEO** fica no menu lateral logo depois de Tráfego. Uma vez por dia o Octadash
+lê cada página que um monitor de **Site** vigia do jeito que um buscador leria:
+a própria página, o `robots.txt`, o sitemap e as primeiras páginas que ele
+lista. Os problemas encontrados viram **achados**, como em
+[Segurança](/pt/use/security): cada um tem gravidade, desde quando existe, o que
+significa para o negócio e como corrigir. Um achado fica na lista até ser
+corrigido ou até alguém deixar de lado.
+
+O Octadash faz só os pedidos que um buscador faria: a página monitorada, o
+`robots.txt`, o sitemap (e os sitemaps que um índice lista), até 10 páginas do
+sitemap, até 25 links da página para o mesmo site e a imagem Open Graph.
+Monitores de API (`/health`) não são lidos, porque não são feitos para busca.
+
+## Site que não é feito para busca
+
+Um app atrás de login costuma pedir aos buscadores para ficarem de fora: um
+`noindex` na página, ou o `robots.txt` fechado para todos, e nenhum sitemap. O
+Octadash entende isso como proposital e mostra um único achado baixo, **Não é
+para ser achado**, e nada mais. Um site que tem sitemap e faz o mesmo quer ser
+encontrado e está escondido por engano, e isso é crítico.
+
+## O que é checado
+
+| Checagem | Gravidade |
+| -------- | --------- |
+| `robots.txt` responde com erro (5xx ou 429) e o Google para de ler o site inteiro | crítica |
+| `robots.txt` bloqueia todas as páginas (`Disallow: /`) | crítica |
+| A página diz `noindex` (meta tag ou cabeçalho `X-Robots-Tag`) | crítica |
+| Páginas do sitemap dizem `noindex` | alta |
+| Sem sitemap (no `robots.txt`, em `/sitemap.xml` ou `/sitemap_index.xml`) | média |
+| Sitemap não é XML válido ou não lista nenhuma página | média |
+| Páginas do sitemap respondem com erro | média |
+| Canônico aponta para outra página | média |
+| Sem título | média |
+| Dados estruturados (JSON-LD) que não abrem ou não têm `@type` | média |
+| Links para o mesmo site que respondem com erro | média |
+| Sem `robots.txt` | baixa |
+| Páginas do sitemap redirecionam | baixa |
+| Sem canônico | baixa |
+| Título com menos de 10 ou mais de 60 caracteres | baixa |
+| Sem meta description | baixa |
+| Sem `lang` na página | baixa |
+| Sem `og:title` ou `og:image` (como o link aparece quando compartilhado) | baixa |
+| A `og:image` responde com erro | baixa |
+| Sem dados estruturados | baixa |
+
+Uma checagem que não conseguiu rodar hoje (a página não respondeu, o pedido
+passou do tempo) mantém o achado de ontem como estava. Só uma checagem que
+rodou resolve um achado.
+
+## Visitas vindas de busca
+
+O cartão **Visitas da busca** compara as visitas que vieram de um
+buscador (o canal Busca em [Tráfego](/pt/send-data/traffic)) nos últimos 7 dias
+inteiros com a média semanal das 4 semanas anteriores. Precisa do script de
+navegador do Tráfego. Não precisa de conta no Search Console.
+
+## Alertas
+
+Duas [regras](/pt/use/uptime#emergências-e-sinais), as duas sinais por padrão:
+
+| Regra | Abre quando | Padrão |
+| ----- | ----------- | ------ |
+| Site escondido da busca | há achado crítico de SEO aberto em um site feito para busca (`robots.txt` com erro ou fechado, `noindex`) | sinal |
+| Visitas da busca caíram | as visitas de busca nos últimos 7 dias ficaram uma porcentagem abaixo da semana normal, com um mínimo de visitas normais; com achados de SEO abertos, o sinal lista os achados como o que pode explicar a queda | 40% abaixo, 50 por semana |
+
+O sinal fecha sozinho quando o achado é corrigido ou deixado de lado, ou quando
+as visitas voltam.
+
+## Deixar um achado de lado
+
+**Deixar de lado** tira o achado da lista de abertos com um motivo (uma página
+que é `noindex` de propósito, um título longo por escolha). Ele aparece em
+**Deixados de lado** com quem fez, e pode voltar. Deixar de lado um achado
+crítico também fecha o sinal Site escondido da busca dele.
+
+## MCP
+
+`seo_findings` lista o que as checagens acharam, com as visitas vindas de
+busca, e `set_seo_finding_aside` deixa um achado de lado ou traz de volta. Veja
+[MCP](/pt/use/mcp).

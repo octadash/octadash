@@ -47,6 +47,7 @@ import {
   listDeploys,
   listEnabledChannels,
   listEventAlerts,
+  listFindings,
   listKeyEvents,
   listLogSearches,
   listMetricAlerts,
@@ -89,6 +90,7 @@ import {
   ruleFor,
   SERVICE_WINDOW_MINUTES,
   type SignupNormal,
+  searchVisits,
   serviceNormals,
   setProjectDomains,
   signupNormals,
@@ -97,6 +99,7 @@ import {
   syncCodeRepos,
   syncOutages,
   syncSecurityIncidents,
+  syncSeoIncident,
   takeEndedMaintenance,
   termsOn,
   type UsagePrice,
@@ -158,6 +161,8 @@ import {
   tlsAsset,
   tlsFindings,
 } from './security-checks'
+import { type OriginRead, pageReader, type ReadPage, readSite } from './seo'
+import { seoFindings } from './seo-checks'
 import { sendStatusMail } from './status-mail'
 import {
   type CnameResolver,
@@ -203,6 +208,8 @@ export const ALERT_QUEUES = {
   quiet: 'alerts-quiet',
   /** Security checks, every 10 minutes for the products due (once a day each). */
   security: 'alerts-security',
+  /** SEO checks and visits from search, every 10 minutes for the products due (once a day each). */
+  seo: 'alerts-seo',
   /** Disks filling up, every 30 minutes: the line is drawn through hours. */
   disks: 'alerts-disks',
 } as const
@@ -402,6 +409,8 @@ export interface AlertsDeps {
     codeHost?: CodeHostApi
     osv?: Osv
   }
+  /** The SEO checks read pages; without it they do not run. */
+  seo?: { allowPrivate?: boolean; read?: ReadPage }
 }
 
 /** Hosts per product the active checks reach in one day. */
@@ -425,6 +434,18 @@ export interface CodeHostApi {
 
 /** Products whose security checks run in one job, so a day spreads them. */
 const SECURITY_BATCH = 10
+/** Products whose SEO checks run in one job: each reads a few dozen pages. */
+const SEO_BATCH = 5
+
+/** The dedupe key of a product's fall in visits from search engines. */
+export const organicKey = (projectId: string) => `seo:${projectId}:organic`
+
+/** True when a week of visits from search is `fall` percent under the usual one, with enough to judge. */
+export function organicDropped(week: number, usualWeek: number, params: Record<string, number>) {
+  const least = params.visits ?? 50
+  const fall = params.fall ?? 40
+  return usualWeek >= least && week <= usualWeek * (1 - fall / 100)
+}
 
 /** The dedupe key of a domain about to expire: one emergency per product and domain. */
 export const domainKey = (projectId: string, domain: string) =>
@@ -1100,6 +1121,104 @@ export function createAlerts(deps: AlertsDeps) {
         if (!domains.has(domain) && (await resolveIncident(deps.db, key, at)))
           changed.add(product.org_id)
       }
+    }
+    if (changed.size > 0) {
+      await wake()
+      await tell(changed, 'incidents')
+    }
+  }
+
+  /**
+   * The SEO checks of the products due (each once a day): what each page
+   * monitor's page, its site's robots.txt and sitemap tell search engines
+   * (findings in SEO, `seo_blocked` for a site meant to be found that is
+   * hidden), and whether visits from search fell (`organic_dropped`), naming
+   * the SEO findings still open, which may be related.
+   */
+  async function checkSeo() {
+    const seo = deps.seo
+    if (!seo) return
+    const at = now()
+    const due = await productsDueForSecurity(deps.db, at, SEO_BATCH, 'seo')
+    if (due.length === 0) return
+    const ids = new Set(due.map((p) => p.id))
+    const monitors = (await listActiveMonitors(deps.db)).filter(
+      (m) => ids.has(m.project_id) && m.kind === 'site' && /^https?:\/\//i.test(m.url ?? ''),
+    )
+    const read = seo.read ?? pageReader({ allowPrivate: seo.allowPrivate, fetch: fetchFn })
+    const origins = new Map<string, Promise<OriginRead>>()
+    const changed = new Set<string>()
+    const visits = new Map(
+      (
+        await Promise.all(
+          [...new Set(due.map((p) => p.org_id))].map((orgId) =>
+            searchVisits(
+              deps.clickhouse,
+              orgId,
+              due.filter((p) => p.org_id === orgId).map((p) => p.id),
+              at,
+            ).catch(() => []),
+          ),
+        )
+      )
+        .flat()
+        .map((row) => [row.projectId, row]),
+    )
+    for (const product of due) {
+      const mine = monitors.filter((m) => m.project_id === product.id)
+      const runs = []
+      for (const monitor of mine) {
+        const site = await readSite({ id: monitor.id, url: monitor.url as string }, origins, read)
+        runs.push(seoFindings(site))
+      }
+      const fresh = await recordFindings(
+        deps.db,
+        {
+          orgId: product.org_id,
+          projectId: product.id,
+          at,
+          assets: mine.map((m) => m.url as string),
+          ran: runs.flatMap((r) => r.ran),
+          found: runs.flatMap((r) => r.found),
+        },
+        'seo',
+      )
+      await markSecurityRun(deps.db, product.id, at, 'seo')
+      if (
+        await syncSeoIncident(deps.db, {
+          orgId: product.org_id,
+          projectId: product.id,
+          at,
+          fresh,
+        })
+      )
+        changed.add(product.org_id)
+
+      const count = visits.get(product.id)
+      if (!count) continue
+      const rule = await ruleFor(deps.db, product.org_id, product.id, 'organic_dropped')
+      const key = organicKey(product.id)
+      const fell = rule.level !== 'off' && organicDropped(count.week, count.usualWeek, rule.params)
+      if (fell) {
+        const open = (
+          await listFindings(deps.db, product.org_id, [product.id], ['open', 'reopened'], 'seo')
+        ).filter((f) => f.severity === 'critical' || f.severity === 'high')
+        const opened = await openIncident(deps.db, {
+          orgId: product.org_id,
+          projectId: product.id,
+          kind: 'organic_dropped',
+          dedupeKey: key,
+          // count, expected and percent: the words every drop signal uses.
+          data: {
+            count: count.week,
+            expected: Math.round(count.usualWeek),
+            percent: Math.round((1 - count.week / count.usualWeek) * 100),
+            findings: open.map((f) => ({ check: f.check, asset: f.asset })),
+          },
+          at,
+        })
+        if (opened) changed.add(product.org_id)
+      } else if (await resolveIncident(deps.db, key, at)) changed.add(product.org_id)
     }
     if (changed.size > 0) {
       await wake()
@@ -2406,6 +2525,7 @@ export function createAlerts(deps: AlertsDeps) {
     onNewIssues,
     checkCerts,
     checkSecurity,
+    checkSeo,
     checkErrorSpikes,
     checkDeployErrors,
     checkKeyEvents,
@@ -2437,6 +2557,11 @@ export async function registerAlertJobs(boss: PgBoss, alerts: Alerts, log: Logge
   await boss.schedule(ALERT_QUEUES.security, '*/10 * * * *')
   await boss.work(ALERT_QUEUES.security, async () => {
     await alerts.checkSecurity().catch((err) => log.warn({ err }, 'security checks failed'))
+  })
+  await boss.createQueue(ALERT_QUEUES.seo)
+  await boss.schedule(ALERT_QUEUES.seo, '5-59/10 * * * *')
+  await boss.work(ALERT_QUEUES.seo, async () => {
+    await alerts.checkSeo().catch((err) => log.warn({ err }, 'SEO checks failed'))
   })
   await boss.createQueue(ALERT_QUEUES.certs)
   await boss.schedule(ALERT_QUEUES.certs, '41 * * * *')

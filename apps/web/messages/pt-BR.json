@@ -415,6 +415,8 @@
         "security_low": "Problemas novos de segurança baixos",
         "manual": "Aberto à mão: “{name}”",
         "people_inactive": "Pessoas ficando inativas",
+        "seo_blocked": "Site escondido da busca",
+        "organic_dropped": "Visitas da busca caíram",
         "login_failures": "Logins falhos",
         "products_quiet": "Produtos pararam juntos"
       },
@@ -997,6 +999,10 @@
       "riseUnit": "% acima da média semanal das 4 semanas anteriores",
       "people": "Pelo menos",
       "peopleUnit": "pessoas ficando inativas em 7 dias",
+      "fall": "Abaixo do normal",
+      "fallUnit": "% abaixo de uma semana normal de visitas da busca",
+      "visits": "Pelo menos",
+      "visitsUnit": "visitas da busca em uma semana normal",
       "failures": "Pelo menos",
       "failuresUnit": "logins falhos na hora",
       "products": "Pelo menos",
@@ -1156,6 +1162,17 @@
         "body": "Um sinal, sem mensagem: mais pessoas de um produto ficaram inativas nos últimos 7 dias do que em uma semana normal.",
         "info": "Uma pessoa fica inativa depois dos dias de inatividade do produto (14 por padrão, na configuração do Uso do produto) sem nenhum evento. Compara os últimos 7 dias com a média semanal das 4 semanas anteriores, e só contam pessoas que o seu app identifica com distinct_id. Checado uma vez por dia; fecha quando a semana volta ao normal. Transforme em emergência para receber mensagem."
       },
+      "seo_blocked": {
+        "title": "Site escondido da busca",
+        "body": "As checagens diárias de SEO acharam um site que deveria ser achado dizendo aos buscadores para não entrar: o robots.txt fecha todas as páginas, a página diz noindex, ou o robots.txt responde erro. Sinal por padrão.",
+        "info": "Um site conta como feito para ser achado quando tem sitemap, ou quando o resto dele está aberto. Um app atrás de login (noindex e sem sitemap) só ganha um achado baixo em SEO. Um por produto, citando cada problema desses enquanto está aberto. Termina quando todos forem corrigidos ou deixados de lado.",
+        "note": "Nada para ajustar, as checagens rodam uma vez por dia."
+      },
+      "organic_dropped": {
+        "title": "Visitas da busca caíram",
+        "body": "As visitas de buscadores de um produto nos últimos 7 dias ficaram bem abaixo de uma semana normal. Sinal por padrão; cita os problemas de SEO ainda abertos, que podem ter relação.",
+        "info": "Conta as visitas cuja primeira página veio de um buscador, como o Tráfego faz no canal Busca, nos últimos 7 dias inteiros, contra a média semanal das 4 semanas anteriores. Precisa de pelo menos as visitas que você definir em uma semana normal, para um site pequeno nunca disparar por ruído. Checado uma vez por dia junto com o SEO; fecha quando a semana volta ao normal. Transforme em emergência para receber mensagem."
+      },
       "login_failures": {
         "title": "Pico de login falho",
         "body": "Um sinal, sem mensagem: um produto teve muito mais logins falhos na última hora do que o normal.",
@@ -1184,7 +1201,8 @@
       "money": "Dinheiro",
       "costs": "Custos",
       "logs": "Logs",
-      "security": "Segurança"
+      "security": "Segurança",
+      "seo": "SEO"
     },
     "future": {
       "errors": {
@@ -1611,6 +1629,7 @@
       "costs": "Custos",
       "security": "Segurança",
       "manual": "Aberto à mão",
+      "seo": "SEO",
       "quality": "Qualidade dos dados"
     },
     "started": "Começou às {time} · {duration}",
@@ -1643,6 +1662,8 @@
       "security_low": "{product} · {count, plural, one {# problema novo de segurança baixo} other {# problemas novos de segurança baixos}}",
       "manual": "{product} · {name}",
       "people_inactive": "{product} · pessoas ficando inativas",
+      "seo_blocked": "{product} · escondido da busca",
+      "organic_dropped": "{product} · visitas da busca caíram",
       "login_failures": "{product} · logins falhos",
       "products_quiet": "{product} e outros · pararam de mandar eventos"
     },
@@ -1677,6 +1698,9 @@
       "security": "As checagens diárias acharam {count, plural, one {este problema} other {estes problemas}}. Fecha sozinho quando cada um for corrigido (a próxima checagem vê) ou aceito como risco em Segurança.",
       "manual": "{by} abriu à mão. Só acaba quando alguém encerrar.",
       "peopleInactive": "{count} pessoas ficaram {days} dias sem usar o produto nos últimos 7 dias; o normal é cerca de {expected} por semana.",
+      "seoBlocked": "As checagens diárias de SEO acharam {count, plural, one {esta página} other {estas páginas}} dizendo aos buscadores para não entrar: {checks}. Fecha sozinho quando cada uma for corrigida (a próxima checagem vê) ou deixada de lado em SEO.",
+      "organicDropped": "{count} visitas da busca nos últimos 7 dias, {percent}% abaixo das {expected} de uma semana normal. Nenhum problema de SEO está aberto; veja no Google Search Console se há ação manual ou mudança de ranking.",
+      "organicDroppedMaybe": "{count} visitas da busca nos últimos 7 dias, {percent}% abaixo das {expected} de uma semana normal. {found, plural, one {# problema de SEO está aberto e pode ter relação} other {# problemas de SEO estão abertos e podem ter relação}}; veja em SEO.",
       "loginFailures": "{count} logins falhos na última hora (evento {event}); o normal é cerca de {expected} por hora. Pode ser alguém tentando senhas, ou o login quebrado.",
       "productsQuiet": "Estes produtos pararam de mandar eventos ao mesmo tempo: {products}. Vários juntos apontam para o que eles têm em comum: a rede até o ingest, uma chave trocada, uma atualização de SDK, um deploy de todos. Fecha sozinha quando eles voltarem a mandar.",
       "productsQuietAll": "Todos os produtos que mandam eventos o dia inteiro pararam ao mesmo tempo: {products}. Confira primeiro o ingest do Octadash e a rede até ele. Fecha sozinha quando eles voltarem a mandar."
@@ -1799,6 +1823,8 @@
       "security_low": "{product} · problemas novos de segurança baixos resolvidos",
       "manual": "{product} · {name}",
       "people_inactive": "{product} · pessoas ficando inativas",
+      "seo_blocked": "{product} · os buscadores podem ler de novo",
+      "organic_dropped": "{product} · visitas da busca de volta ao normal",
       "login_failures": "{product} · logins falhos",
       "products_quiet": "{product} e outros · pararam de mandar eventos"
     },
@@ -1861,6 +1887,8 @@
       "security_low": "{product}: {count, plural, one {# problema novo de segurança baixo} other {# problemas novos de segurança baixos}}",
       "manual": "{product}: {name}",
       "people_inactive": "{product}: pessoas ficando inativas",
+      "seo_blocked": "{product}: escondido da busca",
+      "organic_dropped": "{product}: visitas da busca caíram",
       "login_failures": "{product}: pico de login falho",
       "products_quiet": "{count} produtos pararam de mandar eventos"
     },
@@ -1893,6 +1921,8 @@
       "security_low": "{product} segurança",
       "manual": "{product} {name}",
       "people_inactive": "{product} pessoas ficando inativas",
+      "seo_blocked": "{product} escondido da busca",
+      "organic_dropped": "{product} visitas da busca caíram",
       "login_failures": "{product} logins falhos",
       "products_quiet": "{count} produtos sem eventos"
     },
@@ -1925,6 +1955,8 @@
       "security_low": "{count, plural, one {# problema baixo} other {# problemas baixos}} achados pelas checagens de segurança",
       "manual": "Aberto por {by}",
       "people_inactive": "{count} em 7 dias, o normal é cerca de {expected}",
+      "seo_blocked": "robots.txt ou noindex diz aos buscadores para não entrar",
+      "organic_dropped": "{count} em 7 dias, {percent}% abaixo das {expected} de uma semana normal",
       "login_failures": "{count} na última hora, cerca de {expected} no normal",
       "products_quiet": "Começou por {product}, ao mesmo tempo"
     },
@@ -1957,6 +1989,8 @@
       "security_low": "{count, plural, one {# problema baixo} other {# problemas baixos}} achados pelas checagens de segurança",
       "manual": "Aberto por {by}",
       "people_inactive": "{count} em 7 dias, o normal é cerca de {expected}",
+      "seo_blocked": "robots.txt ou noindex diz aos buscadores para não entrar",
+      "organic_dropped": "{count} em 7 dias, {percent}% abaixo das {expected} de uma semana normal",
       "login_failures": "{count} na última hora, cerca de {expected} no normal",
       "products_quiet": "Começou por {product}, ao mesmo tempo"
     },
@@ -1989,6 +2023,8 @@
       "security_low": "Segurança, baixo",
       "manual": "Aberto à mão",
       "people_inactive": "Pessoas ficando inativas",
+      "seo_blocked": "Escondido da busca",
+      "organic_dropped": "Visitas da busca caíram",
       "login_failures": "Logins falhos",
       "products_quiet": "Produtos pararam juntos"
     },
@@ -2065,6 +2101,8 @@
     "deployErrorsBack": "{product}: erros voltaram ao normal depois do deploy de {name}",
     "securityHandled": "{product}: problemas de segurança resolvidos",
     "inactiveBack": "As pessoas ficando inativas voltaram ao normal em {product}",
+    "seoBack": "Os buscadores podem ler {product} de novo",
+    "organicBack": "As visitas da busca voltaram ao normal em {product}",
     "loginsBack": "Os logins falhos voltaram ao normal em {product}",
     "quietBack": "Os produtos voltaram a mandar eventos"
   },
@@ -6691,6 +6729,182 @@
       "readAfterAssign": "Lido quando tiver um produto"
     }
   },
+  "seo": {
+    "title": "SEO",
+    "intro": "Uma vez por dia o Octadash lê cada página que os monitores de Disponibilidade vigiam, como um buscador leria: o robots.txt e o sitemap, noindex, canônico, título e descrição, prévias de link (Open Graph), dados estruturados e os links dela. Também compara as visitas da busca com uma semana normal.",
+    "lastRun": "Última checagem {when}.",
+    "firstRun": "A primeira checagem roda até 10 minutos depois de um monitor de página ser criado.",
+    "countsLabel": "Problemas abertos por gravidade",
+    "severity": {
+      "critical": "Crítico",
+      "high": "Alto",
+      "medium": "Médio",
+      "low": "Baixo"
+    },
+    "reopened": "Voltou",
+    "onProducts": "em {count, plural, one {# produto} other {# produtos}}",
+    "howToFix": "Como corrigir",
+    "columns": {
+      "product": "Produto",
+      "page": "Página",
+      "severity": "Gravidade",
+      "since": "Desde",
+      "reason": "Por que foi deixado de lado",
+      "actions": "Ações"
+    },
+    "noMonitors": {
+      "title": "Nada para checar ainda",
+      "body": "SEO lê as páginas (monitores de site) que a Disponibilidade vigia. Crie um para cada site que as pessoas devem achar, e a primeira checagem roda em até 10 minutos.",
+      "action": "Ir para Disponibilidade"
+    },
+    "waiting": {
+      "title": "A primeira checagem está a caminho",
+      "body": "Roda até 10 minutos depois de um monitor de página ser criado. Esta página se atualiza sozinha."
+    },
+    "clear": {
+      "title": "Nenhum problema encontrado",
+      "body": "A última checagem não achou nada para corrigir nestas páginas. Os problemas deixados de lado aparecem abaixo, se houver."
+    },
+    "asideTitle": "Deixados de lado",
+    "asideBody": "Problemas que alguém decidiu que estão certos, e por quê (um app atrás de login não é para ser achado). As checagens continuam olhando mas nunca reabrem; desfaça para voltar um para a lista.",
+    "aside": {
+      "trigger": "Deixar de lado",
+      "title": "Deixar isto de lado?",
+      "body": "Sai da lista de problemas e fica em Deixados de lado com o seu motivo, à vista de todos. Dá para desfazer a qualquer momento.",
+      "why": "Por que está certo assim?",
+      "cancel": "Cancelar",
+      "undo": "Desfazer",
+      "reasonNeeded": "Diga por que está certo assim (até 1000 caracteres).",
+      "notFound": "Este achado não existe mais. Recarregue a página."
+    },
+    "detail": {
+      "noAnswer": "sem resposta",
+      "links": "{count} dos {read} links lidos: {list}",
+      "pages": "{count, plural, one {# página} other {# páginas}}: {list}",
+      "canonical": "Diz que o endereço dela é {url}",
+      "titleLength": "{length} caracteres",
+      "missing": "Falta {tags}",
+      "status": "Respondeu {status}",
+      "image": "{url} respondeu {status}",
+      "noType": "Um item não tem @type."
+    },
+    "visits": {
+      "title": "Visitas da busca",
+      "infoLabel": "Sobre as visitas da busca",
+      "info": "Visitas cuja primeira página veio de um buscador (Google, Bing, DuckDuckGo, Yahoo, Yandex, Ecosia, Baidu, Brave), como o Tráfego conta no canal Busca. Os últimos 7 dias inteiros contra a média semanal das 4 semanas anteriores. Uma queda grande abre o sinal Visitas da busca caíram, que cita os problemas de SEO ainda abertos.",
+      "empty": "Nenhuma visita da busca nas últimas 5 semanas. Aparecem aqui quando o Tráfego contar alguma.",
+      "week": "Últimos 7 dias",
+      "usual": "Semana normal",
+      "change": "Variação"
+    },
+    "checks": {
+      "not_for_search": {
+        "title": "Não é para ser achado",
+        "meaning": "Este site diz aos buscadores para não entrar (noindex ou robots.txt) e não tem sitemap. O Octadash entende que é um app atrás de login e não checa mais nada nele.",
+        "fix": "Se é o seu app ou uma área administrativa, não há o que fazer, deixe de lado com esse motivo. Se as pessoas devem achar o site no Google, tire o noindex (tag meta robots ou cabeçalho X-Robots-Tag) e o Disallow: / do robots.txt, e publique um sitemap."
+      },
+      "robots_error": {
+        "title": "robots.txt responde erro",
+        "meaning": "Quando o robots.txt responde erro de servidor, o Google para de ler o site inteiro até ele voltar, e depois de alguns dias pode tirar páginas.",
+        "fix": "Faça /robots.txt responder 200 com o arquivo, ou 404 se não houver. Um 5xx ou 429 aqui costuma ser um proxy, uma regra de firewall ou o app capturando o endereço."
+      },
+      "robots_blocks_all": {
+        "title": "robots.txt fecha todas as páginas",
+        "meaning": "O robots.txt tem Disallow: / para todos os robôs (ou para o Googlebot) em um site que deveria ser achado. Os buscadores param de ler.",
+        "fix": "Tire a linha Disallow: / (muitas vezes esquecida do ambiente de teste), ou deixe só os caminhos que devem ficar de fora, como /admin. Depois peça um novo rastreamento no Google Search Console."
+      },
+      "robots_missing": {
+        "title": "Sem robots.txt",
+        "meaning": "Não há /robots.txt. Os buscadores leem tudo, o que está certo, mas é nesse arquivo que eles aprendem onde está o sitemap.",
+        "fix": "Publique /robots.txt com pelo menos\nUser-agent: *\nAllow: /\nSitemap: https://seu-site/sitemap.xml"
+      },
+      "noindex": {
+        "title": "A página diz noindex",
+        "meaning": "A página tem noindex (tag meta robots ou cabeçalho X-Robots-Tag) em um site que deveria ser achado. O Google tira ela dos resultados.",
+        "fix": "Tire o noindex desta página. Frameworks costumam colocar fora de produção por uma variável de ambiente; confira o que o build de produção manda. Depois peça ao Google Search Console para inspecionar o endereço de novo."
+      },
+      "sitemap_missing": {
+        "title": "Sem sitemap",
+        "meaning": "Nem o robots.txt nem /sitemap.xml apontam um sitemap. Os buscadores só acham páginas seguindo links, e página nova demora mais a aparecer.",
+        "fix": "Publique um sitemap.xml com todas as páginas públicas (a maioria dos frameworks tem plugin ou rota para isso), cite no robots.txt com uma linha Sitemap: e envie no Google Search Console."
+      },
+      "sitemap_invalid": {
+        "title": "Sitemap ilegível",
+        "meaning": "O sitemap respondeu, mas não é um XML de sitemap com endereços (nem uma lista de endereços). Os buscadores ignoram.",
+        "fix": "Abra o endereço do sitemap no navegador. Ele precisa começar com <urlset> ou <sitemapindex> e listar endereços completos em <loc>. Uma página HTML aqui costuma ser rota faltando, com o app respondendo a página inicial."
+      },
+      "sitemap_broken": {
+        "title": "Páginas quebradas no sitemap",
+        "meaning": "Páginas listadas no sitemap respondem erro (ou nada). Os buscadores confiam menos em sitemap com página morta.",
+        "fix": "Tire do sitemap as páginas removidas, ou corrija. O Octadash lê todo dia as primeiras páginas que o sitemap lista."
+      },
+      "sitemap_redirects": {
+        "title": "Páginas do sitemap que redirecionam",
+        "meaning": "Páginas listadas no sitemap redirecionam para outro lugar. O sitemap deve listar o endereço final.",
+        "fix": "Liste o endereço em que cada página termina (com ou sem barra no fim, com ou sem www, como o site responde)."
+      },
+      "sitemap_noindex": {
+        "title": "Páginas do sitemap que dizem noindex",
+        "meaning": "O sitemap pede para indexar páginas que dizem para não indexar. Essas páginas ficam fora dos resultados.",
+        "fix": "Decida página a página: tire o noindex se ela deve ser achada, ou tire do sitemap se não deve."
+      },
+      "canonical_missing": {
+        "title": "Sem endereço canônico",
+        "meaning": "A página não diz qual é o endereço dela (link rel=canonical). Cópias com parâmetros de rastreio ou outro host podem dividir o ranking.",
+        "fix": "Coloque <link rel=\"canonical\" href=\"https://seu-site/pagina\"> no head de cada página, com o endereço completo dela."
+      },
+      "canonical_elsewhere": {
+        "title": "Canônico aponta para outro lugar",
+        "meaning": "A página diz que o endereço dela é outro. Os buscadores indexam aquele no lugar deste.",
+        "fix": "Se não for de propósito, aponte o canônico para o endereço da própria página. Causa comum é um template que sempre escreve a página inicial, ou o host de teste."
+      },
+      "title_missing": {
+        "title": "Sem título",
+        "meaning": "A página não tem <title>. O resultado da busca mostra o que o Google escolher, muitas vezes o endereço.",
+        "fix": "Dê a cada página um <title> que diga o que ela é, de 30 a 60 caracteres mais ou menos."
+      },
+      "title_length": {
+        "title": "Título longo ou curto demais",
+        "meaning": "O Google mostra uns 60 caracteres do título. Um maior é cortado, um muito curto diz pouco.",
+        "fix": "Deixe os títulos entre uns 10 e 60 caracteres, com as palavras mais importantes primeiro."
+      },
+      "description_missing": {
+        "title": "Sem descrição",
+        "meaning": "A página não tem meta description. O resultado da busca mostra um pedaço da página, muitas vezes o menu.",
+        "fix": "Coloque <meta name=\"description\" content=\"...\"> com uma ou duas frases sobre a página, até uns 160 caracteres."
+      },
+      "lang_missing": {
+        "title": "Sem idioma",
+        "meaning": "A tag <html> não tem lang. Buscadores e leitores de tela precisam adivinhar o idioma.",
+        "fix": "Defina na tag html, como <html lang=\"pt-BR\"> ou <html lang=\"en\">."
+      },
+      "open_graph_missing": {
+        "title": "Sem prévia de link",
+        "meaning": "Falta og:title ou og:image. Um link compartilhado no WhatsApp, LinkedIn ou Slack aparece sem o cartão.",
+        "fix": "Coloque <meta property=\"og:title\"> e <meta property=\"og:image\"> (imagem de uns 1200 × 630) em cada página que as pessoas compartilham."
+      },
+      "open_graph_image_broken": {
+        "title": "Imagem da prévia quebrada",
+        "meaning": "O endereço do og:image responde erro. Links compartilhados aparecem sem a imagem.",
+        "fix": "Aponte o og:image para uma imagem que existe, com endereço completo (https://...)."
+      },
+      "structured_data_missing": {
+        "title": "Sem dados estruturados",
+        "meaning": "A página não tem JSON-LD. Os buscadores entendem só pelo texto, e resultados ricos (nota, preço, perguntas frequentes, logo) ficam de fora.",
+        "fix": "Coloque um <script type=\"application/ld+json\"> dizendo o que a página é: Organization ou WebSite na página inicial, Product, Article ou FAQPage onde couber. Teste no Teste de pesquisa aprimorada do Google."
+      },
+      "structured_data_invalid": {
+        "title": "Dados estruturados quebrados",
+        "meaning": "Um bloco JSON-LD não é JSON válido, ou um item não tem @type. Os buscadores ignoram.",
+        "fix": "Corrija o bloco (uma vírgula ou aspa faltando, muitas vezes) e dê um @type a cada item. O Teste de pesquisa aprimorada do Google mostra o problema exato."
+      },
+      "broken_links": {
+        "title": "Links quebrados",
+        "meaning": "Links da página para outras páginas do mesmo site respondem erro. Visitantes e buscadores dão com a cara na porta.",
+        "fix": "Corrija ou tire cada link. O Octadash segue todo dia os primeiros links da página."
+      }
+    }
+  },
   "uptimeLocations": {
     "title": "Locais de checagem",
     "intro": "O Octadash checa cada monitor a partir deste servidor. Acrescente outros lugares, como um servidor pequeno em outra cidade ou nuvem, e um monitor só fica fora do ar quando mais de um lugar o vê fora: um problema de rede em um lugar não acorda ninguém.",
@@ -7344,7 +7558,8 @@
       "status": "Páginas de status",
       "oncall": "Plantão",
       "deploy": "Deploys",
-      "tracker": "Gerenciadores de issues"
+      "tracker": "Gerenciadores de issues",
+      "seo": "SEO"
     },
     "verbs": {
       "create": "Criou",

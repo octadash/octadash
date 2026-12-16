@@ -356,6 +356,8 @@ function kindKey(kind: string) {
     'security_high',
     'security_medium',
     'security_low',
+    'seo_blocked',
+    'organic_dropped',
     'manual',
   ].includes(kind)
     ? kind

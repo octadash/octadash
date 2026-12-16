@@ -415,6 +415,8 @@
         "security_low": "New low security problems",
         "manual": "Opened by hand: “{name}”",
         "people_inactive": "People going inactive",
+        "seo_blocked": "Site hidden from search",
+        "organic_dropped": "Visits from search fell",
         "login_failures": "Failed logins",
         "products_quiet": "Products stopped together"
       },
@@ -997,6 +999,10 @@
       "riseUnit": "% over the weekly average of the 4 weeks before",
       "people": "At least",
       "peopleUnit": "people going inactive in 7 days",
+      "fall": "Below usual",
+      "fallUnit": "% under a usual week of visits from search",
+      "visits": "At least",
+      "visitsUnit": "visits from search in a usual week",
       "failures": "At least",
       "failuresUnit": "failed logins in the hour",
       "products": "At least",
@@ -1156,6 +1162,17 @@
         "body": "A signal, no message: more people of a product went inactive in the last 7 days than in a usual week.",
         "info": "A person goes inactive after the product's inactive days (14 by default, in Product usage setup) without any event. Compares the last 7 days with the weekly average of the 4 weeks before, and only people your app identifies with distinct_id count. Checked once a day; it closes when the week falls back within. Turn it into an emergency to get a message."
       },
+      "seo_blocked": {
+        "title": "Site hidden from search",
+        "body": "The daily SEO checks found a site meant to be found telling search engines to stay out: robots.txt shuts every page, the page says noindex, or robots.txt answers an error. A signal by default.",
+        "info": "A site counts as meant to be found when it has a sitemap, or when the rest of it is open; an app behind a login (noindex and no sitemap) only gets a low finding in SEO. One per product, naming each such problem while open. It ends when all of them were fixed or set aside.",
+        "note": "Nothing to set: the checks run once a day."
+      },
+      "organic_dropped": {
+        "title": "Visits from search fell",
+        "body": "A product's visits from search engines in the last 7 days fell well under a usual week. A signal by default; it names the SEO problems still open, which may be related.",
+        "info": "Counts visits whose first page came from a search engine, as Traffic does in the Search channel, over the last 7 whole days, against the weekly average of the 4 weeks before. Needs at least the visits you set in a usual week, so a small site never fires on noise. Checked once a day with the SEO checks; closes when the week is back within. Turn it into an emergency to get a message."
+      },
       "login_failures": {
         "title": "Spike of failed logins",
         "body": "A signal, no message: a product had many more failed logins in the last hour than usual.",
@@ -1184,7 +1201,8 @@
       "money": "Money",
       "costs": "Costs",
       "logs": "Logs",
-      "security": "Security"
+      "security": "Security",
+      "seo": "SEO"
     },
     "future": {
       "errors": {
@@ -1611,6 +1629,7 @@
       "costs": "Costs",
       "security": "Security",
       "manual": "Opened by hand",
+      "seo": "SEO",
       "quality": "Data quality"
     },
     "started": "Started {time} · {duration}",
@@ -1643,6 +1662,8 @@
       "security_low": "{product} · {count, plural, one {# new low security problem} other {# new low security problems}}",
       "manual": "{product} · {name}",
       "people_inactive": "{product} · people going inactive",
+      "seo_blocked": "{product} · hidden from search",
+      "organic_dropped": "{product} · visits from search fell",
       "login_failures": "{product} · failed logins",
       "products_quiet": "{product} and others · stopped sending events"
     },
@@ -1677,6 +1698,9 @@
       "security": "The daily checks found {count, plural, one {this problem} other {these problems}}. It closes on its own when each one is fixed (the next check sees it) or accepted as a risk in Security.",
       "manual": "{by} opened it by hand. It only ends when someone closes it.",
       "peopleInactive": "{count} people went {days} days without using the product in the last 7 days; about {expected} a week is usual.",
+      "seoBlocked": "The daily SEO checks found {count, plural, one {this page} other {these pages}} telling search engines to stay out: {checks}. It closes on its own when each one is fixed (the next check sees it) or set aside in SEO.",
+      "organicDropped": "{count} visits from search in the last 7 days, {percent}% under the {expected} of a usual week. No SEO problem is open: look at Google Search Console for a manual action or a ranking change.",
+      "organicDroppedMaybe": "{count} visits from search in the last 7 days, {percent}% under the {expected} of a usual week. {found, plural, one {# SEO problem is} other {# SEO problems are}} open and may be related: see SEO.",
       "loginFailures": "{count} failed logins in the last hour (event {event}); about {expected} an hour is usual. Someone may be trying passwords, or the login may be broken.",
       "productsQuiet": "These products stopped sending events at the same time: {products}. Several at once points to what they share: the network to the ingest, a key rotated, an SDK update, a deploy of all of them. Closes by itself when they send again.",
       "productsQuietAll": "Every product that sends steadily stopped at the same time: {products}. Check the Octadash ingest and the network to it first. Closes by itself when they send again."
@@ -1799,6 +1823,8 @@
       "security_low": "{product} · new low security problems handled",
       "manual": "{product} · {name}",
       "people_inactive": "{product} · people going inactive",
+      "seo_blocked": "{product} · search engines can read it again",
+      "organic_dropped": "{product} · visits from search back to usual",
       "login_failures": "{product} · failed logins",
       "products_quiet": "{product} and others · stopped sending events"
     },
@@ -1861,6 +1887,8 @@
       "security_low": "{product}: {count, plural, one {# new low security problem} other {# new low security problems}}",
       "manual": "{product}: {name}",
       "people_inactive": "{product}: people going inactive",
+      "seo_blocked": "{product}: hidden from search",
+      "organic_dropped": "{product}: visits from search fell",
       "login_failures": "{product}: spike of failed logins",
       "products_quiet": "{count} products stopped sending events"
     },
@@ -1893,6 +1921,8 @@
       "security_low": "{product} security",
       "manual": "{product} {name}",
       "people_inactive": "{product} people going inactive",
+      "seo_blocked": "{product} hidden from search",
+      "organic_dropped": "{product} search visits fell",
       "login_failures": "{product} failed logins",
       "products_quiet": "{count} products quiet"
     },
@@ -1925,6 +1955,8 @@
       "security_low": "{count, plural, one {# low problem} other {# low problems}} found by the security checks",
       "manual": "Opened by {by}",
       "people_inactive": "{count} in 7 days, about {expected} usual",
+      "seo_blocked": "robots.txt or noindex tells search engines to stay out",
+      "organic_dropped": "{count} in 7 days, {percent}% under the {expected} of a usual week",
       "login_failures": "{count} in the last hour, about {expected} usual",
       "products_quiet": "Starting with {product}, at the same time"
     },
@@ -1957,6 +1989,8 @@
       "security_low": "{count, plural, one {# low problem} other {# low problems}} found by the security checks",
       "manual": "Opened by {by}",
       "people_inactive": "{count} in 7 days, about {expected} usual",
+      "seo_blocked": "robots.txt or noindex tells search engines to stay out",
+      "organic_dropped": "{count} in 7 days, {percent}% under the {expected} of a usual week",
       "login_failures": "{count} in the last hour, about {expected} usual",
       "products_quiet": "Starting with {product}, at the same time"
     },
@@ -1989,6 +2023,8 @@
       "security_low": "Security, low",
       "manual": "Opened by hand",
       "people_inactive": "People going inactive",
+      "seo_blocked": "Hidden from search",
+      "organic_dropped": "Visits from search fell",
       "login_failures": "Failed logins",
       "products_quiet": "Products stopped together"
     },
@@ -2065,6 +2101,8 @@
     "deployErrorsBack": "{product}: errors back to normal after the deploy of {name}",
     "securityHandled": "{product}: security problems handled",
     "inactiveBack": "People going inactive are back to usual on {product}",
+    "seoBack": "Search engines can read {product} again",
+    "organicBack": "Visits from search are back to usual on {product}",
     "loginsBack": "Failed logins are back to usual on {product}",
     "quietBack": "Products are sending events again"
   },
@@ -6691,6 +6729,182 @@
       "readAfterAssign": "Read once it has a product"
     }
   },
+  "seo": {
+    "title": "SEO",
+    "intro": "Once a day Octadash reads each page your Uptime monitors watch, as a search engine would: its robots.txt and sitemap, noindex, canonical, title and description, link previews (Open Graph), structured data and the links on it. It also compares visits from search with a usual week.",
+    "lastRun": "Last checked {when}.",
+    "firstRun": "The first check runs within 10 minutes of a page monitor being added.",
+    "countsLabel": "Open problems by severity",
+    "severity": {
+      "critical": "Critical",
+      "high": "High",
+      "medium": "Medium",
+      "low": "Low"
+    },
+    "reopened": "Came back",
+    "onProducts": "on {count, plural, one {# product} other {# products}}",
+    "howToFix": "How to fix",
+    "columns": {
+      "product": "Product",
+      "page": "Page",
+      "severity": "Severity",
+      "since": "Since",
+      "reason": "Why it was set aside",
+      "actions": "Actions"
+    },
+    "noMonitors": {
+      "title": "Nothing to check yet",
+      "body": "SEO reads the pages (site monitors) that Uptime watches. Add one for each site people should find, and the first check runs within 10 minutes.",
+      "action": "Go to Uptime"
+    },
+    "waiting": {
+      "title": "The first check is on its way",
+      "body": "It runs within 10 minutes of a page monitor being added. This page fills in by itself."
+    },
+    "clear": {
+      "title": "No problems found",
+      "body": "The last check found nothing to fix on these pages. Problems set aside are listed below, if any."
+    },
+    "asideTitle": "Set aside",
+    "asideBody": "Problems someone decided are fine, and why (an app behind a login is not meant to be found). The checks keep looking but never reopen them; undo to put one back in the list.",
+    "aside": {
+      "trigger": "Set aside",
+      "title": "Set this aside?",
+      "body": "It leaves the list of problems and stays under Set aside with your reason, for everyone to see. You can undo it at any time.",
+      "why": "Why is this fine?",
+      "cancel": "Cancel",
+      "undo": "Undo",
+      "reasonNeeded": "Say why this is fine (up to 1000 characters).",
+      "notFound": "This finding no longer exists. Reload the page."
+    },
+    "detail": {
+      "noAnswer": "no answer",
+      "links": "{count} of the {read} links read: {list}",
+      "pages": "{count, plural, one {# page} other {# pages}}: {list}",
+      "canonical": "Says its address is {url}",
+      "titleLength": "{length} characters",
+      "missing": "Missing: {tags}",
+      "status": "Answered {status}",
+      "image": "{url} answered {status}",
+      "noType": "An item has no @type."
+    },
+    "visits": {
+      "title": "Visits from search",
+      "infoLabel": "About visits from search",
+      "info": "Visits whose first page came from a search engine (Google, Bing, DuckDuckGo, Yahoo, Yandex, Ecosia, Baidu, Brave), as Traffic counts them in the Search channel: the last 7 whole days against the weekly average of the 4 weeks before. A fall big enough opens the Visits from search fell signal, which names the SEO problems still open.",
+      "empty": "No visit from search in the last 5 weeks. They show here once Traffic counts some.",
+      "week": "Last 7 days",
+      "usual": "Usual week",
+      "change": "Change"
+    },
+    "checks": {
+      "not_for_search": {
+        "title": "Not meant to be found",
+        "meaning": "This site tells search engines to stay out (noindex or robots.txt) and has no sitemap: Octadash takes it as an app behind a login and checks nothing else on it.",
+        "fix": "If this is your app or an admin area, nothing to do: set it aside with that reason. If people should find it on Google, remove the noindex (meta robots tag or X-Robots-Tag header) and the Disallow: / in robots.txt, and publish a sitemap."
+      },
+      "robots_error": {
+        "title": "robots.txt answers an error",
+        "meaning": "When robots.txt answers a server error, Google stops reading the whole site until it answers again, and after some days it may drop pages.",
+        "fix": "Make /robots.txt answer 200 with the file, or 404 if you have none. A 5xx or 429 here is usually a proxy, a firewall rule or the app catching the address."
+      },
+      "robots_blocks_all": {
+        "title": "robots.txt shuts every page",
+        "meaning": "robots.txt has Disallow: / for every robot (or for Googlebot) on a site meant to be found: search engines stop reading it.",
+        "fix": "Remove the Disallow: / line (often left from a staging site), or keep only the paths that should stay out, such as /admin. Then ask for a new crawl in Google Search Console."
+      },
+      "robots_missing": {
+        "title": "No robots.txt",
+        "meaning": "There is no /robots.txt. Search engines read everything, which is fine, but the file is where they learn where the sitemap is.",
+        "fix": "Publish /robots.txt with at least:\nUser-agent: *\nAllow: /\nSitemap: https://your-site/sitemap.xml"
+      },
+      "noindex": {
+        "title": "The page says noindex",
+        "meaning": "The page has a noindex (meta robots tag or X-Robots-Tag header) on a site meant to be found: Google drops it from results.",
+        "fix": "Remove the noindex from this page. Frameworks often add it outside production through an environment variable; check what your production build sends. Then ask Google Search Console to inspect the address again."
+      },
+      "sitemap_missing": {
+        "title": "No sitemap",
+        "meaning": "Neither robots.txt nor /sitemap.xml points to a sitemap: search engines find pages only by following links, and new pages take longer to show.",
+        "fix": "Publish a sitemap.xml with every public page (most frameworks have a plugin or a route for it), name it in robots.txt with a Sitemap: line and send it in Google Search Console."
+      },
+      "sitemap_invalid": {
+        "title": "Sitemap unreadable",
+        "meaning": "The sitemap answered, but it is not a sitemap XML with addresses (or a list of addresses): search engines ignore it.",
+        "fix": "Open the sitemap address in the browser. It must start with <urlset> or <sitemapindex> and list full addresses in <loc>. An HTML page here usually means the route is missing and the app answered its home page."
+      },
+      "sitemap_broken": {
+        "title": "Broken pages in the sitemap",
+        "meaning": "Pages listed in the sitemap answer an error (or nothing). Search engines lose trust in a sitemap with dead pages.",
+        "fix": "Take removed pages out of the sitemap, or fix them. Octadash reads the first pages the sitemap lists each day."
+      },
+      "sitemap_redirects": {
+        "title": "Sitemap pages that redirect",
+        "meaning": "Pages listed in the sitemap redirect somewhere else: the sitemap should list the final address.",
+        "fix": "List the address each page ends on (with or without the trailing slash, with or without www, as the site answers)."
+      },
+      "sitemap_noindex": {
+        "title": "Sitemap pages that say noindex",
+        "meaning": "The sitemap asks search engines to index pages that tell them not to: those pages stay out of results.",
+        "fix": "Decide for each page: remove its noindex if it should be found, or take it out of the sitemap if it should not."
+      },
+      "canonical_missing": {
+        "title": "No canonical address",
+        "meaning": "The page does not say which address is its own (link rel=canonical): copies with tracking parameters or another host can split its ranking.",
+        "fix": "Add <link rel=\"canonical\" href=\"https://your-site/page\"> in the head of each page, with its own full address."
+      },
+      "canonical_elsewhere": {
+        "title": "Canonical points elsewhere",
+        "meaning": "The page says its own address is another one: search engines index that one instead of this.",
+        "fix": "If that is not intended, point the canonical to this page's own address. A common cause is a template that always writes the home page, or the staging host."
+      },
+      "title_missing": {
+        "title": "No title",
+        "meaning": "The page has no <title>: search results show whatever Google picks, often the address.",
+        "fix": "Give every page a <title> that says what it is, about 30 to 60 characters."
+      },
+      "title_length": {
+        "title": "Title too long or too short",
+        "meaning": "Google shows about 60 characters of a title; a longer one is cut, a very short one says little.",
+        "fix": "Keep titles between about 10 and 60 characters, with the most important words first."
+      },
+      "description_missing": {
+        "title": "No description",
+        "meaning": "The page has no meta description: search results show a piece of the page instead, often a menu.",
+        "fix": "Add <meta name=\"description\" content=\"...\"> with one or two sentences about the page, up to about 160 characters."
+      },
+      "lang_missing": {
+        "title": "No language",
+        "meaning": "The <html> tag has no lang: search engines and screen readers have to guess the language.",
+        "fix": "Set it on the html tag, such as <html lang=\"en\"> or <html lang=\"pt-BR\">."
+      },
+      "open_graph_missing": {
+        "title": "No link preview",
+        "meaning": "og:title or og:image is missing: a link shared on WhatsApp, LinkedIn or Slack shows without a proper card.",
+        "fix": "Add <meta property=\"og:title\"> and <meta property=\"og:image\"> (an image of about 1200 × 630) to each page people share."
+      },
+      "open_graph_image_broken": {
+        "title": "Link preview image broken",
+        "meaning": "The og:image address answers an error: shared links show without the image.",
+        "fix": "Point og:image to an image that exists, with a full address (https://...)."
+      },
+      "structured_data_missing": {
+        "title": "No structured data",
+        "meaning": "The page has no JSON-LD: search engines understand it only from its text, and rich results (ratings, prices, FAQ, logo) are out.",
+        "fix": "Add a <script type=\"application/ld+json\"> with what the page is: Organization or WebSite on the home page, Product, Article or FAQPage where they fit. Check it with Google's Rich Results Test."
+      },
+      "structured_data_invalid": {
+        "title": "Structured data broken",
+        "meaning": "A JSON-LD block is not valid JSON, or an item has no @type: search engines ignore it.",
+        "fix": "Fix the block (a missing comma or quote, often) and give each item an @type. Google's Rich Results Test shows the exact problem."
+      },
+      "broken_links": {
+        "title": "Broken links",
+        "meaning": "Links on the page to other pages of the same site answer an error: visitors and search engines hit a dead end.",
+        "fix": "Fix or remove each link. Octadash follows the first links of the page each day."
+      }
+    }
+  },
   "uptimeLocations": {
     "title": "Check locations",
     "intro": "Octadash checks every monitor from this server. Add other places, such as a small server in another city or cloud, and a monitor is down only when more than one place sees it down: a network problem in one place wakes no one.",
@@ -7344,7 +7558,8 @@
       "status": "Status pages",
       "oncall": "On call",
       "deploy": "Deploys",
-      "tracker": "Issue trackers"
+      "tracker": "Issue trackers",
+      "seo": "SEO"
     },
     "verbs": {
       "create": "Created",

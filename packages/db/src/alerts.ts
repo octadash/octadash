@@ -42,6 +42,21 @@ export const RULE_DEFAULTS = {
   security_medium: { level: 'signal', params: {} },
   security_low: { level: 'off', params: {} },
   /**
+   * A signal: the daily SEO checks found a product's site telling search
+   * engines to stay out (robots.txt shuts every page, the home page says
+   * noindex, robots.txt answers an error) on a site meant to be found (it has
+   * a sitemap, or the rest of it is open). One per product; it names each
+   * such finding while open and ends when all are fixed or set aside.
+   */
+  seo_blocked: { level: 'signal', params: {} },
+  /**
+   * A signal: a product's visits from search engines in the last 7 days fell
+   * `fall` percent or more under the weekly average of the 4 weeks before,
+   * with at least `visits` a week before. Names the SEO findings still open,
+   * which may be related. Checked once a day; ends when the week is back within.
+   */
+  organic_dropped: { level: 'signal', params: { fall: 40, visits: 50 } },
+  /**
    * A product's container (an app, service or database on Coolify) stopped,
    * or kept running with its health check failing, after it had been
    * running. Not while a deploy runs on it. `minutes`: how long before

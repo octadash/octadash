@@ -55,6 +55,35 @@ export async function setFindingAcceptedAction(
 }
 
 /**
+ * Sets an SEO finding aside, with the reason (an app behind a login is not
+ * meant to be found), or takes it back (`accepted` "false").
+ */
+export async function setSeoFindingAcceptedAction(
+  _: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  const t = await getTranslations('seo')
+  const { org, user } = await requireManager()
+  const id = String(formData.get('findingId') ?? '')
+  const accepted = formData.get('accepted') !== 'false'
+  const reason = String(formData.get('reason') ?? '').trim()
+  if (accepted && (!reason || reason.length > 1000)) return { error: t('aside.reasonNeeded') }
+  const changed = await setFindingAccepted(
+    services().db,
+    org.id,
+    id,
+    { accepted, reason, userId: user.id },
+    'seo',
+  )
+  if (!changed) return { error: t('aside.notFound') }
+  await audit('set_seo_finding_aside', { id }, { accepted, reason })
+  const path = String(formData.get('path') ?? '')
+  if (/^\/(all|p\/[^/]+|g\/[^/]+)\/seo$/.test(path)) revalidatePath(path)
+  revalidatePath('/', 'layout')
+  return { done: true }
+}
+
+/**
  * Assigns the chosen subdomains to a product, sets them aside (`ignore`) or
  * puts them back as not assigned (`none`). The page that sent it is shown again.
  */

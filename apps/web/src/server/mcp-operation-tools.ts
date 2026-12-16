@@ -71,6 +71,7 @@ import {
   saveSegment,
   saveSummarySettings,
   searchPeople,
+  searchVisits,
   segmentRuleOf,
   segmentSize,
   setActivation,
@@ -439,6 +440,81 @@ export const OPERATION_TOOLS: Tool[] = [
             : 'No accepted finding with this id.',
         )
       return { finding: input.finding, state: accepted ? 'accepted' : 'open' }
+    },
+  },
+  {
+    name: 'seo_findings',
+    needs: [['monitors', 'read']],
+    title: 'SEO findings and visits from search',
+    description:
+      'What the daily SEO checks found on the pages the site monitors watch, as SEO in the panel shows: a site meant to be found hidden from search (robots_blocks_all, noindex, robots_error, all critical), robots.txt or sitemap missing or unreadable (robots_missing, sitemap_missing, sitemap_invalid), sitemap pages that are broken, redirect or say noindex (sitemap_broken, sitemap_redirects, sitemap_noindex), canonical missing or pointing elsewhere, title missing or too long or short, description or html lang missing, link previews missing or with a broken image (open_graph_missing, open_graph_image_broken), JSON-LD missing or broken, and broken links to the same site. A site with noindex or robots.txt shut and no sitemap counts as not meant to be found (an app behind a login): one low not_for_search finding and nothing else. Each finding has its severity, since when, state (open, reopened, accepted: set aside with the reason) and what the check saw. Also the visits from search engines of each product in the last 7 whole days against a usual week (the 4 weeks before); a fall opens the organic_dropped signal, a hidden site the seo_blocked one (set_alert_rule). state "resolved" lists the fixed findings. set_seo_finding_aside sets one aside.',
+    input: z.object({
+      product,
+      state: z
+        .enum(['active', 'resolved'])
+        .optional()
+        .describe('active (default): open, reopened and set aside.'),
+    }),
+    async run(input, { orgId }) {
+      const { db, clickhouse } = services()
+      const { all, scope } = await productsOf(orgId, input.product as string | undefined)
+      const ids = scope.map((p) => p.id)
+      const [findings, runs, visits] = await Promise.all([
+        listFindings(db, orgId, ids, input.state === 'resolved' ? ['resolved'] : undefined, 'seo'),
+        lastSecurityRuns(db, ids, 'seo'),
+        searchVisits(clickhouse, orgId, ids, new Date()).catch(() => []),
+      ])
+      return {
+        lastChecked: scope.map((p) => ({ product: p.slug, at: runs.get(p.id) ?? null })),
+        visitsFromSearch: visits.map((v) => ({
+          product: slugOf(all, v.projectId),
+          last7Days: v.week,
+          usualWeek: Math.round(v.usualWeek * 10) / 10,
+        })),
+        findings: findings.map((f) => ({
+          id: f.id,
+          product: slugOf(all, f.projectId),
+          check: f.check,
+          page: f.asset,
+          severity: f.severity,
+          state: f.state,
+          detail: f.detail,
+          firstSeen: f.firstSeenAt,
+          lastSeen: f.lastSeenAt,
+          resolvedAt: f.resolvedAt,
+          asideReason: f.acceptedReason,
+        })),
+      }
+    },
+  },
+  {
+    name: 'set_seo_finding_aside',
+    needs: [['monitors', 'write']],
+    title: 'Set an SEO finding aside or back',
+    description:
+      'Sets one finding from seo_findings aside, with the reason everyone will see (an app behind a login is not meant to be found, a page left without a description on purpose), or takes it back (aside false), which puts it back in the list until a check finds it fixed. Same as Set aside and Undo in SEO.',
+    input: z.object({
+      finding: z.string().describe('The finding id from seo_findings.'),
+      aside: z.boolean().default(true),
+      reason: z.string().max(1000).optional().describe('Why it is fine. Needed to set aside.'),
+    }),
+    writes: true,
+    async run(input, { orgId, userId }) {
+      const aside = input.aside !== false
+      const changed = await setFindingAccepted(
+        services().db,
+        orgId,
+        String(input.finding),
+        { accepted: aside, reason: input.reason as string | undefined, userId },
+        'seo',
+      )
+      if (!changed)
+        throw new Error(
+          aside
+            ? 'No open finding with this id. List them with seo_findings.'
+            : 'No finding set aside with this id.',
+        )
+      return { finding: input.finding, state: aside ? 'accepted' : 'open' }
     },
   },
   {

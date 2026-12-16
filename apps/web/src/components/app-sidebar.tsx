@@ -19,6 +19,7 @@ export interface SidebarLabels {
   areas: Record<(typeof AREA_ITEMS)[number]['id'], string>
   result: string
   security: string
+  seo: string
   incidents: string
   quality: string
 }

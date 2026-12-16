@@ -136,6 +136,16 @@ interface Words {
   andMore: (count: number) => string
   /** A short name for each security check, for the list in the message. */
   checks: Record<string, string>
+  /** A site meant to be found tells search engines to stay out, and when that ended. */
+  seoBlocked: (product: string) => string
+  seoBlockedBack: (product: string) => string
+  /** A short name for each SEO check that hides a site, for the list in the message. */
+  seoChecks: Record<string, string>
+  organicDropped: (product: string, percent: number) => string
+  organicCount: (week: number, usual: number) => string
+  /** The SEO findings open during a fall of visits from search: they may be related. */
+  organicMaybe: (list: string) => string
+  organicBack: (product: string) => string
   downFor: (duration: string) => string
   /** "Seen from 2 of 3 places: this server, Frankfurt." */
   downFrom: (count: number, checked: number, places: string) => string
@@ -279,6 +289,18 @@ const words: Record<AlertLocale, Words> = {
     pageviewsLasted: (d) => `They were low for ${d}.`,
     security: (p, sev, c) => `${p}: ${c} new ${sev} security ${c === 1 ? 'problem' : 'problems'}`,
     securityFixed: (p, sev) => `${p}: the new ${sev} security problems were handled`,
+    seoBlocked: (p) => `${p} tells search engines to stay out`,
+    seoBlockedBack: (p) => `Search engines can read ${p} again`,
+    seoChecks: {
+      robots_error: 'robots.txt answers an error',
+      robots_blocks_all: 'robots.txt shuts every page',
+      noindex: 'the page says noindex',
+      sitemap_noindex: 'pages of the sitemap say noindex',
+    },
+    organicDropped: (p, x) => `Visits from search fell on ${p}: ${x}% under a usual week`,
+    organicCount: (w, u) => `${w} in the last 7 days, about ${u} in a usual week.`,
+    organicMaybe: (l) => `Open in SEO, may be related: ${l}.`,
+    organicBack: (p) => `Visits from search are back to usual on ${p}`,
     andMore: (c) => `and ${c} more`,
     checks: {
       hsts: 'HSTS missing',
@@ -464,6 +486,18 @@ const words: Record<AlertLocale, Words> = {
       `${p}: ${c} ${c === 1 ? 'problema novo' : 'problemas novos'} de segurança ${SEVERITY_PT[sev][c === 1 ? 0 : 1]}`,
     securityFixed: (p, sev) =>
       `${p}: os problemas novos de segurança ${SEVERITY_PT[sev][1]} foram resolvidos ou aceitos`,
+    seoBlocked: (p) => `${p} diz aos buscadores para não entrar`,
+    seoBlockedBack: (p) => `Os buscadores podem ler ${p} de novo`,
+    seoChecks: {
+      robots_error: 'robots.txt responde erro',
+      robots_blocks_all: 'robots.txt fecha todas as páginas',
+      noindex: 'a página diz noindex',
+      sitemap_noindex: 'páginas do sitemap dizem noindex',
+    },
+    organicDropped: (p, x) => `Visitas da busca caíram em ${p}: ${x}% abaixo de uma semana normal`,
+    organicCount: (w, u) => `${w} nos últimos 7 dias, cerca de ${u} em uma semana normal.`,
+    organicMaybe: (l) => `Aberto em SEO, pode ter relação: ${l}.`,
+    organicBack: (p) => `As visitas da busca voltaram ao normal em ${p}`,
     andMore: (c) => `e mais ${c}`,
     checks: {
       hsts: 'sem HSTS',
@@ -934,6 +968,27 @@ export function describe(
       detail: shown.join('; '),
     }
   }
+  if (incident.kind === 'seo_blocked') {
+    if (event === 'resolve') return { title: w.seoBlockedBack(incident.project_name), detail: '' }
+    const findings = data.findings ?? []
+    const shown = findings.slice(0, 5).map((f) => `${w.seoChecks[f.check] ?? f.check} (${f.asset})`)
+    if (findings.length > shown.length) shown.push(w.andMore(findings.length - shown.length))
+    return { title: w.seoBlocked(incident.project_name), detail: shown.join('; ') }
+  }
+  if (incident.kind === 'organic_dropped') {
+    if (event === 'resolve') return { title: w.organicBack(incident.project_name), detail: '' }
+    const findings = data.findings ?? []
+    const named = [...new Set(findings.map((f) => w.seoChecks[f.check] ?? f.check))]
+    return {
+      title: w.organicDropped(incident.project_name, data.percent ?? 0),
+      detail: [
+        w.organicCount(data.count ?? 0, data.expected ?? 0),
+        named.length > 0 ? w.organicMaybe(named.join(', ')) : '',
+      ]
+        .filter(Boolean)
+        .join(' '),
+    }
+  }
   if (incident.kind === 'deploy_errors') {
     const what = [name, data.version || (data.commit ?? '').slice(0, 7)].filter(Boolean).join(' ')
     return event === 'resolve'
@@ -1008,6 +1063,8 @@ const PRODUCT_KINDS = new Set<string>([
   'security_high',
   'security_medium',
   'security_low',
+  'seo_blocked',
+  'organic_dropped',
 ])
 
 export function failureText(code: string, locale: AlertLocale): string {

@@ -2419,3 +2419,28 @@ product, named by the app with `$customer`.
   consent. The SDKs already retried; React Native also keeps them offline.
 - The script grows from about 5.4 KB to 8.2 KB (2.2 to 3.2 KB gzipped); the
   size test now allows 9 KB.
+## SEO area (2026-12-16, mutirão)
+
+- **Its own area, after Traffic, with the findings of Security.** SEO problems
+  have the same shape as security ones (severity, since when, how to fix, set
+  aside with a reason), so they reuse the finding code with an `area`
+  parameter and their own tables (`seo_finding`, `seo_run`): the two lists
+  never mix and each area keeps its own rules.
+- **Only Site monitors are read**, once a day, like a crawler would: the page,
+  robots.txt, the sitemap (an index's first children), up to 10 sitemap pages,
+  up to 25 links to the same site and the Open Graph image. No crawl of the
+  whole site: the panel stays cheap at many products, and the first pages of a
+  sitemap catch a broken deploy.
+- **An app behind a login is not a problem.** noindex or robots.txt shut and no
+  sitemap means "not meant to be found": one low `not_for_search` finding and
+  nothing else. The same with a sitemap is critical, since the site wants to be
+  found and is hidden by mistake.
+- **Rules are signals by default**: `seo_blocked` (a critical finding open) and
+  `organic_dropped` (visits from search in 7 whole days 40% under the weekly
+  average of the 4 weeks before, from 50 usual visits). Both say "may"; the
+  organic one names the SEO findings open, never a cause.
+- **Visits from search come from Traffic's Search channel**, so the area works
+  without any Google account. Search Console (impressions, clicks, position)
+  is the next step, through a service account added as a user of the property,
+  the pattern of Google Play: OAuth would need a verified Google app for every
+  self-hosted install.

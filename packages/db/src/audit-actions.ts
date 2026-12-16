@@ -22,6 +22,7 @@ export const AUDIT_ITEMS = [
   'costs',
   'data',
   'security',
+  'seo',
   'status',
   'deploy',
   'tracker',
@@ -243,6 +244,8 @@ export const AUDIT_ACTIONS = {
   accept_finding: ['security', 'accept'],
   set_subdomains: ['security', 'change'],
   prove_domain: ['security', 'change'],
+  // SEO
+  set_seo_finding_aside: ['seo', 'change'],
   // The person's own account
   enable_two_factor: ['account', 'enable'],
   disable_two_factor: ['account', 'disable'],

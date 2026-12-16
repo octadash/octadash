@@ -44,6 +44,8 @@ export interface Database {
   code_host: CodeHostTable
   code_repo: CodeRepoTable
   security_run: SecurityRunTable
+  seo_finding: SecurityFindingTable
+  seo_run: SecurityRunTable
   subdomain: SubdomainTable
   subdomain_scan: SubdomainScanTable
   project_domain: ProjectDomainTable
@@ -413,7 +415,7 @@ export interface ServiceWatchTable {
 export type FindingSeverity = 'critical' | 'high' | 'medium' | 'low'
 export type FindingState = 'open' | 'resolved' | 'reopened' | 'accepted'
 
-/** A security problem found on a product (migration 0047). */
+/** A security problem found on a product (migration 0047); `seo_finding` (0074) has the same shape. */
 export interface SecurityFindingTable {
   id: string
   org_id: string
