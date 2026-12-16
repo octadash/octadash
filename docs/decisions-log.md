@@ -2673,3 +2673,22 @@ Measured with the `ci` seed of `tools/perf`; budgets lowered to match.
 - **Written by hand, no new dependency.** The worker bundle only needs to read
   a certificate's extensions, a CRL and an OCSP answer and to write one OCSP
   request; a small DER reader does it, tested against files made with openssl.
+
+### GitLab and Bitbucket repositories (2026-12-16)
+
+- **One dialog, three hosts.** "Connect a code host" picks GitHub, GitLab or
+  Bitbucket; the repositories, their products and the daily read are the same
+  for all. The connection shows its host and, for a self-managed GitLab, its
+  address.
+- **GitLab: `read_api` and member projects.** The narrowest scope that lists
+  projects and reads files; a group or project access token limits it
+  further. A self-managed address must be public unless the install allows
+  private addresses (`OCTADASH_UPTIME_ALLOW_PRIVATE`), the same rule as the
+  monitors.
+- **Bitbucket: a Bearer token only.** API tokens (app passwords stopped in June
+  2026) and workspace or repository access tokens both work as Bearer, so the
+  dialog asks for no email. An access token has no user; the connection is
+  named after its first workspace. Pages are followed only on
+  api.bitbucket.org, so a `next` link can never send the token elsewhere.
+- **Bitbucket lists files five folders deep** (it has no recursive tree); a
+  lockfile deeper than that is not read.

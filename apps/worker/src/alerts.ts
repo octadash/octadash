@@ -119,12 +119,11 @@ import {
 } from '@octadash/db'
 import {
   builtinIntegrations,
+  type CodeHostClient,
   type CostShare,
+  codeHostClient,
   costProvider,
-  githubFile,
-  githubLockfiles,
-  githubRepos,
-  type HostRepo,
+  type HostAuth,
   type NotificationIntegration,
   type SplitMode,
   splitCost,
@@ -441,16 +440,8 @@ const ADVISORIES_PER_PRODUCT = 500
 /** A code host's list of repositories is read again after this long. */
 const CODE_HOST_EVERY_MS = 23 * 60 * 60_000
 
-/** What the worker asks a code host (GitHub): its repositories, their lockfiles, a file. */
-export interface CodeHostApi {
-  repos(token: string): Promise<HostRepo[]>
-  lockfiles(token: string, repo: { fullName: string; defaultBranch: string }): Promise<string[]>
-  file(
-    token: string,
-    repo: { fullName: string; defaultBranch: string },
-    path: string,
-  ): Promise<string>
-}
+/** What the worker asks a code host (GitHub, GitLab, Bitbucket): its repositories, their lockfiles, a file. */
+export type CodeHostApi = Pick<CodeHostClient, 'repos' | 'lockfiles' | 'file'>
 
 /** Products whose security checks run in one job, so a day spreads them. */
 const SECURITY_BATCH = 10
@@ -912,7 +903,7 @@ export function createAlerts(deps: AlertsDeps) {
       .where('check', '=', 'vulnerable_dependency')
       .execute()
     if (repos.length === 0) return { runs: [], assets: [] }
-    const api = security.codeHost ?? githubApi(fetchFn)
+    const api = security.codeHost ?? codeHostClient(fetchFn)
     const runs: CheckRun[] = []
     const assets: string[] = []
     let advisoriesLeft = ADVISORIES_PER_PRODUCT
@@ -924,11 +915,11 @@ export function createAlerts(deps: AlertsDeps) {
       const at = now()
       const where = { fullName: repo.full_name, defaultBranch: repo.default_branch }
       try {
-        const token = decryptSecret(repo.secret, deps.secret)
-        const paths = await api.lockfiles(token, where)
+        const auth = hostAuth(repo, deps.secret)
+        const paths = await api.lockfiles(auth, where)
         const pinned: Pinned[] = []
         for (const path of paths) {
-          const text = await api.file(token, where, path)
+          const text = await api.file(auth, where, path)
           try {
             pinned.push(...parseLockfile(path, text))
           } catch {
@@ -964,10 +955,10 @@ export function createAlerts(deps: AlertsDeps) {
   async function syncCodeHosts(at: Date) {
     const security = deps.security
     if (!security) return
-    const api = security.codeHost ?? githubApi(fetchFn)
+    const api = security.codeHost ?? codeHostClient(fetchFn)
     for (const host of await codeHostsDue(deps.db, at, CODE_HOST_EVERY_MS)) {
       try {
-        const repos = await api.repos(decryptSecret(host.secret, deps.secret))
+        const repos = await api.repos(hostAuth(host, deps.secret))
         await syncCodeRepos(deps.db, { id: host.id, orgId: host.org_id }, repos, at)
       } catch (err) {
         await markCodeHostFailing(
@@ -3489,11 +3480,10 @@ export function quietSignups(
   return { quiet, expected, usualViews }
 }
 
-/** GitHub's REST API as the worker's code host. */
-export function githubApi(doFetch: typeof fetch): CodeHostApi {
-  return {
-    repos: (token) => githubRepos(token, doFetch),
-    lockfiles: (token, repo) => githubLockfiles(token, repo, doFetch),
-    file: (token, repo, path) => githubFile(token, repo, path, doFetch),
-  }
+/** A connection's kind, token (decrypted) and address, as the code host clients take it. */
+function hostAuth(
+  host: { kind: HostAuth['kind']; secret: string; base_url: string | null },
+  secret: string,
+): HostAuth {
+  return { kind: host.kind, token: decryptSecret(host.secret, secret), baseUrl: host.base_url }
 }

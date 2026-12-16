@@ -790,7 +790,8 @@ product picks, with an hourly spike signal.
 Step 4 (built, 2026-12-16): revoked certificates, read from the revocation list
 (CRL) each certificate names, or its OCSP responder when it names none; an
 answer counts only when the authority's signature checks; a revoked
-certificate is a critical finding. Next: GitLab and Bitbucket repositories.
+certificate is a critical finding. GitLab (gitlab.com or self-managed) and
+Bitbucket repositories next to GitHub for vulnerable dependencies (same day).
 
 | Item                                                                                                                                                       | Source                                       | Priority                         |
 | ---------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------- | -------------------------------- |

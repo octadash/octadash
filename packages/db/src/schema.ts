@@ -438,12 +438,14 @@ export interface SecurityFindingTable {
   updated_at: Generated<Date>
 }
 
-/** A code host's read-only token (GitHub), for vulnerable dependencies. */
+/** A code host's read-only token (GitHub, GitLab, Bitbucket), for vulnerable dependencies. */
 export interface CodeHostTable {
   id: string
   org_id: string
-  kind: 'github'
+  kind: 'github' | 'gitlab' | 'bitbucket'
   name: string
+  /** A self-managed GitLab's address; null for the host's public one. */
+  base_url: ColumnType<string | null, string | null | undefined, string | null>
   /** The token, encrypted with OCTADASH_SECRET. */
   secret: string
   key_hint: Generated<string>

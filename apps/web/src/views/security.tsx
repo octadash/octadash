@@ -18,7 +18,7 @@ import { ShieldCheckIcon } from 'lucide-react'
 import Link from 'next/link'
 import { getFormatter, getTranslations } from 'next-intl/server'
 import { setCodeReposAction } from '@/actions/security'
-import { ConnectGitHubDialog, RemoveCodeHostDialog } from '@/components/code-host-dialogs'
+import { ConnectCodeHostDialog, RemoveCodeHostDialog } from '@/components/code-host-dialogs'
 import { DomainProofs, type DomainRow } from '@/components/domain-proofs'
 import { AcceptFindingDialog, UndoAcceptButton } from '@/components/finding-controls'
 import { InfoTip } from '@/components/info-tip'
@@ -43,6 +43,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
+import { CODE_HOST_NAMES } from '@/lib/code-hosts'
 import { SECURITY_CHECKS } from '@/lib/security-checks'
 import { services } from '@/server/context'
 import { canManage, isOwner, requireOrg } from '@/server/session'
@@ -445,7 +446,7 @@ async function ReposSection({
         {hosts.length === 0 ? (
           <div className="flex flex-col items-start gap-3">
             <p className="text-sm text-muted-foreground">{t('empty')}</p>
-            {canEdit && <ConnectGitHubDialog path={path} />}
+            {canEdit && <ConnectCodeHostDialog path={path} />}
           </div>
         ) : (
           <>
@@ -455,7 +456,12 @@ async function ReposSection({
                   key={h.id}
                   className="flex flex-wrap items-center gap-2 rounded-lg border border-border p-3 text-sm"
                 >
-                  <span className="font-medium">GitHub · {h.name}</span>
+                  <span className="font-medium">
+                    {CODE_HOST_NAMES[h.kind]} · {h.name}
+                  </span>
+                  {h.baseUrl && (
+                    <span className="text-xs text-muted-foreground">{new URL(h.baseUrl).host}</span>
+                  )}
                   <span className="font-mono text-xs text-muted-foreground">…{h.keyHint}</span>
                   {h.status === 'failing' ? (
                     <Badge variant="error">{t('failing')}</Badge>
@@ -471,7 +477,11 @@ async function ReposSection({
                   )}
                   {canEdit && (
                     <span className="ml-auto">
-                      <RemoveCodeHostDialog id={h.id} name={h.name} path={path} />
+                      <RemoveCodeHostDialog
+                        id={h.id}
+                        name={`${CODE_HOST_NAMES[h.kind]} · ${h.name}`}
+                        path={path}
+                      />
                     </span>
                   )}
                 </li>
@@ -479,7 +489,7 @@ async function ReposSection({
             </ul>
             {canEdit && (
               <div>
-                <ConnectGitHubDialog path={path} />
+                <ConnectCodeHostDialog path={path} />
               </div>
             )}
             {repos.length === 0 ? (

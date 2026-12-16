@@ -3,10 +3,14 @@ import type { Db } from './client'
 import type { SubdomainTarget } from './subdomains'
 
 /** A code host's token as the panel shows it: never the token itself. */
+export type CodeHostKind = 'github' | 'gitlab' | 'bitbucket'
+
 export interface CodeHost {
   id: string
-  kind: 'github'
+  kind: CodeHostKind
   name: string
+  /** A self-managed GitLab's address; null for the host's public one. */
+  baseUrl: string | null
   keyHint: string
   status: 'ok' | 'failing'
   lastError: string | null
@@ -33,7 +37,17 @@ export interface CodeRepo {
 export async function listCodeHosts(db: Db, orgId: string): Promise<CodeHost[]> {
   const rows = await db
     .selectFrom('code_host')
-    .select(['id', 'kind', 'name', 'key_hint', 'status', 'last_error', 'synced_at', 'created_at'])
+    .select([
+      'id',
+      'kind',
+      'name',
+      'base_url',
+      'key_hint',
+      'status',
+      'last_error',
+      'synced_at',
+      'created_at',
+    ])
     .where('org_id', '=', orgId)
     .orderBy('created_at')
     .execute()
@@ -41,6 +55,7 @@ export async function listCodeHosts(db: Db, orgId: string): Promise<CodeHost[]> 
     id: r.id,
     kind: r.kind,
     name: r.name,
+    baseUrl: r.base_url,
     keyHint: r.key_hint,
     status: r.status,
     lastError: r.last_error,
@@ -54,8 +69,9 @@ export async function addCodeHost(
   db: Db,
   input: {
     orgId: string
-    kind: 'github'
+    kind: CodeHostKind
     name: string
+    baseUrl?: string | null
     secret: string
     keyHint: string
     createdBy: string
@@ -69,6 +85,7 @@ export async function addCodeHost(
       org_id: input.orgId,
       kind: input.kind,
       name: input.name,
+      base_url: input.baseUrl ?? null,
       secret: input.secret,
       key_hint: input.keyHint,
       created_by: input.createdBy,
@@ -91,7 +108,7 @@ export async function removeCodeHost(db: Db, orgId: string, id: string): Promise
 export async function codeHostsDue(db: Db, at: Date, everyMs: number) {
   return db
     .selectFrom('code_host')
-    .select(['id', 'org_id', 'kind', 'secret'])
+    .select(['id', 'org_id', 'kind', 'base_url', 'secret'])
     .where((eb) =>
       eb.or([eb('synced_at', 'is', null), eb('synced_at', '<', new Date(at.getTime() - everyMs))]),
     )
@@ -103,7 +120,7 @@ export async function codeHostsDue(db: Db, at: Date, everyMs: number) {
 export async function codeHostSecret(db: Db, hostId: string) {
   return db
     .selectFrom('code_host')
-    .select(['kind', 'secret'])
+    .select(['kind', 'base_url', 'secret'])
     .where('id', '=', hostId)
     .executeTakeFirst()
 }
@@ -221,6 +238,7 @@ export async function productCodeRepos(db: Db, projectId: string) {
       'code_repo.default_branch',
       'code_host.id as host_id',
       'code_host.kind',
+      'code_host.base_url',
       'code_host.secret',
       'code_host.status',
     ])
