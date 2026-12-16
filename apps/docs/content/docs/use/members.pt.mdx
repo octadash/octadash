@@ -54,9 +54,17 @@ grupos.
 - **Donos e admins sempre veem todos os produtos.** Virar admin tira o limite;
   voltar a membro traz o limite de volta.
 
+## Login em duas etapas
+
+A coluna **Duas etapas** diz como cada pessoa entra: passkey, código do app,
+Google ou GitHub, ou **Desligado**. O dono pode exigir de todo mundo e zerar o
+login em duas etapas de alguém pelo menu da linha quando a pessoa perde o
+celular; veja [Entrar no painel](/pt/use/sign-in#exigir-de-todo-mundo).
+
 ## Pelos apps de IA e pela API
 
-A ferramenta `organization` lista cada membro com o papel e o que ele vê:
-`every product`, ou os slugs dos grupos e produtos a que está limitado.
+A ferramenta `organization` lista cada membro com o papel, o que ele vê
+(`every product`, ou os slugs dos grupos e produtos a que está limitado) e como
+entra, e diz se o login em duas etapas é exigido.
 Convidar, mudar o papel e escolher produtos se faz no painel (`panel_page` com
 `members` dá o link).

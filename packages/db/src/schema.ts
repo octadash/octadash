@@ -816,6 +816,8 @@ export interface OrganizationSettingsTable {
   summary_channel_ids: ColumnType<string[] | null, string[] | null | undefined, string[] | null>
   /** Items a month the ingest takes for the organization; null: no quota. */
   monthly_item_quota: ColumnType<string | null, number | null | undefined, number | null>
+  /** Everyone must sign in with two steps (an authenticator code or a passkey). */
+  require_two_factor: ColumnType<boolean, boolean | undefined, boolean>
   updated_at: ColumnType<Date, Date | undefined, Date>
 }
 
