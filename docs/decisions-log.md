@@ -3021,6 +3021,48 @@ Frente 63 of the mutirão. Per product, off by default, like person profiles.
   Rows are accounts, not single charges, because the parts are given per
   project or key on the account's page; a second place to give them would
   drift from it.
+
+## End to end with real data (2026-12-16)
+
+- **The e2e run starts all three apps.** Playwright starts the panel, the
+  ingest and the worker from the build, so a test can send data the way a site
+  does and read it on the screen. Before, the panel ran alone and every screen
+  in the axe check was empty.
+- **The site is a routed page on `shop.localhost`.** The browser treats a
+  `*.localhost` name as this machine, so with the Local Network Access
+  permission the page may load the ingest on localhost; the script still
+  counts the visit, since it skips only `localhost` itself. The page uses the
+  snippet read off Set up Traffic, so the code people copy is the code tested.
+- **A closed port is the site that is down.** Monitors may reach private
+  addresses in the test, and the worker proves its own network against the
+  panel instead of the internet. The monitor_down wait goes to 0 minutes so
+  the strip shows within the test; the emergency itself opens after three
+  failed checks, as in production.
+- **Screens with data get their own axe pass** (Traffic, Usage, Errors, Logs,
+  Uptime, Incidents, Overview). The first run found the Traffic list rows
+  named "Filter by Page: /pricing" while showing "/pricing 1 50%" (WCAG 2.5.3,
+  label in name): the filter words are now hidden text before the visible
+  text instead of an aria-label. It also logged a missing message on the
+  Search Console connect button, now added.
+
+## Panel and MCP parity, checked by a test (2026-12-16)
+
+- **A map, not a guess.** `apps/web/src/server/mcp-parity.ts` lists every
+  server action of the panel with the MCP tools that do the same, `{ panel }`
+  when it takes a secret (the MCP answers with the page, never the key in the
+  chat) or `{ none }` with the reason (signing in, the person's own account,
+  tokens and app approval, members and invitations, public status page
+  visitors, what only changes one screen). Matching names by rule would
+  guess wrong as often as right; a reviewed line per action does not.
+- **The test fails three ways:** an action with no line, a line naming a tool
+  that does not exist, a line for an action that is gone. A pull request that
+  adds a button therefore adds its tool or says why not.
+- **The first run found two gaps:** removing a hosting platform connection and
+  removing an App Store Connect, Google Play or Search Console account had no
+  tool. Now `remove_infra_connection` and `remove_store_connection` (settings
+  write and delete, audited like the panel's).
+- Writes and deletes of each tool were already checked (scopes, audit item,
+  Read only shows nothing that changes) in `mcp-tools.test.ts`.
 ### GitLab and Bitbucket repositories (2026-12-16)
 
 - **One dialog, three hosts.** "Connect a code host" picks GitHub, GitLab or

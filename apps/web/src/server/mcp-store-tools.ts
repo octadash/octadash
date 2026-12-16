@@ -1,9 +1,18 @@
-import { listConnectionApps, listOrgApps, listProjects } from '@octadash/db'
+import { listConnectionApps, listConnections, listOrgApps, listProjects } from '@octadash/db'
+import { isStoreIntegration } from '@octadash/integrations'
 import { z } from 'zod'
 import { isDay, type PeriodChoice, type Preset } from '@/lib/period'
 import { services } from './context'
 import { oneProduct, panelUrl, slugOf, type Tool } from './mcp-shared'
-import { appState, loadStore, rate, STORE_ERRORS, setAppsProduct, storeConnections } from './stores'
+import {
+  appState,
+  loadStore,
+  rate,
+  removeStore,
+  STORE_ERRORS,
+  setAppsProduct,
+  storeConnections,
+} from './stores'
 
 /**
  * The tools for app stores (App Store Connect): the store funnel of a
@@ -206,6 +215,39 @@ export const STORE_TOOLS: Tool[] = [
           ? { appleRefused: `${result.requestError}. ${STORE_ERRORS.request}` }
           : {}),
       }
+    },
+  },
+  {
+    name: 'remove_store_connection',
+    needs: [
+      ['settings', 'write'],
+      ['settings', 'delete'],
+    ],
+    deletes: true,
+    title: 'Remove an App Store Connect, Google Play or Search Console account',
+    description:
+      'Removes an App Store Connect, Google Play or Search Console account as "Remove account" on its page does: its apps or sites and every row read from it (downloads, ratings, sales, searches) go. The key stays valid at Apple, the service account at Google; remove them there too. Cannot be undone: confirm with the person first.',
+    input: z.object({
+      connection: z
+        .string()
+        .describe('The account (id or name), from app_store, google_play or search_console.'),
+    }),
+    async run(input, { orgId }) {
+      const all = (await listConnections(services().db, orgId)).filter((c) =>
+        isStoreIntegration(c.integration),
+      )
+      const wanted = String(input.connection).trim().toLowerCase()
+      const found = all.filter((c) => c.id === wanted || c.name.toLowerCase() === wanted)
+      if (found.length !== 1)
+        throw new Error(
+          all.length === 0
+            ? 'No App Store Connect, Google Play or Search Console account is connected.'
+            : `Name the account. Accounts: ${all.map((c) => `${c.name} (${c.id})`).join(', ')}.`,
+        )
+      const connection = found[0] as (typeof found)[number]
+      const result = await removeStore(orgId, connection.id)
+      if (!result.ok) throw new Error(STORE_ERRORS[result.error])
+      return { removed: connection.name }
     },
   },
 ]

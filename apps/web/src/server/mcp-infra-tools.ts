@@ -14,7 +14,7 @@ import {
 import { infraPlatform } from '@octadash/integrations'
 import { z } from 'zod'
 import { services } from './context'
-import { INFRA_ERRORS, setResourcesProduct } from './infra'
+import { INFRA_ERRORS, removeInfra, setResourcesProduct } from './infra'
 import { oneProduct, panelUrl, slugOf, type Tool } from './mcp-shared'
 
 /**
@@ -286,6 +286,29 @@ export const INFRA_TOOLS: Tool[] = [
       )
       if (!result.ok) throw new Error(INFRA_ERRORS[result.error])
       return { changed: result.changed, product: input.product ?? null }
+    },
+  },
+  {
+    name: 'remove_infra_connection',
+    needs: [
+      ['settings', 'write'],
+      ['settings', 'delete'],
+    ],
+    deletes: true,
+    title: 'Remove a hosting platform connection',
+    description:
+      'Removes a hosting platform connection (Coolify) as "Remove connection" on its page does: its apps, services and databases and their history go, and their open emergencies close without a notice. The token stays valid at the platform; revoke it there too. Cannot be undone: confirm with the person first.',
+    input: z.object({
+      connection: z
+        .string()
+        .optional()
+        .describe('The connection (id or name); optional when there is only one.'),
+    }),
+    async run(input, { orgId }) {
+      const connection = await oneConnection(orgId, input.connection)
+      const result = await removeInfra(orgId, connection.id)
+      if (!result.ok) throw new Error(INFRA_ERRORS[result.error])
+      return { removed: connection.name }
     },
   },
 ]

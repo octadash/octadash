@@ -175,7 +175,6 @@ function Rows({
             <li key={`${row.product ?? ''}:${row.value}`}>
               <Link
                 href={rowHref(context, dimension, row)}
-                aria-label={t('filterBy', { dimension: name, value: text })}
                 className="group relative flex items-center gap-2 overflow-hidden rounded-md px-2 py-1.5 text-sm hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
               >
                 <span
@@ -183,6 +182,8 @@ function Rows({
                   className="absolute inset-y-0 left-0 rounded-md bg-brand/12"
                   style={{ width: `${share}%` }}
                 />
+                {/* Read before the visible text, so the name a person hears starts the same way. */}
+                <span className="sr-only">{t('filterBy', { dimension: name })} </span>
                 <span className="relative flex min-w-0 flex-1 items-center gap-2">
                   <Leading dimension={dimension} row={row} />
                   <span className="truncate group-hover:underline">{text}</span>
