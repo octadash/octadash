@@ -2384,3 +2384,34 @@ Block C's chart builder, kept to Octadash's own data.
 - **Not done**: charts over several products at once, formulas between two
   series, comparing with the period before, and charts over errors, traffic
   or money (those pages already have their own charts).
+
+## Access by area, groups from the identity provider, SCIM (2026-12-16)
+
+Front 46 of block B.
+
+- **Areas** are Uptime, Security, Traffic, Usage, Errors, Money, Costs and
+  Logs, on the same `member_access` row as the products (`areas`, null for
+  every area; `all_products` for a limit by area alone). Result opens only
+  with Money and Costs; Incidents and the emergency strip stay for everyone
+  who sees the product, and emergencies of their products still reach them,
+  because an emergency matters whatever area raised it. The personal daily
+  summary is not sent to someone limited by area (it mixes every area).
+  Hidden areas answer 404, their numbers and charts leave the Overview,
+  product page and TV, and their kinds leave the data export.
+- **Groups from the identity provider** are rules on the provider
+  (`groupsClaim`, `groupsRequired`, `groupRules` on `auth_sso_provider`):
+  a group gives a role (never owner) and products and areas. Several groups
+  add up (highest role, union of products and areas), since one person has one
+  limit. Applied on every SSO sign-in when a claim is set, replacing a role or
+  limit chosen by hand; owners are never changed. Optional "a listed group is
+  required" refuses the sign-in (`sso_not_in_group`).
+- **SCIM** uses Better Auth's official SCIM plugin (its tables renamed
+  `auth_scim_*`) for the protocol, with Octadash deciding the effect: one
+  token per organization (`scim_token`, a SHA-256 digest, shown once), only
+  addresses at the proven SSO domains, people linked by email, role and limit
+  from the same group rules, and "turned off" or deleted means leaving the
+  organization (sessions end when it was their only one). Owners are never
+  touched. Turning SSO off stops the token. Changing rules reconciles SCIM
+  people at once; SSO people on their next sign-in.
+- **Panel only**: the group rules and the SCIM token decide who gets an
+  account and what they see, so the MCP and the API only read them (`sso`).

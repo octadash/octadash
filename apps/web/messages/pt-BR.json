@@ -187,7 +187,8 @@
     "viewerOnlyReads": "Aqui você só lê. Peça a um admin para virar membro.",
     "twoStepYouFirst": "Ative o login em duas etapas para você primeiro (Configurações › Perfil), para não ficar trancado do lado de fora.",
     "twoStepOtherOrgs": "Esta pessoa também está em uma organização que não é sua, então o login dela não pode ser zerado daqui.",
-    "tooManyAttempts": "Muitas tentativas erradas. Espere 15 minutos e tente de novo, ou entre com passkey, Google, GitHub ou login único."
+    "tooManyAttempts": "Muitas tentativas erradas. Espere 15 minutos e tente de novo, ou entre com passkey, Google, GitHub ou login único.",
+    "ssoGroupTaken": "Esse grupo já está na lista."
   },
   "areas": {
     "overview": {
@@ -7703,7 +7704,8 @@
       "button": "A tela de login mostra Continuar com SSO. A pessoa digita o e-mail de trabalho e vai para o provedor de identidade.",
       "new": "Quem tem e-mail nos seus domínios e entra pela primeira vez ganha uma conta e passa a fazer parte desta organização como {role}.",
       "existing": "Quem já tem conta com o mesmo e-mail chega nessa conta, com o papel que já tem.",
-      "secondStep": "O provedor de identidade pede a senha e a segunda etapa dele. O código de duas etapas do Octadash vale para o login com senha."
+      "secondStep": "O provedor de identidade pede a senha e a segunda etapa dele. O código de duas etapas do Octadash vale para o login com senha.",
+      "groups": "Com grupos listados acima, o papel e o que a pessoa vê seguem os grupos dela no provedor, a cada login."
     },
     "offTitle": "Desligar",
     "off": "Desligar o login único",
@@ -7735,7 +7737,8 @@
         "generic": "O provedor de identidade não concluiu o login. Tente de novo ou entre de outro jeito.",
         "sso_email_outside_domain": "O provedor de identidade respondeu com um e-mail fora dos domínios do login único.",
         "sso_account_unconfirmed": "Existe uma conta com este e-mail que nunca foi confirmada, então o login único não pode chegar nela. Entre com a senha dela.",
-        "signup_disabled": "Este provedor de identidade não pode criar contas novas."
+        "signup_disabled": "Este provedor de identidade não pode criar contas novas.",
+        "sso_not_in_group": "O seu provedor de identidade diz que você não está em nenhum dos grupos que esta organização aceita. Peça a um admin para incluir um dos seus grupos."
       }
     },
     "protocol": "Protocolo",
@@ -7762,7 +7765,59 @@
     "certificate": "Certificado de assinatura",
     "certificateUntil": "Vale até {date}",
     "certificateUnknown": "Os metadados não dizem até quando vale",
-    "certificateSoon": "Vence logo. Quando o provedor tiver um certificado novo, salve de novo com os metadados novos, senão ninguém entra depois dessa data."
+    "certificateSoon": "Vence logo. Quando o provedor tiver um certificado novo, salve de novo com os metadados novos, senão ninguém entra depois dessa data.",
+    "groups": {
+      "title": "Grupos do provedor",
+      "infoLabel": "Sobre os grupos do provedor",
+      "info": "A maioria dos provedores de identidade organiza as pessoas em grupos, como Suporte ou Engenharia. Liste um grupo aqui e diga o que ele dá: um papel e, para membro e leitor, os produtos e as áreas que veem. Quem está em vários grupos listados recebe a soma deles. Os grupos chegam a cada login (pela claim ou atributo indicado abaixo) e pelo SCIM, se o diretório mandar.",
+      "intro": "Cada login pelo provedor define o papel da pessoa e o que ela vê a partir dos grupos dela. O que você muda aqui vale no próximo login de cada pessoa; quem veio pelo SCIM muda na hora. Donos nunca mudam.",
+      "claim": "Claim ou atributo com os grupos",
+      "claimHint": "Quase sempre groups. Deixe vazio para ler os grupos só pelo SCIM.",
+      "claimInfoLabel": "Sobre a claim dos grupos",
+      "claimInfo": "O nome com que o provedor manda os grupos da pessoa: uma claim no ID token ou nas informações do usuário (OpenID Connect) ou um atributo na resposta (SAML). Okta, Keycloak e Google mandam os grupos quando configurados para isso; o Microsoft Entra manda os ids dos grupos, então liste os ids aqui como grupos.",
+      "notRead": "Não lidos no login",
+      "required": "Exige um grupo listado",
+      "requiredYes": "Sim: quem não está em nenhum grupo listado não entra pelo provedor",
+      "requiredNo": "Não: quem não está em nenhum grupo listado recebe o papel padrão",
+      "requiredLabel": "Só quem está em um grupo listado entra",
+      "requiredHint": "Quem não tem nenhum dos grupos listados é barrado na volta do provedor. Sem isso, entra com o papel padrão e vê tudo.",
+      "empty": "Nenhum grupo listado. Todo mundo que entra pelo provedor recebe o papel padrão e vê todos os produtos.",
+      "add": "Adicionar grupo",
+      "edit": "Editar",
+      "remove": "Remover",
+      "removeTitle": "Parar de ler {group}?",
+      "removeBody": "As pessoas dele recebem o papel padrão, ou o que os outros grupos delas dão, no próximo login.",
+      "settings": "Ajustes dos grupos",
+      "settingsTitle": "Ajustes dos grupos",
+      "settingsIntro": "De onde vêm os grupos e se a pessoa precisa estar em um deles.",
+      "ruleTitle": "O que um grupo dá",
+      "ruleIntro": "Digite o grupo como o provedor manda. Maiúsculas e minúsculas não importam.",
+      "group": "Grupo",
+      "groupHint": "O nome do grupo, ou o id quando o provedor manda ids.",
+      "adminSeesAll": "Admins veem todos os produtos e todas as áreas."
+    },
+    "scim": {
+      "title": "SCIM",
+      "infoLabel": "Sobre o SCIM",
+      "info": "O SCIM deixa o diretório da empresa (Okta, Microsoft Entra, Google Workspace, JumpCloud e outros) criar as pessoas aqui quando entram, mudar os grupos delas e tirá-las quando saem, sem ninguém abrir esta página. Ele só adiciona endereços dos domínios provados acima. Quem o diretório desliga ou apaga sai da organização e tem as sessões encerradas; donos nunca são tocados.",
+      "intro": "Passe ao diretório este endereço e o token. Ele passa a adicionar e tirar as pessoas dos seus domínios sozinho.",
+      "url": "Endereço do SCIM (URL base)",
+      "token": "Token",
+      "tokenState": "Token terminado em {hint}, criado em {created}.",
+      "lastUsed": "Último uso em {date}.",
+      "neverUsed": "Ainda não usado.",
+      "none": "Ainda sem token: o diretório não alcança esta organização.",
+      "needsSso": "O SCIM precisa do login único com os domínios provados, porque ele adiciona pessoas desses domínios.",
+      "create": "Criar token",
+      "newToken": "Novo token",
+      "dialogIntro": "O diretório manda este token no cabeçalho Authorization (Bearer). Copie agora: ele só aparece uma vez.",
+      "replaces": "O token atual para de funcionar assim que o novo for criado. Coloque o novo no diretório logo em seguida.",
+      "once": "Copie o token agora. Ele não aparece de novo.",
+      "done": "Pronto",
+      "stop": "Parar token",
+      "stopTitle": "Parar o token do SCIM?",
+      "stopBody": "O diretório não consegue adicionar nem tirar ninguém até você criar um token novo. Quem já está aqui continua."
+    }
   },
   "ai": {
     "title": "IA",

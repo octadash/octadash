@@ -107,6 +107,68 @@ certificate, addressed to Octadash, within its validity times and used once.
   password sign-in. With single sign-on, the provider's own second step is the
   one that counts.
 
+## Groups from the provider
+
+Most providers keep people in groups (Support, Engineering, Finance). In the
+**Groups from the provider** card, list the groups that matter and say what
+each one gives: a role (viewer, member or admin) and, for members and viewers,
+the products and [areas](/use/members#limit-by-area) they see.
+
+1. Tell the provider to send the groups. Okta: a **groups** claim on the
+   authorization server (or the SAML app's group attribute statements).
+   Keycloak: a **Group Membership** mapper. Google Workspace (SAML): group
+   membership mapping. Microsoft Entra ID: **Add groups claim**; it sends group
+   ids, so list the ids as groups.
+2. In **Groups settings**, type the claim or attribute that holds them. It is
+   almost always `groups` (Microsoft sends SAML groups as
+   `http://schemas.microsoft.com/ws/2008/06/identity/claims/groups`).
+3. Press **Add group**, type the group as the provider sends it (names are
+   compared without case), and choose the role and what it sees.
+
+On each sign-in through the provider, the person's role and what they see
+follow their groups:
+
+- in several listed groups: the highest role, and every product and area any
+  of them gives;
+- in no listed group: the **role for new people** and no limit. With **Only
+  people in a listed group can sign in**, they are stopped at the provider's
+  way back instead;
+- an owner never changes;
+- a change you make here reaches each person on their next sign-in, and
+  replaces a role or limit chosen by hand in Members.
+
+## SCIM
+
+SCIM lets the company's directory (Okta, Microsoft Entra ID, Google Workspace,
+JumpCloud, OneLogin and others) create people in the organization when they
+join, change their groups, and take them out when they leave, without anyone
+opening Octadash.
+
+1. Prove the domains first: SCIM only adds addresses at them.
+2. In the **SCIM** card, press **Create token** and copy the address and the
+   token. The token is shown once.
+3. In the directory, add a SCIM 2.0 app (often called "SCIM provisioning" or
+   "custom SCIM") with that address as the base URL and the token as a bearer
+   token (the `Authorization: Bearer` header). Turn on creating, updating and
+   deactivating users, and pushing groups if you use group rules.
+
+Then:
+
+- someone the directory creates joins with the role their groups give (or the
+  **role for new people**), and signs in through the provider; someone who
+  already has an account with that email keeps it;
+- groups pushed by the directory follow the same rules as the groups at sign-in,
+  and a change to the rules reaches these people at once;
+- someone the directory turns off or deletes leaves the organization at once,
+  and their sessions end when Octadash was their only organization; turned on
+  again, they come back with their groups' role;
+- an owner is never changed or removed by the directory;
+- **New token** replaces the old one, which stops at once; **Stop token** cuts
+  the directory off. Turning off single sign-on stops the token too.
+
+Every change the directory makes is in the [audit log](/use/team#audit-log) as
+**SCIM**.
+
 ## Why the DNS record
 
 Only who controls a domain can add a record to it. Until every domain is
@@ -149,14 +211,8 @@ Several origins are separated by commas. See
 ## Through an AI assistant or the API
 
 The [MCP server](/use/mcp) and the [API](/use/api) have `sso` (the state, the
-protocol, the domains, what to give the provider, the SAML certificate's end
-and the DNS record) and `verify_sso_domains` (checks the record). Setting it
-up, changing it and turning it off take a client secret or a provider's
-certificate and let it create accounts, so they stay in the panel:
-`panel_page` with `sso` gives the link.
-
-## Next
-
-Automatic provisioning by SCIM (adding and removing people from the
-provider's directory before they sign in) is the next step on the
-[roadmap](https://octadash.com).
+protocol, the domains, what to give the provider, the SAML certificate's end,
+the DNS record, the group rules and whether SCIM has a token, never the token
+itself) and `verify_sso_domains` (checks the record). Setting it up, changing
+it, the group rules and the SCIM token decide who gets an account and what
+they see, so they stay in the panel: `panel_page` with `sso` gives the link.

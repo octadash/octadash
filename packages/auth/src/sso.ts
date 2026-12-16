@@ -4,6 +4,7 @@ import { isPublicRoutableHost } from '@better-auth/core/utils/host'
 import { computeDiscoveryUrl, DiscoveryError, discoverOIDCConfig } from '@better-auth/sso'
 import type pg from 'pg'
 import * as samlifyNamespace from 'samlify'
+import { withGroupsMapping } from './sso-groups'
 
 /**
  * Single sign-on with OpenID Connect or SAML 2.0, one identity provider per
@@ -633,6 +634,19 @@ export async function saveSsoProvider(pool: pg.Pool, input: SsoInput): Promise<S
       : await configureOidc(pool, input, current)
   const domainList = domains.join(',')
   const role = isRole(input.defaultRole) ? input.defaultRole : 'member'
+  // The groups claim chosen in the groups settings stays mapped (sso-groups.ts).
+  if (current) {
+    const claim = (
+      await pool.query<{ groupsClaim: string | null }>(
+        `select "groupsClaim" from auth_sso_provider where id = $1`,
+        [current.id],
+      )
+    ).rows[0]?.groupsClaim
+    if (claim) {
+      configured.oidcConfig = withGroupsMapping(configured.oidcConfig, claim)
+      configured.samlConfig = withGroupsMapping(configured.samlConfig, claim)
+    }
+  }
 
   if (!current) {
     await pool.query(
@@ -727,7 +741,7 @@ export async function verifySsoDomains(
 /**
  * Turns single sign-on off. People who came by SSO keep their accounts and
  * membership; the links to this provider go, so a provider set up later
- * starts clean.
+ * starts clean. The SCIM token stops too.
  */
 export async function deleteSsoProvider(pool: pg.Pool, orgId: string): Promise<boolean> {
   const provider = await ssoProviderOf(pool, orgId)
@@ -737,6 +751,8 @@ export async function deleteSsoProvider(pool: pg.Pool, orgId: string): Promise<b
     await client.query('begin')
     await client.query(`delete from auth_account where "providerId" = $1`, [provider.providerId])
     await client.query(`delete from auth_sso_provider where id = $1`, [provider.id])
+    // SCIM adds only people at the provider's proven domains: without it, the token stops.
+    await client.query(`delete from scim_token where org_id = $1`, [orgId])
     await client.query('commit')
   } catch (error) {
     await client.query('rollback')

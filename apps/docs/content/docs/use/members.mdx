@@ -1,11 +1,12 @@
 ---
 title: Members and roles
-description: Invite people, give each one a role, and choose which products a member or a viewer sees.
+description: Invite people, give each one a role, and choose which products and areas a member or a viewer sees.
 ---
 
 Everyone who opens an organization is a member of it with one role. Owners
-and admins see every product. A member or a viewer sees every product too,
-unless an owner or admin chooses only some products or groups for them.
+and admins see every product and every area. A member or a viewer sees
+everything too, unless an owner or admin chooses only some products or groups,
+only some areas (for example only Errors and Uptime), or both.
 
 ## Roles
 
@@ -26,7 +27,8 @@ the panel.
 1. In **Settings › Members**, press **Invite**.
 2. Type the email and pick the role.
 3. For a member or a viewer, choose **Every product, new ones too** or
-   **Only these**, and tick the products and groups they see.
+   **Only these**, and tick the products and groups they see. Below, choose
+   **Every area** or **Only these areas** and tick the areas they open.
 4. Press **Send invitation**. With an email channel, the link goes out by
    email; without one, copy it from **Pending invitations** and send it
    yourself.
@@ -36,9 +38,10 @@ is in place before they join, so there is no moment where they see more.
 
 ## Choose what someone sees
 
-In **Settings › Members**, the **Products** column says what each person sees.
-To change it, open the row's menu, press **Choose products**, and pick
-**Every product, new ones too** or **Only these** with the products and groups.
+In **Settings › Members**, the **Access** column says what each person sees:
+the products (or **All products**), then, after a dot, the areas when they
+open only some. To change it, open the row's menu, press **Choose what they
+see**, and pick the products and the areas.
 
 - **A group counts with the products it has at the time.** Add a product to the
   group and everyone limited to that group sees it at once.
@@ -51,10 +54,37 @@ To change it, open the row's menu, press **Choose products**, and pick
 - **The organization's own settings** (channels, alert rules, integrations,
   groups, usage and limits) are not shown to a limited person: they cover every
   product. They still see Members, Data export (of their products) and their
-  own profile. In Members, the Products column names only their own products;
+  own profile. In Members, the Access column names only their own products;
   the rest reads "Other products".
 - **Owners and admins always see every product.** Making a limited member an
   admin lifts the limit; making them a member again brings it back.
+
+## Limit by area
+
+The areas are Uptime, Security, Traffic, Usage, Errors, Money, Costs and Logs.
+Someone who opens only some of them:
+
+- sees only those in the menu; any other area answers "not found", in every
+  product, group and **All**;
+- sees, on the Overview, a product's page and TV mode, only the numbers and
+  charts of those areas (saved charts too: event charts belong to Usage, log
+  charts to Logs);
+- sees **Result** only with both Money and Costs, since it is made of them;
+- downloads only the kinds of data of those areas in **Data export**;
+- still sees **Incidents** and the emergency strip of their products, and
+  still gets the emergencies of their products: an emergency matters whatever
+  area it comes from. The personal daily summary, which mixes every area, is
+  not sent to them.
+
+A limit by area alone keeps every product, new ones too.
+
+## From the company's identity provider
+
+With [single sign-on](/use/sso), the groups people have at the identity
+provider can set their role, products and areas on each sign-in, and SCIM lets
+the company's directory add and remove people on its own. See
+[Groups from the provider](/use/sso#groups-from-the-provider) and
+[SCIM](/use/sso#scim).
 
 ## Two-step sign-in
 
@@ -66,7 +96,8 @@ person's two-step sign-in from the row's menu when they lose their phone; see
 ## Through AI apps and the API
 
 The `organization` tool lists each member with their role, what they see
-(`every product`, or the slugs of the groups and products they are limited to)
-and how they sign in, and says whether two-step sign-in is required.
+(`every product`, or the slugs of the groups and products they are limited to,
+or `all`, and the areas they open, or `all`) and how they sign in, and says
+whether two-step sign-in is required.
 Inviting, changing a role and choosing products are done in the panel
 (`panel_page` with `members` gives the link).

@@ -1456,7 +1456,7 @@ export const ACCOUNT_TOOLS: Tool[] = [
     needs: [['settings', 'read']],
     title: 'The organization',
     description:
-      "The organization's name, currency and time zone (used by Money, Costs, schedules and the daily summary), and its members with their roles (owner, admin, member, viewer) and the products each one sees: every product, or only the products and groups an owner or admin chose. Also whether two-step sign-in is required and how each member signs in with two steps (app code, passkey, Google or GitHub, or off); requiring it and resetting someone's are done by an owner in the panel.",
+      "The organization's name, currency and time zone (used by Money, Costs, schedules and the daily summary), and its members with their roles (owner, admin, member, viewer) and what each one sees: every product, or only the products and groups an owner or admin chose, and every area or only some (uptime, security, traffic, usage, errors, money, costs, logs). Also whether two-step sign-in is required and how each member signs in with two steps (app code, passkey, Google or GitHub, or off); requiring it and resetting someone's are done by an owner in the panel.",
     input: z.object({}),
     async run(_input, { orgId }) {
       const { db } = services()
@@ -1490,8 +1490,13 @@ export const ACCOUNT_TOOLS: Tool[] = [
         const limit = limits.get(userId)
         if (seesEverything(role) || !limit) return 'every product'
         return {
-          groups: groups.filter((g) => limit.groupIds.includes(g.id)).map((g) => g.slug),
-          products: projects.filter((p) => limit.projectIds.includes(p.id)).map((p) => p.slug),
+          groups: limit.allProducts
+            ? 'all'
+            : groups.filter((g) => limit.groupIds.includes(g.id)).map((g) => g.slug),
+          products: limit.allProducts
+            ? 'all'
+            : projects.filter((p) => limit.projectIds.includes(p.id)).map((p) => p.slug),
+          areas: limit.areas ?? 'all',
         }
       }
       return {

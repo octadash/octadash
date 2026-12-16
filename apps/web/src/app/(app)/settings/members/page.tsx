@@ -1,6 +1,4 @@
 import {
-  ACCESS_AREAS,
-  type Access,
   listChannels,
   listGroups,
   listInvitationAccess,
@@ -17,6 +15,7 @@ import { MembersTable, type Role } from '@/components/members-table'
 import { SettingsHeader } from '@/components/settings-page'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { accessLabels, choiceOf, seesText } from '@/server/access-text'
 import { services } from '@/server/context'
 import { inviteChannelOf } from '@/server/invitations'
 import { canManage, isOwner, requireOrg, sees } from '@/server/session'
@@ -29,39 +28,6 @@ function roleOf(role: string | null): Role {
   if (roles.includes('member')) return 'member'
   if (roles.includes('viewer')) return 'viewer'
   return 'member'
-}
-
-/**
- * "All products", or the names of the groups and products someone is limited
- * to, then " · " and the areas they open when limited to some areas.
- */
-function seesText(
-  role: Role,
-  access: Access | undefined,
-  names: Map<string, string>,
-  areaNames: Record<string, string>,
-  all: string,
-  none: string,
-  /** For someone who doesn't see every product: what stands for the ones they don't see. */
-  hidden: string | null,
-) {
-  if (role === 'owner' || role === 'admin' || !access) return all
-  const ids = [...access.groupIds, ...access.projectIds]
-  const shown = ids.map((id) => names.get(id)).filter((name): name is string => !!name)
-  if (hidden && shown.length < ids.length) shown.push(hidden)
-  const products = access.allProducts ? all : shown.length > 0 ? shown.join(', ') : none
-  if (!access.areas) return products
-  return `${products} · ${access.areas.map((a) => areaNames[a] ?? a).join(', ')}`
-}
-
-/** A saved limit as the form's starting choice. */
-function choiceOf(access: Access | undefined) {
-  if (!access) return { projectIds: null, groupIds: [], areas: null }
-  return {
-    projectIds: access.allProducts ? null : access.projectIds,
-    groupIds: access.allProducts ? [] : access.groupIds,
-    areas: access.areas ?? null,
-  }
 }
 
 /** "Now", "2 hr. ago", "yesterday", "12 days ago". */
@@ -94,7 +60,6 @@ export default async function MembersPage() {
     groups,
     limits,
     invitationLimits,
-    tRoot,
   ] = await Promise.all([
     listMembers(db, org.id),
     listPendingInvitations(db, org.id),
@@ -106,7 +71,6 @@ export default async function MembersPage() {
     listGroups(db, org.id),
     listMemberAccess(db, org.id),
     listInvitationAccess(db, org.id),
-    getTranslations(),
   ])
   const manager = canManage(org.role)
   const strength = await signInStrength(members.map((m) => m.userId))
@@ -138,25 +102,8 @@ export default async function MembersPage() {
         groups: groups.map((g) => ({ id: g.id, name: g.name, count: g.project_ids.length })),
       }
     : { products: [], groups: [] }
-  const areaNames = Object.fromEntries(
-    ACCESS_AREAS.map((a) => [
-      a,
-      a === 'security' ? tRoot('security.title') : tRoot(`areas.${a}.name`),
-    ]),
-  )
-  const accessLabels = {
-    areasLegend: t('access.areasLegend'),
-    areasAll: t('access.areasAll'),
-    areasSome: t('access.areasSome'),
-    areaNames,
-    legend: t('access.legend'),
-    all: t('access.all'),
-    some: t('access.some'),
-    groups: t('access.groups'),
-    products: t('access.products'),
-    groupCount: { one: t('access.groupCountOne'), other: t('access.groupCountOther') },
-    none: t('access.none'),
-  }
+  const labelsOfAccess = await accessLabels()
+  const { areaNames } = labelsOfAccess
   const now = new Date()
   const roles = {
     owner: t('roleOwner'),
@@ -188,7 +135,7 @@ export default async function MembersPage() {
                 admin: roles.admin,
                 member: roles.member,
                 viewer: roles.viewer,
-                access: accessLabels,
+                access: labelsOfAccess,
                 send: t('sendInvite'),
                 close: common('close'),
               }}
@@ -253,7 +200,7 @@ export default async function MembersPage() {
           editAccess: t('access.edit'),
           accessTitle: t('access.title', { name: '{name}' }),
           accessIntro: t('access.intro'),
-          access: accessLabels,
+          access: labelsOfAccess,
           save: common('save'),
           lastSeen: t('lastSeen'),
           you: t('you'),

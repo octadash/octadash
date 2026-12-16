@@ -12,7 +12,12 @@ import { services } from '@/server/context'
 import { getViewer } from '@/server/session'
 
 /** What the provider's way back can say went wrong, in the person's words. */
-const KNOWN = ['sso_email_outside_domain', 'sso_account_unconfirmed', 'signup_disabled'] as const
+const KNOWN = [
+  'sso_email_outside_domain',
+  'sso_account_unconfirmed',
+  'sso_not_in_group',
+  'signup_disabled',
+] as const
 
 /**
  * Sign in with SSO: the work email decides the organization's identity

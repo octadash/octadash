@@ -24,3 +24,15 @@ export type Db = Kysely<Database>
 /** Any Kysely instance, whatever its schema. Used by helpers that work on raw SQL. */
 // biome-ignore lint/suspicious/noExplicitAny: helpers must accept every schema, as Kysely recommends
 export type AnyDb = Kysely<any>
+
+const onPool = new WeakMap<pg.Pool, Db>()
+
+/** A Kysely over a pool someone else made (Better Auth's), one per pool. */
+export function dbFromPool(pool: pg.Pool): Db {
+  let db = onPool.get(pool)
+  if (!db) {
+    db = new Kysely<Database>({ dialect: new PostgresDialect({ pool }) })
+    onPool.set(pool, db)
+  }
+  return db
+}

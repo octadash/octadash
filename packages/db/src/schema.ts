@@ -94,6 +94,7 @@ export interface Database {
   saved_chart: SavedChartTable
   invitation_email: InvitationEmailTable
   member_access: MemberAccessTable
+  scim_token: ScimTokenTable
   invitation_access: InvitationAccessTable
   status_page: StatusPageTable
   status_page_component: StatusPageComponentTable
@@ -1340,6 +1341,18 @@ export interface UptimeLocationTable {
   prefix: string
   created_by: string | null
   created_at: CreatedAt
+}
+
+/** The organization's SCIM token, as a digest. */
+export interface ScimTokenTable {
+  id: string
+  org_id: string
+  token_hash: string
+  /** The token's last four characters, to tell it apart. */
+  hint: string
+  created_by: string | null
+  created_at: Generated<Date>
+  last_used_at: Date | null
 }
 
 /** The products and groups a member or viewer is limited to. No row: every product. */
