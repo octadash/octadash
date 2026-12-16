@@ -63,8 +63,8 @@ import {
   type TrafficEngagement,
   type TrafficRow,
   traceEndpoints,
-  trafficBreakdown,
   trafficEngagement,
+  trafficLists,
   trafficSummary,
   usageClients,
   usageEvents,
@@ -490,33 +490,34 @@ const READ_AND_ADD_TOOLS: Tool[] = [
       const from = new Date(to.getTime() - days * 86_400_000)
       const before = new Date(from.getTime() - days * 86_400_000)
       const scope = { orgId, projectIds: chosen.map((p) => p.id), from, to }
-      const [
-        now,
-        previous,
-        engaged,
-        engagedBefore,
-        pages,
-        entries,
-        exits,
-        sources,
-        channels,
-        countries,
-        products,
-        incidents,
-      ] = await Promise.all([
+      const [now, previous, engaged, engagedBefore, lists, incidents] = await Promise.all([
         trafficSummary(clickhouse, scope),
         trafficSummary(clickhouse, { ...scope, from: before, to: from }),
         trafficEngagement(clickhouse, scope),
         trafficEngagement(clickhouse, { ...scope, from: before, to: from }),
-        trafficBreakdown(clickhouse, scope, 'page', top),
-        trafficBreakdown(clickhouse, scope, 'entry', top),
-        trafficBreakdown(clickhouse, scope, 'exit', top),
-        trafficBreakdown(clickhouse, scope, 'source', top),
-        trafficBreakdown(clickhouse, scope, 'channel', top),
-        trafficBreakdown(clickhouse, scope, 'country', top),
-        chosen.length > 1 ? trafficBreakdown(clickhouse, scope, 'product', top) : [],
+        trafficLists(clickhouse, scope, {
+          page: top,
+          entry: top,
+          exit: top,
+          source: top,
+          channel: top,
+          country: top,
+          ...(chosen.length > 1 ? { product: top } : {}),
+        }),
         listOpenIncidents(db, orgId),
       ])
+      const listOf = (
+        d: 'page' | 'entry' | 'exit' | 'source' | 'channel' | 'country' | 'product',
+      ) => lists[d]?.rows ?? []
+      const [pages, entries, exits, sources, channels, countries, products] = [
+        listOf('page'),
+        listOf('entry'),
+        listOf('exit'),
+        listOf('source'),
+        listOf('channel'),
+        listOf('country'),
+        listOf('product'),
+      ]
       const round = (n: number) => Math.round(n * 1000) / 1000
       const rows = (list: TrafficRow[]) =>
         list.map((r) => ({
