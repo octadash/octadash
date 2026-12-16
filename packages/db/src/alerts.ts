@@ -54,6 +54,15 @@ export const RULE_DEFAULTS = {
    */
   deploy_failed: { level: 'signal', params: {} },
   /**
+   * A signal: in the `watch` minutes after a production deploy of a product
+   * went live, its errors reached `before` times those of the same minutes
+   * before it, and at least `errors`. The deploy may have brought them; it is
+   * never said to have caused them. Judged once per deploy. Ends when the
+   * errors of the last `watch` minutes fall back under that, when a later
+   * deploy goes live, or after a day.
+   */
+  deploy_errors: { level: 'signal', params: { before: 3, errors: 10, watch: 30 } },
+  /**
    * A product's errors in the last 15 minutes reach `times` its normal for
    * this time of day and at least `events`. Ends when they fall back under.
    */
@@ -646,6 +655,27 @@ export async function existingProducts(db: Db, projectIds: string[]) {
 }
 
 /** Open incidents of a kind across every organization, for the jobs that resolve them. */
+/** True when an incident with this key was ever opened, open or closed. */
+export async function incidentKeyUsed(db: Db, dedupeKey: string) {
+  const row = await db
+    .selectFrom('incident')
+    .select('id')
+    .where('dedupe_key', '=', dedupeKey)
+    .limit(1)
+    .executeTakeFirst()
+  return row !== undefined
+}
+
+/** Open incidents of a kind with what they hold, for checks that end them by their data. */
+export function listOpenIncidentData(db: Db, kind: IncidentKind) {
+  return db
+    .selectFrom('incident')
+    .select(['dedupe_key', 'org_id', 'project_id', 'started_at', 'data'])
+    .where('kind', '=', kind)
+    .where('resolved_at', 'is', null)
+    .execute()
+}
+
 export function listOpenIncidentKeys(db: Db, kind: IncidentKind) {
   return db
     .selectFrom('incident')

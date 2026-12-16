@@ -1526,6 +1526,50 @@ and a fourth role, viewer, only reads.
   it ends when every one it names was fixed or accepted (accepting ends it at
   once, without waiting for the next run). Domain expiry keeps its own rule.
 
+## Deploy marks and "more errors after a deploy" (2026-12-16)
+
+Part of block B (teams and incidents). Every production deploy becomes a mark
+on the Errors, Traffic and Usage charts, on the Overview and product page
+timelines and on the emergency page.
+
+- **One reading for every source.** GitHub, Vercel, the API and sentry-cli go
+  to a new `deploy` table; Coolify's stay in `infra_event` and are read with
+  them (`listDeploys` merges both). A restart that built nothing is not a
+  deploy.
+- **GitHub and Vercel by signed webhook, per organization.** A `connection`
+  like the other integrations, with its own address
+  (`/hooks/deploys/<platform>/<token>`). GitHub: Octadash makes the secret and
+  shows it only on the connection's page, to owners and admins (the MCP
+  answers with that page, never the secret). Vercel shows its own secret
+  once, so the person pastes it; until then its webhooks are refused (401).
+  GitHub reads deployment statuses and published releases, which also covers
+  Vercel Hobby, Netlify and Render through their GitHub integration. Vercel's
+  account webhooks need Pro or Enterprise.
+- **Product per repository or project, never guessed.** Like Coolify
+  resources: each target shows up with its first webhook and a person picks
+  its product. Deploys are kept from the start without a product and move
+  with it when one is picked.
+- **Events that are not deploys are answered 202 and not kept.** The setup
+  asks only for deploy events; a push someone ticked too says nothing about
+  deploys, and keeping every push of every repository would fill the table.
+  Every deploy event keeps the whole body in `data`.
+- **Production only on the charts.** Everything counts as production except
+  preview, staging, dev, test, QA, sandbox, homolog, UAT, demo, beta and alpha,
+  so a custom name ("prod-eu") still shows. Failed deploys show on the
+  emergency page, not on charts.
+- **Recording from a CI lives with Errors** (`record_deploy`, write on
+  Errors), as sentry-cli's releases do; connecting lives with Settings.
+- **"More errors after a deploy" is a signal, on by default.** The errors in
+  the window after a production deploy (30 min) against the same window
+  before: at least 10 and 3 times as many. Judged once per deploy when the
+  window ends; of two deploys inside one window only the last is. The text
+  says the deploy "may have brought" the errors, never "caused" (diagnosis
+  rule). It closes on a later production deploy, when errors fall back, or
+  after a day. Its numbers are called `before`, `errors` and `watch` because
+  `minutes` already means "notify after" for every rule.
+- **Error spike says the deploy too.** An error spike with a production
+  deploy in the hour before names it, with the same "may be related".
+
 ## Security step 2: subdomains (2026-12-16)
 
 - **Inventory per organization and domain, not per product**: two products on
@@ -1696,6 +1740,55 @@ Last items of the incident tools in block B, same push.
   notices stay out, so one server down with ten products counts once.
 - **Opened by hand is a kind like any other** (`manual`): the strip, the
   timeline of the Overview, the messages and the emergency page read it.
+
+## Single sign-on with OpenID Connect (2026-12-16)
+
+Block B item. One identity provider per organization, OIDC only for now;
+Better Auth's SSO plugin (`@better-auth/sso`) signs people in.
+
+- **Octadash manages the provider, the plugin only signs in.** The plugin's
+  register, update, delete, list and domain-verification endpoints are in
+  `disabledPaths` and `providersLimit` is 0: any signed-in member could
+  otherwise register a provider. `packages/auth/src/sso.ts` writes
+  `auth_sso_provider` with the panel's checks, so the panel and the MCP share
+  them.
+- **No sign-in until every email domain is proven by DNS** (TXT
+  `_octadash.<domain>` = `octadash-verify=<token>`, the plugin's
+  `domainVerification`). Whoever controls the domain controls its addresses;
+  that is what makes creating accounts and reaching existing ones safe. A
+  domain belongs to one organization; shared mail services (gmail.com and the
+  like) are refused; adding a domain asks for the record again.
+- **The provider speaks only for its own domains** (`resolveUser` rejects any
+  other email), so it can't create an account for someone else's address.
+- **Existing accounts are reached by email** (`resolveUser` returns `link`),
+  even when the address was never confirmed, because on a closed install only
+  the owner and invited people have accounts. With `OCTADASH_OPEN_SIGNUP` an
+  unconfirmed account is refused: someone could have opened it for another
+  person's address.
+- **SSO creates accounts without an invitation** (the sign-up hook lets
+  `/sso/*` through); the person joins with the organization's default role
+  (member or admin, never owner). People already in the organization keep
+  their role.
+- **A new issuer, or turning SSO off, deletes the links** (`auth_account`
+  rows of that provider): another provider is another `sub` space, and the
+  callback id (`sso-<org slug>`) is reused.
+- **Discovery is done by Octadash** with the plugin's `discoverOIDCConfig`,
+  after checking that the issuer is https and resolves to public addresses.
+  Providers inside a private network go in `OCTADASH_SSO_TRUSTED_ORIGINS`
+  (also Better Auth's `trustedOrigins`, which it needs on every sign-in).
+- **The client secret is kept by Better Auth in `auth_sso_provider`**, like
+  the OAuth tokens in `auth_account`; the panel never shows it again.
+- **MCP and API: `sso` (read) and `verify_sso_domains`.** Setting it up takes
+  a secret and lets a provider create accounts, so it stays in the panel
+  (`panel_page sso`), like members and invitations.
+- **Two-step sign-in**: the provider's own second step counts; Octadash's
+  code stays on the password sign-in. When owners can require two-step
+  sign-in for an organization, an SSO sign-in should count as meeting it.
+- **Tested** against an OpenID provider started inside the test
+  (`oauth2-mock-server`), the whole browser trip included, in the CI job that
+  has Postgres.
+- **Next:** SAML (the plugin has it) and SCIM provisioning; an option to make
+  SSO the only way in for the organization's domains.
 
 ## Requiring two-step sign-in and resetting it (2026-12-16)
 

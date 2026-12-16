@@ -27,6 +27,9 @@ export default async function SettingsLayout({ children }: { children: ReactNode
               ]),
               { href: '/settings/members', label: t('members'), keywords: t('membersKeywords') },
               ...whole([
+                ...(canManage(org.role)
+                  ? [{ href: '/settings/sso', label: t('sso'), keywords: t('ssoKeywords') }]
+                  : []),
                 { href: '/settings/groups', label: t('productGroups') },
                 {
                   href: '/settings/integrations',
