@@ -145,7 +145,7 @@ jobs:
       OCTADASH_URL: http://127.0.0.1:3000
       OCTADASH_INGEST_URL: http://127.0.0.1:4000
       OCTADASH_SECRET: octadash-performance-check-secret-not-used-anywhere
-      OCTADASH_UPDATE_CHECK: 'false'
+      OCTADASH_UPDATE_CHECK: "false"
       NEXT_TELEMETRY_DISABLED: 1
     steps:
       - uses: actions/checkout@v7

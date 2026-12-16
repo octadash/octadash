@@ -2063,3 +2063,33 @@ in Slack, Discord and Telegram messages.
 - **Not now:** updating chat messages when someone takes an emergency in the
   panel, and Microsoft Teams. Linking chat accounts has no MCP tool: like
   passkeys, it is the person's own sign-in.
+
+## Fast screens with a long history (2026-12-16)
+
+- **A seed and a bench in the repository** (`tools/perf`): 10 products and 90
+  days, at two sizes. `ci` (about 4 million ClickHouse rows) runs in the
+  Performance job of every pull request; `full` (about 40 million) is for a
+  developer machine. Made-up names and an `example.com` owner, never real data.
+- **What fails the build is work, not time.** Each screen and MCP tool has a
+  budget in `tools/perf/budgets.json`: the rows ClickHouse reads (a quarter of
+  headroom) and the queries it sends (exact). A query that stops using the
+  sort key, a page that reads months it does not show, or a loop of queries
+  goes over it on any machine. Time has a budget too (three times the run),
+  but in CI it is a warning: shared runners vary too much.
+- **Traffic reads the events twice, not 27 times.** All the lists (pages,
+  entry and exit pages, sources, channels, campaigns, countries, browsers,
+  products) come from two `GROUPING SETS` queries, and the totals and the
+  chart from one. Traffic of all products over 7 days went from 14 s to
+  3.5 s on 20 million events; one product to 1.2 s.
+- **A visit belongs to one product.** The same visitor on two products the
+  same day is two visits, as it already was when the screen showed one
+  product. Before, All products counted it once with the entry page of
+  whichever product came first.
+- **Monitored hosts are looked up once every 10 minutes**, not on each load of
+  a settings or Uptime page while the outside watcher is missing. With a
+  slow DNS server each of those pages waited 2 s.
+- **Not now:** daily rollups (materialized views) for ranges over 30 days,
+  where Traffic of all products over 90 days still takes 8 to 16 s on 20
+  million events; Overview in fewer queries (39 for all products, 54 for one);
+  "last data" per source reading 30 days of events, errors and logs on each
+  area page.
