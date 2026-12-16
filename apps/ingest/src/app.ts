@@ -94,6 +94,10 @@ export function createApp(deps: IngestDeps) {
   const now = deps.now ?? Date.now
   const files = deps.files && { store: deps.files, onError: deps.onError }
   const recentPeople = new RecentPeople()
+  /** The scope of each request whose key was read, to count it if it ends refused as invalid. */
+  const scopes = new WeakMap<Context, IngestScope>()
+  /** The key a body carried when the body was read but refused. */
+  const bodyKeys = new WeakMap<Context, string>()
 
   // SDKs call ingest from browsers on other domains.
   app.use(
@@ -111,6 +115,19 @@ export function createApp(deps: IngestDeps) {
       maxAge: 86_400,
     }),
   )
+
+  // A request refused as invalid (400, or 413 too large) whose key was read
+  // counts for its source, so Data quality shows apps sending bad data.
+  // The key comes from the header, or from the body when it was read; a body
+  // too broken to read has no key and counts nowhere.
+  app.use('*', async (c, next) => {
+    await next()
+    if (!deps.gate || (c.res.status !== 400 && c.res.status !== 413)) return
+    let scope = scopes.get(c)
+    const key = scope ? undefined : (keyFrom(c) ?? bodyKeys.get(c))
+    if (key) scope = (await deps.keys.resolve(key).catch(() => null)) ?? undefined
+    if (scope) deps.gate.invalid(scope)
+  })
 
   app.get('/health', (c) => c.json({ status: 'ok', service: 'ingest', version: OCTADASH_VERSION }))
 
@@ -212,7 +229,9 @@ export function createApp(deps: IngestDeps) {
       deps.onError?.(err)
       return c.json({ error: 'unavailable' }, 503)
     }
-    return scope ?? c.json({ error: 'invalid_key' }, 401)
+    if (!scope) return c.json({ error: 'invalid_key' }, 401)
+    scopes.set(c, scope)
+    return scope
   }
 
   /**
@@ -347,6 +366,8 @@ export function createApp(deps: IngestDeps) {
       }
       const parsed = batchSchema.safeParse(body)
       if (!parsed.success) {
+        const key = (body as { key?: unknown } | null)?.key
+        if (typeof key === 'string') bodyKeys.set(c, key)
         return c.json(
           {
             error: 'invalid_body',
@@ -392,6 +413,7 @@ export function createApp(deps: IngestDeps) {
     }
     const batch = readPostHogBatch(body, new Date(now()))
     if (batch.events.length > MAX_EVENTS_PER_REQUEST) {
+      if (batch.key) bodyKeys.set(c, batch.key)
       return c.json({ error: 'too_many_events' }, 400)
     }
     const scope = await scopeOf(c, keyFrom(c) ?? batch.key ?? '')

@@ -232,3 +232,37 @@ export async function setActivation(
     .where('id', '=', projectId)
     .execute()
 }
+
+/** The North Star of one product: one event (null: none), counted as people or as times. */
+export async function setNorthStar(
+  db: Db,
+  orgId: string,
+  projectId: string,
+  input: { event: string | null; measure: 'people' | 'count' },
+): Promise<void> {
+  await db
+    .updateTable('project')
+    .set({
+      north_star_event: input.event,
+      north_star_measure: input.measure,
+      updated_at: new Date(),
+    })
+    .where('org_id', '=', orgId)
+    .where('id', '=', projectId)
+    .execute()
+}
+
+/** The event a product sends when a login fails (null: none), for Security. */
+export async function setLoginFailedEvent(
+  db: Db,
+  orgId: string,
+  projectId: string,
+  event: string | null,
+): Promise<void> {
+  await db
+    .updateTable('project')
+    .set({ login_failed_event: event?.trim() || null, updated_at: new Date() })
+    .where('org_id', '=', orgId)
+    .where('id', '=', projectId)
+    .execute()
+}

@@ -15,6 +15,7 @@ import {
   segmentRuleOf,
   setActivation,
   setKeyEvent,
+  setNorthStar,
   setPersonProfiles,
   setProjectArea,
   setSignupEvent,
@@ -278,4 +279,25 @@ export async function deleteSegmentAction(formData: FormData) {
   await deleteSegment(db, found.org.id, id)
   await audit('delete_segment', { id, name: segment.name, projectId: found.project.id })
   revalidatePath(`/p/${found.project.slug}/usage`, 'layout')
+}
+
+/** The North Star of one product: an event (or none) and whether it counts people or times. */
+export async function saveNorthStarAction(_: FormState, formData: FormData): Promise<FormState> {
+  const t = await getTranslations('errors')
+  const found = await productOf(String(formData.get('slug') ?? ''))
+  if (!found) return { error: t('notFound') }
+  const event = String(formData.get('event') ?? '').trim()
+  if (event && !EVENT_NAME.test(event)) return { error: t('notFound') }
+  const measure = formData.get('measure') === 'count' ? 'count' : 'people'
+  await setNorthStar(services().db, found.org.id, found.project.id, {
+    event: event || null,
+    measure,
+  })
+  await audit(
+    'set_north_star',
+    { id: found.project.id, name: found.project.name, projectId: found.project.id },
+    { event: event || null, measure },
+  )
+  revalidatePath(`/p/${found.project.slug}/usage`, 'layout')
+  return { done: true }
 }
