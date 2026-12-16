@@ -599,32 +599,32 @@ request comes next.
 
 ### Web analytics (beyond step 3)
 
-| Item                                        | Seen in               | Priority |
-| ------------------------------------------- | --------------------- | -------- |
-| Exit pages, time on page, bounce rate       | GA, Umami             | high     |
-| Bot traffic kept apart                      | Cloudflare, Plausible | high     |
-| Traffic from AI assistants                  | Umami, Plausible      | high     |
-| Goals and conversion events on the site     | Plausible, Umami      | high     |
-| Import history from GA, Umami and Plausible | Plausible             | high     |
-| Outbound clicks and downloads               | Plausible, Umami      | medium   |
-| Scroll depth                                | Plausible, PostHog    | medium   |
-| Site search terms                           | GA, Matomo            | medium   |
-| Real-user Core Web Vitals                   | Vercel, Sentry        | medium   |
-| Public dashboard or share link              | Plausible, Umami      | medium   |
-| Chart annotations ("launched here")         | GA, PostHog           | medium   |
-| Cross-domain journeys                       | GA                    | low      |
+| Item                                                    | Seen in               | Priority |
+| ------------------------------------------------------- | --------------------- | -------- |
+| Exit pages, time on page, bounce rate (done 2026-12-16) | GA, Umami             | high     |
+| Bot traffic kept apart                                  | Cloudflare, Plausible | high     |
+| Traffic from AI assistants (done 2026-12-16)            | Umami, Plausible      | high     |
+| Goals and conversion events on the site                 | Plausible, Umami      | high     |
+| Import history from GA, Umami and Plausible             | Plausible             | high     |
+| Outbound clicks and downloads                           | Plausible, Umami      | medium   |
+| Scroll depth                                            | Plausible, PostHog    | medium   |
+| Site search terms                                       | GA, Matomo            | medium   |
+| Real-user Core Web Vitals                               | Vercel, Sentry        | medium   |
+| Public dashboard or share link                          | Plausible, Umami      | medium   |
+| Chart annotations ("launched here") (done 2026-12-16)   | GA, PostHog           | medium   |
+| Cross-domain journeys                                   | GA                    | low      |
 
 ### Product events (beyond step 5)
 
 | Item                                                                   | Seen in                      | Priority |
 | ---------------------------------------------------------------------- | ---------------------------- | -------- |
-| Activation and time to first value                                     | Amplitude, Mixpanel          | high     |
-| Feature adoption                                                       | PostHog, Pendo               | high     |
-| Inactive and reactivated users                                         | Mixpanel                     | high     |
-| Stickiness (DAU/MAU)                                                   | Mixpanel                     | medium   |
-| Cohorts and segments                                                   | PostHog, Amplitude           | medium   |
-| User journeys                                                          | Amplitude                    | medium   |
-| North Star metric                                                      | Amplitude                    | medium   |
+| Activation and time to first value (done 2026-12-16)                   | Amplitude, Mixpanel          | high     |
+| Feature adoption (done 2026-12-16)                                     | PostHog, Pendo               | high     |
+| Inactive and reactivated users (done 2026-12-16)                       | Mixpanel                     | high     |
+| Stickiness (DAU/MAU) (done 2026-12-16)                                 | Mixpanel                     | medium   |
+| Cohorts and segments (done 2026-12-16)                                 | PostHog, Amplitude           | medium   |
+| User journeys (done 2026-12-16)                                        | Amplitude                    | medium   |
+| North Star metric (done 2026-12-16)                                    | Amplitude                    | medium   |
 | Click autocapture (per product, off by default)                        | PostHog, Heap                | medium   |
 | Person profiles (per product, off by default; done 2026-12-16)         | PostHog, Mixpanel            | high     |
 | In-app surveys (NPS, CSAT)                                             | Formbricks, PostHog          | medium   |
@@ -638,7 +638,7 @@ request comes next.
 
 | Item                                              | Seen in          | Priority |
 | ------------------------------------------------- | ---------------- | -------- |
-| Revenue per visitor                               | Plausible, Umami | high     |
+| Revenue per visitor (done 2026-12-16)             | Plausible, Umami | high     |
 | Payment decline reasons                           | Stripe           | high     |
 | Abandoned cart and checkout                       | GA, Shopify      | medium   |
 | Conversion by device, channel and product         | GA               | medium   |
@@ -681,21 +681,21 @@ request comes next.
 
 ### AI (beyond step 7)
 
-| Item                                                                                                                                                                                                                                                                                                     | Seen in                        | Priority |
-| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------ | -------- |
-| A call counted once when it arrives two ways (OpenRouter Broadcast and the app): the generation id (`gen_ai.response.id`, `$ai_response_id`, `$ai_generation_id`) taken on both paths, calls deduplicated by it, a warning when one product receives calls both ways, and the setup skill sending the id | none                           | done     |
-| Cost per user, feature, session and agent                                                                                                                                                                                                                                                                | Helicone, Langfuse             | high     |
-| Budget per product with alert                                                                                                                                                                                                                                                                            | Helicone                       | high     |
-| Margin per AI user                                                                                                                                                                                                                                                                                       | none (needs revenue)           | high     |
-| Latency, time to first token, tokens per second                                                                                                                                                                                                                                                          | Helicone, Langfuse             | medium   |
-| Rate limits, retries and fallbacks                                                                                                                                                                                                                                                                       | Helicone                       | medium   |
-| Cached and reasoning tokens                                                                                                                                                                                                                                                                              | Helicone                       | medium   |
-| Agent traces, tool calls and MCP calls                                                                                                                                                                                                                                                                   | LangSmith, Langfuse            | medium   |
-| Agent loops                                                                                                                                                                                                                                                                                              | LangSmith                      | medium   |
-| Prompt versions                                                                                                                                                                                                                                                                                          | Langfuse                       | medium   |
-| Human feedback on answers                                                                                                                                                                                                                                                                                | Langfuse, Helicone             | medium   |
-| Audio, image and phone call cost                                                                                                                                                                                                                                                                         | Helicone                       | medium   |
-| Automatic evaluations and RAG quality                                                                                                                                                                                                                                                                    | LangSmith, Braintrust, Phoenix | low      |
+| Item                                                                                                                                                                                                                                                                                                     | Seen in                        | Priority                                                                        |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------ | ------------------------------------------------------------------------------- |
+| A call counted once when it arrives two ways (OpenRouter Broadcast and the app): the generation id (`gen_ai.response.id`, `$ai_response_id`, `$ai_generation_id`) taken on both paths, calls deduplicated by it, a warning when one product receives calls both ways, and the setup skill sending the id | none                           | done                                                                            |
+| Cost per user, feature, session and agent                                                                                                                                                                                                                                                                | Helicone, Langfuse             | done (2026-12-16): and per customer and kind of output                          |
+| Budget per product with alert                                                                                                                                                                                                                                                                            | Helicone                       | high: budget and forecast in Costs exist, the alert through channels is missing |
+| Margin per AI user                                                                                                                                                                                                                                                                                       | none (needs revenue)           | high                                                                            |
+| Latency, time to first token, tokens per second                                                                                                                                                                                                                                                          | Helicone, Langfuse             | done (2026-12-16)                                                               |
+| Rate limits, retries and fallbacks                                                                                                                                                                                                                                                                       | Helicone                       | rate limits and fallbacks done (2026-12-16); retries later                      |
+| Cached and reasoning tokens                                                                                                                                                                                                                                                                              | Helicone                       | done (2026-12-16)                                                               |
+| Agent traces, tool calls and MCP calls                                                                                                                                                                                                                                                                   | LangSmith, Langfuse            | tool and MCP calls done (2026-12-16); agent view later                          |
+| Agent loops                                                                                                                                                                                                                                                                                              | LangSmith                      | medium                                                                          |
+| Prompt versions                                                                                                                                                                                                                                                                                          | Langfuse                       | medium                                                                          |
+| Human feedback on answers                                                                                                                                                                                                                                                                                | Langfuse, Helicone             | medium                                                                          |
+| Audio, image and phone call cost                                                                                                                                                                                                                                                                         | Helicone                       | in part (2026-12-16): cost by kind of output; phone minutes as usage costs      |
+| Automatic evaluations and RAG quality                                                                                                                                                                                                                                                                    | LangSmith, Braintrust, Phoenix | low                                                                             |
 
 ### Infrastructure and cost (beyond step 8)
 
@@ -780,19 +780,27 @@ transparency with "found, not assigned"; orphan subdomains; domain proof by DNS
 TXT (or the owner's word where sign-up is closed), ready for the active checks.
 Next: revoked certificates, then the active checks on proved domains.
 
-| Item                                                                                                                                                       | Source                                       | Priority                        |
-| ---------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------- | ------------------------------- |
-| Security headers (HSTS, CSP, X-Content-Type-Options, X-Frame-Options or frame-ancestors, Referrer-Policy) and cookies without Secure, HttpOnly or SameSite | one request a day per site and API           | done                            |
-| Full TLS: TLS 1.0 or 1.1 accepted, weak cipher or key, self-signed, incomplete chain, revoked                                                              | one TLS handshake per version                | done (2026-12-16; revoked next) |
-| Domain email: SPF, DMARC                                                                                                                                   | DNS                                          | done                            |
-| Subdomain inventory from certificate transparency; a new subdomain is a signal                                                                             | certificate transparency logs (crt.sh)       | done (2026-12-16)               |
-| Orphan subdomain: a CNAME pointing to a Vercel, Heroku, S3, GitHub Pages or similar resource that no longer exists, which anyone can claim                 | DNS and known provider answers               | done (2026-12-16)               |
-| Exposed files: `/.env`, `/.git/config`, `.sql` dumps, public source maps, `/server-status`                                                                 | a few GET requests, verified domains only    | high                            |
-| Database and admin ports open to the internet (5432, 3306, 6379, 27017, 8123, 9000)                                                                        | TCP connect, verified domains only           | medium                          |
-| Email addresses of the domain in data breaches                                                                                                             | Have I Been Pwned, with the owner's paid key | medium                          |
-| Vulnerable dependencies                                                                                                                                    | OSV.dev, GitHub Dependabot connector         | medium                          |
-| Failed logins, auth spikes, rate limits hit                                                                                                                | product usage events                         | medium                          |
-| Security report per product or group, as PDF                                                                                                               | the findings                                 | low                             |
+Step 3 (built, 2026-12-16): the active checks, only on proved domains (exposed
+`.env`, `.git`, SQL dumps and server-status, public source maps, database
+ports, never on the server Octadash runs on); vulnerable dependencies from the
+lockfiles of the repositories a read-only GitHub token reaches, each given to
+its product by a person, through OSV.dev; failed logins from the event each
+product picks, with an hourly spike signal. Next: revoked certificates,
+GitLab and Bitbucket repositories.
+
+| Item                                                                                                                                                       | Source                                       | Priority                         |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------- | -------------------------------- |
+| Security headers (HSTS, CSP, X-Content-Type-Options, X-Frame-Options or frame-ancestors, Referrer-Policy) and cookies without Secure, HttpOnly or SameSite | one request a day per site and API           | done                             |
+| Full TLS: TLS 1.0 or 1.1 accepted, weak cipher or key, self-signed, incomplete chain, revoked                                                              | one TLS handshake per version                | done (2026-12-16; revoked next)  |
+| Domain email: SPF, DMARC                                                                                                                                   | DNS                                          | done                             |
+| Subdomain inventory from certificate transparency; a new subdomain is a signal                                                                             | certificate transparency logs (crt.sh)       | done (2026-12-16)                |
+| Orphan subdomain: a CNAME pointing to a Vercel, Heroku, S3, GitHub Pages or similar resource that no longer exists, which anyone can claim                 | DNS and known provider answers               | done (2026-12-16)                |
+| Exposed files: `/.env`, `/.git/config`, `.sql` dumps, public source maps, `/server-status`                                                                 | a few GET requests, verified domains only    | done (2026-12-16)                |
+| Database and admin ports open to the internet (5432, 3306, 6379, 27017, 8123, 9000)                                                                        | TCP connect, verified domains only           | done (2026-12-16)                |
+| Email addresses of the domain in data breaches                                                                                                             | Have I Been Pwned, with the owner's paid key | medium                           |
+| Vulnerable dependencies                                                                                                                                    | OSV.dev, GitHub Dependabot connector         | done (2026-12-16)                |
+| Failed logins, auth spikes, rate limits hit                                                                                                                | product usage events                         | done (2026-12-16; failed logins) |
+| Security report per product or group, as PDF                                                                                                               | the findings                                 | low                              |
 
 Out of scope: cloud account benchmarks (CIS for AWS, Azure, GCP), employee MFA
 in Google Workspace or Microsoft 365, security questionnaires, supplier risk, a
@@ -803,8 +811,8 @@ Nuclei (heavy, many false positives, legal risk).
 
 | Area                    | Items                                                                                                                                                                                                                                                                                                                                                                                                                                                      | Seen in                                    | Priority                           |
 | ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------ | ---------------------------------- |
-| Data quality            | last event received, ingest delay, invalid, duplicate and dropped events, missing properties, test data in production, instrumentation coverage                                                                                                                                                                                                                                                                                                            | PostHog, Segment                           | high                               |
-| SEO                     | Search Console impressions, clicks, CTR and position; sitemap, robots.txt, noindex, canonical; broken links; meta and Open Graph tags; structured data                                                                                                                                                                                                                                                                                                     | Search Console, Ahrefs, Semrush            | high                               |
+| Data quality            | last event received, ingest delay, invalid, duplicate and dropped events, missing properties, test data in production, instrumentation coverage                                                                                                                                                                                                                                                                                                            | PostHog, Segment                           | done (2026-12-16)                  |
+| SEO                     | sitemap, robots.txt, noindex, canonical; broken links; meta and Open Graph tags; structured data; visits from search (built 2026-12-16, [use/seo](../apps/docs/content/docs/use/seo.mdx)); Search Console impressions, clicks, CTR, position, top queries and pages (built 2026-12-16, [use/search-console](../apps/docs/content/docs/use/search-console.mdx))                                                                                             | Search Console, Ahrefs, Semrush            | high                               |
 | Webhooks                | received, processed, failed, duplicated, out of order, bad signature, expired credentials, sync history, replay                                                                                                                                                                                                                                                                                                                                            | Hookdeck, Svix                             | high                               |
 | Agents                  | MCP with ready questions ("what changed today?") and safe actions (mute an alert, open an incident)                                                                                                                                                                                                                                                                                                                                                        | Sentry, Umami, PostHog                     | high                               |
 | Email and messages      | sent, delivered, bounces, spam complaints, unsubscribes; DKIM on sent mail (SPF and DMARC live in Security); welcome and password-reset emails arriving; WhatsApp and SMS delivery                                                                                                                                                                                                                                                                         | Resend, Postmark, SES                      | high for DKIM, medium for the rest |
@@ -857,31 +865,31 @@ fields: what was seen, the evidence, a hypothesis, the confidence (with explicit
 criteria), the impact, the next step and the source. Correlation is not
 causation: the text says "may be", never "caused".
 
-| Signals together                                                                   | What it may mean                       | Modules               |
-| ---------------------------------------------------------------------------------- | -------------------------------------- | --------------------- |
-| Deploy + more errors (done 2026-12-16)                                             | the new version broke something        | infra + errors        |
-| Deploy + fewer sign-ups                                                            | sign-up is broken                      | infra + events        |
-| Normal traffic + zero sign-ups                                                     | form or collection is broken           | web + events          |
-| Uptime fine + synthetic test failing                                               | site is up, but the flow does not work | base                  |
-| Payment approved + account not activated (done 2026-12-16, paid and not seen)      | customer paid and got no access        | revenue + events      |
-| Payment approved + webhook missing                                                 | gateway integration stopped            | revenue + webhooks    |
-| Subscription canceled + access kept (decided out: a free plan keeps access)        | wrong permissions                      | revenue + events      |
-| Errors + abandoned checkout (done 2026-12-16, errors on buying pages + sales down) | a bug is costing sales                 | errors + ecommerce    |
-| Cancellations + recent errors                                                      | churn from a bad experience            | revenue + errors      |
-| Churn + failed charges                                                             | involuntary loss                       | revenue               |
-| Stable sign-ups + falling activation                                               | onboarding problem                     | events                |
-| AI usage up + revenue flat                                                         | usage nobody pays for                  | AI + revenue          |
-| Cost per user above that user's revenue (done 2026-12-16)                          | loss-making customer                   | AI + revenue          |
-| More tokens + new prompt version                                                   | the prompt got more expensive          | AI                    |
-| Paid traffic up + revenue flat                                                     | inefficient campaign                   | marketing + revenue   |
-| Organic traffic down + noindex                                                     | page dropped out of search             | web + SEO             |
-| Bounced emails + incomplete onboarding                                             | email is blocking activation           | email + events        |
-| Disk growing + logs spiking                                                        | the server will fill up                | infra + logs          |
-| Certificate expiring + high traffic                                                | a predictable outage                   | base + web            |
-| Deploy + new critical security finding                                             | the new version exposed something      | infra + security      |
-| Same vendor failing on several products                                            | shared incident                        | base ("All products") |
-| Several products without events at the same time                                   | shared collection or infra is down     | data quality          |
-| Product with no revenue + recurring cost                                           | product consuming without return       | revenue + infra cost  |
+| Signals together                                                                   | What it may mean                       | Modules                         |
+| ---------------------------------------------------------------------------------- | -------------------------------------- | ------------------------------- |
+| Deploy + more errors (done 2026-12-16)                                             | the new version broke something        | infra + errors                  |
+| Deploy + fewer sign-ups                                                            | sign-up is broken                      | infra + events                  |
+| Normal traffic + zero sign-ups                                                     | form or collection is broken           | web + events                    |
+| Uptime fine + synthetic test failing                                               | site is up, but the flow does not work | base                            |
+| Payment approved + account not activated (done 2026-12-16, paid and not seen)      | customer paid and got no access        | revenue + events                |
+| Payment approved + webhook missing                                                 | gateway integration stopped            | revenue + webhooks              |
+| Subscription canceled + access kept (decided out: a free plan keeps access)        | wrong permissions                      | revenue + events                |
+| Errors + abandoned checkout (done 2026-12-16, errors on buying pages + sales down) | a bug is costing sales                 | errors + ecommerce              |
+| Cancellations + recent errors                                                      | churn from a bad experience            | revenue + errors                |
+| Churn + failed charges                                                             | involuntary loss                       | revenue                         |
+| Stable sign-ups + falling activation                                               | onboarding problem                     | events                          |
+| AI usage up + revenue flat                                                         | usage nobody pays for                  | AI + revenue                    |
+| Cost per user above that user's revenue (done 2026-12-16)                          | loss-making customer                   | AI + revenue                    |
+| More tokens + new prompt version                                                   | the prompt got more expensive          | AI                              |
+| Paid traffic up + revenue flat                                                     | inefficient campaign                   | marketing + revenue             |
+| Organic traffic down + noindex                                                     | page dropped out of search             | web + SEO                       |
+| Bounced emails + incomplete onboarding                                             | email is blocking activation           | email + events                  |
+| Disk growing + logs spiking                                                        | the server will fill up                | infra + logs                    |
+| Certificate expiring + high traffic                                                | a predictable outage                   | base + web                      |
+| Deploy + new critical security finding                                             | the new version exposed something      | infra + security                |
+| Same vendor failing on several products                                            | shared incident                        | base ("All products")           |
+| Several products without events at the same time                                   | shared collection or infra is down     | data quality (done, 2026-12-16) |
+| Product with no revenue + recurring cost                                           | product consuming without return       | revenue + infra cost            |
 
 **Missing signals** deserve their own alerts: warn when something that should
 happen stopped (sign-ups, payments, webhooks, backups, emails, jobs). Small

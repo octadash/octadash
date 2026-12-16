@@ -350,6 +350,8 @@ function kindKey(kind: string) {
     'signups_dropped',
     'pageviews_dropped',
     'people_inactive',
+    'login_failures',
+    'products_quiet',
     'paid_not_seen',
     'checkout_errors',
     'customer_unprofitable',
@@ -357,6 +359,8 @@ function kindKey(kind: string) {
     'security_high',
     'security_medium',
     'security_low',
+    'seo_blocked',
+    'organic_dropped',
     'manual',
   ].includes(kind)
     ? kind

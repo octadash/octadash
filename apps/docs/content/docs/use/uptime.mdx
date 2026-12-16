@@ -184,6 +184,8 @@ whole organization or, under **Product settings**, for one product:
 | Page views dropped   | a signal: page views in 24 hours well under a usual day while the server keeps its pace, with a minimum | 30% under, 100 a day |
 | Sign-ups dropped     | a signal: sign-ups in the last 24 hours under what is expected, with a minimum | 30% under, 10 expected |
 | People going inactive | a signal: people who went the product's inactive days without any event, in the last 7 days, over the weekly average of the 4 weeks before, with a minimum ([activation and inactive people](/send-data/product-usage#activation-and-inactive-people)) | 50% over, 10 people |
+| Spike of failed logins | a signal: failed logins in the last hour, counted by the event the product picked, over its hourly normal of the week before ([failed logins](/use/security#failed-logins)) | 5× normal, 20 failures |
+| Products stopped together | a signal: several products that send events in most hours stopped at the same time, each for some minutes or three of its usual gaps ([data quality](/use/data-quality#products-stopped-together)) | 2 products, 30 minutes |
 | Log alert            | a saved Logs search with Alert on matched a line                                | ends after 15 minutes quiet |
 | Event alert          | an [event alert](/send-data/product-usage#event-alerts) crossed its limit (each alert says emergency or signal) | your alerts     |
 | Metric alert         | a [metric alert](/send-data/logs#metric-alerts) crossed its limit (each alert says emergency or signal) | your alerts     |
@@ -195,6 +197,8 @@ whole organization or, under **Product settings**, for one product:
 | Customers who cost more than they pay | a signal: paying customers whose costs in 30 days reached a share of what they pay a month, with a minimum ([Money](/use/money#signals-that-cross-areas)) | 100%, 5 in your currency |
 | New issue            | an error is seen for the first time (a notice, off by default)                 | off             |
 | Security, one per severity | the daily [security checks](/use/security#alerts) found a new problem of that severity, or one came back | critical: emergency; high and medium: signal; low: off |
+| Site hidden from search | a signal: the daily [SEO checks](/use/seo#alerts) found a site meant to be found shut to search engines (robots.txt failing or closed, `noindex`) | signal |
+| Visits from search fell | a signal: visits from search in the last 7 days fell some percent under the usual week, with a minimum ([SEO](/use/seo#visits-from-search)) | 40% under, 50 a week |
 
 Each emergency ends on its own when the cause goes away: the site answers, the
 job calls again, the errors fall back under. During a planned
