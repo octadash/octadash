@@ -218,6 +218,7 @@ whole organization or, under **Product settings**, for one product:
 | People going inactive | a signal: people who went the product's inactive days without any event, in the last 7 days, over the weekly average of the 4 weeks before, with a minimum ([activation and inactive people](/send-data/product-usage#activation-and-inactive-people)) | 50% over, 10 people |
 | NPS dropped | a signal: a product's NPS of the last 30 days under the 30 days before, with a minimum of answers in each ([surveys](/send-data/product-usage#surveys)) | 10 points, 20 answers |
 | Spike of failed logins | a signal: failed logins in the last hour, counted by the event the product picked, over its hourly normal of the week before ([failed logins](/use/security#failed-logins)) | 5× normal, 20 failures |
+| Export failing | a signal: a [continuous export](/use/continuous-export#when-a-delivery-fails) destination could not deliver, or sending its past data failed, for some minutes | 30 minutes |
 | Products stopped together | a signal: several products that send events in most hours stopped at the same time, each for some minutes or three of its usual gaps ([data quality](/use/data-quality#products-stopped-together)) | 2 products, 30 minutes |
 | Log alert            | a saved Logs search with Alert on matched a line                                | ends after 15 minutes quiet |
 | Event alert          | an [event alert](/send-data/product-usage#event-alerts) crossed its limit (each alert says emergency or signal) | your alerts     |

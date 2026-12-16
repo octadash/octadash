@@ -1,8 +1,10 @@
 'use server'
 
 import {
+  cancelExportBackfill,
   deleteExportDestination,
   getExportDestination,
+  requestExportBackfill,
   saveExportDestination,
   setExportDestinationEnabled,
 } from '@octadash/db'
@@ -12,7 +14,12 @@ import { getTranslations } from 'next-intl/server'
 import type { FormState } from '@/components/action-form'
 import { audit } from '@/server/audit-panel'
 import { services } from '@/server/context'
-import { readDraft, savedConfig, testDestination } from '@/server/export-destinations'
+import {
+  backfillStart,
+  readDraft,
+  savedConfig,
+  testDestination,
+} from '@/server/export-destinations'
 import { requireManager } from '@/server/session'
 
 const PAGE = '/settings/export'
@@ -144,4 +151,40 @@ export async function testExportDestinationAction(
       ? { ok: false, text: failed }
       : { ok: true, text: t(destination.type === 'webhook' ? 'testWebhookOk' : 'testS3Ok') },
   }
+}
+
+/**
+ * Sends a destination the past from a chosen day (a backfill), or with intent
+ * "stop" stops one that is going. Only rows written before the destination
+ * began go: the rest it already sent.
+ */
+export async function backfillExportDestinationAction(
+  _: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  const t = await getTranslations('exportDestinations')
+  const { org } = await requireManager()
+  const { db } = services()
+  const destination = await getExportDestination(db, org.id, String(formData.get('id') ?? ''))
+  if (!destination) return { error: t('errors.notFound') }
+  if (formData.get('intent') === 'stop') {
+    if (await cancelExportBackfill(db, org.id, destination.id))
+      await audit(
+        'update_export',
+        { id: destination.id, name: destination.name },
+        { backfill: 'stopped' },
+      )
+    revalidatePath(PAGE)
+    return { done: true }
+  }
+  const from = backfillStart(String(formData.get('from') ?? ''))
+  if (!from) return { error: t('backfill.badDate') }
+  await requestExportBackfill(db, org.id, destination.id, from)
+  await audit(
+    'update_export',
+    { id: destination.id, name: destination.name },
+    { backfillFrom: from.toISOString().slice(0, 10) },
+  )
+  revalidatePath(PAGE)
+  return { done: true }
 }

@@ -88,6 +88,7 @@ import * as m0086 from './0086_click_capture'
 import * as m0087 from './0087_surveys'
 import * as m0088 from './0088_expense_receipts'
 import * as m0089 from './0089_payment_cards'
+import * as m0090 from './0090_export_backfill'
 
 /**
  * Migrations are imported statically (not read from disk) so they survive
@@ -183,4 +184,5 @@ export const migrations: Record<string, Migration> = {
   '0087_surveys': m0087,
   '0088_expense_receipts': m0088,
   '0089_payment_cards': m0089,
+  '0090_export_backfill': m0090,
 }

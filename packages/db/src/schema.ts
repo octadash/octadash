@@ -1481,6 +1481,10 @@ export interface ExportDestinationTable {
   last_error: string | null
   failing_since: Date | null
   rows_sent: ColumnType<string, string | number | undefined, string | number>
+  /** Per kind, the `inserted_at` from which it is sent (migration 0090). */
+  kind_starts: Json
+  /** Sending the past from a date, while it lasts; null when none (migration 0090). */
+  backfill: Json | null
   created_by: string | null
   created_at: CreatedAt
   updated_at: ColumnType<Date, Date | undefined, Date>

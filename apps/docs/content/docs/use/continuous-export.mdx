@@ -26,9 +26,9 @@ destination** (owners and admins).
 **Send test** tries the form before you save it: a test POST to the webhook,
 or a small `octadash-test.txt` file in the bucket, which you can delete.
 
-A destination starts with the rows written after it is made; download the
-past with the data export. A kind added later starts from the moment it is
-added.
+A destination starts with the rows written after it is made; to send the
+past too, use [Send past data](#send-past-data). A kind added later starts
+from the moment it is added.
 
 ## What arrives
 
@@ -70,12 +70,36 @@ that can only write to it is enough. Fill the endpoint
 and its secret. The secret is kept encrypted and never comes back to the
 browser.
 
+## Send past data
+
+**Send past data** on a destination sends what Octadash already kept, from
+the start of a day you choose (UTC), for each kind it sends: only rows
+written before the destination began sending that kind, since the rest it
+already sent. Rows go oldest first by their own time (`timestamp`, or `at` for
+payments), a little at each run (every 5 minutes, whatever the destination's
+interval) until it catches up, so the worker never stops for it. The
+destination's own sending goes first at each run. Only what the product still
+keeps can go.
+
+- **S3 bucket**: the files go under `<folder>/backfill/<kind>/<day>/`, by the
+  day of their rows, so they never mix with the files of the regular export.
+- **Webhook**: each batch also carries `X-Octadash-Backfill: true`.
+
+The list shows how far it got (**Sending past data from...**, then **Past
+data from... sent**). **Stop sending past data** stops it; asking again with
+another day starts over from that day. A backfill waits while the
+destination's regular sending fails, since the same address would refuse
+both.
+
 ## When a delivery fails
 
 Each destination remembers, for each kind, the last row it delivered. A run
 that fails stops there and the next run sends the same rows again, so nothing
 is skipped; a row can arrive twice, never zero times. The list shows **Failing
-since** with the error until a run goes through. **Pause** stops sending; rows
+since** with the error until a run goes through, and the **Export failing**
+[alert rule](/use/uptime#emergencies-and-signals) (a signal by default) opens on the
+destination's first product after 30 minutes, closing at the next delivery or
+when the destination is paused or deleted. **Pause** stops sending; rows
 written meanwhile go out when it resumes, as long as Octadash still keeps them
 (each product chooses how long it keeps each kind).
 
@@ -88,8 +112,10 @@ already delivered.
 
 ## From an AI assistant or the API
 
-`list_exports` shows each destination with its state; `update_export` changes
-what it sends, how often, or pauses it; `test_export` sends a test;
+`list_exports` shows each destination with its state and its backfill;
+`update_export` changes what it sends, how often, or pauses it, and with
+`backfillFrom` (a day, `YYYY-MM-DD`) sends the past or with `stopBackfill`
+stops it; `test_export` sends a test;
 `delete_export` removes it. The same tools are in the [REST API](/use/api).
 Adding a destination, or changing its address or keys, is only in the panel:
 a token must never be able to send your data to a new place.

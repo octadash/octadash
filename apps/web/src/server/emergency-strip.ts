@@ -48,6 +48,7 @@ const KINDS: StripKind[] = [
   'churn_involuntary',
   'login_failures',
   'products_quiet',
+  'export_failing',
   'security_critical',
   'security_high',
   'security_medium',
@@ -116,6 +117,7 @@ export async function loadStrip(
         service: typeof data.service === 'string' ? data.service : '',
         search: typeof data.search === 'string' ? data.search : '',
         alert: typeof data.alert === 'string' ? data.alert : '',
+        error: typeof data.error === 'string' ? data.error : '',
         value: typeof data.value === 'number' ? data.value : 0,
         threshold: typeof data.threshold === 'number' ? data.threshold : 0,
         comparison: typeof data.comparison === 'string' ? data.comparison : 'at_least',
@@ -263,6 +265,7 @@ const BACK_KEYS: Record<string, string> = {
   churn_involuntary: 'churnBack',
   login_failures: 'loginsBack',
   products_quiet: 'quietBack',
+  export_failing: 'exportBack',
   seo_blocked: 'seoBack',
   organic_dropped: 'organicBack',
 }
