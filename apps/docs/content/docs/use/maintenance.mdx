@@ -18,6 +18,16 @@ zone, up to 31 days), an optional note for customers and what it covers:
 
 Signals and notices still open: they wake nobody.
 
+## Repeating windows
+
+**Repeats** makes a window come back **Every day** or **Every week** at the
+same time and length, in the organization's time zone (so it follows daylight
+saving), optionally **Until** a last day. It must be shorter than the gap
+between two of them. The list shows the next one; each that ends stays in the
+history as its own window, and the next is scheduled. **Skip this one** drops
+the next one and keeps the rest; **End now** ends the one on now and keeps the
+series. Editing changes every one still to come.
+
 ## During the window
 
 - Checks keep running, so Uptime still shows what happens.
@@ -35,7 +45,10 @@ their next run if the problem is still there.
 
 **End now** ends a window that is on (emergencies open again from now);
 **Call off** drops one that has not started. **Delete** takes a window off the
-list and the status pages; one that is on stops holding emergencies at once.
+list and the status pages (a repeating one, with every one still to come);
+one that is on stops holding emergencies at once. Scheduling a window e-mails
+the [status page subscribers](/use/status-pages#e-mail-subscribers) who follow
+a system it covers.
 Windows that ended stay listed for 30 days and on the status pages' history
 for 90.
 
@@ -44,4 +57,5 @@ for 90.
 The [MCP](/use/mcp) and the [API](/use/api) do the same with
 `list_maintenance`, `save_maintenance`, `end_maintenance` and
 `delete_maintenance` (**Monitors** scope). Times are written as
-`2026-12-20T02:00` in the organization's time zone, or in ISO with an offset.
+`2026-12-20T02:00` in the organization's time zone, or in ISO with an offset;
+`repeat` is `none`, `daily` or `weekly`, with an optional `repeatUntil` date.

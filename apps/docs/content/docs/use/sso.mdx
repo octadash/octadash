@@ -1,6 +1,6 @@
 ---
 title: Single sign-on (SSO)
-description: Let people at your company's email domains sign in with its identity provider (OpenID Connect), join the organization by themselves and lose access when they leave.
+description: Let people at your company's email domains sign in with its identity provider (OpenID Connect or SAML), join the organization by themselves and lose access when they leave.
 ---
 
 With single sign-on, your company's identity provider decides who gets into an
@@ -11,11 +11,15 @@ their account.
 
 Octadash speaks **OpenID Connect**, which Okta, Microsoft Entra ID (Azure AD),
 Google Workspace, Keycloak, Authentik, Auth0, JumpCloud, OneLogin and most
-other providers offer. Each organization has one identity provider.
+other providers offer, and **SAML 2.0**, for companies that ask for it or
+providers that only have it (Active Directory Federation Services, some
+government and university providers). Each organization has one identity
+provider. Choose the protocol in the form; OpenID Connect is the simpler one
+when both are offered.
 
 Owners and admins set it up in **Settings › Single sign-on**.
 
-## Set it up
+## Set it up with OpenID Connect
 
 1. In **Settings › Single sign-on**, press **Set up single sign-on** and copy
    the **Callback address**. It looks like
@@ -54,6 +58,38 @@ Where to find the issuer in common providers:
 | Keycloak             | `https://<host>/realms/<realm>`                            |
 | Authentik            | `https://<host>/application/o/<app slug>/`                 |
 
+## Set it up with SAML
+
+1. In **Settings › Single sign-on**, press **Set up single sign-on** and
+   choose **SAML 2.0** as the protocol. The form shows what to give the
+   provider:
+   - **ACS address**: `<OCTADASH_URL>/api/auth/sso/saml2/sp/acs/sso-<organization>`
+     (ACS URL, Reply URL or Single sign-on URL in the provider).
+   - **Octadash entity ID**: `<OCTADASH_URL>/api/auth/sso/saml2/sp/metadata?providerId=sso-<organization>`
+     (Entity ID, Identifier or Audience). It is also the address of Octadash's
+     metadata, for providers that read it.
+2. In the identity provider, create a **SAML** app with those two addresses.
+   Set the **NameID** to the person's email address (format
+   `emailAddress`), keep **assertions signed** (the default in Okta, Entra ID
+   and Google Workspace), and assign the people or groups who may use
+   Octadash. Leave signed requests off: Octadash checks the provider's signed
+   answers, not the other way round.
+3. Back in Octadash, give the provider's metadata: its **metadata address**
+   (Octadash reads it now and again each time you save) or the **metadata
+   file** the provider downloads. Then the **email domains** and the **role
+   for new people**, as above.
+4. **Prove each domain** with the DNS record, as above.
+
+The page then shows the provider's entity ID, its sign-in address and until
+when its signing certificate is valid. Thirty days before it ends, the page
+warns: when the provider has a new certificate, save again (with the address,
+just press **Save**; with a file, upload the new one), or nobody signs in after
+that date.
+
+Octadash accepts a SAML answer only for a sign-in it started (no logins pushed
+by the provider alone), with a valid signature from the provider's
+certificate, addressed to Octadash, within its validity times and used once.
+
 ## How people sign in
 
 - The sign-in page shows **Continue with SSO**. The person types their work
@@ -86,9 +122,11 @@ reason:
 
 ## Change or turn off
 
-**Change** opens the same form. Changing the issuer points the organization to
+**Change** opens the same form. Changing the issuer (or the SAML entity ID),
+or switching between OpenID Connect and SAML, points the organization to
 another provider (another set of people), so the links to the old one are
 forgotten and each person is matched again by email on their next sign-in.
+The domains stay proven.
 
 **Turn off single sign-on** removes the provider. People keep their accounts
 and their place in the organization, but can't sign in through it anymore.
@@ -111,13 +149,14 @@ Several origins are separated by commas. See
 ## Through an AI assistant or the API
 
 The [MCP server](/use/mcp) and the [API](/use/api) have `sso` (the state, the
-domains, the callback address and the DNS record) and `verify_sso_domains`
-(checks the record). Setting it up, changing it and turning it off take the
-client secret and let a provider create accounts, so they stay in the panel:
+protocol, the domains, what to give the provider, the SAML certificate's end
+and the DNS record) and `verify_sso_domains` (checks the record). Setting it
+up, changing it and turning it off take a client secret or a provider's
+certificate and let it create accounts, so they stay in the panel:
 `panel_page` with `sso` gives the link.
 
 ## Next
 
-SAML and automatic provisioning by SCIM (adding and removing people from the
-provider's directory before they sign in) are the next steps on the
+Automatic provisioning by SCIM (adding and removing people from the
+provider's directory before they sign in) is the next step on the
 [roadmap](https://octadash.com).

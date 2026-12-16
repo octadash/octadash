@@ -10,8 +10,10 @@ import {
   listOpenIncidents,
   listOrgSources,
   listProjects,
+  listSegments,
   listSignupEvents,
   retentionCohorts,
+  type Segment,
   signupsByProduct,
   type UsageClient,
   type UsageEventRow,
@@ -81,6 +83,10 @@ export interface UsageData {
   /** Where the period's actions came from (`client`), every client, most first. */
   clients: UsageClient[]
   signals: SignupSignal[]
+  /** The segments of the products in scope, for the segment filter. */
+  segments: Segment[]
+  /** The segment the page is filtered to, when it belongs to the scope. */
+  segment: Segment | null
   /** Products sending events with no sign-up in 30 days and no sign-up event chosen. */
   askSignup: { name: string; slug: string }[]
 }
@@ -104,12 +110,14 @@ export async function loadUsage(
   const period = trafficPeriod(state.period, now, timeZone)
   const projects = allProjects.filter((p) => projectIds === null || projectIds.includes(p.id))
   const ids = projects.map((p) => p.id)
-  const [keys, funnels, incidents, signupRule] = await Promise.all([
+  const [keys, funnels, incidents, signupRule, segments] = await Promise.all([
     listKeyEvents(db, orgId, ids),
     listFunnels(db, orgId, ids),
     listOpenIncidents(db, orgId),
     listSignupEvents(db, orgId, ids),
+    listSegments(db, orgId, ids),
   ])
+  const segment = segments.find((s) => s.id === state.segment) ?? null
   const { sources: inScope, source } = scopeSources(sources, projects, state.source)
   const scope = {
     orgId,
@@ -119,6 +127,7 @@ export async function loadUsage(
     to: period.to,
     timeZone,
     client: state.client,
+    segment: segment ? { ...segment.rule, projectId: segment.projectId } : null,
   }
   const previousScope = { ...scope, ...period.previous }
   // Whether anything ever arrived is asked of every source: one quiet source is not "nothing set up".
@@ -126,6 +135,7 @@ export async function loadUsage(
     ...scope,
     sourceIds: [],
     client: null,
+    segment: null,
     from: new Date(now.getTime() - 30 * 86_400_000),
     to: now,
   }
@@ -258,6 +268,8 @@ export async function loadUsage(
     sources: inScope,
     source,
     clients,
+    segments,
+    segment,
     signals: incidents
       .filter((i) => i.kind === 'signups_dropped' && byId.has(i.project_id))
       .map((i) => {

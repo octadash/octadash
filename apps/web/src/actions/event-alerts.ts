@@ -1,6 +1,6 @@
 'use server'
 
-import { checkEventAlert, deleteEventAlert, saveEventAlert } from '@octadash/db'
+import { checkEventAlert, deleteEventAlert, getSegment, saveEventAlert } from '@octadash/db'
 import { revalidatePath } from 'next/cache'
 import { getTranslations } from 'next-intl/server'
 import type { FormState } from '@/components/action-form'
@@ -45,6 +45,7 @@ export async function saveEventAlertAction(_: FormState, formData: FormData): Pr
       windowMinutes: formData.get('windowMinutes'),
       level: formData.get('level'),
       enabled: formData.get('enabled') === 'on',
+      segment: formData.get('segment'),
     },
     formData.get('scope') === 'all' ? null : found.project.id,
   )
@@ -52,6 +53,10 @@ export async function saveEventAlertAction(_: FormState, formData: FormData): Pr
   if (wrong) return { error: t(wrong) }
   const id = typeof formData.get('id') === 'string' ? String(formData.get('id')) : undefined
   const { db } = services()
+  if (input.segmentId) {
+    const segment = await getSegment(db, found.org.id, input.segmentId)
+    if (segment?.projectId !== input.projectId) return { error: t('notFound') }
+  }
   const saved = await saveEventAlert(db, found.org.id, input, found.user.id, id || undefined)
   if (!saved) return { error: t('notFound') }
   await audit(

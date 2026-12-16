@@ -6,8 +6,8 @@ import { loadSso, verifySso } from './sso'
 
 /**
  * Single sign-on through the MCP and the API: its state, the DNS record that
- * proves the domains, and checking it. Setting it up takes the client secret
- * and lets an identity provider create accounts, so that stays in the panel
+ * proves the domains, and checking it. Setting it up takes a client secret or
+ * a provider's signing certificate and lets an identity provider create accounts, so that stays in the panel
  * (panel_page sso), like members and invitations.
  */
 
@@ -32,20 +32,31 @@ export const SSO_TOOLS: Tool[] = [
     needs: [['settings', 'read']],
     title: 'Single sign-on',
     description:
-      "The organization's single sign-on (OpenID Connect): whether it is set up and on, the identity provider (issuer, client ID; never the secret), the email domains it speaks for, the role new people get, the callback address to give the provider, and the DNS TXT record that proves the domains. Nobody signs in through it until every domain has the record; verify_sso_domains checks it. Setting it up, changing it or turning it off is done by an owner or admin in the panel (panel_page sso).",
+      "The organization's single sign-on (OpenID Connect or SAML 2.0): whether it is set up and on, the protocol, the identity provider (OpenID: issuer and client ID, never the secret; SAML: the provider's entity ID, its sign-in address and when its signing certificate ends), the email domains it speaks for, the role new people get, what to give the provider (OpenID: the callback address; SAML: the ACS address, Octadash's entity ID and metadata address), and the DNS TXT record that proves the domains. Nobody signs in through it until every domain has the record; verify_sso_domains checks it. Setting it up, changing it or turning it off is done by an owner or admin in the panel (panel_page sso).",
     input: z.object({}),
     async run(_, { orgId, userId }) {
       const org = await orgFor(orgId, userId)
-      const { provider, callbackUrl } = await loadSso(org)
-      if (!provider) return { set_up: false, callback_url: callbackUrl, page: page() }
+      const { provider, callbackUrl, saml } = await loadSso(org)
+      const give = {
+        callback_url: callbackUrl,
+        saml: { acs_url: saml.acsUrl, entity_id: saml.entityId, metadata_url: saml.metadataUrl },
+      }
+      if (!provider) return { set_up: false, ...give, page: page() }
       return {
         set_up: true,
         on: provider.verified,
+        protocol: provider.protocol,
         issuer: provider.issuer,
-        client_id: provider.clientId,
+        ...(provider.saml
+          ? {
+              sso_url: provider.saml.ssoUrl,
+              metadata_url: provider.saml.metadataUrl,
+              certificate_expires: provider.saml.certificateExpires,
+            }
+          : { client_id: provider.clientId }),
         domains: provider.domains,
         default_role: provider.defaultRole,
-        callback_url: callbackUrl,
+        ...(provider.protocol === 'saml' ? { saml: give.saml } : { callback_url: callbackUrl }),
         dns_record: provider.verified
           ? null
           : { type: 'TXT', names: provider.record.names, value: provider.record.value },

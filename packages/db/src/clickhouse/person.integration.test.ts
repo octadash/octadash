@@ -12,6 +12,7 @@ const other = '00000000-0000-4000-8000-0000000009a3'
 const at = new Date(Date.now() - 3_600_000).toISOString().replace('T', ' ').replace('Z', '')
 const TABLES = [
   'events',
+  'person_updates',
   'errors',
   'received',
   'logs',
@@ -56,6 +57,18 @@ describe.skipIf(!chUrl)('erasePerson (needs CLICKHOUSE_URL)', () => {
       // The same id in another product is another person there.
       { ...scope(other), event: '$pageview', distinct_id: personId(other, 'user-42') },
     ])
+    await insert('person_updates', [
+      {
+        org_id: org,
+        project_id: project,
+        person: ana,
+        app_id: 'user-42',
+        at,
+        first_at: at,
+        set: { plan: '"pro"' },
+      },
+      { org_id: org, project_id: project, person: bia, app_id: 'user-7', at, first_at: at },
+    ])
     await insert('errors', [
       { ...scope(project), person: 'user-42' },
       { ...scope(project), person: `h:${personId(project, 'ana@example.com')}` },
@@ -87,6 +100,7 @@ describe.skipIf(!chUrl)('erasePerson (needs CLICKHOUSE_URL)', () => {
     const rows = await erasePerson(client, org, project, ' user-42 ', { wait: true })
     expect(rows).toEqual({
       events: 2,
+      person_updates: 1,
       errors: 1,
       received: 1,
       logs: 1,
@@ -97,6 +111,7 @@ describe.skipIf(!chUrl)('erasePerson (needs CLICKHOUSE_URL)', () => {
     })
     expect(await count('events', `project_id = '${project}'`)).toBe(1)
     expect(await count('events', `project_id = '${other}'`)).toBe(1)
+    expect(await count('person_updates', '1')).toBe(1)
     expect(await count('errors', "person = 'user-7'")).toBe(1)
     expect(await count('received', '1')).toBe(1)
     expect(await count('logs', "body = 'user-42 paid'")).toBe(1)

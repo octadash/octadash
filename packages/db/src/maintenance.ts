@@ -1,5 +1,6 @@
 import { uuidv7 } from '@octadash/core'
 import type { Db } from './client'
+import type { MaintenanceRepeat } from './schema'
 
 /**
  * Maintenance windows: a planned time when emergencies do not open for what
@@ -23,6 +24,91 @@ export interface MaintenanceInput {
   startsAt: Date
   endsAt: Date
   targets: MaintenanceTarget[]
+  /** Every day or week at the same wall-clock time in `timeZone`; null: once. */
+  repeat?: MaintenanceRepeat | null
+  /** No occurrence starts after this. */
+  repeatUntil?: Date | null
+  /** The organization's time zone, which keeps 02:00 at 02:00 across clock changes. */
+  timeZone?: string
+}
+
+export const MAINTENANCE_REPEATS: MaintenanceRepeat[] = ['daily', 'weekly']
+const REPEAT_DAYS: Record<MaintenanceRepeat, number> = { daily: 1, weekly: 7 }
+const DAY_MS = 86_400_000
+
+/** The wall clock of an instant in a time zone, as milliseconds read as UTC. */
+function wallClock(at: number, timeZone: string) {
+  const parts = new Intl.DateTimeFormat('en-US', {
+    timeZone,
+    hourCycle: 'h23',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+  }).formatToParts(new Date(at))
+  const get = (type: string) => Number(parts.find((p) => p.type === type)?.value ?? 0)
+  return Date.UTC(
+    get('year'),
+    get('month') - 1,
+    get('day'),
+    get('hour'),
+    get('minute'),
+    get('second'),
+  )
+}
+
+const LOCAL = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/
+
+/**
+ * `2026-12-20T02:00` in a time zone, as an instant; null when it is not a
+ * date and time. A time skipped by a clock change moves forward.
+ */
+export function localToInstant(value: string, timeZone: string): Date | null {
+  if (!LOCAL.test(value)) return null
+  const wanted = Date.parse(`${value}:00Z`)
+  if (Number.isNaN(wanted)) return null
+  let at = wanted - (wallClock(wanted, timeZone) - wanted)
+  // Once more, for an offset that changes between the guess and the answer.
+  at = wanted - (wallClock(at, timeZone) - at)
+  return new Date(at)
+}
+
+/** An instant as `2026-12-20T02:00` in a time zone. */
+export function instantToLocal(date: Date, timeZone: string): string {
+  return new Date(wallClock(date.getTime(), timeZone)).toISOString().slice(0, 16)
+}
+
+/**
+ * The first occurrence of a repeating window that has not ended at `after`:
+ * the same wall-clock time every day or week in its time zone, as long as
+ * the window. Null when the series stops before it.
+ */
+export function nextOccurrence(
+  window: {
+    startsAt: Date
+    endsAt: Date
+    repeat: MaintenanceRepeat
+    repeatUntil: Date | null
+    timeZone: string
+  },
+  after: Date,
+): { startsAt: Date; endsAt: Date } | null {
+  const length = window.endsAt.getTime() - window.startsAt.getTime()
+  const step = REPEAT_DAYS[window.repeat] * DAY_MS
+  const base = Date.parse(`${instantToLocal(window.startsAt, window.timeZone)}:00Z`)
+  let k = Math.max(1, Math.floor((after.getTime() - window.endsAt.getTime()) / step))
+  for (let i = 0; i < 1000; i++, k++) {
+    const local = new Date(base + k * step).toISOString().slice(0, 16)
+    const startsAt = localToInstant(local, window.timeZone)
+    if (!startsAt) return null
+    const endsAt = new Date(startsAt.getTime() + length)
+    if (endsAt <= after) continue
+    if (window.repeatUntil && startsAt > window.repeatUntil) return null
+    return { startsAt, endsAt }
+  }
+  return null
 }
 
 export const MAINTENANCE_TITLE_MAX = 200
@@ -40,6 +126,12 @@ export function checkMaintenance(input: MaintenanceInput): string | null {
   if (input.endsAt.getTime() - input.startsAt.getTime() > MAINTENANCE_MAX_DAYS * 86_400_000)
     return 'length'
   if (input.targets.length === 0) return 'targets'
+  if (input.repeat) {
+    if (!MAINTENANCE_REPEATS.includes(input.repeat)) return 'repeat'
+    if (input.endsAt.getTime() - input.startsAt.getTime() >= REPEAT_DAYS[input.repeat] * DAY_MS)
+      return 'repeatLength'
+    if (input.repeatUntil && input.repeatUntil < input.startsAt) return 'repeatUntil'
+  }
   return null
 }
 
@@ -100,6 +192,9 @@ export async function saveMaintenance(
       updated_at: now,
       // Ending later again: the worker looks at its end again.
       ended_checked_at: null,
+      repeat: input.repeat ?? null,
+      repeat_until: input.repeat ? (input.repeatUntil ?? null) : null,
+      time_zone: input.repeat ? (input.timeZone ?? 'UTC') : null,
     }
     let windowId: string
     if (id) {
@@ -119,6 +214,13 @@ export async function saveMaintenance(
         .insertInto('maintenance_window')
         .values({ id: windowId, org_id: orgId, created_by: userId, ...values })
         .execute()
+      // Subscribers of the status pages hear about a window planned ahead (or on now).
+      if (input.endsAt > now) {
+        await trx
+          .insertInto('status_notification')
+          .values({ id: uuidv7(now.getTime()), org_id: orgId, maintenance_window_id: windowId })
+          .execute()
+      }
     }
     await trx
       .insertInto('maintenance_target')
@@ -146,20 +248,72 @@ export async function deleteMaintenance(db: Db, orgId: string, id: string) {
 
 /**
  * Ends a window now: one that started ends at `now`, one that has not started
- * is removed (it never happened), one that already ended is left alone.
+ * is removed (it never happened), one that already ended is left alone. A
+ * repeating window ends or skips only this occurrence: the worker moves it to
+ * the next, and one not started moves at once (`skipped`).
  */
 export async function endMaintenance(db: Db, orgId: string, id: string, now = new Date()) {
   const row = await db
     .selectFrom('maintenance_window')
-    .select(['starts_at', 'ends_at'])
+    .select(['starts_at', 'ends_at', 'repeat', 'repeat_until', 'time_zone'])
     .where('org_id', '=', orgId)
     .where('id', '=', id)
     .executeTakeFirst()
   if (!row) return null
   if (row.ends_at <= now) return 'ended' as const
   if (row.starts_at >= now) {
+    if (row.repeat) {
+      const next = nextOccurrence(
+        {
+          startsAt: row.starts_at,
+          endsAt: row.ends_at,
+          repeat: row.repeat,
+          repeatUntil: row.repeat_until,
+          timeZone: row.time_zone ?? 'UTC',
+        },
+        row.ends_at,
+      )
+      if (next) {
+        await db
+          .updateTable('maintenance_window')
+          .set({ starts_at: next.startsAt, ends_at: next.endsAt, updated_at: now })
+          .where('id', '=', id)
+          .execute()
+        return 'skipped' as const
+      }
+    }
     await deleteMaintenance(db, orgId, id)
     return 'removed' as const
+  }
+  if (row.repeat) {
+    // This occurrence ends now and is kept (the worker checks its end); the
+    // series moves on with its own length.
+    const next = nextOccurrence(
+      {
+        startsAt: row.starts_at,
+        endsAt: row.ends_at,
+        repeat: row.repeat,
+        repeatUntil: row.repeat_until,
+        timeZone: row.time_zone ?? 'UTC',
+      },
+      row.ends_at,
+    )
+    if (next) {
+      await db.transaction().execute(async (trx) => {
+        const w = await trx
+          .selectFrom('maintenance_window')
+          .selectAll()
+          .where('id', '=', id)
+          .executeTakeFirstOrThrow()
+        await copyOccurrence(trx, w, now, null)
+        await trx
+          .updateTable('maintenance_window')
+          .set({ starts_at: next.startsAt, ends_at: next.endsAt, updated_at: now })
+          .where('id', '=', id)
+          .execute()
+      })
+      return 'ended' as const
+    }
   }
   await db
     .updateTable('maintenance_window')
@@ -176,6 +330,10 @@ export interface MaintenanceWindow {
   startsAt: Date
   endsAt: Date
   createdBy: string | null
+  repeat: MaintenanceRepeat | null
+  repeatUntil: Date | null
+  /** A past occurrence of a repeating window: its id. */
+  seriesId: string | null
   targets: {
     projectId: string
     projectName: string
@@ -207,6 +365,9 @@ export async function listMaintenance(
       'w.starts_at',
       'w.ends_at',
       'w.created_by',
+      'w.repeat',
+      'w.repeat_until',
+      'w.series_id',
       't.project_id',
       'p.name as project_name',
       't.monitor_id',
@@ -227,6 +388,9 @@ export async function listMaintenance(
       startsAt: r.starts_at,
       endsAt: r.ends_at,
       createdBy: r.created_by,
+      repeat: r.repeat,
+      repeatUntil: r.repeat_until,
+      seriesId: r.series_id,
       targets: [],
     }
     w.targets.push({
@@ -296,10 +460,10 @@ export async function takeEndedMaintenance(db: Db, now: Date) {
       .set({ ended_checked_at: now })
       .where('ended_checked_at', 'is', null)
       .where('ends_at', '<=', now)
-      .returning('id')
+      .returning(['id', 'repeat'])
       .execute()
     if (ended.length === 0) return []
-    return trx
+    const down = await trx
       .selectFrom('maintenance_target as t')
       .innerJoin('monitor as m', (join) =>
         join
@@ -318,5 +482,85 @@ export async function takeEndedMaintenance(db: Db, now: Date) {
       .where('m.status', '=', 'down')
       .where('m.paused', '=', false)
       .execute()
+    for (const w of ended) if (w.repeat) await advanceRepeating(trx, w.id, now)
+    return down
   })
+}
+
+/**
+ * A repeating window whose occurrence ended: the occurrence stays as a plain
+ * window (the list, the status pages' history and their uptime keep it) and
+ * the row moves to the next occurrence, or stays ended when the series is over.
+ */
+async function advanceRepeating(db: Db, id: string, now: Date) {
+  const w = await db
+    .selectFrom('maintenance_window')
+    .selectAll()
+    .where('id', '=', id)
+    .executeTakeFirst()
+  if (!w?.repeat) return
+  const next = nextOccurrence(
+    {
+      startsAt: w.starts_at,
+      endsAt: w.ends_at,
+      repeat: w.repeat,
+      repeatUntil: w.repeat_until,
+      timeZone: w.time_zone ?? 'UTC',
+    },
+    now,
+  )
+  if (!next) return
+  await copyOccurrence(db, w, w.ends_at, now)
+  await db
+    .updateTable('maintenance_window')
+    .set({
+      starts_at: next.startsAt,
+      ends_at: next.endsAt,
+      ended_checked_at: null,
+      updated_at: now,
+    })
+    .where('id', '=', id)
+    .execute()
+}
+
+/** Keeps one occurrence of a repeating window as a plain window of the series. */
+async function copyOccurrence(
+  db: Db,
+  w: {
+    id: string
+    org_id: string
+    title: string
+    body: string | null
+    starts_at: Date
+    created_by: string | null
+  },
+  endsAt: Date,
+  endedCheckedAt: Date | null,
+) {
+  const copyId = uuidv7(w.starts_at.getTime())
+  await db
+    .insertInto('maintenance_window')
+    .values({
+      id: copyId,
+      org_id: w.org_id,
+      title: w.title,
+      body: w.body,
+      starts_at: w.starts_at,
+      ends_at: endsAt,
+      created_by: w.created_by,
+      ended_checked_at: endedCheckedAt,
+      series_id: w.id,
+    })
+    .execute()
+  const targets = await db
+    .selectFrom('maintenance_target')
+    .select(['project_id', 'monitor_id'])
+    .where('window_id', '=', w.id)
+    .execute()
+  if (targets.length > 0) {
+    await db
+      .insertInto('maintenance_target')
+      .values(targets.map((t) => ({ window_id: copyId, ...t })))
+      .execute()
+  }
 }
