@@ -1692,7 +1692,8 @@
       "thisServer": "este servidor",
       "downFrom": "{count, plural, =1 {Fora do ar só de {places}} other {Fora do ar de {places}}} ({count} de {checked} locais)"
     },
-    "slaLink": "Relatório mensal"
+    "slaLink": "Relatório mensal",
+    "deploysLink": "Deploys"
   },
   "emergency": {
     "trail": "Caminho",
@@ -2459,6 +2460,42 @@
     "imported": {
       "counted": "Inclui o histórico importado do Plausible (de {from} a {to}).",
       "filtered": "O histórico importado do Plausible (de {from} a {to}) fica de fora enquanto houver filtro que não seja de produto, porque a exportação não tem visitas para filtrar."
+    },
+    "vitals": {
+      "title": "Velocidade",
+      "infoLabel": "Sobre a velocidade",
+      "info": "As Core Web Vitals do Google, medidas no navegador de quem visita pelo script do Octadash (e pelo posthog-js, se você usa). Cada número é o percentil 75 das visualizações: três em cada quatro foram pelo menos tão rápidas, que é como o Google avalia uma página. LCP, FCP e TTFB contam uma vez por carregamento; INP e CLS em cada página, inclusive as abertas sem recarregar. Os filtros acima valem aqui também.",
+      "intro": "{count, plural, one {# visualização medida} other {# visualizações medidas}} no período, pelo percentil 75.",
+      "empty": "Nenhuma página mandou a velocidade neste período ainda. O script do Octadash mede sozinho conforme as pessoas visitam, não há nada para configurar. Navegadores sem essas medidas (Safari antigo) não mandam nada.",
+      "names": {
+        "LCP": "Carregamento",
+        "INP": "Resposta",
+        "CLS": "Estabilidade",
+        "FCP": "Primeira pintura",
+        "TTFB": "Resposta do servidor"
+      },
+      "about": {
+        "LCP": "Largest Contentful Paint: quando apareceu a maior imagem ou bloco de texto.",
+        "INP": "Interaction to Next Paint: quanto a página demorou para responder a um clique, toque ou tecla, a mais lenta da visita.",
+        "CLS": "Cumulative Layout Shift: quanto a página se mexeu diante de quem lia enquanto carregava.",
+        "FCP": "First Contentful Paint: quando apareceu o primeiro texto ou imagem.",
+        "TTFB": "Time to First Byte: quanto o servidor demorou para começar a responder."
+      },
+      "vitalInfoLabel": "Sobre {name}",
+      "limits": "Bom até {good}, ruim acima de {poor}.",
+      "rating": {
+        "good": "Bom",
+        "improve": "Precisa melhorar",
+        "poor": "Ruim"
+      },
+      "notMeasured": "Sem medida",
+      "shares": "{good} bom, {poor} ruim, de {count, plural, one {# visualização} other {# visualizações}}",
+      "seconds": "{value} s",
+      "ms": "{value} ms",
+      "pagesCaption": "Velocidade das páginas com mais visualizações medidas",
+      "page": "Página",
+      "views": "Visualizações",
+      "filterPage": "Filtrar o Tráfego por {page}"
     }
   },
   "trafficSetup": {
@@ -9180,5 +9217,47 @@
     "unknownIssue": "Erro",
     "noRevenue": "Nenhum pagamento com este id. Mande o id do cliente no gateway.",
     "noCost": "Nenhum custo informado para este cliente."
+  },
+  "deployHealth": {
+    "title": "Deploys",
+    "intro": "Como cada produto publica: deploys em produção do GitHub, Vercel, Coolify, sentry-cli e do seu CI, quantos falharam, quanto tempo até um deploy funcionar de novo, rollbacks e deploys seguidos de emergência.",
+    "period": "Período",
+    "days": "{count} dias",
+    "back": "Voltar para Disponibilidade",
+    "unrecovered": "{count, plural, one {# ainda sem correção} other {# ainda sem correção}}",
+    "recoveryInfoLabel": "Sobre o tempo até corrigir",
+    "recoveryInfo": "De um deploy que falhou até o próximo deploy do mesmo repositório ou app que terminou. É o valor do meio no período, para uma correção demorada não esconder o tempo normal.",
+    "rollbackInfoLabel": "Sobre rollbacks",
+    "rollbackInfo": "Um deploy que o Coolify marcou como rollback, ou um que colocou no ar de novo um commit ou versão de um deploy anterior (o mesmo duas vezes seguidas é um novo deploy, não rollback).",
+    "emergencyInfoLabel": "Sobre emergência depois do deploy",
+    "emergencyInfo": "Deploys terminados seguidos de uma emergência do mesmo produto em até 2 horas. Quando dois deploys vêm antes dela, conta o mais recente. O deploy pode ter causado; isso não prova que causou.",
+    "columns": {
+      "name": "Produto",
+      "deploys": "Deploys",
+      "perWeek": "Por semana",
+      "failed": "Falharam",
+      "recovery": "Até corrigir",
+      "rollbacks": "Rollbacks",
+      "emergency": "Emergência",
+      "last": "Último"
+    },
+    "duration": {
+      "minutes": "{count} min",
+      "hours": "{hours} h {minutes} min",
+      "days": "{count, plural, one {# dia} other {# dias}}",
+      "wholeHours": "{count} h"
+    },
+    "emergencies": {
+      "title": "Deploys seguidos de emergência",
+      "body": "A emergência pode ter vindo do deploy. Abra para ver as mudanças, os erros antes e depois e o que mais aconteceu.",
+      "item": "{product}: {name} entrou no ar em {at}, emergência {after} depois",
+      "open": "Abrir emergência"
+    },
+    "empty": {
+      "title": "Nenhum deploy em produção neste período",
+      "body": "Conecte o GitHub ou a Vercel, leia o Coolify ou registre deploys pelo seu CI, e cada deploy em produção aparece aqui com falhas e rollbacks. Previews e staging ficam de fora.",
+      "action": "Conectar deploys"
+    },
+    "footnote": "Só deploys em produção: previews, staging, dev e test ficam de fora, e também deploys ainda rodando. Horários em {zone}."
   }
 }

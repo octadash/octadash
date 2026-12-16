@@ -3,11 +3,12 @@ title: Traffic
 description: Visitors, pages, where they come from and their country, from one small script.
 ---
 
-No cookies and, by default, no consent banner needed. The script is under
-2.5 KB, follows client-side navigation in single-page apps and skips visits
-from `localhost`. The same script also reports the page's uncaught errors
-(Errors) and sends `track` events (Product usage), so you install it once per
-source.
+No cookies and, by default, no consent banner needed. The script is about
+5 KB gzipped, follows client-side navigation in single-page apps and skips
+visits from `localhost`. The same script also reports the page's uncaught
+errors (Errors), sends `track` events (Product usage), measures each page's
+speed ([below](#speed)) and sends `console.error` and `console.warn` to
+[Logs](/send-data/logs#browser-console), so you install it once per source.
 
 ## Add the script
 
@@ -48,6 +49,9 @@ signal: people came and were not counted.
   included where the law asks for it. Set it per source in the panel.
 - `data-local`: counts visits from `localhost`, for testing.
 - `data-consent`: waits for your consent banner (below).
+- `data-vitals="off"`: does not measure the page's speed.
+- `data-console="off"`: does not send `console.error` and `console.warn` to
+  Logs.
 
 ## Consent
 
@@ -81,8 +85,11 @@ agreement.
 
 ## The numbers
 
-A visit is one visitor's day: the script keeps no session, so two tabs on the
-same day are one visit.
+A visit is one visitor's day, so two tabs on the same day are one visit. Each
+tab also has a session id, made when the page loads and kept only in memory
+(no cookie, nothing stored): it lasts while the tab stays on the site,
+client-side navigation included, and ties that tab's page views, events,
+errors and console lines together. A full page load starts another.
 
 | Number | What it counts |
 | ------ | -------------- |
@@ -114,6 +121,34 @@ visitors came from, and the entry pages where they started. Owners, admins
 and members add, change and delete goals (**New goal**, the pencil); viewers
 see them. A product keeps up to 20. Through MCP: `goals`, `save_goal`,
 `delete_goal`, and `goal` on `traffic`.
+## Speed [#speed]
+
+The **Speed** card shows Google's Core Web Vitals as your visitors' browsers
+measured them, at the 75th percentile of page views (three in four views were
+at least this fast, which is how Google judges a page), with the share of
+views that were good, needed improvement or were poor:
+
+| Vital | What it measures | Good up to | Poor above |
+| ----- | ---------------- | ---------: | ---------: |
+| LCP, Loading | When the largest image or block of text appeared | 2.5 s | 4 s |
+| INP, Responsiveness | How long the page took to answer a click, tap or key (the slowest of the visit) | 200 ms | 500 ms |
+| CLS, Visual stability | How much the page moved under the visitor's eyes | 0.1 | 0.25 |
+| FCP, First paint | When the first text or image appeared | 1.8 s | 3 s |
+| TTFB, Server response | How long the server took to start answering | 800 ms | 1.8 s |
+
+Below, the pages with the most measured views and their LCP, INP and CLS; a
+page filters the whole Traffic page. Filters apply to the card too: click
+**Mobile** in Devices to see the speed on phones.
+
+- The script measures them as Google's `web-vitals` library does and sends one
+  `$web_vitals` event per page view when the tab hides or the next page opens
+  (again only if a value changed). LCP, FCP and TTFB belong to the page that
+  loaded; INP and CLS to each page, client-side ones included.
+- Browsers without these measures (Safari before 26, Firefox for INP) send
+  what they have. There is nothing to set up.
+- posthog-js sends `$web_vitals` with the same names, so its measures count
+  too.
+- Through MCP: `web_vitals`.
 
 ## Import history
 

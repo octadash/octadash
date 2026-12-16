@@ -1172,3 +1172,140 @@ export async function goalConversions(
   })
   return counts
 }
+
+/**
+ * Core Web Vitals, from `$web_vitals` events: the Octadash script's (one per
+ * page view, sent again when a value changed) and PostHog's, with the same
+ * property names (`$web_vitals_LCP_value` and so on).
+ */
+export const WEB_VITALS = ['LCP', 'INP', 'CLS', 'FCP', 'TTFB'] as const
+export type WebVital = (typeof WEB_VITALS)[number]
+
+/** Google's limits: good up to the first value, poor above the second. Milliseconds, CLS has no unit. */
+export const WEB_VITAL_LIMITS: Record<WebVital, readonly [number, number]> = {
+  LCP: [2500, 4000],
+  INP: [200, 500],
+  CLS: [0.1, 0.25],
+  FCP: [1800, 3000],
+  TTFB: [800, 1800],
+}
+
+export type WebVitalRating = 'good' | 'improve' | 'poor'
+
+/** Good, needs improvement or poor, by Google's limits. */
+export function rateWebVital(vital: WebVital, value: number): WebVitalRating {
+  const [good, poor] = WEB_VITAL_LIMITS[vital]
+  return value <= good ? 'good' : value > poor ? 'poor' : 'improve'
+}
+
+export interface WebVitalSummary {
+  /** The 75th percentile of page views, as Google judges a page; null without samples. */
+  p75: number | null
+  /** Page views that measured it. */
+  samples: number
+  good: number
+  improve: number
+  poor: number
+}
+
+export interface WebVitalsPage {
+  path: string
+  product: string
+  /** Page views that sent vitals. */
+  views: number
+  p75: Record<WebVital, number | null>
+}
+
+export interface WebVitals {
+  /** Page views that sent vitals. */
+  views: number
+  vitals: Record<WebVital, WebVitalSummary>
+  /** The pages with the most measured views, most first. */
+  pages: WebVitalsPage[]
+}
+
+const vitalValue = (vital: WebVital) =>
+  `if(JSONHas(properties, '$web_vitals_${vital}_value'), JSONExtractFloat(properties, '$web_vitals_${vital}_value'), NULL)`
+
+/**
+ * The vitals of the scope (with its filters, like every number of the page)
+ * and of its busiest pages. A page view counts once: the largest value it
+ * sent of each vital (INP and CLS only grow while the page is open).
+ */
+export async function webVitals(
+  client: ClickHouseClient,
+  scope: TrafficScope,
+  pages = 10,
+): Promise<WebVitals> {
+  const empty = (): WebVitalSummary => ({ p75: null, samples: 0, good: 0, improve: 0, poor: 0 })
+  const none: WebVitals = {
+    views: 0,
+    vitals: Object.fromEntries(WEB_VITALS.map((v) => [v, empty()])) as Record<
+      WebVital,
+      WebVitalSummary
+    >,
+    pages: [],
+  }
+  if (scope.projectIds?.length === 0) return none
+  const result = await client.query({
+    query: `
+      WITH views AS (
+        SELECT project_id, path, ${VIEW_KEY} AS view,
+          ${WEB_VITALS.map((v) => `max(${vitalValue(v)}) AS ${v}`).join(',\n          ')}
+        FROM events
+        WHERE ${where(scope)} AND event = '$web_vitals' AND is_bot = 0
+        GROUP BY project_id, path, view
+      )
+      SELECT * FROM (
+        SELECT grouping(project_id, path) != 0 AS whole,
+          if(whole, '', path) AS page,
+          if(whole, '', toString(project_id)) AS product,
+          count() AS views,
+          ${WEB_VITALS.map((v) => {
+            const [good, poor] = WEB_VITAL_LIMITS[v]
+            return `quantile(0.75)(${v}) AS ${v}_p75, count(${v}) AS ${v}_n,
+          countIf(${v} <= ${good}) AS ${v}_good, countIf(${v} > ${poor}) AS ${v}_poor`
+          }).join(',\n          ')}
+        FROM views
+        GROUP BY GROUPING SETS ((), (project_id, path))
+      )
+      ORDER BY whole DESC, views DESC, page
+      LIMIT {limit:UInt32}`,
+    query_params: { ...params(scope), limit: pages + 1 },
+    format: 'JSONEachRow',
+  })
+  const rows = await result.json<Record<string, string | number | null>>()
+  const num = (v: unknown) => (v === null || v === undefined ? null : Number(v))
+  const out: WebVitals = { ...none, pages: [] }
+  for (const row of rows) {
+    const views = Number(row.views)
+    if (views === 0) continue
+    const p75 = Object.fromEntries(WEB_VITALS.map((v) => [v, num(row[`${v}_p75`])])) as Record<
+      WebVital,
+      number | null
+    >
+    if (Number(row.whole)) {
+      out.views = views
+      out.vitals = Object.fromEntries(
+        WEB_VITALS.map((v) => {
+          const samples = Number(row[`${v}_n`])
+          const good = Number(row[`${v}_good`])
+          const poor = Number(row[`${v}_poor`])
+          return [
+            v,
+            {
+              p75: samples > 0 ? p75[v] : null,
+              samples,
+              good,
+              poor,
+              improve: samples - good - poor,
+            },
+          ]
+        }),
+      ) as Record<WebVital, WebVitalSummary>
+    } else {
+      out.pages.push({ path: String(row.page), product: String(row.product), views, p75 })
+    }
+  }
+  return out
+}

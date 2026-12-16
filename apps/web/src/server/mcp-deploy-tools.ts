@@ -1,5 +1,11 @@
 import { randomUUID } from 'node:crypto'
-import { listConnections, listDeploys, listOrgDeployTargets, saveDeploy } from '@octadash/db'
+import {
+  type DeployHealthStats,
+  listConnections,
+  listDeploys,
+  listOrgDeployTargets,
+  saveDeploy,
+} from '@octadash/db'
 import { deployPlatform } from '@octadash/integrations'
 import { z } from 'zod'
 import { services } from './context'
@@ -10,6 +16,7 @@ import {
   deployHookUrl,
   deployOut,
   deploySecret,
+  loadDeployHealth,
   removeDeploys,
   setTargetsProduct,
 } from './deploys'
@@ -109,6 +116,65 @@ export const DEPLOY_TOOLS: Tool[] = [
               product: t.project_id ? (slugOf.get(t.project_id) ?? null) : null,
               lastSeen: t.seen_at.toISOString(),
             })),
+        })),
+      }
+    },
+  },
+  {
+    name: 'deploy_health',
+    needs: [['errors', 'read']],
+    title: 'Deploy health',
+    description:
+      'How each product ships, from the production deploys of every source (GitHub, Vercel, Coolify, sentry-cli, record_deploy): deploys per week, how many failed and the failure rate, the middle time from a failed deploy to the next deploy of the same repository or app that finished (and failures still waiting for one), rollbacks (marked by Coolify, or an older commit or version live again) and finished deploys followed by an emergency of the product within 2 hours (the latest deploy before it takes it). Per product, and per repository, Vercel project or Coolify app. Previews, staging, dev and test, and deploys still running, are left out. An emergency after a deploy may come from it; it does not prove it did.',
+    input: z.object({
+      product: z.string().optional().describe('Only this product (slug or name).'),
+      days: z
+        .number()
+        .int()
+        .min(1)
+        .max(365)
+        .optional()
+        .describe('How far back, in days. 30 when left out.'),
+    }),
+    async run(input, { orgId }) {
+      const { scope } = await productsOf(orgId, input.product as string | undefined)
+      const days = (input.days as number | undefined) ?? 30
+      const health = await loadDeployHealth(
+        orgId,
+        scope.map((p) => p.id),
+        days,
+      )
+      const hours = (ms: number | null) =>
+        ms === null ? null : Math.round((ms / 3_600_000) * 100) / 100
+      const rate = (n: number | null) => (n === null ? null : Math.round(n * 1000) / 1000)
+      const out = (s: DeployHealthStats) => ({
+        deploys: s.deploys,
+        finished: s.finished,
+        failed: s.failed,
+        perWeek: Math.round(s.perWeek * 100) / 100,
+        failureRate: rate(s.failureRate),
+        recoveryHours: hours(s.recoveryMs),
+        unrecovered: s.unrecovered,
+        rollbacks: s.rollbacks,
+        followedByEmergency: s.followedByEmergency,
+        lastAt: s.lastAt?.toISOString() ?? null,
+      })
+      return {
+        period: { from: health.from.toISOString(), to: health.to.toISOString(), days },
+        products: health.products.map((p) => ({
+          product: p.slug,
+          ...out(p),
+          targets: p.targets.map((t) => ({ source: t.source, name: t.name, ...out(t) })),
+          emergencies: p.emergencies.map((e) => ({
+            deploy: e.deployId,
+            name: e.name,
+            at: e.at.toISOString(),
+            emergency: e.incidentId,
+            kind: e.kind,
+            minutesAfter: Math.round(e.afterMs / 60_000),
+            page: page(`/p/${p.slug}/emergencies/${e.incidentId}`),
+          })),
+          page: page(`/p/${p.slug}/uptime/deploys?days=${days}`),
         })),
       }
     },

@@ -2,6 +2,7 @@ import type { Logger } from '@octadash/core'
 import {
   AREA_RETENTION,
   areaOfReceived,
+  BROWSER_LOG_SCOPE,
   type ClickHouseClient,
   type EventRow,
   insertAiCalls,
@@ -51,9 +52,12 @@ export function startWriters(
   eventsHeard?: ServicesHeardStore,
 ) {
   // A failed write here only delays that check by a minute; the data is kept.
-  const markHeard = (rows: { org_id: string; project_id: string; service: string }[]) =>
+  // Console lines of the browser script come when people hit a problem, not at a pace.
+  const markHeard = (
+    rows: readonly { org_id: string; project_id: string; service: string; scope?: string }[],
+  ) =>
     heard
-      ?.mark(servicesOf(rows), new Date())
+      ?.mark(servicesOf(rows.filter((row) => row.scope !== BROWSER_LOG_SCOPE)), new Date())
       .catch((err) => log.warn({ err }, 'could not mark services heard'))
   const writeLogs = createLogWriter({ ...logs, router, log })
   const errorDeps: ErrorWriterDeps = {
