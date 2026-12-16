@@ -7,7 +7,7 @@ import type { FormState } from '@/components/action-form'
 import { actOnEmergencies, CHAT_NAMES, canActOnEmergencies, readLink } from '@/server/chat-actions'
 import { services } from '@/server/context'
 import { tellLive } from '@/server/live'
-import { getViewer, listMemberships, requireOrg } from '@/server/session'
+import { accessOf, getViewer, listMemberships, requireOrg } from '@/server/session'
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
@@ -39,7 +39,7 @@ export async function linkChatAction(_: FormState, formData: FormData): Promise<
   }
   const found = await notificationIncidents(db, claim.channel, claim.ref)
   const tButtons = await getTranslations('chatButtons')
-  const reached =
+  const { reached, outside } =
     found && found.orgId === claim.org
       ? await actOnEmergencies(db, {
           orgId: claim.org,
@@ -48,19 +48,22 @@ export async function linkChatAction(_: FormState, formData: FormData): Promise<
           incidentIds: found.incidentIds,
           via: chat,
           closeNote: tButtons('closeNote', { chat }),
+          access: await accessOf(claim.org, viewer.user.id, membership.role),
           at: now,
         })
-      : 0
+      : { reached: 0, outside: 0 }
   if (reached > 0) await tellLive(claim.org, 'incidents')
   return {
     notice: {
       ok: true,
       text:
-        reached === 0
-          ? t('linkedOver', { chat })
-          : claim.action === 'take'
-            ? t('linkedTook', { chat, count: reached })
-            : t('linkedClosed', { chat, count: reached }),
+        reached === 0 && outside > 0
+          ? t('linkedNotYours', { chat })
+          : reached === 0
+            ? t('linkedOver', { chat })
+            : claim.action === 'take'
+              ? t('linkedTook', { chat, count: reached })
+              : t('linkedClosed', { chat, count: reached }),
     },
   }
 }

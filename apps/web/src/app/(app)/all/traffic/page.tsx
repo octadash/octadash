@@ -13,13 +13,13 @@ type Search = Promise<{
 
 /** Traffic of every product. */
 export default async function AllTrafficPage({ searchParams }: { searchParams: Search }) {
-  const { org } = await requireOrg()
+  const { org, access } = await requireOrg()
   const search = await searchParams
   const { metric, f } = search
   return (
     <TrafficView
       orgId={org.id}
-      projectIds={null}
+      projectIds={access}
       path="/all/traffic"
       scope="all"
       period={parseChoice(search, TRAFFIC_DEFAULT)}

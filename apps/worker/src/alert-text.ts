@@ -1,3 +1,4 @@
+import { formatMoney } from '@octadash/core/money'
 import type { PendingIncident } from '@octadash/db'
 import { type AlertMessage, type ChatButtonLabels, coolifyStatus } from '@octadash/integrations'
 import { type FailureKey, failureOf } from '@octadash/uptime/failure'
@@ -659,8 +660,7 @@ export function describe(
         }
   }
   if (incident.kind === 'cost_runaway') {
-    const usd = (cents: number) =>
-      new Intl.NumberFormat(locale, { style: 'currency', currency: 'USD' }).format(cents / 100)
+    const usd = (cents: number) => formatMoney(cents, 'USD', locale)
     return event === 'resolve'
       ? {
           title: w.runawayOver(incident.project_name),

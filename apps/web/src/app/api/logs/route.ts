@@ -4,7 +4,7 @@ import { scopeSources } from '@/lib/source-scope'
 import { trafficPeriod } from '@/lib/traffic'
 import { services } from '@/server/context'
 import { loadLines, scopeProjects } from '@/server/logs'
-import { getViewer, listMemberships } from '@/server/session'
+import { sees, signedInOrg } from '@/server/session'
 
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
@@ -17,14 +17,13 @@ const TIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,9})?Z$/
  * or `p:<product>`.
  */
 export async function GET(request: Request) {
-  const viewer = await getViewer()
-  if (!viewer) return new Response(null, { status: 401 })
-  const orgs = await listMemberships(viewer.user.id)
-  const org = orgs.find((o) => o.id === viewer.session.activeOrganizationId) ?? orgs[0]
-  if (!org) return new Response(null, { status: 403 })
+  const signed = await signedInOrg()
+  if (signed instanceof Response) return signed
+  const { org, access } = signed
   const params = new URL(request.url).searchParams
-  const projects = await scopeProjects(org.id, params.get('scope') ?? '')
-  if (!projects) return new Response(null, { status: 404 })
+  const scoped = await scopeProjects(org.id, params.get('scope') ?? '')
+  const projects = scoped?.filter((p) => sees(access, p.id))
+  if (!projects || (scoped?.length && !projects.length)) return new Response(null, { status: 404 })
   const before = params.get('before') ?? undefined
   const after = params.get('after') ?? undefined
   if ((before && !TIME.test(before)) || (after && !TIME.test(after))) {

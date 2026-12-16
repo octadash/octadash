@@ -12,11 +12,11 @@ export async function generateMetadata() {
 
 /** Logs of every product. */
 export default async function AllLogsPage({ searchParams }: { searchParams: Search }) {
-  const { org } = await requireOrg()
+  const { org, access } = await requireOrg()
   return (
     <LogsView
       orgId={org.id}
-      projectIds={null}
+      projectIds={access}
       path="/all/logs"
       scope="all"
       state={parseLogsState(await searchParams)}

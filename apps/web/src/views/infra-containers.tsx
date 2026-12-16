@@ -1,4 +1,4 @@
-import { listConnections, listProductInfra, listProjects } from '@octadash/db'
+import { listConnections, listProductInfra } from '@octadash/db'
 import { infraPlatform } from '@octadash/integrations'
 import { ExternalLinkIcon, ServerIcon } from 'lucide-react'
 import Link from 'next/link'
@@ -15,6 +15,7 @@ import {
 } from '@/components/ui/table'
 import { infraLook, infraWord } from '@/lib/infra'
 import { services } from '@/server/context'
+import { listProjects } from '@/server/visible'
 
 /**
  * Uptime's "Containers": what the products run on a hosting platform

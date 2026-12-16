@@ -40,17 +40,18 @@ export function telegramSecret(secret: string, channelId: string) {
 }
 
 /**
- * Who may press "I'm on it" and "Resolved": every member who is not read-only.
- * The same rule the panel's buttons follow.
+ * Who may press "I'm on it" and "Resolved": owners, admins and members, not a
+ * viewer, who only reads. The same rule as the panel's `canOperate`.
  */
 export function canActOnEmergencies(role: string) {
-  return role.split(',').some((r) => r.trim() !== '' && r.trim() !== 'viewer')
+  return role.split(',').some((r) => ['owner', 'admin', 'member'].includes(r.trim()))
 }
 
 /**
  * The same action as the panel's buttons, by a member: take the emergencies,
  * or close them by hand with a note that says where. Returns how many open
- * emergencies it reached (none: they were already over).
+ * emergencies it reached, and how many it left because they are of products
+ * the member does not see.
  */
 export async function actOnEmergencies(
   db: Db,
@@ -63,11 +64,15 @@ export async function actOnEmergencies(
     via: string
     /** The note a close leaves, in the channel's language. */
     closeNote: string
+    /** The products the member sees (`null`: all); the others are left alone. */
+    access: string[] | null
     at: Date
   },
 ) {
-  const open = await openIncidentIds(db, input.orgId, input.incidentIds)
-  if (open.length === 0) return 0
+  const all = await openIncidentIds(db, input.orgId, input.incidentIds)
+  const open = input.access ? await openIncidentIds(db, input.orgId, all, input.access) : all
+  const outside = all.length - open.length
+  if (open.length === 0) return { reached: 0, outside }
   if (input.action === 'take') {
     await takeIncidents(db, input.orgId, open, input.userId, input.at, input.via)
   } else {
@@ -75,7 +80,7 @@ export async function actOnEmergencies(
       await closeIncident(db, input.orgId, id, input.userId, input.closeNote, input.at)
     }
   }
-  return open.length
+  return { reached: open.length, outside }
 }
 
 /** What a link to the panel carries: the chat person, and the press to do once linked. */

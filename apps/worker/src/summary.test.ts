@@ -108,6 +108,20 @@ describe('summaryMessage', () => {
     expect(message.body).toContain('Faltam alguns números')
   })
 
+  it('never rounds money: cents stay and less than a cent keeps its digits', () => {
+    const small = {
+      ...product,
+      paid: { now: 790, before: 0 },
+      ai: { now: 0.0042, before: 0.0035 },
+    }
+    const message = summaryMessage(
+      { ...data, products: [small], open: [] },
+      { now, locale: 'pt-BR', panelUrl: 'https://o.example' },
+    )
+    expect(message.body).toMatch(/Pago R\$\s7,90 \(dia anterior R\$\s0,00\)/)
+    expect(message.body).toMatch(/IA US\$\s0,0042 \(\+20%\)/)
+  })
+
   it('says when nothing came at all', () => {
     const message = summaryMessage(
       { ...data, products: [quiet], open: [] },

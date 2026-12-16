@@ -1,17 +1,13 @@
 'use server'
 
-import {
-  checkMetricAlert,
-  deleteMetricAlert,
-  getProjectBySlug,
-  saveMetricAlert,
-} from '@octadash/db'
+import { checkMetricAlert, deleteMetricAlert, saveMetricAlert } from '@octadash/db'
 import { revalidatePath } from 'next/cache'
 import { getTranslations } from 'next-intl/server'
 import type { FormState } from '@/components/action-form'
 import { metricAlertInputOf } from '@/lib/metric-alerts'
 import { services } from '@/server/context'
 import { requireManager } from '@/server/session'
+import { getProjectBySlug } from '@/server/visible'
 
 async function productOf(slug: unknown) {
   const { org, user } = await requireManager()

@@ -84,6 +84,16 @@ describe('alert text', () => {
     expect(message.severity).toBe('critical')
   })
 
+  it('says what a runaway AI hour cost without rounding a cent away', () => {
+    const message = alertMessage(
+      [incident({ kind: 'cost_runaway', data: { spent: 12, normal: 0.3, times: 40 } })],
+      'open',
+      { now: NOW, locale: 'en', panelUrl: 'https://octa.example.com' },
+    )
+    // A normal hour of 0.3 cents is $0.003, not $0.00.
+    expect(message.body).toContain('$0.12 spent in one hour; a normal hour is $0.003.')
+  })
+
   it('says how long it was down when it comes back', () => {
     const message = alertMessage(
       [incident({ resolved_at: new Date('2026-11-28T13:33:00Z') })],

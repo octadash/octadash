@@ -49,6 +49,7 @@ describe('chat links', () => {
     expect(canActOnEmergencies('member')).toBe(true)
     expect(canActOnEmergencies('owner')).toBe(true)
     expect(canActOnEmergencies('viewer')).toBe(false)
+    expect(canActOnEmergencies('viewer,member')).toBe(true)
     expect(canActOnEmergencies('')).toBe(false)
   })
 })

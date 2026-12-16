@@ -26,16 +26,25 @@ export async function notificationIncidents(db: Db, channelId: string, ref: stri
   return row ? { orgId: row.org_id, incidentIds: row.incident_ids } : null
 }
 
-/** The open ones among these emergencies. */
-export async function openIncidentIds(db: Db, orgId: string, ids: string[]) {
-  if (ids.length === 0) return []
-  const rows = await db
+/**
+ * The open ones among these emergencies, of the products the person sees
+ * (`null`: every product).
+ */
+export async function openIncidentIds(
+  db: Db,
+  orgId: string,
+  ids: string[],
+  projectIds: string[] | null = null,
+) {
+  if (ids.length === 0 || projectIds?.length === 0) return []
+  let query = db
     .selectFrom('incident')
     .select('id')
     .where('org_id', '=', orgId)
     .where('id', 'in', ids)
     .where('resolved_at', 'is', null)
-    .execute()
+  if (projectIds) query = query.where('project_id', 'in', projectIds)
+  const rows = await query.execute()
   return rows.map((row) => row.id)
 }
 

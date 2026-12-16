@@ -18,6 +18,7 @@ import {
 } from '@/server/chat-actions'
 import { services } from '@/server/context'
 import { tellLive } from '@/server/live'
+import { accessOf } from '@/server/session'
 
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
@@ -108,22 +109,25 @@ export async function POST(
     } else if (!canActOnEmergencies(member.role)) {
       outcome = { type: 'private', text: t('notAllowed') }
     } else {
-      const reached = await actOnEmergencies(db, {
+      const { reached, outside } = await actOnEmergencies(db, {
         orgId: found.orgId,
         userId: member.user_id,
         action: read.action,
         incidentIds: found.incidentIds,
         via: chat,
         closeNote: t('closeNote', { chat }),
+        access: await accessOf(found.orgId, member.user_id, member.role),
         at: now,
       })
       if (reached > 0) await tellLive(found.orgId, 'incidents')
       outcome =
-        reached === 0
-          ? { type: 'done', line: t('alreadyOver'), left: [], labels }
-          : read.action === 'take'
-            ? { type: 'done', line: t('took', { name: member.name }), left: ['resolve'], labels }
-            : { type: 'done', line: t('resolved', { name: member.name }), left: [], labels }
+        reached === 0 && outside > 0
+          ? { type: 'private', text: t('notYours') }
+          : reached === 0
+            ? { type: 'done', line: t('alreadyOver'), left: [], labels }
+            : read.action === 'take'
+              ? { type: 'done', line: t('took', { name: member.name }), left: ['resolve'], labels }
+              : { type: 'done', line: t('resolved', { name: member.name }), left: [], labels }
     }
   }
   return buttons.reply(read, outcome, parsed.data as never, {

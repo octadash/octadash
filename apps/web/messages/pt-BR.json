@@ -54,7 +54,8 @@
     "backToSignIn": "Entrar de novo",
     "passkeySignIn": "Entrar com passkey",
     "passkeyFailed": "Não deu para entrar com a passkey. Tente de novo, ou use seu e-mail e senha.",
-    "passkeyUnknown": "Essa passkey não existe mais neste Octadash. Entre com e-mail e senha e crie uma nova em Configurações › Perfil."
+    "passkeyUnknown": "Essa passkey não existe mais neste Octadash. Entre com e-mail e senha e crie uma nova em Configurações › Perfil.",
+    "inviteIntroSome": "{inviter} convidou você como {role}. Você verá estes produtos de {org}: {products}."
   },
   "projects": {
     "name": "Nome",
@@ -77,7 +78,7 @@
   },
   "members": {
     "title": "Membros",
-    "intro": "Pessoas que podem abrir {org}. Todo membro vê todos os produtos da organização.",
+    "intro": "Pessoas que podem abrir {org}. Donos e admins veem todos os produtos; membro ou leitor vê todos, a não ser que você escolha só alguns.",
     "name": "Nome",
     "invite": "Convidar",
     "inviteTitle": "Convidar para {org}",
@@ -90,7 +91,7 @@
     "you": "você",
     "inviteIntroEmail": "O convite vai por e-mail pelo canal “{channel}”. Você também pode copiar o link na lista.",
     "inviteIntroLink": "Ainda não há canal de e-mail, então o Octadash cria um link para você enviar. Com um canal de e-mail, os convites saem sozinhos.",
-    "inviteRoleHint": "Admins configuram produtos, canais e regras. Membros veem tudo e podem apertar “Estou cuidando”.",
+    "inviteRoleHint": "Admins configuram produtos, canais e regras. Membros veem os produtos deles e podem apertar “Estou cuidando”. Leitores só leem.",
     "email": "E-mail",
     "sendInvite": "Enviar convite",
     "invitedSent": "Convite enviado para {email}.",
@@ -110,7 +111,8 @@
     "roleInfo": {
       "owner": "tudo, inclusive apagar a organização e as configurações da instalação. Pelo menos um por organização.",
       "admin": "configura produtos, áreas, canais e regras, e convida pessoas.",
-      "member": "vê tudo e pode apertar “Estou cuidando”. Não muda configurações."
+      "member": "vê os produtos dele, aperta “Estou cuidando” e resolve erros. Não muda configurações.",
+      "viewer": "vê os produtos dele e não muda nada: sem “Estou cuidando”, sem resolver erros, sem configurações."
     },
     "expiresIn": "vence {when}",
     "emailSent": "E-mail enviado",
@@ -122,7 +124,24 @@
       "body": "{inviter} convidou você para {org} no Octadash, onde o time acompanha disponibilidade, tráfego e emergências dos produtos.\n\nAbra este link para criar sua conta e entrar:\n{link}\n\nO link vale até {date}. Se você não esperava este convite, ignore este e-mail."
     },
     "countOne": "# membro",
-    "countOther": "# membros"
+    "countOther": "# membros",
+    "roleViewer": "Leitor",
+    "access": {
+      "column": "Produtos",
+      "edit": "Escolher produtos",
+      "title": "O que {name} vê",
+      "intro": "Donos e admins sempre veem todos os produtos. Quem tem limite aqui vê só estes produtos, em todas as áreas, na faixa de emergências, no modo TV e na exportação. Um grupo conta com os produtos que ele tiver no momento.",
+      "legend": "Produtos que vê",
+      "all": "Todos os produtos, inclusive os novos",
+      "some": "Só estes",
+      "groups": "Grupos",
+      "products": "Produtos",
+      "groupCountOne": "# produto",
+      "groupCountOther": "# produtos",
+      "none": "Ainda não há produtos nem grupos. Crie um produto primeiro.",
+      "everyProduct": "Todos os produtos",
+      "nothing": "Nenhum produto (os escolhidos foram apagados)"
+    }
   },
   "errors": {
     "generic": "Algo deu errado. Tente de novo.",
@@ -147,7 +166,10 @@
     "noteTooLong": "Use menos de {max} caracteres.",
     "nameMismatch": "O nome não confere.",
     "invalidCode": "Esse código não funcionou. Confira o app e tente de novo, ou use um código reserva.",
-    "codeStepExpired": "Este login demorou demais. Entre de novo com seu e-mail e senha."
+    "codeStepExpired": "Este login demorou demais. Entre de novo com seu e-mail e senha.",
+    "pickProducts": "Marque pelo menos um produto ou grupo, ou escolha todos os produtos.",
+    "accessEveryProduct": "Donos e admins sempre veem todos os produtos.",
+    "viewerOnlyReads": "Aqui você só lê. Peça a um admin para virar membro."
   },
   "areas": {
     "overview": {
@@ -5919,6 +5941,39 @@
       "notAssigned": "Sem produto",
       "ignored": "Deixado de lado",
       "pickBoth": "Marque pelo menos um subdomínio e escolha o que fazer com eles."
+    },
+    "domains": {
+      "heading": "Domínios",
+      "count": "{proved} de {total} provados",
+      "intro": "Os domínios que os seus monitores usam. Toda checagem acima é passiva e roda em qualquer um deles. As próximas checagens (arquivos .env ou .git expostos, portas de banco abertas para a internet) mandam mais do que um visitante mandaria, então só vão rodar em domínios provados como seus, com um registro DNS. Provar agora já deixa pronto.",
+      "domain": "Domínio",
+      "state": "Prova",
+      "states": {
+        "dns": "Provado por DNS",
+        "owner": "Confirmado pelo dono",
+        "pending": "Esperando o registro",
+        "none": "Não provado"
+      },
+      "since": "desde {date}",
+      "lastLooked": "olhado {date}",
+      "prove": "Provar",
+      "details": "Detalhes",
+      "title": "Provar que {domain} é seu",
+      "body": "Adicione este registro TXT no seu provedor de DNS (Cloudflare, Registro.br, onde você registrou). O Octadash procura por ele a cada 10 minutos por duas semanas, depois uma vez por dia: tirar o registro desfaz a prova. Ele não muda nada no seu site nem no seu email.",
+      "name": "Nome",
+      "value": "Valor",
+      "copy": "Copiar",
+      "copied": "Copiado",
+      "check": "Checar agora",
+      "confirm": "Confirmar que é meu",
+      "confirmBody": "Esta instalação não tem cadastro aberto: toda conta é sua ou convidada, então como dono você pode confirmar em vez de adicionar o registro.",
+      "remove": "Esquecer esta prova",
+      "close": "Fechar",
+      "found": "Achado: o domínio está provado.",
+      "notFound": "O registro ainda não está lá. Mudanças de DNS podem levar alguns minutos; o Octadash continua procurando.",
+      "dnsFailed": "O DNS não respondeu. Tente de novo daqui a pouco.",
+      "ownerOnly": "Só o dono pode confirmar, e só em uma instalação sem cadastro aberto.",
+      "unknown": "Este domínio não é um dos que os seus monitores usam."
     }
   },
   "uptimeLocations": {
@@ -6338,7 +6393,8 @@
     "linkFirst": "Ligue o seu {chat} à sua conta do Octadash uma vez e os botões passam a funcionar para você. Só você vê esta mensagem.",
     "linkPrivate": "Abra o link para ligar este Telegram à sua conta do Octadash. Depois aperte o botão no grupo de novo.",
     "linkLabel": "Ligar minha conta",
-    "notAllowed": "Seu papel no Octadash é só leitura. Peça a um administrador."
+    "notAllowed": "Seu papel no Octadash é só leitura. Peça a um administrador.",
+    "notYours": "Essas emergências são de produtos que você não vê no Octadash."
   },
   "chatLink": {
     "pageTitle": "Ligar sua conta do chat",
@@ -6357,6 +6413,7 @@
     "linkedReadOnly": "Ligado. Seu papel é só leitura, então nada foi feito. Pode fechar esta página.",
     "linkedOver": "Ligado. A emergência já tinha terminado. Pode fechar esta página.",
     "linkedTook": "Ligado, e você assumiu {count, plural, one {a emergência} other {as # emergências}}. Pode fechar esta página.",
-    "linkedClosed": "Ligado, e {count, plural, one {a emergência foi encerrada} other {as # emergências foram encerradas}}. Pode fechar esta página."
+    "linkedClosed": "Ligado, e {count, plural, one {a emergência foi encerrada} other {as # emergências foram encerradas}}. Pode fechar esta página.",
+    "linkedNotYours": "Ligado. A emergência é de um produto que você não vê, então nada foi feito. Pode fechar esta página."
   }
 }

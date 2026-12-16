@@ -1,6 +1,5 @@
 import {
   DEFAULT_LOG_RETENTION_DAYS,
-  getProjectBySlug,
   lastLogLine,
   listSources,
   logBytesPerDay,
@@ -25,6 +24,7 @@ import { canFeed } from '@/lib/area-setup'
 import { logTabOf } from '@/lib/logs-setup'
 import { services } from '@/server/context'
 import { canManage, requireOrg } from '@/server/session'
+import { getProjectBySlug } from '@/server/visible'
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations('logsSetup')

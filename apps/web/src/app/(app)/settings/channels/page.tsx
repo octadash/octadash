@@ -41,7 +41,7 @@ import {
 import { buttonsAddress, hasButtons } from '@/server/chat-actions'
 import { services } from '@/server/context'
 import { inviteChannelOf } from '@/server/invitations'
-import { canManage, requireOrg } from '@/server/session'
+import { canManage, requireWholeOrg } from '@/server/session'
 
 const notifiers = builtinIntegrations.filter(
   (i): i is NotificationIntegration => i.kind === 'notification',
@@ -68,7 +68,7 @@ const ICON = {
 
 /** Settings › Channels: where emergencies go, with each channel's last result. */
 export default async function ChannelsPage() {
-  const { org } = await requireOrg()
+  const { org } = await requireWholeOrg()
   const { db, env } = services()
   const [channels, last, rules, t, format, locale] = await Promise.all([
     listChannels(db, org.id),

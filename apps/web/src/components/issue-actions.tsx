@@ -4,6 +4,7 @@ import { MoreHorizontalIcon } from 'lucide-react'
 import Link from 'next/link'
 import { type ComponentProps, startTransition, useState } from 'react'
 import { type IgnoreChoice, issueAction } from '@/actions/issues'
+import { useCanAct } from '@/components/can-act'
 import { ActionForm } from './action-form'
 import { Option, OptionGroup } from './choice'
 import { InfoTip } from './info-tip'
@@ -27,7 +28,7 @@ import {
 type Kind = 'resolve' | 'resolveInNextRelease' | 'reopen' | 'take' | 'leave'
 
 /** One action on an issue as a button: Resolve, I'm on it, Reopen... */
-export function IssueButton({
+function IssueButtonForm({
   issueId,
   kind,
   label,
@@ -68,7 +69,7 @@ export interface IgnoreLabels {
 }
 
 /** "Ignore": hides the issue until a condition is met; it then comes back as Regressed. */
-export function IgnoreDialog({
+function IgnoreDialogForm({
   issueId,
   labels,
   open,
@@ -136,7 +137,7 @@ export function IgnoreDialog({
 }
 
 /** The "…" of a row: the other actions and the issue's page. */
-export function IssueMenu({
+function IssueMenuForm({
   issueId,
   href,
   name,
@@ -186,4 +187,22 @@ export function IssueMenu({
       />
     </>
   )
+}
+
+/** IssueButton, only for people who may act: a viewer sees nothing here. */
+export function IssueButton(props: Parameters<typeof IssueButtonForm>[0]) {
+  const canAct = useCanAct()
+  return canAct ? <IssueButtonForm {...props} /> : null
+}
+
+/** IgnoreDialog, only for people who may act: a viewer sees nothing here. */
+export function IgnoreDialog(props: Parameters<typeof IgnoreDialogForm>[0]) {
+  const canAct = useCanAct()
+  return canAct ? <IgnoreDialogForm {...props} /> : null
+}
+
+/** IssueMenu, only for people who may act: a viewer sees nothing here. */
+export function IssueMenu(props: Parameters<typeof IssueMenuForm>[0]) {
+  const canAct = useCanAct()
+  return canAct ? <IssueMenuForm {...props} /> : null
 }

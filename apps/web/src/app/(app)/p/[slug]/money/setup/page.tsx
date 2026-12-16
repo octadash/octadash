@@ -1,10 +1,4 @@
-import {
-  type ConnectionRule,
-  getProjectBySlug,
-  listConnectionProjects,
-  listConnections,
-  listProjects,
-} from '@octadash/db'
+import { type ConnectionRule, listConnectionProjects, listConnections } from '@octadash/db'
 import { moneyGateway } from '@octadash/integrations'
 import {
   ArrowLeftIcon,
@@ -36,6 +30,7 @@ import { moneyConnectProps } from '@/server/connection-setup'
 import { services } from '@/server/context'
 import { moneyChoices, withChosenApps } from '@/server/money-choices'
 import { canManage, requireOrg } from '@/server/session'
+import { getProjectBySlug, listProjects } from '@/server/visible'
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations('moneySetup')

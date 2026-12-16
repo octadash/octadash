@@ -1,4 +1,4 @@
-import { getMonitor, getOrganizationSettings, getProjectBySlug } from '@octadash/db'
+import { getMonitor, getOrganizationSettings } from '@octadash/db'
 import { parsePortTarget } from '@octadash/uptime/target'
 import { notFound } from 'next/navigation'
 import { getTranslations } from 'next-intl/server'
@@ -8,6 +8,7 @@ import { MonitorFormPage } from '@/components/monitor-form-page'
 import { services } from '@/server/context'
 import { requireManager } from '@/server/session'
 import { safeMonitorStats } from '@/server/uptime-view'
+import { getProjectBySlug } from '@/server/visible'
 
 /** Uptime › Edit monitor. A heartbeat just added waits here for its first call. */
 export default async function EditMonitorPage({

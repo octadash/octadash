@@ -14,8 +14,8 @@ export async function generateMetadata({ searchParams }: { searchParams: Search 
 
 /** One event across every product, filtered and split by a property. */
 export default async function AllUsageEventPage({ searchParams }: { searchParams: Search }) {
-  const { org } = await requireOrg()
+  const { org, access } = await requireOrg()
   const state = parseUsageEventState(await searchParams)
   if (!state.name) redirect('/all/usage')
-  return <UsageEventView orgId={org.id} projectIds={null} usagePath="/all/usage" state={state} />
+  return <UsageEventView orgId={org.id} projectIds={access} usagePath="/all/usage" state={state} />
 }

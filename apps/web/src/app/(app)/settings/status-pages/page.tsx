@@ -8,7 +8,7 @@ import { NewStatusPageDialog } from '@/components/status-page-forms'
 import { Badge } from '@/components/ui/badge'
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty'
 import { services } from '@/server/context'
-import { canManage, requireOrg } from '@/server/session'
+import { canManage, requireWholeOrg } from '@/server/session'
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations('statusPages')
@@ -21,7 +21,7 @@ export async function generateMetadata(): Promise<Metadata> {
  * every member can write incidents on them.
  */
 export default async function StatusPagesPage() {
-  const { org } = await requireOrg()
+  const { org } = await requireWholeOrg()
   const { db, env } = services()
   const [pages, products, groups, t] = await Promise.all([
     listStatusPages(db, org.id),

@@ -19,6 +19,7 @@
     "mcp",
     "api",
     "install-with-ai",
-    "sign-in"
+    "sign-in",
+    "members"
   ]
 }
