@@ -186,6 +186,12 @@ ferramentas o assistente vê.
 | `take_emergencies` | Alertas: escrita | "Estou nisso" em emergências abertas, como você. |
 | `add_emergency_note` | Alertas: escrita | Uma nota na linha do tempo de uma emergência, como você. |
 | `close_emergency`  | Alertas: escrita | "Fechar mesmo assim", com o motivo. |
+| `on_call` | Alertas: leitura | Cada escala de plantão (rodízio, quem está de plantão agora e até quando, próximos turnos, substituições) e cada política de escalonamento (para que vale, quem cada passo chama, as esperas). Veja [Plantão](/pt/use/on-call). |
+| `save_schedule` | Alertas: escrita | Cria ou muda uma escala: pessoas na ordem do rodízio, duração do turno, horário da troca e fuso, primeiro dia. |
+| `add_override` | Alertas: escrita | Alguém cobre parte de uma escala, de um momento a outro. |
+| `delete_schedule`, `delete_override` | Alertas: escrita e apagar | Apaga uma escala (com as substituições) ou uma substituição. |
+| `save_escalation_policy` | Alertas: escrita | Cria ou muda uma política de escalonamento: produtos e grupos que ela cobre, passos (plantão, pessoas, canais, minutos de espera) e quantas vezes roda de novo. |
+| `delete_escalation_policy` | Alertas: escrita e apagar | Apaga uma política; as emergências que ela escalava param de escalar. |
 | `update_issue`     | Erros: escrita | Resolver, resolver na próxima versão, ignorar (até mais eventos, mais pessoas, um dia ou para sempre), reabrir, assumir ou largar um issue. |
 | `list_key_events`, `set_key_event` | Eventos-chave: leitura, escrita | Os eventos-chave por produto, e qual evento conta como cadastro; marca ou desmarca um. |
 | `set_signup_event` | Eventos-chave: escrita | Escolhe o evento que conta como cadastro em um produto, ou volta aos nomes de costume (signed_up, signup...). |
@@ -200,7 +206,7 @@ ferramentas o assistente vê.
 | `data_kept`        | Produtos: leitura | Quantos dias cada produto guarda eventos, erros e logs, com as opções. |
 | `set_data_kept`    | Produtos: escrita | Muda um deles. Uma opção menor apaga os dados mais antigos, então também precisa de Apagar naquele item (eventos: tráfego e uso do produto). |
 | `delete_person`    | Produtos: escrita e apagar | Apaga os dados de uma pessoa em um produto quando ela pede, pelo id que o app envia para ela, como **Configurações do produto** > **Dados de uma pessoa** faz. Devolve as linhas encontradas por tabela. Veja [Privacidade](/pt/privacy#apagar-os-dados-de-uma-pessoa). |
-| `panel_page`       | Qualquer | A página do painel para o que só uma pessoa faz lá: colar uma chave de Dinheiro ou Custos, adicionar um canal ou trocar o token dele, membros e convites, o vigia externo, locais de checagem, links de TV, apps de IA, integrações, a chave do App Store Connect, a conta de serviço do Google Play, o token dos source maps, exportar dados. |
+| `panel_page`       | Qualquer | A página do painel para o que só uma pessoa faz lá: colar uma chave de Dinheiro ou Custos, adicionar um canal ou trocar o token dele, membros e convites, o vigia externo, locais de checagem, links de TV, apps de IA, integrações, a chave do App Store Connect, a conta de serviço do Google Play, o token dos source maps, exportar dados, plantão (onde cada pessoa cria o link da agenda). |
 | `set_item_quota`   | Configurações: escrita (donos) | A cota mensal de itens da organização; null remove. |
 | `watcher_status`   | Qualquer | Se o vigia externo está configurado e se o último ping funcionou. |
 | `uptime_locations` | Configurações: leitura | Os lugares que checam os monitores (este servidor e cada sonda), quando cada um enviou a última checagem e quantos precisam concordar. Veja [Locais de checagem](/pt/self-hosting/check-locations). |
