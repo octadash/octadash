@@ -5,6 +5,7 @@ import {
   OctadashClient,
   type OctadashOptions,
   type Runtime,
+  surveyPageMatches,
   VERSION,
 } from './client'
 
@@ -323,5 +324,104 @@ describe('OctadashClient', () => {
         $customer: 'cus_1',
       },
     })
+  })
+
+  it('lists the surveys of each answer, and gives the one due on a screen once', async () => {
+    const answer = {
+      accepted: 1,
+      surveys: [
+        {
+          id: 's-later',
+          kind: 'nps',
+          question: 'Recommend us?',
+          after_days: 7,
+          options: [],
+          page: null,
+        },
+        {
+          id: 's-plans',
+          kind: 'choice',
+          question: 'Why this plan?',
+          after_days: 0,
+          options: ['Price', 'Features'],
+          page: '/plans*',
+        },
+        {
+          id: 's-box',
+          kind: 'feedback',
+          question: 'Ideas?',
+          after_days: 0,
+          options: [],
+          page: null,
+        },
+      ],
+    }
+    const calls: { body: { events: { event: string; properties: Record<string, unknown> }[] } }[] =
+      []
+    const send = (async (_url: string, init?: RequestInit) => {
+      calls.push({ body: JSON.parse(String(init?.body)) })
+      return new Response(JSON.stringify(answer), { status: 202 })
+    }) as unknown as typeof fetch
+    const storage = memoryStorage()
+    const { runtime } = fakeRuntime()
+    const client = new OctadashClient(
+      {
+        key: 'pk_test',
+        host: 'https://ingest.example.com',
+        fetch: send,
+        storage,
+        captureLifecycle: false,
+      },
+      runtime,
+    )
+    let changed = 0
+    client.onSurveys(() => {
+      changed++
+    })
+    expect(client.dueSurvey('Plans')).toBeNull()
+    client.screen('Home')
+    await client.flush()
+    expect(changed).toBe(1)
+    expect(client.surveys().map((s) => s.id)).toEqual(['s-later', 's-box'])
+    // NPS waits 7 days after the first launch; the feedback box is never due.
+    expect(client.dueSurvey()).toBeNull()
+    client.screen('Plans')
+    const due = client.dueSurvey()
+    expect(due).toMatchObject({ id: 's-plans', options: ['Price', 'Features'], page: '/plans*' })
+    if (due) {
+      client.surveyShown(due)
+      client.surveySent(due, 'Price', '  ')
+    }
+    expect(client.dueSurvey()).toBeNull()
+    await client.flush()
+    const sent = calls.flatMap((c) => c.body.events).filter((e) => e.event.startsWith('survey'))
+    expect(
+      sent.map((e) => [e.event, e.properties.$survey_id, e.properties.$survey_response]),
+    ).toEqual([
+      ['survey shown', 's-plans', undefined],
+      ['survey sent', 's-plans', 'Price'],
+    ])
+    expect(sent[1]?.properties).not.toHaveProperty('$survey_response_1')
+    // The next launch remembers what was asked and the list.
+    const again = new OctadashClient(
+      {
+        key: 'pk_test',
+        host: 'https://ingest.example.com',
+        fetch: send,
+        storage,
+        captureLifecycle: false,
+      },
+      runtime,
+    )
+    await again.loaded
+    expect(again.surveys('/plans/team').map((s) => s.id)).toContain('s-plans')
+    expect(again.dueSurvey('/plans')).toBeNull()
+  })
+
+  it('matches a page against a screen name or path', () => {
+    expect(surveyPageMatches('/settings', 'Settings')).toBe(true)
+    expect(surveyPageMatches('/settings/*', '/settings/profile')).toBe(true)
+    expect(surveyPageMatches('/settings', '/settings/profile')).toBe(false)
+    expect(surveyPageMatches(null, 'Anything')).toBe(true)
   })
 })

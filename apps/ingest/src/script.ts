@@ -288,7 +288,14 @@ const SOURCE = `(function () {
   var wanted = false;
   function answered(answer) {
     startClicks(answer);
-    if (asked || !answer || !answer.surveys || !answer.surveys.length || tag.getAttribute('data-surveys') === 'off') return;
+    if (!answer || !answer.surveys || tag.getAttribute('data-surveys') === 'off') return;
+    // Every answer says which surveys apply to this page and person now.
+    if (asked) {
+      asked.surveys = answer.surveys;
+      if (asked.update) asked.update();
+      return;
+    }
+    if (!answer.surveys.length) return;
     asked = {
       surveys: answer.surveys,
       send: send,
@@ -549,7 +556,7 @@ const SOURCE = `(function () {
     if (!loaded) loaded = view;
     visible = 0;
     since = shown() ? Date.now() : 0;
-    send('$pageview', { $referrer: referrer, $view_id: view }, clicksOn && asked ? null : answered);
+    send('$pageview', { $referrer: referrer, $view_id: view }, answered);
   }
 
   ['pushState', 'replaceState'].forEach(function (name) {
@@ -636,7 +643,8 @@ const SOURCE = `(function () {
       var next = String(id).slice(0, 200);
       if (next !== uid) {
         uid = next;
-        send('$identify', {});
+        // The answer can bring a survey meant for this person's segment.
+        send('$identify', {}, answered);
       }
     },
     reset: function () {

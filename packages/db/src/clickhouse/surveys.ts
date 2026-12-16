@@ -12,6 +12,8 @@ export interface SurveyScope {
   orgId: string
   projectIds: string[]
   surveyIds: string[]
+  /** Those of `surveyIds` that are multiple choice: their answers are counted by option. */
+  choiceIds?: string[]
   from: Date
   to: Date
 }
@@ -24,6 +26,8 @@ export interface SurveyStats {
   sent: number
   /** Answers by score (0 to 10, or 1 to 5), only those with a score. */
   scores: Record<number, number>
+  /** Answers by option, for a multiple choice survey. */
+  options: Record<string, number>
 }
 
 export interface SurveyComment {
@@ -45,6 +49,8 @@ export interface SurveyResults {
 /** Score of a `survey sent`, whether the SDK sent a number or a string ("9"). */
 const SCORE = `round(toFloat64OrNull(trim(BOTH '"' FROM JSONExtractRaw(properties, '$survey_response'))))`
 const SURVEY = `JSONExtractString(properties, '$survey_id')`
+/** The answer as text: an option, or a feedback. */
+const RESPONSE = `JSONExtractString(properties, '$survey_response')`
 const WHERE = `org_id = {org:UUID} AND project_id IN {projects:Array(UUID)}
   AND timestamp >= {from:DateTime64(3, 'UTC')} AND timestamp < {to:DateTime64(3, 'UTC')}
   AND event IN ('survey shown', 'survey dismissed', 'survey sent') AND is_bot = 0
@@ -64,21 +70,32 @@ export async function surveyResults(
     from: toClickHouseTime(scope.from),
     to: toClickHouseTime(scope.to),
     limit: comments,
+    choices: scope.choiceIds ?? [],
   }
   const [counts, texts] = await Promise.all([
     client
       .query({
         query: `
           SELECT ${SURVEY} AS survey, event,
-            if(event = 'survey sent', ${SCORE}, NULL) AS score,
+            survey IN {choices:Array(String)} AS choice,
+            if(event = 'survey sent' AND NOT choice, ${SCORE}, NULL) AS score,
+            if(event = 'survey sent' AND choice, ${RESPONSE}, '') AS option,
             count() AS n
           FROM events
           WHERE ${WHERE}
-          GROUP BY survey, event, score`,
+          GROUP BY survey, event, choice, score, option`,
         query_params,
         format: 'JSONEachRow',
       })
-      .then((r) => r.json<{ survey: string; event: string; score: number | null; n: string }>()),
+      .then((r) =>
+        r.json<{
+          survey: string
+          event: string
+          score: number | null
+          option: string
+          n: string
+        }>(),
+      ),
     client
       .query({
         query: `
@@ -87,7 +104,7 @@ export async function surveyResults(
               JSONExtractString(properties, '$survey_response') AS response,
               JSONExtractString(properties, '$survey_response_1') AS comment
             FROM events
-            WHERE ${WHERE} AND event = 'survey sent'
+            WHERE ${WHERE} AND event = 'survey sent' AND ${SURVEY} NOT IN {choices:Array(String)}
           )
           WHERE comment != '' OR (response != '' AND score IS NULL)
           ORDER BY at DESC
@@ -103,7 +120,7 @@ export async function surveyResults(
   for (const row of counts) {
     let stats = bySurvey.get(row.survey)
     if (!stats) {
-      stats = { surveyId: row.survey, shown: 0, dismissed: 0, sent: 0, scores: {} }
+      stats = { surveyId: row.survey, shown: 0, dismissed: 0, sent: 0, scores: {}, options: {} }
       bySurvey.set(row.survey, stats)
     }
     const n = Number(row.n)
@@ -112,6 +129,7 @@ export async function surveyResults(
     else {
       stats.sent += n
       if (row.score !== null) stats.scores[Number(row.score)] = n
+      if (row.option) stats.options[row.option] = (stats.options[row.option] ?? 0) + n
     }
   }
   results.stats = [...bySurvey.values()]
@@ -232,4 +250,49 @@ export async function npsWindows(
     side[Number(row.score)] = (side[Number(row.score)] ?? 0) + Number(row.n)
   }
   return [...byProject.values()]
+}
+
+/** The answers by score of one NPS survey in one week (from Monday, UTC). */
+export interface NpsWeek {
+  surveyId: string
+  week: Date
+  scores: Record<number, number>
+}
+
+/** The answers of some NPS surveys by week, for the line of NPS over time. */
+export async function npsByWeek(client: ClickHouseClient, scope: SurveyScope): Promise<NpsWeek[]> {
+  if (scope.projectIds.length === 0 || scope.surveyIds.length === 0) return []
+  const rows = await client
+    .query({
+      query: `
+        SELECT survey, toStartOfWeek(timestamp, 1) AS week, score, count() AS n
+        FROM (
+          SELECT ${SURVEY} AS survey, timestamp, ${SCORE} AS score
+          FROM events
+          WHERE ${WHERE} AND event = 'survey sent'
+        )
+        WHERE score IS NOT NULL
+        GROUP BY survey, week, score
+        ORDER BY week`,
+      query_params: {
+        org: scope.orgId,
+        projects: scope.projectIds,
+        surveys: scope.surveyIds,
+        from: toClickHouseTime(scope.from),
+        to: toClickHouseTime(scope.to),
+      },
+      format: 'JSONEachRow',
+    })
+    .then((r) => r.json<{ survey: string; week: string; score: number; n: string }>())
+  const byKey = new Map<string, NpsWeek>()
+  for (const row of rows) {
+    const key = `${row.survey}|${row.week}`
+    let week = byKey.get(key)
+    if (!week) {
+      week = { surveyId: row.survey, week: new Date(`${row.week}T00:00:00Z`), scores: {} }
+      byKey.set(key, week)
+    }
+    week.scores[Number(row.score)] = (week.scores[Number(row.score)] ?? 0) + Number(row.n)
+  }
+  return [...byKey.values()]
 }

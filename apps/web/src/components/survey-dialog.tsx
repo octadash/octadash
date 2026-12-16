@@ -31,14 +31,27 @@ export interface SurveyValue {
   question: string
   afterDays: number
   active: boolean
+  options: string[]
+  page: string | null
+  segmentId: string | null
 }
 
 /**
- * "New survey" and "Edit": the kind (NPS, CSAT or a feedback button), the
- * question people read and, for NPS and CSAT, the days after their first
- * visit before it is asked. Owners and admins only: it shows on the site.
+ * "New survey" and "Edit": the kind (NPS, CSAT, multiple choice or a feedback
+ * button), the question people read, the options of a multiple choice, the
+ * page and the segment it is limited to and, for all but the feedback button,
+ * the days after their first visit before it is asked. Owners and admins
+ * only: it shows on the site.
  */
-export function SurveyDialog({ slug, survey }: { slug: string; survey?: SurveyValue }) {
+export function SurveyDialog({
+  slug,
+  survey,
+  segments,
+}: {
+  slug: string
+  survey?: SurveyValue
+  segments: { id: string; name: string }[]
+}) {
   const t = useTranslations('surveys')
   const [open, setOpen] = useState(false)
   const [kind, setKind] = useState<SurveyKind>(survey?.kind ?? 'nps')
@@ -62,7 +75,7 @@ export function SurveyDialog({ slug, survey }: { slug: string; survey?: SurveyVa
           </Button>
         )}
       </DialogTrigger>
-      <DialogContent>
+      <DialogContent className="max-h-[90dvh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>{survey ? t('editTitle') : t('newTitle')}</DialogTitle>
           <DialogDescription>{t('dialogIntro')}</DialogDescription>
@@ -79,6 +92,7 @@ export function SurveyDialog({ slug, survey }: { slug: string; survey?: SurveyVa
             >
               <NativeSelectOption value="nps">{t('kinds.nps')}</NativeSelectOption>
               <NativeSelectOption value="csat">{t('kinds.csat')}</NativeSelectOption>
+              <NativeSelectOption value="choice">{t('kinds.choice')}</NativeSelectOption>
               <NativeSelectOption value="feedback">{t('kinds.feedback')}</NativeSelectOption>
             </NativeSelect>
           </Field>
@@ -91,6 +105,45 @@ export function SurveyDialog({ slug, survey }: { slug: string; survey?: SurveyVa
               defaultValue={survey?.question}
               placeholder={t(`placeholders.${kind}`)}
             />
+          </Field>
+          {kind === 'choice' && (
+            <Field label={t('options')} hint={t('optionsHint')}>
+              <Textarea
+                name="options"
+                required
+                rows={4}
+                defaultValue={survey?.options.join('\n')}
+              />
+            </Field>
+          )}
+          <Field label={t('page')} hint={t('pageHint')}>
+            <Input
+              name="page"
+              maxLength={200}
+              defaultValue={survey?.page ?? ''}
+              placeholder="/pricing"
+              className="font-mono"
+              spellCheck={false}
+              autoCapitalize="off"
+            />
+          </Field>
+          <Field
+            label={t('segment')}
+            hint={segments.length === 0 ? t('noSegments') : t('segmentHint')}
+          >
+            <NativeSelect
+              name="segment"
+              defaultValue={survey?.segmentId ?? ''}
+              className="w-full"
+              disabled={segments.length === 0}
+            >
+              <NativeSelectOption value="">{t('everyone')}</NativeSelectOption>
+              {segments.map((s) => (
+                <NativeSelectOption key={s.id} value={s.id}>
+                  {s.name}
+                </NativeSelectOption>
+              ))}
+            </NativeSelect>
           </Field>
           {kind !== 'feedback' && (
             <Field label={t('afterDays')} hint={t('afterDaysHint')}>

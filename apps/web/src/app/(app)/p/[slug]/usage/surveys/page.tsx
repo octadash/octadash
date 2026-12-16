@@ -1,6 +1,8 @@
 import {
   csatOf,
+  listSegments,
   listSurveys,
+  npsByWeek,
   npsOf,
   type Survey,
   type SurveyStats,
@@ -10,8 +12,9 @@ import { MessageSquareHeartIcon } from 'lucide-react'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
-import { getFormatter, getTranslations } from 'next-intl/server'
+import { getFormatter, getLocale, getTranslations } from 'next-intl/server'
 import { InfoTip } from '@/components/info-tip'
+import { NpsWeekChart } from '@/components/nps-week-chart'
 import { SurveyActiveSwitch, SurveyDialog } from '@/components/survey-dialog'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -39,8 +42,9 @@ const PERIODS = [30, 90, 365] as const
 const DAY = 86_400_000
 
 /**
- * In-app surveys of one product: NPS, CSAT and the feedback button, each with
- * its results in the period, and the latest comments people wrote.
+ * In-app surveys of one product: NPS, CSAT, multiple choice and the feedback
+ * button, each with its results in the period (NPS by week too, the options
+ * of a multiple choice by count), and the latest comments people wrote.
  */
 export default async function SurveysPage({
   params,
@@ -57,19 +61,29 @@ export default async function SurveysPage({
   const project = await getProjectBySlug(db, org.id, slug)
   if (!project) notFound()
   const manager = canManage(org.role)
-  const surveys = await listSurveys(db, org.id, [project.id])
+  const [surveys, segments] = await Promise.all([
+    listSurveys(db, org.id, [project.id]),
+    listSegments(db, org.id, [project.id]),
+  ])
   const now = new Date()
-  const [t, format, results] = await Promise.all([
+  const scope = {
+    orgId: org.id,
+    projectIds: [project.id],
+    surveyIds: surveys.map((s) => s.id),
+    choiceIds: surveys.filter((s) => s.kind === 'choice').map((s) => s.id),
+    from: new Date(now.getTime() - days * DAY),
+    to: now,
+  }
+  const npsIds = surveys.filter((s) => s.kind === 'nps').map((s) => s.id)
+  const [t, format, locale, results, weeks] = await Promise.all([
     getTranslations('surveys'),
     getFormatter(),
-    surveyResults(clickhouse, {
-      orgId: org.id,
-      projectIds: [project.id],
-      surveyIds: surveys.map((s) => s.id),
-      from: new Date(now.getTime() - days * DAY),
-      to: now,
-    }).catch(() => null),
+    getLocale(),
+    surveyResults(clickhouse, scope).catch(() => null),
+    npsByWeek(clickhouse, { ...scope, surveyIds: npsIds }).catch(() => []),
   ])
+  const segmentName = new Map(segments.map((s) => [s.id, s.name]))
+  const segmentChoices = segments.map((s) => ({ id: s.id, name: s.name }))
   const base = `/p/${project.slug}/usage`
   const number = (n: number) => format.number(n)
   const byId = new Map(surveys.map((s) => [s.id, s]))
@@ -80,6 +94,7 @@ export default async function SurveysPage({
       dismissed: 0,
       sent: 0,
       scores: {},
+      options: {},
     }
 
   const figures = (survey: Survey) => {
@@ -101,6 +116,8 @@ export default async function SurveysPage({
         csat.satisfied === null ? '–' : `${number(csat.satisfied)}%`,
       ])
       items.push([t('figures.answers'), number(csat.answers)])
+    } else if (survey.kind === 'choice') {
+      items.push([t('figures.answers'), number(stats.sent)])
     } else {
       items.push([t('figures.messages'), number(stats.sent)])
     }
@@ -109,6 +126,43 @@ export default async function SurveysPage({
       items.push([t('figures.rate'), rate === null ? '–' : `${rate}%`])
     return items
   }
+
+  /** Where and to whom a survey shows, after how it is asked. */
+  const rules = (survey: Survey) => {
+    const parts = [
+      survey.kind === 'feedback' ? t('rule.feedback') : t('rule.score', { days: survey.afterDays }),
+    ]
+    if (survey.page) parts.push(t('rule.page', { page: survey.page }))
+    if (survey.segmentId) {
+      const name = segmentName.get(survey.segmentId)
+      parts.push(name ? t('rule.segment', { segment: name }) : t('rule.segmentGone'))
+    }
+    return parts.join(' ')
+  }
+
+  /** The answers of a multiple choice, in the order of its options, then any other. */
+  const optionRows = (survey: Survey) => {
+    const counts = statsOf(survey.id).options
+    const names = [
+      ...survey.options,
+      ...Object.keys(counts).filter((o) => !survey.options.includes(o)),
+    ]
+    const total = Object.values(counts).reduce((a, b) => a + b, 0)
+    return names.map((name) => {
+      const count = counts[name] ?? 0
+      return { name, count, share: total > 0 ? Math.round((count / total) * 100) : 0 }
+    })
+  }
+
+  /** NPS by week of one survey, oldest first. */
+  const weekly = (survey: Survey) =>
+    weeks
+      .filter((w) => w.surveyId === survey.id)
+      .map((w) => {
+        const summary = npsOf(w.scores)
+        return { week: w.week.toISOString(), nps: summary.nps ?? 0, answers: summary.answers }
+      })
+      .filter((w) => w.answers > 0)
 
   return (
     <div className="flex flex-col gap-6">
@@ -134,7 +188,7 @@ export default async function SurveysPage({
             <EmptyTitle>{t('empty.title')}</EmptyTitle>
             <EmptyDescription>{manager ? t('empty.body') : t('empty.bodyViewer')}</EmptyDescription>
           </EmptyHeader>
-          {manager && <SurveyDialog slug={project.slug} />}
+          {manager && <SurveyDialog slug={project.slug} segments={segmentChoices} />}
         </Empty>
       ) : (
         <>
@@ -158,7 +212,7 @@ export default async function SurveysPage({
             </form>
             {manager && (
               <div className="ml-auto">
-                <SurveyDialog slug={project.slug} />
+                <SurveyDialog slug={project.slug} segments={segmentChoices} />
               </div>
             )}
           </div>
@@ -179,16 +233,12 @@ export default async function SurveysPage({
                     <h2 id={titleId} className="text-base font-semibold break-words">
                       {survey.question}
                     </h2>
-                    <CardDescription>
-                      {survey.kind === 'feedback'
-                        ? t('rule.feedback')
-                        : t('rule.score', { days: survey.afterDays })}
-                    </CardDescription>
+                    <CardDescription>{rules(survey)}</CardDescription>
                   </div>
                   {manager && (
                     <div className="flex items-center gap-2">
                       <SurveyActiveSwitch slug={project.slug} survey={survey} disabled={!manager} />
-                      <SurveyDialog slug={project.slug} survey={survey} />
+                      <SurveyDialog slug={project.slug} survey={survey} segments={segmentChoices} />
                     </div>
                   )}
                 </CardHeader>
@@ -203,6 +253,79 @@ export default async function SurveysPage({
                       </div>
                     ))}
                   </dl>
+                  {survey.kind === 'choice' && (
+                    <section className="mt-5 flex flex-col gap-2" aria-labelledby={`${titleId}-o`}>
+                      <h3 id={`${titleId}-o`} className="text-sm font-medium">
+                        {t('figures.options')}
+                      </h3>
+                      <ul className="flex flex-col gap-2">
+                        {optionRows(survey).map((row) => (
+                          <li key={row.name} className="flex flex-col gap-1">
+                            <div className="flex justify-between gap-3 text-sm">
+                              <span className="break-words">{row.name}</span>
+                              <span className="shrink-0 tabular-nums text-muted-foreground">
+                                {t('optionShare', { count: row.count, share: row.share })}
+                              </span>
+                            </div>
+                            <div className="h-2 rounded-full bg-muted" aria-hidden>
+                              <div
+                                className="h-2 rounded-full bg-brand"
+                                style={{ width: `${row.share}%` }}
+                              />
+                            </div>
+                          </li>
+                        ))}
+                      </ul>
+                    </section>
+                  )}
+                  {survey.kind === 'nps' &&
+                    (() => {
+                      const points = weekly(survey)
+                      return (
+                        <section
+                          className="mt-5 flex flex-col gap-2"
+                          aria-labelledby={`${titleId}-w`}
+                        >
+                          <h3 id={`${titleId}-w`} className="text-sm font-medium">
+                            {t('weekly.title')}
+                          </h3>
+                          {points.length < 2 ? (
+                            <p className="text-sm text-muted-foreground">{t('weekly.few')}</p>
+                          ) : (
+                            <>
+                              <NpsWeekChart
+                                points={points}
+                                label={t('weekly.nps')}
+                                locale={locale}
+                              />
+                              <Table className="sr-only">
+                                <TableHeader>
+                                  <TableRow>
+                                    <TableHead>{t('weekly.week')}</TableHead>
+                                    <TableHead>{t('weekly.nps')}</TableHead>
+                                    <TableHead>{t('weekly.answers')}</TableHead>
+                                  </TableRow>
+                                </TableHeader>
+                                <TableBody>
+                                  {points.map((p) => (
+                                    <TableRow key={p.week}>
+                                      <TableCell>
+                                        {format.dateTime(new Date(p.week), {
+                                          dateStyle: 'medium',
+                                          timeZone: 'UTC',
+                                        })}
+                                      </TableCell>
+                                      <TableCell>{number(p.nps)}</TableCell>
+                                      <TableCell>{number(p.answers)}</TableCell>
+                                    </TableRow>
+                                  ))}
+                                </TableBody>
+                              </Table>
+                            </>
+                          )}
+                        </section>
+                      )
+                    })()}
                 </CardContent>
               </Card>
             )

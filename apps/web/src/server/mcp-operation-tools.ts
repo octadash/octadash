@@ -56,6 +56,7 @@ import {
   loginFailureTotals,
   METRIC_AGGS,
   NOTICE_KINDS,
+  npsByWeek,
   npsOf,
   personProfile,
   personTimeline,
@@ -69,6 +70,7 @@ import {
   removeDomainProof,
   resetRule,
   SIGNUP_EVENTS,
+  type Survey,
   type SurveyKind,
   saveEventAlert,
   saveFunnel,
@@ -1729,7 +1731,7 @@ export const OPERATION_TOOLS: Tool[] = [
     needs: [['usage', 'read']],
     title: 'Surveys of a product',
     description:
-      'The in-app surveys of a product and their results over the last days (30 by default, up to 365): for each survey its id, kind (nps, csat or feedback), question, days after the first visit, whether it shows on the site, how many times it was shown, dismissed and answered, the answers by score, the NPS (% of 9 and 10 minus % of 0 to 6) or the CSAT average and % of 4 and 5; and the latest comments (feedback messages and comments sent with a score, masked) with their page.',
+      'The in-app surveys of a product and their results over the last days (30 by default, up to 365): for each survey its id, kind (nps, csat, choice or feedback), question, options of a choice, the page and the segment it is limited to (null: every page, everyone), days after the first visit, whether it shows on the site, how many times it was shown, dismissed and answered, the answers by score or by option, the NPS (% of 9 and 10 minus % of 0 to 6) with the NPS of each week, or the CSAT average and % of 4 and 5; and the latest comments (feedback messages and comments sent with a score, masked) with their page.',
     input: z.object({
       product: oneProductInput,
       days: z.number().int().min(1).max(365).optional(),
@@ -1740,13 +1742,21 @@ export const OPERATION_TOOLS: Tool[] = [
       const days = Number(input.days ?? 30)
       const surveys = await listSurveys(db, orgId, [project.id])
       const now = new Date()
-      const results = await surveyResults(clickhouse, {
+      const scope = {
         orgId,
         projectIds: [project.id],
         surveyIds: surveys.map((s) => s.id),
+        choiceIds: surveys.filter((s) => s.kind === 'choice').map((s) => s.id),
         from: new Date(now.getTime() - days * 86_400_000),
         to: now,
-      })
+      }
+      const [results, weeks] = await Promise.all([
+        surveyResults(clickhouse, scope),
+        npsByWeek(clickhouse, {
+          ...scope,
+          surveyIds: surveys.filter((s) => s.kind === 'nps').map((s) => s.id),
+        }),
+      ])
       return {
         product: project.slug,
         days,
@@ -1757,13 +1767,23 @@ export const OPERATION_TOOLS: Tool[] = [
             id: s.id,
             kind: s.kind,
             question: s.question,
+            ...(s.kind === 'choice' ? { options: s.options } : {}),
+            page: s.page,
+            segment: s.segmentId,
             afterDays: s.kind === 'feedback' ? null : s.afterDays,
             active: s.active,
             shown: stats?.shown ?? 0,
             dismissed: stats?.dismissed ?? 0,
             sent: stats?.sent ?? 0,
-            scores,
-            ...(s.kind === 'nps' ? { nps: npsOf(scores).nps } : {}),
+            ...(s.kind === 'choice' ? { answers: stats?.options ?? {} } : { scores }),
+            ...(s.kind === 'nps'
+              ? {
+                  nps: npsOf(scores).nps,
+                  weeks: weeks
+                    .filter((w) => w.surveyId === s.id)
+                    .map((w) => ({ week: w.week.toISOString().slice(0, 10), ...npsOf(w.scores) })),
+                }
+              : {}),
             ...(s.kind === 'csat' ? csatOf(scores) : {}),
           }
         }),
@@ -1777,12 +1797,28 @@ export const OPERATION_TOOLS: Tool[] = [
     needs: [['usage', 'write']],
     title: 'Create or change a survey',
     description:
-      "Creates an in-app survey of a product, or changes one with id. kind nps asks how likely people are to recommend the product (0 to 10), csat how satisfied they are (1 to 5): each once per person, after_days days after their first visit (0 on the first), with an optional comment after the score. kind feedback puts a Feedback button on every page that opens a text box (the site can also call window.octadash.feedback()). active true shows it on the product's site through the Octadash browser script; a new survey starts off unless active is true. At most 10 per product.",
+      "Creates an in-app survey of a product, or changes one with id. kind nps asks how likely people are to recommend the product (0 to 10), csat how satisfied they are (1 to 5): each once per person, after_days days after their first visit (0 on the first), with an optional comment after the score. kind choice asks one of 2 to 6 options, the same way. kind feedback puts a Feedback button on every page that opens a text box (the site can also call window.octadash.feedback()). active true shows it on the product's site through the Octadash browser script; a new survey starts off unless active is true. page limits it to one path, segment to the people of a segment (the list is refreshed every 10 minutes; deleting the segment turns the survey off). A change keeps what it leaves out. At most 10 per product.",
     input: z.object({
       product: oneProductInput,
       id: z.string().optional().describe('To change one: its id, from surveys.'),
-      kind: z.enum(['nps', 'csat', 'feedback']),
+      kind: z.enum(['nps', 'csat', 'choice', 'feedback']),
       question: z.string().trim().min(1).max(200),
+      options: z
+        .array(z.string().trim().min(1).max(80))
+        .max(6)
+        .optional()
+        .describe('For kind choice: 2 to 6 different options.'),
+      page: z
+        .string()
+        .max(200)
+        .optional()
+        .describe(
+          'Only on this path, such as /pricing or /docs/* (* is any part); "" for every page.',
+        ),
+      segment: z
+        .string()
+        .optional()
+        .describe('Only for the people of this segment (id from list_segments); "" for everyone.'),
       after_days: z.number().int().min(0).max(365).optional(),
       active: z.boolean().optional(),
     }),
@@ -1792,11 +1828,24 @@ export const OPERATION_TOOLS: Tool[] = [
       const project = await oneProduct(orgId, String(input.product))
       const id = input.id ? uuidOf(input.id, 'survey') : undefined
       let active = input.active
+      // What a change leaves out stays as it was.
+      let kept: Pick<Survey, 'options' | 'page' | 'segmentId'> = {
+        options: [],
+        page: null,
+        segmentId: null,
+      }
       if (id) {
         const own = await getSurvey(db, orgId, id)
         if (own?.projectId !== project.id) throw new Error('No such survey in this product.')
         active ??= own.active
+        kept = own
       }
+      const segment =
+        input.segment === undefined
+          ? kept.segmentId
+          : input.segment
+            ? uuidOf(String(input.segment), 'segment')
+            : null
       const saved = await saveSurvey(
         db,
         orgId,
@@ -1806,6 +1855,9 @@ export const OPERATION_TOOLS: Tool[] = [
           question: String(input.question),
           afterDays: input.after_days === undefined ? undefined : Number(input.after_days),
           active: Boolean(active),
+          options: (input.options as string[] | undefined) ?? kept.options,
+          page: input.page === undefined ? kept.page : String(input.page),
+          segmentId: segment,
         },
         userId,
         id,

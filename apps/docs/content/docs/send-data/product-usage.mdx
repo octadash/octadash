@@ -319,21 +319,40 @@ off until you turn it on. At most 10 per product.
   9 and 10 minus the % of 0 to 6, from -100 to 100.
 - **CSAT**: "how satisfied are you", 1 to 5: the average and the share of 4
   and 5.
+- **Multiple choice**: one of 2 to 6 options you write ("What almost stopped
+  you?"), asked like NPS and CSAT. The results count each option.
 - **Feedback button**: a **Feedback** button in the corner of every page opens
   a text box; the page goes with the message. Your site can open the same box
   from its own menu with `window.octadash.feedback()`, and hide the button
   with `data-feedback-button="off"` on the script tag.
 
-An NPS or CSAT question shows in a small box in a corner, three seconds after
+An NPS, CSAT or multiple choice question shows in a small box in a corner, three seconds after
 a page loads, once per person and only the days you choose after their first
 visit (0 asks on the first). After a score, people may add a comment. When
 several are due, the oldest goes first, one per page load. The buttons follow
 the page's language (Portuguese for `pt`, else English); the question is
 yours.
 
+Any survey can be limited to:
+
+- **One page**: a path such as `/pricing`, with `*` for any part
+  (`/pricing*` also takes `/pricing/team`, `/docs/*` every page under
+  `/docs`). In a single-page app it follows the path the person moves to: a
+  survey for `/pricing` shows when they reach it, and one waiting to show is
+  dropped when they leave. Empty is every page.
+- **A segment**: only the people of one of the product's
+  [segments](#segments). Segments hold people the app identified, so a visitor
+  who never logged in sees none of these. Octadash refreshes who is in each
+  segment every 10 minutes; deleting the segment turns the survey off.
+
+The ingest decides both on each page view and sends the page only the surveys
+that apply; the segment itself never reaches the browser.
+
 The page shows, for each survey in the last 30, 90 or 365 days, how many times
-it showed, the answers, the NPS or CSAT and the answer rate, and the latest
-comments with their page. Through MCP: `surveys`, `save_survey`,
+it showed, the answers, the NPS (with a line of the NPS by week), the CSAT or
+the count of each option, the answer rate, and the latest comments with their
+page. React Native apps get the same surveys through
+[the SDK](/send-data/react-native#surveys). Through MCP: `surveys`, `save_survey`,
 `delete_survey`. The [NPS dropped](/use/uptime#emergencies-and-signals) signal says when a
 product's NPS of the last 30 days falls 10 points or more under the 30 before.
 
