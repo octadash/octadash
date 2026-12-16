@@ -6,6 +6,7 @@ import {
   getExportDestination,
   insertUptimeChecks,
   migrateToLatest,
+  requestExportBackfill,
   saveExportDestination,
   toClickHouseTime,
 } from '@octadash/db'
@@ -154,6 +155,98 @@ describe.skipIf(!pgUrl || !chUrl)(
       expect(fixed?.lastError).toBeNull()
       expect(fixed?.failingSince).toBeNull()
       expect(fixed?.rowsSent).toBe(1)
+    })
+
+    const signal = (id: string) =>
+      db
+        .selectFrom('incident')
+        .select(['kind', 'level', 'resolved_at', 'project_id', 'data'])
+        .where('dedupe_key', '=', `export:${id}:failing`)
+        .orderBy('started_at', 'desc')
+        .executeTakeFirst()
+
+    it('opens a signal while a destination cannot deliver, and closes it at the next delivery', async () => {
+      const product = await createProject(db, org, { name: 'Signal' })
+      const id = await saveExportDestination(db, org, {
+        name: 'Failing lake',
+        type: 'webhook',
+        kinds: ['uptime_checks'],
+        projectIds: [product.id],
+        format: 'ndjson',
+        everyMinutes: 5,
+        config: { url: 'https://example.com/in' },
+        secrets: {},
+        enabled: true,
+      })
+      await sleep(20)
+      await insertUptimeChecks(clickhouse, [check(product.id, new Date())])
+      const before = await getExportDestination(db, org, id)
+      if (!before) throw new Error('no destination')
+      failing = true
+      await exports.runOne(before)
+      const open = await signal(id)
+      expect(open?.kind).toBe('export_failing')
+      expect(open?.level).toBe('signal')
+      expect(open?.resolved_at).toBeNull()
+      expect(open?.project_id).toBe(product.id)
+      expect(open?.data).toMatchObject({ name: 'Failing lake', error: 'The webhook answered 503.' })
+
+      failing = false
+      const failed = await getExportDestination(db, org, id)
+      if (!failed) throw new Error('no destination')
+      await exports.runOne(failed)
+      expect((await signal(id))?.resolved_at).not.toBeNull()
+    })
+
+    it('sends the past from a date, only rows written before it began, oldest first, once', async () => {
+      const product = await createProject(db, org, { name: 'Archive' })
+      const day = 86_400_000
+      await insertUptimeChecks(clickhouse, [
+        check(product.id, new Date(Date.now() - 10 * day)),
+        check(product.id, new Date(Date.now() - 2 * day), 0),
+      ])
+      await sleep(20)
+      await insertUptimeChecks(clickhouse, [check(product.id, new Date(Date.now() - 3 * day))])
+      await sleep(20)
+      const id = await saveExportDestination(db, org, {
+        name: 'Backfilled',
+        type: 'webhook',
+        kinds: ['uptime_checks'],
+        projectIds: [product.id],
+        format: 'ndjson',
+        everyMinutes: 1440,
+        config: { url: 'https://example.com/in' },
+        secrets: {},
+        enabled: true,
+      })
+      await sleep(20)
+      // Written after it began: the export sends it, the backfill must not.
+      await insertUptimeChecks(clickhouse, [check(product.id, new Date(Date.now() - 4 * day))])
+      await requestExportBackfill(db, org, id, new Date(Date.now() - 5 * day))
+
+      sent.length = 0
+      const destination = await getExportDestination(db, org, id)
+      if (!destination) throw new Error('no destination')
+      await exports.runOne(destination)
+      const past = sent.filter((batch) => batch.backfill)
+      const present = sent.filter((batch) => !batch.backfill)
+      const times = (batches: ExportBatch[]) =>
+        batches.flatMap((b) => b.body.split('\n').map((line) => JSON.parse(line).timestamp))
+      expect(times(present)).toHaveLength(1)
+      // Three days ago, then two: ten days ago is before the date asked.
+      expect(past.flatMap((b) => b.body.split('\n').map((l) => JSON.parse(l).up))).toEqual([1, 0])
+      expect(times(past).toSorted()).toEqual(times(past))
+
+      const after = await getExportDestination(db, org, id)
+      expect(after?.backfill?.finishedAt).not.toBeNull()
+      expect(after?.backfill?.rowsSent).toBe(2)
+      expect(after?.rowsSent).toBe(3)
+
+      // Finished: another run (between two intervals) sends nothing.
+      sent.length = 0
+      if (!after) throw new Error('no destination')
+      await exports.runOne(after, false)
+      expect(sent).toHaveLength(0)
     })
   },
 )

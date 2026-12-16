@@ -80,6 +80,12 @@ export interface ExportBatch {
   rows: number
   /** The records joined by newlines, the CSV header first. */
   body: string
+  /**
+   * Past data sent from a chosen date: then `after` and `upto` are the rows'
+   * own time (`timestamp`, or `at` for payments), not when they were written,
+   * and files go under <prefix>/backfill/.
+   */
+  backfill?: boolean
 }
 
 /**
@@ -87,10 +93,11 @@ export interface ExportBatch {
  * next one sends the stretch again, the receiver can tell it already has it.
  */
 export function batchId(
-  batch: Pick<ExportBatch, 'destinationId' | 'kind' | 'after' | 'upto' | 'part'>,
+  batch: Pick<ExportBatch, 'destinationId' | 'kind' | 'after' | 'upto' | 'part' | 'backfill'>,
 ) {
+  const stretch = `${batch.destinationId}|${batch.kind}|${batch.after}|${batch.upto}|${batch.part}`
   return createHash('sha256')
-    .update(`${batch.destinationId}|${batch.kind}|${batch.after}|${batch.upto}|${batch.part}`)
+    .update(batch.backfill ? `backfill|${stretch}` : stretch)
     .digest('hex')
     .slice(0, 32)
 }
@@ -99,9 +106,13 @@ export function batchId(
 export const compactTime = (at: string) =>
   `${at.replace(/[-:. ]/g, '').replace(/^(\d{8})/, '$1T')}Z`
 
-/** The file a batch becomes in a bucket: <prefix>/<kind>/<day>/<kind>-<after>-<upto>-<part>.<format>.gz */
+/**
+ * The file a batch becomes in a bucket:
+ * <prefix>/<kind>/<day>/<kind>-<after>-<upto>-<part>.<format>.gz, and a
+ * backfill's under <prefix>/backfill/, by the day of its rows.
+ */
 export function exportKey(prefix: string, batch: ExportBatch): string {
-  const folder = prefix ? `${prefix.replace(/^\/+|\/+$/g, '')}/` : ''
+  const folder = `${prefix ? `${prefix.replace(/^\/+|\/+$/g, '')}/` : ''}${batch.backfill ? 'backfill/' : ''}`
   const day = batch.upto.slice(0, 10)
   const ext = batch.format === 'csv' ? 'csv' : 'ndjson'
   return `${folder}${batch.kind}/${day}/${batch.kind}-${compactTime(batch.after)}-${compactTime(batch.upto)}-${batch.part}.${ext}.gz`
@@ -155,6 +166,7 @@ export function webhookSender(config: WebhookExportConfig, ctx: ExportContext): 
         'x-octadash-kind': batch.kind,
         'x-octadash-batch': batchId(batch),
         'x-octadash-rows': String(batch.rows),
+        ...(batch.backfill ? { 'x-octadash-backfill': 'true' } : {}),
       }),
     test: () =>
       post(JSON.stringify({ type: 'test', sent_at: new Date().toISOString() }), {

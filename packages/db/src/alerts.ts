@@ -181,6 +181,14 @@ export const RULE_DEFAULTS = {
    */
   products_quiet: { level: 'signal', params: { products: 2, steady: 20, silence: 30 } },
   /**
+   * A signal: a continuous export destination (Settings, Export data) could
+   * not deliver, or its backfill of past data failed, for `minutes` (its runs
+   * keep trying, from where they stopped, so nothing is lost). One per
+   * destination, shown on its first chosen product (or the organization's
+   * first one when it sends every product). Ends at the next delivery.
+   */
+  export_failing: { level: 'signal', params: { minutes: 30 } },
+  /**
    * A saved Logs search with Alert on matched a line in a product. Ends after
    * `silence` minutes without a match. Each product gets its own emergency.
    */

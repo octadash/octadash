@@ -65,6 +65,7 @@ const AREA_OF: Record<Kind | 'other', string> = {
   people_inactive: 'usage',
   login_failures: 'security',
   products_quiet: 'quality',
+  export_failing: 'other',
   security_critical: 'security',
   security_high: 'security',
   security_medium: 'security',
@@ -541,124 +542,142 @@ export default async function EmergencyPage({
                                                                 ? data.event
                                                                 : '',
                                                           })
-                                                        : kind === 'products_quiet'
-                                                          ? t(
-                                                              data.all === true
-                                                                ? 'summary.productsQuietAll'
-                                                                : 'summary.productsQuiet',
-                                                              {
-                                                                products: (Array.isArray(
-                                                                  data.products,
-                                                                )
-                                                                  ? (data.products as {
-                                                                      name?: unknown
-                                                                    }[])
-                                                                  : []
-                                                                )
-                                                                  .map((p) =>
-                                                                    typeof p.name === 'string'
-                                                                      ? p.name
-                                                                      : '',
-                                                                  )
-                                                                  .filter(Boolean)
-                                                                  .join(', '),
-                                                              },
-                                                            )
-                                                          : kind === 'pageviews_dropped'
+                                                        : kind === 'export_failing'
+                                                          ? t('summary.exportFailing', {
+                                                              name:
+                                                                typeof data.name === 'string'
+                                                                  ? data.name
+                                                                  : '',
+                                                              error:
+                                                                typeof data.error === 'string'
+                                                                  ? data.error
+                                                                  : '',
+                                                              backfill:
+                                                                data.backfill === true
+                                                                  ? 'yes'
+                                                                  : 'no',
+                                                            })
+                                                          : kind === 'products_quiet'
                                                             ? t(
-                                                                data.server === 'logs'
-                                                                  ? 'summary.pageviewsDroppedLogs'
-                                                                  : 'summary.pageviewsDropped',
+                                                                data.all === true
+                                                                  ? 'summary.productsQuietAll'
+                                                                  : 'summary.productsQuiet',
                                                                 {
-                                                                  count:
-                                                                    typeof data.count === 'number'
-                                                                      ? data.count
-                                                                      : 0,
-                                                                  expected:
-                                                                    typeof data.expected ===
-                                                                    'number'
-                                                                      ? data.expected
-                                                                      : 0,
-                                                                  percent:
-                                                                    typeof data.percent === 'number'
-                                                                      ? Math.abs(data.percent)
-                                                                      : 0,
-                                                                  server:
-                                                                    typeof data.serverPercent ===
-                                                                    'number'
-                                                                      ? data.serverPercent
-                                                                      : 0,
+                                                                  products: (Array.isArray(
+                                                                    data.products,
+                                                                  )
+                                                                    ? (data.products as {
+                                                                        name?: unknown
+                                                                      }[])
+                                                                    : []
+                                                                  )
+                                                                    .map((p) =>
+                                                                      typeof p.name === 'string'
+                                                                        ? p.name
+                                                                        : '',
+                                                                    )
+                                                                    .filter(Boolean)
+                                                                    .join(', '),
                                                                 },
                                                               )
-                                                            : kind === 'people_inactive'
-                                                              ? t('summary.peopleInactive', {
-                                                                  count:
-                                                                    typeof data.count === 'number'
-                                                                      ? data.count
-                                                                      : 0,
-                                                                  expected:
-                                                                    typeof data.expected ===
-                                                                    'number'
-                                                                      ? data.expected
-                                                                      : 0,
-                                                                  days:
-                                                                    typeof data.days === 'number'
-                                                                      ? data.days
-                                                                      : 14,
-                                                                })
-                                                              : kind.startsWith('security_')
-                                                                ? t('summary.security', {
-                                                                    count: securityFindings.length,
+                                                            : kind === 'pageviews_dropped'
+                                                              ? t(
+                                                                  data.server === 'logs'
+                                                                    ? 'summary.pageviewsDroppedLogs'
+                                                                    : 'summary.pageviewsDropped',
+                                                                  {
+                                                                    count:
+                                                                      typeof data.count === 'number'
+                                                                        ? data.count
+                                                                        : 0,
+                                                                    expected:
+                                                                      typeof data.expected ===
+                                                                      'number'
+                                                                        ? data.expected
+                                                                        : 0,
+                                                                    percent:
+                                                                      typeof data.percent ===
+                                                                      'number'
+                                                                        ? Math.abs(data.percent)
+                                                                        : 0,
+                                                                    server:
+                                                                      typeof data.serverPercent ===
+                                                                      'number'
+                                                                        ? data.serverPercent
+                                                                        : 0,
+                                                                  },
+                                                                )
+                                                              : kind === 'people_inactive'
+                                                                ? t('summary.peopleInactive', {
+                                                                    count:
+                                                                      typeof data.count === 'number'
+                                                                        ? data.count
+                                                                        : 0,
+                                                                    expected:
+                                                                      typeof data.expected ===
+                                                                      'number'
+                                                                        ? data.expected
+                                                                        : 0,
+                                                                    days:
+                                                                      typeof data.days === 'number'
+                                                                        ? data.days
+                                                                        : 14,
                                                                   })
-                                                                : kind === 'seo_blocked'
-                                                                  ? t('summary.seoBlocked', {
-                                                                      count: seoNamed(data).length,
-                                                                      checks: seoNamed(data)
-                                                                        .map((f) => f.asset)
-                                                                        .join(', '),
+                                                                : kind.startsWith('security_')
+                                                                  ? t('summary.security', {
+                                                                      count:
+                                                                        securityFindings.length,
                                                                     })
-                                                                  : kind === 'organic_dropped'
-                                                                    ? t(
-                                                                        seoNamed(data).length > 0
-                                                                          ? 'summary.organicDroppedMaybe'
-                                                                          : 'summary.organicDropped',
-                                                                        {
-                                                                          count:
-                                                                            typeof data.count ===
-                                                                            'number'
-                                                                              ? data.count
-                                                                              : 0,
-                                                                          expected:
-                                                                            typeof data.expected ===
-                                                                            'number'
-                                                                              ? data.expected
-                                                                              : 0,
-                                                                          percent:
-                                                                            typeof data.percent ===
-                                                                            'number'
-                                                                              ? data.percent
-                                                                              : 0,
-                                                                          found:
-                                                                            seoNamed(data).length,
-                                                                        },
-                                                                      )
-                                                                    : kind === 'manual'
-                                                                      ? [
-                                                                          typeof data.description ===
-                                                                          'string'
-                                                                            ? data.description
-                                                                            : '',
-                                                                          t('summary.manual', {
-                                                                            by:
-                                                                              typeof data.by ===
-                                                                              'string'
-                                                                                ? data.by
-                                                                                : '?',
-                                                                          }),
-                                                                        ]
-                                                                          .filter(Boolean)
-                                                                          .join(' ')
-                                                                      : t('summary.other')
+                                                                  : kind === 'seo_blocked'
+                                                                    ? t('summary.seoBlocked', {
+                                                                        count:
+                                                                          seoNamed(data).length,
+                                                                        checks: seoNamed(data)
+                                                                          .map((f) => f.asset)
+                                                                          .join(', '),
+                                                                      })
+                                                                    : kind === 'organic_dropped'
+                                                                      ? t(
+                                                                          seoNamed(data).length > 0
+                                                                            ? 'summary.organicDroppedMaybe'
+                                                                            : 'summary.organicDropped',
+                                                                          {
+                                                                            count:
+                                                                              typeof data.count ===
+                                                                              'number'
+                                                                                ? data.count
+                                                                                : 0,
+                                                                            expected:
+                                                                              typeof data.expected ===
+                                                                              'number'
+                                                                                ? data.expected
+                                                                                : 0,
+                                                                            percent:
+                                                                              typeof data.percent ===
+                                                                              'number'
+                                                                                ? data.percent
+                                                                                : 0,
+                                                                            found:
+                                                                              seoNamed(data).length,
+                                                                          },
+                                                                        )
+                                                                      : kind === 'manual'
+                                                                        ? [
+                                                                            typeof data.description ===
+                                                                            'string'
+                                                                              ? data.description
+                                                                              : '',
+                                                                            t('summary.manual', {
+                                                                              by:
+                                                                                typeof data.by ===
+                                                                                'string'
+                                                                                  ? data.by
+                                                                                  : '?',
+                                                                            }),
+                                                                          ]
+                                                                            .filter(Boolean)
+                                                                            .join(' ')
+                                                                        : t('summary.other')
 
   return (
     <div className="flex flex-col gap-6">

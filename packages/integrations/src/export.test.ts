@@ -154,6 +154,12 @@ describe('s3 export', () => {
     )
   })
 
+  it('puts past data sent from a date under backfill/', () => {
+    expect(exportKey('octadash', { ...batch, backfill: true })).toBe(
+      'octadash/backfill/logs/2026-12-16/logs-20261216T030000000Z-20261216T030500123Z-0.ndjson.gz',
+    )
+  })
+
   it('refuses a bucket name S3 would refuse', () => {
     const base = { endpoint: 'https://s3.example.com', accessKeyId: 'a', secretAccessKey: 'b' }
     expect(s3ExportConfig.safeParse({ ...base, bucket: 'My_Bucket' }).success).toBe(false)
@@ -166,5 +172,7 @@ describe('batchId', () => {
     expect(batchId(batch)).toBe(batchId({ ...batch }))
     expect(batchId(batch)).not.toBe(batchId({ ...batch, part: 1 }))
     expect(batchId(batch)).not.toBe(batchId({ ...batch, upto: '2026-12-16 03:05:00.124' }))
+    // A backfill's stretch is the rows' own time: it never shares an id with the export's.
+    expect(batchId(batch)).not.toBe(batchId({ ...batch, backfill: true }))
   })
 })
