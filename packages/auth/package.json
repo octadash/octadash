@@ -18,7 +18,8 @@
     "@octadash/core": "workspace:*",
     "@octadash/db": "workspace:*",
     "better-auth": "^1.7.30",
-    "pg": "^8.23.1"
+    "pg": "^8.23.1",
+    "samlify": "2.15.1"
   },
   "devDependencies": {
     "@types/pg": "^8.15.0",

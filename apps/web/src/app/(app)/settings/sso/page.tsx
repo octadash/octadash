@@ -1,7 +1,7 @@
 import { CircleCheckIcon, ClockIcon, KeyRoundIcon } from 'lucide-react'
 import type { Metadata } from 'next'
 import { redirect } from 'next/navigation'
-import { getTranslations } from 'next-intl/server'
+import { getLocale, getTranslations } from 'next-intl/server'
 import { CopyField } from '@/components/copy-field'
 import { InfoTip } from '@/components/info-tip'
 import { SettingsCard, SettingsHeader } from '@/components/settings-page'
@@ -31,13 +31,14 @@ export async function generateMetadata(): Promise<Metadata> {
 
 /**
  * Settings › Single sign-on (owners and admins): the organization's identity
- * provider (OpenID Connect), the DNS record that proves its email domains and
+ * provider (OpenID Connect or SAML), the DNS record that proves its email domains and
  * how people then sign in.
  */
 export default async function SsoPage() {
   const { org } = await requireOrg()
+  const locale = await getLocale()
   if (!canManage(org.role)) redirect('/settings/general')
-  const [{ provider, callbackUrl }, t, tc, tm] = await Promise.all([
+  const [{ provider, callbackUrl, saml }, t, tc, tm] = await Promise.all([
     loadSso(org),
     getTranslations('sso'),
     getTranslations('common'),
@@ -47,6 +48,21 @@ export default async function SsoPage() {
   const labels: SsoDialogLabels = {
     title: provider ? t('editTitle') : t('setUpTitle'),
     intro: t('dialogIntro'),
+    protocol: t('protocol'),
+    protocolInfo: { label: t('protocolInfoLabel'), body: t('protocolInfo') },
+    protocols: { oidc: t('protocols.oidc'), saml: t('protocols.saml') },
+    samlIntro: t('samlIntro'),
+    acs: t('acs'),
+    acsHint: t('acsHint'),
+    entityId: t('entityId'),
+    entityIdHint: t('entityIdHint'),
+    spMetadata: t('spMetadata'),
+    spMetadataHint: t('spMetadataHint'),
+    metadataUrl: t('metadataUrl'),
+    metadataUrlHint: t('metadataUrlHint'),
+    metadataXml: t('metadataXml'),
+    metadataXmlHint: t('metadataXmlHint'),
+    metadataFile: t('metadataFile'),
     callback: t('callback'),
     callbackHint: t('callbackHint'),
     issuer: t('issuer'),
@@ -88,6 +104,7 @@ export default async function SsoPage() {
             <SsoDialog
               trigger={<Button>{t('setUp')}</Button>}
               callbackUrl={callbackUrl}
+              saml={saml}
               labels={labels}
             />
           </EmptyContent>
@@ -95,6 +112,21 @@ export default async function SsoPage() {
       </div>
     )
   }
+
+  const expires = provider.saml?.certificateExpires
+    ? new Date(provider.saml.certificateExpires)
+    : null
+  // A certificate that ends within 30 days, or ended: sign-ins stop then.
+  const certificateSoon = expires ? expires.getTime() - Date.now() < 30 * 86_400_000 : false
+  const certificateText = expires
+    ? t('certificateUntil', {
+        date: expires.toLocaleDateString(locale, {
+          day: 'numeric',
+          month: 'short',
+          year: 'numeric',
+        }),
+      })
+    : t('certificateUnknown')
 
   const status = provider.verified ? (
     <Badge variant="outline" className="gap-1">
@@ -117,9 +149,12 @@ export default async function SsoPage() {
           <SsoDialog
             trigger={<Button variant="outline">{t('edit')}</Button>}
             callbackUrl={callbackUrl}
+            saml={saml}
             values={{
+              protocol: provider.protocol,
               issuer: provider.issuer,
               clientId: provider.clientId,
+              metadataUrl: provider.saml?.metadataUrl ?? '',
               domains: provider.domains.join(', '),
               defaultRole: provider.defaultRole,
             }}
@@ -132,16 +167,47 @@ export default async function SsoPage() {
         <dl className="grid gap-x-6 gap-y-3 text-sm sm:grid-cols-[max-content_1fr]">
           <dt className="text-muted-foreground">{t('state')}</dt>
           <dd>{status}</dd>
-          <dt className="text-muted-foreground">{t('issuer')}</dt>
+          <dt className="text-muted-foreground">{t('protocol')}</dt>
+          <dd>{t(`protocols.${provider.protocol}`)}</dd>
+          <dt className="text-muted-foreground">
+            {provider.protocol === 'saml' ? t('idpEntityId') : t('issuer')}
+          </dt>
           <dd className="font-mono text-xs break-all">{provider.issuer}</dd>
-          <dt className="text-muted-foreground">{t('clientId')}</dt>
-          <dd className="font-mono text-xs break-all">{provider.clientId}</dd>
+          {provider.saml ? (
+            <>
+              <dt className="text-muted-foreground">{t('ssoUrl')}</dt>
+              <dd className="font-mono text-xs break-all">{provider.saml.ssoUrl}</dd>
+              <dt className="text-muted-foreground">{t('certificate')}</dt>
+              <dd>
+                {certificateText}
+                {certificateSoon && (
+                  <span className="mt-1 block text-xs text-warn">{t('certificateSoon')}</span>
+                )}
+              </dd>
+            </>
+          ) : (
+            <>
+              <dt className="text-muted-foreground">{t('clientId')}</dt>
+              <dd className="font-mono text-xs break-all">{provider.clientId}</dd>
+            </>
+          )}
           <dt className="text-muted-foreground">{t('domains')}</dt>
           <dd>{provider.domains.join(', ')}</dd>
           <dt className="text-muted-foreground">{t('role')}</dt>
           <dd>{roles[provider.defaultRole]}</dd>
-          <dt className="text-muted-foreground">{t('callback')}</dt>
-          <dd className="font-mono text-xs break-all">{callbackUrl}</dd>
+          {provider.protocol === 'saml' ? (
+            <>
+              <dt className="text-muted-foreground">{t('acs')}</dt>
+              <dd className="font-mono text-xs break-all">{saml.acsUrl}</dd>
+              <dt className="text-muted-foreground">{t('entityId')}</dt>
+              <dd className="font-mono text-xs break-all">{saml.entityId}</dd>
+            </>
+          ) : (
+            <>
+              <dt className="text-muted-foreground">{t('callback')}</dt>
+              <dd className="font-mono text-xs break-all">{callbackUrl}</dd>
+            </>
+          )}
         </dl>
       </SettingsCard>
 

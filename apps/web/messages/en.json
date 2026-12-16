@@ -6677,12 +6677,12 @@
   },
   "sso": {
     "title": "Single sign-on",
-    "intro": "People at {org}'s email domains sign in with the company's identity provider (OpenID Connect): Okta, Microsoft Entra ID, Google Workspace, Keycloak, Authentik and others.",
+    "intro": "People with an email at {org}'s domains sign in with the company's identity provider (OpenID Connect or SAML): Okta, Microsoft Entra ID, Google Workspace, Keycloak, Authentik and others.",
     "emptyTitle": "No single sign-on yet",
     "emptyBody": "With single sign-on, the company's identity provider decides who gets in: people at your email domains sign in with their work account, new ones join this organization by themselves, and someone who leaves the company loses access when the provider closes their account.",
     "steps": {
-      "app": "In the identity provider, create an OpenID Connect app (web, authorization code) with the callback address shown in the next step.",
-      "form": "Paste here its issuer address, client ID and client secret, and the email domains it speaks for.",
+      "app": "In the identity provider, create an OpenID Connect app (web, authorization code) or a SAML app with the addresses shown in the next step.",
+      "form": "Fill in what the provider shows: issuer, client ID and secret for OpenID Connect, or its metadata for SAML, and the email domains it covers.",
       "dns": "Prove each domain with a TXT record in its DNS. Single sign-on starts once the record is found."
     },
     "setUp": "Set up single sign-on",
@@ -6741,7 +6741,9 @@
       "private_issuer": "{detail} is on a private network. To use an identity provider inside your network, add it to OCTADASH_SSO_TRUSTED_ORIGINS.",
       "discovery_failed": "Couldn't read the OpenID configuration of {detail}. Check the issuer address.",
       "secret_required": "Give the client secret.",
-      "not_found": "This organization has no single sign-on yet."
+      "not_found": "This organization has no single sign-on yet.",
+      "invalid_metadata": "The SAML metadata can't be used. Check that it is the identity provider's metadata, with its sign-in address (HTTP-Redirect) and signing certificate.",
+      "metadata_failed": "Couldn't read the metadata at {detail}. Check the address, or upload the file instead."
     },
     "signIn": {
       "title": "Sign in with SSO",
@@ -6758,6 +6760,31 @@
         "sso_account_unconfirmed": "An account with this email exists but was never confirmed, so single sign-on can't reach it. Sign in with its password.",
         "signup_disabled": "This identity provider can't create new accounts."
       }
-    }
+    },
+    "protocol": "Protocol",
+    "protocolInfoLabel": "About the protocol",
+    "protocolInfo": "OpenID Connect is the simpler one and what most providers suggest for new apps. Choose SAML when your company asks for it or your provider only offers SAML (older Active Directory setups, some government and university providers).",
+    "protocols": {
+      "oidc": "OpenID Connect",
+      "saml": "SAML 2.0"
+    },
+    "samlIntro": "First create a SAML app in the identity provider with the addresses below, then give the provider's metadata here.",
+    "acs": "ACS address",
+    "acsHint": "Give it to the provider as ACS URL, Reply URL or Single sign-on URL.",
+    "entityId": "Octadash entity ID",
+    "entityIdHint": "Give it to the provider as Entity ID, Identifier or Audience.",
+    "spMetadata": "Octadash metadata",
+    "spMetadataHint": "Providers that read metadata take this address and fill both fields above.",
+    "metadataUrl": "Provider metadata address",
+    "metadataUrlHint": "Octadash reads it now and again each time you save. Leave empty when you upload the file.",
+    "metadataXml": "Or the provider metadata",
+    "metadataXmlHint": "Paste the XML or choose the file the provider downloads. It wins over the address. Leave both empty on an edit to keep what was read.",
+    "metadataFile": "Metadata file",
+    "idpEntityId": "Provider entity ID",
+    "ssoUrl": "Sign-in address",
+    "certificate": "Signing certificate",
+    "certificateUntil": "Valid until {date}",
+    "certificateUnknown": "Validity not shown in the metadata",
+    "certificateSoon": "Ends soon. When the provider has a new certificate, save again with the new metadata, or nobody signs in after that date."
   }
 }
