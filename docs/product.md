@@ -658,11 +658,11 @@ it comes after them.
 | Pending, overdue and declined payments                          | Asaas, Stripe             | high     |
 | Refunds and chargebacks                                         | Stripe, Asaas             | high     |
 | Reconciliation between gateway and product (paid, no access)    | none                      | high     |
-| GRR and NRR                                                     | ChartMogul                | medium   |
-| ARPU, LTV, CAC, payback                                         | Baremetrics, ProfitWell   | medium   |
-| Revenue by plan, country, channel and cohort                    | ChartMogul                | medium   |
-| Revenue concentration                                           | ChartMogul                | medium   |
-| Fees per payment method (card, Pix, boleto)                     | Asaas                     | medium   |
+| GRR and NRR (done 2026-12-16, Money > In depth)                 | ChartMogul                | medium   |
+| ARPU, LTV (done 2026-12-16), CAC, payback                       | Baremetrics, ProfitWell   | medium   |
+| Revenue by plan, country, channel and cohort (cohort done)      | ChartMogul                | medium   |
+| Revenue concentration (done 2026-12-16)                         | ChartMogul                | medium   |
+| Fees per payment method (card, Pix, boleto) (done 2026-12-16)   | Asaas                     | medium   |
 | Balance, receivables and payout delay                           | Asaas, Stripe             | medium   |
 | Dunning and recovered payments                                  | Baremetrics, Churnkey     | medium   |
 | Cancellation reasons                                            | Baremetrics, Churnkey     | medium   |

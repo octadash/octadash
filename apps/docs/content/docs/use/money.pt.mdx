@@ -155,9 +155,45 @@ Todo valor aparece na moeda da organização (**Configurações do Octadash** >
 **Geral**); outras moedas são convertidas pela cotação do dia. A margem, contra
 quanto o produto custa, fica em [Custos](/pt/use/costs).
 
+## Dinheiro em detalhe
+
+**Em detalhe**, ao lado do período em Dinheiro, abre os números que precisam de
+alguns meses de pagamentos para fazer sentido. Mesmo período e mesmos produtos
+de Dinheiro.
+
+| Número                  | O que é                                                                                                                                     |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| NRR                     | Do MRR dos clientes que pagavam no começo do período, quanto eles pagam no fim, com upgrades: (começo + expansão − contração − cancelamentos) / começo. Clientes novos e reativados não contam. |
+| GRR                     | O mesmo sem a expansão, por isso nunca passa de 100%.                                                                                       |
+| ARPU                    | O MRR no fim dividido pelos clientes que pagavam nesse momento.                                                                             |
+| Cancelamento por mês    | Clientes que pararam de pagar, entre os que pagavam no começo, ajustado para 30 dias.                                                       |
+| LTV                     | ARPU dividido pelo cancelamento por mês. Aparece quando algum cliente já parou de pagar.                                                    |
+
+Só com vendas avulsas, a linha de retenção não aparece: nada se repete.
+
+**Taxas por meio de pagamento**: cobranças pagas, quanto pagaram e as taxas por
+meio (cartão, Pix, boleto, PayPal, App Store...). A fatia da taxa conta só as
+cobranças cuja taxa o gateway informou (Stripe, Asaas e Paddle por cobrança,
+RevenueCat a comissão da loja); as outras aparecem anotadas no seu meio.
+
+**Concentração da receita**: da receita do período sem os reembolsos, a fatia
+do maior cliente e dos 10 maiores, e quantos poucos clientes fazem metade dela.
+Pagamentos sem cliente (compra sem cadastro) ficam de fora.
+
+**Receita por mês do primeiro pagamento**: cada linha são os clientes que
+pagaram pela primeira vez naquele mês, com o que pagaram nele e, em cada mês
+depois, o que os mesmos clientes pagaram como fatia do primeiro mês. Sempre os
+últimos 12 meses, convertidos pela cotação de hoje, para que uma variação do
+câmbio não pareça cliente pagando mais ou menos. Um cliente é o cliente do
+gateway; quem pagou antes dos 12 meses nunca aparece como novo.
+
+CAC e payback esperam o custo de trazer um cliente, que o Octadash ainda não lê.
+
 ## Pergunte à sua IA
 
 Com um token que lê Dinheiro, o [servidor MCP](/pt/use/mcp) responde `money`:
 os mesmos totais de um período contra o anterior, por produto, com os últimos
 pagamentos, e `mrrMovements`: como o MRR mudou, com os cancelamentos divididos em
-`churnVoluntary` e `churnInvoluntary`.
+`churnVoluntary` e `churnInvoluntary`. `money_depth` responde Dinheiro em detalhe:
+`retention` (NRR, GRR, ARPU, cancelamento por mês, LTV), `paymentMethods`,
+`concentration` e `cohorts`.

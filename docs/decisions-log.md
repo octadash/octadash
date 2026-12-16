@@ -2311,3 +2311,31 @@ searches with alerts, trace links and the default masking were already there.
   data are product events, and stores are one kind of product among many.
   The MCP tool is `sales`. The "errors + abandoned checkout" diagnosis is left
   to the cross-signal front.
+
+## Money in depth (2026-12-16)
+
+- **A page under Money, not more cards on it.** Money already holds the period
+  numbers, MRR movements and (front 26) payment problems; retention, fees per
+  method, concentration and cohorts need months of history and read better
+  together. "In depth" next to the period opens it for every product, a group
+  or one product, with the same period.
+- **NRR and GRR come from the MRR movements Money already shows**, per
+  customer, so they always agree with "How MRR moved": NRR = (start +
+  expansion − contraction − churn) / start, GRR the same without expansion and
+  capped at 100%. New and reactivated customers stay out, as in ChartMogul.
+- **LTV = ARPU / monthly customer churn**, churn scaled to 30 days from the
+  period. With no churn in the period LTV is not shown (it would be infinite)
+  and the page says why. CAC and payback wait for acquisition cost, which
+  Octadash does not read yet.
+- **Fee share only over charges whose fee the gateway reported**, so a gateway
+  that does not say (or a charge read before the fee was known) never lowers
+  the share; those charges are counted and noted under their method.
+- **Cohorts by month of first payment, last 12 months, at today's rate.** The
+  first payment is the first ever, so an old customer never shows as new.
+  Converting every month at one rate keeps exchange moves out of the shares;
+  the period on top does not change cohorts.
+- **Not done here**: revenue by plan, country and channel (payments do not keep
+  the plan or the customer's country yet), balance, receivables and payout
+  delay, dunning and recovered payments, cancellation reasons, margin and
+  runway (Result already has margin; runway needs the cash balance), credits
+  left from a usage event. They stay in the backlog.

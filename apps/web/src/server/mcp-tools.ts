@@ -106,6 +106,7 @@ import { STATUS_TOOLS } from './mcp-status-tools'
 import { STORE_TOOLS } from './mcp-store-tools'
 import { TEAM_TOOLS } from './mcp-team-tools'
 import { loadMoney } from './money'
+import { loadMoneyDepth } from './money-depth'
 import { loadOverview } from './overview'
 import { levelLine, slaReport } from './sla'
 import { loadStore } from './store'
@@ -1345,6 +1346,78 @@ const READ_AND_ADD_TOOLS: Tool[] = [
         })),
         ...(data.unconverted.length > 0 ? { leftOutNoRate: data.unconverted } : {}),
         ...(data.complete ? {} : { partial: true }),
+      }
+    },
+  },
+  {
+    name: 'money_depth',
+    needs: [['money', 'read']],
+    title: 'Money in depth',
+    description:
+      'The Money in depth page: retention (NRR and GRR in percent from the MRR movements of the customers paying when the period began; ARPU = MRR per paying customer at the end; churnPerMonthPercent = customers lost, scaled to 30 days; LTV = ARPU / monthly churn, null with no churn; absent with one-off sales only), fees per payment method (charges, paid, fees and the fee share over the charges whose fee the gateway reported), revenue concentration (customers who paid, revenue less refunds, share from the biggest and the 10 biggest, how many make half) and revenue cohorts by month of first payment for the last 12 months (customers, first month revenue and each month after with its share of the first). Amounts are in the organization currency, converted at each day rate.',
+    input: z.object({
+      product,
+      period: z
+        .enum(['today', '24h', '7d', '30d'])
+        .default('30d')
+        .describe(
+          'today, 24h, 7d or 30d (default). from and to choose days instead. Cohorts always cover the last 12 months.',
+        ),
+      from: dayInput.optional().describe('First day of a range, YYYY-MM-DD, with to.'),
+      to: dayInput.optional().describe('Last day of a range, YYYY-MM-DD, included.'),
+    }),
+    async run(input, { orgId }) {
+      const { scope } = await productsOf(orgId, input.product as string | undefined)
+      const data = await loadMoneyDepth(orgId, input.product ? scope.map((p) => p.id) : null, {
+        period: choiceOf(input),
+      })
+      const major = (minor: number) => minor / 10 ** currencyDigits(data.currency)
+      const share = (value: number | null) => (value === null ? null : Math.round(value * 10) / 10)
+      const r = data.retention
+      return {
+        currency: data.currency,
+        period: { from: data.period.from, to: data.period.to },
+        ...(r
+          ? {
+              retention: {
+                nrrPercent: share(r.nrr),
+                grrPercent: share(r.grr),
+                arpu: r.arpu === null ? null : major(r.arpu),
+                churnPerMonthPercent: share(r.churn),
+                ltv: r.ltv === null ? null : major(r.ltv),
+              },
+            }
+          : {}),
+        paymentMethods: data.methods.map((m) => ({
+          method: m.method || null,
+          charges: m.count,
+          paid: major(m.paid),
+          refunded: major(m.refunded),
+          fees: major(m.fee),
+          feePercent: m.feeShare === null ? null : Math.round(m.feeShare * 100) / 100,
+          chargesWithoutFee: m.noFee,
+        })),
+        concentration: {
+          customers: data.concentration.customers,
+          revenue: major(data.concentration.total),
+          biggestPercent: share(data.concentration.top1),
+          biggest10Percent: share(data.concentration.top10),
+          customersForHalf: data.concentration.half,
+        },
+        cohorts: data.cohorts
+          .filter((c) => c.customers > 0)
+          .map((c) => ({
+            month: c.cohort,
+            customers: c.customers,
+            months: c.months.map((m, i) => ({
+              after: i,
+              revenue: major(m.amount),
+              customers: m.customers,
+              percentOfFirst: share(m.share),
+            })),
+          })),
+        ...(data.unconverted.length > 0 ? { leftOutCurrencies: data.unconverted } : {}),
+        ...(data.complete ? {} : { incomplete: true }),
       }
     },
   },
