@@ -124,10 +124,33 @@ exposto. Produto checado há menos de um dia antes do deploy fica de fora, para
 a primeira checagem nunca culpar um deploy. Um sinal por deploy; termina quando
 os achados são corrigidos ou aceitos como risco.
 
+## Como cada produto publica
+
+**Disponibilidade › Deploys** (para todos os produtos, um grupo ou um produto)
+lê os deploys em produção de toda origem nos últimos 7, 30 ou 90 dias, por
+produto e por repositório, projeto da Vercel ou app do Coolify:
+
+- **Deploys** que terminaram (com sucesso ou falha) e quantos **por semana**.
+- **Falharam**, com a parte dos deploys que falhou.
+- **Até corrigir**: de um deploy que falhou até o próximo deploy do mesmo
+  repositório ou app que terminou, o valor do meio no período. Uma falha sem
+  deploy que funcionou depois dela aparece como "ainda sem correção".
+- **Rollbacks**: um deploy que o Coolify marcou como rollback, ou um que
+  colocou no ar de novo um commit ou versão de um deploy anterior. O mesmo
+  commit duas vezes seguidas é um novo deploy, não rollback. Até 90 dias antes
+  do período são lidos, para a volta a uma versão antiga aparecer.
+- **Emergência**: deploys terminados seguidos de uma
+  [emergência](/pt/use/incidents) do mesmo produto em até 2 horas. Quando dois
+  deploys vêm antes dela, conta o mais recente. A lista abaixo da tabela leva a
+  cada uma; o deploy **pode** ter causado.
+
+Previews, staging, dev e test, e deploys ainda rodando, ficam de fora.
+
 ## Pergunte a um assistente
 
 O [servidor MCP](/pt/use/mcp) tem `deploys` (todo deploy de toda origem, com as
-conexões e o produto de cada repositório ou projeto), `record_deploy`,
+conexões e o produto de cada repositório ou projeto), `deploy_health` (os números de Disponibilidade › Deploys,
+por produto e por repositório ou app), `record_deploy`,
 `connect_deploys` (cria o webhook e responde com o link da página onde fica o
 secret), `set_deploy_target_product` e `remove_deploy_connection`. Um secret
 nunca passa pelo chat.

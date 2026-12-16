@@ -42,8 +42,10 @@ export const ROUTES: Record<string, string> = {
   'GET /o/v1/probe/monitors': 'no data: gives a probe the monitors to check',
   'POST /o/v1/probe/results':
     "a probe's checks (Valkey), then rows in uptime_checks with the probe's location",
-  'POST /o/v1/events': 'events ($ai_generation also to ai_calls, $cost to usage_costs)',
-  'POST /:prefix{[a-z][a-z0-9]{5}}/v': 'events (the browser script at a neutral path)',
+  'POST /o/v1/events':
+    'events ($ai_generation also to ai_calls, $cost to usage_costs); console lines of the browser script to logs',
+  'POST /:prefix{[a-z][a-z0-9]{5}}/v':
+    'events and console lines (logs) of the browser script at a neutral path',
   'POST /e':
     'events ($ai_generation also to ai_calls, $cost to usage_costs); $exception to errors; other PostHog events to received',
   'POST /e/':

@@ -345,12 +345,25 @@ package covers JavaScript errors, with debug ids read from
 
 ### Traffic visits
 
-- The browser script keeps no session, so a visit is a visitor's day in the
-  organization's time zone. Entry, exit, channel, source and campaign are read
+- A visit is a visitor's day in the organization's time zone. The browser
+  script also sends a session id with every event, error and console line:
+  random, made at page load and kept only in memory, so it lasts while the
+  tab stays on the site and ties that tab's data together (the `session_id`
+  column of `events`, the `session_id` tag of errors, `session.id` on log
+  lines). Entry, exit, channel, source and campaign are read
   from the first (exit: last) page view of each visit (`VISITS` in
   `clickhouse/traffic.ts`), with the visit's page view count for the bounce
   rate. Time on page reads `$pageleave` events: the longest `$duration_ms` per
   `$view_id`, capped at 30 minutes.
+- Core Web Vitals are `$web_vitals` events in `events` (PostHog's name and
+  properties, `$web_vitals_LCP_value` and so on), from the script (measured
+  as Google's web-vitals library does, one event per view, sent again when a
+  value changed) or from posthog-js. A view counts once, with the largest
+  value it sent of each vital; the page shows the 75th percentile and the
+  share good, needing improvement and poor by Google's limits
+  (`webVitals` in `clickhouse/traffic.ts`). They are a Traffic event, so
+  Product usage, Data quality and the person timeline leave them out with
+  page views and page leaves.
 
 ### Product usage
 
@@ -360,7 +373,7 @@ package covers JavaScript errors, with debug ids read from
   `/array/<key>/config` answer with no flags and every extra of posthog-js off
   (autocapture, recordings, surveys), and `/static/*.js` sends the snippet to
   PostHog's CDN for the library. Events that are not product events
-  (`$autocapture`, `$web_vitals`, `$set`, `/engage/` and others) go to
+  (`$autocapture`, `$set`, `/engage/` and others) go to
   `received`, masked, and `$exception` goes to Errors.
   Tested with posthog-js 1.x and posthog-node 5.x.
 - Privacy at the door, for every event: `distinct_id` is stored as a hash of
@@ -405,6 +418,14 @@ package covers JavaScript errors, with debug ids read from
   generated code. Tested with the OpenTelemetry JS exporters (proto and http).
 - Sentry's own logs (envelope items of type `log`) are read into the same
   rows, so a Sentry SDK with logs turned on lands next to OTLP.
+- The browser script sends `console.error` and `console.warn` beside its
+  events, in the Octadash body (`{ key, session_id, logs: [...] }` at
+  `/o/v1/events` or the neutral `v` path, so no new path for blockers to
+  match). The ingest makes them lines of the service `browser` with scope
+  `octadash.browser.console`, the session, the page's path, the browser and
+  the day's visitor hash, masked like any line. They come when people hit a
+  problem, not at a pace, so the worker does not mark that service heard and
+  "Service went quiet" never watches it.
 - Masking at the door: e-mails, card numbers (Luhn), CPF, CNPJ, SSN, bearer
   tokens, JWTs, private keys, well-known API key shapes, `password=` and
   `user:password@` are replaced in the message and in every attribute, and
