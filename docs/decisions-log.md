@@ -2016,3 +2016,28 @@ in Slack, Discord and Telegram messages.
 - **Not now:** updating chat messages when someone takes an emergency in the
   panel, and Microsoft Teams. Linking chat accounts has no MCP tool: like
   passkeys, it is the person's own sign-in.
+
+## Security step 3: active checks, dependencies, failed logins (2026-12-16)
+
+- **Active checks only on proved domains**, as step 2 prepared: the monitors'
+  addresses and the subdomains assigned to the product, up to 20 per product
+  a day. A file counts only when the answer is the file (`NAME=value` lines,
+  `[core]`, SQL text), never a page that answers every path, and no redirect
+  is followed. Source maps are low (many publish them on purpose).
+- **Ports: connect and leave, critical when open**, once per server address.
+  The server Octadash runs on (what `OCTADASH_URL` resolves to) is not judged:
+  from inside, its firewall does not apply. A remote probe is frente 40.
+- **Dependencies from a read-only GitHub token of their own**, not the deploys
+  webhook nor the issues token: deploys only know repositories that deploy
+  through GitHub (Coolify ones never show up), and an issues token should not
+  also read code. Repositories come in not assigned, like subdomains; only
+  assigned ones are read, once a day with the product's checks.
+- **Lockfiles read as text, never installed**; only package names and
+  versions go to OSV.dev, which covers GitHub, PyPI, Go, RubyGems and more.
+  One finding per vulnerable package at its worst advisory's severity
+  (unknown counts as medium). Only vulnerable packages travel to
+  `recordFindings`, so a repository with thousands of packages stays cheap.
+- **Failed logins: the event is picked by a person**, like activation: the
+  panel offers names that look like one, never picks. The signal compares the
+  last hour with the hourly normal of the week (a quiet week counts one an
+  hour) and needs 20 failures and 5 times normal by default.

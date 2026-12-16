@@ -31,6 +31,8 @@ import {
   listArtifactBundles,
   listChannels,
   listChartNotes,
+  listCodeHosts,
+  listCodeRepos,
   listDomainProofs,
   listEventAlerts,
   listFindings,
@@ -57,6 +59,7 @@ import {
   RULE_DEFAULTS,
   recordDomainProofCheck,
   recordPersonDeletion,
+  removeCodeHost,
   removeDomainProof,
   resetRule,
   SIGNUP_EVENTS,
@@ -72,6 +75,7 @@ import {
   segmentSize,
   setActivation,
   setAreaRetention,
+  setCodeRepos,
   setFindingAccepted,
   setKeyEvent,
   setLoginFailedEvent,
@@ -370,7 +374,7 @@ export const OPERATION_TOOLS: Tool[] = [
     needs: [['monitors', 'read']],
     title: 'Security findings',
     description:
-      'What the daily security checks found on the sites, APIs and domains the monitors watch: missing security headers (hsts, csp, frame, nosniff, referrer), cookies without Secure, HttpOnly or SameSite, email records (spf, dmarc), domain registrations about to expire (domain_expiry) and the TLS of each https server: old versions accepted (tls_old), weak ciphers (tls_cipher), a short key (tls_key), a self-signed certificate (tls_self_signed), an incomplete chain (tls_chain); orphan_subdomain and subdomain_new; and, only on domains the organization proved (domains, prove_domain), the active checks: a public .env (exposed_env), .git folder (exposed_git), database dump (exposed_sql) or Apache server-status (exposed_status), public source maps (source_map), and database ports open to the internet (open_port: 5432, 3306, 6379, 27017, 8123, 9000; not judged on the server Octadash runs on). New findings of each severity also raise the security_critical, security_high, security_medium and security_low rules (set_alert_rule). Each finding has its severity, since when, and its state: open, reopened (it came back after it was fixed) or accepted (with the reason). state "resolved" lists the fixed ones instead. accept_finding accepts a risk.',
+      'What the daily security checks found on the sites, APIs and domains the monitors watch: missing security headers (hsts, csp, frame, nosniff, referrer), cookies without Secure, HttpOnly or SameSite, email records (spf, dmarc), domain registrations about to expire (domain_expiry) and the TLS of each https server: old versions accepted (tls_old), weak ciphers (tls_cipher), a short key (tls_key), a self-signed certificate (tls_self_signed), an incomplete chain (tls_chain); orphan_subdomain and subdomain_new; and, only on domains the organization proved (domains, prove_domain), the active checks: a public .env (exposed_env), .git folder (exposed_git), database dump (exposed_sql) or Apache server-status (exposed_status), public source maps (source_map), and database ports open to the internet (open_port: 5432, 3306, 6379, 27017, 8123, 9000; not judged on the server Octadash runs on); and vulnerable_dependency, a package at the exact version the lockfile of a repository pins with a known advisory from OSV.dev (repositories lists them and their product). New findings of each severity also raise the security_critical, security_high, security_medium and security_low rules (set_alert_rule). Each finding has its severity, since when, and its state: open, reopened (it came back after it was fixed) or accepted (with the reason). state "resolved" lists the fixed ones instead. accept_finding accepts a risk.',
     input: z.object({
       product,
       state: z
@@ -493,6 +497,106 @@ export const OPERATION_TOOLS: Tool[] = [
       const event = (input.event as string | null)?.trim() || null
       await setLoginFailedEvent(services().db, orgId, project.id, event)
       return { product: project.slug, event }
+    },
+  },
+  {
+    name: 'repositories',
+    needs: [['monitors', 'read']],
+    title: 'Repositories',
+    description:
+      'The GitHub connections (a read-only token each, added only in the panel: Security › Repositories › Connect GitHub; never ask for the token in the chat) and every repository they reach: its product, or not assigned, or set aside, and what the last daily read of its lockfiles found (files, packages, or the error). Only repositories with a product are read; their vulnerable packages are in security_findings as vulnerable_dependency. set_repositories assigns them; remove_code_host removes a connection.',
+    input: z.object({
+      product,
+      state: z
+        .enum(['all', 'not_assigned', 'assigned', 'set_aside'])
+        .optional()
+        .describe('all (default), or only one kind.'),
+    }),
+    async run(input, { orgId }) {
+      const { all, scope } = await productsOf(orgId, input.product as string | undefined)
+      const { db } = services()
+      const [hosts, repos] = await Promise.all([
+        listCodeHosts(db, orgId),
+        listCodeRepos(db, orgId, input.product ? scope.map((p) => p.id) : null),
+      ])
+      const state = (r: (typeof repos)[number]) =>
+        r.ignored ? 'set_aside' : r.projectId ? 'assigned' : 'not_assigned'
+      return {
+        connections: hosts.map((h) => ({
+          id: h.id,
+          host: h.kind,
+          account: h.name,
+          tokenEndsWith: h.keyHint,
+          status: h.status,
+          error: h.lastError,
+          readAt: h.syncedAt,
+        })),
+        repositories: repos
+          .filter((r) => !input.state || input.state === 'all' || state(r) === input.state)
+          .map((r) => ({
+            id: r.id,
+            repository: r.fullName,
+            branch: r.defaultBranch,
+            state: state(r),
+            product: r.projectId ? slugOf(all, r.projectId) : null,
+            lockfiles: r.lockfiles,
+            packages: r.packages,
+            readAt: r.scannedAt,
+            error: r.scanError,
+          })),
+      }
+    },
+  },
+  {
+    name: 'set_repositories',
+    needs: [['monitors', 'write']],
+    title: 'Assign repositories',
+    description:
+      'Gives repositories (ids from repositories) to a product, so their lockfiles are read for vulnerable dependencies on its next daily check; or sets them aside (not code of a product), or puts them back as not assigned. Same as the list in Security › Repositories.',
+    input: z.object({
+      repositories: z
+        .array(z.string())
+        .min(1)
+        .max(500)
+        .describe('Repository ids from repositories.'),
+      product: z.string().optional().describe('Product slug or name to give them to.'),
+      setAside: z.boolean().optional().describe('true: not code of a product.'),
+      unassign: z.boolean().optional().describe('true: back to not assigned.'),
+    }),
+    writes: true,
+    async run(input, { orgId }) {
+      const target = input.setAside
+        ? { ignored: true as const }
+        : input.unassign
+          ? { unassigned: true as const }
+          : input.product
+            ? { projectId: (await oneProduct(orgId, String(input.product))).id }
+            : null
+      if (!target) throw new Error('Say where they go: product, setAside or unassign.')
+      const changed = await setCodeRepos(
+        services().db,
+        orgId,
+        input.repositories as string[],
+        target,
+      )
+      return { changed }
+    },
+  },
+  {
+    name: 'remove_code_host',
+    needs: [
+      ['monitors', 'write'],
+      ['monitors', 'delete'],
+    ],
+    title: 'Remove a GitHub connection',
+    description:
+      'Removes a code host connection (id from repositories) with its token and its repositories; their vulnerable dependencies leave Security on the next check. Cannot be undone: confirm with the person first, and remind them to revoke the token at GitHub.',
+    input: z.object({ connection: z.string().describe('The connection id from repositories.') }),
+    deletes: true,
+    async run(input, { orgId }) {
+      const removed = await removeCodeHost(services().db, orgId, String(input.connection))
+      if (!removed) throw new Error('No connection with this id. List them with repositories.')
+      return { removed: input.connection }
     },
   },
   {

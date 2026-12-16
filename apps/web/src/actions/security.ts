@@ -1,16 +1,22 @@
 'use server'
 
 import { promises as dnsPromises } from 'node:dns'
+import { encryptSecret } from '@octadash/core'
 import {
+  addCodeHost,
   confirmDomainByOwner,
   listProjectDomains,
   recordDomainProofCheck,
+  removeCodeHost,
   removeDomainProof,
+  setCodeRepos,
   setFindingAccepted,
   setLoginFailedEvent,
   setSubdomains,
   startDomainProof,
+  syncCodeRepos,
 } from '@octadash/db'
+import { CodeHostError, githubRepos, githubWhoAmI } from '@octadash/integrations'
 import { lookForProof } from '@octadash/uptime/domain-proof'
 import { revalidatePath } from 'next/cache'
 import { getTranslations } from 'next-intl/server'
@@ -18,6 +24,8 @@ import type { FormState } from '@/components/action-form'
 import { audit } from '@/server/audit-panel'
 import { services } from '@/server/context'
 import { isOwner, requireManager } from '@/server/session'
+
+const SECURITY_PATH = /^\/(all|p\/[^/]+|g\/[^/]+)\/security$/
 
 /**
  * Accepts the risk of a finding, with the reason, or takes it back
@@ -147,5 +155,77 @@ export async function setLoginEventAction(_: FormState, formData: FormData): Pro
   )
   const path = String(formData.get('path') ?? '')
   if (/^\/(all|p\/[^/]+|g\/[^/]+)\/security$/.test(path)) revalidatePath(path)
+  return { done: true }
+}
+
+/**
+ * "Connect GitHub" in Security › Repositories: checks the read-only token,
+ * keeps it encrypted and lists the repositories it reaches, not assigned.
+ */
+export async function addCodeHostAction(_: FormState, formData: FormData): Promise<FormState> {
+  const t = await getTranslations('security.repos')
+  const { org, user } = await requireManager()
+  const token = String(formData.get('token') ?? '').trim()
+  if (token.length < 20 || /\s/.test(token)) return { error: t('badToken') }
+  let login: string
+  let repos: Awaited<ReturnType<typeof githubRepos>>
+  try {
+    login = await githubWhoAmI(token)
+    repos = await githubRepos(token)
+  } catch (err) {
+    return { error: err instanceof CodeHostError ? err.message : t('unreachable') }
+  }
+  const { db, env } = services()
+  const id = await addCodeHost(db, {
+    orgId: org.id,
+    kind: 'github',
+    name: login,
+    secret: encryptSecret(token, env.OCTADASH_SECRET),
+    keyHint: token.slice(-4),
+    createdBy: user.id,
+  })
+  await syncCodeRepos(db, { id, orgId: org.id }, repos, new Date())
+  await audit('add_code_host', { id, name: login }, { repositories: repos.length })
+  const path = String(formData.get('path') ?? '')
+  if (SECURITY_PATH.test(path)) revalidatePath(path)
+  return { done: true }
+}
+
+/** Removes a code host, its token and its repositories. */
+export async function removeCodeHostAction(_: FormState, formData: FormData): Promise<FormState> {
+  const t = await getTranslations('security.repos')
+  const { org } = await requireManager()
+  const id = String(formData.get('id') ?? '')
+  if (!(await removeCodeHost(services().db, org.id, id))) return { error: t('notFound') }
+  await audit('remove_code_host', { id }, {})
+  const path = String(formData.get('path') ?? '')
+  if (SECURITY_PATH.test(path)) revalidatePath(path)
+  return { done: true }
+}
+
+/** Gives the ticked repositories to a product, sets them aside or puts them back. */
+export async function setCodeReposAction(_: FormState, formData: FormData): Promise<FormState> {
+  const t = await getTranslations('security')
+  const { org } = await requireManager()
+  const ids = formData.getAll('ids').map(String)
+  const target = String(formData.get('target') ?? '')
+  if (ids.length === 0 || !target) return { error: t('subdomains.pickBoth') }
+  try {
+    await setCodeRepos(
+      services().db,
+      org.id,
+      ids,
+      target === 'ignore'
+        ? { ignored: true }
+        : target === 'none'
+          ? { unassigned: true }
+          : { projectId: target },
+    )
+  } catch {
+    return { error: t('subdomains.pickBoth') }
+  }
+  await audit('set_repositories', {}, { repositories: ids.length, target })
+  const path = String(formData.get('path') ?? '')
+  if (SECURITY_PATH.test(path)) revalidatePath(path)
   return { done: true }
 }

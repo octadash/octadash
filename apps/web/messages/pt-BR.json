@@ -6113,7 +6113,10 @@
       "orphan": "Aponta para {target} ({provider}), que não existe mais lá.",
       "orphanDomain": "Aponta para dentro de {target}, um domínio sem dono: qualquer um pode registrar.",
       "urls": "Em {urls}",
-      "open_port": "{service} responde em {ip}."
+      "open_port": "{service} responde em {ip}.",
+      "dependency": "{advisory}{more, plural, =0 {} one { e mais # aviso} other { e mais # avisos}}.",
+      "fixedIn": "Corrigido em {versions}.",
+      "noFix": "Ainda sem versão corrigida."
     },
     "checks": {
       "hsts": {
@@ -6235,6 +6238,11 @@
         "title": "Porta de banco aberta para a internet",
         "meaning": "Um banco de dados (ou a porta de administração dele) aceita conexão de qualquer lugar. Robôs tentam senhas nessas portas o dia inteiro; um banco com senha fraca ou padrão é lido, criptografado ou apagado em minutos.",
         "fix": "Feche a porta no firewall do servidor ou do provedor de nuvem, ou deixe o banco só na rede privada (127.0.0.1 ou a rede interna do Docker, não 0.0.0.0). Portas publicadas pelo Docker passam por cima do ufw: tire a linha ports do compose."
+      },
+      "vulnerable_dependency": {
+        "title": "Dependências vulneráveis",
+        "meaning": "Um pacote de que o seu código depende, na versão exata que o lockfile fixa, tem vulnerabilidade conhecida (do OSV.dev: avisos do GitHub, PyPI, Go e outros). Quem conhece o aviso sabe como explorar; muitos são explorados por robôs em poucos dias.",
+        "fix": "Atualize o pacote para uma versão corrigida (aparece em cada linha) e faça commit do lockfile novo: npm update, pnpm update, yarn up, pip install -U, bundle update, composer update, cargo update ou go get. Se só outro pacote puxa ele, atualize esse outro, ou use overrides (npm), pnpm.overrides ou resolutions (yarn). Aceite o risco quando a parte vulnerável não é alcançável no seu app."
       }
     },
     "subdomains": {
@@ -6319,6 +6327,39 @@
         "week": "7 dias",
         "actions": "Ações"
       }
+    },
+    "repos": {
+      "title": "Repositórios",
+      "infoLabel": "Sobre repositórios",
+      "info": "O Octadash lê os lockfiles de cada repositório que você dá a um produto (package-lock.json, pnpm-lock.yaml, yarn.lock, requirements.txt, poetry.lock, uv.lock, Pipfile.lock, Gemfile.lock, composer.lock, Cargo.lock, go.mod) uma vez por dia, no branch padrão, e pergunta ao OSV.dev quais das versões exatas têm vulnerabilidade conhecida. Nada é instalado nem executado, e só nomes de pacote e versões saem deste servidor.",
+      "body": "Os repositórios que um token do GitHub alcança. Dê cada um ao seu produto, e as dependências vulneráveis dele aparecem acima.",
+      "empty": "Nenhum repositório conectado. Conecte o GitHub com um token que só lê código, e o Octadash procura dependências vulneráveis nos repositórios que você der a cada produto.",
+      "connect": "Conectar GitHub",
+      "connectTitle": "Conectar GitHub",
+      "connectBody": "Um token fine-grained que só lê código. O Octadash nunca escreve nos seus repositórios.",
+      "step1": "No GitHub, abra Settings › Developer settings › Fine-grained tokens › Generate new token.",
+      "step2": "Em Repository access, escolha os repositórios dos seus produtos (ou todos). Em Permissions, dê Contents: Read-only. Metadata vem junto. Nada mais.",
+      "step3": "Gere o token, copie e cole abaixo.",
+      "token": "Token",
+      "tokenHint": "Guardado criptografado; aqui só aparecem os 4 últimos caracteres. Quando ele vencer, conecte um novo.",
+      "connectSubmit": "Conectar",
+      "badToken": "Cole o token inteiro, como o GitHub mostrou.",
+      "unreachable": "O GitHub não respondeu. Tente de novo em instantes.",
+      "notFound": "Esta conexão não foi encontrada.",
+      "remove": "Remover {name}",
+      "removeTitle": "Remover GitHub · {name}?",
+      "removeBody": "O token e os repositórios dele saem do Octadash, e as dependências vulneráveis deles saem de Segurança na próxima checagem. Revogue o token no GitHub também.",
+      "removeConfirm": "Remover",
+      "failing": "Token recusado",
+      "synced": "Lido {when}",
+      "waiting": "Esperando a primeira leitura",
+      "noRepos": "Este token não alcança nenhum repositório. Dê acesso a alguns no GitHub; a lista é lida de novo uma vez por dia.",
+      "repo": "Repositório",
+      "lastRead": "Última leitura",
+      "read": "{files, plural, =0 {Nenhum lockfile} one {# lockfile} other {# lockfiles}}, {packages, plural, one {# pacote} other {# pacotes}}, {when}",
+      "readFailed": "Não deu para ler: {error}",
+      "notReadYet": "Lido na próxima checagem diária do produto",
+      "readAfterAssign": "Lido quando tiver um produto"
     }
   },
   "uptimeLocations": {

@@ -769,19 +769,27 @@ transparency with "found, not assigned"; orphan subdomains; domain proof by DNS
 TXT (or the owner's word where sign-up is closed), ready for the active checks.
 Next: revoked certificates, then the active checks on proved domains.
 
-| Item                                                                                                                                                       | Source                                       | Priority                        |
-| ---------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------- | ------------------------------- |
-| Security headers (HSTS, CSP, X-Content-Type-Options, X-Frame-Options or frame-ancestors, Referrer-Policy) and cookies without Secure, HttpOnly or SameSite | one request a day per site and API           | done                            |
-| Full TLS: TLS 1.0 or 1.1 accepted, weak cipher or key, self-signed, incomplete chain, revoked                                                              | one TLS handshake per version                | done (2026-12-16; revoked next) |
-| Domain email: SPF, DMARC                                                                                                                                   | DNS                                          | done                            |
-| Subdomain inventory from certificate transparency; a new subdomain is a signal                                                                             | certificate transparency logs (crt.sh)       | done (2026-12-16)               |
-| Orphan subdomain: a CNAME pointing to a Vercel, Heroku, S3, GitHub Pages or similar resource that no longer exists, which anyone can claim                 | DNS and known provider answers               | done (2026-12-16)               |
-| Exposed files: `/.env`, `/.git/config`, `.sql` dumps, public source maps, `/server-status`                                                                 | a few GET requests, verified domains only    | high                            |
-| Database and admin ports open to the internet (5432, 3306, 6379, 27017, 8123, 9000)                                                                        | TCP connect, verified domains only           | medium                          |
-| Email addresses of the domain in data breaches                                                                                                             | Have I Been Pwned, with the owner's paid key | medium                          |
-| Vulnerable dependencies                                                                                                                                    | OSV.dev, GitHub Dependabot connector         | medium                          |
-| Failed logins, auth spikes, rate limits hit                                                                                                                | product usage events                         | medium                          |
-| Security report per product or group, as PDF                                                                                                               | the findings                                 | low                             |
+Step 3 (built, 2026-12-16): the active checks, only on proved domains (exposed
+`.env`, `.git`, SQL dumps and server-status, public source maps, database
+ports, never on the server Octadash runs on); vulnerable dependencies from the
+lockfiles of the repositories a read-only GitHub token reaches, each given to
+its product by a person, through OSV.dev; failed logins from the event each
+product picks, with an hourly spike signal. Next: revoked certificates,
+GitLab and Bitbucket repositories.
+
+| Item                                                                                                                                                       | Source                                       | Priority                         |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------- | -------------------------------- |
+| Security headers (HSTS, CSP, X-Content-Type-Options, X-Frame-Options or frame-ancestors, Referrer-Policy) and cookies without Secure, HttpOnly or SameSite | one request a day per site and API           | done                             |
+| Full TLS: TLS 1.0 or 1.1 accepted, weak cipher or key, self-signed, incomplete chain, revoked                                                              | one TLS handshake per version                | done (2026-12-16; revoked next)  |
+| Domain email: SPF, DMARC                                                                                                                                   | DNS                                          | done                             |
+| Subdomain inventory from certificate transparency; a new subdomain is a signal                                                                             | certificate transparency logs (crt.sh)       | done (2026-12-16)                |
+| Orphan subdomain: a CNAME pointing to a Vercel, Heroku, S3, GitHub Pages or similar resource that no longer exists, which anyone can claim                 | DNS and known provider answers               | done (2026-12-16)                |
+| Exposed files: `/.env`, `/.git/config`, `.sql` dumps, public source maps, `/server-status`                                                                 | a few GET requests, verified domains only    | done (2026-12-16)                |
+| Database and admin ports open to the internet (5432, 3306, 6379, 27017, 8123, 9000)                                                                        | TCP connect, verified domains only           | done (2026-12-16)                |
+| Email addresses of the domain in data breaches                                                                                                             | Have I Been Pwned, with the owner's paid key | medium                           |
+| Vulnerable dependencies                                                                                                                                    | OSV.dev, GitHub Dependabot connector         | done (2026-12-16)                |
+| Failed logins, auth spikes, rate limits hit                                                                                                                | product usage events                         | done (2026-12-16; failed logins) |
+| Security report per product or group, as PDF                                                                                                               | the findings                                 | low                              |
 
 Out of scope: cloud account benchmarks (CIS for AWS, Azure, GCP), employee MFA
 in Google Workspace or Microsoft 365, security questionnaires, supplier risk, a

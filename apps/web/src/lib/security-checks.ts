@@ -28,4 +28,5 @@ export const SECURITY_CHECKS = new Set([
   'exposed_status',
   'source_map',
   'open_port',
+  'vulnerable_dependency',
 ])

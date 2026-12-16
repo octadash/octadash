@@ -184,6 +184,9 @@ ferramentas o assistente vê.
 | `accept_finding` | Monitores: escrita | Aceita o risco de um achado, com o motivo, ou desfaz (`accepted: false`). |
 | `login_failures` | Monitores: leitura | Logins falhos por produto: o evento escolhido, as últimas 24 horas e 7 dias, e nomes de evento que parecem login falho. |
 | `set_login_event` | Monitores: escrita | Escolhe o evento que um produto manda quando um login falha, ou para de contar (`event: null`). |
+| `repositories` | Monitores: leitura | As conexões do GitHub e os repositórios que elas alcançam, com produto e última leitura dos lockfiles. |
+| `set_repositories` | Monitores: escrita | Dá repositórios a um produto, deixa de lado ou volta para não atribuído. |
+| `remove_code_host` | Monitores: escrita e apagar | Remove uma conexão do GitHub com o token e os repositórios. |
 | `subdomains` | Monitores: leitura | Os subdomínios que os logs de transparência de certificados mostram nos domínios monitorados, cada um com o produto, sem produto ou deixado de lado, e se é novo. |
 | `set_subdomains` | Monitores: escrita | Atribui subdomínios a um produto, deixa de lado (não é produto) ou volta para sem produto. |
 | `domains` | Monitores: leitura | Os domínios que os monitores usam, cada um com a prova (DNS, dono, pendente ou nenhuma) e o registro TXT a adicionar. |

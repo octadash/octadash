@@ -181,6 +181,9 @@ the assistant sees.
 | `accept_finding` | Monitors: write | Accepts the risk of one finding, with the reason, or takes it back (`accepted: false`). |
 | `login_failures` | Monitors: read | Failed logins per product: the event chosen, the last 24 hours and 7 days, and event names that look like a failed login. |
 | `set_login_event` | Monitors: write | Picks the event a product sends when a login fails, or stops counting (`event: null`). |
+| `repositories` | Monitors: read | The GitHub connections and the repositories they reach, with product and last read of the lockfiles. |
+| `set_repositories` | Monitors: write | Gives repositories to a product, sets them aside or puts them back as not assigned. |
+| `remove_code_host` | Monitors: write and delete | Removes a GitHub connection with its token and repositories. |
 | `subdomains` | Monitors: read | The subdomains certificate transparency logs show under the monitored domains, each with its product, not assigned or set aside, and whether it is new. |
 | `set_subdomains` | Monitors: write | Assigns subdomains to a product, sets them aside (not a product) or puts them back as not assigned. |
 | `domains` | Monitors: read | The domains the monitors use, each with its proof (DNS, owner, pending or none) and the TXT record to add. |

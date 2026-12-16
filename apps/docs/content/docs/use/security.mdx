@@ -37,6 +37,7 @@ not yours.
 | Certificate sent without its intermediate certificates (incomplete chain) | each server on https | high |
 | Orphan subdomain: a CNAME to a service where it no longer exists (critical where anyone can claim the name, high where the service sometimes asks for proof) | each subdomain found | critical or high |
 | New subdomain nobody assigned to a product | certificate transparency logs | medium |
+| Package with a known vulnerability, at the version a lockfile pins | the repositories you gave the product, through OSV.dev ([below](#vulnerable-dependencies)) | the advisory's |
 
 ### Active checks (proved domains only)
 
@@ -144,6 +145,40 @@ group chosen, every product of the choice is listed.
 
 Owners and admins accept and undo; every member sees the list.
 
+## Vulnerable dependencies
+
+Under **Repositories**, on the Security page, **Connect GitHub** takes a
+fine-grained token that only reads code: at GitHub, Settings › Developer
+settings › Fine-grained tokens, pick the repositories of your products and
+give **Contents: Read-only** (Metadata comes with it), nothing else. Octadash
+keeps it encrypted and lists every repository it reaches, once a day.
+
+Octadash does not guess which product each repository is: tick them and give
+each to its product, or set it aside. Once a day, with the product's other
+checks, Octadash reads the lockfiles on the default branch (up to 20 per
+repository, outside `node_modules`, `vendor` and test folders):
+
+| Ecosystem | Files |
+| --------- | ----- |
+| npm | `package-lock.json`, `npm-shrinkwrap.json`, `pnpm-lock.yaml`, `yarn.lock` |
+| Python | `requirements.txt` (only `==` pins), `poetry.lock`, `uv.lock`, `Pipfile.lock` |
+| Ruby | `Gemfile.lock` |
+| PHP | `composer.lock` |
+| Rust | `Cargo.lock` |
+| Go | `go.mod` |
+
+and asks [OSV.dev](https://osv.dev) which of those exact versions have a known
+vulnerability (GitHub, PyPI, Go, RubyGems and other advisories). Each
+vulnerable package is one finding, at the severity of its worst advisory, with
+the advisory, its CVE and the versions that fix it. Nothing is installed or
+run; only package names and versions leave your server, to OSV.dev. When the
+lockfile moves to a fixed version, the next check resolves the finding. A
+repository that could not be read (a token that expired, GitHub down) keeps
+its findings as they were and says why.
+
+Removing the connection removes its repositories; their findings leave on the
+next check. Revoke the token at GitHub too.
+
 ## Failed logins
 
 Your app knows when a login fails; Octadash only sees it if the app sends an
@@ -200,10 +235,11 @@ resolved, per product), `accept_finding` (accept with a reason, or undo),
 `set_subdomains` (assign, set aside or put back), `domains` (each domain with
 its proof and the record to add), `prove_domain` (start, check, confirm or
 forget), `login_failures` (the event, counts and candidates per product) and
-`set_login_event` (pick the event, or stop).
+`set_login_event` (pick the event, or stop), `repositories` (the GitHub
+connections and their repositories), `set_repositories` (give them to a
+product, set aside or put back) and `remove_code_host` (remove a connection).
+The token itself is added only in the panel.
 
 ## What comes next
 
-Revoked certificates, vulnerable dependencies (OSV.dev, from your
-repositories' lockfiles) and spikes of failed logins (from your product's
-events).
+Revoked certificates, and GitLab and Bitbucket repositories.

@@ -1,8 +1,11 @@
 import {
+  type CodeRepo,
   countSecurityMonitors,
   type Finding,
   type FindingSeverity,
   lastSecurityRuns,
+  listCodeHosts,
+  listCodeRepos,
   listDomainProofs,
   listFindings,
   listProjectDomains,
@@ -14,6 +17,8 @@ import {
 import { ShieldCheckIcon } from 'lucide-react'
 import Link from 'next/link'
 import { getFormatter, getTranslations } from 'next-intl/server'
+import { setCodeReposAction } from '@/actions/security'
+import { ConnectGitHubDialog, RemoveCodeHostDialog } from '@/components/code-host-dialogs'
 import { DomainProofs, type DomainRow } from '@/components/domain-proofs'
 import { AcceptFindingDialog, UndoAcceptButton } from '@/components/finding-controls'
 import { InfoTip } from '@/components/info-tip'
@@ -156,6 +161,8 @@ export async function SecurityView({
       urls?: string[]
       service?: string
       ip?: string
+      advisories?: { id: string; aliases?: string[]; summary?: string }[]
+      fixed?: string[]
     }
     if (f.check === 'domain_expiry' && typeof d.days === 'number' && d.expiresAt)
       return t('detail.expires', {
@@ -174,6 +181,17 @@ export async function SecurityView({
       return d.provider
         ? t('detail.orphan', { provider: d.provider, target: d.target })
         : t('detail.orphanDomain', { target: d.target })
+    if (f.check === 'vulnerable_dependency' && d.advisories?.length) {
+      const first = d.advisories[0]
+      const name = first ? [first.id, ...(first.aliases ?? []).slice(0, 1)].join(', ') : ''
+      const text = t('detail.dependency', {
+        advisory: `${name}${first?.summary ? `: ${first.summary}` : ''}`,
+        more: d.advisories.length - 1,
+      })
+      return d.fixed?.length
+        ? `${text} ${t('detail.fixedIn', { versions: d.fixed.join(', ') })}`
+        : `${text} ${t('detail.noFix')}`
+    }
     if (f.check === 'open_port' && d.service && d.ip)
       return t('detail.open_port', { service: d.service, ip: d.ip })
     if (d.urls?.length) return t('detail.urls', { urls: d.urls.join(', ') })
@@ -303,6 +321,14 @@ export async function SecurityView({
         )
       })}
 
+      <ReposSection
+        orgId={orgId}
+        projectIds={projectIds}
+        products={projects.map((p) => ({ id: p.id, name: p.name }))}
+        path={path}
+        canEdit={manager}
+      />
+
       <LoginsSection
         orgId={orgId}
         products={shown.map((p) => ({ id: p.id, name: p.name }))}
@@ -336,6 +362,143 @@ export async function SecurityView({
         </Card>
       )}
     </div>
+  )
+}
+
+/**
+ * Repositories, for vulnerable dependencies: the GitHub tokens connected, and
+ * each repository they reach with its product (none until a person picks it)
+ * and what the last read of its lockfiles found.
+ */
+async function ReposSection({
+  orgId,
+  projectIds,
+  products,
+  path,
+  canEdit,
+}: {
+  orgId: string
+  projectIds: string[] | null
+  products: { id: string; name: string }[]
+  path: string
+  canEdit: boolean
+}) {
+  const { db } = services()
+  const [t, ts, format, hosts, repos] = await Promise.all([
+    getTranslations('security.repos'),
+    getTranslations('security'),
+    getFormatter(),
+    listCodeHosts(db, orgId),
+    listCodeRepos(db, orgId, projectIds),
+  ])
+  const names = new Map(products.map((p) => [p.id, p.name]))
+  const read = (r: CodeRepo) =>
+    r.scanError
+      ? t('readFailed', { error: r.scanError })
+      : r.scannedAt
+        ? t('read', {
+            files: r.lockfiles.length,
+            packages: r.packages,
+            when: format.relativeTime(r.scannedAt),
+          })
+        : r.projectId
+          ? t('notReadYet')
+          : t('readAfterAssign')
+  const row = (r: CodeRepo) => ({
+    id: r.id,
+    host: r.fullName,
+    owner: r.ignored
+      ? ts('subdomains.ignored')
+      : r.projectId
+        ? (names.get(r.projectId) ?? '')
+        : ts('subdomains.notAssigned'),
+    isNew: false,
+    firstSeen: read(r),
+  })
+  const open = repos.filter((r) => r.projectId === null && !r.ignored)
+  const labels = {
+    host: t('repo'),
+    owner: ts('subdomains.owner'),
+    firstSeen: t('lastRead'),
+    isNew: '',
+    pick: ts('subdomains.pick'),
+    target: ts('subdomains.target'),
+    choose: ts('subdomains.choose'),
+    ignore: ts('subdomains.ignore'),
+    none: ts('subdomains.none'),
+    apply: ts('subdomains.apply'),
+    done: ts('subdomains.done'),
+  }
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle className="flex flex-wrap items-center gap-2">
+          {t('title')}
+          <InfoTip label={t('infoLabel')}>{t('info')}</InfoTip>
+          {open.length > 0 && (
+            <Badge variant="secondary">{ts('subdomains.openCount', { count: open.length })}</Badge>
+          )}
+        </CardTitle>
+        <CardDescription>{t('body')}</CardDescription>
+      </CardHeader>
+      <CardContent className="flex flex-col gap-4">
+        {hosts.length === 0 ? (
+          <div className="flex flex-col items-start gap-3">
+            <p className="text-sm text-muted-foreground">{t('empty')}</p>
+            {canEdit && <ConnectGitHubDialog path={path} />}
+          </div>
+        ) : (
+          <>
+            <ul className="flex flex-col gap-2">
+              {hosts.map((h) => (
+                <li
+                  key={h.id}
+                  className="flex flex-wrap items-center gap-2 rounded-lg border border-border p-3 text-sm"
+                >
+                  <span className="font-medium">GitHub · {h.name}</span>
+                  <span className="font-mono text-xs text-muted-foreground">…{h.keyHint}</span>
+                  {h.status === 'failing' ? (
+                    <Badge variant="error">{t('failing')}</Badge>
+                  ) : (
+                    <Badge variant="secondary">
+                      {h.syncedAt
+                        ? t('synced', { when: format.relativeTime(h.syncedAt) })
+                        : t('waiting')}
+                    </Badge>
+                  )}
+                  {h.lastError && (
+                    <span className="basis-full text-xs text-muted-foreground">{h.lastError}</span>
+                  )}
+                  {canEdit && (
+                    <span className="ml-auto">
+                      <RemoveCodeHostDialog id={h.id} name={h.name} path={path} />
+                    </span>
+                  )}
+                </li>
+              ))}
+            </ul>
+            {canEdit && (
+              <div>
+                <ConnectGitHubDialog path={path} />
+              </div>
+            )}
+            {repos.length === 0 ? (
+              <p className="text-sm text-muted-foreground">{t('noRepos')}</p>
+            ) : (
+              <SubdomainList
+                rows={repos.map(row)}
+                products={products}
+                path={path}
+                canEdit={canEdit}
+                showOwner
+                labels={labels}
+                action={setCodeReposAction}
+              />
+            )}
+          </>
+        )}
+      </CardContent>
+    </Card>
   )
 }
 
