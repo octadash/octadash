@@ -24,6 +24,7 @@ export const AUDIT_ITEMS = [
   'security',
   'status',
   'deploy',
+  'tracker',
   'account',
   'oncall',
 ] as const
@@ -208,6 +209,10 @@ export const AUDIT_ACTIONS = {
   update_deploy_secret: ['deploy', 'change'],
   set_deploy_target_product: ['deploy', 'change'],
   remove_deploy_connection: ['deploy', 'remove'],
+  // Issue trackers
+  connect_issue_tracker: ['tracker', 'connect'],
+  remove_issue_tracker: ['tracker', 'remove'],
+  open_tracker_issue: ['tracker', 'create'],
   // Data
   delete_person: ['data', 'delete'],
   export_data: ['data', 'export'],

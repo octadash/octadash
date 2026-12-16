@@ -34,6 +34,7 @@ export interface Database {
   infra_event: InfraEventTable
   deploy: DeployTable
   deploy_target: DeployTargetTable
+  external_issue: ExternalIssueTable
   store_app: StoreAppTable
   store_import: StoreImportTable
   store_day: StoreDayTable
@@ -557,6 +558,27 @@ export interface DeployTable {
   data: Json
   created_at: CreatedAt
   updated_at: Generated<Date>
+}
+
+/** An issue opened in GitHub, Linear or Jira from an error issue or an emergency. */
+export interface ExternalIssueTable {
+  id: string
+  org_id: string
+  project_id: string | null
+  connection_id: string | null
+  /** issue (an error issue) or emergency (an incident). */
+  subject: string
+  subject_id: string
+  /** github_issues, linear or jira. */
+  tracker: string
+  external_id: string
+  /** "#42", "ENG-7", "SHOP-3". */
+  key: string
+  url: string
+  title: string
+  /** Who opened it: the person, or "name (AI app)". */
+  created_by: Generated<string>
+  created_at: CreatedAt
 }
 
 /** A repository or project a deploy connection has sent, and its product. */

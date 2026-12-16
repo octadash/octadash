@@ -512,6 +512,14 @@ Production deploys that went live are marked on the charts and timelines; the
 worker's `checkDeployErrors` (errors queue) compares errors before and after
 each one for the "More errors after a deploy" signal.
 
+### Issue trackers
+
+"Open issue" on an error or an emergency creates an issue in GitHub Issues,
+Linear or Jira Cloud (`packages/integrations/src/trackers`, create only) with
+an organization connection's token and place, and keeps the key and link in
+`external_issue`. The panel and the MCP write the same draft
+(`apps/web/src/server/trackers.ts`).
+
 ### Areas can be switched off
 
 Each area (traffic, errors, money and so on) declares a manifest: its id, the

@@ -321,6 +321,22 @@ async function main() {
     )
   })
 
+  // One part per partition, so the rows a query reads are the same on every
+  // machine: without it, how inserts were split into parts decides them.
+  const started = Date.now()
+  const tables = await clickhouse.query({
+    query: `SELECT name FROM system.tables
+            WHERE database = currentDatabase() AND engine LIKE '%MergeTree' ORDER BY name`,
+    format: 'JSONEachRow',
+  })
+  for (const { name } of await tables.json<{ name: string }>()) {
+    await clickhouse.command({
+      query: `OPTIMIZE TABLE \`${name}\` FINAL`,
+      clickhouse_settings: { alter_sync: '2' },
+    })
+  }
+  console.log(`${((Date.now() - started) / 1000).toFixed(1).padStart(6)}s  parts merged`)
+
   console.log(`
 Seed done. Sign in as ${SEED.email}.`)
   await pool.end()

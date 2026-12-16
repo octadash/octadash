@@ -189,7 +189,9 @@ async function main() {
     console.log(`\nBudgets for "${scale}" written to budgets.json.`)
   }
   const results = check(measures, budgets[scale] ?? {})
-  const report = table(results)
+  // What --update would write: for a new screen, or after a change on purpose.
+  const measured = JSON.stringify(Object.fromEntries(measures.map((m) => [m.name, budgetFor(m)])))
+  const report = `${table(results)}\n\n<details><summary>Budgets from this run</summary>\n\n\`\`\`json\n${measured}\n\`\`\`\n</details>`
   console.log(`\n${report}`)
   if (opts.report) await writeFile(opts.report, `${report}\n`)
 
