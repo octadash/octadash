@@ -3241,7 +3241,7 @@
     },
     "health": {
       "label": "O que deu errado com o dinheiro",
-      "charges": "{count, plural, one {# cobrança} other {{n} cobranças}} · {amount}",
+      "charges": "{count, plural, one {# cobrança} other {{n} cobranças}}",
       "problems": {
         "title": "Cobranças com problema",
         "infoLabel": "O que conta como cobrança com problema",

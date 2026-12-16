@@ -1,7 +1,7 @@
 import { getTranslations } from 'next-intl/server'
 import { InfoTip } from '@/components/info-tip'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import type { ChargeSum, MoneyHealth } from '@/lib/money-health'
+import type { MoneyHealth } from '@/lib/money-health'
 import { cn } from '@/lib/utils'
 
 /** Reasons the panel words itself; any other shows as the gateway wrote it. */
@@ -54,8 +54,13 @@ export async function MoneyHealthCards({
       : ''
   const reason = (code: string) =>
     KNOWN_REASONS.has(code) ? t(`reasons.${code || 'none'}`) : code.replaceAll('_', ' ')
-  const charges = (s: ChargeSum) =>
-    t('charges', { count: s.count, n: number(s.count), amount: money(s.amount) })
+  /** "2 charges" over the amount, so long amounts do not squeeze the labels. */
+  const charges = (s: { count: number; amount: number }) => (
+    <>
+      {t('charges', { count: s.count, n: number(s.count) })}
+      <span className="block text-xs text-muted-foreground">{money(s.amount)}</span>
+    </>
+  )
 
   const problems = h.pending.count + h.overdue.count + h.declined.count
   const disputes = h.chargebacks.open.count + h.chargebacks.won.count + h.chargebacks.lost.count
@@ -140,13 +145,7 @@ export async function MoneyHealthCards({
                     {t('refunds.rate', { rate: pct(h.refunds.rate) })}
                   </span>
                 </dt>
-                <dd className="text-right tabular-nums">
-                  {t('charges', {
-                    count: h.refunds.count,
-                    n: number(h.refunds.count),
-                    amount: money(h.refunds.amount),
-                  })}
-                </dd>
+                <dd className="text-right tabular-nums">{charges(h.refunds)}</dd>
               </div>
               <div className="contents">
                 <dt>
@@ -167,11 +166,7 @@ export async function MoneyHealthCards({
                         state === 'won' ? 'text-ok' : state === 'lost' ? 'text-error' : 'text-warn',
                       )}
                     >
-                      {t('charges', {
-                        count: h.chargebacks[state].count,
-                        n: number(h.chargebacks[state].count),
-                        amount: money(h.chargebacks[state].amount),
-                      })}
+                      {charges(h.chargebacks[state])}
                     </dd>
                   </div>
                 ) : null,

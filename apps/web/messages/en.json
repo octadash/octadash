@@ -3241,7 +3241,7 @@
     },
     "health": {
       "label": "What went wrong with the money",
-      "charges": "{count, plural, one {# charge} other {{n} charges}} · {amount}",
+      "charges": "{count, plural, one {# charge} other {{n} charges}}",
       "problems": {
         "title": "Payment problems",
         "infoLabel": "What counts as a payment problem",
