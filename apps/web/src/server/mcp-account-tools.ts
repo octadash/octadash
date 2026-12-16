@@ -205,8 +205,10 @@ const PANEL_PAGES = {
     'App Store Connect: Connect App Store Connect with the Issuer ID, the Key ID and the .p8 file of a Team key with the Admin role (Users and Access, Integrations, App Store Connect API). Then app_store lists the apps and set_store_app_product gives each one its product.',
   google_play_keys:
     'Google Play: Connect Google Play with the JSON key file of a read-only service account (invited in Play Console › Users and permissions with "View app information and download bulk reports") and the Cloud Storage URI of the reports bucket (Play Console › Download reports › Statistics). Then google_play lists the apps and set_play_app_product gives each one its product.',
+  search_console_keys:
+    'Google Search Console: Connect Search Console with the JSON key file of a service account added as a user (Restricted is enough) of each site in Search Console › Settings › Users and permissions, with the Google Search Console API on in its Google Cloud project. Then search_console lists the sites and set_search_site_product gives each one its product.',
   integrations:
-    'Integrations: every cost and money account of the organization, its state and the products that use it, and Connect account; the hosting platforms (Connect Coolify, its token); and the App Store Connect and Google Play accounts.',
+    'Integrations: every cost and money account of the organization, its state and the products that use it, and Connect account; the hosting platforms (Connect Coolify, its token); the App Store Connect and Google Play accounts; and the Search Console accounts.',
   source_maps:
     'Errors, source maps: the variables for the build and the token it uploads with (shown once).',
   ai_key:
@@ -429,6 +431,7 @@ export const ACCOUNT_TOOLS: Tool[] = [
           integrations: '/settings/integrations',
           app_store_keys: '/settings/integrations',
           google_play_keys: '/settings/integrations',
+          search_console_keys: '/settings/integrations',
           sso: '/settings/sso',
           ai_key: '/settings/ai',
         }[which]
@@ -539,7 +542,7 @@ export const ACCOUNT_TOOLS: Tool[] = [
     needs: [['sources', 'read']],
     title: 'Ingest usage and limits',
     description:
-      "What the ingest took for the organization in a month (UTC) and what it refused with 429: items over a source's rate limit and over the monthly quota, overall and per source, with each source's rate limit and the install's default, as Settings, Usage and limits shows. update_source changes a source's rate; set_item_quota the quota.",
+      "What the ingest took for the organization in a month (UTC) and what it refused with 429: items over a source's rate limit and over the monthly quota, overall and per source, plus the requests refused as invalid (400 or 413, invalidRequests), with each source's rate limit and the install's default, as Settings, Usage and limits shows. update_source changes a source's rate; set_item_quota the quota.",
     input: z.object({
       month: z
         .string()
@@ -563,6 +566,7 @@ export const ACCOUNT_TOOLS: Tool[] = [
         monthlyQuota: quota,
         refused: { overRate: usage.refused.rate_limited, overQuota: usage.refused.over_quota },
         leftOutByRules: usage.leftOut,
+        invalidRequests: usage.invalid,
         defaultRateLimit: usage.defaultRate,
         sources: sources.map((source) => {
           const counts = usage.bySource[source.id]
@@ -572,6 +576,7 @@ export const ACCOUNT_TOOLS: Tool[] = [
             items: counts?.items ?? 0,
             refused: { overRate: counts?.rate_limited ?? 0, overQuota: counts?.over_quota ?? 0 },
             leftOutByRules: { dropped: counts?.dropped ?? 0, sampled: counts?.sampled ?? 0 },
+            invalidRequests: counts?.invalid ?? 0,
             rateLimit: source.rate_limit,
             rules: source.ingest_rules,
           }

@@ -8,6 +8,7 @@ import type { Db } from './client'
 export const ACCESS_AREAS = [
   'uptime',
   'security',
+  'seo',
   'traffic',
   'usage',
   'errors',

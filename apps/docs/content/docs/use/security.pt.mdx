@@ -8,11 +8,13 @@ dia o Octadash olha cada site e API que um monitor vigia e lista os problemas
 que encontra. Um problema (um **achado**) não está no ar nem fora: ele fica na
 lista até ser corrigido ou até alguém aceitar o risco.
 
-As checagens são passivas: só fazem os pedidos que um visitante faria (abrir
-uma página, alguns handshakes TLS, uma consulta de DNS, uma pergunta ao
-registro do domínio, uma leitura dos logs públicos de certificados). Elas
-nunca mandam tráfego para o seu banco, nunca tentam endereços que não são
-monitorados e nunca varrem portas nem procuram arquivos expostos.
+A maior parte das checagens é passiva: só faz os pedidos que um visitante faria
+(abrir uma página, alguns handshakes TLS, uma consulta de DNS, uma pergunta ao
+registro do domínio, uma leitura dos logs públicos de certificados). As
+**checagens ativas** (arquivos que não deviam ser públicos, portas de banco)
+mandam mais do que um visitante mandaria, então só rodam em domínios
+[provados como seus](#provar-que-um-domínio-é-seu). Nada faz login, manda dado
+para o seu banco ou tenta um endereço que não é seu.
 
 ## O que é checado
 
@@ -35,7 +37,30 @@ monitorados e nunca varrem portas nem procuram arquivos expostos.
 | Certificado enviado sem os intermediários (cadeia incompleta) | cada servidor em https | alta |
 | Subdomínio órfão: um CNAME para um serviço onde ele não existe mais (crítica onde qualquer um pode tomar o nome, alta onde o serviço às vezes pede prova) | cada subdomínio achado | crítica ou alta |
 | Subdomínio novo que ninguém atribuiu a um produto | logs de transparência de certificados | média |
+| Pacote com vulnerabilidade conhecida, na versão que um lockfile fixa | os repositórios que você deu ao produto, pelo OSV.dev ([abaixo](#dependências-vulneráveis)) | a do aviso |
 
+### Checagens ativas (só domínios provados)
+
+| Checagem | Onde olha | Gravidade |
+| -------- | --------- | --------- |
+| Arquivo `.env` público | `/.env` em cada endereço | crítica |
+| Pasta `.git` pública | `/.git/config` em cada endereço | crítica |
+| Cópia do banco pública | `/dump.sql`, `/backup.sql`, `/database.sql`, `/db.sql` | crítica |
+| Status do servidor Apache público | `/server-status` | alta |
+| Mapas de código públicos | `.map` de até 5 scripts da própria página | baixa |
+| Porta de banco aberta para a internet: PostgreSQL 5432, MySQL 3306, Redis 6379, MongoDB 27017, ClickHouse 8123 e 9000 | uma conexão TCP por porta, fechada na hora | crítica |
+
+Os endereços são os dos monitores (site e API) e os subdomínios atribuídos ao
+produto, até 20 por produto, em domínios provados como seus. Um arquivo só
+conta quando a resposta é o próprio arquivo (um `.env` com linhas
+`NOME=valor`, um `.git/config` com `[core]`, uma cópia com SQL): um site que
+responde qualquer endereço com a página inicial, ou manda para o login, não tem
+nada exposto. Cada porta é checada uma vez por endereço de servidor, não
+importa quantos hosts apontem para ele, e só conecta: nada é enviado.
+
+O servidor onde o próprio Octadash roda não é avaliado nas portas: de dentro,
+o firewall na frente dele não vale, então uma porta fechada poderia parecer
+aberta.
 Um monitor de saúde (uma API) só é avaliado pelo HSTS e pelos cookies: ele não
 mostra nada que um navegador possa abrir em frame ou rodar. O domínio é o que
 uma pessoa registra (`app.exemplo.com.br` → `exemplo.com.br`); um endereço no
@@ -79,11 +104,13 @@ páginas no seu domínio.
 
 ## Provar que um domínio é seu
 
-Toda checagem desta página é passiva e roda em qualquer domínio que um monitor
-usa. As checagens que vêm depois (arquivos `.env` ou `.git` expostos, portas de
-banco abertas para a internet) mandam mais do que um visitante mandaria, então
-só vão rodar em domínios provados como seus. Sem essa regra, o Octadash seria
-uma ferramenta para varrer sites dos outros.
+As checagens passivas rodam em qualquer domínio que um monitor usa. As
+checagens ativas (`.env`, `.git` e cópias do banco expostos, mapas de código
+públicos, portas de banco abertas para a internet) mandam mais do que um
+visitante mandaria, então só rodam em domínios provados como seus. Sem essa
+regra, o Octadash seria uma ferramenta para varrer sites dos outros. Ao
+esquecer uma prova, essas checagens param e os achados delas saem da lista na
+próxima checagem.
 
 Em **Domínios**, na página Segurança, **Provar** dá um registro TXT para
 adicionar no seu provedor de DNS:
@@ -122,6 +149,57 @@ um grupo escolhido, todos os produtos da escolha aparecem.
 
 Donos e admins aceitam e desfazem; todo membro vê a lista.
 
+## Dependências vulneráveis
+
+Em **Repositórios**, na página Segurança, **Conectar GitHub** recebe um token
+fine-grained que só lê código: no GitHub, Settings › Developer settings ›
+Fine-grained tokens, escolha os repositórios dos seus produtos e dê
+**Contents: Read-only** (Metadata vem junto), nada mais. O Octadash guarda o
+token criptografado e lista todo repositório que ele alcança, uma vez por dia.
+
+O Octadash não adivinha de qual produto é cada repositório: marque e dê cada
+um ao seu produto, ou deixe de lado. Uma vez por dia, junto com as outras
+checagens do produto, o Octadash lê os lockfiles do branch padrão (até 20 por
+repositório, fora de `node_modules`, `vendor` e pastas de teste):
+
+| Ecossistema | Arquivos |
+| ----------- | -------- |
+| npm | `package-lock.json`, `npm-shrinkwrap.json`, `pnpm-lock.yaml`, `yarn.lock` |
+| Python | `requirements.txt` (só versões fixas com `==`), `poetry.lock`, `uv.lock`, `Pipfile.lock` |
+| Ruby | `Gemfile.lock` |
+| PHP | `composer.lock` |
+| Rust | `Cargo.lock` |
+| Go | `go.mod` |
+
+e pergunta ao [OSV.dev](https://osv.dev) quais dessas versões exatas têm
+vulnerabilidade conhecida (avisos do GitHub, PyPI, Go, RubyGems e outros). Cada
+pacote vulnerável é um achado, na gravidade do pior aviso, com o aviso, o CVE e
+as versões que corrigem. Nada é instalado nem executado; só nomes de pacote e
+versões saem do seu servidor, para o OSV.dev. Quando o lockfile passa para uma
+versão corrigida, a próxima checagem resolve o achado. Um repositório que não
+deu para ler (token vencido, GitHub fora) mantém os achados como estavam e diz
+o motivo.
+
+Remover a conexão remove os repositórios dela; os achados saem na próxima
+checagem. Revogue o token no GitHub também.
+
+## Logins falhos
+
+O seu app sabe quando um login falha; o Octadash só vê se o app mandar um
+evento, como `login_failed`, do servidor onde o login é conferido (sem senha
+nem token nas propriedades). Em **Logins falhos**, na página Segurança,
+**Escolher o evento** define qual é: o Octadash oferece os nomes que o produto
+mandou nos últimos 30 dias e que parecem login falho (login, sign in ou auth,
+com fail, error, invalid, denied ou wrong), ou usa o nome que você digitar. Ele
+nunca escolhe sozinho.
+
+Depois de escolhido, a lista mostra quantos falharam nas últimas 24 horas e 7
+dias, e o sinal **Pico de login falho** confere de hora em hora: abre quando a
+última hora tem pelo menos 20 falhas e 5 vezes o normal por hora da semana
+anterior (os dois dá para mudar em Alertas), e fecha quando uma hora volta para
+baixo do limite. Pode ser alguém tentando senhas, ou o login quebrado. **Parar
+de contar** tira o evento e fecha um sinal aberto.
+
 ## Domínio vencendo
 
 Um domínio cujo registro acaba derruba o site, a API e o email de uma vez.
@@ -143,6 +221,7 @@ alerta**, na parte de Segurança:
 | Segurança: problemas novos altos | sinal |
 | Segurança: problemas novos médios | sinal |
 | Segurança: problemas novos baixos | desligada |
+| Pico de login falho | sinal |
 
 Só problemas novos, e os que voltaram, abrem a regra; o que já estava na lista
 antes continua lá sem alerta. Um produto tem uma emergência ou sinal por
@@ -158,11 +237,13 @@ O [servidor MCP](/pt/use/mcp) tem `security_findings` (o que está aberto,
 aceito ou resolvido, por produto), `accept_finding` (aceitar com motivo, ou
 desfazer), `subdomains` (o que os logs de certificados mostram, com produto ou
 não) e `set_subdomains` (atribuir, deixar de lado ou voltar), `domains` (cada
-domínio com a prova e o registro a adicionar) e `prove_domain` (começar,
-checar, confirmar ou esquecer).
+domínio com a prova e o registro a adicionar), `prove_domain` (começar,
+checar, confirmar ou esquecer), `login_failures` (o evento, as contagens e os
+candidatos por produto) e `set_login_event` (escolher o evento, ou parar), `repositories` (as conexões
+do GitHub e os repositórios delas), `set_repositories` (dar a um produto,
+deixar de lado ou voltar) e `remove_code_host` (remover uma conexão). O token
+em si só é adicionado no painel.
 
 ## O que vem depois
 
-Certificados revogados e as checagens ativas (`.env` ou `.git`
-expostos, portas de banco abertas para a internet), estas só em domínios
-provados como seus.
+Certificados revogados, e repositórios do GitLab e do Bitbucket.

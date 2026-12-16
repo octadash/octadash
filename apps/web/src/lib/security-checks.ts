@@ -22,4 +22,11 @@ export const SECURITY_CHECKS = new Set([
   'tls_chain',
   'orphan_subdomain',
   'subdomain_new',
+  'exposed_env',
+  'exposed_git',
+  'exposed_sql',
+  'exposed_status',
+  'source_map',
+  'open_port',
+  'vulnerable_dependency',
 ])

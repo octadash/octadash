@@ -43,7 +43,7 @@ export async function accessLabels(): Promise<AccessLabels> {
   const areaNames = Object.fromEntries(
     ACCESS_AREAS.map((a) => [
       a,
-      a === 'security' ? tRoot('security.title') : tRoot(`areas.${a}.name`),
+      a === 'security' || a === 'seo' ? tRoot(`${a}.title`) : tRoot(`areas.${a}.name`),
     ]),
   )
   return {

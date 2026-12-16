@@ -19,7 +19,9 @@ export interface SidebarLabels {
   areas: Record<(typeof AREA_ITEMS)[number]['id'], string>
   result: string
   security: string
+  seo: string
   incidents: string
+  quality: string
 }
 
 /** A newer Octadash exists: shown to owners and admins above Settings. */
@@ -40,7 +42,10 @@ export function AppSidebar({
   opens,
 }: {
   labels: SidebarLabels
-  /** The areas this person's limit opens (Result needs Money and Costs); null: every area. */
+  /**
+   * The areas this person's limit opens (Result needs Money and Costs; Incidents
+   * and Data quality are open to all); null: every area.
+   */
   opens: string[] | null
   update?: SidebarUpdate | null
   /** The running version, as `versionLabel` writes it: "v1.4.0", "edge · 4752944". */
@@ -69,7 +74,7 @@ export function AppSidebar({
     opens === null ||
     (id === 'result'
       ? opens.includes('money') && opens.includes('costs')
-      : id === 'incidents' || opens.includes(id))
+      : id === 'incidents' || id === 'quality' || opens.includes(id))
   const items = [
     { href: scope.base, label: labels.overview, icon: OverviewIcon, exact: true },
     ...AREA_ITEMS.flatMap((area) => {

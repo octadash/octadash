@@ -1,15 +1,22 @@
 'use server'
 
 import { promises as dnsPromises } from 'node:dns'
+import { encryptSecret } from '@octadash/core'
 import {
+  addCodeHost,
   confirmDomainByOwner,
   listProjectDomains,
   recordDomainProofCheck,
+  removeCodeHost,
   removeDomainProof,
+  setCodeRepos,
   setFindingAccepted,
+  setLoginFailedEvent,
   setSubdomains,
   startDomainProof,
+  syncCodeRepos,
 } from '@octadash/db'
+import { CodeHostError, githubRepos, githubWhoAmI } from '@octadash/integrations'
 import { lookForProof } from '@octadash/uptime/domain-proof'
 import { revalidatePath } from 'next/cache'
 import { getTranslations } from 'next-intl/server'
@@ -17,6 +24,8 @@ import type { FormState } from '@/components/action-form'
 import { audit } from '@/server/audit-panel'
 import { services } from '@/server/context'
 import { isOwner, requireManager } from '@/server/session'
+
+const SECURITY_PATH = /^\/(all|p\/[^/]+|g\/[^/]+)\/security$/
 
 /**
  * Accepts the risk of a finding, with the reason, or takes it back
@@ -41,6 +50,35 @@ export async function setFindingAcceptedAction(
   await audit('accept_finding', { id }, { accepted, reason })
   const path = String(formData.get('path') ?? '')
   if (/^\/(all|p\/[^/]+|g\/[^/]+)\/security$/.test(path)) revalidatePath(path)
+  revalidatePath('/', 'layout')
+  return { done: true }
+}
+
+/**
+ * Sets an SEO finding aside, with the reason (an app behind a login is not
+ * meant to be found), or takes it back (`accepted` "false").
+ */
+export async function setSeoFindingAcceptedAction(
+  _: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  const t = await getTranslations('seo')
+  const { org, user } = await requireManager()
+  const id = String(formData.get('findingId') ?? '')
+  const accepted = formData.get('accepted') !== 'false'
+  const reason = String(formData.get('reason') ?? '').trim()
+  if (accepted && (!reason || reason.length > 1000)) return { error: t('aside.reasonNeeded') }
+  const changed = await setFindingAccepted(
+    services().db,
+    org.id,
+    id,
+    { accepted, reason, userId: user.id },
+    'seo',
+  )
+  if (!changed) return { error: t('aside.notFound') }
+  await audit('set_seo_finding_aside', { id }, { accepted, reason })
+  const path = String(formData.get('path') ?? '')
+  if (/^\/(all|p\/[^/]+|g\/[^/]+)\/seo$/.test(path)) revalidatePath(path)
   revalidatePath('/', 'layout')
   return { done: true }
 }
@@ -116,4 +154,108 @@ export async function domainProofAction(_: FormState, formData: FormData): Promi
   const path = String(formData.get('path') ?? '')
   if (/^\/(all|p\/[^/]+|g\/[^/]+)\/security$/.test(path)) revalidatePath(path)
   return result
+}
+
+/**
+ * The event a product sends when a login fails, for Security's "Failed
+ * logins" and its signal: picked from the names seen, typed, or taken away
+ * (`clear`). The page that sent it is shown again.
+ */
+export async function setLoginEventAction(_: FormState, formData: FormData): Promise<FormState> {
+  const t = await getTranslations('security')
+  const { org } = await requireManager()
+  const { db } = services()
+  const projectId = String(formData.get('projectId') ?? '')
+  const project = await db
+    .selectFrom('project')
+    .select(['id', 'name'])
+    .where('org_id', '=', org.id)
+    .where('id', '=', projectId)
+    .executeTakeFirst()
+  if (!project) return { error: t('logins.notFound') }
+  const typed = String(formData.get('new') ?? '').trim()
+  const event =
+    formData.get('clear') === '1' ? null : typed || String(formData.get('event') ?? '').trim()
+  if (event !== null && !/^[^\s].{0,199}$/.test(event)) return { error: t('logins.pick') }
+  await setLoginFailedEvent(db, org.id, project.id, event)
+  await audit(
+    'set_login_event',
+    { id: project.id, name: project.name, projectId: project.id },
+    { event },
+  )
+  const path = String(formData.get('path') ?? '')
+  if (/^\/(all|p\/[^/]+|g\/[^/]+)\/security$/.test(path)) revalidatePath(path)
+  return { done: true }
+}
+
+/**
+ * "Connect GitHub" in Security › Repositories: checks the read-only token,
+ * keeps it encrypted and lists the repositories it reaches, not assigned.
+ */
+export async function addCodeHostAction(_: FormState, formData: FormData): Promise<FormState> {
+  const t = await getTranslations('security.repos')
+  const { org, user } = await requireManager()
+  const token = String(formData.get('token') ?? '').trim()
+  if (token.length < 20 || /\s/.test(token)) return { error: t('badToken') }
+  let login: string
+  let repos: Awaited<ReturnType<typeof githubRepos>>
+  try {
+    login = await githubWhoAmI(token)
+    repos = await githubRepos(token)
+  } catch (err) {
+    return { error: err instanceof CodeHostError ? err.message : t('unreachable') }
+  }
+  const { db, env } = services()
+  const id = await addCodeHost(db, {
+    orgId: org.id,
+    kind: 'github',
+    name: login,
+    secret: encryptSecret(token, env.OCTADASH_SECRET),
+    keyHint: token.slice(-4),
+    createdBy: user.id,
+  })
+  await syncCodeRepos(db, { id, orgId: org.id }, repos, new Date())
+  await audit('add_code_host', { id, name: login }, { repositories: repos.length })
+  const path = String(formData.get('path') ?? '')
+  if (SECURITY_PATH.test(path)) revalidatePath(path)
+  return { done: true }
+}
+
+/** Removes a code host, its token and its repositories. */
+export async function removeCodeHostAction(_: FormState, formData: FormData): Promise<FormState> {
+  const t = await getTranslations('security.repos')
+  const { org } = await requireManager()
+  const id = String(formData.get('id') ?? '')
+  if (!(await removeCodeHost(services().db, org.id, id))) return { error: t('notFound') }
+  await audit('remove_code_host', { id }, {})
+  const path = String(formData.get('path') ?? '')
+  if (SECURITY_PATH.test(path)) revalidatePath(path)
+  return { done: true }
+}
+
+/** Gives the ticked repositories to a product, sets them aside or puts them back. */
+export async function setCodeReposAction(_: FormState, formData: FormData): Promise<FormState> {
+  const t = await getTranslations('security')
+  const { org } = await requireManager()
+  const ids = formData.getAll('ids').map(String)
+  const target = String(formData.get('target') ?? '')
+  if (ids.length === 0 || !target) return { error: t('subdomains.pickBoth') }
+  try {
+    await setCodeRepos(
+      services().db,
+      org.id,
+      ids,
+      target === 'ignore'
+        ? { ignored: true }
+        : target === 'none'
+          ? { unassigned: true }
+          : { projectId: target },
+    )
+  } catch {
+    return { error: t('subdomains.pickBoth') }
+  }
+  await audit('set_repositories', {}, { repositories: ids.length, target })
+  const path = String(formData.get('path') ?? '')
+  if (SECURITY_PATH.test(path)) revalidatePath(path)
+  return { done: true }
 }
