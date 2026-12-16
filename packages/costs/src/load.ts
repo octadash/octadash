@@ -4,14 +4,18 @@ import {
   type AiDayCost,
   type AiGroup,
   type AiGroupRow,
+  type AiLoop,
   type AiModelUse,
   type AiPerformance,
+  type AiPromptVersion,
   type AiToolUse,
   aiByGroup,
   aiCallPaths,
   aiDayCosts,
+  aiLoops,
   aiModelUse,
   aiPerformance,
+  aiPromptVersions,
   aiTools,
   type CustomerCostDay,
   type CustomerRevenueDay,
@@ -148,12 +152,18 @@ export interface AiDetailData {
   groups: Record<AiGroup, Named<AiGroupRow & { name: string | null }>[]>
   performance: Named<AiPerformance>[]
   tools: Named<AiToolUse>[]
+  /** Cost, speed, errors and ratings per prompt version and model, the newest first. */
+  prompts: Named<AiPromptVersion>[]
+  /** Traces where an agent may be going round in circles. */
+  loops: Named<AiLoop>[]
 }
 
 const EMPTY_AI_DETAIL: AiDetailData = {
   groups: Object.fromEntries(AI_GROUPS.map((g) => [g, []])) as unknown as AiDetailData['groups'],
   performance: [],
   tools: [],
+  prompts: [],
+  loops: [],
 }
 
 /** Puts the product, and the customer's name when known, on each row of the detail. */
@@ -181,6 +191,8 @@ function nameAiDetail(
     groups,
     performance: detail.performance.map((row) => ({ ...row, product: product(row.projectId) })),
     tools: detail.tools.map((row) => ({ ...row, product: product(row.projectId) })),
+    prompts: detail.prompts.map((row) => ({ ...row, product: product(row.projectId) })),
+    loops: detail.loops.map((row) => ({ ...row, product: product(row.projectId) })),
   }
 }
 
@@ -193,19 +205,23 @@ async function loadAiDetail(
   groups: Record<AiGroup, AiGroupRow[]>
   performance: AiPerformance[]
   tools: AiToolUse[]
+  prompts: AiPromptVersion[]
+  loops: AiLoop[]
 }> {
-  const [grouped, performance, tools] = await Promise.all([
+  const [grouped, performance, tools, prompts, loops] = await Promise.all([
     Promise.all(
       AI_GROUPS.map((group) => safe(() => aiByGroup(clickhouse, scope, group), [] as AiGroupRow[])),
     ),
     safe(() => aiPerformance(clickhouse, scope), [] as AiPerformance[]),
     safe(() => aiTools(clickhouse, scope), [] as AiToolUse[]),
+    safe(() => aiPromptVersions(clickhouse, scope), [] as AiPromptVersion[]),
+    safe(() => aiLoops(clickhouse, scope), [] as AiLoop[]),
   ])
   const groups = Object.fromEntries(AI_GROUPS.map((g, i) => [g, grouped[i] ?? []])) as Record<
     AiGroup,
     AiGroupRow[]
   >
-  return { groups, performance, tools }
+  return { groups, performance, tools, prompts, loops }
 }
 
 /** One product's use of one provider's item in the period. */
