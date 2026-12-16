@@ -370,7 +370,11 @@
         "free_tier": "Franquia grátis",
         "container_down": "“{name}” parou",
         "container_restarting": "“{name}” reiniciando",
-        "deploy_failed": "Deploy de “{name}” falhou"
+        "deploy_failed": "Deploy de “{name}” falhou",
+        "security_critical": "Problemas novos de segurança críticos",
+        "security_high": "Problemas novos de segurança altos",
+        "security_medium": "Problemas novos de segurança médios",
+        "security_low": "Problemas novos de segurança baixos"
       },
       "more": "{count, plural, one {Mais # na página do produto} other {Mais # na página do produto}}"
     }
@@ -950,6 +954,30 @@
         "body": "Um deploy de um app do produto falha no Coolify, e a versão anterior continua rodando.",
         "info": "Um sinal por padrão: nada caiu, mas a versão nova não saiu. Fecha quando um deploy seguinte desse app termina.",
         "note": "Lido da plataforma a cada minuto; nada para ajustar."
+      },
+      "security_critical": {
+        "title": "Segurança: problemas novos críticos",
+        "body": "As checagens diárias de segurança acharam um problema crítico em um produto, ou um voltou depois de corrigido. Uma emergência por padrão.",
+        "info": "Uma regra por gravidade. Problemas de gravidade crítico são coisas como um subdomínio órfão que qualquer um pode tomar. Só problemas novos, e os que voltaram, abrem a regra; os achados antes continuam em Segurança sem mensagem. Enquanto está aberta, outros problemas dessa gravidade entram nela. Ela termina quando todos foram corrigidos ou aceitos como risco. O vencimento de domínio tem regra própria, em Disponibilidade.",
+        "note": "Nada para ajustar: as checagens rodam uma vez por dia e a gravidade de cada achado é definida pela checagem."
+      },
+      "security_high": {
+        "title": "Segurança: problemas novos altos",
+        "body": "As checagens diárias de segurança acharam um problema alto em um produto, ou um voltou depois de corrigido. Um sinal por padrão.",
+        "info": "Uma regra por gravidade. Problemas de gravidade alto são coisas como sem HSTS, certificado autoassinado, sem SPF. Só problemas novos, e os que voltaram, abrem a regra; os achados antes continuam em Segurança sem mensagem. Enquanto está aberta, outros problemas dessa gravidade entram nela. Ela termina quando todos foram corrigidos ou aceitos como risco. O vencimento de domínio tem regra própria, em Disponibilidade.",
+        "note": "Nada para ajustar: as checagens rodam uma vez por dia e a gravidade de cada achado é definida pela checagem."
+      },
+      "security_medium": {
+        "title": "Segurança: problemas novos médios",
+        "body": "As checagens diárias de segurança acharam um problema médio em um produto, ou um voltou depois de corrigido. Um sinal por padrão.",
+        "info": "Uma regra por gravidade. Problemas de gravidade médio são coisas como sem Content-Security-Policy, TLS 1.0 ainda aceito, um subdomínio novo. Só problemas novos, e os que voltaram, abrem a regra; os achados antes continuam em Segurança sem mensagem. Enquanto está aberta, outros problemas dessa gravidade entram nela. Ela termina quando todos foram corrigidos ou aceitos como risco. O vencimento de domínio tem regra própria, em Disponibilidade.",
+        "note": "Nada para ajustar: as checagens rodam uma vez por dia e a gravidade de cada achado é definida pela checagem."
+      },
+      "security_low": {
+        "title": "Segurança: problemas novos baixos",
+        "body": "As checagens diárias de segurança acharam um problema baixo em um produto, ou um voltou depois de corrigido. Desligada por padrão.",
+        "info": "Uma regra por gravidade. Problemas de gravidade baixo são coisas como sem nosniff, um cookie sem SameSite. Só problemas novos, e os que voltaram, abrem a regra; os achados antes continuam em Segurança sem mensagem. Enquanto está aberta, outros problemas dessa gravidade entram nela. Ela termina quando todos foram corrigidos ou aceitos como risco. O vencimento de domínio tem regra própria, em Disponibilidade.",
+        "note": "Nada para ajustar: as checagens rodam uma vez por dia e a gravidade de cada achado é definida pela checagem."
       }
     },
     "legend": "Níveis",
@@ -968,7 +996,8 @@
       "traffic": "Tráfego",
       "money": "Dinheiro",
       "costs": "Custos",
-      "logs": "Logs"
+      "logs": "Logs",
+      "security": "Segurança"
     },
     "future": {
       "errors": {
@@ -1351,7 +1380,8 @@
       "logs": "Logs",
       "traffic": "Tráfego",
       "money": "Dinheiro",
-      "costs": "Custos"
+      "costs": "Custos",
+      "security": "Segurança"
     },
     "started": "Começou às {time} · {duration}",
     "titles": {
@@ -1373,7 +1403,11 @@
       "free_tier": "{product} · {name}: {stage, select, over {passou da franquia grátis} other {franquia grátis perto do fim}}",
       "container_down": "{product} · {name} parou",
       "container_restarting": "{product} · {name} não para de reiniciar",
-      "deploy_failed": "{product} · deploy de {name} falhou"
+      "deploy_failed": "{product} · deploy de {name} falhou",
+      "security_critical": "{product} · {count, plural, one {# problema novo de segurança crítico} other {# problemas novos de segurança críticos}}",
+      "security_high": "{product} · {count, plural, one {# problema novo de segurança alto} other {# problemas novos de segurança altos}}",
+      "security_medium": "{product} · {count, plural, one {# problema novo de segurança médio} other {# problemas novos de segurança médios}}",
+      "security_low": "{product} · {count, plural, one {# problema novo de segurança baixo} other {# problemas novos de segurança baixos}}"
     },
     "httpStatus": "HTTP {code}",
     "summary": {
@@ -1399,7 +1433,8 @@
       "containerRestarting": "{name} reiniciou {count, plural, one {# vez} other {# vezes}} em 15 minutos{reason, select, none {} other { (último: {reason})}}. Fecha depois de 15 minutos sem reinício.",
       "containerGaveUp": "O {platform} desistiu de reiniciar {name}: caiu vezes demais. Inicie de novo no {platform} quando a causa estiver resolvida.",
       "deployFailed": "O deploy de {name}{commit, select, none {} other { ({commit})}} falhou; a versão anterior continua rodando. Fecha quando um deploy seguinte terminar.",
-      "serviceSilentFixed": "Nada de {service} desde {time}: nenhum log, trace ou métrica, e ele está ajustado para avisar depois de {minutes} min sem dados. Fecha sozinha quando ele voltar a enviar."
+      "serviceSilentFixed": "Nada de {service} desde {time}: nenhum log, trace ou métrica, e ele está ajustado para avisar depois de {minutes} min sem dados. Fecha sozinha quando ele voltar a enviar.",
+      "security": "As checagens diárias acharam {count, plural, one {este problema} other {estes problemas}}. Fecha sozinho quando cada um for corrigido (a próxima checagem vê) ou aceito como risco em Segurança."
     },
     "onIt": "{name} está cuidando · desde {time}",
     "nobody": "Ninguém cuidando ainda",
@@ -1501,7 +1536,11 @@
       "free_tier": "{product} · {name}: {stage, select, over {passou da franquia grátis} other {franquia grátis perto do fim}}",
       "container_down": "{product} · {name} parou",
       "container_restarting": "{product} · {name} reiniciou sem parar",
-      "deploy_failed": "{product} · deploy de {name} falhou"
+      "deploy_failed": "{product} · deploy de {name} falhou",
+      "security_critical": "{product} · problemas novos de segurança críticos resolvidos",
+      "security_high": "{product} · problemas novos de segurança altos resolvidos",
+      "security_medium": "{product} · problemas novos de segurança médios resolvidos",
+      "security_low": "{product} · problemas novos de segurança baixos resolvidos"
     },
     "spike": {
       "title": "Issues por trás do pico",
@@ -1511,6 +1550,10 @@
     "watch": {
       "title": "Como {service} é vigiado",
       "body": "Se este serviço só registra quando sobe ou quando falha, o silêncio dele quer dizer que nada deu errado: desligue e esta emergência fecha. A mudança vale só para este produto."
+    },
+    "findings": {
+      "title": "O que as checagens acharam",
+      "all": "Todos os achados de segurança de {product}"
     }
   },
   "strip": {
@@ -1534,7 +1577,11 @@
       "free_tier": "{product}: {name} {stage, select, over {passou da franquia grátis} other {em {percent}% da franquia grátis}}",
       "container_down": "{product}: {name} parou",
       "container_restarting": "{product}: {name} não para de reiniciar",
-      "deploy_failed": "{product}: deploy de {name} falhou"
+      "deploy_failed": "{product}: deploy de {name} falhou",
+      "security_critical": "{product}: {count, plural, one {# problema novo de segurança crítico} other {# problemas novos de segurança críticos}}",
+      "security_high": "{product}: {count, plural, one {# problema novo de segurança alto} other {# problemas novos de segurança altos}}",
+      "security_medium": "{product}: {count, plural, one {# problema novo de segurança médio} other {# problemas novos de segurança médios}}",
+      "security_low": "{product}: {count, plural, one {# problema novo de segurança baixo} other {# problemas novos de segurança baixos}}"
     },
     "short": {
       "monitor_down": "{product} fora do ar",
@@ -1555,7 +1602,11 @@
       "free_tier": "{product} {name} franquia",
       "container_down": "{product} {name} parado",
       "container_restarting": "{product} {name} reiniciando",
-      "deploy_failed": "{product} deploy falhou"
+      "deploy_failed": "{product} deploy falhou",
+      "security_critical": "{product} segurança",
+      "security_high": "{product} segurança",
+      "security_medium": "{product} segurança",
+      "security_low": "{product} segurança"
     },
     "detail": {
       "monitor_down": "Monitor “{name}”: {reason}",
@@ -1576,7 +1627,11 @@
       "free_tier": "{stage, select, over {Passou da franquia grátis} other {{percent}% da franquia grátis usada}}",
       "container_down": "{name} não está rodando",
       "container_restarting": "{count, plural, one {# reinício} other {# reinícios}} em 15 min",
-      "deploy_failed": "A versão anterior continua rodando"
+      "deploy_failed": "A versão anterior continua rodando",
+      "security_critical": "{count, plural, one {# problema crítico} other {# problemas críticos}} achados pelas checagens de segurança",
+      "security_high": "{count, plural, one {# problema alto} other {# problemas altos}} achados pelas checagens de segurança",
+      "security_medium": "{count, plural, one {# problema médio} other {# problemas médios}} achados pelas checagens de segurança",
+      "security_low": "{count, plural, one {# problema baixo} other {# problemas baixos}} achados pelas checagens de segurança"
     },
     "detailNoReason": {
       "monitor_down": "Monitor “{name}” não responde",
@@ -1597,7 +1652,11 @@
       "free_tier": "{stage, select, over {Passou da franquia grátis} other {{percent}% da franquia grátis usada}}",
       "container_down": "{name} não está rodando",
       "container_restarting": "{count, plural, one {# reinício} other {# reinícios}} em 15 min",
-      "deploy_failed": "A versão anterior continua rodando"
+      "deploy_failed": "A versão anterior continua rodando",
+      "security_critical": "{count, plural, one {# problema crítico} other {# problemas críticos}} achados pelas checagens de segurança",
+      "security_high": "{count, plural, one {# problema alto} other {# problemas altos}} achados pelas checagens de segurança",
+      "security_medium": "{count, plural, one {# problema médio} other {# problemas médios}} achados pelas checagens de segurança",
+      "security_low": "{count, plural, one {# problema baixo} other {# problemas baixos}} achados pelas checagens de segurança"
     },
     "kind": {
       "monitor_down": "Fora do ar",
@@ -1618,7 +1677,11 @@
       "free_tier": "Franquia grátis",
       "container_down": "Container parou",
       "container_restarting": "Container reiniciando",
-      "deploy_failed": "Deploy falhou"
+      "deploy_failed": "Deploy falhou",
+      "security_critical": "Segurança, crítico",
+      "security_high": "Segurança, alto",
+      "security_medium": "Segurança, médio",
+      "security_low": "Segurança, baixo"
     },
     "count": "{count, plural, one {# emergência} other {# emergências}}",
     "countProducts": "{count} emergências em {products} produtos",
@@ -1688,7 +1751,8 @@
     "pageviewsBack": "As visualizações voltaram ao normal em {product}",
     "freeTierRenewed": "{product}: franquia grátis de {name} renovou",
     "containerBack": "{product}: {name} voltou a rodar",
-    "deployBack": "{product}: {name} publicado"
+    "deployBack": "{product}: {name} publicado",
+    "securityHandled": "{product}: problemas de segurança resolvidos"
   },
   "traffic": {
     "title": "Tráfego",
@@ -5613,7 +5677,7 @@
   },
   "security": {
     "title": "Segurança",
-    "intro": "Uma vez por dia o Octadash lê os cabeçalhos e cookies de cada site e API que os seus monitores vigiam, os registros de email (SPF e DMARC) dos domínios deles e quando cada domínio vence. Ele só faz pedidos que um visitante faria, e nunca toca no seu banco.",
+    "intro": "Uma vez por dia o Octadash lê os cabeçalhos e cookies de cada site e API que os seus monitores vigiam, como os servidores deles configuram o TLS, os registros de email (SPF e DMARC) dos domínios deles e quando cada domínio vence. Ele só faz pedidos que um visitante faria, e nunca toca no seu banco.",
     "lastRun": "Última checagem {when}.",
     "firstRun": "A primeira checagem roda em até 10 minutos depois que um monitor de site ou API é criado.",
     "countsLabel": "Problemas abertos por gravidade",
@@ -5664,7 +5728,11 @@
       "cookies": "Cookies: {names}",
       "spf_several": "O domínio tem mais de um registro SPF: os servidores que recebem ignoram todos.",
       "spf_open": "O registro SPF termina em +all: ele deixa qualquer servidor do mundo enviar em nome deste domínio.",
-      "dmarc_none": "O DMARC está com p=none: ele só gera relatórios, nada é bloqueado."
+      "dmarc_none": "O DMARC está com p=none: ele só gera relatórios, nada é bloqueado.",
+      "tls_versions": "Aceita {versions}.",
+      "tls_anonymous": "Aceita cifras anônimas.",
+      "tls_no_forward_secrecy": "Não oferece cifra com sigilo futuro (respondeu com {cipher}).",
+      "tls_key": "Chave de {bits} bits."
     },
     "checks": {
       "hsts": {
@@ -5721,6 +5789,31 @@
         "title": "Registro do domínio vencendo",
         "meaning": "Quando o registro acaba, o site, a API e o email do domínio param, e depois de um período de carência qualquer um pode registrá-lo.",
         "fix": "Renove no registrador (Registro.br para .br) e ligue a renovação automática com um cartão válido. O achado se resolve na checagem seguinte depois que o registro mostrar a data nova."
+      },
+      "tls_old": {
+        "title": "TLS: versões antigas ainda aceitas",
+        "meaning": "O servidor ainda aceita TLS 1.0 ou 1.1, aposentados em 2021 (RFC 8996) porque as falhas deles deixam alguém na rede ler ou mudar o tráfego. Processadores de cartão e auditorias (PCI DSS) reprovam um site que aceita essas versões, e nenhum navegador atual precisa delas.",
+        "fix": "Aceite só TLS 1.2 e 1.3. No Nginx: ssl_protocols TLSv1.2 TLSv1.3; no Caddy e no Traefik já é o padrão. Na Cloudflare: SSL/TLS > Edge Certificates > Minimum TLS Version 1.2. Em um balanceador (AWS, Google Cloud), escolha uma política de segurança sem TLS 1.0 e 1.1."
+      },
+      "tls_cipher": {
+        "title": "TLS: cifras fracas",
+        "meaning": "O servidor aceita criptografar com cifras que protegem menos: anônimas, que não provam quem está respondendo, ou só cifras sem sigilo futuro (forward secrecy), e aí quem conseguir a chave do servidor um dia decifra o tráfego gravado hoje.",
+        "fix": "Use uma lista de cifras atual, como a configuração Intermediate da Mozilla (ssl-config.mozilla.org) para o seu servidor. Só ligar o TLS 1.3 já dá sigilo futuro para todo visitante que tem suporte."
+      },
+      "tls_key": {
+        "title": "TLS: chave do certificado curta demais",
+        "meaning": "A chave do certificado tem menos de 2048 bits (RSA) ou 224 bits (curva elíptica). Chaves desse tamanho podem ser quebradas, e quem quebrar pode se passar pelo site.",
+        "fix": "Emita um certificado novo com chave RSA de 2048 bits ou mais, ou de curva elíptica (P-256). Os clientes do Let's Encrypt (certbot, Caddy, Traefik) já fazem isso por padrão; renove com --key-type ecdsa ou --rsa-key-size 2048."
+      },
+      "tls_self_signed": {
+        "title": "TLS: certificado sem autoridade",
+        "meaning": "O certificado foi assinado pelo próprio servidor, não por uma autoridade em que os navegadores confiam. Visitantes veem um aviso de página inteira, apps e integrações recusam a conexão e as pessoas aprendem a ignorar avisos, que é como sites falsos enganam.",
+        "fix": "Use um certificado de uma autoridade pública. O Let's Encrypt é grátis e se renova sozinho: Caddy e Traefik pegam um sozinhos; no Nginx, use o certbot. Atrás da Cloudflare, use Full (strict) com um certificado Origin."
+      },
+      "tls_chain": {
+        "title": "TLS: cadeia do certificado incompleta",
+        "meaning": "O servidor manda o certificado dele sem os intermediários que o ligam a uma autoridade confiável. Navegadores de computador costumam completar sozinhos, mas apps Android, curl, webhooks e outros servidores falham ao conectar.",
+        "fix": "Sirva a cadeia completa: no Nginx, ssl_certificate tem que apontar para fullchain.pem, não cert.pem. Em outros servidores, junte os certificados intermediários que a sua autoridade entregou depois do seu, na ordem."
       }
     }
   },
