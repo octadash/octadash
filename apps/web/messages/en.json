@@ -2137,12 +2137,12 @@
     "exampleVisitors": "Visitors",
     "examplePageviews": "Pageviews",
     "private": "Private by default",
-    "privateItems": {
-      "0": "No cookies and nothing stored in the browser.",
-      "1": "The IP is used to find the country and then thrown away.",
-      "2": "A visitor is a hash that changes every day.",
-      "3": "Bots are recognized and counted apart."
-    },
+    "privateItems": [
+      "No cookies and nothing stored in the browser.",
+      "The IP is used to find the country and then thrown away.",
+      "A visitor is a hash that changes every day.",
+      "Bots are recognized and counted apart."
+    ],
     "noSource": "No source for Traffic yet. Add one to get its code.",
     "cancel": "Cancel",
     "empty": "This product has no source yet. Add one: it gets its own code and key.",
@@ -2710,28 +2710,28 @@
     "wontUse": "I won’t use Errors in this product",
     "example": "What it will look like",
     "exampleBadge": "Made-up numbers",
-    "exampleIssues": {
-      "0": {
+    "exampleIssues": [
+      {
         "title": "TypeError: Cannot read properties of undefined (reading ‘price’)",
         "meta": "CartTotal in app/checkout/page.tsx · 412 people · since v2.14"
       },
-      "1": {
+      {
         "title": "ChunkLoadError: Loading chunk 512 failed",
         "meta": "webpack runtime · 201 people · 12 days"
       },
-      "2": {
+      {
         "title": "TimeoutError: database did not answer in 5 s",
         "meta": "OrdersController.Create · 61 people · came back in v3.2"
       }
-    },
+    ],
     "exampleNote": "Each error shows the line of code, the browser, the release and how many people it hit.",
     "private": "What is kept",
-    "privateItems": {
-      "0": "The person is the user your app sends; without one, the daily visitor hash.",
-      "1": "The IP address is never stored.",
-      "2": "An e-mail sent as the user is kept only as a hash; a user id as sent.",
-      "3": "Errors are kept 90 days."
-    },
+    "privateItems": [
+      "The person is the user your app sends; without one, the daily visitor hash.",
+      "The IP address is never stored.",
+      "An e-mail sent as the user is kept only as a hash; a user id as sent.",
+      "Errors are kept 90 days."
+    ],
     "noSource": "No source sends errors yet. An owner or admin adds one here.",
     "cancel": "Cancel",
     "empty": "This product has no source yet. Add one: it gets its own DSN.",
@@ -3029,12 +3029,12 @@
     "wontUse": "I won’t use Product usage in this product",
     "noSource": "No source sends events yet. An owner or admin adds one here.",
     "private": "Private by default",
-    "privateItems": {
-      "0": "No cookies unless you turn on returning visitors.",
-      "1": "Person ids are kept as hashes.",
-      "2": "Properties that look like e-mails or documents are dropped at the door.",
-      "3": "The IP address is never stored."
-    },
+    "privateItems": [
+      "No cookies unless you turn on returning visitors.",
+      "Person ids are kept as hashes.",
+      "Properties that look like e-mails or documents are dropped at the door.",
+      "The IP address is never stored."
+    ],
     "funnelsTitle": "Funnels and retention",
     "funnelsBody": "Once events arrive, build a funnel from any events in order (visited → cart → paid), and see who comes back by the week they signed up. Both work per product or for a group.",
     "cancel": "Cancel",
@@ -3841,60 +3841,60 @@
         "title": "Know about an error before a customer complains",
         "body": "Browser and server errors become issues: the same error in the same place counts once, with how many people it hit and the release it started in. It takes about 2 minutes.",
         "where": "Where does the code run?",
-        "exampleTiles": {
-          "0": {
+        "exampleTiles": [
+          {
             "label": "Errors · 24h",
             "value": "214",
             "note": "↑ 38% vs yesterday"
           },
-          "1": {
+          {
             "label": "Issues",
             "value": "12",
             "note": "2 new"
           },
-          "2": {
+          {
             "label": "People",
             "value": "48",
             "note": "of 3,120 today"
           }
-        },
-        "exampleIssues": {
-          "0": {
+        ],
+        "exampleIssues": [
+          {
             "badge": "New",
             "title": "TypeError: Cannot read properties of undefined (reading ‘price’)",
             "meta": "CartTotal in app/checkout/page.tsx · 412 people · since v2.14"
           },
-          "1": {
+          {
             "badge": "Regressed",
             "title": "TimeoutError: database did not answer in 5 s",
             "meta": "OrdersController.Create · 61 people · came back in v3.2"
           },
-          "2": {
+          {
             "badge": "",
             "title": "ChunkLoadError: Loading chunk 512 failed",
             "meta": "webpack runtime · 201 people · 12 days ago"
           }
-        },
+        ],
         "exampleFile": "app/checkout/page.tsx:42",
-        "exampleCode": {
-          "0": "41 │ const items = cart.items",
-          "1": "42 │ const total = items.price * qty",
-          "2": "43 │ return <Total value={total} />"
-        },
-        "features": {
-          "0": {
+        "exampleCode": [
+          "41 │ const items = cart.items",
+          "42 │ const total = items.price * qty",
+          "43 │ return <Total value={total} />"
+        ],
+        "features": [
+          {
             "title": "Grouped, not repeated",
             "body": "The same error a thousand times is one issue, ordered by how many people it hits."
           },
-          "1": {
+          {
             "title": "Alert in your channel",
             "body": "An error spike becomes an emergency. A new issue can send a message too, if you turn it on."
           },
-          "2": {
+          {
             "title": "Private by default",
             "body": "The IP address is never stored. An e-mail becomes a hash. Errors are kept 90 days."
           }
-        },
+        ],
         "name": "Errors",
         "what": "errors",
         "notes": {
@@ -3924,57 +3924,57 @@
         "canUse": "{source} already sends {areas}. Its key sends page views too: add the script with it.",
         "canUseScript": "",
         "example": {
-          "tiles": {
-            "0": {
+          "tiles": [
+            {
               "label": "Visitors · 7d",
               "value": "3,120",
               "note": "↑ 12% vs last week"
             },
-            "1": {
+            {
               "label": "Page views",
               "value": "9,480",
               "note": "3.0 per visitor"
             },
-            "2": {
+            {
               "label": "Online now",
               "value": "14",
               "note": "in the last 5 minutes"
             }
-          },
+          ],
           "rowsTitle": "Where they came from",
-          "rows": {
-            "0": {
+          "rows": [
+            {
               "label": "google",
               "value": "1,204"
             },
-            "1": {
+            {
               "label": "direct",
               "value": "860"
             },
-            "2": {
+            {
               "label": "instagram",
               "value": "312"
             },
-            "3": {
+            {
               "label": "newsletter (utm)",
               "value": "145"
             }
-          }
+          ]
         },
-        "features": {
-          "0": {
+        "features": [
+          {
             "title": "Private by default",
             "body": "No cookie and nothing stored in the browser. The IP gives the country and is thrown away."
           },
-          "1": {
+          {
             "title": "Where each visit came from",
             "body": "Search, social, campaigns with UTM and the page that brought them, per product or all together."
           },
-          "2": {
+          {
             "title": "Bots apart",
             "body": "Bots are recognized and counted apart, so the numbers are people."
           }
-        },
+        ],
         "waitingStatus": "Set up · waiting for the first page view",
         "waitingAction": "Open the code",
         "productsTitle": "No product sends page views yet",
@@ -3996,53 +3996,53 @@
         "canUse": "{source} already sends {areas}. Its key sends events too, with one call where it happens.",
         "canUseScript": "{source} already has the Octadash script on the page. Add one call where something happens, with no new key.",
         "example": {
-          "tiles": {
-            "0": {
+          "tiles": [
+            {
               "label": "Sign-ups · 7d",
               "value": "214",
               "note": "normal for the week"
             },
-            "1": {
+            {
               "label": "Paid",
               "value": "38",
               "note": "18% of sign-ups"
             },
-            "2": {
+            {
               "label": "Back in week 2",
               "value": "41%",
               "note": "of last month’s sign-ups"
             }
-          },
+          ],
           "rowsTitle": "Funnel",
-          "rows": {
-            "0": {
+          "rows": [
+            {
               "label": "Visited",
               "value": "3,120"
             },
-            "1": {
+            {
               "label": "Signed up",
               "value": "214"
             },
-            "2": {
+            {
               "label": "Paid",
               "value": "38"
             }
-          }
+          ]
         },
-        "features": {
-          "0": {
+        "features": [
+          {
             "title": "What is normal, per hour",
             "body": "Each key event learns its normal; if it stops, that is an emergency."
           },
-          "1": {
+          {
             "title": "Funnels and retention",
             "body": "Any events in order, and who comes back by the week they signed up."
           },
-          "2": {
+          {
             "title": "No personal data",
             "body": "Person ids are kept as hashes. Properties that look like e-mails are dropped at the door."
           }
-        },
+        ],
         "waitingStatus": "Set up · waiting for the first event",
         "waitingAction": "Open the code",
         "productsTitle": "No product sends events yet",
@@ -4063,53 +4063,53 @@
         "canUse": "{source} already sends {areas}. Its key sends log lines too.",
         "canUseScript": "",
         "example": {
-          "tiles": {
-            "0": {
+          "tiles": [
+            {
               "label": "Lines · 24h",
               "value": "48,210",
               "note": "about 120 MB a day"
             },
-            "1": {
+            {
               "label": "Errors",
               "value": "37",
               "note": "12 linked to an issue"
             },
-            "2": {
+            {
               "label": "Services",
               "value": "3",
               "note": "api, worker, site"
             }
-          },
+          ],
           "rowsTitle": "Latest lines",
-          "rows": {
-            "0": {
+          "rows": [
+            {
               "label": "ERROR api",
               "value": "payment declined"
             },
-            "1": {
+            {
               "label": "WARN worker",
               "value": "retry 2 of 5"
             },
-            "2": {
+            {
               "label": "INFO api",
               "value": "POST /orders 201"
             }
-          }
+          ]
         },
-        "features": {
-          "0": {
+        "features": [
+          {
             "title": "Search like Seq",
             "body": "Filter by service, level and any field, and save the searches you repeat."
           },
-          "1": {
+          {
             "title": "Tied to errors",
             "body": "A line with a trace id opens the error and the request it belongs to."
           },
-          "2": {
+          {
             "title": "Masked before storing",
             "body": "Values that look like card numbers, e-mails and keys are masked. You choose how many days to keep."
           }
-        },
+        ],
         "waitingStatus": "Set up · waiting for the first line",
         "waitingAction": "Open the code",
         "productsTitle": "No product sends logs yet",
@@ -4132,57 +4132,57 @@
         "noneAction": "Connect",
         "options": "See accounts and rules",
         "example": {
-          "tiles": {
-            "0": {
+          "tiles": [
+            {
               "label": "Revenue · 30d",
               "value": "$18.2k",
               "note": "↑ 9% vs last month"
             },
-            "1": {
+            {
               "label": "MRR",
               "value": "$9,870",
               "note": "142 subscriptions"
             },
-            "2": {
+            {
               "label": "Failed",
               "value": "3",
               "note": "$297 to recover"
             }
-          },
+          ],
           "rowsTitle": "Latest payments",
-          "rows": {
-            "0": {
+          "rows": [
+            {
               "label": "Pro plan · monthly",
               "value": "$19"
             },
-            "1": {
+            {
               "label": "500 credits pack",
               "value": "$49"
             },
-            "2": {
+            {
               "label": "Team plan · yearly",
               "value": "$490"
             },
-            "3": {
+            {
               "label": "Pro plan · card declined",
               "value": "$19"
             }
-          }
+          ]
         },
-        "features": {
-          "0": {
+        "features": [
+          {
             "title": "Subscriptions and one-off sales",
             "body": "MRR and churn for subscriptions; revenue and credit packs for one-off sales. Octadash tells which on its own."
           },
-          "1": {
+          {
             "title": "One account, several products",
             "body": "One Stripe account can serve several products. You say which payments belong to each."
           },
-          "2": {
+          {
             "title": "Read only",
             "body": "Uses a restricted read key where the gateway has one. Nothing is charged or refunded from here."
           }
-        },
+        ],
         "productsTitle": "No product has a gateway connected yet",
         "productsBody": "Once connected, this page adds up the revenue of all of them in the organization's currency, and you compare the products side by side.",
         "more": "{count, plural, one {# more product can connect a gateway} other {# more products can connect a gateway}}"
@@ -4213,57 +4213,57 @@
         "noneAction": "Connect",
         "options": "See accounts, splits and budget",
         "example": {
-          "tiles": {
-            "0": {
+          "tiles": [
+            {
               "label": "This month",
               "value": "$396",
               "note": "forecast $432"
             },
-            "1": {
+            {
               "label": "AI today",
               "value": "$13",
               "note": "1.1× the average"
             },
-            "2": {
+            {
               "label": "Margin",
               "value": "78%",
               "note": "against Money"
             }
-          },
+          ],
           "rowsTitle": "Where the money goes",
-          "rows": {
-            "0": {
+          "rows": [
+            {
               "label": "OpenAI",
               "value": "$224"
             },
-            "1": {
+            {
               "label": "Anthropic",
               "value": "$108"
             },
-            "2": {
+            {
               "label": "Server (fixed bill)",
               "value": "$50"
             },
-            "3": {
+            {
               "label": "Domain (yearly, per month)",
               "value": "$14"
             }
-          }
+          ]
         },
-        "features": {
-          "0": {
+        "features": [
+          {
             "title": "Per product",
             "body": "An AI account or a server split between products by project, in equal parts or by percentage."
           },
-          "1": {
+          {
             "title": "Monthly budget",
             "body": "The month's forecast against each product's budget, so you see it before it goes over."
           },
-          "2": {
+          {
             "title": "Margin",
             "body": "Cost against revenue from Money: what is left of each product."
           }
-        },
+        ],
         "productsTitle": "No product has a cost connected yet",
         "productsBody": "Once connected, this page adds up the cost of all of them and shows each product's margin against Money.",
         "more": "{count, plural, one {# more product can connect costs} other {# more products can connect costs}}",
@@ -4284,53 +4284,53 @@
         "noneRow": "No monitor",
         "noneAction": "Start",
         "example": {
-          "tiles": {
-            "0": {
+          "tiles": [
+            {
               "label": "Last 30 days",
               "value": "99.98%",
               "note": "9 min down"
             },
-            "1": {
+            {
               "label": "Response",
               "value": "182 ms",
               "note": "median"
             },
-            "2": {
+            {
               "label": "Certificate",
               "value": "64 days",
               "note": "warned before it expires"
             }
-          },
+          ],
           "rowsTitle": "Monitors",
-          "rows": {
-            "0": {
+          "rows": [
+            {
               "label": "Site · pagebird.com",
               "value": "Up"
             },
-            "1": {
+            {
               "label": "API · /health",
               "value": "Up"
             },
-            "2": {
+            {
               "label": "Nightly backup (heartbeat)",
               "value": "Called at 3:00 AM"
             }
-          }
+          ]
         },
-        "features": {
-          "0": {
+        "features": [
+          {
             "title": "From outside, no database cost",
             "body": "The check never wakes your product's database. Use a /health that answers without a query."
           },
-          "1": {
+          {
             "title": "Alerts that arrive",
             "body": "Telegram, email or a webhook. An emergency opens only after a few minutes down, never for a single failed check."
           },
-          "2": {
+          {
             "title": "Scheduled jobs",
             "body": "A heartbeat tells you when a backup or a routine did not run on time."
           }
-        },
+        ],
         "productsTitle": "No product has a monitor yet",
         "productsBody": "Start with each product's site address: it takes a minute. Then add /health and heartbeats.",
         "more": "{count, plural, one {# more product without a monitor} other {# more products without a monitor}}"
