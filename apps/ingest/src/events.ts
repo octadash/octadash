@@ -1,6 +1,7 @@
 import { uuidv7 } from '@octadash/core'
 import { type EventRow, NO_SOURCE, toClickHouseTime } from '@octadash/db'
 import { z } from 'zod'
+import { browserLogSchema, MAX_BROWSER_LOGS_PER_REQUEST } from './browser-logs'
 import { withClient } from './client'
 import { type PageFields, pageFields, parseUserAgent } from './context'
 import { withAccount } from './customer'
@@ -28,10 +29,18 @@ const eventSchema = z.object({
  * Node SDK send this. The key may come in the body because navigator.sendBeacon
  * cannot set headers.
  */
-export const batchSchema = z.object({
-  key: z.string().optional(),
-  events: z.array(eventSchema).min(1).max(MAX_EVENTS_PER_REQUEST),
-})
+export const batchSchema = z
+  .object({
+    key: z.string().optional(),
+    events: z.array(eventSchema).max(MAX_EVENTS_PER_REQUEST).default([]),
+    /** The browser script's console lines (see browser-logs.ts), with the tab's session. */
+    session_id: z.string().max(200).optional(),
+    logs: z.array(browserLogSchema).max(MAX_BROWSER_LOGS_PER_REQUEST).optional(),
+  })
+  .refine((batch) => batch.events.length > 0 || (batch.logs?.length ?? 0) > 0, {
+    message: 'Send at least one event or log line.',
+    path: ['events'],
+  })
 
 export type IncomingEvent = z.infer<typeof eventSchema>
 
@@ -68,7 +77,7 @@ export interface Sender {
   visitor(ip: string, userAgent: string): Promise<string>
 }
 
-const PAGE_EVENTS = new Set(['$pageview', '$pageleave', '$screen'])
+const PAGE_EVENTS = new Set(['$pageview', '$pageleave', '$screen', '$web_vitals'])
 
 /**
  * A screen of an app (`$screen`, sent by @octadash/react-native and PostHog's

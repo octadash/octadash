@@ -154,6 +154,7 @@ export const STORE_TOOLS: Tool[] = [
   {
     name: 'set_store_app_product',
     needs: [['traffic', 'write']],
+    writes: true,
     title: 'Give an App Store app its product',
     description:
       "Says which product an App Store Connect app belongs to, as the product picker on the account page does. With a product, Octadash asks Apple right away for the app's reports (the past once, then every day); the first ones take one or two days. If Apple refuses (the key is not a Team key with the Admin role), the product stays saved, the error comes back and Octadash tries again every few hours. product null stops reading the app; what was read stays. App ids or names from app_store.",
