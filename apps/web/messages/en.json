@@ -1504,7 +1504,7 @@
     "howIntro": "These are set in the install’s .env file, then the services restart.",
     "howLimit": "<code>OCTADASH_STORAGE_LIMIT_GB</code> sets the most space files may use (20 GB by default, 0 for no limit).",
     "howExternal": "To use S3, R2 or another S3-compatible bucket instead, set <code>STORAGE_ENDPOINT</code>, <code>STORAGE_BUCKET</code>, <code>STORAGE_REGION</code>, <code>STORAGE_ACCESS_KEY_ID</code> and <code>STORAGE_SECRET_ACCESS_KEY</code>.",
-    "howBackup": "octadash backup copies these files together with Postgres and ClickHouse (Backups, above); with the bundled storage, keep the backups in a bucket on another machine.",
+    "howBackup": "Backups copy these files together with Postgres and ClickHouse. With the bundled storage, choose a bucket on another provider in Backups, above, so they survive losing this server.",
     "warning": {
       "offTitle": "Files over 1 MB are not being kept.",
       "offBody": "No file storage is set, so attachments, replays and big items are only counted.",

@@ -1504,7 +1504,7 @@
     "howIntro": "Isso fica no arquivo .env da instalação; depois os serviços reiniciam.",
     "howLimit": "<code>OCTADASH_STORAGE_LIMIT_GB</code> define o espaço máximo dos arquivos (20 GB por padrão, 0 para sem limite).",
     "howExternal": "Para usar S3, R2 ou outro bucket compatível com S3, defina <code>STORAGE_ENDPOINT</code>, <code>STORAGE_BUCKET</code>, <code>STORAGE_REGION</code>, <code>STORAGE_ACCESS_KEY_ID</code> e <code>STORAGE_SECRET_ACCESS_KEY</code>.",
-    "howBackup": "O octadash backup copia estes arquivos junto com o Postgres e o ClickHouse (Backups, acima); com o armazenamento embutido, guarde os backups em um bucket em outra máquina.",
+    "howBackup": "Os backups copiam estes arquivos junto com o Postgres e o ClickHouse. Com o armazenamento embutido, escolha um bucket em outro provedor em Backups, acima, para eles sobreviverem à perda deste servidor.",
     "warning": {
       "offTitle": "Arquivos acima de 1 MB não estão sendo guardados.",
       "offBody": "Nenhum armazenamento de arquivos configurado, então anexos, replays e itens grandes só são contados.",
