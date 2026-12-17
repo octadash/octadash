@@ -13,7 +13,11 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { formatMoney, type MoneyState } from '@/lib/money'
 import { type BreakdownRow, CHANNEL_NAMES, KNOWN_CANCEL_REASONS } from '@/lib/money-breakdown'
 import { cn } from '@/lib/utils'
-import { BREAKDOWN_DIMENSIONS, loadMoneyBreakdown } from '@/server/money-breakdown'
+import {
+  BREAKDOWN_DIMENSIONS,
+  loadMoneyBreakdown,
+  type MoneyBreakdownData,
+} from '@/server/money-breakdown'
 
 const KNOWN = new Set<string>(KNOWN_CANCEL_REASONS)
 
@@ -27,14 +31,17 @@ export async function MoneyBreakdownCards({
   projectIds,
   state,
   locale,
+  loading,
 }: {
   orgId: string
   projectIds: string[] | null
   state: MoneyState
   locale: string
+  /** Already started by the Money page, next to its own reads. */
+  loading?: Promise<MoneyBreakdownData>
 }) {
   const [data, t] = await Promise.all([
-    loadMoneyBreakdown(orgId, projectIds, state),
+    loading ?? loadMoneyBreakdown(orgId, projectIds, state),
     getTranslations('moneyArea.breakdown'),
   ])
   const money = (minor: number) => formatMoney(minor, data.currency, locale)

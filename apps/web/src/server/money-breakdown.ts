@@ -11,7 +11,8 @@ import {
   listProjects,
   type MrrSlice,
   mrrBreakdown,
-  revenueBreakdown,
+  type RevenueBreakdown,
+  revenueBreakdowns,
 } from '@octadash/db'
 import { moneyGateway } from '@octadash/integrations'
 import type { MoneyState } from '@/lib/money'
@@ -97,11 +98,13 @@ export async function loadMoneyBreakdown(
       return fallback
     })
   const none = { days: [], customers: [] }
-  const [rates, byPlan, byCountry, byChannel, slices, reasons, planNames] = await Promise.all([
+  const [rates, revenue, slices, reasons, planNames] = await Promise.all([
     fxRates(db, dayIn(period.from, timeZone), dayIn(now, timeZone)),
-    safe(() => revenueBreakdown(clickhouse, scope, timeZone, 'plan'), none),
-    safe(() => revenueBreakdown(clickhouse, scope, timeZone, 'country'), none),
-    safe(() => revenueBreakdown(clickhouse, scope, timeZone, 'channel'), none),
+    safe(() => revenueBreakdowns(clickhouse, scope, timeZone), {
+      plan: none,
+      country: none,
+      channel: none,
+    }),
     safe(() => mrrBreakdown(clickhouse, orgId, ids, end), [] as MrrSlice[]),
     safe(() => cancellationReasons(clickhouse, scope), []),
     Promise.all(
@@ -126,7 +129,7 @@ export async function loadMoneyBreakdown(
   }
 
   const rowsOf = (
-    read: Awaited<ReturnType<typeof revenueBreakdown>>,
+    read: RevenueBreakdown,
     keyOf: (s: MrrSlice) => { key: string; connectionId: string },
   ) =>
     breakdownRows(
@@ -143,9 +146,9 @@ export async function loadMoneyBreakdown(
     period,
     currency,
     mrrAt: end,
-    plan: rowsOf(byPlan, (s) => ({ key: s.plan, connectionId: s.connectionId })),
-    country: rowsOf(byCountry, (s) => ({ key: s.country, connectionId: '' })),
-    channel: rowsOf(byChannel, (s) => ({ key: s.channel, connectionId: '' })),
+    plan: rowsOf(revenue.plan, (s) => ({ key: s.plan, connectionId: s.connectionId })),
+    country: rowsOf(revenue.country, (s) => ({ key: s.country, connectionId: '' })),
+    channel: rowsOf(revenue.channel, (s) => ({ key: s.channel, connectionId: '' })),
     planNames: Object.fromEntries(planNames.flat()),
     cancellations: cancellationRows(
       reasons.map((r) => ({ ...r, mrr: convert(r.mrr, r.currency, today) })),

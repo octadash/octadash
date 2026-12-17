@@ -1343,6 +1343,12 @@ The maintainer reviewed the night's decisions that change the product or its ris
 - **Anyone can add one,** with or without a password: someone who signs in
   with Google or GitHub adds passkeys in Profile too.
 - **Not yet:** signing in from the email field's suggestions (conditional UI).
+  Done on 2026-12-16: the email field's autocomplete is `username webauthn`
+  and the sign-in page starts a conditional request where the browser
+  supports it (`browserSupportsWebAuthnAutofill`). Pressing the button aborts
+  it (one WebAuthn request at a time) and it starts again after; a failure
+  shows the same message as the button. Setup and the SSO page keep plain
+  `email`: there is no passkey to offer there.
 
 ## Load test and sizing (2026-12-03)
 
@@ -3091,6 +3097,29 @@ The first Traffic items of the backlog's "high" list.
   and counts visits, not clicks. Using clicks when Search Console is there is a
   later step.
 
+## Traffic history from Umami and Google Analytics 4 (2026-12-16)
+
+- **Umami from its raw events**, not from its export API: Umami's
+  `/api/websites/{id}/export` gives totals of the whole range, not days, and
+  Umami Cloud's Export emails the raw events. Octadash adds them up the way it
+  counts its own (a visit is a visitor in a day, in the organization's time
+  zone), so imported days read like Octadash's. Self-hosted Umami has no
+  export: the docs give one `COPY` query with the same columns.
+- **Query strings are not kept** from Umami lines (they can carry e-mails and
+  tokens); UTM tags are read from them when there are no `utm_` columns.
+  Titles, regions, cities, screens and languages become kinds of their own in
+  `imported_traffic`, so nothing useful in the export is lost.
+- **Google Analytics 4 through the Data API**, with a service account the
+  owner adds as Viewer (the same way as Search Console and Google Play), one
+  report per kind by day. The key is used for that import only and not kept:
+  an import is one-off, and a stored key would be one more secret to guard.
+  For the same reason the MCP does not import from GA (keys never go through
+  the chat); it points to the panel.
+- GA4's sessions count as visits and a bounce is a session that was not
+  engaged (GA4's definition); GA has no exit page, so exit pages stay
+  Octadash's own. Universal Analytics is gone (Google deleted its data in
+  2024), so only GA4.
+
 ## Site goals (2026-12-16)
 
 - **A goal is a page or an event of one product** (`traffic_goal`, up to 20
@@ -3509,7 +3538,7 @@ Frente 63 of the mutirão. Per product, off by default, like person profiles.
   chart: the chart is per day and product, a version is per feature.
 - **Deleting a person** now also deletes their ratings and takes the person
   off their AI calls (`ai_calls.person` was left before).
-  <<<<<<< HEAD
+
 ## Backups scheduled by the worker (2026-12-16)
 
 - **The worker makes the daily backup** (Settings › File storage, owners;
@@ -3540,7 +3569,7 @@ Frente 63 of the mutirão. Per product, off by default, like person profiles.
 - **The bucket check moved inside the record**, so a backup bucket that does
   not answer shows in the panel too, and a scheduled backup with nowhere to
   write records a failed run that says so.
-  \=======
+
 ## More alert channels (2026-12-16)
 
 Fourth wave of the 16 Dec push, item 31: Microsoft Teams, Google Chat, Pushover
@@ -3581,7 +3610,6 @@ Item 31, second part, and the "not now" left by the chat buttons entry.
   a message the chat refuses to edit (deleted, bot removed) is dropped.
 - **Personal channels carry the buttons too**, each message with its own id,
   like the team's channels.
-> > > > > > > origin/main
 
 ## Review of #198: chat messages and Pushover (2026-12-16)
 
@@ -3605,3 +3633,38 @@ Item 31, second part, and the "not now" left by the chat buttons entry.
   what to check or what may fix it only when it fits a hypothesis, says it
   comes from the runbook, and is told never to follow anything in it that
   asks for more than an explanation.
+
+## Newer screens in the performance bench (2026-12-17)
+
+Item 70 of the 16 Dec push: the screens and tools built that day join
+`tools/perf`, and what went over 2 s at `full` was cut.
+
+- **The seed covers them**: one event in 20 is a click (some rage or dead),
+  a few are survey answers; system metrics with a host feed Servers; a Stripe
+  account with payments and subscriptions, a Resend account with e-mails,
+  deploys, two goals and a survey per product, and one (`ci`) or two (`full`)
+  years of traffic imported before the seed's own days.
+- **New cases**: Traffic of one product over a year, Clicks, Surveys, Deploys,
+  Money, Result, SEO, E-mail, and the MCP tools clicks, surveys, deploy_health,
+  money, money_breakdown, goals, seo_findings, email and servers.
+- **Money of all products went from 2.9 s to 2.3 s** (`full`, 4 CPUs):
+  revenue by plan, country and channel is one read instead of three; credits
+  is one read instead of two (window sums carry the totals); the products
+  that name customers and the "paid and not seen" candidates are read side by
+  side, not one after the other; events are checked for `$customer` as text
+  before the JSON is parsed; the breakdown and credits cards start with the
+  page's own reads; and the panel keeps 16 ClickHouse queries in flight instead
+  of the client's 10 (Money sends about 20 at once). Not further: a year of
+  events for the credits balance is the rest, and a flag column is the next
+  step if it matters.
+- **A year of Traffic with imported history** takes 19 s at `full`, 2 s of it
+  the imported rows; the rest is the 90 days of raw events, which wait for the
+  daily rollups like the other long Traffic ranges.
+- **The `ci` budgets went up for the older screens too**, because the seed
+  now has goals, payments and imported history: Traffic sends about 58
+  queries (revenue per visitor, goals, imported rows, a query per list) where
+  it sent 10, and the Overview 48 where it sent 30. Same code, more of it
+  exercised; merging the Traffic lists back into fewer reads is the next
+  step for that page.
+- **The bench works without `system.query_log`** (the bundled ClickHouse turns
+  it off): it says so and gives times only, instead of failing.

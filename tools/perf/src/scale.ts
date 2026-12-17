@@ -16,6 +16,13 @@ export interface Scale {
   aiCalls: number
   /** One check per monitor this often (3 monitors per product). */
   uptimeEverySeconds: number
+  payments: number
+  subscriptions: number
+  emails: number
+  /** Days of history imported from another tool, before the seed's own days. */
+  importedDays: number
+  /** Deploys per product per day. */
+  deploysPerDay: number
 }
 
 export const SCALES = {
@@ -31,6 +38,11 @@ export const SCALES = {
     metrics: 200_000,
     aiCalls: 30_000,
     uptimeEverySeconds: 600,
+    payments: 100_000,
+    subscriptions: 10_000,
+    emails: 200_000,
+    importedDays: 365,
+    deploysPerDay: 3,
   },
   full: {
     products: 10,
@@ -44,6 +56,11 @@ export const SCALES = {
     metrics: 2_000_000,
     aiCalls: 300_000,
     uptimeEverySeconds: 60,
+    payments: 1_000_000,
+    subscriptions: 100_000,
+    emails: 2_000_000,
+    importedDays: 730,
+    deploysPerDay: 6,
   },
 } satisfies Record<string, Scale>
 

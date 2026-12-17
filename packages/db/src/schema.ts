@@ -205,7 +205,7 @@ export interface TrafficImportTable {
   id: string
   org_id: string
   project_id: string
-  tool: 'plausible'
+  tool: 'plausible' | 'umami' | 'google-analytics'
   file_name: string
   first_day: string
   last_day: string

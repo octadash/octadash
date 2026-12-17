@@ -13,7 +13,7 @@ import {
 import { customerHref } from '@/lib/customers'
 import type { MoneyState } from '@/lib/money'
 import { cn } from '@/lib/utils'
-import { loadMoneyCredits } from '@/server/money-credits'
+import { loadMoneyCredits, type MoneyCreditsData } from '@/server/money-credits'
 
 /**
  * Credits (credit packs, prepaid usage) the apps report on their events: used
@@ -27,15 +27,18 @@ export async function MoneyCreditsCard({
   state,
   locale,
   several,
+  loading,
 }: {
   orgId: string
   projectIds: string[] | null
   state: MoneyState
   locale: string
   several: boolean
+  /** Already started by the Money page, next to its own reads. */
+  loading?: Promise<MoneyCreditsData>
 }) {
   const [data, t] = await Promise.all([
-    loadMoneyCredits(orgId, projectIds, state),
+    loading ?? loadMoneyCredits(orgId, projectIds, state),
     getTranslations('moneyArea.credits'),
   ])
   if (!data.totals) return null

@@ -50,7 +50,7 @@ export async function newCustomerSightings(
     SELECT project_id, customer, max(timestamp) AS last_seen FROM (
       SELECT project_id, JSONExtractString(properties, '$customer') AS customer, timestamp
       FROM events
-      WHERE ${IN_SCOPE} AND timestamp >= {from:DateTime64(3, 'UTC')} AND JSONHas(properties, '$customer')
+      WHERE ${IN_SCOPE} AND timestamp >= {from:DateTime64(3, 'UTC')} AND position(properties, '"$customer"') > 0 AND JSONHas(properties, '$customer')
       UNION ALL
       SELECT project_id, customer, timestamp FROM ai_calls
       WHERE ${IN_SCOPE} AND timestamp >= {from:DateTime64(3, 'UTC')} AND customer != ''
