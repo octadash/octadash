@@ -296,6 +296,9 @@ whole organization or, under **Product settings**, for one product:
 | AI cost growing faster than revenue | a signal: AI calls of the last 7 days cost well over a usual week while revenue grew less than half as much ([more](/use/costs#ai-cost-against-revenue)) | 50% over, US$ 10 a week |
 | Free tier            | a signal: a [free tier](/send-data/costs#prices-and-free-tiers) reached its warn percent this period, or ran out | each price's percent |
 | Budget               | a signal: where the month lands reached the warning percent of a product's [budget](/use/costs), or passed it; read every hour | each budget's percent |
+| Paid and not seen    | a signal: new customers of the last 7 days that paid and that no event, AI call or cost named with `$customer` after, in a product that usually names them ([Money](/use/money#signals-across-areas)) | 2 customers, 50% |
+| Errors on the buying pages | a signal: errors on checkout, payment, billing, plan or cart pages hit some people in 6 hours while the paid charges of those hours fell under the same hours of the 4 weeks before ([Money](/use/money#signals-across-areas)) | 3 people, 50% under, 3 sales usual |
+| Customers who cost more than they pay | a signal: paying customers whose costs in 30 days reached a share of what they pay a month, with a minimum ([Money](/use/money#signals-across-areas)) | 100%, 5 in your currency |
 | New issue            | an error is seen for the first time (a notice, off by default)                 | off             |
 | DNS answer changed   | a [DNS monitor](#dns-records)'s records changed and stayed changed for two checks (a notice) | on              |
 | Security, one per severity | the daily [security checks](/use/security#alerts) found a new problem of that severity, or one came back | critical: emergency; high and medium: signal; low: off |

@@ -425,6 +425,9 @@
         "security_low": "New low security problems",
         "manual": "Opened by hand: “{name}”",
         "people_inactive": "People going inactive",
+        "paid_not_seen": "Paid and not seen",
+        "checkout_errors": "Errors on the buying pages",
+        "customer_unprofitable": "Customers who cost more than they pay",
         "monitor_slow": "“{name}” slow",
         "log_volume": "Logs out of normal",
         "seo_blocked": "Site hidden from search",
@@ -1075,6 +1078,20 @@
       "riseUnit": "% over the weekly average of the 4 weeks before",
       "people": "At least",
       "peopleUnit": "people going inactive in 7 days",
+      "unseenCustomers": "At least",
+      "unseenCustomersUnit": "new customers not seen in 7 days",
+      "unseenShare": "At least",
+      "unseenShareUnit": "% of the new customers",
+      "checkoutPeople": "At least",
+      "checkoutPeopleUnit": "people hit by errors on buying pages in 6 h",
+      "salesDrop": "Sales below usual",
+      "salesDropUnit": "% under the same hours of the 4 weeks before",
+      "usualSales": "At least",
+      "usualSalesUnit": "paid charges usual in those 6 h",
+      "costShare": "Costs at",
+      "costShareUnit": "% of what the customer pays a month",
+      "minCost": "At least",
+      "minCostUnit": "in costs in 30 days, in your currency",
       "checks": "Slow",
       "checksUnit": "checks in a row over the line",
       "lines": "At least",
@@ -1325,6 +1342,21 @@
         "body": "A signal, no message: more people of a product went inactive in the last 7 days than in a usual week.",
         "info": "A person goes inactive after the product's inactive days (14 by default, in Product usage setup) without any event. Compares the last 7 days with the weekly average of the 4 weeks before, and only people your app identifies with distinct_id count. Checked once a day; it closes when the week falls back within. Turn it into an emergency to get a message."
       },
+      "paid_not_seen": {
+        "title": "Paid and not seen",
+        "body": "A signal, no message: new customers paid and the product did not see them after, more than usual. They may not have got in.",
+        "info": "Counts customers whose first charge was paid in the last 7 days (each given a day) and that no event, AI call or cost named with $customer after paying. Only for products that send $customer with the gateway's customer id, and only when the 4 weeks before show they usually are seen. Checked every 6 hours; it closes when the share falls back. Turn it into an emergency to get a message."
+      },
+      "checkout_errors": {
+        "title": "Errors on the buying pages",
+        "body": "A signal, no message: errors on checkout, payment, billing, plan or cart pages while sales fell. They may be stopping purchases.",
+        "info": "Reads the errors of the last 6 hours on pages whose address has a buying word (checkout, pay, billing, subscribe, upgrade, pricing, plans, cart, order, and the same in Portuguese), and compares the paid charges of those 6 hours with the same hours of the 4 weeks before. Checked every 15 minutes; it closes when the errors stop or the sales come back."
+      },
+      "customer_unprofitable": {
+        "title": "Customers who cost more than they pay",
+        "body": "A signal, no message: paying customers whose costs in 30 days reached what they pay a month.",
+        "info": "Costs are the AI calls and usage costs your app sends with $customer, as Costs counts them. What a customer pays a month is their subscriptions now, else what they paid in the last 30 days. Free users are left out. Checked once a day; it closes when no paying customer is over."
+      },
       "monitor_slow": {
         "title": "Monitor slow",
         "body": "A site or /health monitor answered slower than its slow line several checks in a row.",
@@ -1561,7 +1593,7 @@
     "howIntro": "These are set in the install’s .env file, then the services restart.",
     "howLimit": "<code>OCTADASH_STORAGE_LIMIT_GB</code> sets the most space files may use (20 GB by default, 0 for no limit).",
     "howExternal": "To use S3, R2 or another S3-compatible bucket instead, set <code>STORAGE_ENDPOINT</code>, <code>STORAGE_BUCKET</code>, <code>STORAGE_REGION</code>, <code>STORAGE_ACCESS_KEY_ID</code> and <code>STORAGE_SECRET_ACCESS_KEY</code>.",
-    "howBackup": "octadash backup copies these files together with Postgres and ClickHouse (Backups, above); with the bundled storage, keep the backups in a bucket on another machine.",
+    "howBackup": "Backups copy these files together with Postgres and ClickHouse. With the bundled storage, choose a bucket on another provider in Backups, above, so they survive losing this server.",
     "warning": {
       "offTitle": "Files over 1 MB are not being kept.",
       "offBody": "No file storage is set, so attachments, replays and big items are only counted.",
@@ -2045,6 +2077,9 @@
       "security_low": "{product} · {count, plural, one {# new low security problem} other {# new low security problems}}",
       "manual": "{product} · {name}",
       "people_inactive": "{product} · people going inactive",
+      "paid_not_seen": "{product} · paid and not seen",
+      "checkout_errors": "{product} · errors on the buying pages",
+      "customer_unprofitable": "{product} · customers who cost more than they pay",
       "monitor_slow": "{product} · {name} is slow",
       "log_volume": "{product} · logs out of normal",
       "seo_blocked": "{product} · hidden from search",
@@ -2097,6 +2132,9 @@
       "security": "The daily checks found {count, plural, one {this problem} other {these problems}}. It closes on its own when each one is fixed (the next check sees it) or accepted as a risk in Security.",
       "manual": "{by} opened it by hand. It only ends when someone closes it.",
       "peopleInactive": "{count} people went {days} days without using the product in the last 7 days; about {expected} a week is usual.",
+      "paidNotSeen": "{count} of {total} new customers who paid in the last 7 days were not seen in the product after paying; usually {usual}% are not. They may have paid and not got in.",
+      "checkoutErrors": "Errors on the buying pages hit {people} people in the last {hours} h, and {sales, plural, one {# charge was} other {# charges were}} paid against about {expected} usual. They may be stopping purchases.",
+      "customerUnprofitable": "{count, plural, one {# paying customer costs} other {# paying customers cost}} {cost} in 30 days and {count, plural, one {pays} other {pay}} {revenue} a month.",
       "slow": "Answered in {ms, number} ms, over its line of {threshold, number} ms, {checks} checks in a row. It ends on its own at the first answer under the line.",
       "logVolume": "{count} log lines in the last {minutes} min; about {normal} is normal at this time.",
       "logErrors": "{errors} error lines, {share}% of the last {minutes} min; about {normalShare}% is usual at this time.",
@@ -2244,6 +2282,9 @@
       "security_low": "{product} · new low security problems handled",
       "manual": "{product} · {name}",
       "people_inactive": "{product} · people going inactive",
+      "paid_not_seen": "{product} · paid and not seen",
+      "checkout_errors": "{product} · errors on the buying pages",
+      "customer_unprofitable": "{product} · customers who cost more than they pay",
       "monitor_slow": "{product} · {name} was slow",
       "log_volume": "{product} · logs out of normal",
       "seo_blocked": "{product} · search engines can read it again",
@@ -2284,6 +2325,24 @@
     "findings": {
       "title": "What the checks found",
       "all": "All security findings of {product}"
+    },
+    "moneySignal": {
+      "paid_not_seen": {
+        "title": "Who paid and was not seen",
+        "hint": "Money lists each charge under \"Paid and not seen\", with its id at the gateway. Check that access is given after payment (webhook, e-mail, account creation).",
+        "link": "See them in Money"
+      },
+      "checkout_errors": {
+        "title": "Buying pages with errors",
+        "hint": "The pages with the most errors. Open Errors to see what failed and since which version.",
+        "link": "See the errors"
+      },
+      "customer_unprofitable": {
+        "title": "Customers over",
+        "hint": "Costs in the last 30 days against what each one pays a month. A plan limit or a higher price may fit.",
+        "link": "See costs per customer",
+        "line": "{cost} in costs · pays {revenue} a month"
+      }
     },
     "runbook": {
       "title": "What to do",
@@ -2378,6 +2437,9 @@
       "security_low": "{product}: {count, plural, one {# new low security problem} other {# new low security problems}}",
       "manual": "{product}: {name}",
       "people_inactive": "{product}: people going inactive",
+      "paid_not_seen": "{product}: paid and not seen",
+      "checkout_errors": "{product}: errors on the buying pages",
+      "customer_unprofitable": "{product}: customers cost more than they pay",
       "monitor_slow": "{product} is slow",
       "log_volume": "{product}: logs out of normal",
       "seo_blocked": "{product}: hidden from search",
@@ -2428,6 +2490,9 @@
       "security_low": "{product} security",
       "manual": "{product} {name}",
       "people_inactive": "{product} people going inactive",
+      "paid_not_seen": "{product} paid and not seen",
+      "checkout_errors": "{product} buying pages",
+      "customer_unprofitable": "{product} customers over cost",
       "monitor_slow": "{product} slow",
       "log_volume": "{product} logs out of normal",
       "seo_blocked": "{product} hidden from search",
@@ -2478,6 +2543,9 @@
       "security_low": "{count, plural, one {# low problem} other {# low problems}} found by the security checks",
       "manual": "Opened by {by}",
       "people_inactive": "{count} in 7 days, about {expected} usual",
+      "paid_not_seen": "{count} of {total} new customers in 7 days",
+      "checkout_errors": "{count} people hit, {total} sales against about {expected}",
+      "customer_unprofitable": "{count} paying customers",
       "monitor_slow": "Monitor “{name}”: {ms, number} ms, over its line of {threshold, number} ms",
       "log_volume": "{count} lines in {minutes} min",
       "seo_blocked": "robots.txt or noindex tells search engines to stay out",
@@ -2528,6 +2596,9 @@
       "security_low": "{count, plural, one {# low problem} other {# low problems}} found by the security checks",
       "manual": "Opened by {by}",
       "people_inactive": "{count} in 7 days, about {expected} usual",
+      "paid_not_seen": "{count} of {total} new customers in 7 days",
+      "checkout_errors": "{count} people hit, {total} sales against about {expected}",
+      "customer_unprofitable": "{count} paying customers",
       "monitor_slow": "Monitor “{name}”: {ms, number} ms, over its line of {threshold, number} ms",
       "log_volume": "{count} lines in {minutes} min",
       "seo_blocked": "robots.txt or noindex tells search engines to stay out",
@@ -2578,6 +2649,9 @@
       "security_low": "Security, low",
       "manual": "Opened by hand",
       "people_inactive": "People going inactive",
+      "paid_not_seen": "Paid and not seen",
+      "checkout_errors": "Errors on the buying pages",
+      "customer_unprofitable": "Customers who cost more than they pay",
       "monitor_slow": "Slow",
       "log_volume": "Logs out of normal",
       "seo_blocked": "Hidden from search",
@@ -4495,6 +4569,84 @@
         "charge": "Charge",
         "amount": "Amount"
       }
+    },
+    "breakdown": {
+      "label": "Where the money comes from and why it leaves",
+      "title": "Revenue by plan, country and channel",
+      "infoLabel": "How revenue is split",
+      "info": "Revenue: paid less refunded in the period, each payment at its day’s exchange rate. Customers: who paid in the period. MRR and subscriptions: at the end of the period, trials left out. Plan: the gateway’s plan or product (Asaas: the subscription’s description); a renewal counts under its subscription’s plan. Country: where the buyer is, from the billing address or the card (Stripe), the address (Paddle), the store account (RevenueCat); Asaas charges in Brazil. A payment that does not say takes the last country known for the same customer. Channel: where it was sold, the store for apps sold through RevenueCat, else the gateway.",
+      "tabs": {
+        "plan": "Plan",
+        "country": "Country",
+        "channel": "Channel"
+      },
+      "columns": {
+        "plan": "Plan",
+        "country": "Country",
+        "channel": "Channel",
+        "revenue": "Revenue",
+        "share": "Share",
+        "customers": "Customers",
+        "mrr": "MRR",
+        "subscriptions": "Subscriptions"
+      },
+      "unknown": {
+        "plan": "No plan",
+        "country": "Not known",
+        "channel": "Not known"
+      },
+      "others": "Others",
+      "promotional": "Promotional (store)",
+      "empty": "No revenue and no subscriptions in this period.",
+      "unconverted": "Left out, no exchange rate yet: {currencies}.",
+      "cancellations": {
+        "title": "Why they canceled",
+        "infoLabel": "Where the reasons come from",
+        "info": "Subscriptions that ended in the period, trials that never paid left out, with the price per month they had. The reason is what the gateway says: in Stripe, what the customer picked when canceling (in the Customer portal settings, Cancellation survey, turn on \"Ask customers why they’re canceling\"); in RevenueCat, the store’s reason. A payment that failed counts as \"Payment failed\", also when Octadash infers it from a refused charge in the 30 days before the end. Asaas and Paddle do not say why.",
+        "empty": "No subscription ended in this period.",
+        "summary": "{count, plural, one {# subscription ended} other {{n} subscriptions ended}}, {mrr} of MRR.",
+        "reason": "Reason",
+        "lost": "MRR lost"
+      },
+      "reasons": {
+        "too_expensive": "Too expensive",
+        "missing_features": "Missing features",
+        "switched_service": "Switched to another service",
+        "unused": "Not using it enough",
+        "customer_service": "Customer service",
+        "too_complex": "Too complex",
+        "low_quality": "Quality was lower than expected",
+        "other": "Other reason",
+        "unsubscribe": "Turned renewal off",
+        "developer_initiated": "Ended by you",
+        "price_increase": "Did not accept a price increase",
+        "customer_support": "Refunded by the store",
+        "unknown": "The store did not say",
+        "payment_failed": "Payment failed",
+        "payment_disputed": "Chargeback",
+        "voluntary": "Canceled, no reason given",
+        "none": "Not known"
+      }
+    },
+    "credits": {
+      "title": "Credits",
+      "infoLabel": "Where credits come from",
+      "info": "From what your apps send on their events: $credits_used (spent by this event), $credits_added (bought or given) and $credits_left (the balance after it, as your app counts it). Used and added: in the period. Left: the last balance each customer reported in the last year, summed: credits sold and not spent yet. Out: at zero after spending in the last 30 days. Running low: less left than they spent in the last 30 days. A customer is the event’s $customer, else the person.",
+      "tiles": {
+        "used": "Used",
+        "added": "Added",
+        "left": "Left now",
+        "out": "Out of credits"
+      },
+      "spenders": "{count, plural, one {by # customer} other {by {n} customers}}",
+      "holders": "{count, plural, one {with # customer} other {with {n} customers}}",
+      "low": "{count, plural, one {# more running low} other {{n} more running low}}",
+      "top": "Who used most",
+      "customer": "Customer",
+      "product": "Product",
+      "used": "Used",
+      "left": "Left",
+      "person": "A person (no $customer)"
     }
   },
   "moneyDepth": {
@@ -7189,7 +7341,46 @@
       "save": "Save"
     },
     "unconverted": "Some amounts in {currencies} have no exchange rate yet and count as zero.",
-    "incomplete": "Some data could not be read now; the numbers may be lower than they are."
+    "incomplete": "Some data could not be read now; the numbers may be lower than they are.",
+    "pace": {
+      "title": "Break-even, burn and runway",
+      "infoLabel": "How these are worked out",
+      "info": "From the average of the last closed months, up to 3, before the month shown (the current month is still open, so it is left out). Break-even: the revenue a month where the result is zero, at today’s costs and the same share of gateway fees and tax. Burn: what goes out each month beyond what comes in, the average result when it is negative. Runway: the cash typed in divided by the burn, counted from the day it was typed. Octadash reads no bank: type the cash in yourself and update it when it changes.",
+      "noMonth": "Needs a closed month. Come back when this one ends.",
+      "span": "{from} to {to}",
+      "perMonth": "{amount}/month",
+      "breakEven": "Break-even",
+      "gap": "{gap} a month more than the {gross} it makes now ({share} more).",
+      "past": "Already past it: it makes {gross} a month.",
+      "noBreakEven": "Fees and tax take all the revenue: no revenue reaches it.",
+      "burn": "Burn",
+      "burning": "Average result of {span}.",
+      "notBurning": "Not burning: average result of {span}.",
+      "runway": "Runway",
+      "months": "{n} months",
+      "lasts": "Lasts",
+      "until": "{cash} on {day}: runs out around {month}.",
+      "cashOn": "{cash} on {day}, and it is not going down at this pace.",
+      "noRate": "Typed in {currency}, with no exchange rate yet.",
+      "noCash": "Type in the cash you have to see how long it lasts.",
+      "typeCash": "Type in cash",
+      "changeCash": "Update cash",
+      "surplus": "Left over"
+    },
+    "cash": {
+      "title": "Cash",
+      "intro": "What the organization has today, in the bank and at the gateways. Octadash reads no bank: type it in and update it when it changes. Every one is kept; the newest counts.",
+      "amount": "Cash ({currency})",
+      "amountHint": "In the organization’s currency.",
+      "onDay": "On",
+      "onDayHint": "The day the balance is from; runway counts from it.",
+      "save": "Save",
+      "errors": {
+        "wholeOrg": "Only someone who sees every product can type in the cash.",
+        "amount": "Type an amount, 0 or more.",
+        "day": "Pick a day up to today."
+      }
+    }
   },
   "stores": {
     "sectionTitle": "App stores",

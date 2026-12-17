@@ -1,6 +1,7 @@
 import { DEFAULT_BASIS, type ExpenseBasis } from '@octadash/db'
 import Link from 'next/link'
 import { getLocale, getTranslations } from 'next-intl/server'
+import { CashForm } from '@/components/cash-form'
 import { InfoTip } from '@/components/info-tip'
 import { TaxRatesForm } from '@/components/tax-rates-form'
 import { Button } from '@/components/ui/button'
@@ -14,13 +15,14 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import { UrlDialog } from '@/components/url-dialog'
-import { formatMoney } from '@/lib/money'
+import { digitsOf, formatMoney } from '@/lib/money'
 import { cn } from '@/lib/utils'
 import { services } from '@/server/context'
 import { loadResult, type ResultTotals } from '@/server/result'
 import { canManage, requireOrg } from '@/server/session'
 import { listProjects } from '@/server/visible'
 import { MonthNav } from './expenses'
+import { ResultPace } from './result-pace'
 
 export { parseBasis } from '@octadash/db'
 
@@ -49,7 +51,7 @@ export async function ResultView({
   group?: string
   product?: { id: string; name: string; slug: string }
 }) {
-  const [{ org }, t, locale] = await Promise.all([
+  const [{ org, access }, t, locale] = await Promise.all([
     requireOrg(),
     getTranslations('result'),
     getLocale(),
@@ -126,6 +128,31 @@ export async function ResultView({
     )
   }
 
+  // Cash is the organization's: typed in and shown only with every product.
+  const wholeOrg = projectIds === null && access === null
+  let cashDialog = null
+  if (dialog === 'cash' && manager && wholeOrg) {
+    const digits = digitsOf(data.currency)
+    const typed = data.cash?.amount
+    cashDialog = (
+      <UrlDialog title={t('cash.title')} description={t('cash.intro')}>
+        <CashForm
+          currency={data.currency}
+          amount={
+            typed == null
+              ? ''
+              : new Intl.NumberFormat(locale, {
+                  minimumFractionDigits: digits,
+                  maximumFractionDigits: digits,
+                  useGrouping: false,
+                }).format(typed / 10 ** digits)
+          }
+          today={data.today}
+        />
+      </UrlDialog>
+    )
+  }
+
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-col items-start gap-4">
@@ -196,6 +223,14 @@ export async function ResultView({
           </li>
         ))}
       </ul>
+
+      <ResultPace
+        data={data}
+        money={money}
+        locale={locale}
+        showCash={wholeOrg}
+        cashHref={manager && wholeOrg ? withMonth({ ...query, dialog: 'cash' }) : null}
+      />
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
         <Card>
@@ -357,6 +392,7 @@ export async function ResultView({
       )}
       {!data.complete && <p className="text-sm text-warn">{t('incomplete')}</p>}
       {taxDialog}
+      {cashDialog}
     </div>
   )
 }

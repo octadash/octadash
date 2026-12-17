@@ -48,6 +48,10 @@ export interface MoneyPayment {
    * back, lost when it did not. Absent when there was none.
    */
   dispute?: PaymentDispute
+  /** The plan, for "By plan": the gateway's plan id; the first product when absent. */
+  plan?: string
+  /** ISO 3166 code of the buyer's country (BR, US), when the gateway says. */
+  country?: string
 }
 
 export type PaymentDispute = 'open' | 'won' | 'lost'
@@ -77,6 +81,16 @@ export interface MoneySubscription {
    * involuntary (a payment failed). Money infers it from failed charges when not.
    */
   endReason?: 'voluntary' | 'involuntary'
+  /**
+   * The reason the gateway gives for the end, lower case: Stripe's cancellation
+   * feedback (too_expensive, unused...), RevenueCat's expiration reason
+   * (unsubscribe, billing_error...). Absent when it gives none.
+   */
+  cancelReason?: string
+  /** The plan, for "By plan": the gateway's plan id; the first product when absent. */
+  plan?: string
+  /** The store it is sold in, for RevenueCat (app_store, play_store...). */
+  store?: string
   products: string[]
   tag: string
   /** The gateway's app (RevenueCat's app id), for "By app". */

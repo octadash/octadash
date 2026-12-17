@@ -117,6 +117,7 @@ export const PANEL_ACTIONS: Record<string, Parity> = {
   saveExpenseAction: ['add_expense', 'update_expense'],
   deleteExpenseAction: ['delete_expense'],
   saveTaxRatesAction: ['set_tax_rate'],
+  saveCashBalanceAction: ['set_cash_balance'],
   saveCardAction: ['save_card'],
   deleteCardAction: ['delete_card'],
   // email (Resend, Postmark, SES)

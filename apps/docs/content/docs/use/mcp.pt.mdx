@@ -154,6 +154,8 @@ ferramentas o assistente vê.
 | `issue_trackers`   | Erros: leitura | Os gerenciadores de issues conectados (GitHub Issues, Linear, Jira) com para onde cada um manda, e as issues já abertas de um erro ou emergência. |
 | `open_tracker_issue` | Erros: escrita (alertas: escrita para emergência) | Abre uma issue em um gerenciador a partir de um erro ou emergência, como **Abrir issue**; escreve título e texto quando não vêm, e guarda o link. |
 | `money`            | Dinheiro: leitura | Receita, MRR, novas assinaturas, churn e cobranças falhas de um período (ou dos dias `from` a `to`) contra o anterior, por produto, com os últimos pagamentos, e como o MRR mudou (`mrrMovements`, cancelamento voluntário e involuntário). |
+| `money_breakdown`  | Dinheiro: leitura | Receita, clientes, MRR e assinaturas por plano, país e canal (loja ou gateway) de um período, e por que as assinaturas terminaram (motivo do gateway, pagamento que falhou ou sem motivo) com o MRR que tinham. |
+| `credits`          | Dinheiro: leitura | Créditos que os apps mandam nos eventos (`$credits_used`, `$credits_added`, `$credits_left`): usados e adicionados no período, restantes agora, clientes sem créditos ou acabando, e quem mais usou. |
 | `money_depth`      | Dinheiro: leitura | Dinheiro em detalhe de um período: NRR, GRR, ARPU, cancelamento por mês e LTV, taxas por meio de pagamento, concentração da receita e receita por mês do primeiro pagamento (últimos 12 meses), cobranças recuperadas e o saldo no Stripe e no Asaas. |
 | `costs`            | Custos: leitura | Gasto, receita e margem de um período (ou dos dias `from` a `to`) contra o anterior, a previsão do mês contra os orçamentos, IA hoje, por produto e por provedor. |
 | `customers`        | Uso do produto: leitura | Os clientes de um produto (nomeados com `$customer` ou grupos do PostHog): eventos, pessoas, erros, visto por último e inativo, os mais ativos primeiro; receita, custo e margem também com Custos: leitura. Veja [Clientes](/pt/use/customers). |
@@ -325,6 +327,7 @@ ferramentas o assistente vê.
 | `delete_expense` | Custos: escrita e apagar | Exclui um gasto de todos os meses em que contou. |
 | `result` | Dinheiro: leitura, Custos: leitura | [Resultado](/pt/use/result): receita bruta, taxas do gateway, imposto, receita líquida, custos e resultado por produto, no mês, no ano e desde o início; por mês de uso (padrão) ou quando paga. |
 | `set_tax_rate` | Custos: escrita | O percentual da receita pago em imposto, da organização ou de um produto, para a estimativa até o imposto pago ser registrado. |
+| `set_cash_balance` | Custos: escrita | O caixa da organização em um dia, informado, para o runway em `result` (`pace`: ponto de equilíbrio e queima; `cash`: runway). |
 | `update_channel`, `test_channel` | Alertas: escrita | Renomeia um canal, muda o idioma, desliga ou liga; manda uma mensagem de teste. |
 | `delete_channel`   | Alertas: escrita e apagar | Apaga um canal. |
 | `organization`     | Configurações: leitura | Nome, moeda, fuso horário, se o login em duas etapas é exigido, e os membros com os papéis, os produtos que cada um vê e como entram. |

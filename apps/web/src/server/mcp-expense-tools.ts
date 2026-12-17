@@ -1,4 +1,5 @@
 import {
+  addCashBalance,
   cardDueDate,
   DEFAULT_BASIS,
   deleteCard,
@@ -518,9 +519,67 @@ export const EXPENSE_TOOLS: Tool[] = [
           product: r.projectId ? slugOf(all, r.projectId) : null,
           percent: r.percent,
         })),
+        ...(data.pace
+          ? {
+              pace: {
+                closedMonths: data.pace.months,
+                grossRevenue: data.pace.gross / 10 ** digits,
+                feesAndTax: data.pace.deductions / 10 ** digits,
+                costs: data.pace.costs / 10 ** digits,
+                result: data.pace.result / 10 ** digits,
+                burn: data.pace.burn === null ? null : data.pace.burn / 10 ** digits,
+                breakEvenRevenue:
+                  data.pace.breakEven === null ? null : data.pace.breakEven / 10 ** digits,
+                revenueMissing: data.pace.gap === null ? null : data.pace.gap / 10 ** digits,
+              },
+            }
+          : {}),
+        ...(data.cash
+          ? {
+              cash: {
+                amount: data.cash.amount === null ? null : data.cash.amount / 10 ** digits,
+                typed: {
+                  amount: data.cash.typed.amount / 10 ** digitsOf(data.cash.typed.currency),
+                  currency: data.cash.typed.currency,
+                },
+                onDay: data.cash.onDay,
+                runwayMonths: data.cash.runway
+                  ? Math.round(data.cash.runway.months * 10) / 10
+                  : null,
+                runsOutAround: data.cash.runway?.until ?? null,
+              },
+            }
+          : {}),
         ...(data.unconverted.length > 0 ? { noRateFor: data.unconverted } : {}),
         ...(data.complete ? {} : { incomplete: true }),
       }
+    },
+  },
+  {
+    name: 'set_cash_balance',
+    needs: [['costs', 'write']],
+    title: 'Set the cash',
+    description:
+      'What the organization has in cash (bank and gateways) on a day, in its currency, for runway in result. Octadash reads no bank: use the number the person gives. Each one is kept; the newest day counts. day defaults to today and cannot be later.',
+    input: z.object({
+      amount: z.number().min(0).describe('In the organization currency, major units (1234.56).'),
+      day: dayInput.optional().describe('YYYY-MM-DD the balance is from; today by default.'),
+    }),
+    writes: true,
+    async run(input, { orgId }) {
+      const { db } = services()
+      const { currency, timeZone } = await getOrganizationSettings(db, orgId)
+      const today = dayIn(new Date(), timeZone)
+      const day = (input.day as string | undefined) ?? today
+      if (day > today) throw new Error('day is later than today.')
+      const digits = digitsOf(currency)
+      const saved = await addCashBalance(db, {
+        orgId,
+        amount: Math.round((input.amount as number) * 10 ** digits),
+        currency,
+        onDay: day,
+      })
+      return { cash: saved.amount / 10 ** digits, currency, day: saved.onDay }
     },
   },
   {

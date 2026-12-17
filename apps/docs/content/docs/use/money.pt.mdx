@@ -191,6 +191,62 @@ no gateway (em qualquer evento, quando o cliente está logado); enquanto nenhum
 manda, o cartão diz como. Só contam primeiras cobranças (a renovação de quem
 parou de usar o produto não é isso) e só um dia depois da cobrança.
 
+### Receita por plano, país e canal
+
+Um cartão com três abas. Cada linha tem a receita do período (pago menos
+devolvido, cada pagamento pela cotação do dia), a parte dela, os clientes que
+pagaram, e o MRR e as assinaturas no fim do período (sem trials). As 10 maiores
+aparecem; o resto soma em **Outros**.
+
+| Aba   | Vem de                                                                                                                                                                                                       |
+| ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Plano | o plano ou produto do gateway, pelo nome quando o gateway lista (Stripe, Paddle, RevenueCat); no Asaas, a descrição da assinatura. Uma renovação conta no plano da assinatura dela.                          |
+| País  | o endereço de cobrança ou o cartão (Stripe), o endereço (Paddle), a conta da loja (RevenueCat); o Asaas cobra no Brasil. Um pagamento que não diz usa o último país do mesmo cliente.                          |
+| Canal | onde foi vendido: a loja, para apps vendidos pelo RevenueCat (App Store, Google Play...), senão o gateway (Stripe, Asaas, Paddle).                                                                          |
+
+Pagamentos e assinaturas lidos antes de 16 de dezembro de 2026 aparecem como
+**Sem plano** e **Não informado** até o gateway mandar de novo ou a conta ser
+lida de novo.
+
+### Por que cancelaram
+
+Assinaturas que terminaram no período, por motivo, com o preço por mês que
+tinham. Trials que nunca pagaram ficam fora (estão em Conversão de trial). O
+motivo é o que o gateway diz: no Stripe, o que o cliente escolheu ao cancelar
+(nas configurações do Portal do cliente, em **Cancellation survey**, ligue
+**Ask customers why they're canceling**); no RevenueCat, o motivo de expiração
+da loja. Pagamento que falhou aparece como **Pagamento falhou**, também quando
+o Octadash deduz como em [Como o MRR mudou](#como-o-mrr-mudou). Quem cancelou
+sem dizer o motivo aparece como **Cancelou sem dizer o motivo**. Asaas e Paddle
+não dizem o motivo.
+
+### Créditos
+
+Para produtos vendidos em pacotes de créditos ou uso pré-pago. Seu app diz o
+que acontece nos próprios eventos, com três propriedades numéricas:
+
+| Propriedade      | Em um evento que                                          |
+| ---------------- | --------------------------------------------------------- |
+| `$credits_used`  | gasta créditos (uma geração, uma exportação, uma mensagem) |
+| `$credits_added` | adiciona (um pacote comprado, um bônus, a recarga do mês)  |
+| `$credits_left`  | diz o saldo depois dele, como seu app conta                |
+
+```js
+octadash.track('image_generated', {
+  distinctId: user.id,
+  properties: { $customer: 'cus_123', $credits_used: 5, $credits_left: 45 },
+})
+```
+
+O cartão mostra o que foi usado e adicionado no período, quanto os clientes
+ainda têm (o último `$credits_left` que cada um mandou no último ano, somado:
+créditos vendidos e ainda não gastos), quem está sem créditos (em zero depois
+de gastar nos últimos 30 dias), quem está acabando (com menos do que gastou
+nos últimos 30 dias) e quem mais usou. O dono do saldo é o `$customer` do
+evento, senão a pessoa. Seu app guarda o saldo; o Octadash só lê, então um
+evento antigo saindo da retenção não muda nada. O cartão aparece quando algum
+evento traz uma dessas propriedades.
+
 ### Como o MRR mudou
 
 Cada cliente é comparado entre o começo e o fim do período, então as linhas
@@ -280,9 +336,9 @@ CAC e payback esperam o custo de trazer um cliente, que o Octadash ainda não l�
 
 ## Sinais entre áreas
 
-Dois sinais leem Dinheiro junto com outra área. Os dois são sinais (aparecem
+Cinco sinais leem Dinheiro junto com outra área. Todos são sinais (aparecem
 na faixa e na linha do tempo, e só chegam a um canal se você mandar em
-**Regras de alerta**), e os dois dizem o que pode estar acontecendo, nunca o
+**Regras de alerta**), e todos dizem o que pode estar acontecendo, nunca o
 que está.
 
 - **Visitas sem cobrança**: nenhuma cobrança em um produto nas últimas 12
@@ -299,6 +355,23 @@ que está.
   atingidos. Mostra os erros que mais atingiram quem saiu. Precisa que os
   erros digam o cliente com a tag `customer`, o mesmo id que o gateway usa (veja
   [Clientes](/pt/use/customers)). Lido uma vez por dia.
+- **Pagou e não apareceu**: clientes novos dos últimos 7 dias que pagaram e que
+  o produto não citou depois (a mesma leitura de "Pagaram e não apareceram no
+  produto"), pelo menos 2 e metade dos clientes novos, em um produto em que as 4
+  semanas anteriores mostram que eles costumam aparecer. Pode ser que tenham
+  pago e não conseguido entrar. Checado a cada 6 horas.
+- **Erros nas páginas de compra**: erros em páginas cujo endereço tem uma
+  palavra de compra (checkout, pagamento, pagar, assinar, assinatura, planos,
+  carrinho, comprar, pedido, e o mesmo em inglês) atingiram pelo menos 3
+  pessoas em 6 horas, enquanto as cobranças pagas dessas horas ficaram na
+  metade ou menos das mesmas horas nas 4 semanas anteriores. Checado a cada 15
+  minutos.
+- **Clientes que custam mais do que pagam**: clientes pagantes cujos custos nos
+  últimos 30 dias (chamadas de IA e custos de uso mandados com `$customer`,
+  como [Custos](/pt/send-data/costs) conta) chegaram ao que eles pagam por mês
+  (as assinaturas deles agora, senão o que pagaram em 30 dias), com pelo menos
+  5 na sua moeda. Quem usa de graça fica de fora. Checado uma vez por dia.
+
 
 ## Pergunte à sua IA
 
@@ -307,7 +380,8 @@ os mesmos totais de um período contra o anterior, por produto, com os últimos
 pagamentos, e `mrrMovements`: como o MRR mudou, com os cancelamentos divididos em
 `churnVoluntary` e `churnInvoluntary`. `problems` (vencidas, pendentes,
 recusadas por motivo), `refunds`, `chargebacks`, `trials` e `paidNotSeen` batem
-com os cartões acima.
+com os cartões acima. `money_breakdown` responde as abas de plano, país e canal
+e os motivos de cancelamento, e `credits` o cartão de Créditos.
 `money_depth` responde Dinheiro em detalhe:
 `retention` (NRR, GRR, ARPU, cancelamento por mês, LTV), `paymentMethods`,
 `concentration`, `cohorts`, `recoveredCharges` e `balances`.

@@ -36,6 +36,8 @@ export interface AsaasSubscription {
   cycle: string
   status: string
   dateCreated: string
+  /** What the seller wrote for it ("Plano Pro"): Asaas has no plan list, so it is the plan. */
+  description?: string | null
   externalReference?: string | null
   deleted?: boolean
 }
@@ -134,6 +136,8 @@ export function asaasPayment(p: AsaasPayment, event?: { name: string; at: Date }
     products: [],
     tag: p.externalReference ?? '',
     ...(DISPUTE[p.status] ? { dispute: DISPUTE[p.status] } : {}),
+    // Asaas charges in reais, in Brazil.
+    country: 'BR',
   }
 }
 
@@ -170,6 +174,7 @@ export function asaasSubscription(s: AsaasSubscription, seen: Date): MoneySubscr
     startedAt: asaasTime(s.dateCreated),
     // Asaas does not say when it ended: the first time Octadash saw it ended.
     canceledAt: canceled ? seen : null,
+    ...(s.description?.trim() ? { plan: s.description.trim().slice(0, 100) } : {}),
     products: [],
     tag: s.externalReference ?? '',
   }
