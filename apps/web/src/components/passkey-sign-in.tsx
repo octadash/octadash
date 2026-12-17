@@ -49,6 +49,11 @@ export function PasskeySignIn({ next, divider }: { next: string; divider?: boole
     }
     // Cancelled: the button started its own step; it offers them again after.
     if (result.reason === 'cancelled') return
+    // Only a passkey the person picked and this install no longer knows is
+    // said and offered again. Anything else (the options refused, a rate
+    // limit) happened without them: stop quietly rather than ask again and
+    // again, and leave the button and the password to them.
+    if (result.reason !== 'unknown') return
     fail(result.reason)
     void armAutofill()
   }, [next, fail])
