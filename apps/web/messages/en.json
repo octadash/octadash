@@ -1555,7 +1555,7 @@
         "turnOn": "Back up every day",
         "change": "Change",
         "title": "Daily backup",
-        "intro": "The worker backs up Postgres, ClickHouse and the files once a day, to the bucket the OCTADASH_BACKUP_* settings name (or the file storage). After the first full copy, ClickHouse copies only what changed, for a week.",
+        "intro": "The worker backs up Postgres, ClickHouse and the files once a day, to the bucket chosen above. After the first full copy, ClickHouse copies only what changed, for a week.",
         "time": "Time",
         "timeHint": "In the organization's time zone, {zone}. A quiet hour is best.",
         "verify": "Check each backup right after",
@@ -1565,6 +1565,49 @@
         "cancel": "Cancel",
         "ownersOnly": "Only an owner changes the backups.",
         "badTime": "Pick a time, like 03:00."
+      },
+      "target": {
+        "panel": "Backups go to {bucket} on {host}, folder {folder}. Chosen here.",
+        "server": "Backups go where the server's settings say (OCTADASH_BACKUP_*, else the file storage). Choose a bucket on another provider so a backup survives losing this server.",
+        "serverWent": "Backups go where the server's settings say: the last one went to {where}.",
+        "choose": "Choose where backups go",
+        "change": "Change",
+        "title": "Where backups go",
+        "intro": "A bucket on another provider (Cloudflare R2, Amazon S3, Backblaze B2): if this server is lost, the backups are not. Octadash tries it before saving. It comes before the server's OCTADASH_BACKUP_* settings.",
+        "fields": {
+          "endpoint": "Endpoint",
+          "bucket": "Bucket",
+          "region": "Region",
+          "prefix": "Folder",
+          "accessKeyId": "Access key ID",
+          "secretAccessKey": "Secret access key"
+        },
+        "hints": {
+          "endpoint": "On R2: https://<account_id>.r2.cloudflarestorage.com",
+          "region": "auto on R2.",
+          "prefix": "Inside the bucket. Each backup is a folder in it.",
+          "secret": "Kept encrypted and never shown again.",
+          "secretSaved": "Saved. Leave blank to keep it."
+        },
+        "infoLabel": "About {field}",
+        "info": {
+          "endpoint": "The S3 address of the provider. Cloudflare R2: R2 › Overview shows the account ID; the address is https://<account_id>.r2.cloudflarestorage.com. Amazon S3: https://s3.<region>.amazonaws.com. ClickHouse writes its part straight to it, so it must answer from the server.",
+          "bucket": "An empty bucket made only for the backups, on another provider than this server.",
+          "region": "auto on Cloudflare R2. On Amazon S3 and others, the bucket's region, like us-east-1.",
+          "prefix": "The folder inside the bucket where the backups go. The newest 7 are kept; older ones are deleted after each new backup.",
+          "keys": "A key that can read, write, list and delete objects in this bucket only. On R2: R2 › Manage API tokens › Create API token, permission Object Read & Write, this bucket. Write down both keys outside Octadash: restoring on a new server needs them."
+        },
+        "test": "Try it",
+        "testOk": "It works: Octadash wrote, listed and removed a test file in the folder.",
+        "testFailed": "The bucket did not work: {error}",
+        "save": "Save",
+        "remove": "Use the server's settings",
+        "cancel": "Cancel",
+        "ownersOnly": "Only an owner changes the backups.",
+        "errors": {
+          "fields": "Check: {fields}.",
+          "prefix": "The folder needs a name of its own, not files/."
+        }
       }
     }
   },

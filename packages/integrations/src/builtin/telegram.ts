@@ -84,10 +84,13 @@ export async function telegramApi<T = unknown>(
   const answer = (await response.json().catch(() => null)) as {
     ok?: boolean
     description?: string
+    error_code?: number
     result?: T
   } | null
   if (!response.ok || !answer?.ok) {
-    throw new Error(answer?.description ?? `Telegram answered ${response.status}`)
+    throw Object.assign(new Error(answer?.description ?? `Telegram answered ${response.status}`), {
+      status: answer?.error_code ?? response.status,
+    })
   }
   return answer.result as T
 }

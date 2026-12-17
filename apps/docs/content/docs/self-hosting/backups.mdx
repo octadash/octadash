@@ -21,7 +21,33 @@ worker, and empties itself within seconds.
 By default, to the file storage's bucket, under `backups/`. That covers a bad
 upgrade or a mistake, not losing the server. **Point backups at a bucket on
 another machine** (AWS S3, Cloudflare R2, Backblaze B2, another Garage) to
-survive that:
+survive that.
+
+### In the panel
+
+**Octadash settings** > **File storage** > **Backups** > **Choose where backups
+go** (owners): the endpoint, the bucket, the region (`auto` on R2), the folder
+and the two keys. **Try it** writes, lists and removes a test file in the
+folder; **Save** tries it again and saves only when it works. The secret key is
+kept encrypted with `OCTADASH_SECRET` and never shown again (leave it blank to
+keep it). The worker's daily backup and `octadash backup` on the server both
+use it, and it comes before the variables below. **Use the server's settings**
+goes back to them. The MCP tool `backups` shows the destination without its
+secret, and `panel_page` with `backups` gives the page: the keys are typed
+there, never in a chat.
+
+Cloudflare R2, for example: make a bucket (`octadash-backups`), then **R2** >
+**Manage API tokens** > **Create API token** with **Object Read & Write** on
+that bucket only. The endpoint is `https://<account_id>.r2.cloudflarestorage.com`
+(the account ID is on R2's overview).
+
+**Write the keys down outside Octadash** (a password manager): they are kept
+in the database that a restore on a new server brings back, so that restore
+needs them as `OCTADASH_BACKUP_*` ([On a new server](#on-a-new-server)).
+
+### With variables
+
+The same, on the server:
 
 | Variable                            | Default                     | Description                                         |
 | ----------------------------------- | --------------------------- | --------------------------------------------------- |
@@ -39,7 +65,8 @@ writes its part straight to the bucket, so the address must answer from the
 ClickHouse container too (a public S3 address always does).
 
 The worker reads the same variables for the daily backup, so set them on the
-worker too (on Coolify, the **octadash-worker** application).
+worker too (on Coolify, the **octadash-worker** application). A destination
+chosen in the panel comes first.
 
 ClickHouse, which grows the most, is copied in full once a week: the backups
 in between hold only the parts that changed since that full copy (the line
@@ -81,7 +108,8 @@ stopped halfway is never restored and is deleted by the next backup.
 **Octadash settings** > **File storage** > **Backups** > **Back up every day**
 (owners): pick the time, in the organization's time zone, and whether each
 backup is checked right after (on by default). The worker backs up at that
-time every day, Postgres, ClickHouse and the files, to the bucket above. A
+time every day, Postgres, ClickHouse and the files, to the bucket chosen
+above (in the panel or with the variables). A
 worker that was down at that time backs up as soon as it is back; with several
 workers, only one does it. The MCP tool `set_backup_schedule` does the same.
 
@@ -179,7 +207,8 @@ What it does, in order:
 ### On a new server
 
 Install Octadash as usual (the same `docker-compose.yml` and a new `.env`),
-set the same `OCTADASH_BACKUP_*` values, keep `OCTADASH_SECRET` from the old
+set `OCTADASH_BACKUP_*` to the bucket the backups are in (the keys you wrote
+down, when it was chosen in the panel), keep `OCTADASH_SECRET` from the old
 server (it encrypts the keys and channel secrets in Postgres), start it once,
 then stop the roles and restore. Sign-ins, products, keys and data come back
 as they were at the backup.
