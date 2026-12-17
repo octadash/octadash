@@ -334,7 +334,7 @@
     },
     "mcp traces": {
       "p95Ms": 500,
-      "rows": 100000,
+      "rows": 120000,
       "queries": 4
     },
     "mcp metrics": {
