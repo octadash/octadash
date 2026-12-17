@@ -2,6 +2,7 @@ import { decryptSecret, encryptSecret } from '@octadash/core'
 import {
   type AiSetting,
   compileLogQuery,
+  currentRunbook,
   type ExplanationRow,
   errorRates,
   explanationSpend,
@@ -135,7 +136,7 @@ export async function gatherEvidence(
       return fallback
     })
 
-  const [deploys, rates, logs, endpoints, outages, shifts] = await Promise.all([
+  const [deploys, rates, logs, endpoints, outages, shifts, runbook] = await Promise.all([
     safe(
       'deploys',
       () =>
@@ -188,6 +189,17 @@ export async function gatherEvidence(
           to,
         }),
       [],
+    ),
+    safe(
+      'runbook',
+      () =>
+        currentRunbook(db, {
+          org_id: orgId,
+          project_id: incident.project_id,
+          monitor_id: incident.monitor_id,
+          kind: incident.kind,
+        }),
+      null,
     ),
   ])
   const rate = rates[0]
@@ -276,6 +288,7 @@ export async function gatherEvidence(
           minutes: emergency.previous.minutes,
         }
       : null,
+    ...(runbook ? { runbook: { text: runbook.text, from: runbook.from } } : {}),
     missing,
   }
 }
