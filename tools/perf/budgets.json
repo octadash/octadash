@@ -278,83 +278,83 @@
   },
   "ci": {
     "overview all": {
-      "p95Ms": 1100,
-      "rows": 6509000,
-      "queries": 30
+      "p95Ms": 2300,
+      "rows": 11566000,
+      "queries": 48
     },
     "overview product": {
-      "p95Ms": 900,
-      "rows": 3310000,
-      "queries": 43
+      "p95Ms": 1700,
+      "rows": 7101000,
+      "queries": 61
     },
     "traffic all": {
-      "p95Ms": 2500,
-      "rows": 15829000,
-      "queries": 10
+      "p95Ms": 11600,
+      "rows": 58855000,
+      "queries": 58
     },
     "traffic all 30 days": {
-      "p95Ms": 2700,
-      "rows": 15829000,
-      "queries": 10
+      "p95Ms": 11700,
+      "rows": 58964000,
+      "queries": 58
     },
     "traffic all 90 days": {
-      "p95Ms": 6200,
-      "rows": 19646000,
-      "queries": 10
+      "p95Ms": 21100,
+      "rows": 98882000,
+      "queries": 58
     },
     "traffic product": {
-      "p95Ms": 1700,
-      "rows": 5909000,
-      "queries": 11
+      "p95Ms": 4200,
+      "rows": 20845000,
+      "queries": 57
     },
     "usage all": {
-      "p95Ms": 2000,
-      "rows": 12781000,
+      "p95Ms": 1600,
+      "rows": 13351000,
       "queries": 10
     },
     "usage all 30 days": {
-      "p95Ms": 3600,
-      "rows": 21830000,
+      "p95Ms": 2200,
+      "rows": 22228000,
       "queries": 10
     },
     "usage product": {
-      "p95Ms": 1100,
-      "rows": 4514000,
+      "p95Ms": 1000,
+      "rows": 4774000,
       "queries": 10
     },
     "errors all": {
-      "p95Ms": 700,
-      "rows": 1076000,
+      "p95Ms": 1300,
+      "rows": 1317000,
       "queries": 12
     },
     "errors product": {
-      "p95Ms": 600,
-      "rows": 603000,
+      "p95Ms": 800,
+      "rows": 753000,
       "queries": 12
     },
     "error issue": {
-      "p95Ms": 700,
-      "rows": 2504000,
+      "p95Ms": 1000,
+      "rows": 2793000,
       "queries": 26
     },
     "logs all": {
-      "p95Ms": 800,
-      "rows": 2669000,
+      "p95Ms": 600,
+      "rows": 2689000,
       "queries": 8
     },
     "logs product": {
-      "p95Ms": 700,
-      "rows": 1421000,
+      "p95Ms": 500,
+      "rows": 1541000,
       "queries": 8
     },
     "traces product": {
-      "p95Ms": 500,
-      "rows": 223000,
+      "p95Ms": 600,
+      "rows": 286000,
       "queries": 6
     },
     "trace": {
       "p95Ms": 500,
-      "rows": 347000,
+      "rows": 198000,
       "queries": 4
     },
     "metrics product": {
@@ -363,13 +363,13 @@
       "queries": 2
     },
     "uptime all": {
-      "p95Ms": 1100,
-      "rows": 1791000,
+      "p95Ms": 1000,
+      "rows": 1863000,
       "queries": 12
     },
     "uptime product": {
       "p95Ms": 500,
-      "rows": 739000,
+      "rows": 753000,
       "queries": 12
     },
     "incidents all": {
@@ -383,13 +383,13 @@
       "queries": 1
     },
     "costs all": {
-      "p95Ms": 1400,
-      "rows": 1497000,
+      "p95Ms": 2200,
+      "rows": 2033000,
       "queries": 22
     },
     "costs product": {
-      "p95Ms": 700,
-      "rows": 1120000,
+      "p95Ms": 1000,
+      "rows": 1683000,
       "queries": 22
     },
     "audit log": {
@@ -398,28 +398,28 @@
       "queries": 0
     },
     "mcp overview": {
-      "p95Ms": 700,
-      "rows": 6075000,
-      "queries": 30
+      "p95Ms": 1300,
+      "rows": 11551000,
+      "queries": 48
     },
     "mcp traffic": {
       "p95Ms": 2000,
-      "rows": 15188000,
+      "rows": 15427000,
       "queries": 7
     },
     "mcp usage": {
-      "p95Ms": 700,
-      "rows": 9111000,
+      "p95Ms": 900,
+      "rows": 9285000,
       "queries": 5
     },
     "mcp list_issues": {
-      "p95Ms": 500,
-      "rows": 455000,
+      "p95Ms": 1000,
+      "rows": 617000,
       "queries": 4
     },
     "mcp issue_details": {
       "p95Ms": 500,
-      "rows": 381000,
+      "rows": 536000,
       "queries": 4
     },
     "mcp search_logs": {
@@ -429,7 +429,7 @@
     },
     "mcp traces": {
       "p95Ms": 500,
-      "rows": 120000,
+      "rows": 162000,
       "queries": 4
     },
     "mcp metrics": {
@@ -439,7 +439,7 @@
     },
     "mcp uptime_status": {
       "p95Ms": 500,
-      "rows": 393000,
+      "rows": 410000,
       "queries": 2
     },
     "mcp incidents": {
@@ -453,9 +453,104 @@
       "queries": 2
     },
     "mcp costs": {
-      "p95Ms": 700,
-      "rows": 1498000,
+      "p95Ms": 1100,
+      "rows": 2035000,
       "queries": 22
+    },
+    "traffic product 1 year": {
+      "p95Ms": 8300,
+      "rows": 34541000,
+      "queries": 58
+    },
+    "clicks product": {
+      "p95Ms": 500,
+      "rows": 1106000,
+      "queries": 2
+    },
+    "surveys product": {
+      "p95Ms": 500,
+      "rows": 1659000,
+      "queries": 3
+    },
+    "deploys all": {
+      "p95Ms": 700,
+      "rows": 100000,
+      "queries": 0
+    },
+    "deploys product": {
+      "p95Ms": 500,
+      "rows": 100000,
+      "queries": 0
+    },
+    "money all": {
+      "p95Ms": 1400,
+      "rows": 9579000,
+      "queries": 22
+    },
+    "money product": {
+      "p95Ms": 1100,
+      "rows": 5620000,
+      "queries": 22
+    },
+    "result all": {
+      "p95Ms": 500,
+      "rows": 390000,
+      "queries": 4
+    },
+    "seo all": {
+      "p95Ms": 700,
+      "rows": 1297000,
+      "queries": 1
+    },
+    "email all": {
+      "p95Ms": 800,
+      "rows": 322000,
+      "queries": 5
+    },
+    "mcp clicks": {
+      "p95Ms": 500,
+      "rows": 1106000,
+      "queries": 2
+    },
+    "mcp surveys": {
+      "p95Ms": 500,
+      "rows": 3208000,
+      "queries": 3
+    },
+    "mcp deploy_health": {
+      "p95Ms": 500,
+      "rows": 100000,
+      "queries": 0
+    },
+    "mcp money": {
+      "p95Ms": 900,
+      "rows": 5934000,
+      "queries": 18
+    },
+    "mcp money_breakdown": {
+      "p95Ms": 500,
+      "rows": 645000,
+      "queries": 3
+    },
+    "mcp goals": {
+      "p95Ms": 600,
+      "rows": 3331000,
+      "queries": 11
+    },
+    "mcp seo_findings": {
+      "p95Ms": 500,
+      "rows": 1297000,
+      "queries": 1
+    },
+    "mcp email": {
+      "p95Ms": 500,
+      "rows": 322000,
+      "queries": 5
+    },
+    "mcp servers": {
+      "p95Ms": 500,
+      "rows": 100000,
+      "queries": 3
     }
   }
 }

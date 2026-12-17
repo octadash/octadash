@@ -3649,5 +3649,11 @@ Item 70 of the 16 Dec push: the screens and tools built that day join
 - **A year of Traffic with imported history** takes 19 s at `full`, 2 s of it
   the imported rows; the rest is the 90 days of raw events, which wait for the
   daily rollups like the other long Traffic ranges.
+- **The `ci` budgets went up for the older screens too**, because the seed
+  now has goals, payments and imported history: Traffic sends about 58
+  queries (revenue per visitor, goals, imported rows, a query per list) where
+  it sent 10, and the Overview 48 where it sent 30. Same code, more of it
+  exercised; merging the Traffic lists back into fewer reads is the next
+  step for that page.
 - **The bench works without `system.query_log`** (the bundled ClickHouse turns
   it off): it says so and gives times only, instead of failing.
