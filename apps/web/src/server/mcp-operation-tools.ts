@@ -7,8 +7,10 @@ import {
   areaRetention,
   checkEventAlert,
   checkMetricAlert,
+  clickReport,
   closeIncident,
   confirmDomainByOwner,
+  csatOf,
   deleteArtifactBundle,
   deleteChartNote,
   deleteEventAlert,
@@ -16,6 +18,7 @@ import {
   deleteLogSearch,
   deleteMetricAlert,
   deleteSegment,
+  deleteSurvey,
   erasePerson,
   erasePersonProfiles,
   getChartNote,
@@ -24,6 +27,7 @@ import {
   getOrganizationSettings,
   getSegment,
   getSummarySettings,
+  getSurvey,
   INCIDENT_KINDS,
   type IncidentKind,
   type IssueAction,
@@ -47,10 +51,13 @@ import {
   listServiceWatches,
   listSignupEvents,
   listSubdomains,
+  listSurveys,
   loginEventCandidates,
   loginFailureTotals,
   METRIC_AGGS,
   NOTICE_KINDS,
+  npsByWeek,
+  npsOf,
   personProfile,
   personTimeline,
   productServices,
@@ -63,6 +70,8 @@ import {
   removeDomainProof,
   resetRule,
   SIGNUP_EVENTS,
+  type Survey,
+  type SurveyKind,
   saveEventAlert,
   saveFunnel,
   saveLogSearch,
@@ -70,12 +79,14 @@ import {
   saveRule,
   saveSegment,
   saveSummarySettings,
+  saveSurvey,
   searchPeople,
   searchVisits,
   segmentRuleOf,
   segmentSize,
   setActivation,
   setAreaRetention,
+  setClickCapture,
   setCodeRepos,
   setFindingAccepted,
   setKeyEvent,
@@ -87,6 +98,7 @@ import {
   setSignupEvent,
   setSubdomains,
   startDomainProof,
+  surveyResults,
   type TokenResource,
   takeIncidents,
   trimErrors,
@@ -107,7 +119,15 @@ import { authorOf, mentionIdsOf, noteOnEmergency } from './comments'
 import { services } from './context'
 import { loadLifecycle } from './lifecycle'
 import { tellLive } from './live'
-import { oneProduct, oneProductInput, product, productsOf, slugOf, type Tool } from './mcp-shared'
+import {
+  oneProduct,
+  oneProductInput,
+  panelUrl,
+  product,
+  productsOf,
+  slugOf,
+  type Tool,
+} from './mcp-shared'
 import { loadDataQuality } from './quality'
 import { isOwner } from './session'
 
@@ -201,7 +221,7 @@ export const OPERATION_TOOLS: Tool[] = [
     needs: [['alerts', 'read']],
     title: 'Alert channels',
     description:
-      'The channels alerts and the daily summary can go to (e-mail, Telegram, Slack, Discord, ntfy, webhook): name, kind, whether it is on, and whether its messages carry the "I\'m on it" and "Resolved" buttons. For Slack and Discord with buttons, buttons_address is what to paste in the chat app (Slack: Interactivity Request URL; Discord: Interactions Endpoint URL). Never their secrets.',
+      'The channels alerts and the daily summary can go to (e-mail, Telegram, Slack, Discord, Teams, Google Chat, ntfy, Pushover, PagerDuty, webhook): name, kind, whether it is on, and whether its messages carry the "I\'m on it" and "Resolved" buttons. For Slack and Discord with buttons, buttons_address is what to paste in the chat app (Slack: Interactivity Request URL; Discord: Interactions Endpoint URL). Never their secrets.',
     input: z.object({}),
     async run(_input, { orgId }) {
       const { db, env } = services()
@@ -386,7 +406,7 @@ export const OPERATION_TOOLS: Tool[] = [
     needs: [['monitors', 'read']],
     title: 'Security findings',
     description:
-      'What the daily security checks found on the sites, APIs and domains the monitors watch: missing security headers (hsts, csp, frame, nosniff, referrer), cookies without Secure, HttpOnly or SameSite, email records (spf, dmarc), domain registrations about to expire (domain_expiry) and the TLS of each https server: old versions accepted (tls_old), weak ciphers (tls_cipher), a short key (tls_key), a self-signed certificate (tls_self_signed), an incomplete chain (tls_chain); orphan_subdomain and subdomain_new; and, only on domains the organization proved (domains, prove_domain), the active checks: a public .env (exposed_env), .git folder (exposed_git), database dump (exposed_sql) or Apache server-status (exposed_status), public source maps (source_map), and database ports open to the internet (open_port: 5432, 3306, 6379, 27017, 8123, 9000; not judged on the server Octadash runs on); and vulnerable_dependency, a package at the exact version the lockfile of a repository pins with a known advisory from OSV.dev (repositories lists them and their product). New findings of each severity also raise the security_critical, security_high, security_medium and security_low rules (set_alert_rule). Each finding has its severity, since when, and its state: open, reopened (it came back after it was fixed) or accepted (with the reason). state "resolved" lists the fixed ones instead. accept_finding accepts a risk.',
+      'What the daily security checks found on the sites, APIs and domains the monitors watch: missing security headers (hsts, csp, frame, nosniff, referrer), cookies without Secure, HttpOnly or SameSite, email records (spf, dmarc), domain registrations about to expire (domain_expiry) and the TLS of each https server: old versions accepted (tls_old), weak ciphers (tls_cipher), a short key (tls_key), a self-signed certificate (tls_self_signed), an incomplete chain (tls_chain), a certificate its authority revoked (tls_revoked, critical, read from its CRL or OCSP responder); orphan_subdomain and subdomain_new; and, only on domains the organization proved (domains, prove_domain), the active checks: a public .env (exposed_env), .git folder (exposed_git), database dump (exposed_sql) or Apache server-status (exposed_status), public source maps (source_map), and database ports open to the internet (open_port: 5432, 3306, 6379, 27017, 8123, 9000; not judged on the server Octadash runs on); and vulnerable_dependency, a package at the exact version the lockfile of a repository pins with a known advisory from OSV.dev (repositories lists them and their product). New findings of each severity also raise the security_critical, security_high, security_medium and security_low rules (set_alert_rule). Each finding has its severity, since when, and its state: open, reopened (it came back after it was fixed) or accepted (with the reason). state "resolved" lists the fixed ones instead. accept_finding accepts a risk.',
     input: z.object({
       product,
       state: z
@@ -632,7 +652,7 @@ export const OPERATION_TOOLS: Tool[] = [
     needs: [['monitors', 'read']],
     title: 'Repositories',
     description:
-      'The GitHub connections (a read-only token each, added only in the panel: Security › Repositories › Connect GitHub; never ask for the token in the chat) and every repository they reach: its product, or not assigned, or set aside, and what the last daily read of its lockfiles found (files, packages, or the error). Only repositories with a product are read; their vulnerable packages are in security_findings as vulnerable_dependency. set_repositories assigns them; remove_code_host removes a connection.',
+      'The code host connections, GitHub, GitLab (gitlab.com or a self-managed one, its address in baseUrl) or Bitbucket (a read-only token each, added only in the panel: Security › Repositories › Connect a code host; never ask for the token in the chat) and every repository they reach: its product, or not assigned, or set aside, and what the last daily read of its lockfiles found (files, packages, or the error). Only repositories with a product are read; their vulnerable packages are in security_findings as vulnerable_dependency. set_repositories assigns them; remove_code_host removes a connection.',
     input: z.object({
       product,
       state: z
@@ -653,6 +673,7 @@ export const OPERATION_TOOLS: Tool[] = [
         connections: hosts.map((h) => ({
           id: h.id,
           host: h.kind,
+          baseUrl: h.baseUrl,
           account: h.name,
           tokenEndsWith: h.keyHint,
           status: h.status,
@@ -716,9 +737,9 @@ export const OPERATION_TOOLS: Tool[] = [
       ['monitors', 'write'],
       ['monitors', 'delete'],
     ],
-    title: 'Remove a GitHub connection',
+    title: 'Remove a code host connection',
     description:
-      'Removes a code host connection (id from repositories) with its token and its repositories; their vulnerable dependencies leave Security on the next check. Cannot be undone: confirm with the person first, and remind them to revoke the token at GitHub.',
+      'Removes a code host connection (id from repositories) with its token and its repositories; their vulnerable dependencies leave Security on the next check. Cannot be undone: confirm with the person first, and remind them to revoke the token at the code host (GitHub, GitLab or Bitbucket).',
     input: z.object({ connection: z.string().describe('The connection id from repositories.') }),
     deletes: true,
     async run(input, { orgId }) {
@@ -1642,6 +1663,224 @@ export const OPERATION_TOOLS: Tool[] = [
       await setPersonProfiles(db, orgId, project.id, on)
       if (!on) await erasePersonProfiles(clickhouse, orgId, project.id)
       return { product: project.slug, personProfiles: on }
+    },
+  },
+  {
+    name: 'set_click_capture',
+    needs: [['usage', 'write']],
+    title: 'Turn click capture on or off',
+    description:
+      "Turns click capture on or off in one product (off by default). On: the Octadash browser script already on the product's pages starts sending, after its next page view, each click on a link, button or other control (its label or text, never a field's value, and a short selector), rage clicks (three within a second in one spot) and dead clicks (nothing changed on the page for 2.5 seconds); clicks reads them. Off stops new clicks and keeps those counted.",
+    input: z.object({ product: oneProductInput, on: z.boolean() }),
+    writes: true,
+    async run(input, { orgId }) {
+      const { db } = services()
+      const project = await oneProduct(orgId, String(input.product))
+      const on = Boolean(input.on)
+      await setClickCapture(db, orgId, project.id, on)
+      return { product: project.slug, clickCapture: on }
+    },
+  },
+  {
+    name: 'clicks',
+    needs: [['usage', 'read']],
+    title: 'Clicks of a product',
+    description:
+      'What people click on the pages of a product that captures clicks (set_click_capture), over the last days (7 by default, up to 90): totals of clicks, rage clicks, dead clicks and visitors who clicked; the pages with the most clicks; and, for every page or the one in page, the most clicked links and buttons, the rage clicks (three or more within a second in one spot: something did not work or was slow) and the dead clicks (nothing changed for 2.5 seconds: looks clickable but is not, or a button that does nothing), each with its text, selector, page, clicks and visitors or visits.',
+    input: z.object({
+      product: oneProductInput,
+      days: z.number().int().min(1).max(90).optional(),
+      page: z.string().max(1000).optional().describe('Only this page, as a path such as /pricing.'),
+      limit: z.number().int().min(1).max(100).optional(),
+    }),
+    async run(input, { orgId }) {
+      const { clickhouse, env } = services()
+      const project = await oneProduct(orgId, String(input.product))
+      const days = Number(input.days ?? 7)
+      const path = input.page ? String(input.page) : null
+      const now = new Date()
+      const report = await clickReport(
+        clickhouse,
+        {
+          orgId,
+          projectIds: [project.id],
+          from: new Date(now.getTime() - days * 86_400_000),
+          to: now,
+          path,
+        },
+        Number(input.limit ?? 20),
+      )
+      const q = new URLSearchParams()
+      if (path) q.set('page', path)
+      if (days === 30 || days === 90) q.set('days', String(days))
+      return {
+        product: project.slug,
+        clickCapture: project.click_capture,
+        days,
+        page: path,
+        ...report,
+        note: project.click_capture
+          ? undefined
+          : 'Click capture is off in this product: set_click_capture turns it on.',
+        panelPage: `${panelUrl(env.OCTADASH_URL)}/p/${project.slug}/usage/clicks${q.size ? `?${q}` : ''}`,
+      }
+    },
+  },
+  {
+    name: 'surveys',
+    needs: [['usage', 'read']],
+    title: 'Surveys of a product',
+    description:
+      'The in-app surveys of a product and their results over the last days (30 by default, up to 365): for each survey its id, kind (nps, csat, choice or feedback), question, options of a choice, the page and the segment it is limited to (null: every page, everyone), days after the first visit, whether it shows on the site, how many times it was shown, dismissed and answered, the answers by score or by option, the NPS (% of 9 and 10 minus % of 0 to 6) with the NPS of each week, or the CSAT average and % of 4 and 5; and the latest comments (feedback messages and comments sent with a score, masked) with their page.',
+    input: z.object({
+      product: oneProductInput,
+      days: z.number().int().min(1).max(365).optional(),
+    }),
+    async run(input, { orgId }) {
+      const { db, clickhouse, env } = services()
+      const project = await oneProduct(orgId, String(input.product))
+      const days = Number(input.days ?? 30)
+      const surveys = await listSurveys(db, orgId, [project.id])
+      const now = new Date()
+      const scope = {
+        orgId,
+        projectIds: [project.id],
+        surveyIds: surveys.map((s) => s.id),
+        choiceIds: surveys.filter((s) => s.kind === 'choice').map((s) => s.id),
+        from: new Date(now.getTime() - days * 86_400_000),
+        to: now,
+      }
+      const [results, weeks] = await Promise.all([
+        surveyResults(clickhouse, scope),
+        npsByWeek(clickhouse, {
+          ...scope,
+          surveyIds: surveys.filter((s) => s.kind === 'nps').map((s) => s.id),
+        }),
+      ])
+      return {
+        product: project.slug,
+        days,
+        surveys: surveys.map((s) => {
+          const stats = results.stats.find((r) => r.surveyId === s.id)
+          const scores = stats?.scores ?? {}
+          return {
+            id: s.id,
+            kind: s.kind,
+            question: s.question,
+            ...(s.kind === 'choice' ? { options: s.options } : {}),
+            page: s.page,
+            segment: s.segmentId,
+            afterDays: s.kind === 'feedback' ? null : s.afterDays,
+            active: s.active,
+            shown: stats?.shown ?? 0,
+            dismissed: stats?.dismissed ?? 0,
+            sent: stats?.sent ?? 0,
+            ...(s.kind === 'choice' ? { answers: stats?.options ?? {} } : { scores }),
+            ...(s.kind === 'nps'
+              ? {
+                  nps: npsOf(scores).nps,
+                  weeks: weeks
+                    .filter((w) => w.surveyId === s.id)
+                    .map((w) => ({ week: w.week.toISOString().slice(0, 10), ...npsOf(w.scores) })),
+                }
+              : {}),
+            ...(s.kind === 'csat' ? csatOf(scores) : {}),
+          }
+        }),
+        comments: results.comments,
+        panelPage: `${panelUrl(env.OCTADASH_URL)}/p/${project.slug}/usage/surveys${days === 90 || days === 365 ? `?days=${days}` : ''}`,
+      }
+    },
+  },
+  {
+    name: 'save_survey',
+    needs: [['usage', 'write']],
+    title: 'Create or change a survey',
+    description:
+      "Creates an in-app survey of a product, or changes one with id. kind nps asks how likely people are to recommend the product (0 to 10), csat how satisfied they are (1 to 5): each once per person, after_days days after their first visit (0 on the first), with an optional comment after the score. kind choice asks one of 2 to 6 options, the same way. kind feedback puts a Feedback button on every page that opens a text box (the site can also call window.octadash.feedback()). active true shows it on the product's site through the Octadash browser script; a new survey starts off unless active is true. page limits it to one path, segment to the people of a segment (the list is refreshed every 10 minutes; deleting the segment turns the survey off). A change keeps what it leaves out. At most 10 per product.",
+    input: z.object({
+      product: oneProductInput,
+      id: z.string().optional().describe('To change one: its id, from surveys.'),
+      kind: z.enum(['nps', 'csat', 'choice', 'feedback']),
+      question: z.string().trim().min(1).max(200),
+      options: z
+        .array(z.string().trim().min(1).max(80))
+        .max(6)
+        .optional()
+        .describe('For kind choice: 2 to 6 different options.'),
+      page: z
+        .string()
+        .max(200)
+        .optional()
+        .describe(
+          'Only on this path, such as /pricing or /docs/* (* is any part); "" for every page.',
+        ),
+      segment: z
+        .string()
+        .optional()
+        .describe('Only for the people of this segment (id from list_segments); "" for everyone.'),
+      after_days: z.number().int().min(0).max(365).optional(),
+      active: z.boolean().optional(),
+    }),
+    writes: true,
+    async run(input, { orgId, userId }) {
+      const { db } = services()
+      const project = await oneProduct(orgId, String(input.product))
+      const id = input.id ? uuidOf(input.id, 'survey') : undefined
+      let active = input.active
+      // What a change leaves out stays as it was.
+      let kept: Pick<Survey, 'options' | 'page' | 'segmentId'> = {
+        options: [],
+        page: null,
+        segmentId: null,
+      }
+      if (id) {
+        const own = await getSurvey(db, orgId, id)
+        if (own?.projectId !== project.id) throw new Error('No such survey in this product.')
+        active ??= own.active
+        kept = own
+      }
+      const segment =
+        input.segment === undefined
+          ? kept.segmentId
+          : input.segment
+            ? uuidOf(String(input.segment), 'segment')
+            : null
+      const saved = await saveSurvey(
+        db,
+        orgId,
+        project.id,
+        {
+          kind: input.kind as SurveyKind,
+          question: String(input.question),
+          afterDays: input.after_days === undefined ? undefined : Number(input.after_days),
+          active: Boolean(active),
+          options: (input.options as string[] | undefined) ?? kept.options,
+          page: input.page === undefined ? kept.page : String(input.page),
+          segmentId: segment,
+        },
+        userId,
+        id,
+      )
+      if (!saved) throw new Error('No such survey in this product.')
+      return { id: saved, product: project.slug, active: Boolean(active) }
+    },
+  },
+  {
+    name: 'delete_survey',
+    needs: [
+      ['usage', 'write'],
+      ['usage', 'delete'],
+    ],
+    title: 'Delete a survey',
+    description:
+      'Deletes a survey: it stops showing on the site. Its answers stay among the product events. Cannot be undone, so confirm with the person first.',
+    input: z.object({ id: z.string().describe('The survey id, from surveys.') }),
+    deletes: true,
+    async run(input, { orgId }) {
+      const gone = await deleteSurvey(services().db, orgId, uuidOf(input.id, 'survey'))
+      if (!gone) throw new Error('No such survey.')
+      return { deleted: true }
     },
   },
   {

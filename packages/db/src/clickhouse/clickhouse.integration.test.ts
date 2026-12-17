@@ -1,5 +1,5 @@
 import { afterAll, describe, expect, it } from 'vitest'
-import { bucketStarts } from './buckets'
+import { bucketSql, bucketTimes } from './buckets'
 import { createClickHouse, parseClickHouseUrl } from './client'
 import { containerUsage, usageOf } from './containers'
 import { crashFreeRate, crashFreeSessions } from './crash-free'
@@ -16,6 +16,8 @@ import { sourceActivity } from './sources'
 import { insertSpans } from './spans'
 import {
   fillSeries,
+  goalConversions,
+  goalPattern,
   lastPageview,
   onlineNow,
   trafficBreakdown,
@@ -27,6 +29,7 @@ import {
   trafficSeriesByProduct,
   trafficSummary,
   trafficTotalsAndSeries,
+  webVitals,
 } from './traffic'
 import { TV_SLOTS, tvActivity } from './tv'
 import {
@@ -449,6 +452,133 @@ describe.skipIf(!url)('clickhouse (needs CLICKHOUSE_URL)', () => {
     ).toMatchObject({ pageviews: 1, visitors: 1 })
   })
 
+  it('reads web vitals per page view, from the script and from PostHog', async () => {
+    const siteOrg = crypto.randomUUID()
+    const site = crypto.randomUUID()
+    const day = new Date('2026-11-22T00:00:00Z')
+    const at = (minutes: number) => toClickHouseTime(new Date(day.getTime() + minutes * 60_000))
+    const row = (path: string, minutes: number, props: Record<string, unknown>, device = '') => ({
+      org_id: siteOrg,
+      project_id: site,
+      source_id: crypto.randomUUID(),
+      uuid: crypto.randomUUID(),
+      timestamp: at(minutes),
+      received_at: at(minutes),
+      event: '$web_vitals',
+      distinct_id: '',
+      session_id: 's1',
+      properties: JSON.stringify(props),
+      visitor_id: 'a',
+      path,
+      device,
+      is_bot: 0,
+    })
+    await insertEvents(client, [
+      // One view sent twice: the second has a larger INP; it counts once.
+      row('/', 1, { $view_id: 'v1', $web_vitals_LCP_value: 1200, $web_vitals_INP_value: 80 }),
+      row('/', 2, { $view_id: 'v1', $web_vitals_LCP_value: 1200, $web_vitals_INP_value: 300 }),
+      row('/', 3, { $view_id: 'v2', $web_vitals_LCP_value: 5000, $web_vitals_CLS_value: 0.3 }),
+      row('/pricing', 4, { $view_id: 'v3', $web_vitals_LCP_value: 3000 }, 'mobile'),
+      // PostHog's: no view id, each event its own sample.
+      row('/pricing', 5, { $web_vitals_LCP_value: 2000, $web_vitals_FCP_value: 900 }),
+      { ...row('/', 6, { $view_id: 'v9', $web_vitals_LCP_value: 9000 }), is_bot: 1 },
+    ])
+    const scope = {
+      orgId: siteOrg,
+      projectIds: [site],
+      from: day,
+      to: new Date(day.getTime() + 86_400_000),
+    }
+    const vitals = await webVitals(client, scope)
+    expect(vitals.views).toBe(4)
+    expect(vitals.vitals.LCP).toMatchObject({ samples: 4, good: 2, improve: 1, poor: 1 })
+    expect(vitals.vitals.INP).toMatchObject({ p75: 300, samples: 1, improve: 1 })
+    expect(vitals.vitals.CLS).toMatchObject({ samples: 1, poor: 1 })
+    expect(vitals.vitals.TTFB).toEqual({ p75: null, samples: 0, good: 0, improve: 0, poor: 0 })
+    expect(vitals.pages.map((p) => [p.path, p.views])).toEqual([
+      ['/', 2],
+      ['/pricing', 2],
+    ])
+    expect(vitals.pages[0]?.product).toBe(site)
+    const mobile = await webVitals(client, {
+      ...scope,
+      filters: [{ dimension: 'device', value: 'mobile' }],
+    })
+    expect(mobile.views).toBe(1)
+    expect(mobile.vitals.LCP.p75).toBe(3000)
+    expect(await webVitals(client, { ...scope, projectIds: [crypto.randomUUID()] })).toMatchObject({
+      views: 0,
+      pages: [],
+    })
+  })
+
+  it('counts goals and filters the page to the visits that reached one', async () => {
+    const siteOrg = crypto.randomUUID()
+    const site = crypto.randomUUID()
+    const day = new Date('2026-11-23T00:00:00Z')
+    const at = (minutes: number) => toClickHouseTime(new Date(day.getTime() + minutes * 60_000))
+    const row = (event: string, visitor: string, path: string, minutes: number, extra = {}) => ({
+      org_id: siteOrg,
+      project_id: site,
+      source_id: crypto.randomUUID(),
+      uuid: crypto.randomUUID(),
+      timestamp: at(minutes),
+      received_at: at(minutes),
+      event,
+      distinct_id: '',
+      session_id: '',
+      properties: '{}',
+      visitor_id: visitor,
+      path,
+      is_bot: 0,
+      ...extra,
+    })
+    await insertEvents(client, [
+      row('$pageview', 'a', '/', 1, { referrer_host: 'www.google.com' }),
+      row('$pageview', 'a', '/checkout/42/done', 2),
+      row('signed_up', 'a', '/checkout/42/done', 2),
+      row('$pageview', 'b', '/', 3, { referrer_host: 't.co' }),
+      row('$pageview', 'b', '/checkout_done', 4),
+      row('$pageview', 'c', '/', 5),
+      { ...row('$pageview', 'bot', '/checkout/1/done', 6), is_bot: 1 },
+    ])
+    const goals = [
+      {
+        id: crypto.randomUUID(),
+        projectId: site,
+        kind: 'page' as const,
+        match: '/checkout/*/done',
+      },
+      { id: crypto.randomUUID(), projectId: site, kind: 'event' as const, match: 'signed_up' },
+      { id: crypto.randomUUID(), projectId: site, kind: 'page' as const, match: '/checkout_done' },
+    ]
+    const scope = {
+      orgId: siteOrg,
+      projectIds: [site],
+      from: day,
+      to: new Date(day.getTime() + 86_400_000),
+      goals,
+    }
+    const counts = await goalConversions(client, scope, goals)
+    expect(goals.map((g) => counts.get(g.id))).toEqual([
+      { visitors: 1, completions: 1 },
+      { visitors: 1, completions: 1 },
+      // `_` is literal: /checkout/1/done does not match, and the bot is left out.
+      { visitors: 1, completions: 1 },
+    ])
+    expect(goalPattern('/a_b%*')).toBe('/a\\_b\\%%')
+    const reached = {
+      ...scope,
+      filters: [{ dimension: 'goal' as const, value: goals[0]?.id ?? '' }],
+    }
+    expect(await trafficSummary(client, reached)).toMatchObject({ pageviews: 2, visitors: 1 })
+    const channels = await trafficBreakdown(client, reached, 'channel')
+    expect(channels.map((c) => [c.value, c.visitors])).toEqual([['search', 1]])
+    expect(
+      await trafficSummary(client, { ...reached, filters: [{ dimension: 'goal', value: 'gone' }] }),
+    ).toMatchObject({ pageviews: 0 })
+  })
+
   it('counts traffic for all products, a list or one, without bots', async () => {
     const a = crypto.randomUUID()
     const b = crypto.randomUUID()
@@ -678,21 +808,87 @@ describe.skipIf(!url)('clickhouse (needs CLICKHOUSE_URL)', () => {
     expect(activity.has(crypto.randomUUID())).toBe(false)
   })
 
-  it('cuts days at local midnight, daylight saving time included', async () => {
-    const starts = await bucketStarts(
-      client,
+  it('cuts buckets like ClickHouse WITH FILL in any time zone', async () => {
+    const cases: { from: string; to: string; tz: string; bucket: 'hour' | 'day' }[] = [
       {
-        from: new Date('2026-10-31T12:00:00Z'),
-        to: new Date('2026-11-02T12:00:00Z'),
-        timeZone: 'America/New_York',
+        from: '2026-10-31T12:00:00Z',
+        to: '2026-11-02T12:00:00Z',
+        tz: 'America/New_York',
+        bucket: 'day',
       },
-      'day',
-    )
-    expect(starts.map((d) => d.toISOString())).toEqual([
-      '2026-10-31T04:00:00.000Z',
-      '2026-11-01T04:00:00.000Z',
-      '2026-11-02T05:00:00.000Z',
-    ])
+      {
+        from: '2026-03-07T10:17:00Z',
+        to: '2026-03-09T10:00:00Z',
+        tz: 'America/New_York',
+        bucket: 'hour',
+      },
+      {
+        from: '2026-11-01T02:30:00Z',
+        to: '2026-11-03T00:00:00Z',
+        tz: 'America/New_York',
+        bucket: 'hour',
+      },
+      {
+        from: '2026-12-01T00:00:00Z',
+        to: '2026-12-31T03:00:00Z',
+        tz: 'America/Sao_Paulo',
+        bucket: 'day',
+      },
+      {
+        from: '2026-12-15T13:45:10Z',
+        to: '2026-12-16T13:45:10Z',
+        tz: 'America/Sao_Paulo',
+        bucket: 'hour',
+      },
+      {
+        from: '2026-12-15T13:45:10Z',
+        to: '2026-12-16T13:45:10Z',
+        tz: 'Asia/Kolkata',
+        bucket: 'hour',
+      },
+      {
+        from: '2026-09-01T00:00:00Z',
+        to: '2026-12-01T00:00:00Z',
+        tz: 'Asia/Kolkata',
+        bucket: 'day',
+      },
+      {
+        from: '2026-03-27T00:00:00Z',
+        to: '2026-04-06T00:00:00Z',
+        tz: 'Australia/Lord_Howe',
+        bucket: 'day',
+      },
+      {
+        from: '2026-04-04T10:00:00Z',
+        to: '2026-04-05T20:00:00Z',
+        tz: 'Australia/Lord_Howe',
+        bucket: 'hour',
+      },
+      { from: '2026-12-16T00:00:00Z', to: '2026-12-16T00:00:00Z', tz: 'UTC', bucket: 'hour' },
+    ]
+    for (const c of cases) {
+      const { start, step } = bucketSql(c.bucket)
+      const first = `${start}(toDateTime({from:DateTime64(3, 'UTC')}, 'UTC'), {tz:String})`
+      const result = await client.query({
+        query: `SELECT ${first} AS at ORDER BY at
+          WITH FILL FROM ${first} TO toDateTime({to:DateTime64(3, 'UTC')}, 'UTC') STEP ${step}`,
+        query_params: {
+          from: toClickHouseTime(new Date(c.from)),
+          to: toClickHouseTime(new Date(c.to)),
+          tz: c.tz,
+        },
+        clickhouse_settings: { date_time_output_format: 'iso' },
+        format: 'JSONEachRow',
+      })
+      const expected = (await result.json<{ at: string }>()).map((r) =>
+        new Date(r.at).toISOString(),
+      )
+      const mine = bucketTimes(
+        { from: new Date(c.from), to: new Date(c.to), timeZone: c.tz },
+        c.bucket,
+      ).map((d) => d.toISOString())
+      expect(mine, `${c.tz} ${c.bucket} ${c.from}`).toEqual(c.from === c.to ? [] : expected)
+    }
   })
 
   it('keeps an hour-by-hour uptime history per product', async () => {

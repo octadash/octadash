@@ -49,6 +49,7 @@ describe('revenuecat', () => {
         amount: 1990,
         refunded: 0,
         fee: 299,
+        tax: null,
         currency: 'BRL',
         method: 'app_store',
         customer: 'user_1',
@@ -75,6 +76,14 @@ describe('revenuecat', () => {
         app: 'app_ios',
       },
     ])
+  })
+
+  it('keeps the store tax out of revenue and MRR', () => {
+    const r = revenueCatEvent(event({ tax_percentage: 0.1 }))
+    expect(r.payments[0]).toMatchObject({ amount: 1990, tax: 199, fee: 299 })
+    expect(r.subscriptions[0]?.mrr).toBe(1791)
+    // A share out of range is not believed.
+    expect(revenueCatEvent(event({ tax_percentage: 1.5 })).payments[0]?.tax).toBeNull()
   })
 
   it('reads a yearly plan as its price per month and the plan without its suffix', () => {

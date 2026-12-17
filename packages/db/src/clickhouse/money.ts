@@ -4,6 +4,19 @@ import { ISO_TIMES } from './buckets'
 import { toClickHouseTime } from './events'
 import { stamped } from './inserted'
 
+/**
+ * What a payment brought in: the amount without the tax the customer paid
+ * with it, which is collected for the government. A payment whose gateway
+ * did not say its tax counts whole.
+ */
+export const NET_AMOUNT = 'amount - ifNull(tax, 0)'
+/** The refunded part without its tax: a refund gives the tax back in the same share. */
+export const NET_REFUNDED =
+  'if(amount > 0, intDiv(refunded * (amount - ifNull(tax, 0)), amount), 0)'
+/** The tax kept from a payment: its tax less the share given back. */
+export const TAX_KEPT =
+  'if(amount > 0, ifNull(tax, 0) - intDiv(refunded * ifNull(tax, 0), amount), 0)'
+
 /** One row of `payments`. Times as "2026-11-28 01:12:04.218", UTC. */
 export interface PaymentRow {
   org_id: string
@@ -15,6 +28,8 @@ export interface PaymentRow {
   amount: number
   refunded: number
   fee: number | null
+  /** Tax the customer paid with it, not revenue; null when not said (ClickHouse migration 0029). */
+  tax?: number | null
   currency: string
   method: string
   customer: string
@@ -178,10 +193,16 @@ export interface PaymentDay {
   /** "2026-11-28" in the organization's time zone. */
   day: string
   currency: string
-  /** Charged and paid (including what was refunded later), in minor units. */
+  /**
+   * Charged and paid (including what was refunded later), in minor units,
+   * without the tax the customer paid with it.
+   */
   paid: number
+  /** Given back, without the tax that went back with it. */
   refunded: number
   fee: number
+  /** Tax customers paid on top, less what went back with refunds: not revenue. */
+  tax: number
   paidCount: number
   failedCount: number
   /** The part of `paid` not tied to a subscription: one-off sales, credit packs. */
@@ -203,12 +224,13 @@ export async function paymentDays(
         ${bucket === 'hour' ? 'toStartOfHour' : 'toStartOfDay'}(at, {tz:String}) AS start,
         toString(toDate(at, {tz:String})) AS day,
         currency,
-        sumIf(amount, status IN ('paid', 'refunded')) AS paid,
-        sum(refunded) AS refunded,
-        sumIf(ifNull(fee, 0), status IN ('paid', 'refunded')) AS fee,
+        sumIf(${NET_AMOUNT}, status IN ('paid', 'refunded')) AS net_paid,
+        sum(${NET_REFUNDED}) AS net_refunded,
+        sumIf(ifNull(fee, 0), status IN ('paid', 'refunded')) AS fees,
+        sumIf(${TAX_KEPT}, status IN ('paid', 'refunded')) AS tax_kept,
         countIf(status IN ('paid', 'refunded')) AS paid_count,
         countIf(status = 'failed') AS failed_count,
-        sumIf(amount, status IN ('paid', 'refunded') AND subscription_id = '') AS one_off_paid,
+        sumIf(${NET_AMOUNT}, status IN ('paid', 'refunded') AND subscription_id = '') AS one_off_paid,
         countIf(status IN ('paid', 'refunded') AND subscription_id = '') AS one_off_count
       FROM payments FINAL
       WHERE ${IN_SCOPE}
@@ -224,9 +246,10 @@ export async function paymentDays(
     start: string
     day: string
     currency: string
-    paid: string
-    refunded: string
-    fee: string
+    net_paid: string
+    net_refunded: string
+    fees: string
+    tax_kept: string
     paid_count: string
     failed_count: string
     one_off_paid: string
@@ -237,9 +260,10 @@ export async function paymentDays(
     at: iso(r.start),
     day: r.day,
     currency: r.currency,
-    paid: Number(r.paid),
-    refunded: Number(r.refunded),
-    fee: Number(r.fee),
+    paid: Number(r.net_paid),
+    refunded: Number(r.net_refunded),
+    fee: Number(r.fees),
+    tax: Number(r.tax_kept),
     paidCount: Number(r.paid_count),
     failedCount: Number(r.failed_count),
     oneOffPaid: Number(r.one_off_paid),
@@ -689,7 +713,10 @@ export interface LatestPayment {
   gateway: string
   id: string
   status: string
+  /** Charged, tax included. */
   amount: number
+  /** The tax in it, when the gateway said. */
+  tax: number | null
   currency: string
   method: string
   subscription: boolean
@@ -707,7 +734,7 @@ export async function latestPayments(
   if (projectIds.length === 0) return []
   const result = await client.query({
     query: `
-      SELECT project_id, gateway, id, status, amount, currency, method, subscription_id, at, failure
+      SELECT project_id, gateway, id, status, amount, tax, currency, method, subscription_id, at, failure
       FROM payments FINAL
       WHERE ${IN_SCOPE}
       ORDER BY at DESC
@@ -722,6 +749,7 @@ export async function latestPayments(
     id: string
     status: string
     amount: string
+    tax: string | null
     currency: string
     method: string
     subscription_id: string
@@ -734,6 +762,7 @@ export async function latestPayments(
     id: r.id,
     status: r.status,
     amount: Number(r.amount),
+    tax: r.tax === null ? null : Number(r.tax),
     currency: r.currency,
     method: r.method,
     subscription: r.subscription_id !== '',
@@ -767,6 +796,7 @@ export interface StorablePayment {
   amount: number
   refunded: number
   fee: number | null
+  tax?: number | null
   currency: string
   method: string
   customer: string
@@ -994,6 +1024,7 @@ export async function storeMoney(
       amount: p.amount,
       refunded: p.refunded,
       fee: p.fee,
+      tax: p.tax ?? null,
       currency: p.currency,
       method: p.method,
       customer: customerHash(connection.connectionId, p.customer),
@@ -1064,7 +1095,7 @@ export interface CustomerRevenueDay {
   customer: string
   day: string
   currency: string
-  /** Paid less refunded, in minor units. */
+  /** Paid less refunded, in minor units, without the tax customers paid. */
   amount: number
 }
 
@@ -1079,12 +1110,12 @@ export async function customerRevenueDays(
     query: `
       SELECT toString(project_id) AS project, toString(connection_id) AS connection, customer,
         toString(toDate(at, {tz:String})) AS day, currency,
-        sumIf(amount, status IN ('paid', 'refunded')) - sum(refunded) AS amount
+        sumIf(${NET_AMOUNT}, status IN ('paid', 'refunded')) - sum(${NET_REFUNDED}) AS revenue
       FROM payments FINAL
       WHERE ${IN_SCOPE} AND customer != ''
         AND at >= {from:DateTime64(3, 'UTC')} AND at < {to:DateTime64(3, 'UTC')}
       GROUP BY project, connection, customer, day, currency
-      HAVING amount != 0`,
+      HAVING revenue != 0`,
     query_params: { ...scopeParams(scope), tz: timeZone },
     format: 'JSONEachRow',
   })
@@ -1094,7 +1125,7 @@ export async function customerRevenueDays(
     customer: string
     day: string
     currency: string
-    amount: string
+    revenue: string
   }>()
   return rows.map((r) => ({
     projectId: r.project,
@@ -1102,7 +1133,7 @@ export async function customerRevenueDays(
     customer: r.customer,
     day: r.day,
     currency: r.currency,
-    amount: Number(r.amount),
+    amount: Number(r.revenue),
   }))
 }
 

@@ -110,6 +110,13 @@ chave** (testada antes de salvar), **Mudar conta** para uma conta fixa e
 **Remover conta**. Em **Configurações do produto** > **Áreas** > Custos abre
 **Adicionar custo**.
 
+Gasto sem produto não entra no custo nem na margem de produto nenhum, então
+todo produto parece mais barato do que é. Até alguém dar um produto a ele,
+**Custos** em Todos os produtos mostra **Gasto esperando um produto** no topo:
+cada conta com o valor do mês e o link para a página dela. Quem só vê alguns
+produtos não vê esse aviso. A sua IA lê o mesmo em `withoutProductThisMonth` de
+`list_cost_connections`.
+
 ## O que mostra
 
 - **Gasto** no período (hoje, 7 ou 30 dias, este mês ou qualquer intervalo de
@@ -120,8 +127,11 @@ chave** (testada antes de salvar), **Mudar conta** para uma conta fixa e
   sobre a receita. Produtos sem receita não mostram margem.
 - **IA hoje** contra a média diária, e o produto mais acima da própria média.
 - **Orçamentos**: um orçamento mensal por produto com um percentual de aviso. A
-  página avisa quando a previsão chega nele. Gasto 3× o normal por uma hora é a
-  emergência **Custo disparado**, com ou sem orçamento.
+  página avisa quando a previsão chega nele, e o sinal **Orçamento** também
+  avisa pelos seus canais de alerta, lido a cada hora com os mesmos números:
+  uma vez quando a previsão chega ao percentual de aviso e outra quando passa
+  do orçamento. Gasto 3× o normal por uma hora é a emergência **Custo
+  disparado**, com ou sem orçamento.
 
 Os valores aparecem na moeda da organização; outras moedas são convertidas pela
 cotação do dia.
@@ -142,7 +152,10 @@ Abaixo dela, **Chamadas de IA em detalhe** separa as mesmas chamadas em abas:
 custo por função, pessoa, conversa, agente, cliente e tipo de saída;
 velocidade por modelo (tempo de resposta, primeiro token, tokens por segundo,
 cache, raciocínio, limite de uso, respostas de outro modelo); e as
-ferramentas que os agentes chamaram. A aba cuja informação nenhum app manda
+ferramentas que os agentes chamaram; as [versões de
+prompt](/pt/send-data/ai#prompts-and-ratings) com a parte das respostas
+avaliadas mal; e os traces que parecem um agente em loop. A aba cuja
+informação nenhum app manda
 diz o que mandar. Veja [Quem e o que fez cada
 chamada](/pt/send-data/ai#who-and-what).
 

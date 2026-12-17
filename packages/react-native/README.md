@@ -35,6 +35,24 @@ octadash.captureException(err, { tags: { screen: 'Upload' } })
 octadash.addBreadcrumb({ category: 'upload', message: 'picked 3 photos' })
 ```
 
+Surveys made in the panel (Product usage › Surveys) come back with each batch
+of events. The SDK draws nothing: show them your own way.
+
+```ts
+// When a screen opens
+const survey = octadash.dueSurvey() // NPS, CSAT or multiple choice for this screen, asked once
+if (survey) {
+  showMySurvey(survey) // survey.kind, survey.question, survey.options
+  octadash.surveyShown(survey)
+}
+// Then, with what the person did
+octadash.surveySent(survey, 9, 'Fast and simple') // a score and an optional comment
+octadash.surveySent(survey, 'Price') // the option chosen
+octadash.surveyDismissed(survey)
+// A feedback survey: octadash.surveys().find((s) => s.kind === 'feedback')
+// octadash.onSurveys(() => ...) calls back when the list changes
+```
+
 - Events go in batches; offline, they wait in `storage` and go when the network
   comes back, also after the app was closed.
 - Sessions end after 30 minutes in the background.

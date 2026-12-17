@@ -131,6 +131,10 @@ interface Words {
   freeTierOver: (product: string, name: string) => string
   freeTierUsed: (used: string, free: string, renews: string) => string
   freeTierRenewed: (name: string) => string
+  budgetNear: (product: string, forecast: string, budget: string) => string
+  budgetOver: (product: string, forecast: string, budget: string) => string
+  budgetSpent: (spent: string, warn: number) => string
+  budgetBack: (product: string) => string
   signupsDropped: (product: string, percent: number) => string
   signupsCount: (count: number, expected: number) => string
   signupsBack: (product: string) => string
@@ -138,6 +142,37 @@ interface Words {
   inactiveRose: (product: string, percent: number) => string
   inactiveCount: (count: number, expected: number, days: number) => string
   inactiveBack: (product: string) => string
+  npsDropped: (product: string, now: number, before: number) => string
+  npsAnswers: (answers: number) => string
+  npsBack: (product: string) => string
+  emailProblems: (product: string, bounce: number, complaint: number) => string
+  emailProblemsDetail: (
+    emails: number,
+    bounced: number,
+    complained: number,
+    tags: string[],
+  ) => string
+  emailBack: (product: string) => string
+  dkimMissing: (product: string, domain: string, status: string) => string
+  dkimDetail: (selector: string) => string
+  dkimBack: (product: string, domain: string) => string
+  accessMissing: (product: string) => string
+  accessBouncing: (product: string, percent: number) => string
+  accessDetail: (
+    signups: number,
+    reason: 'missing' | 'bouncing',
+    delivered: number,
+    usual: number,
+    bounced: number,
+    emails: number,
+  ) => string
+  accessBack: (product: string) => string
+  activationDropped: (product: string, percent: number, usual: number) => string
+  activationDetail: (event: string, signups: number, activated: number) => string
+  activationBack: (product: string) => string
+  churnInvoluntary: (product: string, lost: string) => string
+  churnDetail: (churned: number, share: number, usual: string) => string
+  churnBack: (product: string) => string
   loginsSpiked: (product: string, count: number) => string
   loginsCount: (event: string, expected: number) => string
   loginsBack: (product: string) => string
@@ -153,6 +188,9 @@ interface Words {
   unprofitable: (product: string, count: number) => string
   unprofitableTotals: (cost: string, revenue: string) => string
   unprofitableBack: (product: string) => string
+  exportFailing: (name: string, backfill: boolean) => string
+  exportError: (error: string) => string
+  exportBack: (name: string) => string
   pageviewsDropped: (product: string, percent: number) => string
   pageviewsServer: (count: number, expected: number, server: 'spans' | 'logs') => string
   pageviewsBack: (product: string) => string
@@ -177,10 +215,13 @@ interface Words {
   downFor: (duration: string) => string
   /** "Seen from 2 of 3 places: this server, Frankfurt." */
   downFrom: (count: number, checked: number, places: string) => string
+  sharedOutage: (products: string) => string
   thisServer: string
   wasDownFor: (duration: string) => string
   manyDown: (count: number) => string
   manyUp: (count: number) => string
+  /** Providers the product uses that are down now (provider status monitors). */
+  providersDown: (names: string[], products: number) => string
   many: (count: number) => string
   manyResolved: (count: number) => string
   /** An emergency someone opened by hand. */
@@ -198,6 +239,10 @@ interface Words {
   days: (d: number, h: number) => string
   /** The buttons a chat draws under the message. */
   buttons: ChatButtonLabels
+  /** The line a chat message gets once its emergency changed elsewhere. */
+  chatTook: (names: string[]) => string
+  chatClosedBy: (name: string) => string
+  chatResolved: string
 }
 
 const words: Record<AlertLocale, Words> = {
@@ -321,6 +366,11 @@ const words: Record<AlertLocale, Words> = {
     freeTierUsed: (u, f, r) =>
       f ? `${u} of ${f} free this period; renews on ${r}.` : `Renews on ${r}.`,
     freeTierRenewed: (n) => `The free tier of ${n} renewed`,
+    budgetNear: (p, f, b) => `${p} heads for ${f} this month, near its budget of ${b}`,
+    budgetOver: (p, f, b) => `${p} heads for ${f} this month, over its budget of ${b}`,
+    budgetSpent: (s, w) =>
+      `${s} spent so far; the forecast adds the last 7 days' pace for the days left. Warns at ${w}% of the budget.`,
+    budgetBack: (p) => `${p} is back within its budget`,
     signupsDropped: (p, x) => `Sign-ups dropped on ${p}: ${x}% under expected`,
     signupsCount: (c, e) => `${c} in the last 24 hours; about ${e} were expected.`,
     signupsBack: (p) => `Sign-ups are back to normal on ${p}`,
@@ -329,6 +379,43 @@ const words: Record<AlertLocale, Words> = {
     inactiveCount: (c, e, d) =>
       `${c} went ${d} days without using it in the last 7 days; about ${e} a week is usual.`,
     inactiveBack: (p) => `People going inactive are back to usual on ${p}`,
+    npsDropped: (p, n, b) => `NPS dropped on ${p}: ${n}, from ${b} in the 30 days before`,
+    npsAnswers: (a) => `${a} answers in the last 30 days.`,
+    npsBack: (p) => `NPS is back on ${p}`,
+    emailProblems: (p, b, c) =>
+      b > 0 && c > 0
+        ? `E-mails of ${p} bouncing and marked as spam: ${b}% and ${c}%`
+        : c > 0
+          ? `E-mails of ${p} marked as spam: ${c}%`
+          : `E-mails of ${p} bouncing: ${b}% bounced for good`,
+    emailProblemsDetail: (e, b, c, t) =>
+      `${b} hard bounces and ${c} spam complaints out of ${e} e-mails in the last 24 hours.${t.length > 0 ? ` Most in: ${t.join(', ')}.` : ''} Providers suspend sending near 5% bounces or 0.1% complaints, and people may not get welcome or password e-mails.`,
+    emailBack: (p) => `E-mails of ${p} are back under the bounce and complaint marks`,
+    dkimMissing: (p, d, s) =>
+      s === 'weak'
+        ? `${p}: DKIM key of ${d} is too short`
+        : `${p}: ${d} sends e-mail without a DKIM key`,
+    dkimDetail: (s) =>
+      `Nothing valid at the ${s}._domainkey record. Mailbox providers may put its e-mail in spam; publish the key your provider shows for the domain.`,
+    dkimBack: (p, d) => `${p}: DKIM key of ${d} is published again`,
+    accessMissing: (p) => `${p}: welcome and password e-mails stopped arriving`,
+    accessBouncing: (p, x) => `${p}: ${x}% of welcome and password e-mails bounce`,
+    accessDetail: (n, r, _d, u, b, e) =>
+      `${n} people signed up in the last 24 hours, ${
+        r === 'missing'
+          ? `and no welcome, confirmation, password or invite e-mail was delivered (about ${u} a day is usual).`
+          : `and ${b} of ${e} welcome, confirmation, password or invite e-mails hard-bounced.`
+      } The e-mail may be keeping them from getting in.`,
+    accessBack: (p) => `${p}: welcome and password e-mails are arriving again`,
+    activationDropped: (p, x, u) =>
+      `${p}: fewer people activate, ${x}% of last week's sign-ups against ${u}% usual`,
+    activationDetail: (e, n, a) =>
+      `${a} of ${n} people who signed up did ${e} within a day, while sign-ups held. Onboarding may be broken somewhere between the two.`,
+    activationBack: (p) => `${p}: activation is back to usual`,
+    churnInvoluntary: (p, l) => `${p}: ${l} a month lost after refused charges this week`,
+    churnDetail: (c, x, u) =>
+      `${c} ${c === 1 ? 'customer' : 'customers'} stopped paying in the last 7 days, ${x}% of the revenue lost after refused charges (about ${u} in a usual week). It may be involuntary churn: card retries or a reminder may win them back.`,
+    churnBack: (p) => `${p}: churn after refused charges is back to usual`,
     loginsSpiked: (p, c) => `Spike of failed logins on ${p}: ${c} in the last hour`,
     loginsCount: (e, x) =>
       `Counted by the ${e} event; about ${x} an hour is usual. Someone may be trying passwords, or the login may be broken.`,
@@ -352,6 +439,11 @@ const words: Record<AlertLocale, Words> = {
         : `${c} paying customers of ${p} cost more than they pay`,
     unprofitableTotals: (c, r) => `Costs of ${c} in 30 days against ${r} a month.`,
     unprofitableBack: (p) => `Every paying customer of ${p} costs less than they pay again`,
+    exportFailing: (n, b) =>
+      b ? `Sending past data to ${n} is failing` : `Continuous export to ${n} is failing`,
+    exportError: (e) =>
+      `${e} Each run tries again from where it stopped, so nothing is lost; see Settings, Export data.`,
+    exportBack: (n) => `Continuous export to ${n} is delivering again`,
     pageviewsDropped: (p, x) => `Page views dropped on ${p}: ${x}% under a usual day`,
     pageviewsServer: (c, e, s) =>
       `${c} in the last 24 hours, about ${e} expected, while the server ${s === 'spans' ? 'answered as many requests' : 'logged as much'} as usual. An ad blocker or a broken script, most likely.`,
@@ -400,10 +492,17 @@ const words: Record<AlertLocale, Words> = {
     },
     downFor: (d) => `Down for ${d}.`,
     downFrom: (n, of, places) => `Seen from ${n} of ${of} places: ${places}.`,
+    sharedOutage: (list) => `${list} also use it, so it may be the same incident there.`,
     thisServer: 'this server',
     wasDownFor: (d) => `It was down for ${d}.`,
     manyDown: (n) => `${n} monitors are down`,
     manyUp: (n) => `${n} monitors are back up`,
+    providersDown: (names, products) => {
+      const who = products > 1 ? 'these products use' : 'this product uses'
+      return names.length === 1
+        ? `${names[0]}, which ${who}, reports an outage now. It may be the cause.`
+        : `Providers ${who} report an outage now: ${names.join(', ')}. They may be the cause.`
+    },
     many: (n) => `${n} alerts`,
     manyResolved: (n) => `${n} alerts resolved`,
     manual: (p, t) => `${p}: ${t}`,
@@ -433,6 +532,7 @@ const words: Record<AlertLocale, Words> = {
       unreachable: () => 'The server cannot be reached',
       providerMajor: () => 'Its status page reports a partial outage',
       providerCritical: () => 'Its status page reports a major outage',
+      providerPart: (v) => `Its status page reports an outage of ${v.part ?? ''}`,
       notStatusPage: () => 'Its status page could not be read',
       other: (v) => v.code ?? '',
     },
@@ -440,6 +540,10 @@ const words: Record<AlertLocale, Words> = {
     hours: (h, m) => (m ? `${h} h ${m} min` : `${h} h`),
     days: (d, h) => (h ? `${d} d ${h} h` : `${d} d`),
     buttons: { take: "I'm on it", resolve: 'Resolved', open: 'Open in Octadash' },
+    chatTook: (names) =>
+      `✋ ${names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names.at(-1)} are` : `${names[0]} is`} on it`,
+    chatClosedBy: (name) => `✅ ${name} marked it resolved`,
+    chatResolved: '✅ Resolved',
   },
   'pt-BR': {
     down: (m) => `${m} está fora do ar`,
@@ -558,6 +662,11 @@ const words: Record<AlertLocale, Words> = {
     freeTierUsed: (u, f, r) =>
       f ? `${u} de ${f} grátis neste período; renova em ${r}.` : `Renova em ${r}.`,
     freeTierRenewed: (n) => `A franquia grátis de ${n} renovou`,
+    budgetNear: (p, f, b) => `${p} deve fechar o mês em ${f}, perto do orçamento de ${b}`,
+    budgetOver: (p, f, b) => `${p} deve fechar o mês em ${f}, acima do orçamento de ${b}`,
+    budgetSpent: (s, w) =>
+      `${s} gastos até agora; a previsão soma o ritmo dos últimos 7 dias nos dias que faltam. Avisa em ${w}% do orçamento.`,
+    budgetBack: (p) => `${p} voltou para dentro do orçamento`,
     signupsDropped: (p, x) => `Cadastros caíram em ${p}: ${x}% abaixo do esperado`,
     signupsCount: (c, e) => `${c} nas últimas 24 horas; eram esperados cerca de ${e}.`,
     signupsBack: (p) => `Os cadastros voltaram ao normal em ${p}`,
@@ -566,6 +675,44 @@ const words: Record<AlertLocale, Words> = {
     inactiveCount: (c, e, d) =>
       `${c} ficaram ${d} dias sem usar nos últimos 7 dias; o normal é cerca de ${e} por semana.`,
     inactiveBack: (p) => `As pessoas ficando inativas voltaram ao normal em ${p}`,
+    npsDropped: (p, n, b) => `O NPS caiu em ${p}: ${n}, eram ${b} nos 30 dias antes`,
+    npsAnswers: (a) => `${a} respostas nos últimos 30 dias.`,
+    npsBack: (p) => `O NPS voltou em ${p}`,
+    emailProblems: (p, b, c) =>
+      b > 0 && c > 0
+        ? `E-mails de ${p} voltando e marcados como spam: ${b}% e ${c}%`
+        : c > 0
+          ? `E-mails de ${p} marcados como spam: ${c}%`
+          : `E-mails de ${p} voltando: ${b}% recusados de vez`,
+    emailProblemsDetail: (e, b, c, t) =>
+      `${b} recusas definitivas e ${c} reclamações de spam em ${e} e-mails nas últimas 24 horas.${t.length > 0 ? ` A maior parte em: ${t.join(', ')}.` : ''} Os provedores suspendem o envio perto de 5% de recusas ou 0,1% de reclamações, e as pessoas podem não receber e-mails de boas-vindas ou de senha.`,
+    emailBack: (p) => `Os e-mails de ${p} voltaram para baixo dos limites de recusa e reclamação`,
+    dkimMissing: (p, d, s) =>
+      s === 'weak'
+        ? `${p}: chave DKIM de ${d} curta demais`
+        : `${p}: ${d} envia e-mail sem chave DKIM`,
+    dkimDetail: (s) =>
+      `Nada válido no registro ${s}._domainkey. Os provedores de e-mail podem mandar as mensagens para o spam; publique a chave que o seu provedor mostra para o domínio.`,
+    dkimBack: (p, d) => `${p}: a chave DKIM de ${d} voltou a ser publicada`,
+    accessMissing: (p) => `${p}: e-mails de boas-vindas e de senha pararam de chegar`,
+    accessBouncing: (p, x) => `${p}: ${x}% dos e-mails de boas-vindas e de senha voltam`,
+    accessDetail: (n, r, _d, u, b, e) =>
+      `${n} pessoas se cadastraram nas últimas 24 horas, ${
+        r === 'missing'
+          ? `e nenhum e-mail de boas-vindas, confirmação, senha ou convite foi entregue (o normal é cerca de ${u} por dia).`
+          : `e ${b} de ${e} e-mails de boas-vindas, confirmação, senha ou convite tiveram recusa definitiva.`
+      } O e-mail pode estar impedindo que elas entrem.`,
+    accessBack: (p) => `${p}: os e-mails de boas-vindas e de senha voltaram a chegar`,
+    activationDropped: (p, x, u) =>
+      `${p}: menos pessoas ativando, ${x}% dos cadastros da semana passada contra ${u}% no normal`,
+    activationDetail: (e, n, a) =>
+      `${a} de ${n} pessoas que se cadastraram fizeram ${e} em até um dia, com os cadastros estáveis. O começo de uso pode estar quebrado em algum ponto entre os dois.`,
+    activationBack: (p) => `${p}: a ativação voltou ao normal`,
+    churnInvoluntary: (p, l) =>
+      `${p}: ${l} por mês perdidos depois de cobranças recusadas nesta semana`,
+    churnDetail: (c, x, u) =>
+      `${c} ${c === 1 ? 'cliente parou' : 'clientes pararam'} de pagar nos últimos 7 dias, ${x}% da receita perdida depois de cobranças recusadas (cerca de ${u} em uma semana normal). Pode ser cancelamento involuntário: novas tentativas no cartão ou um lembrete podem trazer de volta.`,
+    churnBack: (p) => `${p}: os cancelamentos depois de cobrança recusada voltaram ao normal`,
     loginsSpiked: (p, c) => `Pico de login falho em ${p}: ${c} na última hora`,
     loginsCount: (e, x) =>
       `Contado pelo evento ${e}; o normal é cerca de ${x} por hora. Pode ser alguém tentando senhas, ou o login quebrado.`,
@@ -590,6 +737,13 @@ const words: Record<AlertLocale, Words> = {
         : `${c} clientes pagantes de ${p} custam mais do que pagam`,
     unprofitableTotals: (c, r) => `Custos de ${c} em 30 dias contra ${r} por mês.`,
     unprofitableBack: (p) => `Todo cliente pagante de ${p} voltou a custar menos do que paga`,
+    exportFailing: (n, b) =>
+      b
+        ? `O envio dos dados antigos para ${n} está falhando`
+        : `A exportação contínua para ${n} está falhando`,
+    exportError: (e) =>
+      `${e} Cada rodada tenta de novo de onde parou, então nada se perde; veja Configurações, Exportar dados.`,
+    exportBack: (n) => `A exportação contínua para ${n} voltou a entregar`,
     pageviewsDropped: (p, x) => `Visualizações caíram em ${p}: ${x}% abaixo de um dia normal`,
     pageviewsServer: (c, e, s) =>
       `${c} nas últimas 24 horas, cerca de ${e} esperadas, enquanto o servidor ${s === 'spans' ? 'atendeu as requisições de sempre' : 'registrou os logs de sempre'}. Provavelmente um bloqueador de anúncio ou o script quebrado.`,
@@ -640,10 +794,17 @@ const words: Record<AlertLocale, Words> = {
     },
     downFor: (d) => `Fora do ar há ${d}.`,
     downFrom: (n, of, places) => `Visto de ${n} de ${of} locais: ${places}.`,
+    sharedOutage: (list) => `${list} também usam, então pode ser o mesmo incidente lá.`,
     thisServer: 'este servidor',
     wasDownFor: (d) => `Ficou fora do ar por ${d}.`,
     manyDown: (n) => `${n} monitores fora do ar`,
     manyUp: (n) => `${n} monitores voltaram`,
+    providersDown: (names, products) => {
+      const who = products > 1 ? 'estes produtos usam' : 'este produto usa'
+      return names.length === 1
+        ? `${names[0]}, que ${who}, informa uma falha agora. Pode ser a causa.`
+        : `Fornecedores que ${who} informam falha agora: ${names.join(', ')}. Podem ser a causa.`
+    },
     many: (n) => `${n} alertas`,
     manyResolved: (n) => `${n} alertas resolvidos`,
     manual: (p, t) => `${p}: ${t}`,
@@ -674,6 +835,7 @@ const words: Record<AlertLocale, Words> = {
       unreachable: () => 'O servidor não pode ser alcançado',
       providerMajor: () => 'A página de status informa falha parcial',
       providerCritical: () => 'A página de status informa falha geral',
+      providerPart: (v) => `A página de status informa falha em ${v.part ?? ''}`,
       notStatusPage: () => 'Não deu para ler a página de status',
       other: (v) => v.code ?? '',
     },
@@ -681,6 +843,10 @@ const words: Record<AlertLocale, Words> = {
     hours: (h, m) => (m ? `${h} h ${m} min` : `${h} h`),
     days: (d, h) => (h ? `${d} d ${h} h` : `${d} d`),
     buttons: { take: 'Estou cuidando', resolve: 'Resolvido', open: 'Abrir no Octadash' },
+    chatTook: (names) =>
+      `✋ ${names.length > 1 ? `${names.slice(0, -1).join(', ')} e ${names.at(-1)} estão` : `${names[0]} está`} cuidando`,
+    chatClosedBy: (name) => `✅ ${name} marcou como resolvido`,
+    chatResolved: '✅ Resolvido',
   },
 }
 
@@ -695,6 +861,26 @@ export function duration(ms: number, locale: AlertLocale): string {
 
 interface IncidentData {
   name?: string
+  /** E-mail: sent in the window, hard bounces, complaints, their percents and the kinds of e-mail most hit. */
+  emails?: number
+  bounced?: number
+  complained?: number
+  bouncePercent?: number
+  complaintPercent?: number
+  tags?: string[]
+  /** E-mail and onboarding: sign-ups, those e-mails delivered and how many a day is usual. */
+  signups?: number
+  /** Activation: sign-ups of the last week that activated within a day. */
+  activated?: number
+  /** Involuntary churn: monthly revenue lost after refused charges and customers (currency and share below). */
+  lost?: number
+  churned?: number
+  delivered?: number
+  /** E-mail: the usual; paid and not seen: the usual percent not seen in the 4 weeks before. */
+  usual?: number
+  /** DKIM: the selector looked up and what was found. */
+  selector?: string
+  detail?: string
   /** Opened by hand: what the person wrote and their name. */
   description?: string
   by?: string
@@ -760,6 +946,15 @@ interface IncidentData {
   used?: number
   free?: number | null
   renews?: string
+  /**
+   * Budget: this month's forecast and the budget, in minor units of
+   * `currency`, the warn percent and the month ("2026-12"); `spent` is what
+   * the month spent so far, in the same units.
+   */
+  forecast?: number
+  budget?: number
+  warn?: number
+  month?: string
   /** Sign-ups dropped: sign-ups expected in the 24 hours (`count` has the real ones). */
   expected?: number
   /**
@@ -769,8 +964,6 @@ interface IncidentData {
   hours?: number
   views?: number
   usualViews?: number
-  /** Paid and not seen: the usual percent not seen in the 4 weeks before. */
-  usual?: number
   /**
    * Customers who cost more than they pay: their total cost, in minor units
    * of `currency` like `revenue`.
@@ -785,7 +978,6 @@ interface IncidentData {
    */
   hit?: number
   usualPercent?: number
-  /** Fewer people activate: the share of the week's sign-ups that activated, and the usual share. */
   /**
    * AI cost growing faster than revenue: the week's AI cost and its usual, in
    * US dollars; revenue in minor units of `currency`; AI's share of it.
@@ -799,6 +991,8 @@ interface IncidentData {
   share?: number | null
   /** Monitor down, checked from more than one place: the places that saw it down, and how many checked. */
   places?: { down: string[]; checked: number }
+  /** Provider outage: the other products that use the provider. */
+  usedBy?: string[]
   /** Products stopped together: the products, and whether they are every steady one. */
   products?: { id: string; name: string; last: string }[]
   all?: boolean
@@ -807,6 +1001,9 @@ interface IncidentData {
   type?: string
   value?: string
   culprit?: string
+  /** Export failing: the destination's error, and whether it is its backfill of past data. */
+  error?: string
+  backfill?: boolean
 }
 
 export type AlertEvent = 'open' | 'resolve'
@@ -1011,6 +1208,19 @@ export function describe(
       detail: w.freeTierUsed(units(data.used ?? 0), data.free ? units(data.free) : '', renews),
     }
   }
+  if (incident.kind === 'cost_budget') {
+    if (event === 'resolve') return { title: w.budgetBack(incident.project_name), detail: '' }
+    const money = (minor: number) => formatMoney(minor, data.currency ?? 'USD', locale)
+    const forecast = money(data.forecast ?? 0)
+    const budget = money(data.budget ?? 0)
+    return {
+      title:
+        data.stage === 'over'
+          ? w.budgetOver(incident.project_name, forecast, budget)
+          : w.budgetNear(incident.project_name, forecast, budget),
+      detail: w.budgetSpent(money(data.spent ?? 0), data.warn ?? 80),
+    }
+  }
   if (incident.kind === 'signups_dropped') {
     return event === 'resolve'
       ? {
@@ -1028,6 +1238,88 @@ export function describe(
       : {
           title: w.inactiveRose(incident.project_name, data.percent ?? 0),
           detail: w.inactiveCount(data.count ?? 0, data.expected ?? 0, data.days ?? 14),
+        }
+  }
+  if (incident.kind === 'export_failing') {
+    const destination = data.name ?? ''
+    return event === 'resolve'
+      ? { title: w.exportBack(destination), detail: '' }
+      : {
+          title: w.exportFailing(destination, data.backfill ?? false),
+          detail: w.exportError(data.error ?? ''),
+        }
+  }
+  if (incident.kind === 'nps_dropped') {
+    return event === 'resolve'
+      ? { title: w.npsBack(incident.project_name), detail: '' }
+      : {
+          title: w.npsDropped(
+            incident.project_name,
+            Number(data.value ?? 0),
+            Number(data.expected ?? 0),
+          ),
+          detail: w.npsAnswers(data.count ?? 0),
+        }
+  }
+  if (incident.kind === 'email_problems') {
+    return event === 'resolve'
+      ? { title: w.emailBack(incident.project_name), detail: '' }
+      : {
+          title: w.emailProblems(
+            incident.project_name,
+            data.bouncePercent ?? 0,
+            data.complaintPercent ?? 0,
+          ),
+          detail: w.emailProblemsDetail(
+            data.emails ?? 0,
+            data.bounced ?? 0,
+            data.complained ?? 0,
+            data.tags ?? [],
+          ),
+        }
+  }
+  if (incident.kind === 'email_dkim') {
+    return event === 'resolve'
+      ? { title: w.dkimBack(incident.project_name, name), detail: '' }
+      : {
+          title: w.dkimMissing(incident.project_name, name, data.status ?? 'missing'),
+          detail: w.dkimDetail(data.selector ?? ''),
+        }
+  }
+  if (incident.kind === 'email_onboarding') {
+    const reason = data.reason === 'bouncing' ? 'bouncing' : 'missing'
+    return event === 'resolve'
+      ? { title: w.accessBack(incident.project_name), detail: '' }
+      : {
+          title:
+            reason === 'bouncing'
+              ? w.accessBouncing(incident.project_name, data.bouncePercent ?? 0)
+              : w.accessMissing(incident.project_name),
+          detail: w.accessDetail(
+            data.signups ?? 0,
+            reason,
+            data.delivered ?? 0,
+            data.usual ?? 0,
+            data.bounced ?? 0,
+            data.emails ?? 0,
+          ),
+        }
+  }
+  if (incident.kind === 'activation_dropped') {
+    return event === 'resolve'
+      ? { title: w.activationBack(incident.project_name), detail: '' }
+      : {
+          title: w.activationDropped(incident.project_name, data.percent ?? 0, data.usual ?? 0),
+          detail: w.activationDetail(data.event ?? '', data.signups ?? 0, data.activated ?? 0),
+        }
+  }
+  if (incident.kind === 'churn_involuntary') {
+    const cash = (minor: number) => formatMoney(minor, data.currency ?? 'USD', locale)
+    return event === 'resolve'
+      ? { title: w.churnBack(incident.project_name), detail: '' }
+      : {
+          title: w.churnInvoluntary(incident.project_name, cash(data.lost ?? 0)),
+          detail: w.churnDetail(data.churned ?? 0, data.share ?? 0, cash(data.usual ?? 0)),
         }
   }
   if (incident.kind === 'products_quiet') {
@@ -1275,9 +1567,13 @@ export function describe(
           data.places.down.map((name) => name || w.thisServer).join(', '),
         )
       : ''
+  const shared =
+    incident.kind === 'provider_down' && data.usedBy && data.usedBy.length > 0
+      ? w.sharedOutage(data.usedBy.join(', '))
+      : ''
   return {
     title,
-    detail: [reason ? `${reason}.` : '', places, since].filter(Boolean).join(' '),
+    detail: [reason ? `${reason}.` : '', places, shared, since].filter(Boolean).join(' '),
   }
 }
 
@@ -1304,14 +1600,22 @@ const PRODUCT_KINDS = new Set<string>([
   'payments_failing',
   'cost_runaway',
   'free_tier',
+  'cost_budget',
   'signups_dropped',
   'pageviews_dropped',
   'people_inactive',
+  'nps_dropped',
+  'email_problems',
+  'email_dkim',
+  'email_onboarding',
+  'activation_dropped',
+  'churn_involuntary',
   'login_failures',
   'products_quiet',
   'paid_not_seen',
   'checkout_errors',
   'customer_unprofitable',
+  'export_failing',
   'security_critical',
   'security_high',
   'security_medium',
@@ -1333,9 +1637,22 @@ export function failureText(code: string, locale: AlertLocale): string {
 export function alertMessage(
   incidents: PendingIncident[],
   event: AlertEvent,
-  options: { now: Date; locale: AlertLocale; panelUrl: string },
+  options: {
+    now: Date
+    locale: AlertLocale
+    panelUrl: string
+    /** Providers down now per product id, said under the emergencies they may explain. */
+    providersDown?: Map<string, string[]>
+  },
 ): AlertMessage {
   const { now, locale, panelUrl } = options
+  /** The provider line under one opened emergency, or '' when none applies. */
+  const providerLine = (incident: PendingIncident) => {
+    if (event !== 'open' || incident.kind === 'provider_down' || incident.kind === 'new_issue')
+      return ''
+    const names = options.providersDown?.get(incident.project_id) ?? []
+    return names.length > 0 ? words[locale].providersDown(names, 1) : ''
+  }
   const w = words[locale]
   const base = panelUrl.replace(/\/+$/, '')
   const [first] = incidents
@@ -1343,12 +1660,18 @@ export function alertMessage(
   const notices = incidents.every((i) => i.kind === 'new_issue')
   const severity = event === 'open' ? (notices ? 'info' : 'critical') : 'resolved'
 
+  const items = incidents.map((incident) => ({
+    key: incident.id,
+    title: describe(incident, event, now, locale).title,
+    product: incident.project_name,
+  }))
+
   if (incidents.length === 1) {
     const line = describe(first, event, now, locale)
     return {
       severity,
       title: line.title,
-      body: line.detail,
+      body: [line.detail, providerLine(first)].filter(Boolean).join('\n\n'),
       project: { id: first.project_id, name: first.project_name },
       url:
         first.kind === 'new_issue'
@@ -1358,6 +1681,7 @@ export function alertMessage(
             : `${base}/p/${first.project_slug}/uptime`,
       occurredAt: now,
       buttons: { ...w.buttons },
+      items,
     }
   }
 
@@ -1381,6 +1705,18 @@ export function alertMessage(
         : `${incident.project_name}: ${line.title}`
     return `• ${title}. ${line.detail}`.trim()
   })
+  // One line for all of them: ten products that use OpenAI read it once.
+  const providers = [
+    ...new Set(
+      incidents.flatMap((incident) =>
+        providerLine(incident) ? (options.providersDown?.get(incident.project_id) ?? []) : [],
+      ),
+    ),
+  ]
+  const using = new Set(
+    incidents.filter((incident) => providerLine(incident)).map((incident) => incident.project_id),
+  )
+  if (providers.length > 0) lines.push('', w.providersDown(providers, using.size))
   return {
     severity,
     title,
@@ -1388,6 +1724,7 @@ export function alertMessage(
     url: notices ? `${base}/all/errors` : monitorsOnly ? `${base}/all/uptime` : `${base}/all`,
     occurredAt: now,
     buttons: { ...w.buttons },
+    items,
   }
 }
 
@@ -1398,10 +1735,29 @@ export function alertMessage(
  */
 export function pageMessage(
   incidents: PendingIncident[],
-  options: { now: Date; locale: AlertLocale; panelUrl: string; waitedMs: number | null },
+  options: {
+    now: Date
+    locale: AlertLocale
+    panelUrl: string
+    waitedMs: number | null
+    providersDown?: Map<string, string[]>
+  },
 ): AlertMessage {
   const message = alertMessage(incidents, 'open', options)
   const w = words[options.locale]
   const why = options.waitedMs ? w.pagedAgain(duration(options.waitedMs, options.locale)) : w.paged
   return { ...message, body: [why, message.body].filter(Boolean).join('\n\n') }
+}
+
+/** What a chat message shows once its emergency changed elsewhere, in the channel's language. */
+export function chatLine(
+  state: { takers: string[]; over: boolean; closedBy: string | null },
+  locale: AlertLocale,
+): { line: string; left: ('take' | 'resolve')[] } | null {
+  const w = words[locale]
+  if (state.over) {
+    return { line: state.closedBy ? w.chatClosedBy(state.closedBy) : w.chatResolved, left: [] }
+  }
+  if (state.takers.length === 0) return null
+  return { line: w.chatTook(state.takers), left: ['resolve'] }
 }

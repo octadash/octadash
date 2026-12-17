@@ -86,7 +86,11 @@ function buttonRow(
 }
 
 /** The message as a Discord embed, with buttons when the bot can receive them. */
-export function discordMessage(message: AlertMessage, interactive: boolean) {
+export function discordMessage(
+  message: AlertMessage,
+  interactive: boolean,
+  left: ChatAction[] = ['take', 'resolve'],
+) {
   const embed: Record<string, unknown> = {
     title: `${icon[message.severity]} ${message.title}`.slice(0, 256),
     description: message.body.slice(0, 4000),
@@ -97,7 +101,7 @@ export function discordMessage(message: AlertMessage, interactive: boolean) {
   if (message.project) embed.footer = { text: message.project.name.slice(0, 2048) }
   const components =
     message.buttons && interactive
-      ? buttonRow(message.buttons, message.url, message.buttons.ref, ['take', 'resolve'])
+      ? buttonRow(message.buttons, message.url, message.buttons.ref, left)
       : []
   return { embeds: [embed], components, allowed_mentions: { parse: [] } }
 }
@@ -124,6 +128,7 @@ async function call(
     const detail = (await response.json().catch(() => null)) as { message?: string } | null
     throw new Error(detail?.message ?? `Discord answered ${response.status}`)
   }
+  return bot ? ((await response.json().catch(() => null)) as { id?: string } | null) : null
 }
 
 const interactive = (cfg: DiscordConfig) => Boolean(cfg.botToken && cfg.channelId && cfg.publicKey)
@@ -154,7 +159,9 @@ export const discord = defineNotification({
     }
   },
   async send(message, cfg, ctx) {
-    await call(cfg, discordMessage(message, interactive(cfg)), ctx.fetch, ctx.signal)
+    const sent = await call(cfg, discordMessage(message, interactive(cfg)), ctx.fetch, ctx.signal)
+    // A bot's message with buttons can follow its emergency: remember its id.
+    if (interactive(cfg) && message.buttons?.ref && sent?.id) return sent.id
   },
 })
 
@@ -276,5 +283,23 @@ export const discordButtons: ChatButtons<DiscordConfig> = {
         allowed_mentions: { parse: [] },
       },
     })
+  },
+  async edit(sent, message, state, cfg, ctx) {
+    if (!cfg.botToken || !cfg.channelId) return
+    const response = await ctx.fetch(`${API}/channels/${cfg.channelId}/messages/${sent}`, {
+      method: 'PATCH',
+      headers: { 'content-type': 'application/json', authorization: `Bot ${cfg.botToken}` },
+      body: JSON.stringify({
+        ...discordMessage(message, true, state.left),
+        content: state.line.slice(0, 2000),
+      }),
+      signal: ctx.signal,
+    })
+    if (!response.ok) {
+      const detail = (await response.json().catch(() => null)) as { message?: string } | null
+      throw Object.assign(new Error(detail?.message ?? `Discord answered ${response.status}`), {
+        status: response.status,
+      })
+    }
   },
 }

@@ -1,5 +1,5 @@
 import { gzipSync } from 'node:zlib'
-import { MemoryHeartbeats, MemorySalts, MemorySink } from '@octadash/queue'
+import { MemoryHeartbeats, MemorySalts, MemorySink, MemorySurveyAudience } from '@octadash/queue'
 import { describe, expect, it } from 'vitest'
 import { createApp, MAX_BODY_BYTES } from './app'
 import { staticResolver } from './keys'
@@ -8,6 +8,27 @@ import { personId } from './privacy'
 const KEY = 'a'.repeat(32)
 const PERSISTENT = 'd'.repeat(32)
 const SERVER = 'e'.repeat(32)
+const CLICKS = 'f'.repeat(32)
+const SURVEYS = '9'.repeat(32)
+const NPS = {
+  id: '00000000-0000-4000-8000-0000000000e1',
+  kind: 'nps' as const,
+  question: 'How likely are you to recommend us?',
+  after_days: 7,
+  options: [],
+  page: null,
+}
+const PRICING = {
+  ...NPS,
+  id: '00000000-0000-4000-8000-0000000000e2',
+  kind: 'choice' as const,
+  question: 'What stopped you?',
+  options: ['Price', 'Features'],
+  page: '/pricing*',
+}
+const PAYING = { ...NPS, id: '00000000-0000-4000-8000-0000000000e3', segment: 'seg-1' }
+const TARGETED = '8'.repeat(32)
+const PRICING_ONLY = '7'.repeat(32)
 const TOKEN = 'T'.repeat(32)
 const MONITOR = '00000000-0000-4000-8000-0000000000c1'
 const scope = {
@@ -20,18 +41,25 @@ const scope = {
 function setup() {
   const sink = new MemorySink()
   const pings = new MemoryHeartbeats()
+  const audience = new MemorySurveyAudience()
+  audience.lists.set(PAYING.id, new Set([personId(scope.project_id, 'user-42')]))
   const app = createApp({
     sink,
     keys: staticResolver({
       [KEY]: scope,
       [PERSISTENT]: { ...scope, visitor_mode: 'persistent' },
       [SERVER]: { ...scope, platform: 'node' },
+      [CLICKS]: { ...scope, click_capture: true },
+      [SURVEYS]: { ...scope, surveys: [NPS] },
+      [TARGETED]: { ...scope, surveys: [NPS, PRICING, PAYING] },
+      [PRICING_ONLY]: { ...scope, surveys: [PRICING] },
     }),
     heartbeats: {
       resolver: { resolve: async (token) => (token === TOKEN ? MONITOR : null) },
       store: pings,
     },
     salts: new MemorySalts(),
+    surveyAudience: audience,
     now: () => 1_795_000_000_000,
   })
   const post = (body: unknown, headers: Record<string, string> = {}) =>
@@ -56,7 +84,7 @@ describe('ingest app', () => {
     expect(res.headers.get('content-type')).toContain('javascript')
     const body = await res.text()
     expect(body).toContain('$pageview')
-    expect(body.length).toBeLessThan(9000)
+    expect(body.length).toBeLessThan(18_000)
   })
 
   it('serves the script, events and errors at a neutral path of six characters', async () => {
@@ -82,6 +110,68 @@ describe('ingest app', () => {
     })
     expect(errors.status).toBe(200)
     expect(await errors.json()).toEqual({ accepted: 1 })
+  })
+
+  it("takes the browser script's console lines as masked log lines of its session", async () => {
+    const { app, sink } = setup()
+    const res = await app.request('/k3x9qa/v', {
+      method: 'POST',
+      headers: {
+        'content-type': 'text/plain',
+        origin: 'https://pagebird.com',
+        'user-agent':
+          'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0 Safari/537.36',
+      },
+      body: JSON.stringify({
+        key: KEY,
+        session_id: 'ab'.repeat(16),
+        logs: [
+          {
+            timestamp: 1_795_000_000_000,
+            level: 'error',
+            message: 'Payment failed for ana@pagebird.com',
+            attributes: { 'url.path': '/checkout', 'octadash.view_id': 'v1' },
+          },
+          { level: 'warn', message: 'Slow answer' },
+        ],
+      }),
+    })
+    expect(res.status).toBe(202)
+    expect(await res.json()).toEqual({ accepted: 2 })
+    expect(sink.batches.map((b) => b.kind)).toEqual(['logs'])
+    const [error, warning] = (sink.batches[0]?.rows ?? []) as {
+      level: string
+      service: string
+      scope: string
+      body: string
+      timestamp: string
+      attributes: Record<string, string>
+    }[]
+    expect(error).toMatchObject({
+      level: 'error',
+      service: 'browser',
+      scope: 'octadash.browser.console',
+      timestamp: '2026-11-18 11:06:40.000000000',
+    })
+    expect(error?.body).not.toContain('ana@pagebird.com')
+    expect(error?.attributes).toMatchObject({
+      'session.id': 'ab'.repeat(16),
+      'url.path': '/checkout',
+      'octadash.view_id': 'v1',
+      'browser.name': 'Chrome',
+      'os.name': 'Windows',
+    })
+    expect(error?.attributes['octadash.visitor']).toMatch(/\w{8,}/)
+    expect(warning?.level).toBe('warn')
+    // Events and lines may come apart; a body with neither is refused.
+    expect(
+      (
+        await app.request('/o/v1/events', {
+          method: 'POST',
+          body: JSON.stringify({ key: KEY, logs: [] }),
+        })
+      ).status,
+    ).toBe(400)
   })
 
   it('counts a request refused as invalid for its source once its key was read', async () => {
@@ -118,6 +208,105 @@ describe('ingest app', () => {
     expect(invalid).toHaveLength(2)
     expect((await post(JSON.stringify({ events: [{ event: 'ok' }] }))).status).toBe(202)
     expect(invalid).toHaveLength(2)
+  })
+
+  it('counts clicks where the product captures them, keeps them in received elsewhere, and tells the script', async () => {
+    const { sink, post } = setup()
+    const events = [
+      { event: '$pageview', properties: { $current_url: 'https://pagebird.com/' } },
+      { event: '$autocapture', properties: { $el_text: 'Buy', $selector: 'button#buy' } },
+      { event: '$rageclick', properties: { $selector: 'p' } },
+    ]
+    const off = await post({ key: KEY, events })
+    expect(off.status).toBe(202)
+    expect(await off.json()).toEqual({ accepted: 3 })
+    const offRows = sink.batches.flatMap((b) => (b.kind === 'events' ? b.rows : [])) as {
+      event: string
+    }[]
+    expect(offRows.map((r) => r.event)).toEqual(['$pageview'])
+    const kept = sink.batches.flatMap((b) => (b.kind === 'received' ? b.rows : [])) as {
+      kind: string
+    }[]
+    expect(kept.map((r) => r.kind)).toEqual(['octadash.$autocapture', 'octadash.$rageclick'])
+
+    const on = await post({ key: CLICKS, events })
+    expect(await on.json()).toEqual({ accepted: 3, clicks: true })
+    const onRows = sink.batches.flatMap((b) => (b.kind === 'events' ? b.rows : [])) as {
+      event: string
+    }[]
+    expect(onRows.map((r) => r.event)).toEqual([
+      '$pageview',
+      '$pageview',
+      '$autocapture',
+      '$rageclick',
+    ])
+  })
+
+  it('lists active surveys in the answer, serves the survey script and masks what people typed', async () => {
+    const { app, sink, post } = setup()
+    const page = [{ event: '$pageview', properties: { $current_url: 'https://pagebird.com/' } }]
+    expect(await (await post({ key: KEY, events: page })).json()).toEqual({ accepted: 1 })
+    expect(await (await post({ key: SURVEYS, events: page })).json()).toEqual({
+      accepted: 1,
+      surveys: [NPS],
+    })
+    for (const path of ['/o/v1/survey.js', '/k3x9qa/q.js']) {
+      const res = await app.request(path)
+      expect(res.status).toBe(200)
+      expect(res.headers.get('content-type')).toContain('javascript')
+      expect(await res.text()).toContain('survey sent')
+    }
+    await post({
+      key: SURVEYS,
+      events: [
+        {
+          event: 'survey sent',
+          properties: {
+            $survey_id: NPS.id,
+            $survey_response: 4,
+            $survey_response_1: 'Write me at ana@pagebird.com',
+          },
+        },
+      ],
+    })
+    const sent = sink.batches
+      .flatMap((b) => (b.kind === 'events' ? b.rows : []))
+      .find((r) => (r as { event: string }).event === 'survey sent') as { properties: string }
+    expect(JSON.parse(sent.properties)).toMatchObject({
+      $survey_id: NPS.id,
+      $survey_response: 4,
+      $survey_response_1: 'Write me at [email]',
+    })
+  })
+
+  it('answers only the surveys for the page and the segments the person is in', async () => {
+    const { post } = setup()
+    const at = (path: string, distinct_id?: string) => ({
+      key: TARGETED,
+      events: [
+        {
+          event: '$pageview',
+          distinct_id,
+          properties: { $current_url: `https://pagebird.com${path}` },
+        },
+      ],
+    })
+    const ids = async (body: unknown) =>
+      ((await (await post(body)).json()) as { surveys: { id: string }[] }).surveys.map((s) => s.id)
+    expect(await ids(at('/'))).toEqual([NPS.id])
+    expect(await ids(at('/pricing/team'))).toEqual([NPS.id, PRICING.id])
+    expect(await ids(at('/', 'user-7'))).toEqual([NPS.id])
+    expect(await ids(at('/', 'user-42'))).toEqual([NPS.id, PAYING.id])
+    // The segment id never reaches the page.
+    const answer = (await (await post(at('/', 'user-42'))).json()) as { surveys: object[] }
+    expect(answer.surveys.every((s) => !('segment' in s))).toBe(true)
+    // Without a page address, the page does not narrow the list.
+    expect(await ids({ key: TARGETED, events: [{ event: 'signup' }] })).toEqual([
+      NPS.id,
+      PRICING.id,
+    ])
+    // A page with none of them still gets a list, so the script puts away the last page's.
+    expect(await ids({ ...at('/'), key: PRICING_ONLY })).toEqual([])
   })
 
   it('allows cross-origin calls from SDKs', async () => {
@@ -547,6 +736,26 @@ describe('PostHog SDKs', () => {
       plan: 'pro',
       ...extra,
     },
+  })
+
+  it("reads PostHog's web vitals as traffic events", async () => {
+    const { app, sink } = setup()
+    const res = await app.request('/e/', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', origin: 'https://shop.example' },
+      body: JSON.stringify([
+        posthogEvent('$web_vitals', { $web_vitals_LCP_value: 1800, $web_vitals_CLS_value: 0.02 }),
+      ]),
+    })
+    expect(res.status).toBe(200)
+    expect(sink.batches.map((batch) => batch.kind)).toEqual(['events'])
+    const [row] = (sink.batches[0]?.rows ?? []) as {
+      event: string
+      path: string
+      properties: string
+    }[]
+    expect(row).toMatchObject({ event: '$web_vitals', path: '/pricing' })
+    expect(JSON.parse(row?.properties ?? '{}')).toMatchObject({ $web_vitals_LCP_value: 1800 })
   })
 
   it('takes posthog-js batches, gzipped, and keeps the rest apart in received', async () => {

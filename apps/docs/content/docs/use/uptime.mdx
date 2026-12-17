@@ -123,35 +123,64 @@ answers to its product's. On the first day of each month the
 [daily summary](/use/daily-summary) lists the month that ended, product by product,
 against its target.
 
+## Deploys
+
+**Deploys** on Uptime shows how each product ships: production deploys per
+week, failures and the time until a deploy worked again, rollbacks and deploys
+followed by an emergency within 2 hours. See [Deploys](/use/deploys#how-each-product-ships).
+
 ## Providers
 
 A product often stops because a provider it depends on stopped: the AI API,
 the host, the payment gateway. **New monitor** > **Provider status** watches
 one of them without any code:
 
-- Pick OpenAI, Anthropic, Vercel, Cloudflare, GitHub, Supabase, Asaas,
-  RevenueCat or Stripe, or **Another status page** and paste its Statuspage
-  address (it ends in `/api/v2/summary.json`; Atlassian Statuspage and
-  incident.io pages serve it).
+- Pick one of the list: payments (Stripe, Asaas, Mercado Pago, Pagar.me,
+  RevenueCat), AI (OpenAI, Anthropic, OpenRouter), hosting and data (Vercel,
+  Netlify, Render, Fly.io, DigitalOcean, Cloudflare, Supabase, Upstash) and
+  tools (GitHub, Clerk, Resend, Twilio, Expo, Sentry). Or **Another status
+  page** and paste the address of its JSON: `/api/v2/summary.json` for
+  Atlassian Statuspage and incident.io pages, `/config.json` for Datadog
+  status pages.
 - Octadash reads the page every 5 minutes. The monitor is down while the
   provider reports a partial or major outage; a degraded service or planned
   work keeps it up, with the provider's words in the check.
-- Stripe serves no status page Octadash can read, so its API answering is what
-  counts.
+- **What the product uses**: the whole page by default. **Only some parts**
+  lists every part of the page (Cloudflare has hundreds, one per city) to tick
+  the ones your product uses, with a search past 12. Then only an outage of
+  those parts counts, so a region or a service you do not use stays quiet. A
+  part the provider renames shows as "no longer on the page" until you untick
+  it.
+- Stripe monitors made before Stripe was read from its status page keep
+  checking that its API answers.
 - A provider's outage opens a **Provider outage** signal on the product, not an
   emergency: it is not your product's fault. Turn the rule into an emergency if
   your product stops without that provider.
 
-Provider monitors count in the product's uptime like any other monitor. To keep
-them apart, put them in a product of their own. They are read from this server
-only, not from [other places](/self-hosting/check-locations).
+**One monitor for every product that uses a provider.** On a provider monitor,
+tick **Other products that use it**. When the provider reports an outage:
+
+- Each of those products' emergencies shows **Providers down around it**, and
+  their alert messages add one line ("OpenAI, which this product uses, reports
+  an outage now. It may be the cause."). Ten products down at once read it once.
+- Their Uptime pages list it under **Providers it uses**.
+- [Explain with AI](/use/ai-explain) gets the outage as evidence.
+- Only the product the monitor lives in opens the provider's own signal, one
+  shared incident: its message and page name the other products that use it
+  ("Blog, Shop also use it, so it may be the same incident there.").
+
+Provider monitors count in the uptime of the product they live in like any
+other monitor. To keep them apart, put them in a product of their own (a
+"Providers" product) and tick the products that use each one. They are read
+from this server only, not from [other places](/self-hosting/check-locations).
 
 ## Same server
 
 When a monitor's address points to the server Octadash runs on, Uptime warns:
 if that server goes down, Octadash goes down with it and nobody is told. Set up
-the [outside watcher](/self-hosting/outside-watcher), or monitor that product
-from another server.
+the [outside watcher](/self-hosting/outside-watcher), and add a
+[check location](/self-hosting/check-locations) on another server so that
+product is also checked from outside it.
 
 ## Emergencies and signals
 
@@ -187,7 +216,9 @@ whole organization or, under **Product settings**, for one product:
 | Sign-ups dropped     | a signal: sign-ups in the last 24 hours under what is expected, with a minimum | 30% under, 10 expected |
 | Visits but no sign-ups | a signal: no sign-up in the last hours while page views kept at least a share of the same hours of the 7 days before, with a minimum ([more](/send-data/product-usage#visits-but-no-sign-ups)) | 6 hours, 70% of traffic, 3 expected |
 | People going inactive | a signal: people who went the product's inactive days without any event, in the last 7 days, over the weekly average of the 4 weeks before, with a minimum ([activation and inactive people](/send-data/product-usage#activation-and-inactive-people)) | 50% over, 10 people |
+| NPS dropped | a signal: a product's NPS of the last 30 days under the 30 days before, with a minimum of answers in each ([surveys](/send-data/product-usage#surveys)) | 10 points, 20 answers |
 | Spike of failed logins | a signal: failed logins in the last hour, counted by the event the product picked, over its hourly normal of the week before ([failed logins](/use/security#failed-logins)) | 5× normal, 20 failures |
+| Export failing | a signal: a [continuous export](/use/continuous-export#when-a-delivery-fails) destination could not deliver, or sending its past data failed, for some minutes | 30 minutes |
 | Products stopped together | a signal: several products that send events in most hours stopped at the same time, each for some minutes or three of its usual gaps ([data quality](/use/data-quality#products-stopped-together)) | 2 products, 30 minutes |
 | Log alert            | a saved Logs search with Alert on matched a line                                | ends after 15 minutes quiet |
 | Event alert          | an [event alert](/send-data/product-usage#event-alerts) crossed its limit (each alert says emergency or signal) | your alerts     |
@@ -198,6 +229,7 @@ whole organization or, under **Product settings**, for one product:
 | Cost runaway         | one hour cost some times the normal hour, with a minimum                       | 3 times, US$ 5  |
 | AI cost growing faster than revenue | a signal: AI calls of the last 7 days cost well over a usual week while revenue grew less than half as much ([more](/use/costs#ai-cost-against-revenue)) | 50% over, US$ 10 a week |
 | Free tier            | a signal: a [free tier](/send-data/costs#prices-and-free-tiers) reached its warn percent this period, or ran out | each price's percent |
+| Budget               | a signal: where the month lands reached the warning percent of a product's [budget](/use/costs), or passed it; read every hour | each budget's percent |
 | Paid and not seen    | a signal: new customers of the last 7 days that paid and that no event, AI call or cost named with `$customer` after, in a product that usually names them ([Money](/use/money#signals-across-areas)) | 2 customers, 50% |
 | Errors on the buying pages | a signal: errors on checkout, payment, billing, plan or cart pages hit some people in 6 hours while the paid charges of those hours fell under the same hours of the 4 weeks before ([Money](/use/money#signals-across-areas)) | 3 people, 50% under, 3 sales usual |
 | Customers who cost more than they pay | a signal: paying customers whose costs in 30 days reached a share of what they pay a month, with a minimum ([Money](/use/money#signals-across-areas)) | 100%, 5 in your currency |

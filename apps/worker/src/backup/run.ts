@@ -23,6 +23,7 @@ import {
   type BackupManifest,
   backupId,
   backupsToDelete,
+  clickhouseBaseFor,
   formatBytes,
   isBackupId,
   unknownMigrations,
@@ -37,8 +38,16 @@ export interface BackupSettings {
   target: S3Config
   prefix: string
   keep: number
+  /**
+   * Days a full ClickHouse copy serves as the base of the next backups, which
+   * then hold only the parts that changed. 0: every backup is a full copy.
+   */
+  fullEveryDays: number
   say: (line: string) => void
 }
+
+/** Who started a backup, kept with its record: a person on the server, or the worker's schedule. */
+export type BackupTrigger = 'command' | 'schedule'
 
 const MANIFEST = 'manifest.json'
 const POSTGRES_FILE = 'postgres.dump'
@@ -215,14 +224,20 @@ async function syncFiles(
 
 const sameBucket = (a: S3FileStore, b: S3FileStore) => a.address === b.address
 
-async function listEntries(store: S3FileStore, prefix: string): Promise<BackupEntry[]> {
+/** The backups in the bucket, each complete one with its manifest. */
+async function listEntries(
+  store: S3FileStore,
+  prefix: string,
+): Promise<(BackupEntry & { manifest?: BackupManifest })[]> {
   const folders = await store.folders(prefix)
   const ids = folders.map((folder) => folder.slice(prefix.length, -1)).filter(isBackupId)
   return Promise.all(
-    ids.map(async (id) => ({
-      id,
-      complete: (await store.list(`${prefix}${id}/${MANIFEST}`)).files.length > 0,
-    })),
+    ids.map(async (id) => {
+      const manifest = (await store.list(`${prefix}${id}/${MANIFEST}`)).files.length
+        ? await readManifest(store, prefix, id)
+        : undefined
+      return { id, complete: manifest !== undefined, manifest, base: manifest?.clickhouse.base }
+    }),
   )
 }
 
@@ -269,10 +284,12 @@ async function recorded<T>(
   }
 }
 
-export async function createBackup(settings: BackupSettings): Promise<BackupManifest> {
+export async function createBackup(
+  settings: BackupSettings,
+  options: { full?: boolean; trigger?: BackupTrigger } = {},
+): Promise<BackupManifest> {
   const { say, prefix } = settings
   const target = new S3FileStore(settings.target)
-  await target.check()
   const startedAt = new Date()
   const id = backupId(startedAt)
   const folder = `${prefix}${id}/`
@@ -288,7 +305,18 @@ export async function createBackup(settings: BackupSettings): Promise<BackupMani
   })
   try {
     return await recorded(db, { kind: 'backup', backupId: id }, say, async (detail) => {
+      if (options.trigger === 'schedule') detail.trigger = 'schedule'
+      // Inside the record: a bucket that does not answer shows in the panel too.
+      await target.check()
       say(`Backup ${id} to ${target.address}/${folder}`)
+      const base = options.full
+        ? undefined
+        : clickhouseBaseFor(
+            await listEntries(target, prefix),
+            database,
+            startedAt,
+            settings.fullEveryDays,
+          )
 
       const pgMigrations = (
         await pool.query<{ name: string }>('SELECT name FROM octadash_migration ORDER BY name')
@@ -316,14 +344,22 @@ export async function createBackup(settings: BackupSettings): Promise<BackupMani
           })
         ).json<{ name: string }>()
       ).map((row) => row.name)
+      // On a base, ClickHouse writes only the parts the base does not have;
+      // a restore reads the rest from the base, with this backup's keys.
+      const onBase = base
+        ? ` SETTINGS base_backup = ${clickhouseLocation(settings.target, `${prefix}${base}/${CLICKHOUSE_FOLDER}`)}`
+        : ''
       await clickhouseJob(
         clickhouse,
-        `BACKUP DATABASE ${database} TO ${clickhouseLocation(settings.target, `${folder}${CLICKHOUSE_FOLDER}`)}`,
+        `BACKUP DATABASE ${database} TO ${clickhouseLocation(settings.target, `${folder}${CLICKHOUSE_FOLDER}`)}${onBase}`,
         'BACKUP_CREATED',
       )
       const chBytes = await folderBytes(target, `${folder}${CLICKHOUSE_FOLDER}/`)
       detail.clickhouseBytes = chBytes
-      say(`  ClickHouse: ${formatBytes(chBytes)}`)
+      if (base) detail.clickhouseBase = base
+      say(
+        `  ClickHouse: ${formatBytes(chBytes)}${base ? ` (what changed since ${base})` : ' (full copy)'}`,
+      )
 
       let files: BackupManifest['files'] = { mode: 'in-place', count: 0, bytes: 0 }
       if (settings.files) {
@@ -355,7 +391,12 @@ export async function createBackup(settings: BackupSettings): Promise<BackupMani
         version: OCTADASH_VERSION,
         commit: OCTADASH_COMMIT,
         postgres: { file: POSTGRES_FILE, bytes: pgBytes, migrations: pgMigrations },
-        clickhouse: { folder: CLICKHOUSE_FOLDER, database, migrations: chMigrations },
+        clickhouse: {
+          folder: CLICKHOUSE_FOLDER,
+          database,
+          migrations: chMigrations,
+          ...(base ? { base } : {}),
+        },
         files,
       }
       await target.put(
@@ -381,15 +422,7 @@ export async function createBackup(settings: BackupSettings): Promise<BackupMani
 
 export async function listBackups(settings: BackupSettings) {
   const target = new S3FileStore(settings.target)
-  const entries = (await listEntries(target, settings.prefix)).sort((a, b) =>
-    b.id.localeCompare(a.id),
-  )
-  return Promise.all(
-    entries.map(async (entry) => ({
-      ...entry,
-      manifest: entry.complete ? await readManifest(target, settings.prefix, entry.id) : undefined,
-    })),
-  )
+  return (await listEntries(target, settings.prefix)).sort((a, b) => b.id.localeCompare(a.id))
 }
 
 /**
@@ -417,6 +450,12 @@ async function pickBackup(target: S3FileStore, prefix: string, which: string) {
       entries.some((entry) => entry.id === id)
         ? `Backup ${id} did not finish; pick another (octadash backups lists them)`
         : `No backup ${id} in ${target.address}/${prefix}`,
+    )
+  }
+  const base = manifest.clickhouse.base
+  if (base && (await target.list(`${prefix}${base}/${MANIFEST}`)).files.length === 0) {
+    throw new BackupError(
+      `Backup ${id} builds on ${base}, which is no longer in ${target.address}/${prefix}; pick another`,
     )
   }
   return { id, manifest }

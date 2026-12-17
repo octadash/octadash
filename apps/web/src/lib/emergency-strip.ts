@@ -30,16 +30,24 @@ export type StripKind =
   | 'payments_failing'
   | 'cost_runaway'
   | 'free_tier'
+  | 'cost_budget'
   | 'signups_dropped'
   | 'pageviews_dropped'
   | 'seo_blocked'
   | 'organic_dropped'
   | 'people_inactive'
+  | 'nps_dropped'
+  | 'email_problems'
+  | 'email_dkim'
+  | 'email_onboarding'
+  | 'activation_dropped'
+  | 'churn_involuntary'
   | 'login_failures'
   | 'products_quiet'
   | 'paid_not_seen'
   | 'checkout_errors'
   | 'customer_unprofitable'
+  | 'export_failing'
   | 'security_critical'
   | 'security_high'
   | 'security_medium'
@@ -94,6 +102,8 @@ export interface StripData {
   watcherFailing: boolean
   /** File storage does not answer: files over 1 MB are being counted, not kept. */
   storageFailing: boolean
+  /** Owners: the scheduled backup failed, or did not run. */
+  backupFailing: 'failed' | 'late' | null
 }
 
 /** How long the strip stays green after an emergency ends. */

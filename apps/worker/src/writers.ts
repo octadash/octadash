@@ -2,9 +2,11 @@ import type { Logger } from '@octadash/core'
 import {
   AREA_RETENTION,
   areaOfReceived,
+  BROWSER_LOG_SCOPE,
   type ClickHouseClient,
   type EventRow,
   insertAiCalls,
+  insertAiRatings,
   insertEvents,
   insertMetrics,
   insertPersonUpdates,
@@ -20,7 +22,13 @@ import {
   type UploadJob,
 } from '@octadash/db'
 import { type Redis, type ServicesHeardStore, servicesOf, startConsumer } from '@octadash/queue'
-import { aiCallsFromEvents, aiCallsFromSpans } from './ai'
+import {
+  aiCallsFromEvents,
+  aiCallsFromSpans,
+  aiRatingsFromEvents,
+  aiRatingsFromLogs,
+  aiRatingsFromSpans,
+} from './ai'
 import { type ErrorWriterDeps, writeErrors } from './errors'
 import { createLogWriter, type LogWriterDeps } from './logs'
 import { cachedRetention } from './retention'
@@ -51,9 +59,12 @@ export function startWriters(
   eventsHeard?: ServicesHeardStore,
 ) {
   // A failed write here only delays that check by a minute; the data is kept.
-  const markHeard = (rows: { org_id: string; project_id: string; service: string }[]) =>
+  // Console lines of the browser script come when people hit a problem, not at a pace.
+  const markHeard = (
+    rows: readonly { org_id: string; project_id: string; service: string; scope?: string }[],
+  ) =>
     heard
-      ?.mark(servicesOf(rows), new Date())
+      ?.mark(servicesOf(rows.filter((row) => row.scope !== BROWSER_LOG_SCOPE)), new Date())
       .catch((err) => log.warn({ err }, 'could not mark services heard'))
   const writeLogs = createLogWriter({ ...logs, router, log })
   const errorDeps: ErrorWriterDeps = {
@@ -82,6 +93,7 @@ export function startWriters(
         )
         // PostHog's AI events also feed AI cost; the event itself stays in `events`.
         await insertAiCalls(clickhouse, aiCallsFromEvents(kept), token)
+        await insertAiRatings(clickhouse, aiRatingsFromEvents(kept), token)
         // `$cost` events feed usage cost the same way.
         await insertUsageCosts(clickhouse, usageCostsFromEvents(kept), token)
         await eventsHeard
@@ -121,6 +133,7 @@ export function startWriters(
       'logs',
       async (rows, token) => {
         await writeLogs(rows as QueuedLog[], token)
+        await insertAiRatings(clickhouse, aiRatingsFromLogs(rows as QueuedLog[]), token)
         await markHeard(rows as QueuedLog[])
       },
       { log },
@@ -151,6 +164,7 @@ export function startWriters(
         )
         // Model calls (`gen_ai` spans) also feed AI cost, kept longer than the spans.
         await insertAiCalls(clickhouse, aiCallsFromSpans(rows as QueuedSpan[]), token)
+        await insertAiRatings(clickhouse, aiRatingsFromSpans(rows as QueuedSpan[]), token)
         await markHeard(rows as QueuedSpan[])
         log.debug({ rows: rows.length }, 'spans written')
       },

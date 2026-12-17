@@ -97,7 +97,7 @@ export default async function StoragePage() {
         </SettingsCard>
       )}
 
-      <BackupRunsCard />
+      <BackupRunsCard orgId={org.id} />
 
       <SettingsCard title={t('howTitle')}>
         <p className="text-sm text-muted-foreground">{t('howIntro')}</p>

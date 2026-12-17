@@ -128,12 +128,23 @@ export async function saveSegment(
   return created
 }
 
-/** Deletes a segment; alerts filtered to it go back to everyone. */
+/**
+ * Deletes a segment; alerts filtered to it go back to everyone. Surveys for
+ * it are turned off first, so a question meant for a few never reaches all.
+ */
 export async function deleteSegment(db: Db, orgId: string, id: string): Promise<boolean> {
-  const result = await db
-    .deleteFrom('segment')
-    .where('id', '=', id)
-    .where('org_id', '=', orgId)
-    .executeTakeFirst()
-  return result.numDeletedRows > 0n
+  return db.transaction().execute(async (trx) => {
+    await trx
+      .updateTable('survey')
+      .set({ active: false, updated_at: new Date() })
+      .where('org_id', '=', orgId)
+      .where('segment_id', '=', id)
+      .execute()
+    const result = await trx
+      .deleteFrom('segment')
+      .where('id', '=', id)
+      .where('org_id', '=', orgId)
+      .executeTakeFirst()
+    return result.numDeletedRows > 0n
+  })
 }

@@ -35,6 +35,7 @@ para o seu banco ou tenta um endereço que não é seu.
 | Chave do certificado menor que 2048 bits (RSA) ou 224 bits (curva elíptica) | cada servidor em https | alta |
 | Certificado assinado pelo próprio servidor, não por uma autoridade | cada servidor em https | alta |
 | Certificado enviado sem os intermediários (cadeia incompleta) | cada servidor em https | alta |
+| Certificado que a autoridade revogou | a lista de revogação (CRL) da autoridade, ou o responder OCSP dela | crítica |
 | Subdomínio órfão: um CNAME para um serviço onde ele não existe mais (crítica onde qualquer um pode tomar o nome, alta onde o serviço às vezes pede prova) | cada subdomínio achado | crítica ou alta |
 | Subdomínio novo que ninguém atribuiu a um produto | logs de transparência de certificados | média |
 | Pacote com vulnerabilidade conhecida, na versão que um lockfile fixa | os repositórios que você deu ao produto, pelo OSV.dev ([abaixo](#dependências-vulneráveis)) | a do aviso |
@@ -72,7 +73,19 @@ navegador atual faz, um por versão antiga, um oferecendo só cifras anônimas e
 quando o servidor não tem TLS 1.3, um oferecendo só cifras com sigilo futuro. O
 que a biblioteca TLS deste servidor não consegue oferecer não é avaliado. Um
 certificado vencido, ou de outro nome, fica com a Disponibilidade, que já falha
-nele. Certificado revogado ainda não é checado.
+nele.
+
+O certificado revogado é lido na lista de revogação (CRL) que o próprio
+certificado indica, do jeito que toda autoridade pública publica (o Let's
+Encrypt só publica listas desde 2025). Quando o certificado não indica lista, o
+responder OCSP dele é consultado. Uma resposta só vale quando a assinatura da
+autoridade nela confere, e cada lista é lida no máximo uma vez a cada 6 horas
+para todos os servidores que a usam. Quando o servidor não manda o certificado
+intermediário, o da autoridade é buscado no endereço que o certificado dá. Se
+nada responde (sem lista, lista acima de 20 MB, rede), nada é avaliado.
+Certificado revogado é crítico, porque o Firefox e muitos apps recusam o site e
+a autoridade costuma revogar quando a chave vazou ou o certificado saiu por
+engano.
 
 Cada achado explica o que o problema significa para o negócio e como corrigir,
 passo a passo, em **Como corrigir**.
@@ -151,11 +164,19 @@ Donos e admins aceitam e desfazem; todo membro vê a lista.
 
 ## Dependências vulneráveis
 
-Em **Repositórios**, na página Segurança, **Conectar GitHub** recebe um token
-fine-grained que só lê código: no GitHub, Settings › Developer settings ›
-Fine-grained tokens, escolha os repositórios dos seus produtos e dê
-**Contents: Read-only** (Metadata vem junto), nada mais. O Octadash guarda o
-token criptografado e lista todo repositório que ele alcança, uma vez por dia.
+Em **Repositórios**, na página Segurança, **Conectar repositórios** recebe um
+token que só lê código, de um destes três serviços:
+
+| Serviço | Token | Dê |
+| ------- | ----- | -- |
+| GitHub | Settings › Developer settings › Fine-grained tokens | os repositórios dos seus produtos, **Contents: Read-only** (Metadata vem junto) |
+| GitLab | seu avatar › Edit profile › Access tokens, ou Settings › Access tokens de um grupo | só o escopo `read_api` |
+| Bitbucket | Atlassian account settings › Security › API tokens with scopes | só `read:repository:bitbucket` (`read:user:bitbucket` faz a conexão levar o seu nome); um token de acesso de workspace ou de repositório com Repositories: Read também serve |
+
+Para um GitLab próprio, informe o endereço dele (`https://git.example.com`); um
+em rede privada precisa de `OCTADASH_UPTIME_ALLOW_PRIVATE` nesta instalação. O
+Octadash guarda o token criptografado e lista todo repositório que ele alcança
+(no GitLab, os projetos de que você é membro), uma vez por dia.
 
 O Octadash não adivinha de qual produto é cada repositório: marque e dê cada
 um ao seu produto, ou deixe de lado. Uma vez por dia, junto com as outras
@@ -177,11 +198,11 @@ pacote vulnerável é um achado, na gravidade do pior aviso, com o aviso, o CVE 
 as versões que corrigem. Nada é instalado nem executado; só nomes de pacote e
 versões saem do seu servidor, para o OSV.dev. Quando o lockfile passa para uma
 versão corrigida, a próxima checagem resolve o achado. Um repositório que não
-deu para ler (token vencido, GitHub fora) mantém os achados como estavam e diz
+deu para ler (token vencido, serviço fora) mantém os achados como estavam e diz
 o motivo.
 
 Remover a conexão remove os repositórios dela; os achados saem na próxima
-checagem. Revogue o token no GitHub também.
+checagem. Revogue o token no serviço também.
 
 ## Logins falhos
 
@@ -240,10 +261,6 @@ não) e `set_subdomains` (atribuir, deixar de lado ou voltar), `domains` (cada
 domínio com a prova e o registro a adicionar), `prove_domain` (começar,
 checar, confirmar ou esquecer), `login_failures` (o evento, as contagens e os
 candidatos por produto) e `set_login_event` (escolher o evento, ou parar), `repositories` (as conexões
-do GitHub e os repositórios delas), `set_repositories` (dar a um produto,
+do GitHub, GitLab e Bitbucket e os repositórios delas), `set_repositories` (dar a um produto,
 deixar de lado ou voltar) e `remove_code_host` (remover uma conexão). O token
 em si só é adicionado no painel.
-
-## O que vem depois
-
-Certificados revogados, e repositórios do GitLab e do Bitbucket.

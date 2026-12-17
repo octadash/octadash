@@ -60,7 +60,9 @@ webhook que recebe, então mudar a regra de um produto, ou um produto sair da
 conta, vale para todas as compras recebidas até ali.
 
 - **Compras e renovações** contam como pagas, com a comissão da loja como
-  taxa. Os impostos da loja não são descontados: o RevenueCat só estima.
+  taxa. O preço da loja já traz o imposto: a parte que o RevenueCat diz que
+  foi para ele (`tax_percentage`) [fica fora da receita](#imposto-que-o-cliente-paga)
+  e do MRR.
 - **Reembolsos** (cancelamento pelo suporte), **cobranças que falharam**
   (problema de cobrança) e **assinaturas que terminaram** (expiração)
   atualizam os mesmos números. Uma assinatura desligada conta até o fim do
@@ -123,6 +125,28 @@ assinatura lidos dela. Nada muda no gateway em nenhum dos dois casos.
 - Clientes que pagaram e que **compraram de novo**, e a venda média.
 - **Cobranças com problema**, **Reembolsos e chargebacks**, **Conversão de
   trial** e **Pagaram e não apareceram no produto** (abaixo).
+
+### Imposto que o cliente paga
+
+O imposto que o cliente paga junto com o pagamento (IVA, sales tax) vai para
+o governo, então não é receita. Dinheiro guarda ele à parte sempre que o
+gateway informa:
+
+- **Paddle**: o imposto da transação (`totals.tax`). A Paddle vende como
+  merchant of record e recolhe.
+- **Stripe**: os impostos da fatura da cobrança (Stripe Tax ou alíquotas). Um
+  pagamento do Checkout sem fatura conta inteiro.
+- **RevenueCat**: a parte do preço da loja que foi para o imposto
+  (`tax_percentage`), fora do pagamento e do MRR.
+- **Asaas** não informa imposto: os pagamentos contam inteiros.
+
+Receita, receita por cliente, margens e o [Resultado](/pt/use/result) contam
+cada pagamento sem o imposto. Um estorno devolve o imposto na mesma
+proporção. O card de Receita diz quanto de imposto os clientes pagaram no
+período, e os últimos pagamentos mostram o imposto de cada um. O MRR vem do
+preço que o gateway informa, então um preço da Stripe ou da Paddle com
+imposto incluído entra no MRR com ele. A ferramenta `money` devolve o valor
+em `taxPaidByCustomers`.
 
 ### Cobranças com problema
 
@@ -247,6 +271,13 @@ expiração do RevenueCat (`BILLING_ERROR`). Quando não diz (Paddle, Asaas, ou
 motivo vazio), uma assinatura que acabou até 30 dias depois de uma cobrança
 recusada, sem nenhuma cobrança paga depois dela, conta como pagamento recusado;
 o resto é voluntário.
+
+O sinal **Cancelamentos depois de cobrança recusada** lê isso uma vez por dia:
+nos últimos 7 dias pelo menos 3 clientes pararam de pagar, metade ou mais da
+receita mensal perdida terminou depois de cobranças recusadas, e mais do que em
+uma semana normal das 4 anteriores. Novas tentativas no cartão ou um lembrete
+podem trazer esses clientes de volta. Os dois números, e transformar em
+emergência, ficam em **Regras de alerta**.
 
 Uma mudança de preço conta a partir de quando o Octadash a viu: um webhook ou a
 leitura de 5 minutos. Antes disso, e para assinaturas lidas antes de 1º de

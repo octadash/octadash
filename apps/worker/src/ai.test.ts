@@ -1,6 +1,16 @@
-import type { EventRow, QueuedSpan } from '@octadash/db'
+import type { EventRow, QueuedLog, QueuedSpan } from '@octadash/db'
 import { describe, expect, it } from 'vitest'
-import { aiCallsFromEvents, aiCallsFromSpans, isFallback, modalityOf, rateLimited } from './ai'
+import {
+  aiCallsFromEvents,
+  aiCallsFromSpans,
+  aiRatingsFromEvents,
+  aiRatingsFromLogs,
+  aiRatingsFromSpans,
+  isFallback,
+  modalityOf,
+  rateLimited,
+  ratingVerdict,
+} from './ai'
 
 const ids = {
   org_id: '00000000-0000-4000-8000-000000000001',
@@ -296,5 +306,130 @@ describe('what a model call was for and how it went', () => {
     expect(modalityOf('text_to_speech')).toBe('audio')
     expect(modalityOf('embeddings')).toBe('embedding')
     expect(rateLimited('200', 'TimeoutError')).toBe(false)
+  })
+})
+
+describe('prompt versions and ratings', () => {
+  it('reads the prompt and its version from a span and from a PostHog event', () => {
+    const [fromSpan] = aiCallsFromSpans([
+      span({
+        'gen_ai.operation.name': 'chat',
+        'gen_ai.request.model': 'gpt-4o',
+        'gen_ai.usage.input_tokens': '100',
+        'gen_ai.usage.output_tokens': '10',
+        'langfuse.prompt.name': 'summary',
+        'octadash.prompt_version': 'v3',
+      }),
+    ])
+    expect(fromSpan).toMatchObject({ prompt: 'summary', prompt_version: 'v3' })
+    const [fromEvent] = aiCallsFromEvents([
+      event('$ai_generation', {
+        $ai_model: 'gpt-4o-mini',
+        $ai_input_tokens: 10,
+        $ai_output_tokens: 2,
+        $ai_prompt_name: 'reply',
+        $ai_prompt_version: 7,
+      }),
+    ])
+    expect(fromEvent).toMatchObject({ prompt: 'reply', prompt_version: '7' })
+  })
+
+  it('turns labels and scores into a verdict, and the middle into none', () => {
+    expect(ratingVerdict(null, 'thumbs_up')).toBe(1)
+    expect(ratingVerdict(null, 'Not relevant')).toBe(0)
+    expect(ratingVerdict(1, '')).toBe(1)
+    expect(ratingVerdict(0, '')).toBe(0)
+    expect(ratingVerdict(-1, '')).toBe(0)
+    expect(ratingVerdict(5, '')).toBe(1)
+    expect(ratingVerdict(3, '')).toBe(-1)
+    expect(ratingVerdict(2, '')).toBe(0)
+    expect(ratingVerdict(10, '')).toBe(1)
+    expect(ratingVerdict(8, '')).toBe(-1)
+    expect(ratingVerdict(42, '')).toBe(-1)
+    expect(ratingVerdict(null, 'meh')).toBe(-1)
+  })
+
+  it('reads PostHog metrics and feedback and the Octadash rating, and leaves out what names no answer', () => {
+    const rows = aiRatingsFromEvents([
+      event('$ai_metric', {
+        $ai_trace_id: 'tr-1',
+        $ai_metric_name: 'quality',
+        $ai_metric_value: 'bad',
+      }),
+      event('$ai_feedback', { $ai_trace_id: 'tr-1', $ai_feedback_text: 'wrong answer' }),
+      event('$ai_rating', { $ai_generation_id: 'gen-1', rating: 1 }),
+      event('$ai_rating', { rating: 0 }),
+      event('$ai_generation', { $ai_model: 'gpt-4o' }),
+    ])
+    expect(rows).toHaveLength(3)
+    expect(rows[0]).toMatchObject({
+      origin: 'posthog',
+      name: 'quality',
+      label: 'bad',
+      verdict: 0,
+      trace_id: 'tr-1',
+    })
+    // A comment has no verdict, and its text is not kept here.
+    expect(rows[1]).toMatchObject({ name: 'feedback', verdict: -1, label: '', value: null })
+    expect(JSON.stringify(rows[1])).not.toContain('wrong answer')
+    expect(rows[2]).toMatchObject({
+      origin: 'octadash',
+      generation_id: 'gen-1',
+      value: 1,
+      verdict: 1,
+    })
+  })
+
+  it('reads gen_ai.evaluation.result from logs and from span events', () => {
+    const log = {
+      ...ids,
+      timestamp: '2026-11-28 12:00:01.123456789',
+      observed_at: '2026-11-28 12:00:01.123456789',
+      severity_number: 9,
+      level: 'info',
+      service: 'api',
+      body: '',
+      trace_id: 'tr-2',
+      span_id: '',
+      scope: '',
+      attributes: {
+        'event.name': 'gen_ai.evaluation.result',
+        'gen_ai.evaluation.name': 'Relevance',
+        'gen_ai.evaluation.score.label': 'not_relevant',
+        'gen_ai.response.id': 'chatcmpl-9',
+      },
+      resource: {},
+      masked: 0,
+    } as QueuedLog
+    expect(aiRatingsFromLogs([log, { ...log, attributes: {} }])).toEqual([
+      expect.objectContaining({
+        origin: 'otel',
+        name: 'Relevance',
+        generation_id: 'chatcmpl-9',
+        verdict: 0,
+        timestamp: '2026-11-28 12:00:01.123',
+      }),
+    ])
+    const rated = span(
+      { 'gen_ai.response.id': 'chatcmpl-10' },
+      {
+        events: JSON.stringify([
+          {
+            time: '',
+            name: 'gen_ai.evaluation.result',
+            attributes: { 'gen_ai.evaluation.score.value': 4.5 },
+          },
+          { time: '', name: 'exception', attributes: {} },
+        ]),
+      },
+    )
+    expect(aiRatingsFromSpans([rated])).toEqual([
+      expect.objectContaining({
+        generation_id: 'chatcmpl-10',
+        value: 4.5,
+        verdict: 1,
+        trace_id: 't1',
+      }),
+    ])
   })
 })

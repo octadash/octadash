@@ -345,12 +345,34 @@ package covers JavaScript errors, with debug ids read from
 
 ### Traffic visits
 
-- The browser script keeps no session, so a visit is a visitor's day in the
-  organization's time zone. Entry, exit, channel, source and campaign are read
+- A visit is a visitor's day in the organization's time zone. The browser
+  script also sends a session id with every event, error and console line:
+  random, made at page load and kept only in memory, so it lasts while the
+  tab stays on the site and ties that tab's data together (the `session_id`
+  column of `events`, the `session_id` tag of errors, `session.id` on log
+  lines). Entry, exit, channel, source and campaign are read
   from the first (exit: last) page view of each visit (`VISITS` in
   `clickhouse/traffic.ts`), with the visit's page view count for the bounce
   rate. Time on page reads `$pageleave` events: the longest `$duration_ms` per
   `$view_id`, capped at 30 minutes.
+- Goals (`traffic_goal`) are read with `goalConversions`; a `goal` filter keeps
+  the visits that reached one (`(visitor, day) IN (...)`), so every Traffic
+  query follows it. The scope carries the goals a filter may name.
+- History imported from another tool lives in `imported_traffic` (ClickHouse,
+  by day and kind) with one `traffic_import` row per import in Postgres. A
+  scope with `imported: true` adds it in `trafficSummary`, `trafficEngagement`,
+  day series, `trafficBreakdown` and `trafficDistinct` (a `UNION ALL` with the
+  dimension's imported kind, see `IMPORTED`), only while every filter is a
+  product filter (`importedCounts`).
+- Core Web Vitals are `$web_vitals` events in `events` (PostHog's name and
+  properties, `$web_vitals_LCP_value` and so on), from the script (measured
+  as Google's web-vitals library does, one event per view, sent again when a
+  value changed) or from posthog-js. A view counts once, with the largest
+  value it sent of each vital; the page shows the 75th percentile and the
+  share good, needing improvement and poor by Google's limits
+  (`webVitals` in `clickhouse/traffic.ts`). They are a Traffic event, so
+  Product usage, Data quality and the person timeline leave them out with
+  page views and page leaves.
 
 ### Product usage
 
@@ -360,7 +382,7 @@ package covers JavaScript errors, with debug ids read from
   `/array/<key>/config` answer with no flags and every extra of posthog-js off
   (autocapture, recordings, surveys), and `/static/*.js` sends the snippet to
   PostHog's CDN for the library. Events that are not product events
-  (`$autocapture`, `$web_vitals`, `$set`, `/engage/` and others) go to
+  (`$autocapture`, `$set`, `/engage/` and others) go to
   `received`, masked, and `$exception` goes to Errors.
   Tested with posthog-js 1.x and posthog-node 5.x.
 - Privacy at the door, for every event: `distinct_id` is stored as a hash of
@@ -405,6 +427,14 @@ package covers JavaScript errors, with debug ids read from
   generated code. Tested with the OpenTelemetry JS exporters (proto and http).
 - Sentry's own logs (envelope items of type `log`) are read into the same
   rows, so a Sentry SDK with logs turned on lands next to OTLP.
+- The browser script sends `console.error` and `console.warn` beside its
+  events, in the Octadash body (`{ key, session_id, logs: [...] }` at
+  `/o/v1/events` or the neutral `v` path, so no new path for blockers to
+  match). The ingest makes them lines of the service `browser` with scope
+  `octadash.browser.console`, the session, the page's path, the browser and
+  the day's visitor hash, masked like any line. They come when people hit a
+  problem, not at a pace, so the worker does not mark that service heard and
+  "Service went quiet" never watches it.
 - Masking at the door: e-mails, card numbers (Luhn), CPF, CNPJ, SSN, bearer
   tokens, JWTs, private keys, well-known API key shapes, `password=` and
   `user:password@` are replaced in the message and in every attribute, and
@@ -496,7 +526,8 @@ form through `z.toJSONSchema`), the keys that are secret (stored encrypted), and
 module needs. Users enable what they want per organization or per product, as in
 Coolify's notification settings. Nothing is chosen at install time.
 
-Built: email (SMTP and Resend), Telegram, Slack, Discord, ntfy and webhook. The
+Built: email (SMTP and Resend), Telegram, Slack, Discord, Microsoft Teams,
+Google Chat, ntfy, Pushover, PagerDuty and webhook. The
 full list of planned connectors is in [product.md](product.md#connectors).
 
 Chats whose messages carry buttons ("I'm on it", "Resolved") also implement
@@ -506,6 +537,16 @@ per channel (`/api/chat/<chat>/<channel id>`); a press names the `notification`
 row of its message, never an emergency, so it can only reach what that channel
 was told. The chat person must be linked to a member (`chat_link`) and the
 press runs the panel's own take or close, as that member.
+
+A chat that can edit what it sent answers `send()` with its own id for the
+message, kept on the `notification` row with the message itself
+(`chat_ref`, `chat_message`). Each notify pass, the worker compares what each
+such message shows (`chat_state`) with where its emergencies stand
+(`chatStateOf`: who took them, who closed them) and calls `edit()` when they
+differ, so a take or close from the panel, an AI app, the API or another chat
+reaches every message. A message that is over, older than 7 days, or that the
+chat refuses to edit is left alone (`chat_over`). Slack's incoming webhooks
+cannot edit, so Slack messages change only where the button was pressed.
 
 ### Deploys
 

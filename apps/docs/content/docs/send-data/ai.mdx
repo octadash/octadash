@@ -150,9 +150,54 @@ The **Tools** tab lists the tools agents called, from the traces: spans with
 `gen_ai.operation.name` = `execute_tool` and MCP client calls
 (`mcp.method.name` = `tools/call`), with how many failed and how long they took.
 
+## Prompt versions and ratings [#prompts-and-ratings]
+
+Name the prompt and its version on each call, and the **Prompt versions** tab
+compares one version against the other on each model: calls, failures, cost
+per call, median answer time, the day the version started and the share of
+its answers people rated bad.
+
+| What | OpenTelemetry span attribute | PostHog AI event property |
+| --- | --- | --- |
+| Prompt | `octadash.prompt` (Langfuse's `langfuse.prompt.name` also works) | `$ai_prompt_name` or `prompt_name` |
+| Version | `octadash.prompt_version` (`langfuse.prompt.version` also works) | `$ai_prompt_version` or `prompt_version` |
+
+A rating says what a person (or your own check) thought of one answer. Send
+it as a product event, or as OpenTelemetry's `gen_ai.evaluation.result`, and
+name the answer by its generation id or its trace:
+
+- **`$ai_rating`** (Octadash): `rating` (1 good, 0 bad, or 1 to 5 stars),
+  `label` (`good`, `bad`, `thumbs_up`...) and `name`, with
+  `$ai_generation_id` or `$ai_trace_id`.
+- **`$ai_metric`** and **`$ai_feedback`** (PostHog): `$ai_metric_name` and
+  `$ai_metric_value`, or a comment; with `$ai_trace_id`.
+- **`gen_ai.evaluation.result`** (OpenTelemetry), as a log record or an event
+  on the span of the answer: `gen_ai.evaluation.name`,
+  `gen_ai.evaluation.score.value`, `gen_ai.evaluation.score.label`,
+  `gen_ai.response.id`.
+
+From 0 to 1, half or more is good; from 1 to 5, 4 or more is good and 2 or
+less bad; up to 10, 9 or more is good and 6 or less bad. A middle score or a
+comment counts as rated with no verdict. The text of a comment stays in the
+event and never goes to the rating. A rating by trace goes to the trace's last
+call. Deleting a person's data deletes their ratings too.
+
+```js
+posthog.capture('$ai_rating', {
+  $ai_generation_id: response.id,
+  rating: 0, // thumbs down
+  name: 'helpful',
+})
+```
+
+The **Loops** tab lists traces where an agent may be going round in circles:
+the same tool called 10 times or more in a row, or 50 model calls or more in
+one trace, with what the trace's calls cost and a link to the trace.
+
 ## Ask your AI
 
 With a token that reads Costs, the [MCP server](/use/mcp) answers `ai_usage`:
 calls, tokens and cost per product and model over the last days, and with
 `by` the same calls by feature, person, session, agent, customer or kind, the
-speed per model, or the tools agents called.
+speed per model, the tools agents called, the prompt versions with their
+ratings (`prompts`) or the traces that look like a loop (`loops`).

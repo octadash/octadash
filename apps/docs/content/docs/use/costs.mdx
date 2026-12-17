@@ -106,6 +106,13 @@ opens its page: its name, key ending, last read, **Rename**, **Change key**
 account**. A product's **Product settings** > **Areas** > Costs opens **Add a
 cost**.
 
+Spend without a product counts in no product's cost or margin, so every product
+looks cheaper than it is. Until someone gives it a product, **Costs** on All
+products shows **Spend waiting for a product** at the top: each account with
+this month's amount, linking to its page. Members limited to some products do
+not see it. Your AI reads the same as `withoutProductThisMonth` in
+`list_cost_connections`.
+
 ## What it shows
 
 - **Spend** in the period (today, 7 or 30 days, this month or any range of
@@ -117,8 +124,11 @@ cost**.
 - **AI today** against its daily average, and the product furthest above its
   own.
 - **Budgets**: a monthly budget per product with a warning percent. The page
-  warns when the forecast reaches it. Spend at 3× normal for an hour is the
-  **Cost runaway** emergency, budget or not.
+  warns when the forecast reaches it, and so does the **Budget** signal
+  through your alert channels, checked every hour with the same numbers: once
+  when the forecast reaches the warning percent and again when it passes the
+  budget. Spend at 3× normal for an hour is the **Cost runaway** emergency,
+  budget or not.
 
 Amounts are in the organization's currency; other currencies are converted at
 the day's rate.
@@ -137,7 +147,9 @@ show as **AI calls your apps report**. See [AI calls](/send-data/ai).
 Below it, **AI calls in detail** takes the same calls apart in tabs: cost by
 feature, person, conversation, agent, customer and kind of output; speed per
 model (answer time, first token, tokens a second, cache, reasoning, rate
-limits, answers by another model); and the tools agents called. A tab whose
+limits, answers by another model); the tools agents called; [prompt
+versions](/send-data/ai#prompts-and-ratings) with the share of answers rated
+bad; and traces that look like an agent loop. A tab whose
 information no app sends says what to send. See [Who and what made each
 call](/send-data/ai#who-and-what).
 

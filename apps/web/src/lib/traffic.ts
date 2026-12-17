@@ -55,7 +55,9 @@ export function parseFilters(value: string | string[] | undefined): TrafficFilte
     if (at < 1) continue
     const dimension = item.slice(0, at) as TrafficFilter['dimension']
     const filterValue = item.slice(at + 1).slice(0, 500)
-    if (!(FILTER_DIMENSIONS as readonly string[]).includes(dimension)) continue
+    if (!(FILTER_DIMENSIONS as readonly string[]).includes(dimension) && dimension !== 'goal') {
+      continue
+    }
     if (filters.some((f) => f.dimension === dimension)) continue
     filters.push({ dimension, value: filterValue })
     if (filters.length === MAX_FILTERS) break

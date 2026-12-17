@@ -2,20 +2,25 @@
 
 import {
   addCashBalance,
+  checkCard,
+  deleteCard,
   deleteExpense,
   getOrganizationSettings,
+  listExpenses,
+  saveCard,
   saveExpense,
   setTaxRate,
 } from '@octadash/db'
 import { revalidatePath } from 'next/cache'
-import { getTranslations } from 'next-intl/server'
+import { getLocale, getTranslations } from 'next-intl/server'
 import type { FormState } from '@/components/action-form'
 import { parseAmount } from '@/lib/costs'
-import { type ExpenseDraft, expenseFromDraft } from '@/lib/expenses'
+import { type ExpenseDraft, expenseFromDraft, likelyDuplicate } from '@/lib/expenses'
 import { digitsOf } from '@/lib/money'
 import { dayIn } from '@/lib/period'
 import { audit } from '@/server/audit-panel'
 import { services } from '@/server/context'
+import { dropReceiptFile } from '@/server/receipts'
 import { requireManager } from '@/server/session'
 import { listProjects } from '@/server/visible'
 
@@ -75,6 +80,17 @@ export async function saveExpenseAction(_: FormState, formData: FormData): Promi
   const built = expenseFromDraft(draft, new Set(projects.map((p) => p.id)))
   if ('error' in built) return { error: t(built.error) }
   const id = text(formData.get('id')) || undefined
+  if (text(formData.get('duplicateOk')) !== '1') {
+    const twin = likelyDuplicate(built.input, await listExpenses(db, org.id), id)
+    if (twin) {
+      const day = new Intl.DateTimeFormat(await getLocale(), {
+        day: 'numeric',
+        month: 'short',
+        timeZone: 'UTC',
+      }).format(new Date(`${twin.boughtOn}T12:00:00Z`))
+      return { error: t('duplicate', { name: twin.description, day }), confirm: 'duplicate' }
+    }
+  }
   const saved = await saveExpense(db, org.id, built.input, { id, userId: user.id })
   if (!saved) return { error: t('notFound') }
   await audit(
@@ -94,6 +110,7 @@ export async function deleteExpenseAction(_: FormState, formData: FormData): Pro
   const { org } = await requireManager()
   const deleted = await deleteExpense(services().db, org.id, text(formData.get('id')))
   if (!deleted) return { error: t('notFound') }
+  await dropReceiptFile(deleted.receiptKey)
   await audit('delete_expense', { id: text(formData.get('id')) })
   revalidatePath('/', 'layout')
   return { done: true }
@@ -148,6 +165,36 @@ export async function saveCashBalanceAction(_: FormState, formData: FormData): P
   if (!/^\d{4}-\d{2}-\d{2}$/.test(onDay) || onDay > today) return { error: t('day') }
   await addCashBalance(db, { orgId: org.id, amount, currency, onDay, createdBy: user.id })
   await audit('set_cash_balance', {}, { amount, currency, onDay })
+  revalidatePath('/', 'layout')
+  return { done: true }
+}
+
+/** "Add card" in Cards: a name, the day the bill closes and the day it is due. */
+export async function saveCardAction(_: FormState, formData: FormData): Promise<FormState> {
+  const t = await getTranslations('expenses.cards.errors')
+  const { org } = await requireManager()
+  const card = {
+    name: text(formData.get('name')),
+    closingDay: Number(text(formData.get('closingDay'))),
+    dueDay: Number(text(formData.get('dueDay'))),
+  }
+  const problem = checkCard(card)
+  if (problem) return { error: t(problem) }
+  const id = text(formData.get('id')) || undefined
+  const saved = await saveCard(services().db, org.id, { ...card, ...(id ? { id } : {}) })
+  if (!saved) return { error: t('notFound') }
+  await audit('save_card', { id: saved, name: card.name.trim() }, card)
+  revalidatePath('/', 'layout')
+  return { done: true }
+}
+
+/** The bin next to a card: expenses paid with it keep their dates. */
+export async function deleteCardAction(_: FormState, formData: FormData): Promise<FormState> {
+  const t = await getTranslations('expenses.cards.errors')
+  const { org } = await requireManager()
+  const id = text(formData.get('id'))
+  if (!(await deleteCard(services().db, org.id, id))) return { error: t('notFound') }
+  await audit('delete_card', { id, name: text(formData.get('name')) || null })
   revalidatePath('/', 'layout')
   return { done: true }
 }

@@ -25,6 +25,10 @@ interface StripeList<T> {
 interface StripeInvoice {
   id: string
   subscription?: string | null
+  /** Tax on the invoice, in minor units (API versions before 2025-03-31). */
+  tax?: number | null
+  /** Taxes on the invoice (API version 2025-03-31 and later). */
+  total_taxes?: { amount: number }[] | null
   lines?: { data: { price?: { product?: string } | null }[] }
 }
 
@@ -128,6 +132,7 @@ export function stripePayment(c: StripeCharge, dispute?: StripeDispute | null): 
     amount: c.amount,
     refunded,
     fee: balance ? balance.fee : null,
+    tax: invoiceTax(invoice, c.amount),
     currency: c.currency.toUpperCase(),
     method: c.payment_method_details?.type ?? '',
     customer: c.customer ?? '',
@@ -160,6 +165,19 @@ const SUBSCRIPTION_STATUS: Record<string, SubscriptionStatus> = {
   paused: 'paused',
   canceled: 'canceled',
   incomplete_expired: 'canceled',
+}
+
+/**
+ * The tax a charge paid: its invoice's taxes (Stripe Tax or tax rates), never
+ * more than the charge. Null without an invoice, or when the invoice does not
+ * say: a Checkout payment with no invoice counts whole.
+ */
+function invoiceTax(invoice: StripeInvoice | null, amount: number): number | null {
+  if (!invoice) return null
+  const tax = invoice.total_taxes
+    ? invoice.total_taxes.reduce((sum, t) => sum + (t.amount ?? 0), 0)
+    : invoice.tax
+  return tax == null ? null : Math.min(Math.max(tax, 0), amount)
 }
 
 /**

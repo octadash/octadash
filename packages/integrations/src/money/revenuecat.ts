@@ -37,6 +37,8 @@ export interface RevenueCatEvent {
   currency?: string | null
   price_in_purchased_currency?: number | null
   commission_percentage?: number | null
+  /** The share of the price the store estimates went to taxes (VAT, sales tax), 0 to 1. */
+  tax_percentage?: number | null
   transaction_id?: string | null
   original_transaction_id?: string | null
   cancel_reason?: string | null
@@ -140,6 +142,17 @@ function priceOf(e: RevenueCatEvent): number | null {
   return Math.abs(toMinor(e.price_in_purchased_currency, e.currency.toUpperCase()))
 }
 
+/** The store's tax share of the price, 0 to 1; null when RevenueCat did not say. */
+function taxShare(e: RevenueCatEvent): number | null {
+  const share = e.tax_percentage
+  return typeof share === 'number' && share >= 0 && share < 1 ? share : null
+}
+
+function taxOf(e: RevenueCatEvent, amount: number): number | null {
+  const share = taxShare(e)
+  return share === null ? null : Math.round(amount * share)
+}
+
 function paymentOf(
   e: RevenueCatEvent,
   status: MoneyPayment['status'],
@@ -161,6 +174,8 @@ function paymentOf(
       e.commission_percentage == null || status !== 'paid'
         ? null
         : Math.round(amount * e.commission_percentage),
+    // Store prices include the tax; RevenueCat says the share that went to it.
+    tax: taxOf(e, amount),
     currency: (e.currency ?? '').toUpperCase(),
     method: (e.store ?? '').toLowerCase(),
     customer: e.app_user_id ?? e.original_app_user_id ?? '',
@@ -203,12 +218,16 @@ function subscriptionOf(
   }
 }
 
-/** The price per month of the period this event bought, or null when it does not say. */
+/**
+ * The price per month of the period this event bought, without the store's
+ * tax, or null when it does not say.
+ */
 function mrrOf(e: RevenueCatEvent): number | null {
   const price = priceOf(e)
   if (price === null || !e.purchased_at_ms || !e.expiration_at_ms) return null
   const { interval, count } = periodOf(e.purchased_at_ms, e.expiration_at_ms)
-  return perMonth(price, interval, count)
+  const tax = taxShare(e)
+  return perMonth(tax === null ? price : Math.round(price * (1 - tax)), interval, count)
 }
 
 /**

@@ -44,6 +44,33 @@ pnpm lint && pnpm typecheck && pnpm test
 Keep pull requests focused on one change and include tests for new behavior.
 CI must pass before review.
 
+### End to end
+
+`tools/e2e` drives the built install in a browser with Playwright: first run,
+products, a viewer limited to one product, an emergency opened by hand,
+required two-step sign-in, data arriving (a site with the copied script sends
+page views, an event and an error, a server sends an OpenTelemetry log, a
+monitor finds a site down and the emergency strip shows it), and an axe check
+(WCAG 2.1 A and AA) on every main screen, empty and with data. It starts the
+panel, the ingest and the worker itself. CI runs it on a database of its own
+after the build. Locally:
+
+```bash
+pnpm db:up
+createdb octadash_e2e   # or: docker compose -f docker-compose.dev.yml exec postgres createdb -U octadash octadash_e2e
+DATABASE_URL=postgres://…/octadash_e2e pnpm db:migrate
+pnpm build
+DATABASE_URL=postgres://…/octadash_e2e CLICKHOUSE_URL=http://…:8123/octadash \
+  VALKEY_URL=redis://…:6379 OCTADASH_URL=http://localhost:3000 \
+  OCTADASH_INGEST_URL=http://localhost:4000 \
+  OCTADASH_SECRET=… pnpm --filter @octadash/e2e e2e
+```
+
+The first test expects an empty install, so drop and create the database
+before each full run. Locally an app already listening on 3000, 4000 or 4100
+is reused: stop it after a new build, or the test runs the old one. A screen added to the panel goes in the list of
+`tests/04-accessibility.spec.ts`; a new flow people depend on gets its own file.
+
 ## License
 
 By contributing you agree that your contribution is licensed under the

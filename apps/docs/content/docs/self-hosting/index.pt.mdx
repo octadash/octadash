@@ -58,3 +58,12 @@ ClickHouse em lotes e apaga uma entrada só depois de gravar. Então:
 `GET /api/health` (web), `GET /health` (ingest) e `GET :4100/health` (worker)
 respondem sem tocar no banco, então as checagens nunca mantêm acordado um
 Postgres serverless.
+
+## Scripts no painel
+
+Toda página do painel diz ao navegador para rodar só os scripts que o painel
+escreveu para ela (um `Content-Security-Policy` com um nonce novo em cada
+resposta). Um script que alguém consiga enfiar em uma página não roda, e o que um
+proxy na frente do painel acrescenta também não, como o Rocket Loader, o Web
+Analytics ou o Email Address Obfuscation da Cloudflare: desligue esses para o
+endereço do painel. Estilos e imagens não têm restrição.

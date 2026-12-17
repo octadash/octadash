@@ -1,4 +1,4 @@
-import type { IngestRules, VisitorMode } from '@octadash/db'
+import type { IngestRules, ScriptSurvey, VisitorMode } from '@octadash/db'
 
 /** The product and source a public key sends data for. */
 export interface IngestScope {
@@ -14,10 +14,14 @@ export interface IngestScope {
   rate_limit?: number | null
   /** Items a month the organization takes; null or absent: no quota. */
   monthly_quota?: number | null
+  /** The product's active surveys; the answer to a page view gives them to the browser script. */
+  surveys?: ScriptSurvey[] | null
   /** The source's sampling and drop rules; absent keeps everything. */
   ingest_rules?: IngestRules
   /** The product keeps person profiles (`$set`, `$set_once`, a timeline per person). */
   person_profiles?: boolean
+  /** The product captures clicks with the browser script; the answer to a page view tells it. */
+  click_capture?: boolean
 }
 
 export interface KeyResolver {
@@ -92,6 +96,8 @@ export function cachedResolver(
             monthly_quota: found.monthly_quota ?? null,
             ingest_rules: found.ingest_rules ?? {},
             person_profiles: found.person_profiles ?? false,
+            click_capture: found.click_capture ?? false,
+            surveys: found.surveys ?? [],
           }
         : null
     },

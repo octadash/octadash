@@ -1,11 +1,12 @@
 import { encryptSecret } from '@octadash/core'
 import type { ChannelRow, PendingIncident, PersonTarget } from '@octadash/db'
 import { describe, expect, it } from 'vitest'
-import { alertMessage, duration, failureText } from './alert-text'
+import { alertMessage, chatLine, duration, failureText } from './alert-text'
 import {
   actionable,
   broughtErrors,
   channelConfig,
+  chatMayRecover,
   isSpike,
   loginsSpiked,
   planDeliveries,
@@ -73,6 +74,37 @@ describe('chat buttons', () => {
       resolve: 'Resolvido',
       open: 'Abrir no Octadash',
     })
+  })
+
+  it('lists each emergency with a key that stays the same until it resolves', () => {
+    const both = [incident(), incident({ id: 'i2' })]
+    const options = { now: NOW, locale: 'en' as const, panelUrl: 'https://octa.example.com' }
+    const opened = alertMessage(both, 'open', options).items ?? []
+    const resolved = alertMessage(both, 'resolve', options).items ?? []
+    expect(opened.map((item) => item.key)).toEqual(['i1', 'i2'])
+    expect(resolved.map((item) => item.key)).toEqual(['i1', 'i2'])
+    expect(opened[0]).toMatchObject({ title: 'Site is down', product: 'Lumen Notes' })
+  })
+})
+
+describe('chat messages that follow their emergency', () => {
+  it('names who is on it, then who closed it, in the channel language', () => {
+    expect(chatLine({ takers: [], over: false, closedBy: null }, 'en')).toBeNull()
+    expect(chatLine({ takers: ['Ana'], over: false, closedBy: null }, 'en')).toEqual({
+      line: '✋ Ana is on it',
+      left: ['resolve'],
+    })
+    expect(
+      chatLine({ takers: ['Ana', 'Bia', 'Caio'], over: false, closedBy: null }, 'pt-BR'),
+    ).toEqual({
+      line: '✋ Ana, Bia e Caio estão cuidando',
+      left: ['resolve'],
+    })
+    expect(chatLine({ takers: ['Ana'], over: true, closedBy: 'Bia' }, 'en')).toEqual({
+      line: '✅ Bia marked it resolved',
+      left: [],
+    })
+    expect(chatLine({ takers: [], over: true, closedBy: null }, 'pt-BR')?.line).toBe('✅ Resolvido')
   })
 })
 
@@ -153,6 +185,139 @@ describe('cross signals', () => {
 })
 
 describe('alert text', () => {
+  it('tells e-mail bounces and a missing DKIM key in the channel language', () => {
+    const email = alertMessage(
+      [
+        incident({
+          kind: 'email_problems',
+          level: 'signal',
+          data: {
+            emails: 200,
+            bounced: 12,
+            complained: 0,
+            bouncePercent: 6,
+            complaintPercent: 0,
+            tags: ['welcome'],
+          },
+        }),
+      ],
+      'open',
+      { now: NOW, locale: 'pt-BR', panelUrl: 'https://octa.example.com' },
+    )
+    expect(email.title).toContain('E-mails de Lumen Notes voltando: 6% recusados de vez')
+    expect(email.body).toContain('A maior parte em: welcome.')
+    const dkim = alertMessage(
+      [
+        incident({
+          kind: 'email_dkim',
+          level: 'signal',
+          data: { name: 'lumen.example', selector: 'resend', status: 'missing' },
+        }),
+      ],
+      'open',
+      { now: NOW, locale: 'en', panelUrl: 'https://octa.example.com' },
+    )
+    expect(dkim.title).toContain('lumen.example sends e-mail without a DKIM key')
+    expect(dkim.body).toContain('resend._domainkey')
+    const access = alertMessage(
+      [
+        incident({
+          kind: 'email_onboarding',
+          level: 'signal',
+          data: { reason: 'missing', signups: 14, emails: 0, delivered: 0, usual: 11.4 },
+        }),
+      ],
+      'open',
+      { now: NOW, locale: 'en', panelUrl: 'https://octa.example.com' },
+    )
+    expect(access.title).toContain('welcome and password e-mails stopped arriving')
+    expect(access.body).toContain('14 people signed up')
+    expect(access.body).toContain('may be keeping them')
+  })
+
+  it('words the activation and involuntary churn signals as maybes', () => {
+    const activation = alertMessage(
+      [
+        incident({
+          kind: 'activation_dropped',
+          level: 'signal',
+          data: { event: 'project_created', signups: 50, activated: 10, percent: 20, usual: 40 },
+        }),
+      ],
+      'open',
+      { now: NOW, locale: 'en', panelUrl: 'https://octa.example.com' },
+    )
+    expect(activation.title).toContain('20% of last week')
+    expect(activation.body).toContain('10 of 50 people who signed up did project_created')
+    expect(activation.body).toContain('may be broken')
+    const churn = alertMessage(
+      [
+        incident({
+          kind: 'churn_involuntary',
+          level: 'signal',
+          data: { currency: 'BRL', lost: 45_000, churned: 5, share: 75, usual: 9_990 },
+        }),
+      ],
+      'open',
+      { now: NOW, locale: 'pt-BR', panelUrl: 'https://octa.example.com' },
+    )
+    expect(churn.title).toContain('R$\u00a0450,00 por mês')
+    expect(churn.body).toContain('5 clientes pararam de pagar')
+    expect(churn.body).toContain('R$\u00a099,90')
+    expect(churn.body).toContain('Pode ser cancelamento involuntário')
+  })
+
+  it('says under an emergency that a provider its product uses is down, once for several', () => {
+    const providersDown = new Map([
+      ['p1', ['OpenAI']],
+      ['p2', ['OpenAI', 'Vercel']],
+    ])
+    const one = alertMessage([incident()], 'open', {
+      now: NOW,
+      locale: 'en',
+      panelUrl: 'https://octa.example.com',
+      providersDown,
+    })
+    expect(one.body).toBe(
+      'Answered HTTP 503. Down for 7 min.\n\nOpenAI, which this product uses, reports an outage now. It may be the cause.',
+    )
+    const two = alertMessage(
+      [incident(), incident({ id: 'i2', project_id: 'p2', project_name: 'Second' })],
+      'open',
+      { now: NOW, locale: 'pt-BR', panelUrl: 'https://octa.example.com', providersDown },
+    )
+    expect(two.body.split('\n').at(-1)).toBe(
+      'Fornecedores que estes produtos usam informam falha agora: OpenAI, Vercel. Podem ser a causa.',
+    )
+    // The provider's own signal and a recovery say nothing more.
+    const own = alertMessage([incident({ kind: 'provider_down' })], 'open', {
+      now: NOW,
+      locale: 'en',
+      panelUrl: 'https://octa.example.com',
+      providersDown,
+    })
+    expect(own.body).not.toContain('may be the cause')
+    const back = alertMessage([{ ...incident(), resolved_at: NOW }], 'resolve', {
+      now: NOW,
+      locale: 'en',
+      panelUrl: 'https://octa.example.com',
+      providersDown,
+    })
+    expect(back.body).not.toContain('may be the cause')
+    // A provider used by other products says so: one shared incident, not one per product.
+    const shared = alertMessage(
+      [
+        incident({
+          kind: 'provider_down',
+          data: { name: 'OpenAI', url: 'https://status.openai.com', usedBy: ['Blog', 'Shop'] },
+        }),
+      ],
+      'open',
+      { now: NOW, locale: 'en', panelUrl: 'https://octa.example.com' },
+    )
+    expect(shared.body).toContain('Blog, Shop also use it, so it may be the same incident there.')
+  })
+
   it('says one outage with its reason and how long', () => {
     const message = alertMessage([incident()], 'open', {
       now: NOW,
@@ -174,6 +339,26 @@ describe('alert text', () => {
     )
     // A normal hour of 0.3 cents is $0.003, not $0.00.
     expect(message.body).toContain('$0.12 spent in one hour; a normal hour is $0.003.')
+  })
+
+  it('says where the month lands against the budget, with cents', () => {
+    const data = {
+      stage: 'over',
+      forecast: 52_349,
+      budget: 50_000,
+      spent: 31_007,
+      warn: 80,
+      currency: 'BRL',
+    }
+    const message = alertMessage(
+      [incident({ kind: 'cost_budget', project_name: 'Lumen', data } as never)],
+      'open',
+      { now: NOW, locale: 'pt-BR', panelUrl: 'https://octa.example.com' },
+    )
+    expect(message.title).toContain(
+      'Lumen deve fechar o mês em R$\u00a0523,49, acima do orçamento de R$\u00a0500,00',
+    )
+    expect(message.body).toContain('R$\u00a0310,07 gastos até agora')
   })
 
   it('says how long it was down when it comes back', () => {
@@ -649,5 +834,22 @@ describe('deploy and errors', () => {
     expect(message.body).toContain('14 erros nos 30 min depois, 1 nos 30 min antes; 2 erros novos.')
     expect(message.body).toContain('pode ter trazido')
     expect(message.body).not.toMatch(/causou|caused/)
+  })
+})
+
+describe('chatMayRecover', () => {
+  const failed = (status: number) => Object.assign(new Error('no'), { status })
+
+  it('tries again when the chat was slow, down or rate limited', () => {
+    expect(chatMayRecover(failed(429))).toBe(true)
+    expect(chatMayRecover(failed(502))).toBe(true)
+    expect(chatMayRecover(new DOMException('slow', 'TimeoutError'))).toBe(true)
+    expect(chatMayRecover(new TypeError('fetch failed'))).toBe(true)
+  })
+
+  it('gives up on a message the chat will never edit', () => {
+    expect(chatMayRecover(failed(400))).toBe(false)
+    expect(chatMayRecover(failed(403))).toBe(false)
+    expect(chatMayRecover(new Error('Invalid config'))).toBe(false)
   })
 })

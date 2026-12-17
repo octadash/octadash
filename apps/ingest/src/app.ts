@@ -1,11 +1,19 @@
 import { brotliDecompressSync, gunzipSync, inflateSync } from 'node:zlib'
 import { OCTADASH_VERSION } from '@octadash/core'
-import type { EventRow, QueuedError, QueuedReceived } from '@octadash/db'
-import type { EventSink, HeartbeatStore, SaltStore } from '@octadash/queue'
+import {
+  CLICK_EVENTS,
+  type EventRow,
+  type QueuedError,
+  type QueuedReceived,
+  type ScriptSurvey,
+  surveyPageMatches,
+} from '@octadash/db'
+import type { EventSink, HeartbeatStore, SaltStore, SurveyAudience } from '@octadash/queue'
 import type { FileStore } from '@octadash/storage'
 import { type Context, Hono } from 'hono'
 import { bodyLimit } from 'hono/body-limit'
 import { cors } from 'hono/cors'
+import { type BrowserLog, toBrowserLogRows } from './browser-logs'
 import { requestContext } from './context'
 import { type EnvelopeItem, parseEnvelope, sentryKey, toErrorRow } from './errors'
 import {
@@ -33,6 +41,7 @@ import {
   readPostHogBatch,
   UnsupportedCompression,
 } from './posthog'
+import { personId } from './privacy'
 import { NO_PROBES, type ProbeDeps, probeRoutes } from './probe'
 import { bodyOf, droppedRow, keepReceived, receivedRow, timeOf } from './received'
 import { redact } from './redact'
@@ -41,6 +50,7 @@ import { BROWSER_SCRIPT, NEUTRAL_PREFIX } from './script'
 import { sentryApi } from './sentry-api'
 import { sentryLogs, standaloneSpan, transactionSpans } from './sentry-traces'
 import { MAX_SPANS_PER_REQUEST, toSpanRows } from './spans'
+import { SURVEY_SCRIPT } from './survey-script'
 import { visitorHash } from './visitor'
 
 /** Requests bigger than this are refused before they are read. */
@@ -57,6 +67,16 @@ const MAX_ERRORS_PER_REQUEST = 100
 /** Seconds an SDK should wait when the queue is full. */
 const RETRY_AFTER_SECONDS = 30
 
+/** The path of a page address, or null when it is none. */
+function pathOf(url: unknown): string | null {
+  if (typeof url !== 'string') return null
+  try {
+    return new URL(url).pathname
+  } catch {
+    return null
+  }
+}
+
 export interface IngestDeps {
   sink: EventSink
   keys: KeyResolver
@@ -71,6 +91,8 @@ export interface IngestDeps {
   gate?: Gate
   /** Probes that check the monitors from other places. */
   probes?: ProbeDeps
+  /** Who is in the segment of each survey shown to one; none: those surveys are never shown. */
+  surveyAudience?: SurveyAudience
   now?: () => number
   onError?: (err: unknown) => void
 }
@@ -143,6 +165,15 @@ export function createApp(deps: IngestDeps) {
     })
   app.get('/o/v1/script.js', script)
   app.get(`/:prefix${NEUTRAL_PREFIX}/l.js`, script)
+  // The survey script, loaded by the browser script only when the product has
+  // an active survey (`survey.js` beside `script.js`, `q.js` beside `l.js`).
+  const survey = (c: Context) =>
+    c.body(SURVEY_SCRIPT, 200, {
+      'content-type': 'application/javascript; charset=utf-8',
+      'cache-control': 'public, max-age=3600',
+    })
+  app.get('/o/v1/survey.js', survey)
+  app.get(`/:prefix${NEUTRAL_PREFIX}/q.js`, survey)
 
   // A cron job or backup reports that it ran. The token is the secret; the
   // ping is kept in Valkey and the worker compares it with the monitor's interval.
@@ -348,6 +379,68 @@ export function createApp(deps: IngestDeps) {
     return (await queue(c, 'events', kept)) ?? (await queue(c, 'received', leftOut)) ?? rows.length
   }
 
+  /**
+   * The browser script's console lines: rows for Logs, masked, with the
+   * session and the day's visitor hash so they sit beside the visit's page
+   * views and errors. The source's log rules apply, as to any log line.
+   */
+  const acceptBrowserLogs = async (
+    c: Context,
+    scope: IngestScope,
+    logs: BrowserLog[],
+    sessionId: string,
+  ): Promise<Response | number> => {
+    if (logs.length === 0) return 0
+    const received = new Date(now())
+    const sender = senderOf(c, scope.project_id, received)
+    let visitor = ''
+    try {
+      visitor =
+        sender.ip || sender.userAgent ? await sender.visitor(sender.ip, sender.userAgent) : ''
+    } catch (err) {
+      deps.onError?.(err)
+    }
+    const rows = toBrowserLogRows(
+      scope,
+      logs,
+      sessionId,
+      { userAgent: sender.userAgent, country: sender.country, visitor },
+      received,
+    )
+    const leftOut: QueuedReceived[] = []
+    const kept = filtered(scope, 'logs', rows, received, leftOut)
+    return (await queue(c, 'logs', kept)) ?? (await queue(c, 'received', leftOut)) ?? rows.length
+  }
+
+  /**
+   * The surveys this page view may show: those for its page, and those for a
+   * segment the person is in. An empty list tells the script to put away what
+   * it showed for the last page.
+   */
+  const surveysFor = async (
+    scope: IngestScope,
+    events: readonly IncomingEvent[],
+  ): Promise<ScriptSurvey[]> => {
+    const last = events.findLast((e) => typeof e.properties?.$current_url === 'string')
+    const path = pathOf(last?.properties?.$current_url)
+    const onPage = (scope.surveys ?? []).filter(
+      (s) => path === null || surveyPageMatches(s.page, path),
+    )
+    const segmented = onPage.filter((s) => s.segment).map((s) => s.id)
+    let holding = new Set<string>()
+    const id = events.findLast((e) => e.distinct_id)?.distinct_id
+    if (segmented.length > 0 && id && deps.surveyAudience) {
+      try {
+        holding = await deps.surveyAudience.holding(segmented, personId(scope.project_id, id))
+      } catch (err) {
+        deps.onError?.(err)
+      }
+    }
+    return onPage
+      .filter((s) => !s.segment || holding.has(s.id))
+      .map(({ segment: _, ...survey }) => survey)
+  }
+
   const octadashEvents = [
     bodyLimit({
       maxSize: MAX_BODY_BYTES,
@@ -380,10 +473,52 @@ export function createApp(deps: IngestDeps) {
       }
       const scope = await scopeOf(c, keyFrom(c) ?? parsed.data.key ?? '')
       if (scope instanceof Response) return scope
-      const refused = await admit(c, scope, parsed.data.events.length)
+      const logs = parsed.data.logs ?? []
+      if (logs.length > 0 && deps.sink.isFull('logs')) return queueFull(c)
+      const refused = await admit(c, scope, parsed.data.events.length + logs.length)
       if (refused) return refused
-      const accepted = await acceptEvents(c, scope, parsed.data.events)
-      return typeof accepted === 'number' ? c.json({ accepted }, 202) : accepted
+      // Clicks count only where the product turned them on; else they are
+      // kept in `received`, as PostHog's are.
+      const clicks = scope.click_capture
+        ? []
+        : parsed.data.events.filter((e) => CLICK_EVENTS.has(e.event))
+      if (clicks.length > 0) {
+        const received = new Date(now())
+        const rows = await Promise.all(
+          clicks.map((e) => {
+            const json = JSON.stringify(e)
+            return keepReceived(
+              files,
+              scope,
+              {
+                kind: `octadash.${e.event}`,
+                body: { encoding: 'json', value: e },
+                bytes: Buffer.byteLength(json),
+                at: e.timestamp === undefined ? undefined : eventTime(e.timestamp, received),
+              },
+              received,
+            )
+          }),
+        )
+        const failed = await queue(c, 'received', rows)
+        if (failed) return failed
+      }
+      const events = clicks.length
+        ? parsed.data.events.filter((e) => !CLICK_EVENTS.has(e.event))
+        : parsed.data.events
+      const accepted = await acceptEvents(c, scope, events)
+      if (typeof accepted !== 'number') return accepted
+      const lines = await acceptBrowserLogs(c, scope, logs, parsed.data.session_id ?? '')
+      if (typeof lines !== 'number') return lines
+      const total = accepted + clicks.length + lines
+      // The script starts capturing clicks, and loads the survey script, when
+      // the answer says so.
+      const answer: { accepted: number; clicks?: true; surveys?: ScriptSurvey[] } = {
+        accepted: total,
+      }
+      if (scope.click_capture) answer.clicks = true
+      if (scope.surveys?.length) answer.surveys = await surveysFor(scope, parsed.data.events)
+      return c.json(answer, 202)
     },
   ] as const
   app.post('/o/v1/events', ...octadashEvents)

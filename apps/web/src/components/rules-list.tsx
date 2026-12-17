@@ -12,6 +12,7 @@ import {
   BugIcon,
   GlobeIcon,
   type LucideIcon,
+  MailIcon,
   ReceiptIcon,
   SearchCheckIcon,
   ShieldCheckIcon,
@@ -30,7 +31,16 @@ import { Card } from './ui/card'
 /** Which area each rule belongs to, so the list reads area by area. */
 const RULE_AREA: Record<
   IncidentKind,
-  'uptime' | 'security' | 'traffic' | 'seo' | 'errors' | 'usage' | 'logs' | 'money' | 'costs'
+  | 'uptime'
+  | 'security'
+  | 'traffic'
+  | 'seo'
+  | 'errors'
+  | 'usage'
+  | 'email'
+  | 'logs'
+  | 'money'
+  | 'costs'
 > = {
   monitor_down: 'uptime',
   heartbeat_missed: 'uptime',
@@ -57,15 +67,23 @@ const RULE_AREA: Record<
   payments_failing: 'money',
   cost_runaway: 'costs',
   free_tier: 'costs',
+  cost_budget: 'costs',
   new_issue: 'errors',
   signups_dropped: 'usage',
   pageviews_dropped: 'traffic',
   people_inactive: 'usage',
+  nps_dropped: 'usage',
+  email_problems: 'email',
+  email_dkim: 'email',
+  email_onboarding: 'email',
+  activation_dropped: 'usage',
+  churn_involuntary: 'money',
   login_failures: 'security',
   products_quiet: 'usage',
   paid_not_seen: 'money',
   checkout_errors: 'money',
   customer_unprofitable: 'costs',
+  export_failing: 'uptime',
   security_critical: 'security',
   security_high: 'security',
   security_medium: 'security',
@@ -151,7 +169,11 @@ export async function RulesList({
                     key === 'fall' ||
                     key === 'traffic' ||
                     key === 'hit' ||
-                    key === 'organic'
+                    key === 'organic' ||
+                    key === 'bounce' ||
+                    key === 'accessBounce' ||
+                    key === 'activationFall' ||
+                    key === 'involuntaryShare'
                   ? `${value}%`
                   : key === 'dollars' || key === 'weekly'
                     ? `US$ ${value}`
@@ -177,6 +199,18 @@ export async function RulesList({
       charges: { label: t('params.charges'), unit: t('params.chargesUnit') },
       dollars: { label: t('params.dollars'), unit: t('params.dollarsUnit') },
       drop: { label: t('params.drop'), unit: t('params.dropUnit') },
+      bounce: { label: t('params.bounce'), unit: t('params.bounceUnit') },
+      complaints: { label: t('params.complaints'), unit: t('params.complaintsUnit') },
+      emails: { label: t('params.emails'), unit: t('params.emailsUnit') },
+      signedUp: { label: t('params.signedUp'), unit: t('params.signedUpUnit') },
+      accessBounce: { label: t('params.accessBounce'), unit: t('params.accessBounceUnit') },
+      weekSignups: { label: t('params.weekSignups'), unit: t('params.weekSignupsUnit') },
+      activationFall: { label: t('params.activationFall'), unit: t('params.activationFallUnit') },
+      churned: { label: t('params.churned'), unit: t('params.churnedUnit') },
+      involuntaryShare: {
+        label: t('params.involuntaryShare'),
+        unit: t('params.involuntaryShareUnit'),
+      },
       signups: { label: t('params.signups'), unit: t('params.signupsUnit') },
       views: { label: t('params.views'), unit: t('params.viewsUnit') },
       before: { label: t('params.before'), unit: t('params.beforeUnit') },
@@ -184,6 +218,8 @@ export async function RulesList({
       watch: { label: t('params.watch'), unit: t('params.watchUnit') },
       rise: { label: t('params.rise'), unit: t('params.riseUnit') },
       people: { label: t('params.people'), unit: t('params.peopleUnit') },
+      points: { label: t('params.points'), unit: t('params.pointsUnit') },
+      answers: { label: t('params.answers'), unit: t('params.answersUnit') },
       failures: { label: t('params.failures'), unit: t('params.failuresUnit') },
       products: { label: t('params.products'), unit: t('params.productsUnit') },
       unseenCustomers: {
@@ -230,6 +266,7 @@ export async function RulesList({
   const seo = INCIDENT_KINDS.filter((kind) => RULE_AREA[kind] === 'seo')
   const errors = INCIDENT_KINDS.filter((kind) => RULE_AREA[kind] === 'errors')
   const usage = INCIDENT_KINDS.filter((kind) => RULE_AREA[kind] === 'usage')
+  const email = INCIDENT_KINDS.filter((kind) => RULE_AREA[kind] === 'email')
   const logs = INCIDENT_KINDS.filter((kind) => RULE_AREA[kind] === 'logs')
   const money = INCIDENT_KINDS.filter((kind) => RULE_AREA[kind] === 'money')
   const costs = INCIDENT_KINDS.filter((kind) => RULE_AREA[kind] === 'costs')
@@ -390,6 +427,17 @@ export async function RulesList({
               coming.map((r) => future('usage', r)),
             )}
           </div>
+        </section>
+
+        <section aria-labelledby="rules-email" className="border-t">
+          <AreaHeader
+            id="rules-email"
+            as={heading}
+            icon={MailIcon}
+            title={t('areas.email')}
+            note={t('rulesCount', { count: email.length })}
+          />
+          <div className="divide-y">{email.map(form)}</div>
         </section>
 
         <section aria-labelledby="rules-logs" className="border-t">

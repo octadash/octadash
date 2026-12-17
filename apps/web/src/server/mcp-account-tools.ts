@@ -5,6 +5,7 @@ import {
   type ConnectionRow,
   type ConnectionRule,
   type CostSplit,
+  cancelExportBackfill,
   checkUsagePrice,
   createConnection,
   deleteChannel,
@@ -23,7 +24,6 @@ import {
   isOrgManager,
   isOrgOwner,
   isTimeZone,
-  listBackupRuns,
   listChannels,
   listConnectionProjects,
   listConnections,
@@ -43,11 +43,13 @@ import {
   recordCostSplit,
   removeConnectionProject,
   removeCostShare,
+  requestExportBackfill,
   saveExportDestination,
   saveFixedCost,
   saveOrganizationSettings,
   saveUsagePrice,
   seesEverything,
+  setBackupSchedule,
   setConnectionProject,
   setConnectionSplit,
   setCostBudget,
@@ -73,11 +75,14 @@ import { parseAmount } from '@/lib/costs'
 import { digitsOf } from '@/lib/money'
 import { dayIn, isDay } from '@/lib/period'
 import { usagePriceInputOf } from '@/lib/usage-prices'
-import { applyAccountParts, loadAccountParts, removeAccount } from './accounts'
+import { applyAccountParts, loadAccountParts, loadAccounts, removeAccount } from './accounts'
+import { loadBackups } from './backups'
 import { services } from './context'
 import { tagsByConnection } from './cost-tags'
 import {
   ALL_EXPORT_KINDS,
+  backfillStart,
+  backfillState,
   destinationState,
   destinationTarget,
   readDraft,
@@ -189,7 +194,7 @@ const PANEL_PAGES = {
   cost_keys:
     'Costs: connect OpenAI, Anthropic, OpenRouter or another provider with a read-only key. One account serves many products. To change a key, the account page in integrations.',
   channels:
-    'Alert channels: add one (e-mail, Telegram, Slack, Discord, ntfy, webhook) or change its token.',
+    'Alert channels: add one (e-mail, Telegram, Slack, Discord, Teams, Google Chat, ntfy, Pushover, PagerDuty, webhook) or change its token.',
   members:
     'Members and invitations: invite someone, change a role (owner, admin, member, viewer), choose which products a member or a viewer sees, remove someone.',
   watcher: 'The outside watcher: the address that is pinged while Octadash is up.',
@@ -267,6 +272,7 @@ const EXPORT_TOOLS: Tool[] = [
           lastRunAt: d.lastRunAt?.toISOString() ?? null,
           error: d.lastError,
           failingSince: d.failingSince?.toISOString() ?? null,
+          backfill: backfillState(d),
         })),
         kinds: ALL_EXPORT_KINDS,
         add: page('/settings/export'),
@@ -278,7 +284,7 @@ const EXPORT_TOOLS: Tool[] = [
     needs: [['settings', 'write']],
     title: 'Change a continuous export destination',
     description:
-      'Changes what a destination sends (kinds, products), how often (5, 60 or 1440 minutes), the format, its name, or pauses and resumes it. A kind added starts from now; rows written while paused go out when it resumes. Its address and keys stay; to change those, panel_page data_export.',
+      'Changes what a destination sends (kinds, products), how often (5, 60 or 1440 minutes), the format, its name, or pauses and resumes it. A kind added starts from now; rows written while paused go out when it resumes. backfillFrom (YYYY-MM-DD, before today) also sends the past from the start of that day (UTC): rows written before the destination began, oldest first, a little at each run until it catches up, under backfill/ in a bucket or with the x-octadash-backfill header on a webhook; it replaces a backfill that was going, and list_exports shows how far it got. stopBackfill stops one. Its address and keys stay; to change those, panel_page data_export.',
     input: z.object({
       destination: z.string().describe('Destination name or id, from list_exports.'),
       name: z.string().trim().min(1).max(80).optional(),
@@ -293,12 +299,21 @@ const EXPORT_TOOLS: Tool[] = [
       everyMinutes: z.union([z.literal(5), z.literal(60), z.literal(1440)]).optional(),
       format: z.enum(['ndjson', 'csv']).optional(),
       enabled: z.boolean().optional(),
+      backfillFrom: z
+        .string()
+        .regex(/^\d{4}-\d{2}-\d{2}$/)
+        .optional()
+        .describe('Also send the past from this day (YYYY-MM-DD, UTC, before today).'),
+      stopBackfill: z.boolean().optional().describe('Stop the backfill that is going.'),
     }),
     writes: true,
     async run(input, { orgId, userId }) {
       await requireManagerOf(orgId, userId)
       const { db } = services()
       const current = await oneDestination(orgId, input.destination)
+      const backfillFrom = input.backfillFrom as string | undefined
+      const from = backfillFrom === undefined ? undefined : backfillStart(backfillFrom)
+      if (from === null) throw new Error('backfillFrom must be a day before today, as YYYY-MM-DD.')
       const products = await listProjects(db, orgId)
       const chosen = input.products as 'all' | string[] | undefined
       const read = await readDraft(
@@ -334,7 +349,13 @@ const EXPORT_TOOLS: Tool[] = [
         { ...read.input, config: current.config, secrets: {} },
         { id: current.id },
       )
-      return done('Export destination changed.', { destination: read.input.name })
+      if (input.stopBackfill) await cancelExportBackfill(db, orgId, current.id)
+      if (from) await requestExportBackfill(db, orgId, current.id, from)
+      return done('Export destination changed.', {
+        destination: read.input.name,
+        ...(from ? { backfillFrom: backfillFrom } : {}),
+        ...(input.stopBackfill ? { backfill: 'stopped' } : {}),
+      })
     },
   },
   {
@@ -626,14 +647,25 @@ export const ACCOUNT_TOOLS: Tool[] = [
     needs: [],
     title: 'Backups',
     description:
-      'The backups (octadash backup) and checks (octadash verify) this install ran, newest first, as Settings, File storage, Backups shows: kind, backup id, when it started and finished, result (ok, failed, running, or stopped when it never finished), the sizes of a backup (Postgres and ClickHouse bytes, files) and what a check read back (tables), and the error of one that failed. Owners only. The commands run on the server, not from here.',
+      'The backups and checks this install ran, newest first, as Settings, File storage, Backups shows: kind (backup or verify), backup id, when it started and finished, result (ok, failed, running, or stopped when it never finished), the sizes of a backup (Postgres and ClickHouse bytes, files; clickhouseBase when its ClickHouse copy holds only what changed since that full backup), what a check read back (tables), trigger "schedule" for the ones the worker made on its own, and the error of one that failed. Also the daily schedule (time, time zone, verify; null when off) and its state: ok, running, waiting, failed or late (no backup in the 2 hours after the moment), with the next moment. Owners only. set_backup_schedule turns the schedule on or off.',
     input: z.object({}),
     async run(_input, { orgId, userId }) {
       const { db } = services()
       if (!(await isOrgOwner(db, orgId, userId))) throw new Error('Only an owner sees the backups.')
-      const runs = await listBackupRuns(db, 20)
+      const { schedule, runs, health } = await loadBackups(20)
       const now = Date.now()
       return {
+        schedule: schedule
+          ? { time: schedule.time, timeZone: schedule.timeZone, verify: schedule.verify }
+          : null,
+        ...(health.state === 'off'
+          ? {}
+          : {
+              state: health.state,
+              moment: health.slot.toISOString(),
+              next: health.next.toISOString(),
+              ...(health.error ? { error: health.error } : {}),
+            }),
         runs: runs.map((r) => ({
           kind: r.kind,
           backup: r.backupId,
@@ -644,12 +676,53 @@ export const ACCOUNT_TOOLS: Tool[] = [
           ...(r.error ? { error: r.error } : {}),
           version: r.version,
         })),
-        ...(runs.length === 0
+        ...(runs.length === 0 && !schedule
           ? {
               setup:
-                'No backup recorded yet. Run "octadash backup --verify" every night on the worker: https://docs.octadash.com/self-hosting/backups',
+                'No backup recorded yet. Turn on the daily backup with set_backup_schedule (the worker makes it), or run "octadash backup --verify" on the server: https://docs.octadash.com/self-hosting/backups',
             }
           : {}),
+      }
+    },
+  },
+  {
+    name: 'set_backup_schedule',
+    needs: [['settings', 'write']],
+    title: 'Set the daily backup',
+    description:
+      "Owners only: the worker backs up Postgres, ClickHouse and the files once a day at time (HH:MM, in the organization time zone) and, with verify (default true), checks the backup reads back right after; on: false turns it off. The schedule is the whole install's, as in Settings, File storage. Backups go where the OCTADASH_BACKUP_* settings (or the file storage) say; a run that fails or does not happen shows on the owners' strip. A moment that already passed today waits until tomorrow.",
+    input: z.object({
+      on: z.boolean(),
+      time: z
+        .string()
+        .regex(/^([01]\d|2[0-3]):[0-5]\d$/)
+        .optional()
+        .describe('HH:MM, 24 hours. Needed when on is true.'),
+      verify: z.boolean().optional(),
+    }),
+    writes: true,
+    async run(input, { orgId, userId }) {
+      const { db } = services()
+      if (!(await isOrgOwner(db, orgId, userId)))
+        throw new Error('Only an owner changes the backups.')
+      if (!input.on) {
+        await setBackupSchedule(db, null)
+        return { schedule: null }
+      }
+      const time = input.time as string | undefined
+      if (!time) throw new Error('Give the time, HH:MM.')
+      const { timeZone } = await getOrganizationSettings(db, orgId)
+      const schedule = await setBackupSchedule(db, {
+        time,
+        timeZone,
+        verify: (input.verify as boolean | undefined) ?? true,
+      })
+      const { health } = await loadBackups(1)
+      return {
+        schedule: schedule
+          ? { time: schedule.time, timeZone: schedule.timeZone, verify: schedule.verify }
+          : null,
+        ...(health.state === 'off' ? {} : { next: health.next.toISOString() }),
       }
     },
   },
@@ -818,7 +891,7 @@ export const ACCOUNT_TOOLS: Tool[] = [
     needs: [['costs', 'read']],
     title: 'Cost connections',
     description:
-      "Where costs come from: providers read with a key (OpenAI, Anthropic...) and fixed bills typed in, with how each is split (equal, traffic or percent), which products take part and by which tags, the provider's tags by name to pick from (its projects, workspaces or keys, for share_cost), and each product's monthly budget.",
+      "Where costs come from: providers read with a key (OpenAI, Anthropic...) and fixed bills typed in, with how each is split (equal, traffic or percent), which products take part and by which tags, the provider's tags by name to pick from (its projects, workspaces or keys, for share_cost), this month's spend no product takes (withoutProductThisMonth: it counts in no product's cost until share_cost gives it one), and each product's monthly budget.",
     input: z.object({}),
     async run(_input, { orgId }) {
       const { db } = services()
@@ -831,7 +904,11 @@ export const ACCOUNT_TOOLS: Tool[] = [
         getOrganizationSettings(db, orgId),
       ])
       const costs = all.filter(isCost)
-      const named = await tagsByConnection(costs.filter((c) => c.integration !== 'fixed'))
+      const [named, summaries] = await Promise.all([
+        tagsByConnection(costs.filter((c) => c.integration !== 'fixed')),
+        loadAccounts(orgId),
+      ])
+      const waiting = new Map(summaries.map((a) => [a.id, a.unassigned]))
       return {
         connections: costs.map((c) => {
           const bill = bills.find((b) => b.connectionId === c.id)
@@ -844,6 +921,14 @@ export const ACCOUNT_TOOLS: Tool[] = [
             ...(tags ? { tagsToPick: tags } : {}),
             status: c.status,
             split: c.split,
+            ...(waiting.get(c.id)?.length
+              ? {
+                  withoutProductThisMonth: (waiting.get(c.id) ?? []).map((a) => ({
+                    amount: major(a.amount, a.currency),
+                    currency: a.currency,
+                  })),
+                }
+              : {}),
             ...(bill
               ? {
                   bill: {

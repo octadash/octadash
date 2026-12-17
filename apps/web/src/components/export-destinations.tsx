@@ -1,9 +1,18 @@
 'use client'
 
-import { DatabaseIcon, PauseIcon, PlayIcon, SendIcon, WebhookIcon } from 'lucide-react'
+import {
+  DatabaseIcon,
+  HistoryIcon,
+  PauseIcon,
+  PlayIcon,
+  SendIcon,
+  SquareIcon,
+  WebhookIcon,
+} from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { type ReactNode, useState } from 'react'
 import {
+  backfillExportDestinationAction,
   deleteExportDestinationAction,
   saveExportDestinationAction,
   testExportDestinationAction,
@@ -303,15 +312,67 @@ export function ExportDestinationDialog({
   )
 }
 
-/** Test, pause or resume, and delete, on one saved destination. */
+/**
+ * Sends the past to a destination from a chosen day: what was written before
+ * it began, oldest first, a little at each run.
+ */
+function BackfillDialog({ id, name }: { id: string; name: string }) {
+  const t = useTranslations('exportDestinations.backfill')
+  const [open, setOpen] = useState(false)
+  return (
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger asChild>
+        <Button variant="ghost" size="sm">
+          <HistoryIcon />
+          {t('button')}
+        </Button>
+      </DialogTrigger>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>{t('title', { name })}</DialogTitle>
+          <DialogDescription>{t('intro')}</DialogDescription>
+        </DialogHeader>
+        <ActionForm
+          action={backfillExportDestinationAction}
+          onDone={() => setOpen(false)}
+          className="flex flex-col gap-4"
+        >
+          <input type="hidden" name="id" value={id} />
+          <Field label={t('from')} hint={t('fromHint')}>
+            <Input
+              name="from"
+              type="date"
+              required
+              max={new Date(Date.now() - 86_400_000).toISOString().slice(0, 10)}
+            />
+          </Field>
+          <FormNotice />
+          <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+            <DialogClose asChild>
+              <Button type="button" variant="ghost">
+                {t('cancel')}
+              </Button>
+            </DialogClose>
+            <SubmitButton>{t('start')}</SubmitButton>
+          </div>
+        </ActionForm>
+      </DialogContent>
+    </Dialog>
+  )
+}
+
+/** Test, send the past, pause or resume, and delete, on one saved destination. */
 export function ExportDestinationActions({
   id,
   name,
   enabled,
+  backfilling = false,
 }: {
   id: string
   name: string
   enabled: boolean
+  /** A backfill is going: it can be stopped instead of started. */
+  backfilling?: boolean
 }) {
   const t = useTranslations('exportDestinations')
   return (
@@ -324,6 +385,17 @@ export function ExportDestinationActions({
         </SubmitButton>
         <FormNotice />
       </ActionForm>
+      {backfilling ? (
+        <ActionForm action={backfillExportDestinationAction}>
+          <input type="hidden" name="id" value={id} />
+          <SubmitButton variant="ghost" size="sm" name="intent" value="stop">
+            <SquareIcon />
+            {t('backfill.stop')}
+          </SubmitButton>
+        </ActionForm>
+      ) : (
+        <BackfillDialog id={id} name={name} />
+      )}
       <ActionForm action={toggleExportDestinationAction}>
         <input type="hidden" name="id" value={id} />
         <input type="hidden" name="enabled" value={enabled ? 'false' : 'true'} />

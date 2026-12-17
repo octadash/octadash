@@ -147,7 +147,7 @@ async function coverage(
     SELECT toString(project_id) AS project,
       if(event IN ('$pageview', '$screen'), 'pageview', 'event') AS kind,
       countIf(received_at >= {week:DateTime64(3, 'UTC')}) AS items, max(received_at) AS last
-      FROM events WHERE ${where} AND event != '$pageleave' GROUP BY project, kind
+      FROM events WHERE ${where} AND event NOT IN ('$pageleave', '$web_vitals', '$autocapture', '$rageclick', '$dead_click') GROUP BY project, kind
     UNION ALL
     SELECT toString(project_id), 'error', countIf(received_at >= {week:DateTime64(3, 'UTC')}),
       max(received_at)

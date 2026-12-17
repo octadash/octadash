@@ -103,8 +103,11 @@ the event shown.
 - **The script** keeps the last 30 things that happened on the page:
   navigation (the address without its query), clicks (the element's tag, id
   and classes, never its text), `fetch` and XHR calls that failed or answered
-  400 or more, your `octadash.track` events, and what you add with
-  `octadash.addBreadcrumb({ category, message, data, level })`.
+  400 or more, your `octadash.track` events, `console.error` and
+  `console.warn`, and what you add with
+  `octadash.addBreadcrumb({ category, message, data, level })`. Each error
+  also carries the tab's session in the `session_id` tag, the same one its
+  [console lines](/send-data/logs#browser-console) have.
 - **React Native** (`@octadash/react-native` 0.2.0) adds screens and events by
   itself, and `octadash.addBreadcrumb(...)` adds yours.
 - **Node** (`@octadash/node` 0.4.0) takes them per error, since a server runs

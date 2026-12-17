@@ -19,7 +19,9 @@ partir do `.env` na primeira inicialização. **Configurações do Octadash** (r
 | `GARAGE_RPC_SECRET` | gerado | Segredo interno do Garage que vem junto |
 
 Os arquivos ficam guardados por `OCTADASH_RECEIVED_RETENTION_DAYS` (30 dias por
-padrão).
+padrão). Os comprovantes anexados aos [gastos](/pt/use/result) ficam em
+`receipts/` até o comprovante ou o gasto ser apagado: nem o prazo nem o limite
+de espaço tiram eles.
 
 **Bucket de fora.** Para guardar os arquivos em S3, R2 ou outro serviço
 compatível com S3, crie um bucket e uma chave que possa ler, gravar, listar e
@@ -28,4 +30,4 @@ apagar nele, e preencha os cinco valores `STORAGE_*` no `.env` (para R2:
 `STORAGE_REGION=auto`). Reinicie. Os arquivos que já estão no Garage continuam
 lá; copie com `rclone` se precisar deles. Depois você pode tirar o serviço
 `garage` do seu compose. No Coolify, preencha os mesmos valores no ambiente do
-`ingest` e do `worker`.
+`web`, do `ingest` e do `worker`.

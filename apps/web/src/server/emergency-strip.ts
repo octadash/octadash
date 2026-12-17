@@ -1,11 +1,13 @@
+import { formatMoney } from '@octadash/core/money'
 import { getWatcher, listMembers, listOpenIncidents, listResolvedSince } from '@octadash/db'
-import { getTranslations } from 'next-intl/server'
+import { getLocale, getTranslations } from 'next-intl/server'
 import type { StripData, StripItem, StripKind } from '@/lib/emergency-strip'
 import { RESOLVED_SHOW_MS } from '@/lib/emergency-strip'
 import { diskLeft } from '@/lib/incident-title'
 import { describeFailure } from '@/lib/monitors'
 import { storageState } from '@/lib/storage'
 import { statusCodeOf } from '@/lib/uptime-board'
+import { loadBackups } from './backups'
 import { services } from './context'
 import { readStorageStatus } from './live'
 
@@ -35,14 +37,22 @@ const KINDS: StripKind[] = [
   'payments_failing',
   'cost_runaway',
   'free_tier',
+  'cost_budget',
   'signups_dropped',
   'pageviews_dropped',
   'people_inactive',
+  'nps_dropped',
+  'email_problems',
+  'email_dkim',
+  'email_onboarding',
+  'activation_dropped',
+  'churn_involuntary',
   'login_failures',
   'products_quiet',
   'paid_not_seen',
   'checkout_errors',
   'customer_unprofitable',
+  'export_failing',
   'security_critical',
   'security_high',
   'security_medium',
@@ -65,17 +75,21 @@ export async function loadStrip(
   /** TV mode shows signals too, on their products' tiles. */
   withSignals = false,
   access: string[] | null = null,
+  /** Owners also hear about install-wide problems only they can fix (backups). */
+  owner = false,
 ): Promise<StripData> {
   const { db } = services()
-  const [open, ended, members, watcher, storage, t, tu, te] = await Promise.all([
+  const [open, ended, members, watcher, storage, backups, t, tu, te, locale] = await Promise.all([
     listOpenIncidents(db, orgId),
     listResolvedSince(db, orgId, new Date(now.getTime() - RESOLVED_SHOW_MS)),
     listMembers(db, orgId),
     canManage ? getWatcher(db) : Promise.resolve(undefined),
     canManage ? readStorageStatus() : Promise.resolve(null),
+    owner ? loadBackups(10, now) : Promise.resolve(null),
     getTranslations('strip'),
     getTranslations('uptime'),
     getTranslations('emergency'),
+    getLocale(),
   ])
   const nameOf = (id: string | null) =>
     id ? (members.find((m) => m.userId === id)?.name ?? '?') : null
@@ -110,6 +124,7 @@ export async function loadStrip(
         service: typeof data.service === 'string' ? data.service : '',
         search: typeof data.search === 'string' ? data.search : '',
         alert: typeof data.alert === 'string' ? data.alert : '',
+        error: typeof data.error === 'string' ? data.error : '',
         value: typeof data.value === 'number' ? data.value : 0,
         threshold: typeof data.threshold === 'number' ? data.threshold : 0,
         comparison: typeof data.comparison === 'string' ? data.comparison : 'at_least',
@@ -124,8 +139,33 @@ export async function loadStrip(
         spent: `US$ ${((typeof data.spent === 'number' ? data.spent : 0) / 100).toFixed(2)}`,
         stage: data.stage === 'over' ? 'over' : 'near',
         by: typeof data.by === 'string' ? data.by : '',
+        bounce: typeof data.bouncePercent === 'number' ? data.bouncePercent : 0,
+        complaint: typeof data.complaintPercent === 'number' ? data.complaintPercent : 0,
+        emails: typeof data.emails === 'number' ? data.emails : 0,
+        signups: typeof data.signups === 'number' ? data.signups : 0,
+        delivered: typeof data.delivered === 'number' ? data.delivered : 0,
+        access: data.reason === 'bouncing' ? 'bouncing' : 'missing',
+        usual: typeof data.usual === 'number' ? data.usual : 0,
+        activated: typeof data.activated === 'number' ? data.activated : 0,
+        churned: typeof data.churned === 'number' ? data.churned : 0,
+        share: typeof data.share === 'number' ? data.share : 0,
+        lost: formatMoney(
+          typeof data.lost === 'number' ? data.lost : 0,
+          typeof data.currency === 'string' && data.currency ? data.currency : 'USD',
+          locale,
+        ),
         hours: typeof data.hours === 'number' ? data.hours : 0,
         hit: typeof data.hit === 'number' ? data.hit : 0,
+        forecast: formatMoney(
+          typeof data.forecast === 'number' ? data.forecast : 0,
+          typeof data.currency === 'string' ? data.currency : 'USD',
+          locale,
+        ),
+        budget: formatMoney(
+          typeof data.budget === 'number' ? data.budget : 0,
+          typeof data.currency === 'string' ? data.currency : 'USD',
+          locale,
+        ),
       }
       const checked = data.checked as { controls?: { target: string; ms: number | null }[] }
       return {
@@ -186,6 +226,10 @@ export async function loadStrip(
     resolved,
     watcherFailing: watcher?.watcher_status === 'failing' && !!watcher.watcher_url,
     storageFailing: storageState(storage, now.getTime()) === 'failing',
+    backupFailing:
+      backups?.health.state === 'failed' || backups?.health.state === 'late'
+        ? backups.health.state
+        : null,
   }
 }
 
@@ -220,11 +264,19 @@ const BACK_KEYS: Record<string, string> = {
   payments_failing: 'paymentsBack',
   cost_runaway: 'runawayOver',
   free_tier: 'freeTierRenewed',
+  cost_budget: 'budgetBack',
   signups_dropped: 'signupsBack',
   pageviews_dropped: 'pageviewsBack',
   people_inactive: 'inactiveBack',
+  nps_dropped: 'npsBack',
+  email_problems: 'emailBack',
+  email_dkim: 'dkimBack',
+  email_onboarding: 'accessBack',
+  activation_dropped: 'activationBack',
+  churn_involuntary: 'churnBack',
   login_failures: 'loginsBack',
   products_quiet: 'quietBack',
+  export_failing: 'exportBack',
   seo_blocked: 'seoBack',
   organic_dropped: 'organicBack',
 }

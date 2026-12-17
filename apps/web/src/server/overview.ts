@@ -1,5 +1,5 @@
 import {
-  bucketStarts,
+  bucketTimes,
   compileLogQuery,
   countNewIssues,
   countSecurityMonitors,
@@ -11,6 +11,7 @@ import {
   errorsByProduct,
   fillSeries,
   getOrganizationSettings,
+  hasTrafficImports,
   isProductionEnvironment,
   type LogBucket,
   listConnectionProjects,
@@ -201,7 +202,15 @@ export async function loadOverview(
   const timeZone = options.timeZone ?? (await getOrganizationSettings(db, orgId)).timeZone
   const period = resolveChoice(choice, now, timeZone)
   const ids = products.map((p) => p.id)
-  const scope = { orgId, projectIds: ids, from: period.from, to: period.to, timeZone }
+  const earliest = period.previous.from
+  const scope = {
+    orgId,
+    projectIds: ids,
+    from: period.from,
+    to: period.to,
+    timeZone,
+    imported: await hasTrafficImports(db, orgId, ids, earliest, period.to).catch(() => false),
+  }
   const previousScope = { ...scope, ...period.previous }
 
   let complete = true
@@ -292,7 +301,7 @@ export async function loadOverview(
       new Map<string, ProductUptimeHistory>(),
       failed,
     ),
-    safely(() => bucketStarts(clickhouse, scope, period.row), [] as Date[], failed),
+    Promise.resolve(bucketTimes(scope, period.row)),
     safely(() => trafficBreakdown(clickhouse, scope, 'product', ids.length), [], failed),
     safely(() => trafficBreakdown(clickhouse, previousScope, 'product', ids.length), [], failed),
     safely(() => trafficSeries(clickhouse, scope, period.chart), [], failed),
@@ -374,7 +383,11 @@ export async function loadOverview(
           )
         : null,
       costIds.length > 0
-        ? safely(() => loadCosts(orgId, costIds, { period: choice }, now), null, failed)
+        ? safely(
+            () => loadCosts(orgId, costIds, { period: choice }, now, { summary: true }),
+            null,
+            failed,
+          )
         : null,
       // This month's result, the Result page's number: revenue less fees, tax
       // and costs. Asked with the rest; shown only when Money or Costs answered.

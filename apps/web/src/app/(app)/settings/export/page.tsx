@@ -11,7 +11,7 @@ import { Button } from '@/components/ui/button'
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty'
 import { EXPORT_KIND_NAMES } from '@/lib/export-kinds'
 import { services } from '@/server/context'
-import { destinationState, destinationTarget } from '@/server/export-destinations'
+import { backfillState, destinationState, destinationTarget } from '@/server/export-destinations'
 import { canManage, requireOrg } from '@/server/session'
 import { listProjects } from '@/server/visible'
 
@@ -115,6 +115,7 @@ export default async function DataExportPage({
             <ul className="divide-y divide-border rounded-lg border border-border">
               {destinations.map((destination) => {
                 const state = destinationState(destination)
+                const past = backfillState(destination)
                 const now = Date.now()
                 return (
                   <li key={destination.id} className="flex flex-col gap-2 px-4 py-3">
@@ -196,10 +197,39 @@ export default async function DataExportPage({
                                 })}
                       </span>
                     </p>
+                    {past && (
+                      <p className="flex items-start gap-1.5 text-xs" role="status">
+                        <StatusDot
+                          className="mt-1"
+                          status={
+                            past.state === 'failing'
+                              ? 'down'
+                              : past.state === 'done'
+                                ? 'up'
+                                : 'unknown'
+                          }
+                        />
+                        <span
+                          className={
+                            past.state === 'failing' ? 'text-error' : 'text-muted-foreground'
+                          }
+                        >
+                          {td(`backfill.${past.state}`, {
+                            from: format.dateTime(new Date(`${past.from}T12:00:00Z`), {
+                              dateStyle: 'medium',
+                              timeZone: 'UTC',
+                            }),
+                            rows: past.rowsSent,
+                            error: past.error ?? '',
+                          })}
+                        </span>
+                      </p>
+                    )}
                     <ExportDestinationActions
                       id={destination.id}
                       name={destination.name}
                       enabled={destination.enabled}
+                      backfilling={past?.state === 'sending' || past?.state === 'failing'}
                     />
                   </li>
                 )
@@ -212,10 +242,7 @@ export default async function DataExportPage({
         <p className="text-sm text-muted-foreground">
           {t.rich('apiText', {
             tokens: (chunks) => (
-              <Link
-                href="/settings/api-tokens"
-                className="text-brand underline-offset-4 hover:underline"
-              >
+              <Link href="/settings/api-tokens" className="text-brand underline underline-offset-4">
                 {chunks}
               </Link>
             ),
@@ -230,7 +257,7 @@ export default async function DataExportPage({
             docs: (chunks) => (
               <a
                 href="https://docs.octadash.com/use/api"
-                className="text-brand underline-offset-4 hover:underline"
+                className="text-brand underline underline-offset-4"
               >
                 {chunks}
               </a>

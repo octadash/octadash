@@ -143,7 +143,7 @@ Um limite fixo em um evento, filtrado pelas propriedades: "pelo menos 1
 `tool_called` com `outcome` igual a `failed` em 60 min", "menos de 1
 `order_paid` em 6 horas". Crie em **Uso do produto** > **Configurar** >
 **Alertas de evento** (donos e administradores), ou com `save_event_alert` no
-[servidor MCP](/use/mcp).
+[servidor MCP](/pt/use/mcp).
 
 - **Só quando**: condições nas propriedades, todas verdadeiras: é, não é,
   contém, existe, não existe, é maior que, é menor que. "é" vale para números
@@ -232,6 +232,14 @@ abre com 50% acima, com pelo menos 10 pessoas; os dois números, e transformar
 em emergência, ficam em **Regras de alerta**. A ferramenta `lifecycle` devolve
 os mesmos números.
 
+O sinal **Cadastros estáveis, ativação caindo** cruza os dois, uma vez por
+dia: as pessoas que se cadastraram nos 7 dias antes de ontem, cada uma com um
+dia para fazer o evento de ativação, contra as 4 semanas anteriores. Ele abre
+quando pelo menos 20 se cadastraram, os cadastros se mantiveram (pelo menos
+60% de uma semana normal, então uma queda de cadastros fica com o sinal dela)
+e a fatia que ativou está 30% ou mais abaixo da fatia normal. Diz que o começo
+de uso pode estar quebrado, nunca que está, e fecha quando a fatia volta.
+
 ## Segmentos
 
 Um segmento é um grupo de pessoas de um produto, com nome, em **Uso do produto**
@@ -273,6 +281,110 @@ todo mundo.
   O Uso do produto mostra no topo os últimos 7 dias contra os 7 anteriores, com
   as últimas 8 semanas, e `usage` devolve.
 
+## Cliques [#clicks]
+
+Ligue **Capturar cliques** em **Uso do produto** > **Configurar** > **Cliques**
+(ou `set_click_capture`) para ver, em **Uso do produto** > **Cliques**, no que
+as pessoas clicam em cada página. Desligado por padrão. O
+[script](/pt/send-data/traffic) que já está nas suas páginas começa sozinho
+depois da próxima visualização: nada para instalar ou mudar.
+
+- **Mais clicados**: cliques em links, botões e outros controles, com o rótulo
+  ou o texto que mostram, um seletor curto (tag, id e até duas classes) e, em um
+  link, para onde ele vai.
+- **Cliques de raiva**: três cliques ou mais em até um segundo no mesmo lugar.
+  Algo que as pessoas esperavam que funcionasse não funcionou, ou demorou.
+- **Cliques mortos**: cliques depois dos quais nada mudou na página por 2,5
+  segundos (nenhum conteúdo novo, rolagem, seleção, digitação ou página nova).
+  Texto ou imagem que parece clicável, ou um botão que não faz nada.
+
+Todas as páginas ou uma, nos últimos 7, 30 ou 90 dias, com as páginas que têm
+mais cliques. Pelo MCP: `clicks`.
+
+O que fica guardado, e o que não fica:
+
+- Nunca o que as pessoas digitam: o valor de um campo não é lido. Um rótulo com
+  número de 4 dígitos ou mais ou um `@` fica de fora, e valores que parecem
+  e-mail ou documento são descartados pelo ingest, como em qualquer evento.
+- Nada dentro de um elemento com `data-private` ou com a classe
+  `ph-no-capture`.
+- No máximo 300 cliques por carregamento de página. `data-clicks="off"` na tag
+  do script para os cliques naquele site, seja qual for a configuração.
+- Sem gravação de tela e sem imagem de mapa de calor.
+- Usam os nomes do PostHog (`$autocapture`, `$rageclick`, `$dead_click`) e
+  ficam fora das listas de eventos, das contagens e da linha do tempo da
+  pessoa. Desligar para os cliques novos e mantém os contados. Cliques que
+  chegam com a captura desligada ficam guardados sem leitura, como tudo que o
+  ingest recebe.
+
+## Pesquisas [#surveys]
+
+**Uso do produto** > **Pesquisas** pergunta a quem usa um produto o que acha,
+pelo [script](/pt/send-data/traffic) que já está nas páginas: nada para
+instalar. Donos e admins criam (ou `save_survey`); uma pesquisa nova fica
+desligada até você ligar. No máximo 10 por produto.
+
+- **NPS**: "qual a chance de você nos recomendar", de 0 a 10. O NPS é a % de
+  notas 9 e 10 menos a % de 0 a 6, de -100 a 100.
+- **CSAT**: "quanto você está satisfeito", de 1 a 5: a média e a parte de
+  notas 4 e 5.
+- **Múltipla escolha**: uma de 2 a 6 opções que você escreve ("O que quase
+  impediu você?"), perguntada como NPS e CSAT. O resultado conta cada opção.
+- **Botão de feedback**: um botão **Feedback** no canto de toda página abre uma
+  caixa de texto; a página vai junto com a mensagem. O seu site pode abrir a
+  mesma caixa pelo próprio menu com `window.octadash.feedback()`, e esconder o
+  botão com `data-feedback-button="off"` na tag do script.
+
+Uma pergunta de NPS, CSAT ou múltipla escolha aparece em uma caixa pequena no canto, três
+segundos depois que a página carrega, uma vez por pessoa e só depois dos dias
+que você escolher desde a primeira visita (0 pergunta já na primeira). Depois
+da nota, a pessoa pode deixar um comentário. Quando várias estão na vez, a mais
+antiga vai primeiro, uma por carregamento de página. Os botões seguem o idioma
+da página (português para `pt`, senão inglês); a pergunta é a sua.
+
+Qualquer pesquisa pode valer só para:
+
+- **Uma página**: um caminho como `/precos`, com `*` para qualquer parte
+  (`/precos*` pega também `/precos/equipe`, `/docs/*` toda página dentro de
+  `/docs`). Em app de página única, ela segue o caminho para onde a pessoa vai:
+  uma pesquisa de `/precos` aparece quando ela chega lá, e uma que ia aparecer
+  é descartada quando ela sai. Vazio vale para todas as páginas.
+- **Um segmento**: só as pessoas de um dos [segmentos](#segmentos) do produto.
+  Segmentos têm pessoas que o app identificou, então quem nunca entrou na conta
+  não vê essas pesquisas. O Octadash refaz a lista de quem está em cada
+  segmento a cada 10 minutos; apagar o segmento desliga a pesquisa.
+
+O ingest decide os dois a cada visualização e manda para a página só as
+pesquisas que valem para ela; o segmento em si nunca chega ao navegador.
+
+A página mostra, para cada pesquisa nos últimos 30, 90 ou 365 dias, quantas
+vezes apareceu, as respostas, o NPS (com uma linha do NPS por semana), o CSAT
+ou a contagem de cada opção, a taxa de resposta, e os últimos comentários com a
+página. Apps React Native recebem as mesmas pesquisas pelo
+[SDK](/pt/send-data/react-native#surveys). Pelo MCP: `surveys`, `save_survey`,
+`delete_survey`. O sinal [NPS caiu](/pt/use/uptime#emergências-e-sinais) avisa quando o NPS
+de um produto nos últimos 30 dias cai 10 pontos ou mais em relação aos 30
+anteriores.
+
+Como funciona, e o que fica guardado:
+
+- O script carrega um segundo script, pequeno (`survey.js`, ou `q.js` ao lado
+  de um `l.js` neutro), só quando o produto tem uma pesquisa ligada.
+- Para perguntar uma vez, ele guarda a primeira visita e as pesquisas já
+  mostradas no localStorage do site (`octadash_s`), então NPS e CSAT aparecem
+  só onde o site pode guardar: sempre sem `data-consent`, e depois de
+  `consent(true)` com ele. O botão de feedback não precisa guardar nada.
+- As respostas são eventos com os nomes do PostHog (`survey shown`,
+  `survey dismissed`, `survey sent` com `$survey_id`, `$survey_response` e
+  `$survey_response_1`), então um produto que usava as pesquisas do PostHog
+  continua lendo o histórico. O que a pessoa digita é mascarado como uma linha
+  de log (e-mails, documentos, cartões, chaves) e cortado em 2.000 caracteres.
+  Apagar uma pesquisa mantém as respostas.
+- A caixa funciona pelo teclado (Tab, setas na escala, Esc fecha) e com leitor
+  de tela; a caixa que a pessoa abriu recebe o foco e devolve ao fechar.
+- `data-surveys="off"` na tag do script esconde todas as pesquisas naquele
+  site.
+
 ## Notas nos gráficos
 
 **Notas**, ao lado do período no Uso do produto e no Tráfego, adiciona uma nota
@@ -300,5 +412,6 @@ na hora o que for mais antigo.
 ## PostHog
 
 Suas chamadas do PostHog continuam funcionando: `capture` e `identify`.
-Autocapture, gravações e pesquisas ficam desligados. Veja
+Autocapture, gravações e pesquisas ficam desligados; para cliques, ligue
+[Cliques](#clicks), que o script do Octadash captura. Veja
 [Vindo do PostHog](/pt/send-data/migrate#posthog).

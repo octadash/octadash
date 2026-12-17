@@ -103,6 +103,11 @@ export async function EmergencyExplain({
                     <span className="font-medium">{t('check')}</span> {h.check}
                   </p>
                 )}
+                {h.fix && (
+                  <p className="text-sm">
+                    <span className="font-medium">{t('fix')}</span> {h.fix}
+                  </p>
+                )}
               </li>
             ))}
           </ol>

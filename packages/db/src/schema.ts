@@ -21,10 +21,13 @@ export interface Database {
   oauth_code: OauthCodeTable
   error_issue: ErrorIssueTable
   key_event: KeyEventTable
+  traffic_goal: TrafficGoalTable
+  traffic_import: TrafficImportTable
   funnel: FunnelTable
   log_search: LogSearchTable
   event_alert: EventAlertTable
   segment: SegmentTable
+  survey: SurveyTable
   chart_note: ChartNoteTable
   metric_alert: MetricAlertTable
   artifact_bundle: ArtifactBundleTable
@@ -35,6 +38,7 @@ export interface Database {
   infra_event: InfraEventTable
   deploy: DeployTable
   deploy_target: DeployTargetTable
+  email_sender: EmailSenderTable
   external_issue: ExternalIssueTable
   store_app: StoreAppTable
   store_import: StoreImportTable
@@ -65,6 +69,7 @@ export interface Database {
   usage_price: UsagePriceTable
   usage_price_version: UsagePriceVersionTable
   expense: ExpenseTable
+  payment_card: PaymentCardTable
   expense_share: ExpenseShareTable
   tax_rate: TaxRateTable
   cash_balance: CashBalanceTable
@@ -90,6 +95,9 @@ export interface Database {
   incident_explanation: IncidentExplanationTable
   postmortem: PostmortemTable
   backup_run: BackupRunTable
+  monitor_user: MonitorUserTable
+  emergency_action: EmergencyActionTable
+  action_run: ActionRunTable
   product_group_member: ProductGroupMemberTable
   auth_user: AuthUserTable
   auth_organization: AuthOrganizationTable
@@ -125,6 +133,14 @@ export interface OctadashInstanceTable {
   watcher_status: ColumnType<WatcherStatus, WatcherStatus | undefined, WatcherStatus>
   watcher_checked_at: ColumnType<Date | null, Date | null | undefined, Date | null>
   watcher_error: ColumnType<string | null, string | null | undefined, string | null>
+  /** The backups the worker makes on its own (see backup-schedule.ts); null when off. */
+  backup_schedule: ColumnType<
+    Record<string, unknown> | null,
+    string | null | undefined,
+    string | null
+  >
+  /** The scheduled moment the last scheduled backup was for. */
+  backup_slot: ColumnType<Date | null, Date | null | undefined, Date | null>
 }
 
 export type IssueStatus = 'unresolved' | 'resolved' | 'ignored'
@@ -174,6 +190,33 @@ export interface KeyEventTable {
   org_id: string
   event: string
   created_by: string | null
+  created_at: CreatedAt
+}
+
+/** A page or an event a site wants visitors to reach. */
+/** Traffic history imported from another tool; its numbers live in ClickHouse. */
+export interface TrafficImportTable {
+  id: string
+  org_id: string
+  project_id: string
+  tool: 'plausible'
+  file_name: string
+  first_day: string
+  last_day: string
+  pageviews: ColumnType<string, number | string, never>
+  visitors: ColumnType<string, number | string, never>
+  created_by: string
+  created_at: CreatedAt
+}
+
+export interface TrafficGoalTable {
+  id: string
+  org_id: string
+  project_id: string
+  name: string
+  kind: 'page' | 'event'
+  match: string
+  created_by: Generated<string>
   created_at: CreatedAt
 }
 
@@ -259,6 +302,23 @@ export interface SegmentTable {
   name: string
   /** JSON: the SegmentRule. */
   rule: ColumnType<unknown, string, string>
+  created_by: string | null
+  created_at: CreatedAt
+  updated_at: ColumnType<Date, Date | undefined, Date>
+}
+
+/** An in-app survey of a product (see surveys.ts). */
+export interface SurveyTable {
+  id: string
+  org_id: string
+  project_id: string
+  kind: 'nps' | 'csat' | 'feedback' | 'choice'
+  question: string
+  after_days: ColumnType<number, number | undefined, number>
+  active: ColumnType<boolean, boolean | undefined, boolean>
+  options: ColumnType<string[], string[] | undefined, string[]>
+  page: string | null
+  segment_id: string | null
   created_by: string | null
   created_at: CreatedAt
   updated_at: ColumnType<Date, Date | undefined, Date>
@@ -439,12 +499,14 @@ export interface SecurityFindingTable {
   updated_at: Generated<Date>
 }
 
-/** A code host's read-only token (GitHub), for vulnerable dependencies. */
+/** A code host's read-only token (GitHub, GitLab, Bitbucket), for vulnerable dependencies. */
 export interface CodeHostTable {
   id: string
   org_id: string
-  kind: 'github'
+  kind: 'github' | 'gitlab' | 'bitbucket'
   name: string
+  /** A self-managed GitLab's address; null for the host's public one. */
+  base_url: ColumnType<string | null, string | null | undefined, string | null>
   /** The token, encrypted with OCTADASH_SECRET. */
   secret: string
   key_hint: Generated<string>
@@ -639,6 +701,28 @@ export interface ExternalIssueTable {
 }
 
 /** A repository or project a deploy connection has sent, and its product. */
+/** How Octadash knows a sender's DKIM selector. */
+export type DkimSelectorBy = 'none' | 'provider' | 'seen' | 'person'
+
+/** `ok`: a key is published; `missing`: no record at the selector; `weak`: a key under 1024 bits. */
+export type DkimStatus = 'ok' | 'missing' | 'weak'
+
+/** Who sends e-mail through a connected provider: a domain, a Postmark server and stream. */
+export interface EmailSenderTable {
+  connection_id: string
+  sender: string
+  org_id: string
+  project_id: string | null
+  name: string
+  dkim_selector: string | null
+  dkim_selector_by: Generated<DkimSelectorBy>
+  dkim_status: DkimStatus | null
+  dkim_detail: Generated<string>
+  dkim_checked_at: Date | null
+  seen_at: Generated<Date>
+  created_at: CreatedAt
+}
+
 export interface DeployTargetTable {
   connection_id: string
   target: string
@@ -747,6 +831,21 @@ export interface ExpenseTable {
   updated_by: string | null
   created_at: Generated<Date>
   updated_at: ColumnType<Date, Date | undefined, Date>
+  /** The attached receipt in the file storage (migration 0091); null: none. */
+  receipt_key: ColumnType<string | null, string | null | undefined, string | null>
+  receipt_name: ColumnType<string | null, string | null | undefined, string | null>
+  receipt_type: ColumnType<string | null, string | null | undefined, string | null>
+  receipt_bytes: ColumnType<number | null, number | null | undefined, number | null>
+}
+
+/** A credit card: when its bill closes and when it is due (migration 0092). */
+export interface PaymentCardTable {
+  id: string
+  org_id: string
+  name: string
+  closing_day: number
+  due_day: number
+  created_at: Generated<Date>
 }
 
 export interface ExpenseShareTable {
@@ -894,6 +993,8 @@ export interface ProjectTable {
   signup_event: ColumnType<string | null, string | null | undefined, string | null>
   /** Keeps person profiles: what the app sets about each person, and their timeline. Off by default. */
   person_profiles: ColumnType<boolean, boolean | undefined, boolean>
+  /** The browser script captures clicks: most clicked, rage and dead clicks. Off by default. */
+  click_capture: ColumnType<boolean, boolean | undefined, boolean>
   /** The event that means someone got value from the product. Null: none chosen. */
   activation_event: ColumnType<string | null, string | null | undefined, string | null>
   /** The event sent when a login fails; null until someone picks it. */
@@ -1008,6 +1109,8 @@ export interface MonitorTable {
   /** Text the answer must contain, or with `keyword_absent` must not. */
   keyword: ColumnType<string | null, string | null | undefined, string | null>
   keyword_absent: Generated<boolean>
+  /** Status monitors: the parts of the page the product uses ("Group › Name"); empty for all. */
+  status_parts: ColumnType<string[], string[] | undefined, string[]>
   paused: Generated<boolean>
   status: Generated<MonitorStatus>
   status_since: Date | null
@@ -1110,7 +1213,8 @@ export interface IncidentTable {
  * people and channels (body: JSON of who). `escalated`: the policy ran out
  * with nobody on it.
  */
-export type IncidentEventKind = 'took' | 'note' | 'closed' | 'opened' | 'paged' | 'escalated'
+export type IncidentEventKind =
+  'took' | 'note' | 'closed' | 'opened' | 'paged' | 'escalated' | 'action'
 
 export interface IncidentEventTable {
   id: string
@@ -1148,6 +1252,13 @@ export interface NotificationTable {
   ok: boolean
   error: string | null
   sent_at: CreatedAt
+  /** The chat's own id for a message with buttons, to edit it later. */
+  chat_ref: Generated<string | null>
+  /** The message as it was sent, to draw it again with a new line. */
+  chat_message: ColumnType<unknown, string | null | undefined, string | null>
+  /** What the message shows now (see chatStateOf). */
+  chat_state: Generated<string | null>
+  chat_over: Generated<boolean>
 }
 
 /** A chat person linked to a member, for the buttons in chat messages. */
@@ -1402,6 +1513,10 @@ export interface ExportDestinationTable {
   last_error: string | null
   failing_since: Date | null
   rows_sent: ColumnType<string, string | number | undefined, string | number>
+  /** Per kind, the `inserted_at` from which it is sent (migration 0090). */
+  kind_starts: Json
+  /** Sending the past from a date, while it lasts; null when none (migration 0090). */
+  backfill: Json | null
   created_by: string | null
   created_at: CreatedAt
   updated_at: ColumnType<Date, Date | undefined, Date>
@@ -1566,4 +1681,50 @@ export interface MaintenanceTargetTable {
   window_id: string
   project_id: string
   monitor_id: string | null
+}
+
+/** A product that uses the provider a `status` monitor of another product watches. */
+export interface MonitorUserTable {
+  monitor_id: string
+  project_id: string
+  org_id: string
+}
+
+export type ActionMethod = 'POST' | 'PUT' | 'GET'
+
+/** A request the owner set up, run on an emergency only when a person asks. */
+export interface EmergencyActionTable {
+  id: string
+  org_id: string
+  project_id: string
+  name: string
+  /** When to use it, shown beside the button. */
+  note: Generated<string>
+  method: Generated<ActionMethod>
+  url: string
+  header_name: ColumnType<string | null, string | null | undefined, string | null>
+  /** Encrypted with OCTADASH_SECRET; never sent back to a screen. */
+  header_value: ColumnType<string | null, string | null | undefined, string | null>
+  body: ColumnType<string | null, string | null | undefined, string | null>
+  created_by: ColumnType<string | null, string | null | undefined, string | null>
+  created_at: CreatedAt
+  updated_at: ColumnType<Date, Date | undefined, Date>
+}
+
+export type ActionRunVia = 'panel' | 'mcp' | 'api'
+
+/** One run of an action on an emergency; `ok` is null while it runs. */
+export interface ActionRunTable {
+  id: string
+  org_id: string
+  action_id: ColumnType<string | null, string | null | undefined, string | null>
+  action_name: string
+  incident_id: string
+  user_id: ColumnType<string | null, string | null | undefined, string | null>
+  via: Generated<ActionRunVia>
+  started_at: ColumnType<Date, Date | undefined, never>
+  finished_at: ColumnType<Date | null, Date | null | undefined, Date | null>
+  status: ColumnType<number | null, number | null | undefined, number | null>
+  ok: ColumnType<boolean | null, boolean | null | undefined, boolean | null>
+  detail: ColumnType<string | null, string | null | undefined, string | null>
 }
