@@ -7,7 +7,7 @@ export const runtime = 'nodejs'
 
 /** The newest product event of one source: step 4 of Set up Product usage asks until one arrives. */
 export async function GET(request: Request) {
-  const signed = await signedInOrg()
+  const signed = await signedInOrg('usage')
   if (signed instanceof Response) return signed
   const { org, access } = signed
   const id = new URL(request.url).searchParams.get('source') ?? ''

@@ -15,6 +15,7 @@ import {
   trustedOriginsFromEnv,
   verifySsoDomains,
 } from './sso'
+import { saveSsoGroups } from './sso-groups'
 
 describe('single sign-on rules', () => {
   it('reads email domains and refuses shared mail services', () => {
@@ -82,7 +83,11 @@ describe.skipIf(!url)('single sign-on with a local OpenID provider (needs DATABA
   let orgId = ''
   let ownerId = ''
   /** Who the identity provider says is signing in next. */
-  let person = { sub: 'ana-1', email: 'ana@acme.test', name: 'Ana' }
+  let person: { sub: string; email: string; name: string; groups?: string[] } = {
+    sub: 'ana-1',
+    email: 'ana@acme.test',
+    name: 'Ana',
+  }
 
   const clean = async () => {
     await pool.query(`delete from auth_sso_provider where domain like '%acme.test%'`)
@@ -116,6 +121,7 @@ describe.skipIf(!url)('single sign-on with a local OpenID provider (needs DATABA
         email: person.email,
         email_verified: true,
         name: person.name,
+        ...(person.groups ? { groups: person.groups } : {}),
       })
     })
     idp.service.on(Events.BeforeUserinfo, (response) => {
@@ -225,6 +231,73 @@ describe.skipIf(!url)('single sign-on with a local OpenID provider (needs DATABA
     expect(location).toContain('error=sso_email_outside_domain')
     const eve = await pool.query(`select 1 from auth_user where email = 'eve@other.test'`)
     expect(eve.rowCount).toBe(0)
+  })
+
+  it('gives the role, products and areas of the provider groups on every sign-in', async () => {
+    const roleOf = async (email: string) =>
+      (
+        await pool.query<{ role: string; areas: string[] | null; all_products: boolean | null }>(
+          `select m.role, a.areas, a.all_products from auth_member m
+           join auth_user u on u.id = m."userId"
+           left join member_access a on a.org_id = m."organizationId" and a.user_id = u.id
+           where u.email = $1 and m."organizationId" = $2`,
+          [email, orgId],
+        )
+      ).rows[0]
+    const saved = await saveSsoGroups(pool, orgId, {
+      claim: 'groups',
+      required: false,
+      rules: [
+        {
+          group: 'Support',
+          role: 'viewer',
+          access: { projectIds: [], groupIds: [], allProducts: true, areas: ['errors'] },
+        },
+        { group: 'Ops', role: 'admin', access: null },
+      ],
+    })
+    expect(saved?.rules).toHaveLength(2)
+
+    person = { sub: 'dani-1', email: 'dani@acme.test', name: 'Dani', groups: ['support'] }
+    expect((await signIn('dani@acme.test')).location).toBe('/all')
+    expect(await roleOf('dani@acme.test')).toEqual({
+      role: 'viewer',
+      areas: ['errors'],
+      all_products: true,
+    })
+
+    person.groups = ['support', 'ops']
+    await signIn('dani@acme.test')
+    expect(await roleOf('dani@acme.test')).toEqual({
+      role: 'admin',
+      areas: null,
+      all_products: null,
+    })
+
+    // In no listed group: the default role, no limit.
+    person.groups = []
+    await signIn('dani@acme.test')
+    expect(await roleOf('dani@acme.test')).toMatchObject({ role: 'member', areas: null })
+
+    // An owner stays an owner whatever the groups say.
+    person = { sub: 'bia-1', email: 'bia@acme.test', name: 'Bia', groups: ['support'] }
+    await signIn('bia@acme.test')
+    expect(await roleOf('bia@acme.test')).toMatchObject({ role: 'owner', areas: null })
+
+    // Required: someone in no listed group can't come in.
+    await saveSsoGroups(pool, orgId, { claim: 'groups', required: true, rules: saved?.rules ?? [] })
+    person = { sub: 'eli-1', email: 'eli@acme.test', name: 'Eli', groups: ['sales'] }
+    const refused = await signIn('eli@acme.test')
+    expect(refused.location).toContain('error=sso_not_in_group')
+    const eli = await pool.query(`select 1 from auth_user where email = 'eli@acme.test'`)
+    expect(eli.rowCount).toBe(0)
+
+    await saveSsoGroups(pool, orgId, { claim: '', required: false, rules: [] })
+    const config = await pool.query<{ oidcConfig: string }>(
+      `select "oidcConfig" from auth_sso_provider where "organizationId" = $1`,
+      [orgId],
+    )
+    expect(JSON.parse(config.rows[0]?.oidcConfig ?? '{}').mapping).toBeUndefined()
   })
 
   it('gives new people the role chosen, and forgets links when the issuer changes', async () => {

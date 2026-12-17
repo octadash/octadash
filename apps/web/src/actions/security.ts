@@ -157,6 +157,7 @@ export async function domainProofAction(_: FormState, formData: FormData): Promi
   } else {
     return { error: t('domains.unknown') }
   }
+  await audit('prove_domain', { name: domain }, { step })
   const path = String(formData.get('path') ?? '')
   if (/^\/(all|p\/[^/]+|g\/[^/]+)\/security$/.test(path)) revalidatePath(path)
   return result

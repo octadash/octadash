@@ -50,10 +50,16 @@ CI must pass before review.
 products, a viewer limited to one product, an emergency opened by hand,
 required two-step sign-in, data arriving (a site with the copied script sends
 page views, an event and an error, a server sends an OpenTelemetry log, a
-monitor finds a site down and the emergency strip shows it), and an axe check
-(WCAG 2.1 A and AA) on every main screen, empty and with data. It starts the
-panel, the ingest and the worker itself. CI runs it on a database of its own
-after the build. Locally:
+monitor finds a site down and the emergency strip shows it), an axe check
+(WCAG 2.1 A and AA) on every main screen, empty and with data, and an access
+sweep: every page of the panel, found from the app's folders, opened as a
+member limited to one product and two areas (other products and areas answer
+"not found") and as a viewer limited to one product (no page shows another
+product, no page offers a button or link that changes something, such as New,
+Add, Connect, Turn on). A new page is swept without touching the test; a
+button a viewer may see but that matches those words goes through the role
+checks first. It starts the panel, the ingest and the worker itself. CI runs
+it on a database of its own after the build. Locally:
 
 ```bash
 pnpm db:up

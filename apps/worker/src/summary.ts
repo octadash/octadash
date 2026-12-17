@@ -312,7 +312,10 @@ export function createSummaries(deps: SummaryDeps) {
     const channels = (await listEnabledChannels(deps.db, [orgId])).filter(
       (c) => channelIds === null || channelIds.includes(c.id),
     )
-    const people = await personTargets(deps.db, [orgId], 'summary')
+    // The summary covers every area: someone limited to some areas doesn't get it.
+    const people = (await personTargets(deps.db, [orgId], 'summary')).filter(
+      (person) => person.areas === null,
+    )
     if (channels.length === 0 && people.length === 0) return
     const data = await collectSummary(deps.db, deps.clickhouse, orgId, addDays(today, -1))
     if (!(await claimSummaryDay(deps.db, orgId, today))) return

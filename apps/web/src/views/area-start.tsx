@@ -217,12 +217,14 @@ export async function AreaStartShell({
             {step}
           </div>
           <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm">
-            <Link
-              href={optionsHref ?? `${areaPath}/setup`}
-              className="text-brand underline underline-offset-4"
-            >
-              {ta('options')}
-            </Link>
+            {manager && (
+              <Link
+                href={optionsHref ?? `${areaPath}/setup`}
+                className="text-brand underline underline-offset-4"
+              >
+                {ta('options')}
+              </Link>
+            )}
             {manager && setup.state !== 'dismissed' && setup.state !== 'waiting' && (
               <form action={dismissAreaAction}>
                 <input type="hidden" name="slug" value={slug} />

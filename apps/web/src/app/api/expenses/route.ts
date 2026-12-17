@@ -26,7 +26,7 @@ function decimal(minor: number, digits: number) {
  * (`all`, `g:<group>` or `p:<product>`), one line per row of the page.
  */
 export async function GET(request: Request) {
-  const signed = await signedInOrg()
+  const signed = await signedInOrg('costs')
   if (signed instanceof Response) return signed
   const { org, access } = signed
   const { db } = services()

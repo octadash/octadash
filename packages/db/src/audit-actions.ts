@@ -180,6 +180,9 @@ export const AUDIT_ACTIONS = {
   cancel_invitation: ['member', 'cancel'],
   join_organization: ['member', 'join'],
   reset_two_factor: ['member', 'disable'],
+  scim_add_member: ['member', 'join'],
+  scim_remove_member: ['member', 'remove'],
+  sso_group_role: ['member', 'change'],
   // The organization
   rename_organization: ['organization', 'rename'],
   set_region: ['organization', 'change'],
@@ -192,6 +195,9 @@ export const AUDIT_ACTIONS = {
   set_sso: ['organization', 'change'],
   verify_sso_domains: ['organization', 'change'],
   delete_sso: ['organization', 'remove'],
+  set_sso_groups: ['organization', 'change'],
+  make_scim_token: ['organization', 'rotate'],
+  stop_scim_token: ['organization', 'stop'],
   // Money
   connect_money: ['money', 'connect'],
   rename_money_connection: ['money', 'rename'],
@@ -286,6 +292,7 @@ export const AUDIT_ACTIONS = {
   change_password: ['account', 'change'],
   link_chat: ['account', 'connect'],
   unlink_chat: ['account', 'remove'],
+  sign_out_sessions: ['account', 'remove'],
   set_my_notifications: ['account', 'change'],
 } as const satisfies Record<string, readonly [AuditItem, AuditVerb]>
 

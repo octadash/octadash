@@ -25,6 +25,7 @@ import {
 import { services } from '@/server/context'
 import { tellLive } from '@/server/live'
 import { accessOf } from '@/server/session'
+import { mustTurnOnTwoStep } from '@/server/two-step'
 
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
@@ -114,6 +115,9 @@ export async function POST(
       }
     } else if (!canActOnEmergencies(member.role)) {
       outcome = { type: 'private', text: t('notAllowed') }
+    } else if (await mustTurnOnTwoStep(found.orgId, member.user_id)) {
+      // Like their tokens, their chat stops acting until they turn it on.
+      outcome = { type: 'private', text: t('twoStep') }
     } else {
       const { reached, outside } = await actOnEmergencies(db, {
         orgId: found.orgId,

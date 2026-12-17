@@ -25,7 +25,7 @@ import type { FormState } from '@/components/action-form'
 import { audit } from '@/server/audit-panel'
 import { buttonsAddress, telegramSecret } from '@/server/chat-actions'
 import { services } from '@/server/context'
-import { requireManager, requireOrg } from '@/server/session'
+import { requireManager, requireTwoStepDone } from '@/server/session'
 
 const LOCALES = ['en', 'pt-BR']
 
@@ -69,7 +69,7 @@ const PERSONAL_EXCLUDED = ['smtp', 'resend']
  */
 async function channelScope(personal: boolean) {
   if (personal) {
-    const { org, user } = await requireOrg()
+    const { org, user } = await requireTwoStepDone()
     return { org, userId: user.id as string }
   }
   const { org } = await requireManager()

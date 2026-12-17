@@ -17,7 +17,7 @@ const TIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,9})?Z$/
  * or `p:<product>`.
  */
 export async function GET(request: Request) {
-  const signed = await signedInOrg()
+  const signed = await signedInOrg('logs')
   if (signed instanceof Response) return signed
   const { org, access } = signed
   const params = new URL(request.url).searchParams

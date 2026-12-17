@@ -1,14 +1,16 @@
 import { needsSetup } from '@octadash/auth'
 import {
+  type AccessArea,
   getMemberAccess,
   listGroups,
   listProjects,
   markSeen,
+  opensArea,
   seesEverything,
   visibleProjectIds,
 } from '@octadash/db'
 import { headers } from 'next/headers'
-import { redirect } from 'next/navigation'
+import { notFound, redirect } from 'next/navigation'
 import { cache } from 'react'
 import { services } from './context'
 import { mustTurnOnTwoStep } from './two-step'
@@ -46,14 +48,19 @@ export async function listMemberships(userId: string): Promise<OrgSummary[]> {
  * signed-in person, their organization and the products they see, or the
  * response to send (401 signed out, 403 in no organization).
  */
-export async function signedInOrg() {
+export async function signedInOrg(
+  /** The area the route reads: a person whose limit leaves it out gets a 404. */
+  area?: string,
+) {
   const viewer = await getViewer()
   if (!viewer) return new Response(null, { status: 401 })
   const orgs = await listMemberships(viewer.user.id)
   const org = orgs.find((o) => o.id === viewer.session.activeOrganizationId) ?? orgs[0]
   if (!org) return new Response(null, { status: 403 })
   if (await mustTurnOnTwoStep(org.id, viewer.user.id)) return new Response(null, { status: 403 })
-  return { viewer, org, access: await accessOf(org.id, viewer.user.id, org.role) }
+  const { access, areas } = await limitsOf(org.id, viewer.user.id, org.role)
+  if (area && !opensArea(areas, area)) return new Response(null, { status: 404 })
+  return { viewer, org, access, areas }
 }
 
 /** Sends the visitor to setup (no account yet) or sign-in (not signed in). */
@@ -71,11 +78,11 @@ export const requireOrg = cache(async () => {
   const org = orgs.find((o) => o.id === active) ?? orgs[0]
   if (!org) redirect('/no-organization')
   noteSeen(org.id, viewer.user.id)
-  const [access, needsTwoStep] = await Promise.all([
-    accessOf(org.id, viewer.user.id, org.role),
+  const [{ access, areas }, needsTwoStep] = await Promise.all([
+    limitsOf(org.id, viewer.user.id, org.role),
     mustTurnOnTwoStep(org.id, viewer.user.id),
   ])
-  return { ...viewer, org, orgs, access, needsTwoStep }
+  return { ...viewer, org, orgs, access, areas, needsTwoStep }
 })
 
 /**
@@ -100,12 +107,36 @@ export async function accessOf(
   userId: string,
   role: string,
 ): Promise<string[] | null> {
-  if (seesEverything(role)) return null
+  return (await limitsOf(orgId, userId, role)).access
+}
+
+/**
+ * The products (`access`, as `accessOf`) and the areas (`areas`, null for
+ * every area) this person may open. Owners and admins open everything.
+ */
+export async function limitsOf(
+  orgId: string,
+  userId: string,
+  role: string,
+): Promise<{ access: string[] | null; areas: AccessArea[] | null }> {
+  if (seesEverything(role)) return { access: null, areas: null }
   const { db } = services()
   const limit = await getMemberAccess(db, orgId, userId)
-  if (!limit) return null
+  if (!limit) return { access: null, areas: null }
+  const areas = limit.areas ?? null
+  if (limit.allProducts) return { access: null, areas }
   const [projects, groups] = await Promise.all([listProjects(db, orgId), listGroups(db, orgId)])
-  return visibleProjectIds(limit, projects, groups)
+  return { access: visibleProjectIds(limit, projects, groups), areas }
+}
+
+/**
+ * For the pages of one area (and Result): a person limited to other areas gets
+ * "not found", like a product outside their limit.
+ */
+export async function requireArea(item: string) {
+  const context = await requireOrg()
+  if (!opensArea(context.areas, item)) notFound()
+  return context
 }
 
 /** Whether `projectId` is one of the products in `access` (`null`: every product). */
@@ -133,6 +164,11 @@ function noteSeen(orgId: string, userId: string) {
  */
 export function canManage(role: string): boolean {
   return role.split(',').some((r) => r.trim() === 'owner' || r.trim() === 'admin')
+}
+
+/** Whether the signed-in person manages this organization (sources, integrations, product setup). */
+export async function managesOrg(): Promise<boolean> {
+  return canManage((await requireOrg()).org.role)
 }
 
 /** Everyone but a viewer acts on emergencies and errors. */

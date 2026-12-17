@@ -11,7 +11,7 @@ import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { getTranslations } from 'next-intl/server'
 import type { FormState } from '@/components/action-form'
-import { auditIncidents } from '@/server/audit-panel'
+import { audit, auditIncidents } from '@/server/audit-panel'
 import { noteOnEmergency } from '@/server/comments'
 import { services } from '@/server/context'
 import { tellLive } from '@/server/live'
@@ -124,6 +124,11 @@ export async function openIncidentAction(_: FormState, formData: FormData): Prom
     at: new Date(),
   })
   if (!opened) return { error: t('product') }
+  await audit(
+    'open_incident',
+    { id: opened.id, name: title, projectId: opened.project_id },
+    { level },
+  )
   const project = await db
     .selectFrom('project')
     .select('slug')

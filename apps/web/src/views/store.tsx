@@ -16,6 +16,7 @@ import {
 } from '@/components/ui/table'
 import { dayStart, type PeriodChoice, type Preset, percentChange, periodHref } from '@/lib/period'
 import { flagOf } from '@/lib/traffic'
+import { managesOrg } from '@/server/session'
 import { appState, loadStore, rate, storeConnections } from '@/server/stores'
 import { PeriodNav, periodWords } from './period-nav'
 import { TrafficTabs } from './traffic-tabs'
@@ -97,21 +98,23 @@ export async function StoreView({
               {connections.length === 0 ? t('noApp.noAccount') : t('noApp.pick')}
             </EmptyDescription>
           </EmptyHeader>
-          <div className="flex flex-wrap justify-center gap-2">
-            {connections.length === 0 ? (
-              <Button asChild>
-                <Link href="/settings/integrations">{t('noApp.connect')}</Link>
-              </Button>
-            ) : (
-              connections.map((c) => (
-                <Button key={c.id} asChild variant="outline">
-                  <Link href={`/settings/integrations/${c.id}`}>
-                    {t('noApp.open', { account: c.name })}
-                  </Link>
+          {(await managesOrg()) && (
+            <div className="flex flex-wrap justify-center gap-2">
+              {connections.length === 0 ? (
+                <Button asChild>
+                  <Link href="/settings/integrations">{t('noApp.connect')}</Link>
                 </Button>
-              ))
-            )}
-          </div>
+              ) : (
+                connections.map((c) => (
+                  <Button key={c.id} asChild variant="outline">
+                    <Link href={`/settings/integrations/${c.id}`}>
+                      {t('noApp.open', { account: c.name })}
+                    </Link>
+                  </Button>
+                ))
+              )}
+            </div>
+          )}
         </Empty>
       </div>
     )

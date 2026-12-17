@@ -7,7 +7,7 @@ export const runtime = 'nodejs'
 
 /** The newest payments of a scope (`all`, `g:<slug>`, `p:<slug>`), for the live list on Money. */
 export async function GET(request: Request) {
-  const signed = await signedInOrg()
+  const signed = await signedInOrg('money')
   if (signed instanceof Response) return signed
   const { org, access } = signed
   const scope = new URL(request.url).searchParams.get('scope') ?? 'all'

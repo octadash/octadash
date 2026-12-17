@@ -137,6 +137,8 @@ export interface PersonTarget {
   channels: ChannelRow[]
   /** Only these products; null for every product. */
   projectIds: string[] | null
+  /** The areas their limit opens; null for every area. */
+  areas: string[] | null
 }
 
 /**
@@ -187,6 +189,7 @@ export async function personTargets(
     : []
   // A member limited to some products hears only about those, whatever they chose.
   const visible = new Map<string, string[]>()
+  const areasOf = new Map<string, string[]>()
   const limitedOrgs = [
     ...new Set(wanted.filter(({ row }) => !seesEverything(row.role)).map(({ row }) => row.org_id)),
   ]
@@ -197,7 +200,10 @@ export async function personTargets(
       listGroups(db, orgId),
     ])
     for (const [userId, access] of limits) {
-      visible.set(`${orgId}:${userId}`, visibleProjectIds(access, projects, groups))
+      if (!access.allProducts) {
+        visible.set(`${orgId}:${userId}`, visibleProjectIds(access, projects, groups))
+      }
+      if (access.areas) areasOf.set(`${orgId}:${userId}`, access.areas)
     }
   }
   return wanted.map(({ row, routes }) => {
@@ -212,6 +218,9 @@ export async function personTargets(
         (c) => routes.includes(c.id) && c.user_id === row.user_id && c.org_id === row.org_id,
       ),
       projectIds: limit ? (chosen ? chosen.filter((id) => limit.includes(id)) : limit) : chosen,
+      areas: seesEverything(row.role)
+        ? null
+        : (areasOf.get(`${row.org_id}:${row.user_id}`) ?? null),
     }
   })
 }

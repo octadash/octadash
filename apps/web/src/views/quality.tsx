@@ -25,7 +25,7 @@ import {
 import type { QualityFinding } from '@/lib/quality'
 import { services } from '@/server/context'
 import { loadDataQuality } from '@/server/quality'
-import { requireOrg } from '@/server/session'
+import { canManage, requireOrg } from '@/server/session'
 import { listProjects } from '@/server/visible'
 
 const BADGE = { high: 'error', medium: 'warn', low: 'secondary' } as const
@@ -61,7 +61,7 @@ export async function QualityView({
   sourcesPath: string
 }) {
   const { db } = services()
-  const [, t, format, projects] = await Promise.all([
+  const [{ org }, t, format, projects] = await Promise.all([
     requireOrg(),
     getTranslations('quality'),
     getFormatter(),
@@ -91,11 +91,13 @@ export async function QualityView({
             <EmptyTitle>{t('noSources.title')}</EmptyTitle>
             <EmptyDescription>{t('noSources.body')}</EmptyDescription>
           </EmptyHeader>
-          <EmptyContent>
-            <Button asChild>
-              <Link href={sourcesPath}>{t('noSources.action')}</Link>
-            </Button>
-          </EmptyContent>
+          {canManage(org.role) && (
+            <EmptyContent>
+              <Button asChild>
+                <Link href={sourcesPath}>{t('noSources.action')}</Link>
+              </Button>
+            </EmptyContent>
+          )}
         </Empty>
       </div>
     )

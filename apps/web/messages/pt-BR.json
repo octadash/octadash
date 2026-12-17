@@ -79,7 +79,7 @@
   },
   "members": {
     "title": "Membros",
-    "intro": "Pessoas que podem abrir {org}. Donos e admins veem todos os produtos; membro ou leitor vê todos, a não ser que você escolha só alguns.",
+    "intro": "Pessoas que podem abrir {org}. Donos e admins veem todos os produtos e todas as áreas; membro ou leitor vê tudo, a não ser que você escolha só alguns produtos ou áreas.",
     "name": "Nome",
     "invite": "Convidar",
     "inviteTitle": "Convidar para {org}",
@@ -128,10 +128,13 @@
     "countOther": "# membros",
     "roleViewer": "Leitor",
     "access": {
-      "column": "Produtos",
-      "edit": "Escolher produtos",
+      "areasLegend": "Áreas que abrem",
+      "areasAll": "Todas as áreas",
+      "areasSome": "Só estas áreas",
+      "column": "Acesso",
+      "edit": "Escolher o que vê",
       "title": "O que {name} vê",
-      "intro": "Donos e admins sempre veem todos os produtos. Quem tem limite aqui vê só estes produtos, em todas as áreas, na faixa de emergências, no modo TV e na exportação. Um grupo conta com os produtos que ele tiver no momento.",
+      "intro": "Donos e admins sempre veem todos os produtos e todas as áreas. Quem é limitado aqui vê só estes produtos, nas áreas que abre, na faixa de emergências, no modo TV e na exportação. Um grupo conta com os produtos que tiver no momento. As emergências dos produtos dela chegam qualquer que seja a área.",
       "legend": "Produtos que vê",
       "all": "Todos os produtos, inclusive os novos",
       "some": "Só estes",
@@ -141,7 +144,8 @@
       "groupCountOther": "# produtos",
       "none": "Ainda não há produtos nem grupos. Crie um produto primeiro.",
       "everyProduct": "Todos os produtos",
-      "nothing": "Nenhum produto (os escolhidos foram apagados)"
+      "nothing": "Nenhum produto (os escolhidos foram apagados)",
+      "others": "Outros produtos"
     },
     "twoStepColumn": "Duas etapas",
     "twoStepOff": "Desligado",
@@ -178,10 +182,13 @@
     "invalidCode": "Esse código não funcionou. Confira o app e tente de novo, ou use um código reserva.",
     "codeStepExpired": "Este login demorou demais. Entre de novo com seu e-mail e senha.",
     "pickProducts": "Marque pelo menos um produto ou grupo, ou escolha todos os produtos.",
+    "pickAreas": "Marque pelo menos uma área, ou escolha todas as áreas.",
     "accessEveryProduct": "Donos e admins sempre veem todos os produtos.",
     "viewerOnlyReads": "Aqui você só lê. Peça a um admin para virar membro.",
     "twoStepYouFirst": "Ative o login em duas etapas para você primeiro (Configurações › Perfil), para não ficar trancado do lado de fora.",
     "twoStepOtherOrgs": "Esta pessoa também está em uma organização que não é sua, então o login dela não pode ser zerado daqui.",
+    "tooManyAttempts": "Muitas tentativas erradas. Espere 15 minutos e tente de novo, ou entre com passkey, Google, GitHub ou login único.",
+    "ssoGroupTaken": "Esse grupo já está na lista.",
     "runbookLong": "O roteiro tem até 4.000 caracteres.",
     "invalidDnsName": "Digite um domínio, como pagebird.com, e um tipo de registro.",
     "invalidHost": "Digite um nome de servidor ou um endereço IP."
@@ -620,7 +627,7 @@
     },
     "profilePage": {
       "title": "Perfil",
-      "intro": "Seu nome, seu e-mail, sua senha, passkeys e login em duas etapas. Só você vê isto.",
+      "intro": "Seu nome, seu e-mail, sua senha, passkeys, login em duas etapas, contas de chat e onde você está conectado. Só você vê isto.",
       "aboutTitle": "Você",
       "name": "Seu nome",
       "nameHint": "Aparece para os outros membros, nos convites e em quem está cuidando de uma emergência.",
@@ -690,7 +697,28 @@
       "chatsInfo": "As pessoas do Slack, Discord e Telegram ligadas a você. Quando uma delas aperta “Estou cuidando” ou “Resolvido” em uma emergência, o Octadash faz como você. A ligação é feita na primeira vez que você aperta um botão lá. Desligue a que não usa mais.",
       "chatsEmpty": "Nenhuma ainda. Aperte “Estou cuidando” em uma emergência no Slack, Discord ou Telegram para ligar uma.",
       "unlink": "Desligar",
-      "unlinkLabel": "Desligar {chat} {name}"
+      "unlinkLabel": "Desligar {chat} {name}",
+      "sessions": {
+        "title": "Sessões",
+        "infoLabel": "Sobre sessões",
+        "info": "Cada navegador ou aparelho conectado à sua conta. Encerre os que você não usa mais ou não reconhece; trocar a senha também encerra os outros.",
+        "browserOn": "{browser} no {os}",
+        "unknownDevice": "Aparelho desconhecido",
+        "thisDevice": "Este aparelho",
+        "signedIn": "entrou em {date}",
+        "lastSeen": "usado {ago}",
+        "onlyThis": "Você está conectado só aqui.",
+        "signOut": "Sair",
+        "signOutLabel": "Sair de {name}",
+        "signOutTitle": "Sair de {name}?",
+        "signOutText": "Esse navegador volta para a tela de login na próxima vez que abrir o Octadash.",
+        "signOutOthers": "Sair de todos os outros",
+        "signOutOthersTitle": "{count, plural, one {Encerrar a outra sessão?} other {Encerrar as # outras sessões?}}",
+        "signOutOthersText": "Todos os outros navegadores e aparelhos voltam para a tela de login. Você continua conectado aqui.",
+        "notThis": "Para sair daqui, use Sair no menu.",
+        "gone": "Essa sessão já tinha acabado.",
+        "cancel": "Cancelar"
+      }
     },
     "organizationsPage": {
       "title": "Organizações",
@@ -4495,98 +4523,6 @@
         "charge": "Cobrança",
         "amount": "Valor"
       }
-    }
-  },
-  "moneyDepth": {
-    "title": "Dinheiro em detalhe",
-    "intro": "Como está a saúde da receita de todos os produtos: o que os clientes continuam pagando, quanto custa cada meio de pagamento e como cada mês de clientes novos se mantém.",
-    "introOne": "Como está a saúde da receita de {product}: o que os clientes continuam pagando, quanto custa cada meio de pagamento e como cada mês de clientes novos se mantém.",
-    "introGroup": "Como está a saúde da receita de {group}: o que os clientes continuam pagando, quanto custa cada meio de pagamento e como cada mês de clientes novos se mantém.",
-    "currency": "Valores em {currency}, cada um convertido pela cotação do dia.",
-    "back": "Voltar para Dinheiro",
-    "open": "Em detalhe",
-    "incomplete": "Alguns números não puderam ser lidos agora. O que aparece pode estar faltando uma parte; tente de novo em um minuto.",
-    "unconverted": "Pagamentos em {currencies} ainda não têm cotação e ficam fora destes números.",
-    "infoLabel": "O que é {what}",
-    "retention": {
-      "title": "Retenção e valor por cliente",
-      "nrr": "NRR",
-      "nrrInfo": "Retenção líquida de receita: do MRR pago pelos clientes que já pagavam no começo do período, quanto eles pagam no fim, com upgrades. Acima de 100% quer dizer que os clientes que você tinha cresceram mais do que os cancelamentos e downgrades tiraram. Clientes novos não contam.",
-      "grr": "GRR",
-      "grrInfo": "Retenção bruta de receita: o mesmo que o NRR sem os upgrades, por isso nunca passa de 100%. Mostra só o que se perdeu com cancelamentos e downgrades.",
-      "arpu": "ARPU",
-      "arpuInfo": "Receita média por cliente pagante: o MRR no fim do período dividido pelos clientes que pagavam nesse momento.",
-      "churn": "Cancelamento por mês",
-      "churnInfo": "Clientes que pararam de pagar no período, entre os que pagavam no começo, ajustado para 30 dias para comparar períodos de qualquer tamanho.",
-      "ltv": "LTV",
-      "ltvInfo": "Valor do cliente na vida toda: quanto um cliente paga durante todo o tempo com você, estimado como ARPU dividido pelo cancelamento por mês. É uma estimativa: com poucos clientes ou período curto, varia muito.",
-      "empty": "Não havia MRR no começo do período, então ainda não há o que reter. Estes números aparecem quando há assinaturas pagando no começo de um período.",
-      "noChurn": "Nenhum cliente parou de pagar no período, então ainda não dá para estimar o LTV."
-    },
-    "recovery": {
-      "title": "Cobranças recuperadas",
-      "info": "Assinaturas cuja cobrança falhou no período, contadas uma vez por mais que o gateway tenha tentado de novo, e o que aconteceu com elas: pagas por uma cobrança depois, em até 30 dias (nova tentativa, cartão novo, boleto pago atrasado), ainda em aberto (falhou há menos de 30 dias) ou perdidas. O Octadash nunca cobra nem escreve para os seus clientes; isto só mostra como as novas tentativas do gateway estão indo.",
-      "failing": "Assinaturas com cobrança recusada",
-      "recovered": "Recuperadas",
-      "open": "Ainda em aberto",
-      "lost": "Perdidas depois de 30 dias",
-      "rate": "Recuperadas entre as já decididas",
-      "median": "Tempo comum até recuperar",
-      "days": "{n} dias",
-      "empty": "Nenhuma cobrança de assinatura falhou no período."
-    },
-    "balance": {
-      "title": "Saldo nos gateways",
-      "info": "Quanto cada conta de pagamento tem agora, lido direto do gateway: disponível para saque, e pago mas ainda a caminho (cobranças de cartão esperando o crédito). Uma conta que atende vários produtos tem um saldo só para todos. Stripe e Asaas informam; Paddle e RevenueCat não.",
-      "available": "Disponível",
-      "incoming": "A caminho",
-      "incomingCount": "{count, plural, one {A caminho (# cobrança)} other {A caminho (# cobranças)}}",
-      "unread": "O gateway não respondeu, ou a chave não lê o saldo. No Stripe, dê à chave Leitura em Saldo (Balance).",
-      "none": "Nenhuma conta aqui mostra o saldo. Stripe e Asaas mostram; Paddle e RevenueCat não informam."
-    },
-    "methods": {
-      "title": "Taxas por meio de pagamento",
-      "info": "Quanto foi pago com cada meio no período e a taxa que o gateway ficou. A fatia da taxa é sobre as cobranças cuja taxa o gateway informou (Stripe, Asaas e Paddle por cobrança, RevenueCat a comissão da loja); uma cobrança sem ela fica fora da fatia e aparece anotada no seu meio.",
-      "method": "Meio",
-      "charges": "Cobranças",
-      "paid": "Pago",
-      "fees": "Taxas",
-      "share": "Fatia da taxa",
-      "noFee": "{count, plural, one {# cobrança sem taxa informada} other {# cobranças sem taxa informada}}",
-      "empty": "Nenhuma cobrança paga no período.",
-      "unknown": "Não informado",
-      "card": "Cartão",
-      "pix": "Pix",
-      "boleto": "Boleto",
-      "paypal": "PayPal",
-      "apple_pay": "Apple Pay",
-      "google_pay": "Google Pay",
-      "link": "Link",
-      "app_store": "App Store",
-      "play_store": "Google Play",
-      "amazon": "Amazon Appstore",
-      "promotional": "Promocional"
-    },
-    "concentration": {
-      "title": "Concentração da receita",
-      "info": "Quanto da receita do período, sem os reembolsos, depende de poucos clientes. Quando um cliente responde por uma fatia grande, perdê-lo pesa. Pagamentos sem cliente (compra sem cadastro) ficam de fora.",
-      "customers": "Clientes que pagaram",
-      "total": "Receita deles, sem reembolsos",
-      "top1": "Do maior cliente",
-      "top10": "Dos 10 maiores",
-      "half": "Metade da receita vem de",
-      "halfValue": "{count, plural, one {# cliente} other {# clientes}} ({share})",
-      "empty": "Nenhum cliente pagou no período."
-    },
-    "cohorts": {
-      "title": "Receita por mês do primeiro pagamento",
-      "info": "Cada linha são os clientes que pagaram pela primeira vez naquele mês. Primeiro mês é o que pagaram nele; cada coluna depois é o que os mesmos clientes pagaram um, dois, três meses depois, como fatia do primeiro mês. Sem reembolsos, nos últimos 12 meses, seja qual for o período acima; todos os meses convertidos pela cotação de hoje, para que uma variação do câmbio não pareça cliente pagando mais ou menos.",
-      "caption": "Receita dos clientes novos de cada mês nos meses seguintes, como fatia do primeiro mês",
-      "cohort": "Primeiro pagamento",
-      "customers": "Clientes",
-      "first": "Primeiro mês",
-      "month": "Mês {n}",
-      "empty": "Nenhum cliente pagou pela primeira vez nos últimos 12 meses."
     }
   },
   "moneySetup": {
@@ -9298,7 +9234,8 @@
       "button": "A tela de login mostra Continuar com SSO. A pessoa digita o e-mail de trabalho e vai para o provedor de identidade.",
       "new": "Quem tem e-mail nos seus domínios e entra pela primeira vez ganha uma conta e passa a fazer parte desta organização como {role}.",
       "existing": "Quem já tem conta com o mesmo e-mail chega nessa conta, com o papel que já tem.",
-      "secondStep": "O provedor de identidade pede a senha e a segunda etapa dele. O código de duas etapas do Octadash vale para o login com senha."
+      "secondStep": "O provedor de identidade pede a senha e a segunda etapa dele. O código de duas etapas do Octadash vale para o login com senha.",
+      "groups": "Com grupos listados acima, o papel e o que a pessoa vê seguem os grupos dela no provedor, a cada login."
     },
     "offTitle": "Desligar",
     "off": "Desligar o login único",
@@ -9330,7 +9267,8 @@
         "generic": "O provedor de identidade não concluiu o login. Tente de novo ou entre de outro jeito.",
         "sso_email_outside_domain": "O provedor de identidade respondeu com um e-mail fora dos domínios do login único.",
         "sso_account_unconfirmed": "Existe uma conta com este e-mail que nunca foi confirmada, então o login único não pode chegar nela. Entre com a senha dela.",
-        "signup_disabled": "Este provedor de identidade não pode criar contas novas."
+        "signup_disabled": "Este provedor de identidade não pode criar contas novas.",
+        "sso_not_in_group": "O seu provedor de identidade diz que você não está em nenhum dos grupos que esta organização aceita. Peça a um admin para incluir um dos seus grupos."
       }
     },
     "protocol": "Protocolo",
@@ -9357,7 +9295,59 @@
     "certificate": "Certificado de assinatura",
     "certificateUntil": "Vale até {date}",
     "certificateUnknown": "Os metadados não dizem até quando vale",
-    "certificateSoon": "Vence logo. Quando o provedor tiver um certificado novo, salve de novo com os metadados novos, senão ninguém entra depois dessa data."
+    "certificateSoon": "Vence logo. Quando o provedor tiver um certificado novo, salve de novo com os metadados novos, senão ninguém entra depois dessa data.",
+    "groups": {
+      "title": "Grupos do provedor",
+      "infoLabel": "Sobre os grupos do provedor",
+      "info": "A maioria dos provedores de identidade organiza as pessoas em grupos, como Suporte ou Engenharia. Liste um grupo aqui e diga o que ele dá: um papel e, para membro e leitor, os produtos e as áreas que veem. Quem está em vários grupos listados recebe a soma deles. Os grupos chegam a cada login (pela claim ou atributo indicado abaixo) e pelo SCIM, se o diretório mandar.",
+      "intro": "Cada login pelo provedor define o papel da pessoa e o que ela vê a partir dos grupos dela. O que você muda aqui vale no próximo login de cada pessoa; quem veio pelo SCIM muda na hora. Donos nunca mudam.",
+      "claim": "Claim ou atributo com os grupos",
+      "claimHint": "Quase sempre groups. Deixe vazio para ler os grupos só pelo SCIM.",
+      "claimInfoLabel": "Sobre a claim dos grupos",
+      "claimInfo": "O nome com que o provedor manda os grupos da pessoa: uma claim no ID token ou nas informações do usuário (OpenID Connect) ou um atributo na resposta (SAML). Okta, Keycloak e Google mandam os grupos quando configurados para isso; o Microsoft Entra manda os ids dos grupos, então liste os ids aqui como grupos.",
+      "notRead": "Não lidos no login",
+      "required": "Exige um grupo listado",
+      "requiredYes": "Sim: quem não está em nenhum grupo listado não entra pelo provedor",
+      "requiredNo": "Não: quem não está em nenhum grupo listado recebe o papel padrão",
+      "requiredLabel": "Só quem está em um grupo listado entra",
+      "requiredHint": "Quem não tem nenhum dos grupos listados é barrado na volta do provedor. Sem isso, entra com o papel padrão e vê tudo.",
+      "empty": "Nenhum grupo listado. Todo mundo que entra pelo provedor recebe o papel padrão e vê todos os produtos.",
+      "add": "Adicionar grupo",
+      "edit": "Editar",
+      "remove": "Remover",
+      "removeTitle": "Parar de ler {group}?",
+      "removeBody": "As pessoas dele recebem o papel padrão, ou o que os outros grupos delas dão, no próximo login.",
+      "settings": "Ajustes dos grupos",
+      "settingsTitle": "Ajustes dos grupos",
+      "settingsIntro": "De onde vêm os grupos e se a pessoa precisa estar em um deles.",
+      "ruleTitle": "O que um grupo dá",
+      "ruleIntro": "Digite o grupo como o provedor manda. Maiúsculas e minúsculas não importam.",
+      "group": "Grupo",
+      "groupHint": "O nome do grupo, ou o id quando o provedor manda ids.",
+      "adminSeesAll": "Admins veem todos os produtos e todas as áreas."
+    },
+    "scim": {
+      "title": "SCIM",
+      "infoLabel": "Sobre o SCIM",
+      "info": "O SCIM deixa o diretório da empresa (Okta, Microsoft Entra, Google Workspace, JumpCloud e outros) criar as pessoas aqui quando entram, mudar os grupos delas e tirá-las quando saem, sem ninguém abrir esta página. Ele só adiciona endereços dos domínios provados acima. Quem o diretório desliga ou apaga sai da organização e tem as sessões encerradas; donos nunca são tocados.",
+      "intro": "Passe ao diretório este endereço e o token. Ele passa a adicionar e tirar as pessoas dos seus domínios sozinho.",
+      "url": "Endereço do SCIM (URL base)",
+      "token": "Token",
+      "tokenState": "Token terminado em {hint}, criado em {created}.",
+      "lastUsed": "Último uso em {date}.",
+      "neverUsed": "Ainda não usado.",
+      "none": "Ainda sem token: o diretório não alcança esta organização.",
+      "needsSso": "O SCIM precisa do login único com os domínios provados, porque ele adiciona pessoas desses domínios.",
+      "create": "Criar token",
+      "newToken": "Novo token",
+      "dialogIntro": "O diretório manda este token no cabeçalho Authorization (Bearer). Copie agora: ele só aparece uma vez.",
+      "replaces": "O token atual para de funcionar assim que o novo for criado. Coloque o novo no diretório logo em seguida.",
+      "once": "Copie o token agora. Ele não aparece de novo.",
+      "done": "Pronto",
+      "stop": "Parar token",
+      "stopTitle": "Parar o token do SCIM?",
+      "stopBody": "O diretório não consegue adicionar nem tirar ninguém até você criar um token novo. Quem já está aqui continua."
+    }
   },
   "ai": {
     "title": "IA",
@@ -9457,6 +9447,7 @@
     }
   },
   "chatButtons": {
+    "twoStep": "Sua organização exige login em duas etapas. Ligue no painel e aperte de novo.",
     "take": "Estou cuidando",
     "resolve": "Resolvido",
     "open": "Abrir no Octadash",
@@ -9472,6 +9463,7 @@
     "notYours": "Essas emergências são de produtos que você não vê no Octadash."
   },
   "chatLink": {
+    "twoStep": "Ligue o login em duas etapas primeiro: sua organização exige. Depois abra o link de novo.",
     "pageTitle": "Ligar sua conta do chat",
     "problemTitle": "Este link não funciona mais",
     "expired": "Links que vêm do chat valem por 30 minutos. Aperte o botão no chat de novo para receber outro.",
@@ -9715,149 +9707,6 @@
       "save": "Salvar"
     }
   },
-  "sales": {
-    "title": "Vendas",
-    "back": "Uso do produto",
-    "infoLabel": "Sobre Vendas",
-    "info": "Lido dos eventos padrão de ecommerce que sua loja já envia (nomes do Segment e do PostHog, como Order Completed, do GA4, como purchase, e o checkout_completed da Shopify). Cada pedido conta uma vez, pelo id do pedido, mesmo quando o navegador e o servidor mandam os dois. Os valores são exatos e nunca somados entre moedas. Uma visita é o dia de uma pessoa, como em Tráfego.",
-    "intro": "Pedidos, receita e onde as visitas param em {product}, nos últimos {days} dias.",
-    "period": "Período",
-    "lastDays": "Últimos {days} dias",
-    "none": "Nada ainda",
-    "steps": {
-      "view": "Viu um produto",
-      "cart": "Pôs no carrinho",
-      "checkout": "Começou o checkout",
-      "purchase": "Comprou"
-    },
-    "empty": {
-      "title": "Nenhum evento de venda ainda",
-      "body": "Esta página se preenche quando a loja manda os eventos padrão de ecommerce, do navegador ou do servidor, com o id do pedido, o total, a moeda e os itens. Os nomes do Segment, PostHog, GA4 e Shopify funcionam:",
-      "events": {
-        "view": "Product Viewed · view_item",
-        "cart": "Product Added · add_to_cart",
-        "checkout": "Checkout Started · begin_checkout",
-        "purchase": "Order Completed · purchase · checkout_completed"
-      },
-      "docs": "Como enviar"
-    },
-    "revenue": {
-      "title": "Receita",
-      "infoLabel": "Sobre Receita",
-      "info": "A soma dos pedidos do período, por moeda: o total do pedido, senão a receita ou o valor, senão a soma dos itens. Reembolsos aparecem à parte, não são descontados.",
-      "refunds": "{count, plural, one {# reembolso} other {# reembolsos}}: {amount}",
-      "noCurrency": "Alguns pedidos vieram sem moeda: mande currency em cada pedido."
-    },
-    "orders": {
-      "title": "Pedidos",
-      "infoLabel": "Sobre Pedidos",
-      "info": "Pedidos do período, cada um contado uma vez pelo id do pedido."
-    },
-    "average": {
-      "title": "Ticket médio",
-      "infoLabel": "Sobre Ticket médio",
-      "info": "Receita dividida pelos pedidos, por moeda."
-    },
-    "repeat": {
-      "title": "Recompra",
-      "infoLabel": "Sobre Recompra",
-      "info": "Compradores do período que compraram mais de uma vez nele, ou que já tinham comprado no ano anterior.",
-      "of": "{repeat} de {buyers} compradores"
-    },
-    "funnel": {
-      "title": "Onde as visitas param",
-      "infoLabel": "Sobre Onde as visitas param",
-      "info": "Cada visita (o dia de uma pessoa) conta em todo passo que alcançou, em qualquer ordem. Carrinho abandonado pôs algo e nunca começou o checkout; checkout abandonado começou e não comprou.",
-      "visits": "{visits, plural, one {# visita} other {# visitas}} com visualização de página ou evento de loja",
-      "shareOf": "Parte das visitas: {step}",
-      "abandonedCarts": "Carrinhos abandonados ({share} dos carrinhos)",
-      "abandonedCheckouts": "Checkouts abandonados ({share} dos checkouts)"
-    },
-    "byChannel": "Conversão por canal",
-    "byChannelCaption": "Visitas e compras de {product} por canal",
-    "byDevice": "Conversão por aparelho",
-    "byDeviceCaption": "Visitas e compras de {product} por aparelho",
-    "channel": "Canal",
-    "device": "Aparelho",
-    "visits": "Visitas",
-    "bought": "Compraram",
-    "conversion": "Conversão",
-    "unknown": "Desconhecido",
-    "noVisits": "Nenhuma visualização de página no período.",
-    "products": {
-      "title": "Mais vendidos",
-      "infoLabel": "Sobre Mais vendidos",
-      "info": "Os itens dos pedidos (products ou items, por product_id, item_id ou sku), e as visitas que viram cada um. Conversão é pedidos sobre visitas que viram.",
-      "none": "Nenhum item nos pedidos do período. Mande products (ou items) em cada pedido para ver o que vende.",
-      "caption": "Produtos de {product}: visualizações, pedidos, unidades e receita",
-      "product": "Produto",
-      "views": "Viram",
-      "orders": "Pedidos",
-      "units": "Unidades",
-      "revenue": "Receita"
-    },
-    "coupons": {
-      "title": "Cupons",
-      "infoLabel": "Sobre Cupons",
-      "info": "O cupom enviado com cada pedido, a receita dele e o desconto que deu.",
-      "none": "Nenhum cupom nos pedidos do período.",
-      "caption": "Cupons usados em {product}",
-      "code": "Código",
-      "orders": "Pedidos",
-      "revenue": "Receita",
-      "discount": "Desconto"
-    }
-  },
-  "customers": {
-    "back": "Uso do produto",
-    "backToList": "Clientes",
-    "title": "Clientes",
-    "infoLabel": "Sobre clientes",
-    "info": "Cada cliente (uma conta, uma empresa, um workspace) que o seu app nomeia com $customer nos eventos, ou com grupos do PostHog. Mande o id do cliente no gateway (Stripe cus_…, Asaas cus_…) para ver também receita, custo e margem, os mesmos números de Custos. Um cliente visto nos últimos {window} dias e quieto nos últimos {days} fica inativo.",
-    "intro": "Os clientes que o {product} nomeia: o que cada um fez, o que quebrou para ele e quanto pagou e custou, em {currency}.",
-    "show": "Quais clientes",
-    "all": "Todos ({count})",
-    "inactiveTab": "Inativos ({count})",
-    "incomplete": "Alguns números não puderam ser lidos. Podem estar menores; tente de novo daqui a pouco.",
-    "emptyTitle": "Nenhum cliente nomeado ainda",
-    "emptyBody": "Acrescente $customer (o id do cliente, de preferência o do gateway) e $customer_name aos eventos que o seu app manda, ou continue usando grupos do PostHog: cada cliente ganha a sua página com eventos, erros, receita, custo e margem.",
-    "emptyDocs": "Como nomear clientes",
-    "noInactive": "Nenhum cliente inativo: todo cliente visto nos últimos {days} dias continua ativo.",
-    "listTitle": "Clientes, os mais ativos primeiro",
-    "inactiveTitle": "Clientes inativos",
-    "account": "Cliente",
-    "events": "Eventos",
-    "people": "Pessoas",
-    "errors": "Erros",
-    "lastSeen": "Visto por último",
-    "revenue": "Receita",
-    "cost": "Custo",
-    "margin": "Margem",
-    "inactive": "Inativo",
-    "loss": "Custa mais do que paga",
-    "idLine": "{id} · {product}",
-    "lastSeenLine": "visto por último {when}",
-    "neverSeen": "sem eventos nos últimos {window} dias",
-    "inactiveNote": "Este cliente não manda nada há {days} dias ou mais. Pode ser hora de procurar por ele.",
-    "quietPeriod": "Nada deste cliente neste período. Escolha um período maior acima.",
-    "byDay": "Eventos e erros por dia",
-    "asChart": "Mostrar como gráfico",
-    "asTable": "Mostrar como tabela",
-    "day": "Dia",
-    "eventsTitle": "Eventos",
-    "noEvents": "Nenhum evento deste cliente neste período.",
-    "event": "Evento",
-    "count": "Quantidade",
-    "last": "Último",
-    "issuesTitle": "Erros que atingiram este cliente",
-    "issuesInfoLabel": "Sobre erros por cliente",
-    "issuesInfo": "Erros marcados com o cliente: a tag customer (ou octadash.customer) no SDK do Sentry, ou $customer e $groups em uma exceção do PostHog.",
-    "noIssues": "Nenhum erro deste cliente neste período.",
-    "issue": "Erro",
-    "unknownIssue": "Erro",
-    "noRevenue": "Nenhum pagamento com este id. Mande o id do cliente no gateway.",
-    "noCost": "Nenhum custo informado para este cliente."
-  },
   "paths": {
     "title": "Caminhos",
     "back": "Uso do produto",
@@ -9881,65 +9730,6 @@
     "nothing": "(nada mais)",
     "people": "{people, plural, one {# pessoa} other {# pessoas}} · {share}%",
     "shareOf": "Parte das pessoas que fez este caminho: {people}"
-  },
-  "clicks": {
-    "title": "Cliques",
-    "back": "Uso do produto",
-    "infoLabel": "Sobre cliques",
-    "info": "Enviados pelo script do Octadash onde o produto captura cliques. Um clique em link, botão ou outro controle conta com o rótulo dele. Clique de raiva são três cliques em até um segundo no mesmo lugar. Clique morto é um clique depois do qual nada mudou na página por 2,5 segundos: nenhum conteúdo novo, rolagem, seleção, digitação ou página nova. Robôs ficam de fora.",
-    "intro": "No que as pessoas clicam nas páginas de {product}, onde travam clicando e o que não reage.",
-    "off": {
-      "title": "Os cliques estão desligados neste produto",
-      "body": "Ligue a captura de cliques em Configurar uso do produto. O script que já está nas suas páginas começa sozinho, sem nada para instalar.",
-      "bodyViewer": "Um dono ou admin pode ligar a captura de cliques em Configurar uso do produto.",
-      "turnOn": "Ligar cliques"
-    },
-    "offKept": "A captura de cliques está desligada: estes são os cliques contados enquanto ela estava ligada.",
-    "page": "Página",
-    "allPages": "Todas as páginas",
-    "allPagesAgain": "Mostrar todas as páginas de novo",
-    "onlyPage": "Mostrar só {page}",
-    "period": "Período",
-    "lastDays": "Últimos {days} dias",
-    "apply": "Aplicar",
-    "unavailable": "Não deu para ler os cliques agora. Tente de novo em instantes.",
-    "none": "Nenhum clique nos últimos {days} dias ainda. Eles chegam conforme as pessoas visitam páginas com o script do Octadash.",
-    "totals": {
-      "clicks": "Cliques",
-      "rage": "Cliques de raiva",
-      "dead": "Cliques mortos",
-      "visitors": "Visitantes que clicaram"
-    },
-    "totalsNote": "Todas as páginas, últimos {days} dias.",
-    "pages": {
-      "title": "Páginas",
-      "body": "As páginas com mais cliques. Escolha uma para ver só os elementos dela."
-    },
-    "columns": {
-      "element": "Elemento",
-      "page": "Página",
-      "clicks": "Cliques",
-      "visitors": "Visitantes",
-      "sessions": "Visitas",
-      "rage": "Raiva",
-      "dead": "Mortos"
-    },
-    "noText": "(sem texto)",
-    "top": {
-      "title": "Mais clicados",
-      "body": "Links, botões e outros controles com mais cliques.",
-      "empty": "Nenhum clique em link ou botão neste período."
-    },
-    "rage": {
-      "title": "Cliques de raiva",
-      "body": "Três cliques ou mais em até um segundo no mesmo lugar: algo que as pessoas esperavam que funcionasse e não funcionou, ou demorou.",
-      "empty": "Nenhum clique de raiva neste período."
-    },
-    "dead": {
-      "title": "Cliques mortos",
-      "body": "Cliques depois dos quais nada mudou na página por 2,5 segundos: texto ou imagem que parece clicável, ou um botão que não faz nada.",
-      "empty": "Nenhum clique morto neste período."
-    }
   },
   "chartNotes": {
     "button": "Notas",
@@ -10085,6 +9875,300 @@
       "sampled": "Amostragem da fonte",
       "drop_rule": "Regra de descarte da fonte",
       "invalid_span_id": "Span sem id válido"
+    }
+  },
+  "customers": {
+    "back": "Uso do produto",
+    "backToList": "Clientes",
+    "title": "Clientes",
+    "infoLabel": "Sobre clientes",
+    "info": "Cada cliente (uma conta, uma empresa, um workspace) que o seu app nomeia com $customer nos eventos, ou com grupos do PostHog. Mande o id do cliente no gateway (Stripe cus_…, Asaas cus_…) para ver também receita, custo e margem, os mesmos números de Custos. Um cliente visto nos últimos {window} dias e quieto nos últimos {days} fica inativo.",
+    "intro": "Os clientes que o {product} nomeia: o que cada um fez, o que quebrou para ele e quanto pagou e custou, em {currency}.",
+    "show": "Quais clientes",
+    "all": "Todos ({count})",
+    "inactiveTab": "Inativos ({count})",
+    "incomplete": "Alguns números não puderam ser lidos. Podem estar menores; tente de novo daqui a pouco.",
+    "emptyTitle": "Nenhum cliente nomeado ainda",
+    "emptyBody": "Acrescente $customer (o id do cliente, de preferência o do gateway) e $customer_name aos eventos que o seu app manda, ou continue usando grupos do PostHog: cada cliente ganha a sua página com eventos, erros, receita, custo e margem.",
+    "emptyDocs": "Como nomear clientes",
+    "noInactive": "Nenhum cliente inativo: todo cliente visto nos últimos {days} dias continua ativo.",
+    "listTitle": "Clientes, os mais ativos primeiro",
+    "inactiveTitle": "Clientes inativos",
+    "account": "Cliente",
+    "events": "Eventos",
+    "people": "Pessoas",
+    "errors": "Erros",
+    "lastSeen": "Visto por último",
+    "revenue": "Receita",
+    "cost": "Custo",
+    "margin": "Margem",
+    "inactive": "Inativo",
+    "loss": "Custa mais do que paga",
+    "idLine": "{id} · {product}",
+    "lastSeenLine": "visto por último {when}",
+    "neverSeen": "sem eventos nos últimos {window} dias",
+    "inactiveNote": "Este cliente não manda nada há {days} dias ou mais. Pode ser hora de procurar por ele.",
+    "quietPeriod": "Nada deste cliente neste período. Escolha um período maior acima.",
+    "byDay": "Eventos e erros por dia",
+    "asChart": "Mostrar como gráfico",
+    "asTable": "Mostrar como tabela",
+    "day": "Dia",
+    "eventsTitle": "Eventos",
+    "noEvents": "Nenhum evento deste cliente neste período.",
+    "event": "Evento",
+    "count": "Quantidade",
+    "last": "Último",
+    "issuesTitle": "Erros que atingiram este cliente",
+    "issuesInfoLabel": "Sobre erros por cliente",
+    "issuesInfo": "Erros marcados com o cliente: a tag customer (ou octadash.customer) no SDK do Sentry, ou $customer e $groups em uma exceção do PostHog.",
+    "noIssues": "Nenhum erro deste cliente neste período.",
+    "issue": "Erro",
+    "unknownIssue": "Erro",
+    "noRevenue": "Nenhum pagamento com este id. Mande o id do cliente no gateway.",
+    "noCost": "Nenhum custo informado para este cliente."
+  },
+  "moneyDepth": {
+    "title": "Dinheiro em detalhe",
+    "intro": "Como está a saúde da receita de todos os produtos: o que os clientes continuam pagando, quanto custa cada meio de pagamento e como cada mês de clientes novos se mantém.",
+    "introOne": "Como está a saúde da receita de {product}: o que os clientes continuam pagando, quanto custa cada meio de pagamento e como cada mês de clientes novos se mantém.",
+    "introGroup": "Como está a saúde da receita de {group}: o que os clientes continuam pagando, quanto custa cada meio de pagamento e como cada mês de clientes novos se mantém.",
+    "currency": "Valores em {currency}, cada um convertido pela cotação do dia.",
+    "back": "Voltar para Dinheiro",
+    "open": "Em detalhe",
+    "incomplete": "Alguns números não puderam ser lidos agora. O que aparece pode estar faltando uma parte; tente de novo em um minuto.",
+    "unconverted": "Pagamentos em {currencies} ainda não têm cotação e ficam fora destes números.",
+    "infoLabel": "O que é {what}",
+    "retention": {
+      "title": "Retenção e valor por cliente",
+      "nrr": "NRR",
+      "nrrInfo": "Retenção líquida de receita: do MRR pago pelos clientes que já pagavam no começo do período, quanto eles pagam no fim, com upgrades. Acima de 100% quer dizer que os clientes que você tinha cresceram mais do que os cancelamentos e downgrades tiraram. Clientes novos não contam.",
+      "grr": "GRR",
+      "grrInfo": "Retenção bruta de receita: o mesmo que o NRR sem os upgrades, por isso nunca passa de 100%. Mostra só o que se perdeu com cancelamentos e downgrades.",
+      "arpu": "ARPU",
+      "arpuInfo": "Receita média por cliente pagante: o MRR no fim do período dividido pelos clientes que pagavam nesse momento.",
+      "churn": "Cancelamento por mês",
+      "churnInfo": "Clientes que pararam de pagar no período, entre os que pagavam no começo, ajustado para 30 dias para comparar períodos de qualquer tamanho.",
+      "ltv": "LTV",
+      "ltvInfo": "Valor do cliente na vida toda: quanto um cliente paga durante todo o tempo com você, estimado como ARPU dividido pelo cancelamento por mês. É uma estimativa: com poucos clientes ou período curto, varia muito.",
+      "empty": "Não havia MRR no começo do período, então ainda não há o que reter. Estes números aparecem quando há assinaturas pagando no começo de um período.",
+      "noChurn": "Nenhum cliente parou de pagar no período, então ainda não dá para estimar o LTV."
+    },
+    "recovery": {
+      "title": "Cobranças recuperadas",
+      "info": "Assinaturas cuja cobrança falhou no período, contadas uma vez por mais que o gateway tenha tentado de novo, e o que aconteceu com elas: pagas por uma cobrança depois, em até 30 dias (nova tentativa, cartão novo, boleto pago atrasado), ainda em aberto (falhou há menos de 30 dias) ou perdidas. O Octadash nunca cobra nem escreve para os seus clientes; isto só mostra como as novas tentativas do gateway estão indo.",
+      "failing": "Assinaturas com cobrança recusada",
+      "recovered": "Recuperadas",
+      "open": "Ainda em aberto",
+      "lost": "Perdidas depois de 30 dias",
+      "rate": "Recuperadas entre as já decididas",
+      "median": "Tempo comum até recuperar",
+      "days": "{n} dias",
+      "empty": "Nenhuma cobrança de assinatura falhou no período."
+    },
+    "balance": {
+      "title": "Saldo nos gateways",
+      "info": "Quanto cada conta de pagamento tem agora, lido direto do gateway: disponível para saque, e pago mas ainda a caminho (cobranças de cartão esperando o crédito). Uma conta que atende vários produtos tem um saldo só para todos. Stripe e Asaas informam; Paddle e RevenueCat não.",
+      "available": "Disponível",
+      "incoming": "A caminho",
+      "incomingCount": "{count, plural, one {A caminho (# cobrança)} other {A caminho (# cobranças)}}",
+      "unread": "O gateway não respondeu, ou a chave não lê o saldo. No Stripe, dê à chave Leitura em Saldo (Balance).",
+      "none": "Nenhuma conta aqui mostra o saldo. Stripe e Asaas mostram; Paddle e RevenueCat não informam."
+    },
+    "methods": {
+      "title": "Taxas por meio de pagamento",
+      "info": "Quanto foi pago com cada meio no período e a taxa que o gateway ficou. A fatia da taxa é sobre as cobranças cuja taxa o gateway informou (Stripe, Asaas e Paddle por cobrança, RevenueCat a comissão da loja); uma cobrança sem ela fica fora da fatia e aparece anotada no seu meio.",
+      "method": "Meio",
+      "charges": "Cobranças",
+      "paid": "Pago",
+      "fees": "Taxas",
+      "share": "Fatia da taxa",
+      "noFee": "{count, plural, one {# cobrança sem taxa informada} other {# cobranças sem taxa informada}}",
+      "empty": "Nenhuma cobrança paga no período.",
+      "unknown": "Não informado",
+      "card": "Cartão",
+      "pix": "Pix",
+      "boleto": "Boleto",
+      "paypal": "PayPal",
+      "apple_pay": "Apple Pay",
+      "google_pay": "Google Pay",
+      "link": "Link",
+      "app_store": "App Store",
+      "play_store": "Google Play",
+      "amazon": "Amazon Appstore",
+      "promotional": "Promocional"
+    },
+    "concentration": {
+      "title": "Concentração da receita",
+      "info": "Quanto da receita do período, sem os reembolsos, depende de poucos clientes. Quando um cliente responde por uma fatia grande, perdê-lo pesa. Pagamentos sem cliente (compra sem cadastro) ficam de fora.",
+      "customers": "Clientes que pagaram",
+      "total": "Receita deles, sem reembolsos",
+      "top1": "Do maior cliente",
+      "top10": "Dos 10 maiores",
+      "half": "Metade da receita vem de",
+      "halfValue": "{count, plural, one {# cliente} other {# clientes}} ({share})",
+      "empty": "Nenhum cliente pagou no período."
+    },
+    "cohorts": {
+      "title": "Receita por mês do primeiro pagamento",
+      "info": "Cada linha são os clientes que pagaram pela primeira vez naquele mês. Primeiro mês é o que pagaram nele; cada coluna depois é o que os mesmos clientes pagaram um, dois, três meses depois, como fatia do primeiro mês. Sem reembolsos, nos últimos 12 meses, seja qual for o período acima; todos os meses convertidos pela cotação de hoje, para que uma variação do câmbio não pareça cliente pagando mais ou menos.",
+      "caption": "Receita dos clientes novos de cada mês nos meses seguintes, como fatia do primeiro mês",
+      "cohort": "Primeiro pagamento",
+      "customers": "Clientes",
+      "first": "Primeiro mês",
+      "month": "Mês {n}",
+      "empty": "Nenhum cliente pagou pela primeira vez nos últimos 12 meses."
+    }
+  },
+  "sales": {
+    "title": "Vendas",
+    "back": "Uso do produto",
+    "infoLabel": "Sobre Vendas",
+    "info": "Lido dos eventos padrão de ecommerce que sua loja já envia (nomes do Segment e do PostHog, como Order Completed, do GA4, como purchase, e o checkout_completed da Shopify). Cada pedido conta uma vez, pelo id do pedido, mesmo quando o navegador e o servidor mandam os dois. Os valores são exatos e nunca somados entre moedas. Uma visita é o dia de uma pessoa, como em Tráfego.",
+    "intro": "Pedidos, receita e onde as visitas param em {product}, nos últimos {days} dias.",
+    "period": "Período",
+    "lastDays": "Últimos {days} dias",
+    "none": "Nada ainda",
+    "steps": {
+      "view": "Viu um produto",
+      "cart": "Pôs no carrinho",
+      "checkout": "Começou o checkout",
+      "purchase": "Comprou"
+    },
+    "empty": {
+      "title": "Nenhum evento de venda ainda",
+      "body": "Esta página se preenche quando a loja manda os eventos padrão de ecommerce, do navegador ou do servidor, com o id do pedido, o total, a moeda e os itens. Os nomes do Segment, PostHog, GA4 e Shopify funcionam:",
+      "events": {
+        "view": "Product Viewed · view_item",
+        "cart": "Product Added · add_to_cart",
+        "checkout": "Checkout Started · begin_checkout",
+        "purchase": "Order Completed · purchase · checkout_completed"
+      },
+      "docs": "Como enviar"
+    },
+    "revenue": {
+      "title": "Receita",
+      "infoLabel": "Sobre Receita",
+      "info": "A soma dos pedidos do período, por moeda: o total do pedido, senão a receita ou o valor, senão a soma dos itens. Reembolsos aparecem à parte, não são descontados.",
+      "refunds": "{count, plural, one {# reembolso} other {# reembolsos}}: {amount}",
+      "noCurrency": "Alguns pedidos vieram sem moeda: mande currency em cada pedido."
+    },
+    "orders": {
+      "title": "Pedidos",
+      "infoLabel": "Sobre Pedidos",
+      "info": "Pedidos do período, cada um contado uma vez pelo id do pedido."
+    },
+    "average": {
+      "title": "Ticket médio",
+      "infoLabel": "Sobre Ticket médio",
+      "info": "Receita dividida pelos pedidos, por moeda."
+    },
+    "repeat": {
+      "title": "Recompra",
+      "infoLabel": "Sobre Recompra",
+      "info": "Compradores do período que compraram mais de uma vez nele, ou que já tinham comprado no ano anterior.",
+      "of": "{repeat} de {buyers} compradores"
+    },
+    "funnel": {
+      "title": "Onde as visitas param",
+      "infoLabel": "Sobre Onde as visitas param",
+      "info": "Cada visita (o dia de uma pessoa) conta em todo passo que alcançou, em qualquer ordem. Carrinho abandonado pôs algo e nunca começou o checkout; checkout abandonado começou e não comprou.",
+      "visits": "{visits, plural, one {# visita} other {# visitas}} com visualização de página ou evento de loja",
+      "shareOf": "Parte das visitas: {step}",
+      "abandonedCarts": "Carrinhos abandonados ({share} dos carrinhos)",
+      "abandonedCheckouts": "Checkouts abandonados ({share} dos checkouts)"
+    },
+    "byChannel": "Conversão por canal",
+    "byChannelCaption": "Visitas e compras de {product} por canal",
+    "byDevice": "Conversão por aparelho",
+    "byDeviceCaption": "Visitas e compras de {product} por aparelho",
+    "channel": "Canal",
+    "device": "Aparelho",
+    "visits": "Visitas",
+    "bought": "Compraram",
+    "conversion": "Conversão",
+    "unknown": "Desconhecido",
+    "noVisits": "Nenhuma visualização de página no período.",
+    "products": {
+      "title": "Mais vendidos",
+      "infoLabel": "Sobre Mais vendidos",
+      "info": "Os itens dos pedidos (products ou items, por product_id, item_id ou sku), e as visitas que viram cada um. Conversão é pedidos sobre visitas que viram.",
+      "none": "Nenhum item nos pedidos do período. Mande products (ou items) em cada pedido para ver o que vende.",
+      "caption": "Produtos de {product}: visualizações, pedidos, unidades e receita",
+      "product": "Produto",
+      "views": "Viram",
+      "orders": "Pedidos",
+      "units": "Unidades",
+      "revenue": "Receita"
+    },
+    "coupons": {
+      "title": "Cupons",
+      "infoLabel": "Sobre Cupons",
+      "info": "O cupom enviado com cada pedido, a receita dele e o desconto que deu.",
+      "none": "Nenhum cupom nos pedidos do período.",
+      "caption": "Cupons usados em {product}",
+      "code": "Código",
+      "orders": "Pedidos",
+      "revenue": "Receita",
+      "discount": "Desconto"
+    }
+  },
+  "clicks": {
+    "title": "Cliques",
+    "back": "Uso do produto",
+    "infoLabel": "Sobre cliques",
+    "info": "Enviados pelo script do Octadash onde o produto captura cliques. Um clique em link, botão ou outro controle conta com o rótulo dele. Clique de raiva são três cliques em até um segundo no mesmo lugar. Clique morto é um clique depois do qual nada mudou na página por 2,5 segundos: nenhum conteúdo novo, rolagem, seleção, digitação ou página nova. Robôs ficam de fora.",
+    "intro": "No que as pessoas clicam nas páginas de {product}, onde travam clicando e o que não reage.",
+    "off": {
+      "title": "Os cliques estão desligados neste produto",
+      "body": "Ligue a captura de cliques em Configurar uso do produto. O script que já está nas suas páginas começa sozinho, sem nada para instalar.",
+      "bodyViewer": "Um dono ou admin pode ligar a captura de cliques em Configurar uso do produto.",
+      "turnOn": "Ligar cliques"
+    },
+    "offKept": "A captura de cliques está desligada: estes são os cliques contados enquanto ela estava ligada.",
+    "page": "Página",
+    "allPages": "Todas as páginas",
+    "allPagesAgain": "Mostrar todas as páginas de novo",
+    "onlyPage": "Mostrar só {page}",
+    "period": "Período",
+    "lastDays": "Últimos {days} dias",
+    "apply": "Aplicar",
+    "unavailable": "Não deu para ler os cliques agora. Tente de novo em instantes.",
+    "none": "Nenhum clique nos últimos {days} dias ainda. Eles chegam conforme as pessoas visitam páginas com o script do Octadash.",
+    "totals": {
+      "clicks": "Cliques",
+      "rage": "Cliques de raiva",
+      "dead": "Cliques mortos",
+      "visitors": "Visitantes que clicaram"
+    },
+    "totalsNote": "Todas as páginas, últimos {days} dias.",
+    "pages": {
+      "title": "Páginas",
+      "body": "As páginas com mais cliques. Escolha uma para ver só os elementos dela."
+    },
+    "columns": {
+      "element": "Elemento",
+      "page": "Página",
+      "clicks": "Cliques",
+      "visitors": "Visitantes",
+      "sessions": "Visitas",
+      "rage": "Raiva",
+      "dead": "Mortos"
+    },
+    "noText": "(sem texto)",
+    "top": {
+      "title": "Mais clicados",
+      "body": "Links, botões e outros controles com mais cliques.",
+      "empty": "Nenhum clique em link ou botão neste período."
+    },
+    "rage": {
+      "title": "Cliques de raiva",
+      "body": "Três cliques ou mais em até um segundo no mesmo lugar: algo que as pessoas esperavam que funcionasse e não funcionou, ou demorou.",
+      "empty": "Nenhum clique de raiva neste período."
+    },
+    "dead": {
+      "title": "Cliques mortos",
+      "body": "Cliques depois dos quais nada mudou na página por 2,5 segundos: texto ou imagem que parece clicável, ou um botão que não faz nada.",
+      "empty": "Nenhum clique morto neste período."
     }
   },
   "emergencyActions": {

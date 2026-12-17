@@ -1,5 +1,6 @@
 import { ChevronDownIcon, PlusIcon } from 'lucide-react'
 import Link from 'next/link'
+import { managesOrg } from '@/server/session'
 import { Button } from './ui/button'
 import {
   DropdownMenu,
@@ -13,8 +14,9 @@ import {
  * The primary "+ Add source" at the top right of an area. One product: a
  * button to its setup with the dialog open. Several (All products, a group):
  * the same button asks which product first, as "Add monitor" does in Uptime.
+ * Only owners and admins add sources, so only they see it.
  */
-export function AddSourceAction({
+export async function AddSourceAction({
   area,
   products,
   label,
@@ -26,6 +28,7 @@ export function AddSourceAction({
   /** Heading of the product list: "Add a source to". */
   pick: string
 }) {
+  if (!(await managesOrg())) return null
   const href = (slug: string) => `/p/${slug}/${area}/setup?add=1`
   const only = products.length === 1 ? products[0] : undefined
   if (only) {

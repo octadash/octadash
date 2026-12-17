@@ -44,7 +44,12 @@ describe.skipIf(!url)('member access (needs DATABASE_URL)', () => {
     expect(await getMemberAccess(db, org, user)).toBeNull()
     await setMemberAccess(db, org, user, { projectIds: [a.id, a.id], groupIds: [group.id] })
     const access = await getMemberAccess(db, org, user)
-    expect(access).toEqual({ projectIds: [a.id], groupIds: [group.id] })
+    expect(access).toEqual({
+      projectIds: [a.id],
+      groupIds: [group.id],
+      allProducts: false,
+      areas: null,
+    })
 
     const see = async () =>
       visibleProjectIds(
@@ -63,6 +68,34 @@ describe.skipIf(!url)('member access (needs DATABASE_URL)', () => {
     expect(await getMemberAccess(db, org, user)).toBeNull()
   })
 
+  it('limits areas, with every product or some', async () => {
+    const projects = await listProjects(db, org)
+    await setMemberAccess(db, org, user, {
+      projectIds: ['ignored'],
+      groupIds: [],
+      allProducts: true,
+      areas: ['money', 'errors', 'nonsense' as never],
+    })
+    const access = await getMemberAccess(db, org, user)
+    expect(access).toEqual({
+      projectIds: [],
+      groupIds: [],
+      allProducts: true,
+      areas: ['errors', 'money'],
+    })
+    expect(visibleProjectIds(access ?? { projectIds: [], groupIds: [] }, projects, [])).toEqual(
+      projects.map((p) => p.id),
+    )
+    // Every product and every area is no limit at all.
+    await setMemberAccess(db, org, user, {
+      projectIds: [],
+      groupIds: [],
+      allProducts: true,
+      areas: null,
+    })
+    expect(await getMemberAccess(db, org, user)).toBeNull()
+  })
+
   it('copies an invitation limit to the person who takes it', async () => {
     const [project] = await listProjects(db, org)
     await setInvitationAccess(db, org, invitation, {
@@ -74,6 +107,8 @@ describe.skipIf(!url)('member access (needs DATABASE_URL)', () => {
     expect(await getMemberAccess(db, org, user)).toEqual({
       projectIds: [project?.id],
       groupIds: [],
+      allProducts: false,
+      areas: null,
     })
 
     await setInvitationAccess(db, org, invitation, null)

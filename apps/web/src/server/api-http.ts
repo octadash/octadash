@@ -6,6 +6,7 @@ import {
   EXPORT_FORMATS,
   EXPORT_KINDS,
   type ExportFormat,
+  type ExportKind,
   exportAudit,
   exportRows,
   findApiToken,
@@ -13,6 +14,7 @@ import {
   isExportKind,
   isOrgManager,
   listProjects,
+  opensArea,
   recordAudit,
 } from '@octadash/db'
 import { z } from 'zod'
@@ -21,7 +23,7 @@ import { warn } from '@/server/audit'
 import { services } from '@/server/context'
 import { MCP_TOOLS, toolsFor } from '@/server/mcp-tools'
 import { CORS, issuer } from '@/server/oauth'
-import { accessOf, canManage, listMemberships, sees } from '@/server/session'
+import { canManage, limitsOf, listMemberships, sees } from '@/server/session'
 import { slaCsv, slaReport } from '@/server/sla'
 import { mustTurnOnTwoStep } from '@/server/two-step'
 
@@ -62,6 +64,7 @@ async function caller(request: Request, { session }: { session: boolean }) {
       token: true,
       tokenId: found.tokenId,
       access: null,
+      areas: null,
     }
   }
   if (!session) return null
@@ -70,8 +73,8 @@ async function caller(request: Request, { session }: { session: boolean }) {
   const orgs = await listMemberships(viewer.user.id)
   const org = orgs.find((o) => o.id === viewer.session.activeOrganizationId) ?? orgs[0]
   if (!org || (await mustTurnOnTwoStep(org.id, viewer.user.id))) return null
-  // Members see every area in the panel already: they can export all of it,
-  // within the products they see.
+  // Members export what they see in the panel: their products and their areas.
+  const { access, areas } = await limitsOf(org.id, viewer.user.id, org.role)
   return {
     orgId: org.id,
     userId: viewer.user.id,
@@ -79,8 +82,27 @@ async function caller(request: Request, { session }: { session: boolean }) {
     token: false,
     tokenId: null,
     role: org.role,
-    access: await accessOf(org.id, viewer.user.id, org.role),
+    access,
+    areas,
   }
+}
+
+/** The panel area of each kind of data an export reads. */
+const AREA_OF_RESOURCE: Record<string, string> = {
+  usage: 'usage',
+  traffic: 'traffic',
+  errors: 'errors',
+  logs: 'logs',
+  monitors: 'uptime',
+  costs: 'costs',
+  money: 'money',
+}
+
+/** Whether a person's areas open one kind of the data export (null areas open all). */
+export function exportOpens(areas: readonly string[] | null, kind: ExportKind): boolean {
+  return EXPORT_KINDS[kind].needs.some((resource) =>
+    opensArea(areas, AREA_OF_RESOURCE[resource] ?? resource),
+  )
 }
 
 /** `GET /api/v1`: the OpenAPI description of every tool. */
@@ -160,6 +182,9 @@ export async function serveExport(request: Request, kind: string) {
   const { needs } = EXPORT_KINDS[kind]
   if (who.scopes && !needs.some((resource) => allows(who.scopes, resource, 'read'))) {
     return json({ error: `This token needs read access to ${needs.join(' or ')}.` }, 403)
+  }
+  if (!exportOpens(who.areas, kind)) {
+    return json({ error: `Your access in this organization leaves out ${kind}.` }, 403)
   }
 
   const params = new URL(request.url).searchParams
@@ -250,6 +275,9 @@ async function serveSlaExport(request: Request) {
   if (!who) return unauthorized()
   if (who.scopes && !allows(who.scopes, 'monitors', 'read')) {
     return json({ error: 'This token needs read access to monitors.' }, 403)
+  }
+  if (!opensArea(who.areas, 'uptime')) {
+    return json({ error: 'Your access in this organization leaves out Uptime.' }, 403)
   }
   const params = new URL(request.url).searchParams
   const month = params.get('month')

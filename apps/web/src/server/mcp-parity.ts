@@ -209,6 +209,8 @@ export const PANEL_ACTIONS: Record<string, Parity> = {
   createOrgAction: { none: 'A token belongs to one organization.' },
   renameMeAction: OWN_ACCOUNT,
   changePasswordAction: OWN_ACCOUNT,
+  signOutSessionAction: OWN_ACCOUNT,
+  signOutOtherSessionsAction: OWN_ACCOUNT,
   // overview-cards
   saveOverviewCardsAction: ['set_overview_cards'],
   // passkeys
@@ -257,6 +259,19 @@ export const PANEL_ACTIONS: Record<string, Parity> = {
     none: 'Turning single sign-on off can lock people out: an owner or admin, in the panel.',
   },
   ssoSignInAction: SIGN_IN,
+  saveSsoGroupSettingsAction: {
+    none: 'Group rules decide who gets an account and what they see: the sso tool reads them.',
+  },
+  saveSsoGroupRuleAction: {
+    none: 'Group rules decide who gets an account and what they see: the sso tool reads them.',
+  },
+  deleteSsoGroupRuleAction: {
+    none: 'Group rules decide who gets an account and what they see: the sso tool reads them.',
+  },
+  makeScimTokenAction: TOKENS,
+  stopScimTokenAction: {
+    none: 'The SCIM token adds and removes people: an owner or admin, in the panel.',
+  },
   // status-pages
   createStatusPageAction: ['save_status_page'],
   saveStatusPageAction: ['save_status_page'],

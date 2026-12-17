@@ -18,6 +18,7 @@ RUN NEXT_PUBLIC_OCTADASH_SCRIPT="$OCTADASH_DOCS_SCRIPT" NEXT_PUBLIC_OCTADASH_KEY
 
 FROM nginx:1.27-alpine
 COPY apps/docs/nginx.conf /etc/nginx/conf.d/default.conf
+COPY apps/docs/security-headers.conf /etc/nginx/snippets/security-headers.conf
 COPY --from=build /repo/apps/docs/out /usr/share/nginx/html
 # curl -fsSL https://docs.octadash.com/install.sh | sh
 COPY scripts/install.sh /usr/share/nginx/html/install.sh

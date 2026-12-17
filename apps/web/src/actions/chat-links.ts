@@ -15,6 +15,7 @@ import { actOnEmergencies, CHAT_NAMES, canActOnEmergencies, readLink } from '@/s
 import { services } from '@/server/context'
 import { tellLive } from '@/server/live'
 import { accessOf, getViewer, listMemberships, requireOrg } from '@/server/session'
+import { mustTurnOnTwoStep } from '@/server/two-step'
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
@@ -32,6 +33,9 @@ export async function linkChatAction(_: FormState, formData: FormData): Promise<
   if (!viewer) return { error: t('signIn') }
   const membership = (await listMemberships(viewer.user.id)).find((o) => o.id === claim.org)
   if (!membership) return { error: t('notMember') }
+  // An organization that requires two-step sign-in takes no chat link from
+  // someone who has not turned it on: the chat would act for them.
+  if (await mustTurnOnTwoStep(claim.org, viewer.user.id)) return { error: t('twoStep') }
   await saveChatLink(db, {
     orgId: claim.org,
     integration: claim.integration,

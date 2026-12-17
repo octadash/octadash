@@ -11,8 +11,11 @@ import {
 } from 'better-auth/plugins/organization/access'
 import { twoFactor } from 'better-auth/plugins/two-factor'
 import type pg from 'pg'
+import { attemptHooks } from './attempts'
+import { scimPlugin } from './scim'
 import { canSignUp } from './signup-policy'
 import { emailInDomains, SSO_ROLES, type SsoRole } from './sso'
+import { applyGroupGrant, groupsOfProvider, signInGrant } from './sso-groups'
 
 export interface AuthConfig {
   pool: pg.Pool
@@ -91,6 +94,8 @@ export function buildAuthOptions(config: AuthConfig) {
     },
     advanced: { database: { generateId: 'uuid' } },
     telemetry: { enabled: false },
+    // Wrong passwords and two-step codes lock that step for a while (attempts.ts).
+    hooks: attemptHooks(config.pool),
     // Identity providers inside the install's network; public ones need nothing.
     ...(config.ssoTrustedOrigins?.length ? { trustedOrigins: config.ssoTrustedOrigins } : {}),
     // Octadash manages SSO providers itself (sso.ts), with the panel's and the
@@ -110,7 +115,8 @@ export function buildAuthOptions(config: AuthConfig) {
           before: async (user: { email: string }, context: { path?: string } | null) => {
             // Single sign-on creates accounts only through a provider whose
             // domains are proven, for addresses at those domains (resolveUser).
-            if (context?.path?.startsWith('/sso/')) return
+            // SCIM creates them only for the organization's proven domains (scim.ts).
+            if (context?.path?.startsWith('/sso/') || context?.path?.startsWith('/scim/')) return
             if (!(await canSignUp(config.pool, user.email, config.openSignup ?? false))) {
               throw new APIError('FORBIDDEN', {
                 message: 'Sign-up is closed. Ask an owner of this Octadash for an invitation.',
@@ -154,6 +160,8 @@ export function buildAuthOptions(config: AuthConfig) {
           invitation: { modelName: 'auth_invitation' },
         },
       }),
+      // SCIM: the company's directory adds and removes people (scim.ts).
+      scimPlugin(config.pool),
       // Single sign-on with OpenID Connect or SAML, one provider per organization.
       sso({
         schema: {
@@ -169,6 +177,17 @@ export function buildAuthOptions(config: AuthConfig) {
               },
               /** What the domains' TXT record must hold (sso.ts). */
               domainToken: { type: 'string', required: false, input: false, returned: false },
+              /** The claim or attribute holding the person's groups (sso-groups.ts). */
+              groupsClaim: { type: 'string', required: false, input: false },
+              /** People in no listed group can't sign in through it. */
+              groupsRequired: {
+                type: 'boolean',
+                required: false,
+                defaultValue: false,
+                input: false,
+              },
+              /** What each group gives: role, products and areas (JSON). */
+              groupRules: { type: 'string', required: false, input: false },
             },
           },
         },
@@ -185,15 +204,28 @@ export function buildAuthOptions(config: AuthConfig) {
         },
         organizationProvisioning: {
           defaultRole: 'member',
-          getRole: async ({ provider }) => {
-            const { rows } = await config.pool.query<{ defaultRole: string | null }>(
-              'select "defaultRole" from auth_sso_provider where "providerId" = $1',
-              [provider.providerId],
-            )
-            const role = rows[0]?.defaultRole
+          getRole: async ({ provider, userInfo }) => {
+            const groups = await groupsOfProvider(config.pool, provider.providerId)
+            // Someone in a listed group joins with the role it gives.
+            const grant =
+              groups?.claim && groups.rules.length > 0 ? signInGrant(groups, userInfo) : null
+            const role = grant?.role ?? groups?.defaultRole
             // Better Auth types the role as member or admin; Octadash adds viewer.
             return (SSO_ROLES.includes(role as SsoRole) ? role : 'member') as 'member' | 'admin'
           },
+        },
+        // With group rules, each sign-in brings the role and limit up to date
+        // with the person's groups at the provider (never an owner's).
+        provisionUserOnEveryLogin: true,
+        provisionUser: async ({ user, userInfo, provider }) => {
+          const groups = await groupsOfProvider(config.pool, provider.providerId)
+          if (!groups?.claim || groups.rules.length === 0) return
+          await applyGroupGrant(config.pool, {
+            orgId: groups.orgId,
+            userId: user.id,
+            grant: signInGrant(groups, userInfo as Record<string, unknown>),
+            defaultRole: groups.defaultRole,
+          })
         },
         resolveUser: async (input, { database }) => {
           const provider = await database.findOne<{ domain: string }>({
@@ -204,6 +236,16 @@ export function buildAuthOptions(config: AuthConfig) {
           // The provider speaks only for addresses at its own (proven) domains.
           if (!provider || !emailInDomains(email, provider.domain.split(','))) {
             return { action: 'reject', code: 'sso_email_outside_domain' }
+          }
+          // The organization can require a listed group to come in at all.
+          const groups = await groupsOfProvider(config.pool, input.providerId)
+          if (
+            groups?.claim &&
+            groups.required &&
+            groups.rules.length > 0 &&
+            !signInGrant(groups, input.providerUser as Record<string, unknown>)
+          ) {
+            return { action: 'reject', code: 'sso_not_in_group' }
           }
           const linked = await database.findOne<{ userId: string }>({
             model: 'account',
@@ -221,7 +263,11 @@ export function buildAuthOptions(config: AuthConfig) {
           // An account someone else could have opened for this address (open
           // sign-up, unconfirmed email) is not handed over. On a closed
           // install only the owner and invited people have accounts.
-          if (!existing.emailVerified && config.openSignup) {
+          if (
+            !existing.emailVerified &&
+            config.openSignup &&
+            !(await addedByScim(config.pool, groups?.orgId, existing.id))
+          ) {
             return { action: 'reject', code: 'sso_account_unconfirmed' }
           }
           return { action: 'link', userId: existing.id, profile: 'preserve' }
@@ -229,6 +275,16 @@ export function buildAuthOptions(config: AuthConfig) {
       }),
     ],
   } satisfies BetterAuthOptions
+}
+
+/** True when the organization's SCIM directory made or linked this account. */
+async function addedByScim(pool: pg.Pool, orgId: string | undefined, userId: string) {
+  if (!orgId) return false
+  const { rows } = await pool.query(
+    `select 1 from auth_scim_user where "provisioningDomainId" = $1 and "userId" = $2 limit 1`,
+    [orgId, userId],
+  )
+  return rows.length > 0
 }
 
 export function createAuth(config: AuthConfig) {

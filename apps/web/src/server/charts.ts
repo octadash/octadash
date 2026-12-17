@@ -213,3 +213,8 @@ export function chartOut(data: ChartData, product?: { slug: string; name: string
     ...(data.complete ? {} : { complete: false }),
   }
 }
+
+/** The area a saved chart reads: events are Product usage, metrics are Logs. */
+export function chartArea(chart: SavedChart): 'usage' | 'logs' {
+  return chart.source === 'event' ? 'usage' : 'logs'
+}

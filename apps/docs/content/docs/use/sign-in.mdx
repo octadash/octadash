@@ -70,7 +70,9 @@ Two-step sign-in**. The card says who still signs in with only a password.
   with Google or GitHub (those accounts have their own second step).
 - **Until they turn one on**, a person sees only a page that shows how, with
   their passkeys and authenticator app, and their AI apps and API tokens stop
-  answering. Nothing else in the panel opens.
+  answering. So do their chat buttons ("I'm on it" and "Resolved") and their
+  on-call calendar link, and they can't link a chat account or change their
+  own channels and alerts. Nothing else in the panel opens.
 - **The owner goes first**: the switch refuses to turn on while the owner's
   own sign-in doesn't meet it, so nobody locks themselves out.
 - **The Members list** shows how each person signs in, in the **Two-step**
@@ -102,3 +104,28 @@ A provider with only one of its two values set stays off.
 Organizations whose people use a company identity provider (Okta, Microsoft
 Entra ID, Google Workspace, Keycloak) can sign in with it: the sign-in page
 then shows **Continue with SSO**. See [Single sign-on](/use/sso).
+
+## Failed attempts
+
+Five wrong passwords for one email in 15 minutes lock password sign-in for
+that email for 15 minutes, the right password included. Five wrong two-step
+codes (app or backup) for one person do the same to the code step. The lock
+holds on every copy of the panel, and a sign-in that works clears the count.
+Passkeys, Google, GitHub and single sign-on still work during a lock: nothing
+there can be guessed.
+
+## Sessions
+
+**Settings** > **Profile** > **Sessions** lists every browser and device signed
+in to your account: browser, system, address, when it signed in and when it was
+last used. **Sign out** ends one; **Sign out everywhere else** ends all but the
+one you are using. Changing your password also signs out the others. Each
+sign-out is in the [audit log](/use/team#audit-log).
+
+## Security headers
+
+Every page of the panel and of these docs says, in its response headers: never
+show me in a frame on another site, do not guess file types, send only the
+origin to other sites, keep using HTTPS for a year (`Strict-Transport-Security`,
+which browsers only honor over HTTPS), and no camera, microphone, location or
+payment.

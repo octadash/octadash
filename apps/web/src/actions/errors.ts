@@ -6,3 +6,10 @@ export function errorMessage(error: unknown, fallback: string): string {
   }
   return fallback
 }
+
+/** A step refused after too many failed tries (sign-in lock or Better Auth's rate limit). */
+export function isTooManyAttempts(error: unknown): boolean {
+  if (!error || typeof error !== 'object') return false
+  const e = error as { statusCode?: number; status?: string | number }
+  return e.statusCode === 429 || e.status === 429 || e.status === 'TOO_MANY_REQUESTS'
+}
