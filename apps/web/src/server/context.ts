@@ -12,7 +12,13 @@ import { nextCookies } from 'better-auth/next-js'
 function createServices() {
   const env = parseEnv(webEnvSchema)
   const { db, pool } = createDb(env.DATABASE_URL, { applicationName: 'octadash-web' })
-  const clickhouse = createClickHouse(env.CLICKHOUSE_URL, { applicationName: 'octadash-web' })
+  const clickhouse = createClickHouse(env.CLICKHOUSE_URL, {
+    applicationName: 'octadash-web',
+    // A screen sends its cards' reads together (Money about 20): with the
+    // default 10 the last ones waited for the first ones to finish. Not much
+    // more: a 4 GB server runs ClickHouse next to everything else.
+    maxOpenConnections: 16,
+  })
   const options = buildAuthOptions({
     pool,
     secret: env.OCTADASH_SECRET,

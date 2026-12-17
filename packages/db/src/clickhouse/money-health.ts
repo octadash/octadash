@@ -270,7 +270,7 @@ export async function unseenPayments(
     SELECT project_id, customer, max(timestamp) AS last_seen FROM (
       SELECT project_id, JSONExtractString(properties, '$customer') AS customer, timestamp
       FROM events
-      WHERE ${IN_SCOPE} AND timestamp >= {from:DateTime64(3, 'UTC')} AND JSONHas(properties, '$customer')
+      WHERE ${IN_SCOPE} AND timestamp >= {from:DateTime64(3, 'UTC')} AND position(properties, '"$customer"') > 0 AND JSONHas(properties, '$customer')
       UNION ALL
       SELECT project_id, customer, timestamp FROM ai_calls
       WHERE ${IN_SCOPE} AND timestamp >= {from:DateTime64(3, 'UTC')} AND customer != ''
@@ -280,14 +280,17 @@ export async function unseenPayments(
     )
     WHERE customer != ''
     GROUP BY project_id, customer`
-  const watchedResult = await client.query({
-    query: `SELECT DISTINCT toString(project_id) AS project FROM (${named})`,
-    query_params,
-    format: 'JSONEachRow',
-  })
-  const watched = (await watchedResult.json<{ project: string }>()).map((r) => r.project)
-  if (watched.length === 0) return { watched, items: [] }
-  const result = await client.query({
+  // Which products name customers, and the candidates of every product, read
+  // side by side; the candidates are kept per product so the ones of watched
+  // products are all there once the others are dropped.
+  const watchedRead = client
+    .query({
+      query: `SELECT DISTINCT toString(project_id) AS project FROM (${named})`,
+      query_params,
+      format: 'JSONEachRow',
+    })
+    .then((r) => r.json<{ project: string }>())
+  const candidates = client.query({
     query: `
       WITH
         firsts AS (
@@ -310,8 +313,7 @@ export async function unseenPayments(
       FROM (
         SELECT project_id, connection_id, gateway, id, customer, amount, currency, at
         FROM payments FINAL
-        WHERE ${IN_SCOPE} AND project_id IN {watched:Array(UUID)}
-          AND status = 'paid' AND customer != ''
+        WHERE ${IN_SCOPE} AND status = 'paid' AND customer != ''
           AND at >= {from:DateTime64(3, 'UTC')} AND at < {until:DateTime64(3, 'UTC')}
       ) AS p
       INNER JOIN firsts AS f ON f.connection_id = p.connection_id AND f.customer = p.customer
@@ -319,11 +321,12 @@ export async function unseenPayments(
         ON s.project_id = p.project_id AND s.connection_id = p.connection_id AND s.customer = p.customer
       WHERE f.first_at = p.at AND (s.last_seen IS NULL OR s.last_seen <= p.at)
       ORDER BY p.at DESC
-      LIMIT {limit:UInt32}`,
-    query_params: { ...query_params, watched },
+      LIMIT {limit:UInt32} BY project`,
+    query_params,
     clickhouse_settings: { ...ISO_TIMES, join_use_nulls: 1 },
     format: 'JSONEachRow',
   })
+  const [watchedRows, result] = await Promise.all([watchedRead, candidates])
   const rows = await result.json<{
     project: string
     gateway: string
@@ -332,15 +335,20 @@ export async function unseenPayments(
     currency: string
     at: string
   }>()
+  const watched = watchedRows.map((r) => r.project)
+  const keep = new Set(watched)
   return {
     watched,
-    items: rows.map((r) => ({
-      projectId: r.project,
-      gateway: r.gateway,
-      id: r.id,
-      amount: Number(r.amount),
-      currency: r.currency,
-      at: iso(r.at),
-    })),
+    items: rows
+      .filter((r) => keep.has(r.project))
+      .slice(0, limit)
+      .map((r) => ({
+        projectId: r.project,
+        gateway: r.gateway,
+        id: r.id,
+        amount: Number(r.amount),
+        currency: r.currency,
+        at: iso(r.at),
+      })),
   }
 }

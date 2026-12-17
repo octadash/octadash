@@ -179,6 +179,101 @@
       "p95Ms": 2800,
       "rows": 4945000,
       "queries": 10
+    },
+    "traffic product 1 year": {
+      "p95Ms": 57900,
+      "rows": 243704000,
+      "queries": 58
+    },
+    "clicks product": {
+      "p95Ms": 900,
+      "rows": 2802000,
+      "queries": 2
+    },
+    "mcp clicks": {
+      "p95Ms": 500,
+      "rows": 2802000,
+      "queries": 2
+    },
+    "surveys product": {
+      "p95Ms": 700,
+      "rows": 1881000,
+      "queries": 3
+    },
+    "mcp surveys": {
+      "p95Ms": 500,
+      "rows": 3576000,
+      "queries": 3
+    },
+    "deploys all": {
+      "p95Ms": 1300,
+      "rows": 100000,
+      "queries": 0
+    },
+    "deploys product": {
+      "p95Ms": 500,
+      "rows": 100000,
+      "queries": 0
+    },
+    "mcp deploy_health": {
+      "p95Ms": 500,
+      "rows": 100000,
+      "queries": 0
+    },
+    "money all": {
+      "p95Ms": 6900,
+      "rows": 91119000,
+      "queries": 22
+    },
+    "money product": {
+      "p95Ms": 4200,
+      "rows": 52032000,
+      "queries": 22
+    },
+    "mcp money": {
+      "p95Ms": 4700,
+      "rows": 54669000,
+      "queries": 18
+    },
+    "mcp money_breakdown": {
+      "p95Ms": 2800,
+      "rows": 6450000,
+      "queries": 3
+    },
+    "result all": {
+      "p95Ms": 800,
+      "rows": 3900000,
+      "queries": 4
+    },
+    "seo all": {
+      "p95Ms": 3600,
+      "rows": 10468000,
+      "queries": 1
+    },
+    "mcp seo_findings": {
+      "p95Ms": 3300,
+      "rows": 10468000,
+      "queries": 1
+    },
+    "email all": {
+      "p95Ms": 600,
+      "rows": 1825000,
+      "queries": 5
+    },
+    "mcp email": {
+      "p95Ms": 500,
+      "rows": 1812000,
+      "queries": 5
+    },
+    "mcp goals": {
+      "p95Ms": 2300,
+      "rows": 24991000,
+      "queries": 11
+    },
+    "mcp servers": {
+      "p95Ms": 500,
+      "rows": 310000,
+      "queries": 3
     }
   },
   "ci": {

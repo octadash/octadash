@@ -3538,7 +3538,7 @@ Frente 63 of the mutirão. Per product, off by default, like person profiles.
   chart: the chart is per day and product, a version is per feature.
 - **Deleting a person** now also deletes their ratings and takes the person
   off their AI calls (`ai_calls.person` was left before).
-  <<<<<<< HEAD
+
 ## Backups scheduled by the worker (2026-12-16)
 
 - **The worker makes the daily backup** (Settings › File storage, owners;
@@ -3569,7 +3569,7 @@ Frente 63 of the mutirão. Per product, off by default, like person profiles.
 - **The bucket check moved inside the record**, so a backup bucket that does
   not answer shows in the panel too, and a scheduled backup with nowhere to
   write records a failed run that says so.
-  \=======
+
 ## More alert channels (2026-12-16)
 
 Fourth wave of the 16 Dec push, item 31: Microsoft Teams, Google Chat, Pushover
@@ -3610,7 +3610,6 @@ Item 31, second part, and the "not now" left by the chat buttons entry.
   a message the chat refuses to edit (deleted, bot removed) is dropped.
 - **Personal channels carry the buttons too**, each message with its own id,
   like the team's channels.
-> > > > > > > origin/main
 
 ## Review of #198: chat messages and Pushover (2026-12-16)
 
@@ -3623,3 +3622,32 @@ Item 31, second part, and the "not now" left by the chat buttons entry.
   emergencies (priority 2) carry one tag per emergency, and the resolve
   message cancels them by tag first, instead of ringing for up to an hour
   after the problem is gone.
+
+## Newer screens in the performance bench (2026-12-17)
+
+Item 70 of the 16 Dec push: the screens and tools built that day join
+`tools/perf`, and what went over 2 s at `full` was cut.
+
+- **The seed covers them**: one event in 20 is a click (some rage or dead),
+  a few are survey answers; system metrics with a host feed Servers; a Stripe
+  account with payments and subscriptions, a Resend account with e-mails,
+  deploys, two goals and a survey per product, and one (`ci`) or two (`full`)
+  years of traffic imported before the seed's own days.
+- **New cases**: Traffic of one product over a year, Clicks, Surveys, Deploys,
+  Money, Result, SEO, E-mail, and the MCP tools clicks, surveys, deploy_health,
+  money, money_breakdown, goals, seo_findings, email and servers.
+- **Money of all products went from 2.9 s to 2.3 s** (`full`, 4 CPUs):
+  revenue by plan, country and channel is one read instead of three; credits
+  is one read instead of two (window sums carry the totals); the products
+  that name customers and the "paid and not seen" candidates are read side by
+  side, not one after the other; events are checked for `$customer` as text
+  before the JSON is parsed; the breakdown and credits cards start with the
+  page's own reads; and the panel keeps 16 ClickHouse queries in flight instead
+  of the client's 10 (Money sends about 20 at once). Not further: a year of
+  events for the credits balance is the rest, and a flag column is the next
+  step if it matters.
+- **A year of Traffic with imported history** takes 19 s at `full`, 2 s of it
+  the imported rows; the rest is the 90 days of raw events, which wait for the
+  daily rollups like the other long Traffic ranges.
+- **The bench works without `system.query_log`** (the bundled ClickHouse turns
+  it off): it says so and gives times only, instead of failing.

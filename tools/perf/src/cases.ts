@@ -2,7 +2,8 @@
  * What the bench times: the screens people open most and the MCP tools AI apps
  * call most, each with the largest scope it takes (every product) and one
  * product. `{big}` is the busiest product of the seed, `{issue}`, `{trace}` and
- * `{incident}` one of its records, `{from90}` and `{today}` the last 90 days.
+ * `{incident}` one of its records, `{from90}` and `{today}` the last 90 days,
+ * `{from365}` the last year (imported history before the seed's own days).
  */
 export interface Case {
   /** Stable name: the key in budgets.json. */
@@ -47,6 +48,16 @@ export const CASES: Case[] = [
   page('costs all', '/all/costs'),
   page('costs product', '/p/{big}/costs'),
   page('audit log', '/settings/audit'),
+  page('traffic product 1 year', '/p/{big}/traffic?from={from365}&to={today}'),
+  page('clicks product', '/p/{big}/usage/clicks?days=30'),
+  page('surveys product', '/p/{big}/usage/surveys'),
+  page('deploys all', '/all/uptime/deploys'),
+  page('deploys product', '/p/{big}/uptime/deploys'),
+  page('money all', '/all/money'),
+  page('money product', '/p/{big}/money'),
+  page('result all', '/all/result'),
+  page('seo all', '/all/seo'),
+  page('email all', '/all/email'),
   tool('mcp overview', 'overview'),
   tool('mcp traffic', 'traffic', { days: 30 }),
   tool('mcp usage', 'usage', { days: 30 }),
@@ -59,6 +70,15 @@ export const CASES: Case[] = [
   tool('mcp incidents', 'incidents'),
   tool('mcp ai_usage', 'ai_usage', { days: 30 }),
   tool('mcp costs', 'costs'),
+  tool('mcp clicks', 'clicks', { product: '{big}', days: 30 }),
+  tool('mcp surveys', 'surveys', { product: '{big}', days: 90 }),
+  tool('mcp deploy_health', 'deploy_health'),
+  tool('mcp money', 'money'),
+  tool('mcp money_breakdown', 'money_breakdown'),
+  tool('mcp goals', 'goals', { days: 30 }),
+  tool('mcp seo_findings', 'seo_findings'),
+  tool('mcp email', 'email'),
+  tool('mcp servers', 'servers'),
 ]
 
 /** Fills `{name}` placeholders in a path or in MCP arguments. */

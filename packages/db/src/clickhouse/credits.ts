@@ -103,45 +103,45 @@ export async function creditStats(
     WHERE ${IN_SCOPE} AND ${HAS_CREDITS}
       AND timestamp >= {since:DateTime64(3, 'UTC')} AND timestamp < {now:DateTime64(3, 'UTC')}
     GROUP BY project_id, holder`
-  const [totals, holders] = await Promise.all([
-    client.query({
-      query: `
+  // One read of the events: each holder's row carries its product's totals
+  // (window sums), and only the top spenders and one row per product come back.
+  const result = await client.query({
+    query: `
+      SELECT * FROM (
         SELECT
-          project_id,
-          sum(used) AS total_used,
-          sum(added) AS total_added,
-          countIf(used > 0) AS spenders,
-          sum(ifNull(balance, 0)) AS total_left,
-          countIf(ifNull(balance, 0) > 0) AS holders,
-          countIf(balance IS NOT NULL AND balance <= 0 AND recent > 0) AS out,
-          countIf(balance IS NOT NULL AND balance > 0 AND balance < recent) AS low
+          project_id, customer, used, balance, recent,
+          sum(used) OVER product AS total_used,
+          sum(added) OVER product AS total_added,
+          countIf(used > 0) OVER product AS spenders,
+          sum(ifNull(balance, 0)) OVER product AS total_left,
+          countIf(ifNull(balance, 0) > 0) OVER product AS holders,
+          countIf(balance IS NOT NULL AND balance <= 0 AND recent > 0) OVER product AS out,
+          countIf(balance IS NOT NULL AND balance > 0 AND balance < recent) OVER product AS low,
+          row_number() OVER (PARTITION BY project_id ORDER BY used DESC, customer) AS in_product,
+          row_number() OVER (ORDER BY used > 0 DESC, used DESC, customer) AS overall
         FROM (${PER_HOLDER})
-        GROUP BY project_id`,
-      query_params: params,
-      format: 'JSONEachRow',
-    }),
-    client.query({
-      query: `
-        SELECT project_id, customer, used, balance, recent
-        FROM (${PER_HOLDER})
-        WHERE used > 0
-        ORDER BY used DESC, customer
-        LIMIT {top:UInt32}`,
-      query_params: params,
-      format: 'JSONEachRow',
-    }),
-  ])
-  const totalRows = await totals.json<{
-    project_id: string
-    total_used: number
-    total_added: number
-    spenders: string
-    total_left: number
-    holders: string
-    out: string
-    low: string
-  }>()
-  const holderRows = await holders.json<HolderRow>()
+        WINDOW product AS (PARTITION BY project_id)
+      )
+      WHERE in_product = 1 OR (overall <= {top:UInt32} AND used > 0)
+      ORDER BY overall`,
+    query_params: params,
+    format: 'JSONEachRow',
+  })
+  const rows = await result.json<
+    HolderRow & {
+      total_used: number
+      total_added: number
+      spenders: string
+      total_left: number
+      holders: string
+      out: string
+      low: string
+      in_product: string
+      overall: string
+    }
+  >()
+  const totalRows = rows.filter((r) => Number(r.in_product) === 1)
+  const holderRows = rows.filter((r) => Number(r.overall) <= top && Number(r.used) > 0)
   return {
     totals: totalRows.map((r) => ({
       projectId: r.project_id,

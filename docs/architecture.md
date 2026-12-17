@@ -891,9 +891,13 @@ are the same query.
 
 Every screen and MCP tool is timed against a history big enough to show a
 slow query. `tools/perf` fills an empty install with 10 products and 90 days
-of events, errors, logs, spans, metrics, AI calls and uptime checks, with
-made-up names, then loads each case as the owner and reads from
-`system.query_log` what ClickHouse did for it.
+of events (clicks and survey answers among them), errors, logs, spans,
+metrics (servers among them), AI calls, uptime checks, payments,
+subscriptions and e-mails, plus deploys, goals, a survey per product and one
+or two years of traffic imported from another tool before that, with made-up
+names, then loads each case as the owner and reads from `system.query_log`
+what ClickHouse did for it (without that log, as in the bundled ClickHouse
+config, the bench gives times only).
 
 | Scale  | ClickHouse rows | Events | Where                                      |
 | ------ | --------------: | -----: | ------------------------------------------ |
@@ -923,22 +927,32 @@ in the pull request.
 **Targets** (p95 of the time to the whole answer, default period, one panel
 process on 4 CPUs). At `ci` every screen and tool is under 1 s. At `full`:
 
-| Screen or tool                                         | Target |                   Measured 2026-12-16 |
-| ------------------------------------------------------ | -----: | ------------------------------------: |
-| Overview, all products or one                          |    1 s |                                 0.5 s |
-| Errors, an error group, Logs, Traces, a trace, Metrics |    1 s |                                 0.5 s |
-| Uptime, emergencies, Costs, settings pages             |    1 s |                                 0.9 s |
-| Traffic or Product usage of one product                |    2 s |                                 1.7 s |
-| Traffic or Product usage of all products, 7 or 30 days |    4 s |                          2.6 to 6.3 s |
-| Traffic of all products over 90 days                   |    4 s |                                  17 s |
-| MCP tools                                              |    1 s | 0.9 s; traffic and usage 1.8 to 3.2 s |
+| Screen or tool                                         | Target | Measured 2026-12-16, last 7 rows 2026-12-17 |
+| ------------------------------------------------------ | -----: | ------------------------------------------: |
+| Overview, all products or one                          |    1 s |                                       0.5 s |
+| Errors, an error group, Logs, Traces, a trace, Metrics |    1 s |                                       0.5 s |
+| Uptime, emergencies, Costs, settings pages             |    1 s |                                       0.9 s |
+| Traffic or Product usage of one product                |    2 s |                                       1.7 s |
+| Traffic or Product usage of all products, 7 or 30 days |    4 s |                                2.6 to 6.3 s |
+| Traffic of all products over 90 days                   |    4 s |                                        17 s |
+| MCP tools                                              |    1 s |       0.9 s; traffic and usage 1.8 to 3.2 s |
+| Clicks, surveys, deploys, E-mail, Result               |    1 s |                                0.1 to 0.4 s |
+| SEO                                                    |    2 s |                                       1.2 s |
+| Money of one product                                   |    2 s |                                       1.5 s |
+| Money of all products                                  |    2 s |                                       2.3 s |
+| Traffic of one product over a year, imported included  |    4 s |          19 s (2 s of it the imported rows) |
+| MCP clicks, surveys, deploy_health, email, servers     |    1 s |                                       0.1 s |
+| MCP money, money_breakdown, goals, seo_findings        |    1 s |                                0.7 to 1.5 s |
 
 Traffic and Product usage scan raw events, so their time grows with the
 range. The two rows over target wait for daily rollups (materialized views
 per product, day and dimension), the next step in
 [product.md](product.md#platform). Overview sends 39 to 54 small queries,
 one group per card; they run in parallel and stay under target, but are the
-first to merge when a card is added.
+first to merge when a card is added. Money of all products reads a year of
+events for the credits balance and 30 days for "paid and not seen" (60 million
+rows at `full`); a flag column for events that carry `$credits_*` or
+`$customer` is what would take it under 2 s.
 
 ### URL diagnosis removed
 

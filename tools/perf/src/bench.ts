@@ -93,6 +93,7 @@ async function placeholders(orgId: string): Promise<Record<string, string>> {
     trace: span?.trace_id ?? '',
     today: day(new Date()),
     from90: day(new Date(Date.now() - 89 * 86_400_000)),
+    from365: day(new Date(Date.now() - 364 * 86_400_000)),
   }
 }
 
@@ -123,21 +124,36 @@ async function load(item: Case, cookie: string, token: string): Promise<number> 
   return ms
 }
 
-/** Rows and queries the panel sent to ClickHouse between two moments. */
+let noQueryLog = false
+
+/**
+ * Rows and queries the panel sent to ClickHouse between two moments. A
+ * ClickHouse without `system.query_log` (some local setups turn it off) gives
+ * times only, and says so once.
+ */
 async function clickhouseWork(from: Date, to: Date) {
+  if (noQueryLog) return { queries: 0, rows: 0 }
   await clickhouse.command({ query: 'SYSTEM FLUSH LOGS' })
-  const result = await clickhouse.query({
-    query: `SELECT count() AS queries, sum(read_rows) AS rows
+  const result = await clickhouse
+    .query({
+      query: `SELECT count() AS queries, sum(read_rows) AS rows
             FROM system.query_log
             WHERE type = 'QueryFinish' AND event_time_microseconds >= {from:DateTime64(6)}
               AND event_time_microseconds <= {to:DateTime64(6)}
               AND http_user_agent LIKE '%octadash-web%'`,
-    query_params: {
-      from: from.toISOString().replace('T', ' ').replace('Z', ''),
-      to: to.toISOString().replace('T', ' ').replace('Z', ''),
-    },
-    format: 'JSONEachRow',
-  })
+      query_params: {
+        from: from.toISOString().replace('T', ' ').replace('Z', ''),
+        to: to.toISOString().replace('T', ' ').replace('Z', ''),
+      },
+      format: 'JSONEachRow',
+    })
+    .catch((error: unknown) => {
+      if (!String(error).includes('query_log')) throw error
+      noQueryLog = true
+      console.warn('ClickHouse has no system.query_log here: times only, no rows or queries.')
+      return null
+    })
+  if (!result) return { queries: 0, rows: 0 }
   const [row] = await result.json<{ queries: string; rows: string }>()
   return { queries: Number(row?.queries ?? 0), rows: Number(row?.rows ?? 0) }
 }
