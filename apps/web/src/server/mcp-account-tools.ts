@@ -198,6 +198,8 @@ const PANEL_PAGES = {
   members:
     'Members and invitations: invite someone, change a role (owner, admin, member, viewer), choose which products a member or a viewer sees, remove someone.',
   watcher: 'The outside watcher: the address that is pinged while Octadash is up.',
+  backups:
+    'Backups (owners): where backups go. An S3-compatible bucket (Cloudflare R2, Amazon S3, Backblaze B2) with its endpoint, bucket, region, folder and keys, tried before it is saved; it comes before the OCTADASH_BACKUP_* settings of the server. Also the daily schedule and the runs. The keys are typed there, never in the chat; backups shows the destination after.',
   locations:
     'Check locations (owners): add another place that checks every monitor; it shows the command to run there, with its token, once.',
   tv: 'TV mode: the TV button on the Overview makes or stops the private link for a screen.',
@@ -444,6 +446,7 @@ export const ACCOUNT_TOOLS: Tool[] = [
           channels: '/settings/channels',
           members: '/settings/members',
           watcher: '/settings/watcher',
+          backups: '/settings/storage',
           locations: '/settings/locations',
           tv: '/all',
           ai_apps: '/settings/api-tokens',
@@ -647,14 +650,27 @@ export const ACCOUNT_TOOLS: Tool[] = [
     needs: [],
     title: 'Backups',
     description:
-      'The backups and checks this install ran, newest first, as Settings, File storage, Backups shows: kind (backup or verify), backup id, when it started and finished, result (ok, failed, running, or stopped when it never finished), the sizes of a backup (Postgres and ClickHouse bytes, files; clickhouseBase when its ClickHouse copy holds only what changed since that full backup), what a check read back (tables), trigger "schedule" for the ones the worker made on its own, and the error of one that failed. Also the daily schedule (time, time zone, verify; null when off) and its state: ok, running, waiting, failed or late (no backup in the 2 hours after the moment), with the next moment. Owners only. set_backup_schedule turns the schedule on or off.',
+      'The backups and checks this install ran, newest first, as Settings, File storage, Backups shows: kind (backup or verify), backup id, when it started and finished, result (ok, failed, running, or stopped when it never finished), the sizes of a backup (Postgres and ClickHouse bytes, files; clickhouseBase when its ClickHouse copy holds only what changed since that full backup), what a check read back (tables), trigger "schedule" for the ones the worker made on its own, and the error of one that failed. Also the daily schedule (time, time zone, verify; null when off) and its state: ok, running, waiting, failed or late (no backup in the 2 hours after the moment), with the next moment. Owners only. set_backup_schedule turns the schedule on or off. destination: the bucket chosen in the panel (endpoint, bucket, region, folder, key id; never the secret), or chosenIn "server" when the server\'s OCTADASH_BACKUP_* settings (or the file storage) say; each backup\'s detail.target is where it went. To choose or change the bucket, panel_page backups: its keys are typed there, never in the chat.',
     input: z.object({}),
     async run(_input, { orgId, userId }) {
       const { db } = services()
       if (!(await isOrgOwner(db, orgId, userId))) throw new Error('Only an owner sees the backups.')
-      const { schedule, runs, health } = await loadBackups(20)
+      const { schedule, target, runs, health } = await loadBackups(20)
       const now = Date.now()
       return {
+        destination: target
+          ? {
+              chosenIn: 'panel',
+              endpoint: target.endpoint,
+              bucket: target.bucket,
+              region: target.region,
+              folder: target.prefix,
+              accessKeyId: target.accessKeyId,
+            }
+          : {
+              chosenIn: 'server',
+              note: 'Where the OCTADASH_BACKUP_* settings of the server say, else the file storage. Each run detail has target, the bucket it went to. To choose a bucket in the panel: panel_page backups.',
+            },
         schedule: schedule
           ? { time: schedule.time, timeZone: schedule.timeZone, verify: schedule.verify }
           : null,
@@ -690,7 +706,7 @@ export const ACCOUNT_TOOLS: Tool[] = [
     needs: [['settings', 'write']],
     title: 'Set the daily backup',
     description:
-      "Owners only: the worker backs up Postgres, ClickHouse and the files once a day at time (HH:MM, in the organization time zone) and, with verify (default true), checks the backup reads back right after; on: false turns it off. The schedule is the whole install's, as in Settings, File storage. Backups go where the OCTADASH_BACKUP_* settings (or the file storage) say; a run that fails or does not happen shows on the owners' strip. A moment that already passed today waits until tomorrow.",
+      "Owners only: the worker backs up Postgres, ClickHouse and the files once a day at time (HH:MM, in the organization time zone) and, with verify (default true), checks the backup reads back right after; on: false turns it off. The schedule is the whole install's, as in Settings, File storage. Backups go to the bucket chosen in the panel (panel_page backups), else where the OCTADASH_BACKUP_* settings (or the file storage) say; a run that fails or does not happen shows on the owners' strip. A moment that already passed today waits until tomorrow.",
     input: z.object({
       on: z.boolean(),
       time: z

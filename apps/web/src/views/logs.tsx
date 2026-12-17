@@ -242,9 +242,7 @@ export async function LogsView({
             ))}
           </nav>
           <Button asChild variant="outline" size="sm">
-            <Link
-              href={logsHref(path, state, { patterns: !state.patterns })}
-            >
+            <Link href={logsHref(path, state, { patterns: !state.patterns })}>
               <LayersIcon aria-hidden />
               {state.patterns ? t('patterns.hide') : t('patterns.show')}
             </Link>
