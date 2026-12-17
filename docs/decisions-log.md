@@ -1470,6 +1470,92 @@ owner or admin (or given to the `delete_person` MCP tool).
   Renewals are left out (an inactive customer renewing is not a lockout), and
   so are products that never send `$customer`, which get a card saying how.
 
+## Revenue by plan, country and channel; cancellation reasons (2026-12-16)
+
+- **"Channel" is where it was sold**, the store for apps sold through
+  RevenueCat (App Store, Google Play...) and the gateway otherwise. The
+  acquisition channel (search, social, ads) needs each paying customer tied to
+  the visit that brought them, which Octadash does not keep yet; it comes when
+  the person profile carries the first source.
+- **Plan is the gateway's product id**, named at view time from the gateway's
+  product list (kept 10 minutes per account), so a rename in the gateway shows
+  without a re-read. Asaas has no catalog: the subscription's description is
+  the plan. A renewal without products of its own takes its subscription's.
+- **Country belongs to the customer**: a payment that does not say takes the
+  last country known for the same customer, and a later read without a country
+  (Paddle webhooks carry only the address id) keeps the one already stored.
+  Asaas counts as Brazil: it charges in reais, for Brazilian accounts.
+- **Cancellation reasons are codes, not comments.** Stripe's free-text comment
+  can carry personal data and would need the log masking in the panel's path;
+  the codes (Stripe feedback, RevenueCat expiration reason) answer "why" by
+  themselves. Payment failures count together whether the gateway said it or
+  Octadash inferred it as in MRR churn. Trials that never paid are left out:
+  they are in Trial conversion.
+- **Its own card, loaded apart** (Suspense) and its own MCP tool
+  (`money_breakdown`), so the rest of Money is not slower and `money` keeps its
+  size.
+
+## Break-even, burn and runway (2026-12-16)
+
+- **On Result, from closed months.** The average of the last closed months
+  (up to 3) before the month shown: the open month would make every month look
+  like a loss until it ends, and three months smooth one odd bill.
+- **Break-even is revenue, not MRR**: costs over the share of revenue left after
+  gateway fees and tax, so it holds for one-off sales and subscriptions alike.
+- **Cash is typed in.** Octadash reads no bank, and gateway balances are only
+  part of it; a `cash_balance` row per balance typed (panel or MCP
+  `set_cash_balance`), the newest day counts, history kept. Only owners and
+  admins who see every product type it or see runway: cash is the
+  organization's, not a product's.
+- **Runway counts from the day of the balance** at the burn of the closed
+  months; without burn it does not run out.
+
+## Diagnoses crossing Money: paid and not seen, buying pages, unprofitable customers (2026-12-16)
+
+- **Paid and not seen** is the "payment approved + account not activated"
+  diagnosis. "Activated" is read as "the product named the customer after
+  paying" (any event, AI call or cost with `$customer`), the same reading as
+  the Money card: the activation event is per person (distinct_id) and the
+  payment is per gateway customer, and most products do not tie the two on
+  the activation event. It only fires in a product whose 4 weeks before show
+  it usually names its new customers (at least 3, under half the mark
+  unseen); a product that sends `$customer` on some events only would
+  otherwise be a false alarm every week. Every 6 hours: it scans 5 weeks of
+  events with `$customer`.
+- **Errors on the buying pages** is "errors + abandoned checkout". Octadash has
+  no checkout concept, so the buying path is read from the page address (a
+  list of English and Portuguese words as a path segment), and "abandoned" is
+  read as paid charges of the last 6 hours under half of the same hours over
+  the 4 weeks before. Both must hold: errors alone are the error rules' job,
+  fewer sales alone are normal noise. Products that sell under 3 in those
+  hours are left out. Every 15 minutes; sales are read only for products with
+  errors on those pages.
+- **Customers who cost more than they pay** counts costs as Costs does (list
+  price, units without an amount at the price set) and what they pay a month
+  as their subscriptions now (so an annual plan paid 11 months ago still
+  counts), else what they paid in 30 days. Free users are out: costing money
+  without paying is a pricing question, not this signal. One signal per
+  product naming the 5 worst. Once a day.
+- **"Subscription canceled + access kept" stays out** (decided earlier): a
+  product with a free plan keeps access on purpose.
+- Rule numbers have their own names (`unseenCustomers`, `checkoutPeople`,
+  `costShare`...) because the panel labels a number by its name across rules.
+
+## Credits used and left (2026-12-16)
+
+- **The app reports credits on its own events**: `$credits_used`,
+  `$credits_added`, `$credits_left`, numbers, on any event. No setting per
+  product: the names say what they are, the same way `$cost` and `$customer`
+  do. A gateway knows a pack was bought, not how many credits it gave or how
+  many are spent, so payments alone cannot answer it.
+- **The app's balance is the truth.** Left is the last `$credits_left` each
+  holder sent (within a year), not added minus used: events leave the
+  retention, a refund or a manual grant would drift a sum, and the app already
+  knows the number.
+- **A holder is the `$customer`, else the person**, as costs per customer.
+- **Cheap to skip**: the query looks for the text `"$credits_` before parsing
+  any JSON, and the card stays hidden while no product sends credits.
+
 ## Dependency upgrade (2026-12-16)
 
 - Everything moves to its latest stable release, changelogs read first: Next

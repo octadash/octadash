@@ -1,7 +1,10 @@
 import {
+  convertMinor,
   type ExpenseBasis,
   firstPaymentDay,
+  fxRates,
   getOrganizationSettings,
+  listCashBalances,
   listExpenses,
   listProjects,
   listTaxRates,
@@ -11,6 +14,7 @@ import {
 import { marginOf } from '@/lib/costs'
 import { monthSpan, monthsBetween } from '@/lib/expenses'
 import { dayIn } from '@/lib/period'
+import { type Pace, paceOf, type Runway, runwayOf } from '@/lib/runway'
 import { services } from './context'
 import { loadCosts, type MonthLine } from './costs'
 
@@ -59,6 +63,19 @@ export interface ResultData {
   /** The last 12 months up to `month`. */
   series: { month: string; gross: number; deductions: number; costs: number; result: number }[]
   rates: TaxRate[]
+  /** Averages of the last closed months: burn and break-even; null before a month closes. */
+  pace: Pace | null
+  /**
+   * The cash typed in last and how long it lasts at the pace; only for every
+   * product (cash is the organization's), null when none was typed.
+   */
+  cash: {
+    /** In the organization's currency; null when it was typed in another one with no rate. */
+    amount: number | null
+    typed: { amount: number; currency: string }
+    onDay: string
+    runway: Runway | null
+  } | null
   unconverted: string[]
   complete: boolean
 }
@@ -97,11 +114,12 @@ export async function loadResult(
   now = new Date(),
 ): Promise<ResultData> {
   const { db, clickhouse } = services()
-  const [settings, projects, expenses, rates] = await Promise.all([
+  const [settings, projects, expenses, rates, balances] = await Promise.all([
     getOrganizationSettings(db, orgId),
     listProjects(db, orgId),
     listExpenses(db, orgId),
     listTaxRates(db, orgId),
+    projectIds === null ? listCashBalances(db, orgId, 1) : Promise.resolve([]),
   ])
   const { timeZone, currency } = settings
   const today = dayIn(now, timeZone)
@@ -197,6 +215,27 @@ export async function loadResult(
       result: t.result,
     }
   })
+  const pace = paceOf(series, chosen, today.slice(0, 7))
+  const [balance] = balances
+  let cash: ResultData['cash'] = null
+  if (balance) {
+    const amount =
+      balance.currency === currency
+        ? balance.amount
+        : convertMinor(
+            balance.amount,
+            balance.currency,
+            currency,
+            today,
+            await fxRates(db, balance.onDay < today ? balance.onDay : today, today),
+          )
+    cash = {
+      amount,
+      typed: { amount: balance.amount, currency: balance.currency },
+      onDay: balance.onDay,
+      runway: amount === null ? null : runwayOf(amount, balance.onDay, pace?.burn ?? null),
+    }
+  }
   return {
     currency,
     timeZone,
@@ -213,6 +252,8 @@ export async function loadResult(
     rows,
     series,
     rates,
+    pace,
+    cash,
     unconverted: data.unconverted,
     complete: data.complete,
   }

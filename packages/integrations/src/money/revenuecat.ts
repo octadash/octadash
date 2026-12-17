@@ -43,6 +43,8 @@ export interface RevenueCatEvent {
   original_transaction_id?: string | null
   cancel_reason?: string | null
   expiration_reason?: string | null
+  /** The store account's country, ISO 3166 (US, BR). */
+  country_code?: string | null
   subscriber_attributes?: Record<string, { value?: string | null }> | null
   /** The dashboard app (store configuration) of the event: `app1a2b3c4`. */
   app_id?: string | null
@@ -183,6 +185,7 @@ function paymentOf(
     products: productsOf(e.product_id),
     tag: e.subscriber_attributes?.product?.value ?? '',
     app: e.app_id ?? '',
+    ...(e.country_code ? { country: e.country_code.toUpperCase() } : {}),
     ...extra,
   }
 }
@@ -208,6 +211,7 @@ function subscriptionOf(
     ...(e.period_type === 'TRIAL' && e.expiration_at_ms
       ? { trialEnd: new Date(e.expiration_at_ms) }
       : {}),
+    ...(e.store ? { store: e.store.toLowerCase() } : {}),
     products: productsOf(e.product_id),
     tag: e.subscriber_attributes?.product?.value ?? '',
     app: e.app_id ?? '',
@@ -290,7 +294,11 @@ export function revenueCatEvent(e: RevenueCatEvent): WebhookResult {
           'canceled',
           null,
           new Date(e.expiration_at_ms ?? e.event_timestamp_ms ?? 0),
-        ).map((s) => ({ ...s, ...expirationReason(e.expiration_reason) })),
+        ).map((s) => ({
+          ...s,
+          ...expirationReason(e.expiration_reason),
+          ...(e.expiration_reason ? { cancelReason: e.expiration_reason.toLowerCase() } : {}),
+        })),
       }
     default:
       return none

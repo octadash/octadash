@@ -10,6 +10,7 @@ import {
   type ChannelRow,
   chargeTraffic,
   chatStateOf,
+  checkoutErrors,
   claimPendingIncidents,
   closeNotices,
   closeStaleMonitorIncidents,
@@ -21,7 +22,9 @@ import {
   type createClickHouse,
   crosses,
   currencyDigits,
+  customerCostDays,
   customerHash,
+  customerMrrNow,
   customerRevenueDays,
   type Db,
   deployAt,
@@ -87,6 +90,7 @@ import {
   monitorUsers,
   mrrMovements,
   NOTICE_KINDS,
+  newCustomerSightings,
   newSevereFindings,
   npsOf,
   npsWindows,
@@ -101,6 +105,7 @@ import {
   paymentRates,
   periodOf,
   personTargets,
+  priceFor,
   priceUsage,
   productCodeRepos,
   productNames,
@@ -117,6 +122,7 @@ import {
   ruleFor,
   SERVICE_WINDOW_MINUTES,
   type SignupNormal,
+  salesPace,
   saveDkimCheck,
   searchVisits,
   serviceNormals,
@@ -150,6 +156,7 @@ import {
   codeHostClient,
   costProvider,
   type HostAuth,
+  moneyGateway,
   type NotificationIntegration,
   type SplitMode,
   splitCost,
@@ -174,6 +181,13 @@ import {
 } from './active-checks'
 import { type AlertEvent, alertLocale, alertMessage, chatLine } from './alert-text'
 import { ACTIVATION_WEEKS, activationDropped, churnInvoluntary } from './cross-checks'
+import {
+  CHECKOUT_HOURS,
+  type CustomerMonth,
+  checkoutBroken,
+  paidNotSeen,
+  unprofitable,
+} from './customer-signals'
 import {
   type Advisory,
   createOsv,
@@ -273,6 +287,12 @@ export const ALERT_QUEUES = {
   seo: 'alerts-seo',
   /** Disks filling up, every 30 minutes: the line is drawn through hours. */
   disks: 'alerts-disks',
+  /** New customers paid and not seen in the product, every 6 hours: it compares weeks. */
+  paidNotSeen: 'alerts-paid-not-seen',
+  /** Errors on the buying path while sales fell, every 15 minutes. */
+  checkout: 'alerts-checkout',
+  /** Paying customers who cost more than they pay, once a day: it reads 30 days. */
+  unprofitable: 'alerts-unprofitable',
   /** E-mail bounces and complaints, every 15 minutes, over the last 24 hours. */
   email: 'alerts-email',
   /** DKIM records of the sending domains, hourly for those not checked in a day. */
@@ -3990,6 +4010,266 @@ export function createAlerts(deps: AlertsDeps) {
     }
   }
 
+  /** Organizations with a gateway connected, and their products. */
+  async function moneyOrgs() {
+    const connections = await listAllConnections(deps.db)
+    const orgs = [
+      ...new Set(connections.filter((c) => moneyGateway(c.integration)).map((c) => c.org_id)),
+    ]
+    return Promise.all(
+      orgs.map(async (orgId) => ({ orgId, projects: await listProjects(deps.db, orgId) })),
+    )
+  }
+
+  /**
+   * Paid and not seen, a signal: new customers of the last week the product
+   * did not name after paying, against the 4 weeks before (see `paidNotSeen`).
+   */
+  async function checkPaidNotSeen() {
+    const at = now()
+    const [orgs, open] = await Promise.all([
+      moneyOrgs(),
+      listOpenIncidentKeys(deps.db, 'paid_not_seen'),
+    ])
+    const keyOf = (projectId: string) => `money:${projectId}:unseen`
+    const openKeys = new Set(open.map((row) => row.dedupe_key))
+    const seen = new Set<string>()
+    const changed = new Set<string>()
+    for (const { orgId, projects } of orgs) {
+      const rows = await newCustomerSightings(
+        deps.clickhouse,
+        orgId,
+        projects.map((p) => p.id),
+        at,
+      )
+      for (const row of rows) {
+        const key = keyOf(row.projectId)
+        seen.add(key)
+        const rule = await ruleFor(deps.db, orgId, row.projectId, 'paid_not_seen')
+        const check = paidNotSeen(row, rule.params, openKeys.has(key))
+        const unseen = rule.level !== 'off' && check.unseen
+        if (unseen && !openKeys.has(key)) {
+          const opened = await openIncident(deps.db, {
+            orgId,
+            projectId: row.projectId,
+            kind: 'paid_not_seen',
+            dedupeKey: key,
+            data: {
+              count: row.recentUnseen,
+              total: row.recent,
+              percent: check.share,
+              usual: check.usual,
+            },
+            at,
+          })
+          if (opened) changed.add(orgId)
+        } else if (!unseen && openKeys.has(key)) {
+          if (await resolveIncident(deps.db, key, at)) changed.add(orgId)
+        }
+      }
+    }
+    // A product that stopped naming customers, or lost its gateway: nothing left to flag.
+    for (const row of open) {
+      if (!seen.has(row.dedupe_key) && (await resolveIncident(deps.db, row.dedupe_key, at)))
+        changed.add(row.org_id)
+    }
+    if (changed.size > 0) {
+      await wake()
+      await tell(changed, 'incidents')
+    }
+  }
+
+  /**
+   * Errors on the buying path, a signal: people hit errors on its pages in the
+   * last 6 hours while the paid charges of those hours fell (see
+   * `checkoutBroken`). Only products with errors there are read for sales.
+   */
+  async function checkCheckoutErrors() {
+    const at = now()
+    const [errors, open] = await Promise.all([
+      checkoutErrors(deps.clickhouse, new Date(at.getTime() - CHECKOUT_HOURS * 3_600_000), at),
+      listOpenIncidentKeys(deps.db, 'checkout_errors'),
+    ])
+    const keyOf = (projectId: string) => `money:${projectId}:checkout`
+    const openKeys = new Set(open.map((row) => row.dedupe_key))
+    const sales = new Map(
+      (
+        await salesPace(
+          deps.clickhouse,
+          errors.map((e) => e.projectId),
+          at,
+          CHECKOUT_HOURS,
+        )
+      ).map((s) => [s.projectId, s] as const),
+    )
+    const seen = new Set<string>()
+    const changed = new Set<string>()
+    for (const row of errors) {
+      const key = keyOf(row.projectId)
+      seen.add(key)
+      const pace = sales.get(row.projectId) ?? { recent: 0, usual: 0 }
+      const rule = await ruleFor(deps.db, row.orgId, row.projectId, 'checkout_errors')
+      const check = checkoutBroken(row.people, pace, rule.params, openKeys.has(key))
+      const broken = rule.level !== 'off' && check.broken
+      if (broken && !openKeys.has(key)) {
+        const opened = await openIncident(deps.db, {
+          orgId: row.orgId,
+          projectId: row.projectId,
+          kind: 'checkout_errors',
+          dedupeKey: key,
+          data: {
+            count: row.people,
+            events: row.events,
+            pages: row.pages,
+            total: pace.recent,
+            expected: Math.round(pace.usual * 10) / 10,
+            percent: check.drop,
+            hours: CHECKOUT_HOURS,
+          },
+          at,
+        })
+        if (opened) changed.add(row.orgId)
+      } else if (!broken && openKeys.has(key)) {
+        if (await resolveIncident(deps.db, key, at)) changed.add(row.orgId)
+      }
+    }
+    // No error on the buying path in 6 hours: over.
+    for (const row of open) {
+      if (!seen.has(row.dedupe_key) && (await resolveIncident(deps.db, row.dedupe_key, at)))
+        changed.add(row.org_id)
+    }
+    if (changed.size > 0) {
+      await wake()
+      await tell(changed, 'incidents')
+    }
+  }
+
+  /**
+   * Customers who cost more than they pay, a signal: each paying customer's
+   * costs in the last 30 days (as Costs counts them, units without an amount
+   * at the price set there) against what they pay a month: their
+   * subscriptions now, else what they paid in the 30 days (see `unprofitable`).
+   */
+  async function checkUnprofitable() {
+    const at = now()
+    const [orgs, open] = await Promise.all([
+      moneyOrgs(),
+      listOpenIncidentKeys(deps.db, 'customer_unprofitable'),
+    ])
+    const keyOf = (projectId: string) => `money:${projectId}:unprofitable`
+    const openKeys = new Set(open.map((row) => row.dedupe_key))
+    const seen = new Set<string>()
+    const changed = new Set<string>()
+    for (const { orgId, projects } of orgs) {
+      if (projects.length === 0) continue
+      const settings = await getOrganizationSettings(deps.db, orgId)
+      const today = dayIn(at, settings.timeZone)
+      const from = new Date(at.getTime() - 30 * 86_400_000)
+      const scope = { orgId, projectIds: projects.map((p) => p.id), from, to: at }
+      const [costs, revenue, subscriptions, prices, rates] = await Promise.all([
+        customerCostDays(deps.clickhouse, scope, settings.timeZone),
+        customerRevenueDays(deps.clickhouse, scope, settings.timeZone),
+        customerMrrNow(deps.clickhouse, orgId, scope.projectIds, at),
+        listUsagePrices(deps.db, orgId),
+        fxRates(deps.db, dayIn(from, settings.timeZone), today),
+      ])
+      if (costs.length === 0) continue
+      const currency = settings.currency
+      const digits = currencyDigits(currency)
+      const convert = (minor: number, from: string, day: string) =>
+        convertMinor(minor, from, currency, day, rates, true) ?? 0
+      const months = new Map<string, CustomerMonth>()
+      const month = (projectId: string, customer: string) => {
+        const key = `${projectId}:${customer}`
+        let found = months.get(key)
+        if (!found) {
+          found = { projectId, customer, cost: 0, revenue: 0 }
+          months.set(key, found)
+        }
+        return found
+      }
+      // As Costs counts a customer: at list price, units without an amount at the price set.
+      for (const row of costs) {
+        let cost = convert(row.amount * 10 ** currencyDigits(row.currency), row.currency, row.day)
+        if (row.unpriced > 0) {
+          const price = priceFor(prices, row.projectId, row.provider, row.item)
+          const terms = price ? termsOn(price, row.day) : undefined
+          if (terms?.unitPrice != null)
+            cost += convert(
+              row.unpriced * terms.unitPrice * 10 ** currencyDigits(terms.currency),
+              terms.currency,
+              row.day,
+            )
+        }
+        month(row.projectId, row.customer).cost += cost
+      }
+      // The gateway's id is kept hashed with its connection.
+      const connectionsOf = new Map<string, Set<string>>()
+      for (const r of [...revenue, ...subscriptions]) {
+        const set = connectionsOf.get(r.projectId) ?? new Set<string>()
+        set.add(r.connectionId)
+        connectionsOf.set(r.projectId, set)
+      }
+      const byHash = new Map<string, CustomerMonth>()
+      for (const m of months.values())
+        for (const connectionId of connectionsOf.get(m.projectId) ?? [])
+          byHash.set(`${m.projectId}:${customerHash(connectionId, m.customer)}`, m)
+      const monthly = new Map<CustomerMonth, number>()
+      for (const s of subscriptions) {
+        const m = byHash.get(`${s.projectId}:${s.customer}`)
+        if (m) monthly.set(m, (monthly.get(m) ?? 0) + convert(s.mrr, s.currency, today))
+      }
+      const paid = new Map<CustomerMonth, number>()
+      for (const r of revenue) {
+        const m = byHash.get(`${r.projectId}:${r.customer}`)
+        if (m) paid.set(m, (paid.get(m) ?? 0) + convert(r.amount, r.currency, r.day))
+      }
+      for (const m of months.values()) m.revenue = monthly.get(m) ?? paid.get(m) ?? 0
+      for (const project of projects) {
+        const key = keyOf(project.id)
+        const rule = await ruleFor(deps.db, orgId, project.id, 'customer_unprofitable')
+        const over =
+          rule.level === 'off'
+            ? []
+            : unprofitable(
+                [...months.values()].filter((m) => m.projectId === project.id),
+                rule.params,
+                digits,
+              )
+        if (over.length > 0) seen.add(key)
+        if (over.length > 0 && !openKeys.has(key)) {
+          const opened = await openIncident(deps.db, {
+            orgId,
+            projectId: project.id,
+            kind: 'customer_unprofitable',
+            dedupeKey: key,
+            data: {
+              count: over.length,
+              currency,
+              cost: Math.round(over.reduce((sum, m) => sum + m.cost, 0)),
+              revenue: Math.round(over.reduce((sum, m) => sum + m.revenue, 0)),
+              customers: over.slice(0, 5).map((m) => ({
+                id: m.customer,
+                cost: Math.round(m.cost),
+                revenue: Math.round(m.revenue),
+              })),
+            },
+            at,
+          })
+          if (opened) changed.add(orgId)
+        }
+      }
+    }
+    for (const row of open) {
+      if (!seen.has(row.dedupe_key) && (await resolveIncident(deps.db, row.dedupe_key, at)))
+        changed.add(row.org_id)
+    }
+    if (changed.size > 0) {
+      await wake()
+      await tell(changed, 'incidents')
+    }
+  }
+
   return {
     onTransition,
     onSlow,
@@ -4026,6 +4306,9 @@ export function createAlerts(deps: AlertsDeps) {
     checkLogins,
     checkQuietProducts,
     checkDisks,
+    checkPaidNotSeen,
+    checkCheckoutErrors,
+    checkUnprofitable,
     checkEmail,
     checkDkimRecords,
   }
@@ -4159,6 +4442,25 @@ export async function registerAlertJobs(boss: PgBoss, alerts: Alerts, log: Logge
   await boss.schedule(ALERT_QUEUES.disks, '17,47 * * * *')
   await boss.work(ALERT_QUEUES.disks, async () => {
     await alerts.checkDisks().catch((err) => log.warn({ err }, 'disk check failed'))
+  })
+  await boss.createQueue(ALERT_QUEUES.paidNotSeen)
+  await boss.schedule(ALERT_QUEUES.paidNotSeen, '37 */6 * * *')
+  await boss.work(ALERT_QUEUES.paidNotSeen, async () => {
+    await alerts.checkPaidNotSeen().catch((err) => log.warn({ err }, 'paid not seen check failed'))
+  })
+  await boss.createQueue(ALERT_QUEUES.checkout)
+  await boss.schedule(ALERT_QUEUES.checkout, '*/15 * * * *')
+  await boss.work(ALERT_QUEUES.checkout, async () => {
+    await alerts
+      .checkCheckoutErrors()
+      .catch((err) => log.warn({ err }, 'checkout errors check failed'))
+  })
+  await boss.createQueue(ALERT_QUEUES.unprofitable)
+  await boss.schedule(ALERT_QUEUES.unprofitable, '29 7 * * *')
+  await boss.work(ALERT_QUEUES.unprofitable, async () => {
+    await alerts
+      .checkUnprofitable()
+      .catch((err) => log.warn({ err }, 'unprofitable customers check failed'))
   })
   await boss.createQueue(ALERT_QUEUES.email)
   await boss.schedule(ALERT_QUEUES.email, '4,19,34,49 * * * *')

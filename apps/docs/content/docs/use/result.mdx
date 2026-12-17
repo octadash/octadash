@@ -110,6 +110,22 @@ expenses. A month by month table shows the last 12 months.
 Monthly subscriptions and integrations count the same in both. A link with
 `?basis=bought`, the old name, opens by month of use.
 
+### Break-even, burn and runway
+
+A card under the totals, from the average of the last closed months (up to 3)
+before the month shown; the current month is still open and is left out.
+
+- **Break-even**: the revenue a month where the result is zero, at today's
+  costs and the same share of gateway fees and tax, and how much more than now
+  that is.
+- **Burn**: what goes out each month beyond what comes in (the average result,
+  when it is negative).
+- **Runway**, with every product: the cash you typed in divided by the burn,
+  counted from the day of the balance, and the month it runs out around.
+  Octadash reads no bank: **Type in cash** (owners and admins who see every
+  product) takes what the organization has in the bank and at the gateways, in
+  its currency, and the day. Each one is kept; the newest counts.
+
 ## Tax
 
 Octadash never works out a tax. **Result** > **Tax** takes the percent of
@@ -128,4 +144,5 @@ Tax a customer pays on top of the price (VAT) is not your revenue.
 ## With an AI app
 
 The [MCP server](/use/mcp) does the same: `add_expense`, `update_expense`,
-`delete_expense`, `list_expenses`, `result` and `set_tax_rate`.
+`delete_expense`, `list_expenses`, `result` (with `pace` and `cash`),
+`set_tax_rate` and `set_cash_balance`.
