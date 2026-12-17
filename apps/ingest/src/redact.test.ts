@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { redact, redactAttributes } from './redact'
+import { maskerFor, redact, redactAttributes } from './redact'
 
 describe('masking log lines', () => {
   it('masks e-mails, cards, documents and keys, and counts them', () => {
@@ -47,5 +47,34 @@ describe('masking log lines', () => {
       user: '[email]',
     })
     expect(out.masked).toBe(3)
+  })
+})
+
+describe("a source's own mask rules", () => {
+  it('masks named attributes and words with a prefix, and counts them', () => {
+    const own = maskerFor([
+      { kind: 'attribute', value: 'Patient_Name' },
+      { kind: 'prefix', value: 'acme_live_' },
+      { kind: 'prefix', value: 'x.y' },
+    ])
+    if (!own) throw new Error('expected a masker')
+    expect(own.text('charged with acme_live_9f8e7d, retry acme_live_x')).toEqual({
+      text: 'charged with [key], retry [key]',
+      masked: 2,
+    })
+    // A prefix inside a word is not one; regex characters are taken literally.
+    expect(own.text('myacme_live_1 xzy x.y1')).toEqual({
+      text: 'myacme_live_1 xzy [key]',
+      masked: 1,
+    })
+    expect(own.attributes({ patient_name: 'Ana', key: 'acme_live_1', route: '/a' })).toEqual({
+      attributes: { patient_name: '[secret]', key: '[key]', route: '/a' },
+      masked: 2,
+    })
+  })
+
+  it('is null without rules', () => {
+    expect(maskerFor(undefined)).toBeNull()
+    expect(maskerFor([])).toBeNull()
   })
 })

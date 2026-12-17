@@ -9,6 +9,7 @@ import {
   CheckIcon,
   ClockIcon,
   CloudAlertIcon,
+  GaugeIcon,
   GlobeIcon,
   HandIcon,
   HardDriveIcon,
@@ -81,6 +82,7 @@ const ON = 'data-[state=on]:border-brand data-[state=on]:text-brand'
 
 const KIND_ICON: Record<StripKind, typeof ActivityIcon> = {
   monitor_down: ActivityIcon,
+  monitor_slow: GaugeIcon,
   heartbeat_missed: ClockIcon,
   provider_down: CloudAlertIcon,
   cert_expiring: ShieldAlertIcon,
@@ -111,6 +113,7 @@ const KIND_ICON: Record<StripKind, typeof ActivityIcon> = {
   seo_blocked: SearchXIcon,
   organic_dropped: TrendingDownIcon,
   people_inactive: UserIcon,
+  log_volume: TerminalIcon,
   nps_dropped: MessageSquareHeartIcon,
   email_problems: MailWarningIcon,
   email_dkim: MailWarningIcon,

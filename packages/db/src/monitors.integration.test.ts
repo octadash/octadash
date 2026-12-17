@@ -9,6 +9,7 @@ import {
   isHeartbeatToken,
   listActiveMonitors,
   listMonitors,
+  setDnsAnswer,
   setMonitorStatus,
   updateMonitor,
 } from './monitors'
@@ -151,6 +152,29 @@ describe.skipIf(!url)('monitors (needs DATABASE_URL)', () => {
     })
     expect(paused).toMatchObject({ status: 'down', interval_seconds: 120, paused: true })
     expect((await listActiveMonitors(db)).some((m) => m.id === id)).toBe(false)
+  })
+
+  it('keeps a DNS answer, and forgets it when the name or record changes', async () => {
+    const project = await createProject(db, orgA, { name: 'Named' })
+    const dns = await createMonitor(db, orgA, project.id, {
+      name: 'Mail',
+      kind: 'dns',
+      url: 'dns://pagebird.com/MX',
+      intervalSeconds: 300,
+      graceSeconds: 0,
+      keyword: 'mx1.pagebird.com',
+      keywordAbsent: true,
+      slowMs: 500,
+    })
+    expect(dns).toMatchObject({ keyword: 'mx1.pagebird.com', keyword_absent: false, slow_ms: null })
+    await setDnsAnswer(db, dns?.id ?? '', ['10 mx1.pagebird.com'])
+    const active = (await listActiveMonitors(db)).find((m) => m.id === dns?.id)
+    expect(active?.dns_answer).toEqual(['10 mx1.pagebird.com'])
+    const input = { name: 'Mail', intervalSeconds: 300, graceSeconds: 0 }
+    await updateMonitor(db, orgA, dns?.id ?? '', { ...input, url: 'dns://pagebird.com/MX' })
+    expect((await getMonitor(db, orgA, dns?.id ?? ''))?.dns_answer).toEqual(['10 mx1.pagebird.com'])
+    await updateMonitor(db, orgA, dns?.id ?? '', { ...input, url: 'dns://pagebird.com/TXT' })
+    expect((await getMonitor(db, orgA, dns?.id ?? ''))?.dns_answer).toBeNull()
   })
 
   it('keeps TCP and UDP targets with their payload, and keywords for pages', async () => {

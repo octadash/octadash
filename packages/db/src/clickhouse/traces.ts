@@ -66,6 +66,7 @@ export interface TraceEndpoint {
   errors: number
   p50Ms: number
   p95Ms: number
+  p99Ms: number
   maxMs: number
   /** Every request's time added up: what to speed up first. */
   totalMs: number
@@ -87,6 +88,7 @@ export async function traceEndpoints(
         countIf(${ENTRY_ERROR}) AS errors,
         quantile(0.5)(duration_ns) AS p50,
         quantile(0.95)(duration_ns) AS p95,
+        quantile(0.99)(duration_ns) AS p99,
         max(duration_ns) AS longest,
         sum(duration_ns) AS total
       FROM spans
@@ -105,6 +107,7 @@ export async function traceEndpoints(
     errors: string
     p50: number
     p95: number
+    p99: number
     longest: string
     total: string
   }>()
@@ -116,8 +119,113 @@ export async function traceEndpoints(
     errors: Number(r.errors),
     p50Ms: ms(r.p50),
     p95Ms: ms(r.p95),
+    p99Ms: ms(r.p99),
     maxMs: ms(r.longest),
     totalMs: ms(r.total),
+  }))
+}
+
+/**
+ * Where an outgoing call went: the database (system and host or name), the
+ * host of the address it called, the peer service, or the span's name.
+ */
+const CALL_TARGET = `multiIf(
+  attributes['db.system'] != '', concat(attributes['db.system'],
+    multiIf(attributes['server.address'] != '', concat(' · ', attributes['server.address']),
+      attributes['db.name'] != '', concat(' · ', attributes['db.name']), '')),
+  attributes['server.address'] != '', attributes['server.address'],
+  attributes['net.peer.name'] != '', attributes['net.peer.name'],
+  attributes['peer.service'] != '', attributes['peer.service'],
+  domain(attributes['url.full']) != '', domain(attributes['url.full']),
+  domain(attributes['http.url']) != '', domain(attributes['http.url']),
+  name)`
+
+/** One place a service calls out to (a database, an API, a queue) and how those calls went. */
+export interface OutboundCall {
+  projectId: string
+  /** The service that made the calls. */
+  service: string
+  target: string
+  /** A database, an HTTP call, a message sent to a queue, or another call. */
+  type: 'database' | 'http' | 'queue' | 'other'
+  /** The most frequent operation ("SELECT orders", "POST /v1/charges"). */
+  example: string
+  count: number
+  /** Calls that ended in error or answered 5xx. */
+  errors: number
+  p50Ms: number
+  p95Ms: number
+  p99Ms: number
+  maxMs: number
+  totalMs: number
+  /** The slowest call, to open its trace. */
+  slowestTraceId: string
+}
+
+/**
+ * Calls from the products' services to other places (client and producer
+ * spans), grouped by where they went, the ones taking the most time first.
+ * Slow outbound calls are the usual reason an endpoint is slow.
+ */
+export async function outboundCalls(
+  client: ClickHouseClient,
+  scope: TraceScope,
+  limit = 50,
+): Promise<OutboundCall[]> {
+  if (scope.projectIds.length === 0) return []
+  const result = await client.query({
+    query: `
+      SELECT toString(project_id) AS project, service, ${CALL_TARGET} AS target,
+        multiIf(any(attributes['db.system']) != '', 'database',
+          any(kind) = 'producer' OR any(attributes['messaging.system']) != '', 'queue',
+          any(attributes['http.request.method']) != '' OR any(attributes['http.method']) != '', 'http',
+          'other') AS type,
+        topK(1)(name)[1] AS example,
+        count() AS n,
+        countIf(status_code = 'error' OR ${HTTP_STATUS} >= 500) AS errors,
+        quantile(0.5)(duration_ns) AS p50,
+        quantile(0.95)(duration_ns) AS p95,
+        quantile(0.99)(duration_ns) AS p99,
+        max(duration_ns) AS longest,
+        sum(duration_ns) AS total,
+        argMax(trace_id, duration_ns) AS slowest
+      FROM spans
+      WHERE ${inScope(scope)} AND kind IN ('client', 'producer')
+      GROUP BY project, service, target
+      ORDER BY total DESC
+      LIMIT {limit:UInt32}`,
+    query_params: { ...scopeParams(scope), limit },
+    format: 'JSONEachRow',
+  })
+  const rows = await result.json<{
+    project: string
+    service: string
+    target: string
+    type: OutboundCall['type']
+    example: string
+    n: string
+    errors: string
+    p50: number
+    p95: number
+    p99: number
+    longest: string
+    total: string
+    slowest: string
+  }>()
+  return rows.map((r) => ({
+    projectId: r.project,
+    service: r.service,
+    target: r.target,
+    type: r.type,
+    example: r.example,
+    count: Number(r.n),
+    errors: Number(r.errors),
+    p50Ms: ms(r.p50),
+    p95Ms: ms(r.p95),
+    p99Ms: ms(r.p99),
+    maxMs: ms(r.longest),
+    totalMs: ms(r.total),
+    slowestTraceId: r.slowest,
   }))
 }
 

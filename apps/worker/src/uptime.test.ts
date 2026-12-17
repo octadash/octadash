@@ -2,7 +2,7 @@ import { createLogger } from '@octadash/core'
 import type { ActiveMonitor, MonitorStatus, UptimeCheckRow } from '@octadash/db'
 import type { CheckResult } from '@octadash/uptime'
 import { describe, expect, it } from 'vitest'
-import { runTime, type Transition, UptimeScheduler } from './uptime'
+import { type DnsEvent, runTime, type SlowEvent, type Transition, UptimeScheduler } from './uptime'
 
 const T0 = Date.parse('2026-11-28T12:00:00Z')
 
@@ -22,6 +22,8 @@ function monitor(overrides: Partial<ActiveMonitor> = {}): ActiveMonitor {
     payload: null,
     keyword: null,
     keyword_absent: false,
+    slow_ms: null,
+    dns_answer: null,
     status_parts: [],
     time_zone: 'UTC',
     status: 'unknown',
@@ -37,6 +39,7 @@ function result(up: boolean, overrides: Partial<CheckResult> = {}): CheckResult 
     up,
     status: up ? 200 : 503,
     durationMs: 120,
+    stages: { dnsMs: 4, connectMs: 20, tlsMs: 30, firstByteMs: 60 },
     error: up ? null : 'HTTP 503',
     ip: '203.0.113.7',
     finalUrl: 'https://example.com/',
@@ -65,6 +68,11 @@ function setup(
   const ports: { target: string; payload?: string | null; keyword?: string | null }[] = []
   const stream: { id: string; location: string; results: string }[] = []
   const targets: string[] = []
+  const durations: number[] = []
+  const slow: SlowEvent[] = []
+  const dnsAnswers: (string[] | null)[] = []
+  const dnsEvents: DnsEvent[] = []
+  const dnsChecks: { target: string; expected?: string | null }[] = []
   let cursor: string | null = '0'
   const scheduler = new UptimeScheduler({
     loadLocations: async () => locations,
@@ -85,10 +93,12 @@ function setup(
     },
     check: async (url, options) => {
       checks.push({ url, deep: options.deep, keyword: options.keyword })
-      return result(
-        answers.shift() ?? true,
-        options.deep ? { tls: { validTo: '', daysLeft: 20, issuer: null, trusted: true } } : {},
-      )
+      return result(answers.shift() ?? true, {
+        durationMs: durations.shift() ?? 120,
+        ...(options.deep
+          ? { tls: { validTo: '', daysLeft: 20, issuer: null, trusted: true } }
+          : {}),
+      })
     },
     readPings: async (ids) =>
       new Map(ids.flatMap((id) => (pings.has(id) ? [[id, pings.get(id) as number] as const] : []))),
@@ -111,6 +121,20 @@ function setup(
     onTransition: async (t) => {
       transitions.push(t)
     },
+    onSlow: async (event) => {
+      slow.push(event)
+    },
+    checkDns: async (target, options) => {
+      dnsChecks.push({ target, expected: options.expected })
+      const records = dnsAnswers.shift() ?? ['203.0.113.7']
+      return {
+        ...result(records !== null, { status: null, error: records ? null : 'ENOTFOUND' }),
+        records: records ?? [],
+      }
+    },
+    onDnsAnswer: async (event) => {
+      dnsEvents.push(event)
+    },
     isOnline: async () => online.value,
     now: () => now,
     log: createLogger('test', 'silent'),
@@ -128,6 +152,11 @@ function setup(
   return {
     scheduler,
     rows,
+    durations,
+    slow,
+    dnsAnswers,
+    dnsEvents,
+    dnsChecks,
     transitions,
     statuses,
     pings,
@@ -168,7 +197,16 @@ describe('UptimeScheduler', () => {
     expect(t.rows.length).toBe(3)
     expect(t.checks[0]?.deep).toBe(true)
     expect(t.checks.slice(1).every((c) => !c.deep)).toBe(true)
-    expect(t.rows[0]).toMatchObject({ monitor_id: 'm1', up: 1, status_code: 200, cert_days: 20 })
+    expect(t.rows[0]).toMatchObject({
+      monitor_id: 'm1',
+      up: 1,
+      status_code: 200,
+      cert_days: 20,
+      dns_ms: 4,
+      connect_ms: 20,
+      tls_ms: 30,
+      first_byte_ms: 60,
+    })
     expect(t.transitions.map((x) => `${x.from}>${x.to}`)).toEqual(['unknown>up'])
   })
 
@@ -201,6 +239,66 @@ describe('UptimeScheduler', () => {
       'm1 down',
       'm2 down',
     ])
+  })
+
+  it('counts answers over the slow line in a row, and ends the run at a fast or failed one', async () => {
+    const t = setup([monitor({ status: 'up', slow_ms: 1000 })], [true, true, true, false])
+    t.durations.push(1500, 2200, 400)
+    await t.scheduler.reload()
+    await t.advance(11_000)
+    await t.advance(120_000)
+    expect(
+      t.slow.map((e) => (e.slow ? `slow ${e.ms} x${e.inARow}` : `back failed=${e.failed}`)),
+    ).toEqual(['slow 1500 x1', 'slow 2200 x2', 'back failed=false'])
+    // A failure after a fast answer says nothing: no run was going on.
+    expect(t.slow).toHaveLength(3)
+  })
+
+  it('tells a DNS answer change only once the same new answer came twice', async () => {
+    const t = setup([
+      monitor({
+        kind: 'dns',
+        url: 'dns://pagebird.com/A',
+        keyword: '203.0.113',
+        status: 'up',
+        dns_answer: ['203.0.113.7'],
+      }),
+    ])
+    t.dnsAnswers.push(
+      ['203.0.113.7'],
+      ['198.51.100.2'], // once: maybe a stale cache
+      ['203.0.113.7'],
+      ['198.51.100.2'],
+      null, // a failure forgets the candidate
+      ['198.51.100.2'],
+      ['198.51.100.2'],
+      ['198.51.100.2'],
+    )
+    await t.scheduler.reload()
+    await t.advance(11_000)
+    await t.advance(60_000 * 7)
+    expect(t.dnsChecks[0]).toEqual({ target: 'dns://pagebird.com/A', expected: '203.0.113' })
+    expect(t.dnsEvents.map((e) => `${e.before?.join()}>${e.after.join()}`)).toEqual([
+      '203.0.113.7>198.51.100.2',
+    ])
+    expect(t.checks).toEqual([])
+    expect(t.rows[0]).toMatchObject({ dns_ms: 4 })
+  })
+
+  it('keeps the first DNS answer without telling a change', async () => {
+    const t = setup([monitor({ kind: 'dns', url: 'dns://pagebird.com/MX', status: 'up' })])
+    t.dnsAnswers.push(['10 mx.pagebird.com'], ['10 mx.pagebird.com'])
+    await t.scheduler.reload()
+    await t.advance(80_000)
+    expect(t.dnsEvents.map((e) => [e.before, e.after])).toEqual([[null, ['10 mx.pagebird.com']]])
+  })
+
+  it('without a slow line, says nothing about speed', async () => {
+    const t = setup([monitor({ status: 'up' })])
+    t.durations.push(9000, 9000)
+    await t.scheduler.reload()
+    await t.advance(130_000)
+    expect(t.slow).toEqual([])
   })
 
   it('does not go down on one or two failures', async () => {

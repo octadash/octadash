@@ -93,7 +93,10 @@ import * as m0091 from './0091_chat_message_state'
 import * as m0092 from './0092_backup_schedule'
 import * as m0093 from './0093_survey_targeting'
 import * as m0094 from './0094_backup_target'
-import * as m0095 from './0095_cash_balances'
+import * as m0095 from './0095_runbooks'
+import * as m0096 from './0096_monitor_slow'
+import * as m0097 from './0097_monitor_dns_ping'
+import * as m0098 from './0098_cash_balances'
 
 /**
  * Migrations are imported statically (not read from disk) so they survive
@@ -194,5 +197,8 @@ export const migrations: Record<string, Migration> = {
   '0092_backup_schedule': m0092,
   '0093_survey_targeting': m0093,
   '0094_backup_target': m0094,
-  '0095_cash_balances': m0095,
+  '0095_runbooks': m0095,
+  '0096_monitor_slow': m0096,
+  '0097_monitor_dns_ping': m0097,
+  '0098_cash_balances': m0098,
 }

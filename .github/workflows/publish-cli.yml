@@ -1,0 +1,49 @@
+name: Publish octadash (CLI)
+
+# Publishes packages/cli to npm as `octadash` (npx octadash), with provenance:
+# run it by hand (Actions > Publish octadash (CLI) > Run workflow) or push a
+# tag such as cli-v0.1.0. npm trusts this workflow once the owner runs
+# `npm trust` for it (trusted publishing, OIDC); until then the NPM_TOKEN
+# secret is the fallback.
+on:
+  workflow_dispatch:
+  push:
+    tags: ["cli-v*"]
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+          registry-url: https://registry.npmjs.org
+      - run: pnpm install --frozen-lockfile
+      - name: The tag matches the package version
+        if: github.ref_type == 'tag'
+        run: test "cli-v$(node -p "require('./packages/cli/package.json').version")" = "${GITHUB_REF_NAME}"
+      - name: This version is not on npm yet
+        run: |
+          version=$(node -p "require('./packages/cli/package.json').version")
+          if npm view "octadash@${version}" version >/dev/null 2>&1; then
+            echo "octadash@${version} is already published; bump the version." >&2
+            exit 1
+          fi
+      # Trusted publishing needs npm 11.5.1 or later.
+      - run: npm install -g npm@11
+      - run: pnpm --filter octadash test
+      - run: pnpm --filter octadash build
+      # One bundled file (the YAML parser inside), so the package has no
+      # dependencies to install.
+      - run: pnpm pack --pack-destination "$RUNNER_TEMP"
+        working-directory: packages/cli
+      - run: npm publish "$RUNNER_TEMP"/octadash-[0-9]*.tgz --access public --provenance
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}

@@ -13,6 +13,7 @@ import { readStorageStatus } from './live'
 
 const KINDS: StripKind[] = [
   'monitor_down',
+  'monitor_slow',
   'heartbeat_missed',
   'provider_down',
   'cert_expiring',
@@ -41,6 +42,7 @@ const KINDS: StripKind[] = [
   'signups_dropped',
   'pageviews_dropped',
   'people_inactive',
+  'log_volume',
   'nps_dropped',
   'email_problems',
   'email_dkim',
@@ -139,6 +141,7 @@ export async function loadStrip(
         spent: `US$ ${((typeof data.spent === 'number' ? data.spent : 0) / 100).toFixed(2)}`,
         stage: data.stage === 'over' ? 'over' : 'near',
         by: typeof data.by === 'string' ? data.by : '',
+        ms: typeof data.ms === 'number' ? data.ms : 0,
         bounce: typeof data.bouncePercent === 'number' ? data.bouncePercent : 0,
         complaint: typeof data.complaintPercent === 'number' ? data.complaintPercent : 0,
         emails: typeof data.emails === 'number' ? data.emails : 0,
@@ -243,6 +246,7 @@ function roundNormal(normal: number, kind: StripKind) {
 /** The words of an incident that ended, by kind. */
 const BACK_KEYS: Record<string, string> = {
   cert_expiring: 'renewed',
+  monitor_slow: 'fastAgain',
   domain_expiring: 'domainRenewed',
   container_down: 'containerBack',
   container_restarting: 'containerBack',
@@ -268,6 +272,7 @@ const BACK_KEYS: Record<string, string> = {
   signups_dropped: 'signupsBack',
   pageviews_dropped: 'pageviewsBack',
   people_inactive: 'inactiveBack',
+  log_volume: 'logVolumeBack',
   nps_dropped: 'npsBack',
   email_problems: 'emailBack',
   email_dkim: 'dkimBack',

@@ -52,9 +52,18 @@ fora**, e uma linha `dropped:` com o motivo), nunca some em silêncio.
 - **Traces guardados (%)**: uma parte dos traces, escolhida pelo id do trace
   para o trace ficar inteiro. Spans com erro sempre ficam.
 - **Deixar de fora**: regras que descartam itens por um campo. Eventos por
-  nome, caminho da página ou host; logs por nível, serviço ou mensagem; spans
-  por nome ou serviço. Uma regra é, começa com ou contém um valor, sem ligar
-  para maiúsculas. Por exemplo, logs cuja mensagem contém `/health`.
+  nome, caminho da página ou host; logs por nível, serviço, mensagem ou padrão;
+  spans por nome ou serviço. Uma regra é, começa com ou contém um valor, sem
+  ligar para maiúsculas. Por exemplo, logs cuja mensagem contém `/health`. Uma
+  regra de padrão vem de **Parar de guardar** em
+  [Logs › Padrões](/pt/send-data/logs#padrões).
+- **Mascarar também**: mais que o padrão (chaves, tokens, cartões, e-mails,
+  números de CPF, CNPJ e SSN, sempre mascarados) nas linhas de log e spans desta
+  origem. Um **atributo chamado** `telefone_cliente` tem o valor trocado por
+  `[secret]` onde aparecer; **palavras que começam com** `pagebird_live_` (3
+  caracteres ou mais, sem espaço) viram `[key]` na mensagem e em todo atributo.
+  Os valores mascarados entram na nota "mascarados" da linha. Só itens novos são
+  mascarados.
 
 Eventos nunca são amostrados: visitantes, cadastros e dinheiro deixariam de
 bater. Eles só têm regras de descarte. Métricas não têm regras.
@@ -62,6 +71,7 @@ bater. Eles só têm regras de descarte. Métricas não têm regras.
 ## Por um assistente de IA ou pela API
 
 `ingest_usage` lê os mesmos números, `update_source` com `rateLimit`,
-`logSample`, `spanSample` e `dropRules` muda a taxa e as regras de uma origem,
+`logSample`, `spanSample`, `dropRules` e `maskRules` muda a taxa e as regras
+de uma origem,
 e `set_item_quota` a cota (donos). Elas também estão na
 [API REST](/pt/use/api).

@@ -1,0 +1,44 @@
+{
+  "name": "octadash",
+  "version": "0.1.0",
+  "description": "Monitoring as code for Octadash: keep products, monitors, alert rules and channel settings in a file, see the plan, apply it.",
+  "type": "module",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/octadash/octadash.git",
+    "directory": "packages/cli"
+  },
+  "homepage": "https://docs.octadash.com/use/config-as-code",
+  "keywords": [
+    "octadash",
+    "monitoring",
+    "uptime",
+    "monitoring-as-code",
+    "cli"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "bin": {
+    "octadash": "./dist/cli.js"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "node build.mjs",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2",
+    "vitest": "^5.1.2",
+    "yaml": "^2.9.1"
+  }
+}

@@ -3,6 +3,7 @@ import { ChevronDownIcon } from 'lucide-react'
 import Link from 'next/link'
 import { getLocale, getTranslations } from 'next-intl/server'
 import { RulesList } from '@/components/rules-list'
+import { RunbooksCard } from '@/components/runbooks-card'
 import { SettingsHeader } from '@/components/settings-page'
 import { SummaryForm } from '@/components/summary-form'
 import { Button } from '@/components/ui/button'
@@ -101,6 +102,7 @@ export default async function AlertsPage() {
         }}
       />
       <RulesList orgId={org.id} canEdit={canManage(org.role)} />
+      <RunbooksCard orgId={org.id} canEdit={canManage(org.role)} />
     </div>
   )
 }

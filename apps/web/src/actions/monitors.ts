@@ -2,21 +2,28 @@
 
 import { normalizeUrl } from '@octadash/core'
 import {
+  cleanRunbook,
   createMonitor,
   deleteMonitor,
   dismissSameServer,
   getMonitor,
   getOrganizationSettings,
+  isSlowMs,
   type MonitorKind,
   setMonitorUsers,
   setProjectArea,
+  slowKind,
   updateMonitor,
 } from '@octadash/db'
 import {
+  checkDns,
+  checkPing,
   checkPort,
   checkUrl,
+  dnsTarget,
   isValidSchedule,
   partLabel,
+  pingTarget,
   portTarget,
   readStatusParts,
 } from '@octadash/uptime'
@@ -33,11 +40,13 @@ import { getProjectBySlug } from '@/server/visible'
 
 const monitorSchema = z.object({
   name: z.string().trim().min(1).max(80),
-  kind: z.enum(['site', 'health', 'heartbeat', 'tcp', 'udp', 'status']),
+  kind: z.enum(['site', 'health', 'heartbeat', 'tcp', 'udp', 'status', 'dns', 'ping']),
   url: z.string().trim().max(2000).optional().default(''),
   /** TCP and UDP. */
   host: z.string().trim().max(260).optional().default(''),
   port: z.string().trim().max(5).optional().default(''),
+  /** DNS: the record type asked for. */
+  recordType: z.string().trim().max(10).optional().default('A'),
   payload: z.string().max(2000).optional().default(''),
   /** Text the answer must contain, or with keywordMode "absent" must not. */
   keyword: z.string().max(200).optional().default(''),
@@ -55,7 +64,20 @@ const monitorSchema = z.object({
   token: z.string().optional(),
   /** The source of the product this monitor checks; empty for none. */
   source: z.string().optional().default(''),
+  /** What to do when it goes down. */
+  runbook: z.string().max(5000).optional().default(''),
+  slow: z.string().optional().default(''),
 })
+
+/** "https://pagebird.com/x" pasted in a DNS name field reads as "pagebird.com". */
+function hostOf(value: string): string {
+  const trimmed = value.trim()
+  try {
+    return /^[a-z]+:\/\//i.test(trimmed) ? new URL(trimmed).hostname : trimmed
+  } catch {
+    return trimmed
+  }
+}
 
 /** The products ticked under "Products that use it". */
 function usedByOf(formData: FormData): string[] {
@@ -78,12 +100,19 @@ async function parse(formData: FormData, timeZone: string) {
   if (port) {
     url = portTarget(kind, parsed.data.host, Number(parsed.data.port))
     if (!url) return { error: t('invalidPort') } as const
+  } else if (kind === 'ping') {
+    url = pingTarget(hostOf(parsed.data.host))
+    if (!url) return { error: t('invalidHost') } as const
+  } else if (kind === 'dns') {
+    url = dnsTarget(hostOf(parsed.data.host), parsed.data.recordType)
+    if (!url) return { error: t('invalidDnsName') } as const
   } else if (kind !== 'heartbeat') {
     url = normalizeUrl(parsed.data.url)
     if (!url || !/^https?:\/\//.test(url)) return { error: t('invalidUrl') } as const
   }
   // A status page is read whole; there is no text to look for.
-  const keyword = kind === 'heartbeat' || kind === 'status' ? '' : parsed.data.keyword.trim()
+  const keyword =
+    kind === 'heartbeat' || kind === 'status' || kind === 'ping' ? '' : parsed.data.keyword.trim()
   let schedule: string | null = null
   if (kind === 'heartbeat' && expect === 'daily') {
     if (!parsed.data.at) return { error: t('checkFields') } as const
@@ -94,6 +123,8 @@ async function parse(formData: FormData, timeZone: string) {
     if (!isValidSchedule(cron, timeZone)) return { error: t('invalidCron') } as const
     schedule = cron.replace(/\s+/g, ' ')
   }
+  const runbook = cleanRunbook(parsed.data.runbook)
+  if (runbook === undefined) return { error: t('runbookLong') } as const
   return {
     value: {
       name,
@@ -108,6 +139,10 @@ async function parse(formData: FormData, timeZone: string) {
       keywordAbsent: !port && !!keyword && parsed.data.keywordMode === 'absent',
       heartbeatToken: parsed.data.token,
       sourceId: parsed.data.source || null,
+      runbook,
+      // Empty: no slow line. Only pages and /health have one.
+      slowMs:
+        slowKind(kind) && isSlowMs(Number(parsed.data.slow)) ? Number(parsed.data.slow) : null,
       // Status pages: the parts chosen, one `statusPart` field each; none for the whole page.
       statusParts: kind === 'status' ? formData.getAll('statusPart').map(String) : [],
     },
@@ -190,6 +225,48 @@ export async function checkNowAction(_: CheckNowState, formData: FormData): Prom
   const kind = String(formData.get('kind') ?? '')
   const timeout = Math.min(30, Math.max(1, Number(formData.get('timeout')) || 10))
   const keyword = String(formData.get('keyword') ?? '').trim()
+  if (kind === 'ping') {
+    const target = pingTarget(hostOf(String(formData.get('host') ?? '')))
+    if (!target) return { ok: false, text: (await getTranslations('errors'))('invalidHost') }
+    const result = await checkPing(target, {
+      timeoutMs: timeout * 1000,
+      allowPrivate: env.OCTADASH_UPTIME_ALLOW_PRIVATE,
+    })
+    return {
+      ok: result.up,
+      text: result.up
+        ? t('checkPingOk', { ms: result.durationMs ?? 0, ip: result.ip ?? '' })
+        : t('checkFailed', {
+            reason: describeFailure(result.error ?? 'unknown', (key, values) =>
+              tu(`failure.${key}`, values),
+            ),
+          }),
+    }
+  }
+  if (kind === 'dns') {
+    const target = dnsTarget(
+      hostOf(String(formData.get('host') ?? '')),
+      String(formData.get('recordType') ?? 'A'),
+    )
+    if (!target) return { ok: false, text: (await getTranslations('errors'))('invalidDnsName') }
+    const result = await checkDns(target, { timeoutMs: timeout * 1000, expected: keyword || null })
+    const records = result.records.slice(0, 5).join(', ').slice(0, 200)
+    return {
+      ok: result.up,
+      text: result.up
+        ? t('checkDnsOk', { ms: result.durationMs ?? 0, records })
+        : [
+            t('checkFailed', {
+              reason: describeFailure(result.error ?? 'unknown', (key, values) =>
+                tu(`failure.${key}`, values),
+              ),
+            }),
+            records,
+          ]
+            .filter(Boolean)
+            .join(' · '),
+    }
+  }
   if (kind === 'tcp' || kind === 'udp') {
     const target = portTarget(
       kind,

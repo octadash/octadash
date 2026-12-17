@@ -1,7 +1,10 @@
 'use server'
 
 import {
+  type DropRule,
   getSource,
+  listOrgSources,
+  MAX_DROP_RULES,
   MAX_RATE_LIMIT,
   setItemQuota,
   setSourceRateLimit,
@@ -58,7 +61,7 @@ export async function setSourceRateLimitAction(
   return { done: true }
 }
 
-/** Owners and admins: a source's sampling (percent kept) and drop rules, sent as JSON. */
+/** Owners and admins: a source's sampling (percent kept), drop and mask rules, sent as JSON. */
 export async function setSourceRulesAction(_: FormState, formData: FormData): Promise<FormState> {
   const t = await getTranslations('ingestLimits.errors')
   const { org } = await requireManager()
@@ -75,8 +78,10 @@ export async function setSourceRulesAction(_: FormState, formData: FormData): Pr
   const spans = percent('spanSample')
   if (Number.isNaN(logs) || Number.isNaN(spans)) return { error: t('percent') }
   let drop: unknown = []
+  let mask: unknown = []
   try {
     drop = JSON.parse(String(formData.get('drop') ?? '[]'))
+    mask = JSON.parse(String(formData.get('mask') ?? '[]'))
   } catch {
     return { error: t('rules') }
   }
@@ -84,12 +89,44 @@ export async function setSourceRulesAction(_: FormState, formData: FormData): Pr
     logSample: logs === undefined || logs === 100 ? undefined : logs / 100,
     spanSample: spans === undefined || spans === 100 ? undefined : spans / 100,
     drop,
+    mask,
   })
   await audit(
     'set_source_rules',
     { id: source.id, name: source.name, projectId: source.project_id },
-    { logSample: logs, spanSample: spans, drop },
+    { logSample: logs, spanSample: spans, drop, mask },
   )
+  revalidatePath('/settings/usage')
+  return { done: true }
+}
+
+/**
+ * Owners and admins, from Logs › Patterns: the lines of one pattern stop
+ * being stored for the sources that sent them. Each source gets a drop rule
+ * on the pattern (counted like every drop), kept with its other rules.
+ */
+export async function dropLogPatternAction(_: FormState, formData: FormData): Promise<FormState> {
+  const t = await getTranslations('ingestLimits.errors')
+  const { org } = await requireManager()
+  const { db } = services()
+  const pattern = String(formData.get('pattern') ?? '')
+  if (!/^[0-9a-f]{12}$/.test(pattern)) return { error: t('rules') }
+  const wanted = new Set(formData.getAll('source').map(String))
+  const sources = (await listOrgSources(db, org.id)).filter((s) => wanted.has(s.id))
+  if (sources.length === 0) return { error: t('source') }
+  const rule: DropRule = { kind: 'logs', field: 'pattern', op: 'equals', value: pattern }
+  for (const source of sources) {
+    const drop = source.ingest_rules.drop ?? []
+    if (drop.some((r) => r.kind === 'logs' && r.field === 'pattern' && r.value === pattern))
+      continue
+    if (drop.length >= MAX_DROP_RULES) return { error: t('tooManyRules', { name: source.name }) }
+    await setSourceRules(db, org.id, source.id, { ...source.ingest_rules, drop: [...drop, rule] })
+    await audit(
+      'set_source_rules',
+      { id: source.id, name: source.name, projectId: source.project_id },
+      { dropPattern: pattern, example: String(formData.get('example') ?? '').slice(0, 200) },
+    )
+  }
   revalidatePath('/settings/usage')
   return { done: true }
 }

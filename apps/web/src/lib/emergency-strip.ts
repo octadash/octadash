@@ -6,6 +6,7 @@
 
 export type StripKind =
   | 'monitor_down'
+  | 'monitor_slow'
   | 'heartbeat_missed'
   | 'provider_down'
   | 'cert_expiring'
@@ -36,6 +37,7 @@ export type StripKind =
   | 'seo_blocked'
   | 'organic_dropped'
   | 'people_inactive'
+  | 'log_volume'
   | 'nps_dropped'
   | 'email_problems'
   | 'email_dkim'

@@ -2,6 +2,7 @@
 
 import {
   acknowledgeIncidents,
+  cleanRunbook,
   INCIDENT_KINDS,
   type IncidentKind,
   listChannels,
@@ -10,6 +11,7 @@ import {
   resetRule,
   saveRule,
   saveSummarySettings,
+  setRuleRunbook,
   setServiceWatch,
 } from '@octadash/db'
 import { revalidatePath } from 'next/cache'
@@ -65,6 +67,7 @@ export async function saveRuleAction(_: FormState, formData: FormData): Promise<
       'before',
       'errors',
       'watch',
+      'checks',
       'fall',
       'expect',
       'after',
@@ -100,6 +103,23 @@ export async function saveRuleAction(_: FormState, formData: FormData): Promise<
     { kind, level, params, channels: chosen.length > 0 ? chosen : 'all' },
   )
   revalidatePath(path)
+  return { done: true }
+}
+
+/** The organization's runbook for one kind of emergency: what to do when one opens. */
+export async function saveRunbookAction(_: FormState, formData: FormData): Promise<FormState> {
+  const t = await getTranslations('errors')
+  const { org } = await requireManager()
+  const kind = String(formData.get('kind') ?? '') as IncidentKind
+  if (!INCIDENT_KINDS.includes(kind) || NOTICE_KINDS.includes(kind)) {
+    return { error: t('checkFields') }
+  }
+  const runbook =
+    formData.get('clear') === '1' ? null : cleanRunbook(String(formData.get('runbook') ?? ''))
+  if (runbook === undefined) return { error: t('runbookLong') }
+  await setRuleRunbook(services().db, org.id, kind, runbook)
+  await audit('set_alert_rule', { name: kind }, { kind, runbook })
+  revalidatePath('/settings/alerts')
   return { done: true }
 }
 

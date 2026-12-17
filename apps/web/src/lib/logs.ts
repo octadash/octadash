@@ -21,6 +21,8 @@ export interface LogsState {
   source: string | null
   /** True when the person chose to see health checks, hidden by default. */
   health: boolean
+  /** True when the lines are grouped by pattern on top of the list. */
+  patterns: boolean
 }
 
 const one = (value: string | string[] | undefined) => (Array.isArray(value) ? value[0] : value)
@@ -32,6 +34,7 @@ export function parseLogsState(search: Record<string, string | string[] | undefi
     live: one(search.live) !== '0',
     source: sourceParam(search.source),
     health: one(search.health) === '1',
+    patterns: one(search.view) === 'patterns',
   }
 }
 
@@ -44,6 +47,7 @@ export function logsHref(path: string, state: LogsState, change: Partial<LogsSta
   if (!next.live) params.set('live', '0')
   if (next.source) params.set('source', next.source)
   if (next.health) params.set('health', '1')
+  if (next.patterns) params.set('view', 'patterns')
   const query = params.toString()
   return query ? `${path}?${query}` : path
 }
@@ -74,6 +78,12 @@ export function levelTag(level: string): string {
     default:
       return 'INF'
   }
+}
+
+/** The search with one more term, unless it already has it. */
+export function withTerm(q: string, term: string): string {
+  const terms = q.split(/\s+/).filter(Boolean)
+  return terms.includes(term) ? terms.join(' ') : [...terms, term].join(' ')
 }
 
 /** A value for the search box: quoted when it has spaces or quotes. */

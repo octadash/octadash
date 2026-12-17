@@ -1,5 +1,5 @@
 import { getMonitor, getOrganizationSettings } from '@octadash/db'
-import { parsePortTarget } from '@octadash/uptime/target'
+import { parseDnsTarget, parsePingTarget, parsePortTarget } from '@octadash/uptime/target'
 import { notFound } from 'next/navigation'
 import { getTranslations } from 'next-intl/server'
 import { DeleteMonitorDialog } from '@/components/delete-monitor-dialog'
@@ -32,6 +32,7 @@ export default async function EditMonitorPage({
   ])
   if (!project || !monitor || monitor.project_id !== project.id) notFound()
   const target = parsePortTarget(monitor.url)
+  const dns = parseDnsTarget(monitor.url)
   const stats =
     monitor.kind === 'heartbeat'
       ? (await safeMonitorStats(clickhouse, org.id, [monitor.id])).get(monitor.id)
@@ -58,7 +59,8 @@ export default async function EditMonitorPage({
           name: monitor.name,
           kind: monitor.kind,
           url: monitor.url ?? '',
-          host: target?.host ?? '',
+          host: target?.host ?? dns?.host ?? parsePingTarget(monitor.url) ?? '',
+          recordType: dns?.type ?? 'A',
           port: target ? String(target.port) : '',
           payload: monitor.payload ?? '',
           keyword: monitor.keyword ?? '',
@@ -69,6 +71,8 @@ export default async function EditMonitorPage({
           schedule: monitor.schedule,
           token: monitor.heartbeat_token ?? undefined,
           sourceId: monitor.source_id,
+          runbook: monitor.runbook ?? '',
+          slowMs: monitor.slow_ms,
           statusParts: monitor.status_parts,
         }}
       >

@@ -1,0 +1,76 @@
+---
+title: Store sales
+description: Orders, revenue per currency, abandoned carts and checkouts, conversion by channel and device, what sells and coupons, from the standard ecommerce events.
+---
+
+**Product usage** > **Sales** reads the ecommerce events most stores already
+send. Names from Segment and PostHog, their `snake_case`, GA4 and Shopify's web
+pixels all work, so a store moving from one of them changes nothing in its
+events.
+
+| Step | Event names |
+| ---- | ----------- |
+| Viewed a product | `Product Viewed`, `product_viewed`, `view_item` |
+| Added to the cart | `Product Added`, `product_added`, `add_to_cart`, `product_added_to_cart` |
+| Started the checkout | `Checkout Started`, `checkout_started`, `begin_checkout` |
+| Bought | `Order Completed`, `order_completed`, `purchase`, `checkout_completed` |
+| Refunded | `Order Refunded`, `order_refunded`, `refund` |
+
+## The order
+
+Send the purchase with these properties. From the browser, with the
+[Traffic script](/send-data/traffic) already on the page:
+
+```js
+window.octadash.track('Order Completed', {
+  order_id: 'A-1042',
+  total: 172.3,
+  currency: 'BRL',
+  coupon: 'WELCOME10',
+  discount: 15.98,
+  products: [
+    { product_id: 'shoe-1', name: 'Trail shoe', price: 79.9, quantity: 2 },
+    { product_id: 'sock-1', name: 'Wool socks', price: 12.5, quantity: 1 },
+  ],
+})
+```
+
+From the server, with [`@octadash/node`](/send-data/node):
+
+```js
+octadash.track('Order Completed', {
+  distinctId: user.id,
+  properties: { order_id: 'A-1042', total: 172.3, currency: 'BRL', products },
+})
+```
+
+| Property | What |
+| -------- | ---- |
+| `order_id` | The order. GA4's `transaction_id` works too. Each order is counted once, so sending it from the browser and the server never doubles it. |
+| `total` | What the order is worth. Without it: `revenue`, then `value` (GA4), then the sum of the items. |
+| `currency` | ISO code (`BRL`, `USD`). Amounts are never added across currencies: each currency has its own line. |
+| `products` or `items` | Each item: `product_id`, `item_id` or `sku`; `name` or `item_name`; `price`; `quantity` (1 when left out). |
+| `coupon`, `discount` | The coupon code used and the discount it gave. |
+
+Send amounts as numbers or strings in the currency's unit (`79.9`, not
+cents). They are kept as exact decimals and shown with their cents, never
+rounded. The other steps need no properties, but `Product Viewed` with the
+product (`product_id`, `name`) is what **What sells** counts as views.
+
+## What the page shows
+
+- **Revenue**, **Orders**, **Average order** and **Repeat buyers** (bought
+  more than once in the period, or in the year before it). Refunds are listed
+  apart, not subtracted.
+- **Where visits stop**: of the visits, how many viewed a product, added to
+  the cart, started the checkout and bought; abandoned carts (added, never
+  started the checkout) and abandoned checkouts (started, did not buy). A
+  visit is a person's day, as on [Traffic](/send-data/traffic).
+- **Conversion by channel and by device**, from the first page view of each
+  visit (Search, Social, AI assistants, Direct...). A purchase sent by the
+  server counts for the visit of the same person that day.
+- **What sells**: views, orders, units, revenue and conversion per product.
+- **Coupons**: orders, revenue and discount per code.
+
+An AI assistant gets the same numbers from the MCP tool `sales`, for one
+product or all of them.

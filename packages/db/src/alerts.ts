@@ -13,6 +13,12 @@ import type { AlertLevel } from './schema'
 export const RULE_DEFAULTS = {
   /** A site or health monitor is down. `minutes`: how long before telling anyone. */
   monitor_down: { level: 'emergency', params: { minutes: 2 } },
+  /**
+   * A signal: a site or /health monitor with a slow line answered slower than
+   * it `checks` times in a row. Ends at the first answer under the line, or
+   * quietly when it goes down (that is its own emergency).
+   */
+  monitor_slow: { level: 'signal', params: { checks: 5 } },
   /** A heartbeat stopped: a cron job, backup or worker did not run. */
   heartbeat_missed: { level: 'emergency', params: {} },
   /**
@@ -162,6 +168,17 @@ export const RULE_DEFAULTS = {
    * Checked once a day; ends when the week falls back within.
    */
   people_inactive: { level: 'signal', params: { rise: 50, people: 10 } },
+  /**
+   * A signal: a product's log lines left their normal in the last 15 minutes,
+   * against the same time of day on the 7 days before (lines on 3 of them at
+   * least). Volume: `times` the normal and at least `lines`. Errors: error and
+   * fatal lines are `errorShare` percent of the lines or more, `times` their
+   * usual share, and at least `errorLines`. Ends when both are back within.
+   */
+  log_volume: {
+    level: 'signal',
+    params: { times: 5, lines: 1000, errorShare: 10, errorLines: 50 },
+  },
   /**
    * A signal, not an emergency: a product's NPS (its NPS surveys' answers) of
    * the last 30 days is `points` or more under the 30 days before, with at
@@ -337,6 +354,13 @@ export const RULE_DEFAULTS = {
    * the same minute go out as one message per channel.
    */
   new_issue: { level: 'off', params: {} },
+  /**
+   * A notice: a DNS monitor's answer changed (another address, mail server or
+   * TXT record) and stayed changed for two checks in a row. On by default: a
+   * change nobody made is how a hijacked domain or a wrong edit shows first.
+   * Closes itself once its message went out, like "New issue".
+   */
+  dns_changed: { level: 'emergency', params: {} },
 } as const satisfies Record<string, { level: AlertLevel | 'off'; params: Record<string, number> }>
 
 export type IncidentKind = keyof typeof RULE_DEFAULTS
@@ -347,7 +371,7 @@ export const INCIDENT_KINDS = Object.keys(RULE_DEFAULTS) as IncidentKind[]
  * channels and its record work as for emergencies, but left out of every
  * list of emergencies, and closed once sent.
  */
-export const NOTICE_KINDS: IncidentKind[] = ['new_issue']
+export const NOTICE_KINDS: IncidentKind[] = ['new_issue', 'dns_changed']
 
 export interface Rule {
   kind: string
@@ -356,6 +380,18 @@ export interface Rule {
   channelIds: string[] | null
   /** True when this product has its own setting instead of the organization's. */
   overridden: boolean
+  /** What to do when one opens: the product's, else the organization's; null when none. */
+  runbook: string | null
+}
+
+/** A runbook is plain text people read in a hurry: at most this long. */
+export const RUNBOOK_MAX = 4000
+
+/** Trimmed text, or null for an empty one; undefined when too long. */
+export function cleanRunbook(value: string | null | undefined): string | null | undefined {
+  const text = value?.replaceAll('\r\n', '\n').trim() ?? ''
+  if (!text) return null
+  return text.length > RUNBOOK_MAX ? undefined : text
 }
 
 /** Seeds the organization's rules once. Safe to call any number of times. */
@@ -400,6 +436,7 @@ export async function listRules(db: Db, orgId: string, projectId: string | null)
       params: currentParams(kind, row?.params as Record<string, number> | undefined),
       channelIds: row?.channel_ids ?? null,
       overridden: Boolean(own),
+      runbook: own?.runbook ?? base?.runbook ?? null,
     }
   })
 }
@@ -428,7 +465,13 @@ export async function saveRule(
   orgId: string,
   projectId: string | null,
   kind: IncidentKind,
-  rule: { level: AlertLevel | 'off'; params: Record<string, number>; channelIds: string[] | null },
+  rule: {
+    level: AlertLevel | 'off'
+    params: Record<string, number>
+    channelIds: string[] | null
+    /** Undefined keeps the saved one. */
+    runbook?: string | null
+  },
 ) {
   if (projectId) {
     const owned = await db
@@ -449,17 +492,36 @@ export async function saveRule(
       level: rule.level,
       params: JSON.stringify(rule.params),
       channel_ids: rule.channelIds,
+      runbook: rule.runbook ?? null,
     })
     .onConflict((oc) =>
       oc.columns(['org_id', 'project_id', 'kind']).doUpdateSet({
         level: rule.level,
         params: JSON.stringify(rule.params),
         channel_ids: rule.channelIds,
+        ...(rule.runbook === undefined ? {} : { runbook: rule.runbook }),
         updated_at: new Date(),
       }),
     )
     .execute()
   return true
+}
+
+/** Sets or clears (null) the organization's runbook for one kind of emergency. */
+export async function setRuleRunbook(
+  db: Db,
+  orgId: string,
+  kind: IncidentKind,
+  runbook: string | null,
+) {
+  await ensureDefaultRules(db, orgId)
+  await db
+    .updateTable('alert_rule')
+    .set({ runbook, updated_at: new Date() })
+    .where('org_id', '=', orgId)
+    .where('project_id', 'is', null)
+    .where('kind', '=', kind)
+    .execute()
 }
 
 /** Drops a product's own rule, so it follows the organization's again. */
@@ -503,6 +565,9 @@ export async function openIncident(db: Db, input: OpenIncidentInput) {
   )
     return null
   const delayMinutes = rule.params.minutes ?? 0
+  // The message carries the runbook in force when it opened.
+  const runbook = await runbookOf(db, input.monitorId ?? null, rule)
+  const data = runbook ? { ...input.data, runbook } : input.data
   const row = await db
     .insertInto('incident')
     .values({
@@ -514,7 +579,7 @@ export async function openIncident(db: Db, input: OpenIncidentInput) {
       kind: input.kind,
       level,
       dedupe_key: input.dedupeKey,
-      data: JSON.stringify(input.data),
+      data: JSON.stringify(data),
       channel_ids: rule.channelIds,
       started_at: input.at,
       notify_after: new Date(input.at.getTime() + delayMinutes * 60_000),
@@ -527,6 +592,49 @@ export async function openIncident(db: Db, input: OpenIncidentInput) {
     .returningAll()
     .executeTakeFirst()
   return row ?? null
+}
+
+/** A monitor's runbook says what to do when it goes down: only those kinds use it. */
+const DOWN_KINDS: string[] = ['monitor_down', 'heartbeat_missed']
+
+/** The monitor's runbook for a down emergency, else the rule's. */
+async function runbookOf(db: Db, monitorId: string | null, rule: Rule) {
+  if (monitorId && DOWN_KINDS.includes(rule.kind)) {
+    const monitor = await db
+      .selectFrom('monitor')
+      .select('runbook')
+      .where('id', '=', monitorId)
+      .executeTakeFirst()
+    if (monitor?.runbook) return monitor.runbook
+  }
+  return rule.runbook
+}
+
+/**
+ * What to do about an emergency now: its monitor's runbook, else its rule's
+ * (the product's, else the organization's), with where it comes from.
+ */
+export async function currentRunbook(
+  db: Db,
+  incident: { org_id: string; project_id: string; monitor_id: string | null; kind: string },
+): Promise<{ text: string; from: 'monitor' | 'rule' } | null> {
+  if (!(INCIDENT_KINDS as string[]).includes(incident.kind)) return null
+  const rule = await ruleFor(
+    db,
+    incident.org_id,
+    incident.project_id,
+    incident.kind as IncidentKind,
+  )
+  if (incident.monitor_id && DOWN_KINDS.includes(incident.kind)) {
+    const monitor = await db
+      .selectFrom('monitor')
+      .select('runbook')
+      .where('id', '=', incident.monitor_id)
+      .where('org_id', '=', incident.org_id)
+      .executeTakeFirst()
+    if (monitor?.runbook) return { text: monitor.runbook, from: 'monitor' }
+  }
+  return rule.runbook ? { text: rule.runbook, from: 'rule' } : null
 }
 
 /** Closes the open incident with this key, and the ones grouped under it. */
@@ -774,6 +882,22 @@ export async function markNotified(trx: Db, ids: string[], event: 'open' | 'reso
     .execute()
 }
 
+/**
+ * Adds keys to an incident's data (what was seen after it opened, such as
+ * the route to the server), keeping what it already had.
+ */
+export async function mergeIncidentData(
+  db: Db,
+  incidentId: string,
+  patch: Record<string, unknown>,
+) {
+  await db
+    .updateTable('incident')
+    .set({ data: sql`coalesce(data, '{}'::jsonb) || ${JSON.stringify(patch)}::jsonb` })
+    .where('id', '=', incidentId)
+    .execute()
+}
+
 /** Closes notices once their message went out, without a "resolved" message. */
 export async function closeNotices(trx: Db, ids: string[], at: Date) {
   if (ids.length === 0) return
@@ -925,7 +1049,18 @@ export async function closeStaleMonitorIncidents(db: Db, at: Date) {
     .where((eb) => eb.or([eb('monitor.paused', '=', true), eb('monitor.status', '<>', 'down')]))
     .returning('incident.org_id')
     .execute()
-  return rows.map((row) => row.org_id)
+  // "Slow" ends quietly too when its monitor is paused or lost its slow line.
+  const slow = await db
+    .updateTable('incident')
+    .set({ resolved_at: at, notified_resolve_at: at })
+    .from('monitor')
+    .whereRef('monitor.id', '=', 'incident.monitor_id')
+    .where('incident.kind', '=', 'monitor_slow')
+    .where('incident.resolved_at', 'is', null)
+    .where((eb) => eb.or([eb('monitor.paused', '=', true), eb('monitor.slow_ms', 'is', null)]))
+    .returning('incident.org_id')
+    .execute()
+  return [...rows, ...slow].map((row) => row.org_id)
 }
 
 /** The products that changed a rule of the organization, with their own setting, by name. */

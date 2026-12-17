@@ -17,6 +17,7 @@ import {
   createProject,
   createSource,
   currencyDigits,
+  currentRunbook,
   eventBreakdown,
   eventProperties,
   filtersOf,
@@ -36,18 +37,21 @@ import {
   listKeyEvents,
   listOpenIncidents,
   listOrgMonitors,
+  listOrgSources,
   listProjects,
   listSegments,
   listSignupEvents,
   listSources,
   listTraces,
   listUptimeLocations,
+  logPatterns,
   METRIC_AGGS,
   metricCatalog,
   metricSeries,
   metricStep,
   monitorStats,
   northStarWeeks,
+  outboundCalls,
   type PlaceCheck,
   parseLogQuery,
   placesNow,
@@ -55,6 +59,7 @@ import {
   releaseIssueCounts,
   releaseIssueIds,
   releaseStats,
+  requestIdOf,
   SCRIPT_PLATFORMS,
   SOURCE_AREAS,
   searchLogs,
@@ -108,6 +113,7 @@ import { ACCOUNT_TOOLS } from './mcp-account-tools'
 import { ACTION_TOOLS } from './mcp-action-tools'
 import { AI_TOOLS } from './mcp-ai-tools'
 import { CHART_TOOLS } from './mcp-chart-tools'
+import { CONFIG_TOOLS } from './mcp-config-tools'
 import { CUSTOMER_TOOLS } from './mcp-customer-tools'
 import { DEPLOY_TOOLS } from './mcp-deploy-tools'
 import { EMAIL_TOOLS } from './mcp-email-tools'
@@ -138,8 +144,10 @@ import { TRACKER_TOOLS } from './mcp-tracker-tools'
 import { loadMoney } from './money'
 import { loadMoneyBreakdown } from './money-breakdown'
 import { loadMoneyCredits } from './money-credits'
+import { loadMoneyDepth } from './money-depth'
 import { loadOverview } from './overview'
 import { levelLine, slaReport } from './sla'
+import { loadStore } from './store'
 
 type AiDetailBy = AiGroup | 'speed' | 'tools' | 'prompts' | 'loops'
 
@@ -367,7 +375,7 @@ const READ_AND_ADD_TOOLS: Tool[] = [
     needs: [['monitors', 'read']],
     title: 'Uptime',
     description:
-      'Every monitor (website, health endpoint, heartbeat) with its state now, uptime and median response time over the last 24 hours and 30 days, and days left on the certificate. Heartbeats whose job calls /start also give how long the last run took and the median run over 30 days. With check locations (uptime_locations), what each place saw last: a monitor is down only when enough places agree.',
+      'Every monitor (website, health endpoint, heartbeat, port, DNS record) with its state now, uptime and median response time over the last 24 hours and 30 days, where that time goes (DNS, connection, TLS, first byte), days left on the certificate, and for DNS monitors the records answered now. Heartbeats whose job calls /start also give how long the last run took and the median run over 30 days. With check locations (uptime_locations), what each place saw last: a monitor is down only when enough places agree.',
     input: z.object({ product }),
     async run(input, { orgId }) {
       const { db, clickhouse } = services()
@@ -406,6 +414,12 @@ const READ_AND_ADD_TOOLS: Tool[] = [
           uptime24hPercent: pct(day.get(m.id)?.uptime ?? null),
           uptime30dPercent: pct(month.get(m.id)?.uptime ?? null),
           medianMs24h: day.get(m.id)?.medianMs ?? null,
+          // Where that time goes: DNS, connection, TLS and the wait for the first byte.
+          ...(m.kind === 'site' || m.kind === 'health'
+            ? { stagesMs24h: day.get(m.id)?.stages ?? null }
+            : {}),
+          // DNS: the records it answers now (seen twice in a row).
+          ...(m.kind === 'dns' ? { dnsAnswer: m.dns_answer } : {}),
           certificateDaysLeft: month.get(m.id)?.certDays ?? null,
           ...(m.kind === 'heartbeat'
             ? {
@@ -464,7 +478,7 @@ const READ_AND_ADD_TOOLS: Tool[] = [
     needs: [['alerts', 'read']],
     title: 'Open emergencies and signals',
     description:
-      'What is open right now: emergencies (a site down, a missed heartbeat, an error spike, a key event that stopped, failing payments, runaway costs) and signals, with when each started and whether someone is on it.',
+      'What is open right now: emergencies (a site down, a missed heartbeat, an error spike, a key event that stopped, failing payments, runaway costs) and signals, with when each started, whether someone is on it, and in details what was seen when a monitor went down (the diagnosis, and a ping and the route from this server under evidence).',
     input: z.object({ product }),
     async run(input, { orgId }) {
       const { db } = services()
@@ -472,15 +486,20 @@ const READ_AND_ADD_TOOLS: Tool[] = [
       const ids = new Set(scope.map((p) => p.id))
       const open = (await listOpenIncidents(db, orgId)).filter((i) => ids.has(i.project_id))
       return {
-        open: open.map((i) => ({
-          id: i.id,
-          product: i.project_slug,
-          kind: i.kind,
-          level: i.level,
-          startedAt: i.started_at,
-          onIt: i.acknowledged_at !== null,
-          details: i.data,
-        })),
+        open: await Promise.all(
+          open.map(async (i) => ({
+            id: i.id,
+            product: i.project_slug,
+            kind: i.kind,
+            level: i.level,
+            startedAt: i.started_at,
+            onIt: i.acknowledged_at !== null,
+            details: i.data,
+            // What to do now: the monitor's runbook, else its rule's.
+            runbook:
+              (await currentRunbook(db, { ...i, org_id: orgId }).catch(() => null))?.text ?? null,
+          })),
+        ),
       }
     },
   },
@@ -831,6 +850,35 @@ const READ_AND_ADD_TOOLS: Tool[] = [
     },
   },
   {
+    name: 'sales',
+    needs: [['usage', 'read']],
+    title: 'Store sales',
+    description:
+      "Store sales from the standard ecommerce events the apps send (Segment and PostHog names such as Order Completed, GA4 names such as purchase, Shopify checkout_completed), over the last days: orders (each once, by order id), buyers and repeat buyers, revenue and average order per currency (exact decimal strings, never added across currencies), refunds, the steps of the visits (viewed a product, added to the cart, started the checkout, bought) with abandoned carts and checkouts, conversion by channel and device of the visit, what sells (views, orders, units, revenue per product) and the coupons used. A visit is a person's day, as on Traffic.",
+    input: z.object({
+      product,
+      days: z
+        .number()
+        .int()
+        .min(1)
+        .max(90)
+        .default(30)
+        .describe('How many days back, 30 by default.'),
+    }),
+    async run(input, { orgId }) {
+      const { all, scope } = await productsOf(orgId, input.product as string | undefined)
+      const data = await loadStore(
+        orgId,
+        input.product ? scope.map((p) => p.id) : all.length ? null : [],
+        input.days as number,
+      )
+      return {
+        scope: input.product ? scope.map((p) => p.slug) : 'every product',
+        ...data,
+      }
+    },
+  },
+  {
     name: 'event_breakdown',
     needs: [['usage', 'read']],
     title: 'One event, filtered and split by a property',
@@ -926,10 +974,14 @@ const READ_AND_ADD_TOOLS: Tool[] = [
     needs: [['logs', 'read']],
     title: 'Search logs',
     description:
-      'Log lines, newest first, with the same search the Logs page takes: words, "exact phrases", level:error, service:api, any attribute as key:value, and - to exclude. Personal data was already masked when the line arrived.',
+      'Log lines, newest first, with the same search the Logs page takes: words, "exact phrases", level:error, service:api, any attribute as key:value, request:<id> (every line of one request, by trace id or request id attribute), pattern:<id> (one pattern from groupBy pattern), and - to exclude (-pattern:<id> hides a noisy one). groupBy pattern returns the patterns instead: lines that differ only in numbers and ids, the most lines first, with their sources (to stop storing one, update_source with a logs drop rule on field pattern). Personal data was already masked when the line arrived.',
     input: z.object({
       product,
       query: z.string().max(500).default('').describe('The search, such as: level:error timeout'),
+      groupBy: z
+        .enum(['line', 'pattern'])
+        .default('line')
+        .describe('line: the lines. pattern: the patterns of the lines the search matches.'),
       minutes: z
         .number()
         .int()
@@ -948,23 +1000,47 @@ const READ_AND_ADD_TOOLS: Tool[] = [
         parseLogQuery(String(input.query)),
         new Map(all.map((p) => [p.slug, p.id])),
       )
-      const lines = await searchLogs(
-        clickhouse,
-        { orgId, projectIds: scope.map((p) => p.id), from, to },
-        query,
-        { limit: Number(input.limit) },
-      )
+      const logScope = { orgId, projectIds: scope.map((p) => p.id), from, to }
+      if (input.groupBy === 'pattern') {
+        const [patterns, sources] = await Promise.all([
+          logPatterns(clickhouse, logScope, query, Number(input.limit)),
+          listOrgSources(services().db, orgId),
+        ])
+        return {
+          period: { from, to },
+          patterns: patterns.map((p) => ({
+            pattern: p.id,
+            example: p.example,
+            lines: p.count,
+            errors: p.errors,
+            warnings: p.warnings,
+            first: p.first,
+            last: p.last,
+            products: p.projectIds.map((id) => slugOf(all, id)),
+            sources: p.sourceIds.flatMap((id) => {
+              const found = sources.find((s) => s.id === id)
+              return found ? [{ id: found.id, name: found.name }] : []
+            }),
+            services: p.services,
+          })),
+        }
+      }
+      const lines = await searchLogs(clickhouse, logScope, query, { limit: Number(input.limit) })
       return {
         period: { from, to },
-        lines: lines.map((l) => ({
-          product: slugOf(all, l.projectId),
-          at: l.timestamp,
-          level: l.level,
-          service: l.service,
-          body: l.body,
-          ...(l.traceId ? { traceId: l.traceId } : {}),
-          attributes: l.attributes,
-        })),
+        lines: lines.map((l) => {
+          const request = requestIdOf(l.attributes, l.resource)
+          return {
+            product: slugOf(all, l.projectId),
+            at: l.timestamp,
+            level: l.level,
+            service: l.service,
+            body: l.body,
+            ...(l.traceId ? { traceId: l.traceId } : {}),
+            ...(request ? { requestId: request } : {}),
+            attributes: l.attributes,
+          }
+        }),
       }
     },
   },
@@ -1053,7 +1129,7 @@ const READ_AND_ADD_TOOLS: Tool[] = [
     needs: [['logs', 'read']],
     title: 'Traces',
     description:
-      'Requests from OpenTelemetry traces and Sentry transactions. endpoints: where requests entered each service (a route, a queue job), with count, failed (error status or 5xx), p50, p95 and slowest in ms, and total ms (the one costing the most time first). traces: the slowest requests (or newest), one per trace, filtered by endpoint (service and name), min_ms or errors_only. Health checks are left out. Open one with trace.',
+      'Requests from OpenTelemetry traces and Sentry transactions. endpoints: where requests entered each service (a route, a queue job), with count, perMinute, failed (error status or 5xx), p50, p95, p99 and slowest in ms, and total ms (the one costing the most time first). calls: where the services call out to (a database, an API host, a queue), from client and producer spans, with the same numbers and the traceId of the slowest call: a slow call is the usual reason an endpoint is slow. traces: the slowest requests (or newest), one per trace, filtered by endpoint (service and name), min_ms or errors_only. Health checks are left out. Open one with trace.',
     input: z.object({
       product,
       hours: z
@@ -1081,8 +1157,9 @@ const READ_AND_ADD_TOOLS: Tool[] = [
         to,
         hideHealthChecks: true,
       }
-      const [endpoints, traces] = await Promise.all([
+      const [endpoints, calls, traces] = await Promise.all([
         traceEndpoints(clickhouse, traceScope, 50),
+        outboundCalls(clickhouse, traceScope, 30),
         listTraces(
           clickhouse,
           traceScope,
@@ -1104,11 +1181,28 @@ const READ_AND_ADD_TOOLS: Tool[] = [
           service: e.service,
           name: e.name,
           count: e.count,
+          perMinute: round(e.count / (Number(input.hours) * 60)),
           failed: e.errors,
           p50Ms: round(e.p50Ms),
           p95Ms: round(e.p95Ms),
+          p99Ms: round(e.p99Ms),
           slowestMs: round(e.maxMs),
           totalMs: round(e.totalMs),
+        })),
+        calls: calls.map((c) => ({
+          product: slugOf(all, c.projectId),
+          service: c.service,
+          target: c.target,
+          type: c.type,
+          example: c.example,
+          count: c.count,
+          failed: c.errors,
+          p50Ms: round(c.p50Ms),
+          p95Ms: round(c.p95Ms),
+          p99Ms: round(c.p99Ms),
+          slowestMs: round(c.maxMs),
+          totalMs: round(c.totalMs),
+          slowestTraceId: c.slowestTraceId,
         })),
         traces: traces.map((t) => {
           const slug = slugOf(all, t.projectId)
@@ -1652,6 +1746,106 @@ const READ_AND_ADD_TOOLS: Tool[] = [
         })),
         ...(data.unconverted.length > 0 ? { leftOutNoRate: data.unconverted } : {}),
         ...(data.complete ? {} : { partial: true }),
+      }
+    },
+  },
+  {
+    name: 'money_depth',
+    needs: [['money', 'read']],
+    title: 'Money in depth',
+    description:
+      'The Money in depth page: retention (NRR and GRR in percent from the MRR movements of the customers paying when the period began; ARPU = MRR per paying customer at the end; churnPerMonthPercent = customers lost, scaled to 30 days; LTV = ARPU / monthly churn, null with no churn; absent with one-off sales only), fees per payment method (charges, paid, fees and the fee share over the charges whose fee the gateway reported), revenue concentration (customers who paid, revenue less refunds, share from the biggest and the 10 biggest, how many make half) and revenue cohorts by month of first payment for the last 12 months (customers, first month revenue and each month after with its share of the first), recoveredCharges (subscriptions whose charge failed in the period, once each: recovered by a later paid charge within 30 days, still open, lost) and balances (what each Stripe or Asaas account serving these products holds now, read live: available and on its way, in the account currency). Amounts are in the organization currency, converted at each day rate.',
+    input: z.object({
+      product,
+      period: z
+        .enum(['today', '24h', '7d', '30d'])
+        .default('30d')
+        .describe(
+          'today, 24h, 7d or 30d (default). from and to choose days instead. Cohorts always cover the last 12 months.',
+        ),
+      from: dayInput.optional().describe('First day of a range, YYYY-MM-DD, with to.'),
+      to: dayInput.optional().describe('Last day of a range, YYYY-MM-DD, included.'),
+    }),
+    async run(input, { orgId }) {
+      const { scope } = await productsOf(orgId, input.product as string | undefined)
+      const data = await loadMoneyDepth(orgId, input.product ? scope.map((p) => p.id) : null, {
+        period: choiceOf(input),
+      })
+      const major = (minor: number) => minor / 10 ** currencyDigits(data.currency)
+      const share = (value: number | null) => (value === null ? null : Math.round(value * 10) / 10)
+      const r = data.retention
+      return {
+        currency: data.currency,
+        period: { from: data.period.from, to: data.period.to },
+        ...(r
+          ? {
+              retention: {
+                nrrPercent: share(r.nrr),
+                grrPercent: share(r.grr),
+                arpu: r.arpu === null ? null : major(r.arpu),
+                churnPerMonthPercent: share(r.churn),
+                ltv: r.ltv === null ? null : major(r.ltv),
+              },
+            }
+          : {}),
+        paymentMethods: data.methods.map((m) => ({
+          method: m.method || null,
+          charges: m.count,
+          paid: major(m.paid),
+          refunded: major(m.refunded),
+          fees: major(m.fee),
+          feePercent: m.feeShare === null ? null : Math.round(m.feeShare * 100) / 100,
+          chargesWithoutFee: m.noFee,
+        })),
+        concentration: {
+          customers: data.concentration.customers,
+          revenue: major(data.concentration.total),
+          biggestPercent: share(data.concentration.top1),
+          biggest10Percent: share(data.concentration.top10),
+          customersForHalf: data.concentration.half,
+        },
+        cohorts: data.cohorts
+          .filter((c) => c.customers > 0)
+          .map((c) => ({
+            month: c.cohort,
+            customers: c.customers,
+            months: c.months.map((m, i) => ({
+              after: i,
+              revenue: major(m.amount),
+              customers: m.customers,
+              percentOfFirst: share(m.share),
+            })),
+          })),
+        recoveredCharges: {
+          failingSubscriptions: data.recovery.failing,
+          recovered: data.recovery.recovered,
+          recoveredAmount: major(data.recovery.recoveredAmount),
+          open: data.recovery.open,
+          openAmount: major(data.recovery.openAmount),
+          lost: data.recovery.lost,
+          lostAmount: major(data.recovery.lostAmount),
+          recoveredPercent: share(data.recovery.rate),
+          medianDaysToRecover: data.recovery.medianDays,
+        },
+        balances: data.balances.map((b) => ({
+          account: b.connection.name,
+          gateway: b.connection.gateway,
+          ...(b.balance
+            ? {
+                available: b.balance.available.map((x) => ({
+                  currency: x.currency,
+                  amount: x.amount / 10 ** currencyDigits(x.currency),
+                })),
+                onItsWay: b.balance.incoming.map((x) => ({
+                  currency: x.currency,
+                  amount: x.amount / 10 ** currencyDigits(x.currency),
+                  ...(x.count === undefined ? {} : { charges: x.count }),
+                })),
+              }
+            : { unread: 'the gateway did not answer or the key cannot read the balance' }),
+        })),
+        ...(data.unconverted.length > 0 ? { leftOutCurrencies: data.unconverted } : {}),
+        ...(data.complete ? {} : { incomplete: true }),
       }
     },
   },
@@ -2285,6 +2479,7 @@ export const MCP_TOOLS: Tool[] = withAudit([
   ...SSO_TOOLS,
   ...TEAM_TOOLS,
   ...STATUS_TOOLS,
+  ...CONFIG_TOOLS,
 ])
 
 const serviceName = (name: string) =>

@@ -5,11 +5,14 @@ import { toClickHouseTime } from '@octadash/db'
 import {
   type CheckOptions,
   type CheckResult,
+  type DnsCheckOptions,
   judgeHeartbeat,
+  type PingCheckOptions,
   type PortCheckOptions,
   type ProbeResult,
   type ProbeTarget,
   placesNeeded,
+  sameRecords,
 } from '@octadash/uptime'
 
 /** Failed checks in a row before a site or health monitor is down. */
@@ -72,6 +75,20 @@ export interface UptimeDeps {
   setStatus(monitorId: string, from: MonitorStatus, to: MonitorStatus, at: Date): Promise<boolean>
   onTransition(transition: Transition): Promise<void>
   /**
+   * A site or /health check against its slow line: each check over it (with
+   * how many in a row), and the first one back under it, or that failed.
+   */
+  onSlow?(event: SlowEvent): Promise<void>
+  /** Ping monitors. */
+  checkPing?(target: string, options: PingCheckOptions): Promise<CheckResult>
+  /** DNS monitors. */
+  checkDns?(target: string, options: DnsCheckOptions): Promise<CheckResult & { records: string[] }>
+  /**
+   * A DNS monitor's answer, seen twice in a row, differs from the one kept:
+   * `before` is null the first time (nothing to compare with yet).
+   */
+  onDnsAnswer?(event: DnsEvent): Promise<void>
+  /**
    * Can this server reach the internet? Asked before calling anything down, so
    * a network failure on Octadash's side does not read as every product down.
    */
@@ -84,6 +101,18 @@ export interface UptimeDeps {
   probes?: ProbeStore
   /** The other places, by id; reloaded with the monitors. */
   loadLocations?(): Promise<{ id: string; name: string }[]>
+}
+
+export type SlowEvent =
+  | { monitor: ActiveMonitor; at: Date; slow: true; ms: number; inARow: number }
+  /** Back under the line, or `failed` (down is its own emergency, so this ends quietly). */
+  | { monitor: ActiveMonitor; at: Date; slow: false; failed: boolean }
+
+export interface DnsEvent {
+  monitor: ActiveMonitor
+  at: Date
+  before: string[] | null
+  after: string[]
 }
 
 /** What one other place last saw of a monitor. */
@@ -111,6 +140,14 @@ interface Slot {
   lastError: { error: string; status: number | null; ip: string | null } | null
   /** The other places, by location id. */
   places: Map<string, PlaceState>
+  /**
+   * Checks in a row over the monitor's slow line; -1 until the first check,
+   * so a "slow" left open by a restart still ends at the first fast answer.
+   */
+  slowRun: number
+  /** DNS monitors: the answer kept, and a different one seen once, waiting for a second look. */
+  dnsAnswer: string[] | null
+  dnsCandidate: string[] | null
 }
 
 /**
@@ -168,6 +205,9 @@ export class UptimeScheduler {
           checkedAt: 0,
           lastError: null,
           places: new Map(),
+          slowRun: -1,
+          dnsAnswer: monitor.dns_answer,
+          dnsCandidate: null,
         })
         continue
       }
@@ -179,6 +219,8 @@ export class UptimeScheduler {
         slot.lastDeepAt = 0
         slot.status = monitor.status
         slot.places.clear()
+        slot.dnsAnswer = monitor.dns_answer
+        slot.dnsCandidate = null
       }
       slot.monitor = monitor
     }
@@ -193,8 +235,17 @@ export class UptimeScheduler {
   private async publishTargets(monitors: ActiveMonitor[]) {
     if (!this.deps.probes || this.locations.size === 0) return
     const targets: ProbeTarget[] = monitors
+      // DNS and ping monitors are checked from here only: a probe of an older
+      // version would read them as pages and call them down from its place.
       // A provider's status page says the same from everywhere: only this server reads it.
-      .filter((m) => m.kind !== 'heartbeat' && m.kind !== 'status' && m.url)
+      .filter(
+        (m) =>
+          m.kind !== 'heartbeat' &&
+          m.kind !== 'dns' &&
+          m.kind !== 'ping' &&
+          m.kind !== 'status' &&
+          m.url,
+      )
       .map((m) => ({
         id: m.id,
         kind: m.kind as ProbeTarget['kind'],
@@ -339,6 +390,43 @@ export class UptimeScheduler {
     }
   }
 
+  /** Over the slow line counts; the first answer under it, or a failure, ends the run. */
+  private async judgeSpeed(slot: Slot, result: CheckResult, at: Date) {
+    const line = slot.monitor.slow_ms
+    if (!this.deps.onSlow || !line) {
+      slot.slowRun = 0
+      return
+    }
+    const ms = result.durationMs
+    if (result.up && ms !== null && ms >= line) {
+      slot.slowRun = Math.max(slot.slowRun, 0) + 1
+      await this.deps.onSlow({ monitor: slot.monitor, at, slow: true, ms, inARow: slot.slowRun })
+    } else if (slot.slowRun !== 0) {
+      slot.slowRun = 0
+      await this.deps.onSlow({ monitor: slot.monitor, at, slow: false, failed: !result.up })
+    }
+  }
+
+  /**
+   * A DNS answer counts as changed once the same new answer came twice in a
+   * row, so a resolver that answers from a stale cache once does not alert.
+   * A failed check forgets the candidate (down is its own emergency).
+   */
+  private async judgeDns(slot: Slot, records: string[] | null, at: Date) {
+    if (!records || sameRecords(records, slot.dnsAnswer)) {
+      slot.dnsCandidate = null
+      return
+    }
+    if (slot.dnsAnswer !== null && !sameRecords(records, slot.dnsCandidate)) {
+      slot.dnsCandidate = records
+      return
+    }
+    const before = slot.dnsAnswer
+    slot.dnsAnswer = records
+    slot.dnsCandidate = null
+    await this.deps.onDnsAnswer?.({ monitor: slot.monitor, at, before, after: records })
+  }
+
   /** Starts the checks that are due. Heartbeats are compared with their last ping. */
   async tick(): Promise<void> {
     const now = this.deps.now()
@@ -399,23 +487,30 @@ export class UptimeScheduler {
         monitor.interval_seconds * 500,
       )
       const port = monitor.kind === 'tcp' || monitor.kind === 'udp'
-      const result = port
-        ? await this.deps.checkPort(monitor.url ?? '', {
-            timeoutMs,
-            payload: monitor.payload,
-            keyword: monitor.keyword,
-            allowPrivate: this.deps.allowPrivate,
-          })
-        : await this.deps.check(monitor.url ?? '', {
-            kind: monitor.kind === 'health' || monitor.kind === 'status' ? monitor.kind : 'site',
-            deep,
-            allowPrivate: this.deps.allowPrivate,
-            timeoutMs,
-            keyword: monitor.keyword
-              ? { text: monitor.keyword, absent: monitor.keyword_absent }
-              : null,
-            statusParts: monitor.kind === 'status' ? monitor.status_parts : [],
-          })
+      const dns = monitor.kind === 'dns' ? this.deps.checkDns : undefined
+      const ping = monitor.kind === 'ping' ? this.deps.checkPing : undefined
+      const result: CheckResult & { records?: string[] } = dns
+        ? await dns(monitor.url ?? '', { timeoutMs, expected: monitor.keyword })
+        : ping
+          ? await ping(monitor.url ?? '', { timeoutMs, allowPrivate: this.deps.allowPrivate })
+          : port
+            ? await this.deps.checkPort(monitor.url ?? '', {
+                timeoutMs,
+                payload: monitor.payload,
+                keyword: monitor.keyword,
+                allowPrivate: this.deps.allowPrivate,
+              })
+            : await this.deps.check(monitor.url ?? '', {
+                kind:
+                  monitor.kind === 'health' || monitor.kind === 'status' ? monitor.kind : 'site',
+                deep,
+                allowPrivate: this.deps.allowPrivate,
+                timeoutMs,
+                keyword: monitor.keyword
+                  ? { text: monitor.keyword, absent: monitor.keyword_absent }
+                  : null,
+                statusParts: monitor.kind === 'status' ? monitor.status_parts : [],
+              })
       if (deep) slot.lastDeepAt = started
       const at = new Date(this.deps.now())
       this.rows.push({
@@ -435,6 +530,10 @@ export class UptimeScheduler {
         tls_issuer: result.tls?.issuer ?? '',
         tls_trusted: result.tls ? (result.tls.trusted ? 1 : 0) : null,
         detail: result.answer ? JSON.stringify(result.answer) : '',
+        dns_ms: result.stages.dnsMs,
+        connect_ms: result.stages.connectMs,
+        tls_ms: result.stages.tlsMs,
+        first_byte_ms: result.stages.firstByteMs,
       })
       slot.checkedAt = started
       if (result.up) {
@@ -451,6 +550,8 @@ export class UptimeScheduler {
         slot.nextAt = started + Math.min(RETRY_AFTER_FAILURE_MS, monitor.interval_seconds * 1000)
       }
       await this.judge(slot, at)
+      await this.judgeSpeed(slot, result, at)
+      if (result.records) await this.judgeDns(slot, result.up ? result.records : null, at)
     } catch (err) {
       this.deps.log.error({ err, monitor: monitor.id }, 'uptime check crashed')
       slot.nextAt = started + monitor.interval_seconds * 1000

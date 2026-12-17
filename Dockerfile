@@ -23,7 +23,9 @@ WORKDIR /app
 
 # pg_dump, pg_restore and psql for `octadash backup` and `octadash restore`, of
 # the bundled Postgres's major version (Debian's own is older), from the
-# PostgreSQL project's apt repository.
+# PostgreSQL project's apt repository. ping and traceroute for ping monitors
+# and the route shown on an emergency; they need no root (Docker lets
+# containers open ICMP echo sockets, traceroute sends UDP).
 RUN apt-get update \
  && apt-get install -y --no-install-recommends ca-certificates curl \
  && install -d /usr/share/postgresql-common/pgdg \
@@ -33,7 +35,7 @@ RUN apt-get update \
  && echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt ${VERSION_CODENAME}-pgdg main" \
       > /etc/apt/sources.list.d/pgdg.list \
  && apt-get update \
- && apt-get install -y --no-install-recommends postgresql-client-18 \
+ && apt-get install -y --no-install-recommends postgresql-client-18 iputils-ping traceroute \
  && apt-get purge -y curl \
  && apt-get autoremove -y \
  && rm -rf /var/lib/apt/lists/*

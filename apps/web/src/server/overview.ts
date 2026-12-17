@@ -546,7 +546,12 @@ export async function loadOverview(
         ...incidents
           .filter((i) => i.project_id === product.id && i.parent_id === null)
           .map<TimelineItem>((i) => ({
-            kind: i.kind === 'cert_expiring' || i.kind === 'domain_expiring' ? 'notice' : 'down',
+            kind:
+              i.kind === 'cert_expiring' ||
+              i.kind === 'domain_expiring' ||
+              i.kind === 'monitor_slow'
+                ? 'notice'
+                : 'down',
             from: new Date(Math.max(i.started_at.getTime(), period.from.getTime())),
             to: i.resolved_at,
             incident: i.kind,

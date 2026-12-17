@@ -87,6 +87,16 @@ describe('monitorState', () => {
     ).toBe('up')
   })
 
+  it("uses the monitor's own slow line instead of the guess when it has one", () => {
+    const lined = monitor({ slow_ms: 800 })
+    expect(
+      monitorState(lined, numbers({ recentMedianMs: 900, periodMedianMs: 850 }), 'UTC', NOW),
+    ).toEqual({ state: 'slow', medianMs: 900 })
+    expect(
+      monitorState(lined, numbers({ recentMedianMs: 700, periodMedianMs: 100 }), 'UTC', NOW).state,
+    ).toBe('up')
+  })
+
   it('says a heartbeat is late inside its grace, and when it was last called', () => {
     const daily = monitor({ kind: 'heartbeat', schedule: '0 3 * * *', interval_seconds: 86_400 })
     const lastCall = new Date('2026-11-27T03:01:00Z')

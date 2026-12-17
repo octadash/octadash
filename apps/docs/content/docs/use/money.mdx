@@ -280,6 +280,53 @@ Every amount is shown in the organization's currency (**Octadash settings** >
 **General**); other currencies are converted at the day's rate. Margin, against
 what the product costs, is in [Costs](/use/costs).
 
+## Money in depth
+
+**In depth**, next to the period on Money, opens the numbers that need a few
+months of payments to mean something. Same period and same products as Money.
+
+| Number                  | What it is                                                                                                                                  |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| NRR                     | Of the MRR of the customers paying when the period began, what they pay at its end, upgrades included: (start + expansion − contraction − churn) / start. New and reactivated customers are not counted. |
+| GRR                     | The same without expansion, so never above 100%.                                                                                            |
+| ARPU                    | MRR at the end divided by the customers paying then.                                                                                        |
+| Churn per month         | Customers who stopped paying, of those paying at the start, scaled to 30 days.                                                              |
+| LTV                     | ARPU divided by the monthly churn. Shown once some customer has stopped paying.                                                             |
+
+With one-off sales only, the retention row is left out: nothing recurs.
+
+**Fees per payment method**: charges paid, what they paid and the fees per
+method (card, Pix, boleto, PayPal, App Store...). The fee share counts only
+charges whose fee the gateway reported (Stripe, Asaas and Paddle per charge,
+RevenueCat the store's commission); the rest are noted under their method.
+
+**Revenue concentration**: of the period's revenue less refunds, the share from
+the biggest customer and the 10 biggest, and how few customers make half of it.
+Payments without a customer (a guest checkout) are left out.
+
+**Revenue by month of first payment**: each row is the customers who first
+paid that month, with what they paid in it and, in each month after, what the
+same customers paid as a share of the first month. Always the last 12 months,
+converted at today's rate so an exchange move never reads as customers paying
+more or less. A customer is the gateway's customer; one who paid before the 12
+months never shows up as new.
+
+**Failed charges recovered**: subscriptions whose charge failed in the period,
+once each however many times the gateway retried, sorted into recovered (a
+charge paid on the same subscription within 30 days: a retry, a new card, a
+late boleto), still open (failed less than 30 days ago) and lost. Octadash
+never charges or writes to your customers; this shows how the gateway's
+retries are doing.
+
+**Balance at the gateways**: what each Stripe or Asaas account serving these
+products holds now, read live with its key: available to pay out, and on its
+way (Stripe's pending balance; Asaas's card charges confirmed and waiting to be
+credited, net of its fee). An account serving several products has one balance
+for all of them. Paddle and RevenueCat do not say it.
+
+CAC and payback wait for what acquiring a customer costs, which Octadash does
+not read yet.
+
 ## Signals across areas
 
 Five signals read Money together with another area. All are signals (they
@@ -326,3 +373,6 @@ payments, and `mrrMovements`: how MRR moved, with churn split into
 by reason), `refunds`, `chargebacks`, `trials` and `paidNotSeen` match the
 cards above. `money_breakdown` answers the plan, country and channel tabs and
 the cancellation reasons, and `credits` the Credits card.
+`money_depth` answers Money in depth:
+`retention` (NRR, GRR, ARPU, churn per month, LTV), `paymentMethods`,
+`concentration`, `cohorts`, `recoveredCharges` and `balances`.

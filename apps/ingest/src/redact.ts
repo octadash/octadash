@@ -1,3 +1,5 @@
+import type { MaskRule } from '@octadash/db'
+
 /**
  * Masking for log lines, before they are queued: what looks like a secret, a
  * card number, an e-mail or a document number is replaced with a marker, and
@@ -75,6 +77,61 @@ export function redact(text: string): { text: string; masked: number } {
     return '[document]'
   })
   return { text: out, masked }
+}
+
+/**
+ * A source's own mask rules (Settings › Usage and limits): attribute names
+ * whose value is always a secret, and key prefixes. Applied after the
+ * defaults, counting what it masked.
+ */
+export interface Masker {
+  text: (text: string) => { text: string; masked: number }
+  attributes: (attributes: Record<string, string>) => {
+    attributes: Record<string, string>
+    masked: number
+  }
+}
+
+const escaped = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+
+/** A masker for a source's rules, or null when it has none. */
+export function maskerFor(rules: MaskRule[] | undefined): Masker | null {
+  if (!rules?.length) return null
+  const names = new Set(
+    rules.filter((r) => r.kind === 'attribute').map((r) => r.value.toLowerCase()),
+  )
+  const prefixes = rules.filter((r) => r.kind === 'prefix').map((r) => escaped(r.value))
+  // The prefix and what follows it up to a space, quote or separator.
+  const prefix = prefixes.length
+    ? new RegExp(`(?<![A-Za-z0-9_])(?:${prefixes.join('|')})[^\\s"'<>,;&]*`, 'g')
+    : null
+  const text = (value: string) => {
+    if (!prefix) return { text: value, masked: 0 }
+    let masked = 0
+    const out = value.replace(prefix, () => {
+      masked++
+      return '[key]'
+    })
+    return { text: out, masked }
+  }
+  return {
+    text,
+    attributes: (attributes) => {
+      let masked = 0
+      const out: Record<string, string> = {}
+      for (const [name, value] of Object.entries(attributes)) {
+        if (value && names.has(name.toLowerCase())) {
+          out[name] = '[secret]'
+          masked++
+          continue
+        }
+        const cleaned = text(value)
+        out[name] = cleaned.text
+        masked += cleaned.masked
+      }
+      return { attributes: out, masked }
+    },
+  }
 }
 
 const words = (name: string) => name.replace(/([a-z0-9])([A-Z])/g, '$1_$2')

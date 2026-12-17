@@ -13,7 +13,7 @@ import type { ClickHouseMigration } from '../migrate'
  * again or the connection is read again.
  */
 export const migration: ClickHouseMigration = {
-  name: '0033_money_breakdown',
+  name: '0034_money_breakdown',
   statements: [
     `ALTER TABLE payments ADD COLUMN IF NOT EXISTS plan String DEFAULT ''`,
     `ALTER TABLE payments ADD COLUMN IF NOT EXISTS country LowCardinality(String) DEFAULT ''`,
