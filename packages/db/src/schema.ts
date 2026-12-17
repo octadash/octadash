@@ -1080,7 +1080,8 @@ export interface ProjectAreaTable {
 }
 
 /** status: a provider's public status page (Statuspage JSON), down while it reports an outage. */
-export type MonitorKind = 'site' | 'health' | 'heartbeat' | 'tcp' | 'udp' | 'status'
+export type MonitorKind =
+  'site' | 'health' | 'heartbeat' | 'tcp' | 'udp' | 'status' | 'dns' | 'ping'
 export type MonitorStatus = 'unknown' | 'up' | 'down'
 
 export interface MonitorTable {
@@ -1112,6 +1113,12 @@ export interface MonitorTable {
   same_server_dismissed_at: ColumnType<Date | null, Date | null | undefined, Date | null>
   /** Availability promised, in percent (99.9); null: none, the product's counts. */
   slo_target: ColumnType<number | null, number | null | undefined, number | null>
+  /** What to do when it goes down, shown on its emergency; null: the rule's. */
+  runbook: ColumnType<string | null, string | null | undefined, string | null>
+  /** Sites and /health: an answer slower than this counts as slow; null: no line. */
+  slow_ms: ColumnType<number | null, number | null | undefined, number | null>
+  /** DNS monitors: the last answer seen twice in a row, sorted. */
+  dns_answer: ColumnType<string[] | null, string[] | null | undefined, string[] | null>
   created_at: CreatedAt
   updated_at: ColumnType<Date, Date | undefined, Date>
 }
@@ -1168,6 +1175,8 @@ export interface AlertRuleTable {
   params: Json
   /** Null sends to every enabled channel of the organization. */
   channel_ids: string[] | null
+  /** What to do when an emergency of this kind opens; null: none (or the organization's). */
+  runbook: ColumnType<string | null, string | null | undefined, string | null>
   updated_at: ColumnType<Date, Date | undefined, Date>
 }
 

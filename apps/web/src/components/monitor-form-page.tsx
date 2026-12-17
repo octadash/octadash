@@ -9,6 +9,8 @@ import { MonitorForm, type MonitorFormLabels, type MonitorFormValues } from './m
 import { Card, CardContent } from './ui/card'
 
 const TIMEOUTS = [5, 10, 20, 30] as const
+/** "Slow above" choices, in milliseconds; 0 is no line. */
+const SLOWS = [0, 300, 500, 1000, 2000, 3000, 5000, 10_000] as const
 
 /**
  * The add and edit monitor page: the form on the left, and on the right an
@@ -47,6 +49,7 @@ export async function MonitorFormPage({
     url: values.url ?? '',
     host: values.host ?? '',
     port: values.port ?? '',
+    recordType: values.recordType ?? 'A',
     payload: values.payload ?? '',
     keyword: values.keyword ?? '',
     keywordAbsent: values.keywordAbsent ?? false,
@@ -56,12 +59,14 @@ export async function MonitorFormPage({
     schedule: values.schedule ?? null,
     token,
     sourceId: values.sourceId ?? null,
+    runbook: values.runbook ?? '',
+    slowMs: values.slowMs ?? null,
     statusParts: values.statusParts ?? [],
     usedBy: values.id ? (users.get(values.id) ?? []) : [],
   }
   const duration = (seconds: number) => durationLabel(seconds, (key, v) => tu(key, v))
   const wait = (rules.find((r) => r.kind === 'monitor_down')?.params.minutes as number) ?? 2
-  const kindLabel = (k: 'site' | 'health' | 'heartbeat' | 'port' | 'status') => ({
+  const kindLabel = (k: 'site' | 'health' | 'heartbeat' | 'port' | 'status' | 'dns' | 'ping') => ({
     label: t(`kinds.${k}.label`),
     hint: t(`kinds.${k}.hint`),
   })
@@ -73,6 +78,8 @@ export async function MonitorFormPage({
       heartbeat: kindLabel('heartbeat'),
       port: kindLabel('port'),
       status: kindLabel('status'),
+      dns: kindLabel('dns'),
+      ping: kindLabel('ping'),
     },
     name: t('name'),
     nameHint: t('nameHint', { product: project.name, name: '{name}' }),
@@ -109,6 +116,14 @@ export async function MonitorFormPage({
     host: t('host'),
     hostHint: t('hostHint'),
     portNumber: t('portNumber'),
+    recordType: t('recordType'),
+    dnsName: t('dnsName'),
+    dnsNameHint: t('dnsNameHint'),
+    dnsExpected: t('dnsExpected'),
+    dnsExpectedHint: t('dnsExpectedHint'),
+    dnsInfo: { label: t('dnsInfoLabel'), body: t('dnsInfo') },
+    pingHostHint: t('pingHostHint'),
+    pingInfo: { label: t('pingInfoLabel'), body: t('pingInfo') },
     payload: t('payload'),
     payloadHint: { tcp: t('payloadHintTcp'), udp: t('payloadHintUdp') },
     payloadInfo: { label: t('payloadInfoLabel'), body: t('payloadInfo') },
@@ -150,6 +165,11 @@ export async function MonitorFormPage({
     graceInfo: { label: t('graceInfoLabel'), title: t('grace'), body: t('graceInfo') },
     callTitle: t('callTitle'),
     failHint: t('failHint'),
+    runbook: t('runbook'),
+    runbookHint: t('runbookHint'),
+    runbookInfo: { label: t('runbookInfoLabel'), body: t('runbookInfo') },
+    slow: t('slow'),
+    slowInfo: { label: t('slowInfoLabel'), body: t('slowInfo') },
     submit: editing ? t('submitSave') : t('submitAdd'),
     cancel: common('cancel'),
     copy: common('copy'),
@@ -229,6 +249,17 @@ export async function MonitorFormPage({
       values={full}
       intervals={INTERVALS.map((value) => ({ value, label: duration(value) }))}
       timeouts={TIMEOUTS.map((value) => ({ value, label: t('timeoutValue', { count: value }) }))}
+      slows={[...new Set<number>([...SLOWS, full.slowMs ?? 0])]
+        .sort((a, b) => a - b)
+        .map((value) => ({
+          value,
+          label:
+            value === 0
+              ? t('slowOff')
+              : value < 1000
+                ? t('slowMs', { count: value })
+                : t('slowSeconds', { count: value / 1000 }),
+        }))}
       graces={GRACES.map((value) => ({
         value,
         label: value === 0 ? tu('none') : duration(value),

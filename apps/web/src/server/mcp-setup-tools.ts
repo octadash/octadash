@@ -2,6 +2,7 @@ import { normalizeUrl } from '@octadash/core'
 import {
   AREAS,
   addSourceArea,
+  cleanRunbook,
   createGroup,
   createMonitor,
   deleteGroup,
@@ -11,11 +12,14 @@ import {
   getMonitor,
   getOrganizationSettings,
   isSloTarget,
+  isSlowMs,
   listGroups,
   listOrgMonitors,
   listProjects,
   listSourceKeys,
+  MASK_KINDS,
   MAX_DROP_RULES,
+  MAX_MASK_RULES,
   MAX_RATE_LIMIT,
   type MonitorKind,
   RULE_KINDS,
@@ -30,18 +34,25 @@ import {
   setSourceRateLimit,
   setSourceRules,
   setSourceVisitorMode,
+  slowKind,
   stopOldKey,
   updateGroup,
   updateMonitor,
   updateProject,
 } from '@octadash/db'
 import {
+  checkDns,
+  checkPing,
   checkPort,
   checkUrl,
+  DNS_TYPES,
   describeTarget,
+  dnsTarget,
   isValidSchedule,
+  parseDnsTarget,
   parsePortTarget,
   partLabel,
+  pingTarget,
   portTarget,
   readStatusParts,
   STATUS_PROVIDERS,
@@ -107,6 +118,18 @@ function checkedUrl(value: string | undefined) {
   return url
 }
 
+function checkedPing(host: string | undefined) {
+  const target = pingTarget(host ?? '')
+  if (!target) throw new Error('Give a host name or an IP address.')
+  return target
+}
+
+function checkedDns(host: string | undefined, type: string | undefined) {
+  const target = dnsTarget(host ?? '', type ?? 'A')
+  if (!target) throw new Error('Give a domain name (not an IP address) and a record type.')
+  return target
+}
+
 function checkedTarget(kind: 'tcp' | 'udp', host: string | undefined, port: number | undefined) {
   const target = portTarget(kind, host ?? '', port ?? 0)
   if (!target) throw new Error('Give a host name or IP address and a port from 1 to 65535.')
@@ -143,12 +166,13 @@ function answerChecks(
     out.payload = String(input.payload) || null
   }
   if (input.keyword !== undefined) {
-    if (kind === 'heartbeat') throw new Error('A heartbeat has no answer to read.')
+    if (kind === 'heartbeat' || kind === 'ping') throw new Error(`A ${kind} has no answer to read.`)
     if (kind === 'status') throw new Error('A status page is read whole: no keyword.')
     out.keyword = String(input.keyword).trim() || null
   }
   if (input.keyword_absent !== undefined) {
-    if (port && input.keyword_absent) throw new Error('keyword_absent is for sites and /health.')
+    if ((port || kind === 'dns' || kind === 'ping') && input.keyword_absent)
+      throw new Error('keyword_absent is for sites and /health.')
     out.keywordAbsent = Boolean(input.keyword_absent)
   }
   return out
@@ -188,6 +212,9 @@ const monitorView = (m: NonNullable<Awaited<ReturnType<typeof getMonitor>>>) => 
     ...(m.keyword ? { keyword: m.keyword, keywordAbsent: m.keyword_absent } : {}),
     ...(m.kind === 'status' ? { parts: m.status_parts } : {}),
     paused: m.paused,
+    ...(m.runbook ? { runbook: m.runbook } : {}),
+    ...(m.slow_ms ? { slowMs: m.slow_ms } : {}),
+    ...(m.kind === 'dns' ? { dnsAnswer: m.dns_answer } : {}),
     ...(m.heartbeat_token ? { heartbeatUrl: `${ingest}/o/v1/hb/${m.heartbeat_token}` } : {}),
   }
 }
@@ -205,7 +232,13 @@ const host = z
   .string()
   .max(260)
   .optional()
-  .describe('TCP and UDP: the host name or IP address, such as voice.example.com.')
+  .describe(
+    'TCP, UDP and ping: the host name or IP address, such as voice.example.com. DNS: the name to look up, such as pagebird.com.',
+  )
+const recordType = z
+  .enum(DNS_TYPES)
+  .optional()
+  .describe('DNS: the record asked for (A, AAAA, CNAME, MX, NS or TXT). A by default.')
 const port = z.number().int().min(1).max(65_535).optional().describe('TCP and UDP: the port.')
 const payload = z
   .string()
@@ -222,7 +255,9 @@ const keyword = z
   .string()
   .max(200)
   .optional()
-  .describe('Text the answer must contain (the first 64 KB of a page). "" removes it.')
+  .describe(
+    'Text the answer must contain (the first 64 KB of a page). DNS: a record must contain it (an IP, a mail server). "" removes it.',
+  )
 const keywordAbsent = z
   .boolean()
   .optional()
@@ -248,6 +283,37 @@ const grace = z
   .max(86_400)
   .optional()
   .describe('Heartbeats: seconds of delay allowed before it counts as late. 1800 by default.')
+const slowMs = z
+  .number()
+  .int()
+  .min(0)
+  .max(60_000)
+  .optional()
+  .describe(
+    'Sites and /health: answers slower than this many milliseconds (100 to 60000) count as slow; several in a row raise "Monitor slow" (rule monitor_slow). 0 removes the line.',
+  )
+const runbook = z
+  .string()
+  .max(4000)
+  .optional()
+  .describe(
+    'What to do when it goes down: shown on its emergency and in the first message, over the rule\'s runbook. Plain text. "" removes it.',
+  )
+/** The slow line as given: undefined keeps it, 0 removes it. */
+function slowOf(value: unknown, kind: string): number | null | undefined {
+  if (value === undefined) return undefined
+  if (value === 0) return null
+  if (!slowKind(kind)) throw new Error('Only sites and /health monitors have a slow line.')
+  if (!isSlowMs(value)) throw new Error('slow_ms is 0 or from 100 to 60000 milliseconds.')
+  return value
+}
+/** The runbook as given: undefined keeps it, "" removes it. */
+function runbookOf(value: unknown): string | null | undefined {
+  if (value === undefined) return undefined
+  const clean = cleanRunbook(String(value))
+  if (clean === undefined) throw new Error('A runbook has up to 4,000 characters.')
+  return clean
+}
 const dailyAt = z
   .string()
   .optional()
@@ -431,7 +497,7 @@ export const SETUP_TOOLS: Tool[] = [
             field: z
               .string()
               .describe(
-                'events: event, path, host. logs: level, service, body. spans: name, service.',
+                'events: event, path, host. logs: level, service, body, pattern (an id from search_logs groupBy pattern, with equals). spans: name, service.',
               ),
             op: z.enum(RULE_OPS),
             value: z.string().min(1).max(500),
@@ -441,6 +507,18 @@ export const SETUP_TOOLS: Tool[] = [
         .optional()
         .describe(
           'Replaces the drop rules: items that match are left out and counted. [] removes them. Events are never sampled, only dropped by rule.',
+        ),
+      maskRules: z
+        .array(
+          z.object({
+            kind: z.enum(MASK_KINDS),
+            value: z.string().min(1).max(100),
+          }),
+        )
+        .max(MAX_MASK_RULES)
+        .optional()
+        .describe(
+          'Replaces what this source masks on top of the defaults, in log lines and spans. attribute: the value of any attribute with this name becomes [secret]. prefix (3+ characters): any word starting with it becomes [key]. [] removes them.',
         ),
     }),
     writes: true,
@@ -462,7 +540,8 @@ export const SETUP_TOOLS: Tool[] = [
       if (
         input.logSample !== undefined ||
         input.spanSample !== undefined ||
-        input.dropRules !== undefined
+        input.dropRules !== undefined ||
+        input.maskRules !== undefined
       ) {
         const share = (value: unknown, before: number | undefined) =>
           value === undefined ? before : value === null || value === 1 ? undefined : value
@@ -470,12 +549,19 @@ export const SETUP_TOOLS: Tool[] = [
           logSample: share(input.logSample, rules.logSample),
           spanSample: share(input.spanSample, rules.spanSample),
           drop: input.dropRules === undefined ? rules.drop : input.dropRules,
+          mask: input.maskRules === undefined ? rules.mask : input.maskRules,
         }
         rules = (await setSourceRules(db, orgId, source.id, wanted)) ?? rules
         const asked = Array.isArray(input.dropRules) ? input.dropRules.length : 0
         if (input.dropRules !== undefined && (rules.drop?.length ?? 0) < asked) {
           throw new Error(
             'Some drop rules were not valid and were left out: check each field against its kind.',
+          )
+        }
+        const masks = Array.isArray(input.maskRules) ? input.maskRules.length : 0
+        if (input.maskRules !== undefined && (rules.mask?.length ?? 0) < masks) {
+          throw new Error(
+            'Some mask rules were not valid or repeated and were left out: a prefix needs 3 characters and no spaces.',
           )
         }
       }
@@ -674,10 +760,10 @@ export const SETUP_TOOLS: Tool[] = [
     needs: [['monitors', 'write']],
     title: 'Create a monitor',
     description:
-      'Watches a product: "site" (a page must answer), "health" (a /health endpoint must answer 2xx), "heartbeat" (a job must call its address on time; the answer has the address to call), "tcp" (a port must accept connections), "udp" (a service must answer the payload sent, such as a SIP OPTIONS) or "status" (a provider the product depends on, read from its status page: give provider, or url for another Statuspage, incident.io or Datadog status page; its outages are provider_down signals; parts limits them to the parts the product uses, listed by check_url). Sites, /health, TCP and UDP can also require text in the answer (keyword). Returns the existing monitor when the product already watches that address, or has a heartbeat with that name (existed: true).',
+      'Watches a product: "site" (a page must answer), "health" (a /health endpoint must answer 2xx), "heartbeat" (a job must call its address on time; the answer has the address to call), "tcp" (a port must accept connections), "udp" (a service must answer the payload sent, such as a SIP OPTIONS), "dns" (a name must resolve, host and record_type; a "DNS answer changed" notice goes out when its records change), "ping" (a host must answer ICMP echo, host only) or "status" (a provider the product depends on, read from its status page: give provider, or url for another Statuspage, incident.io or Datadog status page; its outages are provider_down signals; parts limits them to the parts the product uses, listed by check_url). Sites, /health, TCP, UDP and DNS can also require text in the answer (keyword). Takes a runbook (what to do when it goes down) and slow_ms (its slow line). Returns the existing monitor when the product already watches that address, or has a heartbeat with that name (existed: true).',
     input: z.object({
       product: oneProductInput,
-      kind: z.enum(['site', 'health', 'heartbeat', 'tcp', 'udp', 'status']),
+      kind: z.enum(['site', 'health', 'heartbeat', 'tcp', 'udp', 'status', 'dns', 'ping']),
       provider: z
         .enum(STATUS_PROVIDERS.map((p) => p.key) as [string, ...string[]])
         .optional()
@@ -696,6 +782,7 @@ export const SETUP_TOOLS: Tool[] = [
         .describe('Sites, /health and other status pages: the full address.'),
       host,
       port,
+      record_type: recordType,
       payload,
       sip_options: sipOptionsInput,
       keyword,
@@ -707,6 +794,8 @@ export const SETUP_TOOLS: Tool[] = [
       daily_at: dailyAt,
       cron,
       source: z.string().optional().describe('Optional: the source of this product it checks.'),
+      runbook,
+      slow_ms: slowMs,
       used_by: z
         .array(z.string())
         .max(100)
@@ -726,9 +815,17 @@ export const SETUP_TOOLS: Tool[] = [
       if (provider && kind !== 'status') throw new Error('provider is for "status" monitors.')
       const url = heartbeat
         ? null
-        : port
-          ? checkedTarget(kind, input.host as string | undefined, input.port as number | undefined)
-          : (provider?.url ?? checkedUrl(input.url as string | undefined))
+        : kind === 'ping'
+          ? checkedPing(input.host as string | undefined)
+          : kind === 'dns'
+            ? checkedDns(input.host as string | undefined, input.record_type as string | undefined)
+            : port
+              ? checkedTarget(
+                  kind,
+                  input.host as string | undefined,
+                  input.port as number | undefined,
+                )
+              : (provider?.url ?? checkedUrl(input.url as string | undefined))
       const checks = answerChecks(kind, url, input)
       const name = String(input.name ?? provider?.name ?? '').trim()
       if (!name) throw new Error('Give the monitor a name.')
@@ -759,6 +856,8 @@ export const SETUP_TOOLS: Tool[] = [
         payload: checks.payload ?? null,
         keyword: checks.keyword ?? null,
         keywordAbsent: checks.keywordAbsent ?? false,
+        runbook: runbookOf(input.runbook) ?? null,
+        slowMs: slowOf(input.slow_ms, kind) ?? null,
         statusParts: kind === 'status' ? ((input.parts as string[] | undefined) ?? []) : [],
       })
       if (!monitor) throw new Error('The product is gone.')
@@ -781,7 +880,7 @@ export const SETUP_TOOLS: Tool[] = [
     needs: [['monitors', 'write']],
     title: 'Change a monitor',
     description:
-      'Changes what was given and keeps the rest: name, address (url, or host and port for TCP and UDP), payload, keyword ("" removes it), the parts of a status page (parts; [] for the whole page), interval, timeout, grace, the heartbeat schedule (daily_at or cron; every_interval: true goes back to an interval), or pauses it. The kind is fixed.',
+      'Changes what was given and keeps the rest: name, address (url, host and port for TCP and UDP, host and record_type for DNS, host for ping), payload, keyword ("" removes it), the parts of a status page (parts; [] for the whole page), interval, timeout, grace, the heartbeat schedule (daily_at or cron; every_interval: true goes back to an interval), the runbook ("" removes it), the slow line (slow_ms; 0 removes it), or pauses it. The kind is fixed.',
     input: z.object({
       monitor: monitorInput,
       product: z.string().optional().describe('Product slug or name, when the name is not unique.'),
@@ -789,6 +888,7 @@ export const SETUP_TOOLS: Tool[] = [
       url: z.string().max(2000).optional(),
       host,
       port,
+      record_type: recordType,
       payload,
       sip_options: sipOptionsInput,
       keyword,
@@ -804,6 +904,8 @@ export const SETUP_TOOLS: Tool[] = [
         .optional()
         .describe('Heartbeats: drop the schedule, expect a beat every interval.'),
       paused: z.boolean().optional().describe('true pauses the checks, false resumes them.'),
+      runbook,
+      slow_ms: slowMs,
       used_by: z
         .array(z.string())
         .max(100)
@@ -823,19 +925,31 @@ export const SETUP_TOOLS: Tool[] = [
       const kind = current.kind
       const port = kind === 'tcp' || kind === 'udp'
       const before = parsePortTarget(current.url)
+      const dnsBefore = parseDnsTarget(current.url)
       const url = heartbeat
         ? current.url
-        : port
-          ? input.host === undefined && input.port === undefined
+        : kind === 'ping'
+          ? input.host === undefined
             ? current.url
-            : checkedTarget(
-                kind,
-                (input.host as string | undefined) ?? before?.host,
-                (input.port as number | undefined) ?? before?.port,
-              )
-          : input.url === undefined
-            ? current.url
-            : checkedUrl(input.url as string)
+            : checkedPing(input.host as string)
+          : kind === 'dns'
+            ? input.host === undefined && input.record_type === undefined
+              ? current.url
+              : checkedDns(
+                  (input.host as string | undefined) ?? dnsBefore?.host,
+                  (input.record_type as string | undefined) ?? dnsBefore?.type,
+                )
+            : port
+              ? input.host === undefined && input.port === undefined
+                ? current.url
+                : checkedTarget(
+                    kind,
+                    (input.host as string | undefined) ?? before?.host,
+                    (input.port as number | undefined) ?? before?.port,
+                  )
+              : input.url === undefined
+                ? current.url
+                : checkedUrl(input.url as string)
       const checks = answerChecks(kind, url, input)
       const schedule =
         heartbeat && (input.daily_at || input.cron)
@@ -856,6 +970,8 @@ export const SETUP_TOOLS: Tool[] = [
         timeoutSeconds: input.timeout as number | undefined,
         schedule,
         paused: input.paused as boolean | undefined,
+        runbook: runbookOf(input.runbook),
+        slowMs: slowOf(input.slow_ms, kind),
         ...checks,
         statusParts: kind === 'status' ? (input.parts as string[] | undefined) : undefined,
       })
@@ -937,17 +1053,18 @@ export const SETUP_TOOLS: Tool[] = [
     needs: [['monitors', 'write']],
     title: 'Check an address now',
     description:
-      'One real check, as the monitor would do it. Status pages: what the provider says, and every part the page lists (for create_monitor\'s parts). Sites and /health: status, response time, certificate days left and whether http goes to https. TCP and UDP (kind "tcp" or "udp" with host and port): whether the port accepts or the service answers the payload, and the start of what it answered. Use it before create_monitor.',
+      'One real check, as the monitor would do it. Status pages: what the provider says, and every part the page lists (for create_monitor\'s parts). Sites and /health: status, response time, certificate days left and whether http goes to https. TCP and UDP (kind "tcp" or "udp" with host and port): whether the port accepts or the service answers the payload, and the start of what it answered. DNS (kind "dns" with host and record_type): the records it answers now. Ping (kind "ping" with host): whether it answers and the round trip. Use it before create_monitor.',
     input: z.object({
       url: z.string().max(2000).optional().describe('Sites and /health: the full address.'),
       kind: z
-        .enum(['site', 'health', 'tcp', 'udp', 'status'])
+        .enum(['site', 'health', 'tcp', 'udp', 'status', 'dns', 'ping'])
         .optional()
         .describe(
           '"health" expects a 2xx from a /health endpoint; "status" reads a provider\'s status page. "site" by default.',
         ),
       host,
       port,
+      record_type: recordType,
       payload,
       sip_options: sipOptionsInput,
       keyword,
@@ -957,9 +1074,38 @@ export const SETUP_TOOLS: Tool[] = [
     }),
     async run(input) {
       const kind =
-        (input.kind as 'site' | 'health' | 'tcp' | 'udp' | 'status' | undefined) ?? 'site'
+        (input.kind as 'site' | 'health' | 'tcp' | 'udp' | 'status' | 'dns' | 'ping' | undefined) ??
+        'site'
       const timeoutMs = ((input.timeout as number | undefined) ?? 10) * 1000
       const allowPrivate = services().env.OCTADASH_UPTIME_ALLOW_PRIVATE
+      if (kind === 'ping') {
+        const target = checkedPing(input.host as string | undefined)
+        const result = await checkPing(target, { timeoutMs, allowPrivate })
+        return {
+          target: describeTarget(target),
+          up: result.up,
+          averageMs: result.durationMs,
+          error: result.error ?? null,
+          ip: result.ip,
+        }
+      }
+      if (kind === 'dns') {
+        const target = checkedDns(
+          input.host as string | undefined,
+          input.record_type as string | undefined,
+        )
+        const result = await checkDns(target, {
+          timeoutMs,
+          expected: (input.keyword as string | undefined)?.trim() || null,
+        })
+        return {
+          target: describeTarget(target),
+          up: result.up,
+          durationMs: result.durationMs,
+          error: result.error ?? null,
+          records: result.records,
+        }
+      }
       if (kind === 'tcp' || kind === 'udp') {
         const target = checkedTarget(
           kind,

@@ -3,6 +3,7 @@ import { isIPv6, connect as tcpConnect } from 'node:net'
 import type { CheckResult } from './check'
 import { assertPublicHost } from './net'
 import { parsePortTarget } from './target'
+import { NO_STAGES } from './timing'
 
 /** A reply is read up to this much, enough for a banner or a SIP answer. */
 const REPLY_LIMIT = 4096
@@ -49,6 +50,7 @@ export async function checkPort(
     up: false,
     status: null,
     durationMs: null,
+    stages: NO_STAGES,
     error: null,
     ip: null,
     finalUrl: null,

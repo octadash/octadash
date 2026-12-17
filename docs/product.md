@@ -508,17 +508,18 @@ replay is out: the maintainer does not need it.
 | Maintenance windows                                                                                                                              | Better Stack                            | done              |
 | Octadash watching its own health (outside watcher, step 2)                                                                                       | all                                     | high              |
 | Full-screen TV mode for the "All products" tab                                                                                                   | Grafana, Geckoboard                     | high              |
-| DNS resolution and DNS changes                                                                                                                   | UptimeRobot                             | medium            |
+| DNS resolution and DNS changes                                                                                                                   | UptimeRobot                             | done              |
 | TCP and UDP ports, with a message to send and text the answer must contain                                                                       | UptimeRobot, Uptime Kuma                | done              |
-| Ping (ICMP)                                                                                                                                      | UptimeRobot, Uptime Kuma                | medium            |
+| Ping (ICMP)                                                                                                                                      | UptimeRobot, Uptime Kuma                | done              |
 | SLA and SLO reports (monthly, per product and monitor, CSV, MCP `service_levels`)                                                                | Better Stack                            | done              |
 | Vendor status (Stripe, Vercel, OpenAI down)                                                                                                      | Better Stack                            | done (2026-12-16) |
 | Synthetic tests with Playwright                                                                                                                  | Checkly                                 | medium            |
-| Time per stage (DNS, connect, TLS, first byte) and a "slow" state with its own threshold                                                         | Better Stack, Checkly                   | medium            |
-| Evidence when a monitor goes down: screenshot of the page, traceroute                                                                            | Better Stack                            | medium            |
+| Time per stage (DNS, connect, TLS, first byte) and a "slow" state with its own threshold                                                         | Better Stack, Checkly                   | done              |
+| Evidence when a monitor goes down: ping and traceroute from the install                                                                          | Better Stack                            | done              |
+| Evidence when a monitor goes down: screenshot of the page                                                                                        | Better Stack                            | medium            |
 | Remote probe: a small Octadash process on another server that runs checks there and reports back; solves "same server" and gives several regions | OpenStatus (private locations), Checkly | done (2026-12-05) |
 | Mail server monitors (SMTP, IMAP, POP): a TCP port with its banner as the text expected                                                          | Better Stack                            | done              |
-| Runbook per monitor or rule ("if this goes down, do this"), shown on the emergency                                                               | Better Stack, PagerDuty                 | medium            |
+| Runbook per monitor or rule ("if this goes down, do this"), shown on the emergency                                                               | Better Stack, PagerDuty                 | done              |
 | Safe action on an emergency: a webhook the owner set up (restart in Coolify, clear a cache), run only on a person's click                        | Datadog, PagerDuty                      | done (2026-12-16) |
 | Visual diff between versions                                                                                                                     | Checkly                                 | low               |
 
@@ -643,14 +644,14 @@ request comes next.
 
 ### Ecommerce and conversion
 
-| Item                                              | Seen in          | Priority |
-| ------------------------------------------------- | ---------------- | -------- |
-| Revenue per visitor (done 2026-12-16)             | Plausible, Umami | high     |
-| Payment decline reasons                           | Stripe           | high     |
-| Abandoned cart and checkout                       | GA, Shopify      | medium   |
-| Conversion by device, channel and product         | GA               | medium   |
-| Average order value, repeat purchase, top sellers | GA, Shopify      | medium   |
-| Coupons used                                      | Shopify          | low      |
+| Item                                                                                       | Seen in          | Priority |
+| ------------------------------------------------------------------------------------------ | ---------------- | -------- |
+| Revenue per visitor (done 2026-12-16)                                                      | Plausible, Umami | high     |
+| Payment decline reasons                                                                    | Stripe           | high     |
+| Abandoned cart and checkout (done 2026-12-16, Product usage > Sales)                       | GA, Shopify      | medium   |
+| Conversion by device, channel and product (done 2026-12-16, Product usage > Sales)         | GA               | medium   |
+| Average order value, repeat purchase, top sellers (done 2026-12-16, Product usage > Sales) | GA, Shopify      | medium   |
+| Coupons used (done 2026-12-16, Product usage > Sales)                                      | Shopify          | low      |
 
 ### Errors (beyond step 4)
 
@@ -666,25 +667,25 @@ request comes next.
 
 ### Revenue and payments (beyond step 6)
 
-| Item                                                              | Seen in                   | Priority |
-| ----------------------------------------------------------------- | ------------------------- | -------- |
-| MRR movements (done: new, expansion, contraction, reactivation)   | Baremetrics, ChartMogul   | high     |
-| Voluntary and involuntary churn (done)                            | Baremetrics               | high     |
-| Trial conversion (done)                                           | Baremetrics               | high     |
-| Pending, overdue and declined payments (done)                     | Asaas, Stripe             | high     |
-| Refunds and chargebacks (done)                                    | Stripe, Asaas             | high     |
-| Reconciliation between gateway and product (done: paid, not seen) | none                      | high     |
-| GRR and NRR                                                       | ChartMogul                | medium   |
-| ARPU, LTV, CAC, payback                                           | Baremetrics, ProfitWell   | medium   |
-| Revenue by plan, country, channel and cohort                      | ChartMogul                | medium   |
-| Revenue concentration                                             | ChartMogul                | medium   |
-| Fees per payment method (card, Pix, boleto)                       | Asaas                     | medium   |
-| Balance, receivables and payout delay                             | Asaas, Stripe             | medium   |
-| Dunning and recovered payments                                    | Baremetrics, Churnkey     | medium   |
-| Cancellation reasons                                              | Baremetrics, Churnkey     | medium   |
-| Margin, break-even, burn and runway                               | spreadsheets, Baremetrics | medium   |
-| Credits used and left (credit packs), from a usage event          | none                      | medium   |
-| Revenue goals and forecast                                        | Baremetrics               | low      |
+| Item                                                                                         | Seen in                   | Priority |
+| -------------------------------------------------------------------------------------------- | ------------------------- | -------- |
+| MRR movements (done: new, expansion, contraction, reactivation)                              | Baremetrics, ChartMogul   | high     |
+| Voluntary and involuntary churn (done)                                                       | Baremetrics               | high     |
+| Trial conversion (done)                                                                      | Baremetrics               | high     |
+| Pending, overdue and declined payments (done)                                                | Asaas, Stripe             | high     |
+| Refunds and chargebacks (done)                                                               | Stripe, Asaas             | high     |
+| Reconciliation between gateway and product (done: paid, not seen)                            | none                      | high     |
+| GRR and NRR (done 2026-12-16, Money > In depth)                                              | ChartMogul                | medium   |
+| ARPU, LTV (done 2026-12-16), CAC, payback                                                    | Baremetrics, ProfitWell   | medium   |
+| Revenue by plan, country, channel and cohort (cohort done)                                   | ChartMogul                | medium   |
+| Revenue concentration (done 2026-12-16)                                                      | ChartMogul                | medium   |
+| Fees per payment method (card, Pix, boleto) (done 2026-12-16)                                | Asaas                     | medium   |
+| Balance, receivables (done 2026-12-16, Stripe and Asaas), payout delay                       | Asaas, Stripe             | medium   |
+| Dunning and recovered payments (recovered done 2026-12-16; Octadash never e-mails customers) | Baremetrics, Churnkey     | medium   |
+| Cancellation reasons                                                                         | Baremetrics, Churnkey     | medium   |
+| Margin, break-even, burn and runway                                                          | spreadsheets, Baremetrics | medium   |
+| Credits used and left (credit packs), from a usage event                                     | none                      | medium   |
+| Revenue goals and forecast                                                                   | Baremetrics               | low      |
 
 ### AI (beyond step 7)
 
@@ -727,17 +728,17 @@ request comes next.
 | Item                                                                                                                | Seen in                            | Priority |
 | ------------------------------------------------------------------------------------------------------------------- | ---------------------------------- | -------- |
 | Traces shown: the waterfall of one request, linked to its logs and errors by trace id, and slow traces per endpoint | Better Stack, Sentry, Seq, Datadog | done     |
-| Saved queries and alerts on a pattern                                                                               | Seq                                | high     |
-| Request and correlation IDs across logs, errors, traces                                                             | Seq, Sentry                        | high     |
-| Secret and personal data redaction                                                                                  | Seq                                | high     |
-| Live tail                                                                                                           | Seq, Better Stack                  | medium   |
-| p50, p95, p99 latency and throughput                                                                                | Sentry, SigNoz                     | medium   |
-| Slow outbound calls                                                                                                 | SigNoz, Sentry                     | medium   |
+| Saved queries and alerts on a pattern                                                                               | Seq                                | done     |
+| Request and correlation IDs across logs, errors, traces                                                             | Seq, Sentry                        | done     |
+| Secret and personal data redaction                                                                                  | Seq                                | done     |
+| Live tail                                                                                                           | Seq, Better Stack                  | done     |
+| p50, p95, p99 latency and throughput                                                                                | Sentry, SigNoz                     | done     |
+| Slow outbound calls                                                                                                 | SigNoz, Sentry                     | done     |
 | Service map                                                                                                         | SigNoz                             | low      |
 | Profiling                                                                                                           | Sentry, Pyroscope                  | low      |
-| Patterns: similar lines grouped in one, filtered or hidden with one click                                           | Better Stack, Datadog              | medium   |
-| Drop rules: noisy lines the owner marks are not stored, with a counter of what was dropped                          | Better Stack, Datadog              | medium   |
-| Alert when the log volume or the error level share leaves normal                                                    | Better Stack, Datadog              | medium   |
+| Patterns: similar lines grouped in one, filtered or hidden with one click                                           | Better Stack, Datadog              | done     |
+| Drop rules: noisy lines the owner marks are not stored, with a counter of what was dropped                          | Better Stack, Datadog              | done     |
+| Alert when the log volume or the error level share leaves normal                                                    | Better Stack, Datadog              | done     |
 
 ### Security (new area)
 
@@ -838,7 +839,7 @@ Nuclei (heavy, many false positives, legal risk).
 | Item                                                                                                                                                                                                                                                                                                                                                                             | Seen in                                       | Priority                                                         |
 | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------- | ---------------------------------------------------------------- |
 | Audit log: who changed a rule, a monitor or a channel, who muted or took an incident, exportable                                                                                                                                                                                                                                                                                 | OpenStatus, Datadog, Grafana                  | medium                                                           |
-| Monitoring as code: public API, CLI and a config file for products, monitors and rules                                                                                                                                                                                                                                                                                           | OpenStatus, Checkly, Better Stack (Terraform) | medium                                                           |
+| Monitoring as code: public API, CLI and a config file for products, monitors and rules (done 2026-12-16: `npx octadash` pull, plan and apply on `octadash.yml`; MCP export_config, plan_config, apply_config)                                                                                                                                                                    | OpenStatus, Checkly, Better Stack (Terraform) | medium                                                           |
 | Upgrade without losing data: on Coolify, the data in its own compose resource and the panel, the ingest and the worker as Docker Image applications with rolling updates (done 2026-12-01); next, the script and SDKs resend what failed                                                                                                                                         | Coolify Compose has no rolling updates        | done (Coolify; script, Node and React Native resend, 2026-12-16) |
 | Fast screens with a long history: a seed of 10 products and 90 days, a budget of rows and queries per screen and MCP tool checked in CI, Traffic in a few queries (done 2026-12-16); Overview in fewer queries, chart hours worked out without a query, the last data of a source from its last day (done 2026-12-16); next, rollups for ranges over 30 days (see decisions log) | Seed of 20 million events, 2026-12-16         | done (budgets); rollups medium                                   |
 

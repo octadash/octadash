@@ -54,6 +54,26 @@ O incidente abre na página dele, onde o time escreve notas como em qualquer
 emergência. Nenhuma checagem encerra esse incidente. Ele acaba quando alguém
 usa **Encerrar mesmo assim** e diz por quê. A linha do tempo mostra quem abriu.
 
+## Roteiros
+
+Um roteiro diz o que fazer quando uma emergência abre: quem chamar, onde estão
+os logs, como reiniciar, onde o provedor publica o status dele. Ele aparece na
+página da emergência em **O que fazer** e no fim da mensagem que a abre
+(cortado depois de 1.200 caracteres, com o resto na página), para quem assumir
+às 3h da manhã começar do lugar certo.
+
+- **Por tipo de emergência**: **Configurações do Octadash** > **Regras de
+  alerta** > **Roteiros** tem um por tipo ("Site ou API fora do ar", "Pico de
+  erros"...), mostrado nas emergências desse tipo de todos os produtos.
+- **Por monitor**: o formulário do monitor tem **O que fazer quando cair**. Ele
+  vale no lugar do roteiro da regra quando esse monitor cai (ou, em um
+  heartbeat, perde o horário).
+
+Roteiros são texto simples, até 4.000 caracteres; endereços da web viram links.
+Mudar um muda na hora o que as emergências abertas mostram. Só donos e
+administradores escrevem; quando não há nenhum, eles veem um link para escrever
+o primeiro.
+
 ## Pergunte a um assistente
 
 Com o [servidor MCP](/pt/use/mcp), um assistente responde "quanto tempo a gente

@@ -9,6 +9,7 @@ import {
   chatMayRecover,
   isSpike,
   loginsSpiked,
+  logsOffNormal,
   planDeliveries,
   quietSignups,
   serviceQuietAfter,
@@ -331,6 +332,64 @@ describe('alert text', () => {
     expect(message.severity).toBe('critical')
   })
 
+  it('puts the runbook under the opening message, never under the resolved one', () => {
+    const data = {
+      name: 'Site',
+      reason: 'HTTP 503',
+      runbook: '1. Restart the app.\n2. Check the deploy.',
+    }
+    const open = alertMessage([incident({ data })], 'open', {
+      now: NOW,
+      locale: 'en',
+      panelUrl: 'https://octa.example.com',
+    })
+    expect(open.body).toBe(
+      'Answered HTTP 503. Down for 7 min.\n\nWhat to do:\n1. Restart the app.\n2. Check the deploy.',
+    )
+    const long = alertMessage(
+      [incident({ data: { ...data, runbook: 'x'.repeat(2000) } })],
+      'open',
+      {
+        now: NOW,
+        locale: 'pt-BR',
+        panelUrl: 'https://octa.example.com',
+      },
+    )
+    expect(long.body).toContain('O roteiro completo está na página da emergência.')
+    expect(long.body.length).toBeLessThan(1400)
+    const over = alertMessage([incident({ data, resolved_at: NOW })], 'resolve', {
+      now: NOW,
+      locale: 'en',
+      panelUrl: 'https://octa.example.com',
+    })
+    expect(over.body).not.toContain('What to do')
+  })
+
+  it('says a monitor is slow with its line, and fast again', () => {
+    const data = {
+      name: 'API',
+      url: 'https://api.example.com/health',
+      ms: 2350,
+      threshold: 1000,
+      checks: 5,
+    }
+    const open = alertMessage([incident({ kind: 'monitor_slow', level: 'signal', data })], 'open', {
+      now: NOW,
+      locale: 'pt-BR',
+      panelUrl: 'https://octa.example.com',
+    })
+    expect(open.title).toBe('API está lento')
+    expect(open.body).toBe(
+      'Respondeu em 2.350 ms, acima do limite de 1.000 ms, 5 checagens seguidas.',
+    )
+    const back = alertMessage(
+      [incident({ kind: 'monitor_slow', level: 'signal', data, resolved_at: NOW })],
+      'resolve',
+      { now: NOW, locale: 'en', panelUrl: 'https://octa.example.com' },
+    )
+    expect(back.title).toBe('API is fast again')
+  })
+
   it('says what a runaway AI hour cost without rounding a cent away', () => {
     const message = alertMessage(
       [incident({ kind: 'cost_runaway', data: { spent: 12, normal: 0.3, times: 40 } })],
@@ -513,12 +572,90 @@ describe('alert text', () => {
     expect(many.url).toBe('https://x.dev/all/errors')
   })
 
+  it('says a DNS answer change as a notice with before and after', () => {
+    const changed = incident({
+      kind: 'dns_changed',
+      data: {
+        name: 'Pagebird MX',
+        url: 'dns://pagebird.com/MX',
+        dnsBefore: ['10 mx.pagebird.com'],
+        dnsAfter: ['10 mx.elsewhere.example'],
+      },
+    })
+    const one = alertMessage([changed], 'open', {
+      now: NOW,
+      locale: 'en',
+      panelUrl: 'https://x.dev',
+    })
+    expect(one.severity).toBe('info')
+    expect(one.title).toBe('The DNS answer of Pagebird MX changed')
+    expect(one.body).toBe('Was: 10 mx.pagebird.com. Now: 10 mx.elsewhere.example.')
+    expect(one.url).toBe('https://x.dev/p/lumen/uptime')
+    const pt = alertMessage([changed, { ...changed, id: 'i2' }], 'open', {
+      now: NOW,
+      locale: 'pt-BR',
+      panelUrl: 'https://x.dev',
+    })
+    expect(pt.severity).toBe('info')
+    expect(pt.body.split('\n')[0]).toBe(
+      '• Lumen Notes: A resposta de DNS de Pagebird MX mudou. Antes: 10 mx.pagebird.com. Agora: 10 mx.elsewhere.example.',
+    )
+  })
+
   it('needs both the minimum and the multiple of normal for a spike', () => {
     const rule = { times: 5, events: 20 }
     expect(isSpike(19, 0, rule)).toBe(false)
     expect(isSpike(20, 0, rule)).toBe(true)
     expect(isSpike(40, 10, rule)).toBe(false)
     expect(isSpike(50, 10, rule)).toBe(true)
+  })
+
+  it('tells logs out of normal by volume or by the share of errors, once there is a normal', () => {
+    const rule = { times: 5, lines: 1000, errorShare: 10, errorLines: 50 }
+    const base = { count: 0, errors: 0, normal: 200, normalErrorShare: 0.01, days: 7 }
+    expect(logsOffNormal({ ...base, count: 999 }, rule)).toBeNull()
+    expect(logsOffNormal({ ...base, count: 1000 }, rule)).toBe('volume')
+    expect(logsOffNormal({ ...base, count: 1000, normal: 300 }, rule)).toBeNull()
+    expect(logsOffNormal({ ...base, count: 2000, days: 2 }, rule)).toBeNull()
+    // 60 errors in 500 lines: 12%, over 10% and over 5 × the usual 1%.
+    expect(logsOffNormal({ ...base, count: 500, errors: 60 }, rule)).toBe('errors')
+    expect(logsOffNormal({ ...base, count: 500, errors: 49 }, rule)).toBeNull()
+    expect(
+      logsOffNormal({ ...base, count: 500, errors: 60, normalErrorShare: 0.1 }, rule),
+    ).toBeNull()
+  })
+
+  it('says logs left their normal, with the pattern behind it', () => {
+    const logs = incident({
+      kind: 'log_volume',
+      data: {
+        reason: 'errors',
+        count: 500,
+        normal: 210.4,
+        errors: 60,
+        share: 12,
+        normalShare: 1,
+        minutes: 15,
+        patterns: [{ id: 'abcdef012345', count: 55, example: 'payment 4411 failed' }],
+      },
+    })
+    const open = alertMessage([logs], 'open', { now: NOW, locale: 'en', panelUrl: 'https://x.dev' })
+    expect(open.title).toBe('More error lines than usual on Lumen Notes: 12% of the last 15 min')
+    expect(open.body).toBe(
+      '60 error lines; about 1% is usual at this time. Most of it: "payment 4411 failed" (55×).',
+    )
+    const volume = alertMessage([{ ...logs, data: { ...logs.data, reason: 'volume' } }], 'open', {
+      now: NOW,
+      locale: 'pt-BR',
+      panelUrl: 'https://x.dev',
+    })
+    expect(volume.title).toBe('Volume de logs fora do normal em Lumen Notes: 500 linhas em 15 min')
+    const back = alertMessage([{ ...logs, resolved_at: NOW }], 'resolve', {
+      now: NOW,
+      locale: 'en',
+      panelUrl: 'https://x.dev',
+    })
+    expect(back.title).toBe('Logs are back to normal on Lumen Notes')
   })
 
   it('says a key event stopped, since when and its normal', () => {

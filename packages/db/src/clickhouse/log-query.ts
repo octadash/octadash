@@ -9,6 +9,10 @@
  *   level:error "timeout" product:acme-pay
  *   service:payments level>=warn
  *   duration_ms>2000 -http.route:/health
+ *
+ * `pattern:<id>` takes the lines of one pattern (see PATTERN_ID_SQL), so
+ * `-pattern:<id>` hides it; `request:<id>` takes every line of one request,
+ * by its trace id or any of the usual request id attributes.
  */
 
 export type LogOp = ':' | '!=' | '>' | '>=' | '<' | '<='
@@ -52,6 +56,50 @@ export function levelOf(word: string): LogLevel | null {
 export function levelOfSeverity(n: number): LogLevel | null {
   if (!Number.isFinite(n) || n < 1) return null
   return LOG_LEVELS[Math.min(5, Math.floor((n - 1) / 4))] ?? null
+}
+
+/**
+ * A line's shape: numbers and hex ids (8 characters or more) blanked out, the
+ * first 200 characters. "timeout after 31ms" and "timeout after 45ms" are one
+ * pattern. Kept in step with `patternShape` in log-pattern.ts, which the
+ * ingest uses for drop rules on a pattern.
+ */
+export const PATTERN_SHAPE_SQL = `leftUTF8(replaceRegexpAll(body, '[0-9a-fA-F]{8,}|[0-9]+', '#'), 200)`
+/** A pattern's id: the first 12 hex characters of the MD5 of its shape. */
+export const PATTERN_ID_SQL = `substring(lower(hex(MD5(${PATTERN_SHAPE_SQL}))), 1, 12)`
+
+/**
+ * Attributes that carry a request or correlation id, as frameworks and
+ * loggers name them. A line with any of them belongs to that request.
+ */
+export const REQUEST_ID_KEYS = [
+  'request_id',
+  'requestId',
+  'request.id',
+  'req_id',
+  'reqId',
+  'http.request_id',
+  'http.request.id',
+  'x-request-id',
+  'x_request_id',
+  'http.request.header.x-request-id',
+  'correlation_id',
+  'correlationId',
+  'correlation.id',
+  'x-correlation-id',
+] as const
+
+/** The request id of a line's attributes (or resource), or ''. */
+export function requestIdOf(
+  attributes: Record<string, string>,
+  resource: Record<string, string> = {},
+): string {
+  for (const key of REQUEST_ID_KEYS) {
+    const value = attributes[key] ?? resource[key]
+    // OpenTelemetry sends header values as a list: ["abc"].
+    if (value) return value.replace(/^\["?|"?\]$/g, '').slice(0, 200)
+  }
+  return ''
 }
 
 const MAX_TERMS = 20
@@ -184,6 +232,17 @@ function fieldSql(
   }
   if (name === 'trace' || name === 'trace_id' || name === 'traceid') {
     return `trace_id ${op === '!=' ? '!=' : '='} {${param(value.toLowerCase())}:String}`
+  }
+  if (name === 'pattern') {
+    const sql = `${PATTERN_ID_SQL} = {${param(value.toLowerCase())}:String}`
+    return op === '!=' ? `NOT (${sql})` : sql
+  }
+  if (name === 'request') {
+    const p = param(value)
+    const keys = param([...REQUEST_ID_KEYS])
+    const sql = `(trace_id = lower({${p}:String}) OR arrayExists(k -> attributes[k] = {${p}:String}
+      OR attributes[k] = concat('["', {${p}:String}, '"]') OR resource[k] = {${p}:String}, {${keys}:Array(String)}))`
+    return op === '!=' ? `NOT ${sql}` : sql
   }
   if (name === 'span' || name === 'span_id' || name === 'spanid') {
     return `span_id ${op === '!=' ? '!=' : '='} {${param(value.toLowerCase())}:String}`

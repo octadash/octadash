@@ -3,7 +3,11 @@
 import {
   type DropRule,
   type IngestRules,
+  MASK_KINDS,
   MAX_DROP_RULES,
+  MAX_MASK_RULES,
+  type MaskKind,
+  type MaskRule,
   RULE_FIELDS,
   RULE_KINDS,
   RULE_OPS,
@@ -34,8 +38,9 @@ const percentOf = (share: number | undefined) =>
 
 /**
  * Settings › Usage and limits: what one source's items lose before they are
- * stored. A share of logs below warn and of traces, and rules that leave
- * items out (health check logs, a noisy event). Everything left out is counted.
+ * stored. A share of logs below warn and of traces, rules that leave items out
+ * (health check logs, a noisy event, a pattern from Logs), and more to mask
+ * than the defaults. Everything left out is counted.
  */
 export function IngestRulesDialog({
   source,
@@ -51,8 +56,10 @@ export function IngestRulesDialog({
   const id = useId()
   const [open, setOpen] = useState(false)
   const [drop, setDrop] = useState<DropRule[]>(rules.drop ?? [])
+  const [mask, setMask] = useState<MaskRule[]>(rules.mask ?? [])
   const count =
     (rules.drop?.length ?? 0) +
+    (rules.mask?.length ?? 0) +
     (rules.logSample !== undefined ? 1 : 0) +
     (rules.spanSample !== undefined ? 1 : 0)
 
@@ -74,7 +81,10 @@ export function IngestRulesDialog({
       open={open}
       onOpenChange={(next) => {
         setOpen(next)
-        if (next) setDrop(rules.drop ?? [])
+        if (next) {
+          setDrop(rules.drop ?? [])
+          setMask(rules.mask ?? [])
+        }
       }}
     >
       <DialogTrigger asChild>
@@ -91,6 +101,7 @@ export function IngestRulesDialog({
         <ActionForm action={setSourceRulesAction} onDone={() => setOpen(false)}>
           <input type="hidden" name="source" value={source} />
           <input type="hidden" name="drop" value={JSON.stringify(drop)} />
+          <input type="hidden" name="mask" value={JSON.stringify(mask)} />
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label={t('logSample')} hint={t('logSampleHint')}>
               <Input
@@ -187,6 +198,69 @@ export function IngestRulesDialog({
               </Button>
             )}
             <p className="text-xs text-muted-foreground">{t('dropHint')}</p>
+          </fieldset>
+          <fieldset className="flex flex-col gap-2">
+            <legend className="mb-1 text-sm font-medium">{t('maskTitle')}</legend>
+            <p className="text-xs text-muted-foreground">{t('maskBody')}</p>
+            {mask.length > 0 && (
+              <ul className="flex flex-col gap-2">
+                {mask.map((rule, index) => (
+                  // biome-ignore lint/suspicious/noArrayIndexKey: rows have no id and are edited in place
+                  <li key={index} className="flex flex-wrap items-center gap-2">
+                    <NativeSelect
+                      aria-label={t('maskKind')}
+                      value={rule.kind}
+                      onChange={(e) =>
+                        setMask((all) =>
+                          all.map((r, i) =>
+                            i === index ? { ...r, kind: e.target.value as MaskKind } : r,
+                          ),
+                        )
+                      }
+                    >
+                      {MASK_KINDS.map((k) => (
+                        <NativeSelectOption key={k} value={k}>
+                          {t(`maskKinds.${k}`)}
+                        </NativeSelectOption>
+                      ))}
+                    </NativeSelect>
+                    <Input
+                      aria-label={t(`maskValue.${rule.kind}`)}
+                      placeholder={t(`maskPlaceholder.${rule.kind}`)}
+                      className="min-w-40 flex-1 font-mono"
+                      value={rule.value}
+                      maxLength={100}
+                      onChange={(e) =>
+                        setMask((all) =>
+                          all.map((r, i) => (i === index ? { ...r, value: e.target.value } : r)),
+                        )
+                      }
+                    />
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      aria-label={t('remove')}
+                      onClick={() => setMask((all) => all.filter((_, i) => i !== index))}
+                    >
+                      <Trash2Icon aria-hidden />
+                    </Button>
+                  </li>
+                ))}
+              </ul>
+            )}
+            {mask.length < MAX_MASK_RULES && (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="self-start"
+                onClick={() => setMask((all) => [...all, { kind: 'attribute', value: '' }])}
+              >
+                <PlusIcon aria-hidden />
+                {t('maskAdd')}
+              </Button>
+            )}
           </fieldset>
           <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
             <DialogClose asChild>

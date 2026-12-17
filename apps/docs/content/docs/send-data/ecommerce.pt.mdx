@@ -1,0 +1,79 @@
+---
+title: Vendas da loja
+description: Pedidos, receita por moeda, carrinhos e checkouts abandonados, conversão por canal e aparelho, mais vendidos e cupons, a partir dos eventos padrão de ecommerce.
+---
+
+**Uso do produto** > **Vendas** lê os eventos de ecommerce que a maioria das
+lojas já envia. Os nomes do Segment e do PostHog, em `snake_case`, do GA4 e dos
+web pixels da Shopify funcionam, então uma loja que vem de um deles não muda
+nada nos eventos.
+
+| Passo | Nomes do evento |
+| ----- | --------------- |
+| Viu um produto | `Product Viewed`, `product_viewed`, `view_item` |
+| Pôs no carrinho | `Product Added`, `product_added`, `add_to_cart`, `product_added_to_cart` |
+| Começou o checkout | `Checkout Started`, `checkout_started`, `begin_checkout` |
+| Comprou | `Order Completed`, `order_completed`, `purchase`, `checkout_completed` |
+| Reembolsou | `Order Refunded`, `order_refunded`, `refund` |
+
+## O pedido
+
+Mande a compra com estas propriedades. Do navegador, com o
+[script de Tráfego](/pt/send-data/traffic) já na página:
+
+```js
+window.octadash.track('Order Completed', {
+  order_id: 'A-1042',
+  total: 172.3,
+  currency: 'BRL',
+  coupon: 'WELCOME10',
+  discount: 15.98,
+  products: [
+    { product_id: 'shoe-1', name: 'Tênis de trilha', price: 79.9, quantity: 2 },
+    { product_id: 'sock-1', name: 'Meia de lã', price: 12.5, quantity: 1 },
+  ],
+})
+```
+
+Do servidor, com o [`@octadash/node`](/pt/send-data/node):
+
+```js
+octadash.track('Order Completed', {
+  distinctId: user.id,
+  properties: { order_id: 'A-1042', total: 172.3, currency: 'BRL', products },
+})
+```
+
+| Propriedade | O quê |
+| ----------- | ----- |
+| `order_id` | O pedido. O `transaction_id` do GA4 também vale. Cada pedido conta uma vez, então mandar do navegador e do servidor nunca duplica. |
+| `total` | Quanto vale o pedido. Sem ele: `revenue`, depois `value` (GA4), depois a soma dos itens. |
+| `currency` | Código ISO (`BRL`, `USD`). Valores nunca são somados entre moedas: cada moeda tem sua linha. |
+| `products` ou `items` | Cada item: `product_id`, `item_id` ou `sku`; `name` ou `item_name`; `price`; `quantity` (1 quando falta). |
+| `coupon`, `discount` | O código do cupom usado e o desconto que deu. |
+
+Mande os valores como número ou texto na unidade da moeda (`79.9`, não
+centavos). Eles ficam guardados como decimais exatos e aparecem com centavos,
+nunca arredondados. Os outros passos não precisam de propriedades, mas o
+`Product Viewed` com o produto (`product_id`, `name`) é o que **Mais vendidos**
+conta como visualização.
+
+## O que a página mostra
+
+- **Receita**, **Pedidos**, **Ticket médio** e **Recompra** (comprou mais de
+  uma vez no período, ou no ano anterior). Reembolsos aparecem à parte, não
+  são descontados.
+- **Onde as visitas param**: das visitas, quantas viram um produto, puseram no
+  carrinho, começaram o checkout e compraram; carrinhos abandonados (puseram e
+  nunca começaram o checkout) e checkouts abandonados (começaram e não
+  compraram). Uma visita é o dia de uma pessoa, como em
+  [Tráfego](/pt/send-data/traffic).
+- **Conversão por canal e por aparelho**, pela primeira visualização de página
+  de cada visita (Busca, Redes sociais, Assistentes de IA, Direto...). Uma
+  compra mandada pelo servidor conta para a visita da mesma pessoa naquele dia.
+- **Mais vendidos**: visualizações, pedidos, unidades, receita e conversão por
+  produto.
+- **Cupons**: pedidos, receita e desconto por código.
+
+Um assistente de IA recebe os mesmos números pela ferramenta MCP `sales`, de um
+produto ou de todos.

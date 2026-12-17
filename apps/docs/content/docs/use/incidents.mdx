@@ -50,6 +50,25 @@ The incident then opens on its page, where the team writes notes as for any
 emergency. No check closes it: it ends when someone presses **Close anyway**
 and says why. Its timeline shows who opened it.
 
+## Runbooks
+
+A runbook says what to do when an emergency opens: who to call, where the logs
+are, how to restart, where the provider posts its status. It shows on the
+emergency page under **What to do** and at the end of the message that opens
+it (cut after 1,200 characters, with the rest on the page), so whoever takes it
+at 3 a.m. starts from the right place.
+
+- **Per kind of emergency**: **Octadash settings** > **Alert rules** >
+  **Runbooks** has one per kind ("Site or API down", "Error spike"...), shown
+  on every product's emergencies of that kind.
+- **Per monitor**: the monitor's form has **What to do when it goes down**. It
+  wins over the rule's runbook when that monitor goes down (or, for a
+  heartbeat, misses its time).
+
+Runbooks are plain text, up to 4,000 characters; web addresses become links.
+Changing one changes what open emergencies show right away. Only owners and
+admins write them; when there is none, they see a link to write the first one.
+
 ## Ask an assistant
 
 With the [MCP server](/use/mcp), an assistant can answer "how fast did we react

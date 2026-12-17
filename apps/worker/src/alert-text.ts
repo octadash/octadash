@@ -1,6 +1,6 @@
 import { TAKE_LINK_TTL_MS, takeLinkUrl } from '@octadash/core'
 import { formatMoney } from '@octadash/core/money'
-import type { PendingIncident } from '@octadash/db'
+import { type IncidentKind, NOTICE_KINDS, type PendingIncident } from '@octadash/db'
 import { type AlertMessage, type ChatButtonLabels, coolifyStatus } from '@octadash/integrations'
 import { type FailureKey, failureOf } from '@octadash/uptime/failure'
 
@@ -40,6 +40,11 @@ interface Words {
   provider: (monitor: string) => string
   cert: (monitor: string, days: number) => string
   certRenewed: (monitor: string) => string
+  slow: (monitor: string) => string
+  slowDetail: (ms: string, line: string, checks: number) => string
+  fast: (monitor: string) => string
+  dnsChanged: (monitor: string) => string
+  dnsChangedDetail: (before: string, after: string) => string
   domain: (product: string, domain: string, days: number) => string
   domainRenewed: (product: string, domain: string) => string
   spike: (product: string, count: number, minutes: number) => string
@@ -143,6 +148,12 @@ interface Words {
   inactiveRose: (product: string, percent: number) => string
   inactiveCount: (count: number, expected: number, days: number) => string
   inactiveBack: (product: string) => string
+  logVolume: (product: string, count: number, minutes: number) => string
+  logVolumeNormal: (normal: number) => string
+  logErrors: (product: string, share: number, minutes: number) => string
+  logErrorsNormal: (errors: number, normalShare: number) => string
+  logPattern: (example: string, count: number) => string
+  logVolumeBack: (product: string) => string
   npsDropped: (product: string, now: number, before: number) => string
   npsAnswers: (answers: number) => string
   npsBack: (product: string) => string
@@ -225,6 +236,8 @@ interface Words {
   paged: string
   /** A later step: nobody took it in that long. */
   pagedAgain: (waited: string) => string
+  /** The runbook under an opening message; `cut` when it was shortened. */
+  runbook: (text: string, cut: boolean) => string
   failure: Record<FailureKey, (values: Record<string, string>) => string>
   minutes: (n: number) => string
   hours: (h: number, m: number) => string
@@ -250,6 +263,12 @@ const words: Record<AlertLocale, Words> = {
         ? `The certificate of ${m} has expired`
         : `The certificate of ${m} expires in ${d} days`,
     certRenewed: (m) => `The certificate of ${m} was renewed`,
+    slow: (m) => `${m} is slow`,
+    slowDetail: (ms, line, n) =>
+      `Answered in ${ms} ms, over its line of ${line} ms, ${n} checks in a row.`,
+    fast: (m) => `${m} is fast again`,
+    dnsChanged: (m) => `The DNS answer of ${m} changed`,
+    dnsChangedDetail: (b, a) => `Was: ${b}. Now: ${a}.`,
     domain: (p, d, days) =>
       days <= 0
         ? `The domain ${d} of ${p} has expired`
@@ -373,6 +392,12 @@ const words: Record<AlertLocale, Words> = {
     inactiveCount: (c, e, d) =>
       `${c} went ${d} days without using it in the last 7 days; about ${e} a week is usual.`,
     inactiveBack: (p) => `People going inactive are back to usual on ${p}`,
+    logVolume: (p, n, min) => `Unusual log volume on ${p}: ${n} lines in ${min} min`,
+    logVolumeNormal: (n) => `Normal for this time is about ${n}.`,
+    logErrors: (p, x, min) => `More error lines than usual on ${p}: ${x}% of the last ${min} min`,
+    logErrorsNormal: (n, x) => `${n} error lines; about ${x}% is usual at this time.`,
+    logPattern: (e, n) => `Most of it: "${e}" (${n}×).`,
+    logVolumeBack: (p) => `Logs are back to normal on ${p}`,
     npsDropped: (p, n, b) => `NPS dropped on ${p}: ${n}, from ${b} in the 30 days before`,
     npsAnswers: (a) => `${a} answers in the last 30 days.`,
     npsBack: (p) => `NPS is back on ${p}`,
@@ -491,6 +516,8 @@ const words: Record<AlertLocale, Words> = {
     paged: 'You are being called for this: take it in the panel ("I\'m on it") to stop the calls.',
     pagedAgain: (w) =>
       `Nobody took it in ${w}, so you are being called now. Take it in the panel ("I'm on it") to stop the calls.`,
+    runbook: (text, cut) =>
+      `What to do:\n${text}${cut ? '…\n(The whole runbook is on the emergency page.)' : ''}`,
     failure: {
       timeout: () => 'Did not answer in time',
       refused: () => 'Connection refused',
@@ -509,6 +536,11 @@ const words: Record<AlertLocale, Words> = {
       noReply: () => 'No reply to the message sent',
       closed: () => 'Closed the connection without answering',
       unreachable: () => 'The server cannot be reached',
+      noRecords: () => 'No record of this type',
+      servfail: (v) => `The name server failed to answer (${v.code})`,
+      answerMissing: () => 'No record has the expected value',
+      pingUnavailable: () => 'Ping is not installed on the Octadash server',
+      pingNotPermitted: () => 'The Octadash server is not allowed to ping',
       providerMajor: () => 'Its status page reports a partial outage',
       providerCritical: () => 'Its status page reports a major outage',
       providerPart: (v) => `Its status page reports an outage of ${v.part ?? ''}`,
@@ -533,6 +565,12 @@ const words: Record<AlertLocale, Words> = {
     cert: (m, d) =>
       d <= 0 ? `O certificado de ${m} venceu` : `O certificado de ${m} vence em ${d} dias`,
     certRenewed: (m) => `O certificado de ${m} foi renovado`,
+    slow: (m) => `${m} está lento`,
+    slowDetail: (ms, line, n) =>
+      `Respondeu em ${ms} ms, acima do limite de ${line} ms, ${n} checagens seguidas.`,
+    fast: (m) => `${m} voltou a responder rápido`,
+    dnsChanged: (m) => `A resposta de DNS de ${m} mudou`,
+    dnsChangedDetail: (b, a) => `Antes: ${b}. Agora: ${a}.`,
     domain: (p, d, days) =>
       days <= 0 ? `O domínio ${d} de ${p} venceu` : `O domínio ${d} de ${p} vence em ${days} dias`,
     domainRenewed: (p, d) => `O domínio ${d} de ${p} foi renovado`,
@@ -655,6 +693,13 @@ const words: Record<AlertLocale, Words> = {
     inactiveCount: (c, e, d) =>
       `${c} ficaram ${d} dias sem usar nos últimos 7 dias; o normal é cerca de ${e} por semana.`,
     inactiveBack: (p) => `As pessoas ficando inativas voltaram ao normal em ${p}`,
+    logVolume: (p, n, min) => `Volume de logs fora do normal em ${p}: ${n} linhas em ${min} min`,
+    logVolumeNormal: (n) => `O normal para este horário é cerca de ${n}.`,
+    logErrors: (p, x, min) =>
+      `Mais linhas de erro que o normal em ${p}: ${x}% dos últimos ${min} min`,
+    logErrorsNormal: (n, x) => `${n} linhas de erro; o normal neste horário é cerca de ${x}%.`,
+    logPattern: (e, n) => `A maior parte: "${e}" (${n}×).`,
+    logVolumeBack: (p) => `Os logs voltaram ao normal em ${p}`,
     npsDropped: (p, n, b) => `O NPS caiu em ${p}: ${n}, eram ${b} nos 30 dias antes`,
     npsAnswers: (a) => `${a} respostas nos últimos 30 dias.`,
     npsBack: (p) => `O NPS voltou em ${p}`,
@@ -779,6 +824,8 @@ const words: Record<AlertLocale, Words> = {
       'Você está sendo chamado para isto: assuma no painel ("Estou cuidando") para parar as chamadas.',
     pagedAgain: (w) =>
       `Ninguém assumiu em ${w}, então você está sendo chamado agora. Assuma no painel ("Estou cuidando") para parar as chamadas.`,
+    runbook: (text, cut) =>
+      `O que fazer:\n${text}${cut ? '…\n(O roteiro completo está na página da emergência.)' : ''}`,
     failure: {
       timeout: () => 'Não respondeu a tempo',
       refused: () => 'Conexão recusada',
@@ -797,6 +844,11 @@ const words: Record<AlertLocale, Words> = {
       noReply: () => 'Não respondeu à mensagem enviada',
       closed: () => 'Fechou a conexão sem responder',
       unreachable: () => 'O servidor não pode ser alcançado',
+      noRecords: () => 'Nenhum registro desse tipo',
+      servfail: (v) => `O servidor de nomes falhou ao responder (${v.code})`,
+      answerMissing: () => 'Nenhum registro tem o valor esperado',
+      pingUnavailable: () => 'O ping não está instalado no servidor do Octadash',
+      pingNotPermitted: () => 'O servidor do Octadash não tem permissão para pingar',
       providerMajor: () => 'A página de status informa falha parcial',
       providerCritical: () => 'A página de status informa falha geral',
       providerPart: (v) => `A página de status informa falha em ${v.part ?? ''}`,
@@ -826,6 +878,9 @@ export function duration(ms: number, locale: AlertLocale): string {
 
 interface IncidentData {
   name?: string
+  /** DNS answer changed: the records before and after, sorted. */
+  dnsBefore?: string[]
+  dnsAfter?: string[]
   /** E-mail: sent in the window, hard bounces, complaints, their percents and the kinds of e-mail most hit. */
   emails?: number
   bounced?: number
@@ -854,6 +909,13 @@ interface IncidentData {
   url?: string | null
   reason?: string | null
   days?: number
+  /**
+   * Log volume: why (`volume` or `errors`), the error lines, their share and
+   * the usual share (percent; `share` below), and the patterns behind it.
+   */
+  errors?: number
+  normalShare?: number
+  patterns?: { id: string; count: number; example: string }[]
   /** Error spike: events in the window, the normal and the top issues. */
   count?: number
   normal?: number
@@ -897,6 +959,9 @@ interface IncidentData {
   metric?: string
   group?: string
   threshold?: number
+  /** Monitor slow: the answer that opened it and how many in a row were over the line. */
+  ms?: number
+  checks?: number
   /** Payments failing: charges in the window and how many failed. */
   failed?: number
   total?: number
@@ -960,10 +1025,15 @@ interface IncidentData {
   type?: string
   value?: string
   culprit?: string
+  /** What to do, copied from the monitor or the rule when it opened. */
+  runbook?: string | null
   /** Export failing: the destination's error, and whether it is its backfill of past data. */
   error?: string
   backfill?: boolean
 }
+
+/** Chat apps cap a message near 4,000 characters; the rest is on the page. */
+const RUNBOOK_IN_MESSAGE = 1200
 
 export type AlertEvent = 'open' | 'resolve'
 
@@ -1197,6 +1267,29 @@ export function describe(
       : {
           title: w.inactiveRose(incident.project_name, data.percent ?? 0),
           detail: w.inactiveCount(data.count ?? 0, data.expected ?? 0, data.days ?? 14),
+        }
+  }
+  if (incident.kind === 'log_volume') {
+    if (event === 'resolve') {
+      return {
+        title: w.logVolumeBack(incident.project_name),
+        detail: w.spikeLasted(duration(ended - started, locale)),
+      }
+    }
+    const top = data.patterns?.[0]
+    const pattern = top ? w.logPattern(top.example.slice(0, 120), top.count) : ''
+    return data.reason === 'errors'
+      ? {
+          title: w.logErrors(incident.project_name, data.share ?? 0, data.minutes ?? 15),
+          detail: [w.logErrorsNormal(data.errors ?? 0, data.normalShare ?? 0), pattern]
+            .filter(Boolean)
+            .join(' '),
+        }
+      : {
+          title: w.logVolume(incident.project_name, data.count ?? 0, data.minutes ?? 15),
+          detail: [w.logVolumeNormal(Math.round(data.normal ?? 0)), pattern]
+            .filter(Boolean)
+            .join(' '),
         }
   }
   if (incident.kind === 'export_failing') {
@@ -1478,6 +1571,26 @@ export function describe(
       ? { title: w.domain(incident.project_name, name, data.days ?? 0), detail: '' }
       : { title: w.domainRenewed(incident.project_name, name), detail: '' }
   }
+  if (incident.kind === 'dns_changed') {
+    const list = (records?: string[]) => (records ?? []).join(', ').slice(0, 300) || '-'
+    return {
+      title: w.dnsChanged(name),
+      detail: w.dnsChangedDetail(list(data.dnsBefore), list(data.dnsAfter)),
+    }
+  }
+  if (incident.kind === 'monitor_slow') {
+    const digits = new Intl.NumberFormat(locale)
+    return event === 'open'
+      ? {
+          title: w.slow(name),
+          detail: w.slowDetail(
+            digits.format(data.ms ?? 0),
+            digits.format(data.threshold ?? 0),
+            data.checks ?? 0,
+          ),
+        }
+      : { title: w.fast(name), detail: data.url ?? '' }
+  }
   if (incident.kind === 'cert_expiring') {
     return event === 'open'
       ? { title: w.cert(name, data.days ?? 0), detail: data.url ?? '' }
@@ -1538,6 +1651,7 @@ const PRODUCT_KINDS = new Set<string>([
   'signups_dropped',
   'pageviews_dropped',
   'people_inactive',
+  'log_volume',
   'nps_dropped',
   'email_problems',
   'email_dkim',
@@ -1588,7 +1702,8 @@ export function alertMessage(
   const base = panelUrl.replace(/\/+$/, '')
   const [first] = incidents
   if (!first) throw new Error('alertMessage needs at least one incident')
-  const notices = incidents.every((i) => i.kind === 'new_issue')
+  const notices = incidents.every((i) => NOTICE_KINDS.includes(i.kind as IncidentKind))
+  const newIssues = incidents.every((i) => i.kind === 'new_issue')
   const severity = event === 'open' ? (notices ? 'info' : 'critical') : 'resolved'
 
   const items = incidents.map((incident) => ({
@@ -1599,10 +1714,19 @@ export function alertMessage(
 
   if (incidents.length === 1) {
     const line = describe(first, event, now, locale)
+    const runbook = event === 'open' ? (first.data as IncidentData | null)?.runbook?.trim() : null
     return {
       severity,
       title: line.title,
-      body: [line.detail, providerLine(first)].filter(Boolean).join('\n\n'),
+      body: [
+        line.detail,
+        providerLine(first),
+        runbook
+          ? w.runbook(runbook.slice(0, RUNBOOK_IN_MESSAGE), runbook.length > RUNBOOK_IN_MESSAGE)
+          : '',
+      ]
+        .filter(Boolean)
+        .join('\n\n'),
       project: { id: first.project_id, name: first.project_name },
       url:
         first.kind === 'new_issue'
@@ -1619,7 +1743,7 @@ export function alertMessage(
   const monitorsOnly = incidents.every(
     (i) => i.kind === 'monitor_down' || i.kind === 'heartbeat_missed' || i.kind === 'provider_down',
   )
-  const title = notices
+  const title = newIssues
     ? w.newIssues(incidents.length)
     : monitorsOnly
       ? event === 'open'
@@ -1652,7 +1776,7 @@ export function alertMessage(
     severity,
     title,
     body: lines.join('\n'),
-    url: notices ? `${base}/all/errors` : monitorsOnly ? `${base}/all/uptime` : `${base}/all`,
+    url: newIssues ? `${base}/all/errors` : monitorsOnly ? `${base}/all/uptime` : `${base}/all`,
     occurredAt: now,
     buttons: { ...w.buttons },
     items,

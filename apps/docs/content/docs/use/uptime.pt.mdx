@@ -17,6 +17,8 @@ monitor** pede um nome, um tipo e um endereço:
 | API ou `/health` | Faz GET no endpoint e espera resposta 2xx que não seja uma página HTML.            |
 | Heartbeat   | Espera seu job (cron, backup, worker) chamar o Octadash. Silêncio é queda.              |
 | Porta TCP ou UDP | Conecta em uma porta TCP, ou envia uma mensagem UDP e espera a resposta.      |
+| Registro de DNS | Pergunta os registros de um nome e avisa quando eles mudam.                   |
+| Ping            | Manda pings ICMP para um servidor. Uma resposta basta.                         |
 
 As checagens vão de cada 30 segundos até uma vez por dia. Depois de uma falha, a
 próxima checagem vem cerca de 20 segundos depois, e um monitor de site ou health
@@ -49,6 +51,24 @@ texto (a página cai quando ele falta) ou **Não pode conter** (uma página que
 responde 200 com "Manutenção" conta como fora do ar). O Octadash lê os
 primeiros 64 KB da resposta.
 
+### Tempo por etapa e lentidão
+
+Cada checagem de um monitor de site ou `/health` mede para onde vai o tempo da
+resposta, somando os redirecionamentos: a **consulta DNS**, a **conexão**, a
+**negociação TLS** e a **espera pelo primeiro byte** depois do pedido enviado.
+Toda checagem abre uma conexão nova, então os números são o que paga quem chega
+pela primeira vez. No quadro, o tempo de resposta de um monitor abre a mediana
+de cada etapa no período: DNS lento, servidor longe e app lento ficam
+diferentes.
+
+Um monitor fica marcado como **Lento** quando a última hora está bem mais lenta
+que o normal (pelo menos 2 segundos e o dobro da mediana dele). Para decidir o
+que é lento, ajuste **Lento acima de** no formulário dele (de 300 ms a 10
+segundos; o [MCP](/pt/use/mcp) e a API aceitam qualquer valor de 100 ms a 60 s).
+Com limite, o quadro usa esse valor, e respostas acima dele em várias
+checagens seguidas abrem **Monitor lento**, um sinal por padrão. Acaba na
+primeira resposta abaixo do limite, e sem aviso quando o monitor cai.
+
 ## Portas TCP e UDP
 
 Para o que não é um endereço web: um servidor SIP, uma porta do LiveKit ou do
@@ -68,6 +88,55 @@ endereço IP) e uma porta.
 As quebras de linha da mensagem saem como CRLF, como os protocolos de texto
 esperam. O monitor mostra o tempo até a resposta e, quando falha, o começo do
 que o servidor respondeu. Endereços privados são recusados, como nos sites.
+
+## Registros de DNS
+
+Para saber se um nome ainda resolve, e para onde: informe um nome
+(`pagebird.com`, `mail.pagebird.com`) e um tipo de registro, **A**, **AAAA**,
+**CNAME**, **MX**, **NS** ou **TXT**. Cada checagem pergunta aos servidores de
+nomes que o servidor do Octadash usa, sem cache próprio.
+
+- O monitor fica fora do ar quando o nome não existe, não tem registro desse
+  tipo ou o servidor de nomes falha. Com **Precisa conter**, também fica fora
+  do ar quando nenhum registro tem esse texto: o IP para onde o site deve
+  apontar, o seu servidor de e-mail, o começo de um registro TXT de SPF ou de
+  verificação.
+- Quando os registros mudam, e os novos voltam em duas checagens seguidas (uma
+  resposta velha de cache não diz nada), sai o aviso **Resposta de DNS mudou**
+  com os registros antigos e os novos. Uma mudança que ninguém fez é como um
+  domínio sequestrado ou uma edição errada no registrador aparece primeiro. O
+  quadro mostra os registros que o nome responde agora.
+
+Um nome que troca de endereço a cada resposta (alguns balanceadores fazem isso)
+fica melhor com **Precisa conter** e o aviso desligado. Monitores de DNS rodam
+só do servidor do Octadash, não dos [locais de checagem](/pt/self-hosting/check-locations).
+
+## Ping
+
+Para um servidor sem página nem porta aberta para checar: uma VPN, um roteador,
+a máquina de um banco. Informe um nome de servidor ou um endereço IP. Cada
+checagem manda três pings com 200 ms de intervalo; o monitor fica no ar quando
+um volta, e o tempo de resposta é a média da ida e volta. Endereços privados são
+recusados, como nos sites. Algumas redes descartam ping com o servidor
+funcionando, então um monitor de site ou de porta diz mais quando existe.
+Monitores de ping rodam só do servidor do Octadash.
+
+## Quando um monitor cai
+
+Logo depois que um monitor de site, `/health`, porta ou ping cai, o Octadash
+olha em volta a partir do próprio servidor e guarda o que viu na emergência:
+
+- **O que o Octadash checou**: para onde o nome aponta, o certificado, o que o
+  servidor respondeu e se endereços que sempre respondem respondem daqui.
+- **Caminho a partir deste servidor**: um ping para o endereço que a checagem
+  alcançou e um traceroute até ele, um roteador por salto. Um servidor que
+  ainda responde ping aponta para o app; um caminho que para antes do servidor
+  aponta para a rede ou um firewall no meio. A emergência mostra o último
+  roteador que respondeu.
+
+O caminho é levantado em segundo plano (pode levar meio minuto), então o
+alerta nunca espera por ele. Quando muitos monitores caem juntos, os primeiros
+ganham o caminho. Print da página ainda não é tirado.
 
 ## Heartbeats
 
@@ -206,6 +275,7 @@ um produto:
 | Regra                 | Abre quando                                                                         | Valor inicial          |
 | --------------------- | ----------------------------------------------------------------------------------- | ---------------------- |
 | Monitor fora do ar    | um monitor de site, health ou porta fica fora por alguns minutos                    | 2 minutos              |
+| Monitor lento         | um sinal: um monitor de site ou health respondeu acima do limite de lentidão em algumas checagens seguidas | 5 checagens |
 | Heartbeat perdido     | um job não chamou a tempo, ou chamou `/fail`                                        | sem espera extra       |
 | Falha de fornecedor   | um sinal: um [fornecedor](#fornecedores) informa falha parcial ou geral            | sinal                  |
 | Certificado vencendo  | o certificado vence em alguns dias ou menos                                         | 7 dias                 |
@@ -229,6 +299,7 @@ um produto:
 | Exportação falhando | um sinal: um destino da [exportação contínua](/pt/use/continuous-export#quando-uma-entrega-falha) não conseguiu entregar, ou o envio dos dados antigos falhou, por alguns minutos | 30 minutos |
 | Produtos pararam juntos | um sinal: vários produtos que mandam eventos na maioria das horas pararam ao mesmo tempo, cada um por alguns minutos ou três dos intervalos normais dele ([qualidade dos dados](/pt/use/data-quality#produtos-pararam-juntos)) | 2 produtos, 30 minutos |
 | Alerta de log         | uma busca salva em Logs com Alerta ligado encontrou uma linha                       | acaba após 15 minutos sem nada |
+| Logs fora do normal | um sinal: [linhas de log](/pt/send-data/logs#logs-fora-do-normal) em 15 minutos chegam a algumas vezes o normal para aquela hora, ou as linhas de erro ficam com uma fatia várias vezes a de sempre, com mínimos | 5 vezes; 1.000 linhas; erros 10% e 50 linhas |
 | Alerta de evento      | um [alerta de evento](/pt/send-data/product-usage#alertas-de-evento) passou do limite (cada alerta diz se é emergência ou sinal) | os seus alertas |
 | Alerta de métrica     | um [alerta de métrica](/pt/send-data/logs#alertas-de-métrica) passou do limite (cada alerta diz se é emergência ou sinal) | os seus alertas |
 | Pagamentos falhando   | uma parte das cobranças em 15 minutos falhou, com um mínimo                        | 20%, 10 cobranças      |
@@ -239,6 +310,7 @@ um produto:
 | Franquia grátis       | um sinal: uma [franquia grátis](/pt/send-data/costs#prices-and-free-tiers) chegou à porcentagem de aviso neste período, ou acabou | a porcentagem de cada preço |
 | Orçamento             | um sinal: a previsão do mês chegou ao percentual de aviso do [orçamento](/pt/use/costs) de um produto, ou passou dele; lido a cada hora | o percentual de cada orçamento |
 | Erro novo             | um erro aparece pela primeira vez (um aviso, desligado por padrão)                 | desligado              |
+| Resposta de DNS mudou | os registros de um [monitor de DNS](#registros-de-dns) mudaram e continuaram mudados por duas checagens (um aviso) | ligado |
 | Segurança, uma por gravidade | as [checagens de segurança](/pt/use/security#alertas) diárias acharam um problema novo dessa gravidade, ou um voltou | crítica: emergência; alta e média: sinal; baixa: desligada |
 | Site escondido da busca | um sinal: as [checagens de SEO](/pt/use/seo#alertas) diárias acharam um site feito para ser achado fechado para os buscadores (robots.txt com erro ou fechado, `noindex`) | sinal |
 | Visitas da busca caíram | um sinal: as visitas da busca nos últimos 7 dias ficaram uma porcentagem abaixo da semana normal, com um mínimo ([SEO](/pt/use/seo#visitas-vindas-de-busca)) | 40% abaixo, 50 por semana |
@@ -248,6 +320,9 @@ de novo, os erros voltam para baixo do limite. Durante uma
 [janela de manutenção](/pt/use/maintenance) programada nenhuma emergência abre
 para o que ela cobre, e uma [página de status](/pt/use/status-pages) avisa os
 clientes.
+
+Um [roteiro](/pt/use/incidents#roteiros) por regra ou por monitor diz a quem
+assumir uma emergência o que fazer primeiro.
 
 Para um time, o [Plantão](/pt/use/on-call) acrescenta escalas e políticas de
 escalonamento: quem é chamado quando uma emergência abre, e quem depois se

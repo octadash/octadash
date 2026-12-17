@@ -181,7 +181,10 @@
     "accessEveryProduct": "Owners and admins always see every product.",
     "viewerOnlyReads": "You can only read here. Ask an admin to make you a member.",
     "twoStepYouFirst": "Turn on two-step sign-in for yourself first (Settings › Profile), so requiring it doesn’t lock you out.",
-    "twoStepOtherOrgs": "This person is also in an organization you don’t own, so their sign-in can’t be reset from here."
+    "twoStepOtherOrgs": "This person is also in an organization you don’t own, so their sign-in can’t be reset from here.",
+    "runbookLong": "The runbook has up to 4,000 characters.",
+    "invalidDnsName": "Enter a domain name, like pagebird.com, and a record type.",
+    "invalidHost": "Enter a host name or an IP address."
   },
   "areas": {
     "overview": {
@@ -422,17 +425,19 @@
         "security_low": "New low security problems",
         "manual": "Opened by hand: “{name}”",
         "people_inactive": "People going inactive",
+        "monitor_slow": "“{name}” slow",
+        "log_volume": "Logs out of normal",
+        "seo_blocked": "Site hidden from search",
+        "organic_dropped": "Visits from search fell",
+        "login_failures": "Failed logins",
+        "products_quiet": "Products stopped together",
+        "export_failing": "Export failing",
         "nps_dropped": "NPS dropped",
         "email_problems": "E-mail bounces and spam",
         "email_dkim": "Missing DKIM key",
         "email_onboarding": "E-mail blocking sign-ups",
         "activation_dropped": "Activation falling",
-        "churn_involuntary": "Churn after refused charges",
-        "seo_blocked": "Site hidden from search",
-        "organic_dropped": "Visits from search fell",
-        "login_failures": "Failed logins",
-        "products_quiet": "Products stopped together",
-        "export_failing": "Export failing"
+        "churn_involuntary": "Churn after refused charges"
       },
       "more": "{count, plural, one {# more on the product page} other {# more on the product page}}",
       "deploy": "Deploy of {name} went live at {at}"
@@ -518,11 +523,16 @@
       "noReply": "No reply to the message sent",
       "closed": "Closed the connection without answering",
       "unreachable": "The server cannot be reached",
+      "other": "{code}",
+      "noRecords": "No record of this type",
+      "servfail": "The name server failed to answer ({code})",
+      "answerMissing": "No record has the expected value",
+      "pingUnavailable": "Ping is not installed on the Octadash server",
+      "pingNotPermitted": "The Octadash server is not allowed to ping",
       "providerMajor": "Its status page reports a partial outage",
       "providerCritical": "Its status page reports a major outage",
-      "providerPart": "Its status page reports an outage of {part}",
       "notStatusPage": "Its status page could not be read",
-      "other": "{code}"
+      "providerPart": "Its status page reports an outage of {part}"
     },
     "statusUp": "Up",
     "statusDown": "Down",
@@ -531,7 +541,15 @@
     "ofSource": "source {source}",
     "sameServerDismiss": "Close this notice. A small icon next to the title keeps it.",
     "runSeconds": "{count} s run",
-    "runMinutes": "{count} min run"
+    "runMinutes": "{count} min run",
+    "stages": {
+      "title": "Median {time}, by stage",
+      "dns": "DNS lookup",
+      "connect": "Connection",
+      "tls": "TLS handshake",
+      "firstByte": "Wait for the first byte",
+      "open": "time per stage"
+    }
   },
   "settings": {
     "members": "Members",
@@ -1057,6 +1075,44 @@
       "riseUnit": "% over the weekly average of the 4 weeks before",
       "people": "At least",
       "peopleUnit": "people going inactive in 7 days",
+      "checks": "Slow",
+      "checksUnit": "checks in a row over the line",
+      "lines": "At least",
+      "linesUnit": "lines in 15 min",
+      "errorShare": "Errors at least",
+      "errorShareUnit": "% of the lines in 15 min",
+      "errorLines": "At least",
+      "errorLinesUnit": "error lines in 15 min",
+      "organic": "Below usual",
+      "organicUnit": "% under a usual week of visits from search",
+      "visits": "At least",
+      "visitsUnit": "visits from search in a usual week",
+      "failures": "At least",
+      "failuresUnit": "failed logins in the hour",
+      "products": "At least",
+      "productsUnit": "products",
+      "steady": "Steady in",
+      "steadyUnit": "of 24 hours",
+      "fall": "Below usual",
+      "fallUnit": "% under the same hours of the days before",
+      "expect": "At least",
+      "expectUnit": "sign-ups usually in those hours",
+      "after": "Watch",
+      "afterUnit": "hours after each deploy",
+      "span": "Hours",
+      "spanUnit": "hours without a sign-up",
+      "traffic": "Traffic at least",
+      "trafficUnit": "% of the usual page views",
+      "quiet": "Hours",
+      "quietUnit": "hours without a charge",
+      "usual": "At least",
+      "usualUnit": "charges usually in those hours",
+      "cancels": "At least",
+      "cancelsUnit": "paid subscriptions ended in 7 days",
+      "hit": "Hit by errors",
+      "hitUnit": "% of them, and twice the share of paying customers",
+      "weekly": "At least",
+      "weeklyUnit": "US dollars of AI in 7 days",
       "points": "Points under",
       "pointsUnit": "NPS points under the 30 days before",
       "answers": "At least",
@@ -1078,37 +1134,7 @@
       "churned": "At least",
       "churnedUnit": "customers who stopped paying in 7 days",
       "involuntaryShare": "After refused charges",
-      "involuntaryShareUnit": "% or more of the revenue lost",
-      "fall": "Below usual",
-      "fallUnit": "% under the same hours of the days before",
-      "expect": "At least",
-      "expectUnit": "sign-ups usually in those hours",
-      "after": "Watch",
-      "afterUnit": "hours after each deploy",
-      "span": "Hours",
-      "spanUnit": "hours without a sign-up",
-      "traffic": "Traffic at least",
-      "trafficUnit": "% of the usual page views",
-      "organic": "Below usual",
-      "organicUnit": "% under a usual week of visits from search",
-      "visits": "At least",
-      "visitsUnit": "visits from search in a usual week",
-      "failures": "At least",
-      "failuresUnit": "failed logins in the hour",
-      "products": "At least",
-      "productsUnit": "products",
-      "steady": "Steady in",
-      "steadyUnit": "of 24 hours",
-      "quiet": "Hours",
-      "quietUnit": "hours without a charge",
-      "usual": "At least",
-      "usualUnit": "charges usually in those hours",
-      "cancels": "At least",
-      "cancelsUnit": "paid subscriptions ended in 7 days",
-      "hit": "Hit by errors",
-      "hitUnit": "% of them, and twice the share of paying customers",
-      "weekly": "At least",
-      "weeklyUnit": "US dollars of AI in 7 days"
+      "involuntaryShareUnit": "% or more of the revenue lost"
     },
     "allChannels": "All channels",
     "noChannels": "No channels yet. Without one, the emergency shows only in the panel.",
@@ -1299,6 +1325,50 @@
         "body": "A signal, no message: more people of a product went inactive in the last 7 days than in a usual week.",
         "info": "A person goes inactive after the product's inactive days (14 by default, in Product usage setup) without any event. Compares the last 7 days with the weekly average of the 4 weeks before, and only people your app identifies with distinct_id count. Checked once a day; it closes when the week falls back within. Turn it into an emergency to get a message."
       },
+      "monitor_slow": {
+        "title": "Monitor slow",
+        "body": "A site or /health monitor answered slower than its slow line several checks in a row.",
+        "info": "Each monitor can have its own line (Slow above, in its form). Without a line nothing is raised, and the board still marks a monitor much slower than usual. It ends at the first answer under the line, and quietly when the monitor goes down, since that is its own emergency.",
+        "note": "The line is set on each monitor."
+      },
+      "dns_changed": {
+        "title": "DNS answer changed",
+        "body": "A message when a DNS monitor's records change: another address, mail server or TXT record.",
+        "info": "It sends only a message: it never opens an emergency or turns the strip red. A change counts once the new records came back twice in a row, so one stale answer says nothing. The message has the old and the new records. On by default: a change nobody made is how a hijacked domain or a wrong edit shows first.",
+        "note": "Only for DNS monitors."
+      },
+      "log_volume": {
+        "title": "Logs out of normal",
+        "body": "A product’s log lines in the last 15 minutes reach a multiple of its normal for this time of day, or error lines take a much larger share of them than usual.",
+        "info": "A signal by default. Normal is the same hour on each of the last 7 days, and a product needs lines at that hour on 3 of them first. Volume needs the multiple and a minimum of lines; errors need the share, the multiple of the usual share and a minimum of error lines. The signal names the patterns behind it and closes when both fall back. A product that stops logging is Service stopped sending instead."
+      },
+      "seo_blocked": {
+        "title": "Site hidden from search",
+        "body": "The daily SEO checks found a site meant to be found telling search engines to stay out: robots.txt shuts every page, the page says noindex, or robots.txt answers an error. A signal by default.",
+        "info": "A site counts as meant to be found when it has a sitemap, or when the rest of it is open; an app behind a login (noindex and no sitemap) only gets a low finding in SEO. One per product, naming each such problem while open. It ends when all of them were fixed or set aside.",
+        "note": "Nothing to set: the checks run once a day."
+      },
+      "organic_dropped": {
+        "title": "Visits from search fell",
+        "body": "A product's visits from search engines in the last 7 days fell well under a usual week. A signal by default; it names the SEO problems still open, which may be related.",
+        "info": "Counts visits whose first page came from a search engine, as Traffic does in the Search channel, over the last 7 whole days, against the weekly average of the 4 weeks before. Needs at least the visits you set in a usual week, so a small site never fires on noise. Checked once a day with the SEO checks; closes when the week is back within. Turn it into an emergency to get a message."
+      },
+      "login_failures": {
+        "title": "Spike of failed logins",
+        "body": "A signal, no message: a product had many more failed logins in the last hour than usual.",
+        "info": "Counted by the event your app sends when a login fails, picked under Security › Failed logins (nothing is counted until you pick it). Compares the last hour with the hourly average of the 7 days before: it opens with at least the number of failures set here and that many times the normal. Someone trying passwords, or a login that broke. Checked every hour; it closes when an hour falls back under. Turn it into an emergency to get a message."
+      },
+      "products_quiet": {
+        "title": "Products stopped together",
+        "body": "A signal, with no message: several products that send events all day stopped at the same time.",
+        "info": "One product going quiet has its own rules (Key event stopped, Service went quiet). Several at once points to what they share: the Octadash ingest, the network to it, a key rotated everywhere, an SDK update. Only products that sent events in most hours of the day before count, so a product quiet at night is left out. Each one waits the minutes set here, or three of its usual gaps between events when that is longer. One signal for the organization, shown on the product that stopped first and naming all of them; it closes when fewer than the number of products set here are still quiet. Make it an emergency to get a message."
+      },
+      "export_failing": {
+        "title": "Export failing",
+        "body": "A continuous export destination (Settings, Export data) could not deliver, or sending its past data failed.",
+        "info": "Each run tries again from where it stopped, so no row is lost while it fails; the receiver drops what arrives twice by the batch id. One signal per destination, shown on its first chosen product, or on the organization’s first product when it sends all of them. It waits the minutes set here, closes at the next delivery, and closes without a message when the destination is paused or deleted. Make it an emergency to get a message.",
+        "note": "Destinations are set in Settings, Export data."
+      },
       "nps_dropped": {
         "title": "NPS dropped",
         "body": "A signal, no message: a product's NPS of the last 30 days fell well under the 30 days before.",
@@ -1329,33 +1399,6 @@
         "title": "Churn after refused charges",
         "body": "A signal, no message: most of the monthly revenue lost this week ended after refused charges, more than in a usual week.",
         "info": "Reads Money once a day: subscriptions that ended in the last 7 days, and which of them ended because a payment failed (the gateway says so, or a charge was refused in the 30 days before the end and none was paid after), against the 4 weeks before. Card retries or a reminder can win these customers back. It closes when the share falls under three quarters of the mark."
-      },
-      "seo_blocked": {
-        "title": "Site hidden from search",
-        "body": "The daily SEO checks found a site meant to be found telling search engines to stay out: robots.txt shuts every page, the page says noindex, or robots.txt answers an error. A signal by default.",
-        "info": "A site counts as meant to be found when it has a sitemap, or when the rest of it is open; an app behind a login (noindex and no sitemap) only gets a low finding in SEO. One per product, naming each such problem while open. It ends when all of them were fixed or set aside.",
-        "note": "Nothing to set: the checks run once a day."
-      },
-      "organic_dropped": {
-        "title": "Visits from search fell",
-        "body": "A product's visits from search engines in the last 7 days fell well under a usual week. A signal by default; it names the SEO problems still open, which may be related.",
-        "info": "Counts visits whose first page came from a search engine, as Traffic does in the Search channel, over the last 7 whole days, against the weekly average of the 4 weeks before. Needs at least the visits you set in a usual week, so a small site never fires on noise. Checked once a day with the SEO checks; closes when the week is back within. Turn it into an emergency to get a message."
-      },
-      "login_failures": {
-        "title": "Spike of failed logins",
-        "body": "A signal, no message: a product had many more failed logins in the last hour than usual.",
-        "info": "Counted by the event your app sends when a login fails, picked under Security › Failed logins (nothing is counted until you pick it). Compares the last hour with the hourly average of the 7 days before: it opens with at least the number of failures set here and that many times the normal. Someone trying passwords, or a login that broke. Checked every hour; it closes when an hour falls back under. Turn it into an emergency to get a message."
-      },
-      "products_quiet": {
-        "title": "Products stopped together",
-        "body": "A signal, with no message: several products that send events all day stopped at the same time.",
-        "info": "One product going quiet has its own rules (Key event stopped, Service went quiet). Several at once points to what they share: the Octadash ingest, the network to it, a key rotated everywhere, an SDK update. Only products that sent events in most hours of the day before count, so a product quiet at night is left out. Each one waits the minutes set here, or three of its usual gaps between events when that is longer. One signal for the organization, shown on the product that stopped first and naming all of them; it closes when fewer than the number of products set here are still quiet. Make it an emergency to get a message."
-      },
-      "export_failing": {
-        "title": "Export failing",
-        "body": "A continuous export destination (Settings, Export data) could not deliver, or sending its past data failed.",
-        "info": "Each run tries again from where it stopped, so no row is lost while it fails; the receiver drops what arrives twice by the batch id. One signal per destination, shown on its first chosen product, or on the organization’s first product when it sends all of them. It waits the minutes set here, closes at the next delivery, and closes without a message when the destination is paused or deleted. Make it an emergency to get a message.",
-        "note": "Destinations are set in Settings, Export data."
       }
     },
     "legend": "Levels",
@@ -1431,6 +1474,20 @@
       "saved": "Saved.",
       "last": "Last data {time}",
       "notLately": "Nothing in the last week"
+    },
+    "runbooks": {
+      "title": "Runbooks",
+      "intro": "What to do when each kind of emergency opens. The text shows on the emergency and in its first message, so whoever takes it knows the first steps. A monitor can have its own, which wins over the one here.",
+      "none": "No runbook yet.",
+      "open": ": runbook for {name}",
+      "write": "Write",
+      "change": "Change",
+      "dialogTitle": "Runbook for {name}",
+      "dialogBody": "Shown on every emergency of this kind in all products, and in the message that opens it. Monitors with their own runbook show theirs instead.",
+      "label": "Runbook",
+      "hint": "Plain text, up to 4,000 characters. Links work. Example: 1. Open the provider status page. 2. Check the last deploy. 3. Roll back if it started after it.",
+      "remove": "Remove runbook",
+      "save": "Save runbook"
     }
   },
   "groups": {
@@ -1662,6 +1719,14 @@
         "label": "TCP or UDP port",
         "hint": "Connects to a port, or sends a message and waits for the answer."
       },
+      "dns": {
+        "label": "DNS record",
+        "hint": "Asks a name for its records. Tells when they change."
+      },
+      "ping": {
+        "label": "Ping",
+        "hint": "Sends ICMP echoes to a server. A reply is enough."
+      },
       "status": {
         "label": "Provider status",
         "hint": "Reads a provider's status page (OpenAI, Vercel, GitHub…). Down while it reports an outage."
@@ -1792,6 +1857,28 @@
     "keywordText": "Text",
     "keywordPageHint": "Optional. Read from the first 64 KB of the answer. A page that answers 200 with “Maintenance” then counts as down.",
     "checkPortOk": "Answered in {ms} ms",
+    "runbook": "What to do when it goes down",
+    "runbookHint": "Optional. Shown on its emergency and in the first message: who to call, where the logs are, how to restart.",
+    "runbookInfoLabel": "About the runbook",
+    "runbookInfo": "Plain text, up to 4,000 characters. Without one, the emergency shows the rule's runbook for this kind of emergency, if the rules have one.",
+    "slow": "Slow above",
+    "slowOff": "No line",
+    "slowMs": "{count} ms",
+    "slowSeconds": "{count, plural, one {# second} other {# seconds}}",
+    "slowInfoLabel": "About the slow line",
+    "slowInfo": "An answer that takes longer counts as slow. Several in a row raise \"Monitor slow\" (a signal, set in Alert rules), and the board marks it. Without a line the board only marks a monitor much slower than usual.",
+    "recordType": "Record",
+    "dnsName": "Domain",
+    "dnsNameHint": "The domain or subdomain to look up, like pagebird.com or mail.pagebird.com.",
+    "dnsExpected": "Must contain (optional)",
+    "dnsExpectedHint": "Down when no record has this text: an IP address, a mail server, part of a TXT record.",
+    "dnsInfoLabel": "About DNS monitors",
+    "dnsInfo": "Each check asks the name servers this server uses. Down when the name does not resolve, has no record of this type or none has the expected text. When the records change and stay changed for two checks in a row, a DNS answer changed notice goes out with the old and the new records. A name that rotates its addresses on every answer is better checked with an expected value, with that notice off in Alerts.",
+    "checkDnsOk": "Answered in {ms} ms: {records}",
+    "pingHostHint": "A server name or an IP address, like vpn.pagebird.com or 203.0.113.10.",
+    "pingInfoLabel": "About ping monitors",
+    "pingInfo": "Each check sends three pings 200 ms apart. Up when at least one comes back; the response time is their average round trip. For servers with no web page or open port to check, like a VPN, a router or a database host. Some networks drop pings while the server is fine: a site or port monitor tells more when there is one.",
+    "checkPingOk": "{ip} answered in {ms} ms",
     "usedBy": "Other products that use it",
     "usedByInfoLabel": "What other products that use it are for",
     "usedByInfo": "Watch a provider once for every product that depends on it. When it reports an outage, the emergencies of these products and their messages say so, and their Uptime pages list it. Only this product opens the provider's own signal."
@@ -1822,6 +1909,8 @@
       "heartbeat": "Heartbeat",
       "tcp": "TCP",
       "udp": "UDP",
+      "dns": "DNS",
+      "ping": "Ping",
       "status": "Provider"
     },
     "tiles": {
@@ -1956,17 +2045,19 @@
       "security_low": "{product} · {count, plural, one {# new low security problem} other {# new low security problems}}",
       "manual": "{product} · {name}",
       "people_inactive": "{product} · people going inactive",
+      "monitor_slow": "{product} · {name} is slow",
+      "log_volume": "{product} · logs out of normal",
+      "seo_blocked": "{product} · hidden from search",
+      "organic_dropped": "{product} · visits from search fell",
+      "login_failures": "{product} · failed logins",
+      "products_quiet": "{product} and others · stopped sending events",
+      "export_failing": "{name} · export failing",
       "nps_dropped": "{product} · NPS dropped",
       "email_problems": "{product} · e-mail bouncing or marked as spam",
       "email_dkim": "{product} · missing DKIM key",
       "email_onboarding": "{product} · e-mail blocking sign-ups",
       "activation_dropped": "{product} · activation falling",
-      "churn_involuntary": "{product} · churn after refused charges",
-      "seo_blocked": "{product} · hidden from search",
-      "organic_dropped": "{product} · visits from search fell",
-      "login_failures": "{product} · failed logins",
-      "products_quiet": "{product} and others · stopped sending events",
-      "export_failing": "{name} · export failing"
+      "churn_involuntary": "{product} · churn after refused charges"
     },
     "httpStatus": "HTTP {code}",
     "summary": {
@@ -2006,20 +2097,23 @@
       "security": "The daily checks found {count, plural, one {this problem} other {these problems}}. It closes on its own when each one is fixed (the next check sees it) or accepted as a risk in Security.",
       "manual": "{by} opened it by hand. It only ends when someone closes it.",
       "peopleInactive": "{count} people went {days} days without using the product in the last 7 days; about {expected} a week is usual.",
-      "npsDropped": "NPS {value} in the last 30 days, from {expected} in the 30 before, with {count} answers.",
-      "emailProblems": "{bounced, plural, one {# hard bounce} other {# hard bounces}} ({bounce}%) and {complained, plural, one {# spam complaint} other {# spam complaints}} ({complaint}%) out of {emails} e-mails in the last 24 hours. Providers suspend sending near 5% bounces or 0.1% complaints.",
-      "emailDkim": "{status, select, weak {The DKIM key {selector} of {name} is shorter than 1024 bits} other {{name} has no DKIM key {selector} in DNS}}: its e-mail can go to spam or be refused.",
-      "emailOnboarding": "{signups, plural, one {# person} other {# people}} signed up in the last 24 hours, {reason, select, bouncing {and {bounced} of {emails} welcome, confirmation, password or invite e-mails hard-bounced} other {and no welcome, confirmation, password or invite e-mail was delivered (about {usual} a day is usual)}}. The e-mail may be keeping them from getting in.",
-      "activationDropped": "{activated} of {signups, plural, one {# person} other {# people}} who signed up in the 7 days before yesterday did {event} within a day: {percent}%, against {usual}% in the 4 weeks before, while sign-ups held. Onboarding may be broken somewhere between the two.",
-      "churnInvoluntary": "{churned, plural, one {# customer} other {# customers}} stopped paying in the last 7 days, and {lost} a month of what they paid ended after refused charges: {share}% of the revenue lost (about {usual} in a usual week). It may be involuntary churn: card retries or a reminder may win them back.",
-      "providerShared": "{products} also use this provider, so it may be the same incident there.",
+      "slow": "Answered in {ms, number} ms, over its line of {threshold, number} ms, {checks} checks in a row. It ends on its own at the first answer under the line.",
+      "logVolume": "{count} log lines in the last {minutes} min; about {normal} is normal at this time.",
+      "logErrors": "{errors} error lines, {share}% of the last {minutes} min; about {normalShare}% is usual at this time.",
       "seoBlocked": "The daily SEO checks found {count, plural, one {this page} other {these pages}} telling search engines to stay out: {checks}. It closes on its own when each one is fixed (the next check sees it) or set aside in SEO.",
       "organicDropped": "{count} visits from search in the last 7 days, {percent}% under the {expected} of a usual week. No SEO problem is open: look at Google Search Console for a manual action or a ranking change.",
       "organicDroppedMaybe": "{count} visits from search in the last 7 days, {percent}% under the {expected} of a usual week. {found, plural, one {# SEO problem is} other {# SEO problems are}} open and may be related: see SEO.",
       "loginFailures": "{count} failed logins in the last hour (event {event}); about {expected} an hour is usual. Someone may be trying passwords, or the login may be broken.",
       "productsQuiet": "These products stopped sending events at the same time: {products}. Several at once points to what they share: the network to the ingest, a key rotated, an SDK update, a deploy of all of them. Closes by itself when they send again.",
       "productsQuietAll": "Every product that sends steadily stopped at the same time: {products}. Check the Octadash ingest and the network to it first. Closes by itself when they send again.",
-      "exportFailing": "{backfill, select, yes {Sending past data to {name} failed} other {The continuous export to {name} could not deliver}}: {error} Each run tries again from where it stopped, so nothing is lost. Check the address and keys in Settings, Export data; it closes by itself at the next delivery."
+      "exportFailing": "{backfill, select, yes {Sending past data to {name} failed} other {The continuous export to {name} could not deliver}}: {error} Each run tries again from where it stopped, so nothing is lost. Check the address and keys in Settings, Export data; it closes by itself at the next delivery.",
+      "npsDropped": "NPS {value} in the last 30 days, from {expected} in the 30 before, with {count} answers.",
+      "emailProblems": "{bounced, plural, one {# hard bounce} other {# hard bounces}} ({bounce}%) and {complained, plural, one {# spam complaint} other {# spam complaints}} ({complaint}%) out of {emails} e-mails in the last 24 hours. Providers suspend sending near 5% bounces or 0.1% complaints.",
+      "emailDkim": "{status, select, weak {The DKIM key {selector} of {name} is shorter than 1024 bits} other {{name} has no DKIM key {selector} in DNS}}: its e-mail can go to spam or be refused.",
+      "emailOnboarding": "{signups, plural, one {# person} other {# people}} signed up in the last 24 hours, {reason, select, bouncing {and {bounced} of {emails} welcome, confirmation, password or invite e-mails hard-bounced} other {and no welcome, confirmation, password or invite e-mail was delivered (about {usual} a day is usual)}}. The e-mail may be keeping them from getting in.",
+      "activationDropped": "{activated} of {signups, plural, one {# person} other {# people}} who signed up in the 7 days before yesterday did {event} within a day: {percent}%, against {usual}% in the 4 weeks before, while sign-ups held. Onboarding may be broken somewhere between the two.",
+      "churnInvoluntary": "{churned, plural, one {# customer} other {# customers}} stopped paying in the last 7 days, and {lost} a month of what they paid ended after refused charges: {share}% of the revenue lost (about {usual} in a usual week). It may be involuntary churn: card retries or a reminder may win them back.",
+      "providerShared": "{products} also use this provider, so it may be the same incident there."
     },
     "onIt": "{name} is on it · since {time}",
     "nobody": "Nobody on it yet",
@@ -2070,6 +2164,8 @@
       "escalated": "Nobody took it after {rounds, plural, one {one round} other {# rounds}} of {policy}. The calls stopped; it stays open.",
       "mentioned": "Told: {names}",
       "via": "in {chat}",
+      "signalOpened": "Signal opened",
+      "signalResolved": "Signal ended",
       "actionOk": "{name} ran “{action}”: answered {status}",
       "actionFailed": "{name} ran “{action}”: it failed ({status})"
     },
@@ -2148,17 +2244,19 @@
       "security_low": "{product} · new low security problems handled",
       "manual": "{product} · {name}",
       "people_inactive": "{product} · people going inactive",
+      "monitor_slow": "{product} · {name} was slow",
+      "log_volume": "{product} · logs out of normal",
+      "seo_blocked": "{product} · search engines can read it again",
+      "organic_dropped": "{product} · visits from search back to usual",
+      "login_failures": "{product} · failed logins",
+      "products_quiet": "{product} and others · stopped sending events",
+      "export_failing": "{name} · export failing",
       "nps_dropped": "{product} · NPS dropped",
       "email_problems": "{product} · e-mail bouncing or marked as spam",
       "email_dkim": "{product} · missing DKIM key",
       "email_onboarding": "{product} · e-mail blocking sign-ups",
       "activation_dropped": "{product} · activation falling",
-      "churn_involuntary": "{product} · churn after refused charges",
-      "seo_blocked": "{product} · search engines can read it again",
-      "organic_dropped": "{product} · visits from search back to usual",
-      "login_failures": "{product} · failed logins",
-      "products_quiet": "{product} and others · stopped sending events",
-      "export_failing": "{name} · export failing"
+      "churn_involuntary": "{product} · churn after refused charges"
     },
     "spike": {
       "title": "Issues behind the spike",
@@ -2187,6 +2285,45 @@
       "title": "What the checks found",
       "all": "All security findings of {product}"
     },
+    "runbook": {
+      "title": "What to do",
+      "fromMonitor": "Runbook of this monitor.",
+      "fromRule": "Runbook for this kind of emergency.",
+      "edit": "Change runbook",
+      "none": "No runbook for this yet. Write the first steps so whoever takes the next one knows where to start.",
+      "write": "Write a runbook"
+    },
+    "evidence": {
+      "title": "Route from this server",
+      "infoLabel": "About the route",
+      "info": "Right after the monitor went down, Octadash pinged the address it checked and traced the way to it, one router per hop. A server that answers ping while the site fails points to the app; a route that stops before the server points to the network or a firewall on the way. Some servers and routers never answer ping or traceroute, so silence alone proves nothing.",
+      "ping": "Ping {target}",
+      "pingOk": "{received} of {sent} replies, {ms} ms average",
+      "pingNone": "no reply to {sent} pings",
+      "route": "Route",
+      "reached": "reaches the server in {hops} hops",
+      "stopped": "stops after hop {hop} ({ip})",
+      "silent": "no router answered",
+      "hops": "{count, plural, one {# hop} other {# hops}}",
+      "hop": "Hop",
+      "address": "Address",
+      "time": "Time",
+      "noAnswer": "no answer",
+      "ms": "{ms, number} ms",
+      "verdictPings": "The server still answers ping: the machine is up, so look at the app, its port or its web server.",
+      "verdictReached": "The way to the server is open but it did not answer ping: it may block ping, or be down.",
+      "verdictStopped": "The way stops after {ip}: the network or a firewall between here and the server.",
+      "verdictUnknown": "Nothing on the way answered: the network may block traceroute, so this says little."
+    },
+    "logPatterns": {
+      "title": "Patterns behind it",
+      "lines": "{count, plural, one {# line} other {# lines}} in the window",
+      "all": "See the logs of {product}"
+    },
+    "churn": {
+      "title": "Issues that hit those who left",
+      "customers": "{count, plural, one {# customer who left} other {# customers who left}}"
+    },
     "providers": {
       "title": "Providers down around it",
       "body": "Providers this product uses reported an outage near this emergency. It may be the cause.",
@@ -2201,10 +2338,6 @@
       "runs": "Last runs",
       "waiting": "Running",
       "noAnswer": "No answer"
-    },
-    "churn": {
-      "title": "Issues that hit those who left",
-      "customers": "{count, plural, one {# customer who left} other {# customers who left}}"
     }
   },
   "strip": {
@@ -2245,17 +2378,19 @@
       "security_low": "{product}: {count, plural, one {# new low security problem} other {# new low security problems}}",
       "manual": "{product}: {name}",
       "people_inactive": "{product}: people going inactive",
+      "monitor_slow": "{product} is slow",
+      "log_volume": "{product}: logs out of normal",
+      "seo_blocked": "{product}: hidden from search",
+      "organic_dropped": "{product}: visits from search fell",
+      "login_failures": "{product}: spike of failed logins",
+      "products_quiet": "{count} products stopped sending events",
+      "export_failing": "{product}: export to {name} failing",
       "nps_dropped": "{product}: NPS dropped",
       "email_problems": "{product}: e-mail bouncing or marked as spam",
       "email_dkim": "{product}: {name} without a DKIM key",
       "email_onboarding": "{product}: e-mail may be blocking sign-ups",
       "activation_dropped": "{product}: fewer sign-ups activate",
-      "churn_involuntary": "{product}: churn after refused charges",
-      "seo_blocked": "{product}: hidden from search",
-      "organic_dropped": "{product}: visits from search fell",
-      "login_failures": "{product}: spike of failed logins",
-      "products_quiet": "{count} products stopped sending events",
-      "export_failing": "{product}: export to {name} failing"
+      "churn_involuntary": "{product}: churn after refused charges"
     },
     "short": {
       "monitor_down": "{product} down",
@@ -2293,17 +2428,19 @@
       "security_low": "{product} security",
       "manual": "{product} {name}",
       "people_inactive": "{product} people going inactive",
+      "monitor_slow": "{product} slow",
+      "log_volume": "{product} logs out of normal",
+      "seo_blocked": "{product} hidden from search",
+      "organic_dropped": "{product} search visits fell",
+      "login_failures": "{product} failed logins",
+      "products_quiet": "{count} products quiet",
+      "export_failing": "{name} export failing",
       "nps_dropped": "{product} NPS dropped",
       "email_problems": "{product} e-mail bouncing",
       "email_dkim": "{product} DKIM missing",
       "email_onboarding": "{product} welcome e-mails",
       "activation_dropped": "{product} activation",
-      "churn_involuntary": "{product} refused charges",
-      "seo_blocked": "{product} hidden from search",
-      "organic_dropped": "{product} search visits fell",
-      "login_failures": "{product} failed logins",
-      "products_quiet": "{count} products quiet",
-      "export_failing": "{name} export failing"
+      "churn_involuntary": "{product} refused charges"
     },
     "detail": {
       "monitor_down": "Monitor “{name}”: {reason}",
@@ -2341,17 +2478,19 @@
       "security_low": "{count, plural, one {# low problem} other {# low problems}} found by the security checks",
       "manual": "Opened by {by}",
       "people_inactive": "{count} in 7 days, about {expected} usual",
+      "monitor_slow": "Monitor “{name}”: {ms, number} ms, over its line of {threshold, number} ms",
+      "log_volume": "{count} lines in {minutes} min",
+      "seo_blocked": "robots.txt or noindex tells search engines to stay out",
+      "organic_dropped": "{count} in 7 days, {percent}% under the {expected} of a usual week",
+      "login_failures": "{count} in the last hour, about {expected} usual",
+      "products_quiet": "Starting with {product}, at the same time",
+      "export_failing": "{error}",
       "nps_dropped": "NPS {value}, was {expected}",
       "email_problems": "{bounce}% bounces, {complaint}% spam in 24 h",
       "email_dkim": "{name}",
       "email_onboarding": "{signups} sign-ups, {delivered} welcome e-mails delivered in 24 h",
       "activation_dropped": "{percent}% of last week’s sign-ups activated in a day, {usual}% usual",
-      "churn_involuntary": "{lost} a month lost in 7 days, {share}% after refused charges",
-      "seo_blocked": "robots.txt or noindex tells search engines to stay out",
-      "organic_dropped": "{count} in 7 days, {percent}% under the {expected} of a usual week",
-      "login_failures": "{count} in the last hour, about {expected} usual",
-      "products_quiet": "Starting with {product}, at the same time",
-      "export_failing": "{error}"
+      "churn_involuntary": "{lost} a month lost in 7 days, {share}% after refused charges"
     },
     "detailNoReason": {
       "monitor_down": "Monitor “{name}” is not answering",
@@ -2389,17 +2528,19 @@
       "security_low": "{count, plural, one {# low problem} other {# low problems}} found by the security checks",
       "manual": "Opened by {by}",
       "people_inactive": "{count} in 7 days, about {expected} usual",
+      "monitor_slow": "Monitor “{name}”: {ms, number} ms, over its line of {threshold, number} ms",
+      "log_volume": "{count} lines in {minutes} min",
+      "seo_blocked": "robots.txt or noindex tells search engines to stay out",
+      "organic_dropped": "{count} in 7 days, {percent}% under the {expected} of a usual week",
+      "login_failures": "{count} in the last hour, about {expected} usual",
+      "products_quiet": "Starting with {product}, at the same time",
+      "export_failing": "{error}",
       "nps_dropped": "NPS {value}, was {expected}",
       "email_problems": "{bounce}% bounces, {complaint}% spam in 24 h",
       "email_dkim": "{name}",
       "email_onboarding": "{signups} sign-ups, {delivered} welcome e-mails delivered in 24 h",
       "activation_dropped": "{percent}% of last week’s sign-ups activated in a day, {usual}% usual",
-      "churn_involuntary": "{lost} a month lost in 7 days, {share}% after refused charges",
-      "seo_blocked": "robots.txt or noindex tells search engines to stay out",
-      "organic_dropped": "{count} in 7 days, {percent}% under the {expected} of a usual week",
-      "login_failures": "{count} in the last hour, about {expected} usual",
-      "products_quiet": "Starting with {product}, at the same time",
-      "export_failing": "{error}"
+      "churn_involuntary": "{lost} a month lost in 7 days, {share}% after refused charges"
     },
     "kind": {
       "monitor_down": "Down",
@@ -2437,17 +2578,19 @@
       "security_low": "Security, low",
       "manual": "Opened by hand",
       "people_inactive": "People going inactive",
+      "monitor_slow": "Slow",
+      "log_volume": "Logs out of normal",
+      "seo_blocked": "Hidden from search",
+      "organic_dropped": "Visits from search fell",
+      "login_failures": "Failed logins",
+      "products_quiet": "Products stopped together",
+      "export_failing": "Export failing",
       "nps_dropped": "NPS dropped",
       "email_problems": "E-mail bounces and spam",
       "email_dkim": "Missing DKIM key",
       "email_onboarding": "E-mail blocking sign-ups",
       "activation_dropped": "Activation falling",
-      "churn_involuntary": "Churn after refused charges",
-      "seo_blocked": "Hidden from search",
-      "organic_dropped": "Visits from search fell",
-      "login_failures": "Failed logins",
-      "products_quiet": "Products stopped together",
-      "export_failing": "Export failing"
+      "churn_involuntary": "Churn after refused charges"
     },
     "count": "{count, plural, one {# emergency} other {# emergencies}}",
     "countProducts": "{count} emergencies on {products} products",
@@ -2528,12 +2671,8 @@
     "aiRevenueBack": "{product}: AI cost back in step with revenue",
     "securityHandled": "{product}: security problems handled",
     "inactiveBack": "People going inactive are back to usual on {product}",
-    "npsBack": "NPS is back on {product}",
-    "emailBack": "E-mail of {product} is back under the bounce and spam marks",
-    "dkimBack": "{product}: the DKIM key of {name} is published again",
-    "accessBack": "{product}: welcome and password e-mails are arriving again",
-    "activationBack": "{product}: activation is back to usual",
-    "churnBack": "{product}: churn after refused charges is back to usual",
+    "fastAgain": "{product} is fast again",
+    "logVolumeBack": "Logs are back to normal on {product}",
     "seoBack": "Search engines can read {product} again",
     "organicBack": "Visits from search are back to usual on {product}",
     "loginsBack": "Failed logins are back to usual on {product}",
@@ -2541,7 +2680,13 @@
     "exportBack": "{name}: export delivering again",
     "backupTitle": "The scheduled backup did not work",
     "backupFailed": "The last daily backup failed. Until one works, the data has no fresh copy.",
-    "backupLate": "The daily backup did not run. Until one works, the data has no fresh copy."
+    "backupLate": "The daily backup did not run. Until one works, the data has no fresh copy.",
+    "npsBack": "NPS is back on {product}",
+    "emailBack": "E-mail of {product} is back under the bounce and spam marks",
+    "dkimBack": "{product}: the DKIM key of {name} is published again",
+    "accessBack": "{product}: welcome and password e-mails are arriving again",
+    "activationBack": "{product}: activation is back to usual",
+    "churnBack": "{product}: churn after refused charges is back to usual"
   },
   "traffic": {
     "title": "Traffic",
@@ -3719,6 +3864,8 @@
       "manage": "Manage segments",
       "showing": "Showing only the people of {name}: numbers, events, funnels and who comes back."
     },
+    "sales": "Sales",
+    "customers": "Customers",
     "paths": "Paths",
     "clicks": "Clicks",
     "northStar": {
@@ -3731,8 +3878,7 @@
       "noBefore": "nothing the week before",
       "change": "{change} against the week before",
       "weeks": "Last 8 weeks, oldest first: {weeks}"
-    },
-    "customers": "Customers"
+    }
   },
   "usageEvent": {
     "back": "Product usage",
@@ -4090,7 +4236,9 @@
       "level": "Level",
       "service": "Service",
       "product": "Product",
-      "message": "Message"
+      "message": "Message",
+      "request": "Request",
+      "requestLines": "Every line of this request"
     },
     "addSourceTo": "Add a source to",
     "source": "Source",
@@ -4104,6 +4252,25 @@
       "repeating": "Errors and warnings that repeat the most",
       "times": "{count, plural, one {once} other {{formatted} times}}",
       "last": "last {ago}"
+    },
+    "patterns": {
+      "show": "Group by pattern",
+      "hide": "Hide patterns",
+      "title": "Patterns",
+      "hint": "Lines that differ only in numbers and ids (\"GET /orders 200 in 12ms\" and \"in 48ms\") are one pattern. Show only one, hide it from the search, or stop storing it when it is noise.",
+      "none": "No line matches the search in this period.",
+      "share": "{percent}% of the lines",
+      "errors": "{count, plural, one {# error} other {# errors}}",
+      "warnings": "{count, plural, one {# warning} other {# warnings}}",
+      "only": "Only these",
+      "hideOne": "Hide",
+      "drop": "Stop storing",
+      "dropLabel": "Stop storing lines like “{example}”",
+      "dropTitle": "Stop storing these lines?",
+      "dropBody": "New lines of this pattern are left out at the door and counted in Settings › Usage and limits, where the rule is undone. Lines already stored stay.",
+      "dropSources": "From:",
+      "dropConfirm": "Stop storing",
+      "cancel": "Cancel"
     }
   },
   "logsSetup": {
@@ -4328,6 +4495,98 @@
         "charge": "Charge",
         "amount": "Amount"
       }
+    }
+  },
+  "moneyDepth": {
+    "title": "Money in depth",
+    "intro": "How healthy the revenue of every product is: what customers keep paying, what each payment method costs and how each month of new customers holds up.",
+    "introOne": "How healthy {product}'s revenue is: what customers keep paying, what each payment method costs and how each month of new customers holds up.",
+    "introGroup": "How healthy the revenue of {group} is: what customers keep paying, what each payment method costs and how each month of new customers holds up.",
+    "currency": "Amounts in {currency}, each converted at its day's rate.",
+    "back": "Back to Money",
+    "open": "In depth",
+    "incomplete": "Some numbers could not be read right now. What is shown may be missing a part; try again in a minute.",
+    "unconverted": "Payments in {currencies} have no exchange rate yet and are left out of these numbers.",
+    "infoLabel": "What {what} means",
+    "retention": {
+      "title": "Retention and value per customer",
+      "nrr": "NRR",
+      "nrrInfo": "Net revenue retention: of the MRR paid by the customers who were paying when the period began, how much they pay at its end, upgrades included. Above 100% means the customers you had grew more than those who left or downgraded took away. New customers are not counted.",
+      "grr": "GRR",
+      "grrInfo": "Gross revenue retention: the same as NRR without upgrades, so it never passes 100%. It shows only what was lost to cancellations and downgrades.",
+      "arpu": "ARPU",
+      "arpuInfo": "Average revenue per paying customer: MRR at the end of the period divided by the customers paying then.",
+      "churn": "Churn per month",
+      "churnInfo": "Customers who stopped paying in the period, of those paying when it began, scaled to 30 days so periods of any length compare.",
+      "ltv": "LTV",
+      "ltvInfo": "Lifetime value: what a customer pays over their whole life with you, estimated as ARPU divided by the monthly churn. It is an estimate: with few customers or a short period it moves a lot.",
+      "empty": "No MRR when the period began, so there is nothing to retain yet. These numbers appear once subscriptions were paying at the start of a period.",
+      "noChurn": "No customer stopped paying in the period, so LTV cannot be estimated yet."
+    },
+    "recovery": {
+      "title": "Failed charges recovered",
+      "info": "Subscriptions whose charge failed in the period, counted once however many times the gateway retried, and what became of them: paid by a later charge within 30 days (a retry, a new card, a late boleto), still open (failed less than 30 days ago) or lost. Octadash never charges or writes to your customers; this only shows how the gateway's retries are doing.",
+      "failing": "Subscriptions with a failed charge",
+      "recovered": "Recovered",
+      "open": "Still open",
+      "lost": "Lost after 30 days",
+      "rate": "Recovered of those decided",
+      "median": "Typical time to recover",
+      "days": "{n} days",
+      "empty": "No subscription charge failed in the period."
+    },
+    "balance": {
+      "title": "Balance at the gateways",
+      "info": "What each payment account holds now, read live from the gateway: available to pay out, and paid but still on its way (card charges waiting to be credited). An account serving several products has one balance for all of them. Stripe and Asaas say it; Paddle and RevenueCat do not.",
+      "available": "Available",
+      "incoming": "On its way",
+      "incomingCount": "{count, plural, one {On its way (# charge)} other {On its way (# charges)}}",
+      "unread": "The gateway did not answer, or the key cannot read the balance. For Stripe, give the key Read on Balance.",
+      "none": "No account here can show its balance. Stripe and Asaas can; Paddle and RevenueCat do not say it."
+    },
+    "methods": {
+      "title": "Fees per payment method",
+      "info": "What was paid with each method in the period and the fee the gateway kept. The fee share is over the charges whose fee the gateway reported (Stripe, Asaas and Paddle per charge, RevenueCat the store's commission); a charge without it is left out of the share and noted under its method.",
+      "method": "Method",
+      "charges": "Charges",
+      "paid": "Paid",
+      "fees": "Fees",
+      "share": "Fee share",
+      "noFee": "{count, plural, one {# charge without a fee reported} other {# charges without a fee reported}}",
+      "empty": "No paid charges in the period.",
+      "unknown": "Not reported",
+      "card": "Card",
+      "pix": "Pix",
+      "boleto": "Boleto",
+      "paypal": "PayPal",
+      "apple_pay": "Apple Pay",
+      "google_pay": "Google Pay",
+      "link": "Link",
+      "app_store": "App Store",
+      "play_store": "Google Play",
+      "amazon": "Amazon Appstore",
+      "promotional": "Promotional"
+    },
+    "concentration": {
+      "title": "Revenue concentration",
+      "info": "How much of the period's revenue, less refunds, depends on a few customers. When one customer makes a big share, losing them would hurt. Payments without a customer (a guest checkout) are left out.",
+      "customers": "Customers who paid",
+      "total": "Their revenue, less refunds",
+      "top1": "From the biggest customer",
+      "top10": "From the 10 biggest",
+      "half": "Half the revenue comes from",
+      "halfValue": "{count, plural, one {# customer} other {# customers}} ({share})",
+      "empty": "No customer paid in the period."
+    },
+    "cohorts": {
+      "title": "Revenue by month of first payment",
+      "info": "Each row is the customers who paid for the first time in that month. First month is what they paid then; each column after is what the same customers paid one, two, three months later, as a share of the first month. Less refunds, in the last 12 months, whatever the period above; every month converted at today's rate, so an exchange move never reads as customers paying more or less.",
+      "caption": "Revenue of each month's new customers in the months after, as a share of their first month",
+      "cohort": "First payment",
+      "customers": "Customers",
+      "first": "First month",
+      "month": "Month {n}",
+      "empty": "No customer paid for the first time in the last 12 months."
     }
   },
   "moneySetup": {
@@ -5975,7 +6234,10 @@
       "p95": "Slow",
       "p95Long": "95th percentile: 1 request in 20 was slower than this",
       "slowest": "Slowest",
-      "total": "Time in all"
+      "total": "Time in all",
+      "perMinute": "Per minute",
+      "p99": "Slowest 1%",
+      "p99Long": "99th percentile: 1 request in 100 was slower than this"
     },
     "requests": {
       "slowest": "Slowest requests",
@@ -6059,6 +6321,22 @@
         "title": "This trace is not here",
         "body": "No span, log line or error with this trace id. Spans are kept {days} days; a trace that just happened may still be on its way.",
         "back": "Back to Traces"
+      }
+    },
+    "calls": {
+      "title": "Calls to other places",
+      "infoLabel": "About calls to other places",
+      "info": "Every database query, API call and message your services send, from the client and producer spans of your traces, grouped by where they went. A slow call is the usual reason an endpoint is slow. Marked slow when 1 call in 20 takes a second or more.",
+      "hint": "Calls {period}, the place taking the most time in all first.",
+      "target": "Where",
+      "count": "Calls",
+      "slow": "Slow",
+      "openSlowest": "Open the slowest call to {target}",
+      "types": {
+        "database": "Database",
+        "http": "HTTP",
+        "queue": "Queue",
+        "other": "Other"
       }
     }
   },
@@ -8074,7 +8352,8 @@
       "source": "That source no longer exists.",
       "rate": "Type a whole number from 0 to 1,000,000, or leave it empty for the default.",
       "percent": "Type a percent from 0 to 100, or leave it empty for all.",
-      "rules": "The rules could not be read. Try again."
+      "rules": "The rules could not be read. Try again.",
+      "tooManyRules": "{name} already has the most drop rules a source takes. Remove one in Settings › Usage and limits first."
     },
     "leftOut": "Left out by the sources' rules and counted: {dropped} by drop rules, {sampled} by sampling.",
     "leftOutColumn": "Left out",
@@ -8082,7 +8361,7 @@
     "rulesDialog": {
       "trigger": "Rules",
       "triggerCount": "Rules ({count})",
-      "triggerLabel": "Sampling and drop rules of {name}",
+      "triggerLabel": "Sampling, drop and mask rules of {name}",
       "title": "What {name} keeps",
       "body": "Items the rules leave out are counted in Left out, never silent. Events are never sampled, so visitors, sign-ups and money still add up; they only have drop rules.",
       "logSample": "Logs below warn kept (%)",
@@ -8111,13 +8390,30 @@
         "level": "Level",
         "service": "Service",
         "body": "Message",
-        "name": "Span name"
+        "name": "Span name",
+        "pattern": "Pattern (from Logs)"
       },
       "ops": {
         "equals": "is",
         "starts_with": "starts with",
         "contains": "contains"
-      }
+      },
+      "maskTitle": "Also mask",
+      "maskBody": "Keys, tokens, cards, e-mails and CPF, CNPJ and SSN numbers are always masked in logs and traces. Add what is particular to this product: an attribute that holds personal data, or the start of your own keys.",
+      "maskKind": "What to mask",
+      "maskKinds": {
+        "attribute": "Attribute named",
+        "prefix": "Words starting with"
+      },
+      "maskValue": {
+        "attribute": "Attribute name",
+        "prefix": "Prefix"
+      },
+      "maskPlaceholder": {
+        "attribute": "customer_phone",
+        "prefix": "pagebird_live_"
+      },
+      "maskAdd": "Add something to mask"
     }
   },
   "statusPage": {
@@ -9475,222 +9771,148 @@
       "save": "Save"
     }
   },
-  "emergencyActions": {
-    "run": "Run",
-    "running": "Running…",
-    "confirmTitle": "Run “{name}”?",
-    "confirmBody": "Octadash sends {method} to {address} now, as you. Its answer is kept in this emergency.",
-    "confirm": "Run it",
-    "ranOk": "Done: the address answered {status}.",
-    "ranFailed": "The address answered {status}. See the last runs below.",
-    "ranError": "It did not run: {detail}",
-    "errors": {
-      "fields": "Check the fields.",
-      "url": "Use an address that starts with https:// or http://.",
-      "body": "The body must be valid JSON.",
-      "notFound": "This action or emergency is not available.",
-      "recent": "It ran on this emergency less than a minute ago. Wait for its answer."
+  "sales": {
+    "title": "Sales",
+    "back": "Product usage",
+    "infoLabel": "About Sales",
+    "info": "Read from the standard ecommerce events your store already sends (Segment and PostHog names such as Order Completed, GA4 names such as purchase, Shopify's checkout_completed). Each order counts once, by its order id, even when the browser and the server both send it. Amounts are exact and never added across currencies. A visit is a person's day, as on Traffic.",
+    "intro": "Orders, revenue and where visits stop in {product}, over the last {days} days.",
+    "period": "Period",
+    "lastDays": "Last {days} days",
+    "none": "None yet",
+    "steps": {
+      "view": "Viewed a product",
+      "cart": "Added to the cart",
+      "checkout": "Started the checkout",
+      "purchase": "Bought"
     },
-    "settings": {
-      "empty": "No actions yet. Add a request you would run by hand when this product is in trouble, such as restarting it on your platform.",
-      "add": "New action",
-      "addTitle": "New action",
-      "edit": "Edit",
-      "editLabel": "Edit {name}",
-      "editTitle": "Edit {name}",
-      "dialogBody": "One request to an address you trust. It runs only when someone confirms it on an emergency of this product.",
-      "name": "Name",
-      "nameHint": "What the button says: “Restart the API”.",
-      "note": "When to use it",
-      "noteHint": "Shown beside the button: “When the API answers 502.”",
-      "method": "Method",
-      "url": "Address",
-      "urlHint": "Coolify: /api/v1/applications/<uuid>/restart, with a token that can deploy.",
-      "headerName": "Header",
-      "headerValue": "Its value",
-      "headerHint": "Kept encrypted and never shown again.",
-      "headerKept": "A value is saved. Leave blank to keep it.",
-      "removeSecret": "Remove the saved value",
-      "body": "Body (JSON)",
-      "bodyHint": "Optional. Sent as application/json.",
-      "save": "Save",
-      "create": "Add action",
-      "deleteLabel": "Delete {name}",
-      "deleteTitle": "Delete {name}?",
-      "deleteBody": "The button leaves every emergency of this product. Its past runs stay in the emergencies' history.",
-      "delete": "Delete"
-    }
-  },
-  "email": {
-    "title": "E-mail",
-    "intro": "What the e-mail providers say about the messages every product sends: delivered, bounced, marked as spam, each kind of e-mail apart.",
-    "introGroup": "What the e-mail providers say about the messages {group} sends: delivered, bounced, marked as spam, each kind of e-mail apart.",
-    "introOne": "What the e-mail provider says about the messages {product} sends: delivered, bounced, marked as spam, each kind of e-mail apart.",
-    "infoLabel": "What this page shows",
-    "info": "Resend, Postmark and Amazon SES tell Octadash by webhook what happened to each e-mail. Nothing here sends e-mail. Addresses are never kept: only the domain of who received it and a code that tells two people apart. A welcome or password e-mail that stops arriving locks people out, so those kinds come first.",
-    "docs": "How to connect a provider",
-    "numbers": "Numbers {period}",
-    "marks": "Providers suspend sending near 5% hard bounces or 0.1% spam complaints. The E-mail bounces and spam rule warns before that.",
-    "allGood": "No bounce, complaint or failure {period}.",
     "empty": {
-      "title": "No e-mail provider connected",
-      "body": "Connect Resend, Postmark or Amazon SES in Settings › Integrations › E-mail and this page shows what arrived, what bounced and what went to spam, product by product.",
-      "connect": "Connect an e-mail provider"
+      "title": "No sales events yet",
+      "body": "This page fills in when the store sends the standard ecommerce events, from the browser or the server, with the order id, the total, the currency and the items. Names from Segment, PostHog, GA4 and Shopify all work:",
+      "events": {
+        "view": "Product Viewed · view_item",
+        "cart": "Product Added · add_to_cart",
+        "checkout": "Checkout Started · begin_checkout",
+        "purchase": "Order Completed · purchase · checkout_completed"
+      },
+      "docs": "How to send them"
     },
-    "noSenders": {
-      "title": "No sender of these products yet",
-      "body": "Each domain (or Postmark server) shows up with its first webhook and goes to the product whose address matches it. If it went to nobody, pick its product on the connection's page.",
-      "assign": "Open the e-mail connections"
+    "revenue": {
+      "title": "Revenue",
+      "infoLabel": "About Revenue",
+      "info": "The sum of the orders in the period, per currency: the order's total, else its revenue or value, else the sum of its items. Refunds are shown apart, not subtracted.",
+      "refunds": "{count, plural, one {# refund} other {# refunds}}: {amount}",
+      "noCurrency": "Some orders came without a currency: send currency with each order."
     },
-    "tiles": {
-      "sent": "Sent",
-      "sentNote": "{delivered} delivered",
-      "delivered": "Delivered",
-      "deliveredOnly": "Postmark tells deliveries, not sends",
-      "bounced": "Hard bounces",
-      "bouncedNote": "{hard} hard, {all, plural, one {# bounce} other {# bounces}} in all",
-      "complained": "Spam complaints",
-      "complainedNote": "{count, plural, one {# person} other {# people}} marked as spam",
-      "failed": "Not sent",
-      "failedNote": "Failed or suppressed; {delayed} delayed, {unsubscribed} unsubscribed"
+    "orders": {
+      "title": "Orders",
+      "infoLabel": "About Orders",
+      "info": "Orders in the period, each counted once by its order id."
     },
-    "chart": {
-      "title": "Delivered and problems {period}",
-      "empty": "No e-mail in this period.",
-      "delivered": "Delivered",
-      "problems": "Bounced, spam or not sent",
-      "when": "When"
+    "average": {
+      "title": "Average order",
+      "infoLabel": "About Average order",
+      "info": "Revenue divided by orders, per currency."
     },
-    "kinds": {
-      "title": "Kinds of e-mail",
-      "infoLabel": "Where the kinds come from",
-      "info": "Each kind is the tag your app puts on the e-mail: a tag named category in Resend and Amazon SES, the Tag in Postmark. Welcome, confirmation, password and invite e-mails come first and are marked, because without them people can't get in.",
-      "tag": "Kind",
-      "sent": "Sent",
-      "delivered": "Delivered",
-      "bounced": "Bounced",
-      "complained": "Spam",
-      "last": "Last delivered",
-      "lastAt": "{time}",
-      "lastProblem": "Last problem {time}",
-      "never": "None delivered",
-      "untagged": "No tag",
-      "key": "Lets people in"
+    "repeat": {
+      "title": "Repeat buyers",
+      "infoLabel": "About Repeat buyers",
+      "info": "Buyers of the period who bought more than once in it, or had bought in the year before it.",
+      "of": "{repeat} of {buyers} buyers"
     },
-    "problems": {
-      "title": "Last problems",
-      "empty": "No bounce, complaint or failure {period}.",
-      "to": "to {domain}",
-      "types": {
-        "bounced": "{bounce, select, hard {Hard bounce} other {Soft bounce}}",
-        "complained": "Marked as spam",
-        "failed": "Not sent",
-        "suppressed": "Suppressed (address blocked before)",
-        "delayed": "Delayed"
-      }
+    "funnel": {
+      "title": "Where visits stop",
+      "infoLabel": "About Where visits stop",
+      "info": "Each visit (a person's day) is counted at every step it reached, whatever the order. Abandoned carts added something and never started the checkout; abandoned checkouts started it and did not buy.",
+      "visits": "{visits, plural, one {# visit} other {# visits}} with a page view or a store event",
+      "shareOf": "Share of visits: {step}",
+      "abandonedCarts": "Abandoned carts ({share} of the carts)",
+      "abandonedCheckouts": "Abandoned checkouts ({share} of the checkouts)"
     },
-    "domains": {
-      "title": "Where the problems go",
-      "infoLabel": "About these domains",
-      "info": "The domains of the addresses that bounced or complained. One domain with many problems (a company's mail server, a provider blocking you) points to a cause other than bad addresses.",
-      "empty": "No problem in this period.",
-      "count": "{problems} of {base}"
+    "byChannel": "Conversion by channel",
+    "byChannelCaption": "Visits and purchases of {product} by channel",
+    "byDevice": "Conversion by device",
+    "byDeviceCaption": "Visits and purchases of {product} by device",
+    "channel": "Channel",
+    "device": "Device",
+    "visits": "Visits",
+    "bought": "Bought",
+    "conversion": "Conversion",
+    "unknown": "Unknown",
+    "noVisits": "No page views in the period.",
+    "products": {
+      "title": "What sells",
+      "infoLabel": "About What sells",
+      "info": "The items of the orders (products or items, by product_id, item_id or sku), and the visits that viewed each. Conversion is orders over visits that viewed it.",
+      "none": "No items in the orders of the period. Send products (or items) with each order to see what sells.",
+      "caption": "Products of {product}: views, orders, units and revenue",
+      "product": "Product",
+      "views": "Viewed",
+      "orders": "Orders",
+      "units": "Units",
+      "revenue": "Revenue"
     },
-    "senders": {
-      "title": "Senders",
-      "infoLabel": "About senders and DKIM",
-      "info": "A sender is a sending domain (Resend, Amazon SES) or a Postmark server and stream. Octadash checks every hour that the DKIM key of each domain is in DNS: without it, mail goes to spam or is refused.",
-      "manage": "Product and DKIM selector"
-    },
-    "dkim": {
-      "notDomain": "DKIM is checked by domain: Postmark doesn't say which one sent.",
-      "noSelector": "DKIM not checked yet: no selector known. Type it on the connection's page.",
-      "waiting": "DKIM key {selector} is checked within the hour.",
-      "ok": "DKIM key {selector} is published.",
-      "missing": "No DKIM key {selector} in DNS: e-mail can go to spam.",
-      "weak": "DKIM key {selector} is shorter than 1024 bits: providers refuse it."
+    "coupons": {
+      "title": "Coupons",
+      "infoLabel": "About Coupons",
+      "info": "The coupon sent with each order, its revenue and the discount it gave.",
+      "none": "No coupons in the orders of the period.",
+      "caption": "Coupons used in {product}",
+      "code": "Code",
+      "orders": "Orders",
+      "revenue": "Revenue",
+      "discount": "Discount"
     }
   },
-  "emailSettings": {
-    "sectionTitle": "E-mail",
-    "sectionIntro": "The e-mail providers your products send through: Octadash hears from them what was delivered, bounced or marked as spam.",
-    "infoLabel": "What this connection does",
-    "info": "The provider calls an Octadash address for each event of each e-mail. Octadash only reads: it never sends e-mail nor changes the provider. It keeps the domain of who received it, never the address, and checks the DKIM record of each sending domain.",
-    "docs": "Step by step",
-    "providerHints": {
-      "resend": "A webhook in Resend, checked with the signing secret Resend shows.",
-      "postmark": "A webhook in Postmark, checked with a user and password Octadash makes.",
-      "ses": "An Amazon SNS subscription for the configuration set's events, checked with Amazon's certificate."
-    },
-    "connect": {
-      "button": "Connect an e-mail provider",
-      "title": "Connect an e-mail provider",
-      "body": "Octadash makes the webhook address. The next page says what to paste in the provider.",
-      "provider": "Provider",
-      "name": "Name",
-      "nameHint": "Optional. For telling apart two accounts of the same provider.",
-      "submit": "Connect"
-    },
-    "sectionEmpty": "No e-mail provider yet. Connect one to see bounces and spam complaints of welcome, password and every other e-mail.",
-    "columns": {
-      "connection": "Connection",
-      "state": "Last heard",
-      "senders": "Senders",
-      "sender": "Sender",
-      "last": "Last e-mail",
-      "product": "Product",
-      "dkim": "DKIM"
-    },
-    "noSecret": "Waiting for the signing secret",
-    "failing": "The last webhooks failed",
-    "heard": "Last webhook {time}",
-    "waiting": "No webhook yet",
-    "sendersCount": "{count, plural, =0 {None yet} one {# sender} other {# senders}}{count, plural, =0 {} other {, {owned} with a product}}",
-    "back": "Integrations",
-    "pageIntro": "{provider} tells Octadash what happened to each e-mail. Each {word} goes to a product.",
-    "setupTitle": "Set it up in {provider}",
-    "guideLink": "{provider} docs",
-    "hookUrl": "Webhook address",
-    "basicUser": "Basic auth user",
-    "basicPassword": "Basic auth password",
-    "basicInfo": "Postmark sends them with every webhook, so only Postmark can post e-mail events here. Paste both in the webhook's Basic auth credentials.",
-    "secret": {
-      "paste": "Paste the signing secret",
-      "change": "Change the signing secret",
-      "title": "Resend signing secret",
-      "body": "Open the webhook in Resend and copy its signing secret. It is kept encrypted and only checks that the events came from Resend.",
-      "label": "Signing secret",
-      "hint": "It starts with whsec_.",
-      "submit": "Save",
-      "infoLabel": "Why this is needed",
-      "why": "Until it is pasted, Octadash refuses the webhooks: without the secret anybody could post fake e-mail events."
-    },
-    "snsPinned": "Amazon SNS subscription confirmed for {topic}. Messages from any other topic are refused.",
-    "snsWaiting": "Octadash confirms the SNS subscription on its own and then accepts only that topic.",
-    "sendersTitle": "Each {word} and its product",
-    "dkimInfoLabel": "About the DKIM check",
-    "dkimTitle": "DKIM",
-    "dkimInfo": "DKIM is the key in DNS that proves an e-mail came from your domain. Octadash learns the selector from the provider or from the e-mails and checks the record every hour; type a selector only when yours differs.",
-    "sendersEmptyTitle": "No {word} yet",
-    "sendersEmptyBody": "Each {word} appears with its first webhook. Send an e-mail, or use the provider's test button.",
-    "productsHint": "A {word} goes on its own to the product whose address has the same domain. Pick the product for the others.",
-    "productLabel": "Product of {name}",
-    "noProduct": "No product",
-    "selectorLabel": "DKIM selector of {name}",
-    "selectorPlaceholder": "selector",
-    "selectorSave": "Save",
-    "remove": "Remove connection",
-    "removeTitle": "Remove “{name}”?",
-    "removeBody": "Octadash stops accepting its webhooks and forgets its senders. The e-mail events already received stay. Delete the webhook in the provider too.",
-    "removeConfirm": "Remove",
-    "errors": {
-      "provider": "Pick Resend, Postmark or Amazon SES.",
-      "notFound": "This e-mail connection no longer exists.",
-      "product": "No such product.",
-      "secret": "Paste the whole signing secret Resend shows (it starts with whsec_).",
-      "sender": "This sender is not on the connection anymore.",
-      "selector": "A selector is one DNS label: letters, digits, dots, dashes and underscores."
-    }
+  "customers": {
+    "back": "Product usage",
+    "backToList": "Customers",
+    "title": "Customers",
+    "infoLabel": "About customers",
+    "info": "Each customer (an account, a company, a workspace) your app names with $customer on its events, or with PostHog groups. Send the gateway’s customer id (Stripe cus_…, Asaas cus_…) to see revenue, cost and margin too, the same numbers as Costs. A customer seen in the last {window} days and quiet for the last {days} is inactive.",
+    "intro": "The customers {product} names: what each did, what broke for it and what it paid and cost, in {currency}.",
+    "show": "Which customers",
+    "all": "All ({count})",
+    "inactiveTab": "Inactive ({count})",
+    "incomplete": "Some numbers could not be read. They may be short; try again in a moment.",
+    "emptyTitle": "No customers named yet",
+    "emptyBody": "Add $customer (the customer’s id, ideally the gateway’s) and $customer_name to the events your app sends, or keep using PostHog groups: each customer gets its page with its events, its errors, and its revenue, cost and margin.",
+    "emptyDocs": "How to name customers",
+    "noInactive": "No inactive customers: every customer seen in the last {days} days is still active.",
+    "listTitle": "Customers, the busiest first",
+    "inactiveTitle": "Inactive customers",
+    "account": "Customer",
+    "events": "Events",
+    "people": "People",
+    "errors": "Errors",
+    "lastSeen": "Last seen",
+    "revenue": "Revenue",
+    "cost": "Cost",
+    "margin": "Margin",
+    "inactive": "Inactive",
+    "loss": "Costs more than it pays",
+    "idLine": "{id} · {product}",
+    "lastSeenLine": "last seen {when}",
+    "neverSeen": "no events in the last {window} days",
+    "inactiveNote": "This customer has sent nothing for {days} days or more. It may be time to reach out.",
+    "quietPeriod": "Nothing from this customer in this period. Pick a longer period above.",
+    "byDay": "Events and errors by day",
+    "asChart": "Show as a chart",
+    "asTable": "Show as a table",
+    "day": "Day",
+    "eventsTitle": "Events",
+    "noEvents": "No events from this customer in this period.",
+    "event": "Event",
+    "count": "Count",
+    "last": "Last",
+    "issuesTitle": "Errors that hit this customer",
+    "issuesInfoLabel": "About errors per customer",
+    "issuesInfo": "Errors tagged with the customer: the tag customer (or octadash.customer) in the Sentry SDK, or $customer and $groups on a PostHog exception.",
+    "noIssues": "No errors for this customer in this period.",
+    "issue": "Error",
+    "unknownIssue": "Error",
+    "noRevenue": "No payment with this id. Send the gateway’s customer id.",
+    "noCost": "No cost reported for this customer."
   },
   "paths": {
     "title": "Paths",
@@ -9921,55 +10143,222 @@
       "invalid_span_id": "Span without a valid id"
     }
   },
-  "customers": {
-    "back": "Product usage",
-    "backToList": "Customers",
-    "title": "Customers",
-    "infoLabel": "About customers",
-    "info": "Each customer (an account, a company, a workspace) your app names with $customer on its events, or with PostHog groups. Send the gateway’s customer id (Stripe cus_…, Asaas cus_…) to see revenue, cost and margin too, the same numbers as Costs. A customer seen in the last {window} days and quiet for the last {days} is inactive.",
-    "intro": "The customers {product} names: what each did, what broke for it and what it paid and cost, in {currency}.",
-    "show": "Which customers",
-    "all": "All ({count})",
-    "inactiveTab": "Inactive ({count})",
-    "incomplete": "Some numbers could not be read. They may be short; try again in a moment.",
-    "emptyTitle": "No customers named yet",
-    "emptyBody": "Add $customer (the customer’s id, ideally the gateway’s) and $customer_name to the events your app sends, or keep using PostHog groups: each customer gets its page with its events, its errors, and its revenue, cost and margin.",
-    "emptyDocs": "How to name customers",
-    "noInactive": "No inactive customers: every customer seen in the last {days} days is still active.",
-    "listTitle": "Customers, the busiest first",
-    "inactiveTitle": "Inactive customers",
-    "account": "Customer",
-    "events": "Events",
-    "people": "People",
-    "errors": "Errors",
-    "lastSeen": "Last seen",
-    "revenue": "Revenue",
-    "cost": "Cost",
-    "margin": "Margin",
-    "inactive": "Inactive",
-    "loss": "Costs more than it pays",
-    "idLine": "{id} · {product}",
-    "lastSeenLine": "last seen {when}",
-    "neverSeen": "no events in the last {window} days",
-    "inactiveNote": "This customer has sent nothing for {days} days or more. It may be time to reach out.",
-    "quietPeriod": "Nothing from this customer in this period. Pick a longer period above.",
-    "byDay": "Events and errors by day",
-    "asChart": "Show as a chart",
-    "asTable": "Show as a table",
-    "day": "Day",
-    "eventsTitle": "Events",
-    "noEvents": "No events from this customer in this period.",
-    "event": "Event",
-    "count": "Count",
-    "last": "Last",
-    "issuesTitle": "Errors that hit this customer",
-    "issuesInfoLabel": "About errors per customer",
-    "issuesInfo": "Errors tagged with the customer: the tag customer (or octadash.customer) in the Sentry SDK, or $customer and $groups on a PostHog exception.",
-    "noIssues": "No errors for this customer in this period.",
-    "issue": "Error",
-    "unknownIssue": "Error",
-    "noRevenue": "No payment with this id. Send the gateway’s customer id.",
-    "noCost": "No cost reported for this customer."
+  "emergencyActions": {
+    "run": "Run",
+    "running": "Running…",
+    "confirmTitle": "Run “{name}”?",
+    "confirmBody": "Octadash sends {method} to {address} now, as you. Its answer is kept in this emergency.",
+    "confirm": "Run it",
+    "ranOk": "Done: the address answered {status}.",
+    "ranFailed": "The address answered {status}. See the last runs below.",
+    "ranError": "It did not run: {detail}",
+    "errors": {
+      "fields": "Check the fields.",
+      "url": "Use an address that starts with https:// or http://.",
+      "body": "The body must be valid JSON.",
+      "notFound": "This action or emergency is not available.",
+      "recent": "It ran on this emergency less than a minute ago. Wait for its answer."
+    },
+    "settings": {
+      "empty": "No actions yet. Add a request you would run by hand when this product is in trouble, such as restarting it on your platform.",
+      "add": "New action",
+      "addTitle": "New action",
+      "edit": "Edit",
+      "editLabel": "Edit {name}",
+      "editTitle": "Edit {name}",
+      "dialogBody": "One request to an address you trust. It runs only when someone confirms it on an emergency of this product.",
+      "name": "Name",
+      "nameHint": "What the button says: “Restart the API”.",
+      "note": "When to use it",
+      "noteHint": "Shown beside the button: “When the API answers 502.”",
+      "method": "Method",
+      "url": "Address",
+      "urlHint": "Coolify: /api/v1/applications/<uuid>/restart, with a token that can deploy.",
+      "headerName": "Header",
+      "headerValue": "Its value",
+      "headerHint": "Kept encrypted and never shown again.",
+      "headerKept": "A value is saved. Leave blank to keep it.",
+      "removeSecret": "Remove the saved value",
+      "body": "Body (JSON)",
+      "bodyHint": "Optional. Sent as application/json.",
+      "save": "Save",
+      "create": "Add action",
+      "deleteLabel": "Delete {name}",
+      "deleteTitle": "Delete {name}?",
+      "deleteBody": "The button leaves every emergency of this product. Its past runs stay in the emergencies' history.",
+      "delete": "Delete"
+    }
+  },
+  "email": {
+    "title": "E-mail",
+    "intro": "What the e-mail providers say about the messages every product sends: delivered, bounced, marked as spam, each kind of e-mail apart.",
+    "introGroup": "What the e-mail providers say about the messages {group} sends: delivered, bounced, marked as spam, each kind of e-mail apart.",
+    "introOne": "What the e-mail provider says about the messages {product} sends: delivered, bounced, marked as spam, each kind of e-mail apart.",
+    "infoLabel": "What this page shows",
+    "info": "Resend, Postmark and Amazon SES tell Octadash by webhook what happened to each e-mail. Nothing here sends e-mail. Addresses are never kept: only the domain of who received it and a code that tells two people apart. A welcome or password e-mail that stops arriving locks people out, so those kinds come first.",
+    "docs": "How to connect a provider",
+    "numbers": "Numbers {period}",
+    "marks": "Providers suspend sending near 5% hard bounces or 0.1% spam complaints. The E-mail bounces and spam rule warns before that.",
+    "allGood": "No bounce, complaint or failure {period}.",
+    "empty": {
+      "title": "No e-mail provider connected",
+      "body": "Connect Resend, Postmark or Amazon SES in Settings › Integrations › E-mail and this page shows what arrived, what bounced and what went to spam, product by product.",
+      "connect": "Connect an e-mail provider"
+    },
+    "noSenders": {
+      "title": "No sender of these products yet",
+      "body": "Each domain (or Postmark server) shows up with its first webhook and goes to the product whose address matches it. If it went to nobody, pick its product on the connection's page.",
+      "assign": "Open the e-mail connections"
+    },
+    "tiles": {
+      "sent": "Sent",
+      "sentNote": "{delivered} delivered",
+      "delivered": "Delivered",
+      "deliveredOnly": "Postmark tells deliveries, not sends",
+      "bounced": "Hard bounces",
+      "bouncedNote": "{hard} hard, {all, plural, one {# bounce} other {# bounces}} in all",
+      "complained": "Spam complaints",
+      "complainedNote": "{count, plural, one {# person} other {# people}} marked as spam",
+      "failed": "Not sent",
+      "failedNote": "Failed or suppressed; {delayed} delayed, {unsubscribed} unsubscribed"
+    },
+    "chart": {
+      "title": "Delivered and problems {period}",
+      "empty": "No e-mail in this period.",
+      "delivered": "Delivered",
+      "problems": "Bounced, spam or not sent",
+      "when": "When"
+    },
+    "kinds": {
+      "title": "Kinds of e-mail",
+      "infoLabel": "Where the kinds come from",
+      "info": "Each kind is the tag your app puts on the e-mail: a tag named category in Resend and Amazon SES, the Tag in Postmark. Welcome, confirmation, password and invite e-mails come first and are marked, because without them people can't get in.",
+      "tag": "Kind",
+      "sent": "Sent",
+      "delivered": "Delivered",
+      "bounced": "Bounced",
+      "complained": "Spam",
+      "last": "Last delivered",
+      "lastAt": "{time}",
+      "lastProblem": "Last problem {time}",
+      "never": "None delivered",
+      "untagged": "No tag",
+      "key": "Lets people in"
+    },
+    "problems": {
+      "title": "Last problems",
+      "empty": "No bounce, complaint or failure {period}.",
+      "to": "to {domain}",
+      "types": {
+        "bounced": "{bounce, select, hard {Hard bounce} other {Soft bounce}}",
+        "complained": "Marked as spam",
+        "failed": "Not sent",
+        "suppressed": "Suppressed (address blocked before)",
+        "delayed": "Delayed"
+      }
+    },
+    "domains": {
+      "title": "Where the problems go",
+      "infoLabel": "About these domains",
+      "info": "The domains of the addresses that bounced or complained. One domain with many problems (a company's mail server, a provider blocking you) points to a cause other than bad addresses.",
+      "empty": "No problem in this period.",
+      "count": "{problems} of {base}"
+    },
+    "senders": {
+      "title": "Senders",
+      "infoLabel": "About senders and DKIM",
+      "info": "A sender is a sending domain (Resend, Amazon SES) or a Postmark server and stream. Octadash checks every hour that the DKIM key of each domain is in DNS: without it, mail goes to spam or is refused.",
+      "manage": "Product and DKIM selector"
+    },
+    "dkim": {
+      "notDomain": "DKIM is checked by domain: Postmark doesn't say which one sent.",
+      "noSelector": "DKIM not checked yet: no selector known. Type it on the connection's page.",
+      "waiting": "DKIM key {selector} is checked within the hour.",
+      "ok": "DKIM key {selector} is published.",
+      "missing": "No DKIM key {selector} in DNS: e-mail can go to spam.",
+      "weak": "DKIM key {selector} is shorter than 1024 bits: providers refuse it."
+    }
+  },
+  "emailSettings": {
+    "sectionTitle": "E-mail",
+    "sectionIntro": "The e-mail providers your products send through: Octadash hears from them what was delivered, bounced or marked as spam.",
+    "infoLabel": "What this connection does",
+    "info": "The provider calls an Octadash address for each event of each e-mail. Octadash only reads: it never sends e-mail nor changes the provider. It keeps the domain of who received it, never the address, and checks the DKIM record of each sending domain.",
+    "docs": "Step by step",
+    "providerHints": {
+      "resend": "A webhook in Resend, checked with the signing secret Resend shows.",
+      "postmark": "A webhook in Postmark, checked with a user and password Octadash makes.",
+      "ses": "An Amazon SNS subscription for the configuration set's events, checked with Amazon's certificate."
+    },
+    "connect": {
+      "button": "Connect an e-mail provider",
+      "title": "Connect an e-mail provider",
+      "body": "Octadash makes the webhook address. The next page says what to paste in the provider.",
+      "provider": "Provider",
+      "name": "Name",
+      "nameHint": "Optional. For telling apart two accounts of the same provider.",
+      "submit": "Connect"
+    },
+    "sectionEmpty": "No e-mail provider yet. Connect one to see bounces and spam complaints of welcome, password and every other e-mail.",
+    "columns": {
+      "connection": "Connection",
+      "state": "Last heard",
+      "senders": "Senders",
+      "sender": "Sender",
+      "last": "Last e-mail",
+      "product": "Product",
+      "dkim": "DKIM"
+    },
+    "noSecret": "Waiting for the signing secret",
+    "failing": "The last webhooks failed",
+    "heard": "Last webhook {time}",
+    "waiting": "No webhook yet",
+    "sendersCount": "{count, plural, =0 {None yet} one {# sender} other {# senders}}{count, plural, =0 {} other {, {owned} with a product}}",
+    "back": "Integrations",
+    "pageIntro": "{provider} tells Octadash what happened to each e-mail. Each {word} goes to a product.",
+    "setupTitle": "Set it up in {provider}",
+    "guideLink": "{provider} docs",
+    "hookUrl": "Webhook address",
+    "basicUser": "Basic auth user",
+    "basicPassword": "Basic auth password",
+    "basicInfo": "Postmark sends them with every webhook, so only Postmark can post e-mail events here. Paste both in the webhook's Basic auth credentials.",
+    "secret": {
+      "paste": "Paste the signing secret",
+      "change": "Change the signing secret",
+      "title": "Resend signing secret",
+      "body": "Open the webhook in Resend and copy its signing secret. It is kept encrypted and only checks that the events came from Resend.",
+      "label": "Signing secret",
+      "hint": "It starts with whsec_.",
+      "submit": "Save",
+      "infoLabel": "Why this is needed",
+      "why": "Until it is pasted, Octadash refuses the webhooks: without the secret anybody could post fake e-mail events."
+    },
+    "snsPinned": "Amazon SNS subscription confirmed for {topic}. Messages from any other topic are refused.",
+    "snsWaiting": "Octadash confirms the SNS subscription on its own and then accepts only that topic.",
+    "sendersTitle": "Each {word} and its product",
+    "dkimInfoLabel": "About the DKIM check",
+    "dkimTitle": "DKIM",
+    "dkimInfo": "DKIM is the key in DNS that proves an e-mail came from your domain. Octadash learns the selector from the provider or from the e-mails and checks the record every hour; type a selector only when yours differs.",
+    "sendersEmptyTitle": "No {word} yet",
+    "sendersEmptyBody": "Each {word} appears with its first webhook. Send an e-mail, or use the provider's test button.",
+    "productsHint": "A {word} goes on its own to the product whose address has the same domain. Pick the product for the others.",
+    "productLabel": "Product of {name}",
+    "noProduct": "No product",
+    "selectorLabel": "DKIM selector of {name}",
+    "selectorPlaceholder": "selector",
+    "selectorSave": "Save",
+    "remove": "Remove connection",
+    "removeTitle": "Remove “{name}”?",
+    "removeBody": "Octadash stops accepting its webhooks and forgets its senders. The e-mail events already received stay. Delete the webhook in the provider too.",
+    "removeConfirm": "Remove",
+    "errors": {
+      "provider": "Pick Resend, Postmark or Amazon SES.",
+      "notFound": "This e-mail connection no longer exists.",
+      "product": "No such product.",
+      "secret": "Paste the whole signing secret Resend shows (it starts with whsec_).",
+      "sender": "This sender is not on the connection anymore.",
+      "selector": "A selector is one DNS label: letters, digits, dots, dashes and underscores."
+    }
   },
   "deployHealth": {
     "title": "Deploys",

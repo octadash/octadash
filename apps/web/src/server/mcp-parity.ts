@@ -42,6 +42,7 @@ export const PANEL_ACTIONS: Record<string, Parity> = {
   explainEmergencyAction: ['explain_emergency'],
   // alerts
   saveRuleAction: ['set_alert_rule'],
+  saveRunbookAction: ['set_alert_rule'],
   saveServiceWatchAction: ['set_service_watch'],
   saveSummaryAction: ['set_daily_summary'],
   onItAction: ['take_emergencies'],
@@ -149,6 +150,7 @@ export const PANEL_ACTIONS: Record<string, Parity> = {
   setItemQuotaAction: ['set_item_quota'],
   setSourceRateLimitAction: ['update_source'],
   setSourceRulesAction: ['update_source'],
+  dropLogPatternAction: ['update_source'],
   // invitations, members
   inviteAction: PEOPLE,
   cancelInvitationAction: PEOPLE,

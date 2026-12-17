@@ -2261,6 +2261,109 @@ in Slack, Discord and Telegram messages.
   `set_slo` (and the REST API through them), and the daily summary on the
   first day of each month.
 
+## Runbooks per monitor and per kind of emergency (2026-12-16)
+
+What to do when an emergency opens, written once and shown where it is needed.
+
+- **Two places, one answer.** A runbook per kind of emergency for the whole
+  organization (Settings > Alert rules > Runbooks, the `alert_rule.runbook`
+  column) and one per monitor (`monitor.runbook`, in the monitor form). The
+  monitor's wins when it goes down (or a heartbeat misses): it knows the exact
+  service. Its other emergencies (certificate, slow) use the rule's, since the
+  monitor's text is about it being down. A product's own rule can carry one
+  too (through `set_alert_rule` with a product); without it the organization's
+  applies. No per-product screen yet: nobody asked, and the rule row already
+  holds it.
+- **Shown live, sent as copied.** The emergency page and `open_emergencies` read
+  the current runbook (`currentRunbook`), so a fix written during the emergency
+  shows at once. The opening message uses the copy saved in `incident.data` when
+  it opened, so a later edit doesn't rewrite history.
+- **Plain text, not Markdown.** Up to 4,000 characters; web addresses become
+  links on the page. No HTML or Markdown means nothing a runbook says can inject
+  markup. The message carries the first 1,200 characters and points to the page
+  for the rest, under the 4,096-character limit of Telegram.
+- **Notices have none.** "New issue" is a notice, not something to act on.
+- **Not done**: a safe action button on the emergency (a webhook run on a
+  person's click) stays in the backlog as its own item.
+
+## Time per stage and a slow line per monitor (2026-12-16)
+
+- **Measured on our own connections.** A site or `/health` check now goes
+  through undici's `fetch` with one agent per check and a connector of ours:
+  it connects to the address the SSRF check already resolved (no second lookup,
+  so the server checked is the server reached), and times the TCP connection
+  and the TLS handshake. DNS is the time of that lookup; the first byte is the
+  rest until the headers. Redirect hops add up. No connection is reused, so the
+  numbers are what a first visitor pays, every check.
+- **Stored, not shown everywhere.** Four nullable columns on `uptime_checks`
+  (`dns_ms`, `connect_ms`, `tls_ms`, `first_byte_ms`). Null means the stage did
+  not happen (an IP, plain http) or was not measured (TCP/UDP, probes in other
+  places, which still send the total only). The board shows the medians in a
+  popover on the response time; `uptime_status` returns them.
+- **Slow has two meanings, kept apart.** Without a line the board keeps its
+  guess (last hour ≥ 2 s and ≥ 2× usual) and nothing alerts: a guess must not
+  wake anyone. With `monitor.slow_ms` (100 ms to 60 s), the board uses it and
+  the new rule `monitor_slow` (a signal, 5 checks in a row by default) opens
+  "Monitor slow". It ends at the first answer under the line, and silently when
+  the check fails, because down is its own emergency and "fast again" would be
+  false.
+- **A restart does not strand it.** The scheduler starts each monitor's run at
+  "unknown", so the first fast answer after a restart still closes a "slow"
+  left open. Pausing a monitor or removing its line closes it quietly.
+- **Not done**: stages from the probes in other places, and per-stage lines
+  (a DNS line, a first-byte line); the total is what a visitor feels.
+
+## DNS monitors and the DNS answer changed notice (2026-12-16)
+
+- **A monitor kind, not a security check.** `dns` joins site, health,
+  heartbeat, TCP and UDP: target `dns://host/TYPE` in `url` (A, AAAA, CNAME,
+  MX, NS, TXT), so every list, export and API that reads `url` keeps working.
+  It goes through the same up/down pipeline, rule `monitor_down` included. The
+  value it must answer reuses `keyword` (case ignored, a record contains it).
+- **Resolved by the server's own resolver, once, no cache of ours.** Node's
+  `Resolver` with one try and the monitor's timeout. Custom name servers
+  (asking 1.1.1.1 or the domain's own NS) are left for later: what matters
+  first is what the server, and so the visitors near it, get.
+- **A change needs two looks.** Records are sorted and cleaned (lower-case
+  names, no final dot) and compared as a set. A new answer must come back on
+  the next check before it counts, so one stale cache answer says nothing; a
+  failed check forgets the candidate. The kept answer lives in
+  `monitor.dns_answer`, so a restart does not re-alert, and it is cleared when
+  the name or record type is edited (the first answer of a target is only
+  kept, never told).
+- **The change is a notice, on by default.** `dns_changed` joins
+  `NOTICE_KINDS`: one message with the old and new records, never on the strip
+  or the timeline, closed once sent. On, because a change nobody made is how a
+  hijack or a wrong registrar edit shows first; a rotating pool is better
+  watched with an expected value and the notice off.
+- **Not from probes.** DNS monitors are left out of the probes' list: a probe
+  of an older version would read `dns://` as a page and call it down from its
+  place.
+
+## Ping monitors and the route on an emergency (2026-12-16)
+
+- **The system's tools, not raw sockets.** Node has no ICMP socket, and the
+  image runs as `node`, not root. `ping` (iputils) uses the unprivileged ICMP
+  echo socket Docker opens to containers by default, and `traceroute` sends UDP
+  and reads the ICMP errors back; both are now in the image (a few hundred KB).
+  Without them the code returns null: a ping monitor reads "Ping is not
+  installed", the emergency simply has no route.
+- **Ping is a monitor kind** (`ping://host`): three echoes 200 ms apart, up on
+  one reply, the average round trip as the response time. The name is resolved
+  and refused when private, like every other target. Checked from the install
+  only, like DNS (older probes would read it as a page).
+- **The route is evidence, gathered after the emergency opens.** A traceroute
+  takes up to ~40 s, so it never delays the alert: it runs in the background,
+  only for the address the check actually reached (public, already resolved),
+  at most 4 at a time (when many products fall together the first ones tell the
+  story), and lands in the incident's data as `evidence`, merged into the JSON
+  so nothing else in it is touched. The emergency page names the last router
+  that answered; `open_emergencies` returns it in `details`.
+- **Not done: the screenshot of the page.** It needs a headless browser in the
+  worker image (hundreds of MB, a sandbox to keep up to date, a page that may
+  run anyone's scripts). It stays in the backlog until the probes can take it
+  in a separate, optional image.
+
 ## Security step 3: active checks, dependencies, failed logins (2026-12-16)
 
 - **Active checks only on proved domains**, as step 2 prepared: the monitors'
@@ -2329,6 +2432,7 @@ in Slack, Discord and Telegram messages.
   AI calls and the customer id of payments are different keys; per customer
   (`$customer`) already crosses AI cost with revenue in Cost and margin by
   customer. Retries: no convention says that a call is a retry yet.
+
 ## Open an issue in GitHub, Linear or Jira (2026-12-16)
 
 Second half of the block B line "deploy marks, and an issue opened outside".
@@ -2353,6 +2457,124 @@ Second half of the block B line "deploy marks, and an issue opened outside".
 - **Links are kept in `external_issue`** and stay when the tracker is
   removed. No sync back (closing on the tracker does not resolve the error):
   that needs reading the tracker, left for later.
+
+## Logs: patterns, request ids, own masking, outbound calls, volume signal (2026-12-16)
+
+Front 32 of the December push, the Logs rows of the backlog. Live tail, saved
+searches with alerts, trace links and the default masking were already there.
+
+- **A pattern is the line with numbers and hex ids blanked, first 200
+  characters, and its id the first 12 hex of its MD5.** The same rule runs in
+  ClickHouse (search, Patterns) and in the ingest (drop rules), so "Stop
+  storing" leaves out exactly what `pattern:<id>` finds. No column or
+  migration: the shape is computed at query time over the period searched.
+- **Hiding is a search term (`-pattern:<id>`), stopping is a drop rule.**
+  Hiding changes nothing stored and can be saved as a search; stopping adds a
+  counted drop rule to each source that sent the pattern, undone in Usage and
+  limits. Lines already stored stay (nothing received is deleted).
+- **`request:<id>` reads the trace id or the usual request id attributes**
+  (`request_id`, `x-request-id`, `correlation_id` and variants, including
+  OpenTelemetry's header form `["id"]`). No new column: frameworks name it in
+  many ways, and an attribute map lookup on 14 keys is cheap on one product.
+- **Masking per source adds, never removes.** Attribute names (value becomes
+  `[secret]`) and key prefixes of 3+ characters (word becomes `[key]`). No
+  regular expressions from users: one bad pattern could stall the ingest. The
+  defaults cannot be turned off.
+- **Outbound calls are client and producer spans grouped by where they went**
+  (db.system and host, server.address, peer.service, URL host, else the span
+  name). Marked slow at p95 of a second or more.
+- **Logs out of normal is one signal with two reasons.** Volume (5× the same
+  hour on the last 7 days, 1,000 lines) or errors (10% of the lines, 5× the
+  usual share, 50 lines). Needs lines at that hour on 3 of the 7 days, so a new
+  product stays quiet. A drop in volume is not judged here: Service went quiet
+  already covers a service that stops. Checked every 5 minutes, each day read
+  as its own one-hour range.
+
+## Monitoring as code (2026-12-16)
+
+- **The server plans and applies, the CLI only reads the file.** `plan_config`
+  and `apply_config` compare and change on the server, through the same tools
+  the panel and MCP use (each change keeps its own audit line). The CLI
+  (`npx octadash`, the unscoped npm name we hold) parses YAML or JSON and calls
+  the REST API, so a new monitor kind or setting works without a new CLI, and
+  an AI assistant can apply a file the same way.
+- **A field left out is not managed.** The file says what it wants to set, not
+  everything there is, so a short file never resets the rest. Clearing is
+  explicit (`keyword: ""`). Names are the keys: products, monitors and channels
+  are matched by name; renaming in a file is a new item.
+- **Deleting only with `--prune`, and never products or channels.** Prune
+  deletes the monitors (and resets the product rules) of the products the file
+  lists with a `monitors` (or `rules`) list; deleting a product or a channel
+  from a file would lose data or secrets by accident.
+- **Channels stay in the panel.** Their tokens and addresses never go in a file;
+  the file names channels, turns them on or off and sets their language. A
+  channel the panel does not have is an error, not a create.
+- **Errors stop the whole plan**, so a typo never applies half a file. A
+  read-only token can still plan (what it may not change comes back as
+  `refused`), so pull requests can be checked without a token that writes.
+- **`${NAME}` in the file reads the environment**, so one file serves staging
+  and production. A missing variable is an error, never an empty value.
+- **First npm publish of `octadash` 0.1.0 needs the owner** (trusted publisher
+  for `publish-cli.yml`, as with the SDKs); until then the docs show
+  `npx octadash`, which is the placeholder 0.0.1.
+
+## Store sales (2026-12-16)
+
+- **Read from the standard ecommerce events, no new SDK call.** Segment and
+  PostHog names, their snake case, GA4 and Shopify web pixel names all map to
+  the same five steps, so a store keeps the events it has.
+- **An order counts once, by its order id** (`order_id`, else GA4's
+  `transaction_id`, else the event itself): the first event wins, so a
+  purchase sent by the browser and the server is one order.
+- **Exact decimals per currency.** Amounts are read as Decimal(4) from the
+  event, summed per currency and shown as sent, with cents; currencies are
+  never added together or converted. Refunds are shown apart, not netted.
+- **A visit is a person's day**, as on Traffic (the script keeps no session);
+  channel and device come from the visit's first page view, so a purchase sent
+  by the server counts for that person's visit that day.
+- **Its own page under Product usage** (`/usage/sales`), not a new area: the
+  data are product events, and stores are one kind of product among many.
+  The MCP tool is `sales`. The "errors + abandoned checkout" diagnosis is left
+  to the cross-signal front.
+
+## Money in depth (2026-12-16)
+
+- **A page under Money, not more cards on it.** Money already holds the period
+  numbers, MRR movements and (front 26) payment problems; retention, fees per
+  method, concentration and cohorts need months of history and read better
+  together. "In depth" next to the period opens it for every product, a group
+  or one product, with the same period.
+- **NRR and GRR come from the MRR movements Money already shows**, per
+  customer, so they always agree with "How MRR moved": NRR = (start +
+  expansion − contraction − churn) / start, GRR the same without expansion and
+  capped at 100%. New and reactivated customers stay out, as in ChartMogul.
+- **LTV = ARPU / monthly customer churn**, churn scaled to 30 days from the
+  period. With no churn in the period LTV is not shown (it would be infinite)
+  and the page says why. CAC and payback wait for acquisition cost, which
+  Octadash does not read yet.
+- **Fee share only over charges whose fee the gateway reported**, so a gateway
+  that does not say (or a charge read before the fee was known) never lowers
+  the share; those charges are counted and noted under their method.
+- **Cohorts by month of first payment, last 12 months, at today's rate.** The
+  first payment is the first ever, so an old customer never shows as new.
+  Converting every month at one rate keeps exchange moves out of the shares;
+  the period on top does not change cohorts.
+- **Recovered charges per subscription, not per charge.** A gateway retries a
+  failed renewal several times; counting charges would make one late payer look
+  like four failures. A subscription whose charge failed in the period is
+  recovered when a charge on it is paid within 30 days of the first failure,
+  open while those 30 days run, lost after. Octadash only reads: dunning
+  e-mails stay with the gateway.
+- **Balance read live from the gateway, not stored.** Stripe's `/balance`
+  (available and pending) and Asaas's `/finance/balance` plus the card payments
+  confirmed and waiting to be credited (`/finance/payment/statistics?status=
+  CONFIRMED`, net). Shown per account in its own currency, never converted or
+  summed with revenue; an account serving several products shows its whole
+  balance. Paddle and RevenueCat have no balance to read.
+- **Not done here**: revenue by plan, country and channel (payments do not keep
+  the plan or the customer's country yet), payout delay, cancellation reasons,
+  burn and runway (Result already has margin; runway needs a cash figure beyond
+  the gateways), credits left from a usage event. They stay in the backlog.
 
 ## Provider status as a monitor (2026-12-16)
 

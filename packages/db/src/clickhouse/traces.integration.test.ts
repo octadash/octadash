@@ -4,7 +4,14 @@ import { NO_SOURCE } from './events'
 import { insertLogs, type LogRow } from './logs'
 import { migrateClickHouse } from './migrate'
 import { insertSpans, type SpanRow } from './spans'
-import { getTrace, listTraces, nanosOf, traceEndpoints, traceHealthChecks } from './traces'
+import {
+  getTrace,
+  listTraces,
+  nanosOf,
+  outboundCalls,
+  traceEndpoints,
+  traceHealthChecks,
+} from './traces'
 
 const chUrl = process.env.CLICKHOUSE_URL
 const org = '00000000-0000-4000-8000-0000000007a1'
@@ -93,6 +100,20 @@ describe.skipIf(!chUrl)('traces (needs CLICKHOUSE_URL)', () => {
           timestamp: `${DAY} 13:00:00.000000000`,
           duration_ns: 20_000_000,
         }),
+        span({
+          trace_id: fast,
+          span_id: '0000000000000005',
+          parent_span_id: '0000000000000001',
+          name: 'POST',
+          kind: 'client',
+          timestamp: `${DAY} 13:00:00.001000000`,
+          duration_ns: 15_000_000,
+          attributes: {
+            'url.full': 'https://api.stripe.example/v1/charges',
+            'http.request.method': 'POST',
+            'http.response.status_code': '502',
+          },
+        }),
         span({ trace_id: health, name: 'GET /health', duration_ns: 1_000_000 }),
       ],
       crypto.randomUUID(),
@@ -147,7 +168,17 @@ describe.skipIf(!chUrl)('traces (needs CLICKHOUSE_URL)', () => {
       ['worker', 'process order', 1, 0],
     ])
     expect(rows[0]?.maxMs).toBe(900)
+    expect(rows[0]?.p99Ms).toBeGreaterThanOrEqual(rows[0]?.p95Ms ?? 0)
     expect(await traceHealthChecks(client, scope)).toBe(1)
+  })
+
+  it('groups outgoing calls by where they went, the most total time first', async () => {
+    const calls = await outboundCalls(client, scope)
+    expect(calls.map((c) => [c.service, c.target, c.type, c.count, c.errors])).toEqual([
+      ['api', 'SELECT orders', 'other', 1, 1],
+      ['api', 'api.stripe.example', 'http', 1, 1],
+    ])
+    expect(calls[1]).toMatchObject({ example: 'POST', maxMs: 15, slowestTraceId: fast })
   })
 
   it('lists requests one per trace, slowest or newest, with what the trace holds', async () => {
