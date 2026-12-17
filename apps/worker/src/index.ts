@@ -31,6 +31,7 @@ import {
   orgsWithBundles,
   projectIdsBySlug,
   purgeArtifactBundle,
+  readBackupTarget,
   recordDiscarded,
   recordIssueHits,
   recordWatcherPing,
@@ -181,7 +182,12 @@ await registerBackupScheduleJobs(
   createBackupSchedule({
     db,
     log,
-    settings: () => backupSettings(env, (line) => log.info(line)),
+    settings: async () =>
+      backupSettings(
+        env,
+        (line) => log.info(line),
+        await readBackupTarget(db, env.OCTADASH_SECRET),
+      ),
     backup: createBackup,
     verify: verifyBackup,
   }),

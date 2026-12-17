@@ -20,7 +20,34 @@ worker, e se esvazia em segundos.
 Por padrão, para o bucket do armazenamento de arquivos, em `backups/`. Isso
 cobre uma atualização que deu errado ou um engano, não a perda do servidor.
 **Aponte os backups para um bucket em outra máquina** (AWS S3, Cloudflare R2,
-Backblaze B2, outro Garage) para sobreviver a isso:
+Backblaze B2, outro Garage) para sobreviver a isso.
+
+### No painel
+
+**Configurações do Octadash** > **Armazenamento de arquivos** > **Backups** >
+**Escolher para onde vão os backups** (donos): o endpoint, o bucket, a região
+(`auto` no R2), a pasta e as duas chaves. **Testar** grava, lista e apaga um
+arquivo de teste na pasta; **Salvar** testa de novo e só salva quando funciona.
+A chave secreta fica guardada cifrada com `OCTADASH_SECRET` e nunca é mostrada
+de novo (deixe em branco para manter). O backup diário do worker e o
+`octadash backup` no servidor usam esse destino, e ele vale antes das variáveis
+abaixo. **Usar as configurações do servidor** volta para elas. A ferramenta MCP
+`backups` mostra o destino sem o segredo, e `panel_page` com `backups` dá a
+página: as chaves são digitadas lá, nunca em um chat.
+
+Cloudflare R2, por exemplo: crie um bucket (`octadash-backups`), depois **R2** >
+**Manage API tokens** > **Create API token** com **Object Read & Write** só
+nesse bucket. O endpoint é `https://<account_id>.r2.cloudflarestorage.com` (o
+account ID aparece na visão geral do R2).
+
+**Guarde as chaves fora do Octadash** (em um gerenciador de senhas): elas ficam
+no banco que a restauração em um servidor novo traz de volta, então essa
+restauração precisa delas como `OCTADASH_BACKUP_*`
+([Em um servidor novo](#em-um-servidor-novo)).
+
+### Com variáveis
+
+O mesmo, no servidor:
 
 | Variável                            | Padrão                      | Descrição                                              |
 | ----------------------------------- | --------------------------- | ------------------------------------------------------ |
@@ -38,7 +65,8 @@ a parte dele direto no bucket, então o endereço precisa responder também de
 dentro do container do ClickHouse (um endereço S3 público sempre responde).
 
 O worker lê as mesmas variáveis para o backup diário, então coloque-as também
-no worker (no Coolify, a aplicação **octadash-worker**).
+no worker (no Coolify, a aplicação **octadash-worker**). Um destino escolhido
+no painel vale antes.
 
 O ClickHouse, que é o que mais cresce, é copiado inteiro uma vez por semana. Os
 backups no meio guardam só as partes que mudaram desde essa cópia completa (a
@@ -182,7 +210,8 @@ O que ela faz, em ordem:
 ### Em um servidor novo
 
 Instale o Octadash como de costume (o mesmo `docker-compose.yml` e um `.env`
-novo), coloque os mesmos valores `OCTADASH_BACKUP_*`, mantenha o
+novo), coloque em `OCTADASH_BACKUP_*` o bucket onde estão os backups (as
+chaves que você guardou, quando ele foi escolhido no painel), mantenha o
 `OCTADASH_SECRET` do servidor antigo (ele cifra as chaves e os segredos dos
 canais no Postgres), ligue uma vez, pare os papéis e restaure. Logins,
 produtos, chaves e dados voltam como estavam no backup.

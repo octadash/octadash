@@ -307,6 +307,8 @@ export async function createBackup(
     return await recorded(db, { kind: 'backup', backupId: id }, say, async (detail) => {
       if (options.trigger === 'schedule') detail.trigger = 'schedule'
       // Inside the record: a bucket that does not answer shows in the panel too.
+      // Where it went, without the keys: the panel shows it beside the run.
+      detail.target = `${target.address}/${prefix}`
       await target.check()
       say(`Backup ${id} to ${target.address}/${folder}`)
       const base = options.full

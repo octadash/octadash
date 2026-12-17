@@ -62,6 +62,9 @@ export const PANEL_ACTIONS: Record<string, Parity> = {
   switchOrgAction: { none: 'A token belongs to one organization.' },
   // backups
   saveBackupScheduleAction: ['set_backup_schedule'],
+  saveBackupTargetAction: {
+    panel: 'Takes the bucket keys: panel_page backups gives the page; backups shows where they go.',
+  },
   // channels
   saveChannelAction: ['update_channel'],
   deleteChannelAction: ['delete_channel'],

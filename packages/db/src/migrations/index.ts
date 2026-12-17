@@ -92,6 +92,7 @@ import * as m0090 from './0090_export_backfill'
 import * as m0091 from './0091_chat_message_state'
 import * as m0092 from './0092_backup_schedule'
 import * as m0093 from './0093_survey_targeting'
+import * as m0094 from './0094_backup_target'
 
 /**
  * Migrations are imported statically (not read from disk) so they survive
@@ -191,4 +192,5 @@ export const migrations: Record<string, Migration> = {
   '0091_chat_message_state': m0091,
   '0092_backup_schedule': m0092,
   '0093_survey_targeting': m0093,
+  '0094_backup_target': m0094,
 }

@@ -1,6 +1,7 @@
 import { type BackupRun, getOrganizationSettings } from '@octadash/db'
 import { getFormatter, getLocale, getTranslations } from 'next-intl/server'
 import { BackupScheduleDialog } from '@/components/backup-schedule-dialog'
+import { BackupTargetDialog } from '@/components/backup-target-dialog'
 import { SettingsCard } from '@/components/settings-page'
 import { StatusDot } from '@/components/status-dot'
 import {
@@ -31,7 +32,7 @@ const num = (value: unknown) => (typeof value === 'number' ? value : null)
  */
 export async function BackupRunsCard({ orgId }: { orgId: string }) {
   const { db } = services()
-  const [{ schedule, runs, health }, settings, t, format, locale] = await Promise.all([
+  const [{ schedule, target, runs, health }, settings, t, format, locale] = await Promise.all([
     loadBackups(10),
     getOrganizationSettings(db, orgId),
     getTranslations('storage.backups'),
@@ -41,6 +42,24 @@ export async function BackupRunsCard({ orgId }: { orgId: string }) {
   const now = Date.now()
   const docs = `https://docs.octadash.com${locale.startsWith('pt') ? '/pt' : ''}/self-hosting/backups`
   const lastGood = runs.find((r) => r.kind === 'backup' && r.ok === true)
+  const wentTo = runs.find((r) => r.kind === 'backup' && typeof r.detail.target === 'string')
+    ?.detail.target as string | undefined
+  const hostOf = (address: string) => {
+    try {
+      return new URL(address).host
+    } catch {
+      return address
+    }
+  }
+  const targetLine = target
+    ? t('target.panel', {
+        host: hostOf(target.endpoint),
+        bucket: target.bucket,
+        folder: target.prefix,
+      })
+    : wentTo
+      ? t('target.serverWent', { where: wentTo.replace(/^https?:\/\//, '') })
+      : t('target.server')
   const lastCheck = runs.find((r) => r.kind === 'verify' && runResult(r, now) !== 'running')
   const stale = !lastGood || now - (lastGood.finishedAt ?? lastGood.startedAt).getTime() > STALE_MS
   const bytes = (n: number | null) => (n === null ? '–' : readableBytes(n, locale))
@@ -80,6 +99,25 @@ export async function BackupRunsCard({ orgId }: { orgId: string }) {
 
   return (
     <SettingsCard title={t('title')}>
+      <div className="flex flex-col gap-3 rounded-lg border border-border p-3 sm:flex-row sm:items-center sm:justify-between">
+        <p className="flex items-center gap-3 text-sm">
+          <StatusDot status={target ? 'up' : 'unknown'} />
+          <span>{targetLine}</span>
+        </p>
+        <BackupTargetDialog
+          target={
+            target
+              ? {
+                  endpoint: target.endpoint,
+                  bucket: target.bucket,
+                  region: target.region,
+                  prefix: target.prefix,
+                  accessKeyId: target.accessKeyId,
+                }
+              : null
+          }
+        />
+      </div>
       <div className="flex flex-col gap-3 rounded-lg border border-border p-3 sm:flex-row sm:items-center sm:justify-between">
         <p className="flex items-center gap-3 text-sm">
           <StatusDot status={scheduleDot} />
